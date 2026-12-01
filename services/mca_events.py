@@ -439,6 +439,12 @@ REASON_CODES = frozenset({
     "prompt_limit_exceeded",
     # Fact-check tool-маршрут (`tool_router` → `stage_event`).
     "tool_claim",
+    # LP-12-C (§12.6, единый словарь): исходы социальных источников.
+    # `no_native_search` — подтверждённое отсутствие нативного поиска
+    # у площадки (не сбой и не «ничего не найдено»); `no_native_archive` —
+    # отсутствие публичного архива; `board_not_allowed` — доска вне
+    # управляемого списка разрешённых (без сети).
+    "no_native_search", "no_native_archive", "board_not_allowed",
 })
 
 # FC-OBSERVABILITY-01: whitelist-miss больше НЕ теряет причину. Неизвестный код

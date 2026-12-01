@@ -22,6 +22,7 @@ GET /initiative/mechanism-diagnostics; RBAC — доступ к чату); re-ex
 """
 from web.api.stories import stories_router  # noqa: F401
 from web.api.memory_topics import memory_topics_router  # noqa: F401
+from web.api.social_sources import social_sources_router  # noqa: F401
 from web.api.oversight_router import oversight17c_router  # noqa: F401
 from web.api.mechanism_diagnostics import (  # noqa: F401
     mechanism_diagnostics_router,

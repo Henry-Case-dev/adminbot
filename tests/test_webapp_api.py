@@ -1723,7 +1723,11 @@ class TestParamPermissionFlagsApi:
         # SMART-EXECUTION-RELIABILITY-01 §S13 (14.11.2026): +1 categorized —
         # prompts.factcheck_subject_system_prompt → 619. MODEL-ROUTING-UX-01:
         # два служебных профиля добавили 4 model-параметра и 2 секрета → 648.
-        assert len(items) == len(categorized) == 648
+        # LP-12-B (01.12.2026): +2 product-оси социальных источников
+        # (flags.social_sources_enabled, flags.social_source_dvach_enabled) →
+        # 650. LP-12-C параметров каталога не добавляет (список досок —
+        # внутренний ресурс control plane, REGISTRY не меняется).
+        assert len(items) == len(categorized) == 650
         m = items["limits.search_max_symbols"]
         assert m["category"] == "limits"
         assert m["group"] == "limits_search"
@@ -2375,3 +2379,29 @@ class TestImagesTestEndpoint:
         body = resp.json()
         assert body["ok"] is False and body["status_code"] == 400
         assert "unknown field size" in body["body_excerpt"]
+
+
+class TestLp12cSocialControlPlane:
+    """LP-12-C: маршруты реально зарегистрированы в `create_app` + RBAC."""
+
+    def test_status_route_reachable_and_rbac(self, client, monkeypatch):
+        from services.social_sources import control_plane as social_cp
+
+        async def fake_status(*_a, **_kw):
+            return {"ok": True, "platforms": [], "outcomes": []}
+
+        monkeypatch.setattr(social_cp, "control_plane_status", fake_status)
+        ok = client.get("/api/search/social", headers=_hdr(ADMIN_ID))
+        assert ok.status_code == 200
+        assert ok.json()["ok"] is True
+        denied = client.get("/api/search/social", headers=_hdr(USER_ID))
+        assert denied.status_code == 403
+
+    def test_probe_unknown_platform_422(self, client):
+        from web.api.social_sources import reset_social_probe_rate_limit
+
+        reset_social_probe_rate_limit()
+        resp = client.post("/api/search/social/probe",
+                           json={"platform": "x"},
+                           headers=_hdr(ADMIN_ID))
+        assert resp.status_code == 422

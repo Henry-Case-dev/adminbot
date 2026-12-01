@@ -310,6 +310,12 @@ def create_app(cache: ConfigCache, control=None, memory=None) -> FastAPI:
     # scope, никаких записей в обработчиках.
     from web.api.memory_topics import memory_topics_router
     app.include_router(memory_topics_router, prefix="/api")
+    # LP-12-C SOCIAL-CONTROL-PLANE (§12.6): effective-статус социальных
+    # источников, реальная проба публичных операций и управление
+    # разрешёнными досками Двача. Отдельный файл-зона (прецедент stories/
+    # memory_topics); routes.py не меняется; RBAC — глобальный админ.
+    from web.api.social_sources import social_sources_router
+    app.include_router(social_sources_router, prefix="/api")
     # Раунд 10.47 (mca-17c, ADR-1028-23 D10/D11): витрина наблюдаемости —
     # ровно 3 санкционированных маршрута (GET runs, GET experience/funnel,
     # POST jobs/{id}/action — единственный write через TaskSupervisor).

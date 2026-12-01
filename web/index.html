@@ -2322,6 +2322,238 @@
                 </template>
               </div>
 
+              <!-- ═══ LP-12-C (§12.6): «Социальные источники» — ═══════════
+                   аддитивная вкладка существующего раздела «Поиск».
+                   Effective-статус — из capability-реестра (мастер поиска
+                   AND секция AND platform-ось, чатовый override/ACL);
+                   «Проверить» делает реальные публичные операции и НЕ
+                   выдаёт сохранённый ключ/наличие CLI за работающий поиск.
+                   Исходы — из существующей диагностики mca_events, не
+                   второй журнал; в чат ничего из этого не уходит. -->
+              <div v-if="workspaceModule && workspaceModule.id === 'mod_search'
+                        && workspaceTab === 'social'"
+                   class="col-span-full card p-4" data-social-control-plane>
+                <div class="flex items-center gap-2 flex-wrap mb-1">
+                  <div class="text-sm font-bold">Социальные источники</div>
+                  <button type="button" class="btn-ghost text-xs shrink-0"
+                          :disabled="socialBusy"
+                          @click="loadSocialStatus(true); loadSocialBoards();"
+                          aria-label="Обновить состояние социальных источников">⟳</button>
+                  <span v-if="socialBusy" class="spinner my-0"></span>
+                </div>
+                <div class="text-xs text-gray-400 mb-2">
+                  Публичные площадки и форумы — отдельная возможность общего
+                  поиска, не замена веб-поиска. «Ключ сохранён» не означает
+                  «поиск работает»: статус и «Проверить» показывают, какие
+                  операции реально доступны.
+                </div>
+
+                <div v-if="socialFlagItem('flags.social_sources_enabled')"
+                     class="rounded-lg border border-white/10 px-3 py-2 mb-3"
+                     data-social-section-toggle>
+                  <label class="flex items-center gap-2 text-sm">
+                    <input type="checkbox"
+                           :checked="socialFlagItem('flags.social_sources_enabled').value === true"
+                           @change="saveSocialFlag('flags.social_sources_enabled', $event.target.checked)">
+                    <span>{{ socialFlagItem('flags.social_sources_enabled').value === true
+                      ? 'Секция «Социальные источники» включена'
+                      : 'Секция «Социальные источники» выключена' }}</span>
+                  </label>
+                  <div class="text-xs text-gray-400 mt-1"
+                       data-social-section-line>{{
+                    socialFlagLine('flags.social_sources_enabled') }}</div>
+                  <div class="text-xs text-gray-500 mt-1">
+                    Общий мастер модуля «Поиск» остаётся выше: при выключенном
+                    поиске социальные источники тоже не вызываются.
+                  </div>
+                </div>
+
+                <div v-if="socialError" class="text-xs text-red-300 mb-2"
+                     data-social-error>
+                  {{ socialError === 'restricted'
+                     ? 'Раздел доступен глобальному администратору.'
+                     : ('Не удалось загрузить состояние: ' + socialError) }}
+                </div>
+                <div v-else-if="!socialStatus" class="text-xs text-gray-500"
+                     data-social-idle>Загрузка состояния…</div>
+                <template v-else>
+                  <div class="text-xs mb-2" data-social-effective>
+                    Итог:
+                    <span :class="socialStatus.effective
+                                    && socialStatus.effective.status === 'ready'
+                                  ? 'text-green-400' : 'text-amber-300'">{{
+                      socialEffectiveLabel() }}</span>
+                    <span class="text-gray-500">
+                      · {{ socialStatus.master
+                           ? 'мастер поиска включён'
+                           : 'мастер поиска выключен' }}
+                      · секция {{ socialStatus.section
+                           ? 'включена' : 'выключена' }}
+                    </span>
+                  </div>
+
+                  <div class="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
+                    <div v-for="p in socialStatus.platforms"
+                         :key="'social-' + p.id"
+                         class="rounded-lg border border-white/10 p-3 min-w-0"
+                         :data-social-card="p.id">
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <div class="text-sm font-semibold">{{ p.title }}</div>
+                        <span class="badge text-xs"
+                              :class="socialPlatformBadgeClass(p)"
+                              :data-social-status="p.status">{{
+                          socialPlatformStatusLabel(p) }}</span>
+                      </div>
+                      <div class="text-xs text-gray-500 mt-1">{{
+                        socialPlatformPurpose(p.id) }}</div>
+                      <div class="mt-2 flex flex-col gap-1"
+                           data-social-operations>
+                        <div v-for="op in p.operations"
+                             :key="'op-' + p.id + '-' + op.operation"
+                             class="text-xs flex items-center gap-1 flex-wrap">
+                          <span class="text-gray-400">{{
+                            socialOpLabel(op.operation) }}</span>
+                          <span :class="socialStateClass(op.state)">{{
+                            socialStateLabel(op.state, op.reason) }}</span>
+                        </div>
+                      </div>
+                      <div v-if="p.id === 'dvach'"
+                           class="mt-2 flex items-center gap-2 flex-wrap">
+                        <button type="button" class="btn-accent text-xs"
+                                :disabled="socialProbeBusy === 'dvach'"
+                                data-social-probe="dvach"
+                                @click="probeSocialPlatform('dvach')">Проверить</button>
+                        <span v-if="socialProbeBusy === 'dvach'"
+                              class="spinner my-0"></span>
+                      </div>
+                      <label v-if="p.id === 'dvach' && socialDvachItem()"
+                             class="flex items-center gap-2 text-xs mt-2">
+                        <input type="checkbox"
+                               :checked="socialDvachItem().value === true"
+                               data-social-dvach-toggle
+                               @change="saveSocialFlag('flags.social_source_dvach_enabled', $event.target.checked)">
+                        <span>{{ socialDvachItem().value === true
+                          ? 'Двач включён' : 'Двач выключен' }}</span>
+                      </label>
+                    </div>
+                  </div>
+
+                  <div v-if="socialProbeResult"
+                       class="rounded-lg border border-white/10 px-3 py-2 mt-3"
+                       data-social-probe-result>
+                    <div class="text-sm font-semibold mb-1">
+                      Проверка: {{ socialProbeResult.platform }}
+                      <span class="text-xs text-gray-500">
+                        · {{ socialProbeResult.latency_ms }} ms</span>
+                    </div>
+                    <div class="flex flex-col gap-1">
+                      <div v-for="op in socialProbeResult.operations"
+                           :key="'pr-' + op.operation"
+                           class="text-xs flex items-center gap-1 flex-wrap">
+                        <span class="text-gray-400">{{
+                          socialOpLabel(op.operation) }}</span>
+                        <span :class="socialStateClass(op.status)">{{
+                          socialProbeOpLabel(op) }}</span>
+                        <span v-if="op.board" class="text-gray-500">
+                          · /{{ op.board }}/</span>
+                        <span v-if="op.thread" class="text-gray-500">
+                          · тред {{ op.thread }}</span>
+                      </div>
+                    </div>
+                    <div class="text-xs text-gray-500 mt-1">
+                      Сбой проверки не отключает источник: состояние
+                      восстанавливается после следующего успешного вызова.
+                    </div>
+                  </div>
+                  <div v-if="socialProbeError"
+                       class="text-xs text-red-300 mt-2"
+                       data-social-probe-error>{{ socialProbeError }}</div>
+
+                  <div v-if="socialBoards"
+                       class="rounded-lg border border-white/10 px-3 py-2 mt-3"
+                       data-social-boards>
+                    <div class="flex items-center gap-2 flex-wrap mb-1">
+                      <div class="text-sm font-semibold">
+                        Разрешённые доски Двача</div>
+                      <button type="button" class="btn-ghost text-xs"
+                              :disabled="socialBoardsBusy"
+                              @click="loadSocialBoards(true)"
+                              aria-label="Обновить каталог досок">⟳</button>
+                      <span v-if="socialBoardsBusy"
+                            class="spinner my-0"></span>
+                    </div>
+                    <div class="text-xs text-gray-400 mb-2"
+                         data-social-boards-summary>
+                      <template v-if="socialBoardsAll">
+                        Ограничения нет: разрешены все публичные доски.
+                        Снимите отметку с доски, чтобы ограничить набор.
+                      </template>
+                      <template v-else>
+                        Разрешено досок: {{ (socialBoardsDraft || []).length }}
+                        из {{ socialBoards.count }}.
+                      </template>
+                    </div>
+                    <div class="grid gap-1 md:grid-cols-2 max-h-72 overflow-auto"
+                         data-social-board-list>
+                      <label v-for="b in (socialBoards.boards || [])"
+                             :key="'board-' + b.id"
+                             class="flex items-center gap-2 text-xs"
+                             :data-social-board-row="b.id">
+                        <input type="checkbox"
+                               :checked="socialBoardSelected(b.id)"
+                               @change="toggleSocialBoard(b.id)">
+                        <span class="font-mono shrink-0">/{{ b.id }}/</span>
+                        <span class="text-gray-400 truncate">{{ b.title }}</span>
+                      </label>
+                    </div>
+                    <div class="flex items-center gap-2 mt-2 flex-wrap">
+                      <button type="button" class="btn-accent text-xs"
+                              :disabled="socialBoardsSaving || socialBoardsBusy"
+                              data-social-save-boards
+                              @click="saveSocialBoards">Сохранить доски</button>
+                      <span v-if="socialBoardsSaving"
+                            class="spinner my-0"></span>
+                      <span v-if="socialBoardsError"
+                            class="text-xs text-red-300"
+                            data-social-boards-error>{{ socialBoardsError }}</span>
+                    </div>
+                  </div>
+                  <div v-else-if="socialBoardsError"
+                       class="text-xs text-red-300 mt-2"
+                       data-social-boards-error>{{ socialBoardsError }}</div>
+
+                  <div v-if="(socialStatus.outcomes || []).length"
+                       class="rounded-lg border border-white/10 px-3 py-2 mt-3"
+                       data-social-outcomes>
+                    <div class="text-sm font-semibold mb-1">
+                      Последние исходы</div>
+                    <div class="text-xs text-gray-500 mb-1">
+                      Из существующей диагностики (mca_events); в чат этот
+                      отчёт не отправляется.
+                    </div>
+                    <div v-for="(o, oi) in socialStatus.outcomes"
+                         :key="'outcome-' + oi"
+                         class="text-xs flex gap-2 flex-wrap"
+                         data-social-outcome-row>
+                      <span class="text-gray-500">{{
+                        socialOutcomeTime(o.ts) }}</span>
+                      <span class="font-mono">{{ o.event_name }}</span>
+                      <span :class="o.outcome === 'success'
+                                      ? 'text-green-400'
+                                      : (o.outcome === 'failed'
+                                        ? 'text-red-300' : 'text-gray-400')">{{
+                        socialOutcomeLabel(o.outcome) }}</span>
+                      <span v-if="o.status" class="text-gray-500">
+                        · {{ o.status }}</span>
+                      <span v-if="o.reason_code" class="text-gray-500">
+                        · {{ o.reason_code }}</span>
+                      <span v-if="o.duration_ms" class="text-gray-500">
+                        · {{ o.duration_ms }} ms</span>
+                    </div>
+                  </div>
+                </template>
+              </div>
+
               <!-- ── B07: секция «Время и источники» — функция Фактчека на
                    его workspace-вкладке «Основные настройки» (НЕ карточка
                    модуля). Объясняет реальный гейт temporal.tool_enabled:

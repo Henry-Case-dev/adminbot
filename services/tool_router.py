@@ -2600,6 +2600,35 @@ class ToolRouter:
         duration_ms = int((time.monotonic() - started) * 1000)
         if name == "read_source_code":
             self._emit_read_source_outcome(result, ctx, duration_ms)
+        elif name == "search_social_sources":
+            self._emit_social_outcome(result, ctx, duration_ms)
+
+    def _emit_social_outcome(self, result, ctx, duration_ms: int) -> None:
+        """LP-12-C (§12.6): исход социального вызова в существующий журнал.
+
+        Единственный стор — `mca_events` (component `social_sources`);
+        второго журнала нет. Только коды/числа/имена операций, без текстов,
+        URL и секретов; `trace_id` — существующее correlation_id хода, чтобы
+        событие приклеивалось к диагностике хода.
+        """
+        try:
+            payload = json.loads(result) if isinstance(result, str) else {}
+            if not isinstance(payload, dict):
+                return
+            from services.social_sources import control_plane as _social_cp
+            fields = _social_cp.outcome_fields(payload)
+            _mca_events.emit_mca_event(
+                "social_source_outcome", outcome=str(fields["outcome"]),
+                component="social_sources", stage="retrieve",
+                status=str(fields.get("status") or "") or None,
+                reason_code=str(fields.get("reason_code") or "") or None,
+                duration_ms=int(duration_ms or 0),
+                chat_id=getattr(ctx, "chat_id", None),
+                trace_id=getattr(ctx, "correlation_id", None),
+                source_ref_json={"platform": fields.get("platform") or "",
+                                 "operation": fields.get("operation") or ""})
+        except Exception:      # pragma: no cover - телеметрия fail-open
+            return
 
     @staticmethod
     def _emit_diag_tool_event(event_name: str, ctx, *, status: str = "",
@@ -4460,6 +4489,17 @@ class ToolRouter:
                                               "invalid_url",
                                               stage="validate")
                 board = target.board
+
+        # LP-12-C (§12.6): управляемый набор разрешённых досок. Пустой
+        # список = без ограничения (поведение LP-12-B не меняется). Доска
+        # вне списка — типизированный unsupported без сети; это не выключает
+        # источник и не влияет на другие доски/веб-поиск.
+        from services.social_sources import boards as _social_boards
+        if board and not _social_boards.is_board_allowed(board):
+            return json.dumps({"status": "unsupported", "error": "unsupported",
+                               "reason": "board_not_allowed",
+                               "retryable": False, "stage": "retrieve"},
+                              ensure_ascii=False)
 
         fetcher = getattr(self.deps, "social_fetcher", None)
         adapter = _dvach.DvachAdapter(fetcher=fetcher)

@@ -941,8 +941,12 @@
       'verbalizer', 'models', 'limits', 'testing'],
     mod_factcheck: ['overview', 'settings', 'synthesizer', 'verbalizer',
       'models', 'limits', 'testing', 'history'],
-    mod_search: ['overview', 'settings', 'prompts', 'models', 'limits',
-      'testing'],
+    // LP-12-C (§12.6): «Социальные источники» — аддитивная вкладка внутри
+    // существующего раздела «Поиск» (не новая страница). Только для
+    // глобального админа (control plane); сама вкладка рендерится кастомной
+    // секцией, generic-группы поиска не меняются.
+    mod_search: ['overview', 'social', 'settings', 'prompts', 'models',
+      'limits', 'testing'],
     mod_transcribe: ['overview', 'settings', 'models', 'limits', 'testing'],
     mod_video_summary: ['overview', 'settings', 'prompts', 'models', 'limits',
       'testing'],
@@ -1012,6 +1016,8 @@
     styles: 'Стили обложки',
     // UR-F (UR-20.x): инспектор хода «Что бот видел при ответе».
     inspector: 'Что бот видел',
+    // LP-12-C (§12.6): аддитивная вкладка раздела «Поиск».
+    social: 'Социальные источники',
     // MOD-ACL-UX-01 M4A W2b-B1 (2.58.212): журнал модуля «Сон»/«Ностальгия».
     history: 'История',
   };
@@ -8068,6 +8074,24 @@
         memoryTopicsDetailKey: null,
         memoryTopicsDetailBusy: false,
         memoryTopicsDetailError: '',
+        // ── LP-12-C (§12.6): «Социальные источники» — control plane ───────
+        // Один read-источник `/api/search/social` (effective-статус из
+        // существующего capability-реестра + исходы из mca_events) и
+        // живой каталог досок. `socialBoardsAll` — пустой сохранённый список
+        // (пусто = без ограничения), черновик — явный набор для сохранения.
+        socialStatus: null,
+        socialBusy: false,
+        socialError: '',
+        socialSeq: 0,
+        socialBoards: null,
+        socialBoardsBusy: false,
+        socialBoardsError: '',
+        socialBoardsDraft: [],
+        socialBoardsAll: true,
+        socialBoardsSaving: false,
+        socialProbeBusy: '',
+        socialProbeResult: null,
+        socialProbeError: '',
         logs: [],
         logsCount: 0,
         logsLoading: false,
@@ -14680,6 +14704,14 @@
             && this.workspaceTab === 'inspector') {
           this.inspectorTabEnter();
         }
+        // LP-12-C (§12.6): effective-статус социальных источников привязан к
+        // чату (override/ACL) — смена чата перечитывает его, не новый опрос.
+        if (this.workspace && this.workspace.module
+            && this.workspace.module.id === 'mod_search'
+            && this.workspaceTab === 'social'
+            && typeof this.loadSocialStatus === 'function') {
+          this.loadSocialStatus(true);
+        }
         // VMQ-TIME-09: покрытие памяти по годам привязано к чату — смена
         // чата сбрасывает выбранный ход и перечитывает ОДИН раз (кэш
         // инвалидируется ключом чата, не таймером).
@@ -14786,6 +14818,16 @@
       // S9 (ADR-1026-8 D1): при открытии вкладки «Тестирование» модуля «Сводки
       // чатов» — однократный probe доступности API (идемпотентно, fail-open).
       workspaceTab: function (tab) {
+        // LP-12-C (§12.6): вход на «Социальные источники» — effective-статус
+        // и живой каталог досок (идемпотентно, fail-open; RBAC — глобальный
+        // админ, у остальных вкладки нет).
+        if (tab === 'social' && this.workspace && this.workspace.module
+            && this.workspace.module.id === 'mod_search') {
+          if (typeof this.loadSocialStatus === 'function') {
+            this.loadSocialStatus(true);
+            this.loadSocialBoards();
+          }
+        }
         if (tab === 'testing') this.maybeLoadSummaryTest();
         if (tab === 'styles') this.loadCoverStyles();
         // MCA-19 (T-5103/T-5116): вкладка «Модели» vision-модуля — живая
@@ -20940,6 +20982,263 @@
                      title: 'после ' + r.after_gap_months + ' мес. паузы' });
         });
         return out;
+      },
+      // ═══ LP-12-C (§12.6): «Социальные источники» — control plane ═══════
+      // Один read-источник статуса (capability-реестр) и один живой каталог
+      // досок; никаких вторых копий настроек. Флаги пишутся штатным
+      // saveConfigItem (POST /api/config, per-chat override сохраняется).
+      socialFlagItem: function (key) {
+        return this.configItemByKey(key);
+      },
+      socialFlagLine: function (key) {
+        return this.itemEffLine(this.configItemByKey(key), 'включено',
+          'выключено');
+      },
+      socialDvachItem: function () {
+        return this.configItemByKey('flags.social_source_dvach_enabled');
+      },
+      saveSocialFlag: async function (key, on) {
+        var item = this.configItemByKey(key);
+        if (!item) return false;
+        item.value = !!on;
+        var ok = await this.saveConfigItem(item);
+        if (ok) this.loadSocialStatus(true);
+        return ok;
+      },
+      socialPlatform: function (id) {
+        var list = (this.socialStatus && this.socialStatus.platforms) || [];
+        for (var i = 0; i < list.length; i++) {
+          if (list[i] && list[i].id === id) return list[i];
+        }
+        return null;
+      },
+      socialPlatformPurpose: function (id) {
+        var map = {
+          dvach: 'Публичные треды и обзоры досок 2ch — по ссылке или каталогу.',
+          x: 'Публичные посты и обсуждения — только при официальном доступе.',
+          reddit: 'Обсуждения, опыт и мнения людей.',
+          hn: 'Технические обсуждения, запуски и отзывы.',
+          youtube: 'Публичные описания и обсуждения видео.',
+          linkedin: 'Профессиональные публикации и опыт.',
+          instagram: 'Публичные публикации и профили.',
+          appstore: 'Карточки приложений, отзывы и рейтинги.',
+        };
+        return map[id] || 'Публичный источник.';
+      },
+      socialPlatformStatusLabel: function (p) {
+        var status = (p && p.status) || 'unknown';
+        if (status === 'ready') return 'готово';
+        if (status === 'disabled') return 'выключено';
+        if (status === 'temporarily_unavailable') return 'временно недоступно';
+        if (status === 'quota_exhausted') return 'квота исчерпана';
+        if (status === 'unsupported') return 'не поддерживается';
+        return 'нет данных';
+      },
+      socialPlatformBadgeClass: function (p) {
+        var status = (p && p.status) || 'unknown';
+        if (status === 'ready') return 'badge-ok';
+        if (status === 'temporarily_unavailable'
+            || status === 'quota_exhausted') return 'badge-warn';
+        return 'badge-muted';
+      },
+      socialEffectiveLabel: function () {
+        var eff = (this.socialStatus && this.socialStatus.effective) || {};
+        var status = eff.status || 'unknown';
+        if (status === 'ready') return 'публичные источники доступны';
+        if (status === 'disabled') return 'выключено';
+        if (status === 'temporarily_unavailable') return 'временно недоступно';
+        if (status === 'unsupported') return 'нет активной площадки';
+        return 'нет данных';
+      },
+      socialOpLabel: function (op) {
+        var map = {browse: 'обзор', read: 'чтение', search: 'поиск',
+                   archive: 'архив', boards: 'каталог досок'};
+        return map[op] || op;
+      },
+      socialStateLabel: function (state, reason) {
+        if (state === 'available' || state === 'ready') return 'доступно';
+        if (state === 'disabled') return 'выключено';
+        if (state === 'temporarily_unavailable') return 'временно недоступно';
+        if (state === 'quota_exhausted') return 'квота исчерпана';
+        if (state === 'ok' || state === 'partial') return 'ок';
+        if (state === 'error') return 'ошибка';
+        if (state === 'not_attempted') return 'не проверялось';
+        if (state === 'unsupported') {
+          if (reason === 'no_native_search') return 'нет нативного поиска';
+          if (reason === 'no_native_archive') return 'нет архива';
+          if (reason === 'no_backend') return 'адаптера нет';
+          return 'не поддерживается';
+        }
+        return 'нет данных';
+      },
+      socialStateClass: function (state) {
+        if (state === 'available' || state === 'ready'
+            || state === 'ok' || state === 'partial') return 'text-green-400';
+        if (state === 'temporarily_unavailable'
+            || state === 'quota_exhausted') return 'text-amber-300';
+        if (state === 'error') return 'text-red-300';
+        return 'text-gray-500';
+      },
+      socialOutcomeLabel: function (outcome) {
+        if (outcome === 'success') return 'успех';
+        if (outcome === 'failed') return 'ошибка';
+        if (outcome === 'skipped') return 'пропущено';
+        if (outcome === 'silent') return 'без вызова';
+        return outcome || 'нет данных';
+      },
+      socialOutcomeTime: function (ts) {
+        if (!ts) return '—';
+        try {
+          return new Date(ts * 1000).toLocaleString();
+        } catch (e) { return '—'; }
+      },
+      socialProbeOpLabel: function (op) {
+        if (!op) return 'нет данных';
+        if (op.status === 'ok' || op.status === 'partial') {
+          return 'ок' + (op.count ? (' · найдено: ' + op.count) : '');
+        }
+        if (op.status === 'error') {
+          return 'ошибка'
+            + (op.error && op.error.code ? (' (' + op.error.code + ')') : '');
+        }
+        return this.socialStateLabel(op.status, op.reason);
+      },
+      loadSocialStatus: async function (force) {
+        if (this.socialBusy && force !== true) return;
+        var seq = ++this.socialSeq;
+        this.socialBusy = true;
+        try {
+          var url = '/api/search/social';
+          if (this.activeChatId != null) {
+            url += '?chat_id=' + encodeURIComponent(this.activeChatId);
+          }
+          var data = await this.api(url, {global: true, silent403: true});
+          if (seq !== this.socialSeq) return;
+          this.socialStatus = data || null;
+          this.socialError = '';
+          if (data && data.dvach_boards) {
+            var allowed = data.dvach_boards.boards || [];
+            this.socialBoardsAll = !allowed.length;
+            if (!this.socialBoardsAll) this.socialBoardsDraft = allowed.slice();
+          }
+        } catch (e) {
+          if (seq !== this.socialSeq) return;
+          this.socialStatus = null;
+          this.socialError = (e && e.status === 403) ? 'restricted'
+            : ((e && e.status) ? ('HTTP ' + e.status) : 'ошибка сети');
+        } finally {
+          if (seq === this.socialSeq) this.socialBusy = false;
+        }
+      },
+      loadSocialBoards: async function (force) {
+        if (this.socialBoardsBusy && force !== true) return;
+        this.socialBoardsBusy = true;
+        this.socialBoardsError = '';
+        try {
+          var url = '/api/search/social/boards'
+            + (force === true ? '?refresh=1' : '');
+          var data = await this.api(url, {global: true, silent403: true});
+          this.socialBoards = data || null;
+          if (!data || !data.ok) {
+            this.socialBoardsError = 'каталог досок недоступен';
+            return;
+          }
+          var allowed = data.allowed || [];
+          this.socialBoardsAll = !allowed.length;
+          if (!this.socialBoardsAll) this.socialBoardsDraft = allowed.slice();
+        } catch (e) {
+          this.socialBoards = null;
+          this.socialBoardsError = (e && e.status === 403)
+            ? 'раздел доступен глобальному администратору'
+            : ((e && e.status) ? ('HTTP ' + e.status) : 'ошибка сети');
+        } finally {
+          this.socialBoardsBusy = false;
+        }
+      },
+      socialBoardSelected: function (id) {
+        if (!this.socialBoards) return false;
+        if (this.socialBoardsAll) return true;
+        return (this.socialBoardsDraft || []).indexOf(id) >= 0;
+      },
+      toggleSocialBoard: function (id) {
+        var all = ((this.socialBoards && this.socialBoards.boards) || [])
+          .map(function (b) { return b.id; });
+        var draft = this.socialBoardsAll ? all.slice()
+          : (this.socialBoardsDraft || []).slice();
+        var idx = draft.indexOf(id);
+        if (idx >= 0) draft.splice(idx, 1);
+        else draft.push(id);
+        if (all.length && draft.length === all.length) {
+          this.socialBoardsAll = true;
+          this.socialBoardsDraft = [];
+        } else {
+          this.socialBoardsAll = false;
+          this.socialBoardsDraft = draft;
+        }
+      },
+      saveSocialBoards: async function () {
+        if (this.socialBoardsSaving) return;
+        var payload = this.socialBoardsAll
+          ? [] : (this.socialBoardsDraft || []).slice();
+        if (!this.socialBoardsAll && !payload.length) {
+          this.socialBoardsError = 'выберите хотя бы одну доску '
+            + 'или разрешите все';
+          return;
+        }
+        this.socialBoardsSaving = true;
+        this.socialBoardsError = '';
+        try {
+          var res = await this.api('/api/search/social/dvach/boards', {
+            global: true, method: 'PUT',
+            body: JSON.stringify({boards: payload}),
+          });
+          this.socialBoardsAll = !!(res && res.all_boards_allowed);
+          this.socialBoardsDraft = this.socialBoardsAll
+            ? [] : ((res && res.boards) || []).slice();
+          this.toast('Разрешённые доски сохранены', 'ok');
+          await this.loadSocialStatus(true);
+          await this.loadSocialBoards();
+        } catch (e) {
+          var detail = (e && e.message) || null;
+          if (e && e.status === 422 && detail
+              && typeof detail === 'object' && detail.rejected) {
+            var known = detail.rejected.filter(function (r) {
+              return r && r.reason === 'unknown_board';
+            }).length;
+            this.socialBoardsError = 'не сохранено: '
+              + detail.rejected.length + ' недопустимых досок'
+              + (known ? (' (' + known + ' нет в каталоге)') : '');
+          } else if (e && e.status === 503) {
+            this.socialBoardsError = 'каталог досок недоступен: '
+              + 'список не изменён';
+          } else {
+            this.socialBoardsError = (e && e.status === 403) ? 'нет права'
+              : ((e && e.status) ? ('HTTP ' + e.status) : 'ошибка сети');
+          }
+        } finally {
+          this.socialBoardsSaving = false;
+        }
+      },
+      probeSocialPlatform: async function (platform) {
+        if (this.socialProbeBusy) return;
+        this.socialProbeBusy = platform;
+        this.socialProbeResult = null;
+        this.socialProbeError = '';
+        try {
+          var data = await this.api('/api/search/social/probe', {
+            global: true, method: 'POST',
+            body: JSON.stringify({platform: platform}),
+          });
+          this.socialProbeResult = data || null;
+          await this.loadSocialStatus(true);
+        } catch (e) {
+          this.socialProbeError = (e && e.status === 429)
+            ? 'повтор проверки чаще 5 секунд'
+            : ((e && e.status === 403) ? 'нет права'
+              : ((e && e.status) ? ('HTTP ' + e.status) : 'ошибка сети'));
+        } finally {
+          this.socialProbeBusy = '';
+        }
       },
       loadMemoryTopics: async function (force) {
         if (this.memoryTopicsBusy && force !== true) return;
@@ -29783,6 +30082,14 @@
         if (m.id === 'mod_initiative') {
           return ['overview', 'text', 'memes', 'publications',
                   'diagnostics'].indexOf(tabId) >= 0;
+        }
+        // LP-12-C (§12.6): control plane социальных источников — только
+        // глобальному админу (RBAC endpoint'а тот же). Вкладка не появляется
+        // как «пустышка» у обычного админа/модератора.
+        if (tabId === 'social') {
+          return m.id === 'mod_search'
+            && (this.isGlobalAdminEffective === true
+                || this.isGlobalAdmin === true);
         }
         if (tabId === 'overview') return true;
         // W2b-B1 (H-2): «История» — только реальные строки своего журнала
