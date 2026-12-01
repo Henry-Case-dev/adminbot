@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-03T11:55:00Z",
+  "updated": "2026-12-03T12:05:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9421,6 +9421,16 @@
         "session": "ses_dcd24da38ffe0j7Lh40CFKCI18",
         "scope": "root cause, four media forms, no duplicate edit path, one send/reserve/commit, writer text, unsupported hardening, pre-existing failures"
       }
+    },
+    {
+      "id": "FIX-MEDIA-READINESS-RACE-01",
+      "title": "Устранить гонку готовности vision и зависший vision.pending_intent (фото-ход ждал ~6 минут при уже готовом анализе)",
+      "status": "READY",
+      "priority": "P1",
+      "queue_position": 61,
+      "blocked_by": [],
+      "source_path": "plans/progress_scope.json#release_2_58_292.live_e2e",
+      "evidence": "Live 2.58.292 turn: vision analysis success 19:39:55 (asset 32908a0c), readiness check 19:40:10 reported analysis=pending reason=vision_queued, created vision.pending_intent job ce110a79 (queued, deadline 20:10:10), turn resumed only 19:45:50 (latency 357981 ms in L1_PLAN). The pending_intent job stayed queued after the turn completed."
     }
   ],
   "owner_inputs": [
@@ -17147,7 +17157,7 @@
       "shop_store": "v53 planned"
     },
     "release_2_58_292": {
-      "status": "DEPLOYING",
+      "status": "DONE",
       "base": "bfea4f164",
       "slices": [
         "FIX-IMAGE-EDIT-SIMPLE-TOOLS-01",
@@ -17180,7 +17190,24 @@
         "result": "Union proven both directions (15/21 hunks identical), deviations match the approved reviews, 121 target tests with 2 pre-existing, direct 461/7 and image 435/1 matching base, version 5/9 reverse-equal, no prompts/media/DDL/handlers/web, rollback bfea4f164. The EOF blank line is accepted to preserve blob equality."
       },
       "assembly_result": "14 files; union built by 3-way merge with 163 and 91 changed lines summing both candidates; directional diffs reproduce 15/21 hunks identically; single-source files blob-identical; 121 target tests (2 pre-existing), direct 461/7 and image 435/1 matching base; one known blank line at EOF kept for blob equality.",
-      "live_e2e": "Production reports 2.58.292 (public health 200). Orchestrator sent a photo + caption «Бот, отредактируй это изображение: сделай фон синим» in «Тестовая» at 07:39 through the authenticated embedded browser (upload via file-input stash + DataTransfer; the modal send button ignores JS clicks, the message went out after focusing the caption and pressing Enter). Awaiting the bot reply; earlier turns took up to ~7 minutes because of an L1 planner timeout, so the wait is bounded, not a hang judgement."
+      "live_e2e": {
+        "image_edit": "PASSED. «Тестовая» photo + caption «сделай фон синим» (tg 23, smart_messages 2452428, 19:39:49Z) -> DIRECT_TRIGGER keyword addressed -> L1_PLAN run a163968e capabilities media_download,image_edit -> media_download superseded by image_edit -> TOOL_CALL_START edit_image 19:45:51 -> provider 53s -> ACTION_PRODUCED art_8f56ae8bc131edbddf33e2d788d22f18 (asset_kind=edited, image/png, 378981 B) -> ACTION_DELIVERED tg 24 19:46:45 -> mca_bot_outputs 2162 delivered source_feature=image_edit. No SVG, no download_failed, no tool_not_active/unknown_tool_argument/references_unsupported. Verified visually in the client: edited photo with blue background, reply-quote of the original caption, no text advice.",
+        "source_reader": "NOT CONFIRMED in that run; the Orchestrator sent «Бот, посмотри свой код: как устроен сервис image_generation?» at 07:53 through the authenticated browser after the deploy; journal verification pending.",
+        "reservation": "0 image_reservation rows and unchanged worker_budget.image_calls because flags.budgets_enabled=False -> image_reserve_mode legacy; the artifact and mca_bot_outputs rows are the delivery proof. Legacy-mode accounting gap recorded, not introduced by 2.58.292."
+      },
+      "deployed": {
+        "prod_commit": "5e1fcc12",
+        "docs_overlay": "3d1dea18e",
+        "version": "2.58.292",
+        "schema": "v51 / 134 tables",
+        "health": "local+public /healthz 200 {version 2.58.292}",
+        "unit": "active, NRestarts=0",
+        "journal": "0 ImportError, 0 client-closed, 0 HTTP 500; 4 known semantic-batch tracebacks, 6 expected post-restart ERRORs",
+        "disk": "19.5 GiB used, cleanup removed 0, 41.3 GB free",
+        "settings": "566 rows unchanged (md5 + max(updated_at))",
+        "rollback": "git checkout -B release/2.58.292 bfea4f164 && systemctl restart admin_bot (not executed)",
+        "record": "plans/reports/release-2.58.292-delivery.md"
+      }
     }
   }
 }
