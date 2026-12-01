@@ -209,14 +209,17 @@ def test_l1_owner_contract_byte_intact():
         ' "memory_scope": "auto"}', 1) \
         + cp._DIRECT_L1_MEMORY_SCOPE_EVR6
     assert cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT == (
-        cp.PREV_DIRECT_L1_PLANNER_EVR6
-        .replace(cp._DIRECT_L1_PLANNER_RULES_PA5W2,
-                 cp._DIRECT_L1_PLANNER_RULES_P0GM)
-        .replace(' "memory_scope": "auto"}',
-                 ' "memory_scope": "auto",\n "final_goal": ""}', 1)
-        + cp._DIRECT_L1_FINAL_GOAL_P0GM
-        + cp._DIRECT_L1_MEDIA_ACTIONS_P0GM).replace(
-        cp._DIRECT_L1_PARTICIPATION_R3, cp._DIRECT_L1_PARTICIPATION_R4)
+        (cp.PREV_DIRECT_L1_PLANNER_EVR6
+         .replace(cp._DIRECT_L1_PLANNER_RULES_PA5W2,
+                  cp._DIRECT_L1_PLANNER_RULES_P0GM)
+         .replace(' "memory_scope": "auto"}',
+                  ' "memory_scope": "auto",\n "final_goal": ""}', 1)
+         + cp._DIRECT_L1_FINAL_GOAL_P0GM
+         + cp._DIRECT_L1_MEDIA_ACTIONS_P0GM).replace(
+            cp._DIRECT_L1_PARTICIPATION_R3,
+            cp._DIRECT_L1_PARTICIPATION_R4).replace(
+            cp._DIRECT_L1_PLANNER_RULES_P0GM,
+            cp._DIRECT_L1_PLANNER_RULES_SC12))
     # EVOL W17: слепок EVR1 — ровно прод-байты 2.58.147 (две фазы добавлены
     # поверх них, ничего не переписано).
     assert cp.PREV_DIRECT_L1_PLANNER_EVR1 == (
@@ -255,6 +258,8 @@ def test_ladder_and_rollback_chain():
     # 2.58.113, L2 — evidence-discipline (EVR1) → tech-reasoning (EVR0) → R3b
     assert pm.ROLLBACK_MIGRATIONS[L1_KEY] == [
         (cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT,
+         cp.PREV_DIRECT_L1_PLANNER_SC0),
+        (cp.PREV_DIRECT_L1_PLANNER_SC0,
          cp.PREV_DIRECT_L1_PLANNER_P0GM),
         (cp.PREV_DIRECT_L1_PLANNER_P0GM,
          cp.PREV_DIRECT_L1_PLANNER_EVR6),
@@ -314,7 +319,8 @@ def test_labels_and_fingerprint_consistent():
     # «конечный результат vs материал» + поле final_goal).
     # P0T-REPLY-01 (28.11.2026): метка L1 — ревизия R4 (область Direct +
     # источник цели «окно или сообщение текущего хода»).
-    assert "l1-planner-delivery-scope" in pr.factory_revision(
+    # LP-12-B (01.12.2026): метка L1 — ревизия SC12 (правило 4 §12.1).
+    assert "l1-planner-social-selection" in pr.factory_revision(
         "direct.base.l1_planner")
     # EVOL v5 §12.2 (04.11.2026): метка L2 — ревизия с секцией возражения.
     assert "l2-writer-self-correction-rca1" in pr.factory_revision(

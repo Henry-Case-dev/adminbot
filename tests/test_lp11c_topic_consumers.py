@@ -148,7 +148,7 @@ def test_topics_object_is_additive_and_canon_unchanged():
     assert topics["properties"]["mode"]["enum"] == ["catalog", "topic"]
     assert topics["properties"]["limit"]["minimum"] == 1
     # Canon не меняется: объект добавлен в существующий инструмент.
-    assert len(TOOL_CALLING_TOOLS) == 18
+    assert len(TOOL_CALLING_TOOLS) == 19
 
 
 def test_no_subjective_rating_or_rank_fields_in_contract():

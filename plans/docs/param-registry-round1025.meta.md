@@ -1,12 +1,12 @@
 # F8 — `param-registry-round1025` — провенанс `.meta.md`
 
 - **APP_VERSION:** `2.58.283`
-- **HEAD (short):** `a994d9dde`
+- **HEAD (short):** `307ec2535`
 - **Источник:** `services/param_catalog.py` (REGISTRY/GROUPS/_TAB_BY_GROUP/TAB_RULES) + `inventory.tsv` (10.14) для дельты.
-- **Счётчики каталога:** REGISTRY **668** / GROUPS **121** / `_TAB_BY_GROUP` **119** / TAB_RULES **23**.
-- **Реестр:** 668 строк == REGISTRY.
+- **Счётчики каталога:** REGISTRY **676** / GROUPS **123** / `_TAB_BY_GROUP` **121** / TAB_RULES **23**.
+- **Реестр:** 676 строк == REGISTRY.
 - **inventory.tsv (10.14):** 401 baseline-ключей.
-- **Дельта 411 → 668 = 267** новых ключей (`status=new`).
+- **Дельта 411 → 676 = 275** новых ключей (`status=new`).
 - **Команда генерации:** `python tools/gen_param_registry_round1025.py`
 - **Проверка (маркер):** `python tools/gen_param_registry_round1025.py --check`
 
@@ -22,7 +22,7 @@
 - `-` = поле неприменимо/отсутствует (документированное отсутствие).
 - `ui_visibility=api-only` — ключ существует (env/каталог), но UI-места нет → **не** считается сохранённым в UI.
 
-## Дельта 411 → 668 = 267 (ключи, отсутствовавшие в inventory.tsv)
+## Дельта 411 → 676 = 275 (ключи, отсутствовавшие в inventory.tsv)
 
 - `api_token`
 - `betterstack_host`
@@ -66,6 +66,8 @@
 - `flags.self_diag_repo_origin`
 - `flags.self_model_enabled`
 - `flags.send_recheck_enabled`
+- `flags.social_source_dvach_enabled`
+- `flags.social_sources_enabled`
 - `flags.stories_manage_enabled`
 - `flags.stories_vitrina_enabled`
 - `flags.style_scope_enabled`
@@ -111,6 +113,8 @@
 - `keys.random_quantum_provider`
 - `keys.random_quantum_refill_low_watermark`
 - `keys.random_quantum_request_timeout_seconds`
+- `keys.service_primary_api_key`
+- `keys.service_reserve_api_key`
 - `keys.summary_l1_api_key`
 - `keys.summary_l2_api_key`
 - `keys.vision_api_key`
@@ -240,6 +244,10 @@
 - `models.image_model`
 - `models.image_style_base_url`
 - `models.image_style_model`
+- `models.service_primary_base_url`
+- `models.service_primary_model_name`
+- `models.service_reserve_base_url`
+- `models.service_reserve_model_name`
 - `models.summary_l1_base_url`
 - `models.summary_l1_model_name`
 - `models.summary_l2_base_url`

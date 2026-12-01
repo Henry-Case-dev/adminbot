@@ -224,14 +224,15 @@ class TestToolSchema:
         # SELF-DIAG-01 D3: `inspect_runtime` — 17-я запись канона;
         # D5/D6 добавил 18-ю `prompt_readback` (не второй
         # диагностический tool, а защищённый readback промпта).
-        assert tool_schemas.TOOL_CALLING_TOOLS[-2] is \
+        assert tool_schemas.TOOL_CALLING_TOOLS[-3] is \
             tool_schemas.TOOL_INSPECT_RUNTIME
         assert tool_schemas.TOOL_CALLING_TOOLS[16] is \
             tool_schemas.TOOL_INSPECT_RUNTIME
         names = [item["function"]["name"]
                  for item in tool_schemas.active_tools()]
         assert "inspect_runtime" in names
-        assert names[-1] == "prompt_readback"
+        assert names[-2] == "prompt_readback"
+        assert names[-1] == "search_social_sources"
         # Ни одного отдельного LLM-tool под Linux-команды.
         assert not any(name in names for name in
                        ("journalctl", "df", "ps", "systemctl", "sql_query"))

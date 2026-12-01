@@ -80,6 +80,13 @@ _ENV_BY_SEARCH_KEY = {"keys.tavily_api_key": "TAVILY_API_KEY",
                       "keys.exa_api_key": "EXA_API_KEY"}
 FACTCHECK_KEY = "flags.factcheck_enabled"
 LORE_KEY = "flags.lore_compiler_enabled"
+#: LP-12-B (§12.2/§12.6): существующий мастер поиска + секция «Социальные
+#: источники» + platform-ось реального адаптера. Нового мастера нет.
+SEARCH_ENABLED_KEY = "flags.search_enabled"
+SOCIAL_SOURCES_KEY = "flags.social_sources_enabled"
+SOCIAL_DVACH_KEY = "flags.social_source_dvach_enabled"
+#: Ключ наблюдаемого исхода dvach-подсостояния (`record_outcome`).
+SOCIAL_DVACH_OUTCOME = "social_sources:dvach"
 #: ADD-TR.3 п.4 (слайс ADTR-TOOLS, 19.10.2026): гейт модуля чекапа — тот же
 #: ключ, что у роутера 0g (`handlers/checkup.py`) и у исполнителя
 #: (`tool_router._get_bot_health`); capability «health» отражает его честно.
@@ -89,7 +96,8 @@ CHECKUP_KEY = "flags.checkup_enabled"
 #: месте, поэтому одной идентичности объекта недостаточно.
 _TOKEN_KEYS: tuple[str, ...] = (
     IMAGE_MODULE_KEY, IMAGE_BASE_URL_KEY, IMAGE_KEY, IMAGE_MODEL_KEY,
-    FACTCHECK_KEY, LORE_KEY, CHECKUP_KEY,
+    FACTCHECK_KEY, LORE_KEY, CHECKUP_KEY, SEARCH_ENABLED_KEY,
+    SOCIAL_SOURCES_KEY, SOCIAL_DVACH_KEY,
 ) + SEARCH_KEYS
 
 
@@ -114,6 +122,10 @@ class CapabilityState:
     last_result: str = RESULT_UNKNOWN      # completed-состояние вызова
     last_result_code: str = ""
     detail: str = ""                       # короткий машинный код (без секретов)
+    #: LP-12-B (§12.2/§12.6): подобъекты одной capability (per-platform truth).
+    #: Пустая tuple не сериализуется — ``as_dict()`` существующих состояний
+    #: остаётся байт-совместимым.
+    substates: tuple["CapabilityState", ...] = ()
 
     @property
     def available(self) -> bool:
@@ -121,7 +133,7 @@ class CapabilityState:
         return self.status == STATUS_READY
 
     def as_dict(self) -> dict:
-        return {
+        data = {
             "capability_id": self.capability_id,
             "title": self.title,
             "actions": list(self.actions),
@@ -140,6 +152,9 @@ class CapabilityState:
             "last_result_code": self.last_result_code,
             "detail": self.detail,
         }
+        if self.substates:
+            data["substates"] = [state.as_dict() for state in self.substates]
+        return data
 
 
 def _now_iso() -> str:
@@ -612,6 +627,129 @@ async def _build_image_edit(chat_id: int | None, now: float | None = None
                   detail=quota_detail or "ready")
 
 
+_SOCIAL_SUBSTATE_TITLES = {
+    "x": "X / Twitter",
+    "reddit": "Reddit",
+    "hn": "Hacker News",
+    "youtube": "YouTube",
+    "linkedin": "LinkedIn",
+    "instagram": "Instagram",
+    "appstore": "App Store",
+    "dvach": "Двач (2ch)",
+}
+
+
+async def _build_social_sources(chat_id: int | None,
+                                now: float | None = None) -> CapabilityState:
+    """LP-12-B (§12.2/§12.6) — социальные источники с per-platform truth.
+
+    Это НЕ звено цепочки web_search и не проверка ключей: у публичных
+    источников ключа нет. Состояние строится из тех же гейтов, что анонс и
+    исполнение (мастер поиска AND секция AND platform-ось), плюс наблюдаемый
+    исход реального вызова (`record_outcome("social_sources:dvach", …)`).
+    Семь платформ §12.2 без адаптера честно ``unsupported/no_backend``;
+    dvach — ``ready|disabled|temporarily_unavailable``. Сети здесь нет."""
+    from services.social_sources import gates as _social_gates
+    canonical = _canonical_tool_names()
+    declared = "search_social_sources" in canonical
+    base = CapabilityState(
+        capability_id="social_sources",
+        title="Социальные источники",
+        actions=("search_social_sources",),
+        executor="services.tool_router",
+        tool_name="search_social_sources" if declared else "",
+        scope="chat",
+        inputs=("platform", "operation"),
+        gates=(SEARCH_ENABLED_KEY, SOCIAL_SOURCES_KEY, SOCIAL_DVACH_KEY),
+        declared=declared, checked_at=_now_iso(), source="runtime")
+    if not declared:
+        return dataclasses.replace(base, status=STATUS_UNSUPPORTED,
+                                   reason_code="tool_absent",
+                                   detail="schema_absent")
+    master = await _social_gates.search_master_enabled(chat_id)
+    section = await _social_gates.section_enabled(chat_id)
+    dvach_on = await _social_gates.platform_enabled(chat_id, "dvach")
+    transient = _recent_transient_failure(SOCIAL_DVACH_OUTCOME, chat_id, now)
+    last_result, last_code = _outcome(SOCIAL_DVACH_OUTCOME, chat_id, now)
+
+    def _substate(capability_id: str, title: str, status: str, *,
+                  reason_code: str = "", detail: str = "",
+                  tryable: bool = False, source: str = "runtime",
+                  declared_state: bool = False) -> CapabilityState:
+        return CapabilityState(
+            capability_id=capability_id, title=title,
+            actions=("search_social_sources",) if declared_state else (),
+            executor="services.tool_router",
+            tool_name="search_social_sources" if declared_state else "",
+            scope="chat", inputs=("platform", "operation"),
+            gates=(), status=status, reason_code=reason_code,
+            checked_at=_now_iso(), source=source,
+            declared=declared_state, tryable=tryable, detail=detail)
+
+    substates: list[CapabilityState] = []
+    for platform in _social_gates.SOCIAL_PLATFORMS:
+        title = _SOCIAL_SUBSTATE_TITLES.get(platform, platform)
+        cap_id = f"social_sources:{platform}"
+        if platform != "dvach":
+            substates.append(_substate(
+                cap_id, title, STATUS_UNSUPPORTED,
+                reason_code="no_backend", detail="adapter_absent"))
+            continue
+        if not master:
+            substates.append(_substate(
+                cap_id, title, STATUS_DISABLED,
+                reason_code="master_disabled", detail="search_module_off",
+                declared_state=True))
+        elif not section:
+            substates.append(_substate(
+                cap_id, title, STATUS_DISABLED,
+                reason_code="section_disabled", detail="social_sources_off",
+                declared_state=True))
+        elif not dvach_on:
+            substates.append(_substate(
+                cap_id, title, STATUS_DISABLED,
+                reason_code="platform_disabled", detail="dvach_off",
+                declared_state=True))
+        elif transient:
+            substates.append(_substate(
+                cap_id, title, STATUS_TEMPORARILY_UNAVAILABLE,
+                reason_code="provider_unavailable", detail=transient,
+                source="outcome", declared_state=True))
+        else:
+            substates.append(_substate(
+                cap_id, title, STATUS_READY, detail="adapter_ready",
+                tryable=True, declared_state=True))
+    ready = [s for s in substates if s.status == STATUS_READY]
+    degraded = [s for s in substates
+                if s.status == STATUS_TEMPORARILY_UNAVAILABLE]
+    kwargs = {
+        "substates": tuple(substates),
+        "last_result": last_result,
+        "last_result_code": last_code,
+    }
+    if ready:
+        return dataclasses.replace(base, status=STATUS_READY, tryable=True,
+                                   detail="ready_public_sources", **kwargs)
+    if degraded:
+        return dataclasses.replace(
+            base, status=STATUS_TEMPORARILY_UNAVAILABLE,
+            reason_code="provider_unavailable", source="outcome",
+            detail=degraded[0].detail or "provider_unavailable", **kwargs)
+    if not master:
+        return dataclasses.replace(base, status=STATUS_DISABLED,
+                                   reason_code="master_disabled",
+                                   detail="search_module_off", **kwargs)
+    if not section:
+        return dataclasses.replace(base, status=STATUS_DISABLED,
+                                   reason_code="section_disabled",
+                                   detail="social_sources_off", **kwargs)
+    # Ни одной готовой платформы: честно unsupported (адаптера нет/выключен),
+    # а не disabled всей capability и не выдуманный ready.
+    return dataclasses.replace(base, status=STATUS_UNSUPPORTED,
+                               reason_code="no_active_platform",
+                               detail="all_platforms_unsupported", **kwargs)
+
+
 async def _build_web_search(chat_id: int | None, now: float | None = None
                             ) -> CapabilityState:
     """web_search — инструмент + хотя бы один поисковый ключ (tavily/exa)."""
@@ -821,6 +959,8 @@ async def resolve(capability_id: str, chat_id: int | None = None, *,
             state = await _build_web_search(chat_id, now)
         elif cap == "fact_check":
             state = await _build_fact_check(chat_id, now)
+        elif cap == "social_sources":
+            state = await _build_social_sources(chat_id, now)
         elif cap == "health":
             state = await _build_health(chat_id, now)
         elif cap == "video_summary":
@@ -885,6 +1025,19 @@ async def resolve(capability_id: str, chat_id: int | None = None, *,
                 cap, "Чтение исходного кода", "read_source_code",
                 "services.tool_router", ("read_source_code",),
                 ("url", "repo", "query", "path", "symbol"), now=now)
+        elif cap == "source_code":
+            # LP-12-B corrective: имя capability из `direct_capabilities`
+            # (SELF-DIAG-01) должно быть известно реестру — иначе L1 может
+            # назвать возможность, а диагностика честно отвечала бы `unknown`.
+            state = await _build_from_announced(
+                cap, "Чтение исходного кода", "read_source_code",
+                "services.tool_router", ("read_source_code",),
+                ("url", "repo", "query", "path", "symbol"), now=now)
+        elif cap == "deep_diagnostics":
+            state = await _build_from_announced(
+                cap, "Глубокая диагностика", "inspect_runtime",
+                "services.tool_router", ("inspect_runtime",),
+                ("area", "probe"), now=now)
         else:
             state = CapabilityState(
                 capability_id=cap, status=STATUS_UNKNOWN,
@@ -925,10 +1078,10 @@ async def capability_view(chat_id: int | None = None, *,
 
 
 _DEFAULT_VIEW_IDS: tuple[str, ...] = (
-    "image_generation", "image_edit", "web_search", "fact_check",
-    "video_summary", "chat_memory", "chat_history", "user_memory",
-    "historical_search", "image_understanding", "transcription",
-    "media_download", "fetch_url", "statistics",
+    "image_generation", "image_edit", "web_search", "social_sources",
+    "fact_check", "video_summary", "chat_memory", "chat_history",
+    "user_memory", "historical_search", "image_understanding",
+    "transcription", "media_download", "fetch_url", "statistics",
 )
 
 

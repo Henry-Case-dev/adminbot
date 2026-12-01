@@ -67,7 +67,7 @@ class TestCatalogParity:
         # QND-NONDET (10.11.2026): +32 REGISTRY / +2 GROUPS (квантовое
         # расписание и вероятность публикации на существующих вкладках).
         assert len(REGISTRY) == 668, len(REGISTRY)
-        assert len(GROUPS) == 121
+        assert len(GROUPS) == 123
         from config.settings import Settings
         import dataclasses
         # NOST-REWORK W2 (28.10.2026, NOST-12): +1 поле Settings

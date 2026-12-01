@@ -206,9 +206,9 @@ class TestTabMappingAudit:
         # +2 mapped (mod_initiative/mod_nostalgia) → 613/121/119.
         # ФАКТ после фиксации счётчиков: REGISTRY=638 (до этого пин 606 уже
         # дрейфовал от фактического значения — см. комментарий выше).
-        assert len(pc._TAB_BY_GROUP) == 119
-        assert len(GROUPS) == 121
-        assert len(pc.REGISTRY) == 668
+        assert len(pc._TAB_BY_GROUP) == 121
+        assert len(GROUPS) == 123
+        assert len(pc.REGISTRY) == 676
 
 
 class TestModuleTabs:
@@ -281,7 +281,7 @@ class TestModuleTabs:
             "flags_module_factcheck", "flags_factcheck_delivery",
             "limits_factcheck", "temporal_factcheck"}
         assert tab_group_ids(TAB_MOD_SEARCH) == {
-            "flags_module_search", "limits_search"}
+            "flags_module_search", "flags_social_sources", "limits_search"}
 
     def test_mod_transcribe_composition(self):
         assert tab_group_ids(TAB_MOD_TRANSCRIBE) == {

@@ -132,7 +132,7 @@ def test_no_ddl_catalog_ks_tools_delta():
     # санкционированный Δ канона этого слайса (Δ тулов = +1).
     # SELF-DIAG-01 D3/D5-D6: +2 санкционированных инструмента
     # (inspect_runtime, prompt_readback) → канон 18; Δ DDL/KS = 0.
-    assert len(TOOL_CALLING_TOOLS) == 18
+    assert len(TOOL_CALLING_TOOLS) == 19
     # REGISTRY 523 (F8 --check отдельно; здесь — канон-число каталога)
     # ASAP 7 F2 (§1.6): +9 PG-only ключей L1 Planner (538→547).
     # Параллельный лейн F4 (§3.2, in-flight на момент снимка): +13
@@ -144,7 +144,7 @@ def test_no_ddl_catalog_ks_tools_delta():
     # SMART_CACHE_*/CHAT_DEDUP, replay готовых ответов удалён).
     # MOD-ACL-UX-01 amendment (09.11.2026): 595 → 606 (+11 PG-only порогов/
     # бюджетов семантического контракта уроков, группа memory_experience).
-    assert len(pc.REGISTRY) == 668
+    assert len(pc.REGISTRY) == 676
 
 
 def test_registry_47_no_new_widgets():

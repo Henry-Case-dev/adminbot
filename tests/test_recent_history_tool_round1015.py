@@ -374,7 +374,7 @@ class TestToolSetIntegration:
         # get_recent_history сохранён по имени.
         names = [t["function"]["name"] for t in TOOL_CALLING_TOOLS]
         # SELF-DIAG-01 D3/D5-D6: канон → 18 (+inspect_runtime, +prompt_readback).
-        assert len(TOOL_CALLING_TOOLS) == 18
+        assert len(TOOL_CALLING_TOOLS) == 19
         assert "get_recent_history" in names
         assert TOOL_GET_RECENT_HISTORY in TOOL_CALLING_TOOLS
 

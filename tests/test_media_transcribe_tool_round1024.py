@@ -181,7 +181,7 @@ class TestCanon:
         names = [t["function"]["name"] for t in TOOL_CALLING_TOOLS]
         # ASAP5 §20 (edit-route): канон 14 → 15 (+edit_image в хвост).
         # SELF-DIAG-01 D3/D5-D6: → 18 (+inspect_runtime, +prompt_readback).
-        assert len(names) == 18
+        assert len(names) == 19
         assert names[:10] == _FIRST_NINE + ["transcribe_video"]
         assert names[9] == "transcribe_video"
         assert names[10] == "fetch_article"      # A2 (ADR-1026-15 D5)
@@ -207,14 +207,15 @@ class TestFlag:
         names = [t["function"]["name"]
                  for t in active_tools(True, image_generation_enabled=True)]
         assert "transcribe_video" not in names
-        assert len(names) == 17                 # 9 базовых + generate_image +
+        assert len(names) == 18                 # 9 базовых + generate_image +
         #                                         fetch_article + get_user_context
         #                                         + recognize_image + fact_check
         #                                         + edit_image (ASAP5 §20)
         #                                         + read_source_code (W6)
         #                                         + inspect_runtime (D3)
         #                                         + prompt_readback (D5/D6)
-        assert len(TOOL_CALLING_TOOLS) == 18    # схема/канон безусловны
+        #                                         + search_social_sources (LP-12-B)
+        assert len(TOOL_CALLING_TOOLS) == 19    # схема/канон безусловны
 
     def test_flag_on_includes(self, monkeypatch):
         monkeypatch.setattr(type(settings),

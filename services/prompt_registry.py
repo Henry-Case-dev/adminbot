@@ -214,7 +214,10 @@ FACTORY_REVISION_LABELS: dict[str, str] = {
     # предоставленный контекст (окно или сообщение текущего хода), а не только
     # строки окна. Прежние байты — PREV_DIRECT_L1_PLANNER_P0GM (прод 2.58.273).
     # Правила/схема и прочие секции байт-в-байт.
-    "direct.base.l1_planner": "l1-planner-delivery-scope",
+    # LP-12-B (01.12.2026, §12.1): ревизия SC12 — правило 4 получает пять
+    # смысловых приоритетов источников; прочие правила/секции/схема и тексты
+    # владельца байт-в-байт. Прежние байты — PREV_DIRECT_L1_PLANNER_SC0.
+    "direct.base.l1_planner": "l1-planner-social-selection",
     # Режимы вербализатора (легаси-совместимость)
     "verbilizer.mode.casual": "mode-r1023",
     "verbilizer.mode.serious": "mode-r1023",
@@ -431,8 +434,10 @@ FACTORY_REVISION_SEALS: dict[str, tuple[str, str]] = {
     # получила область Direct и источник цели «окно или сообщение текущего
     # хода» (метка l1-planner-delivery-scope). Печать содержимого обновлена
     # вместе с текстом в том же коммите.
-    "direct.base.l1_planner": ("l1-planner-delivery-scope",
-                               "64a80fb8c4ff"),
+    # LP-12-B (01.12.2026): правило 4 (SC12) — метка
+    # l1-planner-social-selection, печать 8e6536a6226d.
+    "direct.base.l1_planner": ("l1-planner-social-selection",
+                               "8e6536a6226d"),
     "verbilizer.mode.casual": ("mode-r1023", "60feacddfea8"),
     "verbilizer.mode.serious": ("mode-r1023", "0ffb292caf70"),
     "verbilizer.mode.deep_research": ("mode-no-meta-lexical", "81721f7406a9"),
@@ -3081,8 +3086,12 @@ def factory_set_fingerprint() -> str:
 #: сообщение текущего хода), а не только строки окна (метка
 #: ``l1-planner-delivery-scope``, печать ``64a80fb8c4ff``); правила, схема и
 #: прочие каноны, включая тексты владельца, байт-в-байт.
-#: Было ``bd06a8a1a782``, стало ``1c03efc3e98b``.
-FACTORY_SET_SHA256_12 = "1c03efc3e98b"
+#: LP-12-B (01.12.2026, §12.1): changed = 1 — ``direct.base.l1_planner``:
+#: правило 4 получило пять смысловых приоритетов источников (метка
+#: ``l1-planner-social-selection``, печать ``8e6536a6226d``); правила 1-3/5-9,
+#: схема и прочие каноны, включая тексты владельца, байт-в-байт.
+#: Было ``1c03efc3e98b``, стало ``25c48d093c8e``.
+FACTORY_SET_SHA256_12 = "25c48d093c8e"
 
 
 

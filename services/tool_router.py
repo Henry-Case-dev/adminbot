@@ -56,6 +56,7 @@ Egress не расширяется.
 """
 import asyncio
 import base64
+import copy
 import datetime
 import dataclasses
 import hashlib
@@ -1568,6 +1569,46 @@ def _truncate(text: str, limit: int) -> str:
     return clip_at_boundary(body, boundary).rstrip() + "…"
 
 
+def _fit_social_payload(payload: dict, limit: int,
+                        *, source: str = "window") -> tuple[dict, "Truncation"]:
+    """LP-12-B: уложить JSON социального результата в окно evidence.
+
+    Структура (platform/url/id/даты/границы) не режется; только тексты
+    публикаций укорачиваются, чтобы не разорвать JSON. Наблюдаемый конверт —
+    существующий :class:`Truncation` (тот же журнал `evidence_limits`)."""
+    original = dict(payload or {})
+    raw = json.dumps(original, ensure_ascii=False)
+    total = len(raw)
+    try:
+        boundary = int(limit)
+    except (TypeError, ValueError):
+        boundary = 0
+    if boundary <= 0 or total <= boundary:
+        return original, Truncation(
+            text=raw, effective_limit=max(0, boundary), source=source,
+            used=total, total=total, truncated=False, unit="chars")
+    fitted = copy.deepcopy(original)
+    batch = fitted.get("batch")
+    hits = batch.get("hits") if isinstance(batch, dict) else None
+    texts: list[dict] = []
+    if isinstance(hits, list):
+        texts = [hit for hit in hits if isinstance(hit, dict)
+                 and isinstance(hit.get("text"), str) and hit.get("text")]
+    fixed = total - sum(len(hit["text"]) for hit in texts)
+    budget = max(0, boundary - fixed)
+    per_text = budget // len(texts) if texts else 0
+    for hit in texts:
+        text = hit["text"]
+        hit["text"] = text[:per_text].rstrip() if per_text > 0 else ""
+    fitted_raw = json.dumps(fitted, ensure_ascii=False)
+    used = len(fitted_raw)
+    return fitted, Truncation(
+        text=fitted_raw, effective_limit=boundary, source=source,
+        used=used, total=total, truncated=True,
+        why="social_payload_chars", retrievable_remainder=max(0, total - used),
+        unit="chars", candidates_total=len(texts), candidates_kept=len(texts))
+
+
 def _parse_hit_blocks(text: str) -> list[dict]:
     """Разобрать выдачу поиска на кандидатов:
     ``{title, snippet, url[, published_at]}``.
@@ -2241,6 +2282,9 @@ class ToolRouter:
             # SELF-DIAG-01 D3: один расширяемый read-only инструмент
             # диагностики (area/probe/scope/time_window/cursor/arguments).
             "inspect_runtime": self._inspect_runtime,
+            # LP-12-B (§12.4): социальные источники (read/browse реального
+            # адаптера; search честно unsupported). Гейт — в самом handler.
+            "search_social_sources": self._search_social_sources,
             # SELF-DIAG-01 D5/D6 (`SD1-D5-02`, `SD1-AMX-04`): защищённый
             # серверный readback промпта. Типизированный запрос исполняет
             # существующий handler; второго tool-loop/ACL/промпта нет.
@@ -4323,6 +4367,165 @@ class ToolRouter:
         except Exception:      # pragma: no cover - frozen-контекст/заглушка
             pass
         return policy
+
+    async def _search_social_sources(self, arguments: dict,
+                                     ctx: ToolContext) -> str:
+        """LP-12-B (§12.4): социальные источники → ToolResult-shaped JSON.
+
+        Единственный вход в `services/social_sources/`; типизированные
+        аргументы валидируются до любой сети. В этом слайсе реально работает
+        только dvach: ``read`` (тред/один пост) и ``browse`` (обзор доски/
+        каталог досок); ``search`` честно ``unsupported`` (нативного API нет).
+        Никакой shell/CLI: model text в команды не попадает.
+
+        Гейт (мастер поиска AND секция AND platform-ось) проверяется здесь же
+        (defence in depth): stale-вызов при OFF → ``disabled`` без сети.
+        Лимит — существующее окно ``search`` + журнал ``evidence_limits``;
+        социальный контент остаётся недоверенными ДАННЫМИ, не инструкциями.
+        """
+        from services.social_sources import contract as _social_contract
+        from services.social_sources import dvach as _dvach
+        from services.social_sources import gates as _social_gates
+
+        args = arguments if isinstance(arguments, dict) else {}
+        allowed = {"platform", "operation", "query", "url", "board",
+                   "thread", "num", "source"}
+        unknown = sorted(set(args) - allowed)
+        if unknown:
+            return self._social_error("invalid_arguments", "unknown_field",
+                                      stage="validate")
+        platform = str(args.get("platform") or "").strip().lower()
+        operation = str(args.get("operation") or "").strip().lower()
+        if platform not in ("dvach",):
+            return self._social_error("invalid_arguments", "invalid_platform",
+                                      stage="validate")
+        if operation not in _social_contract.OPERATIONS:
+            return self._social_error("invalid_arguments", "invalid_operation",
+                                      stage="validate")
+        chat_id = getattr(ctx, "chat_id", None)
+        if not await _social_gates.social_sources_enabled_for_chat(
+                chat_id, platform):
+            logger.info("[tools] search_social_sources disabled | chat=%s | "
+                        "platform=%s", chat_id, platform)
+            return json.dumps({"status": "disabled", "error": "disabled",
+                               "reason": "disabled", "retryable": False,
+                               "stage": "retrieve"}, ensure_ascii=False)
+        if operation == _social_contract.OP_SEARCH:
+            return json.dumps({
+                "status": "unsupported", "error": "unsupported",
+                "reason": "no_native_search", "retryable": False,
+                "stage": "retrieve"}, ensure_ascii=False)
+
+        url = str(args.get("url") or "").strip()
+        board = str(args.get("board") or "").strip()
+        thread = str(args.get("thread") or "").strip()
+        num = str(args.get("num") or "").strip()
+        source = str(args.get("source") or "index").strip().lower()
+        if source not in ("index", "catalog"):
+            return self._social_error("invalid_arguments", "invalid_source",
+                                      stage="validate")
+        if operation == _social_contract.OP_READ:
+            if url:
+                target = _dvach.parse_dvach_url(url)
+                if target is None:
+                    return self._social_error("invalid_arguments",
+                                              "invalid_url",
+                                              stage="validate")
+                if target.kind != "thread":
+                    return self._social_error("invalid_arguments",
+                                              "thread_url_required",
+                                              stage="validate")
+                board, thread = target.board, target.thread or ""
+            if not board:
+                return self._social_error("invalid_arguments",
+                                          "board_required",
+                                          stage="validate")
+            if not thread:
+                # R1-LP12A-F2 закрыт на tool-границе: одиночный пост без
+                # явного треда не читается по `parent` (эвристика адаптера
+                # не меняется) — только явный thread.
+                return self._social_error(
+                    "invalid_arguments",
+                    "thread_required_for_post" if num else "thread_required",
+                    stage="validate")
+        elif operation == _social_contract.OP_BROWSE:
+            if thread or num:
+                return self._social_error("invalid_arguments",
+                                          "browse_does_not_accept_thread",
+                                          stage="validate")
+            if url:
+                target = _dvach.parse_dvach_url(url)
+                if target is None or target.kind != "board":
+                    return self._social_error("invalid_arguments",
+                                              "invalid_url",
+                                              stage="validate")
+                board = target.board
+
+        fetcher = getattr(self.deps, "social_fetcher", None)
+        adapter = _dvach.DvachAdapter(fetcher=fetcher)
+        try:
+            if operation == _social_contract.OP_BROWSE:
+                if board:
+                    result = await adapter.read_board(board, source=source)
+                else:
+                    result = await adapter.list_boards()
+            elif num:
+                result = await adapter.read_post(board, num, thread=thread)
+            else:
+                result = await adapter.read_thread(board, thread)
+        finally:
+            await adapter.aclose()
+
+        payload = result.to_dict()
+        window = self._evidence_window("search", ctx)
+        payload, truncation = _fit_social_payload(
+            payload, window.effective_limit, source=window.source)
+        self._record_limit(
+            ctx, "search_social_sources", truncation, stage="retrieve",
+            extra={"source_read_level": "snippet"})
+        try:
+            from services import capability_registry as _caps
+            if result.status in (_social_contract.STATUS_OK,
+                                 _social_contract.STATUS_PARTIAL):
+                _caps.record_outcome(_caps.SOCIAL_DVACH_OUTCOME,
+                                     chat_id=chat_id, ok=True)
+                _caps.record_outcome("social_sources",
+                                     chat_id=chat_id, ok=True)
+            elif result.status == _social_contract.STATUS_ERROR:
+                code = (result.safe_error.code
+                        if result.safe_error is not None else "provider_error")
+                _caps.record_outcome(_caps.SOCIAL_DVACH_OUTCOME,
+                                     chat_id=chat_id, ok=False, code=code)
+                # Верхнеуровневый ключ нужен для инвалидации кеша capability
+                # (`resolve("social_sources")`), даже если наблюдаемый исход
+                # привязан к platform-подсостоянию.
+                _caps.record_outcome("social_sources",
+                                     chat_id=chat_id, ok=False, code=code)
+        except Exception:      # pragma: no cover - телеметрия fail-open
+            pass
+        if result.status == _social_contract.STATUS_UNSUPPORTED:
+            return json.dumps({
+                "status": "unsupported", "error": "unsupported",
+                "reason": "no_native_search", "retryable": False,
+                "stage": "retrieve", "result": payload},
+                ensure_ascii=False)
+        if result.status == _social_contract.STATUS_ERROR:
+            error = result.safe_error
+            return json.dumps({
+                "status": "error", "error": "social_source_error",
+                "reason": (error.code if error is not None
+                           else "provider_error"),
+                "retryable": bool(error.retryable) if error else True,
+                "stage": "retrieve", "result": payload}, ensure_ascii=False)
+        return json.dumps({"status": result.status, "stage": "retrieve",
+                           "result": payload}, ensure_ascii=False)
+
+    @staticmethod
+    def _social_error(error: str, reason: str, *, stage: str) -> str:
+        """Типизированный отказ валидации социального инструмента (без сети)."""
+        return json.dumps({"status": "error", "error": error,
+                           "reason": reason, "retryable": False,
+                           "stage": stage}, ensure_ascii=False)
 
     async def _read_source_code(self, arguments: dict,
                                 ctx: ToolContext) -> str:

@@ -42,6 +42,10 @@ CAPABILITY_TOOLS: dict[str, tuple[str, ...]] = {
     # инструмент edit_image (маршрут Direct Chat; второй набор провайдеров
     # не создаётся).
     "image_edit": ("edit_image",),
+    # LP-12-B (§12.2/§12.4): социальные источники — параллельная capability
+    # (не звено web_search). Реальные операции — чтение/обзор; поиск честно
+    # unsupported, пока нет нативного API.
+    "social_sources": ("search_social_sources",),
     # ADD-TR.3 п.4 (слайс ADTR-TOOLS, 19.10.2026): health/checkup — реальный
     # инструмент get_bot_health (тот же путь, что канонический «чекап» 0g;
     # имя capability «health» уже принято в response_extent.CAPABILITY_TOOLS).
@@ -92,6 +96,7 @@ CAPABILITY_LABELS: dict[str, str] = {
     "video_summary": "пересказ видео",
     "image_generation": "генерация картинок",
     "image_edit": "редактирование картинок",
+    "social_sources": "социальные источники",
     "health": "здоровье сервера",
     "source_code": "чтение исходного кода",
     "deep_diagnostics": "глубокая диагностика",

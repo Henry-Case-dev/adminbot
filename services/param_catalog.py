@@ -760,6 +760,12 @@ GROUPS: tuple[GroupSpec, ...] = (
               "Мастер-рубильник модуля проверки фактов.", 3),
     GroupSpec("flags_module_search", "flags", "Модуль: Поиск",
               "Мастер-рубильник модуля интернет-поиска и реранкинга.", 4),
+    # LP-12-B (§12.6): секция «Социальные источники» внутри вкладки «Поиск».
+    # Порядок 11 (свободный после снятого «Умного кэша»); в самой вкладке
+    # соседствует с flags_module_search, новых вкладок/мастеров нет.
+    GroupSpec("flags_social_sources", "flags", "Социальные источники",
+              "Публичные социальные источники: секция и реально "
+              "подключённые платформы.", 11),
     GroupSpec("flags_module_transcribe", "flags", "Модуль: Транскрипт",
               "Мастер-рубильник распознавания голосовых и видео.", 5),
     GroupSpec("flags_module_video_summary", "flags", "Модуль: Выжимка видео",
@@ -4361,6 +4367,30 @@ def _build_registry() -> dict[str, ParamSpec]:
         field, title, group, desc = row
         add(ParamSpec(field, field, CATEGORY_FLAGS, title, "bool",
                       group=group, description=desc))
+    # LP-12-B (§12.2/§12.6): ровно две product-оси внутри существующей
+    # вкладки «Поиск» (REGISTRY +2, GROUPS +1). Новый мастер не вводится:
+    # effective = flags.search_enabled AND секция AND platform-ось. Заводской
+    # дефолт — ON (config_cache._PG_ONLY_BOOL_DEFAULTS; PET_PROJECT), явный
+    # выбор владельца/чата важнее. Секретов/ключей у публичного dvach нет.
+    add(ParamSpec(None, None, CATEGORY_FLAGS,
+                  "Социальные источники включены", "bool",
+                  secret=False, pg_id="flags.social_sources_enabled",
+                  group="flags_social_sources",
+                  description="Секция публичных социальных источников внутри "
+                              "поиска: чтение обсуждений и публикаций по "
+                              "ссылке. Выключено — социальные источники не "
+                              "объявляются и не вызываются, веб-поиск "
+                              "работает как раньше."))
+    add(ParamSpec(None, None, CATEGORY_FLAGS,
+                  "Двач (2ch) включён", "bool",
+                  secret=False,
+                  pg_id="flags.social_source_dvach_enabled",
+                  group="flags_social_sources",
+                  description="Реальный публичный адаптер Двача (2ch): чтение "
+                              "тредов и обзор досок. Выключено — платформа "
+                              "честно недоступна, остальные источники не "
+                              "затронуты. Постинг/капча/личные данные не "
+                              "используются."))
     # ASAP 7 (F3, §3.2): модуль «Инициатива» — 4 тумблера + 5 лимитов
     # (pg_id — человекочитаемые ключи; дефолты — существующие Settings-атрибуты).
     for spec in _INTENT:
@@ -5048,7 +5078,11 @@ TAB_RULES: tuple[tuple[str, tuple[tuple[str, object], ...]], ...] = (
         (CATEGORY_TEMPORAL, frozenset({"temporal_factcheck"})),
     )),
     (TAB_MOD_SEARCH, (
-        (CATEGORY_FLAGS, frozenset({"flags_module_search"})),
+        (CATEGORY_FLAGS, frozenset({"flags_module_search",
+                                    # LP-12-B (§12.6): секция социальных
+                                    # источников — IN-PLACE (TAB_RULES без
+                                    # роста), рядом с мастером поиска.
+                                    "flags_social_sources"})),
         (CATEGORY_LIMITS, frozenset({"limits_search"})),
     )),
     (TAB_MOD_TRANSCRIBE, (

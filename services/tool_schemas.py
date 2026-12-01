@@ -64,6 +64,16 @@ asset_selector/question; URL/API key/модель от LLM НЕ принимаю
 LLM-доступности — env-only `MCA_VISION_TOOL_ENABLED` (`active_tools`);
 серверная проверка OFF — в диспетчере (defence in depth). Pending —
 связка с job, БЕЗ LLM-опросов; «посмотрю» ≠ «посмотрел».
+
+EPIC-LIVING-PERSONALITY / LP-12-B (01.12.2026, §12.2–§12.6): канон R9 =
+**19**; 19-й — `search_social_sources` (`TOOL_SEARCH_SOCIAL_SOURCES`, в
+конец, первые 18 — байт-в-байт): чтение реальных публичных социальных
+источников (в этом слайсе — только dvach/2ch: read/browse; search честно
+`unsupported`, нативного API нет). Аргументы типизированы, без shell/CLI;
+LLM-доступность гейтится существующим мастером `flags.search_enabled` AND
+секцией `flags.social_sources_enabled` AND platform-осью
+`flags.social_source_dvach_enabled` (`active_tools`/`active_tools_for_chat`);
+схема/канон безусловны.
 """
 from config.settings import settings
 from tools.video_downloader import QUALITY_ENUM
@@ -1207,6 +1217,77 @@ TOOL_INSPECT_RUNTIME = {
 INSPECT_RUNTIME_TOOL_NAME = "inspect_runtime"
 
 
+# LP-12-B (EPIC-LIVING-PERSONALITY §12.2–§12.6): один read-only инструмент
+# социальных источников. Типизированные аргументы вместо свободной формы:
+# никакой shell/CLI-команды, backend выбирается сервером по закрытому
+# platform-enum. В этом слайсе реально существует только dvach; search/archive
+# честно `unsupported` (нативного API нет — live-проба 2026-12-01).
+TOOL_SEARCH_SOCIAL_SOURCES = {
+    "type": "function",
+    "function": {
+        "name": "search_social_sources",
+        "description": "Read public social sources (boards, threads, posts). "
+                       "Call for opinions, discussions, someone else's "
+                       "experience, meme or publication origin when a named "
+                       "platform or URL is relevant. Read/browse dvach (2ch) "
+                       "content only; native search is not supported.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "platform": {
+                    "type": "string",
+                    "enum": ["dvach"],
+                    "description": ("Closed platform enum. Only platforms "
+                                    "with a real adapter are listed."),
+                },
+                "operation": {
+                    "type": "string",
+                    "enum": ["search", "read", "browse"],
+                    "description": ("search = native platform search (honest "
+                                    "unsupported where absent); read = thread "
+                                    "or single post; browse = board overview "
+                                    "or boards catalog."),
+                },
+                "query": {
+                    "type": "string",
+                    "description": ("Search query for operation=search. Never "
+                                    "passed to a shell or CLI."),
+                },
+                "url": {
+                    "type": "string",
+                    "description": ("Public http(s) URL of the platform "
+                                    "(dvach hosts only) for operation=read."),
+                },
+                "board": {
+                    "type": "string",
+                    "description": ("Board id for read/browse (letters, "
+                                    "digits, underscore, hyphen)."),
+                },
+                "thread": {
+                    "type": "string",
+                    "description": ("Thread number for read; required with "
+                                    "num when the thread is not in the URL."),
+                },
+                "num": {
+                    "type": "string",
+                    "description": ("Post number for operation=read; requires "
+                                    "an explicit thread."),
+                },
+                "source": {
+                    "type": "string",
+                    "enum": ["index", "catalog"],
+                    "description": ("Board overview source for "
+                                    "operation=browse: index = recent "
+                                    "threads, catalog = catalog view."),
+                },
+            },
+            "required": ["platform", "operation"],
+            "additionalProperties": False,
+        },
+    },
+}
+
+
 def _prompt_readback_definition() -> dict:
     """SELF-DIAG-01 D5/D6 (`SD1-D5-02`, `SD1-AMX-04`): типизированная схема
     `prompt_readback` берётся из её единственного владельца
@@ -1221,7 +1302,8 @@ def _prompt_readback_definition() -> dict:
 
 #: SELF-DIAG-01 D5: имя инструмента защищённого readback промпта.
 PROMPT_READBACK_TOOL_NAME = "prompt_readback"
-#: D5-схема, зарегистрированная в каноне (18-я запись, «новое — в хвост»).
+#: D5-схема, зарегистрированная в каноне (18-я запись; с LP-12-B канон 19,
+#: «новое — в хвост»).
 TOOL_PROMPT_READBACK: dict = _prompt_readback_definition()
 
 TOOL_CALLING_TOOLS: list[dict] = [
@@ -1245,6 +1327,9 @@ TOOL_CALLING_TOOLS: list[dict] = [
     # SELF-DIAG-01 D5/D6 (`SD1-D5-02`): защищённый серверный readback
     # промпта — 18-я запись в хвосте; существующие 17 имён байт-в-байт.
     TOOL_PROMPT_READBACK,
+    # LP-12-B (§12.4): 19-я запись — единственный инструмент социальных
+    # источников (`search_social_sources`); первые 18 имён байт-в-байт.
+    TOOL_SEARCH_SOCIAL_SOURCES,
 ]
 
 # Имя флагового инструмента (гейт flags.lore_compiler_enabled, О3).
@@ -1269,6 +1354,9 @@ EDIT_IMAGE_TOOL_NAME = "edit_image"
 # EVOL-SRC-READER (W6): имя инструмента проверенного чтения исходников
 # (env-only гейт `SOURCE_READ_ENABLED`; сетевой модуль, НЕ owner-настройка).
 SOURCE_READ_TOOL_NAME = "read_source_code"
+# LP-12-B (§12.4): имя инструмента социальных источников (реальный адаптер —
+# только dvach; гейт — существующий мастер поиска + секция + platform-ось).
+SEARCH_SOCIAL_SOURCES_TOOL_NAME = "search_social_sources"
 
 
 def _transcribe_tool_enabled() -> bool:
@@ -1312,6 +1400,21 @@ def _memory_lookup_enabled() -> bool:
     объявляется (эффективный канон без него), остальные имена — байт-в-байт.
     Наличие схемы ``TOOL_GET_USER_CONTEXT`` и канон — безусловны (Δ=0)."""
     return bool(getattr(settings, "MEMORY_LOOKUP_ENABLED", True))
+
+
+def _social_sources_tool_enabled() -> bool:
+    """LP-12-B (§12.4/§12.6): глобальный effective-гейт инструмента.
+
+    Мастер `flags.search_enabled` AND секция `flags.social_sources_enabled`
+    AND platform-ось (`flags.social_source_dvach_enabled`). Per-chat путь
+    использует тот же резолвер асинхронно в `active_tools_for_chat`; эта
+    функция нужна каноническим контекстам без chat_id (тесты/диагностика).
+    Наличие схемы/канон безусловны (Δ каталога = 0)."""
+    try:
+        from services.social_sources import gates as _gates
+        return bool(_gates.social_sources_enabled_global("dvach"))
+    except Exception:      # pragma: no cover - защитная ветка
+        return True
 
 
 def _vision_tool_enabled() -> bool:
@@ -1388,7 +1491,8 @@ async def fact_check_tool_enabled_for_chat(chat_id) -> bool:
 
 def active_tools(lore_compiler_enabled: bool = True,
                  image_generation_enabled: bool = False, *,
-                 factcheck_enabled: bool | None = None) -> list[dict]:
+                 factcheck_enabled: bool | None = None,
+                 social_sources_enabled: bool | None = None) -> list[dict]:
     """Tool-сет для LLM с учётом флагов «Летописец» (О3, T-1887),
     генерации изображений (F5, ADR-1023-5 §D2), транскрибации (F19,
     ADR-1024-20 §2.4), извлечения статьи (A2, ADR-1026-15 D5) и memory
@@ -1410,6 +1514,10 @@ def active_tools(lore_compiler_enabled: bool = True,
     ``SOURCE_READ_ENABLED`` OFF (env) → read_source_code исключён (первые 15
     имён — байт-в-байт; EVOL-SRC-READER, server-side ``disabled`` остаётся в
     диспетчере).
+    ``social_sources_enabled=False`` (мастер/секция/platform-ось) →
+    ``search_social_sources`` исключён; ``None`` → глобальный effective-гейт
+    (`flags.search_enabled` AND секция AND platform, factory ON). Per-chat
+    решение делает ``active_tools_for_chat`` (тот же резолвер).
     Возвращается новый список — TOOL_CALLING_TOOLS (снапшот) не мутируется.
     """
     disabled: set[str] = set()
@@ -1437,6 +1545,10 @@ def active_tools(lore_compiler_enabled: bool = True,
         disabled.add(FACT_CHECK_TOOL_NAME)
     if not read_source_code_enabled():
         disabled.add(SOURCE_READ_TOOL_NAME)
+    if social_sources_enabled is None:
+        social_sources_enabled = _social_sources_tool_enabled()
+    if not social_sources_enabled:
+        disabled.add(SEARCH_SOCIAL_SOURCES_TOOL_NAME)
     if not disabled:
         return list(TOOL_CALLING_TOOLS)
     return [tool for tool in TOOL_CALLING_TOOLS
@@ -1453,8 +1565,15 @@ async def active_tools_for_chat(chat_id, lore_compiler_enabled: bool = True,
     (GLOBAL-дефолт → CHAT-override), а не глобальным `hot.get`.
     """
     factcheck_enabled = await fact_check_tool_enabled_for_chat(chat_id)
+    try:
+        from services.social_sources import gates as _social_gates
+        social_sources_enabled = await _social_gates \
+            .social_sources_enabled_for_chat(chat_id)
+    except Exception:      # pragma: no cover - защитная ветка
+        social_sources_enabled = _social_sources_tool_enabled()
     return active_tools(lore_compiler_enabled, image_generation_enabled,
-                        factcheck_enabled=factcheck_enabled)
+                        factcheck_enabled=factcheck_enabled,
+                        social_sources_enabled=social_sources_enabled)
 
 
 # Раунд 10.20 (БЛОК 6.2, ADR-1020-5 п.1, T-1907): tool-сет ФАКТЧЕКА —

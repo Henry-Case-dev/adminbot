@@ -226,11 +226,11 @@ def test_writer_prev_snapshot_and_step():
 # ═══ §5. L1 правило 4: семантика своевременного поиска ══════════════════════
 
 def test_l1_rule4_search_decision_semantics():
-    # P0-GOAL-MEDIA (25.11.2026): активные правила — редакция P0GM; правило 4
-    # (семантика поиска) не менялось и входит в неё байт-в-байт.
-    rules_flat = _flat(cp._DIRECT_L1_PLANNER_RULES_P0GM)
+    # LP-12-B (01.12.2026): активные правила — редакция SC12; правило 4
+    # (семантика поиска и приоритет источников) входит в неё.
+    rules_flat = _flat(cp._DIRECT_L1_PLANNER_RULES_SC12)
     canon = cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT
-    assert canon.count(cp._DIRECT_L1_PLANNER_RULES_P0GM) == 1
+    assert canon.count(cp._DIRECT_L1_PLANNER_RULES_SC12) == 1
     # категории §5.2 — семантические, без слов инцидента
     for anchor in ("Запрашивай поиск (web_search)",
                    "существенно зависит от внешних сведений",
@@ -303,13 +303,16 @@ def test_l1_w1_section_bytes_unchanged_and_snapshot_pins():
         + cp._DIRECT_L1_MEMORY_SCOPE_EVR6
     assert cp.PREV_DIRECT_L1_PLANNER_EVR6 == evr6
     assert canon == (
-        evr6.replace(cp._DIRECT_L1_PLANNER_RULES_PA5W2,
-                     cp._DIRECT_L1_PLANNER_RULES_P0GM)
-        .replace(' "memory_scope": "auto"}',
-                 ' "memory_scope": "auto",\n "final_goal": ""}', 1)
-        + cp._DIRECT_L1_FINAL_GOAL_P0GM
-        + cp._DIRECT_L1_MEDIA_ACTIONS_P0GM).replace(
-        cp._DIRECT_L1_PARTICIPATION_R3, cp._DIRECT_L1_PARTICIPATION_R4)
+        (evr6.replace(cp._DIRECT_L1_PLANNER_RULES_PA5W2,
+                      cp._DIRECT_L1_PLANNER_RULES_P0GM)
+         .replace(' "memory_scope": "auto"}',
+                  ' "memory_scope": "auto",\n "final_goal": ""}', 1)
+         + cp._DIRECT_L1_FINAL_GOAL_P0GM
+         + cp._DIRECT_L1_MEDIA_ACTIONS_P0GM).replace(
+            cp._DIRECT_L1_PARTICIPATION_R3,
+            cp._DIRECT_L1_PARTICIPATION_R4).replace(
+            cp._DIRECT_L1_PLANNER_RULES_P0GM,
+            cp._DIRECT_L1_PLANNER_RULES_SC12))
     assert len(cp.PREV_DIRECT_L1_PLANNER_PA5W1) == 9750
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_PA5W1) == "422e9d73d316"
     assert _sha12(prev5) == "902dd00edf52"
@@ -327,38 +330,37 @@ def test_l1_w1_section_bytes_unchanged_and_snapshot_pins():
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_EVR3) == "ef61a9dd6798"
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_EVR6) == "619290834387"
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_P0GM) == "ce6931304b24"
-    assert _sha12(canon) == "64a80fb8c4ff"
+    assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC0) == "64a80fb8c4ff"
+    assert _sha12(canon) == "8e6536a6226d"
     steps = dict(pm.PROMPT_MIGRATIONS[L1_KEY])
     assert steps[prev5] == canon
     assert steps[cp.PREV_DIRECT_L1_PLANNER_EVR0] == canon
     rollback = pm.ROLLBACK_MIGRATIONS[L1_KEY]
-    # P0T-REPLY-01 (28.11.2026): верхняя ступень снимает ТОЛЬКО секцию участия
-    # R4 → байты прода 2.58.273 (P0GM).
-    assert rollback[0] == (canon, cp.PREV_DIRECT_L1_PLANNER_P0GM)
-    # P0-GOAL-MEDIA (25.11.2026): следующая ступень снимает ревизию P0GM →
-    # байты EVR6; затем — снятие поля memory_scope (EVR6 → EVR5).
-    assert rollback[1] == (cp.PREV_DIRECT_L1_PLANNER_P0GM,
-                           cp.PREV_DIRECT_L1_PLANNER_EVR6)
-    assert rollback[2] == (cp.PREV_DIRECT_L1_PLANNER_EVR6,
-                           cp.PREV_DIRECT_L1_PLANNER_EVR5)
-    # RLR-03.3: затем снимается ТОЛЬКО поле preserve_source_facts → байты EVR4.
-    assert rollback[3] == (cp.PREV_DIRECT_L1_PLANNER_EVR5,
-                           cp.PREV_DIRECT_L1_PLANNER_EVR4)
-    # UNIFIED-REPLY UR-06/UR-03: затем снимается ось поиска → байты EVR3
-    # (правило профиля решений).
-    assert rollback[4] == (cp.PREV_DIRECT_L1_PLANNER_EVR4,
-                           cp.PREV_DIRECT_L1_PLANNER_EVR3)
-    # ASAP-FC-VOICE-01 / B: затем снимается правило профиля решений → байты
-    # прода 2.58.148 (EVR2).
-    assert rollback[5] == (cp.PREV_DIRECT_L1_PLANNER_EVR3,
-                           cp.PREV_DIRECT_L1_PLANNER_EVR2)
-    # EVOL W17: затем снимается контракт двух фаз → байты 2.58.147.
-    assert rollback[6] == (cp.PREV_DIRECT_L1_PLANNER_EVR2,
-                           cp.PREV_DIRECT_L1_PLANNER_EVR1)
-    assert rollback[7] == (cp.PREV_DIRECT_L1_PLANNER_EVR1,
-                           cp.PREV_DIRECT_L1_PLANNER_EVR0)
-    assert rollback[8] == (cp.PREV_DIRECT_L1_PLANNER_EVR0, prev5)
-    assert rollback[9] == (prev5, cp.PREV_DIRECT_L1_PLANNER_PA5W1)
+    # LP-12-B (01.12.2026): верхняя ступень снимает ТОЛЬКО правило 4 SC12 →
+    # байты прода 2.58.283 (PREV_DIRECT_L1_PLANNER_SC0); далее — прежняя
+    # цепочка (P0T/GOAL-MEDIA/…/2.58.113).
+    assert rollback == [
+        (canon, cp.PREV_DIRECT_L1_PLANNER_SC0),
+        (cp.PREV_DIRECT_L1_PLANNER_SC0, cp.PREV_DIRECT_L1_PLANNER_P0GM),
+        (cp.PREV_DIRECT_L1_PLANNER_P0GM, cp.PREV_DIRECT_L1_PLANNER_EVR6),
+        (cp.PREV_DIRECT_L1_PLANNER_EVR6, cp.PREV_DIRECT_L1_PLANNER_EVR5),
+        (cp.PREV_DIRECT_L1_PLANNER_EVR5, cp.PREV_DIRECT_L1_PLANNER_EVR4),
+        (cp.PREV_DIRECT_L1_PLANNER_EVR4, cp.PREV_DIRECT_L1_PLANNER_EVR3),
+        (cp.PREV_DIRECT_L1_PLANNER_EVR3, cp.PREV_DIRECT_L1_PLANNER_EVR2),
+        (cp.PREV_DIRECT_L1_PLANNER_EVR2, cp.PREV_DIRECT_L1_PLANNER_EVR1),
+        (cp.PREV_DIRECT_L1_PLANNER_EVR1, cp.PREV_DIRECT_L1_PLANNER_EVR0),
+        (cp.PREV_DIRECT_L1_PLANNER_EVR0, prev5),
+        (prev5, cp.PREV_DIRECT_L1_PLANNER_PA5W1),
+        (cp.PREV_DIRECT_L1_PLANNER_PA5W1,
+         cp.PREV_DIRECT_L1_PLANNER_P0CINTR2),
+        (cp.PREV_DIRECT_L1_PLANNER_P0CINTR2,
+         cp.PREV_DIRECT_L1_PLANNER_P0CINT),
+        (cp.PREV_DIRECT_L1_PLANNER_P0CINT,
+         cp.PREV_DIRECT_L1_PLANNER_P0CS2),
+        (cp.PREV_DIRECT_L1_PLANNER_P0CS2, cp.PREV_DIRECT_L1_PLANNER_P0CS),
+        (cp.PREV_DIRECT_L1_PLANNER_P0CS, cp.PREV_DIRECT_L1_PLANNER_R3B),
+        (cp.PREV_DIRECT_L1_PLANNER_R3B, cp.PREV_DIRECT_L1_PLANNER_R3),
+        (cp.PREV_DIRECT_L1_PLANNER_R3, cp.PREV_DIRECT_L1_PLANNER_CLAR)]
     assert pr.is_known_canon(prev5)
 
 
@@ -525,7 +527,9 @@ def test_labels_and_fingerprint_after_bump():
     # P0T-REPLY-01 (28.11.2026): метка L1 — ревизия R4 (область Direct +
     # источник цели «окно или сообщение текущего хода»); прежняя метка
     # l1-planner-final-goal осталась в слепке PREV_DIRECT_L1_PLANNER_P0GM.
-    assert "l1-planner-delivery-scope" in pr.factory_revision(
+    # LP-12-B (01.12.2026): метка L1 — l1-planner-social-selection (правило 4
+    # SC12); прежняя метка — в слепке PREV_DIRECT_L1_PLANNER_SC0.
+    assert "l1-planner-social-selection" in pr.factory_revision(
         "direct.base.l1_planner")
     assert "toolphase-runtime-evidence" in pr.factory_revision(
         "direct.base.tool_phase")

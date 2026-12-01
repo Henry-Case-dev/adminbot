@@ -270,9 +270,9 @@ def test_blockE_catalog_random_uses_keys():
     # снята) → 581/119/117/22.
     # QND-NONDET (10.11.2026): +32 REGISTRY / +2 GROUPS / +2 mapped (группы
     # limits_qnd|limits_qnd_nostalgia на существующих вкладках), TAB_RULES 22.
-    assert len(pc.REGISTRY) == 668
-    assert len(pc.GROUPS) == 121
-    assert len(pc._TAB_BY_GROUP) == 119
+    assert len(pc.REGISTRY) == 676
+    assert len(pc.GROUPS) == 123
+    assert len(pc._TAB_BY_GROUP) == 121
     assert len(pc.TAB_RULES) == 23
     uses = [f"memory.random_uses_{u}" for u in sorted(mx.USES)]
     assert len(uses) == 6

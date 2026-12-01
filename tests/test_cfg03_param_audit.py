@@ -522,9 +522,9 @@ class TestClassNegatives:
 
 class TestPins:
     def test_counts_and_artifacts(self):
-        assert len(pc.REGISTRY) == 668
-        assert len(pc.GROUPS) == 121
-        assert len(pc._TAB_BY_GROUP) == 119
+        assert len(pc.REGISTRY) == 676
+        assert len(pc.GROUPS) == 123
+        assert len(pc._TAB_BY_GROUP) == 121
         assert len(pc.TAB_RULES) == 23
         tsv = (ROOT / "plans/docs/param-registry-round1025.tsv").read_text(
             encoding="utf-8").splitlines()

@@ -124,6 +124,11 @@ _PG_ONLY_BOOL_DEFAULTS: dict[str, bool] = {
     # чата) или аварийный env `MCA_MEMORY_SEARCH_ENABLED=off` → поле `search`
     # в карте отсутствует, UI возвращается к прежнему toolbar.
     "flags.memory_search_enabled": True,
+    # LP-12-B (§12.2/§12.6, PET_PROJECT): готовый публичный источник dvach
+    # включается заводским дефолтом при первом выкате. Мастер остаётся
+    # существующим `flags.search_enabled`; явный выбор владельца/чата важнее.
+    "flags.social_sources_enabled": True,
+    "flags.social_source_dvach_enabled": True,
 }
 
 

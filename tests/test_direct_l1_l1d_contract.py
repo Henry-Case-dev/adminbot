@@ -112,8 +112,13 @@ def test_canon_schema_has_delivery_fields():
         + cp._DIRECT_L1_FINAL_GOAL_P0GM
         + cp._DIRECT_L1_MEDIA_ACTIONS_P0GM)
     assert cp.PREV_DIRECT_L1_PLANNER_P0GM == p0gm
-    assert canon == p0gm.replace(cp._DIRECT_L1_PARTICIPATION_R3,
-                                 cp._DIRECT_L1_PARTICIPATION_R4)
+    # LP-12-B (01.12.2026, §12.1): активный канон = R4 с РОВНО одной заменой
+    # ПРАВИЛ P0GM → SC12 (правило 4: пять смысловых приоритетов источников).
+    assert cp.PREV_DIRECT_L1_PLANNER_SC0 == p0gm.replace(
+        cp._DIRECT_L1_PARTICIPATION_R3, cp._DIRECT_L1_PARTICIPATION_R4)
+    assert canon == cp.PREV_DIRECT_L1_PLANNER_SC0.replace(
+        cp._DIRECT_L1_PLANNER_RULES_P0GM,
+        cp._DIRECT_L1_PLANNER_RULES_SC12)
     assert cp.PREV_DIRECT_L1_PLANNER_EVR0 == (
         _DIRECT_L1_PLANNER_BASE_R3
         + _DIRECT_L1_CLARIFICATION_CONTRACT
@@ -282,9 +287,10 @@ def test_migration_ladder_leads_prod_109_to_new_canon():
     assert PREV_DIRECT_L1_PLANNER_PA5W2 not in targets.values()
     from services.prompt_migrations import ROLLBACK_MIGRATIONS
     # ADR-1013-3: цепочка отката L1 —
-    # active→P0GM→EVR6→EVR5→EVR4→EVR3→EVR2→EVR1→EVR0→PA5W2→PA5W1→P0CINTR2→P0CINT→P0CS2→P0CS→R3b→R3→2.58.113
+    # active→SC0→P0GM→EVR6→…→2.58.113
     assert ROLLBACK_MIGRATIONS["prompts.direct_l1_planner_system_prompt"] == [
-        (DIRECT_L1_PLANNER_SYSTEM_PROMPT, cp.PREV_DIRECT_L1_PLANNER_P0GM),
+        (DIRECT_L1_PLANNER_SYSTEM_PROMPT, cp.PREV_DIRECT_L1_PLANNER_SC0),
+        (cp.PREV_DIRECT_L1_PLANNER_SC0, cp.PREV_DIRECT_L1_PLANNER_P0GM),
         (cp.PREV_DIRECT_L1_PLANNER_P0GM, cp.PREV_DIRECT_L1_PLANNER_EVR6),
         (cp.PREV_DIRECT_L1_PLANNER_EVR6, cp.PREV_DIRECT_L1_PLANNER_EVR5),
         (cp.PREV_DIRECT_L1_PLANNER_EVR5, cp.PREV_DIRECT_L1_PLANNER_EVR4),

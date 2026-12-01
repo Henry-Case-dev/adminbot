@@ -299,7 +299,7 @@ class TestStatsIntent:
         # MCA-20 (10.44, ADR-1028-20 §7.5): канон 13 → 14 (+fact_check);
         # EVOL-SRC-READER (W6): канон → 16 (+read_source_code);
         # SELF-DIAG-01 D3/D5-D6: → 18 (+inspect_runtime, +prompt_readback).
-        assert len(TOOL_CALLING_TOOLS) == 18
+        assert len(TOOL_CALLING_TOOLS) == 19
         names = {t["function"]["name"] for t in TOOL_CALLING_TOOLS}
         assert "query_chat_memory" in names
         assert "stats" not in names
@@ -1362,7 +1362,7 @@ class TestStatsToolMode:
         assert props["stats"]["properties"]["metric"]["enum"] == [
             "messages", "occurrences", "distinct_authors"]
         # SELF-DIAG-01 D3/D5-D6: канон → 18 (без additive-Δ для stats).
-        assert len(TOOL_CALLING_TOOLS) == 18
+        assert len(TOOL_CALLING_TOOLS) == 19
 
     @pytest.mark.asyncio
     async def test_dig_measurement_registers_claim(self):

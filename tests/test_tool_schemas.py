@@ -41,7 +41,8 @@ class TestToolSchemas:
             "get_recent_history", "compile_lore_story", "generate_image",
             "transcribe_video", "fetch_article", "get_user_context",
             "recognize_image", "fact_check", "edit_image",
-            "read_source_code", "inspect_runtime", "prompt_readback"]
+            "read_source_code", "inspect_runtime", "prompt_readback",
+            "search_social_sources"]
 
     def _assert_function_schema(self, tool, name, required):
         assert tool["type"] == "function"
@@ -125,7 +126,8 @@ class TestToolSchemas:
             "summarize_video", "download_media", "get_bot_health",
             "get_recent_history", "transcribe_video", "fetch_article",
             "get_user_context", "recognize_image", "fact_check",
-            "read_source_code", "inspect_runtime", "prompt_readback"]
+            "read_source_code", "inspect_runtime", "prompt_readback",
+            "search_social_sources"]
         assert LORE_COMPILER_TOOL_NAME not in disabled
 
     def test_active_tools_image_flag_gate(self):
@@ -140,7 +142,7 @@ class TestToolSchemas:
             "get_recent_history", "compile_lore_story", "transcribe_video",
             "fetch_article", "get_user_context", "recognize_image",
             "fact_check", "read_source_code", "inspect_runtime",
-            "prompt_readback"]
+            "prompt_readback", "search_social_sources"]
         names_on = [t["function"]["name"]
                     for t in active_tools(image_generation_enabled=True)]
         assert names_on == [
@@ -149,22 +151,29 @@ class TestToolSchemas:
             "get_recent_history", "compile_lore_story", "generate_image",
             "transcribe_video", "fetch_article", "get_user_context",
             "recognize_image", "fact_check", "edit_image",
-            "read_source_code", "inspect_runtime", "prompt_readback"]
+            "read_source_code", "inspect_runtime", "prompt_readback",
+            "search_social_sources"]
 
     def test_active_tools_default_on(self):
         """О3: код-дефолт «Летописца» — ON; F19 transcribe_video, A2
         fetch_article, A6 get_user_context и MCA-20 fact_check — ON по
-        умолчанию (image OFF → 15 имён; +inspect_runtime D3;
-        +prompt_readback D5/D6)."""
-        assert len(active_tools()) == 16
+        умолчанию (image OFF → 17 имён; +inspect_runtime D3;
+        +prompt_readback D5/D6; +search_social_sources LP-12-B ON).
+        """
+        assert len(active_tools()) == 17
 
     def test_active_tools_does_not_mutate_snapshot(self):
         """active_tools возвращает новый список — снапшот не мутируется.
         (lore OFF → compile_lore_story исключён; image OFF → generate_image
-        и edit_image исключены: 18 − 3 = 15.)"""
+        и edit_image исключены: 19 − 3 = 16 при социальном источнике ON;
+        social gate OFF → 15.)"""
         off = active_tools(False)
-        assert len(off) == 15
-        assert len(TOOL_CALLING_TOOLS) == 18
+        assert len(off) == 16
+        assert len(TOOL_CALLING_TOOLS) == 19
+        social_off = active_tools(False, social_sources_enabled=False)
+        assert len(social_off) == 15
+        assert "search_social_sources" not in [
+            t["function"]["name"] for t in social_off]
 
     # Bugfix 04.09.2026 (Часть 2, AC-3.4): расширенные description'ы.
     # 10.20 (БЛОК 7.4, T-1925): все description — EN (ревизия канона 3.3).
@@ -185,5 +194,6 @@ class TestToolSchemas:
     def test_all_tools_list_is_mutable_snapshot(self):
         # A6 (ADR-1026-18 D1): канон R9 = 12; MCA-19 (ADR-1028-19 §8.6) = 13;
         # MCA-20 = 14; ASAP5 §20 (edit-route) = 15; EVOL-SRC-READER (W6) = 16;
-        # SELF-DIAG-01 D3 = 17 (inspect_runtime); D5/D6 = 18 (prompt_readback).
-        assert len(TOOL_CALLING_TOOLS) == 18
+        # SELF-DIAG-01 D3 = 17 (inspect_runtime); D5/D6 = 18 (prompt_readback);
+        # LP-12-B = 19 (search_social_sources в хвосте).
+        assert len(TOOL_CALLING_TOOLS) == 19

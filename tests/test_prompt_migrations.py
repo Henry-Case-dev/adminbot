@@ -63,6 +63,7 @@ from services.chat_prompts import (
     PREV_DIRECT_L1_PLANNER_EVR5,
     PREV_DIRECT_L1_PLANNER_EVR6,
     PREV_DIRECT_L1_PLANNER_P0GM,
+    PREV_DIRECT_L1_PLANNER_SC0,
     PREV_R8_CHAT_SYSTEM_PROMPT,
     PREV_R9_CHAT_SYSTEM_PROMPT,
     PREV_R1022_CHAT_SYSTEM_PROMPT,
@@ -354,7 +355,10 @@ _ROLLBACK_TARGET_BY_KEY: dict[str, str] = {
     # секцию участия R4 (область Direct + источник цели «окно или сообщение
     # текущего хода») → байты прода 2.58.273 (PREV_DIRECT_L1_PLANNER_P0GM,
     # ce6931304b24); стек ступеней цел.
-    "prompts.direct_l1_planner_system_prompt": PREV_DIRECT_L1_PLANNER_P0GM,
+    # LP-12-B (01.12.2026, §12.1): первый откат снимает ТОЛЬКО правило 4 SC12
+    # → байты 2.58.283 (PREV_DIRECT_L1_PLANNER_SC0, 64a80fb8c4ff); прежняя
+    # ступень P0GM остаётся следующей.
+    "prompts.direct_l1_planner_system_prompt": PREV_DIRECT_L1_PLANNER_SC0,
     # ASAP W1 (P0-F «точечно»): откат → прод-канон 2.58.110 (с identity).
     # ASAP-FC-VOICE-01 / A (02.11.2026): первый откат снимает ТОЛЬКО новый
     # канон голоса → байты прода 2.58.148 (PREV_FACTCHECK_VERBALIZER_VOICE01).
@@ -978,10 +982,12 @@ class TestMca23Migration:
         # не менялся.
         # P0T-REPLY-01 (28.11.2026): активные байты L1 — ревизия R4
         # (64a80fb8c4ff); целевые байты отката на 2.58.113 не изменились.
+        # LP-12-B (01.12.2026): активные байты L1 — ревизия SC12
+        # (8e6536a6226d); L2 не менялся.
         cache = FakeCache(values={l1_key: DIRECT_L1_PLANNER_SYSTEM_PROMPT,
                                   l2_key: DIRECT_VERBALIZER_SYSTEM_PROMPT})
         assert (sha12(cache.values[l1_key]), sha12(cache.values[l2_key])) == \
-            ("64a80fb8c4ff", "44736968bc76")
+            ("8e6536a6226d", "44736968bc76")
 
         # лестница снята: любые вызовы — отказ без записи
         assert await rollback_prompt_canons(cache) == {}
