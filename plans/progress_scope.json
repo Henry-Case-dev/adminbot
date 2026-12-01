@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-03T08:55:00Z",
+  "updated": "2026-12-03T09:10:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -17145,6 +17145,26 @@
       "base": "v51",
       "grants": "v52",
       "shop_store": "v53 planned"
+    },
+    "release_2_58_292": {
+      "status": "ASSEMBLING",
+      "base": "bfea4f164",
+      "slices": [
+        "FIX-IMAGE-EDIT-SIMPLE-TOOLS-01",
+        "SELF-DIAG-SOURCE-READER-INCIDENT-01"
+      ],
+      "candidates": {
+        "image_edit": "b1303eefbde98e1f7c167695ee9056149d2bd28f",
+        "source_reader": "52a54fda9b4cafc5552fe759e14d6283a0727a3c"
+      },
+      "worktree": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\worktrees\\c742e4de9e92c489\\release-2-58-292-e41b7c60",
+      "assignment": {
+        "role": "Builder",
+        "status": "RUNNING",
+        "session": "ses_dcd109093ffeNxEVzfGXbXLKYW",
+        "scope": "apply both approved diffs, union direct_chat_service and tool_router with proof, version 2.58.292, evidence, tests"
+      },
+      "note": "Grants v52 and shop v53 follow in the next release after their correctives are approved."
     }
   }
 }
