@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-03T13:45:00Z",
+  "updated": "2026-12-03T13:58:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9137,12 +9137,12 @@
     {
       "id": "SELF-DIAG-SOURCE-READER-INCIDENT-01",
       "title": "P0-инцидент: отказ исследования собственного кода (SourceReader / inspect_runtime) в обычном семантическом запросе",
-      "status": "IN_PROGRESS",
+      "status": "READY_TO_SHIP",
       "priority": "P0",
       "queue_position": 56,
       "blocked_by": [],
       "position_status": "ordered_after_epic_v06",
-      "execution_state": "live_failure_reopened",
+      "execution_state": "approved_waiting_release",
       "position_basis": "Owner order 2026-12-01: register immediately after EPIC-LIVING-PERSONALITY v0.6; P0 does not preempt current work or the stated order (MODEL-ROUTING -> epic v0.6 incl. ACTION-RUNTIME-COMPOSITION-01 and Stars requirements -> this incident -> prior durable queue).",
       "source_path": "plans/owner_inputs/2026-12-01-self-diag-source-reader-incident.md",
       "source_sha256": "38A34EFEF2667820DE608C586B3EEF22ACBD17AA7A27BF0CEDB1D1C14465D7C5",
@@ -9242,7 +9242,13 @@
       "builder_result": "dedupe capability names in resolve_capabilities and mark hit for any active tool regardless of prior resolution; 9 new tests, 8 failed/1 passed on the base, 9 passed on the candidate; broad sets show no new failures",
       "builder_evidence": "tests/test_source_reader_turn_resolution.py; worktree epic-living-personality-87cdd6f210cf-484c4d95",
       "reviewer_assignment": "ses_dccb9d436ffe2FQHX8c3H2QIEJ",
-      "builder_caveat": "if the adaptive orchestrator demotes the turn to simple_tools, diagnostic tools may not be derived at all and the turn would show an honest no_derivation limitation instead of a false rejection"
+      "builder_caveat": "if the adaptive orchestrator demotes the turn to simple_tools, diagnostic tools may not be derived at all and the turn would show an honest no_derivation limitation instead of a false rejection",
+      "review_state": "approved_for_release_preparation",
+      "review_verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+      "review_candidate": "8fdd4388df1407dd4c905a0d12bbe3f61b8e5d72",
+      "review_artifact": "plans/reports/source-reader-turn-resolution-review-r1.md",
+      "review_commit": "d82705ea5",
+      "review_result": "Independent reproduction: base resolve_capabilities with a duplicated source_code yields one false tool_not_active and a \"tool is broken\" Writer note; candidate yields none. Strictness kept: a genuinely absent tool still produces exactly one rejection and no call; a disabled env gate cannot be revived by a stale announcement. 9 new tests (8 failed / 1 passed on base), 19-file 3 failed / 650 passed and 40-file 11 failed / 989 passed with identical failure names on base. Caveat accepted: if adaptive is disabled the turn gives a truthful no_derivation limitation instead of a false rejection; the live check must not treat \"no call\" as \"fix failed\"."
     },
     {
       "id": "ADMINBOT-TELEGRAM-E2E-01",
@@ -17274,6 +17280,31 @@
         "rollback": "git checkout -B release/2.58.292 bfea4f164 && systemctl restart admin_bot (not executed)",
         "record": "plans/reports/release-2.58.292-delivery.md"
       }
+    },
+    "release_2_58_293": {
+      "status": "ASSEMBLING",
+      "base": "5e1fcc12678530c44fb1b17fe5255e82c91c60a7",
+      "base_version": "2.58.292",
+      "target_version": "2.58.293",
+      "slices": [
+        "EPIC-GRANT-01 (v52 + control API)",
+        "SELF-DIAG-SOURCE-READER-INCIDENT-01"
+      ],
+      "candidates": {
+        "grants": "08da2f337ecb54c79f5c512fb7ac1775efbf9c1c",
+        "source_reader": "8fdd4388df1407dd4c905a0d12bbe3f61b8e5d72"
+      },
+      "reviews": {
+        "grants": "plans/reports/epic-grants-review-r1.md r4 (07b22108e) APPROVED_FOR_RELEASE_PREPARATION",
+        "source_reader": "plans/reports/source-reader-turn-resolution-review-r1.md (d82705ea5) APPROVED_FOR_RELEASE_PREPARATION"
+      },
+      "migration": "v52 (5 tables / 7 indexes); production is v51/134; shop v53 is NOT part of this release",
+      "assignment": {
+        "role": "Builder",
+        "session": "ses_dcca69db0ffeK2FAjwbhl8uyRj",
+        "scope": "union of both product diffs, per-file blob proof, v51->v52 migration proof on a DB copy, version 5/9, target tests and migration differential, assembly evidence"
+      },
+      "note": "The readiness fix e13056ba2 and the shop corrective are not included; they follow in 2.58.294 after approval."
     }
   }
 }
