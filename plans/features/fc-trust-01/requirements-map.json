@@ -6895,7 +6895,7 @@
       "acceptance": "Reviewer подтверждает отсутствие системной подмены: лексическое пересечение не равно доказательству, URL/fetch не равен первоисточнику, сырой search_text не равен evidence.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
+      "status": "VERIFIED",
       "evidence": [
         {
           "type": "review",
@@ -6915,10 +6915,17 @@
           "artifact_sha256": "f44200618c1869facd5ad95ff2b4da86b8156e6e365373899e05b4b8119b69e2",
           "ref": "plans/features/fc-trust-01/evidence/fct-s8-2026-12-02/r3-f1-implementation.md sha256=f44200618c1869facd5ad95ff2b4da86b8156e6e365373899e05b4b8119b69e2; tests/test_fc_trust_fct221_r3_top_refuted.py",
           "observation": "FCT221-R3-F1 corrective: symmetric refuted guard in _aggregate_factual_verdict and merge_claim_coverage. Unopened snippet yields honest insufficient_evidence with refuted_without_direct_support and gap_note; an opened contradicting source keeps refuted. Real-path check_claim_envelope RED on 24d7c2439 (4 failed / 9 passed), GREEN candidate: 13 new + 361 fc-trust + 626 factcheck + 83 adjacent."
+        },
+        {
+          "type": "delivery",
+          "release": "2.58.291",
+          "deployed_commit": "bfea4f1646adf9f678f3070f08d6b447dafb2aa6",
+          "artifact_path": "plans/reports/release-2.58.291-delivery.md",
+          "note": "The R3-F1 corrective a320c4180 is deployed; on the deployed code a refuted top with an unopened snippet-only contradiction returns insufficient_evidence while a fully refuted set and a basis-marked refuted stay refuted. 13/13 tests passed on the deployed code."
         }
       ],
       "current_task_line": 11018,
-      "status_note": "FCT221-R3-F1 fixed at a320c4180 (candidate 0929b9493) and independently approved in plans/reports/fct221-r3-review-r1.md (commit 7341727d6). Not VERIFIED until the fix is deployed in the next release and re-checked on the deployed bytes.",
+      "status_note": "Closed on the deployed 2.58.291 bytes; points 1-4 of the acceptance plus the R3-F1 symmetric aggregation are confirmed. FCT-225 remains open for the map reconciliation.",
       "next_execution": "independent re-review of FCT221-R3-F1 at a320c4180; only then re-check FCT-221 acceptance"
     },
     {
@@ -7033,10 +7040,17 @@
       "acceptance": "Выполнены стандартные merge/review/deploy/health проверки и дан краткий отчёт с коммитами, установленной причиной, примерами до/после, оставшимися действительными техническими ограничениями и следующей задачей.",
       "live_required": false,
       "live_when": "preprod",
-      "status": "REVIEW",
-      "evidence": [],
+      "status": "VERIFIED",
+      "evidence": [
+        {
+          "type": "delivery",
+          "release": "2.58.277;2.58.290;2.58.291",
+          "artifact_path": "plans/reports/release-2.58.291-delivery.md",
+          "note": "Release records exist with identity, health, rollback, disk and limitations for 2.58.277, 2.58.290 and 2.58.291; the R3-F1 constraint is closed on the deployed code."
+        }
+      ],
       "current_task_line": 11024,
-      "status_note": "Release records exist for 2.58.277 and 2.58.290 and the R3-F1 fix is approved, but S8 closure waits for the fix deployment and the final map reconciliation (FCT-225).",
+      "status_note": "S8 release-process evidence complete; the map reconciliation stays with FCT-225.",
       "next_execution": "REVIEW: remaining constraint FCT221-R3-F1 - independent re-review of the top-refuted fix at a320c4180; after clearance re-check S8 completion"
     },
     {
@@ -7638,6 +7652,17 @@
     "rows_in_review": [
       "FCT-221",
       "FCT-227"
+    ],
+    "deployed_after": {
+      "release": "2.58.291",
+      "commit": "bfea4f1646adf9f678f3070f08d6b447dafb2aa6"
+    },
+    "rows_verified": [
+      "FCT-221",
+      "FCT-227"
+    ],
+    "still_open": [
+      "FCT-225 (map reconciliation; map binding still 2.58.275)"
     ]
   }
 }
