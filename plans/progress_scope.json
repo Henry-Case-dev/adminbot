@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-03T07:25:00Z",
+  "updated": "2026-12-03T07:40:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9228,7 +9228,7 @@
     {
       "id": "ADMINBOT-TELEGRAM-E2E-01",
       "title": "Постоянная автономная инфраструктура Telegram E2E (тестовый аккаунт LightNight, Telethon runner, skill, AGENTS)",
-      "status": "BUILDING",
+      "status": "IN_PROGRESS",
       "priority": "P0",
       "queue_position": 57,
       "blocked_by": [],
@@ -9266,7 +9266,18 @@
         "branch": "feat/telegram-e2e-browser-transport",
         "base": "2993eb5b2 (master with the harness)",
         "review_session": "ses_dcd57c808ffe5XEb7Rsi2l749v",
-        "result": "transport telethon|browser|auto; CDP attach and persistent profile outside repo (cookies+localStorage+IndexedDB, never cleared); canonical-chat guard, own-message deletion only; auth diagnostics authenticated/login_required/server_revoked with fresh vs persisted context; 51+34 tests. Live not verified: Playwright chromium and system Chrome both ERR_CONNECTION_TIMED_OUT to web.telegram.org from this host while curl works; the authenticated path is the OpenCode embedded browser profile."
+        "result": "transport telethon|browser|auto; CDP attach and persistent profile outside repo (cookies+localStorage+IndexedDB, never cleared); canonical-chat guard, own-message deletion only; auth diagnostics authenticated/login_required/server_revoked with fresh vs persisted context; 51+34 tests. Live not verified: Playwright chromium and system Chrome both ERR_CONNECTION_TIMED_OUT to web.telegram.org from this host while curl works; the authenticated path is the OpenCode embedded browser profile.",
+        "status": "INTEGRATED",
+        "integration_commits": [
+          "b0687a889",
+          "e5716f4a9",
+          "3d4fc4b68",
+          "c654b8b18"
+        ],
+        "review": "plans/reports/telegram-e2e-browser-review-r1.md#r2 APPROVED_FOR_INTEGRATION",
+        "checks": "99 passed, 3 skipped on master (2 worktree-only skips + pre-existing telethon skip); compileall OK",
+        "rules": "AGENTS items 2/3/4/6 updated: two transports, durable profile outside any checkout and temp, fresh-vs-persisted by pre-launch profile existence, fallback only on transport/auth errors, canonical chat re-check in CDP mode.",
+        "live_gap": "Live DOM/send through the Python browser transport is unproven because Chromium cannot reach web.telegram.org from this host while curl works; the authenticated path is the OpenCode embedded browser (persistent profile at %LOCALAPPDATA%/ms-playwright-mcp/mcp-chrome-baadfdc), which the runner cannot attach to (pipe-only CDP)."
       }
     },
     {
