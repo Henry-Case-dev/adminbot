@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-03T21:02:00Z",
+  "updated": "2026-12-03T21:14:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9243,12 +9243,12 @@
       "builder_evidence": "tests/test_source_reader_canonical_self_resolution.py (16 passed; 10 failed / 4 passed on the base)",
       "reviewer_assignment": "ses_dcc36f47fffeSX3r1ZrH0P5RjT",
       "builder_caveat": "if the adaptive orchestrator demotes the turn to simple_tools, diagnostic tools may not be derived at all and the turn would show an honest no_derivation limitation instead of a false rejection",
-      "review_state": "needs_fixes",
-      "review_verdict": "NEEDS_FIXES",
-      "review_candidate": "8fdd4388df1407dd4c905a0d12bbe3f61b8e5d72",
+      "review_state": "approved_for_release_preparation",
+      "review_verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+      "review_candidate": "f4cda1d8cfbc82b78720fb8d1592e02da4545082",
       "review_artifact": "plans/reports/source-reader-repo-resolution-review-r1.md",
-      "review_commit": "016e2e1c2",
-      "review_result": "Live failure reproduced on the base (target=self with a non-canonical name produced source_missing and one network call). On the candidate every own-repo form (adminbot, service name, owner/name, services/x.py, URLs with and without path, loose owner/name when target=self) resolves to provider=local_snapshot with 0 network calls, a real commit and a real snippet; unknown external repos are typed and not rewritten; the canonical retry is at most one, inline, and not triggered by URLs; path safety holds (.env/private.key/absolute/traversal -> path_denied); stale manifest yields manifest_stale=true, deployed_sha=null, verification=verified_running, deployed_matches_checkout=null while a fresh foreign SHA still yields sha_conflict. 16 new tests (12 failed / 4 passed on base), 143 deploy-identity/source-reader, 474/2 diagnostics, 614/7 direct with identical names on base. Blocking F1: the tool note claims the deployed SHA matches the checkout in the stale case while deployed_sha is empty and manifest_stale is absent from the payload.",
+      "review_commit": "e720daf59",
+      "review_result": "F1 closed independently: stale manifest yields verification=verified_running, deployed_sha empty, manifest_stale=true, and a note that explicitly says the deployed SHA is not confirmed; a fresh equal SHA keeps the match wording; a fresh non-ancestor SHA yields sha_conflict and no false match. The changed existing test was shown to be a stale expectation (RED on the base, GREEN on the candidate) with the content-level payload[\"verified\"] preserved. Mechanics unchanged: canonical forms -> local_snapshot with 0 network calls and real commit/snippet, typed external refusal, one canonical retry, path_denied safety. 18 new tests, 145 deploy-identity/turn-resolution, 343/2 source-reader diagnostics (same two pre-existing), 68 tool_router/tool_loop/smoke, 129 smart_*.",
       "live_after_293": {
         "run": "e32c3e9f649d44bfb442ba0ce8818187, tg 27 -> reply tg 28 (mca_bot_outputs 2166) at 22:03:03-22:05:37 UTC",
         "capability_fix": "L1_PLAN capabilities=source_code tools=read_source_code, latency 7880 ms; ZERO L1_CAPABILITY_REJECTED lines; read_source_attempted status=read and TOOL_CALL_START read_source_code — the 2.58.292 fix works",
@@ -9261,7 +9261,8 @@
       "corrective": {
         "session": "ses_dcc36f47fffeSX3r1ZrH0P5RjT",
         "scope": "r2 review of the note/payload fix and the changed existing test; decide whether the residual deploy_identity code=verified_deployed for the stale path is acceptable or blocking"
-      }
+      },
+      "residual": "N5: deploy_identity still returns code=verified_deployed when deployed_sha is None on the stale path, so runtime_probes and diagnostic_collector can report service_identity=verified/healthy without a manifest match; no false SHA or match claim, but broader than proven. Registered as FIX-DEPLOY-IDENTITY-STALE-01 for the slice before any release that changes deployment identity. N6: the version-match note is stronger than proven when runtime/checkout versions are None. N7: _empty_verification reports manifest_stale=false when the root is unavailable."
     },
     {
       "id": "ADMINBOT-TELEGRAM-E2E-01",
@@ -9534,6 +9535,17 @@
         "timing": "30 s end-to-end (21 s from DIRECT_TRIGGER), L1_PLAN latency_ms=3980 — the planner is not the bottleneck in this turn",
         "regressions": "user_version 52 with one 52/action_grants_v52 row, unit active NRestarts 0, 0 ERROR/Traceback in the turn window"
       }
+    },
+    {
+      "id": "FIX-DEPLOY-IDENTITY-STALE-01",
+      "title": "Диагностика деплоя не должна показывать identity verified при неизвестном deployed SHA",
+      "status": "READY",
+      "priority": "P2",
+      "queue_position": 62,
+      "blocked_by": [],
+      "source_path": "plans/reports/source-reader-repo-resolution-review-r1.md",
+      "evidence": "deploy_identity.collect_identity returns code=verified_deployed when deployed_sha is None on the stale path, so runtime_probes report status=OK/verified=True/healthy=True and diagnostic_collector reports service_identity=verified with deployed_sha=null and no manifest_stale fact. No false SHA or match claim; the claim is broader than proven.",
+      "scope": "introduce a distinct code for \"running checkout verified, deployed SHA unknown\" or pass manifest_stale/deployed_sha=None into diagnostics; diagnostics must not report verified/healthy when the SHA is unknown; tests for stale -> not verified and fresh equal SHA -> verified; keep the source-reader note honesty without regression."
     }
   ],
   "owner_inputs": [
@@ -17384,17 +17396,19 @@
         "shop_money_path": "3840f40a3cf4d9e9a25a4f92bfe1b248e7e0f41b",
         "shop_execution": "ee2e80de0462bfb7b1d00e2fc20be9f4b5097764",
         "shop_storefront": "7f0ca913eeef23f310610217cd512122fb9c0118",
-        "shop_image_effect": "b8700505cebaddd7acb6f3ceb25b336af4736485 (review pending)"
+        "shop_image_effect": "b8700505cebaddd7acb6f3ceb25b336af4736485 (review pending)",
+        "source_reader": "f4cda1d8cfbc82b78720fb8d1592e02da4545082"
       },
       "reviews": {
         "money_path": "plans/reports/epic-shop-integration-review-r1.md r3 (61cd5f641) APPROVED_FOR_RELEASE_PREPARATION",
         "execution": "plans/reports/shop-ui-backend-review-r1.md r2 (17c859059) APPROVED_FOR_RELEASE_PREPARATION",
         "storefront": "plans/reports/shop-web-review-r1.md r3 (b1fe2d01c) APPROVED_FOR_RELEASE_PREPARATION",
-        "image_effect": "plans/reports/shop-image-effect-review-r1.md pending"
+        "image_effect": "plans/reports/shop-image-effect-review-r1.md pending",
+        "source_reader": "plans/reports/source-reader-repo-resolution-review-r1.md r2 (e720daf59) APPROVED_FOR_RELEASE_PREPARATION"
       },
       "migration": "v53 (shop durable) strictly after the deployed v52; assembly must prove 52->53 on a copy and keep v54 out",
       "enablement": "before sales: wire the real context_provider, send target={\"prompt\": ...} from the storefront, set shop.products.image_generation.price_xtr/enabled, SHOP_PAYLOAD_SECRET >= 16 bytes in the secret store, and verify that paid checkout stays closed outside the image_generation product",
-      "note": "Assembly starts once the image-effect review returns; it may ship with three candidates and the effect handler as a fourth if approved."
+      "note": "Includes the approved shop money path v53, execution worker, storefront and the approved source-reader canonical resolution; the image-generation effect handler joins if its review approves. Migration 52->53 strictly after the deployed v52; v54 stays out."
     }
   }
 }
