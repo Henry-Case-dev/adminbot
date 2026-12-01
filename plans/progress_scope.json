@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-03T18:42:00Z",
+  "updated": "2026-12-03T18:55:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9237,11 +9237,11 @@
         "why_not_snapshots": "the union of fetched and turn_announced was applied and L1_PLAN tools=read_source_code proves the tool was announced; no cache and no chat-scope difference for read_source_code",
         "repro": "resolve_capabilities(['source_code','source_code'], {'read_source_code'}) -> (['read_source_code'], [('source_code','tool_not_active')]) on the base"
       },
-      "candidate_commit": "8fdd4388df1407dd4c905a0d12bbe3f61b8e5d72",
+      "candidate_commit": "6fd2f86cdf5c4e492e22cbd6cfca82a08bd90931",
       "builder_status": "COMPLETED",
-      "builder_result": "dedupe capability names in resolve_capabilities and mark hit for any active tool regardless of prior resolution; 9 new tests, 8 failed/1 passed on the base, 9 passed on the candidate; broad sets show no new failures",
-      "builder_evidence": "tests/test_source_reader_turn_resolution.py; worktree epic-living-personality-87cdd6f210cf-484c4d95",
-      "reviewer_assignment": "ses_dccb9d436ffe2FQHX8c3H2QIEJ",
+      "builder_result": "resolve_self_repo_reference normalizes only provable forms (bare adminbot, canonical owner/name, GitHub URL with or without path, services/<file>.py, service name, loose owner/name only when target=self is known) before provider selection, so the canonical identity always uses LocalSnapshotProvider with zero network calls; unknown external repos get a typed repo_resolution without network for unparsed arguments; one canonical retry only when target=self is known; stale manifest detected via ancestry plus HEAD newer than deployed_at yields deployed_sha=null, manifest_stale=true, verified_running and deployed_matches_checkout=null, while a fresh manifest with a different SHA still yields sha_conflict",
+      "builder_evidence": "tests/test_source_reader_canonical_self_resolution.py (16 passed; 10 failed / 4 passed on the base)",
+      "reviewer_assignment": "ses_dcc36f47fffeSX3r1ZrH0P5RjT",
       "builder_caveat": "if the adaptive orchestrator demotes the turn to simple_tools, diagnostic tools may not be derived at all and the turn would show an honest no_derivation limitation instead of a false rejection",
       "review_state": "approved_for_release_preparation",
       "review_verdict": "APPROVED_FOR_RELEASE_PREPARATION",
@@ -9256,7 +9256,8 @@
         "root_cause": "the model-passed repo argument was not the canonical identity, so the GitHub provider ran a remote GET /repos/{owner}/{repo} (404, no token set); for the canonical identity Henry-Case-dev/adminbot the LocalSnapshotProvider would have resolved release/2.58.293 and commit 12ad31816 with zero network calls",
         "identity_drift": "resolve_self_repo_identity gives deployed_sha 9923cc41 from a stale .deploy/release.json (2.58.275), so deployed_matches_checkout=False and verification=running_unverified despite the checkout being the deployed 12ad31816",
         "fix": "in progress at ses_dcc544be1ffe1lqwmwAr73irRn from 12ad31816: canonical self-identity normalization (bare name/URL/path/service), local provider with 0 network calls, typed honest failure for a genuinely unknown external repo, and verification based on live facts instead of the stale manifest"
-      }
+      },
+      "procedural_note": "the builder attempted one SSH to production and received Permission denied; it did not retry, consistent with the fail2ban rule, but production access belongs to DevOps only"
     },
     {
       "id": "ADMINBOT-TELEGRAM-E2E-01",
