@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-03T07:55:00Z",
+  "updated": "2026-12-03T08:10:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9137,7 +9137,7 @@
     {
       "id": "SELF-DIAG-SOURCE-READER-INCIDENT-01",
       "title": "P0-инцидент: отказ исследования собственного кода (SourceReader / inspect_runtime) в обычном семантическом запросе",
-      "status": "BUILDING",
+      "status": "READY_TO_SHIP",
       "priority": "P0",
       "queue_position": 56,
       "blocked_by": [],
@@ -9208,21 +9208,16 @@
       "updated": "2026-12-01",
       "sequencing_note": "Owner order: start the incident only after EPIC-LIVING-PERSONALITY v0.6 delivery. MODEL-ROUTING-UX-01 is DONE, but the original dependency list is replaced by the actual owner sequencing prerequisite; evidence remains read-only preserved.",
       "unblocked_reason": "ACTION-RUNTIME (the real prerequisite) delivered in 2.58.291; the epic-level acceptance gate was stale and does not require waiting for the remaining epic sections.",
-      "assignment": {
-        "role": "Builder",
-        "status": "RUNNING",
-        "session": "ses_dcd7c128effenxu2WbvhBn6OGI",
-        "scope": "emit an explicit observable rejection for every resolved tool that is not executable, keep the announced-tool recovery, thread announced tools into the initiative path, and make the tests go through the real turn path"
-      },
-      "candidate": "d737782141d5d78cec0e10fe1a5d531cc1ce1953",
-      "tree": "666e15afbe9f06b482ad58d15075e002ee03a5b5",
+      "assignment": null,
+      "candidate": "52a54fda9b4cafc5552fe759e14d6283a0727a3c",
+      "tree": "6bdc1064da4cc1a2b51d5f8b73d823c449e6c8b4",
       "review": {
         "role": "Reviewer",
         "status": "COMPLETED",
-        "verdict": "NEEDS_FIXES",
-        "commit": "4cc3621e0",
-        "artifact": "plans/reports/self-diag-source-reader-review-r1.md",
-        "finding": "SDR-R1-F1: a resolved tool dropped by a real gate (per-chat fact_check / env source gate) is neither restored nor added to rejected, so the observable rejection and honest Writer notice disappear - a D15 contract regression. F2 initiative call site does not pass turn_announced_tools. F3 some tests construct the plan manually."
+        "verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+        "commit": "3bdbea586",
+        "artifact": "plans/reports/self-diag-source-reader-review-r1.md#r2",
+        "result": "F1 closed: a gate-dropped tool now yields an observable tool_not_active rejection without bypassing the gate; F2 initiative announcement threaded and verified end-to-end; F3 tests use the real turn path and a validator-valid payload; 109/2 pre-existing and 212/1 pre-existing."
       }
     },
     {
@@ -17118,7 +17113,7 @@
     "action_runtime_status": "AR-C1..AR-C6 delivered (2.58.286-2.58.291); live Telegram image-edit and semantic-composition scenarios remain blocked by the test-account session",
     "remaining_slices": {
       "EPIC-GRANT-01": "REVIEW - candidate b6db00da2 (migration v52: action_grants, grant_usages, control_state, managed_actions; issue/verify/revoke/consume, generation fencing, emergency stop, admin free path); ordinary chat unchanged; 12 new tests + 551 combined passed. Reviewer ses_dcd3c30b5ffeETS7fTyiDOFNc5.",
-      "EPIC-SHOP-01": "CORE REVIEW - candidate 428ed685e (catalog 5 products, price 0 valid, admin bypass with ACL, quote freezing, order FSM with CAS/idempotency/TTL, HMAC XTR payload, pre-checkout/success verification, refund matrix), 43 tests; reviewer ses_dcd3869efffezwIuuGNmpu6Lwa. Durable store (v53), handlers, UI, payload secret, refund API remain.",
+      "EPIC-SHOP-01": "CORE REVIEW APPROVED (428ed685e). INTEGRATION IN PROGRESS at ses_dcd373d4affemQmj1M4S7kF65d: durable store migration v53, Telegram Stars handlers, admin/free path, param keys, reconciliation; UI slice after.",
       "EPIC-STARS-01": "NOT_STARTED - native Telegram Stars (XTR) invoice/pre_checkout/successful_payment, idempotent order states, credits and the explicit refund matrix; image generation integrated into the same contour per the later supplement.",
       "EPIC-DIRECTIVE-01": "NOT_STARTED - free-text directives and temporary personality lifecycle (session-bound, revisions, expiry, final pre-send check), task/directive separation, long/composite/event/deferred/per periodic actions on the existing durable tasks/scheduler.",
       "EPIC-MODERATION-01": "NOT_STARTED - paid moderation with one free-text field, LLM interpretation without an action table, native poll, preview/authorization/deadline/removal/refund rules, execution through grants.",
