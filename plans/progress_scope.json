@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-03T10:10:00Z",
+  "updated": "2026-12-03T10:25:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -17126,7 +17126,7 @@
     },
     "action_runtime_status": "AR-C1..AR-C6 delivered (2.58.286-2.58.291); live Telegram image-edit and semantic-composition scenarios remain blocked by the test-account session",
     "remaining_slices": {
-      "EPIC-GRANT-01": "R2 REVIEW - candidate 09961d015 (F1-F6: head pins, gate ref+scope, ACL admin /api/action-control/stop|clear with confirm/generation CAS/audit, sensitive scope, fail-closed is_stopped, server-derived admin); 15+6+9 tests, differential matches base; reviewer ses_dcd3c30b5ffeETS7fTyiDOFNc5.",
+      "EPIC-GRANT-01": "F7 CORRECTIVE - r2 closed F1-F6 but found stop/clear not atomic under concurrency on the shared aiosqlite connection (SAVEPOINT rollback undoes the other write; API can report success without stopping). Serialize grant/control mutations through the existing single-writer, audit in the same transaction, success only after committed re-read; concurrent regression tests; F8 explicit DB dependency. Session ses_dcd5b6622ffehI7jqcqM7C4nkc. §9.1 global-admin API stays open until this is reviewed.",
       "EPIC-SHOP-01": "INTEGRATION REVIEW - candidate 2466c5502: S1-S4 fixed, v53 shop_orders/events/ledger/idempotency, atomic verify+mark_paid, refund outbox, XTR handlers, admin/free authorized_unpaid, tiers; 49+15 tests; reviewer ses_dcd0ba154ffegfpZF2QxqqH14Q. Release must apply v52 before/with v53; UI/worker/secret remain.",
       "EPIC-STARS-01": "NOT_STARTED - native Telegram Stars (XTR) invoice/pre_checkout/successful_payment, idempotent order states, credits and the explicit refund matrix; image generation integrated into the same contour per the later supplement.",
       "EPIC-DIRECTIVE-01": "NOT_STARTED - free-text directives and temporary personality lifecycle (session-bound, revisions, expiry, final pre-send check), task/directive separation, long/composite/event/deferred/per periodic actions on the existing durable tasks/scheduler.",
