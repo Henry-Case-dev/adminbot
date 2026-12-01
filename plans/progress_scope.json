@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-03T13:58:00Z",
+  "updated": "2026-12-03T14:22:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9480,7 +9480,7 @@
     {
       "id": "FIX-MEDIA-READINESS-RACE-01",
       "title": "Устранить гонку готовности vision и зависший vision.pending_intent (фото-ход ждал ~6 минут при уже готовом анализе)",
-      "status": "IN_PROGRESS",
+      "status": "READY_TO_SHIP",
       "priority": "P1",
       "queue_position": 61,
       "blocked_by": [],
@@ -9502,7 +9502,16 @@
       "builder_result": "fresh content-hash re-read in resolve_ready_for_asset; no cross-asset reuse when the durable hash binding failed; assess_asset asks the authoritative resolver first; deferred intent id is remembered and closed terminally with CAS on resume/completion/lock-timeout; 5 new tests RED on base and GREEN on candidate, broad sets show only pre-existing failures",
       "builder_evidence": "5 new tests; 85 passed evol vision sets; 302/8 and 239/1 and 133/2 with the same pre-existing names on base",
       "reviewer_assignment": "ses_dccb1cf98ffe7Se7FErH1SEgXr",
-      "open_observation": "L1_PLAN latency_ms=357981 in the live edit turn is planner-stage time per the builder and is not explained by this fix; the deploy check must measure the planner stage separately so the fix is not wrongly credited for the latency, and a repeat of a multi-minute planner call is a separate observation"
+      "open_observation": "L1_PLAN latency_ms=357981 in the live edit turn is planner-stage time per the builder and is not explained by this fix; the deploy check must measure the planner stage separately so the fix is not wrongly credited for the latency, and a repeat of a multi-minute planner call is a separate observation",
+      "review_state": "approved_for_release_preparation",
+      "review_verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+      "review_candidate": "e13056ba273ac213fe7ec284299e8cc935a218f3",
+      "review_artifact": "plans/reports/media-readiness-race-review-r1.md",
+      "review_commit": "ccda8db12a1af5bb20fa9143ea8fba40285bdf2e",
+      "review_result": "Independent RED/GREEN on the base (5 failed exactly on the defect) and the candidate (5 passed). Stale snapshot now returns ready; a genuinely unanalyzed or in-progress asset still waits; a foreign chat with the same hash is not ready; a failed hash binding forces a real VLM call with its own row; deferral close is CAS and idempotent; the TTL sweep does not fight it. Regression sets identical to the base (213/208, 241/8, 291/39, 288, 162/17 with the same pre-existing names). Scope only mca_vision.py, media_readiness.py, direct_chat_service.py and tests; direct_capabilities.py untouched.",
+      "nonblocking": "TEST-1: no committed tests for hash_bound=False and the _handle_turn -> _close_turn_deferral wiring (probed only). RISK-1 pre-existing: the sweep can resume while a long planner is still running, so two answers remain possible; the fix does not create that race and narrows it. OBS-1: no automatic follow-up after a pending answer, by contract.",
+      "execution_state": "approved_waiting_release",
+      "live_check_plan": "photo with already-analyzed bytes in «Тестовая»: log must show analysis=ready without pending/vision_queued or final_deferred; task_jobs vision.pending_intent terminal after the answer; one answer only after 10+ minutes; separately record L1_PLAN latency vs end-to-end so the fix is not credited with planner delay; unique photo control shows exactly one intent."
     }
   ],
   "owner_inputs": [
@@ -17209,7 +17218,7 @@
     "action_runtime_status": "AR-C1..AR-C6 delivered (2.58.286-2.58.291); live Telegram image-edit and semantic-composition scenarios remain blocked by the test-account session",
     "remaining_slices": {
       "EPIC-GRANT-01": "APPROVED_FOR_RELEASE_PREPARATION at 08da2f337 (tree 31bb5f1b), r4 review 07b22108e appended to plans/reports/epic-grants-review-r1.md. Independently verified: F9 deadlock gone on raw/wrapper/DatabaseService with durable expiry after reopen; no inner commit (abort rolls back to active, connection reusable); top-level _mark_expired commits only from verify_dispatch/check_generation; concurrent stop/stop gives generations 1 and 2 with two audits on both modes, clear/clear 200+409; v52 unchanged (5 tables/7 indexes, no SAVEPOINT statements); migration differential identical to base (22/433); 50 focused + 223 action-runtime/tool_router passed; scope exactly services/action_grants.py + tests. §9.1: global-admin API path DELIVERED (signed initData + requires_global_admin, durable stop/clear, CAS/409, audit, fail-closed 503); chat-admin own-scope and operator UI in the existing admin remain OPEN. Ready for 2.58.293 assembly as the first migration (v52 before any v53). Non-blocking: _mark_expired_core swallows UPDATE errors, so a failed lazy mark leaves the row active while the action is still denied as expired (fail-closed).",
-      "EPIC-SHOP-01": "r2 review of 595ae466c = NEEDS_FIXES (B1,B3,B4,B5,B7,B8 closed; B4 re-verified against the real grants 2804221b7). Blocking: R2-1 refund reconciliation matches a Stars transaction only by -amount+recipient, so one refund can confirm several charges or an old same-amount refund (real money not returned); R2-2 the new v53-without-grants test asserts the grants module is absent and fails in the union; R2-3 no context_provider in bot.py so pre-checkout defaults approved=true (no production invoice path yet, so not exploitable). Fix in progress at ses_dccb69b2affeKGL1hg5gv0Vdpq from 595ae466c: per-transaction consumption/tracking, fail-closed without provider, guard test independent of module presence, plus R2-4/5/6. UI slice (storefront, /shop checkout, context wiring, shop_order_execute worker) remains after money-path approval.",
+      "EPIC-SHOP-01": "r2 corrective candidate 3840f40a3 (tree f5661ff3) from 595ae466c, under r3 review ses_dcca03b4cffepMSscYjnqmnaZJ. R2-1: refunds are now bound to the exact Stars transaction via an additive v53 table shop_refund_tx_bindings (transaction_id PK, entry_id, charge_id, amount_xtr, payer_user_id, bound_at) with single consumption, history read once per cycle, reserved confirmed-refund fingerprints, and confirmation only for exactly one free candidate not older than the entry; ambiguous cases stay attention. R2-3: invoice and pre-checkout fail closed without a real context provider. R2-2: guard test is build-independent. R2-4/5/6/8 addressed. 99 passed / 2 skipped shop, union with grants 08da2f337 = 101 passed with only the expected grants pin latest==52. Remaining: real context_provider wiring and /shop checkout entry point, shop_order_execute worker with grant gate, storefront UI and typed moderation/vote target, release assembly with v52 before v53 and the grants pin updated to 53, SHOP_PAYLOAD_SECRET in prod.",
       "EPIC-STARS-01": "NOT_STARTED - native Telegram Stars (XTR) invoice/pre_checkout/successful_payment, idempotent order states, credits and the explicit refund matrix; image generation integrated into the same contour per the later supplement.",
       "EPIC-DIRECTIVE-01": "IN PROGRESS at ses_dccb639aeffelfpfw4xE4SwSwS, branch from the grants F9 candidate 08da2f337: directive model/storage, long/composite/deferred execution through the existing job machinery, grants/policy gate on every execution, CAS lifecycle with pause/resume/cancel/expire, observability events, and tests (scope isolation, stop blocks, cancel drops deferred work, restart resumption, composite failure, concurrency). No new schema version unless unavoidable (would be proposed as v54, not shipped silently).",
       "EPIC-MODERATION-01": "NOT_STARTED - paid moderation with one free-text field, LLM interpretation without an action table, native poll, preview/authorization/deadline/removal/refund rules, execution through grants.",
@@ -17288,15 +17297,18 @@
       "target_version": "2.58.293",
       "slices": [
         "EPIC-GRANT-01 (v52 + control API)",
-        "SELF-DIAG-SOURCE-READER-INCIDENT-01"
+        "SELF-DIAG-SOURCE-READER-INCIDENT-01",
+        "FIX-MEDIA-READINESS-RACE-01"
       ],
       "candidates": {
         "grants": "08da2f337ecb54c79f5c512fb7ac1775efbf9c1c",
-        "source_reader": "8fdd4388df1407dd4c905a0d12bbe3f61b8e5d72"
+        "source_reader": "8fdd4388df1407dd4c905a0d12bbe3f61b8e5d72",
+        "readiness": "e13056ba273ac213fe7ec284299e8cc935a218f3"
       },
       "reviews": {
         "grants": "plans/reports/epic-grants-review-r1.md r4 (07b22108e) APPROVED_FOR_RELEASE_PREPARATION",
-        "source_reader": "plans/reports/source-reader-turn-resolution-review-r1.md (d82705ea5) APPROVED_FOR_RELEASE_PREPARATION"
+        "source_reader": "plans/reports/source-reader-turn-resolution-review-r1.md (d82705ea5) APPROVED_FOR_RELEASE_PREPARATION",
+        "readiness": "plans/reports/media-readiness-race-review-r1.md (ccda8db12) APPROVED_FOR_RELEASE_PREPARATION"
       },
       "migration": "v52 (5 tables / 7 indexes); production is v51/134; shop v53 is NOT part of this release",
       "assignment": {
@@ -17304,7 +17316,7 @@
         "session": "ses_dcca69db0ffeK2FAjwbhl8uyRj",
         "scope": "union of both product diffs, per-file blob proof, v51->v52 migration proof on a DB copy, version 5/9, target tests and migration differential, assembly evidence"
       },
-      "note": "The readiness fix e13056ba2 and the shop corrective are not included; they follow in 2.58.294 after approval."
+      "note": "Includes grants v52, source-reader resolution and the media-readiness fix. The shop corrective 3840f40a3 and DIRECTIVE-01 stay out and follow in 2.58.294 after approval."
     }
   }
 }
