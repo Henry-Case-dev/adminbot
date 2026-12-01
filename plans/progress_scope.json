@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-03T00:20:00Z",
+  "updated": "2026-12-03T05:55:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -1589,7 +1589,7 @@
       "blocked_by": [],
       "position_status": "chained",
       "blocker_sources": {},
-      "execution_state": "assembly_after_approved_review",
+      "execution_state": "d1_closed_next_vmq_q0",
       "current_assignment": {
         "role": "Builder",
         "scope": "Assemble the independently approved VMQ D1 delta onto the current production-line baseline 04b8486f64b98bee5fd20dd767172add2ea4e96c; preserve exact reviewed changes, prove ancestry/compatibility and byte-level inventory, run focused and adjacent tests, write candidate-bound evidence. No push, production, media, schema, settings, provider/network, or edits to existing D1 review evidence.",
@@ -1787,15 +1787,8 @@
       ],
       "queue_after_note": "Владелец 2026-11-12: сразу после самодиагностики. Уточнение владельца: «квантовые рандомы» — это именно VMQ-ONTO-01, не goodmorning-quantum-media.",
       "progress": {
-        "verified_rows": 26,
-        "review_rows": 7,
-        "ready_for_live_rows": 7,
-        "failed_rows": 0,
-        "pending_rows": 33,
-        "total_rows": 73,
-        "deployed_commit": "1defb4e05fc3ed5cd1566b46af4eac0abd73a814",
-        "deployed_version": "2.58.259",
-        "note": "2026-11-20: production 2.58.220 deployed at d03027b1 (content 8e05e9a4, branch release/time03-natural-2.58.220, base/rollback 0fce97a14/2.58.219; deploy-2.58.220.md b0355e563); health local+public 200, schema 48/DDL 0, identity verified_deployed, NRestarts 0, 130 tables, quick_check ok; backup ee8f773a… integrity/quick ok; settings/profiles/prompts/key/180-360 unchanged; journal 0 ERROR/Traceback; disk freed 3.9 GiB, free 61.95 GB. TIME-03 RELEASE_WITH_BACKLOG delivered: S2/S3 not_executed/reference_unreachable; S1/S4/S5/S6/vector residuals BL-TIME03-* backlog; RFL retained, verified=false. Counts unchanged 15/8/7/39. Research queued 45/P3. Next queue work available; no VERIFIED."
+        "counts": "28 VERIFIED / 7 REVIEW / 7 READY_FOR_LIVE / 31 PENDING of 73",
+        "d1": "closed with real-hash evidence bundle and 2.58.291 binding"
       },
       "slice_status": {
         "VMQ-M1": "VERIFIED on deployed c97c06e4",
@@ -2505,7 +2498,10 @@
       "title": "Онтология памяти и управление провайдерами",
       "owner_input_refs": [
         "OI-2026-11-28-DELIVERY-RECONCILIATION"
-      ]
+      ],
+      "assignment": null,
+      "state_correction_2026_12_03": "D1 is delivered (c92307c2e, reviewed; content already an ancestor of 2.58.291 via a6f32e22a). The BUILDING/assembly state and the 2.58.259 deployment binding were stale; evidence artifacts existed only untracked in the old worktree. Next product slice after bookkeeping is VMQ-Q0 (QM rows); Q1/O/U remain blocked by the owner IBM key/CRN.",
+      "next_action": "VMQ-Q0 product slice (QM-01..QM-09, QM rows): provider registry apply/health/admin UI. Q1/O/U remain blocked by the owner IBM key/CRN."
     },
     {
       "id": "self-diag-01",
@@ -5065,7 +5061,7 @@
       "blocked_by": [],
       "position_status": "active",
       "blocker_sources": {},
-      "execution_state": "ur_e_evidence_closed_ur_g_remaining",
+      "execution_state": "ur_g_trace_closed_5_rows_open",
       "current_assignment": {
         "role": "DevOps",
         "scope": "Authorized non-destructive delivery/proof of exact reviewed UR-C-SCHED evidence-only candidate; no product deployment or media change expected",
@@ -6704,13 +6700,7 @@
       "owner_input_refs": [
         "OI-2026-11-28-DELIVERY-RECONCILIATION"
       ],
-      "assignment": {
-        "role": "Builder",
-        "status": "COMPLETED",
-        "session": "ses_dce1ea74effe4rGBd9dIXaSzC0",
-        "candidate": "97a1dc1f0b8916e038789e37c602718552a2b277",
-        "integrated_commit": "b0b8aa0cf"
-      },
+      "assignment": null,
       "state_correction_2026_12_02": "UR-17.1 stale reason (missing диалог.txt fixture) is false: tests/fixtures/unified_reply/historical_dialog_2026_11_04.json and tests/test_ur_17_historical_dialog.py exist in 2.58.290. direct_chat_service is free (AR-C4 delivered); web/app.js is owned by AR-C6, so UR-F residual must wait.",
       "evidence_progress": {
         "required_total": 261,
@@ -6735,7 +6725,26 @@
         },
         "note": "Rows moved only with test references; UR-17.6 accepted-with-limitation; UR-30.1/UR-SAVETY remain PENDING because the proof covers evidence slices, not the whole epic."
       },
-      "next_action": "UR-G acceptance trace and remaining UR-E/UR-C-CLOCK rows via the existing tests/test_ur_acceptance_trace.py plus read-only proofs; no product code; web/app.js stays with AR-C6."
+      "next_action": "Remaining UR-G rows need postdeploy runtime capture, a preprod metric, live model behaviour or the closure criterion; UR-E leftovers and UR-C-CLOCK rows are next evidence work. No product code needed so far.",
+      "progress": {
+        "moved": [
+          "UR-30.2",
+          "UR-30.5",
+          "UR-ACC-TRACE",
+          "UR-SAVETY",
+          "UR-BAN-10",
+          "UR-EXEC-WORKFLOW",
+          "UR-EXEC-RULE"
+        ],
+        "open": [
+          "UR-30.7",
+          "UR-ACC-B2",
+          "UR-ACC-D6",
+          "UR-ACC-E9",
+          "UR-DONE-CRITERION"
+        ],
+        "note": "Three rows closed by static/process evidence, recorded as such."
+      }
     },
     {
       "id": "pvr-fc-corrective-01",
@@ -7023,7 +7032,7 @@
       "priority": "P0",
       "position_status": "active",
       "blocker_sources": {},
-      "execution_state": "s8_release_evidence_closed_map_reconciliation_open",
+      "execution_state": "fct225_map_reconciled_s6_open",
       "current_assignment": {
         "role": "Builder",
         "scope": "FCT-192 S4/U2 relation binding only: server validation of Analyst evidence_quotes against cited current-run passage in merge_claim_coverage plus focused tests/evidence",
@@ -7358,13 +7367,11 @@
         "contract_digest": "29a29052015e0df0a5c79c6a6747e8ca8d222ebd30404acb02a55712cdc3167b"
       },
       "progress": {
-        "verified_rows": 40,
-        "review_rows": 15,
-        "ready_for_live_rows": 8,
-        "pending_rows": 78,
-        "total_rows": 141,
-        "deployed_commit": "3a78484b92a6f3ba1273360e4a34de396dcf52f1",
-        "deployed_version": "2.58.271"
+        "items": "40 VERIFIED / 47 REVIEW / 9 READY_FOR_LIVE / 65 PENDING (161)",
+        "additional": "18 VERIFIED / 4 REVIEW / 1 READY_FOR_LIVE / 24 PENDING (47)",
+        "fct_221": "VERIFIED on 2.58.291",
+        "fct_225": "VERIFIED",
+        "fct_904": "VERIFIED"
       },
       "owner_input_refs": [
         "OI-2026-11-28-DELIVERY-RECONCILIATION"
@@ -7514,7 +7521,7 @@
         },
         "note": "FCT-220 and FCT-223 remain external-dependent (independent replay and live provider E2E); FCT-226 keeps its historical PG before/after limitation. No production mutation."
       },
-      "next_action": "FCT-225 map reconciliation: bind the fc-trust requirements map to the deployed 2.58.291 identity and record the reconciliation evidence; FCT-221/FCT-227 are VERIFIED on deployed bytes. Remaining S6 REVIEW rows (FCT-901..904, FCT-905 PENDING) and 27 S7 REVIEW rows are the next evidence work after the map is bound.",
+      "next_action": "S6 rest: FCT-901/902/903 need panel persistence/coverage work (REVIEW), FCT-905 needs a storage-level secret test; S7 rows FCT-151..173 REVIEW; FCT-150/169/174/175/220/223/224/226 PENDING. Evidence-only rows can continue; the stale 2.58.276 delivery ref is recorded as an open documentation discrepancy.",
       "assignment": null,
       "state_correction_2026_12_02": "Independent re-confirmation on 2.58.290 bytes: points 1-4 of FCT-221 confirmed, but FCT221-R3-F1 is blocking - a single unopened contradicting snippet still yields top verdict refuted while the only part is insufficient_evidence. Pre-existing on 30ec9a024, not introduced by 2.58.277. FCT-221 must NOT be marked VERIFIED yet; FCT-225 stays open (map still bound to 2.58.275, FCT-224/225 have no evidence); FCT-227 may move only to REVIEW with this constraint.",
       "evidence_refs": [
@@ -9129,12 +9136,10 @@
     {
       "id": "SELF-DIAG-SOURCE-READER-INCIDENT-01",
       "title": "P0-инцидент: отказ исследования собственного кода (SourceReader / inspect_runtime) в обычном семантическом запросе",
-      "status": "PENDING",
+      "status": "BUILDING",
       "priority": "P0",
       "queue_position": 56,
-      "blocked_by": [
-        "EPIC-LIVING-PERSONALITY-v0.6-delivery"
-      ],
+      "blocked_by": [],
       "position_status": "ordered_after_epic_v06",
       "execution_state": "registered_not_started",
       "position_basis": "Owner order 2026-12-01: register immediately after EPIC-LIVING-PERSONALITY v0.6; P0 does not preempt current work or the stated order (MODEL-ROUTING -> epic v0.6 incl. ACTION-RUNTIME-COMPOSITION-01 and Stars requirements -> this incident -> prior durable queue).",
@@ -9200,12 +9205,19 @@
       },
       "created": "2026-12-01",
       "updated": "2026-12-01",
-      "sequencing_note": "Owner order: start the incident only after EPIC-LIVING-PERSONALITY v0.6 delivery. MODEL-ROUTING-UX-01 is DONE, but the original dependency list is replaced by the actual owner sequencing prerequisite; evidence remains read-only preserved."
+      "sequencing_note": "Owner order: start the incident only after EPIC-LIVING-PERSONALITY v0.6 delivery. MODEL-ROUTING-UX-01 is DONE, but the original dependency list is replaced by the actual owner sequencing prerequisite; evidence remains read-only preserved.",
+      "unblocked_reason": "ACTION-RUNTIME (the real prerequisite) delivered in 2.58.291; the epic-level acceptance gate was stale and does not require waiting for the remaining epic sections.",
+      "assignment": {
+        "role": "Builder",
+        "status": "RUNNING",
+        "session": "ses_dcd7c128effenxu2WbvhBn6OGI",
+        "scope": "reproduce tool_not_active / unknown_tool_argument on bfea4f164, fix active-tool formation and inspect_runtime argument contract, SourceReader must run, RED/GREEN, ACL-denied preserved"
+      }
     },
     {
       "id": "ADMINBOT-TELEGRAM-E2E-01",
       "title": "Постоянная автономная инфраструктура Telegram E2E (тестовый аккаунт LightNight, Telethon runner, skill, AGENTS)",
-      "status": "DONE",
+      "status": "BUILDING",
       "priority": "P0",
       "queue_position": 57,
       "blocked_by": [],
@@ -9227,9 +9239,16 @@
         "delivery_ref": "master:a7af62c2a",
         "result": "Permanent autonomous Telegram E2E harness delivered: tools/telegram_e2e (Telethon runner, canonical-chat safety guard, read-only correlation, CLI/scenarios), 34 contract tests, project skill, permanent AGENTS rule, session-journal ignores, canonical config/test_environment.py. Candidate 133633f06 independently reviewed APPROVED_FOR_INTEGRATION (r2) and integrated as a7af62c2a; 34 passed/1 skipped. No product runtime change or deploy.",
         "deferred_req_ids": [],
-        "limitations": "No live Telethon E2E: this host cannot reach MTProto (6 timeouts, no local proxy); harness is live-ready once a reachable MTProto path or trusted proxy exists. AR-C3 edit E2E remains tied to the image-edit capability fix. Live PG worker_budget date binding unverified. Test-account Web session is logged out and MTProto is unreachable, so live scenarios in «Тестовая» remain blocked by a one-time QR/web login of the test account."
+        "limitations": "Live Telethon/MTProto remains unreachable; the browser transport and the authenticated embedded session are the current path. Browser upload primitives and reply-to-media still need a working file-attach route (native picker is blocked by the tool; CDP or persistent-profile automation must provide it)."
       },
-      "delivery_state": "INTEGRATED"
+      "delivery_state": "INTEGRATED",
+      "assignment": {
+        "role": "Builder",
+        "status": "RUNNING",
+        "session": "ses_dcd772fa3ffeDts1TbPrG4tEdC",
+        "scope": "browser transport (CDP attach + persistent profile outside repo), auth diagnostics distinguishing empty context vs server revocation, eval/primitives, skill and AGENTS rules; no secrets"
+      },
+      "owner_correction_2026_12_03": "The authenticated Telegram Web session exists in the OpenCode embedded browser (tab #-1005778012842, composer present, no QR). Earlier agent runs used a different logged-out profile and wrongly reported an external blocker. Browser transport must become a first-class fallback of the permanent runner; the dedicated profile must persist cookies/localStorage/IndexedDB outside the repo and never be reset."
     },
     {
       "id": "HOTFIX-MODEL-PROBE-01",
@@ -9350,6 +9369,17 @@
         "result": "Chat-probe budget 256 and honest reasoning_only status; production probe stable ok across six real clicks on main and reserve, no empty_response, no false green on a wrong key.",
         "deferred_req_ids": []
       }
+    },
+    {
+      "id": "FIX-IMAGE-EDIT-SIMPLE-TOOLS-01",
+      "title": "Исправление: запланированный image_edit не исполняется в simple_tools и молча выпадает",
+      "status": "BUILDING",
+      "priority": "P0",
+      "queue_position": 60,
+      "blocked_by": [],
+      "source_path": "plans/owner_inputs/2026-12-03-telegram-web-session.md",
+      "source_note": "Live E2E on 2.58.291: capability layer ready (image_edit=yes, max=3, refs=2), L1 planned edit_image, but derive_simple_steps has no image_edit branch, so the step silently disappears; no provider call, artifact or debit. The writer repeated a stale claim from chat history.",
+      "scope": "Add image_edit derivation that uses the existing edit_image dispatch path (one send, one reserve/commit, no duplicate debit); make any planned capability without a derivation emit an explicit limitation instead of vanishing; RED/GREEN tests. No capability-layer changes, no prompts/settings/DDL."
     }
   ],
   "owner_inputs": [
@@ -13751,6 +13781,17 @@
         "llm_client_lifecycle_and_capabilities",
         "ar_c5_semantic_composition"
       ]
+    },
+    {
+      "id": "OI-2026-12-03-TELEGRAM-WEB-SESSION",
+      "source_path": "plans/owner_inputs/2026-12-03-telegram-web-session.md",
+      "kind": "owner_correction",
+      "target_task_ids": [
+        "ADMINBOT-TELEGRAM-E2E-01"
+      ],
+      "received": "2026-12-03",
+      "reconciled": true,
+      "note": "Authenticated Telegram Web exists; fix browser transport/profile persistence instead of declaring an external blocker; finish the real image-edit E2E; no new epic."
     }
   ],
   "source_inventory": {
