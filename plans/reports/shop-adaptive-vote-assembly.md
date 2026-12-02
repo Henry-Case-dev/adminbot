@@ -94,7 +94,7 @@ cancel/emergency stop/recovery. Подтверждение владельца н
 - `handlers/shop_votes.py` — кнопки предпросмотра и ownerok/ownerno.
 - `services/shop_panel.py` — подписи кнопок/тарифа, нейтральная карточка.
 - `web/api/shop.py`, `web/app.js` — статусы и CTA Mini App.
-- `tests/test_shop_adaptive_votes.py` — 18 новых тестов.
+- `tests/test_shop_adaptive_votes.py` — 19 новых тестов.
 - `tests/test_shop_moderation_intake.py` — обновлён устаревший тест, который
   требовал обещания возврата для бесплатного заказа (противоречит owner
   input §4).
@@ -111,10 +111,10 @@ cancel/emergency stop/recovery. Подтверждение владельца н
 284 passed
 
 # кандидат, те же 12 + tests/test_shop_adaptive_votes.py
-302 passed
+303 passed
 
 # кандидат, весь tests/test_shop_*.py (19 файлов)
-484 passed
+485 passed
 ```
 
 Команда: `python3.12 -m pytest tests/test_shop_vote_lifecycle.py

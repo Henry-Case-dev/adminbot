@@ -341,6 +341,30 @@ async def test_microgroup_owner_initiator_paid_executes_after_payment(
         _close(stack)
 
 
+@pytest.mark.asyncio
+async def test_microgroup_owner_personality_applies_without_poll(
+        tmp_path, monkeypatch):
+    _set_policy(monkeypatch)
+    bot = AdaptiveBot(member_count=2, owner_id=OWNER,
+                      members={OWNER: ("creator", False)})
+    stack = _stack(tmp_path, bot=bot, price=0)
+    try:
+        order = _order(stack, buyer=OWNER, duration=3600,
+                       product=ProductKey.PERSONALITY_VOTE)
+        result = await stack.lifecycle.publish_personality(
+            order=order, grant_id=f"grant:{order.order_id}",
+            proposal_text="новая спокойная личность")
+        assert result.ok and result.executed is True
+        assert stack.bot.polls == []
+        row = stack.store.get(result.vote_id)
+        assert row.state == votes.VOTE_EXECUTED
+        assert stack.lifecycle._persona.overrides == "новая спокойная личность"
+        assert stack.shop_store.get(order.order_id).status \
+            is OrderStatus.DELIVERED
+    finally:
+        _close(stack)
+
+
 # ── microgroup: ordinary participant initiates ────────────────────────────
 @pytest.mark.asyncio
 async def test_microgroup_member_needs_owner_confirmation(tmp_path,
