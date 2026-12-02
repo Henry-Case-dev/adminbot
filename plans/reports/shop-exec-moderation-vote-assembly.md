@@ -203,3 +203,91 @@ image_effect/ui_backend/union_grants + action_runtime_* + test_database.
 База `47d399e2` (тот же набор shop+grants): 248 passed, 1 failed — тот же
 base-red. Новых падений нет.
 
+## 7. Исправления по ревью r1 (NEEDS_FIXES)
+
+### B1 — delivery = фактическое действие, не публикация опроса
+
+- `services.shop_execution`: контракт «принято, доставка позже» — handler
+  возвращает `pending:<ref>`, worker сохраняет durable cursor
+  `effect_pending:<ref>` и `execution_ref`, завершает job как
+  `effect_pending`, но НЕ вызывает `mark_delivered` и не пишет delivery hold;
+  `effect_pending` распознаётся при рестарте (повторный send запрещён).
+- `sweep_executing` получил `pending_guard`: заказ с незавершённым опросом не
+  считается orphan'ом (в bot.py guard = `has_pending_vote`).
+- `_complete_delivery` подтверждает delivery только после подтверждённого
+  Telegram-действия (mute/kick/ban/delete/rule/persona). Публикация оставляет
+  заказ `executing`; витрина показывает «Идёт голосование»
+  (`vote_status_for_order`), после действия — «Выполнено».
+- Отклонение/неизвестный итог/недоступный опрос → `rejected` + возврат
+  (модерация) или без возврата (личность); заказ не остаётся «Оплачено».
+
+### B2 — recovery после рестарта
+
+- `recover_stale()` в каждом tick: `finalizing` → повтор stop/tally;
+  `approved` → повтор исполнения в окне `EXECUTION_WINDOW_SECONDS=900`, после
+  окна — `failed` + возврат; `executing` → без слепого повтора: доказанное
+  применение личности завершается, иначе `failed` + `refund_attention`
+  (`outcome_unknown`). Один сбойный голос не обрывает recovery остальных.
+- `reconcile_orders()` доводит терминальные голосования: executed → delivery,
+  rejected/failed/cancelled → возврат/закрытие, чтобы оплаченный заказ не
+  завис в `executing`. Источник — реально `executing` заказы, а не общий список
+  терминальных голосов: старые закрытые заказы не вытесняют новый зависший.
+- `pending_guard` (`has_pending_vote`) удерживает orphan-sweep не только для
+  активного опроса, но и для терминального голоса, чей delivery/возврат ещё не
+  подтверждён; после расчёта заказ уже не `executing` и sweep его не трогает.
+- Перед внешним эффектом durable marker `executing` (CAS approved→executing),
+  поэтому рестарт между вызовом и записью не повторяет санкцию вслепую. Baseline
+  личности сохраняется до apply; при восстановлении доказанного применения
+  `applied_token` берётся из текущей ревизии, чтобы `expire_roles` мог безопасно
+  вернуть прежнюю личность.
+
+### B3 — идемпотентность подтверждения
+
+- `confirm` делает атомарный CAS `preview → purchasing` до
+  `start_purchase`; конкурентные подтверждения создают ровно один заказ/счёт.
+  Проигравшие получают «Подтверждение уже обрабатывается» или существующий
+  заказ. Зависший pre-claim (>120 с без заказа) и ошибка покупки возвращают
+  сеанс в preview.
+- Пока claim активен, параллельные `describe`/`cancel` не сбрасывают его в
+  preview и не создают второй заказ.
+- Тест: 5 параллельных `confirm` с реальным yield внутри `start_purchase` →
+  один заказ и один invoice; параллельные cancel/describe не ломают claim.
+
+### Прочее (non-blocking)
+
+- `expire_sessions`/`purge_sessions`: просроченные сеансы закрываются,
+  терминальные старше 30 дней удаляются (worker tick), с bounded LIMIT.
+- Guard изменения цены между preview и confirm: покупка не создаётся,
+  пользователь видит «Цена изменилась…».
+- Тесты транспорта `handlers/shop_votes.py` (команда, кнопки, poll_answer,
+  closed update, reply-продолжение, правило удаления) и приоритет
+  `vote_status_for_order` в `/api/shop/orders`.
+- Тест fail-closed guard «v55 без v54»; version-пины выводятся из
+  `max(migration_steps())`, чтобы пережить вставку v54 при сборке.
+- Mini App moderation без reply: `describe` возвращает уточнение «ответьте на
+  сообщение участника» — нужен серверный candidate/target endpoint UI-слоя;
+  зафиксировано как gap.
+
+### Тесты после исправлений
+
+- Новые/обновлённые (store+v55 guard, intent, lifecycle с
+  recovery/delivery/guard, intake с concurrency/price/cleanup, effects с
+  pending, handlers): **82 passed**.
+- Регрессия (shop core/enablement/web/durable/image/ui/union, database,
+  action_runtime ×6, action_grants, action_control): **520 passed, 1 failed** —
+  тот же pre-existing base-red `assert 55 == 52` в
+  `test_migration_adds_grants_schema_at_next_free_version`; новых падений нет.
+- `compileall` изменённых модулей и импорт `web.app`, `handlers.shop_votes`,
+  `services.shop_vote_lifecycle` — OK.
+
+### Финальный кандидат исправлений
+
+- Product commits: `1a0f8cd9ee79a1073ede72851f37df96d795c6ae`
+  (`fix(shop): vote delivery after action, restart recovery, confirm claim`)
+  + `3a9e4aa90bb50d8228e495b309e1bf99d4de69ac`
+  (`fix(shop): handle claim progression during stale-confirm reset`);
+  final product head `3a9e4aa90bb50d8228e495b309e1bf99d4de69ac`.
+- Evidence (этот файл) — отдельный docs-коммит поверх product.
+- Live Telegram (реальный send_poll/stopPoll/restrict/ban/delete, реальные
+  Stars) не выполнялся: проверено fake-ботом + реальными SQLite/orders/grants/
+  queue/worker. Mini App UI и Live-модерация остаются для UI/приёмочного среза.
