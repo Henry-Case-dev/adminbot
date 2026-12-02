@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T18:15:00Z",
+  "updated": "2026-12-04T18:40:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9708,7 +9708,7 @@
       "acceptance": "Real end-to-end scenario in the test chat: order -> grant -> preview -> native poll -> votes -> deadline/acceptance -> concrete moderation action or personality change; cancellation and emergency stop block execution; restart does not duplicate a poll or action; tests and honest failure states.",
       "assigned_to": "Builder",
       "assignment": "ses_dca58ad8dffeg55Mu7fUqe96XM",
-      "execution_state": "approved_for_release_preparation",
+      "execution_state": "delivered_pending_live",
       "builder_status": "COMPLETED",
       "candidate_commit": "0dcc9e5bd41234cfb7007647a571a466a4ca872f",
       "candidate_tree": "e1bb2a1337040b874b1d629ed2d7f4d53145c33e",
@@ -9725,7 +9725,11 @@
       "review_evidence_commit": "85cd67b6d92ab93c32f66d106d9e4bc0b03f54fc",
       "review_findings": "R2-1 blocking: shop_vote_effects checks `if resume_cursor: raise DELIVERY_UNKNOWN` before store.find_by_order; after publish (vote open) requeue+tick gives delivery_unknown, order failed+refund_attention while the vote continues and may execute. Fix: lookup first; effect_pending + open/terminal -> pending:<vote>; publishing -> delivery_unknown; effect_delivering unchanged; tests for open and publishing. Non-blocking: refund.state from financial_state not display; purchasing sessions expire/purge; Mini App candidate/target endpoint; personality loss closes failed (contract delivery=publish, semantics arguable); role_until extends on recovery.",
       "review_result": "R3 approved: shop_vote_effects reads shop_votes before resume_cursor; _resume_pending accepts effect_pending:<vote> only with matching vote_id and state != publishing -> pending:<vote>; publishing/missing/foreign id -> delivery_unknown; effect_delivering unchanged. Probe: publish -> executing/pending; requeue+tick -> completed/effect_pending, order executing/stars_paid, exactly one poll; new tests cover open and publishing. N1 refund.state from financial_state/ledger; N4 purchasing in expire/purge. 86 moderation/vote passed; 520/1 same grants base-red; compile/import OK. Assembly: drop shop_catalog hunk, take b8aeda00e; panel vote modules replaced by this head; rebase user_version 55 pins; v55 guard with v54 covered.",
-      "note_resume": "Existing worktree has uncommitted corrective work; new session must preserve and finish B1/B2/B3."
+      "note_resume": "Existing worktree has uncommitted corrective work; new session must preserve and finish B1/B2/B3.",
+      "delivery_state": "DEPLOYED_AND_VERIFIED",
+      "delivery_commit": "ce28a2943058b982208b01a119ac5d89459bd7bb",
+      "delivery_version": "2.58.297",
+      "live_check": "pending"
     },
     {
       "id": "SHOP-EXEC-IMAGE-CREDITS-01",
@@ -9739,7 +9743,7 @@
       "acceptance": "Package purchase and balance survive restart; concurrent generations reserve atomically and cannot overspend; failed/undelivered generation releases the reservation; delivered generation charges exactly once; free daily quota and 0-Star/admin paths work; UI shows the package, balance and price; tests and migration proof if new durable state is required.",
       "assigned_to": "Builder",
       "assignment": "ses_dcac0256affekX0aAFTXPIQIx5",
-      "execution_state": "approved_for_release_preparation",
+      "execution_state": "delivered_pending_live",
       "builder_status": "COMPLETED",
       "candidate_commit": "b8aeda00e7d8fd599cf9394ddc3bcb9d8fe0c6ac",
       "candidate_tree": "b7047a179a0d0b36490b0aa31396594891d2e703",
@@ -9754,7 +9758,11 @@
       "review_artifact": "plans/reports/shop-price-credits-review-r3.md",
       "review_evidence_commit": "72eedf9c1",
       "review_findings": "B1: quota_exhausted -> capability unknown, package offer gated on budget, second request without paid credits gets no /shop buy image_generation. B2: registry 695->700 but fixtures/TSV/screen-map not reissued; base 7 failed/97 passed -> candidate 18 failed/86 passed, 11 new red. B3: text/description >256 chars silently dropped in context_for_order/start_purchase via normalize_target_params. Non-blocking: N1 billing image_pack_price_xtr description false factory 25; N2 no stuck-reserved reconciliation; N3 int defaults not synthesized; N4 refund hook revoke_order_credits not connected (required before non-zero price); N5 web admin-bypass display in UI lane; N6 no covers/Vision no-consume test; N7 acceptable.",
-      "review_result": "R3 approved: spy_commit accepts entitlement kwargs, one-commit invariant preserved, test_soul1 41 passed; N2 maintain calls reconcile_stale_reservations(900) with credits_released, failure caught, fresh reservation untouched, aged released, no second scheduler; delta 043ab91eb->b8aeda00e only shop_execution + 2 tests + docs; B1/B2/B3/N1/N4/N6 confirmed. credits 39, 7 shop files 209 (248), compileall/routes/diff OK. Candidate supersedes 043ab91eb. Non-blocking: real Stars/Mini App/live shop; UI admin-bypass/price_missing in UI lane; 900s late-delivery edge."
+      "review_result": "R3 approved: spy_commit accepts entitlement kwargs, one-commit invariant preserved, test_soul1 41 passed; N2 maintain calls reconcile_stale_reservations(900) with credits_released, failure caught, fresh reservation untouched, aged released, no second scheduler; delta 043ab91eb->b8aeda00e only shop_execution + 2 tests + docs; B1/B2/B3/N1/N4/N6 confirmed. credits 39, 7 shop files 209 (248), compileall/routes/diff OK. Candidate supersedes 043ab91eb. Non-blocking: real Stars/Mini App/live shop; UI admin-bypass/price_missing in UI lane; 900s late-delivery edge.",
+      "delivery_state": "DEPLOYED_AND_VERIFIED",
+      "delivery_commit": "ce28a2943058b982208b01a119ac5d89459bd7bb",
+      "delivery_version": "2.58.297",
+      "live_check": "pending"
     },
     {
       "id": "SHOP-EXEC-PERSONALITY-TASK-01",
@@ -9766,7 +9774,7 @@
       "source_path": "plans/owner_inputs/2026-12-04-epic-executors-and-stars.md",
       "scope": "After the directive engine (v54) is delivered, register real effect handlers for personality and task. They must create durable managed directives/personality changes through the approved engine, accept free semantic input, support long-running actions, temporary personality and emergency stop, and reuse Action Runtime/grants/orders. No hardcoded scenario examples and no second execution loop. Follow SHOP-UI-UX-CONTRACT §5, §6, §11: personality term cards and task preview with human description, no internal terms or JSON plans. Price semantics: NULL or 0 Stars is free; show \"Бесплатно\"/\"Получить\"/\"Запустить\"; availability is separate and must not be derived from price presence; never show \"Цена не задана — покупка невозможна\". Base is now 3d0c0fce0 with the v54 engine live; reuse managed_directives, ShopEffectRegistry, Action Grants and the worker; no second scheduler; free/paid/admin semantics; per-user isolation; no hardcoded phrases.",
       "acceptance": "Paid/unpaid order creates a durable directive that actually executes on schedule; free semantic input compiles without hardcoded templates; temporary personality is bounded and reverts; emergency stop blocks further steps; restart resumes without duplication; live test-chat scenario.",
-      "execution_state": "re_review_dispatched",
+      "execution_state": "delivered_pending_live",
       "assigned_to": "Builder",
       "assignment": "ses_dca406236ffe5faHCN1gGO3JEb",
       "base": "3d0c0fce0 (2.58.296, v54 live)",
@@ -9784,7 +9792,11 @@
       "review_artifact": "plans/reports/shop-exec-personality-task-review-r1.md",
       "review_evidence_commit": "250e12f23f00ba180c7a01b40b5821ae692f2682",
       "review_findings": "R2-F1 blocking: N5 added STATE_COMPLETED to the same list_directives(limit=50) used for active expiry/stop; completed never purged and sort created_at ASC, so after 50 completed an active/stopped personality is not seen, overlay not cleared, resolve_core_ref returns temporary after chat emergency stop. Counterexample 50 completed + 51st active + emergency stop + maintain(50) -> cleaned 50, overlay present, source temporary. Fix separate ACTIVE/COMPLETED queries or completed-overlay sweep; regression test 50+1; keep simple N5. R1-F1/R1-F2 closed (activation anchor +600 s; prompt shop.task_plan sealed/audited). Cross-lane: shop_grants anchor shared with avatar; prompt fingerprint/count pins final assembly; N4 admin cancel caller separate.",
-      "review_result": "Candidate 31167b9ba / tree 2c26a3f5, version 2.58.297; R1-F1 independent probe grant/directive/overlay expires = activation+3600 (+600 s), slot free_at 13:10; R1-F2 prompt declared shop.task_plan, seal ca56a17c496f, FACTORY_SET 96668e984f63, audit empty/real, evol018 11, pins 352/82/80. Tests 496/0 (base 462, +34), personality/task 34, prompt 50, identity 38/119, compile/routes. R2-F1 blocks."
+      "review_result": "Candidate 31167b9ba / tree 2c26a3f5, version 2.58.297; R1-F1 independent probe grant/directive/overlay expires = activation+3600 (+600 s), slot free_at 13:10; R1-F2 prompt declared shop.task_plan, seal ca56a17c496f, FACTORY_SET 96668e984f63, audit empty/real, evol018 11, pins 352/82/80. Tests 496/0 (base 462, +34), personality/task 34, prompt 50, identity 38/119, compile/routes. R2-F1 blocks.",
+      "delivery_state": "DEPLOYED_AND_VERIFIED",
+      "delivery_commit": "ce28a2943058b982208b01a119ac5d89459bd7bb",
+      "delivery_version": "2.58.297",
+      "live_check": "pending"
     },
     {
       "id": "SHOP-EXEC-AVATAR-01",
@@ -9798,7 +9810,7 @@
       "acceptance": "Real purchase/authorization path, vote and avatar replacement in the test scope; failure/rollback does not leave a half-applied profile; admin can inspect and stop; tests.",
       "assigned_to": "Builder",
       "assignment": "ses_dcab63ce6ffek6emXAge6AYsPq",
-      "execution_state": "approved_for_release_preparation",
+      "execution_state": "delivered_pending_live",
       "builder_status": "COMPLETED",
       "candidate_commit": "f9d7a40e166a2c0a5c08c085d1a9e0a2e6e10bba",
       "candidate_tree": "a6276fce1c8f2a11d60893e84322c18da47980dc",
@@ -9813,7 +9825,11 @@
       "review_artifact": "plans/reports/shop-exec-avatar-review-r1.md",
       "review_evidence_commit": "0a12da90f",
       "review_findings": "F1a blocking: restore_attention retry with empty applied_id overwrites an unknown profile (sweep1 attention/external-new, sweep2 restored/restored-base, set_photo=1). F1b blocking: attention->restoring with a new APPLIED session violates the unique slot index (IntegrityError escapes sweep, later phases blocked, new avatar never expires). F2/F3/F5/F6 closed: rollback note; preflight no payment without image/baseline; price_label(None)=free; evidence corrected. F3 integration: real catalog does not preserve AVATAR target; assembly passthrough needed. F4 admin lane. Docs mojibake minor.",
-      "review_result": "R3 approved: F1a guard not applied_id and current_id != baseline_id -> restore_attention/unknown_profile, no set_photo; independent SQLite probe sweep1/sweep2 sets=0, profile unchanged; test asserts status/last_error/0 set_photo/unchanged external. F1b: SQLiteAvatarStore.update catches IntegrityError, rollback -> AvatarSessionConflict; sweep catches Conflict/Missing and generic, _safe_restore per-row; independent probe old restore_attention + new applied -> new restored, old deferred, set_photo=1, no raise; test confirms. Avatar 44; product 14-file 452/1 (only grants base-red); base failure-set matches; py_compile/diff/import OK; migration steps [50,51,52,53,56]. F2/F3/F5/F6 unchanged. Assembly conditions: renumber avatar to v57, rollback 56; AVATAR target passthrough; F4 admin lane; no real profile mutation/Stars."
+      "review_result": "R3 approved: F1a guard not applied_id and current_id != baseline_id -> restore_attention/unknown_profile, no set_photo; independent SQLite probe sweep1/sweep2 sets=0, profile unchanged; test asserts status/last_error/0 set_photo/unchanged external. F1b: SQLiteAvatarStore.update catches IntegrityError, rollback -> AvatarSessionConflict; sweep catches Conflict/Missing and generic, _safe_restore per-row; independent probe old restore_attention + new applied -> new restored, old deferred, set_photo=1, no raise; test confirms. Avatar 44; product 14-file 452/1 (only grants base-red); base failure-set matches; py_compile/diff/import OK; migration steps [50,51,52,53,56]. F2/F3/F5/F6 unchanged. Assembly conditions: renumber avatar to v57, rollback 56; AVATAR target passthrough; F4 admin lane; no real profile mutation/Stars.",
+      "delivery_state": "DEPLOYED_AND_VERIFIED",
+      "delivery_commit": "ce28a2943058b982208b01a119ac5d89459bd7bb",
+      "delivery_version": "2.58.297",
+      "live_check": "pending"
     },
     {
       "id": "SHOP-ADMIN-CONTROL-01",
@@ -9884,7 +9900,7 @@
       "scope": "Implement the primary user surface: a registered /shop command with a Russian menu description, group use including /shop@bot_username, and semantic opening by ordinary address. Publish a compact, visually clean message with inline buttons for temporary personality, universal directives, chat management, chat decision/vote, avatar change, image-generation packages, my purchases, active directives, back/close. Prices, tiers, availability and descriptions come from the canonical shop catalog; do not duplicate commercial logic in handlers. Show required parameters, terms and a clear description; prefer editing the panel message over spamming the chat. Provide understandable statuses for payment, execution, voting, cancellation, errors and refunds. The native panel must be a complete standalone checkout surface, not links to the web admin. Per-user checkout sessions must be bound to the real Telegram user id, chat id and order; other members cannot change/confirm/cancel someone else's order or use their invoice; callback authorization, order ownership, chat membership, offer freshness and payment authenticity are verified server-side. Do not reveal personal financial history in the public chat. Reuse the existing checkout, ledger, Action Grants and execution runtime; no second payment path. Follow SHOP-UI-UX-CONTRACT §4-§11, §22-§25, §28: exact compact panel and product cards, native Stars, human statuses, no technical ids, per-user isolation, edit-in-place navigation. Price semantics: NULL or 0 Stars is free; show \"Бесплатно\"/\"Получить\"/\"Запустить\"; availability is separate and must not be derived from price presence; never show \"Цена не задана — покупка невозможна\".",
       "assigned_to": "Builder",
       "assignment": "ses_dcab67e18ffe45swttJ5E3VSi3",
-      "execution_state": "approved_for_release_preparation",
+      "execution_state": "delivered_pending_live",
       "builder_status": "COMPLETED",
       "candidate_commit": "afe187887",
       "builder_result": "R2-P1 fixed: parse_callback(\"sp:bal\") returns PanelAction(\"balance\"); handler accepts balance and legacy bal; _handle_balance shows real image_credits_summary (\"куплено N\", \"бесплатных X из Y\" or unlimited). New test presses sp:bal and asserts content, not just label; sp:x cancel test clears session without invoice/order. R1-P1/R1-P2 preserved: real-catalog NULL free start; shared moderation intake/typed target/reply preservation; 75⭐ invoice, 0⭐ no invoice. Tests: panel 35, shop set 337, compileall/imports OK. Branch still merges pre-corrective 582e958f5a/6959796ad; assembly re-merges corrected versions.",
@@ -9899,7 +9915,11 @@
       "review_evidence_commit": "ef43c2f41822d189ff56bb33bd641b2ad4796ffb",
       "review_findings": "R2-P1 blocking: IMAGE card renders sp:bal, parse_callback returns PanelAction(\"bal\") but shop_panel_callback handles only kind == \"balance\"; pressing sp:bal returns stale-button message and _handle_balance is never called. Test only asserts label. Also sp:x cancel test missing. R1-P1/R1-P2 closed; >256 payload gap external (commercial B3); Mini App URL/semantic open/buyer refund external.",
       "review_result": "R2-P1 closed: parse_callback(\"sp:bal\") -> PanelAction(\"balance\"), dispatcher accepts balance/legacy bal, _handle_balance reads image_credits_summary and renders purchased/free or unlimited; new test presses sp:bal and asserts content; sp:x cancel test clears session without invoice/order. R1-P1 real-catalog NULL free start and R1-P2 shared moderation intake/typed target/reply preservation/75⭐ invoice/0⭐ no invoice/foreign rejection intact. Panel 35, shop set 337, compileall/imports OK. Caveats: live Telegram/Stars/Mini App not tested; final assembly must re-merge corrected 582e958f5a/6959796ad (pre-corrective versions currently merged); balance test uses contract mock, SQLite summary verified statically.",
-      "candidate_tree": "b3c94ccc87ae1d41eb571268bf3e3f103db92553"
+      "candidate_tree": "b3c94ccc87ae1d41eb571268bf3e3f103db92553",
+      "delivery_state": "DEPLOYED_AND_VERIFIED",
+      "delivery_commit": "ce28a2943058b982208b01a119ac5d89459bd7bb",
+      "delivery_version": "2.58.297",
+      "live_check": "pending"
     },
     {
       "id": "SHOP-NATURAL-PURCHASE-01",
@@ -9922,7 +9942,7 @@
       "scope": "Rebuild the existing web shop page with modern UX/UI while preserving Adminbot visual identity. Separate the user storefront (compact product cards, short human descriptions, a dedicated checkout window, clear tariffs/terms/price/confirmation, personal generation balance and packages, purchase history, active directives and remaining time, honest statuses, mobile Mini App adaptation, no technical ids/reason codes/payload-secret mentions) from the admin surface (single product catalog with price/tier/availability editing, 0-Star price, free admin run of any implemented function, orders/financial operations/refunds/errors, active directives/votes/temporary personality/avatar, voting parameters, cancel specific action and emergency stop, global vs chat settings). Do not duplicate the storefront as a huge list of admin cards, do not create a second app or frontend framework; reuse existing components/styles/API. Optional compact shop Mini App from the group chat only if it does not block the native panel. Follow SHOP-UI-UX-CONTRACT §3, §12-§26, §28: compact Mini App (home/product/purchases/active), separated web storefront and admin tabs (Products/Orders/Active/Finance/Settings), product editor, admin testing, 0 Stars, mandatory 12-view visual acceptance on desktop/mobile, no anti-patterns. Price semantics: NULL or 0 Stars is free; show \"Бесплатно\"/\"Получить\"/\"Запустить\"; availability is separate and must not be derived from price presence; never show \"Цена не задана — покупка невозможна\".",
       "assigned_to": "Builder",
       "assignment": "ses_dcab586cfffeWiMF1xz7KM7Bcd",
-      "execution_state": "approved_for_release_preparation",
+      "execution_state": "delivered_pending_live",
       "builder_status": "COMPLETED",
       "candidate_commit": "1fc49e8c0",
       "candidate_tree": "1d4900495bc83cd0faf8f6994a9baa1b9fe630a4",
@@ -9937,7 +9957,11 @@
       "review_artifact": "plans/reports/shop-web-ui-review-r3.md",
       "review_evidence_commit": "25fa0cc2c70ba42206ebad13261b49d8b6d5188a",
       "review_findings": "SHOP-WEB-R2-F1: shopAdminPriceStateLabel/Tone checks price_state_raw unset/null before tiers_raw_present; tiered product with no single price_xtr shows \"NULL — бесплатно\" instead of \"Тарифы\"; _raw_price_view reads only spec.price_setting_key so billing.image_pack_price_xtr package shows NULL. Fix precedence invalid -> tiers/canonical billing -> null/unset -> zero -> paid; use has_tiers||tiers_raw_present; add tiered-raw-unset test/screenshot. F1/F2/F4/F5/F6/F7 closed; tests web 29, ui_backend/core/enablement 92, SHOP-UI-OK, visual 360-1920, no overflow.",
-      "review_result": "R3 approved: badge precedence invalid -> has_tiers/tiers_raw_present -> null/unset -> zero -> paid; real probe tiered raw unset/null -> Тарифы/ok, invalid+tiers -> Ошибка цены/err, non-tier null -> NULL — бесплатно/muted, zero -> 0 ★, paid -> Цена задана. _raw_price_view canonical billing.image_pack_price_xtr first then legacy; canonical 25+legacy None -> paid/25; canonical None+legacy 30 -> paid/30; canonical absent+legacy None -> null; both absent -> unset; canonical 0+legacy 40 -> zero/0. test_shop_web 30, combined 92 (122), SHOP-UI-OK, py_compile/node/diff clean; 768/1024 screenshots re-shot with tiered rows; r2 Playwright evidence valid (tabs wrap/44px/no nested scroll/overflow 0); Browser Use unavailable honestly. No regression F1/F2/F4-F7; F7 editable name/description and external APIs remain gaps; assembly requires b8aeda00e, moderation, avatar/panel."
+      "review_result": "R3 approved: badge precedence invalid -> has_tiers/tiers_raw_present -> null/unset -> zero -> paid; real probe tiered raw unset/null -> Тарифы/ok, invalid+tiers -> Ошибка цены/err, non-tier null -> NULL — бесплатно/muted, zero -> 0 ★, paid -> Цена задана. _raw_price_view canonical billing.image_pack_price_xtr first then legacy; canonical 25+legacy None -> paid/25; canonical None+legacy 30 -> paid/30; canonical absent+legacy None -> null; both absent -> unset; canonical 0+legacy 40 -> zero/0. test_shop_web 30, combined 92 (122), SHOP-UI-OK, py_compile/node/diff clean; 768/1024 screenshots re-shot with tiered rows; r2 Playwright evidence valid (tabs wrap/44px/no nested scroll/overflow 0); Browser Use unavailable honestly. No regression F1/F2/F4-F7; F7 editable name/description and external APIs remain gaps; assembly requires b8aeda00e, moderation, avatar/panel.",
+      "delivery_state": "DEPLOYED_AND_VERIFIED",
+      "delivery_commit": "ce28a2943058b982208b01a119ac5d89459bd7bb",
+      "delivery_version": "2.58.297",
+      "live_check": "pending"
     },
     {
       "id": "ADMIN-BYPASS-FIX-01",
@@ -9951,25 +9975,25 @@
       "candidate_commit": "b8aeda00e7d8fd599cf9394ddc3bcb9d8fe0c6ac",
       "review_state": "approved_for_release_preparation",
       "builder_result": "Implemented inside 582e958f5a: global admin free run at NULL/0/>0 and invalid price, while disabled/scope/payload/slot/vote/rights/executor still block; tests included.",
-      "review_artifact": "plans/reports/shop-price-credits-review-r3.md"
+      "review_artifact": "plans/reports/shop-price-credits-review-r3.md",
+      "delivery_state": "DEPLOYED_AND_VERIFIED",
+      "execution_state": "delivered_pending_live",
+      "delivery_commit": "ce28a2943058b982208b01a119ac5d89459bd7bb",
+      "delivery_version": "2.58.297",
+      "live_check": "pending"
     },
     {
       "id": "SHOP-ACCEPTANCE-01",
       "title": "Конечная приёмка магазина в групповом чате: все товары и сценарии",
-      "status": "PENDING",
+      "status": "IN_PROGRESS",
       "priority": "P0",
       "queue_position": 76,
-      "blocked_by": [
-        "ADMIN-BYPASS-FIX-01",
-        "SHOP-EXEC-AVATAR-01",
-        "SHOP-EXEC-IMAGE-CREDITS-01",
-        "SHOP-EXEC-MODERATION-VOTE-01",
-        "SHOP-EXEC-PERSONALITY-TASK-01",
-        "SHOP-NATIVE-PANEL-01",
-        "SHOP-PRICE-FREE-SEMANTICS-01"
-      ],
+      "blocked_by": [],
       "source_path": "plans/owner_inputs/2026-12-04-price-semantics-and-e2e.md",
-      "scope": "Final engineering acceptance in the real group chat «Тестовая» with the authenticated session: every product, /shop and /shop@bot_username, native navigation, free-form input, parameter clarification, parallel interaction of multiple members, per-user order isolation, admin free run from both Telegram and web, 0 Stars, cancellation, restart recovery, failures/refunds and payment scenarios in the proper test environment. Also verify natural purchase initiation without opening the shop. Browser-check the web admin on desktop and mobile. Do not treat web storefront availability, API success or order creation as acceptance. Do not ask the owner to test. Follow SHOP-UI-UX-CONTRACT §24, §26: mandatory 12 control views, widths 360/390/768/1024/1440/1920, Telegram Android/iOS/Desktop, Mini App and admin desktop/mobile; Playwright + Browser Use; no owner QA. Follow the mandatory live acceptance in plans/owner_inputs/2026-12-04-price-semantics-and-e2e.md §3-§8: test through /shop, buttons, natural dialogue, free input, clarifications and native votes in «Тестовая» (-1005778012842) as a normal participant, not via internal Python/DB/API shortcuts; cover NULL-price free, 0 Stars free, admin free run, Stars in the proper test environment, all products and the positive/negative scenarios; verify actual Telegram rights/results, restart recovery, cancel/refund, and that ordinary free conversation/tools still work. Do not accept correct refusals as completion; fix reproducible defects and repeat the live scenario."
+      "scope": "Final engineering acceptance in the real group chat «Тестовая» with the authenticated session: every product, /shop and /shop@bot_username, native navigation, free-form input, parameter clarification, parallel interaction of multiple members, per-user order isolation, admin free run from both Telegram and web, 0 Stars, cancellation, restart recovery, failures/refunds and payment scenarios in the proper test environment. Also verify natural purchase initiation without opening the shop. Browser-check the web admin on desktop and mobile. Do not treat web storefront availability, API success or order creation as acceptance. Do not ask the owner to test. Follow SHOP-UI-UX-CONTRACT §24, §26: mandatory 12 control views, widths 360/390/768/1024/1440/1920, Telegram Android/iOS/Desktop, Mini App and admin desktop/mobile; Playwright + Browser Use; no owner QA. Follow the mandatory live acceptance in plans/owner_inputs/2026-12-04-price-semantics-and-e2e.md §3-§8: test through /shop, buttons, natural dialogue, free input, clarifications and native votes in «Тестовая» (-1005778012842) as a normal participant, not via internal Python/DB/API shortcuts; cover NULL-price free, 0 Stars free, admin free run, Stars in the proper test environment, all products and the positive/negative scenarios; verify actual Telegram rights/results, restart recovery, cancel/refund, and that ordinary free conversation/tools still work. Do not accept correct refusals as completion; fix reproducible defects and repeat the live scenario.",
+      "execution_state": "live_e2e_pending",
+      "assignment": "PENDING",
+      "note": "All executors/panel/web/credits/avatar/personality-task are live in 2.58.297. Run the mandatory live scenarios in «Тестовая» through /shop, buttons, free input, native votes, admin free run, 0 Stars, restart/cancel/refund; then close DONE."
     },
     {
       "id": "SHOP-PRICE-FREE-SEMANTICS-01",
@@ -9981,7 +10005,7 @@
       "source_path": "plans/owner_inputs/2026-12-04-price-semantics-and-e2e.md",
       "assigned_to": "Builder",
       "assignment": "ses_dcac0256affekX0aAFTXPIQIx5",
-      "execution_state": "approved_for_release_preparation",
+      "execution_state": "delivered_pending_live",
       "scope": "Owner 2026-12-04: price NULL/unset = free; price 0 Stars = free; >0 = Telegram Stars; global admin free regardless; availability is a separate setting and never derived from price presence; invalid price is a config error, not an implicit price change. A free service must not require a Telegram invoice, Stars, successful_payment or a working payment provider, but must go through the same real execution path (Action Grants, rights, votes, delivery, restart recovery) and must not create fake payments or revenue. Fix the semantics in Shop Catalog, quote/checkout, Shop Service, ledger, Action Grants, execution worker, native panel, Mini App, web storefront, admin and semantic purchase. Do not only change UI labels. UI shows \"Бесплатно\"/\"Получить\"/\"Запустить\"; never \"Цена не задана — покупка невозможна\". Do not change existing saved non-zero prices. Keep ADMIN-BYPASS-FIX-01: a global admin free run must not be blocked by a missing commercial price.",
       "acceptance": "Unit/integration proof at each layer: NULL price -> free order, no invoice/secret/Stars requirement, real executor runs; 0 Stars -> free; >0 -> Stars invoice; admin bypass on all; availability off still blocks; invalid price is an explicit config error; existing non-zero prices unchanged; no fake ledger revenue; free order survives restart and cannot double-execute.",
       "builder_status": "COMPLETED",
@@ -9998,7 +10022,11 @@
       "review_artifact": "plans/reports/shop-price-credits-review-r3.md",
       "review_evidence_commit": "72eedf9c1",
       "review_findings": "B1: quota_exhausted -> capability unknown, package offer gated on budget, second request without paid credits gets no /shop buy image_generation. B2: registry 695->700 but fixtures/TSV/screen-map not reissued; base 7 failed/97 passed -> candidate 18 failed/86 passed, 11 new red. B3: text/description >256 chars silently dropped in context_for_order/start_purchase via normalize_target_params. Non-blocking: N1 billing image_pack_price_xtr description false factory 25; N2 no stuck-reserved reconciliation; N3 int defaults not synthesized; N4 refund hook revoke_order_credits not connected (required before non-zero price); N5 web admin-bypass display in UI lane; N6 no covers/Vision no-consume test; N7 acceptable.",
-      "review_result": "R3 approved: spy_commit accepts entitlement kwargs, one-commit invariant preserved, test_soul1 41 passed; N2 maintain calls reconcile_stale_reservations(900) with credits_released, failure caught, fresh reservation untouched, aged released, no second scheduler; delta 043ab91eb->b8aeda00e only shop_execution + 2 tests + docs; B1/B2/B3/N1/N4/N6 confirmed. credits 39, 7 shop files 209 (248), compileall/routes/diff OK. Candidate supersedes 043ab91eb. Non-blocking: real Stars/Mini App/live shop; UI admin-bypass/price_missing in UI lane; 900s late-delivery edge."
+      "review_result": "R3 approved: spy_commit accepts entitlement kwargs, one-commit invariant preserved, test_soul1 41 passed; N2 maintain calls reconcile_stale_reservations(900) with credits_released, failure caught, fresh reservation untouched, aged released, no second scheduler; delta 043ab91eb->b8aeda00e only shop_execution + 2 tests + docs; B1/B2/B3/N1/N4/N6 confirmed. credits 39, 7 shop files 209 (248), compileall/routes/diff OK. Candidate supersedes 043ab91eb. Non-blocking: real Stars/Mini App/live shop; UI admin-bypass/price_missing in UI lane; 900s late-delivery edge.",
+      "delivery_state": "DEPLOYED_AND_VERIFIED",
+      "delivery_commit": "ce28a2943058b982208b01a119ac5d89459bd7bb",
+      "delivery_version": "2.58.297",
+      "live_check": "pending"
     }
   ],
   "owner_inputs": [
@@ -16570,7 +16598,7 @@
     "reuse": "existing Tool Router, Tool Loop, Capability Registry, Observer, L1, IntentService, Writer, Scheduler, Delivery and shared Stars contour; no parallel executor, workflow DB or second registry",
     "note": "No second epic row. This nested remaining scope is the single instance; do not start before MODEL-ROUTING-UX-01 production delivery. Examples are verification scenarios, not handlers.",
     "started": "2026-12-01",
-    "next_slice": "2.58.296 directives v54 assembly/review/deploy -> native /shop panel + natural purchase + moderation/vote + image credits + avatar in parallel -> personality/task on delivered v54 -> admin bypass and web admin UI -> final acceptance in «Тестовая» -> sections 11-16. FC-TRUST/UNIFIED-REPLY/VMQ paused by owner.",
+    "next_slice": "Live E2E acceptance in «Тестовая» for 2.58.297 -> SHOP-NATURAL-PURCHASE-01 -> SHOP-ADMIN-CONTROL-01 -> sections 11-16 and final acceptance. Do not mark the epic DONE on deployment alone.",
     "post_deploy_test_chat": {
       "status": "DELIVERED",
       "verified_at": "2026-12-01",
@@ -18065,7 +18093,7 @@
       "migration_order": "v54 live -> v55 moderation -> v56 credits -> v57 avatar"
     },
     "release_2_58_297": {
-      "status": "APPROVED_FOR_DEPLOY",
+      "status": "DONE",
       "base": "3d0c0fce0bd2ccd2ea75c552893cfbe74577769f",
       "base_version": "2.58.296 (v54 live)",
       "candidates": {
@@ -18106,6 +18134,24 @@
         "tests": "shop 466; DB/grants/directives/prompts/EVOL 199/1 known soul1 base-red; routes/registry 29; node SHOP-UI-OK; full changed-test comparison 48 failed/2200 passed vs base 49 failed (1 fixed, 0 new); compileall/diff-check OK.",
         "rollback": "code-only before v57; after v57 forward-fix or DB restore + code revert; v57 additive and old code ignores it.",
         "limitations": "no push/deploy/production smoke; web /api/shop/balance remains credits_available=false while Telegram panel reads the ledger (follow-up)."
+      },
+      "deployed": {
+        "prod_commit": "0c71bf462",
+        "product_commit": "ce28a2943058b982208b01a119ac5d89459bd7bb",
+        "tree": "46edcbd2fed24ba6ab6f15dbfb170455db3448c2",
+        "version": "2.58.297",
+        "health": "local and public https://admin-bot.duckdns.org/healthz 200 version 2.58.297; /api/status bot.version=2.58.297 state=polling; unit active/running NRestarts=0 ExecMainStatus=0",
+        "schema": "user_version 54->57; tables 148->158; indexes 240->266; one row each shop_votes_v55/image_credits_v56/shop_avatar_v57, 52/53/54 intact, no duplicates, applied_at monotonic; v55 5/10, v56 3/2, v57 2/3; second restart pending=[] 0.0s, no backup/guard; [shop] durable service ready migration=53 both starts",
+        "backup": "DB 8.25 GB; free 40.46 GB; pre_migration_20261202_110327.db 7,774,748,672 B read-back ok user_version=54 148 tables; retention keep=1 + daily + 2 deploy; no unbounded copies",
+        "journal": "new boot 0 ERROR/CRITICAL/Traceback/ImportError/client-closed/HTTP 500; migrations v55/v56/v57 once; baseline known classes only",
+        "routes": "OpenAPI 248 paths incl /api/shop/catalog|checkout|orders|admin|admin/overview|balance, /api/shop/describe|confirm|cancel|session/{id}, /api/action-control/stop|clear",
+        "registry": "700 == REGISTRY, R17 clean",
+        "settings": "bot_settings 566 rows md5 5a5b2259a8a5d1693e1a031aaccf9735 max(updated_at) 03:24:31 UTC, 0 updated after deploy; .env unchanged, SHOP_PAYLOAD_SECRET present (value not printed)",
+        "smoke": "catalog 200 checkout=open/paid/free/admin_bypass; all 6 products price_xtr=0 tiers=[] label=Бесплатно executor=true; admin overview 200 finance 0; shop_orders/ledger/votes/events 0 before/after; no generations/moderation/Stars",
+        "disk": "40.46 -> 40.41 GB; disk audit 20.7 GiB; cleanup deleted=0; own temp removed",
+        "rollback": "after v57 code-only is not a schema rollback: forward-fix or stop + rm db-wal/shm + cp pre_migration_20261202_110327.db local_database.db + chown + checkout 3d0c0fce0 + start; never hand-edit user_version",
+        "delivery_record": "plans/reports/release-2.58.297-delivery.md @ bcf1357cc",
+        "limitations": "N-02 unwritten billing.image_pack_price_xtr -> free packages without limit (owner NULL=free decision; prices/flags not changed); PG baseline count/max updated_at evidence only; no real Stars/Telegram mutations."
       }
     }
   }
