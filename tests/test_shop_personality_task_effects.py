@@ -296,6 +296,58 @@ async def test_personality_rejects_targetless_or_unpaid_order(tmp_path):
 
 
 @pytest.mark.asyncio
+async def test_personality_term_starts_at_activation_not_quote_freeze(
+        tmp_path, monkeypatch):
+    """v0.6 §2.2/§4.1 п.7: paid term starts at confirmed activation.
+
+    Quote frozen at 12:00, effect runs at 12:10 with a 3600 s term → the
+    session must end at 13:10 (+3600 s from activation), not at 13:00.
+    """
+    stack = await Stack(tmp_path).init()
+    _on_core_override(monkeypatch, stack.overrides)
+    text = "Ты строгий редактор."
+    order, grant = await stack.order(
+        ProductKey.PERSONALITY, target={"text": text}, duration=3600)
+    activation = NOW + timedelta(minutes=10)
+    effect = PersonalityEffect(
+        db=stack.db, overrides=stack.overrides, now_fn=lambda: activation)
+    ref = await effect.handler(
+        order, grant_id=grant, job_id="j", action_key="a")
+    expected = int(activation.timestamp()) + 3600
+    directive = await managed_directives.get_directive(
+        stack.db, ref.split(":", 1)[1])
+    assert directive is not None and int(directive.expires_at) == expected
+    overlay = await stack.overrides.get(CHAT)
+    assert overlay is not None and int(overlay["expires_at"]) == expected
+    # Probe: activation delay adds exactly the elapsed 600 s.
+    assert expected - int(NOW.timestamp()) == 3600 + 600
+    # And the previous (quote-anchored) value would have been 600 s short.
+    assert expected != int(NOW.timestamp()) + 3600
+
+
+@pytest.mark.asyncio
+async def test_personality_slot_covers_activation_term(tmp_path, monkeypatch):
+    """The chat slot must cover the activation-anchored paid term."""
+    from dataclasses import replace
+
+    from services.shop_context import StoreSlotPort
+
+    stack = await Stack(tmp_path).init()
+    order, _grant = await stack.order(
+        ProductKey.PERSONALITY, target={"text": "x"}, duration=3600)
+    delivered_at = NOW + timedelta(minutes=10)
+    delivered = replace(order, status=OrderStatus.DELIVERED,
+                        updated_at=delivered_at)
+    monkeypatch.setattr(stack.store, "active_slot_orders",
+                        lambda: [delivered])
+    state = await StoreSlotPort(stack.store).slot_state(
+        product_key=ProductKey.PERSONALITY, chat_id=CHAT,
+        now=delivered_at + timedelta(minutes=1))
+    assert state.available is False and state.reason == "slot_occupied"
+    assert state.free_at == delivered_at + timedelta(hours=1)
+
+
+@pytest.mark.asyncio
 async def test_personality_without_description_fails_before_side_effects(
         tmp_path):
     stack = await Stack(tmp_path).init()
@@ -349,6 +401,27 @@ async def test_personality_maintenance_clears_on_expiry_and_stop(
     later = PersonalityEffect(
         db=stack.db, overrides=stack.overrides, now_fn=lambda: future)
     assert await later.maintain()
+    assert (await stack.overrides.get(CHAT)) is None
+
+
+@pytest.mark.asyncio
+async def test_maintenance_cleans_overlay_of_completed_session(tmp_path):
+    """A runner-completed `at` session must not leave its overlay row behind."""
+    stack = await Stack(tmp_path).init()
+    order, grant = await stack.order(
+        ProductKey.PERSONALITY, target={"text": "temp"}, duration=3600)
+    effect = PersonalityEffect(
+        db=stack.db, overrides=stack.overrides, now_fn=lambda: NOW)
+    ref = await effect.handler(
+        order, grant_id=grant, job_id="j", action_key="a")
+    assert (await stack.overrides.get(CHAT)) is not None
+    directive_id = ref.split(":", 1)[1]
+    cursor = await stack.db.db.execute(
+        "UPDATE action_directives SET state=? WHERE directive_id=?",
+        (managed_directives.STATE_COMPLETED, directive_id))
+    await stack.db.db.commit()
+    assert cursor is not None
+    assert await effect.maintain()
     assert (await stack.overrides.get(CHAT)) is None
 
 
@@ -509,6 +582,29 @@ async def test_task_periodic_and_event_triggers_execute(tmp_path):
 
 
 @pytest.mark.asyncio
+async def test_deliver_uses_confirmed_reply_target(tmp_path):
+    """A confirmed reply target is not dropped by the delivery step."""
+    stack = await Stack(tmp_path).init()
+    plan = _task_plan(
+        steps=[{"action": "deliver", "text": "готово"}],
+        trigger={"kind": "at", "at": int(NOW.timestamp()) + 60},
+        targets={"reply_to_message_id": 77})
+    _order, _grant, _ref = await _make_task(stack, plan)
+    sent: list[tuple] = []
+
+    async def sender(chat_id, text, reply_to):
+        sent.append((int(chat_id), text, reply_to))
+        return True
+
+    executor = managed_directives.build_tool_executor(
+        None, None, sender=sender)
+    runner = managed_directives.DirectiveRunner(
+        stack.db, executor=executor, worker_id="deliver")
+    await runner.run_due(now=NOW.timestamp() + 61)
+    assert sent == [(CHAT, "готово", 77)]
+
+
+@pytest.mark.asyncio
 async def test_task_cancel_revocation_and_emergency_stop_stop_execution(
         tmp_path):
     stack = await Stack(tmp_path).init()
@@ -622,6 +718,24 @@ async def test_task_compiler_seam_uses_semantic_result(tmp_path):
     directive = await managed_directives.get_directive(
         stack.db, ref.split(":", 1)[1])
     assert directive is not None and len(directive.steps) == 1
+
+
+@pytest.mark.asyncio
+async def test_grant_term_anchored_at_confirmed_payment_not_quote(tmp_path):
+    """The paid grant must not expire from the frozen quote time."""
+    stack = await Stack(
+        tmp_path, values=settings_values(task=100)).init()
+    order, grant = await stack.order(
+        ProductKey.TASK, target={"text": "напомни"}, duration=3600)
+    assert order.quote.authorization_source.value == "stars"
+    from services import action_grants
+    stored = await action_grants.get_grant(stack.db, grant)
+    assert stored is not None and stored.expires_at is not None
+    # Payment is confirmed at NOW+1min (see Stack.order).  A quote-anchored
+    # grant would be 60 s shorter than the confirmed activation term.
+    assert int(stored.expires_at) == int(
+        (NOW + timedelta(minutes=1)).timestamp()) + 3600
+    assert int(stored.expires_at) != int(NOW.timestamp()) + 3600
 
 
 @pytest.mark.asyncio
@@ -796,6 +910,11 @@ async def test_task_preview_reports_what_who_when_end_price(tmp_path):
     assert view["price_xtr"] == 0
     assert view["conditions"]
 
+    # No technical numeric id is shown when the plan has no human "who".
+    anonymized = task_preview(order, {**plan, "preview": {"what": "x"}})
+    assert anonymized["who"] == "Участник"
+    assert "4242" not in str(anonymized.values())
+
 
 # ---------------------------------------------------------------------------
 # Free-text task compiler (existing LLM/action runtime, no phrase tables)
@@ -873,6 +992,28 @@ async def test_task_free_text_compiles_and_executes(tmp_path):
     await runner.run_due(now=FAR_FUTURE + 1)
     assert [c[0]["action"] for c in executor.calls] == ["tool", "deliver"]
     assert executor.calls[0][1].source_text == "сделай картинку кота"
+
+
+@pytest.mark.asyncio
+async def test_task_plan_default_expiry_starts_at_activation(tmp_path):
+    """A compiler-produced bound uses activation, not quote freeze."""
+    from services.shop_task_plan import compile_plan
+
+    stack = await Stack(tmp_path).init()
+    order, _grant = await stack.order(
+        ProductKey.TASK, target={"text": "тик"}, duration=3600)
+    activation_ts = int((NOW + timedelta(minutes=10)).timestamp())
+    payload = {
+        "steps": [{"action": "deliver", "text": "тик"}],
+        "trigger": {"kind": "interval", "every": 60},
+        "limits": {"max_runs": 2},
+    }
+    plan = await compile_plan(
+        llm=ScriptedLLM(payload), order=order, text="тик", tools=TOOLS,
+        now=activation_ts)
+    assert plan is not None
+    assert plan["expires_at"] == activation_ts + 3600
+    assert plan["expires_at"] != int(NOW.timestamp()) + 3600
 
 
 @pytest.mark.asyncio
@@ -1082,6 +1223,50 @@ async def test_personality_overlay_creates_missing_profile_once(
         assert (await store.get(CHAT))["core_text"] == "характер"
     finally:
         chat_params.set_chat_params_cache(prev)
+
+
+def test_task_plan_prompt_is_registered_and_audit_visible():
+    """EVOL-016/§5: the compiler system prompt is a declared/versioned block."""
+    import pathlib
+
+    from services import prompt_registry as pr
+
+    pr.reset_cache()
+    spec = pr.block("shop.task_plan")
+    assert spec is not None
+    assert spec.code_source == \
+        "services.shop_task_plan.SHOP_TASK_PLAN_SYSTEM_PROMPT"
+    assert spec.scope == "code" and spec.pg_key is None
+    text = pr.factory_text("shop.task_plan")
+    assert text and len(text) == pr.factory_chars("shop.task_plan")
+    label, seal = pr.FACTORY_REVISION_SEALS["shop.task_plan"]
+    assert pr.FACTORY_REVISION_LABELS["shop.task_plan"] == label
+    assert seal == pr.sha12(text)
+
+    root = pathlib.Path(__file__).resolve().parent.parent
+    # The audit heuristic must actually SEE the constant (this is the exact
+    # gap R1-F2 found: a SYSTEM value whose first line was short).
+    every = pr.audit_unregistered_prompt_constants(
+        root, blocks=[], allowlist={})
+    assert any(p["attr"] == "SHOP_TASK_PLAN_SYSTEM_PROMPT"
+               for p in every), every
+    outside = pr.audit_unregistered_prompt_constants(root)
+    assert not any(p["attr"] == "SHOP_TASK_PLAN_SYSTEM_PROMPT"
+                   for p in outside), outside
+
+
+def test_shop_worker_timeout_hint_extends_for_task_compiler():
+    from services.shop_execution import ShopEffectRegistry
+    from services.shop_task_effect import TASK_EFFECT_TIMEOUT_SECONDS
+
+    async def handler(*args, **kwargs):      # pragma: no cover — identity only
+        return None
+
+    effects = ShopEffectRegistry()
+    effects.register(ProductKey.TASK, handler,
+                     timeout_seconds=TASK_EFFECT_TIMEOUT_SECONDS)
+    assert effects.timeout_for(ProductKey.TASK) == \
+        TASK_EFFECT_TIMEOUT_SECONDS > 30.0
 
 
 @pytest.mark.asyncio

@@ -187,7 +187,9 @@ def test_factory_fingerprint_and_labels_after_p0_changes():
     # U1-дельту: литерал ниже
     # намеренно выставлен по ФАКТИЧЕСКОМУ значению (baseline 74ef57ef4 уже
     # расходился: 10efa51a8dae vs bd06a8a1a782).
-    assert pr.FACTORY_SET_SHA256_12 == "25c48d093c8e"
+    # SHOP-EXEC (2.58.297): зарегистрирован блок shop.task_plan
+    # (SHOP_TASK_PLAN_SYSTEM_PROMPT) → FACTORY_SET 96668e984f63.
+    assert pr.FACTORY_SET_SHA256_12 == "96668e984f63"
     # Пин — литерал (сторожевая функция): он обязан совпадать с фактической
     # печатью набора, иначе будущая неучтённая правка канона пройдёт молча.
     assert pr.FACTORY_SET_SHA256_12 == pr.factory_set_fingerprint()

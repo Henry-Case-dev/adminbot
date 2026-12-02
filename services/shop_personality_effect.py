@@ -162,11 +162,17 @@ def _free_text(order: Order) -> str:
 
 
 def _expiry(order: Order, now: datetime | None = None) -> float:
+    """Absolute end of the paid term.
+
+    v0.6 §2.2/§4.1 п.7: the term starts at the CONFIRMED ACTIVATION (when the
+    effect actually runs), not when the form was opened or the invoice frozen.
+    A delayed payment therefore does not lose part of the purchased term.
+    """
     quote = order.quote
     if quote is None or not quote.duration_seconds:
         raise ShopEffectFailed(INVALID_TERM)
-    base = quote.frozen_at or (now or datetime.now(timezone.utc))
-    expires_at = base.timestamp() + int(quote.duration_seconds)
+    activation = now or datetime.now(timezone.utc)
+    expires_at = _now_ts(activation) + int(quote.duration_seconds)
     if expires_at <= _now_ts(now):
         raise ShopEffectFailed(INVALID_TERM)
     return expires_at
@@ -362,8 +368,13 @@ class PersonalityEffect:
         """
         cleaned: list[str] = []
         try:
+            # ACTIVE covers the paid window and emergency-stop release; a
+            # COMPLETED `at` directive (the session's own end marker) may still
+            # leave its overlay row behind, so it is cleaned here too. Readers
+            # already ignore an expired overlay; this only removes the row.
             directives = await managed_directives.list_directives(
-                self._db, states={managed_directives.STATE_ACTIVE},
+                self._db, states={managed_directives.STATE_ACTIVE,
+                                  managed_directives.STATE_COMPLETED},
                 limit=max(1, int(limit)))
         except Exception:      # noqa: BLE001 — maintenance must not kill loop
             logger.warning("[shop-personality] maintenance read failed",
@@ -374,6 +385,13 @@ class PersonalityEffect:
             targets = directive.targets if isinstance(
                 directive.targets, Mapping) else {}
             if str(targets.get("kind") or "") != "shop_personality":
+                continue
+            if directive.state == managed_directives.STATE_COMPLETED:
+                if directive.chat_id is not None:
+                    await self._overrides.clear(
+                        int(directive.chat_id), order_id=directive.order_id,
+                        directive_id=directive.directive_id)
+                    cleaned.append(directive.directive_id)
                 continue
             expired = (directive.expires_at is not None
                        and now_ts >= int(directive.expires_at))

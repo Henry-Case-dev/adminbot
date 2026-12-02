@@ -2078,9 +2078,14 @@ def build_tool_executor(tool_router, bot, *, sender=None) -> Executor:
             if ctx.chat_id is None:
                 return {"ok": False,
                         "reason": REASON_DIRECTIVE_DELIVERY_UNAVAILABLE}
+            reply_to = _int_or_none(step.get("reply_to"))
+            if reply_to is None:
+                # The plan's confirmed reply target is the fallback; an
+                # addressed participant is not silently dropped.
+                reply_to = _int_or_none(
+                    (ctx.targets or {}).get("reply_to_message_id"))
             try:
-                sent = await sender(int(ctx.chat_id), text,
-                                    _int_or_none(step.get("reply_to")))
+                sent = await sender(int(ctx.chat_id), text, reply_to)
             except Exception:
                 logger.warning(
                     "[managed-directives] delivery failed | directive=%s | "

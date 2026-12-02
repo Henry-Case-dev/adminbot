@@ -44,7 +44,7 @@ COMPILER_UNAVAILABLE = "task_compiler_unavailable"
 _TARGET_KEYS = ("addressed_user_id", "reply_to_message_id", "user_id")
 _PREVIEW_KEYS = ("what", "who", "when", "end")
 
-_COMPILER_SYSTEM = """Ты — планировщик поручений, купленных в магазине Adminbot.
+SHOP_TASK_PLAN_SYSTEM_PROMPT = """Ты — планировщик поручений, купленных в магазине Adminbot.
 Преобразуй текст поручения пользователя в ОДИН JSON-план для уже существующего
 исполнителя директив. Не выполняй поручение и не пиши пояснений — только JSON.
 
@@ -192,19 +192,21 @@ def _clean_preview(raw: Any) -> dict:
     return preview
 
 
-def _plan_expiry(order, expires_at: int | None) -> int | None:
-    """Quote term as a bound when the model did not supply one."""
+def _plan_expiry(order, expires_at: int | None, now: int) -> int | None:
+    """Plan bound when the model did not supply one.
+
+    v0.6 §2.2/§4.1 п.7: the paid term starts at confirmed activation (the
+    moment the effect materializes), not at the frozen quote.  The quote term
+    is used as the duration only.
+    """
     quote = getattr(order, "quote", None)
     if quote is None or not getattr(quote, "duration_seconds", None):
         return expires_at
     if expires_at is not None:
         return expires_at
-    frozen = getattr(quote, "frozen_at", None) or datetime.now(timezone.utc)
-    if isinstance(frozen, datetime) and frozen.tzinfo is None:
-        frozen = frozen.replace(tzinfo=timezone.utc)
     try:
-        return int(frozen.timestamp()) + int(quote.duration_seconds)
-    except (TypeError, ValueError, AttributeError):
+        return int(now) + int(quote.duration_seconds)
+    except (TypeError, ValueError):
         return expires_at
 
 
@@ -293,7 +295,8 @@ async def compile_plan(*, llm, order, text: str, tools: Iterable[Mapping] | None
         return None
     catalog = tool_catalog(tools)
     allowed = set(catalog)
-    system = _COMPILER_SYSTEM.format(tools=_catalog_text(catalog))
+    system = SHOP_TASK_PLAN_SYSTEM_PROMPT.format(
+        tools=_catalog_text(catalog))
     user = (
         f"Сейчас (unix): {int(now)}\n"
         f"Чат: {getattr(order, 'chat_id', None)}\n"
@@ -313,7 +316,7 @@ async def compile_plan(*, llm, order, text: str, tools: Iterable[Mapping] | None
         logger.warning("[shop-task-plan] model call failed | order=%s",
                        getattr(order, "order_id", "-"), exc_info=True)
         return None
-    default_expires = _plan_expiry(order, None)
+    default_expires = _plan_expiry(order, None, int(now))
     return parse_plan(raw, allowed_tools=allowed, now=int(now),
                       default_expires_at=default_expires)
 

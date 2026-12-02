@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from typing import Protocol
 
 from services import capability_registry as caps
@@ -174,9 +175,17 @@ class ActionGrantsPort:
                 return None
             scope["params"] = dict(params)
         expires_at = None
-        if quote.frozen_at is not None and quote.duration_seconds:
-            expires_at = (quote.frozen_at.timestamp()
-                          + int(quote.duration_seconds))
+        if quote.duration_seconds:
+            # v0.6 §2.2/§4.1 п.7: the paid term starts at CONFIRMED activation
+            # (payment/authorization recorded on the order), never at the
+            # frozen quote/invoice time.  A late invoice therefore does not
+            # shorten or void the purchased term.
+            activated_at = getattr(order, "updated_at", None)
+            if not isinstance(activated_at, datetime):
+                activated_at = datetime.now(timezone.utc)
+            if activated_at.tzinfo is None:
+                activated_at = activated_at.replace(tzinfo=timezone.utc)
+            expires_at = activated_at.timestamp() + int(quote.duration_seconds)
         common = dict(
             kind=auth_class,
             capabilities=capabilities,

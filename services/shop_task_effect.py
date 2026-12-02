@@ -43,6 +43,10 @@ PAYMENT_REQUIRED = "payment_required"
 DIRECTIVE_FAILED = "directive_failed"
 SESSION_TERMINAL = "task_directive_terminal"
 EFFECT_REF_PREFIX = "directive:"
+#: Bounded liveness hint for the shop worker: one plan-compiler LLM call can
+#: legitimately exceed the global 30 s worker timeout.  The hint only extends
+#: the worker's wait; it is not a model/instruction quota.
+TASK_EFFECT_TIMEOUT_SECONDS = 240.0
 
 
 class TaskPlanCompiler(Protocol):
@@ -141,12 +145,17 @@ def preview(order: Order, plan: Mapping | None = None) -> dict:
     expires = _int_ts(chosen.get("expires_at"))
     duration = int(quote.duration_seconds) if quote is not None else 0
     price = int(quote.actual_price_xtr) if quote is not None else 0
+    addressed = bool(targets.get("addressed_user_id")
+                     or targets.get("user_id"))
+    who = plan_preview.get("who")
+    if not who:
+        # No technical IDs in the human preview: a participant addressed by
+        # numeric id is described as a participant, never as `12345`.
+        who = "Участник" if addressed else "В этом чате"
     return {
         "product": ProductKey.TASK.value,
         "what": str(plan_preview.get("what") or source),
-        "who": str(plan_preview.get("who")
-                   or targets.get("addressed_user_id")
-                   or targets.get("user_id") or "В этом чате"),
+        "who": str(who),
         "when": str(plan_preview.get("when") or trigger_label(trigger)),
         "end_condition": str(
             plan_preview.get("end")
@@ -341,6 +350,7 @@ __all__ = [
     "PLAN_REQUIRED",
     "TaskEffect",
     "TaskPlanCompiler",
+    "TASK_EFFECT_TIMEOUT_SECONDS",
     "build_task_effect",
     "default_effect",
     "preview",

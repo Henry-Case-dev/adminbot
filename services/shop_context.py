@@ -392,7 +392,20 @@ class StoreSlotPort:
                 continue
             if frozen_at.tzinfo is None:
                 frozen_at = frozen_at.replace(tzinfo=timezone.utc)
-            expires_at = frozen_at + timedelta(
+            anchor = frozen_at
+            # A purchased personality term starts at confirmed activation
+            # (v0.6 §2.2/§4.1 п.7), not at quote freeze; the slot must cover
+            # the same real window, otherwise a second purchase could overlap
+            # an active session.  `updated_at` is the payment/execution/
+            # delivery transition fact for durable slot orders.
+            if order.product_key is ProductKey.PERSONALITY:
+                activated_at = getattr(order, "updated_at", None)
+                if isinstance(activated_at, datetime):
+                    if activated_at.tzinfo is None:
+                        activated_at = activated_at.replace(tzinfo=timezone.utc)
+                    if activated_at > anchor:
+                        anchor = activated_at
+            expires_at = anchor + timedelta(
                 seconds=int(order.quote.duration_seconds))
             if expires_at <= now:
                 continue

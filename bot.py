@@ -1125,6 +1125,7 @@ async def on_startup():
             set_default_effect as _set_personality_effect,
         )
         from services.shop_task_effect import (
+            TASK_EFFECT_TIMEOUT_SECONDS as _TASK_EFFECT_TIMEOUT,
             build_task_effect as _build_task_effect,
             set_default_effect as _set_task_effect,
         )
@@ -1154,7 +1155,8 @@ async def on_startup():
         _set_task_effect(_task_effect)
         _shop_register(_ShopProductKey.PERSONALITY,
                        _personality_effect.handler)
-        _shop_register(_ShopProductKey.TASK, _task_effect.handler)
+        _shop_register(_ShopProductKey.TASK, _task_effect.handler,
+                       timeout_seconds=_TASK_EFFECT_TIMEOUT)
         _shop_context = _ShopContext(
             catalog=_shop_catalog,
             # ACL ролей + проверка реального членства в запрошенном чате:

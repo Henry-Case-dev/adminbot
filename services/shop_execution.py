@@ -188,9 +188,11 @@ class ShopEffectRegistry:
     def __init__(self) -> None:
         self._handlers: dict[ProductKey, EffectHandler] = {}
         self._supports: dict[ProductKey, set[str]] = {}
+        self._timeouts: dict[ProductKey, float] = {}
 
     def register(self, product_key: ProductKey | str,
-                 handler: EffectHandler) -> None:
+                 handler: EffectHandler,
+                 *, timeout_seconds: float | None = None) -> None:
         key = ProductKey(product_key)
         self._handlers[key] = handler
         supported = set()
@@ -198,6 +200,15 @@ class ShopEffectRegistry:
             if _handler_accepts(handler, name):
                 supported.add(name)
         self._supports[key] = supported
+        if timeout_seconds is not None:
+            try:
+                value = float(timeout_seconds)
+            except (TypeError, ValueError):
+                value = 0.0
+            if value > 0:
+                self._timeouts[key] = value
+            else:
+                self._timeouts.pop(key, None)
 
     def handler_for(
             self, product_key: ProductKey | str) -> EffectHandler | None:
@@ -211,7 +222,10 @@ class ShopEffectRegistry:
 
     def timeout_for(self, product_key: ProductKey | str) -> float | None:
         """Per-handler execution timeout hint (provider calls > global 30s)."""
-        handler = self.handler_for(product_key)
+        key = ProductKey(product_key)
+        if key in self._timeouts:
+            return self._timeouts[key]
+        handler = self.handler_for(key)
         raw = getattr(handler, "timeout_seconds", None)
         try:
             value = float(raw) if raw is not None else None
@@ -248,9 +262,11 @@ def default_effect_registry() -> ShopEffectRegistry:
 
 
 def register_effect(product_key: ProductKey | str,
-                    handler: EffectHandler) -> None:
+                    handler: EffectHandler,
+                    *, timeout_seconds: float | None = None) -> None:
     """Register a real product effect for the shop executor."""
-    _DEFAULT_EFFECTS.register(product_key, handler)
+    _DEFAULT_EFFECTS.register(product_key, handler,
+                              timeout_seconds=timeout_seconds)
 
 
 class ShopExecutionGrantsPort(Protocol):

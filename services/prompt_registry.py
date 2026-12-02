@@ -410,6 +410,9 @@ FACTORY_REVISION_LABELS: dict[str, str] = {
     # SMART-EXECUTION-RELIABILITY-01 §G: финальная фаза инструментального
     # исследования (ответ по накопленным данным, отказы/непроверенное).
     "direct.tool_finalize": "tool-finalize-g1",
+    # SHOP-EXEC (2.58.297): постоянная системная инструкция планировщика
+    # купленного поручения (free text → typed v54 plan).
+    "shop.task_plan": "shop-task-plan-01",
 }
 
 
@@ -593,6 +596,8 @@ FACTORY_REVISION_SEALS: dict[str, tuple[str, str]] = {
     "initiative.meme.joke": ("meme-joke-evol014", "2f30ca1f9a6b"),
     # SMART-EXECUTION-RELIABILITY-01 §G: заводская редакция финальной фазы.
     "direct.tool_finalize": ("tool-finalize-g1", "8edac2662468"),
+    # SHOP-EXEC (2.58.297): shop task-plan compiler instruction.
+    "shop.task_plan": ("shop-task-plan-01", "ca56a17c496f"),
 }
 
 #: Явные исключения grep-аудита EVOL-018 (контракт §1.7 п.4): имя константы
@@ -2052,6 +2057,18 @@ _CODE_BLOCKS: tuple[PromptBlockSpec, ...] = (
         consumers=("tool_loop.py:_finalize_from_evidence",),
         composition_point="direct/tool_finalize",
         migration="factory", owner_lane="W-SMART-G", speech=False),
+    # SHOP-EXEC (2.58.297): постоянная инструкция планировщика купленного
+    # поручения. Свободный текст пользователя превращается в типизированный
+    # план существующего исполнителя директив; это не второй экзекутор.
+    declare_prompt(
+        block_id="shop.task_plan",
+        purpose="Планирование купленного поручения: свободный текст → "
+                "типизированный v54-план (шаги, триггер, границы, адресат).",
+        family="shop", scope="code",
+        code_source="services.shop_task_plan.SHOP_TASK_PLAN_SYSTEM_PROMPT",
+        consumers=("shop_task_plan.py:compile_plan",),
+        composition_point="shop/task_plan",
+        migration="factory", owner_lane="SHOP-EXEC", speech=False),
     # EVOL §5 (W5, 31.10.2026; review-fix B1/B2): блок
     # ``factcheck.critique.directive`` больше НЕ объявляется здесь — он стал
     # PG-управляемым промптом каталога (``prompts.factcheck_critique_directive``)
@@ -3094,7 +3111,11 @@ def factory_set_fingerprint() -> str:
 #: ``l1-planner-social-selection``, печать ``8e6536a6226d``); правила 1-3/5-9,
 #: схема и прочие каноны, включая тексты владельца, байт-в-байт.
 #: Было ``1c03efc3e98b``, стало ``25c48d093c8e``.
-FACTORY_SET_SHA256_12 = "25c48d093c8e"
+#: SHOP-EXEC (2.58.297): зарегистрирован блок ``shop.task_plan``
+#: (планировщик купленного поручения, код-канон
+#: ``services.shop_task_plan.SHOP_TASK_PLAN_SYSTEM_PROMPT``); прочие каноны
+#: байт-в-байт. Было ``25c48d093c8e``, стало ``96668e984f63``.
+FACTORY_SET_SHA256_12 = "96668e984f63"
 
 
 
