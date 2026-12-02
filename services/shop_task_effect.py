@@ -211,9 +211,10 @@ class TaskEffect:
     """Effect handler + cancellation for ``ProductKey.TASK``."""
 
     def __init__(self, *, db, compiler: Compiler | None = None,
-                 now_fn=None):
+                 overrides=None, now_fn=None):
         self._db = db
         self._compiler = compiler
+        self._overrides = overrides
         self._now = now_fn or (lambda: datetime.now(timezone.utc))
 
     async def _resolve_plan(self, order: Order, text: str) -> dict:
@@ -345,14 +346,33 @@ class TaskEffect:
             logger.warning("[shop-task] cancel failed | directive=%s",
                            directive.directive_id, exc_info=True)
             return False
+        if self._overrides is not None and directive.chat_id is not None:
+            # A cancelled plan must not leave a behavior/loop overlay live.
+            # The directive-id guard makes this a no-op for a newer session.
+            try:
+                await self._overrides.clear(
+                    int(directive.chat_id), order_id=directive.order_id or "",
+                    directive_id=directive.directive_id)
+                if hasattr(self._overrides, "clear_for_user"):
+                    for user_id in await managed_directives.behavior_targets(
+                            self._db, directive.directive_id):
+                        await self._overrides.clear_for_user(
+                            int(directive.chat_id), int(user_id),
+                            order_id=directive.order_id or "",
+                            directive_id=directive.directive_id)
+            except Exception:      # noqa: BLE001 — best effort restore
+                logger.warning("[shop-task] overlay clear failed | "
+                               "directive=%s", directive.directive_id,
+                               exc_info=True)
         logger.info("[shop-task] cancelled | order=%s | directive=%s",
                     order.order_id, directive.directive_id)
         return bool(result.ok)
 
 
 def build_task_effect(*, db, compiler: Compiler | None = None,
-                      now_fn=None) -> TaskEffect:
-    return TaskEffect(db=db, compiler=compiler, now_fn=now_fn)
+                      overrides=None, now_fn=None) -> TaskEffect:
+    return TaskEffect(db=db, compiler=compiler, overrides=overrides,
+                      now_fn=now_fn)
 
 
 _DEFAULT_EFFECT: TaskEffect | None = None

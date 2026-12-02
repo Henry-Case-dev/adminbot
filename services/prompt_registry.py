@@ -412,7 +412,7 @@ FACTORY_REVISION_LABELS: dict[str, str] = {
     "direct.tool_finalize": "tool-finalize-g1",
     # SHOP-EXEC (2.58.297): постоянная системная инструкция планировщика
     # купленного поручения (free text → typed v54 plan).
-    "shop.task_plan": "shop-task-plan-01",
+    "shop.task_plan": "shop-task-plan-02",
     "shop.moderation.intent": "shop-moderation-intent-01",
 }
 
@@ -598,7 +598,7 @@ FACTORY_REVISION_SEALS: dict[str, tuple[str, str]] = {
     # SMART-EXECUTION-RELIABILITY-01 §G: заводская редакция финальной фазы.
     "direct.tool_finalize": ("tool-finalize-g1", "8edac2662468"),
     # SHOP-EXEC (2.58.297): shop task-plan compiler instruction.
-    "shop.task_plan": ("shop-task-plan-01", "ca56a17c496f"),
+    "shop.task_plan": ("shop-task-plan-02", "759580ba1a86"),
     "shop.moderation.intent": ("shop-moderation-intent-01", "2867769c038b"),
 }
 
@@ -3131,7 +3131,9 @@ def factory_set_fingerprint() -> str:
 #: байт-в-байт. Было ``25c48d093c8e``, стало ``96668e984f63``, затем
 #: ``627eb2221061`` (2.58.297 assembly: +shop.task_plan и
 #: +shop.moderation.intent; прочие каноны байт-в-байт).
-FACTORY_SET_SHA256_12 = "627eb2221061"
+#: SHOP-AGENTIC (2026-12-04): полная поверхность триггеров, шаги
+#: behavior/loop и грамматика $ref в том же блоке -> ``a0b02b167086``.
+FACTORY_SET_SHA256_12 = "a0b02b167086"
 
 
 

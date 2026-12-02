@@ -792,20 +792,33 @@ async def on_startup():
     # Tick loop over the SAME durable store; tool steps use the SAME
     # ToolRouter/policy/grant hook. No second queue or model-visible tool.
     # Fail-open: a directive wiring error never prevents bot startup.
+    _directive_overrides = None
     try:
         from services import managed_directives as _managed_directives
+        from services.shop_personality_effect import (
+            ChatParamsPersonalityStore as _ChatParamsPersonalityStore,
+        )
+
+        _directive_overrides = _ChatParamsPersonalityStore(
+            getattr(hot.get_config_cache(), "pg", None))
 
         async def _directive_sender(chat_id: int, text: str,
-                                    reply_to: int | None = None) -> bool:
+                                    reply_to: int | None = None):
             from services.smartmodule_utils import _send_once
             sent = await _send_once(bot, int(chat_id), text,
                                     reply_to_message_id=reply_to)
-            return sent is not None
+            if sent is None:
+                return False
+            message_id = getattr(sent, "message_id", None)
+            # The directive runner stores the real message id for later $ref
+            # steps; a truthy bool remains compatible with old senders.
+            return int(message_id) if isinstance(message_id, int) else True
 
         _managed_directives.start_scheduler(
             db,
             executor=_managed_directives.build_tool_executor(
-                _tool_router, bot, sender=_directive_sender),
+                _tool_router, bot, sender=_directive_sender, db=db,
+                llm=_llm_client, overrides=_directive_overrides),
             worker_id="directive-scheduler")
         logger.info("[managed-directives] runtime initialized")
     except Exception:
@@ -1194,7 +1207,8 @@ async def on_startup():
         _task_effect = _build_task_effect(
             db=db,
             compiler=_build_task_compiler(
-                _llm_client, tools_provider=_shop_task_tools))
+                _llm_client, tools_provider=_shop_task_tools),
+            overrides=_directive_overrides)
         _set_personality_effect(_personality_effect)
         _set_task_effect(_task_effect)
         _shop_register(_ShopProductKey.PERSONALITY,

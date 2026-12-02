@@ -190,7 +190,9 @@ def test_factory_fingerprint_and_labels_after_p0_changes():
     # SHOP-EXEC (2.58.297): зарегистрирован блок shop.task_plan
     # (SHOP_TASK_PLAN_SYSTEM_PROMPT) и shop.moderation.intent →
     # FACTORY_SET 627eb2221061.
-    assert pr.FACTORY_SET_SHA256_12 == "627eb2221061"
+    # SHOP-AGENTIC (2026-12-04): shop.task_plan prompt expanded with the full
+    # trigger surface, behavior/loop steps and $ref grammar -> a0b02b167086.
+    assert pr.FACTORY_SET_SHA256_12 == "a0b02b167086"
     # Пин — литерал (сторожевая функция): он обязан совпадать с фактической
     # печатью набора, иначе будущая неучтённая правка канона пройдёт молча.
     assert pr.FACTORY_SET_SHA256_12 == pr.factory_set_fingerprint()

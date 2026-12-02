@@ -52,11 +52,14 @@ SHOP_TASK_PLAN_SYSTEM_PROMPT = """Ты — планировщик поручен
 {{
   "steps": [
     {{"action": "tool", "tool": "<имя инструмента>", "arguments": {{...}}}},
-    {{"action": "deliver", "text": "<что написать в чат>", "reply_to": <id, необязательно>}}
+    {{"action": "deliver", "text": "<что написать в чат>", "reply_to": <id, необязательно>}},
+    {{"action": "behavior", "mode": "set", "text": "<характер>", "expires_at": <unix-время>, "target_user_id": <id, необязательно>}},
+    {{"action": "behavior", "mode": "clear"}},
+    {{"action": "loop", "goal": "<чего добиться>", "tools": ["<имя инструмента>"]}}
   ],
   "trigger": {{"kind": "at", "at": <unix-время>}}
              | {{"kind": "interval", "every": <секунды>, "until": <unix-время>}}
-             | {{"kind": "event", "event": "message", "text_contains": "<подстрока>"}},
+             | {{"kind": "event", "event": "<вид события>"}},
   "limits": {{"max_runs": <целое>}},
   "starts_at": <unix-время, необязательно>,
   "expires_at": <unix-время, необязательно>,
@@ -68,17 +71,41 @@ SHOP_TASK_PLAN_SYSTEM_PROMPT = """Ты — планировщик поручен
 
 Правила:
 1. Используй ТОЛЬКО инструменты из списка ниже; имя вне списка запрещено.
-2. action: "tool" для вызова инструмента, "deliver" для готового текста в чат.
-3. trigger.kind ровно из: at, interval, event. Для "at" — один запуск в
-   указанное время; для "interval" обязательны every и until (или max_runs);
-   для "event" обязательны event и граница (expires_at или max_runs).
+2. action: "tool" — один вызов инструмента; "deliver" — готовый текст в чат;
+   "behavior" — временная смена характера; "loop" — исследование с инструментами
+   до финального ответа (сам доставляет текст один раз).
+3. trigger.kind ровно из: at, interval, event.
+   • at: один запуск в at.
+   • interval: обязательны every и until (или max_runs).
+   • event: обязательны event и граница (expires_at или max_runs).
+     event — один вид из: message, photo, video, animation, voice,
+     video_note, document, sticker.
+     Дополнительные условия события (все необязательные): user_id, chat_id,
+     message_id, reply_to_bot (true/false), has_media (true/false),
+     media_kind ("photo"/"video"/"animation"/"voice"/"video_note"/
+     "document"/"sticker"), text_contains (подстрока), every_n
+     (каждое N-е подходящее событие).
 4. Любой периодический или событийный план обязан быть ограничен: expires_at,
-   until или limits.max_runs.
+   until или limits.max_runs. behavior.set обязан иметь expires_at.
+   behavior.target_user_id задавай, когда стиль адресован одному участнику;
+   без него стиль действует на весь чат. Для адресного стиля укажи
+   targets.addressed_user_id и target_user_id: {{"$ref": "targets.addressed_user_id"}}.
 5. Время — unix-секунды UTC. Не ставь момент в прошлом.
 6. targets.addressed_user_id — только если поручение адресовано конкретному
    участнику; chat_id, grant, оплату и scope не указывай.
 7. preview заполняй по-русски кратко, без выдуманных условий.
 8. Если поручение нельзя выразить этим планом — верни {{"refuse": "<причина>"}}.
+
+Ссылки на значение ($ref, только целым значением, без склейки строк):
+{{"$ref": "<источник>"}}. Разрешённые источники:
+- event.chat_id | event.user_id | event.message_id (только event-триггер);
+- directive.id | directive.chat_id | directive.order_id | directive.expires_at;
+- targets.reply_to_message_id | targets.addressed_user_id;
+- steps.<номер>.message_id | steps.<номер>.text | steps.<номер>.tool |
+  steps.<номер>.ok (только предыдущий шаг и только то, что он реально даёт:
+  deliver/loop — message_id, text; tool — message_id, tool; поведение — ok).
+Неизвестный источник, ссылка вперёд и чужой чат запрещены. Не встраивай $ref в
+строку и не используй JSONPath.
 
 Доступные инструменты (имя: параметры):
 {tools}
@@ -222,22 +249,31 @@ def parse_plan(raw: Any, *, allowed_tools: Iterable[str] | set[str] | None,
     if payload.get("refuse"):
         return None
     allowed = {str(name) for name in (allowed_tools or ()) if str(name)}
+    allowed = {name for name in allowed
+               if managed_directives.is_safe_loop_tool(name)}
     steps = payload.get("steps")
     trigger = payload.get("trigger")
     limits = payload.get("limits")
-    clean_steps, reason = managed_directives._validate_steps(steps)
-    if clean_steps is None:
-        logger.info("[shop-task-plan] steps rejected | reason=%s", reason)
-        return None
-    for step in clean_steps:
-        if step.get("action") == "tool" and str(step.get("tool")) not in allowed:
-            logger.info("[shop-task-plan] tool not announced | tool=%s",
-                        step.get("tool"))
-            return None
     clean_trigger, reason = managed_directives._validate_trigger(trigger)
     if clean_trigger is None:
         logger.info("[shop-task-plan] trigger rejected | reason=%s", reason)
         return None
+    clean_steps, reason = managed_directives._validate_steps(
+        steps, trigger=clean_trigger)
+    if clean_steps is None:
+        logger.info("[shop-task-plan] steps rejected | reason=%s", reason)
+        return None
+    for step in clean_steps:
+        if step.get("action") == "tool" \
+                and str(step.get("tool")) not in allowed:
+            logger.info("[shop-task-plan] tool not announced | tool=%s",
+                        step.get("tool"))
+            return None
+        if step.get("action") == "loop":
+            if any(str(name) not in allowed
+                   for name in step.get("tools") or ()):
+                logger.info("[shop-task-plan] loop tool not announced")
+                return None
     clean_limits, reason = managed_directives._validate_limits(limits)
     if clean_limits is None:
         logger.info("[shop-task-plan] limits rejected | reason=%s", reason)
@@ -261,6 +297,9 @@ def parse_plan(raw: Any, *, allowed_tools: Iterable[str] | set[str] | None,
     if not managed_directives._bounded(clean_trigger, clean_limits,
                                        expires_at):
         logger.info("[shop-task-plan] plan is unbounded")
+        return None
+    if not managed_directives._behavior_has_bound(clean_steps, expires_at):
+        logger.info("[shop-task-plan] behavior has no end")
         return None
     return {
         "steps": clean_steps,
@@ -294,6 +333,8 @@ async def compile_plan(*, llm, order, text: str, tools: Iterable[Mapping] | None
     if llm is None:
         return None
     catalog = tool_catalog(tools)
+    safe = set(managed_directives.safe_loop_tool_names(tools))
+    catalog = {name: keys for name, keys in catalog.items() if name in safe}
     allowed = set(catalog)
     system = SHOP_TASK_PLAN_SYSTEM_PROMPT.format(
         tools=_catalog_text(catalog))

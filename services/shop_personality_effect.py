@@ -42,6 +42,7 @@ from services.shop_orders import Order, OrderStatus
 from services.shop_personality_session import (
     PERSONALITY_OVERRIDE_KEY,
     build_override,
+    personality_user_key,
 )
 
 logger = logging.getLogger(__name__)
@@ -61,6 +62,14 @@ class PersonalityOverrideStore(Protocol):
     async def apply(self, chat_id: int, document: Mapping) -> bool: ...
     async def clear(self, chat_id: int, *, order_id: str = "",
                     directive_id: str = "") -> bool: ...
+    #: Participant-scoped overlay (additive; optional for older fakes).
+    async def get_for_user(self, chat_id: int, user_id: int
+                           ) -> Mapping | None: ...
+    async def apply_for_user(self, chat_id: int, user_id: int,
+                             document: Mapping) -> bool: ...
+    async def clear_for_user(self, chat_id: int, user_id: int, *,
+                             order_id: str = "",
+                             directive_id: str = "") -> bool: ...
 
 
 class ChatParamsPersonalityStore:
@@ -86,7 +95,15 @@ class ChatParamsPersonalityStore:
         return (root.get("overrides") or {}).get(
             PERSONALITY_OVERRIDE_KEY) if isinstance(root, Mapping) else None
 
-    async def _write(self, chat_id: int, document) -> bool:
+    async def get_for_user(self, chat_id: int, user_id: int
+                           ) -> Mapping | None:
+        root = await self._cache().get_chat_params(int(chat_id))
+        if not isinstance(root, Mapping):
+            return None
+        return (root.get("overrides") or {}).get(
+            personality_user_key(user_id))
+
+    async def _write_key(self, chat_id: int, key: str, document) -> bool:
         pg = self._resolved_pg()
         if pg is None or getattr(pg, "pool", None) is None:
             logger.warning("[shop-personality] chat_params PG unavailable | "
@@ -97,9 +114,9 @@ class ChatParamsPersonalityStore:
             root, updated_at = await cache.get_chat_params_full(int(chat_id))
             overrides = dict((root or {}).get("overrides") or {})
             if document is None:
-                overrides.pop(PERSONALITY_OVERRIDE_KEY, None)
+                overrides.pop(key, None)
             else:
-                overrides[PERSONALITY_OVERRIDE_KEY] = dict(document)
+                overrides[key] = dict(document)
             try:
                 await chat_params.set_chat_params(
                     int(chat_id), {"overrides": overrides}, pg=pg,
@@ -126,8 +143,17 @@ class ChatParamsPersonalityStore:
                 return False
         return False
 
+    async def _write(self, chat_id: int, document) -> bool:
+        return await self._write_key(
+            int(chat_id), PERSONALITY_OVERRIDE_KEY, document)
+
     async def apply(self, chat_id: int, document: Mapping) -> bool:
         return await self._write(int(chat_id), dict(document))
+
+    async def apply_for_user(self, chat_id: int, user_id: int,
+                             document: Mapping) -> bool:
+        return await self._write_key(
+            int(chat_id), personality_user_key(user_id), dict(document))
 
     async def clear(self, chat_id: int, *, order_id: str = "",
                     directive_id: str = "") -> bool:
@@ -141,6 +167,21 @@ class ChatParamsPersonalityStore:
                 and str(current.get("directive_id")) != str(directive_id):
             return True
         return await self._write(int(chat_id), None)
+
+    async def clear_for_user(self, chat_id: int, user_id: int, *,
+                             order_id: str = "",
+                             directive_id: str = "") -> bool:
+        current = await self.get_for_user(chat_id, user_id)
+        if current is None:
+            return True
+        current = dict(current)
+        if order_id and str(current.get("order_id") or "") != str(order_id):
+            return True
+        if directive_id and current.get("directive_id") \
+                and str(current.get("directive_id")) != str(directive_id):
+            return True
+        return await self._write_key(
+            int(chat_id), personality_user_key(user_id), None)
 
 
 def _now_ts(now: datetime | None = None) -> float:
@@ -387,7 +428,11 @@ class PersonalityEffect:
         for directive in active:
             targets = directive.targets if isinstance(
                 directive.targets, Mapping) else {}
-            if str(targets.get("kind") or "") != "shop_personality":
+            has_behavior = any(
+                str(step.get("action") or "") == "behavior"
+                for step in directive.steps or ())
+            if str(targets.get("kind") or "") != "shop_personality" \
+                    and not has_behavior:
                 continue
             expired = (directive.expires_at is not None
                        and now_ts >= int(directive.expires_at))
@@ -420,6 +465,13 @@ class PersonalityEffect:
                 await self._overrides.clear(
                     int(directive.chat_id), order_id=directive.order_id,
                     directive_id=directive.directive_id)
+                if has_behavior and hasattr(self._overrides, "clear_for_user"):
+                    for user_id in await managed_directives.behavior_targets(
+                            self._db, directive.directive_id):
+                        await self._overrides.clear_for_user(
+                            int(directive.chat_id), int(user_id),
+                            order_id=directive.order_id,
+                            directive_id=directive.directive_id)
             cleaned.append(directive.directive_id)
         # A COMPLETED `at` directive (the session's own end marker) may still
         # leave its overlay row behind.  Readers already ignore an expired
@@ -435,13 +487,56 @@ class PersonalityEffect:
         for directive in completed:
             targets = directive.targets if isinstance(
                 directive.targets, Mapping) else {}
-            if str(targets.get("kind") or "") != "shop_personality":
+            has_behavior = any(
+                str(step.get("action") or "") == "behavior"
+                for step in directive.steps or ())
+            if str(targets.get("kind") or "") != "shop_personality" \
+                    and not has_behavior:
                 continue
             if directive.chat_id is None:
                 continue
             await self._overrides.clear(
                 int(directive.chat_id), order_id=directive.order_id,
                 directive_id=directive.directive_id)
+            if has_behavior and hasattr(self._overrides, "clear_for_user"):
+                for user_id in await managed_directives.behavior_targets(
+                        self._db, directive.directive_id):
+                    await self._overrides.clear_for_user(
+                        int(directive.chat_id), int(user_id),
+                        order_id=directive.order_id,
+                        directive_id=directive.directive_id)
+            cleaned.append(directive.directive_id)
+        # Terminated non-completed plans (cancel/expiry/failure/stop) must
+        # restore immediately; readers already ignore an expired overlay, but
+        # a failed/stopped one can otherwise stay live until its own expiry.
+        try:
+            terminated = await managed_directives.list_directives(
+                self._db,
+                states={managed_directives.STATE_CANCELLED,
+                        managed_directives.STATE_EXPIRED,
+                        managed_directives.STATE_FAILED,
+                        managed_directives.STATE_STOPPED},
+                step_action="behavior", limit=budget)
+        except Exception:      # noqa: BLE001 — terminated sweep best-effort
+            logger.warning("[shop-personality] terminated sweep failed",
+                           exc_info=True)
+            terminated = []
+        for directive in terminated:
+            if directive.chat_id is None:
+                continue
+            if not any(str(step.get("action") or "") == "behavior"
+                       for step in directive.steps or ()):
+                continue
+            await self._overrides.clear(
+                int(directive.chat_id), order_id=directive.order_id,
+                directive_id=directive.directive_id)
+            if hasattr(self._overrides, "clear_for_user"):
+                for user_id in await managed_directives.behavior_targets(
+                        self._db, directive.directive_id):
+                    await self._overrides.clear_for_user(
+                        int(directive.chat_id), int(user_id),
+                        order_id=directive.order_id,
+                        directive_id=directive.directive_id)
             cleaned.append(directive.directive_id)
         return cleaned
 
