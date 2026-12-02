@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T12:10:00Z",
+  "updated": "2026-12-04T12:20:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9913,7 +9913,7 @@
       "builder_result": "Compact #/shop storefront: header/payment status, generation balance, tabs Витрина/Покупки/Активные, 6 compact cards (2 mobile/3 desktop), human descriptions, server prices, honest availability; checkout in modal/bottom sheet with one CTA, tariffs, free text, total/term/scope/conditions; purchases/active compact lists with empty/error states, amount visible only to buyer. Separate global-admin \"Управление магазином\": KPI, tabs Товары/Заказы/Активные/Финансы/Настройки; catalog with separate enabled/price (NULL free, 0 free, tariffs, configured, error)/executor/purchasable states; product editor price/tiers/availability/reset/cancel/save/unsaved warning; orders with filters/diagnostics; active actions with human names/term/cancel grant/emergency stop; finance from ledger; settings without secrets. POST /api/shop/admin/catalog/{key} via ConfigCache; GET /api/shop/admin/overview. NULL/0 free, >0 Stars, admin free, saved non-zero unchanged. Moderation/personality_vote call /api/shop/describe|confirm|cancel (candidate 6959796ad), no second parser; moderation without reply shows human chat instruction; web admin test for moderation/vote disabled with \"Тест — в чате\". Tests: test_shop_web 26, ui_backend 31, core 53, enablement 8; node SHOP-UI-OK/QRNG/BUDGET; compile/diff OK. Visual: Playwright local deterministic harness at 1440x900, 390x844, 360x780, 1920x1080, no horizontal overflow, 12 JPEG screenshots; Browser Use unavailable (no automation Chrome on 127.0.0.1:9222), recorded honestly. Gaps: moderation routes/router merge; shop_catalog.evaluate still PRICE_MISSING (web compensates); checkout does not persist personality/task free text in quote terms; no admin mode in semantic intake; no admin orders list/refund/voting/panel APIs; no credit ledger/balance endpoint; no web avatar media upload; no action cancel endpoint except emergency stop; only image_generation executor registered, others show \"Скоро\".",
       "review_state": "dispatched",
       "reviewer_role": "Reviewer",
-      "reviewer_assignment": "PENDING",
+      "reviewer_assignment": "ses_dca690fdaffeUxehQAZfGKe0zw",
       "review_candidate": "d986b9289",
       "review_scope": "exact candidate/tree, base 47d399e2; separate compact storefront and admin; checkout modal; balance/purchases/active; admin KPI/tabs/catalog/editor/orders/active/finance/settings; NULL/0 free, >0 Stars, admin free, no secrets/technical ids; moderation/personality_vote API integration; mobile widths 360/390/768/1024/1440/1920; no overflow/clipping/keyboard/focus/safe-area issues; Playwright and independent Browser Use if available; tests/screenshots; classify external API gaps vs blocking UI defects; note the candidate predates the corrected commercial/moderation branches and assembly must use those"
     },
