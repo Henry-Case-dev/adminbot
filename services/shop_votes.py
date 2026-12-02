@@ -46,6 +46,7 @@ VOTE_PUBLISHING = "publishing"
 VOTE_OPEN = "open"
 VOTE_FINALIZING = "finalizing"
 VOTE_APPROVED = "approved"
+VOTE_EXECUTING = "executing"
 VOTE_REJECTED = "rejected"
 VOTE_EXECUTED = "executed"
 VOTE_CANCELLED = "cancelled"
@@ -54,12 +55,13 @@ VOTE_EXPIRED = "expired"
 
 VOTE_STATES = frozenset({
     VOTE_PUBLISHING, VOTE_OPEN, VOTE_FINALIZING, VOTE_APPROVED,
-    VOTE_REJECTED, VOTE_EXECUTED, VOTE_CANCELLED, VOTE_FAILED, VOTE_EXPIRED,
+    VOTE_EXECUTING, VOTE_REJECTED, VOTE_EXECUTED, VOTE_CANCELLED,
+    VOTE_FAILED, VOTE_EXPIRED,
 })
 #: Состояния, в которых публикация уже состоялась (idempotent replay).
 PUBLISHED_STATES = frozenset({
-    VOTE_OPEN, VOTE_FINALIZING, VOTE_APPROVED, VOTE_REJECTED,
-    VOTE_EXECUTED, VOTE_EXPIRED,
+    VOTE_OPEN, VOTE_FINALIZING, VOTE_APPROVED, VOTE_EXECUTING,
+    VOTE_REJECTED, VOTE_EXECUTED, VOTE_EXPIRED,
 })
 #: Состояния, из которых финализация ещё возможна.
 FINALIZABLE_STATES = frozenset({VOTE_OPEN})
@@ -75,6 +77,9 @@ RULE_FAILED = "failed"
 
 SESSION_COLLECTING = "collecting"
 SESSION_PREVIEW = "preview"
+#: Атомарный pre-claim подтверждения: только один конкурентный confirm
+#: создаёт заказ/счёт. Пустой ``order_id`` дольше окна — сбой, возврат в preview.
+SESSION_PURCHASING = "purchasing"
 SESSION_PURCHASED = "purchased"
 SESSION_CANCELLED = "cancelled"
 SESSION_EXPIRED = "expired"
@@ -423,9 +428,11 @@ def _vote_from_row(row: sqlite3.Row) -> VoteRecord:
 class ShopVoteStore:
     """Durable store голосований, правил и checkout-сеансов."""
 
-    def __init__(self, db_path: str, *, timeout: float = 5.0):
+    def __init__(self, db_path: str, *, timeout: float = 5.0,
+                 now_fn=None):
         self._lock = threading.RLock()
         self._tx_depth = 0
+        self._now = now_fn or now_ts
         self._conn = sqlite3.connect(str(db_path), timeout=timeout,
                                      check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
@@ -518,7 +525,7 @@ class ShopVoteStore:
                 (VOTE_OPEN, str(poll_id), int(message_id),
                  (int(control_message_id)
                   if control_message_id is not None else None),
-                 int(closes_at), now_ts(), str(vote_id), VOTE_PUBLISHING))
+                 int(closes_at), self._now(), str(vote_id), VOTE_PUBLISHING))
             return int(cursor.rowcount or 0) > 0
 
     def set_control_message(self, vote_id: str, message_id: int) -> bool:
@@ -526,7 +533,7 @@ class ShopVoteStore:
             cursor = self._conn.execute(
                 f"UPDATE {SHOP_VOTES_TABLE} SET control_message_id=?, "
                 "updated_at=? WHERE vote_id=?",
-                (int(message_id), now_ts(), str(vote_id)))
+                (int(message_id), self._now(), str(vote_id)))
             return int(cursor.rowcount or 0) > 0
 
     def record_poll_closed(self, vote_id: str, *, native_total: int) -> bool:
@@ -550,7 +557,7 @@ class ShopVoteStore:
             cursor = self._conn.execute(
                 f"UPDATE {SHOP_VOTES_TABLE} SET result_json=?, updated_at=? "
                 "WHERE vote_id=?",
-                (_json(result), now_ts(), str(vote_id)))
+                (_json(result), self._now(), str(vote_id)))
             return int(cursor.rowcount or 0) > 0
 
     def transition(self, vote_id: str, *, expected: Iterable[str],
@@ -565,7 +572,7 @@ class ShopVoteStore:
             return False
         placeholders = ",".join("?" * len(expected))
         sets = ["state=?", "updated_at=?"]
-        params: list[Any] = [str(state), now_ts()]
+        params: list[Any] = [str(state), self._now()]
         if result is not None:
             sets.append("result_json=?")
             params.append(_json(dict(result)))
@@ -605,6 +612,27 @@ class ShopVoteStore:
                 "WHERE state=? AND created_at<=? ORDER BY created_at LIMIT ?",
                 (VOTE_PUBLISHING, int(now), int(limit))).fetchall()
         return [_vote_from_row(row) for row in rows]
+
+    def _stale_by_state(self, state: str, older_than: int, *,
+                        limit: int) -> list[VoteRecord]:
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT {_VOTE_COLUMNS} FROM {SHOP_VOTES_TABLE} "
+                "WHERE state=? AND updated_at<=? ORDER BY updated_at LIMIT ?",
+                (str(state), int(older_than), int(limit))).fetchall()
+        return [_vote_from_row(row) for row in rows]
+
+    def stale_finalizing(self, older_than: int, *,
+                         limit: int = 20) -> list[VoteRecord]:
+        return self._stale_by_state(VOTE_FINALIZING, older_than, limit=limit)
+
+    def stale_approved(self, older_than: int, *,
+                       limit: int = 20) -> list[VoteRecord]:
+        return self._stale_by_state(VOTE_APPROVED, older_than, limit=limit)
+
+    def stale_executing(self, older_than: int, *,
+                        limit: int = 20) -> list[VoteRecord]:
+        return self._stale_by_state(VOTE_EXECUTING, older_than, limit=limit)
 
     def roles_due(self, now: int, *, limit: int = 20) -> list[VoteRecord]:
         """Исполненные роли личности с истёкшим сроком."""
@@ -650,7 +678,7 @@ class ShopVoteStore:
                       update_order: int = 0) -> bool:
         """UPSERT голоса; поздний/повторный update не перетирает свежий."""
         options = [int(item) for item in option_ids if int(item) in (0, 1)]
-        moment = now_ts()
+        moment = self._now()
         with self.atomic():
             row = self._conn.execute(
                 f"SELECT update_order FROM {SHOP_VOTE_BALLOTS_TABLE} "
@@ -692,7 +720,7 @@ class ShopVoteStore:
             self._conn.execute(
                 f"INSERT INTO {SHOP_VOTE_EVENTS_TABLE} "
                 "(vote_id, at, actor, action, detail) VALUES (?,?,?,?,?)",
-                (str(vote_id), now_ts(), str(actor)[:64], str(action)[:64],
+                (str(vote_id), self._now(), str(actor)[:64], str(action)[:64],
                  str(detail)[:500]))
 
     def events(self, vote_id: str) -> list[dict]:
@@ -852,7 +880,7 @@ class ShopVoteStore:
                        revision: int | None = None,
                        expected_state: str | None = None) -> bool:
         sets = ["updated_at=?"]
-        params: list[Any] = [now_ts()]
+        params: list[Any] = [self._now()]
         if state is not None:
             sets.append("state=?")
             params.append(str(state))
@@ -900,9 +928,10 @@ class ShopVoteStore:
             row = self._conn.execute(
                 f"SELECT * FROM {SHOP_CHECKOUT_SESSIONS_TABLE} "
                 "WHERE user_id=? AND chat_id=? AND product_key=? "
-                "AND state IN (?,?) ORDER BY updated_at DESC LIMIT 1",
+                "AND state IN (?,?,?) ORDER BY updated_at DESC LIMIT 1",
                 (int(user_id), int(chat_id), str(product_key),
-                 SESSION_COLLECTING, SESSION_PREVIEW)).fetchone()
+                 SESSION_COLLECTING, SESSION_PREVIEW,
+                 SESSION_PURCHASING)).fetchone()
         return self._session_from_row(row) if row is not None else None
 
     def expired_sessions(self, now: int, *, limit: int = 20
@@ -926,6 +955,30 @@ class ShopVoteStore:
                 (int(chat_id), int(message_id), SESSION_COLLECTING,
                  SESSION_PREVIEW)).fetchone()
         return self._session_from_row(row) if row is not None else None
+
+    def expire_sessions(self, now: int, *, limit: int = 50) -> int:
+        """Закрыть просроченные collecting/preview (cleanup, не покупка)."""
+        with self.atomic():
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_CHECKOUT_SESSIONS_TABLE} SET state=?, "
+                "updated_at=? WHERE session_id IN ("
+                f"SELECT session_id FROM {SHOP_CHECKOUT_SESSIONS_TABLE} "
+                "WHERE state IN (?,?) AND expires_at<=? LIMIT ?)",
+                (SESSION_EXPIRED, int(now), SESSION_COLLECTING,
+                 SESSION_PREVIEW, int(now), int(limit)))
+            return int(cursor.rowcount or 0)
+
+    def purge_sessions(self, older_than: int, *, limit: int = 100) -> int:
+        """Удалить только терминальные сеансы старше срока (без истории)."""
+        with self.atomic():
+            cursor = self._conn.execute(
+                f"DELETE FROM {SHOP_CHECKOUT_SESSIONS_TABLE} "
+                "WHERE session_id IN ("
+                f"SELECT session_id FROM {SHOP_CHECKOUT_SESSIONS_TABLE} "
+                "WHERE state IN (?,?,?,?) AND updated_at<=? LIMIT ?)",
+                (SESSION_PURCHASED, SESSION_CANCELLED, SESSION_EXPIRED,
+                 SESSION_COLLECTING, int(older_than), int(limit)))
+            return int(cursor.rowcount or 0)
 
 
 __all__ = [

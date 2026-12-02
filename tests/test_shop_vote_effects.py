@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import json
+import sqlite3
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
@@ -63,6 +64,9 @@ class FakeBot:
         self.invoices = []
         self.polls = []
         self.messages = []
+        self.restricted = []
+        self.banned = []
+        self.unbanned = []
 
     async def send_invoice(self, **kwargs):
         self.invoices.append(kwargs)
@@ -84,6 +88,21 @@ class FakeBot:
     async def send_message(self, **kwargs):
         self.messages.append(kwargs)
         return SimpleNamespace(message_id=500 + len(self.messages))
+
+    async def stop_poll(self, chat_id, message_id):
+        return SimpleNamespace(is_closed=True, total_voter_count=3)
+
+    async def delete_message(self, chat_id, message_id):
+        return None
+
+    async def restrict_chat_member(self, **kwargs):
+        self.restricted.append(kwargs)
+
+    async def ban_chat_member(self, **kwargs):
+        self.banned.append(kwargs)
+
+    async def unban_chat_member(self, **kwargs):
+        self.unbanned.append(kwargs)
 
     async def get_chat(self, chat_id):
         return SimpleNamespace(id=chat_id, type="supergroup")
@@ -139,7 +158,7 @@ async def _stack(tmp_path, *, price=75, secret=SECRET):
     }))
     orders = OrderService(shop_store, catalog,
                           reservation_ttl=timedelta(minutes=15))
-    vote_store = ShopVoteStore(path)
+    vote_store = ShopVoteStore(path, now_fn=lambda: CLOCK["now"])
     bot = FakeBot()
     grants = ActionGrantsPort(db)
     assert grants.available is True
@@ -163,7 +182,8 @@ async def _stack(tmp_path, *, price=75, secret=SECRET):
     worker = ShopOrderExecuteWorker(
         store=shop_store, orders=orders, grants=grants, effects=effects,
         db=db, poll_seconds=0.05, batch=3, timeout_seconds=5,
-        stale_seconds=1, now_fn=lambda: NOW)
+        stale_seconds=1, now_fn=lambda: NOW,
+        pending_guard=lifecycle.has_pending_vote)
     return SimpleNamespace(
         db=db, path=path, shop_store=shop_store, catalog=catalog,
         orders=orders, vote_store=vote_store, bot=bot, grants=grants,
@@ -201,8 +221,9 @@ async def test_paid_moderation_order_publishes_poll_via_existing_worker(tmp_path
         results = await stack.worker.tick()
         assert results and results[0].executed is True, results
         order = stack.shop_store.get(order_id)
-        assert order.status is OrderStatus.DELIVERED
-        assert order.execution_ref.startswith("vote:")
+        # Публикация опроса — принятый эффект, а НЕ доставка.
+        assert order.status is OrderStatus.EXECUTING
+        assert order.execution_ref.startswith("pending:")
         assert len(stack.bot.polls) == 1
         poll = stack.bot.polls[0]
         assert poll["is_anonymous"] is False
@@ -215,6 +236,49 @@ async def test_paid_moderation_order_publishes_poll_via_existing_worker(tmp_path
         again = await stack.worker.tick()
         assert again == []
         assert len(stack.bot.polls) == 1
+        # Только после подтверждённого Telegram-действия заказ delivered.
+        stack.lifecycle.record_ballot(
+            "poll1", user_id=11, option_ids=[0], update_order=1)
+        stack.lifecycle.record_ballot(
+            "poll1", user_id=12, option_ids=[0], update_order=1)
+        stack.lifecycle.record_ballot(
+            "poll1", user_id=13, option_ids=[0], update_order=1)
+        CLOCK["now"] += 601
+        await stack.lifecycle.finalize_due()
+        fresh = stack.shop_store.get(order_id)
+        assert fresh.status is OrderStatus.DELIVERED
+        assert fresh.execution_ref.startswith("mute:")
+        assert stack.bot.restricted
+    finally:
+        await _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_pending_poll_order_is_not_orphan_swept_before_vote(tmp_path):
+    stack = await _stack(tmp_path)
+    try:
+        order_id, _job_id = await _paid_job(stack)
+        results = await stack.worker.tick()
+        assert results and results[0].executed is True, results
+        assert stack.shop_store.get(order_id).status is OrderStatus.EXECUTING
+        # Заказ «завис» по времени, и job'а больше нет — единственная защита
+        # от orphan-возврата, пока идёт голосование, это pending_guard.
+        raw = sqlite3.connect(stack.path)
+        try:
+            raw.execute("UPDATE shop_orders SET updated_at=? WHERE order_id=?",
+                        ((NOW - timedelta(hours=1)).isoformat(), order_id))
+            raw.commit()
+        finally:
+            raw.close()
+        assert await stack.worker.sweep_executing() == []
+        assert stack.shop_store.get(order_id).status is OrderStatus.EXECUTING
+        # После терминального голосования reconcile закрывает заказ.
+        row = stack.vote_store.list_for_order(order_id)[0]
+        assert stack.vote_store.transition(
+            row.vote_id, expected=(votes.VOTE_OPEN,),
+            state=votes.VOTE_EXECUTED, execution_ref="mute:1:1")
+        assert stack.lifecycle.reconcile_orders() == [row.vote_id]
+        assert stack.shop_store.get(order_id).status is OrderStatus.DELIVERED
     finally:
         await _close(stack)
 
@@ -231,7 +295,7 @@ async def test_free_moderation_order_needs_no_invoice_or_secret(tmp_path):
         order_id = result.order.order_id
         results = await stack.worker.tick()
         assert results and results[0].executed is True, results
-        assert stack.shop_store.get(order_id).status is OrderStatus.DELIVERED
+        assert stack.shop_store.get(order_id).status is OrderStatus.EXECUTING
         assert len(stack.bot.polls) == 1
         row = stack.vote_store.find_by_order(
             order_id, result.order.quote.revision, votes.KIND_MODERATION)
@@ -279,7 +343,7 @@ async def test_handler_replay_resume_and_authorization_guards(tmp_path):
 
         ref = await handler(order, grant_id="grant:1", job_id="job:1",
                             action_key="shop:o:g", checkpoint=checkpoint)
-        assert ref.startswith("vote:")
+        assert ref.startswith("pending:")
         # Повтор с тем же order/revision не создаёт второй poll.
         again = await handler(stack.shop_store.get(order.order_id),
                               grant_id="grant:1", job_id="job:2",

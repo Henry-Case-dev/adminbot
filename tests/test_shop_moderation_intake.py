@@ -36,6 +36,7 @@ from services.shop_context import (
 from services.shop_execution import ShopEffectRegistry
 from services.shop_moderation_intake import (
     STATUS_CLARIFICATION,
+    STATUS_ERROR,
     STATUS_NOT_OWNER,
     STATUS_PREVIEW,
     STATUS_PURCHASED,
@@ -172,7 +173,8 @@ def _stack(tmp_path, *, price=75, secret=b"x" * 32, llm_payload=MUTE_JSON,
     catalog = _catalog(price=price, tiers=tiers)
     orders = OrderService(shop_store, catalog,
                           reservation_ttl=timedelta(minutes=15))
-    vote_store = ShopVoteStore(path)
+    vote_store = ShopVoteStore(path,
+                               now_fn=lambda: int(NOW.timestamp()))
     bot = FakeBot()
     grants = FakeGrants()
     effects = ShopEffectRegistry()
@@ -566,3 +568,113 @@ def test_web_free_personality_vote_confirm_without_invoice(web):
                          json={"session_id": body["session_id"]})
     assert cancelled.json()["status"] == STATUS_PURCHASED
     assert "уже создан" in cancelled.json()["message"]
+
+
+# ── idempotency / freshness / cleanup (B3) ────────────────────────────────
+@pytest.mark.asyncio
+async def test_concurrent_confirm_creates_exactly_one_order(tmp_path):
+    import asyncio
+
+    stack = _stack(tmp_path)
+    try:
+        preview = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="Заткнуть Лёху на день", reply=_reply())
+        original = stack.intake._service.start_purchase
+
+        async def slow_start(*args, **kwargs):
+            # Реалистичный yield (invoice/sqlite) между claim и созданием.
+            await asyncio.sleep(0.05)
+            return await original(*args, **kwargs)
+
+        stack.intake._service.start_purchase = slow_start
+        results = await asyncio.gather(*[
+            stack.intake.confirm(user_id=BUYER, chat_id=CHAT,
+                                 session_id=preview.session_id)
+            for _ in range(5)])
+        orders = stack.orders.store.list_by_user(BUYER)
+        assert len(orders) == 1, [o.order_id for o in orders]
+        assert len(stack.bot.invoices) == 1
+        assert sum(1 for r in results if r.status == STATUS_PURCHASED) >= 1
+        # Проигравшие конкурента не создают второй заказ/счёт.
+        assert all(r.status in (STATUS_PURCHASED, "error") for r in results)
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_concurrent_cancel_and_describe_do_not_break_claim(tmp_path):
+    import asyncio
+
+    stack = _stack(tmp_path)
+    try:
+        preview = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="Заткнуть Лёху на день", reply=_reply())
+        original = stack.intake._service.start_purchase
+        gate = asyncio.Event()
+
+        async def gated_start(*args, **kwargs):
+            gate.set()
+            await asyncio.sleep(0.05)
+            return await original(*args, **kwargs)
+
+        stack.intake._service.start_purchase = gated_start
+        confirm = asyncio.create_task(stack.intake.confirm(
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id))
+        await gate.wait()
+        cancel = await stack.intake.cancel(
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id)
+        described = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="Заткнуть Лёху на день", reply=_reply(),
+            session_id=preview.session_id)
+        outcome = await confirm
+        assert outcome.status == STATUS_PURCHASED
+        assert cancel.status == STATUS_ERROR
+        assert "обрабатывается" in cancel.text
+        assert described.status in (STATUS_ERROR, STATUS_PURCHASED)
+        assert len(stack.orders.store.list_by_user(BUYER)) == 1
+        assert len(stack.bot.invoices) == 1
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_price_change_between_preview_and_confirm_blocks_purchase(
+        tmp_path):
+    stack = _stack(tmp_path)
+    try:
+        preview = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="Заткнуть Лёху на день", reply=_reply())
+        stack.catalog._settings.values[
+            "shop.products.moderation.price_xtr"] = 90
+        outcome = await stack.intake.confirm(
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id)
+        assert outcome.status == STATUS_UNAVAILABLE
+        assert "Цена изменилась" in outcome.text
+        assert stack.orders.store.list_by_user(BUYER) == []
+        assert stack.bot.invoices == []
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_expired_sessions_are_closed_and_purged(tmp_path):
+    stack = _stack(tmp_path)
+    try:
+        now = int(NOW.timestamp())
+        session = votes.CheckoutSession(
+            session_id="s-old", user_id=BUYER, chat_id=CHAT,
+            product_key="moderation", state=votes.SESSION_PREVIEW,
+            proposal_text="старое", expires_at=now - 10,
+            created_at=now - 20, updated_at=now - 20)
+        assert stack.vote_store.create_session(session)
+        assert stack.vote_store.expire_sessions(now) == 1
+        assert stack.vote_store.session("s-old").state \
+            == votes.SESSION_EXPIRED
+        assert stack.vote_store.purge_sessions(now + 1) == 1
+        assert stack.vote_store.session("s-old") is None
+    finally:
+        _close(stack)

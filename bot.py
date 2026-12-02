@@ -1133,9 +1133,17 @@ async def on_startup():
             _shop_service))
         # Execution consumer of the SAME task_jobs queue the payment flow
         # enqueues; no second scheduler.
+        _shop_vote_lifecycle = None
+
+        def _shop_pending_guard(order) -> bool:
+            lifecycle = _shop_vote_lifecycle
+            return bool(lifecycle is not None
+                        and lifecycle.has_pending_vote(order))
+
         _shop_execute_worker = _ShopExecuteWorker(
             store=_shop_store, orders=_shop_orders,
-            grants=_shop_grant_port, effects=_shop_effects, db=db)
+            grants=_shop_grant_port, effects=_shop_effects, db=db,
+            pending_guard=_shop_pending_guard)
         _shop_execute_worker.start()
         # ── EPIC-LIVING-PERSONALITY §7/§8.1 ────────────────────────────────
         # Нативные голосования модерации и коллективной личности. Тот же

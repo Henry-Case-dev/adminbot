@@ -87,6 +87,12 @@ _STATUS_LABELS: dict[str, str] = {
     "delivered": "Выполнено",
     "failed": "Ошибка исполнения",
     "executing": "Выполняется",
+    "vote_open": "Идёт голосование",
+    "vote_rejected": "Голосование отклонено",
+    "vote_failed": "Ошибка исполнения",
+    "vote_cancelled": "Отменено",
+    "vote_executed": "Выполнено",
+    "vote_expired": "Срок роли истёк",
 }
 
 _STATUS_TONES: dict[str, str] = {
@@ -101,6 +107,12 @@ _STATUS_TONES: dict[str, str] = {
     "failed": "err",
     "cancelled": "muted",
     "executing": "info",
+    "vote_open": "info",
+    "vote_rejected": "warn",
+    "vote_failed": "err",
+    "vote_cancelled": "muted",
+    "vote_executed": "ok",
+    "vote_expired": "muted",
 }
 
 _CHECKOUT_CLOSED_MESSAGES: dict[str, str] = {
@@ -394,7 +406,27 @@ def _entry_kind(entry: Any) -> str:
     return getattr(kind, "value", str(kind))
 
 
+def _vote_display_status(order: Order) -> str:
+    """Статус голосования точнее generic-статуса executing/delivered."""
+    if order.product_key not in (ProductKey.MODERATION,
+                                 ProductKey.PERSONALITY_VOTE):
+        return ""
+    if order.status is OrderStatus.AWAITING_PAYMENT:
+        return ""
+    try:
+        from handlers.shop_votes import get_shop_lifecycle
+        lifecycle = get_shop_lifecycle()
+        if lifecycle is None:
+            return ""
+        return str(lifecycle.vote_status_for_order(order.order_id) or "")
+    except Exception:      # noqa: BLE001 — статус не должен ломать список
+        return ""
+
+
 def _order_display_status(order: Order, entries: list[Any]) -> str:
+    vote_status = _vote_display_status(order)
+    if vote_status:
+        return vote_status
     kinds = {_entry_kind(e) for e in entries}
     refund_states = {getattr(e, "refund_state", None) for e in entries}
     confirmed = (

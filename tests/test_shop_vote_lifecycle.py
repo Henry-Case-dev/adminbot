@@ -180,7 +180,7 @@ def _stack(tmp_path, *, price=PRICE, persona=None):
          "shop.products.personality_vote.price_xtr": price}))
     orders = OrderService(shop_store, catalog,
                           reservation_ttl=timedelta(minutes=15))
-    vote_store = ShopVoteStore(path)
+    vote_store = ShopVoteStore(path, now_fn=_now)
     bot = FakeVoteBot()
     grants = FakeGrants()
     persona = persona or FakePersona()
@@ -300,6 +300,26 @@ async def test_publish_creates_native_open_poll_and_control_message(tmp_path):
 
 
 @pytest.mark.asyncio
+async def test_positive_vote_marks_delivered_only_after_action(tmp_path):
+    stack = _stack(tmp_path)
+    try:
+        order, result = await _publish(stack)
+        # Публикация опроса — не доставка: заказ остаётся executing.
+        assert stack.shop_store.get(order.order_id).status \
+            is OrderStatus.EXECUTING
+        _cast(stack, "poll1", [(11, votes.OPTION_YES), (12, votes.OPTION_YES),
+                               (13, votes.OPTION_YES)])
+        CLOCK["now"] += 601
+        await stack.lifecycle.finalize_due()
+        fresh = stack.shop_store.get(order.order_id)
+        assert fresh.status is OrderStatus.DELIVERED
+        assert fresh.execution_ref.startswith("mute:")
+        assert stack.bot.restricted
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
 async def test_publish_replay_and_duplicate_prevention(tmp_path):
     stack = _stack(tmp_path)
     try:
@@ -344,7 +364,8 @@ async def test_positive_vote_executes_mute_and_cleans_poll(tmp_path):
         assert stack.grants.consumed[0][1].endswith(":execute")
         # Санкция не превращается в бан/кик.
         assert stack.bot.banned == []
-        assert stack.shop_store.get(order.order_id).status is OrderStatus.EXECUTING
+        assert stack.shop_store.get(order.order_id).status \
+            is OrderStatus.DELIVERED
     finally:
         _close(stack)
 
@@ -674,5 +695,215 @@ async def test_worker_tick_finalizes_and_expires_without_background_loop(
         report = await worker.tick()
         assert report["finalized"] == [result.vote_id]
         assert stack.store.get(result.vote_id).state == votes.VOTE_EXECUTED
+    finally:
+        _close(stack)
+
+
+# ── restart recovery (B2) ─────────────────────────────────────────────────
+@pytest.mark.asyncio
+async def test_recovery_finishes_finalizing_after_restart(tmp_path):
+    stack = _stack(tmp_path)
+    try:
+        order, result = await _publish(stack)
+        _cast(stack, "poll1", [(11, votes.OPTION_YES), (12, votes.OPTION_YES),
+                               (13, votes.OPTION_YES)])
+        # Crash после CAS open->finalizing, до stop/tally.
+        assert stack.store.transition(
+            result.vote_id, expected=(votes.VOTE_OPEN,),
+            state=votes.VOTE_FINALIZING)
+        CLOCK["now"] += 120
+        report = await stack.lifecycle.recover_stale()
+        assert result.vote_id in report["finalizing"]
+        assert stack.store.get(result.vote_id).state == votes.VOTE_EXECUTED
+        assert stack.shop_store.get(order.order_id).status \
+            is OrderStatus.DELIVERED
+        assert stack.bot.restricted
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_recovery_retries_approved_execution_after_restart(tmp_path):
+    stack = _stack(tmp_path)
+    try:
+        order, result = await _publish(stack)
+        _cast(stack, "poll1", [(11, votes.OPTION_YES), (12, votes.OPTION_YES),
+                               (13, votes.OPTION_YES)])
+        # Crash после tally approval, до исполнения.
+        assert stack.store.transition(
+            result.vote_id, expected=(votes.VOTE_OPEN,),
+            state=votes.VOTE_APPROVED,
+            result={"yes": 3, "no": 0, "approved": True})
+        CLOCK["now"] += 120
+        report = await stack.lifecycle.recover_stale()
+        assert result.vote_id in report["approved"]
+        row = stack.store.get(result.vote_id)
+        assert row.state == votes.VOTE_EXECUTED, row.failure_reason
+        assert stack.shop_store.get(order.order_id).status \
+            is OrderStatus.DELIVERED
+        assert stack.bot.restricted
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_recovery_expires_approved_window_and_refunds(tmp_path):
+    stack = _stack(tmp_path)
+    try:
+        order, result = await _publish(stack)
+        assert stack.store.transition(
+            result.vote_id, expected=(votes.VOTE_OPEN,),
+            state=votes.VOTE_APPROVED, result={"yes": 3})
+        CLOCK["now"] += 901          # больше объявленного окна исполнения
+        report = await stack.lifecycle.recover_stale()
+        assert result.vote_id in report["approved"]
+        assert stack.store.get(result.vote_id).state == votes.VOTE_FAILED
+        assert stack.store.get(result.vote_id).failure_reason \
+            == "execution_window_expired"
+        assert stack.bot.restricted == []
+        assert stack.shop_store.get(order.order_id).financial_state \
+            is FinancialState.REFUND_PENDING
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_recovery_unknown_executing_is_attention_not_blind_retry(
+        tmp_path):
+    stack = _stack(tmp_path)
+    try:
+        order, result = await _publish(stack)
+        assert stack.store.transition(
+            result.vote_id, expected=(votes.VOTE_OPEN,),
+            state=votes.VOTE_EXECUTING, result={"yes": 3})
+        CLOCK["now"] += 120
+        report = await stack.lifecycle.recover_stale()
+        assert result.vote_id in report["executing"]
+        row = stack.store.get(result.vote_id)
+        assert row.state == votes.VOTE_FAILED
+        assert row.failure_reason == "outcome_unknown"
+        assert stack.bot.restricted == []      # без слепого повтора
+        assert stack.shop_store.get(order.order_id).financial_state \
+            is FinancialState.REFUND_ATTENTION
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_recovery_personality_executing_proved_applied(tmp_path):
+    stack = _stack(tmp_path)
+    try:
+        order, result = await _publish(stack,
+                                       product=ProductKey.PERSONALITY_VOTE)
+        assert stack.store.transition(
+            result.vote_id, expected=(votes.VOTE_OPEN,),
+            state=votes.VOTE_EXECUTING, result={"yes": 3})
+        stack.persona.overrides = "новая спокойная личность"
+        CLOCK["now"] += 120
+        report = await stack.lifecycle.recover_stale()
+        assert result.vote_id in report["executing"]
+        row = stack.store.get(result.vote_id)
+        assert row.state == votes.VOTE_EXECUTED
+        assert row.role_until is not None
+        assert stack.shop_store.get(order.order_id).status \
+            is OrderStatus.DELIVERED
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_recovery_reconciles_terminal_vote_left_executing(tmp_path):
+    stack = _stack(tmp_path)
+    try:
+        order, result = await _publish(stack)
+        # Crash после терминального перехода, до подтверждения delivery.
+        assert stack.store.transition(
+            result.vote_id, expected=(votes.VOTE_OPEN,),
+            state=votes.VOTE_EXECUTED, execution_ref="mute:5005:1")
+        report = await stack.lifecycle.recover_stale()
+        assert result.vote_id in report["settled"]
+        assert stack.shop_store.get(order.order_id).status \
+            is OrderStatus.DELIVERED
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_pending_guard_defers_orphan_sweep_until_settlement(tmp_path):
+    stack = _stack(tmp_path)
+    try:
+        order, result = await _publish(stack)
+        assert stack.lifecycle.has_pending_vote(order) is True
+        assert stack.store.transition(
+            result.vote_id, expected=(votes.VOTE_OPEN,),
+            state=votes.VOTE_EXECUTED, execution_ref="mute:5005:1")
+        # Терминальный, но ещё не подтверждённый delivery заказ — не orphan.
+        assert stack.lifecycle.has_pending_vote(order) is True
+        assert stack.lifecycle.reconcile_orders() == [result.vote_id]
+        fresh = stack.shop_store.get(order.order_id)
+        assert fresh.status is OrderStatus.DELIVERED
+        assert stack.lifecycle.has_pending_vote(fresh) is False
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_reconcile_rejected_moderation_refunds_order(tmp_path):
+    stack = _stack(tmp_path)
+    try:
+        order, result = await _publish(stack)
+        assert stack.store.transition(
+            result.vote_id, expected=(votes.VOTE_OPEN,),
+            state=votes.VOTE_REJECTED, failure_reason="vote_not_passed")
+        assert stack.lifecycle.reconcile_orders() == [result.vote_id]
+        fresh = stack.shop_store.get(order.order_id)
+        assert fresh.financial_state is FinancialState.REFUND_PENDING
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_reconcile_lost_personality_closes_order_without_refund(
+        tmp_path):
+    stack = _stack(tmp_path)
+    try:
+        order, result = await _publish(
+            stack, product=ProductKey.PERSONALITY_VOTE)
+        assert stack.store.transition(
+            result.vote_id, expected=(votes.VOTE_OPEN,),
+            state=votes.VOTE_REJECTED, failure_reason="vote_not_passed")
+        assert stack.lifecycle.reconcile_orders() == [result.vote_id]
+        fresh = stack.shop_store.get(order.order_id)
+        assert fresh.status is OrderStatus.FAILED
+        assert fresh.financial_state is FinancialState.STARS_PAID
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_recovery_personality_keeps_baseline_restore_token(tmp_path):
+    stack = _stack(tmp_path)
+    try:
+        order, result = await _publish(
+            stack, product=ProductKey.PERSONALITY_VOTE)
+        original_token = stack.persona.updated
+        assert stack.store.transition(
+            result.vote_id, expected=(votes.VOTE_OPEN,),
+            state=votes.VOTE_EXECUTING, result={"yes": 3},
+            baseline={"overrides": "исходная личность",
+                      "updated_at": original_token, "applied_token": None})
+        stack.persona.overrides = "новая спокойная личность"
+        stack.persona.updated = "2026-12-04T00:00:01Z"
+        CLOCK["now"] += 120
+        await stack.lifecycle.recover_stale()
+        row = stack.store.get(result.vote_id)
+        assert row.state == votes.VOTE_EXECUTED
+        # Токен восстановлен из доказанной ревизии, а не потерян.
+        assert row.baseline["applied_token"] == "2026-12-04T00:00:01Z"
+        assert stack.shop_store.get(order.order_id).status \
+            is OrderStatus.DELIVERED
+        CLOCK["now"] += 86401
+        await stack.lifecycle.expire_roles()
+        assert stack.persona.overrides == "исходная личность"
     finally:
         _close(stack)

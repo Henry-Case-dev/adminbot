@@ -47,9 +47,11 @@ def _migration_rows(path: str, version: int) -> int:
 @pytest.mark.asyncio
 async def test_v53_database_applies_v55_once_and_restart_is_noop(tmp_path):
     path = str(tmp_path / "v55.db")
+    head = max(step.version for step in DatabaseService.migration_steps())
+    assert head >= shop_votes.SHOP_VOTES_SCHEMA_VERSION
     db = DatabaseService(path)
     await db.initialize()
-    assert _version(path) == shop_votes.SHOP_VOTES_SCHEMA_VERSION
+    assert _version(path) == head
     assert _migration_rows(path, 55) == 1
     # Реальная строка магазина, которая обязана пережить повторное применение.
     await db.db.execute(
@@ -81,7 +83,7 @@ async def test_v53_database_applies_v55_once_and_restart_is_noop(tmp_path):
     db = DatabaseService(path)
     await db.initialize()
     try:
-        assert _version(path) == 55
+        assert _version(path) == head
         assert _migration_rows(path, 55) == 1
         names = _tables(path)
         for table in (shop_votes.SHOP_VOTES_TABLE,
@@ -102,7 +104,7 @@ async def test_v53_database_applies_v55_once_and_restart_is_noop(tmp_path):
     db = DatabaseService(path)
     await db.initialize()
     try:
-        assert _version(path) == 55
+        assert _version(path) == head
         assert _migration_rows(path, 55) == 1
         cursor = await db.db.execute(
             "SELECT COUNT(*) AS c FROM shop_orders WHERE order_id=?",
@@ -205,3 +207,45 @@ def test_checkout_session_is_bound_to_user_and_chat(tmp_path):
             expected_state=shop_votes.SESSION_PREVIEW) is False
     finally:
         store.close()
+
+
+@pytest.mark.asyncio
+async def test_v55_without_v54_directives_fails_closed(tmp_path, monkeypatch):
+    """Сборка, применившая v55 без v54, не должна молча пропустить v54."""
+    import sys
+    import types
+
+    import services.database as database_module
+
+    path = str(tmp_path / "v55-no-v54.db")
+    db = DatabaseService(path)
+    await db.initialize()
+    await db.close()
+
+    stub = types.ModuleType("services.managed_directives")
+    stub.DIRECTIVES_TABLE = "managed_directives"
+    monkeypatch.setitem(sys.modules, "services.managed_directives", stub)
+    monkeypatch.setattr(
+        database_module.DatabaseService, "_directives_module_available",
+        staticmethod(lambda: True))
+    reopened = DatabaseService(path)
+    try:
+        with pytest.raises(RuntimeError, match="v54"):
+            await reopened.initialize()
+    finally:
+        await reopened.close()
+
+    # Когда таблица v54 существует, старт проходит (guard не мешает).
+    raw = sqlite3.connect(path)
+    try:
+        raw.execute("CREATE TABLE IF NOT EXISTS managed_directives (id TEXT)")
+        raw.commit()
+    finally:
+        raw.close()
+    ok = DatabaseService(path)
+    try:
+        await ok.initialize()
+        assert _version(path) == max(
+            step.version for step in DatabaseService.migration_steps())
+    finally:
+        await ok.close()

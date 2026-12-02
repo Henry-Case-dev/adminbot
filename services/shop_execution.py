@@ -68,6 +68,17 @@ CHECKPOINT_EFFECT_PRODUCED_PREFIX = "effect_produced:"
 #: честный исход ``refund_attention``/support. Формат:
 #: ``effect_delivering:<artifact_ref>``.
 CHECKPOINT_EFFECT_DELIVERING_PREFIX = "effect_delivering:"
+#: Durable pre-send marker для эффекта, который ещё НЕ является доставкой
+#: (например, публикация нативного опроса модерации): доставкой считается
+#: только фактически выполненное действие. Такой cursor не создаёт delivery
+#: hold и не разрешает повторный send вслепую. Формат:
+#: ``effect_pending:<ref>``.
+CHECKPOINT_EFFECT_PENDING_PREFIX = "effect_pending:"
+#: Результат обработчика «принято, но доставка завершится позже» (внешний
+#: опрос/голосование). Worker фиксирует execution_ref и оставляет заказ в
+#: ``executing``: delivery подтверждает владелец эффекта после фактического
+#: действия. Формат возврата: ``pending:<ref>``.
+PENDING_RESULT_PREFIX = "pending:"
 #: Durable, non-cancellable pre-send hold. Записывается ДО внешней отправки
 #: и переживает любой последующий сбой записи attention-исхода; пока hold
 #: активен, ни один путь (`_fail_order`, orphan-sweep, timeout) не имеет
@@ -285,6 +296,7 @@ class ShopOrderExecuteWorker:
                  executing_sweep_seconds: float = SHOP_EXECUTE_SWEEP_SECONDS,
                  heartbeat_interval_seconds: float | None = None,
                  instance_id: str | None = None,
+                 pending_guard=None,
                  now_fn=None) -> None:
         self._store = store
         self._orders = orders
@@ -299,6 +311,10 @@ class ShopOrderExecuteWorker:
         self._sweep_seconds = max(1.0, float(executing_sweep_seconds))
         self._heartbeat_interval = heartbeat_interval_seconds
         self.instance_id = str(instance_id or uuid.uuid4().hex)
+        # Optional predicate: заказ с принятым внешним эффектом (например,
+        # опубликованным нативным опросом) не является orphan'ом, пока его
+        # владелец не завершит delivery/recovery.
+        self._pending_guard = pending_guard
         self._stopped = False
         self._now_fn = now_fn or (lambda: datetime.now(timezone.utc))
         self._task: asyncio.Task | None = None
@@ -693,10 +709,13 @@ class ShopOrderExecuteWorker:
                                        "outcome_unknown")
         if (checkpoint.startswith(CHECKPOINT_EFFECT_PRODUCED_PREFIX)
                 or checkpoint.startswith(
-                    CHECKPOINT_EFFECT_DELIVERING_PREFIX)):
+                    CHECKPOINT_EFFECT_DELIVERING_PREFIX)
+                or checkpoint.startswith(CHECKPOINT_EFFECT_PENDING_PREFIX)):
             # Артефакт уже произведён (один paid provider-call). Рестарт
             # доставляет ЕГО, не вызывая провайдера снова; ``delivering``
-            # дополнительно запрещает повторный send без receipt'а.
+            # дополнительно запрещает повторный send без receipt'а, а
+            # ``pending`` — это уже опубликованное предложение, ожидающее
+            # голосования (повторный send запрещён, delivery ещё не наступила).
             resume_cursor = checkpoint
             logger.info("[shop] execute resumes produced effect | job=%s | "
                         "order=%s", job_id, order_id)
@@ -777,6 +796,30 @@ class ShopOrderExecuteWorker:
                                        "effect_failed")
         # Эффект уже выполнился: сбой записи effect_done не повторяет его —
         # при рестарте сработает effect_done/effect_produced (без повтора).
+        if result_ref and str(result_ref).startswith(PENDING_RESULT_PREFIX):
+            # Публикация принята, но фактическое действие ещё впереди
+            # (голосование): это НЕ доставка. Заказ остаётся executing, а
+            # delivery подтвердит владелец эффекта после реального действия.
+            pending_cursor = (CHECKPOINT_EFFECT_PENDING_PREFIX
+                              + str(result_ref).split(":", 1)[1])
+            if not await self._save_checkpoint(
+                    job_id, pending_cursor, job.get("fencing_token")):
+                logger.warning("[shop] pending checkpoint not durable | "
+                               "order=%s | job=%s", order_id, job_id)
+            try:
+                fresh = self._store.get(order_id)
+                if fresh is not None and fresh.status is OrderStatus.EXECUTING:
+                    self._orders.attach_execution_ref(
+                        order_id, expected_version=fresh.version,
+                        idempotency_key=f"shop-pending:{order_id}",
+                        execution_ref=str(result_ref), now=self._now())
+            except Exception:      # noqa: BLE001 — job outcome is primary
+                logger.warning("[shop] pending execution_ref attach failed | "
+                               "order=%s", order_id, exc_info=True)
+            logger.info("[shop] effect pending external completion | "
+                        "order=%s | ref=%s", order_id, result_ref)
+            return ShopExecutionResult(job_id, order_id, "completed",
+                                       "effect_pending", executed=True)
         done_cursor = CHECKPOINT_EFFECT_DONE
         if result_ref and str(result_ref).startswith("artifact:"):
             # F3: храним artifact ref в cursor'е, а не job id, чтобы recovery
@@ -869,6 +912,13 @@ class ShopOrderExecuteWorker:
         for order in candidates[:self._batch]:
             if order.order_id in busy:
                 continue
+            if self._pending_guard is not None:
+                try:
+                    if self._pending_guard(order):
+                        continue
+                except Exception:      # noqa: BLE001 — guard не должен ронять
+                    logger.warning("[shop] pending guard failed | order=%s",
+                                   order.order_id, exc_info=True)
             updated = order.updated_at
             if updated.tzinfo is None:
                 updated = updated.replace(tzinfo=timezone.utc)

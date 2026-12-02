@@ -37,6 +37,10 @@ logger = logging.getLogger(__name__)
 
 INTAKE_PRODUCTS = frozenset({ProductKey.MODERATION, ProductKey.PERSONALITY_VOTE})
 
+#: Окно атомарного pre-claim подтверждения: пока оно активно, второй
+#: конкурентный confirm не создаёт второй заказ/счёт.
+PURCHASE_CLAIM_SECONDS = 120
+
 #: Пользовательские тексты (§11/§22): без технических reason codes.
 STATUS_PREVIEW = "preview"
 STATUS_CLARIFICATION = "clarification"
@@ -236,6 +240,15 @@ class ShopModerationIntake:
         if session is not None and session.state == votes.SESSION_PURCHASED:
             return IntakeOutcome(STATUS_PURCHASED, session_id=session.session_id,
                                  order_id=session.order_id)
+        if session is not None and session.state == votes.SESSION_PURCHASING:
+            # Подтверждение уже выполняется: не сбрасывать claim в preview
+            # параллельным описанием (иначе возможен второй заказ).
+            return IntakeOutcome(
+                STATUS_PURCHASED if session.order_id else STATUS_ERROR,
+                session_id=session.session_id,
+                order_id=session.order_id,
+                text=("Заказ уже создан." if session.order_id
+                      else "Подтверждение уже обрабатывается."))
         if session is None:
             session_id = uuid.uuid4().hex
         else:
@@ -483,6 +496,22 @@ class ShopModerationIntake:
             return IntakeOutcome(STATUS_PURCHASED, session_id=session_id,
                                  order_id=session.order_id,
                                  text="Заказ уже создан.")
+        if session.state == votes.SESSION_PURCHASING:
+            if session.order_id:
+                return IntakeOutcome(
+                    STATUS_PURCHASED, session_id=session_id,
+                    order_id=session.order_id,
+                    text="Заказ уже создан.")
+            if self._now() - int(session.updated_at) <= PURCHASE_CLAIM_SECONDS:
+                return IntakeOutcome(
+                    STATUS_ERROR, session_id=session_id,
+                    text="Подтверждение уже обрабатывается.")
+            # Зависший pre-claim (сбой между CAS и созданием заказа) можно
+            # безопасно вернуть в preview: заказ не создавался.
+            self._store.update_session(
+                session_id, state=votes.SESSION_PREVIEW,
+                expected_state=votes.SESSION_PURCHASING)
+            session = self._store.session(session_id) or session
         if session.state != votes.SESSION_PREVIEW:
             return IntakeOutcome(STATUS_ERROR, session_id=session_id,
                                  text="Сначала опишите действие.")
@@ -518,6 +547,28 @@ class ShopModerationIntake:
                 text=_UNAVAILABLE_TEXT.get(reason,
                                            "Услуга временно недоступна."),
                 reason=reason)
+        preview_price = (session.preview or {}).get("price_xtr")
+        if preview_price is not None and int(offer.price_xtr or 0) != int(
+                preview_price):
+            # Цена изменилась между предпросмотром и подтверждением: не
+            # списывать другую сумму без нового предпросмотра.
+            return IntakeOutcome(
+                STATUS_UNAVAILABLE, session_id=session_id,
+                text="Цена изменилась. Обновите предпросмотр и подтвердите "
+                     "заново — звёзды не списаны.",
+                reason="price_changed")
+        # Атомарный pre-claim: только один конкурентный confirm создаёт заказ.
+        if not self._store.update_session(
+                session_id, state=votes.SESSION_PURCHASING,
+                expected_state=votes.SESSION_PREVIEW):
+            fresh = self._store.session(session_id)
+            if fresh is not None and fresh.state == votes.SESSION_PURCHASED:
+                return IntakeOutcome(
+                    STATUS_PURCHASED, session_id=session_id,
+                    order_id=fresh.order_id, text="Заказ уже создан.")
+            return IntakeOutcome(
+                STATUS_ERROR, session_id=session_id,
+                text="Подтверждение уже обрабатывается.")
         try:
             result = await self._service.start_purchase(
                 product, user_id=int(user_id), chat_id=int(chat_id),
@@ -525,6 +576,9 @@ class ShopModerationIntake:
         except Exception as exc:      # noqa: BLE001 — честный отказ без кодов
             logger.info("[shop-intake] purchase rejected | product=%s | %s",
                         product.value, exc.__class__.__name__)
+            self._store.update_session(
+                session_id, state=votes.SESSION_PREVIEW,
+                expected_state=votes.SESSION_PURCHASING)
             return IntakeOutcome(
                 STATUS_UNAVAILABLE, session_id=session_id,
                 text="Не удалось создать покупку. Звёзды не списаны.",
@@ -532,7 +586,7 @@ class ShopModerationIntake:
         order = result.order
         self._store.update_session(
             session_id, state=votes.SESSION_PURCHASED,
-            order_id=order.order_id, expected_state=votes.SESSION_PREVIEW)
+            order_id=order.order_id, expected_state=votes.SESSION_PURCHASING)
         if result.requires_stars:
             return IntakeOutcome(
                 STATUS_PURCHASED, session_id=session_id,
@@ -573,6 +627,12 @@ class ShopModerationIntake:
             return IntakeOutcome(STATUS_PURCHASED, session_id=session_id,
                                  order_id=session.order_id,
                                  text="Заказ уже создан.")
+        if session.state == votes.SESSION_PURCHASING:
+            return IntakeOutcome(
+                STATUS_PURCHASED if session.order_id else STATUS_ERROR,
+                session_id=session_id, order_id=session.order_id,
+                text=("Заказ уже создан." if session.order_id
+                      else "Подтверждение уже обрабатывается."))
         updated = self._store.update_session(
             session_id, state=votes.SESSION_CANCELLED,
             expected_state=session.state)
@@ -610,6 +670,13 @@ class ShopModerationIntake:
             return IntakeOutcome(STATUS_CANCELLED,
                                  session_id=session.session_id,
                                  text="Отменено.")
+        if session.state == votes.SESSION_PURCHASING:
+            return IntakeOutcome(
+                STATUS_PURCHASED if session.order_id else STATUS_ERROR,
+                session_id=session.session_id,
+                order_id=session.order_id,
+                text=("Заказ уже создан." if session.order_id
+                      else "Подтверждение обрабатывается."))
         if session.state == votes.SESSION_EXPIRED or (
                 int(session.expires_at) <= self._now()):
             return IntakeOutcome(STATUS_EXPIRED,

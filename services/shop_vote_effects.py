@@ -24,7 +24,7 @@ from services import shop_moderation_intent as moderation
 from services import shop_votes as votes
 from services.shop_catalog import AuthorizationSource, ProductKey
 from services.shop_execution import (
-    CHECKPOINT_EFFECT_DELIVERING_PREFIX,
+    CHECKPOINT_EFFECT_PENDING_PREFIX,
     ShopEffectFailed,
 )
 from services.shop_orders import OrderStatus
@@ -57,7 +57,7 @@ def _checkpoint_cb(checkpoint):
         if checkpoint is None:
             return False
         return bool(await checkpoint(
-            f"{CHECKPOINT_EFFECT_DELIVERING_PREFIX}{vote_id}"))
+            f"{CHECKPOINT_EFFECT_PENDING_PREFIX}{vote_id}"))
 
     return _before
 
@@ -137,7 +137,7 @@ def build_moderation_handler(*, bot, store: votes.ShopVoteStore,
         if existing is not None:
             if existing.state == votes.VOTE_PUBLISHING:
                 raise ShopEffectFailed(DELIVERY_UNKNOWN)
-            return f"vote:{existing.vote_id}"
+            return f"pending:{existing.vote_id}"
         _assert_authorized(order)
         intent = await _intent_for_order(order, store=store, llm=llm,
                                          bot=bot)
@@ -169,7 +169,7 @@ def build_moderation_handler(*, bot, store: votes.ShopVoteStore,
             raise ShopEffectFailed(result.reason or PUBLISH_FAILED)
         logger.info("[shop-vote] moderation poll published | order=%s | "
                     "vote=%s", order.order_id, result.vote_id)
-        return result.ref
+        return result.pending_ref
 
     handler.timeout_seconds = 60.0
     return handler
@@ -196,7 +196,7 @@ def build_personality_vote_handler(*, bot, store: votes.ShopVoteStore,
         if existing is not None:
             if existing.state == votes.VOTE_PUBLISHING:
                 raise ShopEffectFailed(DELIVERY_UNKNOWN)
-            return f"vote:{existing.vote_id}"
+            return f"pending:{existing.vote_id}"
         _assert_authorized(order)
         params = _frozen_params(order)
         proposal = _full_proposal(store, params)
@@ -209,7 +209,7 @@ def build_personality_vote_handler(*, bot, store: votes.ShopVoteStore,
             raise ShopEffectFailed(result.reason or PUBLISH_FAILED)
         logger.info("[shop-vote] personality poll published | order=%s | "
                     "vote=%s", order.order_id, result.vote_id)
-        return result.ref
+        return result.pending_ref
 
     handler.timeout_seconds = 60.0
     return handler
