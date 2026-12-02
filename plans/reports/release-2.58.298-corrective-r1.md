@@ -10,7 +10,7 @@ push, no deploy, no production/SSH, no real Stars.
 | Item | Value |
 |---|---|
 | New candidate commit | `a4a4c8fa5` |
-| Candidate tree | `e0f73bf85e8bcff4d09f5a6f876841bde51ab508` |
+| Candidate tree | `4dcbcd408ce92ee68ec30e1907b227d8b97730f6` |
 | Parent | `e0f73bf85` (amended review docs on `c10844c41`) |
 | Previous product candidate | `5c3322a13` (tree `ed828beb`) |
 | Changed by this corrective | 5 files: `handlers/shop_panel.py`, `services/managed_directives.py`, `services/shop_execution.py`, `tests/test_shop_release_258298.py`, `tests/test_shop_task_delivery_state.py` (+301 / −10) |
