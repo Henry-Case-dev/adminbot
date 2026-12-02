@@ -1197,9 +1197,14 @@ class ShopOrderExecuteWorker:
         if state in directives.TERMINAL_STATES \
                 or state == directives.STATE_STOPPED:
             reason = f"directive_{state}"[:128]
-            attention = str(getattr(directive, "last_error", "") or "") in (
-                "outcome_unknown", "delivery_unknown",
-                directives.REASON_DIRECTIVE_STEP_OUTCOME_UNKNOWN)
+            # Durable unknown-outcome marker (any completed/terminal
+            # occurrence) or the directive's last error: the external effect
+            # may already have happened, so never auto-refund. Independent of
+            # the plan's stop_on_failure policy.
+            attention = (directives.outcome_unknown(directive)
+                         or str(getattr(directive, "last_error", "") or "") in (
+                             "outcome_unknown", "delivery_unknown",
+                             directives.REASON_DIRECTIVE_STEP_OUTCOME_UNKNOWN))
             await self._fail_order(order_id, reason,
                                    refund_attention=attention)
             logger.info("[shop] task directive terminal without delivery | "

@@ -744,8 +744,14 @@ async def _handle_intake_confirm(callback, service, user_id: int,
         await _show_done_order(callback, service, session)
         return
     if session.stage == "submitting":
-        await _answer(callback, "Уже оформляю заказ.")
-        return
+        # Same stale-claim recovery as _handle_confirm: a crash between the
+        # claim and mark_done must not leave the draft submitting forever.
+        if _sessions.release_stale_claim(session.token, seconds=120):
+            session = _sessions.by_token(session.token, chat_id, user_id) \
+                or session
+        else:
+            await _answer(callback, "Уже оформляю заказ.")
+            return
     intake = _get_intake()
     if intake is None or not session.intake_session_id:
         await _answer(callback, "Сервис предложений недоступен.", alert=True)
@@ -1071,6 +1077,28 @@ async def _handle_cancel_session(callback, user_id: int, chat_id: int,
     await _answer(callback)
 
 
+def _duration_choice_needed(service, session: panel.PanelSession) -> bool:
+    """True only when the draft never committed a real catalog term.
+
+    A draft saved with ``awaiting_duration`` has ``duration_seconds=None``
+    until the user presses a real tariff button.  Such a draft must always be
+    re-offered the catalog term chooser: never a default tariff, because a
+    silent default could later invoice a term the buyer never chose.
+    """
+    if session.duration_seconds is not None:
+        return False
+    if service is None or session.product_key is ProductKey.IMAGE_GENERATION:
+        return False
+    effective = getattr(getattr(service, "catalog", None), "effective", None)
+    if not callable(effective):
+        return False
+    try:
+        tiers = getattr(effective(session.product_key), "tiers", ()) or ()
+    except Exception:      # noqa: BLE001 — unknown catalog is not a default
+        return False
+    return bool(tiers)
+
+
 async def _handle_recover(callback, service, user_id: int, chat_id: int,
                           token: str | None) -> None:
     """«Продолжить»/«Обновить»: revive a superseded/expired durable draft."""
@@ -1087,15 +1115,29 @@ async def _handle_recover(callback, service, user_id: int, chat_id: int,
         return
     session = _sessions.activate(session.token) or session
     if session.stage == "expired":
-        if session.product_key in panel.SEMANTIC_PRODUCTS:
-            session.stage = ("preview" if session.description
-                             else "awaiting_description")
-        elif panel.needs_image(session.product_key):
+        if panel.needs_image(session.product_key):
             session.stage = ("preview" if session.image_file_id
                              else "awaiting_image")
+        elif _duration_choice_needed(service, session):
+            # The term question was never answered before expiry: keep the
+            # real catalog chooser instead of previewing a default tariff.
+            session.stage = "awaiting_duration"
+        elif session.product_key in panel.SEMANTIC_PRODUCTS:
+            session.stage = ("preview" if session.description
+                             else "awaiting_description")
         else:
             session.stage = "preview"
         _sessions.save(session)
+    if session.stage == "awaiting_duration":
+        # Both a superseded and an expired draft that still lacks its term
+        # must resume at the same real catalog question, never at a default
+        # preview (which would make confirm fail or invoice a hidden term).
+        ok = await _send_duration_choice(callback, session)
+        await _answer(
+            callback,
+            "Выберите срок — тарифы показаны заново." if ok else
+            "Не удалось обновить. Попробуйте позже.", alert=not ok)
+        return
     if session.stage in ("awaiting_description", "awaiting_image"):
         await _edit_session_message(callback.bot, session,
                                     panel.prompt_view(session))

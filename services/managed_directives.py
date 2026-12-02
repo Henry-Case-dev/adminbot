@@ -730,6 +730,11 @@ _RUNS_COMPLETED_KEY = "_runs_completed"
 #: ``done``. ``run_count`` alone is not delivery (a skipped/failed last step
 #: can also advance it). Kept in the existing limits blob, never public.
 _DELIVERY_CONFIRMED_KEY = "_delivery_confirmed"
+#: Internal durable fact: a step resolved to ``unknown`` (the external effect
+#: may already have happened). Kept in the existing limits blob, never public;
+#: the shop settlement maps it to a refund-attention case, never an automatic
+#: refund, regardless of ``stop_on_failure``.
+_OUTCOME_UNKNOWN_KEY = "_outcome_unknown"
 
 
 def _raw_limits(directive: ManagedDirective) -> dict:
@@ -765,7 +770,8 @@ def _public_limits(limits: Mapping) -> dict:
     """Copy limits without internal durable counters/facts."""
     if not isinstance(limits, Mapping):
         return {}
-    internal = {_RUNS_COMPLETED_KEY, _DELIVERY_CONFIRMED_KEY}
+    internal = {_RUNS_COMPLETED_KEY, _DELIVERY_CONFIRMED_KEY,
+                _OUTCOME_UNKNOWN_KEY}
     return {key: value for key, value in limits.items()
             if key not in internal}
 
@@ -773,6 +779,15 @@ def _public_limits(limits: Mapping) -> dict:
 def delivery_confirmed(directive: ManagedDirective) -> bool:
     """True only after an occurrence completed with every step ``done``."""
     return bool(_raw_limits(directive).get(_DELIVERY_CONFIRMED_KEY))
+
+
+def outcome_unknown(directive: ManagedDirective) -> bool:
+    """True when any step resolved to ``unknown`` (effect may have happened).
+
+    Durable and independent of ``stop_on_failure``: an unknown outcome must
+    never settle as an automatic full refund.
+    """
+    return bool(_raw_limits(directive).get(_OUTCOME_UNKNOWN_KEY))
 
 
 def _next_due_after_run(directive: ManagedDirective, *, now: int,
@@ -1759,6 +1774,11 @@ async def complete_step(
         run_count = row.run_count
         runs_completed = _runs_completed(row)
         new_limits = _raw_limits(row)
+        if step_state == STEP_UNKNOWN:
+            # The external effect may already have happened (e.g. consumed
+            # action with no readable result). Persist that durable fact so
+            # settlement can never turn it into an automatic refund.
+            new_limits[_OUTCOME_UNKNOWN_KEY] = True
         completed_steps = max(row.completed_steps,
                               int(step_index) + (0 if is_failure else 1))
         last_error = row.last_error

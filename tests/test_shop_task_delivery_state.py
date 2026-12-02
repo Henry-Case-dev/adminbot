@@ -307,6 +307,83 @@ async def test_step_outcome_unknown_maps_to_attention(tmp_path):
 
 
 @pytest.mark.asyncio
+async def test_unknown_step_without_stop_on_failure_is_attention_not_refund(
+        tmp_path):
+    """Two steps, ``stop_on_failure=False``: unknown step 0 + done step 1.
+
+    The occurrence completes (``max_runs`` exhausted) with ``last_error=''``
+    but one step's external effect is unknown. Settlement must map it to
+    ``refund_attention``, never to an automatic full refund, because the
+    unknown step may already have happened.
+    """
+    stack = await Stack(
+        tmp_path, values=settings_values(task=100)).init()
+    plan = _task_plan(
+        steps=[{"action": "tool", "tool": "generate_image",
+                "arguments": {"prompt": "cat"}},
+               {"action": "deliver", "text": "готово"}],
+        trigger={"kind": "at", "at": int(NOW.timestamp()) + 60},
+        limits={"max_runs": 1, "stop_on_failure": False})
+    order, grant = await _task_order(stack, plan, duration=3600)
+    queue, effects, worker = await _worker_stack(stack)
+    effects.register(ProductKey.TASK, TaskEffect(
+        db=stack.db, now_fn=lambda: NOW).handler)
+    try:
+        await queue.enqueue(stack.store.get(order.order_id), grant)
+        await worker.tick()
+        scheduled = stack.store.get(order.order_id)
+        directive = await managed_directives.get_directive(
+            stack.db, _directive_id(scheduled.execution_ref))
+        assert directive is not None
+        outcomes = (
+            (0, managed_directives.STEP_UNKNOWN,
+             managed_directives.REASON_DIRECTIVE_STEP_OUTCOME_UNKNOWN),
+            (1, managed_directives.STEP_DONE, ""),
+        )
+        for index, step_state, step_reason in outcomes:
+            claimed, _claim_reason, _ = await managed_directives.claim_step(
+                stack.db, directive_id=directive.directive_id,
+                expected_generation=directive.generation,
+                expected_revision=directive.revision,
+                occurrence=0, step_index=index,
+                action_key=f"test:{directive.directive_id}:{index}",
+                worker_id="unknown-nostop", now=int(NOW.timestamp()))
+            assert claimed
+            done = await managed_directives.complete_step(
+                stack.db, directive_id=directive.directive_id,
+                expected_generation=directive.generation,
+                expected_revision=directive.revision,
+                occurrence=0, step_index=index,
+                step_state=step_state, reason=step_reason,
+                now=int(NOW.timestamp()))
+            assert done.ok
+            directive = done.directive
+        assert directive is not None
+        assert directive.state in managed_directives.TERMINAL_STATES
+
+        assert order.order_id in await worker.settle_task_orders()
+        settled = stack.store.get(order.order_id)
+        assert settled.status is OrderStatus.FAILED
+        assert settled.financial_state is FinancialState.REFUND_ATTENTION
+        assert settled.refund is not None \
+            and settled.refund.status == "attention"
+
+        directive = await managed_directives.get_directive(
+            stack.db, directive.directive_id)
+        assert directive is not None
+        # No last_error is involved: the durable marker alone must drive it.
+        assert directive.last_error == ""
+        assert managed_directives.outcome_unknown(directive)
+        assert not managed_directives.delivery_confirmed(directive)
+        # The internal marker never leaks into the public plan contract.
+        assert "_outcome_unknown" not in directive.limits
+    finally:
+        worker.close()
+        await stack.db.close()
+        stack.store.close()
+
+
+@pytest.mark.asyncio
 async def test_expired_before_execution_refunds_and_runs_nothing(tmp_path):
     stack = await Stack(
         tmp_path, values=settings_values(task=100)).init()
