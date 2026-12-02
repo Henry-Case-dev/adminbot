@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T19:25:00Z",
+  "updated": "2026-12-04T19:35:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -10044,35 +10044,47 @@
     {
       "id": "PANEL-ACTIVE-CANCEL-01",
       "title": "Отмена активной личности/поручения из нативной панели",
-      "status": "PENDING",
+      "status": "BUILDING",
       "priority": "P0",
       "queue_position": 78,
       "blocked_by": [],
       "source_path": "plans/reports/shop-live-e2e-2.58.297.md",
       "scope": "Add a cancel action for active personality/task sessions in the native panel «Активные действия» (and the card), using the existing effect cancel seam; verify ownership and terminal state; no second cancel path.",
-      "acceptance": "User can cancel their active personality/task from the panel; overlay/directive stops; dialog reflects cancellation; other user cannot cancel."
+      "acceptance": "User can cancel their active personality/task from the panel; overlay/directive stops; dialog reflects cancellation; other user cannot cancel.",
+      "execution_state": "dispatched",
+      "assigned_to": "Builder",
+      "assignment": "ses_dc962e576ffe9owr1YXduKSJAt",
+      "base": "0c71bf462 (2.58.297)"
     },
     {
       "id": "PANEL-FREE-COPY-01",
       "title": "Убрать упоминание оплаты Stars из бесплатного preview",
-      "status": "PENDING",
+      "status": "BUILDING",
       "priority": "P2",
       "queue_position": 79,
       "blocked_by": [],
       "source_path": "plans/reports/shop-live-e2e-2.58.297.md",
       "scope": "When the effective price is free (NULL/0), the preview must not say \"Оплата звёздами Telegram\"; use free-specific conditions. Keep paid copy for >0.",
-      "acceptance": "Free personality/task preview shows no Stars payment text; paid preview still does; tests."
+      "acceptance": "Free personality/task preview shows no Stars payment text; paid preview still does; tests.",
+      "execution_state": "dispatched",
+      "assigned_to": "Builder",
+      "assignment": "ses_dc962e576ffe9owr1YXduKSJAt",
+      "base": "0c71bf462 (2.58.297)"
     },
     {
       "id": "PANEL-NAME-01",
       "title": "Заголовок магазина в характере бота, а не Adminbot",
-      "status": "PENDING",
+      "status": "BUILDING",
       "priority": "P3",
       "queue_position": 80,
       "blocked_by": [],
       "source_path": "plans/reports/shop-live-e2e-2.58.297.md",
       "scope": "Use the bot character name in the native shop header (e.g. «Магазин Базовичка») instead of the technical Adminbot label.",
-      "acceptance": "Header matches the bot character and no technical label."
+      "acceptance": "Header matches the bot character and no technical label.",
+      "execution_state": "dispatched",
+      "assigned_to": "Builder",
+      "assignment": "ses_dc962e576ffe9owr1YXduKSJAt",
+      "base": "0c71bf462 (2.58.297)"
     }
   ],
   "owner_inputs": [
