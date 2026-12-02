@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T17:40:00Z",
+  "updated": "2026-12-04T17:45:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -18081,8 +18081,9 @@
       "registry": "700 with regenerated fixtures (commercial)",
       "assignment": {
         "role": "Builder",
-        "session": "PENDING",
-        "scope": "assemble the approved candidates into 2.58.297, resolve conflicts by content, prove migration order/idempotence, run combined tests vs base, produce assembly evidence; no push/deploy"
+        "session": "ses_dc9f07bbdffeoe3ajS0yfd9HpI",
+        "scope": "assemble the approved candidates into 2.58.297, resolve conflicts by content, prove migration order/idempotence, run combined tests vs base, produce assembly evidence; no push/deploy",
+        "state": "in_progress"
       },
       "review": {
         "verdict": "PENDING"
