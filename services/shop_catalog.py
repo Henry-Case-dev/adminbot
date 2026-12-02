@@ -1011,6 +1011,15 @@ class ShopCatalog:
                     conflict_blocked = True
         slot_blocked = (spec.slot in (SlotKind.CHAT, SlotKind.GLOBAL)
                         and not context.slot_available)
+        if replace_allowed:
+            # A replacement may only be sold at the server-computed required
+            # price.  Until the auction lane supplies it (or if it disagrees
+            # with the offer price) the quote is refused instead of silently
+            # undercharging for an exclusive effect.
+            required = conflict.required_xtr if conflict is not None else None
+            if required is None or price is None or int(required) != int(price):
+                reasons.append(UnavailableReason.INVALID_PRICE)
+                replace_allowed = False
         if slot_blocked and not replace_allowed:
             reasons.append(UnavailableReason.SLOT_OCCUPIED)
         if conflict_blocked:

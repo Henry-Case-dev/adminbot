@@ -451,12 +451,13 @@ def _catalog() -> ShopCatalog:
 
 def _view(*, holder: str, revision: int = 1, bid: int = 100,
           protected: bool = False, state: claims.ConflictState | None = None,
-          biddable: bool = True) -> claims.ConflictView:
+          biddable: bool = True, required: int | None = None) -> claims.ConflictView:
     return claims.ConflictView(
         state=state or claims.ConflictState.EXCLUSIVE,
         resource_key=claims.personality_key(CHAT),
         holder_order_id=holder, holder_user_id=OTHER,
-        active_until=FUTURE, current_bid_xtr=bid, required_xtr=200,
+        active_until=FUTURE, current_bid_xtr=bid,
+        required_xtr=required if required is not None else 100,
         biddable=biddable, protected=protected,
         protected_reason=(claims.REASON_PROTECTED_CLAIM if protected else ""),
         revision=revision)
@@ -540,6 +541,16 @@ def test_evaluate_only_allows_slot_when_replacement_is_explicitly_enabled():
                                     protected=True)))
     assert protected.can_purchase is False
     assert UnavailableReason.SLOT_OCCUPIED in protected.reasons
+
+    # A biddable replacement without the exact server price is refused rather
+    # than sold at the stale tariff price.
+    mismatch = catalog.evaluate(
+        ProductKey.PERSONALITY,
+        OfferContext(chat_id=CHAT, slot_available=False,
+                     conflict=_view(holder="old", biddable=True,
+                                    required=200)))
+    assert mismatch.can_purchase is False
+    assert UnavailableReason.INVALID_PRICE in mismatch.reasons
 
 
 # ---------------------------------------------------------------------------
