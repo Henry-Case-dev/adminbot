@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T03:20:00Z",
+  "updated": "2026-12-04T03:38:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9624,7 +9624,10 @@
       "review_commit": "e5d9acb0a",
       "review_artifact": "plans/reports/registry-pin-bump-review-r1.md",
       "review_result": "Independently confirmed: 49 test files, no product code, no weakening (no >=, skip, xfail or deleted tests). Recomputed values: REGISTRY 676->692, categorized 650->665, Settings 477->478, F8 TSV 692/49, delta 291, GROUPS/TAB unchanged; the +16 delta is exactly 15 shop.products.* in limits plus SHOP_PAYLOAD_SECRET as a Settings secret field, and every old value was exact on 2.58.293. 49 files: base 98 failed/1586 passed -> candidate 44 failed/1640 passed with 0 new failures and 54 pins FAILED->PASSED; gen_param_registry --check exit 0 with 692. Pre-existing red files confirmed identical on both sides. N1: a few stale pins of the same class were already drifting before the shop (668/34) and need the F8 re-issue; N2: the builder's base counts were not reproducible, but the 'no new failures' conclusion holds; N3: historical comments not annotated with +16; N4: one order-dependent flake.",
-      "final_repin": "This candidate pins 692, while SHOP-ENABLEMENT-01 raises the registry to 695. The final state must re-sweep all pins to 695 on the combined tree; 692 is a stepping stone, not the release value."
+      "final_repin": "This candidate pins 692, while SHOP-ENABLEMENT-01 raises the registry to 695. The final state must re-sweep all pins to 695 on the combined tree; 692 is a stepping stone, not the release value.",
+      "final_candidate": "6976625bc",
+      "final_result": "53 files (52 tests + 1 plans/docs meta), 179 insertions / 135 deletions: 82 exact 692->695 replacements across 50 test files, delta 291->294, and derivative counts that were also stale: categorized 665->668, f8_baseline GROUPS 121->123 and TAB_BY_GROUP 119->121, secret rows 34->37. F8 fixtures regenerated (f8_baseline.json 695/123/121/23 delta 294 inventory 411 with fresh sha256; catalog_baseline.json 695 registry keys), gen_param_registry --check reports 695 == REGISTRY and idempotent TSV/screen-map. Affected 55-file set: base 1735 passed/109 failed -> 1796 passed/48 failed, 61 pins fixed, 0 new failures; the remaining 48 are base-red and unrelated (summary_l1_clusterizer stubs, budget JS pins, cfg03 knobs, tab mirrors, webapp snapshots, youtube/round106, settings RAG). It supersedes 32487c1a8.",
+      "assignment_note": "supersedes the 692 candidate; included in 2.58.295 assembly"
     }
   ],
   "owner_inputs": [
@@ -17539,12 +17542,12 @@
       }
     },
     "release_2_58_295": {
-      "status": "PLANNED",
+      "status": "ASSEMBLING",
       "base": "8649885242bb0c14ace74ef5bb09c499a94a9d35",
       "base_version": "2.58.294 (deployed)",
       "candidates": {
         "shop_enablement": "2e75ff1255cb8f85b7b5289e11800a586e270317",
-        "registry_pins": "final sweep 695 on top of enablement (in progress at ses_dcb2f61e1ffewUx6f1pagJObUk)",
+        "registry_pins": "6976625bc (enablement + final 695 sweep, supersedes 32487c1a8)",
         "evidence_policy_source_first": "c4ec66433de82e9484a566105b3d9db18ff0b929"
       },
       "reviews": {
@@ -17553,7 +17556,12 @@
         "registry_pins": "plans/reports/registry-pin-bump-review-r1.md (e5d9acb0a) approved at 692; final 695 sweep pending"
       },
       "migration": "none — v53 already deployed; v54 stays out and ships separately",
-      "note": "This release enables the shop settings/price surface, the prompt target and server-side membership verification, fixes the evidence policy so a planned source read actually runs, and lands the final registry pins. Real Stars still need SHOP_PAYLOAD_SECRET and an owner-set price."
+      "note": "This release enables the shop settings/price surface, the prompt target and server-side membership verification, fixes the evidence policy so a planned source read actually runs, and lands the final registry pins. Real Stars still need SHOP_PAYLOAD_SECRET and an owner-set price.",
+      "assignment": {
+        "role": "Builder",
+        "session": "ses_dcb1e3785ffeayIbbqP6dgVx24",
+        "scope": "union of the enablement+pin chain and the evidence-policy fix on the 2.58.294 product base, registry check 695, version 5/9, full test comparison, assembly evidence"
+      }
     }
   }
 }
