@@ -17532,7 +17532,7 @@
                       </section>
                       <div v-if="shopAdminOverview.actions_note"
                            class="shop-note shop-note--warn">{{ shopAdminOverview.actions_note }}</div>
-                      <div v-else-if="!shopAdminOverview.actions.length" class="shop-empty">
+                      <div v-if="!shopAdminOverview.actions.length" class="shop-empty">
                         Активных управляемых действий нет.
                       </div>
                       <div v-else class="shop-list">
