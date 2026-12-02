@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T09:30:00Z",
+  "updated": "2026-12-04T09:45:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9713,7 +9713,7 @@
     {
       "id": "SHOP-EXEC-IMAGE-CREDITS-01",
       "title": "Платная генерация изображений по IMAGE-STARS-CREDITS: суточная квота, накопительные пакеты, баланс и списание после доставки",
-      "status": "BUILDING",
+      "status": "REVIEWING",
       "priority": "P0",
       "queue_position": 66,
       "blocked_by": [],
@@ -9722,7 +9722,17 @@
       "acceptance": "Package purchase and balance survive restart; concurrent generations reserve atomically and cannot overspend; failed/undelivered generation releases the reservation; delivered generation charges exactly once; free daily quota and 0-Star/admin paths work; UI shows the package, balance and price; tests and migration proof if new durable state is required.",
       "assigned_to": "Builder",
       "assignment": "ses_dcac0256affekX0aAFTXPIQIx5",
-      "execution_state": "dispatched"
+      "execution_state": "review_dispatched",
+      "builder_status": "COMPLETED",
+      "candidate_commit": "582e958f5a9d35c37a2d78148d34446d70be8ac5",
+      "candidate_tree": "2fc4b8a871eee046e521526ecd8c47c1bd500e46",
+      "worktree": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\worktrees\\c742e4de9e92c489\\shop-exec-image-credits-bc2b695e7497-b0e9aa71",
+      "builder_result": "Price semantics: ShopCatalog.effective NULL/unset -> CONFIGURED/0 without PRICE_MISSING; evaluate no longer derives unavailability from price; INVALID_PRICE stays an error; build_quote accepts NULL/0 as free without secret/invoice; implicit FACTORY_STARTER_TIERS removed, saved 10/25/50/150 and 5/15 unchanged; availability separate; admin bypass works at NULL/0/>0 and invalid price while disabled/scope/payload/slot/vote/rights/executor still block. Quote payload: quote.terms[\"payload\"] with text/description/file_id/asset_id/media_ref/mime_type/reply_to_message_id for personality/task/avatar; context restores after restart; image pack uses unit/pack_size/pricing_key and optional resume_prompt/origin_request_id. Free checkout: no invoice/secret/Stars; authorize_free -> grant -> task_jobs -> existing worker -> delivery; no fake payment/ledger/revenue; cancel is cancelled not refund; idempotent. Credits v56: image_credit_lots, image_credit_reservations, image_free_usage; per (chat,user) daily quota (0=unlimited); cumulative packages idempotent by order_id; FIFO; atomic reserve, commit only after confirmed delivery, release on error; covers/initiative/Vision do not consume personal credits; legacy in-flight one-image orders preserved. Tests: shop 8 files 241 passed; test_shop_image_credits 32; broad image/budget/grants/database 564 passed/13 failed, 2 reproduced on base with same errors, rest known base-red; routes CHECK OK; compileall/diff-check 0. Gaps: refund hook not connected (revoke_order_credits ready), UI texts/web belong to UI lane, legacy audit fixtures still 695.",
+      "review_state": "dispatched",
+      "reviewer_role": "Reviewer",
+      "reviewer_assignment": "PENDING",
+      "review_candidate": "582e958f5a9d35c37a2d78148d34446d70be8ac5",
+      "review_scope": "exact candidate/tree, base 47d399e2; price semantics at catalog/evaluate/quote/checkout/service/ledger/grants/worker; NULL/0 free, >0 Stars, admin bypass, invalid price error, saved prices unchanged, no implicit factory tiers; free path no invoice/secret/Stars and real execution; quote payload passthrough; credits v56 tables/indices, daily quota, packages, FIFO, atomic reserve/commit/release, idempotency, no double charge, restart; migration v56 additive after v53 and ordering v54/v55/v56; tests vs base; no web/handlers/bot.py edits"
     },
     {
       "id": "SHOP-EXEC-PERSONALITY-TASK-01",
@@ -9857,12 +9867,15 @@
     {
       "id": "ADMIN-BYPASS-FIX-01",
       "title": "Исправить административный бесплатный запуск: цена не должна проверяться раньше ADMIN_BYPASS",
-      "status": "PENDING",
+      "status": "REVIEWING",
       "priority": "P0",
       "queue_position": 75,
       "blocked_by": [],
       "source_path": "plans/owner_inputs/2026-12-04-epic-executors-and-stars.md",
-      "scope": "In services/shop_catalog.py::build_quote the configured-price check runs before ADMIN_BYPASS, so a global admin cannot freely test an implemented product without a commercial tariff. Fix the semantics: absence of a commercial price must not block a global admin free run of an implemented function. Keep the admin identity, scope, executor availability, parameter validity, security and applicable vote checks. Admin bypass concerns payment, not execution safety. No fake payments, no revenue accrual, no user tariff changes. Add regression tests for admin bypass with missing/zero/positive price and for non-admin denial."
+      "scope": "In services/shop_catalog.py::build_quote the configured-price check runs before ADMIN_BYPASS, so a global admin cannot freely test an implemented product without a commercial tariff. Fix the semantics: absence of a commercial price must not block a global admin free run of an implemented function. Keep the admin identity, scope, executor availability, parameter validity, security and applicable vote checks. Admin bypass concerns payment, not execution safety. No fake payments, no revenue accrual, no user tariff changes. Add regression tests for admin bypass with missing/zero/positive price and for non-admin denial.",
+      "candidate_commit": "582e958f5a9d35c37a2d78148d34446d70be8ac5",
+      "review_state": "included_in_commercial_candidate",
+      "builder_result": "Implemented inside 582e958f5a: global admin free run at NULL/0/>0 and invalid price, while disabled/scope/payload/slot/vote/rights/executor still block; tests included."
     },
     {
       "id": "SHOP-ACCEPTANCE-01",
@@ -9885,16 +9898,26 @@
     {
       "id": "SHOP-PRICE-FREE-SEMANTICS-01",
       "title": "Цена NULL или 0 Stars означает бесплатное использование на всех уровнях магазина",
-      "status": "BUILDING",
+      "status": "REVIEWING",
       "priority": "P0",
       "queue_position": 77,
       "blocked_by": [],
       "source_path": "plans/owner_inputs/2026-12-04-price-semantics-and-e2e.md",
       "assigned_to": "Builder",
       "assignment": "ses_dcac0256affekX0aAFTXPIQIx5",
-      "execution_state": "dispatched",
+      "execution_state": "review_dispatched",
       "scope": "Owner 2026-12-04: price NULL/unset = free; price 0 Stars = free; >0 = Telegram Stars; global admin free regardless; availability is a separate setting and never derived from price presence; invalid price is a config error, not an implicit price change. A free service must not require a Telegram invoice, Stars, successful_payment or a working payment provider, but must go through the same real execution path (Action Grants, rights, votes, delivery, restart recovery) and must not create fake payments or revenue. Fix the semantics in Shop Catalog, quote/checkout, Shop Service, ledger, Action Grants, execution worker, native panel, Mini App, web storefront, admin and semantic purchase. Do not only change UI labels. UI shows \"Бесплатно\"/\"Получить\"/\"Запустить\"; never \"Цена не задана — покупка невозможна\". Do not change existing saved non-zero prices. Keep ADMIN-BYPASS-FIX-01: a global admin free run must not be blocked by a missing commercial price.",
-      "acceptance": "Unit/integration proof at each layer: NULL price -> free order, no invoice/secret/Stars requirement, real executor runs; 0 Stars -> free; >0 -> Stars invoice; admin bypass on all; availability off still blocks; invalid price is an explicit config error; existing non-zero prices unchanged; no fake ledger revenue; free order survives restart and cannot double-execute."
+      "acceptance": "Unit/integration proof at each layer: NULL price -> free order, no invoice/secret/Stars requirement, real executor runs; 0 Stars -> free; >0 -> Stars invoice; admin bypass on all; availability off still blocks; invalid price is an explicit config error; existing non-zero prices unchanged; no fake ledger revenue; free order survives restart and cannot double-execute.",
+      "builder_status": "COMPLETED",
+      "candidate_commit": "582e958f5a9d35c37a2d78148d34446d70be8ac5",
+      "candidate_tree": "2fc4b8a871eee046e521526ecd8c47c1bd500e46",
+      "worktree": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\worktrees\\c742e4de9e92c489\\shop-exec-image-credits-bc2b695e7497-b0e9aa71",
+      "builder_result": "Price semantics: ShopCatalog.effective NULL/unset -> CONFIGURED/0 without PRICE_MISSING; evaluate no longer derives unavailability from price; INVALID_PRICE stays an error; build_quote accepts NULL/0 as free without secret/invoice; implicit FACTORY_STARTER_TIERS removed, saved 10/25/50/150 and 5/15 unchanged; availability separate; admin bypass works at NULL/0/>0 and invalid price while disabled/scope/payload/slot/vote/rights/executor still block. Quote payload: quote.terms[\"payload\"] with text/description/file_id/asset_id/media_ref/mime_type/reply_to_message_id for personality/task/avatar; context restores after restart; image pack uses unit/pack_size/pricing_key and optional resume_prompt/origin_request_id. Free checkout: no invoice/secret/Stars; authorize_free -> grant -> task_jobs -> existing worker -> delivery; no fake payment/ledger/revenue; cancel is cancelled not refund; idempotent. Credits v56: image_credit_lots, image_credit_reservations, image_free_usage; per (chat,user) daily quota (0=unlimited); cumulative packages idempotent by order_id; FIFO; atomic reserve, commit only after confirmed delivery, release on error; covers/initiative/Vision do not consume personal credits; legacy in-flight one-image orders preserved. Tests: shop 8 files 241 passed; test_shop_image_credits 32; broad image/budget/grants/database 564 passed/13 failed, 2 reproduced on base with same errors, rest known base-red; routes CHECK OK; compileall/diff-check 0. Gaps: refund hook not connected (revoke_order_credits ready), UI texts/web belong to UI lane, legacy audit fixtures still 695.",
+      "review_state": "dispatched",
+      "reviewer_role": "Reviewer",
+      "reviewer_assignment": "PENDING",
+      "review_candidate": "582e958f5a9d35c37a2d78148d34446d70be8ac5",
+      "review_scope": "exact candidate/tree, base 47d399e2; price semantics at catalog/evaluate/quote/checkout/service/ledger/grants/worker; NULL/0 free, >0 Stars, admin bypass, invalid price error, saved prices unchanged, no implicit factory tiers; free path no invoice/secret/Stars and real execution; quote payload passthrough; credits v56 tables/indices, daily quota, packages, FIFO, atomic reserve/commit/release, idempotency, no double charge, restart; migration v56 additive after v53 and ordering v54/v55/v56; tests vs base; no web/handlers/bot.py edits"
     }
   ],
   "owner_inputs": [
