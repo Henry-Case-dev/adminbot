@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T17:25:00Z",
+  "updated": "2026-12-04T17:40:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -18063,6 +18063,34 @@
       "web": "d15a1818a (approved)",
       "personality_task": "ee19701c9 (version bump 2.58.297, review pending)",
       "migration_order": "v54 live -> v55 moderation -> v56 credits -> v57 avatar"
+    },
+    "release_2_58_297": {
+      "status": "ASSEMBLY",
+      "base": "3d0c0fce0bd2ccd2ea75c552893cfbe74577769f",
+      "base_version": "2.58.296 (v54 live)",
+      "candidates": {
+        "commercial_price_credits": "b8aeda00e (v56 image credits, NULL/0 free, quote payload)",
+        "moderation_votes": "0dcc9e5bd (v55 votes; drop shop_catalog hunk, take commercial)",
+        "avatar": "f9d7a40e1 (v56 shop_avatar -> renumber v57; AVATAR target passthrough)",
+        "native_panel": "afe187887 (re-merge corrected commercial/moderation; replace vote modules with moderation head)",
+        "web_ui": "d15a1818a (web only; merge moderation web API)",
+        "personality_task": "1f5e45b60 (version 2.58.297, no migration; prompt pins re-pin combined tree)"
+      },
+      "migration_order": "v54 live -> v55 moderation votes -> v56 image credits -> v57 avatar; prove 52->53->54->55->56->57 on DB copies, existing v54 applies 55/56/57 once, idempotent restart, no data loss",
+      "version": "2.58.297 in the existing bump set; reverse substitution",
+      "registry": "700 with regenerated fixtures (commercial)",
+      "assignment": {
+        "role": "Builder",
+        "session": "PENDING",
+        "scope": "assemble the approved candidates into 2.58.297, resolve conflicts by content, prove migration order/idempotence, run combined tests vs base, produce assembly evidence; no push/deploy"
+      },
+      "review": {
+        "verdict": "PENDING"
+      },
+      "delivery": {
+        "state": "PENDING"
+      },
+      "notes": "Conflict rules: shop_catalog from commercial; database v55/v56/v57 ordered after v54; panel re-merges corrected candidates and takes moderation vote modules; web merges moderation API; prompt fingerprints re-pinned on combined tree; shop_grants activation anchor shared with avatar; AVATAR target passthrough required."
     }
   }
 }
