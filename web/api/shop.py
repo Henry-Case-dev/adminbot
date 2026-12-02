@@ -23,6 +23,7 @@ from __future__ import annotations
 import inspect
 import json
 import logging
+from collections.abc import Mapping
 from dataclasses import replace
 from datetime import datetime, timedelta
 from typing import Annotated, Any
@@ -177,6 +178,78 @@ def _price_semantics(effective: Any) -> str:
     if effective.price_xtr is None:
         return "free_unset"
     return "paid" if int(effective.price_xtr) > 0 else "free_zero"
+
+
+#: Products whose free-text/media input is stored as ``quote.terms["payload"]``
+#: by the corrected commercial catalog (candidate b8aeda00e). The web layer
+#: must send the shared payload keys, not its own legacy field names.
+_PAYLOAD_PRODUCTS = frozenset({"personality", "task", "avatar"})
+_PAYLOAD_KEYS = ("text", "description", "file_id", "asset_id", "media_ref",
+                 "mime_type")
+
+
+def _map_web_payload(target: Any) -> Any:
+    """Accept both web-legacy and shared commercial payload keys.
+
+    Legacy web fields: personality ``core_text``, task ``request``, avatar
+    ``avatar_name``. Shared keys: ``text``, ``description``, ``file_id``,
+    ``asset_id``, ``media_ref``, ``mime_type``. Keeping both is required for
+    the transition: the web bundle can run before the corrected commercial
+    catalog is merged.
+    """
+    if not isinstance(target, Mapping):
+        return target
+    mapped = dict(target)
+    if "core_text" in mapped and "text" not in mapped:
+        mapped["text"] = mapped["core_text"]
+    if "request" in mapped and "text" not in mapped:
+        mapped["text"] = mapped["request"]
+    if "avatar_name" in mapped and "description" not in mapped:
+        mapped["description"] = mapped["avatar_name"]
+    return mapped
+
+
+def _normalize_product_payload_compat(target: Any, *,
+                                      chat_id: int | None) -> dict | None:
+    """Use the shared normalizer when present, else a compatible fallback.
+
+    The commercial candidate ``b8aeda00e`` adds
+    ``services.shop_catalog.normalize_product_payload``. This branch may be
+    assembled before that candidate, so the web adapter keeps the same
+    contract locally: arbitrary-length non-empty text is preserved; only
+    primitive/media keys are accepted; a claimed ``chat_id`` must match.
+    """
+    try:
+        from services.shop_catalog import normalize_product_payload
+    except ImportError:
+        normalize_product_payload = None
+    if normalize_product_payload is not None:
+        return normalize_product_payload(target, chat_id=chat_id)
+    if not isinstance(target, Mapping) or not target:
+        return None
+    result: dict[str, Any] = {}
+    for key in _PAYLOAD_KEYS:
+        value = target.get(key)
+        if value is None:
+            continue
+        if not isinstance(value, str):
+            return None
+        text = value.strip()
+        if not text:
+            return None
+        result[key] = value if key in ("text", "description") else text
+    reply = target.get("reply_to_message_id")
+    if reply is not None:
+        if isinstance(reply, bool) or not isinstance(reply, int) or reply <= 0:
+            return None
+        result["reply_to_message_id"] = int(reply)
+    claimed_chat = target.get("chat_id")
+    if claimed_chat is not None:
+        if isinstance(claimed_chat, bool) or not isinstance(claimed_chat, int):
+            return None
+        if chat_id is None or int(claimed_chat) != int(chat_id):
+            return None
+    return result or None
 
 
 def _chat_id_or_none(raw: str | None) -> int | None:
@@ -396,6 +469,61 @@ def _executor_available(service: Any, product_key: str) -> bool | None:
         except Exception:      # noqa: BLE001 — unknown, not a fake success
             return None
     return None
+
+
+def _raw_price_view(request: Request, spec: Any) -> dict[str, Any]:
+    """F3: raw saved price/tier state for the admin editor.
+
+    The corrected commercial ``effective()`` collapses NULL to CONFIGURED 0.
+    The admin surface must still distinguish "never set" from "explicit 0" so
+    a no-op save cannot write 0 over NULL. Raw config is the only source that
+    preserves that distinction.
+    """
+    cache = getattr(request.app.state, "cache", None)
+    sentinel = object()
+    raw_price = sentinel
+    raw_tiers = sentinel
+    if cache is not None and hasattr(cache, "get"):
+        try:
+            raw_price = cache.get(spec.price_setting_key, sentinel)
+            raw_tiers = cache.get(spec.tiers_setting_key, sentinel)
+        except Exception:      # noqa: BLE001 — unavailable raw view, not 0
+            raw_price = sentinel
+            raw_tiers = sentinel
+    if raw_price is sentinel:
+        state = "unset"
+        raw_value = None
+    elif raw_price is None:
+        state = "null"
+        raw_value = None
+    elif isinstance(raw_price, bool):
+        state = "invalid"
+        raw_value = None
+    elif isinstance(raw_price, int):
+        state = "zero" if raw_price == 0 else "paid"
+        raw_value = int(raw_price)
+    elif isinstance(raw_price, str):
+        text = raw_price.strip()
+        if not text:
+            state = "unset"
+            raw_value = None
+        elif text.lstrip("+").isdigit():
+            parsed = int(text)
+            state = "zero" if parsed == 0 else "paid"
+            raw_value = parsed
+        else:
+            state = "invalid"
+            raw_value = None
+    else:
+        state = "invalid"
+        raw_value = None
+    tiers_present = (raw_tiers is not sentinel
+                     and raw_tiers not in (None, "", [], {}))
+    return {
+        "price_state_raw": state,
+        "price_xtr_raw": raw_value,
+        "tiers_raw_present": bool(tiers_present),
+    }
 
 
 def _enrich_product(payload: dict[str, Any], *,
@@ -699,7 +827,17 @@ async def _create_order_quote(
         return None, "target_required", None
     normalized_target = None
     if target:
-        if spec.key is ProductKey.IMAGE_GENERATION:
+        if spec.key.value in _PAYLOAD_PRODUCTS:
+            # F1/F2: personality/task/avatar free text and media refs use the
+            # shared commercial payload contract, not the 256-char typed-grant
+            # params. Legacy web keys are mapped to the shared keys.
+            normalized_target = _normalize_product_payload_compat(
+                _map_web_payload(target), chat_id=chat_id)
+            if normalized_target is None:
+                return None, "payload_invalid", None
+            if chat_id is not None and "chat_id" not in normalized_target:
+                normalized_target["chat_id"] = int(chat_id)
+        elif spec.key is ProductKey.IMAGE_GENERATION:
             # Prompt — свободный текст, а не 256-символьный typed param:
             # не обрезаем его искусственной квотой; сервер проверяет только
             # непустоту/минимальную осмысленность (MIN_IMAGE_PROMPT_CHARS).
@@ -894,6 +1032,10 @@ async def shop_checkout(
     if error == "target_invalid":
         return {"status": "target_invalid",
                 "message": "Цель указана неверно или относится к другому чату."}
+    if error == "payload_invalid":
+        return {"status": "target_invalid", "reason": "payload_invalid",
+                "message": "Не удалось сохранить описание действия. "
+                           "Проверьте текст и повторите."}
     if error == "prompt_required":
         return {"status": "target_required", "reason": "prompt_required",
                 "message": "Опишите запрос для генерации изображения перед "
@@ -1236,6 +1378,7 @@ async def _admin_overview(request: Request, user,
     for spec in catalog.products:
         effective = catalog.effective(spec.key)
         payload = _product_payload(effective, chat_id)
+        payload.update(_raw_price_view(request, spec))
         executor = _executor_available(service, spec.key.value)
         products.append(_enrich_product(
             payload, executor_available=executor))

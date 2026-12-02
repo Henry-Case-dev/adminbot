@@ -150,6 +150,51 @@ assert.strictEqual(methods.shopAdminPriceStateLabel.call({}, {
   price_state: 'configured', price_semantics: 'paid', price_xtr: 7,
   has_tiers: false,
 }), 'Цена задана', 'админка показывает платную цену');
+assert.strictEqual(methods.shopAdminPriceStateLabel.call({}, {
+  price_state: 'configured', price_semantics: 'free_unset',
+  price_state_raw: 'null', price_xtr_raw: null, has_tiers: false,
+}), 'NULL — бесплатно', 'raw NULL не маскируется effective 0');
+assert.strictEqual(methods.shopAdminPriceStateLabel.call({}, {
+  price_state: 'configured', price_semantics: 'free_zero',
+  price_state_raw: 'zero', price_xtr_raw: 0, has_tiers: false,
+}), '0 ★ — бесплатно', 'raw 0 отличим от NULL');
+
+const editorCtx = {
+  shopProductDescription: function () { return 'desc'; },
+  shopAdminDraft: null,
+  shopAdminDraftOriginal: '',
+};
+methods.shopAdminOpenEditor.call(editorCtx, {
+  key: 'task', title: 'Дать поручение', enabled: true,
+  price_state_raw: 'null', price_xtr_raw: null, tiers_raw_present: false,
+  tiers: [], scope_label: 'В выбранном чате',
+});
+assert.strictEqual(editorCtx.shopAdminDraft.price_xtr, '',
+  'редактор оставляет NULL пустым, а не 0');
+editorCtx.shopAdminDraft = null;
+methods.shopAdminOpenEditor.call(editorCtx, {
+  key: 'zero', title: 'Ноль', enabled: true,
+  price_state_raw: 'zero', price_xtr_raw: 0, tiers_raw_present: false,
+  tiers: [], scope_label: 'В выбранном чате',
+});
+assert.strictEqual(editorCtx.shopAdminDraft.price_xtr, 0,
+  'редактор показывает явный 0 как 0');
+
+let saveCalled = false;
+const saveCtx = {
+  shopAdminDraft: { key: 'task', enabled: true, price_xtr: '', tiers: [] },
+  shopAdminDraftOriginal: JSON.stringify({
+    key: 'task', description: 'desc', enabled: true, price_xtr: '', tiers: [],
+    scope_label: 'В выбранном чате',
+  }),
+  shopAdminBusy: '', shopAdminNotice: '',
+  api: async function () { saveCalled = true; },
+};
+methods.shopAdminSaveProduct.call(saveCtx);
+assert.strictEqual(saveCalled, false,
+  'no-op save не пишет 0 поверх NULL');
+assert.strictEqual(saveCtx.shopAdminDraft, null,
+  'no-op save закрывает редактор без записи');
 
 const freeCtx = {
   shopSelected: {},
@@ -214,22 +259,23 @@ assert.strictEqual(methods.shopTargetPayload.call(targetCtx, {
 targetCtx.shopTargets.personality = { core_text: '  чопорный радиоведущий  ' };
 assert.deepStrictEqual(methods.shopTargetPayload.call(targetCtx, {
   key: 'personality',
-}), { core_text: 'чопорный радиоведущий' },
-'личность уходит свободным текстом без обрезки');
+}), { text: 'чопорный радиоведущий' },
+'личность уходит shared payload text без обрезки');
 targetCtx.shopTargets.task = { request: ' весь день отвечай Лёхе на латинском ' };
 assert.deepStrictEqual(methods.shopTargetPayload.call(targetCtx, { key: 'task' }),
-  { request: 'весь день отвечай Лёхе на латинском' }, 'поручение — свободный текст');
+  { text: 'весь день отвечай Лёхе на латинском' }, 'поручение — shared payload text');
 targetCtx.shopTargets.moderation = { request: ' заткнуть Лёху на день ' };
 assert.deepStrictEqual(methods.shopTargetPayload.call(targetCtx, { key: 'moderation' }),
-  { request: 'заткнуть Лёху на день' },
+  { text: 'заткнуть Лёху на день' },
   'модерация — свободный текст, не mute/kick/delete_message');
 targetCtx.shopTargets.personality_vote = { proposal: ' сделать бота пиратом ' };
 assert.deepStrictEqual(methods.shopTargetPayload.call(targetCtx, {
   key: 'personality_vote',
-}), { proposal: 'сделать бота пиратом' }, 'голосование — свободное предложение');
-targetCtx.shopTargets.avatar = { avatar_name: 'avatar.png' };
+}), { text: 'сделать бота пиратом' }, 'голосование — shared payload text');
+targetCtx.shopTargets.avatar = { avatar_name: 'avatar.png', avatar_mime: 'image/png' };
 assert.deepStrictEqual(methods.shopTargetPayload.call(targetCtx, { key: 'avatar' }),
-  { avatar_name: 'avatar.png' }, 'аватар — имя выбранного файла');
+  { description: 'avatar.png', mime_type: 'image/png' },
+  'аватар — shared payload description/mime_type');
 
 const imageProduct = { key: 'image_generation', requires_target: true,
   requires_prompt: true };

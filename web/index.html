@@ -17697,6 +17697,18 @@
                         <div class="shop-field__label">Область</div>
                         <div class="shop-readonly">{{ shopAdminDraft.scope_label }}</div>
                       </div>
+                      <div class="shop-field">
+                        <div class="shop-field__label">Название</div>
+                        <div class="shop-readonly">{{ shopAdminDraft.title }}</div>
+                      </div>
+                      <div class="shop-field">
+                        <div class="shop-field__label">Описание</div>
+                        <div class="shop-readonly">{{ shopAdminDraft.description }}</div>
+                      </div>
+                    </div>
+                    <div class="shop-hint">
+                      Название и описание задаются каталогом; отдельного API для
+                      их редактирования пока нет.
                     </div>
                     <div class="shop-field">
                       <label class="shop-field__label" for="shop-admin-price">Цена, Stars</label>
@@ -17712,7 +17724,7 @@
                     <div class="shop-field">
                       <div class="shop-field__label">Тарифы по сроку</div>
                       <div v-if="!shopAdminDraft.tiers.length" class="shop-hint">
-                        Тарифы не заданы — действует цена выше или заводская лестница.
+                        Тарифы не заданы — действует цена выше.
                       </div>
                       <div v-for="(t, idx) in shopAdminDraft.tiers" :key="'shop-tier-edit-' + idx"
                            class="shop-tier-edit">

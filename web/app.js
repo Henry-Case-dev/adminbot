@@ -33606,19 +33606,28 @@
       },
       shopAdminPriceStateLabel: function (product) {
         if (!product) return '—';
-        if (product.price_semantics === 'invalid'
+        var raw = product.price_state_raw;
+        if (raw === 'invalid' || product.price_semantics === 'invalid'
             || product.price_state === 'invalid') return 'Ошибка цены';
-        if (product.price_semantics === 'free_unset'
+        if (raw === 'unset' || raw === 'null'
+            || product.price_semantics === 'free_unset'
             || product.price_state === 'missing') return 'NULL — бесплатно';
-        if (product.has_tiers) return 'Тарифы';
-        if (Number(product.price_xtr) === 0) return '0 ★ — бесплатно';
-        return 'Цена задана';
+        if (product.tiers_raw_present) return 'Тарифы';
+        if (raw === 'zero' || Number(product.price_xtr) === 0) {
+          return '0 ★ — бесплатно';
+        }
+        if (raw === 'paid' || product.price_state === 'configured') {
+          return 'Цена задана';
+        }
+        return 'Не настроено';
       },
       shopAdminPriceStateTone: function (product) {
         if (!product) return 'muted';
-        if (product.price_semantics === 'invalid'
+        var raw = product.price_state_raw;
+        if (raw === 'invalid' || product.price_semantics === 'invalid'
             || product.price_state === 'invalid') return 'err';
-        if (product.price_semantics === 'free_unset'
+        if (raw === 'unset' || raw === 'null'
+            || product.price_semantics === 'free_unset'
             || product.price_state === 'missing') return 'muted';
         return 'ok';
       },
@@ -34083,18 +34092,28 @@
       },
       shopAdminOpenEditor: function (product) {
         if (!product) return;
-        var tiers = (product.tiers || []).map(function (t) {
+        // F3: use raw saved state, not effective(). The commercial catalog
+        // collapses NULL to CONFIGURED 0; only raw values distinguish them.
+        var rawTiers = product.tiers_raw_present ? (product.tiers || []) : [];
+        var tiers = rawTiers.map(function (t) {
           return {
             duration_hours: Math.round(Number(t.duration_seconds) / 3600 * 100) / 100,
             price_xtr: t.price_xtr,
             label: t.label || '',
           };
         });
+        var priceDraft = '';
+        if (product.price_state_raw !== 'unset'
+            && product.price_state_raw !== 'null'
+            && product.price_xtr_raw != null) {
+          priceDraft = product.price_xtr_raw;
+        }
         var draft = {
           key: product.key,
           title: product.title,
+          description: this.shopProductDescription(product),
           enabled: product.enabled !== false,
-          price_xtr: product.price_xtr == null ? '' : product.price_xtr,
+          price_xtr: priceDraft,
           tiers: tiers,
           scope_label: product.scope_label,
         };
@@ -34143,14 +34162,36 @@
             label: String(t.label || '').trim(),
           });
         }
-        var body = {
-          enabled: !!d.enabled,
-          price_xtr: d.price_xtr === '' || d.price_xtr == null
-            ? null : Math.round(Number(d.price_xtr)),
-          tiers: tiers.length ? tiers : null,
-        };
-        if (body.price_xtr != null && (!isFinite(body.price_xtr) || body.price_xtr < 0)) {
+        var original = {};
+        try { original = JSON.parse(this.shopAdminDraftOriginal || '{}'); }
+        catch (e) { original = {}; }
+        var originalTiers = (original.tiers || []).map(function (ot) {
+          return {
+            duration_seconds: Math.round(Number(ot.duration_hours) * 3600),
+            price_xtr: Math.round(Number(ot.price_xtr)),
+            label: String(ot.label || '').trim(),
+          };
+        });
+        var priceDraft = d.price_xtr === '' || d.price_xtr == null
+          ? null : Math.round(Number(d.price_xtr));
+        var originalPrice = original.price_xtr === '' || original.price_xtr == null
+          ? null : Math.round(Number(original.price_xtr));
+        if (priceDraft != null && (!isFinite(priceDraft) || priceDraft < 0)) {
           this.shopAdminNotice = 'Цена должна быть целым числом ≥ 0.';
+          return;
+        }
+        // F3: only send fields that actually changed. A no-op save must not
+        // write 0 over NULL, and must not touch an unchanged paid price.
+        var body = {};
+        if (!!d.enabled !== !!original.enabled) body.enabled = !!d.enabled;
+        if (priceDraft !== originalPrice) body.price_xtr = priceDraft;
+        if (JSON.stringify(tiers) !== JSON.stringify(originalTiers)) {
+          body.tiers = tiers.length ? tiers : null;
+        }
+        if (!Object.keys(body).length) {
+          this.shopAdminNotice = 'Изменений нет.';
+          this.shopAdminDraft = null;
+          this.shopAdminDraftOriginal = '';
           return;
         }
         this.shopAdminBusy = 'save';
@@ -34269,6 +34310,7 @@
           return;
         }
         this.shopUpdateTarget(this.shopCheckoutProduct, 'avatar_name', file.name || '');
+        this.shopUpdateTarget(this.shopCheckoutProduct, 'avatar_mime', file.type || '');
         try {
           this.shopAvatarPreview = window.URL.createObjectURL(file);
         } catch (e) {
@@ -34419,23 +34461,33 @@
         }
         if (product.key === 'personality') {
           var core = text('core_text');
-          return core ? { core_text: core } : null;
+          // F2: shared commercial payload key. The web adapter also accepts
+          // the legacy core_text during the transition.
+          return core ? { text: core } : null;
         }
         if (product.key === 'task') {
           var request = text('request');
-          return request ? { request: request } : null;
+          return request ? { text: request } : null;
         }
         if (product.key === 'moderation') {
           var action = text('request');
-          return action ? { request: action } : null;
+          return action ? { text: action } : null;
         }
         if (product.key === 'personality_vote') {
           var proposal = text('proposal');
-          return proposal ? { proposal: proposal } : null;
+          return proposal ? { text: proposal } : null;
         }
         if (product.key === 'avatar') {
           var name = text('avatar_name');
-          return name ? { avatar_name: name } : null;
+          if (!name) return null;
+          var avatar = { description: name };
+          var mime = text('avatar_mime');
+          if (mime) avatar.mime_type = mime;
+          var mediaRef = text('avatar_media_ref');
+          if (mediaRef) avatar.media_ref = mediaRef;
+          var fileId = text('avatar_file_id');
+          if (fileId) avatar.file_id = fileId;
+          return avatar;
         }
         return null;
       },

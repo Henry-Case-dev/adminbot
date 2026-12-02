@@ -85,6 +85,10 @@ class _Cache:
             "user": Permissions(),
         }
         self.written: list = []
+        self.values: dict = {}
+
+    def get(self, key, default=None):
+        return self.values.get(key, default)
 
     async def set_many(self, items) -> None:
         self.written.extend(list(items))
@@ -700,6 +704,90 @@ def test_zero_price_product_is_free_without_invoice(monkeypatch):
     orders = h.store.list_by_user(USER_ID)
     assert len(orders) == 1
     assert orders[0].quote.authorization_source.value == "zero_price"
+
+
+def test_personality_long_payload_257_and_1700_is_not_rejected(harness):
+    """F1: free-text payload is not the 256-char typed-grant contract."""
+    for length in (257, 1700):
+        resp = harness.post(
+            "/api/shop/checkout", headers=headers(USER_ID),
+            json={"product_key": "personality", "duration_seconds": 3600,
+                  "target": {"core_text": "x" * length}})
+        assert resp.status_code == 200, resp.text
+        body = resp.json()
+        assert body["status"] == "invoice_created", (length, body)
+        assert body.get("reason") != "target_invalid"
+    # Shared commercial key is accepted too.
+    resp = harness.post(
+        "/api/shop/checkout", headers=headers(USER_ID),
+        json={"product_key": "personality", "duration_seconds": 3600,
+              "target": {"text": "y" * 1700}})
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["status"] == "invoice_created", resp.text
+
+
+def test_payload_keys_accept_shared_and_legacy_forms(harness):
+    """F2: web legacy and commercial shared payload keys both work."""
+    # task is free in the test catalog; socket must not return target_invalid.
+    resp = harness.post(
+        "/api/shop/checkout", headers=headers(USER_ID),
+        json={"product_key": "task", "target": {"request": "напомни о встрече"}})
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["status"] == "authorized_unpaid", resp.text
+    # avatar shared media/description form.
+    resp = harness.post(
+        "/api/shop/checkout", headers=headers(USER_ID),
+        json={"product_key": "avatar", "duration_seconds": 3600,
+              "target": {"description": "avatar.png", "mime_type": "image/png"}})
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["status"] == "invoice_created", resp.text
+    # avatar legacy file name form.
+    resp = harness.post(
+        "/api/shop/checkout", headers=headers(USER_ID),
+        json={"product_key": "avatar", "duration_seconds": 3600,
+              "target": {"avatar_name": "avatar.png"}})
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["status"] == "invoice_created", resp.text
+    # Non-string payload is a real validation error, not a 256-char rejection.
+    resp = harness.post(
+        "/api/shop/checkout", headers=headers(USER_ID),
+        json={"product_key": "personality", "duration_seconds": 3600,
+              "target": {"text": 123}})
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["status"] == "target_invalid", body
+    assert body.get("reason") == "payload_invalid", body
+
+
+def test_admin_overview_raw_null_vs_zero(monkeypatch):
+    """F3: raw config distinguishes NULL from explicit 0 for the editor."""
+    cache = _Cache()
+    cache.pg_available = True
+    cache.values = {
+        "shop.products.task.price_xtr": None,
+        "shop.products.personality.price_xtr": 0,
+        "shop.products.personality.tiers": None,
+    }
+    h = _Harness()
+    monkeypatch.setattr(deps_mod, "settings",
+                        types.SimpleNamespace(API_TOKEN=TEST_TOKEN))
+    monkeypatch.setattr(handlers_shop, "_shop_service", h.service)
+    with TestClient(h.app(cache)) as client:
+        resp = client.get("/api/shop/admin/overview",
+                          headers=headers(ADMIN_ID))
+        assert resp.status_code == 200, resp.text
+        products = {p["key"]: p for p in resp.json()["products"]}
+        assert products["task"]["price_state_raw"] == "null"
+        assert products["task"]["price_xtr_raw"] is None
+        assert products["personality"]["price_state_raw"] == "zero"
+        assert products["personality"]["price_xtr_raw"] == 0
+        assert products["avatar"]["price_state_raw"] == "unset"
+        # A no-op save must not write anything (and never 0 over NULL).
+        before = list(cache.written)
+        resp = client.post("/api/shop/admin/catalog/task",
+                           headers=headers(ADMIN_ID), json={})
+        assert resp.status_code == 422
+        assert cache.written == before
 
 
 def test_admin_bypass_missing_price_is_free_admin_run(harness):

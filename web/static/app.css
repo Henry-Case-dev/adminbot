@@ -10411,9 +10411,8 @@ body > .sticky-save[data-save-panel] {
 .shop-balance__label { font-size:11px; text-transform:uppercase; letter-spacing:.06em; color:var(--text-2); }
 .shop-balance__value { font-size:18px; font-weight:700; color:var(--text-1); line-height:1.2; }
 .shop-balance__hint { font-size:11.5px; color:var(--text-2); margin-top:1px; }
-.shop-tabs { display:flex; gap:4px; overflow-x:auto; padding:4px; border:1px solid var(--surface-border); border-radius:12px; background:rgba(9,13,23,.35); scrollbar-width:none; }
-.shop-tabs::-webkit-scrollbar { display:none; }
-.shop-tab { flex:0 0 auto; border:0; background:transparent; color:var(--text-2); font:inherit; font-size:12.5px; font-weight:600; padding:8px 12px; border-radius:9px; cursor:pointer; min-height:36px; display:inline-flex; align-items:center; gap:6px; }
+.shop-tabs { display:flex; flex-wrap:wrap; gap:4px; overflow:visible; padding:4px; border:1px solid var(--surface-border); border-radius:12px; background:rgba(9,13,23,.35); }
+.shop-tab { flex:0 1 auto; border:0; background:transparent; color:var(--text-2); font:inherit; font-size:12.5px; font-weight:600; padding:8px 12px; border-radius:9px; cursor:pointer; min-height:44px; display:inline-flex; align-items:center; gap:6px; }
 .shop-tab.is-active { background:rgba(255,255,255,.09); color:var(--text-1); box-shadow:inset 0 0 0 1px var(--surface-border); }
 .shop-tab:focus-visible { outline:2px solid var(--warn); outline-offset:2px; }
 .shop-tab__count { font-size:10px; background:rgba(255,255,255,.12); border-radius:999px; padding:1px 6px; }
@@ -10500,7 +10499,7 @@ body > .sticky-save[data-save-panel] {
 .shop-modal__head { display:flex; gap:10px; align-items:flex-start; justify-content:space-between; padding:14px 16px 10px; border-bottom:1px solid var(--surface-border); }
 .shop-modal__title { font-size:17px; font-weight:700; line-height:1.25; }
 .shop-modal__sub { font-size:12px; color:var(--text-2); margin-top:2px; }
-.shop-modal__close { border:0; background:transparent; color:var(--text-2); font-size:24px; line-height:1; cursor:pointer; padding:0 2px; }
+.shop-modal__close { border:0; background:transparent; color:var(--text-2); font-size:24px; line-height:1; cursor:pointer; padding:0 2px; min-width:44px; min-height:44px; display:inline-flex; align-items:center; justify-content:center; border-radius:10px; }
 .shop-modal__body { padding:14px 16px; overflow-y:auto; display:flex; flex-direction:column; gap:12px; }
 .shop-modal__foot { display:flex; gap:8px; justify-content:flex-end; padding:12px 16px; border-top:1px solid var(--surface-border); background:rgba(9,13,23,.25); }
 .shop-modal__foot--wrap { flex-wrap:wrap; }
@@ -10527,6 +10526,13 @@ body > .sticky-save[data-save-panel] {
 .shop-tier-edit__unit { font-size:11px; color:var(--text-2); }
 .shop-avatar-preview img { max-width:120px; max-height:120px; border-radius:12px; border:1px solid var(--surface-border); }
 @media (min-width: 768px) { .shop-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media (max-width: 1100px) {
+  .shop-table__head { display:none; }
+  .shop-table__row { grid-template-columns:minmax(0,1fr) auto; gap:6px 10px; }
+  .shop-table__price, .shop-table__scope { grid-column:1; }
+  .shop-table__states { grid-column:1 / -1; }
+  .shop-table__actions { grid-column:1 / -1; flex-direction:row; justify-content:flex-start; }
+}
 @media (max-width: 767px) {
   .shop-shell { gap:12px; }
   .shop-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); }
@@ -10535,6 +10541,12 @@ body > .sticky-save[data-save-panel] {
   .shop-table__price, .shop-table__scope { grid-column:1; }
   .shop-table__states { grid-column:1 / -1; }
   .shop-table__actions { grid-column:1 / -1; flex-direction:row; justify-content:flex-start; }
+  .shop-table__actions .btn-ghost,
+  .shop-list__row .btn-ghost,
+  .shop-filters .field,
+  .shop-modal__foot .btn-ghost,
+  .shop-modal__cta,
+  .shop-tier-edit .btn-ghost { min-height:44px; }
   .shop-modal { align-items:flex-end; padding:0; }
   .shop-modal__panel { width:100%; max-height:92vh; border-radius:16px 16px 0 0; }
   .shop-modal__foot { position:sticky; bottom:0; }
