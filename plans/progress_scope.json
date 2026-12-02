@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T08:45:00Z",
+  "updated": "2026-12-04T09:05:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -17876,7 +17876,7 @@
       }
     },
     "release_2_58_296": {
-      "status": "REVIEW",
+      "status": "APPROVED_FOR_DEPLOY",
       "base": "47d399e2257c8e152bd80a901960d116de2223a0",
       "base_version": "2.58.295 (deployed)",
       "content": "durable managed directives engine (approved at 5f432ca94, review 9e9bc05a1) with additive migration v54 (4 tables + 7 indexes) on top of v53",
@@ -17886,13 +17886,15 @@
       "migration": "v54 additive, must apply after v53; assembly must prove 52->53->54 on a DB copy and idempotent restart",
       "scope_notes": "Ship only the reviewed engine slice; DIRECTIVE-01 admin API/UI and L1/Writer integration remain separate slices. No shop/secret changes. Version bump to 2.58.296; registry stays 695 unless the directive capabilities require a param-catalog change.",
       "assignment": {
-        "role": "Reviewer",
-        "session": "ses_dcab6d7cfffekT0ey1L097cqgD",
-        "scope": "independent review of candidate 64ff7fc5a6 / tree 4a4cb300: exact candidate and delta vs 5f432ca94, migration v54 ordering and idempotence, version bump, registry 695, tests vs base, no unrelated files; read-only product",
-        "state": "in_progress"
+        "role": "DevOps",
+        "session": "PENDING",
+        "scope": "deploy 64ff7fc5a6 / tree 4a4cb300 from branch release-2-58-296; version 2.58.296; schema 53->54 with 4 tables + 7 indexes and one v54 row; pre-migration DB backup with retention; registry 695; health/identity; journal; settings/env unchanged; disk audit + cleanup; rollback is code-only only before v54, after v54 use DB restore + code revert or forward-fix"
       },
       "review": {
-        "verdict": "PENDING"
+        "verdict": "APPROVED_FOR_DEPLOY",
+        "commit": "3d0c0fce0",
+        "artifact": "plans/reports/release-2.58.296-review.md",
+        "result": "Exact candidate 64ff7fc5 / tree 4a4cb300, parent 47d399e2; 15 files +4595/-18, no media/prompts/reports/evidence; six files blob-identical to 5f432ca94; bot.py 30/0 and database.py 50/0 added-line multisets with 0 unexplained lines; AUTH_CLASSES conflict identical to base set; v54 appended after v53. Migration reproduced on throw-away DBs: real v53 DB with data -> v54 once, 114->118 tables, 4 tables + 7 indexes, only schema_migrations changed, second initialize no-op, duplicate_versions=0, v52<v53<v54; fresh DB -> 54. Engine F1-F8 read and mutation-proven (consume replay and max_runs tests fail when faked); no artificial quotas. Tests: directives 39; action/grants/control/tool-router 264 vs base 1 failed/263; direct 306=306; shop_durable+registry 89=89; broad 121 with the same census failure; compileall/routes OK. Version 5 files/9 occurrences with reverse substitution; registry 695 and --check OK; rollback stance confirmed (2.58.295 boots on v54 DB with pending=[]). Non-blocking: N1 census red identically on base/candidate, N2 source_text 4000/tool 500 field bounds, N3 asdict private _limits, N4 standalone probe hung and was not relied on."
       },
       "delivery": {
         "state": "PENDING"
