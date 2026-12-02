@@ -15,6 +15,18 @@ import logging
 from aiogram import F, Router, types
 from aiogram.filters import Command
 
+from handlers.shop_avatar import (
+    get_avatar_shop,
+    send_avatar_preview,
+)
+from services.shop_avatar_effect import (
+    AvatarAdminRequired,
+    AvatarBaselineUnavailable,
+    AvatarMembershipDenied,
+    AvatarNotFree,
+    AvatarPurchaseError,
+    AvatarSourceMissing,
+)
 from services.shop_orders import OrderStatus
 from services.shop_service import (
     AdminRequired,
@@ -113,7 +125,7 @@ async def shop_command(message: types.Message) -> None:
     if actor is None:
         await _reply(message, "Не удалось определить покупателя.")
         return
-    args = (message.text or "").split()
+    args = (message.text or message.caption or "").split()
     rest = args[1:]
     if not rest or rest[0].lower() in ("list", "список"):
         await _shop_send_listing(service, message)
@@ -126,6 +138,12 @@ async def shop_command(message: types.Message) -> None:
     product, hours, target, error = _parse_shop_args(rest)
     if error is not None:
         await _reply(message, error)
+        return
+    if product in ("avatar", "аватар"):
+        # SHOP-AVATAR-SLICE: the avatar needs a real chosen image before a
+        # quote/invoice; /shop buy avatar without one asks for it instead of
+        # creating an unexecutable paid order.
+        await _avatar_checkout(message, hours=hours, mode="user")
         return
     try:
         result = await service.start_purchase(
@@ -148,6 +166,48 @@ async def shop_command(message: types.Message) -> None:
         await _reply(message, _checkout_rejection_text(exc))
         return
     await _reply(message, _purchase_text(result))
+
+
+async def _avatar_checkout(message: types.Message, *, hours: int | None,
+                           mode: str) -> None:
+    """SHOP-AVATAR-SLICE: preview before any invoice/charge."""
+    avatar = get_avatar_shop()
+    if avatar is None:
+        await _reply(message, "Смена аватара временно недоступна.")
+        return
+    actor = message.from_user
+    if actor is None:
+        await _reply(message, "Не удалось определить покупателя.")
+        return
+    try:
+        preview = await avatar.prepare_from_message(
+            message, user_id=int(actor.id), chat_id=message.chat.id,
+            duration_seconds=(hours * 3600 if hours else None), mode=mode)
+    except AvatarSourceMissing:
+        await _reply(message, "Пришлите изображение для аватара: отправьте "
+                              "фото или ответьте им на команду.")
+        return
+    except AvatarBaselineUnavailable as exc:
+        await _reply(message, exc.message)
+        return
+    except AvatarMembershipDenied as exc:
+        await _reply(message, exc.message)
+        return
+    except AvatarAdminRequired as exc:
+        await _reply(message, exc.message)
+        return
+    except AvatarNotFree as exc:
+        await _reply(message, exc.message)
+        return
+    except AvatarPurchaseError as exc:
+        await _reply(message, exc.message)
+        return
+    except Exception as exc:      # noqa: BLE001 — no technical ids to chat
+        logger.info("[avatar] preview rejected | mode=%s | reason=%s",
+                    mode, exc.__class__.__name__)
+        await _reply(message, _checkout_rejection_text(exc))
+        return
+    await send_avatar_preview(message, preview)
 
 
 async def _shop_send_listing(service: ShopPaymentService,
@@ -303,7 +363,7 @@ def _checkout_rejection_text(exc: Exception) -> str:
 @shop_router.message(Command("paysupport"))
 async def shop_paysupport(message: types.Message) -> None:
     service = _shop_service
-    args = (message.text or "").split(maxsplit=1)
+    args = (message.text or message.caption or "").split(maxsplit=1)
     order_id = args[1].strip() if len(args) > 1 else None
     if service is None:
         await _reply(message, "Поддержка магазина временно недоступна.")
@@ -320,7 +380,7 @@ async def shop_admin_free(message: types.Message) -> None:
     if service is None:
         await _reply(message, "Магазин временно недоступен.")
         return
-    args = (message.text or "").split()
+    args = (message.text or message.caption or "").split()
     if len(args) < 2:
         await _reply(message, "Использование: /shop_admin <товар> [часы]")
         return
@@ -331,6 +391,9 @@ async def shop_admin_free(message: types.Message) -> None:
         except ValueError:
             await _reply(message, "Срок задаётся целым числом часов.")
             return
+    if product in ("avatar", "аватар"):
+        await _avatar_checkout(message, hours=hours, mode="admin")
+        return
     try:
         result = await service.admin_execute(
             product, user_id=message.from_user.id,
@@ -353,7 +416,7 @@ async def shop_free(message: types.Message) -> None:
     if service is None:
         await _reply(message, "Магазин временно недоступен.")
         return
-    args = (message.text or "").split()
+    args = (message.text or message.caption or "").split()
     if len(args) < 2:
         await _reply(message, "Использование: /shop_free <товар> [часы]")
         return
@@ -364,6 +427,9 @@ async def shop_free(message: types.Message) -> None:
         except ValueError:
             await _reply(message, "Срок задаётся целым числом часов.")
             return
+    if product in ("avatar", "аватар"):
+        await _avatar_checkout(message, hours=hours, mode="free")
+        return
     try:
         result = await service.start_free_user(
             product, user_id=message.from_user.id,

@@ -201,7 +201,8 @@ async def test_migration_v53_additive_and_idempotent(tmp_path):
     await db.initialize()
     try:
         cursor = await db.db.execute("PRAGMA user_version")
-        assert (await cursor.fetchone())[0] == SHOP_SCHEMA_VERSION == 53
+        assert (await cursor.fetchone())[0] >= SHOP_SCHEMA_VERSION
+        assert SHOP_SCHEMA_VERSION == 53
         cursor = await db.db.execute(
             "SELECT name FROM sqlite_master WHERE type='table' AND name IN "
             "('shop_orders','shop_order_events','shop_ledger',"
@@ -226,7 +227,7 @@ async def test_migration_v53_additive_and_idempotent(tmp_path):
         await db._migrate_shop_v53()
         await db._run_migrations()
         cursor = await db.db.execute("PRAGMA user_version")
-        assert (await cursor.fetchone())[0] == 53
+        assert (await cursor.fetchone())[0] >= 53
         cursor = await db.db.execute(
             "SELECT COUNT(*) AS c FROM schema_migrations WHERE version=53")
         assert (await cursor.fetchone())["c"] == 1
@@ -285,7 +286,7 @@ async def test_v53_head_without_grants_schema_fails_when_grants_merged(
     try:
         await shop_only.initialize()
         cursor = await shop_only.db.execute("PRAGMA user_version")
-        assert (await cursor.fetchone())[0] == 53
+        assert (await cursor.fetchone())[0] >= 53
     finally:
         await shop_only.close()
 
@@ -333,7 +334,7 @@ async def test_v51_db_upgrades_to_v53_without_grant_tables(tmp_path):
         await db.db.commit()
         await db._run_migrations()
         cursor = await db.db.execute("PRAGMA user_version")
-        assert (await cursor.fetchone())[0] == 53
+        assert (await cursor.fetchone())[0] >= 53
     finally:
         await db.close()
 

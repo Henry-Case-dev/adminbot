@@ -64,6 +64,7 @@ from handlers.olya import olya_router, setup_olya
 from handlers.admin_commands import admin_commands_router, setup_admin_commands
 from handlers.meme_command import meme_command_router, setup_meme_command
 from handlers.shop import shop_router, setup_shop
+from handlers.shop_avatar import avatar_router, setup_avatar_shop
 from handlers.menu import menu_router
 from services.olya_relay import OlyaRelay
 from handlers.summary import summary_observer_router, summary_router, setup_summary
@@ -327,6 +328,11 @@ _shop_refund_task = None
 _shop_store_ref = None
 # EPIC-SHOP-01 — consumer очереди shop_order_execute (durable effects).
 _shop_execute_worker = None
+# ── SHOP-AVATAR-SLICE (EPIC-LIVING-PERSONALITY §8.2-8.3) — begin ────────────
+# Durable avatar store/restore lifecycle; no second worker or scheduler.
+_avatar_store_ref = None
+_avatar_lifecycle_ref = None
+# ── SHOP-AVATAR-SLICE — end ─────────────────────────────────────────────────
 
 
 SHOP_REFUND_INTERVAL_SECONDS = 300.0
@@ -343,6 +349,17 @@ async def _shop_worker_loop(store, orders, refund_api, service) -> None:
 
     last_reconcile: float | None = None
     while True:
+        # ── SHOP-AVATAR-SLICE: expiry restore on the existing maintenance
+        # cycle (no second scheduler). ──────────────────────────────────────
+        lifecycle = _avatar_lifecycle_ref
+        if lifecycle is not None:
+            try:
+                restored = await lifecycle.sweep()
+                if restored:
+                    logger.info("[avatar] lifecycle restored | results=%s",
+                                restored)
+            except Exception:      # noqa: BLE001 — maintenance stays alive
+                logger.warning("[avatar] lifecycle sweep failed", exc_info=True)
         try:
             results = await reconcile_refunds_async(
                 store, orders, refund_api, star_port=service.bot)
@@ -368,6 +385,7 @@ async def _shop_worker_loop(store, orders, refund_api, service) -> None:
 
 async def _stop_shop_worker() -> None:
     global _shop_refund_task, _shop_store_ref, _shop_execute_worker
+    global _avatar_store_ref, _avatar_lifecycle_ref
     worker, _shop_execute_worker = _shop_execute_worker, None
     if worker is not None:
         try:
@@ -387,6 +405,15 @@ async def _stop_shop_worker() -> None:
             store.close()
         except Exception:      # noqa: BLE001 — shutdown не должен падать
             logger.warning("[shop] store close failed", exc_info=True)
+    # ── SHOP-AVATAR-SLICE — begin ──────────────────────────────────────────
+    _avatar_lifecycle_ref = None
+    avatar_store, _avatar_store_ref = _avatar_store_ref, None
+    if avatar_store is not None:
+        try:
+            avatar_store.close()
+        except Exception:      # noqa: BLE001
+            logger.warning("[avatar] store close failed", exc_info=True)
+    # ── SHOP-AVATAR-SLICE — end ────────────────────────────────────────────
 
 
 async def on_startup():
@@ -396,6 +423,7 @@ async def on_startup():
     `main()` передаёт его в web-приложение (гибридный поиск памяти).
     """
     global _runtime_sqlite_db, _loop_lag_watchdog, _shop_refund_task, _shop_store_ref
+    global _avatar_store_ref, _avatar_lifecycle_ref
     global _shop_execute_worker
     # ── F-STALL-01: сторож задержек event loop. Только наблюдение: при лаге
     # снимает стеки всех потоков в одну WARNING-запись (антифлуд). Выключен
@@ -1090,6 +1118,46 @@ async def on_startup():
             _ShopProductKey.IMAGE_GENERATION,
             _build_image_effect(bot=bot, db=db,
                                 bot_user_id=getattr(bot, "id", None)))
+        # ── SHOP-AVATAR-SLICE (EPIC-LIVING-PERSONALITY §8.2-8.3) — begin ──
+        # One real handler in the existing registry + durable avatar store.
+        # The same shop maintenance loop restores the baseline after expiry.
+        # A failure here must not disable the rest of the shop: the product is
+        # then honestly unavailable via executor_available=False.
+        _avatar_store = _avatar_assets = _avatar_profile = None
+        try:
+            from services.shop_avatar import (
+                AvatarAssetStore as _AvatarAssets,
+                SQLiteAvatarStore as _AvatarStore,
+                TelegramAvatarProfile as _AvatarProfile,
+            )
+            from services.shop_avatar_effect import (
+                build_avatar_effect_handler as _build_avatar_effect,
+            )
+            _avatar_store = _AvatarStore(settings.DB_PATH)
+            try:
+                _avatar_store.ensure_schema()
+            except Exception:      # noqa: BLE001 — canonical path is migration v56
+                logger.warning("[avatar] schema check failed", exc_info=True)
+            _avatar_store_ref = _avatar_store
+            _avatar_assets = _AvatarAssets()
+            _avatar_profile = _AvatarProfile(bot)
+            _shop_register(
+                _ShopProductKey.AVATAR,
+                _build_avatar_effect(store=_avatar_store,
+                                     assets=_avatar_assets,
+                                     profile=_avatar_profile, db=db,
+                                     bot=bot))
+        except Exception:      # noqa: BLE001 — shop image/products stay usable
+            logger.warning("[avatar] wiring unavailable; avatar stays closed",
+                           exc_info=True)
+            if _avatar_store is not None:
+                try:
+                    _avatar_store.close()
+                except Exception:      # noqa: BLE001
+                    pass
+                _avatar_store_ref = None
+            _avatar_store = _avatar_assets = _avatar_profile = None
+        # ── SHOP-AVATAR-SLICE — end ────────────────────────────────────────
         _shop_context = _ShopContext(
             catalog=_shop_catalog,
             # ACL ролей + проверка реального членства в запрошенном чате:
@@ -1110,6 +1178,28 @@ async def on_startup():
             context_provider=_shop_context,
         )
         setup_shop(_shop_service)
+        # ── SHOP-AVATAR-SLICE (EPIC-LIVING-PERSONALITY §8.2-8.3) — begin ──
+        if _avatar_store is not None and _avatar_assets is not None \
+                and _avatar_profile is not None:
+            try:
+                from services.shop_avatar_effect import (
+                    AvatarLifecycle as _AvatarLifecycle,
+                    AvatarPurchaseService as _AvatarPurchaseService,
+                )
+                _avatar_service = _AvatarPurchaseService(
+                    shop=_shop_service, store=_avatar_store,
+                    assets=_avatar_assets, profile=_avatar_profile,
+                    membership_port=_ShopMembership(bot), db=db)
+                setup_avatar_shop(_avatar_service)
+                _avatar_lifecycle_ref = _AvatarLifecycle(
+                    store=_avatar_store, assets=_avatar_assets,
+                    profile=_avatar_profile, db=db, orders=_shop_orders)
+            except Exception:      # noqa: BLE001 — avatar stays closed
+                logger.warning("[avatar] purchase/lifecycle wiring failed",
+                               exc_info=True)
+                setup_avatar_shop(None)
+                _avatar_lifecycle_ref = None
+        # ── SHOP-AVATAR-SLICE — end ────────────────────────────────────────
         # Refund-outbox worker: retries durable pending/attention entries;
         # Stars refund вызывается только на полную сумму исходного charge.
         _shop_refund_task = asyncio.create_task(_shop_worker_loop(
@@ -1131,6 +1221,7 @@ async def on_startup():
         logger.exception("[shop] durable service unavailable; handlers will "
                          "answer honestly")
     dp.include_router(shop_router)
+    dp.include_router(avatar_router)
     dp.include_router(menu_router)
 
     # 0a. /debug_config (84.18, T-656) — скрытая диагностика RAM-кэша; DM-only,
