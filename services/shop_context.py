@@ -1,0 +1,403 @@
+"""EPIC-SHOP-01 — реальный ``OfferContext`` для платного checkout.
+
+Денежный путь не имеет права подтверждать оплату по «всё доступно»:
+каждый флаг ``OfferContext`` выводится из фактического состояния.
+
+* слот/сессия — из durable-заказов магазина (активная сессия/исполнение
+  занимает chat/global слот до конца оплаченного срока);
+* права/авторизация покупателя — из существующего ACL
+  (``services.roles.access_for``); недоступность ACL = отказ;
+* голосование — только если продукт его требует и нативный опрос реально
+  возможен в этом чате (групповой чат + ``send_poll`` и фактическое право
+  бота ``can_send_polls``);
+* типизированная цель moderation/vote — из замороженного
+  ``quote.terms["params"]`` (или переданной цели до quote);
+* исполнитель — зарегистрированный обработчик эффекта продукта. Нет
+  обработчика — продукт не продаётся, а не «продаётся и падает».
+
+Без явного провайдера ``ShopPaymentService`` остаётся fail-closed (это уже
+закреплено в денежном ядре). Здесь нет ни одного default-true поля
+доступности: отсутствие источника — недоступность.
+"""
+from __future__ import annotations
+
+import logging
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
+from typing import Any, Mapping, Protocol
+
+from services import shop_catalog
+from services.shop_catalog import (
+    OfferContext,
+    ProductKey,
+    SlotKind,
+    TARGET_SCOPED_PRODUCTS,
+    ViewerContext,
+    normalize_image_target,
+    normalize_target_params,
+)
+
+logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class AccessSnapshot:
+    """Разрешён ли покупатель и его серверная роль для этого чата."""
+
+    allowed: bool
+    viewer: ViewerContext | None = None
+    reason: str = ""
+
+
+@dataclass(frozen=True)
+class SlotState:
+    """Свободен ли продуктовый слот и когда он освободится."""
+
+    available: bool
+    free_at: datetime | None = None
+    reason: str = ""
+
+
+class AccessPort(Protocol):
+    async def snapshot(self, user_id: int, chat_id: int | None) -> AccessSnapshot: ...
+
+
+class SlotPort(Protocol):
+    async def slot_state(self, *, product_key: ProductKey, chat_id: int | None,
+                         now: datetime,
+                         exclude_order_id: str | None = None) -> SlotState: ...
+
+
+class VotePort(Protocol):
+    async def available(self, chat_id: int | None) -> bool: ...
+
+
+class EffectAvailabilityPort(Protocol):
+    def available(self, product_key: ProductKey | str) -> bool: ...
+
+
+class ModuleGatePort(Protocol):
+    async def enabled(self, chat_id: int | None) -> bool: ...
+
+
+class ShopContextProvider:
+    """Единственный источник реальной доступности для магазина.
+
+    ``context_for_order`` — провайдер для ``ShopPaymentService``
+    (pre-checkout после рестарта не имеет пользовательского контекста).
+    ``context_for_offer`` — тот же расчёт до создания заказа, для витрины и
+    явного checkout.
+    """
+
+    def __init__(self, *, catalog: shop_catalog.ShopCatalog, access_port: AccessPort,
+                 slot_port: SlotPort, vote_port: VotePort,
+                 effects: EffectAvailabilityPort,
+                 module_gate: ModuleGatePort | None = None,
+                 now_fn=None) -> None:
+        self._catalog = catalog
+        self._access = access_port
+        self._slots = slot_port
+        self._votes = vote_port
+        self._effects = effects
+        self._module_gate = module_gate
+        self._now_fn = now_fn or (lambda: datetime.now(timezone.utc))
+
+    # --- helpers --------------------------------------------------------
+    def _now(self, value: datetime | None = None) -> datetime:
+        moment = value or self._now_fn()
+        return (moment.replace(tzinfo=timezone.utc)
+                if moment.tzinfo is None else moment)
+
+    async def _module_enabled(self, chat_id: int | None) -> bool:
+        if self._module_gate is None:
+            # Отдельного module-registry тумблера у магазина нет: товарные
+            # ``shop.products.<key>.enabled`` остаются авторитетными, а
+            # исполнитель и ACL проверяются отдельными полями ниже.
+            return True
+        try:
+            return bool(await self._module_gate.enabled(chat_id))
+        except Exception:      # noqa: BLE001 — источник недоступен = отказ
+            logger.warning("[shop] module availability failed — closed",
+                           exc_info=True)
+            return False
+
+    async def _image_module_enabled(self, chat_id: int | None) -> bool:
+        """Глобальный флаг модуля изображений для товара ``image_generation``.
+
+        ``shop.products.image_generation.enabled`` — это отдельный товарный
+        тумблер. Готовый товар обязан уважать и master-флаг функции
+        (``flags.image_generation_module_enabled``), иначе продажа остаётся
+        доступной при выключенном модуле. Сбой резолва закрывает доступность
+        платного товара (fail-closed).
+        """
+        try:
+            from services import image_generation
+            return bool(await image_generation.resolve_module_enabled(chat_id))
+        except Exception:      # noqa: BLE001 — нет флага = отказ
+            logger.warning("[shop] image module availability failed — closed",
+                           exc_info=True)
+            return False
+
+    async def _access_snapshot(self, user_id: int,
+                               chat_id: int | None) -> AccessSnapshot:
+        try:
+            return await self._access.snapshot(int(user_id), chat_id)
+        except Exception:      # noqa: BLE001 — ACL недоступен = отказ
+            logger.warning("[shop] access snapshot failed — closed",
+                           exc_info=True)
+            return AccessSnapshot(False, None, "access_unavailable")
+
+    async def _slot_state(self, *, product_key: ProductKey,
+                          chat_id: int | None, now: datetime,
+                          exclude_order_id: str | None) -> SlotState:
+        try:
+            return await self._slots.slot_state(
+                product_key=product_key, chat_id=chat_id, now=now,
+                exclude_order_id=exclude_order_id)
+        except Exception:      # noqa: BLE001 — неизвестный слот = занят
+            logger.warning("[shop] slot state failed — closed", exc_info=True)
+            return SlotState(False, None, "slot_unavailable")
+
+    async def _vote_available(self, chat_id: int | None) -> bool:
+        try:
+            return bool(await self._votes.available(chat_id))
+        except Exception:      # noqa: BLE001 — нет голосования = недоступно
+            logger.warning("[shop] vote availability failed — closed",
+                           exc_info=True)
+            return False
+
+    def _executor_available(self, product_key: ProductKey) -> bool:
+        try:
+            return bool(self._effects.available(product_key))
+        except Exception:      # noqa: BLE001 — нет исполнителя = недоступно
+            logger.warning("[shop] executor availability failed — closed",
+                           exc_info=True)
+            return False
+
+    def _typed_target(self, product_key: ProductKey, *,
+                      chat_id: int | None,
+                      target: Mapping[str, Any] | None) -> tuple[
+                          Mapping[str, Any] | None, bool]:
+        if product_key is ProductKey.IMAGE_GENERATION:
+            # Prompt — пользовательский текст, а не 256-символьный typed
+            # param модерации: реальные лимиты провайдера применяет
+            # существующий image_generation, каталог текст не обрезает.
+            params = normalize_image_target(target, chat_id=chat_id)
+            return params, params is not None
+        params = normalize_target_params(target, chat_id=chat_id)
+        if product_key in TARGET_SCOPED_PRODUCTS:
+            # Sensitive grant kinds требуют непустой типизированный target;
+            # пустая цель не должна авторизовать произвольное действие.
+            return params, params is not None
+        return params, True
+
+    # --- availability ---------------------------------------------------
+    async def context_for_offer(self, product_key: ProductKey | str, *,
+                                user_id: int, chat_id: int | None,
+                                duration_seconds: int | None = None,
+                                target: Mapping[str, Any] | None = None,
+                                exclude_order_id: str | None = None,
+                                now: datetime | None = None) -> OfferContext:
+        spec = self._catalog.get_spec(product_key)
+        moment = self._now(now)
+        module_enabled = await self._module_enabled(chat_id)
+        if (spec.key is ProductKey.IMAGE_GENERATION
+                and module_enabled):
+            # F8: готовый товар уважает и master-флаг модуля изображений,
+            # а не только собственный ``shop.products.*.enabled``.
+            module_enabled = await self._image_module_enabled(chat_id)
+        access = await self._access_snapshot(user_id, chat_id)
+        slots = await self._slot_state(
+            product_key=spec.key, chat_id=chat_id, now=moment,
+            exclude_order_id=exclude_order_id)
+        vote_available = True
+        if spec.requires_vote:
+            vote_available = await self._vote_available(chat_id)
+        params, target_available = self._typed_target(
+            spec.key, chat_id=chat_id, target=target)
+        return OfferContext(
+            chat_id=chat_id,
+            viewer=access.viewer,
+            module_enabled=module_enabled,
+            user_allowed=access.allowed,
+            slot_available=slots.available,
+            slot_free_at=slots.free_at,
+            target_available=target_available,
+            executor_available=self._executor_available(spec.key),
+            vote_available=vote_available,
+            target=params,
+        )
+
+    async def context_for_order(self, order) -> OfferContext:
+        quote = order.quote
+        spec = self._catalog.get_spec(order.product_key)
+        params = None
+        duration = None
+        if quote is not None:
+            duration = quote.duration_seconds
+            if isinstance(quote.terms, Mapping):
+                if spec.key is ProductKey.IMAGE_GENERATION:
+                    # F9: prompt живёт в `terms["prompt"]`, а не в
+                    # `terms["params"]`; без восстановления pre-checkout/оплата
+                    # видели бы товар без цели и отклоняли бы оплаченный заказ.
+                    prompt = quote.terms.get("prompt")
+                    reply = quote.terms.get("reply_to_message_id")
+                    if isinstance(prompt, str) and prompt.strip():
+                        params = {"prompt": prompt.strip()}
+                        if (isinstance(reply, int)
+                                and not isinstance(reply, bool) and reply > 0):
+                            params["reply_to_message_id"] = int(reply)
+                else:
+                    raw = quote.terms.get("params")
+                    if isinstance(raw, Mapping):
+                        params = dict(raw)
+        origin_chat = order.origin_chat_id
+        if origin_chat is None:
+            origin_chat = order.chat_id
+        return await self.context_for_offer(
+            spec.key, user_id=order.buyer_user_id, chat_id=origin_chat,
+            duration_seconds=duration, target=params,
+            exclude_order_id=order.order_id)
+
+    async def __call__(self, order) -> OfferContext:
+        return await self.context_for_order(order)
+
+
+# ---------------------------------------------------------------------------
+# production ports
+# ---------------------------------------------------------------------------
+class RolesAccessPort:
+    """Существующий ACL: ``services.roles.access_for`` (strict, fail-closed)."""
+
+    async def snapshot(self, user_id: int,
+                       chat_id: int | None) -> AccessSnapshot:
+        from services.roles import access_for
+        ctx = await access_for(int(user_id), chat_id, strict=True)
+        viewer = ViewerContext(
+            user_id=int(user_id),
+            is_global_admin=bool(getattr(ctx, "is_global_admin", False)),
+            global_admin_acl=bool(getattr(ctx, "is_global_admin", False)),
+            is_chat_admin=bool(getattr(ctx, "is_local_admin", False)),
+        )
+        return AccessSnapshot(True, viewer)
+
+
+class StoreSlotPort:
+    """Слот из durable shop_orders: активный срок = занятый слот."""
+
+    def __init__(self, store) -> None:
+        self._store = store
+
+    async def slot_state(self, *, product_key: ProductKey,
+                         chat_id: int | None, now: datetime,
+                         exclude_order_id: str | None = None) -> SlotState:
+        reader = getattr(self._store, "active_slot_orders", None)
+        if reader is None:
+            return SlotState(False, None, "slot_store_unavailable")
+        occupied_until: datetime | None = None
+        for order in reader():
+            if order.order_id == exclude_order_id or order.quote is None:
+                continue
+            spec = shop_catalog.PRODUCT_SPECS.get(order.product_key)
+            if spec is None or spec.slot is SlotKind.NONE:
+                continue
+            if spec.slot is SlotKind.CHAT and order.chat_id != chat_id:
+                continue
+            frozen_at = order.quote.frozen_at
+            if frozen_at is None:
+                continue
+            if frozen_at.tzinfo is None:
+                frozen_at = frozen_at.replace(tzinfo=timezone.utc)
+            expires_at = frozen_at + timedelta(
+                seconds=int(order.quote.duration_seconds))
+            if expires_at <= now:
+                continue
+            if occupied_until is None or expires_at < occupied_until:
+                occupied_until = expires_at
+        if occupied_until is not None:
+            return SlotState(False, occupied_until, "slot_occupied")
+        return SlotState(True, None, "")
+
+
+class BotVotePort:
+    """Нативный опрос возможен только при реальном праве ``can_send_polls``.
+
+    Это проверка фактической возможности транспорта, а не «в группе всегда
+    можно»: групповой чат без ``send_poll``/без права бота на опросы даёт
+    ``vote_unavailable``. Кворум/права конкретного опроса по-прежнему
+    проверяет исполнитель moderation/vote. Любая ошибка Telegram API —
+    fail-closed.
+    """
+
+    def __init__(self, bot) -> None:
+        self._bot = bot
+        self._bot_id: int | None = None
+
+    async def _ensure_bot_id(self) -> int | None:
+        if self._bot_id:
+            return self._bot_id
+        user = getattr(self._bot, "user", None)
+        try:
+            value = int(getattr(user, "id", 0) or 0)
+        except (TypeError, ValueError):
+            value = 0
+        if not value:
+            try:
+                me = await self._bot.get_me()
+                value = int(getattr(me, "id", 0) or 0)
+            except Exception:      # noqa: BLE001 — неизвестный бот = отказ
+                logger.warning("[shop] vote port cannot resolve bot id",
+                               exc_info=True)
+                return None
+        self._bot_id = value or None
+        return self._bot_id
+
+    async def available(self, chat_id: int | None) -> bool:
+        if chat_id is None or int(chat_id) >= 0:
+            return False
+        if not callable(getattr(self._bot, "send_poll", None)):
+            return False
+        try:
+            bot_id = await self._ensure_bot_id()
+            if not bot_id:
+                return False
+            member = await self._bot.get_chat_member(
+                chat_id=int(chat_id), user_id=bot_id)
+            rights = getattr(member, "can_send_polls", None)
+            if rights is not None:
+                return bool(rights)
+            # Не-администратор: действуют дефолтные права чата.
+            chat = await self._bot.get_chat(chat_id=int(chat_id))
+            permissions = getattr(chat, "permissions", None)
+            return getattr(permissions, "can_send_polls", None) is True
+        except Exception:      # noqa: BLE001 — недоступность права = отказ
+            logger.warning("[shop] vote availability check failed — closed",
+                           exc_info=True)
+            return False
+
+
+class GrantsModuleGate:
+    """Модуль магазина работает только при доступном grants-контуре."""
+
+    def __init__(self, grants) -> None:
+        self._grants = grants
+
+    async def enabled(self, chat_id: int | None) -> bool:
+        del chat_id
+        return bool(getattr(self._grants, "available", False))
+
+
+__all__ = [
+    "AccessPort",
+    "AccessSnapshot",
+    "BotVotePort",
+    "EffectAvailabilityPort",
+    "GrantsModuleGate",
+    "ModuleGatePort",
+    "RolesAccessPort",
+    "ShopContextProvider",
+    "SlotPort",
+    "SlotState",
+    "StoreSlotPort",
+    "VotePort",
+]

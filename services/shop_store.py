@@ -1,0 +1,1554 @@
+"""EPIC-LIVING-PERSONALITY v0.6 §4 — durable SQLite-хранилище магазина.
+
+Слой интеграции поверх чистого ядра ``shop_orders``/``stars_payments``:
+
+* ``shop_orders`` — заказ, CAS по ``version``, уникальный ``payment_charge_id``
+  (глобально и, значит, на заказ), отдельные ``refund_*``/``failure_reason``;
+* ``shop_order_events`` — append-only история переходов;
+* ``shop_idempotency`` — сохранённый эффект ``(order_id, key)``;
+* ``shop_ledger`` — durable ledger + refund-outbox: ``requires_refund`` и
+  ``refund_state`` (``pending``/``attention``/``confirmed``), уникальные
+  эффекты charge (один payment_credit и один confirmed refund на charge);
+* ``shop_refund_tx_bindings`` — одноразовая привязка Stars-транзакции возврата
+  к конкретному charge (у транзакции нет charge id, поэтому подтверждение
+  ``attention`` возможно только по однозначной привязке).
+
+Миграция — v53 (grants занимают v52), DDL аддитивен и идемпотентен
+(``CREATE TABLE IF NOT EXISTS`` + ``CREATE INDEX IF NOT EXISTS``). Существующие
+таблицы v52 не меняются.
+
+``SQLiteShopStore`` синхронный, потому что контракт ``OrderStore``/
+``PaymentLedger`` синхронный; он открывает собственное WAL-соединение к тому
+же файлу SQLite и сериализует записи process-lock'ом. Это позволяет
+``verify_successful_payment`` + ``mark_paid`` выполнить в одной транзакции
+через ``atomic()`` и не терять связку «ledger credit + платёжный факт».
+"""
+from __future__ import annotations
+
+import asyncio
+import contextlib
+import json
+import logging
+import sqlite3
+import threading
+import uuid
+from collections import Counter
+from dataclasses import dataclass, replace
+from datetime import datetime, timedelta, timezone
+from typing import Any, Iterable, Mapping, Protocol, Sequence
+
+from services.shop_catalog import (
+    AuthorizationSource,
+    Directive,
+    PriceState,
+    ProductKey,
+    ProductScope,
+    Quote,
+    XTR_CURRENCY,
+)
+from services.shop_orders import (
+    FinancialState,
+    IdempotencyConflict,
+    IdempotencyRecord,
+    InvalidOrderData,
+    Order,
+    OrderEvent,
+    OrderExists,
+    OrderNotFound,
+    OrderStatus,
+    OrderStore,
+    OrderVersionConflict,
+    PaymentRecord,
+    RefundRecord,
+)
+from services.stars_payments import (
+    DuplicateRefundError,
+    LedgerConflict,
+    LedgerEntry,
+    LedgerKind,
+    PaymentError,
+    PaymentLedger,
+    decode_invoice_payload,
+    record_refund_result,
+)
+
+logger = logging.getLogger(__name__)
+
+# ---------------------------------------------------------------------------
+# Schema (migration v53)
+# ---------------------------------------------------------------------------
+
+SHOP_SCHEMA_VERSION = 53
+
+SHOP_ORDERS_TABLE = "shop_orders"
+SHOP_ORDER_EVENTS_TABLE = "shop_order_events"
+SHOP_LEDGER_TABLE = "shop_ledger"
+SHOP_IDEMPOTENCY_TABLE = "shop_idempotency"
+SHOP_REFUND_TX_TABLE = "shop_refund_tx_bindings"
+
+SHOP_ORDERS_DDL = """
+CREATE TABLE IF NOT EXISTS shop_orders (
+    order_id TEXT PRIMARY KEY,
+    product_key TEXT NOT NULL,
+    buyer_user_id INTEGER NOT NULL,
+    chat_id INTEGER,
+    origin_chat_id INTEGER,
+    status TEXT NOT NULL,
+    financial_state TEXT NOT NULL,
+    draft_revision INTEGER NOT NULL DEFAULT 0,
+    version INTEGER NOT NULL,
+    quote_json TEXT,
+    payment_json TEXT,
+    payment_charge_id TEXT,
+    refund_json TEXT,
+    authorization_ref TEXT,
+    execution_ref TEXT,
+    failure_reason TEXT,
+    reservation_until TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+)
+"""
+
+SHOP_ORDER_EVENTS_DDL = """
+CREATE TABLE IF NOT EXISTS shop_order_events (
+    event_id INTEGER PRIMARY KEY AUTOINCREMENT,
+    order_id TEXT NOT NULL,
+    from_status TEXT NOT NULL,
+    to_status TEXT NOT NULL,
+    at TEXT NOT NULL,
+    reason TEXT,
+    idempotency_key TEXT
+)
+"""
+
+SHOP_LEDGER_DDL = """
+CREATE TABLE IF NOT EXISTS shop_ledger (
+    entry_id TEXT PRIMARY KEY,
+    kind TEXT NOT NULL,
+    order_id TEXT NOT NULL,
+    charge_id TEXT,
+    amount_xtr INTEGER NOT NULL,
+    balance_effect_xtr INTEGER NOT NULL,
+    idempotency_key TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    requires_refund INTEGER NOT NULL DEFAULT 0,
+    refund_state TEXT NOT NULL DEFAULT 'none',
+    note TEXT,
+    payer_user_id INTEGER
+)
+"""
+
+SHOP_IDEMPOTENCY_DDL = """
+CREATE TABLE IF NOT EXISTS shop_idempotency (
+    order_id TEXT NOT NULL,
+    idempotency_key TEXT NOT NULL,
+    target_status TEXT NOT NULL,
+    result_version INTEGER NOT NULL,
+    applied_at TEXT NOT NULL,
+    PRIMARY KEY (order_id, idempotency_key)
+)
+"""
+
+#: Persistent consumption of a Stars refund transaction. A StarTransaction has
+#: no ``telegram_payment_charge_id``, so the only safe way to close an
+#: ``attention`` refund is to bind one concrete transaction to one charge.
+#: The primary key makes a transaction single-use across all rows/workers;
+#: ``entry_id`` lets a crashed confirmation resume without guessing again.
+SHOP_REFUND_TX_DDL = """
+CREATE TABLE IF NOT EXISTS shop_refund_tx_bindings (
+    transaction_id TEXT PRIMARY KEY,
+    entry_id TEXT NOT NULL,
+    charge_id TEXT NOT NULL,
+    amount_xtr INTEGER NOT NULL,
+    payer_user_id INTEGER,
+    bound_at TEXT NOT NULL
+)
+"""
+
+SHOP_INDEX_DDL: tuple[str, ...] = (
+    # Один charge — один платёжный факт глобально и один confirmed refund.
+    "CREATE UNIQUE INDEX IF NOT EXISTS idx_shop_orders_payment_charge "
+    "ON shop_orders(payment_charge_id) WHERE payment_charge_id IS NOT NULL",
+    "CREATE UNIQUE INDEX IF NOT EXISTS idx_shop_ledger_confirmed_refund "
+    "ON shop_ledger(charge_id) WHERE kind = 'refund_confirmed' "
+    "AND charge_id IS NOT NULL",
+    "CREATE UNIQUE INDEX IF NOT EXISTS idx_shop_ledger_payment_charge "
+    "ON shop_ledger(charge_id) WHERE kind = 'payment_credit' "
+    "AND charge_id IS NOT NULL",
+    "CREATE UNIQUE INDEX IF NOT EXISTS idx_shop_ledger_idempotency "
+    "ON shop_ledger(idempotency_key)",
+    "CREATE UNIQUE INDEX IF NOT EXISTS idx_shop_order_events_effect "
+    "ON shop_order_events(order_id, at, to_status, "
+    "IFNULL(idempotency_key, ''))",
+    "CREATE INDEX IF NOT EXISTS idx_shop_orders_buyer "
+    "ON shop_orders(buyer_user_id, created_at)",
+    "CREATE INDEX IF NOT EXISTS idx_shop_orders_status "
+    "ON shop_orders(status, updated_at)",
+    "CREATE INDEX IF NOT EXISTS idx_shop_ledger_order "
+    "ON shop_ledger(order_id, created_at)",
+    "CREATE INDEX IF NOT EXISTS idx_shop_ledger_outbox "
+    "ON shop_ledger(requires_refund, refund_state)",
+    "CREATE INDEX IF NOT EXISTS idx_shop_refund_tx_entry "
+    f"ON {SHOP_REFUND_TX_TABLE}(entry_id)",
+)
+
+SHOP_DDL: tuple[str, ...] = (
+    SHOP_ORDERS_DDL,
+    SHOP_ORDER_EVENTS_DDL,
+    SHOP_LEDGER_DDL,
+    SHOP_IDEMPOTENCY_DDL,
+    SHOP_REFUND_TX_DDL,
+) + SHOP_INDEX_DDL
+
+
+def ensure_schema(conn) -> None:
+    """Аддитивная идемпотентная схема; безопасно вызывать многократно."""
+    for statement in SHOP_DDL:
+        conn.execute(statement)
+    _ensure_ledger_columns(conn)
+    try:
+        conn.commit()
+    except AttributeError:      # pragma: no cover - raw sqlite3 connection
+        pass
+
+
+def _ensure_ledger_columns(conn) -> None:
+    """Догоняет additive-колонки на уже существующей v53-таблице.
+
+    ``CREATE TABLE IF NOT EXISTS`` не добавляет новые колонки в БД, созданную
+    промежуточным кандидатом. Никаких destructive-операций: только ALTER ADD.
+    """
+    try:
+        rows = conn.execute("PRAGMA table_info(shop_ledger)").fetchall()
+    except Exception:      # pragma: no cover - fresh DB / driver difference
+        return
+    columns = {str(row[1]) for row in rows}
+    if "payer_user_id" not in columns:
+        conn.execute("ALTER TABLE shop_ledger ADD COLUMN payer_user_id INTEGER")
+
+
+# ---------------------------------------------------------------------------
+# Serialization
+# ---------------------------------------------------------------------------
+
+
+def _iso(value: datetime | None) -> str | None:
+    if value is None:
+        return None
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=timezone.utc)
+    return value.astimezone(timezone.utc).isoformat()
+
+
+def _dt(value: Any) -> datetime | None:
+    if value is None or value == "":
+        return None
+    if isinstance(value, datetime):
+        return value
+    parsed = datetime.fromisoformat(str(value))
+    return parsed if parsed.tzinfo is not None else parsed.replace(
+        tzinfo=timezone.utc)
+
+
+def quote_to_json(quote: Quote | None) -> str | None:
+    if quote is None:
+        return None
+    return json.dumps({
+        "quote_id": quote.quote_id,
+        "revision": quote.revision,
+        "product_key": quote.product_key.value,
+        "scope": quote.scope.value,
+        "chat_id": quote.chat_id,
+        "origin_chat_id": quote.origin_chat_id,
+        "duration_seconds": quote.duration_seconds,
+        "directives": [d.value for d in quote.directives],
+        "list_price_xtr": quote.list_price_xtr,
+        "actual_price_xtr": quote.actual_price_xtr,
+        "currency": quote.currency,
+        "authorization_source": quote.authorization_source.value,
+        "pricing_revision": quote.pricing_revision,
+        "nonce": quote.nonce,
+        "terms": dict(quote.terms),
+        "frozen_at": _iso(quote.frozen_at),
+        "tier_label": quote.tier_label,
+    }, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+
+
+def quote_from_json(raw: str | None) -> Quote | None:
+    if not raw:
+        return None
+    data = json.loads(raw)
+    return Quote(
+        quote_id=str(data["quote_id"]),
+        revision=int(data["revision"]),
+        product_key=ProductKey(data["product_key"]),
+        scope=ProductScope(data["scope"]),
+        chat_id=data.get("chat_id"),
+        origin_chat_id=data.get("origin_chat_id"),
+        duration_seconds=int(data["duration_seconds"]),
+        directives=tuple(Directive(value) for value in data["directives"]),
+        list_price_xtr=int(data["list_price_xtr"]),
+        actual_price_xtr=int(data["actual_price_xtr"]),
+        currency=str(data["currency"]),
+        authorization_source=AuthorizationSource(data["authorization_source"]),
+        pricing_revision=str(data["pricing_revision"]),
+        nonce=str(data["nonce"]),
+        terms=dict(data.get("terms") or {}),
+        frozen_at=_dt(data["frozen_at"]),
+        tier_label=data.get("tier_label"),
+    )
+
+
+def payment_to_json(payment: PaymentRecord | None) -> str | None:
+    if payment is None:
+        return None
+    return json.dumps({
+        "charge_id": payment.charge_id,
+        "amount_xtr": payment.amount_xtr,
+        "currency": payment.currency,
+        "payer_user_id": payment.payer_user_id,
+        "payload_nonce": payment.payload_nonce,
+        "paid_at": _iso(payment.paid_at),
+        "provider_charge_id": payment.provider_charge_id,
+    }, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+
+
+def payment_from_json(raw: str | None) -> PaymentRecord | None:
+    if not raw:
+        return None
+    data = json.loads(raw)
+    return PaymentRecord(
+        charge_id=str(data["charge_id"]),
+        amount_xtr=int(data["amount_xtr"]),
+        currency=str(data["currency"]),
+        payer_user_id=int(data["payer_user_id"]),
+        payload_nonce=str(data["payload_nonce"]),
+        paid_at=_dt(data["paid_at"]),
+        provider_charge_id=data.get("provider_charge_id"),
+    )
+
+
+def refund_to_json(refund: RefundRecord | None) -> str | None:
+    if refund is None:
+        return None
+    return json.dumps({
+        "refund_id": refund.refund_id,
+        "amount_xtr": refund.amount_xtr,
+        "reason_code": refund.reason_code,
+        "status": refund.status,
+        "created_at": _iso(refund.created_at),
+        "confirmed_at": _iso(refund.confirmed_at),
+    }, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+
+
+def refund_from_json(raw: str | None) -> RefundRecord | None:
+    if not raw:
+        return None
+    data = json.loads(raw)
+    return RefundRecord(
+        refund_id=str(data["refund_id"]),
+        amount_xtr=int(data["amount_xtr"]),
+        reason_code=str(data["reason_code"]),
+        status=str(data["status"]),
+        created_at=_dt(data["created_at"]),
+        confirmed_at=_dt(data.get("confirmed_at")),
+    )
+
+
+_ORDER_COLUMNS = (
+    "order_id, product_key, buyer_user_id, chat_id, origin_chat_id, status, "
+    "financial_state, draft_revision, version, quote_json, payment_json, "
+    "payment_charge_id, refund_json, authorization_ref, execution_ref, "
+    "failure_reason, reservation_until, created_at, updated_at"
+)
+
+
+class SQLiteShopStore(OrderStore, PaymentLedger):
+    """Durable store+ledger на одном SQLite-соединении (WAL)."""
+
+    def __init__(self, db_path: str, *, timeout: float = 5.0):
+        self._lock = threading.RLock()
+        self._tx_depth = 0
+        self._conn = sqlite3.connect(str(db_path), timeout=timeout,
+                                     check_same_thread=False)
+        self._conn.row_factory = sqlite3.Row
+        self._conn.execute("PRAGMA journal_mode=WAL")
+        self._conn.execute("PRAGMA synchronous=NORMAL")
+        self._conn.execute("PRAGMA busy_timeout=5000")
+        ensure_schema(self._conn)
+        self._conn.commit()
+
+    # --- lifecycle/transaction -----------------------------------------
+    def close(self) -> None:
+        with self._lock:
+            self._conn.close()
+
+    @contextlib.contextmanager
+    def atomic(self):
+        """Явная транзакция для verify+mark_paid; вложенные вызовы — no-op."""
+        with self._lock:
+            if self._tx_depth:
+                self._tx_depth += 1
+                try:
+                    yield self
+                finally:
+                    self._tx_depth -= 1
+                return
+            self._conn.execute("BEGIN IMMEDIATE")
+            self._tx_depth = 1
+            try:
+                yield self
+            except BaseException:
+                self._conn.rollback()
+                raise
+            else:
+                self._conn.commit()
+            finally:
+                self._tx_depth = 0
+
+    @contextlib.contextmanager
+    def _write(self):
+        with self.atomic():
+            yield self
+
+    # --- OrderStore -----------------------------------------------------
+    def create(self, order: Order) -> Order:
+        with self._write():
+            try:
+                self._conn.execute(
+                    f"INSERT INTO {SHOP_ORDERS_TABLE} ({_ORDER_COLUMNS}) "
+                    "VALUES (" + ",".join("?" * 19) + ")",
+                    self._order_values(order))
+            except sqlite3.IntegrityError as exc:
+                raise OrderExists(order.order_id) from exc
+            self._insert_events(order)
+            self._insert_idempotency(order)
+            return order
+
+    def get(self, order_id: str) -> Order | None:
+        with self._lock:
+            row = self._conn.execute(
+                f"SELECT {_ORDER_COLUMNS} FROM {SHOP_ORDERS_TABLE} "
+                "WHERE order_id=?", (str(order_id),)).fetchone()
+            if row is None:
+                return None
+            return self._order_from_row(row)
+
+    def transition(self, order_id: str, *, expected_version: int,
+                   new_order: Order) -> Order:
+        if new_order.order_id != order_id:
+            raise InvalidOrderData("transition changed order_id")
+        if new_order.version != expected_version + 1:
+            raise InvalidOrderData("transition version must increment by one")
+        with self._write():
+            row = self._conn.execute(
+                f"SELECT version, status FROM {SHOP_ORDERS_TABLE} "
+                "WHERE order_id=?", (str(order_id),)).fetchone()
+            if row is None:
+                raise OrderNotFound(order_id)
+            if int(row["version"]) != expected_version:
+                raise OrderVersionConflict(order_id, expected_version,
+                                           int(row["version"]))
+            try:
+                cursor = self._conn.execute(
+                    f"UPDATE {SHOP_ORDERS_TABLE} SET {self._update_set()} "
+                    "WHERE order_id=? AND version=?",
+                    self._order_values(new_order)[1:] + (order_id,
+                                                         expected_version))
+            except sqlite3.IntegrityError as exc:
+                if "payment_charge_id" in str(exc):
+                    raise InvalidOrderData("duplicate_charge_id") from exc
+                raise
+            if cursor.rowcount != 1:
+                current = self._conn.execute(
+                    f"SELECT version FROM {SHOP_ORDERS_TABLE} "
+                    "WHERE order_id=?", (str(order_id),)).fetchone()
+                actual = int(current["version"]) if current is not None else 0
+                raise OrderVersionConflict(order_id, expected_version, actual)
+            self._insert_events(new_order)
+            self._insert_idempotency(new_order)
+            return new_order
+
+    def list_by_user(self, buyer_user_id: int, *,
+                     product_key: ProductKey | None = None,
+                     statuses: Sequence[OrderStatus] | None = None) -> list[Order]:
+        sql = (f"SELECT {_ORDER_COLUMNS} FROM {SHOP_ORDERS_TABLE} "
+               "WHERE buyer_user_id=?")
+        params: list[Any] = [int(buyer_user_id)]
+        if product_key is not None:
+            sql += " AND product_key=?"
+            params.append(product_key.value)
+        if statuses is not None:
+            values = [s.value if isinstance(s, OrderStatus) else str(s)
+                      for s in statuses]
+            if not values:
+                return []
+            sql += " AND status IN (" + ",".join("?" * len(values)) + ")"
+            params.extend(values)
+        sql += " ORDER BY created_at, order_id"
+        with self._lock:
+            rows = self._conn.execute(sql, params).fetchall()
+        return [self._order_from_row(row) for row in rows]
+
+    def active_slot_orders(self) -> list[Order]:
+        """Заказы, чей оплаченный срок может занимать продуктовый слот.
+
+        Чтение без DDL: слот магазина — это реальная durable-запись, а не
+        RAM-флаг. ``PAID``/``AUTHORIZED_UNPAID`` резервируют слот до старта,
+        ``EXECUTING``/``DELIVERED`` — на весь оплаченный срок.
+        """
+        statuses = (OrderStatus.PAID, OrderStatus.AUTHORIZED_UNPAID,
+                    OrderStatus.EXECUTING, OrderStatus.DELIVERED)
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT {_ORDER_COLUMNS} FROM {SHOP_ORDERS_TABLE} "
+                "WHERE status IN (?,?,?,?) "
+                "ORDER BY updated_at DESC, rowid DESC",
+                tuple(s.value for s in statuses)).fetchall()
+            return [self._order_from_row(row) for row in rows]
+
+    def find_by_charge(self, charge_id: str) -> Order | None:
+        with self._lock:
+            row = self._conn.execute(
+                f"SELECT {_ORDER_COLUMNS} FROM {SHOP_ORDERS_TABLE} "
+                "WHERE payment_charge_id=?", (str(charge_id),)).fetchone()
+            return None if row is None else self._order_from_row(row)
+
+    # --- PaymentLedger --------------------------------------------------
+    def append(self, entry: LedgerEntry) -> tuple[LedgerEntry, bool]:
+        if not isinstance(entry, LedgerEntry):
+            raise LedgerConflict("ledger entry must be a LedgerEntry")
+        if isinstance(entry.amount_xtr, bool) or not isinstance(
+                entry.amount_xtr, int) or entry.amount_xtr < 0:
+            raise LedgerConflict("invalid ledger amount")
+        with self._write():
+            existing = self._ledger_by_key(entry.idempotency_key)
+            if existing is not None:
+                if (existing.kind is not entry.kind
+                        or existing.order_id != entry.order_id
+                        or existing.charge_id != entry.charge_id
+                        or existing.amount_xtr != entry.amount_xtr):
+                    raise LedgerConflict(
+                        f"idempotency key {entry.idempotency_key!r} reused")
+                return existing, False
+            if entry.kind is LedgerKind.REFUND_CONFIRMED and entry.charge_id:
+                confirmed = self._conn.execute(
+                    f"SELECT idempotency_key FROM {SHOP_LEDGER_TABLE} "
+                    "WHERE kind=? AND charge_id=?",
+                    (LedgerKind.REFUND_CONFIRMED.value, entry.charge_id)
+                ).fetchone()
+                if confirmed is not None:
+                    raise DuplicateRefundError(entry.charge_id)
+            if entry.kind is LedgerKind.PAYMENT_CREDIT and entry.charge_id:
+                prior = self._conn.execute(
+                    f"SELECT order_id FROM {SHOP_LEDGER_TABLE} "
+                    "WHERE kind=? AND charge_id=?",
+                    (LedgerKind.PAYMENT_CREDIT.value, entry.charge_id)
+                ).fetchone()
+                if prior is not None and prior["order_id"] != entry.order_id:
+                    raise LedgerConflict("charge already credited to another order")
+            requires_refund = 1 if entry.requires_refund else 0
+            refund_state = "none"
+            if entry.kind is LedgerKind.REFUND_CONFIRMED:
+                refund_state = "confirmed"
+                requires_refund = 0
+            elif entry.kind is LedgerKind.REFUND_ATTENTION:
+                # Audit-запись неизвестного исхода; повторять нужно исходный
+                # charge-return entry, а не сам audit.
+                refund_state = "attention"
+                requires_refund = 0
+            elif requires_refund:
+                refund_state = "pending"
+            self._conn.execute(
+                f"INSERT INTO {SHOP_LEDGER_TABLE} (entry_id, kind, order_id, "
+                "charge_id, amount_xtr, balance_effect_xtr, idempotency_key, "
+                "created_at, requires_refund, refund_state, note, "
+                "payer_user_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                (entry.entry_id, entry.kind.value, entry.order_id,
+                 entry.charge_id, entry.amount_xtr, entry.balance_effect_xtr,
+                 entry.idempotency_key, _iso(entry.created_at),
+                 requires_refund, refund_state, entry.note,
+                 entry.payer_user_id))
+            return entry, True
+
+    def entries_for_order(self, order_id: str) -> list[LedgerEntry]:
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT * FROM {SHOP_LEDGER_TABLE} WHERE order_id=? "
+                "ORDER BY created_at, entry_id", (str(order_id),)).fetchall()
+        return [self._ledger_from_row(row) for row in rows]
+
+    def balance_xtr(self) -> int:
+        with self._lock:
+            row = self._conn.execute(
+                f"SELECT COALESCE(SUM(balance_effect_xtr), 0) AS total "
+                f"FROM {SHOP_LEDGER_TABLE}").fetchone()
+        return int(row["total"] or 0)
+
+    def outbox_entries(self) -> list[LedgerEntry]:
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT * FROM {SHOP_LEDGER_TABLE} "
+                "WHERE requires_refund=1 AND refund_state IN ('pending','attention') "
+                "ORDER BY created_at, entry_id").fetchall()
+        return [self._ledger_from_row(row) for row in rows]
+
+    def mark_outbox(self, entry_id: str, state: str) -> bool:
+        if state not in ("pending", "attention", "confirmed", "done"):
+            raise LedgerConflict(f"invalid refund outbox state: {state}")
+        with self._write():
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_LEDGER_TABLE} SET refund_state=? "
+                "WHERE entry_id=?", (state, str(entry_id)))
+            return cursor.rowcount > 0
+
+    def convert_pending_refund_to_attention(self, order_id: str,
+                                            charge_id: str) -> int:
+        """Make an already pending refund row non-processable (attention).
+
+        ``refund_attention`` keeps the money fact for support/audit, but the
+        automatic refund outbox must never call ``refundStarPayment`` for it.
+        Pending rows are the only rows the outbox processes, so the row keeps
+        ``refund_state='attention'`` with ``requires_refund=0`` — the same
+        shape ``append`` writes for a fresh ``REFUND_ATTENTION`` entry.
+        Returns the number of converted rows (idempotent on replay).
+        """
+        with self._write():
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_LEDGER_TABLE} "
+                "SET requires_refund=0, refund_state='attention' "
+                "WHERE order_id=? AND charge_id=? AND refund_state='pending'",
+                (str(order_id), str(charge_id)))
+            return cursor.rowcount
+
+    def confirmed_refund_for(self, charge_id: str) -> LedgerEntry | None:
+        with self._lock:
+            row = self._conn.execute(
+                f"SELECT * FROM {SHOP_LEDGER_TABLE} WHERE kind=? AND charge_id=?",
+                (LedgerKind.REFUND_CONFIRMED.value, str(charge_id))).fetchone()
+        return None if row is None else self._ledger_from_row(row)
+
+    def charge_entry(self, charge_id: str) -> LedgerEntry | None:
+        """Первая учтённая запись charge (для определения полной суммы).
+
+        Возврат разрешён только на полную сумму исходного charge; запись
+        ``payment_credit`` приоритетнее audit-записей (``duplicate_charge``
+        и т.п.), чтобы сумма не зависела от порядка появления строк.
+        """
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT * FROM {SHOP_LEDGER_TABLE} WHERE charge_id=? "
+                "AND kind IN ('payment_credit','late_payment_credit',"
+                "'unsolicited_payment','duplicate_charge') "
+                "ORDER BY CASE kind WHEN 'payment_credit' THEN 0 "
+                "WHEN 'late_payment_credit' THEN 1 "
+                "WHEN 'unsolicited_payment' THEN 2 ELSE 3 END, created_at",
+                (str(charge_id),)).fetchall()
+        return None if not rows else self._ledger_from_row(rows[0])
+
+    def confirmed_refunds(self) -> list[LedgerEntry]:
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT * FROM {SHOP_LEDGER_TABLE} WHERE kind=? "
+                "ORDER BY created_at, entry_id",
+                (LedgerKind.REFUND_CONFIRMED.value,)).fetchall()
+        return [self._ledger_from_row(row) for row in rows]
+
+    # --- refund transaction consumption --------------------------------
+    def refund_tx_bindings(self) -> list["RefundTransactionBinding"]:
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT * FROM {SHOP_REFUND_TX_TABLE} "
+                "ORDER BY bound_at, transaction_id").fetchall()
+        return [self._refund_tx_from_row(row) for row in rows]
+
+    def refund_tx_binding_for_entry(
+            self, entry_id: str) -> "RefundTransactionBinding" | None:
+        with self._lock:
+            row = self._conn.execute(
+                f"SELECT * FROM {SHOP_REFUND_TX_TABLE} WHERE entry_id=? "
+                "ORDER BY bound_at, transaction_id LIMIT 1",
+                (str(entry_id),)).fetchone()
+        return None if row is None else self._refund_tx_from_row(row)
+
+    def bind_refund_transaction(
+            self, *, transaction_id: str, entry_id: str, charge_id: str,
+            amount_xtr: int, payer_user_id: int | None = None,
+            now: datetime | None = None) -> bool:
+        """Atomically consume one Stars transaction for one refund row.
+
+        ``INSERT OR IGNORE`` on the ``transaction_id`` primary key makes the
+        claim global: two workers (or two different charges) can never bind the
+        same transaction. Returns ``True`` only for the caller that won the
+        race; a loser must not treat the row as confirmed.
+        """
+        transaction = str(transaction_id or "").strip()
+        if not transaction or not str(entry_id or "") or not str(charge_id or ""):
+            return False
+        if isinstance(amount_xtr, bool) or not isinstance(amount_xtr, int) \
+                or amount_xtr <= 0:
+            return False
+        with self._write():
+            cursor = self._conn.execute(
+                f"INSERT OR IGNORE INTO {SHOP_REFUND_TX_TABLE} "
+                "(transaction_id, entry_id, charge_id, amount_xtr, "
+                "payer_user_id, bound_at) VALUES (?,?,?,?,?,?)",
+                (transaction, str(entry_id), str(charge_id), int(amount_xtr),
+                 (int(payer_user_id) if payer_user_id is not None else None),
+                 _iso(now or datetime.now(timezone.utc))))
+            return cursor.rowcount == 1
+
+    @staticmethod
+    def _refund_tx_from_row(row: sqlite3.Row) -> "RefundTransactionBinding":
+        payer = row["payer_user_id"]
+        return RefundTransactionBinding(
+            transaction_id=str(row["transaction_id"]),
+            entry_id=str(row["entry_id"]),
+            charge_id=str(row["charge_id"]),
+            amount_xtr=int(row["amount_xtr"]),
+            payer_user_id=(int(payer) if payer is not None else None),
+            bound_at=_dt(row["bound_at"]),
+        )
+
+    # --- serialization helpers -----------------------------------------
+    def _order_values(self, order: Order) -> tuple:
+        return (
+            order.order_id, order.product_key.value, int(order.buyer_user_id),
+            order.chat_id, order.origin_chat_id, order.status.value,
+            order.financial_state.value, int(order.draft_revision),
+            int(order.version), quote_to_json(order.quote),
+            payment_to_json(order.payment),
+            order.payment.charge_id if order.payment else None,
+            refund_to_json(order.refund), order.authorization_ref,
+            order.execution_ref, order.failure_reason,
+            _iso(order.reservation_until), _iso(order.created_at),
+            _iso(order.updated_at),
+        )
+
+    @staticmethod
+    def _update_set() -> str:
+        columns = [c.strip() for c in _ORDER_COLUMNS.split(",")]
+        return ", ".join(f"{name}=?" for name in columns if name != "order_id")
+
+    def _order_from_row(self, row: sqlite3.Row) -> Order:
+        order_id = str(row["order_id"])
+        events = self._event_rows(order_id)
+        idempotency = self._idempotency_rows(order_id)
+        return Order(
+            order_id=order_id,
+            product_key=ProductKey(row["product_key"]),
+            buyer_user_id=int(row["buyer_user_id"]),
+            chat_id=row["chat_id"],
+            origin_chat_id=row["origin_chat_id"],
+            status=OrderStatus(row["status"]),
+            quote=quote_from_json(row["quote_json"]),
+            draft_revision=int(row["draft_revision"]),
+            created_at=_dt(row["created_at"]),
+            updated_at=_dt(row["updated_at"]),
+            version=int(row["version"]),
+            financial_state=FinancialState(row["financial_state"]),
+            reservation_until=_dt(row["reservation_until"]),
+            payment=payment_from_json(row["payment_json"]),
+            authorization_ref=row["authorization_ref"],
+            execution_ref=row["execution_ref"],
+            failure_reason=row["failure_reason"],
+            refund=refund_from_json(row["refund_json"]),
+            idempotency_log=idempotency,
+            history=events,
+        )
+
+    def _event_rows(self, order_id: str) -> tuple[OrderEvent, ...]:
+        rows = self._conn.execute(
+            f"SELECT from_status, to_status, at, reason, idempotency_key "
+            f"FROM {SHOP_ORDER_EVENTS_TABLE} WHERE order_id=? "
+            "ORDER BY event_id", (order_id,)).fetchall()
+        return tuple(OrderEvent(
+            from_status=OrderStatus(row["from_status"]),
+            to_status=OrderStatus(row["to_status"]),
+            at=_dt(row["at"]),
+            reason=row["reason"],
+            idempotency_key=row["idempotency_key"],
+        ) for row in rows)
+
+    def _idempotency_rows(self, order_id: str) -> dict[str, IdempotencyRecord]:
+        rows = self._conn.execute(
+            f"SELECT idempotency_key, target_status, result_version, applied_at "
+            f"FROM {SHOP_IDEMPOTENCY_TABLE} WHERE order_id=?",
+            (order_id,)).fetchall()
+        return {str(row["idempotency_key"]): IdempotencyRecord(
+            target_status=OrderStatus(row["target_status"]),
+            result_version=int(row["result_version"]),
+            applied_at=_dt(row["applied_at"]),
+        ) for row in rows}
+
+    def _insert_events(self, order: Order) -> None:
+        for event in order.history:
+            self._conn.execute(
+                f"INSERT OR IGNORE INTO {SHOP_ORDER_EVENTS_TABLE} "
+                "(order_id, from_status, to_status, at, reason, "
+                "idempotency_key) VALUES (?,?,?,?,?,?)",
+                (order.order_id, event.from_status.value,
+                 event.to_status.value, _iso(event.at), event.reason,
+                 event.idempotency_key))
+
+    def _insert_idempotency(self, order: Order) -> None:
+        for key, record in order.idempotency_log.items():
+            existing = self._conn.execute(
+                f"SELECT target_status, result_version "
+                f"FROM {SHOP_IDEMPOTENCY_TABLE} "
+                "WHERE order_id=? AND idempotency_key=?",
+                (order.order_id, key)).fetchone()
+            if existing is not None:
+                if (existing["target_status"] != record.target_status.value
+                        or int(existing["result_version"])
+                        != int(record.result_version)):
+                    raise IdempotencyConflict(order.order_id, key)
+                continue
+            self._conn.execute(
+                f"INSERT INTO {SHOP_IDEMPOTENCY_TABLE} "
+                "(order_id, idempotency_key, target_status, result_version, "
+                "applied_at) VALUES (?,?,?,?,?)",
+                (order.order_id, key, record.target_status.value,
+                 int(record.result_version), _iso(record.applied_at)))
+
+    def _ledger_by_key(self, key: str) -> LedgerEntry | None:
+        row = self._conn.execute(
+            f"SELECT * FROM {SHOP_LEDGER_TABLE} WHERE idempotency_key=?",
+            (str(key),)).fetchone()
+        return None if row is None else self._ledger_from_row(row)
+
+    @staticmethod
+    def _ledger_from_row(row: sqlite3.Row) -> LedgerEntry:
+        keys = row.keys() if hasattr(row, "keys") else ()
+        payer = row["payer_user_id"] if "payer_user_id" in keys else None
+        refund_state = row["refund_state"] if "refund_state" in keys else None
+        return LedgerEntry(
+            entry_id=str(row["entry_id"]),
+            kind=LedgerKind(row["kind"]),
+            order_id=str(row["order_id"]),
+            charge_id=row["charge_id"],
+            amount_xtr=int(row["amount_xtr"]),
+            balance_effect_xtr=int(row["balance_effect_xtr"]),
+            idempotency_key=str(row["idempotency_key"]),
+            created_at=_dt(row["created_at"]),
+            requires_refund=bool(row["requires_refund"]),
+            note=row["note"],
+            payer_user_id=(int(payer) if payer is not None else None),
+            refund_state=(str(refund_state)
+                          if refund_state is not None else None),
+        )
+
+
+# ---------------------------------------------------------------------------
+# Refund outbox reconciler
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class RefundTransactionBinding:
+    """One Stars refund transaction permanently bound to one outbox row."""
+
+    transaction_id: str
+    entry_id: str
+    charge_id: str
+    amount_xtr: int
+    payer_user_id: int | None
+    bound_at: datetime | None
+
+
+#: Bounded network calls of the refund worker. A stalled Telegram call must
+#: not freeze the whole worker forever; the outbox row stays pending.
+REFUND_API_TIMEOUT_SECONDS = 20.0
+REFUND_OUTBOX_BATCH = 50
+
+
+class RefundAPI:
+    """Сетевой refund-порт; вызывается ТОЛЬКО для FULL amount>0."""
+
+    async def refund(self, charge_id: str, amount_xtr: int) -> str | None:
+        raise NotImplementedError
+
+
+class TelegramRefundAPI(RefundAPI):
+    """``refundStarPayment`` для полного возврата подтверждённого charge.
+
+    Порт намеренно требует ``amount_xtr``, равный полной сумме charge:
+    частичный Stars-возврат не поддерживается ни Telegram-контрактом
+    магазина, ни §4.3. Неизвестный charge/сумма — отказ без сетевого вызова.
+    ``user_id`` берётся из сохранённого платёжного факта (или покупателя
+    заказа для позднего charge), а не из аргументов потенциального update.
+    """
+
+    def __init__(self, bot, store):
+        self._bot = bot
+        self._store = store
+
+    async def refund(self, charge_id: str, amount_xtr: int) -> str | None:
+        charge = str(charge_id or "")
+        if not charge or amount_xtr <= 0:
+            return None
+        user_id: int | None = None
+        full_amount: int | None = None
+        owner = self._store.find_by_charge(charge)
+        if owner is not None and owner.payment is not None:
+            user_id = owner.payment.payer_user_id
+            full_amount = owner.payment.amount_xtr
+        else:
+            entry = self._store.charge_entry(charge)
+            if entry is None:
+                return None
+            full_amount = entry.amount_xtr
+            # The actual payer recorded with the financial fact is
+            # authoritative: refunding order.buyer for a payer-mismatch or
+            # orphan charge would send money to the wrong person.
+            if entry.payer_user_id is not None:
+                user_id = int(entry.payer_user_id)
+            else:
+                order = self._store.get(entry.order_id)
+                if order is not None:
+                    user_id = (order.payment.payer_user_id
+                               if order.payment is not None
+                               else order.buyer_user_id)
+        if user_id is None or full_amount is None or amount_xtr != full_amount:
+            return None
+        ok = await self._bot.refund_star_payment(
+            user_id=int(user_id), telegram_payment_charge_id=charge,
+            request_timeout=int(REFUND_API_TIMEOUT_SECONDS))
+        if not ok:
+            return None
+        # Стабильный id: повтор после потери ответа не создаёт второй эффект.
+        return f"tg:{charge}"
+
+
+@contextlib.contextmanager
+def _maybe_atomic(store):
+    if isinstance(store, SQLiteShopStore):
+        with store.atomic():
+            yield
+    else:
+        yield
+
+
+def reconcile_refunds(store, order_service, refund_api: RefundAPI, *,
+                      now: datetime | None = None) -> list[dict]:
+    """Синхронная точка входа без сети: только чтение outbox.
+
+    Сетевой worker вызывает ``reconcile_refunds_async``; этот helper полезен
+    тестам/диагностике и не делает refund-вызовов.
+    """
+    del order_service, refund_api, now
+    return [{"entry_id": e.entry_id, "order_id": e.order_id,
+             "charge_id": e.charge_id, "amount_xtr": e.amount_xtr,
+             "requires_refund": e.requires_refund}
+            for e in store.outbox_entries()]
+
+
+def _entry_payer(store, entry: LedgerEntry) -> int | None:
+    if entry.payer_user_id is not None:
+        return int(entry.payer_user_id)
+    order = store.get(entry.order_id)
+    if order is None:
+        return None
+    return (order.payment.payer_user_id if order.payment is not None
+            else order.buyer_user_id)
+
+
+@dataclass(frozen=True)
+class _RefundTx:
+    """A negative Stars transaction reduced to what refund matching needs."""
+
+    transaction_id: str
+    amount_xtr: int          # positive magnitude of the debit
+    user_id: int | None
+    date: datetime | None
+
+
+#: Page shape of ``getStarTransactions``. The history is fetched once per
+#: worker cycle (not once per attention row) and bounded.
+REFUND_TX_PAGE_LIMIT = 100
+REFUND_TX_MAX_PAGES = 5
+#: A Stars transaction date can precede the local confirmation moment by a
+#: little. Used only to *reserve* a transaction for an already-confirmed local
+#: refund; confirming an unknown outbox row stays strict.
+REFUND_TX_RESERVATION_SKEW = timedelta(minutes=5)
+
+
+def _tx_date(transaction) -> datetime | None:
+    raw = getattr(transaction, "date", None)
+    if raw is None:
+        return None
+    if isinstance(raw, datetime):
+        return (raw if raw.tzinfo is not None
+                else raw.replace(tzinfo=timezone.utc))
+    if isinstance(raw, (int, float)) and not isinstance(raw, bool):
+        try:
+            return datetime.fromtimestamp(float(raw), tz=timezone.utc)
+        except (OverflowError, OSError, ValueError):
+            return None
+    try:
+        parsed = datetime.fromisoformat(str(raw))
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo is not None else parsed.replace(
+        tzinfo=timezone.utc)
+
+
+def _tx_not_older_than(tx_date: datetime | None,
+                       reference: datetime | None) -> bool:
+    """Strict proof that a refund happened at/after the charge request."""
+    return (tx_date is not None and reference is not None
+            and tx_date >= reference)
+
+
+async def _refund_transactions(star_port, *, limit: int = REFUND_TX_PAGE_LIMIT,
+                               max_pages: int = REFUND_TX_MAX_PAGES
+                               ) -> list[_RefundTx] | None:
+    """Read negative StarTransactions once per cycle.
+
+    Returns ``None`` when the history cannot be read: an unknown refund
+    outcome must then stay ``attention`` instead of being retried blindly.
+    """
+    if star_port is None:
+        return None
+    found: list[_RefundTx] = []
+    seen: set[str] = set()
+    offset = 0
+    try:
+        for _ in range(max(1, int(max_pages))):
+            page = await asyncio.wait_for(
+                star_port.get_star_transactions(offset=offset, limit=limit),
+                timeout=REFUND_API_TIMEOUT_SECONDS)
+            transactions = list(getattr(page, "transactions", None) or [])
+            for transaction in transactions:
+                amount = int(getattr(transaction, "amount", 0) or 0)
+                if amount >= 0:
+                    continue
+                transaction_id = str(
+                    getattr(transaction, "id", "") or "").strip()
+                if not transaction_id or transaction_id in seen:
+                    # Without a unique id the transaction cannot be consumed
+                    # exactly once, so it can never prove a refund.
+                    continue
+                seen.add(transaction_id)
+                user_id, _payload = _transaction_user(transaction)
+                found.append(_RefundTx(
+                    transaction_id=transaction_id,
+                    amount_xtr=-amount,
+                    user_id=(int(user_id) if user_id is not None else None),
+                    date=_tx_date(transaction)))
+            if len(transactions) < limit:
+                break
+            offset += limit
+    except Exception:      # noqa: BLE001 — reconciliation unavailable
+        logger.warning("[shop] getStarTransactions unavailable; refund "
+                       "outcomes stay attention", exc_info=True)
+        return None
+    return found
+
+
+def _reserve_confirmed_refund_transactions(
+        store, available: list[_RefundTx], *,
+        bound_entry_ids: set[str]) -> set[tuple[int, int | None]]:
+    """Reserve visible transactions for already-confirmed local refunds.
+
+    A confirmed refund already took one Stars transaction. If that transaction
+    is still visible and free, consume it so it can never "confirm" a different
+    charge. Fingerprints whose confirmed refund cannot be matched to any
+    visible transaction are returned as *blocked*: an ``attention`` row with
+    the same amount/payer must not be auto-confirmed, because the transaction
+    it would claim may be the unaccounted one.
+    """
+    blocked: set[tuple[int, int | None]] = set()
+    for refund in store.confirmed_refunds():
+        payer = refund.payer_user_id
+        if payer is None:
+            order = store.get(refund.order_id)
+            payer = order.buyer_user_id if order is not None else None
+        fingerprint = (int(refund.amount_xtr),
+                       int(payer) if payer is not None else None)
+        if refund.entry_id in bound_entry_ids:
+            continue
+        if not refund.charge_id:
+            blocked.add(fingerprint)
+            continue
+        candidates = [
+            tx for tx in available
+            if tx.amount_xtr == fingerprint[0]
+            and tx.user_id == fingerprint[1]
+            and tx.date is not None
+            and (refund.created_at is None
+                 or tx.date >= refund.created_at - REFUND_TX_RESERVATION_SKEW)]
+        if not candidates:
+            blocked.add(fingerprint)
+            continue
+        if len(candidates) > 1:
+            # More than one visible transaction could be this refund. Binding
+            # one greedily could leave the true transaction free for another
+            # charge, so keep the whole fingerprint for manual review.
+            blocked.add(fingerprint)
+            continue
+        candidate = candidates[0]
+        if store.bind_refund_transaction(
+                transaction_id=candidate.transaction_id,
+                entry_id=refund.entry_id, charge_id=refund.charge_id,
+                amount_xtr=refund.amount_xtr, payer_user_id=payer):
+            available.remove(candidate)
+            bound_entry_ids.add(refund.entry_id)
+        else:
+            # Lost a race or the transaction is bound elsewhere. Re-evaluate
+            # next cycle; never auto-confirm this fingerprint now.
+            blocked.add(fingerprint)
+    return blocked
+
+
+def _ambiguous_attention_fingerprints(
+        store, entries: Iterable[LedgerEntry],
+        available: Iterable[_RefundTx]) -> set[tuple[int, int | None]]:
+    """Fingerprints where more attention rows than transactions compete.
+
+    If two same-amount charges are both awaiting an unknown refund but only
+    one matching transaction exists, no row can be attributed safely. Keep
+    them all ``attention`` instead of confirming one with the other's refund.
+    """
+    claims: dict[tuple[int, int | None], tuple[int, datetime | None]] = {}
+    for entry in entries:
+        if (entry.refund_state != "attention" or not entry.charge_id
+                or entry.amount_xtr <= 0):
+            continue
+        fingerprint = (int(entry.amount_xtr), _entry_payer(store, entry))
+        count, earliest = claims.get(fingerprint, (0, entry.created_at))
+        if entry.created_at is not None and (
+                earliest is None or entry.created_at < earliest):
+            earliest = entry.created_at
+        claims[fingerprint] = (count + 1, earliest)
+    ambiguous: set[tuple[int, int | None]] = set()
+    visible = list(available)
+    for fingerprint, (count, earliest) in claims.items():
+        if count <= 1:
+            continue
+        usable = sum(
+            1 for tx in visible
+            if tx.amount_xtr == fingerprint[0]
+            and tx.user_id == fingerprint[1]
+            and tx.date is not None
+            and (earliest is None or tx.date >= earliest))
+        if 0 < usable < count:
+            ambiguous.add(fingerprint)
+    return ambiguous
+
+
+def _finalize_confirmed_refund(
+        store, order_service, entry: LedgerEntry,
+        refund_id: str, moment: datetime) -> None:
+    """Move the original paid order to ``refunded`` for its own charge.
+
+    A late/duplicate charge must not change the fate of another order, so the
+    transition only happens when the outbox charge is the order's payment
+    charge. Failures are non-fatal: the ledger refund is the primary fact.
+    """
+    order = store.get(entry.order_id)
+    if (order is None or order.payment is None
+            or order.payment.charge_id != entry.charge_id
+            or order.status not in (OrderStatus.PAID, OrderStatus.EXECUTING,
+                                    OrderStatus.FAILED)):
+        return
+    confirmed = RefundRecord(
+        refund_id=str(refund_id), amount_xtr=entry.amount_xtr,
+        reason_code="system_failure_contract_unmet",
+        status="confirmed", created_at=moment, confirmed_at=moment)
+    try:
+        order_service.mark_refunded(
+            order.order_id, confirmed, expected_version=order.version,
+            idempotency_key=f"refund:{refund_id}", now=moment)
+    except Exception:      # noqa: BLE001 — ledger is primary
+        pass
+
+
+async def reconcile_refunds_async(store, order_service, refund_api: RefundAPI,
+                                  *, now: datetime | None = None,
+                                  star_port=None,
+                                  max_entries: int = REFUND_OUTBOX_BATCH
+                                  ) -> list[dict]:
+    """Durable refund-outbox worker: pending -> API -> confirmed/attention.
+
+    Правила §4.3: refund API вызывается только для полного возврата
+    (``amount_xtr > 0`` и подтверждённый charge), повтор идемпотентен,
+    неизвестный исход оставляет ``attention``, терминальные заказы и
+    бесплатные запуски не воскрешаются и не получают фиктивный refund.
+    Размер пачки и сетевые вызовы ограничены, чтобы worker не завис.
+
+    An ``attention`` row is confirmed only by a concrete Stars transaction
+    that is provably this charge's refund:
+
+    * the history is read once per cycle and only for unknown outcomes;
+    * a transaction is consumed at most once, persistently, by id;
+    * transactions already explained by another confirmed local refund are
+      reserved first, so one refund cannot close two charges;
+    * a transaction older than the charge/refund request never matches;
+    * several candidate transactions, or an unaccounted confirmed refund with
+      the same amount/payer, keep the row ``attention`` — never ``confirmed``;
+    * if the history is unavailable the outcome stays unknown instead of being
+      retried blindly.
+    """
+    results: list[dict] = []
+    moment = now or datetime.now(timezone.utc)
+    entries = list(store.outbox_entries())[:max(1, int(max_entries))]
+    needs_reconcile = any(
+        entry.refund_state == "attention" and entry.charge_id
+        and entry.amount_xtr > 0 for entry in entries)
+    transactions: list[_RefundTx] | None = (
+        await _refund_transactions(star_port) if needs_reconcile else [])
+    can_bind = hasattr(store, "bind_refund_transaction")
+    bindings = (store.refund_tx_bindings()
+                if hasattr(store, "refund_tx_bindings") else [])
+    bound_entry_ids = {binding.entry_id for binding in bindings}
+    bound_tx_ids = {binding.transaction_id for binding in bindings}
+    available: list[_RefundTx] = (
+        [tx for tx in (transactions or [])
+         if tx.transaction_id not in bound_tx_ids]
+        if transactions is not None else [])
+    blocked: set[tuple[int, int | None]] = set()
+    ambiguous: set[tuple[int, int | None]] = set()
+    if transactions is not None:
+        if can_bind:
+            blocked = _reserve_confirmed_refund_transactions(
+                store, available, bound_entry_ids=bound_entry_ids)
+        ambiguous = _ambiguous_attention_fingerprints(
+            store, entries, available)
+    for entry in entries:
+        if not entry.charge_id or entry.amount_xtr <= 0:
+            store.mark_outbox(entry.entry_id, "done")
+            results.append({"entry_id": entry.entry_id, "outcome": "skipped"})
+            continue
+        # Один confirmed refund на charge: повторная/лишняя outbox-запись
+        # (например, несколько duplicate update) не вызывает API снова.
+        if store.confirmed_refund_for(entry.charge_id) is not None:
+            store.mark_outbox(entry.entry_id, "done")
+            results.append({"entry_id": entry.entry_id,
+                            "outcome": "already_refunded"})
+            continue
+        if entry.refund_state == "attention":
+            if transactions is None or not can_bind:
+                # No Stars history / no durable consumption primitive: the
+                # outcome remains unknown, so it must not be retried blind.
+                results.append({"entry_id": entry.entry_id,
+                                "outcome": "attention",
+                                "reason": "reconciliation_unavailable"})
+                continue
+            bound = next((binding for binding in bindings
+                          if binding.entry_id == entry.entry_id), None)
+            matched_id: str | None = bound.transaction_id if bound else None
+            if matched_id is None:
+                payer = _entry_payer(store, entry)
+                fingerprint = (int(entry.amount_xtr),
+                               int(payer) if payer is not None else None)
+                if fingerprint in blocked:
+                    # A confirmed refund with this amount/payer has no visible
+                    # transaction. Claiming one here could close the wrong
+                    # charge, so leave it for manual review.
+                    results.append({
+                        "entry_id": entry.entry_id, "outcome": "attention",
+                        "reason": "confirmed_refund_transaction_unaccounted"})
+                    continue
+                if fingerprint in ambiguous:
+                    results.append({
+                        "entry_id": entry.entry_id, "outcome": "attention",
+                        "reason": "ambiguous_refund_transaction"})
+                    continue
+                candidates = [
+                    tx for tx in available
+                    if tx.amount_xtr == entry.amount_xtr
+                    and tx.user_id == fingerprint[1]
+                    and _tx_not_older_than(tx.date, entry.created_at)]
+                if len(candidates) > 1:
+                    results.append({
+                        "entry_id": entry.entry_id, "outcome": "attention",
+                        "reason": "ambiguous_refund_transaction"})
+                    continue
+                if len(candidates) == 1:
+                    candidate = candidates[0]
+                    if not store.bind_refund_transaction(
+                            transaction_id=candidate.transaction_id,
+                            entry_id=entry.entry_id,
+                            charge_id=entry.charge_id,
+                            amount_xtr=entry.amount_xtr,
+                            payer_user_id=payer, now=moment):
+                        # Another worker/charge consumed this transaction.
+                        results.append({
+                            "entry_id": entry.entry_id,
+                            "outcome": "attention",
+                            "reason": "refund_transaction_already_consumed"})
+                        continue
+                    available.remove(candidate)
+                    matched_id = candidate.transaction_id
+                # Zero candidates: reconciliation succeeded and no refund
+                # transaction exists, so retrying the API is safe.
+            if matched_id is not None:
+                refund_id = f"tg-reconcile:{matched_id}"
+                try:
+                    with _maybe_atomic(store):
+                        record_refund_result(
+                            order_id=entry.order_id, refund_id=refund_id,
+                            charge_id=entry.charge_id,
+                            amount_xtr=entry.amount_xtr, confirmed=True,
+                            ledger=store, now=moment,
+                            payer_user_id=_entry_payer(store, entry))
+                        store.mark_outbox(entry.entry_id, "done")
+                        _finalize_confirmed_refund(
+                            store, order_service, entry, refund_id, moment)
+                except DuplicateRefundError:
+                    store.mark_outbox(entry.entry_id, "done")
+                    results.append({"entry_id": entry.entry_id,
+                                    "outcome": "already_refunded"})
+                    continue
+                except Exception:      # noqa: BLE001 — keep attention
+                    store.mark_outbox(entry.entry_id, "attention")
+                    logger.warning("[shop] refund reconcile ledger write "
+                                   "failed | order=%s", entry.order_id,
+                                   exc_info=True)
+                    results.append({"entry_id": entry.entry_id,
+                                    "outcome": "attention",
+                                    "reason": "ledger_write_failed"})
+                    continue
+                results.append({"entry_id": entry.entry_id,
+                                "outcome": "confirmed",
+                                "refund_id": refund_id})
+                continue
+        # pending фиксируется до вызова; исход обновляется после.
+        store.mark_outbox(entry.entry_id, "pending")
+        refund_id: str | None = None
+        try:
+            refund_id = await asyncio.wait_for(
+                refund_api.refund(entry.charge_id, entry.amount_xtr),
+                timeout=REFUND_API_TIMEOUT_SECONDS)
+        except Exception:      # noqa: BLE001 — unknown outcome => attention
+            store.mark_outbox(entry.entry_id, "attention")
+            _record_unknown_refund(store, entry, moment)
+            results.append({"entry_id": entry.entry_id,
+                            "outcome": "attention"})
+            continue
+        if not refund_id:
+            store.mark_outbox(entry.entry_id, "attention")
+            _record_unknown_refund(store, entry, moment)
+            results.append({"entry_id": entry.entry_id,
+                            "outcome": "attention"})
+            continue
+
+        try:
+            with _maybe_atomic(store):
+                record_refund_result(
+                    order_id=entry.order_id, refund_id=str(refund_id),
+                    charge_id=entry.charge_id, amount_xtr=entry.amount_xtr,
+                    confirmed=True, ledger=store, now=moment,
+                    payer_user_id=_entry_payer(store, entry))
+                store.mark_outbox(entry.entry_id, "done")
+                # Оригинальный оплаченный заказ переводим в refunded только
+                # если возвращён именно его charge; лишний/поздний charge не
+                # меняет судьбу исходного заказа.
+                _finalize_confirmed_refund(
+                    store, order_service, entry, str(refund_id), moment)
+        except DuplicateRefundError:
+            # Гонка с другим worker/повтором: эффект уже подтверждён.
+            store.mark_outbox(entry.entry_id, "done")
+            results.append({"entry_id": entry.entry_id,
+                            "outcome": "already_refunded"})
+            continue
+        except Exception:      # noqa: BLE001 — ledger write failed => retry
+            store.mark_outbox(entry.entry_id, "attention")
+            logger.warning("[shop] refund ledger write failed | order=%s",
+                           entry.order_id, exc_info=True)
+            results.append({"entry_id": entry.entry_id,
+                            "outcome": "attention"})
+            continue
+        results.append({"entry_id": entry.entry_id, "outcome": "confirmed",
+                        "refund_id": refund_id})
+    return results
+
+
+
+def _record_unknown_refund(store, entry: LedgerEntry, moment: datetime) -> None:
+    """Фиксирует неизвестный исход; повтор не должен падать на audit-записи."""
+    try:
+        record_refund_result(
+            order_id=entry.order_id,
+            refund_id=f"refund:{entry.entry_id}",
+            charge_id=entry.charge_id, amount_xtr=entry.amount_xtr,
+            confirmed=False, ledger=store, now=moment,
+            payer_user_id=_entry_payer(store, entry))
+    except Exception:      # noqa: BLE001 — outbox state уже attention
+        logger.warning("[shop] refund attention ledger skipped | order=%s",
+                       entry.order_id, exc_info=True)
+
+
+@dataclass(frozen=True)
+class StarReconciliationReport:
+    """Результат read-only сверки с ``getStarTransactions``.
+
+    Ничего не записывает: расхождение — сигнал для ``/paysupport``/админа,
+    а не основание «дописать» оплату без charge_id. Это важно: у StarTransaction
+    нет ``telegram_payment_charge_id``, поэтому автоматическое подтверждение
+    могло бы создать фиктивный платёжный факт.
+    """
+
+    checked: int
+    matched_credits: int
+    unrecorded_credits: tuple[dict, ...]
+    matched_refunds: int
+    unmatched_refunds: tuple[dict, ...]
+    missing_refunds: tuple[dict, ...]
+    unverifiable: tuple[dict, ...]
+    truncated: bool = False
+
+    @property
+    def ok(self) -> bool:
+        return not (self.unrecorded_credits or self.unmatched_refunds
+                    or self.missing_refunds or self.unverifiable)
+
+    def summary_text(self) -> str:
+        text = (f"Сверка Stars: транзакций {self.checked}, "
+                f"подтверждено {self.matched_credits}, "
+                f"возвратов {self.matched_refunds}.")
+        if self.unrecorded_credits:
+            text += f" Без локального факта оплаты: {len(self.unrecorded_credits)}."
+        if self.unmatched_refunds:
+            text += f" Неучтённых возвратов: {len(self.unmatched_refunds)}."
+        if self.missing_refunds:
+            text += f" Локальных возвратов без подтверждения: {len(self.missing_refunds)}."
+        if self.unverifiable:
+            text += f" Непроверяемых payload: {len(self.unverifiable)}."
+        if self.truncated:
+            text += " Проверена только часть истории (лимит страниц)."
+        if self.ok:
+            text += " Расхождений нет."
+        return text
+
+
+class StarTransactionsPort(Protocol):
+    async def get_star_transactions(self, offset: int | None = None,
+                                    limit: int | None = None): ...
+
+
+def _transaction_user(transaction) -> tuple[int | None, str | None]:
+    """Возвращает (user_id, invoice_payload) из source/receiver транзакции."""
+    for attr in ("source", "receiver"):
+        partner = getattr(transaction, attr, None)
+        if partner is None:
+            continue
+        payload = getattr(partner, "invoice_payload", None)
+        user = getattr(partner, "user", None)
+        user_id = getattr(user, "id", None)
+        if payload or user_id is not None:
+            return (int(user_id) if user_id is not None else None, payload)
+    return None, None
+
+
+async def reconcile_star_transactions(store: SQLiteShopStore,
+                                      port: StarTransactionsPort, *,
+                                      secret: str | bytes,
+                                      limit: int = 100,
+                                      max_pages: int = 10
+                                      ) -> StarReconciliationReport:
+    """Сверяет локальные факты с историей ``getStarTransactions``.
+
+    Платёж считается локально подтверждённым, если подписанный payload
+    разбирается, заказ существует и его сохранённый payment совпадает по
+    сумме. Возврат считается учтённым, если есть confirmed-refund на ту же
+    сумму и пользователя. Всё остальное попадает в отчёт; мутаций нет.
+    """
+    checked = 0
+    matched_credits = 0
+    matched_refunds = 0
+    unrecorded: list[dict] = []
+    unmatched_refunds: list[dict] = []
+    unverifiable: list[dict] = []
+    local_refunds = Counter(
+        (entry.amount_xtr,
+         entry.payer_user_id if entry.payer_user_id is not None
+         else getattr(store.get(entry.order_id), "buyer_user_id", None))
+        for entry in store.confirmed_refunds()
+    )
+    offset = 0
+    pages = 0
+    truncated = False
+    while pages < max_pages:
+        page = await port.get_star_transactions(offset=offset, limit=limit)
+        transactions = list(getattr(page, "transactions", None) or [])
+        checked += len(transactions)
+        for transaction in transactions:
+            amount = int(getattr(transaction, "amount", 0) or 0)
+            transaction_id = str(getattr(transaction, "id", ""))
+            user_id, payload = _transaction_user(transaction)
+            if amount > 0:
+                if not payload:
+                    continue
+                try:
+                    decoded = decode_invoice_payload(str(payload), secret=secret)
+                except PaymentError:
+                    unverifiable.append({"transaction_id": transaction_id,
+                                         "amount_xtr": amount,
+                                         "reason": "payload_unverifiable"})
+                    continue
+                order = store.get(decoded.order_id)
+                if (order is not None and order.payment is not None
+                        and order.payment.amount_xtr == amount):
+                    matched_credits += 1
+                else:
+                    unrecorded.append({
+                        "transaction_id": transaction_id,
+                        "order_id": decoded.order_id,
+                        "amount_xtr": amount,
+                        "reason": ("payment_fact_missing" if order is not None
+                                   else "unknown_order"),
+                    })
+            elif amount < 0:
+                key = (-amount, user_id)
+                if local_refunds[key] > 0:
+                    local_refunds[key] -= 1
+                    matched_refunds += 1
+                else:
+                    unmatched_refunds.append({
+                        "transaction_id": transaction_id,
+                        "amount_xtr": amount,
+                        "user_id": user_id,
+                        "reason": "refund_fact_missing",
+                    })
+        if len(transactions) < limit:
+            break
+        offset += limit
+        pages += 1
+    else:
+        truncated = True
+    missing: list[dict] = []
+    if not truncated:
+        for (amount, user_id), count in local_refunds.items():
+            if count > 0:
+                missing.append({"amount_xtr": amount, "user_id": user_id,
+                                "count": count,
+                                "reason": "local_refund_not_in_telegram"})
+    return StarReconciliationReport(
+        checked=checked, matched_credits=matched_credits,
+        unrecorded_credits=tuple(unrecorded),
+        matched_refunds=matched_refunds,
+        unmatched_refunds=tuple(unmatched_refunds),
+        missing_refunds=tuple(missing),
+        unverifiable=tuple(unverifiable), truncated=truncated)
+
+
+__all__ = [
+    "SHOP_DDL",
+    "SHOP_INDEX_DDL",
+    "SHOP_SCHEMA_VERSION",
+    "SQLiteShopStore",
+    "RefundAPI",
+    "RefundTransactionBinding",
+    "StarReconciliationReport",
+    "StarTransactionsPort",
+    "TelegramRefundAPI",
+    "ensure_schema",
+    "quote_from_json",
+    "quote_to_json",
+    "reconcile_refunds",
+    "reconcile_refunds_async",
+    "reconcile_star_transactions",
+]

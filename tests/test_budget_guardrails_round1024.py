@@ -77,10 +77,11 @@ EXPECTED_MODULE_IDS = [
 ]
 
 # Витрина TABS (JS-порядок): 22 config-вкладки + 5 служебных
-# (modules/access/status/info/oversight). Пинится СОСТАВ, не только число —
-# иначе подмена вкладки при том же количестве проходит незамеченной
-# (rev1/R1: детект мутации `oversight` → `oversight_evil`).
-# EVOL-031 (30.10.2026): «Умный кэш» удалена из витрины (было 23).
+# (modules/access/status/info/oversight) + shop (витрина магазина, вне
+# TAB_RULES). Пинится СОСТАВ, не только число — иначе подмена вкладки при том
+# же количестве проходит незамеченной (rev1/R1: детект мутации `oversight` →
+# `oversight_evil`). EVOL-031 (30.10.2026): «Умный кэш» удалена из витрины
+# (было 23).
 EXPECTED_TAB_IDS = [
     "llm_providers", "prompts", "mod_summary", "mod_direct", "mod_factcheck",
     "mod_search", "mod_transcribe", "mod_video_summary", "mod_media_download",
@@ -90,7 +91,9 @@ EXPECTED_TAB_IDS = [
     "mod_random", "mod_time",
     "modules", "memory_rag",
     "people_names", "relations", "permsoc", "access",
-    "chat_lore", "status", "info", "oversight",
+    "chat_lore",
+    # v0.6 §3 (02.12.2026): +shop («Магазин», type shop, вне TAB_RULES).
+    "shop", "status", "info", "oversight",
 ]
 
 EXPECTED_BUDGET_GROUPS = {
@@ -146,7 +149,9 @@ class TestCatalogPins:
         # EVOL-031 (30.10.2026): −5 REGISTRY (smart cache ×3 + chat dedup ×2),
         # −2 GROUPS/mapped, −1 вкладка (TAB_RULES/TAB_NAV/TITLES 23→22).
         # REGISTRY: пин 587 дрейфовал ещё на базе W1 (факт 586) — учтено.
-        assert len(pc.REGISTRY) == 676
+        # EPIC-SHOP-01 (release 2.58.294 union): +16 (15 shop.products.* +
+        # 1 SHOP_PAYLOAD_SECRET) -> 692.
+        assert len(pc.REGISTRY) == 692
         assert len(pc.GROUPS) == 123
         assert len(pc._TAB_BY_GROUP) == 121
         # QRNG P4 (17.11.2026): TAB_RULES/TAB_NAV/TITLES 22→23 (+mod_random).
@@ -230,8 +235,9 @@ class TestMenuFreeze:
         # СОСТАВ и порядок (rev1: раньше пинилось только число — подмена
         # вкладки при count=26 проходила молча).
         assert ids == EXPECTED_TAB_IDS
-        # EVOL-031: «Умный кэш» удалена из витрины; QRNG P4: +mod_random.
-        assert len(ids) == 29
+        # EVOL-031: «Умный кэш» удалена из витрины; QRNG P4: +mod_random;
+        # v0.6 §3: +shop (вне TAB_RULES) → 30. Точный пин, не `>=`.
+        assert len(ids) == 30
         assert len(ids) == len(set(ids))
         assert ids.count("mod_budgets") == 1
 
@@ -456,6 +462,7 @@ class TestDeltaZeroGuard:
     def test_catalog_counts_unchanged_by_guardrails(self):
         # F23 — только тесты. EVOL-031 (30.10.2026): −5 REGISTRY, −2 GROUPS/
         # mapped (см. пин выше; вкладка «Умный кэш» удалена).
-        assert len(pc.REGISTRY) == 676
+        # EPIC-SHOP-01 (release 2.58.294 union): +16 -> 692.
+        assert len(pc.REGISTRY) == 692
         assert len(pc.GROUPS) == 123
         assert len(pc._TAB_BY_GROUP) == 121

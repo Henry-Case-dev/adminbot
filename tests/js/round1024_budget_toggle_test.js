@@ -115,8 +115,10 @@ assert(groups.indexOf('flags_module_budgets') >= 0,
 // вне TAB_RULES — у вкладки нет каталоговых групп) → 27→28.
 // QRNG P4 (17.11.2026): +mod_random («Модули → Случайность»; TAB_RULES
 // 22→23) → 28→29.
-assert.strictEqual(data.tabs.length, 29,
-  'tma-menu-freeze: вкладок 29 (+mod_time UR-F, +mod_random QRNG P4)');
+// v0.6 §3 (02.12.2026): +shop («Магазин», type shop, вне TAB_RULES) → 29→30.
+assert.strictEqual(data.tabs.length, 30,
+  'tma-menu-freeze: вкладок 30 (+mod_time UR-F, +mod_random QRNG P4, '
+  + '+shop v0.6 §3)');
 const ids = data.tabs.map((t) => t.id);
 assert.strictEqual(ids.indexOf('smart_cache'), -1,
   'EVOL-031: вкладка smart_cache снята и не вернулась');

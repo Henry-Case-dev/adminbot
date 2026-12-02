@@ -17085,6 +17085,311 @@
               </div>
             </div>
           </template>
+          <!-- ═══ v0.6 §3: Магазин — витрина, checkout, покупки ═══════════
+               Цены/тарифы/доступность/статусы — только с сервера. Клиент не
+               формирует amount, payload или charge; при закрытом платном пути
+               показывает честную причину и не изображает успех. -->
+          <template v-else-if="activeTab === 'shop'">
+            <div class="col-span-full card p-4" data-shop-page>
+              <div class="flex items-center gap-2 flex-wrap mb-2">
+                <div class="min-w-0">
+                  <div class="text-lg font-bold">Магазин</div>
+                  <div class="text-xs text-gray-400">
+                    Покупки в Telegram Stars. Цены и доступность приходят с
+                    сервера; оплата подтверждается только серверным
+                    successful_payment.
+                  </div>
+                </div>
+                <span class="badge ml-auto"
+                      :class="shopCatalog && shopCatalog.checkout
+                        && shopCatalog.checkout.state === 'open'
+                        ? 'badge-ok' : 'badge-warn'"
+                      data-shop-checkout-badge>
+                  {{ shopCatalog && shopCatalog.checkout
+                    ? (shopCatalog.checkout.state === 'open' ? 'Оплата доступна'
+                      : (shopCatalog.checkout.state === 'unavailable'
+                        ? 'Магазин недоступен' : 'Оплата закрыта'))
+                    : 'Загрузка…' }}
+                </span>
+                <button type="button" class="btn-ghost text-xs"
+                        :disabled="shopLoading" @click="loadShop()"
+                        data-shop-refresh>Обновить</button>
+              </div>
+
+              <div v-if="shopError" class="text-sm text-red-300 mb-2"
+                   data-shop-error>{{ shopError }}</div>
+              <div v-if="shopCatalog && shopCatalog.checkout
+                        && shopCatalog.checkout.message"
+                   class="text-xs text-amber-300 mb-2" data-shop-checkout-note>
+                {{ shopCatalog.checkout.message }}
+              </div>
+
+              <div v-if="shopLoading && !shopCatalog" class="card p-6"
+                   data-shop-loading>
+                <div class="spinner"></div>
+              </div>
+
+              <div v-else-if="shopCatalog" class="shop-grid"
+                   data-shop-products>
+                <article v-for="p in shopCatalog.products"
+                         :key="'shop-p-' + p.key"
+                         class="card p-4 shop-card"
+                         :data-shop-product="p.key">
+                  <div class="flex items-start gap-2 flex-wrap">
+                    <div class="min-w-0">
+                      <div class="text-sm font-bold">{{ p.title }}</div>
+                      <div class="text-xs text-gray-400">{{ p.summary }}</div>
+                    </div>
+                    <span class="badge badge-muted ml-auto">{{ p.scope_label }}</span>
+                    <span class="badge"
+                          :class="shopAvailabilityTone(p) === 'ok'
+                            ? 'badge-ok' : (shopAvailabilityTone(p) === 'warn'
+                              ? 'badge-warn' : 'badge-err')"
+                          data-shop-availability>{{ shopAvailabilityLabel(p) }}</span>
+                  </div>
+
+                  <div class="shop-price-row mt-3">
+                    <span class="text-xl font-bold" data-shop-price>
+                      {{ shopProductPriceLabel(p) }}
+                    </span>
+                    <span v-if="p.has_tiers" class="text-xs text-gray-500"
+                          data-shop-tier-label>
+                      {{ shopTierLabel(p) ? ('тариф: ' + shopTierLabel(p)) : '' }}
+                    </span>
+                  </div>
+
+                  <div v-if="p.has_tiers" class="flex flex-wrap gap-1 mt-2"
+                       data-shop-tiers>
+                    <button v-for="t in p.tiers" :key="'shop-t-' + p.key
+                              + '-' + t.duration_seconds"
+                            type="button" class="btn-ghost text-xs"
+                            :class="{ 'is-active': shopSelectedTier(p)
+                              && Number(shopSelectedTier(p).duration_seconds)
+                                === Number(t.duration_seconds) }"
+                            :data-shop-tier="t.duration_seconds"
+                            @click="shopSelectTier(p, t)">
+                      {{ t.label || shopTierOptionLabel(t) }}
+                      —
+                      {{ shopPriceLabel(p, t) }}
+                    </button>
+                  </div>
+
+                  <div v-if="shopTargetRequired(p)" class="mt-3"
+                       data-shop-target>
+                    <div class="text-xs font-semibold mb-1">
+                      Цель действия (обязательно)
+                    </div>
+                    <div v-if="p.key === 'moderation'"
+                         class="flex flex-col gap-1">
+                      <input class="field text-xs" type="text"
+                             aria-label="Действие модерации"
+                             placeholder="Действие: mute / kick / delete_message"
+                             :value="shopTargetDraft(p).action"
+                             data-shop-target-action
+                             @input="shopUpdateTarget(p, 'action', $event.target.value)">
+                      <input class="field text-xs" type="number" min="1"
+                             aria-label="ID пользователя для действия"
+                             placeholder="ID пользователя"
+                             :value="shopTargetDraft(p).target_user_id"
+                             data-shop-target-user
+                             @input="shopUpdateTarget(p, 'target_user_id', $event.target.value)">
+                      <input class="field text-xs" type="number" min="1"
+                             aria-label="ID сообщения для действия"
+                             placeholder="ID сообщения (если нужно)"
+                             :value="shopTargetDraft(p).message_id"
+                             data-shop-target-message
+                             @input="shopUpdateTarget(p, 'message_id', $event.target.value)">
+                    </div>
+                    <div v-else class="flex flex-col gap-1">
+                      <input class="field text-xs" type="text"
+                             aria-label="Предложение новой личности"
+                             placeholder="Предложение новой личности"
+                             :value="shopTargetDraft(p).proposal"
+                             data-shop-target-proposal
+                             @input="shopUpdateTarget(p, 'proposal', $event.target.value)">
+                    </div>
+                    <div class="text-[10px] text-gray-500 mt-1">
+                      Цель связывается с выбранным чатом на сервере; чужой чат
+                      или пустая цель отклоняются до оплаты.
+                    </div>
+                  </div>
+
+                  <div class="flex items-center gap-2 flex-wrap mt-3">
+                    <button type="button" class="btn-accent text-xs"
+                            :disabled="!!shopCheckoutBlocked(p)
+                              || !!shopCheckoutBusy"
+                            :data-shop-buy="p.key"
+                            @click="shopStartCheckout(p, 'user')">
+                      <template v-if="shopCheckoutBusy === (p.key + ':user')">
+                        Оформляем…
+                      </template>
+                      <template v-else-if="shopIsFree(p)">
+                        Получить бесплатно
+                      </template>
+                      <template v-else-if="p.price_state !== 'configured'
+                                            || shopTierPrice(p) == null">
+                        Покупка недоступна
+                      </template>
+                      <template v-else>
+                        Купить за {{ shopProductPriceLabel(p) }}
+                      </template>
+                    </button>
+                    <span v-if="shopCheckoutBlocked(p)"
+                          class="text-[10px] text-amber-300">
+                      {{ shopCheckoutBlocked(p) }}
+                    </span>
+                  </div>
+                  <div class="text-[10px] text-gray-500 mt-1">
+                    {{ p.availability && p.availability.note }}
+                  </div>
+                </article>
+              </div>
+
+              <div v-if="shopNotice" class="text-sm mt-3"
+                   :class="shopNoticeStyle()" data-shop-notice>
+                {{ shopNotice }}
+              </div>
+              <div v-if="shopLastOrder && shopLastOrder.invoice_link"
+                   class="mt-2 flex items-center gap-2 flex-wrap"
+                   data-shop-invoice>
+                <button type="button" class="btn-accent text-xs"
+                        @click="shopOpenInvoice(shopLastOrder.invoice_link,
+                                                shopLastOrder.order_id)">
+                  Открыть счёт
+                </button>
+                <span class="text-[10px] text-gray-500">
+                  Ссылка на счёт не публикуется в чате. Если кнопка не
+                  открывается, откройте Mini App из Telegram.
+                </span>
+              </div>
+            </div>
+
+            <div class="col-span-full card p-4" data-shop-orders>
+              <div class="flex items-center gap-2 flex-wrap mb-2">
+                <div class="text-sm font-bold">Мои покупки</div>
+                <button type="button" class="btn-ghost text-xs ml-auto"
+                        :disabled="shopOrdersLoading"
+                        @click="loadShopOrders()">Обновить</button>
+              </div>
+              <div v-if="shopOrdersError" class="text-sm text-red-300"
+                   data-shop-orders-error>{{ shopOrdersError }}</div>
+              <div v-else-if="shopOrdersLoading && !shopOrders.length"
+                   class="card p-4"><div class="spinner"></div></div>
+              <div v-else-if="!shopOrders.length" class="text-xs text-gray-500"
+                   data-shop-orders-empty>
+                Покупок пока нет. Статус оплаты и возврата появится здесь после
+                подтверждённого платежа.
+              </div>
+              <div v-else class="flex flex-col gap-2" data-shop-orders-list>
+                <div v-for="o in shopOrders" :key="'shop-o-' + o.order_id"
+                     class="card p-3" :data-shop-order="o.order_id">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-sm font-semibold">
+                      {{ o.product_title || o.product_key }}
+                    </span>
+                    <span class="badge"
+                          :class="shopOrderStatusTone(o) === 'ok' ? 'badge-ok'
+                            : (shopOrderStatusTone(o) === 'warn' ? 'badge-warn'
+                              : (shopOrderStatusTone(o) === 'err'
+                                ? 'badge-err' : 'badge-muted'))"
+                          data-shop-order-status>
+                      {{ shopOrderStatusLabel(o) }}
+                    </span>
+                    <span class="text-xs text-gray-500 ml-auto"
+                          v-if="shopOrderShowsAmount(o, me && me.telegram_id)">
+                      {{ shopOrderAmountLabel(o) }}
+                    </span>
+                  </div>
+                  <div class="text-xs text-gray-500 mt-1">
+                    {{ o.created_at }} · {{ o.tier_label || (o.duration_seconds
+                      ? (o.duration_seconds + ' с') : 'без срока') }}
+                    <template v-if="o.is_free_authorization">
+                      · без оплаты Stars
+                    </template>
+                  </div>
+                  <div class="flex items-center gap-2 flex-wrap mt-2">
+                    <button type="button" class="btn-ghost text-xs"
+                            :data-shop-order-support="o.order_id"
+                            @click="shopCopySupport(o)">
+                      Поддержка: скопировать команду
+                    </button>
+                    <code class="text-[10px] text-gray-400"
+                          data-shop-order-support-command>
+                      {{ shopOrderSupportCommand(o) }}
+                    </code>
+                  </div>
+                  <div v-if="o.support && o.support.text"
+                       class="text-[10px] text-gray-500 mt-1"
+                       data-shop-order-support-text>
+                    {{ o.support.text }}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div v-if="isGlobalAdmin" class="col-span-full card p-4"
+                 data-shop-admin>
+              <div class="flex items-center gap-2 flex-wrap mb-2">
+                <div class="text-sm font-bold">Магазин: администрирование</div>
+                <button type="button" class="btn-ghost text-xs ml-auto"
+                        :disabled="shopAdminLoading"
+                        @click="loadShopAdmin()">Обновить</button>
+              </div>
+              <div class="text-xs text-amber-300 mb-2" data-shop-admin-note>
+                {{ (shopAdmin && shopAdmin.note) || ('Обычная покупка списывает '
+                  + 'Stars как у любого пользователя. Запуск с admin bypass '
+                  + 'Stars не списывает и не попадает в выручку.') }}
+              </div>
+              <div v-if="shopAdminError" class="text-sm text-red-300"
+                   data-shop-admin-error>{{ shopAdminError }}</div>
+              <div v-else-if="shopAdminLoading && !shopAdmin"
+                   class="card p-4"><div class="spinner"></div></div>
+              <div v-else-if="shopAdmin" class="flex flex-col gap-2"
+                   data-shop-admin-prices>
+                <div v-for="a in shopAdminProducts()"
+                     :key="'shop-a-' + a.key" class="card p-3"
+                     :data-shop-admin-product="a.key">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-sm font-semibold">{{ a.title }}</span>
+                    <span class="badge"
+                          :class="a.price_state === 'configured'
+                            ? 'badge-ok' : 'badge-warn'">
+                      {{ a.price_label }}
+                    </span>
+                  </div>
+                  <div v-if="a.has_tiers" class="text-xs text-gray-500 mt-1">
+                    Тарифы:
+                    <span v-for="t in a.tiers" :key="'shop-at-' + a.key
+                              + '-' + t.duration_seconds" class="mr-2">
+                      {{ t.label || shopTierOptionLabel(t) }} —
+                      {{ t.price_xtr === 0 ? 'Бесплатно' : (t.price_xtr + ' ★') }}
+                    </span>
+                  </div>
+                  <div class="flex items-center gap-2 flex-wrap mt-2">
+                    <button type="button" class="btn-ghost text-xs"
+                            :disabled="!shopProduct(a.key) || !!shopCheckoutBusy
+                              || !!shopAdminCheckoutBlocked(a)"
+                            :data-shop-admin-buy-user="a.key"
+                            @click="shopStartCheckout(shopProduct(a.key), 'user')">
+                      Купить как обычный пользователь
+                    </button>
+                    <button type="button" class="btn-ghost text-xs"
+                            :disabled="!shopProduct(a.key) || !!shopCheckoutBusy
+                              || !!shopAdminCheckoutBlocked(a)"
+                            :data-shop-admin-buy-bypass="a.key"
+                            @click="shopStartCheckout(shopProduct(a.key), 'admin')">
+                      Admin-запуск (0 ★)
+                    </button>
+                    <span v-if="shopAdminCheckoutBlocked(a)"
+                          class="text-[10px] text-amber-300"
+                          data-shop-admin-blocked>
+                      {{ shopAdminCheckoutBlocked(a) }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </template>
           <template v-else-if="activeTab === 'status'">
             <!-- ═══ Статус ═══ -->
             <!-- T-1101: Oversight — добавочный экран (global-only), карточка
@@ -17097,6 +17402,20 @@
               <span class="min-w-0">
                 <span class="hub-card-title block">Аналитика</span>
                 <span class="hub-card-sub block">Сводка ключей/гейтов/бюджетов по всем чатам (только global admin)</span>
+              </span>
+            </div>
+            <!-- v0.6 §3: постоянная дверь в магазин (витрина за Stars, тарифы,
+                 покупки и возвраты) — доступна любому авторизованному
+                 пользователю, отдельных прав не вводит. -->
+            <div class="hub-card" style="grid-column: 1 / -1;"
+                 role="button" tabindex="0" data-shop-entry
+                 @click="navTo('#/shop')"
+                 @keydown.enter="navTo('#/shop')"
+                 @keydown.space.prevent="navTo('#/shop')">
+              <span class="msr" aria-hidden="true">{{ iconGlyph('receipt_long') }}</span>
+              <span class="min-w-0">
+                <span class="hub-card-title block">Магазин</span>
+                <span class="hub-card-sub block">Товары за Telegram Stars, тарифы, статус покупок и возвратов</span>
               </span>
             </div>
             <!-- F15: 401 — заглушка «сессия устарела» вместо вечного спиннера.

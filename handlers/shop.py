@@ -1,0 +1,456 @@
+"""EPIC-SHOP-01 — Telegram-адаптер магазина.
+
+Тонкий слой: только извлечение полей update и один ответ. Вся проверка,
+идемпотентность и durable-запись — в ``services.shop_service``. Сетевые
+ошибки Telegram не превращаются в «оплачено»: успех — только подтверждённый
+``successful_payment``; ``invoiceClosed`` здесь не обрабатывается вообще.
+
+Регистрация: ``setup_shop(service)`` в bot wiring + ``shop_router``.
+"""
+from __future__ import annotations
+
+import asyncio
+import logging
+
+from aiogram import F, Router, types
+from aiogram.filters import Command
+
+from services.shop_orders import OrderStatus
+from services.shop_service import (
+    AdminRequired,
+    NoInvoiceRequired,
+    PaymentHandlingResult,
+    PurchaseResult,
+    ShopPaymentService,
+    ShopProductOffer,
+)
+from services.stars_payments import PaymentConfigError
+
+logger = logging.getLogger(__name__)
+
+shop_router = Router(name="shop")
+_shop_service: ShopPaymentService | None = None
+
+
+def setup_shop(service: ShopPaymentService) -> None:
+    global _shop_service
+    _shop_service = service
+
+
+def get_shop_service() -> ShopPaymentService | None:
+    return _shop_service
+
+
+@shop_router.pre_checkout_query()
+async def shop_pre_checkout(query: types.PreCheckoutQuery) -> None:
+    service = _shop_service
+    if service is None:
+        await query.answer(ok=False,
+                           error_message="Магазин временно недоступен")
+        return
+    try:
+        # Telegram требует ответ ≤10 с. Внутри только локальные чтения и
+        # криптография; ограничиваем ожидание, чтобы зависший store не
+        # оставил pre-checkout без ответа.
+        await asyncio.wait_for(
+            service.handle_pre_checkout(
+                query_id=str(query.id),
+                payer_user_id=int(query.from_user.id),
+                currency=str(query.currency),
+                total_amount=int(query.total_amount),
+                invoice_payload=str(query.invoice_payload)),
+            timeout=8.0)
+    except asyncio.TimeoutError:
+        logger.warning("[shop] pre-checkout store timeout")
+        try:
+            await query.answer(ok=False,
+                               error_message="Не удалось проверить счёт")
+        except Exception:      # noqa: BLE001
+            logger.warning("[shop] pre-checkout answer failed", exc_info=True)
+    except Exception:      # noqa: BLE001 — Telegram обязан получить ответ
+        logger.warning("[shop] pre-checkout handler error", exc_info=True)
+        try:
+            await query.answer(ok=False,
+                               error_message="Не удалось проверить счёт")
+        except Exception:      # noqa: BLE001
+            logger.warning("[shop] pre-checkout answer failed", exc_info=True)
+
+
+@shop_router.message(F.successful_payment)
+async def shop_successful_payment(message: types.Message) -> None:
+    service = _shop_service
+    payment = message.successful_payment
+    if service is None or payment is None:
+        return
+    payer = message.from_user.id if message.from_user else 0
+    try:
+        result = await service.handle_successful_payment(
+            payer_user_id=int(payer), chat_id=message.chat.id,
+            currency=str(payment.currency),
+            total_amount=int(payment.total_amount),
+            invoice_payload=str(payment.invoice_payload),
+            charge_id=str(payment.telegram_payment_charge_id),
+            provider_charge_id=payment.provider_payment_charge_id,
+            paid_at=message.date)
+    except Exception:      # noqa: BLE001 — не теряем факт оплаты молча
+        logger.warning("[shop] successful_payment handler error",
+                       exc_info=True)
+        await _reply(message, "Оплата получена, но подтверждение не "
+                              "завершилось. Напишите /paysupport.")
+        return
+    if result.notify:
+        await _reply(message, _payment_user_text(result))
+
+
+@shop_router.message(Command("shop"))
+async def shop_command(message: types.Message) -> None:
+    """`/shop` — витрина, `/shop buy <товар> [часы] [key=value]` — checkout."""
+    service = _shop_service
+    if service is None:
+        await _reply(message, "Магазин временно недоступен.")
+        return
+    actor = message.from_user
+    if actor is None:
+        await _reply(message, "Не удалось определить покупателя.")
+        return
+    args = (message.text or "").split()
+    rest = args[1:]
+    if not rest or rest[0].lower() in ("list", "список"):
+        await _shop_send_listing(service, message)
+        return
+    if rest[0].lower() in ("buy", "купить"):
+        rest = rest[1:]
+    if not rest:
+        await _shop_send_listing(service, message)
+        return
+    product, hours, target, error = _parse_shop_args(rest)
+    if error is not None:
+        await _reply(message, error)
+        return
+    try:
+        result = await service.start_purchase(
+            product, user_id=int(actor.id), chat_id=message.chat.id,
+            duration_seconds=(hours * 3600 if hours else None),
+            target=target)
+    except PaymentConfigError:
+        await _reply(message, "Платная покупка временно недоступна.")
+        return
+    except AdminRequired:
+        await _reply(message, "Для бесплатного админ-запуска нужен "
+                              "глобальный администратор.")
+        return
+    except NoInvoiceRequired:
+        await _reply(message, "Для этого товара счёт не требуется.")
+        return
+    except Exception as exc:      # noqa: BLE001 — no stack trace to chat
+        logger.info("[shop] checkout rejected | product=%s | reason=%s",
+                    product, exc.__class__.__name__)
+        await _reply(message, _checkout_rejection_text(exc))
+        return
+    await _reply(message, _purchase_text(result))
+
+
+async def _shop_send_listing(service: ShopPaymentService,
+                             message: types.Message) -> None:
+    actor = message.from_user
+    try:
+        views = await service.list_offers(
+            user_id=int(actor.id), chat_id=message.chat.id)
+    except PaymentConfigError:
+        await _reply(message, "Магазин пока не открыт: нет реального "
+                              "контекста доступности.")
+        return
+    except Exception:      # noqa: BLE001
+        logger.info("[shop] listing failed", exc_info=True)
+        await _reply(message, "Не удалось получить витрину. Попробуйте позже.")
+        return
+    await _reply(message, _listing_text(views))
+
+
+def _parse_shop_args(rest: list[str]) -> tuple[str, int | None, dict | None,
+                                              str | None]:
+    product = rest[0].strip().lower()
+    hours: int | None = None
+    target: dict = {}
+    tokens = list(rest[1:])
+    index = 0
+    while index < len(tokens):
+        value = tokens[index].strip()
+        index += 1
+        if not value:
+            continue
+        if hours is None and value.isdigit():
+            hours = int(value)
+            if hours <= 0:
+                return product, None, None, "Срок задаётся целым числом часов."
+            continue
+        if "=" not in value:
+            return product, None, None, (
+                "Цель задаётся парами key=value, например user_id=123.")
+        key, raw = value.split("=", 1)
+        key = key.strip()
+        raw = raw.strip()
+        if not key:
+            return product, None, None, "Пустое значение цели."
+        if key == "prompt":
+            # Prompt — свободный пользовательский текст: всё оставшееся после
+            # `prompt=` относится к запросу, а не требует key=value на слово.
+            tail = [token.strip() for token in tokens[index:]
+                    if token.strip()]
+            combined = " ".join([raw] + tail).strip()
+            if not combined:
+                return product, None, None, "Пустое значение цели."
+            target[key] = combined
+            break
+        if not raw:
+            return product, None, None, "Пустое значение цели."
+        if key in ("user_id", "message_id"):
+            if not raw.lstrip("-").isdigit():
+                return product, None, None, f"{key} должен быть числом."
+            target[key] = int(raw)
+        elif key == "action":
+            target[key] = raw
+        elif key == "chat_id":
+            # Клиент не назначает область: chat_id берётся из update.
+            continue
+        else:
+            target[key] = raw
+    return product, hours, (target or None), None
+
+
+def _listing_text(views: list[ShopProductOffer]) -> str:
+    lines = ["Магазин Adminbot:"]
+    for view in views:
+        title = view.product.title
+        key = view.product.key.value
+        if view.error or not view.offers:
+            lines.append(f"• {title} ({key}) — недоступно сейчас")
+            continue
+        prices = " · ".join(
+            f"{_price_text(offer)}" for offer in view.offers)
+        status = "доступно" if view.available else "недоступно"
+        lines.append(f"• {title} ({key}) — {prices} — {status}")
+        if not view.available:
+            reasons = view.default_offer.reasons if view.default_offer else ()
+            if reasons:
+                lines.append("  причина: " + ", ".join(
+                    _reason_text(r) for r in reasons))
+    lines.append("Купить: /shop buy <товар> [часы] [user_id=…]")
+    return "\n".join(lines)
+
+
+_REASON_TEXT = {
+    "module_disabled": "магазин временно закрыт",
+    "product_disabled": "товар отключён",
+    "price_missing": "цена не настроена",
+    "invalid_price": "цена настроена неверно",
+    "not_permitted": "покупка недоступна этому пользователю",
+    "slot_occupied": "слот занят",
+    "vote_unavailable": "голосование недоступно",
+    "target_unavailable": "нужна корректная цель действия",
+    "executor_unavailable": "исполнитель недоступен",
+    "invalid_duration": "недопустимый срок",
+    "invalid_tier": "тариф не настроен",
+    "directive_not_allowed": "директива не разрешена",
+    "invalid_scope": "не выбран чат",
+}
+
+
+def _reason_text(reason) -> str:
+    value = getattr(reason, "value", str(reason))
+    return _REASON_TEXT.get(value, value)
+
+
+def _price_text(offer) -> str:
+    if offer.price_xtr == 0:
+        return "Бесплатно"
+    if offer.price_xtr is None:
+        return "цена не настроена"
+    label = offer.tier.label if offer.tier is not None else ""
+    suffix = f"/{label}" if label else ""
+    return f"{offer.price_xtr} ★{suffix}"
+
+
+def _purchase_text(result: PurchaseResult) -> str:
+    if result.invoice is not None:
+        return (f"Счёт на {result.invoice.amount_xtr} ★ выставлен. "
+                "После оплаты заказ запустится автоматически. "
+                f"ID заказа: {result.order.order_id}")
+    if result.free_result is not None:
+        return (f"{_free_user_text(result.free_result)} "
+                f"ID заказа: {result.order.order_id}")
+    return "Заказ создан, но запуск не подтверждён. Напишите /paysupport."
+
+
+def _checkout_rejection_text(exc: Exception) -> str:
+    from services import shop_catalog
+    if isinstance(exc, shop_catalog.OfferUnavailable):
+        reasons = {r.value for r in exc.reasons}
+        if "slot_occupied" in reasons:
+            return "Слот занят: сначала завершится текущая платная сессия."
+        if "vote_unavailable" in reasons:
+            return "Голосование сейчас недоступно в этом чате."
+        if "target_unavailable" in reasons:
+            return "Нужна корректная типизированная цель действия."
+        if "not_permitted" in reasons:
+            return "Покупка недоступна для этого пользователя."
+        if "executor_unavailable" in reasons:
+            return "Исполнитель товара недоступен: оплата не открывается."
+        return "Товар сейчас недоступен для покупки."
+    return "Не удалось начать покупку. Stars не списывались."
+
+
+@shop_router.message(Command("paysupport"))
+async def shop_paysupport(message: types.Message) -> None:
+    service = _shop_service
+    args = (message.text or "").split(maxsplit=1)
+    order_id = args[1].strip() if len(args) > 1 else None
+    if service is None:
+        await _reply(message, "Поддержка магазина временно недоступна.")
+        return
+    actor = getattr(message, "from_user", None)
+    await _reply(message, await service.paysupport_text(
+        order_id=order_id,
+        requesting_user_id=(int(actor.id) if actor is not None else None)))
+
+
+@shop_router.message(Command("shop_admin"))
+async def shop_admin_free(message: types.Message) -> None:
+    service = _shop_service
+    if service is None:
+        await _reply(message, "Магазин временно недоступен.")
+        return
+    args = (message.text or "").split()
+    if len(args) < 2:
+        await _reply(message, "Использование: /shop_admin <товар> [часы]")
+        return
+    product, hours = args[1], None
+    if len(args) > 2:
+        try:
+            hours = max(1, int(args[2]))
+        except ValueError:
+            await _reply(message, "Срок задаётся целым числом часов.")
+            return
+    try:
+        result = await service.admin_execute(
+            product, user_id=message.from_user.id,
+            chat_id=message.chat.id,
+            duration_seconds=(hours * 3600 if hours else None))
+    except AdminRequired:
+        await _reply(message, "Недоступно: нужен глобальный администратор.")
+        return
+    except Exception:      # noqa: BLE001 — no stack trace to chat
+        logger.info("[shop] admin free path rejected", exc_info=True)
+        await _reply(message, "Бесплатный запуск не удался; Stars не "
+                              "списывались.")
+        return
+    await _reply(message, _free_user_text(result))
+
+
+@shop_router.message(Command("shop_free"))
+async def shop_free(message: types.Message) -> None:
+    service = _shop_service
+    if service is None:
+        await _reply(message, "Магазин временно недоступен.")
+        return
+    args = (message.text or "").split()
+    if len(args) < 2:
+        await _reply(message, "Использование: /shop_free <товар> [часы]")
+        return
+    product, hours = args[1], None
+    if len(args) > 2:
+        try:
+            hours = max(1, int(args[2]))
+        except ValueError:
+            await _reply(message, "Срок задаётся целым числом часов.")
+            return
+    try:
+        result = await service.start_free_user(
+            product, user_id=message.from_user.id,
+            chat_id=message.chat.id,
+            duration_seconds=(hours * 3600 if hours else None))
+    except NoInvoiceRequired:
+        await _reply(message, "Этот товар не бесплатный. Создайте счёт.")
+        return
+    except Exception:      # noqa: BLE001
+        logger.info("[shop] free path rejected", exc_info=True)
+        await _reply(message, "Бесплатный запуск не удался; Stars не "
+                              "списывались.")
+        return
+    await _reply(message, _free_user_text(result))
+
+
+@shop_router.message(Command("shop_reconcile"))
+async def shop_reconcile(message: types.Message) -> None:
+    """Admin-only read-only сверка с getStarTransactions (без мутаций)."""
+    service = _shop_service
+    if service is None:
+        await _reply(message, "Магазин временно недоступен.")
+        return
+    actor = message.from_user
+    try:
+        allowed = bool(actor is not None and await service.grants.is_global_admin(
+            int(actor.id), message.chat.id))
+    except Exception:      # noqa: BLE001 — ACL unavailable means deny
+        allowed = False
+    if not allowed:
+        await _reply(message, "Недоступно: нужен глобальный администратор.")
+        return
+    try:
+        report = await service.reconcile_star_transactions()
+    except Exception:      # noqa: BLE001 — no stack trace / no secret in chat
+        logger.warning("[shop] star reconciliation failed", exc_info=True)
+        await _reply(message, "Сверка не удалась. Секрет/доступ Telegram "
+                              "проверьте в логах.")
+        return
+    await _reply(message, report.summary_text())
+
+
+def _payment_user_text(result: PaymentHandlingResult) -> str:
+    outcome = result.outcome
+    if outcome in ("credited", "replayed") and result.enqueued:
+        return "Оплата получена. Запускаю заказ."
+    if outcome in ("late_payment", "duplicate_charge", "unsolicited_payment"):
+        if result.refund_pending:
+            # The outbox row is already durable; only now may we promise a
+            # refund. The worker performs the actual refundStarPayment.
+            return ("Оплата получена и сохранена, но заказ не активен. "
+                    "Возврат Stars поставлен в очередь; статус — /paysupport.")
+        if result.durable:
+            return ("Оплата сохранена, но заказ не активен. Автоматический "
+                    "возврат не создан; напишите /paysupport.")
+        return ("Оплата получена, но подтверждение не удалось сохранить. "
+                "Напишите /paysupport — платёж нужно проверить вручную.")
+    if outcome == "duplicate_replay":
+        return ("Этот платёж уже привязан к другому заказу; повторно деньги "
+                "не списывались. Напишите /paysupport с ID заказа.")
+    if outcome == "payment_unrecorded":
+        return ("Оплата получена, но подтверждение не удалось сохранить. "
+                "Напишите /paysupport — платёж нужно проверить вручную.")
+    if outcome == "invalid_payload":
+        return ("Не удалось подтвердить оплату. Напишите /paysupport с ID "
+                "заказа.")
+    if (result.order is not None
+            and result.order.status is OrderStatus.AUTHORIZED_UNPAID):
+        return "Бесплатный запуск подтверждён."
+    if result.durable:
+        return ("Платёж подтверждён и записан, но запуск не начался. "
+                "Напишите /paysupport.")
+    return ("Платёж не подтверждён. Напишите /paysupport с ID заказа.")
+
+
+def _free_user_text(result: PaymentHandlingResult) -> str:
+    if result.enqueued:
+        return "Бесплатный запуск подтверждён."
+    return ("Бесплатный запуск авторизован, но исполнение не поставлено в "
+            "очередь. Напишите /paysupport.")
+
+
+async def _reply(message: types.Message, text: str) -> None:
+    try:
+        await message.answer(text)
+    except Exception:      # noqa: BLE001
+        logger.warning("[shop] reply failed", exc_info=True)
+
+
+__all__ = ["get_shop_service", "setup_shop", "shop_router"]

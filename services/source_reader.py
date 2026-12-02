@@ -612,7 +612,8 @@ def _local_source_state(*, identity: dict, root_source: str,
         # Чужой репозиторий не может служить источником собственного кода.
         verification = LOCAL_VERIFICATION_ORIGIN_MISMATCH
         reason = "repo_origin_mismatch"
-    elif identity_code == "verified_deployed":
+    elif identity_code in ("verified_deployed",
+                           "verified_running_checkout"):
         verification = (LOCAL_VERIFICATION_VERIFIED_RUNNING if is_runtime_root
                         else LOCAL_VERIFICATION_VERIFIED_SNAPSHOT)
     elif revision_kind == LOCAL_REVISION_CHECKOUT:
@@ -632,11 +633,29 @@ def _local_source_state(*, identity: dict, root_source: str,
         verification = LOCAL_VERIFICATION_RUNNING_UNVERIFIED
     else:
         verification = LOCAL_VERIFICATION_LOCAL_SNAPSHOT
+    deployed_matches_checkout = bool(
+        deployed_sha and checkout_sha and deployed_sha == checkout_sha)
     if verification == LOCAL_VERIFICATION_VERIFIED_RUNNING:
-        note = ("локальный код работающей версии подтверждён: deployed SHA "
-                "совпадает с checkout, рабочее дерево чистое")
+        if deployed_matches_checkout:
+            note = ("локальный код работающей версии подтверждён: deployed SHA "
+                    "совпадает с checkout, рабочее дерево чистое")
+        else:
+            # deployed_sha неизвестен (устаревший/отсутствующий манифест) —
+            # подтверждены только live-факты работающего checkout, а не
+            # совпадение deployed SHA. Утверждать совпадение нельзя.
+            manifest_state = ("deploy-манифест устарел"
+                              if identity.get("manifest_stale")
+                              else "deployed SHA неизвестен")
+            note = ("локальный код работающей версии подтверждён по live-"
+                    "фактам: процесс запущен после HEAD-коммита, рабочее "
+                    f"дерево чистое, версия совпадает; {manifest_state}, "
+                    "deployed SHA не подтверждён и с checkout не сравнивается")
     elif verification == LOCAL_VERIFICATION_VERIFIED_SNAPSHOT:
-        note = "подтверждённый локальный snapshot деплой-версии"
+        if deployed_matches_checkout:
+            note = "подтверждённый локальный snapshot деплой-версии"
+        else:
+            note = ("читается локальный snapshot checkout; deployed-манифест "
+                    "устарел или отсутствует, deployed SHA не подтверждён")
     elif verification == LOCAL_VERIFICATION_DEPLOYED_FILES:
         note = ("читаются выложенные файлы работающей версии без Git-истории: "
                 "SHA не подтверждён, сверена только метка версии манифеста")
@@ -652,10 +671,15 @@ def _local_source_state(*, identity: dict, root_source: str,
     elif verification == LOCAL_VERIFICATION_UNAVAILABLE:
         note = "локальный источник недоступен (права/файлы/корень)"
     if git_present:
+        # «verified_deployed» — только когда deployed SHA реально известен и
+        # совпадает с checkout. При устаревшем манифесте подтверждён лишь
+        # работающий checkout (verification=verified_running), а deployment
+        # identity остаётся неизвестной: не выдаём её за verified.
         local_source_verification = (
             "verified_deployed"
-            if verification in (LOCAL_VERIFICATION_VERIFIED_RUNNING,
-                               LOCAL_VERIFICATION_VERIFIED_SNAPSHOT)
+            if (deployed_matches_checkout
+                and verification in (LOCAL_VERIFICATION_VERIFIED_RUNNING,
+                                     LOCAL_VERIFICATION_VERIFIED_SNAPSHOT))
             else "local_unverified")
     elif identity:
         local_source_verification = "local_unverified"
@@ -672,6 +696,9 @@ def _local_source_state(*, identity: dict, root_source: str,
         "repo_origin_match": git_origin_match,
         "git_present": git_present,
         "manifest_present": manifest_version is not None,
+        "manifest_stale": bool(identity.get("manifest_stale")),
+        "manifest_stale_reason": str(
+            identity.get("manifest_stale_reason") or ""),
         "identity_code": identity_code,
         "identity_reason": str(identity.get("reason") or ""),
         "deployed_sha": deployed_sha or None,
@@ -703,6 +730,7 @@ def _local_source_public(record: dict) -> dict:
     keys = (
         "schema", "root_source", "is_runtime_root", "repo_origin",
         "repo_origin_match", "git_present", "manifest_present",
+        "manifest_stale", "manifest_stale_reason",
         "identity_code", "identity_reason", "deployed_sha", "checkout_sha",
         "dirty", "runtime_version", "manifest_version", "version_consistent",
         "revision", "revision_kind", "verification", "version_verified",
@@ -901,7 +929,8 @@ def resolve_self_repo_identity() -> dict:
     deployed_sha = str(record.get("deployed_sha") or "").strip().lower() or ""
     checkout_sha = str(record.get("checkout_sha") or "").strip().lower() or ""
     local_verification = str(
-        record.get("local_source_verification") or "unknown")
+        local.get("local_source_verification")
+        or record.get("local_source_verification") or "unknown")
     match = (bool(deployed_sha and checkout_sha
                   and deployed_sha == checkout_sha)
              if deployed_sha and checkout_sha else None)
@@ -915,6 +944,10 @@ def resolve_self_repo_identity() -> dict:
             ref_source = "deployed_sha"
         elif deployed_sha:
             ref_source = "local_checkout_unverified"
+        elif verification == LOCAL_VERIFICATION_VERIFIED_RUNNING:
+            # Манифест устарел/недоступен, но live-факты подтверждают, что
+            # процесс исполняет именно этот checkout HEAD.
+            ref_source = "running_checkout"
         else:
             ref_source = "local_snapshot"
     elif usable and revision_kind == LOCAL_REVISION_DEPLOYED_FILES:
@@ -944,6 +977,10 @@ def resolve_self_repo_identity() -> dict:
         note = ("читаются выложенные файлы работающей версии без "
                 "Git-истории: SHA не подтверждён, сверена только метка "
                 "версии манифеста")
+    elif ref_source == "running_checkout":
+        note = ("deployed-манифест устарел или отсутствует; читается checkout "
+                "HEAD, который совпадает с работающим процессом по live-"
+                "фактам (запуск после HEAD-коммита, чистое дерево, версия)")
     elif ref_source == "local_snapshot":
         note = ("deployed SHA недоступен; читается локальный проверяемый "
                 "snapshot, это не доказательство версии работающего процесса")
@@ -965,6 +1002,9 @@ def resolve_self_repo_identity() -> dict:
         "local_source_verification": local_verification,
         "dirty": record.get("dirty"),
         "conflict": list(record.get("conflict") or ()),
+        "manifest_stale": bool(record.get("manifest_stale")),
+        "manifest_stale_reason": str(
+            record.get("manifest_stale_reason") or ""),
         "local_snapshot": usable,
         "identity_error": error,
         "note": note,
@@ -1265,6 +1305,209 @@ def parse_repo_spec(spec: Any) -> tuple[str, str] | None:
     if name.endswith(".git"):
         name = name[:-4]
     return (owner, name) if owner and name else None
+
+
+# ── SELF-DIAG: разрешение «это мой собственный код» без выдуманного slug ─────
+#
+# Модель может назвать собственный репозиторий по-разному: точным
+# ``owner/name``, голым именем проекта, URL (в т.ч. без схемы), путём внутри
+# приложения или именем сервиса модуля. Все эти формы означают ОДНУ
+# каноническую identity, если доказуемо указывают на неё. Внешний
+# ``owner/name``, не совпадающий с каноном, не переписывается: он остаётся
+# внешним запросом. Никакой GitHub-slug не достраивается из догадки.
+
+SELF_REFERENCE_BARE = "bare_name"
+SELF_REFERENCE_REPO = "canonical_repo"
+SELF_REFERENCE_URL = "canonical_url"
+SELF_REFERENCE_PATH = "app_path"
+SELF_REFERENCE_SERVICE = "service_name"
+SELF_REFERENCE_LOOSE = "loose_canonical_slug"
+
+
+def _token_key(value: Any) -> str:
+    """Сравнимая форма имени: регистр и разделители не значимы."""
+    return re.sub(r"[^a-z0-9]+", "", str(value or "").casefold())
+
+
+def _self_origin(origin: Any) -> str:
+    return normalize_repo_origin(origin) or configured_repo_origin()
+
+
+def _resolution_root(root=None) -> Path | None:
+    """Корень для проверки локальных путей/имён модулей (без сети)."""
+    candidates = []
+    if root is not None and str(root).strip():
+        candidates.append(str(root).strip())
+    configured = local_snapshot_root()
+    if configured:
+        candidates.append(configured)
+    runtime = runtime_application_root()
+    if runtime is not None:
+        candidates.append(str(runtime))
+    for raw in candidates:
+        try:
+            candidate = Path(raw)
+            if candidate.is_dir():
+                return candidate.resolve(strict=True)
+        except (OSError, RuntimeError, ValueError):
+            continue
+    return None
+
+
+def _local_relative_file(root: Path | None, rel: Any) -> str:
+    """Существующий файл внутри ``root`` как repo-relative путь, иначе ``""``."""
+    if root is None:
+        return ""
+    text = str(rel or "").strip().replace("\\", "/").strip("/")
+    if not text or re.match(r"^[A-Za-z]:", text) or text.startswith("/"):
+        return ""
+    if any(part == ".." for part in text.split("/")):
+        return ""
+    if path_is_denied(text):
+        return ""
+    try:
+        base = root.resolve(strict=True)
+        resolved = (base / text).resolve(strict=True)
+    except (OSError, RuntimeError, ValueError):
+        return ""
+    try:
+        if not resolved.is_file():
+            return ""
+        relative = resolved.relative_to(base).as_posix()
+    except (OSError, ValueError):
+        return ""
+    if not relative or path_is_denied(relative):
+        return ""
+    return relative
+
+
+def _local_module_path(root: Path | None, token: str) -> str:
+    """Найти файл модуля по голому имени: ``<dir>/<token>.py``."""
+    if root is None:
+        return ""
+    name = str(token or "").strip().strip("/")
+    if not name or "/" in name or "\\" in name:
+        return ""
+    found: list[str] = []
+    root_file = _local_relative_file(
+        root, name if name.endswith(".py") else f"{name}.py")
+    if root_file:
+        found.append(root_file)
+    try:
+        entries = sorted(os.listdir(root), key=str.casefold)
+    except OSError:
+        entries = []
+    for entry in entries:
+        if entry.startswith(".") or entry in _LOCAL_TREE_SKIP_DIRS:
+            continue
+        if not (root / entry).is_dir():
+            continue
+        for rel in (f"{entry}/{name}.py", f"{entry}/{name}/__init__.py"):
+            candidate = _local_relative_file(root, rel)
+            if candidate:
+                found.append(candidate)
+    if not found:
+        return ""
+    return min(found, key=lambda item: (len(item.split("/")), item.casefold()))
+
+
+def resolve_self_repo_reference(value: Any, *, origin: Any = None,
+                                root: Any = None,
+                                loose: bool = False) -> dict | None:
+    """Распознать ссылку/имя/путь как СВОЙ репозиторий (или ``None``).
+
+    ``loose=True`` дополнительно принимает ``owner/name``, у которого
+    владелец ИЛИ имя совпадают с каноническими по ``_token_key``. Это
+    используется только когда сервер уже знает ``diagnostic_research
+    .target == self``: модель назвала собственный код неточно, а не прислала
+    явный внешний репозиторий.
+    """
+    text = _sanitize_diagnostic_text(value).strip().strip("`'\"")
+    text = text.strip()
+    if not text:
+        return None
+    canonical = _self_origin(origin)
+    try:
+        owner, name = canonical.split("/", 1)
+    except ValueError:
+        return None
+    owner_key, name_key = _token_key(owner), _token_key(name)
+    local_root = _resolution_root(root)
+
+    candidate = text
+    if "://" not in candidate and re.match(
+            r"^(?:www\.)?github\.com/", candidate, re.IGNORECASE):
+        candidate = f"https://{candidate}"
+    if "://" in candidate:
+        parsed = parse_source_url(candidate)
+        if parsed is None:
+            return None
+        if not parsed.supported:
+            return None
+        full = normalize_repo_origin(parsed.full_name) if parsed.full_name \
+            else None
+        if full is None or full.casefold() != canonical.casefold():
+            return None
+        inferred = ""
+        if parsed.kind in (KIND_FILE, KIND_README) and parsed.path:
+            inferred = _local_relative_file(local_root, parsed.path) \
+                or parsed.path
+        # Ветка/тег из URL — обозначение GitHub-ссылки, а не выбор чужой
+        # ревизии: собственный код читается локально по текущему HEAD.
+        # Точный 40-hex commit сохраняется (это явная ревизия).
+        url_ref = str(parsed.ref or "")
+        if not re.fullmatch(r"[0-9a-fA-F]{40}", url_ref):
+            url_ref = ""
+        return {"repo": canonical, "path": inferred,
+                "ref": url_ref,
+                "form": SELF_REFERENCE_URL, "requested": text}
+
+    parts = [part for part in text.replace("\\", "/").strip("/").split("/")
+             if part]
+    if (len(parts) >= 2 and parts[0].casefold() == owner.casefold()
+            and parts[1].casefold() == name.casefold()):
+        tail = "/".join(parts[2:]).split("?", 1)[0].split("#", 1)[0]
+        tail = tail.rstrip("/")
+        if tail.endswith(".git"):
+            tail = tail[:-4]
+        inferred = ""
+        if tail and not path_is_denied(tail):
+            inferred = _local_relative_file(local_root, tail) or tail
+        return {"repo": canonical, "path": inferred,
+                "form": SELF_REFERENCE_REPO, "requested": text}
+
+    normalized = normalize_repo_origin(text)
+    if normalized is not None and normalized.casefold() == canonical.casefold():
+        return {"repo": canonical, "path": "",
+                "form": SELF_REFERENCE_REPO, "requested": text}
+
+    if local_root is not None and parts:
+        candidates = [text]
+        if len(parts) >= 2:
+            candidates.extend((f"{text}.py", f"{text}/__init__.py"))
+        for rel in candidates:
+            local = _local_relative_file(local_root, rel)
+            if local:
+                return {"repo": canonical, "path": local,
+                        "form": SELF_REFERENCE_PATH, "requested": text}
+
+    if len(parts) == 1:
+        bare = parts[0][:-4] if parts[0].endswith(".git") else parts[0]
+        if bare.casefold() == name.casefold() or (
+                loose and _token_key(bare) in (owner_key, name_key)):
+            return {"repo": canonical, "path": "",
+                    "form": SELF_REFERENCE_BARE, "requested": text}
+        local = _local_module_path(local_root, bare)
+        if local:
+            return {"repo": canonical, "path": local,
+                    "form": SELF_REFERENCE_SERVICE, "requested": text}
+
+    if loose and len(parts) == 2:
+        if (_token_key(parts[0]) == owner_key
+                or _token_key(parts[1]) == name_key):
+            return {"repo": canonical, "path": "",
+                    "form": SELF_REFERENCE_LOOSE, "requested": text}
+    return None
 
 
 # ── провайдер (Protocol) и единственная реализация — GitHub ──────────────────
@@ -1666,6 +1909,10 @@ class LocalSnapshotProvider:
                 "local_source_verification": "unknown",
                 "deployed_sha": None, "runtime_version": None,
                 "manifest_version": None, "version_consistent": None,
+                # N7: при недоступном корне состояние манифеста неизвестно,
+                # а не «не устарел» (false).
+                "manifest_stale": None,
+                "manifest_stale_reason": "root_unavailable",
                 "revision": "", "revision_kind": LOCAL_REVISION_NONE,
                 "verification": LOCAL_VERIFICATION_UNAVAILABLE,
                 "version_verified": False, "commit_bound": False,
@@ -1708,10 +1955,13 @@ class LocalSnapshotProvider:
             "dirty": dirty if isinstance(dirty, bool) else None,
             "branch": str(local_identity.get("branch") or "") or None,
             "local_source_verification": str(
-                record.get("local_source_verification") or "unknown"),
+                state.get("local_source_verification") or "unknown"),
             "deployed_sha": state.get("deployed_sha"),
             "runtime_version": state.get("runtime_version"),
             "manifest_version": state.get("manifest_version"),
+            "manifest_stale": bool(state.get("manifest_stale")),
+            "manifest_stale_reason": str(
+                state.get("manifest_stale_reason") or ""),
             "version_consistent": state.get("version_consistent"),
             "revision": state.get("revision"),
             "revision_kind": state.get("revision_kind"),
@@ -2713,6 +2963,44 @@ class SourceReader:
         path = _sanitize_diagnostic_text(path)
         symbol = _sanitize_diagnostic_text(symbol)
         language = _sanitize_diagnostic_text(language)
+        # SELF-DIAG: собственный код может быть назван голым именем, URL без
+        # схемы, путём внутри приложения или именем сервиса. Такие формы
+        # сводятся к канонической identity ДО discovery, поэтому локальный
+        # провайдер выбирается без сетевого 404.
+        requested_url = str(url or "").strip()
+        requested_repo = str(repo or "").strip()
+        self_resolution = None
+        if requested_url:
+            self_resolution = resolve_self_repo_reference(
+                requested_url, origin=self._origin(),
+                root=_resolution_root())
+            if self_resolution is not None:
+                url = ""
+                repo = self_resolution["repo"]
+                if not str(path or "").strip():
+                    path = self_resolution.get("path") or ""
+                if not str(ref or "").strip():
+                    ref = self_resolution.get("ref") or ""
+        elif requested_repo:
+            self_resolution = resolve_self_repo_reference(
+                requested_repo, origin=self._origin(),
+                root=_resolution_root())
+            if self_resolution is not None:
+                repo = self_resolution["repo"]
+                if not str(path or "").strip():
+                    path = self_resolution.get("path") or ""
+                if not str(ref or "").strip():
+                    ref = self_resolution.get("ref") or ""
+        if self_resolution is not None:
+            state.repo_resolution = {
+                "requested": str(self_resolution.get("requested") or ""),
+                "resolved_repo": repo,
+                "form": str(self_resolution.get("form") or ""),
+                "match": "self_canonical",
+                "is_self": True,
+                "canonical_repo": self._origin(),
+                "path": str(path or ""),
+            }
         state.query = str(query or context_query or "").strip()[:500]
         state.requested_ref_original = str(ref or "").strip()
         state.requested_commit = (
@@ -2918,6 +3206,29 @@ class SourceReader:
             spec = parse_repo_spec(repo)
             if spec is not None:
                 owner, name = spec
+            elif str(repo or "").strip():
+                # Модель передала `repo`, но это не owner/name и не форма,
+                # распознанная как собственный код. Молчаливая подмена
+                # поиском по query выдала бы чужой репозиторий за ответ.
+                requested = _sanitize_diagnostic_text(
+                    str(repo or "").strip())
+                canonical = self._origin()
+                state.repo_resolution = {
+                    "requested": requested,
+                    "resolved_repo": "",
+                    "form": "unparsed_repo_argument",
+                    "match": "unknown_external",
+                    "is_self": False,
+                    "canonical_repo": canonical,
+                    "path": "",
+                    "message": (
+                        f"Repository argument {requested!r} is not a valid "
+                        f"owner/name and does not resolve to the canonical "
+                        f"self-repository {canonical}. No remote lookup or "
+                        f"own-code fallback was applied."),
+                }
+                raise SourceFetchError(ERR_SOURCE_MISSING, STAGE_DISCOVER,
+                                       detail="repo_not_found")
         if owner and name:
             provider = self._provider_for(f"{owner}/{name}")
             state.provider = provider
@@ -2932,6 +3243,41 @@ class SourceReader:
                     provider = state.provider
                     info = await provider.resolve_repo(owner, name)
             if info is None:
+                requested = f"{owner}/{name}"
+                is_self = self._is_self_repo(requested)
+                canonical = self._origin()
+                if is_self:
+                    state.repo_resolution = {
+                        "requested": _sanitize_diagnostic_text(requested),
+                        "resolved_repo": requested,
+                        "form": SELF_REFERENCE_REPO,
+                        "match": "self_unavailable",
+                        "is_self": True,
+                        "canonical_repo": canonical,
+                        "path": "",
+                        "message": (
+                            "The canonical self-repository is known, but no "
+                            "readable local snapshot is available in this "
+                            "process."),
+                    }
+                else:
+                    # Явный внешний repo не найден: это типизированный
+                    # unknown external, а не повод молча выдать удалённый 404
+                    # за собственный код. Каноническая identity указана рядом,
+                    # чтобы модель могла отличить её от запрошенной.
+                    state.repo_resolution = {
+                        "requested": _sanitize_diagnostic_text(requested),
+                        "resolved_repo": requested,
+                        "form": "external_repo",
+                        "match": "unknown_external",
+                        "is_self": False,
+                        "canonical_repo": canonical,
+                        "path": "",
+                        "message": (
+                            f"Repository {requested} was not found or is not "
+                            f"public; it is not the canonical self-repository "
+                            f"{canonical}. No own-code fallback was applied."),
+                    }
                 raise SourceFetchError(ERR_SOURCE_MISSING, STAGE_DISCOVER,
                                        http=404, detail="repo_not_found")
             _emit_stage(STAGE_DISCOVER, "success",
@@ -4443,6 +4789,7 @@ class SourceReader:
             "host": host,
             "provider": provider_name,
             "repo": state.repo,
+            "repo_resolution": dict(state.repo_resolution or {}),
             "ref": state.requested_ref,
             "commit": "",
             "path": "",
@@ -4510,6 +4857,8 @@ class SourceReader:
         local = self._local_verification(state)
         deployed = self._deployed_sha_hint()
         fallback = state.remote_fallback
+        manifest_stale = False
+        manifest_stale_reason = ""
         if provider_name == PROVIDER_LOCAL:
             record = local or self._local_source or {}
             verification = str(record.get("verification")
@@ -4519,6 +4868,13 @@ class SourceReader:
             version_verified = bool(record.get("version_verified"))
             note = str(record.get("note") or "")
             root_source = str(record.get("root_source") or "")
+            # N7: None означает «состояние манифеста неизвестно» (например,
+            # локальный корень недоступен), а не «манифест не устарел».
+            observed_stale = record.get("manifest_stale")
+            manifest_stale = (observed_stale
+                              if isinstance(observed_stale, bool) else None)
+            manifest_stale_reason = str(
+                record.get("manifest_stale_reason") or "")
         elif self._is_self_repo(repo):
             verification = ("remote_deployed_commit"
                             if deployed and revision == deployed
@@ -4549,6 +4905,8 @@ class SourceReader:
             "version_verified": version_verified,
             "root_source": root_source,
             "note": note,
+            "manifest_stale": manifest_stale,
+            "manifest_stale_reason": manifest_stale_reason,
             "fallback": dict(fallback) if fallback else None,
             "exact_remote_commit_available": (
                 deployed if (provider_name == PROVIDER_LOCAL
@@ -4641,6 +4999,8 @@ class _RunState:
     requested_ref: str = ""
     #: Исходный ref запроса (до fallback) — для provenance/source selection.
     requested_ref_original: str = ""
+    #: Как модель назвала репозиторий и во что это разрешилось (без догадок).
+    repo_resolution: dict = field(default_factory=dict)
     #: 40-hex commit, если запрос требовал точную ревизию (revision_mismatch).
     requested_commit: str = ""
     #: Запрос/кандидат исследования (echo в payload + cursor identity).
@@ -5395,6 +5755,7 @@ def _local_bytes_verified(local: dict, commit: str) -> bool:
 def _local_source_note(local: dict) -> str:
     """Человекочитаемая пометка источника (§3.4 + SXR-E3), без путей хоста."""
     verification = str(local.get("local_source_verification") or "unknown")
+    source_verification = str(local.get("verification") or "")
     sha = str(local.get("checkout_sha") or "")
     dirty = local.get("dirty")
     revision_kind = str(local.get("revision_kind") or "")
@@ -5404,6 +5765,11 @@ def _local_source_note(local: dict) -> str:
         prefix = f"локальная копия {sha}" if sha else "локальная копия"
     if verification == "verified_deployed":
         return f"{prefix}: подтверждённая ревизия"
+    if source_verification == LOCAL_VERIFICATION_VERIFIED_RUNNING:
+        return (f"{prefix}: live-факты подтверждают работающий checkout "
+                "(процесс после HEAD, чистое дерево, совпадающая версия); "
+                "deployed-манифест устарел или неизвестен, deployed SHA не "
+                "подтверждён")
     if dirty is True:
         return (f"{prefix}: рабочее дерево изменено; тождество исполняемой "
                 "ревизии не подтверждено")

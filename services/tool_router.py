@@ -4701,6 +4701,8 @@ class ToolRouter:
         if not query:
             query = str(getattr(ctx, "query", "") or "").strip()
         repo = str(args.get("repo") or "").strip()
+        path = str(args.get("path") or "").strip()
+        ref = str(args.get("ref") or "").strip()
         # SELF-DIAG-01 corrective (§3/§4): структурированное решение модели
         # `target=self` разрешает серверную каноническую identity своего repo.
         # Это исполнение решения, а не угадывание по словам/URL; аргументы
@@ -4708,18 +4710,47 @@ class ToolRouter:
         _diag = getattr(ctx, "diagnostic_research", None)
         diag_ctx = _diag if isinstance(_diag, dict) \
             and str(_diag.get("target") or "") == "self" else None
+        _diag_repo = str((diag_ctx or {}).get("repo") or "").strip()
+        _requested_repo = repo
+        _requested_url = url
+        _self_resolution = None
+        # Собственный код может быть назван голым именем, URL без схемы,
+        # путём внутри приложения или именем сервиса. Такие формы сводятся к
+        # канонической identity ДО провайдера, поэтому локальный источник
+        # читается без сетевого 404. Внешний owner/name не переписывается.
+        if url:
+            _self_resolution = _sr.resolve_self_repo_reference(
+                url, origin=_diag_repo or None, loose=diag_ctx is not None)
+            if _self_resolution is not None:
+                url = ""
+                repo = _self_resolution["repo"]
+                if not path:
+                    path = _self_resolution.get("path") or ""
+                if not ref and _self_resolution.get("ref"):
+                    ref = str(_self_resolution.get("ref") or "").strip()
+        elif repo:
+            _self_resolution = _sr.resolve_self_repo_reference(
+                repo, origin=_diag_repo or None, loose=diag_ctx is not None)
+            if _self_resolution is not None:
+                repo = _self_resolution["repo"]
+                if not path:
+                    path = _self_resolution.get("path") or ""
+                if not ref and _self_resolution.get("ref"):
+                    ref = str(_self_resolution.get("ref") or "").strip()
         if diag_ctx is not None and not repo and not url:
-            repo = str(diag_ctx.get("repo") or "").strip()
-        ref = str(args.get("ref") or "").strip()
+            repo = _diag_repo
+            _self_resolution = {"repo": repo, "path": "",
+                                "form": "diagnostic_identity",
+                                "requested": _requested_repo or _requested_url}
         if (diag_ctx is not None and not ref and repo
-                and repo.casefold() == str(diag_ctx.get("repo") or "").casefold()):
+                and repo.casefold() == _diag_repo.casefold()):
             ref = str(diag_ctx.get("ref") or "").strip()
         if diag_ctx is not None and not ref and url:
             try:
                 _parsed_diag = _sr.parse_source_url(url)
                 if (_parsed_diag is not None
                         and str(_parsed_diag.repo or "").casefold()
-                        == str(diag_ctx.get("repo") or "").casefold()):
+                        == _diag_repo.casefold()):
                     ref = str(diag_ctx.get("ref") or "").strip()
             except Exception:      # pragma: no cover - защитная ветка
                 pass
@@ -4729,7 +4760,6 @@ class ToolRouter:
                                "retryable": False,
                                "stage": _sr.STAGE_DISCOVER},
                               ensure_ascii=False)
-        path = str(args.get("path") or "").strip()
         symbol = str(args.get("symbol") or "").strip()
         line_start = args.get("line_start")
         line_end = args.get("line_end")
@@ -4794,6 +4824,72 @@ class ToolRouter:
             context_query=str(getattr(ctx, "query", "") or ""),
             chat_id=chat_id, budget_enforced=bool(budget["enforced"]),
             cursor=cursor)
+        # Если сервер уже знает `target=self`, а модель прислала внешний
+        # repo, который не существует, разрешён ровно один retry с
+        # канонической identity: это исполнение решения «мой код», а не
+        # подмена явной внешней ссылки (URL не переписывается).
+        _retried = None
+        if (diag_ctx is not None and _requested_repo and not _requested_url
+                and _self_resolution is None and not cursor
+                and _diag_repo
+                and str(_requested_repo).casefold() != _diag_repo.casefold()
+                and str(payload.get("status") or "") == _sr.STATUS_ERROR
+                and str(payload.get("stage") or "") == _sr.STAGE_DISCOVER
+                and str(payload.get("error") or "") == _sr.ERR_SOURCE_MISSING):
+            _first_error = payload.get("error_detail")
+            _first_error = (_first_error if isinstance(_first_error, dict)
+                            else {})
+            _retry_ref = str(diag_ctx.get("ref") or "").strip()
+            _retry_payload = await reader.run(
+                operation=operation, url="", repo=_diag_repo, query=query,
+                ref=_retry_ref, path=path, symbol=symbol,
+                line_start=line_start, line_end=line_end,
+                follow=args.get("follow"),
+                language=str(args.get("language") or ""),
+                budget_chars=int(window.effective_limit or 0),
+                context_query=str(getattr(ctx, "query", "") or ""),
+                chat_id=chat_id, budget_enforced=bool(budget["enforced"]),
+                cursor="")
+            _retried = {
+                "from": _requested_repo,
+                "to": _diag_repo,
+                "reason": "self_target_repo_unresolved",
+                "discarded_error": str(_first_error.get("code") or ""),
+                "discarded_http": int(_first_error.get("http") or 0),
+                "network_calls_before": int(
+                    payload.get("network_calls") or 0),
+            }
+            payload = _retry_payload
+            repo, url, ref = _diag_repo, "", _retry_ref
+            identity = self._source_identity(url=url, repo=repo, ref=ref,
+                                             path=path, symbol=symbol)
+            logger.info("[tools] read_source_code canonical retry | "
+                        "from=%s | to=%s | reason=self_target",
+                        _retried["from"], _retried["to"])
+        if _self_resolution is not None:
+            payload["repo_resolution"] = {
+                "requested": str(_self_resolution.get("requested") or ""),
+                "resolved_repo": repo,
+                "form": str(_self_resolution.get("form") or ""),
+                "match": "self_canonical",
+                "is_self": True,
+                "canonical_repo": _diag_repo or _sr.configured_repo_origin(),
+                "path": str(path or ""),
+            }
+        elif _retried is not None:
+            resolution = payload.get("repo_resolution")
+            resolution = resolution if isinstance(resolution, dict) else {}
+            resolution.update({
+                "requested": _retried["from"],
+                "resolved_repo": repo,
+                "form": "canonical_retry",
+                "match": "self_canonical_retry",
+                "is_self": True,
+                "canonical_repo": _diag_repo,
+                "path": str(path or ""),
+            })
+            payload["repo_resolution"] = resolution
+            payload["canonical_retry"] = _retried
         truncation = payload.get("truncation") or {}
         if isinstance(truncation, dict) and truncation:
             # Источник лимита — существующее окно (`call_budget|window|legacy`),
@@ -4887,6 +4983,9 @@ class ToolRouter:
                         "deployed_matches_checkout"),
                     "local_source_verification": diag_ctx.get(
                         "local_source_verification"),
+                    "manifest_stale": bool(diag_ctx.get("manifest_stale")),
+                    "manifest_stale_reason": str(
+                        diag_ctx.get("manifest_stale_reason") or ""),
                     "dirty": diag_ctx.get("dirty"),
                     "conflict": list(diag_ctx.get("conflict") or ()),
                     "identity_error": str(

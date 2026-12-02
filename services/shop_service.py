@@ -1,0 +1,1008 @@
+"""EPIC-SHOP-01 — runtime магазина: invoice, pre-checkout, paid, free/admin.
+
+Сетевые вызовы Telegram изолированы в ``ShopBotPort``; ядро остаётся
+оффлайн-тестируемым фейками. Инварианты:
+
+* invoice создаётся только для STARS-quote с ценой > 0 и свежей ревизией;
+  disabled/missing/invalid товар не выставляет счёт;
+* pre-checkout повторно проверяет подписанный payload, замороженную quote,
+  сумму/валюту/плательщика и (если передан) ``OfferContext``; ответ всегда
+  отправляется, включая отказ;
+* ``successful_payment`` — единственное доказательство оплаты; verify и
+  mark_paid идут одной транзакцией durable-стора, ingress дедуплицируется
+  глобальным charge_id;
+* execution ставится в очередь только после paid/authorized_unpaid и только
+  с выданным grant; ошибка grant/enqueue — честный отказ, а не обход;
+* цена 0 и admin-bypass не выставляют invoice: ``authorize_free`` →
+  ``authorized_unpaid``; admin дополнительно проходит ACL и logged grant;
+* ``/paysupport`` не обещает возврат, а показывает фактическое состояние.
+"""
+from __future__ import annotations
+
+import contextlib
+import logging
+import uuid
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from typing import Any, Mapping, Protocol
+
+from config.settings import settings
+from services import shop_catalog
+from services.shop_catalog import (
+    AuthorizationSource,
+    EffectiveProduct,
+    Offer,
+    OfferContext,
+    ProductKey,
+    ProductScope,
+    ProductSpec,
+    ShopCatalog,
+    ViewerContext,
+)
+from services.shop_grants import GrantPort
+from services.shop_orders import (
+    ExecutionAction,
+    FinancialState,
+    Order,
+    OrderService,
+    OrderStatus,
+    PaymentRecord,
+    PaymentStateError,
+    RefundDecision,
+    RefundKind,
+    RefundReason,
+    RefundScenario,
+    order_outcome_text,
+)
+from services.shop_runtime import ExecutionQueuePort
+from services.shop_store import SQLiteShopStore
+from services.stars_payments import (
+    AmountMismatchError,
+    CurrencyMismatchError,
+    OrderMismatchError,
+    OrderNotPayableError,
+    PaymentConfigError,
+    PaymentError,
+    PaymentLedger,
+    PaymentOutcome,
+    PayerMismatchError,
+    PriceChangedError,
+    QuoteStaleError,
+    SuccessfulPaymentData,
+    decode_invoice_payload,
+    encode_invoice_payload,
+    validate_pre_checkout,
+    verify_successful_payment,
+    LedgerEntry,
+    LedgerKind,
+)
+
+logger = logging.getLogger(__name__)
+
+MIN_PAYLOAD_SECRET_BYTES = 16
+
+
+def resolve_payload_secret(value: str | bytes | None = None) -> str | bytes:
+    """Секрет из env/настройки; никогда не логируется и не уходит в ошибку."""
+    raw: Any = value
+    if raw is None:
+        raw = getattr(settings, "SHOP_PAYLOAD_SECRET", "")
+    if isinstance(raw, bytes):
+        ok = len(raw) >= MIN_PAYLOAD_SECRET_BYTES
+    else:
+        text = str(raw or "")
+        ok = len(text.encode("utf-8")) >= MIN_PAYLOAD_SECRET_BYTES
+        raw = text
+    if not ok:
+        raise PaymentConfigError(
+            "shop payload secret missing or shorter than 16 bytes")
+    return raw
+
+
+class NoInvoiceRequired(PaymentError):
+    """Free/admin authorization не создаёт Stars-invoice."""
+
+    def __init__(self, reason: str):
+        super().__init__(f"invoice not required: {reason}")
+        self.reason = reason
+
+
+class AdminRequired(PaymentError):
+    def __init__(self):
+        super().__init__("global admin ACL required for admin free launch")
+        self.reason = "admin_required"
+
+
+class ShopBotPort(Protocol):
+    async def create_invoice_link(self, **kwargs: Any) -> str: ...
+
+    async def send_invoice(self, **kwargs: Any) -> Any: ...
+
+    async def answer_pre_checkout_query(self, *args: Any,
+                                        **kwargs: Any) -> Any: ...
+
+
+@dataclass(frozen=True)
+class InvoiceCreationResult:
+    order: Order
+    payload: str
+    amount_xtr: int
+    invoice: Any
+    sent: bool
+
+
+@dataclass(frozen=True)
+class PreCheckoutResult:
+    approved: bool
+    order_id: str | None
+    reason: str | None = None
+
+
+@dataclass(frozen=True)
+class ShopProductOffer:
+    """Витрина: продукт, effective-тарифы и оценка каждого варианта."""
+
+    product: ProductSpec
+    effective: EffectiveProduct
+    offers: tuple[Offer, ...] = ()
+    error: str | None = None
+
+    @property
+    def available(self) -> bool:
+        return any(offer.can_purchase for offer in self.offers)
+
+    @property
+    def default_offer(self) -> Offer | None:
+        return self.offers[0] if self.offers else None
+
+
+@dataclass(frozen=True)
+class PurchaseResult:
+    """Итог явного checkout из чата (invoice или authorized_unpaid)."""
+
+    order: Order
+    offer: Offer
+    invoice: InvoiceCreationResult | None = None
+    free_result: PaymentHandlingResult | None = None
+
+    @property
+    def requires_stars(self) -> bool:
+        return self.invoice is not None
+
+
+@dataclass(frozen=True)
+class PaymentHandlingResult:
+    outcome: str
+    order: Order | None
+    enqueued: bool = False
+    job_id: str | None = None
+    reason: str | None = None
+    refund_decision: Any = None
+    # True only when a durable ledger/outbox fact (or an existing payment
+    # fact) was actually written/read. The handler must not claim "payment
+    # recorded" when this is False.
+    durable: bool = False
+    # True only when a durable refund outbox row exists for this charge.
+    refund_pending: bool = False
+    # Replayed Telegram updates must not produce a second user-visible reply.
+    notify: bool = True
+
+
+class ShopPaymentService:
+    def __init__(self, *, order_service: OrderService, catalog: ShopCatalog,
+                 ledger: PaymentLedger, bot: ShopBotPort,
+                 execution_queue: ExecutionQueuePort, grant_port: GrantPort,
+                 secret: str | bytes | None = None, now_fn=None,
+                 context_provider=None):
+        self.orders = order_service
+        self.catalog = catalog
+        self.ledger = ledger
+        self.bot = bot
+        self.execution_queue = execution_queue
+        self.grants = grant_port
+        # Optional real availability provider (slot/permission/vote/target/
+        # executor). Wired by the UI/session slice; without it the service
+        # still re-validates order/payload/price but cannot see runtime
+        # availability, and no user-facing handler creates paid invoices yet.
+        self.context_provider = context_provider
+        self._now_fn = now_fn or (lambda: datetime.now(timezone.utc))
+        self._secret: str | bytes | None = None
+        self._secret_error: str | None = None
+        try:
+            self._secret = resolve_payload_secret(secret)
+        except PaymentConfigError as exc:
+            # Бот стартует, но денежные операции честно закрыты.
+            self._secret_error = str(exc)
+            logger.warning("[shop] payload secret unavailable; payments fail "
+                           "closed")
+
+    # --- helpers --------------------------------------------------------
+    def _now(self, value: datetime | None = None) -> datetime:
+        moment = value or self._now_fn()
+        return (moment.replace(tzinfo=timezone.utc)
+                if moment.tzinfo is None else moment)
+
+    def _require_secret(self) -> str | bytes:
+        if self._secret is None:
+            raise PaymentConfigError(
+                self._secret_error or "shop payload secret unavailable")
+        return self._secret
+
+    def _require_execution_available(self) -> None:
+        """Fail closed when the grants/managed-execution store is absent.
+
+        Selling a paid product whose grant cannot be issued would take
+        Stars for an unexecutable order. Test fakes without ``available``
+        are treated as available; the production port reports honestly.
+        """
+        if getattr(self.grants, "available", True) is False:
+            raise PaymentConfigError("managed execution grants unavailable")
+
+    def _get(self, order_id: str) -> Order:
+        order = self.orders.store.get(order_id)
+        if order is None:
+            from services.shop_orders import OrderNotFound
+            raise OrderNotFound(order_id)
+        return order
+
+    def _atomic(self):
+        if isinstance(self.orders.store, SQLiteShopStore):
+            return self.orders.store.atomic()
+        return contextlib.nullcontext()
+
+    async def _require_context(self, order: Order | None, *,
+                               explicit: OfferContext | None = None
+                               ) -> OfferContext:
+        """Resolve real availability, or refuse. Never fabricate defaults.
+
+        A paid Stars checkout needs slot/permission/vote/target/executor
+        facts. The caller (UI/session slice) may supply them explicitly; once
+        an invoice exists, pre-checkout has no caller context and must use a
+        configured provider. Without either source the checkout fails closed:
+        the default ``OfferContext`` is all-available, which would approve a
+        payment we cannot honour.
+        """
+        if explicit is not None:
+            return explicit
+        if self.context_provider is None:
+            raise PaymentConfigError(
+                "real offer context is not configured; paid checkout is closed")
+        if order is None:
+            raise PaymentConfigError(
+                "real offer context required to validate the order")
+        value = self.context_provider(order)
+        if hasattr(value, "__await__"):
+            value = await value
+        if value is None:
+            raise PaymentConfigError("offer context provider returned no data")
+        return value
+
+    def _validate_offer_context(self, order: Order,
+                                context: OfferContext) -> None:
+        quote = order.quote
+        if quote is None:
+            raise PaymentStateError(order.order_id, "quote_required")
+        self.catalog.assert_quote_scope(quote, context)
+        offer = self.catalog.evaluate(
+            quote.product_key, context,
+            duration_seconds=quote.duration_seconds,
+            directives=quote.directives)
+        if not offer.can_execute:
+            raise shop_catalog.OfferUnavailable(
+                quote.product_key.value, offer.reasons)
+
+    async def _context_for_product(self, product_key: ProductKey | str, *,
+                                   user_id: int, chat_id: int | None,
+                                   duration_seconds: int | None = None,
+                                   target=None) -> OfferContext:
+        """Реальный контекст витрины/checkout; без провайдера — отказ."""
+        provider = self.context_provider
+        if provider is None:
+            raise PaymentConfigError(
+                "real offer context is not configured; paid checkout is closed")
+        builder = getattr(provider, "context_for_offer", None)
+        if builder is None:
+            raise PaymentConfigError(
+                "offer context provider cannot build a pre-order context")
+        value = builder(product_key, user_id=int(user_id), chat_id=chat_id,
+                        duration_seconds=duration_seconds, target=target)
+        if hasattr(value, "__await__"):
+            value = await value
+        if value is None:
+            raise PaymentConfigError("offer context provider returned no data")
+        return value
+
+    async def list_offers(self, *, user_id: int, chat_id: int | None,
+                          now: datetime | None = None) -> list[ShopProductOffer]:
+        """Витрина из реального каталога/контекста, без фейковых цен."""
+        del now
+        if self.context_provider is None:
+            raise PaymentConfigError(
+                "real offer context is not configured; shop is closed")
+        views: list[ShopProductOffer] = []
+        for spec in self.catalog.products:
+            effective = self.catalog.effective(spec.key)
+            try:
+                context = await self._context_for_product(
+                    spec.key, user_id=user_id, chat_id=chat_id)
+            except Exception as exc:      # noqa: BLE001 — товар витрины
+                views.append(ShopProductOffer(
+                    spec, effective, (),
+                    error=exc.__class__.__name__))
+                continue
+            durations = ([tier.duration_seconds for tier in effective.tiers]
+                         or [None])
+            offers: list[Offer] = []
+            for duration in durations:
+                try:
+                    offers.append(self.catalog.evaluate(
+                        spec.key, context, duration_seconds=duration))
+                except Exception as exc:      # noqa: BLE001
+                    logger.info("[shop] offer evaluation failed | product=%s | "
+                                "reason=%s", spec.key.value,
+                                exc.__class__.__name__)
+            views.append(ShopProductOffer(spec, effective, tuple(offers)))
+        return views
+
+    async def start_purchase(self, product_key: ProductKey | str, *,
+                             user_id: int, chat_id: int | None,
+                             duration_seconds: int | None = None,
+                             target=None,
+                             now: datetime | None = None) -> PurchaseResult:
+        """Явный checkout из чата: quote -> invoice или authorized_unpaid.
+
+        Контекст реальный; неисполнимый/недоступный товар не выставляет счёт.
+        """
+        spec = self.catalog.get_spec(product_key)
+        self._require_execution_available()
+        moment = self._now(now)
+        context = await self._context_for_product(
+            spec.key, user_id=user_id, chat_id=chat_id,
+            duration_seconds=duration_seconds, target=target)
+        if spec.scope is ProductScope.CHAT and chat_id is None:
+            raise shop_catalog.OfferUnavailable(
+                spec.key.value, (shop_catalog.UnavailableReason.INVALID_SCOPE,))
+        offer = self.catalog.evaluate(
+            spec.key, context, duration_seconds=duration_seconds)
+        if not offer.can_purchase:
+            raise shop_catalog.OfferUnavailable(spec.key.value, offer.reasons)
+        draft = self.orders.create_draft(
+            buyer_user_id=int(user_id), product_key=spec.key,
+            chat_id=chat_id, now=moment)
+        quoted = self.orders.freeze_quote(
+            draft.order_id, context=context,
+            expected_version=draft.version,
+            idempotency_key=f"shop-quote:{draft.order_id}",
+            duration_seconds=duration_seconds, now=moment)
+        checkout = self.orders.begin_checkout(
+            quoted.order_id, expected_version=quoted.version,
+            idempotency_key=f"shop-checkout:{draft.order_id}", now=moment)
+        quote = checkout.quote
+        if quote is None:
+            raise PaymentStateError(checkout.order_id, "quote_required")
+        if quote.requires_stars:
+            invoice = await self.create_invoice(
+                checkout.order_id, context=context,
+                expected_version=checkout.version,
+                idempotency_key=f"shop-invoice:{checkout.order_id}",
+                send=True, now=moment)
+            return PurchaseResult(order=invoice.order, offer=offer,
+                                  invoice=invoice)
+        admin_mode = (
+            quote.authorization_source is AuthorizationSource.ADMIN_BYPASS)
+        result = await self.authorize_free(
+            checkout.order_id, user_id=int(user_id),
+            expected_version=checkout.version,
+            idempotency_key=f"shop-free:{checkout.order_id}",
+            admin_mode=admin_mode, now=moment)
+        return PurchaseResult(order=result.order, offer=offer,
+                              free_result=result)
+
+    # --- invoice --------------------------------------------------------
+    async def create_invoice(self, order_id: str, *, context: OfferContext,
+                             expected_version: int, idempotency_key: str,
+                             title: str | None = None,
+                             description: str | None = None,
+                             send: bool = False,
+                             now: datetime | None = None) -> InvoiceCreationResult:
+        secret = self._require_secret()
+        self._require_execution_available()
+        if context is None:
+            # No fabricated all-available default: without real facts the
+            # paid checkout must not open.
+            raise PaymentConfigError(
+                "real offer context required for a paid invoice")
+        order = self._get(order_id)
+        if order.quote is not None:
+            # Refuse before the quote transitions: an unavailable slot/
+            # permission/target must not mutate the order into checkout.
+            self._validate_offer_context(order, context)
+        if order.status is OrderStatus.QUOTED:
+            order = self.orders.begin_checkout(
+                order.order_id, expected_version=expected_version,
+                idempotency_key=idempotency_key, now=self._now(now))
+        if order.status is not OrderStatus.AWAITING_PAYMENT or order.quote is None:
+            raise PaymentStateError(order_id, "checkout_required")
+        quote = order.quote
+        if (quote.authorization_source is not AuthorizationSource.STARS
+                or quote.actual_price_xtr <= 0):
+            raise NoInvoiceRequired(quote.authorization_source.value)
+        # Real availability at invoice creation: disabled/unpermitted/
+        # occupied slot, missing vote or target, unavailable executor block
+        # the Stars invoice before money can move.
+        self._validate_offer_context(order, context)
+        fresh = self.catalog.quote_freshness(quote)
+        if not fresh.is_current:
+            if fresh.reasons:
+                raise QuoteStaleError(
+                    order.order_id,
+                    ",".join(r.value for r in fresh.reasons))
+            current = self.catalog.price_for_duration(
+                quote.product_key, quote.duration_seconds)
+            raise PriceChangedError(order.order_id, quote.list_price_xtr,
+                                    current)
+        payload = encode_invoice_payload(
+            order_id=order.order_id, nonce=quote.nonce,
+            amount_xtr=quote.actual_price_xtr, secret=secret)
+        label = title or self.catalog.get_spec(quote.product_key).title
+        text = description or (
+            f"{label}: {quote.duration_seconds // 3600} ч."
+            if quote.duration_seconds >= 3600 else label)
+        from aiogram.types import LabeledPrice
+        prices = [LabeledPrice(label=label, amount=quote.actual_price_xtr)]
+        kwargs = dict(title=label, description=text, payload=payload,
+                      provider_token="", currency="XTR", prices=prices)
+        if send:
+            invoice = await self.bot.send_invoice(
+                chat_id=(order.chat_id or order.origin_chat_id
+                         or order.buyer_user_id), **kwargs)
+            return InvoiceCreationResult(order=order, payload=payload,
+                                         amount_xtr=quote.actual_price_xtr,
+                                         invoice=invoice, sent=True)
+        invoice = await self.bot.create_invoice_link(**kwargs)
+        return InvoiceCreationResult(order=order, payload=payload,
+                                     amount_xtr=quote.actual_price_xtr,
+                                     invoice=invoice, sent=False)
+
+    # --- pre-checkout ---------------------------------------------------
+    async def handle_pre_checkout(self, *, query_id: str, payer_user_id: int,
+                                  currency: str, total_amount: int,
+                                  invoice_payload: str,
+                                  context: OfferContext | None = None,
+                                  now: datetime | None = None) -> PreCheckoutResult:
+        order_id: str | None = None
+        try:
+            secret = self._require_secret()
+            self._require_execution_available()
+            payload = decode_invoice_payload(invoice_payload, secret=secret)
+            order_id = payload.order_id
+            order = self.orders.store.get(order_id)
+            context = await self._require_context(
+                order, explicit=context)
+            from services.stars_payments import PreCheckoutRequest
+            request = PreCheckoutRequest(
+                pre_checkout_query_id=query_id, payer_user_id=int(payer_user_id),
+                currency=currency, total_amount=total_amount,
+                invoice_payload=invoice_payload)
+            validate_pre_checkout(
+                request, order=order, catalog=self.catalog, secret=secret,
+                context=context, now=self._now(now))
+        except PaymentConfigError as exc:
+            await self._answer_pre_checkout(query_id, False,
+                                            "Оплата временно недоступна")
+            return PreCheckoutResult(False, order_id, exc.__class__.__name__)
+        except Exception as exc:      # noqa: BLE001 — always answer Telegram
+            reason = exc.__class__.__name__
+            await self._answer_pre_checkout(
+                query_id, False, _precheckout_message(exc))
+            logger.info("[shop] pre-checkout rejected | order=%s | reason=%s",
+                        order_id, reason)
+            return PreCheckoutResult(False, order_id, reason)
+        await self._answer_pre_checkout(query_id, True)
+        return PreCheckoutResult(True, order_id)
+
+    async def _answer_pre_checkout(self, query_id: str, ok: bool,
+                                   error_message: str | None = None) -> None:
+        kwargs: dict[str, Any] = {"ok": ok}
+        if error_message:
+            kwargs["error_message"] = error_message[:200]
+        await self.bot.answer_pre_checkout_query(query_id, **kwargs)
+
+    # --- successful_payment --------------------------------------------
+    async def handle_successful_payment(
+            self, *, payer_user_id: int, chat_id: int | None,
+            currency: str, total_amount: int, invoice_payload: str,
+            charge_id: str, provider_charge_id: str | None = None,
+            paid_at: datetime | None = None,
+            now: datetime | None = None) -> PaymentHandlingResult:
+        store = self.orders.store
+        charge = str(charge_id or "")
+        payment = SuccessfulPaymentData(
+            payer_user_id=int(payer_user_id), currency=currency,
+            total_amount=int(total_amount), invoice_payload=invoice_payload,
+            telegram_payment_charge_id=charge,
+            provider_payment_charge_id=provider_charge_id, paid_at=paid_at)
+        moment = self._now(now or paid_at)
+
+        try:
+            secret = self._require_secret()
+        except PaymentConfigError:
+            # A missing/short payload secret must not drop confirmed money.
+            # The charge/payer/amount from Telegram are enough to persist an
+            # orphan fact and refund it; only order activation is impossible.
+            logger.warning("[shop] payload secret unavailable on confirmed "
+                           "payment; recording orphan + refund")
+            existing = self._existing_charge_fact(store, charge)
+            if existing is not None:
+                return self._existing_charge_result(existing, order=None)
+            return self._record_confirmed_unmatched(
+                order=None, payment=payment,
+                reason="payload_secret_unavailable")
+
+        try:
+            payload = decode_invoice_payload(invoice_payload, secret=secret)
+        except PaymentError as exc:
+            logger.warning("[shop] payment payload rejected | reason=%s",
+                           exc.__class__.__name__)
+            # The backend already confirmed money for this charge. Never
+            # drop it just because the payload/secret/quote cannot be
+            # verified: persist the financial fact and queue a full refund.
+            existing = self._existing_charge_fact(store, charge)
+            if existing is not None:
+                if existing.kind is LedgerKind.PAYMENT_CREDIT:
+                    owner = store.get(existing.order_id)
+                    if owner is not None:
+                        return await self._enqueue_after_paid(
+                            owner, "replayed", notify=False)
+                return self._existing_charge_result(existing, order=None)
+            return self._record_confirmed_unmatched(
+                order=None, payment=payment,
+                reason=exc.__class__.__name__)
+
+        order = store.get(payload.order_id)
+        if order is None:
+            existing = self._existing_charge_fact(store, charge)
+            if existing is not None:
+                return self._existing_charge_result(existing, order=None)
+            # Valid signature but no order row: still a real confirmed
+            # charge. Persist it with a synthetic order id so the payer and
+            # amount survive for refundStarPayment.
+            return self._record_confirmed_unmatched(
+                order=None, payment=payment, reason="order_not_found")
+
+        if isinstance(store, SQLiteShopStore):
+            other = store.find_by_charge(charge)
+            if other is not None and other.order_id != order.order_id:
+                # Charge already bound to a delivered order: this is a
+                # replayed update with a foreign payload, not a second
+                # payment. Refunding it would return money for a delivered
+                # order, so durable audit + manual review only.
+                entry = LedgerEntry(
+                    entry_id=uuid.uuid4().hex,
+                    kind=LedgerKind.DUPLICATE_CHARGE,
+                    order_id=order.order_id, charge_id=charge,
+                    amount_xtr=int(total_amount), balance_effect_xtr=0,
+                    idempotency_key=f"duplicate:{order.order_id}:{charge}",
+                    created_at=moment, requires_refund=False,
+                    note="charge already bound to another shop order; no "
+                         "second effect, manual review")
+                self.ledger.append(entry)
+                return PaymentHandlingResult(
+                    "duplicate_replay", order, durable=True, notify=False,
+                    reason="charge_bound_to_another_order")
+
+        existing = self._existing_charge_fact(store, charge)
+        if existing is not None and (
+                existing.order_id != order.order_id
+                or existing.kind is not LedgerKind.PAYMENT_CREDIT):
+            # A previous attempt already persisted this confirmed charge as
+            # late/unsolicited with a refund decision. Do not credit it a
+            # second time or promise activation: the refund row is primary.
+            return self._existing_charge_result(existing, order=order)
+
+        verification = None
+        try:
+            with self._atomic():
+                verification = verify_successful_payment(
+                    payment, order=order, secret=secret, ledger=self.ledger,
+                    now=moment)
+                if verification.outcome is PaymentOutcome.CREDITED:
+                    order = self.orders.mark_paid(
+                        order.order_id,
+                        PaymentRecord(
+                            charge_id=charge,
+                            amount_xtr=int(total_amount),
+                            currency=currency,
+                            payer_user_id=int(payer_user_id),
+                            payload_nonce=payload.nonce,
+                            paid_at=moment,
+                            provider_charge_id=provider_charge_id),
+                        expected_version=order.version,
+                        idempotency_key=f"payment:{charge}",
+                        now=moment)
+        except Exception as exc:      # noqa: BLE001 — honest failure, no crash
+            from services.shop_orders import (DuplicatePaymentError,
+                                              OrderVersionConflict,
+                                              PaymentAfterExpiry)
+            current = store.get(order.order_id) or order
+            if isinstance(exc, (DuplicatePaymentError, OrderVersionConflict)):
+                if (current.payment is not None
+                        and current.payment.charge_id == charge):
+                    return await self._enqueue_after_paid(
+                        current, PaymentOutcome.REPLAYED.value, notify=False)
+            if isinstance(exc, PaymentAfterExpiry):
+                # Race with sweep/expire: the transaction rolled the credit
+                # back, so re-verify against the current order — a late
+                # payment must stay a durable fact with a refund decision.
+                try:
+                    late = verify_successful_payment(
+                        payment, order=current, secret=secret,
+                        ledger=self.ledger, now=moment)
+                except Exception:      # noqa: BLE001 — fall through
+                    logger.warning("[shop] late payment verify failed | "
+                                   "order=%s", order.order_id)
+                else:
+                    if late.outcome in (PaymentOutcome.CREDITED,
+                                        PaymentOutcome.REPLAYED):
+                        return await self._enqueue_after_paid(
+                            current, late.outcome.value, notify=False)
+                    return PaymentHandlingResult(
+                        late.outcome.value, current, durable=True,
+                        refund_pending=late.refund_decision is not None
+                        and late.refund_decision.should_call_refund_api,
+                        refund_decision=late.refund_decision,
+                        reason=late.reason or "reservation_expired")
+            logger.warning("[shop] successful_payment failed | order=%s | "
+                           "reason=%s", order.order_id,
+                           exc.__class__.__name__)
+            # Re-quote/nonce change, invalid payload details, payer/amount
+            # mismatch, CAS conflict or a store race: the charge is
+            # confirmed by Telegram and must not disappear. Persist the
+            # financial fact + refund outbox entry, or answer honestly if
+            # even the ledger write failed.
+            return self._record_confirmed_unmatched(
+                order=current, payment=payment,
+                reason=exc.__class__.__name__)
+
+        if verification.outcome in (PaymentOutcome.CREDITED,
+                                    PaymentOutcome.REPLAYED):
+            return await self._enqueue_after_paid(
+                order, verification.outcome.value,
+                notify=verification.outcome is PaymentOutcome.CREDITED)
+        return PaymentHandlingResult(
+            verification.outcome.value, order, durable=True,
+            refund_pending=verification.refund_decision is not None
+            and verification.refund_decision.should_call_refund_api,
+            refund_decision=verification.refund_decision,
+            reason=verification.reason)
+
+    @staticmethod
+    def _existing_charge_fact(store, charge: str):
+        if not charge or not hasattr(store, "charge_entry"):
+            return None
+        try:
+            return store.charge_entry(charge)
+        except Exception:      # noqa: BLE001 — read failure is not a fact
+            return None
+
+    def _existing_charge_result(self, entry: LedgerEntry,
+                                *, order: Order | None) -> PaymentHandlingResult:
+        refundable = bool(entry.requires_refund)
+        if refundable and hasattr(self.orders.store, "confirmed_refund_for"):
+            try:
+                if self.orders.store.confirmed_refund_for(entry.charge_id):
+                    refundable = False
+            except Exception:      # noqa: BLE001
+                pass
+        decision = self._full_refund_decision(entry.amount_xtr) \
+            if refundable else None
+        outcome = {
+            LedgerKind.LATE_PAYMENT_CREDIT: "late_payment",
+            LedgerKind.UNSOLICITED_PAYMENT: "unsolicited_payment",
+            LedgerKind.DUPLICATE_CHARGE: "duplicate_charge",
+            LedgerKind.PAYMENT_CREDIT: "credited",
+        }.get(entry.kind, str(getattr(entry.kind, "value", entry.kind)))
+        return PaymentHandlingResult(
+            outcome, order, durable=True,
+            refund_pending=refundable, refund_decision=decision,
+            reason="already_recorded_for_refund", notify=False)
+
+    @staticmethod
+    def _full_refund_decision(amount_xtr: int) -> RefundDecision:
+        return RefundDecision(
+            scenario=RefundScenario.LATE_PAYMENT_AFTER_EXPIRY,
+            kind=RefundKind.FULL, reason=RefundReason.LATE_PAYMENT_NO_SLOT,
+            amount_xtr=int(amount_xtr), requires_stars_refund=True,
+            requires_ledger_reversal=True,
+            execution_action=ExecutionAction.STOP)
+
+    def _record_confirmed_unmatched(self, *, order: Order | None,
+                                    payment: SuccessfulPaymentData,
+                                    reason: str) -> PaymentHandlingResult:
+        """Persist a confirmed charge that cannot activate an order.
+
+        Writes a ``late_payment_credit`` (known order) or
+        ``unsolicited_payment`` (orphan) ledger row with the real payer and
+        a durable refund-outbox row. Returns ``durable=False`` only if that
+        write itself failed — the caller must then answer honestly.
+        """
+        charge = str(payment.telegram_payment_charge_id or "")
+        amount = payment.total_amount
+        if (not charge or isinstance(amount, bool)
+                or not isinstance(amount, int) or amount < 0):
+            return PaymentHandlingResult(
+                "payment_unrecorded", order, durable=False,
+                reason="invalid_confirmed_payment")
+        refundable = (payment.currency == shop_catalog.XTR_CURRENCY
+                      and amount > 0)
+        order_id = (order.order_id if order is not None
+                    else f"unknown:{charge}")
+        kind = (LedgerKind.LATE_PAYMENT_CREDIT if order is not None
+                else LedgerKind.UNSOLICITED_PAYMENT)
+        prefix = "late" if order is not None else "unsolicited"
+        entry = LedgerEntry(
+            entry_id=uuid.uuid4().hex, kind=kind, order_id=order_id,
+            charge_id=charge, amount_xtr=amount,
+            balance_effect_xtr=amount,
+            idempotency_key=f"{prefix}:{order_id}:{charge}",
+            created_at=self._now(payment.paid_at), requires_refund=refundable,
+            note=f"confirmed payment without activation: {reason}",
+            payer_user_id=int(payment.payer_user_id))
+        try:
+            stored, _created = self.ledger.append(entry)
+        except Exception:      # noqa: BLE001 — honest unrecorded state
+            logger.warning("[shop] confirmed payment could not be persisted | "
+                           "order=%s | charge=%s", order_id, charge,
+                           exc_info=True)
+            return PaymentHandlingResult(
+                "payment_unrecorded", order, durable=False,
+                reason="ledger_write_failed")
+        still_pending = refundable
+        if refundable and hasattr(self.orders.store, "confirmed_refund_for"):
+            try:
+                still_pending = (
+                    self.orders.store.confirmed_refund_for(charge) is None)
+            except Exception:      # noqa: BLE001
+                still_pending = True
+        decision = self._full_refund_decision(amount) if still_pending else None
+        outcome = ("late_payment" if order is not None
+                   else "unsolicited_payment")
+        return PaymentHandlingResult(
+            outcome, order, durable=True, refund_pending=still_pending,
+            refund_decision=decision, reason=reason)
+
+    async def _enqueue_after_paid(self, order: Order, outcome: str,
+                                  *, notify: bool = True) -> PaymentHandlingResult:
+        if order.status not in (OrderStatus.PAID,
+                                OrderStatus.AUTHORIZED_UNPAID):
+            return PaymentHandlingResult(outcome, order, durable=True,
+                                         reason="not_paid")
+        if order.execution_ref:
+            # Уже поставлено в очередь ранее (идемпотентный replay).
+            return PaymentHandlingResult(outcome, order, enqueued=True,
+                                         job_id=order.execution_ref,
+                                         durable=True, notify=notify)
+        grant_id = await self.grants.issue_for_order(order)
+        if not grant_id:
+            return PaymentHandlingResult(outcome, order, durable=True,
+                                         reason="grant_unavailable")
+        job_id = await self.execution_queue.enqueue(order, grant_id)
+        if not job_id:
+            return PaymentHandlingResult(outcome, order, durable=True,
+                                         reason="enqueue_unavailable")
+        # execution_ref — durable ссылка на задание; стадия заказа не меняется.
+        try:
+            order = self.orders.attach_execution_ref(
+                order.order_id, expected_version=order.version,
+                idempotency_key=f"execution:{job_id}",
+                execution_ref=job_id, now=self._now())
+        except Exception:      # noqa: BLE001 — job уже durable
+            logger.warning("[shop] execution_ref attach failed | order=%s | "
+                           "job=%s", order.order_id, job_id)
+        return PaymentHandlingResult(outcome, order, enqueued=True,
+                                     job_id=job_id, durable=True,
+                                     notify=notify)
+
+    # --- free/admin -----------------------------------------------------
+    async def authorize_free(self, order_id: str, *, user_id: int,
+                             expected_version: int, idempotency_key: str,
+                             admin_mode: bool = False,
+                             now: datetime | None = None) -> PaymentHandlingResult:
+        order = self._get(order_id)
+        quote = order.quote
+        if quote is None:
+            raise PaymentStateError(order_id, "quote_required")
+        if admin_mode:
+            if quote.authorization_source is not AuthorizationSource.ADMIN_BYPASS:
+                raise AdminRequired()
+            if not await self.grants.is_global_admin(user_id, order.chat_id):
+                raise AdminRequired()
+        elif quote.authorization_source is not AuthorizationSource.ZERO_PRICE:
+            raise NoInvoiceRequired(quote.authorization_source.value)
+        authorized = self.orders.authorize_free(
+            order_id, expected_version=expected_version,
+            idempotency_key=idempotency_key, now=self._now(now))
+        return await self._enqueue_after_paid(
+            authorized, "authorized_unpaid")
+
+    async def start_free_user(self, product_key: ProductKey | str, *,
+                              user_id: int, chat_id: int,
+                              duration_seconds: int | None = None,
+                              target: Mapping[str, Any] | None = None,
+                              now: datetime | None = None) -> PaymentHandlingResult:
+        """Price-0 товар исполняется без invoice и без admin-режима."""
+        draft = self.orders.create_draft(
+            buyer_user_id=user_id, product_key=product_key, chat_id=chat_id,
+            now=self._now(now))
+        quoted = self.orders.freeze_quote(
+            draft.order_id,
+            context=OfferContext(chat_id=chat_id,
+                                 viewer=ViewerContext(user_id=user_id),
+                                 target=target),
+            expected_version=draft.version,
+            idempotency_key=f"shop-quote:{draft.order_id}",
+            duration_seconds=duration_seconds, now=self._now(now))
+        awaiting = self.orders.begin_checkout(
+            quoted.order_id, expected_version=quoted.version,
+            idempotency_key=f"shop-checkout:{draft.order_id}",
+            now=self._now(now))
+        return await self.authorize_free(
+            awaiting.order_id, user_id=user_id,
+            expected_version=awaiting.version,
+            idempotency_key=f"shop-free:{draft.order_id}", now=now)
+
+    async def admin_execute(self, product_key: ProductKey | str, *,
+                            user_id: int, chat_id: int,
+                            duration_seconds: int | None = None,
+                            target: Mapping[str, Any] | None = None,
+                            now: datetime | None = None) -> PaymentHandlingResult:
+        """Глобальный admin: проверенный ACL → ADMIN_BYPASS quote → grant."""
+        if not await self.grants.is_global_admin(user_id, chat_id):
+            raise AdminRequired()
+        viewer = ViewerContext(user_id=user_id, is_global_admin=True,
+                               global_admin_acl=True)
+        draft = self.orders.create_draft(
+            buyer_user_id=user_id, product_key=product_key, chat_id=chat_id,
+            now=self._now(now))
+        quoted = self.orders.freeze_quote(
+            draft.order_id,
+            context=OfferContext(chat_id=chat_id, viewer=viewer,
+                                 target=target),
+            expected_version=draft.version,
+            idempotency_key=f"shop-quote:{draft.order_id}",
+            duration_seconds=duration_seconds, now=self._now(now))
+        awaiting = self.orders.begin_checkout(
+            quoted.order_id, expected_version=quoted.version,
+            idempotency_key=f"shop-checkout:{draft.order_id}",
+            now=self._now(now))
+        return await self.authorize_free(
+            awaiting.order_id, user_id=user_id,
+            expected_version=awaiting.version,
+            idempotency_key=f"shop-admin:{draft.order_id}",
+            admin_mode=True, now=now)
+
+    # --- support --------------------------------------------------------
+    @property
+    def payload_secret(self) -> str | bytes | None:
+        """Секрет подписи (None — денежные операции fail-closed); не логируется."""
+        return self._secret
+
+    async def reconcile_star_transactions(self):
+        """Read-only сверка локальных фактов с ``getStarTransactions``."""
+        from services.shop_store import reconcile_star_transactions
+        return await reconcile_star_transactions(
+            self.orders.store, self.bot, secret=self._require_secret())
+
+    async def paysupport_text(self, *, order_id: str | None = None,
+                              requesting_user_id: int | None = None) -> str:
+        if not order_id:
+            return ("Поддержка магазина: оплата Stars подтверждается только "
+                    "серверным successful_payment. Если списание прошло, а "
+                    "заказ не начался, пришлите ID заказа — проверим факт "
+                    "оплаты и вернём Stars за недоставленную услугу.")
+        try:
+            order = self.orders.store.get(order_id)
+        except Exception:      # noqa: BLE001
+            order = None
+        if order is None:
+            return "Заказ не найден. Пришлите ID заказа из сообщения об оплате."
+        entries = []
+        try:
+            entries = self.orders.store.entries_for_order(order.order_id)
+        except Exception:      # noqa: BLE001 — support не должен падать
+            entries = []
+        # Order UUID is a bearer-like identifier: do not disclose amount or
+        # status to anyone except the buyer, the real payer of a recorded
+        # charge (payer mismatch), or a verified global admin.
+        if requesting_user_id is not None:
+            requester = int(requesting_user_id)
+            payers = {int(entry.payer_user_id) for entry in entries
+                      if entry.payer_user_id is not None}
+            if order.payment is not None:
+                payers.add(int(order.payment.payer_user_id))
+            if requester != int(order.buyer_user_id) and requester not in payers:
+                try:
+                    allowed = await self.grants.is_global_admin(
+                        requester, order.chat_id)
+                except Exception:      # noqa: BLE001 — ACL unavailable = deny
+                    allowed = False
+                if not allowed:
+                    return ("Заказ не найден. Пришлите ID заказа из "
+                            "сообщения об оплате.")
+        confirmed_refund = any(
+            entry.kind is LedgerKind.REFUND_CONFIRMED for entry in entries)
+        refund_attention = any(
+            entry.refund_state == "attention" for entry in entries)
+        awaiting_refund = [entry for entry in entries
+                           if entry.requires_refund
+                           and entry.refund_state in ("pending", "attention")]
+        skipped_refund = [entry for entry in entries
+                          if entry.requires_refund
+                          and entry.refund_state == "done"]
+        late_amount = next((
+            entry.amount_xtr for entry in entries
+            if entry.kind in (LedgerKind.LATE_PAYMENT_CREDIT,
+                              LedgerKind.UNSOLICITED_PAYMENT,
+                              LedgerKind.DUPLICATE_CHARGE)
+            and entry.amount_xtr > 0), None)
+        text = f"Заказ {order.order_id}: {order_outcome_text(order)}."
+        if order.payment is not None:
+            text += f" Подтверждено Stars: {order.payment.amount_xtr} ★."
+        elif late_amount is not None:
+            text += f" Подтверждено Stars: {late_amount} ★."
+        # A recorded late/mismatched charge is confirmed money even while the
+        # original order is still awaiting payment. Never print both "not
+        # confirmed" and "confirmed Stars" in the same answer.
+        if (order.status is OrderStatus.AWAITING_PAYMENT
+                and order.payment is None and late_amount is None):
+            text += " Оплата ещё не подтверждена; счёт можно оплатить по ссылке."
+        if order.is_free_authorization:
+            text += " Это бесплатный запуск: Stars не списывались."
+        if confirmed_refund:
+            text += " Возврат Stars подтверждён."
+        elif (refund_attention
+              or order.financial_state is FinancialState.REFUND_ATTENTION):
+            text += (" Возврат Stars требует ручной проверки поддержки; "
+                     "деньги не потеряны.")
+        elif (order.financial_state is FinancialState.REFUND_PENDING
+              or awaiting_refund):
+            text += (" Платёж подтверждён без активного заказа; возврат "
+                     "Stars ожидает выполнения.")
+        elif skipped_refund:
+            text += " Для этого платежа возврат Stars не требуется."
+        return text
+
+
+def _precheckout_message(exc: Exception) -> str:
+    if isinstance(exc, (AmountMismatchError,)):
+        return "Сумма счёта изменилась. Создайте счёт заново."
+    if isinstance(exc, CurrencyMismatchError):
+        return "Валюта счёта не поддерживается."
+    if isinstance(exc, PayerMismatchError):
+        return "Счёт выставлен другому пользователю."
+    if isinstance(exc, PriceChangedError):
+        return "Цена изменилась. Создайте счёт заново."
+    if isinstance(exc, QuoteStaleError):
+        return "Предложение устарело. Создайте счёт заново."
+    if isinstance(exc, (OrderNotPayableError, OrderMismatchError)):
+        return "Заказ уже не может быть оплачен."
+    if isinstance(exc, PaymentConfigError):
+        return "Оплата временно недоступна."
+    if isinstance(exc, shop_catalog.OfferUnavailable):
+        return "Товар сейчас недоступен."
+    return "Не удалось проверить счёт. Попробуйте позже."
+
+
+__all__ = [
+    "AdminRequired",
+    "InvoiceCreationResult",
+    "MIN_PAYLOAD_SECRET_BYTES",
+    "NoInvoiceRequired",
+    "PaymentHandlingResult",
+    "PreCheckoutResult",
+    "PurchaseResult",
+    "ShopBotPort",
+    "ShopPaymentService",
+    "ShopProductOffer",
+    "resolve_payload_secret",
+]

@@ -1,0 +1,1020 @@
+"""EPIC-LIVING-PERSONALITY v0.6 §3 — единый серверный каталог магазина.
+
+Срез «storage interface»: здесь только чистые данные и проверки, без DDL,
+без Telegram API, без handlers, без изменения промптов/админских настроек.
+Интеграция (durable store, обработчики, UI) подключает этот модуль снаружи.
+
+Контракт:
+  * один каталог на пять товаров (§3.1): personality, task, moderation,
+    personality_vote, avatar;
+  * типизированные метаданные: область chat/global, разрешённые директивы,
+    границы срока;
+  * effective-настройки и цены читаются из config/hot settings. Цена ``0`` —
+    самостоятельное валидное значение («Бесплатно»), а отсутствие или
+    невалидность тарифа — это ``PRICE_MISSING``/``INVALID_PRICE``, а не 0;
+  * состояние «недоступно/неисполнимо» вычисляется ДО любой оплаты;
+  * глобальный администратор с действующим продуктовым ACL получает
+    бесплатный запуск (``ADMIN_BYPASS``), но не обходит доступность,
+    голосование, права и технические предпосылки. Чатовый админ — не bypass.
+
+Ключи горячих настроек (интеграция добавляет их в param_catalog отдельно):
+``shop.products.<product>.enabled`` и
+``shop.products.<product>.price_xtr``.
+
+Пока ключей нет, цена честно считается отсутствующей; это не превращается
+в бесплатный товар. Заводские значения владелец задаёт штатным каталогом
+настроек при интеграции.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import secrets
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from enum import Enum
+from typing import Any, Mapping, Protocol, Sequence
+
+from services import hot_config as hot
+
+XTR_CURRENCY = "XTR"
+
+# Канонический перечень hot-ключей магазина (контракт §3/§16). Дублируется
+# в param_catalog для UI/миграции; здесь — единственный runtime-читатель
+# через hot.get, поэтому статический аудит видит фактические ключи.
+SHOP_SETTING_KEYS: tuple[str, ...] = (
+    "shop.products.personality.price_xtr",
+    "shop.products.personality.tiers",
+    "shop.products.personality.enabled",
+    "shop.products.task.price_xtr",
+    "shop.products.task.tiers",
+    "shop.products.task.enabled",
+    "shop.products.moderation.price_xtr",
+    "shop.products.moderation.tiers",
+    "shop.products.moderation.enabled",
+    "shop.products.personality_vote.price_xtr",
+    "shop.products.personality_vote.tiers",
+    "shop.products.personality_vote.enabled",
+    "shop.products.avatar.price_xtr",
+    "shop.products.avatar.tiers",
+    "shop.products.avatar.enabled",
+    "shop.products.image_generation.price_xtr",
+    "shop.products.image_generation.tiers",
+    "shop.products.image_generation.enabled",
+)
+
+_MISSING = object()
+
+
+class ShopCatalogError(Exception):
+    """Базовая ошибка каталога."""
+
+
+class UnknownProduct(ShopCatalogError):
+    def __init__(self, product_key: str):
+        super().__init__(f"unknown product: {product_key}")
+        self.product_key = product_key
+
+
+class InvalidDuration(ShopCatalogError):
+    def __init__(self, product_key: str, duration_seconds: Any, minimum: int,
+                 maximum: int):
+        super().__init__(
+            f"duration {duration_seconds!r} outside {minimum}..{maximum} "
+            f"for {product_key}")
+        self.product_key = product_key
+        self.duration_seconds = duration_seconds
+        self.minimum = minimum
+        self.maximum = maximum
+
+
+class DirectiveNotAllowed(ShopCatalogError):
+    def __init__(self, product_key: str, directive: str):
+        super().__init__(f"directive {directive!r} is not allowed for {product_key}")
+        self.product_key = product_key
+        self.directive = directive
+
+
+class ScopeMismatch(ShopCatalogError):
+    def __init__(self, product_key: str, expected: str, actual: str):
+        super().__init__(f"scope mismatch for {product_key}: {expected} != {actual}")
+        self.product_key = product_key
+        self.expected = expected
+        self.actual = actual
+
+
+class OfferUnavailable(ShopCatalogError):
+    """Товар нельзя продавать/исполнять; причины перечислены явно."""
+
+    def __init__(self, product_key: str, reasons: Sequence["UnavailableReason"]):
+        self.product_key = product_key
+        self.reasons = tuple(reasons)
+        super().__init__(
+            f"offer {product_key} unavailable: "
+            + ", ".join(r.value for r in self.reasons))
+
+
+class ProductKey(str, Enum):
+    PERSONALITY = "personality"
+    TASK = "task"
+    MODERATION = "moderation"
+    PERSONALITY_VOTE = "personality_vote"
+    AVATAR = "avatar"
+    # IMAGE-STARS-CREDITS-20261107: отдельный цифровой товар «генерация
+    # изображения». Собственный fulfillment (one paid provider call + one
+    # delivered artifact), а не второй платёжный/исполнительный контур.
+    IMAGE_GENERATION = "image_generation"
+
+
+class ProductScope(str, Enum):
+    CHAT = "chat"
+    GLOBAL = "global"
+
+
+class SlotKind(str, Enum):
+    NONE = "none"
+    CHAT = "chat"
+    GLOBAL = "global"
+
+
+class Directive(str, Enum):
+    """Исполнимые типы директив (см. §6, контракт Action Runtime)."""
+
+    CORE_OVERRIDE = "core_override"
+    BEHAVIOR = "behavior"
+    TASK_ACTION = "task_action"
+    MODERATION_ACTION = "moderation_action"
+    VOTE_PUBLISH = "vote_publish"
+    AVATAR_REPLACE = "avatar_replace"
+    IMAGE_GENERATE = "image_generate"
+
+
+class PriceState(str, Enum):
+    CONFIGURED = "configured"
+    MISSING = "missing"
+    INVALID = "invalid"
+
+
+@dataclass(frozen=True)
+class PriceTier:
+    """Один тарифный вариант: срок -> цена в XTR (0 — бесплатно).
+
+    Тарифы читаются из ``shop.products.<key>.tiers`` и не являются квотой
+    исполнения: это часть продуктовой цены. Если таблица не задана, товар
+    продолжает работать по одиночному ``price_xtr``.
+    """
+
+    duration_seconds: int
+    price_xtr: int
+    label: str = ""
+
+
+class AuthorizationSource(str, Enum):
+    STARS = "stars"
+    ZERO_PRICE = "zero_price"
+    ADMIN_BYPASS = "admin_bypass"
+
+
+class UnavailableReason(str, Enum):
+    MODULE_DISABLED = "module_disabled"
+    PRODUCT_DISABLED = "product_disabled"
+    PRICE_MISSING = "price_missing"
+    INVALID_PRICE = "invalid_price"
+    INVALID_SCOPE = "invalid_scope"
+    INVALID_DURATION = "invalid_duration"
+    INVALID_TIER = "invalid_tier"
+    DIRECTIVE_NOT_ALLOWED = "directive_not_allowed"
+    NOT_PERMITTED = "not_permitted"
+    SLOT_OCCUPIED = "slot_occupied"
+    TARGET_UNAVAILABLE = "target_unavailable"
+    EXECUTOR_UNAVAILABLE = "executor_unavailable"
+    VOTE_UNAVAILABLE = "vote_unavailable"
+
+
+@dataclass(frozen=True)
+class ProductSpec:
+    key: ProductKey
+    title: str
+    summary: str
+    scope: ProductScope
+    slot: SlotKind
+    allowed_directives: tuple[Directive, ...]
+    min_duration_seconds: int
+    max_duration_seconds: int
+    default_duration_seconds: int
+    requires_vote: bool = False
+    global_action: bool = False
+
+    @property
+    def price_setting_key(self) -> str:
+        return f"shop.products.{self.key.value}.price_xtr"
+
+    @property
+    def enabled_setting_key(self) -> str:
+        return f"shop.products.{self.key.value}.enabled"
+
+    @property
+    def tiers_setting_key(self) -> str:
+        return f"shop.products.{self.key.value}.tiers"
+
+
+# Границы срока — часть продуктового контракта, а не экономии: интеграция
+# может расширить их настройками, не создавая скрытых квот исполнения.
+PRODUCT_SPECS: dict[ProductKey, ProductSpec] = {
+    ProductKey.PERSONALITY: ProductSpec(
+        key=ProductKey.PERSONALITY,
+        title="Переписать личность",
+        summary="Временная замена Core и разрешённые директивы в одном чате.",
+        scope=ProductScope.CHAT,
+        slot=SlotKind.CHAT,
+        allowed_directives=(Directive.CORE_OVERRIDE, Directive.BEHAVIOR),
+        min_duration_seconds=3600,
+        max_duration_seconds=30 * 86400,
+        default_duration_seconds=86400,
+    ),
+    ProductKey.TASK: ProductSpec(
+        key=ProductKey.TASK,
+        title="Дать поручение",
+        summary="Одноразовое, составное, отложенное или периодическое действие.",
+        scope=ProductScope.CHAT,
+        slot=SlotKind.NONE,
+        allowed_directives=(Directive.TASK_ACTION,),
+        min_duration_seconds=0,
+        max_duration_seconds=90 * 86400,
+        default_duration_seconds=0,
+    ),
+    ProductKey.MODERATION: ProductSpec(
+        key=ProductKey.MODERATION,
+        title="Управление чатом",
+        summary="Предложение административного действия с нативным голосованием.",
+        scope=ProductScope.CHAT,
+        slot=SlotKind.NONE,
+        allowed_directives=(Directive.MODERATION_ACTION,),
+        min_duration_seconds=60,
+        max_duration_seconds=7 * 86400,
+        default_duration_seconds=3600,
+        requires_vote=True,
+    ),
+    ProductKey.PERSONALITY_VOTE: ProductSpec(
+        key=ProductKey.PERSONALITY_VOTE,
+        title="Решение конфы",
+        summary="Публикация предложения новой личности и коллективный выбор.",
+        scope=ProductScope.CHAT,
+        slot=SlotKind.CHAT,
+        allowed_directives=(Directive.VOTE_PUBLISH,),
+        min_duration_seconds=3600,
+        max_duration_seconds=7 * 86400,
+        default_duration_seconds=86400,
+        requires_vote=True,
+    ),
+    ProductKey.AVATAR: ProductSpec(
+        key=ProductKey.AVATAR,
+        title="Сменить аватар",
+        summary="Временное изменение глобального профиля бота во всех чатах.",
+        scope=ProductScope.GLOBAL,
+        slot=SlotKind.GLOBAL,
+        allowed_directives=(Directive.AVATAR_REPLACE,),
+        min_duration_seconds=3600,
+        max_duration_seconds=30 * 86400,
+        default_duration_seconds=86400,
+        global_action=True,
+    ),
+    ProductKey.IMAGE_GENERATION: ProductSpec(
+        key=ProductKey.IMAGE_GENERATION,
+        title="Сгенерировать изображение",
+        summary="Одна генерация изображения по запросу и доставка результата.",
+        scope=ProductScope.CHAT,
+        slot=SlotKind.NONE,
+        allowed_directives=(Directive.IMAGE_GENERATE,),
+        min_duration_seconds=0,
+        max_duration_seconds=0,
+        default_duration_seconds=0,
+    ),
+}
+
+# §16: стартовая тарифная лестница. Это заводские значения для товаров,
+# у которых владелец ещё не задал ни ``tiers``, ни ``price_xtr``: магазин
+# остаётся работоспособным сразу после первого выката. Любая явная настройка
+# полностью перекрывает эти значения; отсутствие цены у товара БЕЗ стартовой
+# лестницы по-прежнему остаётся ``PRICE_MISSING``, а не 0. Ограничений на
+# число тарифов нет.
+DEFAULT_TIER_EXAMPLES: dict[ProductKey, tuple[PriceTier, ...]] = {
+    ProductKey.PERSONALITY: (
+        PriceTier(3600, 10, "1 час"),
+        PriceTier(6 * 3600, 25, "6 часов"),
+        PriceTier(24 * 3600, 50, "24 часа"),
+        PriceTier(7 * 86400, 150, "7 дней"),
+    ),
+    ProductKey.AVATAR: (
+        PriceTier(3600, 5, "1 час"),
+        PriceTier(24 * 3600, 15, "24 часа"),
+    ),
+}
+
+#: Заводские тарифы, применяемые только при полном отсутствии конфигурации.
+FACTORY_STARTER_TIERS: dict[ProductKey, tuple[PriceTier, ...]] = (
+    DEFAULT_TIER_EXAMPLES)
+
+#: Products whose grant auth class is ``moderation``: the grants contract
+#: demands non-empty typed ``scope["params"]``. They are not sellable without
+#: an explicit typed target; the UI slice supplies it before invoice creation.
+TARGET_SCOPED_PRODUCTS = frozenset({
+    ProductKey.MODERATION,
+    ProductKey.PERSONALITY_VOTE,
+})
+
+
+class SettingsSource(Protocol):
+    def get(self, key: str, default: Any = None) -> Any: ...
+
+
+class HotSettingsSource:
+    """Штатное чтение: config/hot settings с фолбеком на переданный default."""
+
+    def get(self, key: str, default: Any = None) -> Any:
+        return hot.get(key, default)
+
+
+@dataclass(frozen=True)
+class MappingSettings:
+    """Простое отображение для тестов и интеграционных адаптеров."""
+
+    values: Mapping[str, Any] = field(default_factory=dict)
+
+    def get(self, key: str, default: Any = None) -> Any:
+        return self.values.get(key, default)
+
+
+@dataclass(frozen=True)
+class ViewerContext:
+    """Серверная личность зрителя, не клиентский checkbox."""
+
+    user_id: int
+    is_global_admin: bool = False
+    global_admin_acl: bool = False
+    is_chat_admin: bool = False
+
+    @property
+    def has_global_bypass(self) -> bool:
+        # Telegram-титул сам по себе не даёт bypass: нужно действующее ACL.
+        return bool(self.is_global_admin and self.global_admin_acl)
+
+
+@dataclass(frozen=True)
+class OfferContext:
+    chat_id: int | None
+    viewer: ViewerContext | None = None
+    module_enabled: bool = True
+    user_allowed: bool = True
+    slot_available: bool = True
+    slot_free_at: datetime | None = None
+    target_available: bool = True
+    executor_available: bool = True
+    vote_available: bool = True
+    # Typed target for products whose grant kind is sensitive (moderation/
+    # vote). Without it those products are explicitly unavailable before
+    # payment: an empty scope must never authorize an arbitrary target.
+    target: Mapping[str, Any] | None = None
+
+
+@dataclass(frozen=True)
+class EffectiveProduct:
+    spec: ProductSpec
+    enabled: bool
+    price_xtr: int | None
+    price_state: PriceState
+    duration_seconds: int
+    revision: str
+    tiers: tuple[PriceTier, ...] = ()
+
+    @property
+    def has_tiers(self) -> bool:
+        return bool(self.tiers)
+
+    def tier_for(self, duration_seconds: int) -> PriceTier | None:
+        for tier in self.tiers:
+            if tier.duration_seconds == duration_seconds:
+                return tier
+        return None
+
+    @property
+    def default_tier_duration(self) -> int | None:
+        if not self.tiers:
+            return None
+        for tier in self.tiers:
+            if tier.duration_seconds == self.spec.default_duration_seconds:
+                return tier.duration_seconds
+        return self.tiers[0].duration_seconds
+
+
+@dataclass(frozen=True)
+class PriceSnapshot:
+    product_key: ProductKey
+    currency: str
+    price_xtr: int | None
+    state: PriceState
+    revision: str
+
+
+@dataclass(frozen=True)
+class QuoteFreshness:
+    product_key: ProductKey
+    price_matches: bool
+    revision_matches: bool
+    enabled: bool
+    reasons: tuple[UnavailableReason, ...]
+
+    @property
+    def is_current(self) -> bool:
+        return (self.price_matches and self.revision_matches and self.enabled
+                and not self.reasons)
+
+
+@dataclass(frozen=True)
+class Quote:
+    """Замороженная ревизия предложения: цена/срок/область/условия/снимок."""
+
+    quote_id: str
+    revision: int
+    product_key: ProductKey
+    scope: ProductScope
+    chat_id: int | None
+    origin_chat_id: int | None
+    duration_seconds: int
+    directives: tuple[Directive, ...]
+    list_price_xtr: int
+    actual_price_xtr: int
+    currency: str
+    authorization_source: AuthorizationSource
+    pricing_revision: str
+    nonce: str
+    terms: Mapping[str, Any]
+    frozen_at: datetime
+    tier_label: str | None = None
+
+    @property
+    def is_free(self) -> bool:
+        return self.actual_price_xtr == 0
+
+    @property
+    def requires_stars(self) -> bool:
+        return (self.actual_price_xtr > 0
+                and self.authorization_source is AuthorizationSource.STARS)
+
+
+@dataclass(frozen=True)
+class Offer:
+    product: ProductSpec
+    effective: EffectiveProduct
+    price_xtr: int | None
+    price_state: PriceState
+    price_kind: str  # free | paid | unavailable
+    duration_seconds: int
+    directives: tuple[Directive, ...]
+    scope: ProductScope
+    chat_id: int | None
+    origin_chat_id: int | None
+    can_purchase: bool
+    can_execute: bool
+    reasons: tuple[UnavailableReason, ...]
+    authorization_options: tuple[AuthorizationSource, ...]
+    slot_free_at: datetime | None
+    tier: PriceTier | None = None
+
+    @property
+    def is_free(self) -> bool:
+        return self.price_kind == "free"
+
+
+def _canonical_json(value: Any) -> str:
+    return json.dumps(value, sort_keys=True, ensure_ascii=False,
+                      separators=(",", ":"))
+
+
+def _revision(*, spec: ProductSpec, enabled: bool, price: int | None,
+              price_state: PriceState,
+              tiers: Sequence[PriceTier] = ()) -> str:
+    payload = {
+        "product": spec.key.value,
+        "scope": spec.scope.value,
+        "slot": spec.slot.value,
+        "directives": [d.value for d in spec.allowed_directives],
+        "min": spec.min_duration_seconds,
+        "max": spec.max_duration_seconds,
+        "default": spec.default_duration_seconds,
+        "enabled": enabled,
+        "price": price,
+        "price_state": price_state.value,
+        "currency": XTR_CURRENCY,
+    }
+    # Ключ tiers добавляется только для тарифных товаров: одиночная цена
+    # сохраняет прежнюю ревизию и открытые quote не становятся stale из-за
+    # самого апгрейда кода.
+    if tiers:
+        payload["tiers"] = [[t.duration_seconds, t.price_xtr, t.label]
+                            for t in tiers]
+    return hashlib.sha256(_canonical_json(payload).encode("utf-8")).hexdigest()[:16]
+
+
+def _read_bool(raw: Any, default: bool) -> bool:
+    if raw is _MISSING or raw is None:
+        return default
+    if isinstance(raw, bool):
+        return raw
+    if isinstance(raw, int) and raw in (0, 1):
+        return bool(raw)
+    if isinstance(raw, str):
+        value = raw.strip().lower()
+        if value in {"1", "true", "on", "yes", "вкл", "да"}:
+            return True
+        if value in {"0", "false", "off", "no", "выкл", "нет"}:
+            return False
+    # Невалидное значение не должно молча включать товар: безопаснее
+    # показать его отключённым, чем продать неверно сконфигурированный продукт.
+    return False
+
+
+def _read_price(raw: Any) -> tuple[PriceState, int | None]:
+    if raw is _MISSING or raw is None:
+        return PriceState.MISSING, None
+    if isinstance(raw, bool):
+        return PriceState.INVALID, None
+    if isinstance(raw, int):
+        return (PriceState.CONFIGURED, raw) if raw >= 0 else (PriceState.INVALID, None)
+    if isinstance(raw, str):
+        value = raw.strip()
+        if value == "":
+            return PriceState.MISSING, None
+        if value.lstrip("+").isdigit():
+            parsed = int(value)
+            return PriceState.CONFIGURED, parsed
+    return PriceState.INVALID, None
+
+
+def _read_tiers(raw: Any) -> tuple[PriceState, tuple[PriceTier, ...]]:
+    """Читает ``shop.products.<key>.tiers``.
+
+    Канонический формат — список объектов
+    ``{"duration_seconds": int, "price_xtr": int, "label": str?}``.
+    Дополнительно принимается простое отображение ``{duration: price}``.
+    Пустая/битая таблица — INVALID, а не тихий переход на одиночную цену.
+    """
+    if raw is _MISSING or raw is None:
+        return PriceState.MISSING, ()
+    if isinstance(raw, str):
+        value = raw.strip()
+        if not value:
+            return PriceState.MISSING, ()
+        try:
+            raw = json.loads(value)
+        except (TypeError, ValueError):
+            return PriceState.INVALID, ()
+    rows: list[Any]
+    if isinstance(raw, Mapping):
+        rows = []
+        for duration, value in raw.items():
+            if isinstance(value, Mapping):
+                row = dict(value)
+                row.setdefault("duration_seconds", duration)
+                rows.append(row)
+            else:
+                rows.append({"duration_seconds": duration,
+                             "price_xtr": value})
+    elif isinstance(raw, (list, tuple)):
+        rows = list(raw)
+    else:
+        return PriceState.INVALID, ()
+    if not rows:
+        return PriceState.INVALID, ()
+    tiers: list[PriceTier] = []
+    seen: set[int] = set()
+    for row in rows:
+        if not isinstance(row, Mapping):
+            return PriceState.INVALID, ()
+        duration = row.get("duration_seconds")
+        if isinstance(duration, str) and duration.strip().isdigit():
+            duration = int(duration.strip())
+        if isinstance(duration, bool) or not isinstance(duration, int) \
+                or duration <= 0:
+            return PriceState.INVALID, ()
+        state, price = _read_price(row.get("price_xtr", _MISSING))
+        if state is not PriceState.CONFIGURED or price is None:
+            return PriceState.INVALID, ()
+        if duration in seen:
+            return PriceState.INVALID, ()
+        seen.add(duration)
+        label = row.get("label")
+        if label is not None and not isinstance(label, str):
+            return PriceState.INVALID, ()
+        tiers.append(PriceTier(duration_seconds=duration,
+                               price_xtr=int(price),
+                               label=(label or "").strip()))
+    tiers.sort(key=lambda t: t.duration_seconds)
+    return PriceState.CONFIGURED, tuple(tiers)
+
+
+def normalize_target_params(target: Any, *, chat_id: int | None) -> dict | None:
+    """Возвращает типизированные params цели или None, если цель не задана.
+
+    Контракт grants для sensitive-kind требует непустой ``scope["params"]``.
+    Принимаются только JSON-примитивы (int/str/bool/None) с строковыми
+    ключами; ``chat_id``, если указан, обязан совпадать с контекстом, чтобы
+    нельзя было продать действие для чужого чата. Семантику конкретного
+    действия (``action``/``message_id``/``user_id``) задаёт UI-срез; здесь
+    фиксируется только безопасная типизированная форма.
+    """
+    if not isinstance(target, Mapping) or not target:
+        return None
+    params: dict[str, Any] = {}
+    for raw_key, value in target.items():
+        key = str(raw_key or "").strip()
+        if not key or len(key) > 64:
+            return None
+        if isinstance(value, bool) or value is None:
+            params[key] = value
+            continue
+        if isinstance(value, int):
+            params[key] = int(value)
+            continue
+        if isinstance(value, str):
+            text = value.strip()
+            if not text or len(text) > 256:
+                return None
+            params[key] = text
+            continue
+        return None
+    if not params:
+        return None
+    claimed_chat = params.get("chat_id")
+    if claimed_chat is not None:
+        if not isinstance(claimed_chat, int) or isinstance(claimed_chat, bool):
+            return None
+        if chat_id is None or int(claimed_chat) != int(chat_id):
+            return None
+    return params
+
+
+def normalize_image_target(target: Any, *, chat_id: int | None) -> dict | None:
+    """Типизированная цель товара «генерация изображения».
+
+    В отличие от moderation/vote здесь нет семантики санкции; нужен только
+    серверно-подтверждённый текст запроса и необязательный reply-target.
+    Длина prompt НЕ обрезается искусственной квотой: реальные ограничения
+    провайдера применяет существующий ``image_generation`` (trim/retry).
+    ``chat_id``, если указан, обязан совпадать с контекстом — нельзя
+    сгенерировать картинку в чужой чат.
+    """
+    if not isinstance(target, Mapping) or not target:
+        return None
+    prompt = target.get("prompt")
+    if not isinstance(prompt, str):
+        return None
+    prompt = prompt.strip()
+    if not prompt:
+        return None
+    result: dict[str, Any] = {"prompt": prompt}
+    reply = target.get("reply_to_message_id")
+    if isinstance(reply, int) and not isinstance(reply, bool) and reply > 0:
+        result["reply_to_message_id"] = int(reply)
+    origin = target.get("origin_request_id")
+    if isinstance(origin, str):
+        token = origin.strip()
+        if token and len(token) <= 256:
+            result["origin_request_id"] = token
+    claimed_chat = target.get("chat_id")
+    if claimed_chat is not None:
+        if not isinstance(claimed_chat, int) or isinstance(claimed_chat, bool):
+            return None
+        if chat_id is None or int(claimed_chat) != int(chat_id):
+            return None
+    return result
+
+
+def _validate_duration(spec: ProductSpec, duration_seconds: Any) -> int:
+    if isinstance(duration_seconds, bool) or not isinstance(duration_seconds, int):
+        raise InvalidDuration(spec.key.value, duration_seconds,
+                              spec.min_duration_seconds, spec.max_duration_seconds)
+    if not (spec.min_duration_seconds <= duration_seconds
+            <= spec.max_duration_seconds):
+        raise InvalidDuration(spec.key.value, duration_seconds,
+                              spec.min_duration_seconds, spec.max_duration_seconds)
+    return duration_seconds
+
+
+class ShopCatalog:
+    """Единственный источник effective-настроек, цен и доступности."""
+
+    def __init__(self, *, settings: SettingsSource | None = None,
+                 specs: Mapping[ProductKey, ProductSpec] | None = None):
+        self._settings: SettingsSource = settings or HotSettingsSource()
+        self._specs = dict(specs or PRODUCT_SPECS)
+
+    # --- метаданные -----------------------------------------------------
+    @property
+    def products(self) -> tuple[ProductSpec, ...]:
+        return tuple(self._specs.values())
+
+    def get_spec(self, product_key: ProductKey | str) -> ProductSpec:
+        key = product_key if isinstance(product_key, ProductKey) else ProductKey(product_key)
+        try:
+            return self._specs[key]
+        except KeyError as exc:
+            raise UnknownProduct(key.value) from exc
+
+    # --- effective-настройки/цены --------------------------------------
+    def effective(self, product_key: ProductKey | str) -> EffectiveProduct:
+        spec = self.get_spec(product_key)
+        enabled = _read_bool(
+            self._settings.get(spec.enabled_setting_key, _MISSING), default=True)
+        tier_state, tiers = _read_tiers(
+            self._settings.get(spec.tiers_setting_key, _MISSING))
+        if tier_state is PriceState.CONFIGURED:
+            # Тарифная таблица — самостоятельный источник цен; одиночный
+            # price_xtr при этом не подмешивается, чтобы смена тарифа была
+            # явной и не зависела от старого ключа.
+            state, price = PriceState.CONFIGURED, None
+        elif tier_state is PriceState.INVALID:
+            state, price = PriceState.INVALID, None
+        else:
+            state, price = _read_price(
+                self._settings.get(spec.price_setting_key, _MISSING))
+            if state is PriceState.MISSING:
+                starter = FACTORY_STARTER_TIERS.get(spec.key)
+                if starter:
+                    # Заводская лестница применяется только к полностью
+                    # неконфигурированному товару; явный 0/INVALID не
+                    # подменяется и остаётся честным состоянием.
+                    tier_state = PriceState.CONFIGURED
+                    tiers = tuple(starter)
+                    state, price = PriceState.CONFIGURED, None
+        return EffectiveProduct(
+            spec=spec,
+            enabled=enabled,
+            price_xtr=price,
+            price_state=state,
+            duration_seconds=spec.default_duration_seconds,
+            revision=_revision(spec=spec, enabled=enabled, price=price,
+                               price_state=state, tiers=tiers),
+            tiers=tiers,
+        )
+
+    def price_for_duration(self, product_key: ProductKey | str,
+                           duration_seconds: int) -> int | None:
+        """Текущая цена выбранного тарифа (None — тариф/цена отсутствует)."""
+        effective = self.effective(product_key)
+        if effective.price_state is not PriceState.CONFIGURED:
+            return None
+        if effective.has_tiers:
+            tier = effective.tier_for(duration_seconds)
+            return None if tier is None else tier.price_xtr
+        return effective.price_xtr
+
+    def price_snapshot(self, product_key: ProductKey | str) -> PriceSnapshot:
+        effective = self.effective(product_key)
+        return PriceSnapshot(
+            product_key=effective.spec.key,
+            currency=XTR_CURRENCY,
+            price_xtr=effective.price_xtr,
+            state=effective.price_state,
+            revision=effective.revision,
+        )
+
+    # --- доступность/исполнимость --------------------------------------
+    def evaluate(self, product_key: ProductKey | str, context: OfferContext, *,
+                 duration_seconds: int | None = None,
+                 directives: Sequence[Directive | str] = ()) -> Offer:
+        spec = self.get_spec(product_key)
+        effective = self.effective(spec.key)
+        reasons: list[UnavailableReason] = []
+
+        if not context.module_enabled:
+            reasons.append(UnavailableReason.MODULE_DISABLED)
+        if not effective.enabled:
+            reasons.append(UnavailableReason.PRODUCT_DISABLED)
+        if not context.user_allowed:
+            reasons.append(UnavailableReason.NOT_PERMITTED)
+        if spec.scope is ProductScope.CHAT and context.chat_id is None:
+            reasons.append(UnavailableReason.INVALID_SCOPE)
+        if effective.price_state is PriceState.MISSING:
+            reasons.append(UnavailableReason.PRICE_MISSING)
+        elif effective.price_state is PriceState.INVALID:
+            reasons.append(UnavailableReason.INVALID_PRICE)
+
+        if duration_seconds is None and effective.has_tiers:
+            duration = effective.default_tier_duration
+        else:
+            duration = (spec.default_duration_seconds if duration_seconds is None
+                        else duration_seconds)
+        try:
+            duration = _validate_duration(spec, duration)
+        except InvalidDuration:
+            reasons.append(UnavailableReason.INVALID_DURATION)
+            duration = (effective.default_tier_duration
+                        if effective.has_tiers
+                        else spec.default_duration_seconds)
+
+        tier: PriceTier | None = None
+        if effective.has_tiers:
+            tier = effective.tier_for(duration)
+            if tier is None:
+                reasons.append(UnavailableReason.INVALID_TIER)
+                price = None
+            else:
+                price = tier.price_xtr
+        else:
+            price = effective.price_xtr
+
+        normalized: list[Directive] = []
+        for directive in directives:
+            try:
+                parsed = directive if isinstance(directive, Directive) else Directive(directive)
+            except ValueError:
+                reasons.append(UnavailableReason.DIRECTIVE_NOT_ALLOWED)
+                continue
+            if parsed not in spec.allowed_directives:
+                reasons.append(UnavailableReason.DIRECTIVE_NOT_ALLOWED)
+                continue
+            normalized.append(parsed)
+
+        if spec.slot is SlotKind.CHAT and not context.slot_available:
+            reasons.append(UnavailableReason.SLOT_OCCUPIED)
+        if spec.slot is SlotKind.GLOBAL and not context.slot_available:
+            reasons.append(UnavailableReason.SLOT_OCCUPIED)
+        if spec.requires_vote and not context.vote_available:
+            reasons.append(UnavailableReason.VOTE_UNAVAILABLE)
+        if spec.key is ProductKey.MODERATION and not context.target_available:
+            reasons.append(UnavailableReason.TARGET_UNAVAILABLE)
+        if spec.key in TARGET_SCOPED_PRODUCTS and normalize_target_params(
+                context.target, chat_id=context.chat_id) is None:
+            # Moderation/vote grant kind is sensitive: an empty scope would
+            # authorize an arbitrary target. Sell only when the typed target
+            # is present; otherwise explicitly unavailable.
+            reasons.append(UnavailableReason.TARGET_UNAVAILABLE)
+        if (spec.key is ProductKey.IMAGE_GENERATION
+                and normalize_image_target(context.target,
+                                           chat_id=context.chat_id) is None):
+            # One image needs a real server-confirmed prompt. Without it the
+            # product must be reported unavailable here too, not only when
+            # build_quote raises after the user already chose it.
+            reasons.append(UnavailableReason.TARGET_UNAVAILABLE)
+        if not context.executor_available:
+            reasons.append(UnavailableReason.EXECUTOR_UNAVAILABLE)
+
+        if reasons or price is None:
+            price_kind = "unavailable"
+        elif price == 0:
+            price_kind = "free"
+        else:
+            price_kind = "paid"
+
+        options: list[AuthorizationSource] = []
+        if not reasons and price is not None:
+            if price == 0:
+                options.append(AuthorizationSource.ZERO_PRICE)
+            else:
+                options.append(AuthorizationSource.STARS)
+                if context.viewer and context.viewer.has_global_bypass:
+                    options.append(AuthorizationSource.ADMIN_BYPASS)
+
+        scope_chat_id = context.chat_id if spec.scope is ProductScope.CHAT else None
+        return Offer(
+            product=spec,
+            effective=effective,
+            price_xtr=price,
+            price_state=effective.price_state,
+            price_kind=price_kind,
+            duration_seconds=duration,
+            directives=tuple(normalized),
+            scope=spec.scope,
+            chat_id=scope_chat_id,
+            origin_chat_id=context.chat_id,
+            can_purchase=not reasons,
+            can_execute=not reasons,
+            reasons=tuple(dict.fromkeys(reasons)),
+            authorization_options=tuple(options),
+            slot_free_at=context.slot_free_at,
+            tier=tier,
+        )
+
+    def quote_freshness(self, quote: Quote) -> QuoteFreshness:
+        effective = self.effective(quote.product_key)
+        reasons: list[UnavailableReason] = []
+        if not effective.enabled:
+            reasons.append(UnavailableReason.PRODUCT_DISABLED)
+        if effective.price_state is PriceState.MISSING:
+            reasons.append(UnavailableReason.PRICE_MISSING)
+        elif effective.price_state is PriceState.INVALID:
+            reasons.append(UnavailableReason.INVALID_PRICE)
+        if effective.has_tiers:
+            tier = effective.tier_for(quote.duration_seconds)
+            if tier is None:
+                reasons.append(UnavailableReason.INVALID_TIER)
+                price_matches = False
+            else:
+                price_matches = (effective.price_state is PriceState.CONFIGURED
+                                 and tier.price_xtr == quote.list_price_xtr)
+        else:
+            price_matches = (effective.price_state is PriceState.CONFIGURED
+                             and effective.price_xtr == quote.list_price_xtr)
+        revision_matches = effective.revision == quote.pricing_revision
+        return QuoteFreshness(
+            product_key=quote.product_key,
+            price_matches=price_matches,
+            revision_matches=revision_matches,
+            enabled=effective.enabled,
+            reasons=tuple(dict.fromkeys(reasons)),
+        )
+
+    # --- заморозка предложения -----------------------------------------
+    def build_quote(self, product_key: ProductKey | str, context: OfferContext, *,
+                    buyer_user_id: int, duration_seconds: int | None = None,
+                    directives: Sequence[Directive | str] = (),
+                    revision: int = 1,
+                    quote_id: str | None = None,
+                    now: datetime | None = None) -> Quote:
+        if isinstance(buyer_user_id, bool) or not isinstance(buyer_user_id, int):
+            raise ShopCatalogError("buyer_user_id must be an integer")
+        offer = self.evaluate(product_key, context,
+                              duration_seconds=duration_seconds,
+                              directives=directives)
+        if (not offer.can_execute
+                or offer.price_state is not PriceState.CONFIGURED
+                or offer.price_xtr is None):
+            raise OfferUnavailable(offer.product.key.value, offer.reasons)
+        price = int(offer.price_xtr)
+        viewer = context.viewer
+        if viewer and viewer.has_global_bypass:
+            authorization = AuthorizationSource.ADMIN_BYPASS
+        elif price == 0:
+            authorization = AuthorizationSource.ZERO_PRICE
+        else:
+            authorization = AuthorizationSource.STARS
+
+        actual_price = 0 if authorization in (
+            AuthorizationSource.ZERO_PRICE, AuthorizationSource.ADMIN_BYPASS,
+        ) else price
+        frozen_at = now or datetime.now(timezone.utc)
+        terms = {
+            "currency": XTR_CURRENCY,
+            "scope": offer.scope.value,
+            "scope_label": ("Во всех чатах"
+                            if offer.scope is ProductScope.GLOBAL
+                            else "В выбранном чате"),
+            "refund_policy": "voluntary_cancel_after_start_no_refund",
+            "vote_policy": ("vote_loss_or_no_quorum_no_refund_after_publication"
+                            if offer.product.key in (ProductKey.PERSONALITY_VOTE,
+                                                     ProductKey.MODERATION)
+                            else "not_applicable"),
+            "zero_price_means": "free",
+            "tier_label": offer.tier.label if offer.tier else None,
+            "tier_duration_seconds": (offer.tier.duration_seconds
+                                      if offer.tier else None),
+        }
+        if offer.product.key in TARGET_SCOPED_PRODUCTS:
+            params = normalize_target_params(context.target,
+                                             chat_id=context.chat_id)
+            if params is None:      # evaluate() already rejected this
+                raise OfferUnavailable(offer.product.key.value,
+                                       (UnavailableReason.TARGET_UNAVAILABLE,))
+            terms["params"] = params
+        if offer.product.key is ProductKey.IMAGE_GENERATION:
+            # Prompt/источник фиксируются в immutable quote: заказ нельзя
+            # оплатить без реального запроса и нельзя подменить его после.
+            params = normalize_image_target(context.target,
+                                            chat_id=context.chat_id)
+            if params is None:
+                raise OfferUnavailable(offer.product.key.value,
+                                       (UnavailableReason.TARGET_UNAVAILABLE,))
+            terms["prompt"] = params["prompt"]
+            if "reply_to_message_id" in params:
+                terms["reply_to_message_id"] = params["reply_to_message_id"]
+            if "origin_request_id" in params:
+                terms["origin_request_id"] = params["origin_request_id"]
+        return Quote(
+            quote_id=quote_id or secrets.token_hex(12),
+            revision=int(revision),
+            product_key=offer.product.key,
+            scope=offer.scope,
+            chat_id=offer.chat_id,
+            origin_chat_id=offer.origin_chat_id,
+            duration_seconds=offer.duration_seconds,
+            directives=offer.directives,
+            list_price_xtr=price,
+            actual_price_xtr=actual_price,
+            currency=XTR_CURRENCY,
+            authorization_source=authorization,
+            pricing_revision=offer.effective.revision,
+            nonce=secrets.token_urlsafe(12),
+            terms=terms,
+            frozen_at=frozen_at,
+            tier_label=offer.tier.label if offer.tier else None,
+        )
+
+    def assert_quote_scope(self, quote: Quote, context: OfferContext) -> None:
+        if quote.scope is ProductScope.CHAT:
+            if context.chat_id is None or context.chat_id != quote.chat_id:
+                raise ScopeMismatch(quote.product_key.value, str(quote.chat_id),
+                                    str(context.chat_id))
+        elif quote.scope is not ProductScope.GLOBAL:
+            raise ScopeMismatch(quote.product_key.value, "chat|global",
+                                quote.scope.value)

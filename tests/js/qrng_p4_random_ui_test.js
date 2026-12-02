@@ -76,7 +76,9 @@ function srcText() { return fs.readFileSync(APP_PATH, 'utf8'); }
 // ── (a) карта вкладок: перенос, не копия ──────────────────────────────────
 {
   const ids = (data.tabs || []).map(function (t) { return t.id; });
-  assert.strictEqual(ids.length, 29, 'вкладок 29 (28 + mod_random)');
+  // v0.6 §3: +shop («Магазин», type shop, вне TAB_RULES) → 30. Точный пин.
+  assert.strictEqual(ids.length, 30,
+    'вкладок 30 (28 + mod_random + shop)');
   assert(ids.indexOf('mod_random') >= 0, 'mod_random объявлена');
   const rt = tab('mod_random');
   assert(rt && rt.type === 'config' && rt.menu === 'modules',

@@ -1,0 +1,67 @@
+{
+  "schema": 2,
+  "source": "web/api/shop.py",
+  "routes": [
+    {
+      "path": "/api/shop/admin",
+      "methods": [
+        "GET"
+      ],
+      "init_data": true,
+      "direct_checks": [
+        "get_tma_user",
+        "requires_global_admin"
+      ],
+      "helper_checks": []
+    },
+    {
+      "path": "/api/shop/catalog",
+      "methods": [
+        "GET"
+      ],
+      "init_data": true,
+      "direct_checks": [
+        "get_tma_user"
+      ],
+      "helper_checks": [
+        "_is_global_admin"
+      ]
+    },
+    {
+      "path": "/api/shop/checkout",
+      "methods": [
+        "POST"
+      ],
+      "init_data": true,
+      "direct_checks": [
+        "_is_global_admin",
+        "get_tma_user"
+      ],
+      "helper_checks": []
+    },
+    {
+      "path": "/api/shop/orders",
+      "methods": [
+        "GET"
+      ],
+      "init_data": true,
+      "direct_checks": [
+        "_is_global_admin",
+        "get_tma_user"
+      ],
+      "helper_checks": []
+    },
+    {
+      "path": "/api/shop/orders/{order_id}",
+      "methods": [
+        "GET"
+      ],
+      "init_data": true,
+      "direct_checks": [
+        "_is_global_admin",
+        "get_tma_user"
+      ],
+      "helper_checks": []
+    }
+  ]
+}

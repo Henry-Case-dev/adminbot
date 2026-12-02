@@ -1,12 +1,12 @@
 # F8 — `param-registry-round1025` — провенанс `.meta.md`
 
-- **APP_VERSION:** `2.58.293`
-- **HEAD (short):** `307ec2535`
+- **APP_VERSION:** `2.58.294`
+- **HEAD (short):** `9402c21ae`
 - **Источник:** `services/param_catalog.py` (REGISTRY/GROUPS/_TAB_BY_GROUP/TAB_RULES) + `inventory.tsv` (10.14) для дельты.
-- **Счётчики каталога:** REGISTRY **676** / GROUPS **123** / `_TAB_BY_GROUP` **121** / TAB_RULES **23**.
-- **Реестр:** 676 строк == REGISTRY.
+- **Счётчики каталога:** REGISTRY **692** / GROUPS **123** / `_TAB_BY_GROUP` **121** / TAB_RULES **23**.
+- **Реестр:** 692 строк == REGISTRY.
 - **inventory.tsv (10.14):** 401 baseline-ключей.
-- **Дельта 411 → 676 = 275** новых ключей (`status=new`).
+- **Дельта 411 → 692 = 291** новых ключей (`status=new`).
 - **Команда генерации:** `python tools/gen_param_registry_round1025.py`
 - **Проверка (маркер):** `python tools/gen_param_registry_round1025.py --check`
 
@@ -22,7 +22,7 @@
 - `-` = поле неприменимо/отсутствует (документированное отсутствие).
 - `ui_visibility=api-only` — ключ существует (env/каталог), но UI-места нет → **не** считается сохранённым в UI.
 
-## Дельта 411 → 676 = 275 (ключи, отсутствовавшие в inventory.tsv)
+## Дельта 411 → 692 = 291 (ключи, отсутствовавшие в inventory.tsv)
 
 - `api_token`
 - `betterstack_host`
@@ -291,6 +291,22 @@
 - `random.ibm.poll_interval_seconds`
 - `random.primary_provider`
 - `sentry_dsn`
+- `shop.products.avatar.enabled`
+- `shop.products.avatar.price_xtr`
+- `shop.products.avatar.tiers`
+- `shop.products.moderation.enabled`
+- `shop.products.moderation.price_xtr`
+- `shop.products.moderation.tiers`
+- `shop.products.personality.enabled`
+- `shop.products.personality.price_xtr`
+- `shop.products.personality.tiers`
+- `shop.products.personality_vote.enabled`
+- `shop.products.personality_vote.price_xtr`
+- `shop.products.personality_vote.tiers`
+- `shop.products.task.enabled`
+- `shop.products.task.price_xtr`
+- `shop.products.task.tiers`
+- `shop_payload_secret`
 - `telegram_api_files_dir`
 - `telegram_api_hash`
 - `telegram_api_id`

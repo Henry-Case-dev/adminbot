@@ -972,6 +972,10 @@ AUTH_PAID_MEDIA = "paid_media"
 AUTH_ADMIN = "admin"
 AUTH_CLASSES = frozenset({
     AUTH_MEMORY_READ, AUTH_EXTERNAL_READ, AUTH_PAID_MEDIA, AUTH_ADMIN,
+    # EPIC-LIVING-PERSONALITY v0.6: grant-классы требуют durable grant
+    # (см. action_policy.GRANT_AUTH_CLASSES); capability-метаданные магазина
+    # используют эти классы, поэтому набор остаётся закрытым и валидируемым.
+    "moderation", "paid_directive", "identity_change", "external_send",
 })
 
 #: Реальные метаданные существующих capability. Это НЕ источник статуса:

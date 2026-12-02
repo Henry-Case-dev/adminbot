@@ -48,6 +48,12 @@ ROUTES_PATH = ROOT / "web" / "api" / "routes.py"
 MANIFEST_PATH = ROOT / "tests" / "fixtures" / "routes_contract.json"
 MANIFEST_SCHEMA = 2
 MANIFEST_SOURCE = "web/api/routes.py"
+# EPIC-LIVING-PERSONALITY v0.6 §3: отдельный роутер магазина. Его контракт
+# (пути/методы/initData/RBAC) проверяется тем же инструментом, чтобы новый
+# endpoint не появился без объявленного доступа.
+SHOP_ROUTES_PATH = ROOT / "web" / "api" / "shop.py"
+SHOP_MANIFEST_PATH = ROOT / "tests" / "fixtures" / "shop_routes_contract.json"
+SHOP_MANIFEST_SOURCE = "web/api/shop.py"
 
 # Явные guard-имена, которые не выводятся эвристикой ниже (или приходят как
 # зависимости уровня маршрута: ``get_tma_user`` — из ``Depends``).
@@ -271,7 +277,8 @@ def _helper_checks(fn: ast.AST, module_funcs: dict[str, ast.AST],
     return sorted(checks)
 
 
-def _route_decorators(fn: ast.AST) -> list[tuple[str, str]]:
+def _route_decorators(fn: ast.AST,
+                      router_name: str = "api_router") -> list[tuple[str, str]]:
     found: list[tuple[str, str]] = []
     for dec in getattr(fn, "decorator_list", []):
         if not isinstance(dec, ast.Call):
@@ -279,7 +286,7 @@ def _route_decorators(fn: ast.AST) -> list[tuple[str, str]]:
         func = dec.func
         if not (isinstance(func, ast.Attribute)
                 and isinstance(func.value, ast.Name)
-                and func.value.id == "api_router"):
+                and func.value.id == router_name):
             continue
         if not dec.args or not isinstance(dec.args[0], ast.Constant):
             continue
@@ -290,14 +297,15 @@ def _route_decorators(fn: ast.AST) -> list[tuple[str, str]]:
     return found
 
 
-def ast_route_records(source: str) -> list[dict]:
-    """AST-декораторы ``api_router``: method/path/handler/lineno."""
+def ast_route_records(source: str,
+                      router_name: str = "api_router") -> list[dict]:
+    """AST-декораторы роутера: method/path/handler/lineno."""
     tree = ast.parse(source)
     records: list[dict] = []
     for node in ast.walk(tree):
         if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
             continue
-        for method, path in _route_decorators(node):
+        for method, path in _route_decorators(node, router_name):
             records.append({
                 "method": method,
                 "path": path,
@@ -350,13 +358,14 @@ def assert_routes_unique(rows: list[dict], where: str) -> None:
         % (where, overlaps))
 
 
-def collect_routes() -> list[dict]:
-    """Собрать фактический контракт routes.py (детерминированно)."""
+def _collect_router_routes(*, module, router_attr: str, source_path: Path,
+                           router_name: str, router_prefix: str = "",
+                           mount_prefix: str = "",
+                           label: str) -> list[dict]:
+    """Общий сбор маршрутов для ``api_router`` и отдельного ``shop_router``."""
     from fastapi.routing import APIRoute
 
-    from web.api import routes as routes_mod
-
-    source = ROUTES_PATH.read_text(encoding="utf-8")
+    source = source_path.read_text(encoding="utf-8")
     tree = ast.parse(source)
     module_funcs = {
         node.name: node for node in tree.body
@@ -366,23 +375,24 @@ def collect_routes() -> list[dict]:
         node.name: node for node in ast.walk(tree)
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
     }
-    ast_records = ast_route_records(source)
+    ast_records = ast_route_records(source, router_name=router_name)
     # Дубль на уровне декораторов: два обработчика (или два декоратора на
     # одном обработчике) с одинаковым (method, path).
     assert_routes_unique(
-        [{"path": rec["path"], "methods": [rec["method"]]}
+        [{"path": router_prefix + rec["path"], "methods": [rec["method"]]}
          for rec in ast_records],
-        "AST-декораторы routes.py")
+        "AST-декораторы " + label)
     by_path: dict[tuple[str, str], ast.AST] = {}
     for rec in ast_records:
         node = handler_nodes.get(rec["handler"])
         assert node is not None, (
             "AST-декоратор %s %s: обработчик %r не найден"
             % (rec["method"], rec["path"], rec["handler"]))
-        by_path[(rec["method"], rec["path"])] = node
+        by_path[(rec["method"], router_prefix + rec["path"])] = node
 
+    router = getattr(module, router_attr)
     manifest: list[dict] = []
-    for route in routes_mod.api_router.routes:
+    for route in router.routes:
         if not isinstance(route, APIRoute):
             continue
         methods = sorted(route.methods)
@@ -390,22 +400,44 @@ def collect_routes() -> list[dict]:
         fn = next((by_path.get((method, route.path)) for method in methods
                    if (method, route.path) in by_path), None)
         assert fn is not None, (
-            "маршрут %s %r зарегистрирован без AST-декоратора api_router: "
-            "проверки доступа нечем проверить" % (route.path, methods))
+            "маршрут %s %r зарегистрирован без AST-декоратора %s: "
+            "проверки доступа нечем проверить"
+            % (route.path, methods, router_name))
         direct = set(_source_checks(fn))
         direct.update(name for name in deps if is_guard_call_name(name))
         helper = set(_helper_checks(fn, module_funcs))
         manifest.append({
-            "path": route.path,
+            "path": mount_prefix + route.path,
             "methods": methods,
             "init_data": "get_tma_user" in deps,
             "direct_checks": sorted(direct),
             "helper_checks": sorted(helper),
         })
     # Дубль на уровне живого роутера (включая пересечение методов).
-    assert_routes_unique(manifest, "зарегистрированные маршруты FastAPI")
+    assert_routes_unique(manifest, "зарегистрированные маршруты " + label)
     manifest.sort(key=lambda item: (item["path"], item["methods"]))
     return manifest
+
+
+def collect_routes() -> list[dict]:
+    """Собрать фактический контракт routes.py (детерминированно)."""
+    from web.api import routes as routes_mod
+
+    return _collect_router_routes(
+        module=routes_mod, router_attr="api_router",
+        source_path=ROUTES_PATH, router_name="api_router",
+        label="routes.py")
+
+
+def collect_shop_routes() -> list[dict]:
+    """Собрать контракт web/api/shop.py (эффективный путь с /api)."""
+    from web.api import shop as shop_mod
+
+    return _collect_router_routes(
+        module=shop_mod, router_attr="shop_router",
+        source_path=SHOP_ROUTES_PATH, router_name="shop_router",
+        router_prefix="/shop", mount_prefix="/api",
+        label="web/api/shop.py")
 
 
 def load_manifest() -> dict:
@@ -453,6 +485,7 @@ def assert_routes_contract_intact() -> None:
     assert set(non_public_without_auth) == public_routes(expected), (
         "публичный доступ без initData не совпадает с контрактом: %r"
         % (non_public_without_auth,))
+    assert_shop_routes_contract_intact()
 
 
 def manifest_payload() -> dict:
@@ -496,8 +529,84 @@ def manifest_mismatch(path: Path | str | None = None) -> list[str]:
     return diff or ["файл отличается от рендера (хвостовой перевод строки)"]
 
 
+def shop_manifest_payload() -> dict:
+    return {
+        "schema": MANIFEST_SCHEMA,
+        "source": SHOP_MANIFEST_SOURCE,
+        "routes": collect_shop_routes(),
+    }
+
+
+def render_shop_manifest() -> str:
+    return json.dumps(shop_manifest_payload(), ensure_ascii=False,
+                      indent=2) + "\n"
+
+
+def emit_shop_manifest(path: Path | str | None = None) -> Path:
+    target = Path(path) if path is not None else SHOP_MANIFEST_PATH
+    target.write_text(render_shop_manifest(), encoding="utf-8", newline="\n")
+    return target
+
+
+def shop_manifest_mismatch(path: Path | str | None = None) -> list[str]:
+    target = Path(path) if path is not None else SHOP_MANIFEST_PATH
+    expected = render_shop_manifest()
+    actual = target.read_text(encoding="utf-8")
+    if expected == actual:
+        return []
+    expected_lines = expected.splitlines()
+    actual_lines = actual.splitlines()
+    diff = [
+        "%d: ожидалось %r, в файле %r" % (index + 1, exp, act)
+        for index, (exp, act) in enumerate(zip(expected_lines, actual_lines))
+        if exp != act
+    ]
+    if len(expected_lines) != len(actual_lines):
+        diff.append("строк: ожидалось %d, в файле %d"
+                    % (len(expected_lines), len(actual_lines)))
+    return diff or ["файл отличается от рендера (хвостовой перевод строки)"]
+
+
+def _manifest_diff_message(rows: list[dict], expected: list[dict],
+                           where: str) -> list[str]:
+    exp_map = {(r["path"], tuple(r["methods"])): r for r in expected}
+    act_map = {(r["path"], tuple(r["methods"])): r for r in rows}
+    problems: list[str] = []
+    missing = sorted(set(exp_map) - set(act_map))
+    unexpected = sorted(set(act_map) - set(exp_map))
+    if missing:
+        problems.append("маршруты контракта отсутствуют в %s: %r"
+                        % (where, missing))
+    if unexpected:
+        problems.append("необъявленные маршруты в %s: %r"
+                        % (where, unexpected))
+    for key in sorted(set(exp_map) & set(act_map)):
+        exp, act = exp_map[key], act_map[key]
+        if exp["init_data"] != act["init_data"]:
+            problems.append("изменена auth-модель %s %s: %r -> %r"
+                            % (key[0], key[1], exp["init_data"],
+                               act["init_data"]))
+        for field in ("direct_checks", "helper_checks"):
+            if exp[field] != act[field]:
+                problems.append("изменены проверки %s %s %s: %r -> %r"
+                                % (field, key[0], key[1], exp[field],
+                                   act[field]))
+    return problems
+
+
+def assert_shop_routes_contract_intact() -> None:
+    """Живой shop-роутер соответствует объявленному контракту."""
+    expected = json.loads(
+        SHOP_MANIFEST_PATH.read_text(encoding="utf-8"))["routes"]
+    assert_routes_unique(expected,
+                         "манифест tests/fixtures/shop_routes_contract.json")
+    actual = collect_shop_routes()
+    problems = _manifest_diff_message(actual, expected, "web/api/shop.py")
+    assert not problems, "\n".join(problems)
+
+
 def check_manifest(path: Path | str | None = None) -> int:
-    """Сверить манифест с routes.py. 0 — совпадает, 1 — расходится."""
+    """Сверить оба манифеста с живыми роутерами. 0 — ок, 1 — расхождение."""
     target = Path(path) if path is not None else MANIFEST_PATH
     mismatch = manifest_mismatch(target)
     if mismatch:
@@ -506,26 +615,41 @@ def check_manifest(path: Path | str | None = None) -> int:
             print("  " + line)
         print("Переэмиссия: python -m tests.routes_contract --emit")
         return 1
+    shop_target = SHOP_MANIFEST_PATH
+    shop_mismatch = shop_manifest_mismatch(shop_target)
+    if shop_mismatch:
+        print("CHECK FAILED: %s расходится с web/api/shop.py" % shop_target)
+        for line in shop_mismatch[:20]:
+            print("  " + line)
+        print("Переэмиссия: python -m tests.routes_contract --emit")
+        return 1
     print("CHECK OK: %s соответствует web/api/routes.py" % target)
+    print("CHECK OK: %s соответствует web/api/shop.py" % shop_target)
     return 0
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="python -m tests.routes_contract",
-        description="Манифест контракта маршрутов web/api/routes.py.")
+        description="Манифест контракта маршрутов web/api/routes.py и "
+                    "web/api/shop.py.")
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument(
         "--emit", action="store_true",
-        help="переэмитировать tests/fixtures/routes_contract.json")
+        help="переэмитировать оба манифеста в tests/fixtures/")
     group.add_argument(
         "--check", action="store_true",
-        help="сверить манифест с routes.py, ничего не записывая")
+        help="сверить манифесты с живыми роутерами, ничего не записывая")
     args = parser.parse_args(argv)
     if args.emit:
         target = emit_manifest()
         count = len(load_manifest()["routes"])
         print("OK: манифест записан: %s (%d маршрутов)" % (target, count))
+        shop_target = emit_shop_manifest()
+        shop_count = len(json.loads(
+            shop_target.read_text(encoding="utf-8"))["routes"])
+        print("OK: манифест записан: %s (%d маршрутов)"
+              % (shop_target, shop_count))
         return 0
     return check_manifest()
 

@@ -434,6 +434,18 @@ class TestLocalSnapshotProvider:
         assert record["local_source_verification"] == "unknown"
         assert await provider.resolve_commit(REPO, "main") is None
 
+    def test_unavailable_root_reports_manifest_state_unknown(self, tmp_path):
+        # N7: недоступный корень не должен выдавать неизвестность за
+        # manifest_stale=false.
+        provider = sr.LocalSnapshotProvider(
+            tmp_path / "does-not-exist", repo_origin=REPO)
+        record = provider.verification()
+        assert record["code"] == "unavailable"
+        assert record["reason"] == "root_missing"
+        assert record["manifest_stale"] is None
+        assert record["manifest_stale_reason"] == "root_unavailable"
+        assert record["verification"] == sr.LOCAL_VERIFICATION_UNAVAILABLE
+
     def test_identity_record_strips_credentials_from_git_origin(self, tmp_path):
         root = _make_repo(tmp_path)
         record = di.collect_identity(root)
@@ -471,12 +483,16 @@ class TestSourceReaderRouting:
         assert SECRET not in body
 
     @pytest.mark.asyncio
-    async def test_verified_deployed_marker_is_reported(self, tmp_path):
+    async def test_verified_deployed_without_sha_is_not_reported_as_deployed(
+            self, tmp_path):
+        # N5: identity code «verified_deployed» без deployed SHA не доказывает
+        # deployment identity — наружу не выдаём «подтверждённая ревизия».
         provider = _local(tmp_path,
                           identity=_identity(code="verified_deployed"))
         payload = await _read_local(provider)
-        assert payload["local_source_verification"] == "verified_deployed"
-        assert "подтверждённая ревизия" in payload["local_source_note"]
+        assert payload["local_source_verification"] == "local_unverified"
+        assert "подтверждённая ревизия" not in payload["local_source_note"]
+        assert "не подтверждено" in payload["local_source_note"]
         assert payload["verified"] is True
 
     @pytest.mark.asyncio

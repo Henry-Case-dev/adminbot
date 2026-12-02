@@ -1201,6 +1201,42 @@ async def _consume_cover_shared_budget() -> bool:
         return True
 
 
+async def _consume_paid_shared_budget() -> bool:
+    """Оплаченная shop-генерация: ТОЛЬКО shared provider-budget.
+
+    Подтверждённая оплата/zero/admin — право на одну генерацию: личная
+    free/credit-квота покупателя не расходуется. При этом реальный
+    provider-call обязан учитываться в общем ``worker_budget``
+    (``METRIC_IMAGE_CALLS``, глобальный дневной потолок), иначе shared-лимит
+    перестаёт действовать для платных продаж. Fail-open, как у остальных
+    budget-контуров: недоступность PG не отменяет уже оплаченную услугу.
+    """
+    try:
+        from services import worker_budget
+        return await worker_budget.consume(
+            None, scope="global", metric=worker_budget.METRIC_IMAGE_CALLS,
+            amount=1)
+    except Exception:
+        logger.warning("[image] paid budget consume failed — fail-open")
+        return True
+
+
+async def _release_paid_shared_budget() -> None:
+    """F4: вернуть shared-инкремент, если платный provider-call не состоялся.
+
+    ``_consume_paid_shared_budget`` списывает один shared-вызов; при отказе
+    провайдера (результат не создан) это списание откатывается тем же
+    примитивом, что и reserve-release, а не остаётся израсходованным
+    навсегда. Best-effort: ошибка бюджета не меняет исход генерации.
+    """
+    try:
+        from services import worker_budget
+        await worker_budget.release_consumption(
+            None, scope="global", metric=worker_budget.METRIC_IMAGE_CALLS)
+    except Exception:
+        logger.warning("[image] paid budget release failed — fail-open")
+
+
 async def _cover_charge(chat_id: int | None, *, stage: str,
                         correlation_id: str | None
                         ) -> tuple[str, str, str]:
@@ -2399,16 +2435,68 @@ async def produce_artifact(bot, chat_id: int, prompt: str, *,
                            user_id: int | None = None,
                            db=None,
                            run_id: str | None = None,
-                           action_id: str | None = None) -> ArtifactProduction:
+                           action_id: str | None = None,
+                           payment_entitlement: bool = False,
+                           effect_key: str | None = None) -> ArtifactProduction:
     """ПРОИЗВЕСТИ изображение (резерв → провайдер → durable артефакт).
 
     Жизненный цикл квоты (A5/D7): read-only freq-проверка → атомарный резерв
     (или legacy consume) → частота → генерация. При отказе/сбое генерации
     резерв освобождается здесь же ровно один раз. При успехе резерв остаётся
     открытым: его закрывает ``deliver_artifact`` ровно одним commit/release.
+
+    ``payment_entitlement`` — только серверно-авторизованный путь магазина:
+    подтверждённая оплата/zero/admin заказа уже является правом на эту одну
+    генерацию. Личная free/credit-квота не расходуется и не может заблокировать
+    оплаченный заказ; реальный provider-call при этом учитывается в shared
+    ``worker_budget`` (``METRIC_IMAGE_CALLS``, global), поэтому общий дневной
+    потолок продолжает действовать. ``effect_key`` — durable ключ эффекта
+    (shop action): попадает в ``mca_media_assets.message_key`` для повторной
+    доставки без регенерации.
     """
     started = time.monotonic()
     db = _artifact_db(db)
+    if payment_entitlement:
+        # Один paid provider-call; никакого второго контура генерации.
+        # F4: реальный вызов учитывается в shared provider-budget (global),
+        # но НЕ в личной free/credit-квоте покупателя.
+        if not await _consume_paid_shared_budget():
+            _emit_image("failed", reason_code="shared_budget",
+                        chat_id=chat_id)
+            logger.info("[image] paid shared budget denied | chat=%s",
+                        chat_id)
+            return ArtifactProduction(
+                result=GenerationResult(ok=False, reason="shared_budget"),
+                chat_id=chat_id, source=source,
+                correlation_id=correlation_id, started_at=started)
+        result = await generate(prompt, chat_id=chat_id,
+                                correlation_id=correlation_id,
+                                consume_budget=False)
+        if not result.ok:
+            # F4: провайдер ничего не произвёл — вернуть shared-списание,
+            # иначе неудачная платная попытка навсегда съедает общий бюджет.
+            await _release_paid_shared_budget()
+            _emit_image("failed", reason_code=_image_reason_code(result.reason),
+                        chat_id=chat_id,
+                        duration_ms=int((time.monotonic() - started) * 1000))
+            return ArtifactProduction(
+                result=result, chat_id=chat_id, source=source,
+                correlation_id=correlation_id, started_at=started)
+        artifact = make_artifact(
+            chat_id, bytes(result.content or b""),
+            kind=ARTIFACT_KIND_GENERATED, filename=result.filename,
+            run_id=run_id or correlation_id, action_id=action_id or "shop",
+            message_id=(int(reply_to_message_id)
+                        if reply_to_message_id is not None else None))
+        if artifact is not None:
+            if effect_key:
+                artifact.message_key = str(effect_key)
+            await persist_artifact(db, artifact)
+        result.media_artifact = artifact
+        return ArtifactProduction(
+            result=result, artifact=artifact, chat_id=chat_id, idem_key="",
+            source=source, correlation_id=correlation_id, started_at=started,
+            deliverable=True)
     # §02B.6: отказ по активной паузе — ДО журнала/квоты/платного вызова.
     freq = await image_freq_state(chat_id, user_id)
     if freq.applied and not freq.allowed:

@@ -1,7 +1,7 @@
 # F8 — Карта экранов `screen-map-round1025.md` (ADR-1025-21 D3)
 
 > Сгенерировано `tools/gen_param_registry_round1025.py` (read-only). Провенанс — `param-registry-round1025.meta.md`.
-> Инвариант «ни один параметр не остался без нового места»: `set(param_key) ⊇ REGISTRY(676)`, «без места» = 0. Неизвестные ключи (нет в каталоге) → секция `registry-only` реестра.
+> Инвариант «ни один параметр не остался без нового места»: `set(param_key) ⊇ REGISTRY(692)`, «без места» = 0. Неизвестные ключи (нет в каталоге) → секция `registry-only` реестра.
 > `ui_visibility ∈ {visible,hidden,api-only}`; **api-only ≠ сохранено** (REQ-F8-08). Секреты без открытого значения (R17).
 
 | old_screen | param_key | new_screen | read_api | write_api | ui_visibility | secret | hidden | status |
@@ -674,6 +674,22 @@
 | PERMsoc | reactions.war_channel_usernames | PERMsoc | GET /api/config; GET /api/config/params-meta | POST /api/config (X-Chat-Id); DELETE /api/config/chat/{key} (сброс override) | visible | false | false | OK |
 | PERMsoc | reactions.war_replies | PERMsoc | GET /api/config; GET /api/config/params-meta | POST /api/config (X-Chat-Id); DELETE /api/config/chat/{key} (сброс override) | visible | false | false | OK |
 | .env (infra) | sentry_dsn | .env (инфраструктура, вне UI) | нет API (env-only) | нет API (env-only) | api-only | true | false | new |
+| Диагностика | shop.products.avatar.enabled | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config | visible | false | false | new |
+| Диагностика | shop.products.avatar.price_xtr | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config | visible | false | false | new |
+| Диагностика | shop.products.avatar.tiers | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config | visible | false | false | new |
+| Диагностика | shop.products.moderation.enabled | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config | visible | false | false | new |
+| Диагностика | shop.products.moderation.price_xtr | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config | visible | false | false | new |
+| Диагностика | shop.products.moderation.tiers | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config | visible | false | false | new |
+| Диагностика | shop.products.personality.enabled | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config | visible | false | false | new |
+| Диагностика | shop.products.personality.price_xtr | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config | visible | false | false | new |
+| Диагностика | shop.products.personality.tiers | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config | visible | false | false | new |
+| Диагностика | shop.products.personality_vote.enabled | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config | visible | false | false | new |
+| Диагностика | shop.products.personality_vote.price_xtr | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config | visible | false | false | new |
+| Диагностика | shop.products.personality_vote.tiers | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config | visible | false | false | new |
+| Диагностика | shop.products.task.enabled | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config | visible | false | false | new |
+| Диагностика | shop.products.task.price_xtr | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config | visible | false | false | new |
+| Диагностика | shop.products.task.tiers | Модули | GET /api/config; GET /api/config/params-meta | POST /api/config | visible | false | false | new |
+| .env (infra) | shop_payload_secret | .env (инфраструктура, вне UI) | нет API (env-only) | нет API (env-only) | api-only | true | false | new |
 | .env (infra) | telegram_api_files_dir | .env (инфраструктура, вне UI) | нет API (env-only) | нет API (env-only) | api-only | false | false | new |
 | .env (infra) | telegram_api_hash | .env (инфраструктура, вне UI) | нет API (env-only) | нет API (env-only) | api-only | true | false | new |
 | .env (infra) | telegram_api_id | .env (инфраструктура, вне UI) | нет API (env-only) | нет API (env-only) | api-only | true | false | new |
@@ -685,4 +701,4 @@
 
 ## registry-only (неизвестные каталогу параметры)
 
-Нет: множество `internal_key` каталога == множество `REGISTRY` == 676; все ключи получили новое место. Расхождений нет.
+Нет: множество `internal_key` каталога == множество `REGISTRY` == 692; все ключи получили новое место. Расхождений нет.

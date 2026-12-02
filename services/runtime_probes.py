@@ -1970,6 +1970,9 @@ def default_repo_root(deps: ProbeDeps) -> str | None:
 
 _IDENTITY_STATUS_MAP = {
     "verified_deployed": bundle.STATUS_OK,
+    # Running checkout подтверждён, но deployed SHA неизвестен: наблюдение
+    # честно stale/partial, не OK-«identity verified».
+    "verified_running_checkout": bundle.STATUS_STALE,
     "local_unverified": bundle.STATUS_OK,
     "mismatch": bundle.STATUS_DEGRADED,
     "unavailable": bundle.STATUS_UNAVAILABLE,
@@ -2015,6 +2018,9 @@ async def _probe_deploy_identity(ctx: ProbeContext) -> ProbeObservation:
         "upstream_head": record.get("upstream_head"),
         "local_source_verification": record.get(
             "local_source_verification"),
+        "manifest_stale": bool(record.get("manifest_stale")),
+        "manifest_stale_reason": str(
+            record.get("manifest_stale_reason") or ""),
         "version_provenance": record.get("version_provenance"),
         "deployed_at": record.get("deployed_at"),
         "process_started_at": record.get("process_started_at"),
@@ -2042,8 +2048,10 @@ async def _probe_deploy_identity(ctx: ProbeContext) -> ProbeObservation:
     verified = None
     if code == "verified_deployed":
         verified = True
-    elif code in ("mismatch", "local_unverified", "unavailable",
-                  "permission_denied", "path_denied"):
+    elif code in ("verified_running_checkout", "mismatch", "local_unverified",
+                  "unavailable", "permission_denied", "path_denied"):
+        # verified_running_checkout: сам checkout подтверждён, но deployed
+        # identity — нет; наружу это не «verified=True».
         verified = False
     healthy = True if code == "verified_deployed" else (
         False if code == "mismatch" else None)

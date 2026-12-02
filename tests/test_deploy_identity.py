@@ -339,6 +339,7 @@ def test_path_is_denied_components_and_deploy_any_depth():
 def test_closed_sets_and_record_keys_match_contract_v1_1():
     assert set(di.CODES) == {
         "verified_deployed",
+        "verified_running_checkout",
         "local_unverified",
         "mismatch",
         "unknown",
@@ -366,6 +367,7 @@ def test_closed_sets_and_record_keys_match_contract_v1_1():
         "path_denied",
         "no_process_start",
         "version_unknown",
+        "manifest_stale",
         "internal_error",
         "",
     }
@@ -381,6 +383,8 @@ def test_closed_sets_and_record_keys_match_contract_v1_1():
         "dirty",
         "upstream_head",
         "version_provenance",
+        "manifest_stale",
+        "manifest_stale_reason",
         "local_source_verification",
         "artifact",
         "deployed_at",

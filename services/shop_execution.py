@@ -1,0 +1,1317 @@
+"""EPIC-SHOP-01 — ``shop_order_execute`` worker.
+
+Оплаченный/бесплатно-авторизованный заказ уже стоит в ``task_jobs``
+(owner ``shop``, kind ``shop_order_execute``); этот модуль — единственный
+потребитель этой очереди. Он не создаёт второй планировщик и не обходит
+grants:
+
+1. забирает только свои queued-задачи с fencing-token;
+2. перед эффектом проверяет durable ``managed_action_gate`` (emergency stop,
+   отмена managed action, чужой scope);
+3. переводит заказ в ``executing`` и идемпотентно вызывает
+   ``consume_for_action`` на том же ``DatabaseService``, что и выдача grant;
+4. пишет durable checkpoint ``effect_started`` ДО внешнего эффекта и
+   ``effect_done`` после; после рестарта незавершённый внешний эффект не
+   повторяется вслепую, а заказ честно проваливается с полным возвратом;
+5. терминальный исход пишется в ``task_jobs`` только после durable-состояния
+   заказа; повторный job не исполняет эффект второй раз.
+
+Ошибка gate/consume/исполнителя не исполняет действие: платный заказ
+переходит в ``failed`` + refund-pending/outbox, бесплатный — в ``cancelled``.
+"""
+from __future__ import annotations
+
+import asyncio
+import inspect
+import json
+import logging
+import os
+import time
+import uuid
+import weakref
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
+from typing import Awaitable, Callable, Mapping, Protocol
+
+from services.shop_catalog import ProductKey, ProductScope
+from services.shop_grants import ConsumeOutcome
+from services.shop_orders import (
+    Order,
+    OrderService,
+    OrderStatus,
+    RefundRecord,
+)
+from services.shop_runtime import SHOP_JOB_KIND, SHOP_JOB_OWNER
+from services.stars_payments import LedgerEntry, LedgerKind
+from services.task_supervisor import JobHeartbeat, TaskJobStore
+
+logger = logging.getLogger(__name__)
+
+SHOP_EXECUTE_POLL_SECONDS = 2.0
+SHOP_EXECUTE_BATCH = 3
+SHOP_EXECUTE_TIMEOUT_SECONDS = 30.0
+SHOP_EXECUTE_STALE_SECONDS = 60
+SHOP_EXECUTE_RECOVERY_SECONDS = 30.0
+SHOP_EXECUTE_SWEEP_SECONDS = 300.0
+CHECKPOINT_EFFECT_STARTED = "effect_started"
+CHECKPOINT_EFFECT_DONE = "effect_done"
+#: Ссылка на доставленный артефакт в терминальном cursor'е: recovery берёт из
+#: него ``execution_ref=artifact:<asset_id>``, совпадающий с receipt'ом, а не
+#: job id. Формат: ``effect_done:<asset_id>``; голый ``effect_done`` — legacy.
+CHECKPOINT_EFFECT_DONE_PREFIX = "effect_done:"
+#: Внешний эффект произведён (например, изображение уже сгенерировано), но
+#: доставка ещё не подтверждена. Рестарт доставляет ТОТ ЖЕ артефакт, не
+#: повторяя платный provider-call. Формат: ``effect_produced:<artifact_ref>``.
+CHECKPOINT_EFFECT_PRODUCED_PREFIX = "effect_produced:"
+#: Durable pre-send marker: выставлен непосредственно ПЕРЕД внешней отправкой.
+#: Если после рестарта receipt'а нет, повторный send вслепую запрещён —
+#: честный исход ``refund_attention``/support. Формат:
+#: ``effect_delivering:<artifact_ref>``.
+CHECKPOINT_EFFECT_DELIVERING_PREFIX = "effect_delivering:"
+#: Durable, non-cancellable pre-send hold. Записывается ДО внешней отправки
+#: и переживает любой последующий сбой записи attention-исхода; пока hold
+#: активен, ни один путь (`_fail_order`, orphan-sweep, timeout) не имеет
+#: права автоматически вернуть Stars. Формат ключа:
+#: ``shop-delivery-hold:<order_id>:<charge_id>``.
+DELIVERY_HOLD_KEY_PREFIX = "shop-delivery-hold:"
+LEASE_PAYLOAD_KEY = "execution_lease"
+#: Reason codes, при которых исход внешнего эффекта не доказан. Заказ
+#: завершается ``refund_attention`` (ручная сверка), а не автоматическим
+#: возвратом за возможно оказанную услугу.
+_ATTENTION_REASON_CODES = frozenset({"delivery_unknown", "outcome_unknown"})
+#: Срок, после которого заказ, оставшийся `paid`/`authorized_unpaid`/
+#: `executing` без активного job, честно проваливается с возвратом.
+_ORPHANABLE_STATUSES = (
+    OrderStatus.PAID,
+    OrderStatus.AUTHORIZED_UNPAID,
+    OrderStatus.EXECUTING,
+)
+
+# F1: durable identity процесса. `_PROCESS_TOKEN` отличает рестарт даже при
+# переиспользованном PID; `_PROCESS_STARTED` (create_time) исключает ложное
+# «жив» для чужого процесса с тем же PID. WeakSet живых worker-объектов этого
+# процесса решает ту же задачу внутри process без ожидания heartbeat.
+_PROCESS_TOKEN = uuid.uuid4().hex
+_PROCESS_PID = os.getpid()
+_PROCESS_STARTED = time.time()
+try:                                    # psutil — заявленная зависимость
+    import psutil as _psutil
+except Exception:                       # pragma: no cover — defensive
+    _psutil = None
+try:                                    # точное время старта процесса
+    _PROCESS_STARTED = float(_psutil.Process(_PROCESS_PID).create_time())
+except Exception:                       # pragma: no cover — defensive
+    pass
+_LIVE_WORKERS: "weakref.WeakSet[ShopOrderExecuteWorker]" = weakref.WeakSet()
+
+
+def _pid_alive(pid, started) -> bool:
+    """Жив ли *чужой* процесс с этой identity (без доверия к heartbeat)."""
+    try:
+        pid_int = int(pid)
+    except (TypeError, ValueError):
+        return False
+    if pid_int <= 0:
+        return False
+    if _psutil is not None:
+        try:
+            proc = _psutil.Process(pid_int)
+            if started is not None:
+                try:
+                    if abs(float(proc.create_time()) - float(started)) > 2.0:
+                        return False        # PID переиспользован другим процессом
+                except (TypeError, ValueError, OSError):
+                    pass
+            return (proc.is_running()
+                    and proc.status() != _psutil.STATUS_ZOMBIE)
+        except Exception:               # no such process / access denied
+            return False
+    if os.name == "nt":                 # без psutil доказать нельзя — fail-closed
+        return False
+    try:
+        os.kill(pid_int, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    except OSError:
+        return False
+    return True
+
+
+class ShopEffectUnavailable(RuntimeError):
+    """Для продукта нет зарегистрированного реального исполнителя."""
+
+
+class ShopEffectFailed(RuntimeError):
+    """Эффект не выполнен; ``reason_code`` — R17-safe причина для заказа."""
+
+    def __init__(self, reason_code: str):
+        super().__init__(str(reason_code or "effect_failed"))
+        self.reason_code = str(reason_code or "effect_failed")[:96]
+
+
+EffectHandler = Callable[..., Awaitable[str | None]]
+
+
+def _handler_accepts(handler: EffectHandler, name: str) -> bool:
+    """Принимает ли обработчик необязательный kwarg (обратная совместимость).
+
+    Старые/тестовые обработчики с сигнатурой
+    ``(order, *, grant_id, job_id, action_key)`` продолжают работать без
+    изменений: новые ``checkpoint``/``resume_cursor`` передаются только тому,
+    кто их объявил.
+    """
+    try:
+        parameters = inspect.signature(handler).parameters
+    except (TypeError, ValueError):        # pragma: no cover — builtins
+        return False
+    for parameter in parameters.values():
+        if parameter.kind is inspect.Parameter.VAR_KEYWORD:
+            return True
+        if parameter.name == name:
+            return parameter.kind in (
+                inspect.Parameter.KEYWORD_ONLY,
+                inspect.Parameter.POSITIONAL_OR_KEYWORD,
+            )
+    return False
+
+
+class ShopEffectRegistry:
+    """Карта product -> реальный исполнитель эффекта.
+
+    Пока эффект продукта не реализован, продукт нельзя продавать: витрина и
+    контекст видят ``executor_available=False``. Регистрация обработчика —
+    единственный способ открыть платный checkout.
+    """
+
+    def __init__(self) -> None:
+        self._handlers: dict[ProductKey, EffectHandler] = {}
+        self._supports: dict[ProductKey, set[str]] = {}
+
+    def register(self, product_key: ProductKey | str,
+                 handler: EffectHandler) -> None:
+        key = ProductKey(product_key)
+        self._handlers[key] = handler
+        supported = set()
+        for name in ("checkpoint", "resume_cursor"):
+            if _handler_accepts(handler, name):
+                supported.add(name)
+        self._supports[key] = supported
+
+    def handler_for(
+            self, product_key: ProductKey | str) -> EffectHandler | None:
+        return self._handlers.get(ProductKey(product_key))
+
+    def available(self, product_key: ProductKey | str) -> bool:
+        try:
+            return ProductKey(product_key) in self._handlers
+        except ValueError:
+            return False
+
+    def timeout_for(self, product_key: ProductKey | str) -> float | None:
+        """Per-handler execution timeout hint (provider calls > global 30s)."""
+        handler = self.handler_for(product_key)
+        raw = getattr(handler, "timeout_seconds", None)
+        try:
+            value = float(raw) if raw is not None else None
+        except (TypeError, ValueError):
+            return None
+        return value if value and value > 0 else None
+
+    async def execute(self, product_key: ProductKey | str, order: Order, *,
+                      grant_id: str, job_id: str,
+                      action_key: str,
+                      resume_cursor: str = "",
+                      checkpoint: Callable[[str], Awaitable[bool]]
+                      | None = None) -> str | None:
+        key = ProductKey(product_key)
+        handler = self.handler_for(key)
+        if handler is None:
+            raise ShopEffectUnavailable(key.value)
+        extras: dict = {}
+        supported = self._supports.get(key, set())
+        if "resume_cursor" in supported:
+            extras["resume_cursor"] = str(resume_cursor or "")
+        if "checkpoint" in supported and checkpoint is not None:
+            extras["checkpoint"] = checkpoint
+        return await handler(order, grant_id=grant_id, job_id=job_id,
+                             action_key=action_key, **extras)
+
+
+_DEFAULT_EFFECTS = ShopEffectRegistry()
+
+
+def default_effect_registry() -> ShopEffectRegistry:
+    """Process-wide registry shared by bot wiring and effect slices."""
+    return _DEFAULT_EFFECTS
+
+
+def register_effect(product_key: ProductKey | str,
+                    handler: EffectHandler) -> None:
+    """Register a real product effect for the shop executor."""
+    _DEFAULT_EFFECTS.register(product_key, handler)
+
+
+class ShopExecutionGrantsPort(Protocol):
+    async def managed_action_gate(self, action_ref: str,
+                                  scope_key: str) -> tuple[bool, str]: ...
+
+    async def consume_for_action(self, grant_id: str,
+                                 action_key: str) -> ConsumeOutcome: ...
+
+
+@dataclass(frozen=True)
+class ShopExecutionResult:
+    job_id: str
+    order_id: str | None
+    status: str
+    reason: str = ""
+    executed: bool = False
+
+
+class ShopOrderExecuteWorker:
+    """Bounded polling consumer for the existing ``task_jobs`` shop queue."""
+
+    def __init__(self, *, store, orders: OrderService,
+                 grants: ShopExecutionGrantsPort,
+                 effects: ShopEffectRegistry, db,
+                 poll_seconds: float = SHOP_EXECUTE_POLL_SECONDS,
+                 batch: int = SHOP_EXECUTE_BATCH,
+                 timeout_seconds: float = SHOP_EXECUTE_TIMEOUT_SECONDS,
+                 stale_seconds: int = SHOP_EXECUTE_STALE_SECONDS,
+                 recovery_interval_seconds: float =
+                 SHOP_EXECUTE_RECOVERY_SECONDS,
+                 executing_sweep_seconds: float = SHOP_EXECUTE_SWEEP_SECONDS,
+                 heartbeat_interval_seconds: float | None = None,
+                 instance_id: str | None = None,
+                 now_fn=None) -> None:
+        self._store = store
+        self._orders = orders
+        self._grants = grants
+        self._effects = effects
+        self._jobs = TaskJobStore(db)
+        self._poll_seconds = max(0.05, float(poll_seconds))
+        self._batch = max(1, int(batch))
+        self._timeout = max(0.1, float(timeout_seconds))
+        self._stale_seconds = max(1, int(stale_seconds))
+        self._recovery_interval = max(1.0, float(recovery_interval_seconds))
+        self._sweep_seconds = max(1.0, float(executing_sweep_seconds))
+        self._heartbeat_interval = heartbeat_interval_seconds
+        self.instance_id = str(instance_id or uuid.uuid4().hex)
+        self._stopped = False
+        self._now_fn = now_fn or (lambda: datetime.now(timezone.utc))
+        self._task: asyncio.Task | None = None
+        self._register()
+
+    # --- lifecycle ------------------------------------------------------
+    def _register(self) -> None:
+        if not self._stopped:
+            _LIVE_WORKERS.add(self)
+
+    def close(self) -> None:
+        """Пометить worker мёртвым (без async shutdown).
+
+        Используется тестами и аварийным путём; после `close()` его
+        `running`-job'ы считаются осиротевшими и подбираются рестартом.
+        """
+        self._stopped = True
+        try:
+            _LIVE_WORKERS.discard(self)
+        except Exception:               # pragma: no cover — defensive
+            pass
+
+    @property
+    def lease(self) -> dict:
+        """Durable identity владельца, записываемая в `task_jobs.payload`."""
+        return {
+            "instance": self.instance_id,
+            "pid": _PROCESS_PID,
+            "process": _PROCESS_TOKEN,
+            "started": _PROCESS_STARTED,
+        }
+
+    def start(self) -> None:
+        if self._task is not None and not self._task.done():
+            return
+        self._stopped = False
+        self._register()
+        self._task = asyncio.create_task(self._loop(),
+                                         name="shop_order_execute")
+
+    async def stop(self) -> None:
+        task, self._task = self._task, None
+        if task is None or task.done():
+            self.close()
+            return
+        task.cancel()
+        try:
+            await task
+        except asyncio.CancelledError:
+            pass
+        finally:
+            self.close()
+
+    async def _loop(self) -> None:
+        try:
+            await self.maintain()
+        except asyncio.CancelledError:
+            raise
+        except Exception:      # noqa: BLE001 — старт не должен падать
+            logger.warning("[shop] execute startup maintenance failed",
+                           exc_info=True)
+        last_maintenance = time.monotonic()
+        while True:
+            try:
+                await self.tick()
+            except asyncio.CancelledError:
+                raise
+            except Exception:      # noqa: BLE001 — consumer не должен умирать
+                logger.warning("[shop] execute tick failed", exc_info=True)
+            if time.monotonic() - last_maintenance >= self._recovery_interval:
+                last_maintenance = time.monotonic()
+                try:
+                    await self.maintain()
+                except asyncio.CancelledError:
+                    raise
+                except Exception:      # noqa: BLE001
+                    logger.warning("[shop] execute maintenance failed",
+                                   exc_info=True)
+            await asyncio.sleep(self._poll_seconds)
+
+    # --- recovery -------------------------------------------------------
+    async def maintain(self) -> dict:
+        """Bounded periodic recovery + sweep (вызывается loop'ом и тестами)."""
+        adopted = await self.recover()
+        swept = await self.sweep_executing()
+        return {"adopted": adopted, "swept": swept}
+
+    async def recover(self) -> list[str]:
+        """Requeue own ``running`` jobs left by a previous process.
+
+        F1: identity владельца durable в payload; job мёртвого owner'а
+        подбирается немедленно, даже при свежем heartbeat. Job живого
+        worker'а/процесса не забирается никогда. Для строк без identity
+        (старый формат) сохраняется прежний heartbeat-порог.
+
+        The external effect is protected by checkpoint: a job that crashed
+        after ``effect_started`` will not be replayed blindly by ``tick``.
+        """
+        try:
+            active = await self._jobs.active()
+        except Exception:      # noqa: BLE001 — старт не должен падать
+            logger.warning("[shop] execute recovery read failed", exc_info=True)
+            return []
+        now_ts = int(time.time())
+        requeued: list[str] = []
+        for job in active:
+            if str(job.get("owner") or "") != SHOP_JOB_OWNER:
+                continue
+            if str(job.get("kind") or "") != SHOP_JOB_KIND:
+                continue
+            if str(job.get("status") or "") != "running":
+                continue
+            if not self._owner_is_gone(job, now_ts):
+                continue
+            job_id = str(job.get("job_id") or "")
+            if not job_id:
+                continue
+            try:
+                adopted = await self._jobs.adopt_running(
+                    job_id,
+                    expected_fencing_token=job.get("fencing_token"),
+                    reason_code="shop_restart")
+            except Exception:      # noqa: BLE001
+                logger.warning("[shop] execute adopt failed | job=%s",
+                               job_id, exc_info=True)
+                continue
+            if adopted:
+                requeued.append(job_id)
+        if requeued:
+            logger.info("[shop] execute recovered | jobs=%s",
+                        ",".join(requeued))
+        return requeued
+
+    def _owner_is_gone(self, job: Mapping, now_ts: int) -> bool:
+        """Подобрать job, только если владелец реально потерян.
+
+        Доказанно мёртвая identity — сразу (fresh heartbeat не спасает).
+        Живая identity — только по истёкшему lease/heartbeat: живой worker
+        продлевает heartbeat во время эффекта, поэтому его job не забирается.
+        Строки без identity (старый формат) — по прежнему heartbeat-порогу.
+        """
+        lease = ShopOrderExecuteWorker._lease_of(job)
+        alive = ShopOrderExecuteWorker._lease_alive(lease)
+        if alive is False:
+            return True
+        raw = job.get("heartbeat_at")
+        if raw in (None, ""):
+            return True
+        try:
+            return int(raw) < now_ts - self._stale_seconds
+        except (TypeError, ValueError):
+            return True
+
+    @staticmethod
+    def _lease_of(job: Mapping) -> dict | None:
+        raw = job.get("payload")
+        if not raw:
+            return None
+        try:
+            payload = json.loads(raw)
+        except (TypeError, ValueError):
+            return None
+        if not isinstance(payload, dict):
+            return None
+        lease = payload.get(LEASE_PAYLOAD_KEY)
+        return lease if isinstance(lease, dict) else None
+
+    @staticmethod
+    def _lease_alive(lease: Mapping | None) -> bool | None:
+        """True/False для известной identity; None — identity отсутствует."""
+        if not isinstance(lease, dict):
+            return None
+        process = str(lease.get("process") or "")
+        instance = str(lease.get("instance") or "")
+        if process and process == _PROCESS_TOKEN:
+            if not instance:
+                return None
+            return any(w.instance_id == instance and not w._stopped
+                       for w in list(_LIVE_WORKERS))
+        if not instance and not lease.get("pid"):
+            return None
+        return _pid_alive(lease.get("pid"), lease.get("started"))
+
+    # --- polling --------------------------------------------------------
+    async def tick(self) -> list[ShopExecutionResult]:
+        results: list[ShopExecutionResult] = []
+        try:
+            active = await self._jobs.active()
+        except Exception:      # noqa: BLE001 — store read failure = no claim
+            logger.warning("[shop] execute queue read failed", exc_info=True)
+            return results
+        candidates = [
+            job for job in active
+            if str(job.get("owner") or "") == SHOP_JOB_OWNER
+            and str(job.get("kind") or "") == SHOP_JOB_KIND
+            and str(job.get("status") or "") == "queued"
+            and self._due(job)
+        ]
+        for job in candidates[:self._batch]:
+            results.append(await self._run_job(job))
+        return results
+
+    @staticmethod
+    def _due(job: Mapping) -> bool:
+        raw = job.get("next_retry_at")
+        if raw in (None, ""):
+            return True
+        try:
+            return int(raw) <= int(datetime.now(timezone.utc).timestamp())
+        except (TypeError, ValueError, OSError):
+            return True
+
+    async def _run_job(self, job: Mapping) -> ShopExecutionResult:
+        job_id = str(job.get("job_id") or "")
+        token = job.get("fencing_token")
+        if not job_id:
+            return ShopExecutionResult("", None, "failed", "missing_job_id")
+        try:
+            claimed = await self._jobs.mark_running(
+                job_id, fencing_token=token, lease=self.lease)
+        except Exception:      # noqa: BLE001
+            logger.warning("[shop] execute claim failed | job=%s", job_id,
+                           exc_info=True)
+            return ShopExecutionResult(job_id, None, "failed", "claim_failed")
+        if not claimed:
+            return ShopExecutionResult(job_id, None, "skipped", "not_queued")
+        fresh = await self._jobs.get(job_id) or dict(job)
+        fence = fresh.get("fencing_token")
+        heartbeat = JobHeartbeat.start(
+            self._jobs, job_id, fencing_token=fence,
+            interval_seconds=self._heartbeat_interval)
+        timeout = self._job_timeout(fresh)
+        try:
+            outcome = await asyncio.wait_for(
+                self._execute_job(fresh), timeout=timeout)
+        except asyncio.TimeoutError:
+            order_id = self._order_id(fresh)
+            if order_id is not None:
+                await self._fail_order_safe(order_id, "execution_timeout")
+            outcome = ShopExecutionResult(
+                job_id, order_id, "failed", "execution_timeout")
+        except asyncio.CancelledError:
+            raise
+        except Exception:      # noqa: BLE001 — honest terminal outcome
+            logger.warning("[shop] execute job crashed | job=%s", job_id,
+                           exc_info=True)
+            order_id = self._order_id(fresh)
+            if order_id is not None:
+                await self._fail_order_safe(order_id, "execution_error")
+            outcome = ShopExecutionResult(
+                job_id, order_id, "failed", "execution_error")
+        finally:
+            if heartbeat is not None:
+                await heartbeat.stop()
+        try:
+            await self._jobs.finish(
+                job_id, status=outcome.status,
+                reason_code=outcome.reason or None,
+                error_code=(outcome.reason or None
+                            if outcome.status == "failed" else None),
+                fencing_token=fence)
+        except Exception:      # noqa: BLE001 — order state is primary
+            logger.warning("[shop] execute finish failed | job=%s", job_id,
+                           exc_info=True)
+        return outcome
+
+    # --- core -----------------------------------------------------------
+    @staticmethod
+    def _order_id(job: Mapping) -> str | None:
+        try:
+            payload = json.loads(job.get("payload") or "{}")
+        except (TypeError, ValueError):
+            return None
+        value = payload.get("order_id") if isinstance(payload, dict) else None
+        return str(value) if value else None
+
+    def _job_timeout(self, job: Mapping) -> float:
+        """Global liveness timeout, extended by a product's provider-call hint.
+
+        A paid image provider call may legitimately exceed the 30 s queue
+        liveness window; the handler declares its own bound so the worker does
+        not cancel a call that then gets refunded. The hint only extends, never
+        shortens, the base timeout.
+        """
+        timeout = self._timeout
+        try:
+            order_id = self._order_id(job)
+            if order_id is None:
+                return timeout
+            order = self._store.get(order_id)
+            if order is None:
+                return timeout
+            hint = self._effects.timeout_for(order.product_key)
+        except Exception:      # noqa: BLE001 — hint must never block a job
+            logger.warning("[shop] timeout hint unavailable | job=%s",
+                           job.get("job_id"), exc_info=True)
+            return timeout
+        return max(timeout, hint) if hint else timeout
+
+    async def _execute_job(self, job: Mapping) -> ShopExecutionResult:
+        job_id = str(job.get("job_id") or "")
+        try:
+            payload = json.loads(job.get("payload") or "{}")
+        except (TypeError, ValueError):
+            return ShopExecutionResult(job_id, None, "failed",
+                                       "invalid_payload")
+        if not isinstance(payload, dict):
+            return ShopExecutionResult(job_id, None, "failed",
+                                       "invalid_payload")
+        order_id = str(payload.get("order_id") or "")
+        grant_id = str(payload.get("grant_id") or "")
+        if not order_id or not grant_id:
+            return ShopExecutionResult(job_id, order_id or None, "failed",
+                                       "invalid_payload")
+        order = self._store.get(order_id)
+        if order is None:
+            return ShopExecutionResult(job_id, order_id, "failed",
+                                       "order_not_found")
+        if order.status in (OrderStatus.DELIVERED, OrderStatus.REFUNDED,
+                            OrderStatus.CANCELLED, OrderStatus.FAILED):
+            return ShopExecutionResult(
+                job_id, order_id, "completed",
+                f"order_terminal:{order.status.value}")
+        if order.status not in (OrderStatus.PAID,
+                                OrderStatus.AUTHORIZED_UNPAID,
+                                OrderStatus.EXECUTING):
+            return ShopExecutionResult(job_id, order_id, "failed",
+                                       "order_not_authorized")
+        mismatch = self._payload_mismatch(order, payload)
+        if mismatch is not None:
+            await self._fail_order(order_id, mismatch)
+            return ShopExecutionResult(job_id, order_id, "failed", mismatch)
+
+        scope_key = self._scope_key(order, payload)
+        action_key = f"shop:{order_id}:{grant_id}"
+
+        # F2 stale fencing: если job уже перехвачен/переоткрыт другим
+        # владельцем, старый claim не читает checkpoint, не исполняет эффект
+        # и не трогает заказ (новый владелец отвечает за исход).
+        try:
+            current = await self._jobs.get(job_id)
+        except Exception:      # noqa: BLE001 — без свежего claim нет эффекта
+            logger.warning("[shop] execute fence read failed | job=%s",
+                           job_id, exc_info=True)
+            return ShopExecutionResult(job_id, order_id, "failed",
+                                       "fencing_read_failed")
+        expected_fence = int(job.get("fencing_token") or 0)
+        current_fence = (int(current.get("fencing_token") or 0)
+                         if current is not None else None)
+        if (current is None or current_fence != expected_fence
+                or str(current.get("status") or "") != "running"):
+            logger.info("[shop] execute skipped stale claim | job=%s | "
+                        "expected=%s current=%s", job_id, expected_fence,
+                        current_fence)
+            return ShopExecutionResult(job_id, order_id, "failed",
+                                       "stale_fencing_token")
+
+        readable, checkpoint = await self._read_checkpoint(job_id)
+        if not readable:
+            # F2: нечитаемый durable checkpoint = нельзя доказать, что эффект
+            # не начинался. Повторять внешний эффект вслепую запрещено;
+            # честный исход — failed + attention, refund-outbox остаётся.
+            await self._fail_order(order_id, "checkpoint_unreadable",
+                                   refund_attention=True)
+            return ShopExecutionResult(job_id, order_id, "failed",
+                                       "checkpoint_unreadable")
+        if (checkpoint == CHECKPOINT_EFFECT_DONE
+                or checkpoint.startswith(CHECKPOINT_EFFECT_DONE_PREFIX)):
+            execution_ref = job_id
+            if checkpoint.startswith(CHECKPOINT_EFFECT_DONE_PREFIX):
+                asset_id = checkpoint.split(":", 1)[1].strip()
+                if asset_id:
+                    execution_ref = f"artifact:{asset_id}"
+            if await self._confirm_delivery(
+                    order_id, execution_ref=execution_ref):
+                return ShopExecutionResult(job_id, order_id, "completed",
+                                           "effect_already_done",
+                                           executed=True)
+            if execution_ref.startswith("artifact:"):
+                await self._fail_order_attention_safe(
+                    order_id, "delivery_record_failed")
+            else:
+                await self._fail_order(order_id, "delivery_record_failed")
+            return ShopExecutionResult(job_id, order_id, "failed",
+                                       "delivery_record_failed")
+        resume_cursor = ""
+        if checkpoint == CHECKPOINT_EFFECT_STARTED:
+            # Внешний эффект начался, но подтверждения нет. Повторять его
+            # вслепую запрещено (§4.4); честный исход — failed + возврат.
+            await self._fail_order(order_id, "outcome_unknown")
+            return ShopExecutionResult(job_id, order_id, "failed",
+                                       "outcome_unknown")
+        if (checkpoint.startswith(CHECKPOINT_EFFECT_PRODUCED_PREFIX)
+                or checkpoint.startswith(
+                    CHECKPOINT_EFFECT_DELIVERING_PREFIX)):
+            # Артефакт уже произведён (один paid provider-call). Рестарт
+            # доставляет ЕГО, не вызывая провайдера снова; ``delivering``
+            # дополнительно запрещает повторный send без receipt'а.
+            resume_cursor = checkpoint
+            logger.info("[shop] execute resumes produced effect | job=%s | "
+                        "order=%s", job_id, order_id)
+        elif checkpoint:
+            # Чужой/неизвестный cursor: доказать состояние эффекта нельзя.
+            await self._fail_order(order_id, "checkpoint_unreadable",
+                                   refund_attention=True)
+            return ShopExecutionResult(job_id, order_id, "failed",
+                                       "checkpoint_unreadable")
+
+        gate_ok, gate_reason = await self._grants.managed_action_gate(
+            job_id, scope_key)
+        if not gate_ok:
+            await self._fail_order(order_id, f"gate:{gate_reason or 'denied'}")
+            return ShopExecutionResult(job_id, order_id, "failed",
+                                       f"gate:{gate_reason or 'denied'}")
+
+        order = await self._start_execution_if_needed(order, job_id)
+        if order is None:
+            await self._fail_order(order_id, "execution_start_failed")
+            return ShopExecutionResult(job_id, order_id, "failed",
+                                       "execution_start_failed")
+
+        consumed = await self._grants.consume_for_action(grant_id, action_key)
+        if not consumed.ok:
+            reason = f"grant:{consumed.reason_code or 'denied'}"
+            await self._fail_order(order_id, reason)
+            return ShopExecutionResult(job_id, order_id, "failed", reason)
+
+        if not resume_cursor:
+            started = await self._save_checkpoint(
+                job_id, CHECKPOINT_EFFECT_STARTED, job.get("fencing_token"))
+            if not started:
+                # F2: checkpoint не стал durable — эффект не начинаем вовсе.
+                await self._fail_order(order_id, "checkpoint_unwritable")
+                return ShopExecutionResult(job_id, order_id, "failed",
+                                           "checkpoint_unwritable")
+
+        async def _checkpoint(cursor: str) -> bool:
+            saved = await self._save_checkpoint(
+                job_id, cursor, job.get("fencing_token"))
+            if not saved:
+                return False
+            if str(cursor).startswith(CHECKPOINT_EFFECT_DELIVERING_PREFIX):
+                # Non-cancellable delivery hold BEFORE the external send:
+                # a later attention/refund-write failure or orphan sweep must
+                # never auto-refund an order whose send was attempted.
+                try:
+                    self._record_delivery_hold(order, self._now())
+                except Exception:      # noqa: BLE001 — caller decides outcome
+                    logger.warning("[shop] delivery hold write failed | "
+                                   "order=%s | job=%s", order_id, job_id,
+                                   exc_info=True)
+                    return False
+            return True
+
+        try:
+            result_ref = await self._effects.execute(
+                order.product_key, order, grant_id=grant_id, job_id=job_id,
+                action_key=action_key, resume_cursor=resume_cursor,
+                checkpoint=_checkpoint)
+        except ShopEffectUnavailable:
+            await self._fail_order(order_id, "executor_unavailable")
+            return ShopExecutionResult(job_id, order_id, "failed",
+                                       "executor_unavailable")
+        except ShopEffectFailed as exc:
+            reason = f"effect:{exc.reason_code or 'failed'}"
+            await self._fail_order(
+                order_id, reason,
+                refund_attention=(
+                    exc.reason_code in _ATTENTION_REASON_CODES))
+            return ShopExecutionResult(job_id, order_id, "failed", reason)
+        except Exception:      # noqa: BLE001 — effect failure is truthful
+            logger.warning("[shop] effect failed | order=%s", order_id,
+                           exc_info=True)
+            await self._fail_order(order_id, "effect_failed")
+            return ShopExecutionResult(job_id, order_id, "failed",
+                                       "effect_failed")
+        # Эффект уже выполнился: сбой записи effect_done не повторяет его —
+        # при рестарте сработает effect_done/effect_produced (без повтора).
+        done_cursor = CHECKPOINT_EFFECT_DONE
+        if result_ref and str(result_ref).startswith("artifact:"):
+            # F3: храним artifact ref в cursor'е, а не job id, чтобы recovery
+            # записал тот же ``execution_ref``, что и receipt.
+            done_cursor = (CHECKPOINT_EFFECT_DONE_PREFIX
+                           + str(result_ref).split(":", 1)[1])
+        if not await self._save_checkpoint(job_id, done_cursor,
+                                           job.get("fencing_token")):
+            logger.warning("[shop] effect_done checkpoint not durable | "
+                           "order=%s | job=%s", order_id, job_id)
+        execution_ref = result_ref or job_id
+        delivered = await self._confirm_delivery(
+            order_id, execution_ref=execution_ref)
+        if not delivered:
+            # F2: подтверждённая доставка (artifact ref) не превращается в
+            # автоматический refund из-за сбоя локального перехода; честный
+            # исход — refund_attention/support. Retry уже выполнен.
+            if str(execution_ref).startswith("artifact:"):
+                await self._fail_order_attention_safe(
+                    order_id, "delivery_record_failed")
+            else:
+                await self._fail_order(order_id, "delivery_record_failed")
+            return ShopExecutionResult(job_id, order_id, "failed",
+                                       "delivery_record_failed")
+        logger.info("[shop] order executed | order=%s | job=%s",
+                    order_id, job_id)
+        return ShopExecutionResult(job_id, order_id, "completed",
+                                   "delivered", executed=True)
+
+    async def _read_checkpoint(self, job_id: str) -> tuple[bool, str]:
+        """(прочитан?, cursor). Любая неопределённость — `False` (fail-closed)."""
+        try:
+            row = await self._jobs.get(job_id)
+        except Exception:      # noqa: BLE001 — «не знаю» ≠ «эффекта не было»
+            logger.warning("[shop] execute checkpoint read failed | job=%s",
+                           job_id, exc_info=True)
+            return False, ""
+        if not isinstance(row, dict):
+            return False, ""
+        raw = row.get("payload")
+        if raw in (None, ""):
+            return True, ""
+        try:
+            data = json.loads(raw)
+        except (TypeError, ValueError):
+            logger.warning("[shop] execute checkpoint payload corrupt | "
+                           "job=%s", job_id)
+            return False, ""
+        if not isinstance(data, dict):
+            return False, ""
+        return True, str(data.get("cursor") or "")
+
+    async def _save_checkpoint(self, job_id: str, cursor: str,
+                               fencing_token) -> bool:
+        try:
+            return bool(await self._jobs.save_checkpoint(
+                job_id, cursor_token=cursor, processed=0,
+                fencing_token=fencing_token))
+        except Exception:      # noqa: BLE001 — несохранённый checkpoint
+            logger.warning("[shop] execute checkpoint write failed | job=%s",
+                           job_id, exc_info=True)
+            return False
+
+    async def sweep_executing(self) -> list[str]:
+        """Bounded sweep: заказ без активного job не висит вечно.
+
+        `paid`/`authorized_unpaid`/`executing` старше порога, для которого
+        нет `queued`/`running` job'а, честно проваливается штатным
+        `_fail_order` (refund/outbox или cancel). Живой job заказ не трогает.
+        """
+        lister = getattr(self._store, "active_slot_orders", None)
+        if not callable(lister):
+            return []
+        try:
+            candidates = [order for order in lister()
+                          if order.status in _ORPHANABLE_STATUSES]
+        except Exception:      # noqa: BLE001 — чтение не должно ронять loop
+            logger.warning("[shop] executing sweep read failed", exc_info=True)
+            return []
+        try:
+            active = await self._jobs.active()
+        except Exception:      # noqa: BLE001 — без очереди не свипаем
+            logger.warning("[shop] executing sweep queue read failed",
+                           exc_info=True)
+            return []
+        busy = {self._order_id(job) for job in active}
+        busy.discard(None)
+        cutoff = self._now() - timedelta(seconds=self._sweep_seconds)
+        swept: list[str] = []
+        for order in candidates[:self._batch]:
+            if order.order_id in busy:
+                continue
+            updated = order.updated_at
+            if updated.tzinfo is None:
+                updated = updated.replace(tzinfo=timezone.utc)
+            if updated > cutoff:
+                continue
+            try:
+                await self._fail_order(order.order_id, "execution_orphaned")
+            except Exception:      # noqa: BLE001 — свип не роняет loop
+                logger.warning("[shop] executing sweep failed | order=%s",
+                               order.order_id, exc_info=True)
+                continue
+            fresh = self._store.get(order.order_id)
+            if fresh is not None and fresh.status in (
+                    OrderStatus.FAILED, OrderStatus.CANCELLED,
+                    OrderStatus.REFUNDED):
+                swept.append(order.order_id)
+        if swept:
+            logger.info("[shop] executing sweep closed | orders=%s",
+                        ",".join(swept))
+        return swept
+
+    @staticmethod
+    def _scope_key(order: Order, payload: Mapping) -> str:
+        scope = str(payload.get("scope") or "")
+        if scope == ProductScope.GLOBAL.value:
+            return "global"
+        return f"chat:{order.chat_id}" if order.chat_id is not None \
+            else "global"
+
+    @staticmethod
+    def _payload_mismatch(order: Order, payload: Mapping) -> str | None:
+        expected_product = str(payload.get("product_key") or "")
+        if expected_product and expected_product != order.product_key.value:
+            return "payload_product_mismatch"
+        try:
+            raw_chat = payload.get("chat_id")
+            if raw_chat is not None and order.chat_id is not None \
+                    and int(raw_chat) != int(order.chat_id):
+                return "payload_chat_mismatch"
+            quote = order.quote
+            if quote is not None:
+                raw_revision = payload.get("revision")
+                if raw_revision is not None \
+                        and int(raw_revision) != int(quote.revision):
+                    return "payload_revision_mismatch"
+        except (TypeError, ValueError):
+            return "payload_invalid"
+        quote = order.quote
+        if quote is not None:
+            expected_scope = str(payload.get("scope") or "")
+            if expected_scope and expected_scope != quote.scope.value:
+                return "payload_scope_mismatch"
+        return None
+
+    async def _start_execution_if_needed(self, order: Order,
+                                         job_id: str) -> Order | None:
+        if order.status is OrderStatus.EXECUTING:
+            return order
+        try:
+            return self._orders.start_execution(
+                order.order_id, expected_version=order.version,
+                idempotency_key=f"shop-exec-start:{order.order_id}:{job_id}",
+                now=self._now())
+        except Exception:      # noqa: BLE001 — no execution without state
+            logger.warning("[shop] execution start failed | order=%s",
+                           order.order_id, exc_info=True)
+            return None
+
+    async def _ensure_delivered(self, order_id: str, *,
+                                execution_ref: str) -> bool:
+        order = self._store.get(order_id)
+        if order is None:
+            return False
+        if order.status is OrderStatus.DELIVERED:
+            return True
+        if order.status is not OrderStatus.EXECUTING:
+            return False
+        try:
+            self._orders.mark_delivered(
+                order_id, expected_version=order.version,
+                idempotency_key=f"shop-delivered:{order_id}",
+                execution_ref=execution_ref, now=self._now())
+            return True
+        except Exception:      # noqa: BLE001
+            logger.warning("[shop] delivered record failed | order=%s",
+                           order_id, exc_info=True)
+            return False
+
+    async def _confirm_delivery(self, order_id: str, *,
+                                execution_ref: str,
+                                attempts: int = 3) -> bool:
+        """Записать локальный переход ``delivered``, повторяя сбой.
+
+        Эффект уже подтвердил отправку (``artifact:<asset_id>``); сбой
+        локальной записи не означает недоставку. Bounded retry восстанавливает
+        ``mark_delivered`` из ссылки на receipt/артефакт. Только после
+        исчерпания попыток вызывающий фиксирует ``refund_attention``.
+        """
+        for _ in range(max(1, int(attempts))):
+            if await self._ensure_delivered(
+                    order_id, execution_ref=execution_ref):
+                self._resolve_delivery_hold(
+                    order_id, self._payment_charge_id(order_id))
+                return True
+            fresh = self._store.get(order_id)
+            if fresh is not None and fresh.status is OrderStatus.DELIVERED:
+                self._resolve_delivery_hold(
+                    order_id, self._payment_charge_id(order_id))
+                return True
+        return False
+
+    # --- failure/refund -------------------------------------------------
+    async def _fail_order_attention_safe(self, order_id: str,
+                                         reason: str) -> None:
+        """Зафиксировать attention-исход, не роняя его в generic refund.
+
+        Если запись attention сама не удалась, job всё равно терминально
+        ``failed``; вызывающий не должен уходить в ``_fail_order_safe``
+        (это был бы автоматический возврат за подтверждённую доставку).
+        """
+        try:
+            await self._fail_order(order_id, reason, refund_attention=True)
+        except Exception:      # noqa: BLE001 — job outcome is primary
+            logger.warning("[shop] attention failure record failed | "
+                           "order=%s | reason=%s", order_id, reason,
+                           exc_info=True)
+
+    async def _fail_order_safe(self, order_id: str, reason: str) -> None:
+        try:
+            await self._fail_order(order_id, reason)
+        except Exception:      # noqa: BLE001 — worker terminal outcome stays
+            logger.warning("[shop] failure recording failed | order=%s | "
+                           "reason=%s", order_id, reason, exc_info=True)
+
+    async def _fail_order(self, order_id: str, reason: str, *,
+                          refund_attention: bool = False) -> None:
+        """Truthful failure: no effect, no silent paid order.
+
+        Paid Stars order -> ``failed`` + pending full refund/outbox.
+        Zero/admin order -> ``cancelled`` (no Stars refund exists).
+        Replayed failure is idempotent.
+
+        F2: ``refund_attention`` — исход эффекта неизвестен (нечитаемый
+        checkpoint / неизвестный результат отправки). Заказ получает честный
+        ``refund_attention``, а ledger-запись пишется СРАЗУ как
+        ``refund_attention`` (``requires_refund=0``): refund-outbox её не
+        обрабатывает автоматически. Подтверждённая доставка никогда не
+        превращается в ``refundStarPayment`` только из-за сбоя локального
+        перехода ``mark_delivered``.
+        """
+        order = self._store.get(order_id)
+        if order is None:
+            return
+        if order.status in (OrderStatus.DELIVERED, OrderStatus.REFUNDED,
+                            OrderStatus.CANCELLED):
+            return
+        if order.payment is None:
+            if order.status in (OrderStatus.AUTHORIZED_UNPAID,
+                                OrderStatus.EXECUTING, OrderStatus.FAILED):
+                try:
+                    self._orders.cancel(
+                        order_id, expected_version=order.version,
+                        idempotency_key=f"shop-cancel:{order_id}",
+                        reason=f"execution_{reason}"[:128], now=self._now())
+                except Exception:      # noqa: BLE001
+                    logger.warning("[shop] free order cancel failed | "
+                                   "order=%s", order_id, exc_info=True)
+            return
+        moment = self._now()
+        atomic = getattr(self._store, "atomic", None)
+        context = atomic() if callable(atomic) else _NullContext()
+        try:
+            with context:
+                current = self._store.get(order_id)
+                if current is None or current.status in (
+                        OrderStatus.DELIVERED, OrderStatus.REFUNDED,
+                        OrderStatus.CANCELLED):
+                    return
+                if current.status in (OrderStatus.PAID,
+                                      OrderStatus.AUTHORIZED_UNPAID):
+                    current = self._orders.start_execution(
+                        order_id, expected_version=current.version,
+                        idempotency_key=f"shop-fail-start:{order_id}",
+                        now=moment)
+                if current.status is OrderStatus.EXECUTING:
+                    current = self._orders.mark_failed(
+                        order_id, expected_version=current.version,
+                        idempotency_key=f"shop-failed:{order_id}",
+                        failure_reason=reason[:128], now=moment)
+                charge_id = (current.payment.charge_id
+                             if current.payment is not None else None)
+                hold_active = bool(charge_id) and self._has_delivery_hold(
+                    order_id, charge_id)
+                explicit_attention = refund_attention
+                refund_attention = refund_attention or hold_active
+                if refund_attention:
+                    # On an automatic path (sweep/timeout) the durable hold is
+                    # already the non-processable ledger fact; reuse it instead
+                    # of requiring a second append that may be unavailable.
+                    self._record_refund_attention(
+                        current, reason, moment,
+                        ledger_already_held=(hold_active
+                                             and not explicit_attention))
+                else:
+                    self._record_refund_pending(current, reason, moment)
+        except Exception:      # noqa: BLE001 — is raised to safe caller
+            logger.warning("[shop] paid failure transaction failed | order=%s",
+                           order_id, exc_info=True)
+            raise
+
+    def _payment_charge_id(self, order_id: str) -> str | None:
+        order = self._store.get(order_id)
+        if order is None or order.payment is None:
+            return None
+        return order.payment.charge_id
+
+    def _delivery_hold_entry(self, order_id: str,
+                             charge_id: str | None) -> LedgerEntry | None:
+        """The durable pre-send hold row for this order/charge, if any.
+
+        Called from ``_fail_order`` inside its atomic transaction: a ledger
+        read error propagates (fail-closed) so no auto-refund can be written
+        while the presence of a hold is unknown.
+        """
+        if not charge_id:
+            return None
+        reader = getattr(self._orders.store, "entries_for_order", None)
+        if not callable(reader):
+            return None
+        entries = reader(order_id)
+        for entry in entries:
+            if (entry.kind is LedgerKind.REFUND_ATTENTION
+                    and entry.requires_refund is False
+                    and entry.refund_state == "attention"
+                    and entry.charge_id == charge_id
+                    and str(entry.idempotency_key).startswith(
+                        DELIVERY_HOLD_KEY_PREFIX)):
+                return entry
+        return None
+
+    def _has_delivery_hold(self, order_id: str,
+                           charge_id: str | None) -> bool:
+        return self._delivery_hold_entry(order_id, charge_id) is not None
+
+    def _record_delivery_hold(self, order: Order,
+                              moment: datetime) -> None:
+        """Write the non-cancellable pre-send hold BEFORE the external send.
+
+        The row is a ``REFUND_ATTENTION`` ledger entry (``requires_refund=0``),
+        so the automatic refund outbox never processes it. Its unique
+        idempotency key makes a resumed ``delivering`` checkpoint reuse the
+        same durable row instead of writing a second one. Errors are not
+        swallowed here: the checkpoint caller fails the send if the hold is
+        not durable.
+        """
+        payment = order.payment
+        if payment is None:
+            return
+        append = getattr(self._orders.store, "append", None)
+        if append is None:
+            logger.warning("[shop] ledger append unavailable | order=%s",
+                           order.order_id)
+            raise RuntimeError("shop ledger append unavailable")
+        entry = LedgerEntry(
+            entry_id=uuid.uuid4().hex,
+            kind=LedgerKind.REFUND_ATTENTION,
+            order_id=order.order_id,
+            charge_id=payment.charge_id,
+            amount_xtr=int(payment.amount_xtr),
+            balance_effect_xtr=0,
+            idempotency_key=(
+                f"{DELIVERY_HOLD_KEY_PREFIX}{order.order_id}:"
+                f"{payment.charge_id}"),
+            created_at=moment,
+            requires_refund=False,
+            note="delivery attempted: automatic refund requires review",
+            payer_user_id=int(payment.payer_user_id),
+        )
+        append(entry)
+
+    def _resolve_delivery_hold(self, order_id: str,
+                               charge_id: str | None) -> None:
+        """Close the hold after confirmed delivery (best-effort).
+
+        A delivered order must not keep an attention row: otherwise its
+        buyer-facing status would say a refund needs manual review.
+        """
+        try:
+            entry = self._delivery_hold_entry(order_id, charge_id)
+        except Exception:      # noqa: BLE001 — delivered order stays delivered
+            logger.warning("[shop] delivery hold read failed | order=%s",
+                           order_id, exc_info=True)
+            return
+        if entry is None:
+            return
+        mark = getattr(self._orders.store, "mark_outbox", None)
+        if not callable(mark):
+            return
+        try:
+            mark(entry.entry_id, "done")
+        except Exception:      # noqa: BLE001 — order is already delivered
+            logger.warning("[shop] delivery hold resolve failed | "
+                           "order=%s", order_id, exc_info=True)
+
+    def _record_refund_attention(self, order: Order, reason: str,
+                                 moment: datetime, *,
+                                 ledger_already_held: bool = False) -> None:
+        """Honest ``refund_attention`` the refund outbox cannot process.
+
+        Пишет независимую ledger-запись ``REFUND_ATTENTION``
+        (``requires_refund=0``, ``refund_state='attention'``) и атомарно
+        переводит любую прежнюю pending-запись этого charge в то же
+        non-processable состояние. Поэтому даже сбой ``mark_delivered`` после
+        реальной доставки не приводит к автоматическому ``refundStarPayment``
+        (F2). ``/paysupport`` видит attention-запись и показывает ручную
+        проверку.
+
+        ``ledger_already_held``: на автоматическом пути (sweep/timeout) уже
+        существует durable pre-send hold того же charge — он и является
+        non-processable ledger-фактом, поэтому повторный append не требуется
+        (и может быть недоступен). Order-level ``RefundRecord`` всё равно
+        переводится в attention.
+        """
+        payment = order.payment
+        if payment is None:
+            return
+        if not ledger_already_held:
+            append = getattr(self._orders.store, "append", None)
+            if append is None:
+                logger.warning("[shop] ledger append unavailable | order=%s",
+                               order.order_id)
+                raise RuntimeError("shop ledger append unavailable")
+            entry = LedgerEntry(
+                entry_id=uuid.uuid4().hex,
+                kind=LedgerKind.REFUND_ATTENTION,
+                order_id=order.order_id,
+                charge_id=payment.charge_id,
+                amount_xtr=int(payment.amount_xtr),
+                balance_effect_xtr=0,
+                idempotency_key=(
+                    f"shop-refund-attention-ledger:{order.order_id}:"
+                    f"{payment.charge_id}"),
+                created_at=moment,
+                requires_refund=False,
+                note=f"execution outcome unknown: {reason}"[:200],
+                payer_user_id=int(payment.payer_user_id),
+            )
+            append(entry)
+        # An older pending row (if any) must not stay processable either.
+        convert = getattr(
+            self._orders.store, "convert_pending_refund_to_attention", None)
+        if callable(convert):
+            convert(order.order_id, payment.charge_id)
+        refund = RefundRecord(
+            refund_id=f"shop-exec:{order.order_id}:{payment.charge_id}",
+            amount_xtr=int(payment.amount_xtr),
+            reason_code=f"execution_{reason}"[:64],
+            status="attention",
+            created_at=moment,
+        )
+        try:
+            self._orders.mark_refund_attention(
+                order.order_id, refund, expected_version=order.version,
+                idempotency_key=f"shop-refund-attention:{order.order_id}",
+                now=moment)
+        except Exception:      # noqa: BLE001 — ledger attention уже durable
+            logger.warning("[shop] refund attention record failed | "
+                           "order=%s", order.order_id, exc_info=True)
+
+    def _record_refund_pending(self, order: Order, reason: str,
+                               moment: datetime) -> None:
+        payment = order.payment
+        if payment is None:
+            return
+        append = getattr(self._orders.store, "append", None)
+        if append is None:
+            logger.warning("[shop] ledger append unavailable | order=%s",
+                           order.order_id)
+            raise RuntimeError("shop ledger append unavailable")
+        entry = LedgerEntry(
+            entry_id=uuid.uuid4().hex,
+            kind=LedgerKind.ADJUSTMENT,
+            order_id=order.order_id,
+            charge_id=payment.charge_id,
+            amount_xtr=int(payment.amount_xtr),
+            balance_effect_xtr=0,
+            idempotency_key=(
+                f"shop-exec-refund:{order.order_id}:{payment.charge_id}"),
+            created_at=moment,
+            requires_refund=True,
+            note=f"execution failed: {reason}"[:200],
+            payer_user_id=int(payment.payer_user_id),
+        )
+        append(entry)
+        refund = RefundRecord(
+            refund_id=f"shop-exec:{order.order_id}:{payment.charge_id}",
+            amount_xtr=int(payment.amount_xtr),
+            reason_code=f"execution_{reason}"[:64],
+            status="pending",
+            created_at=moment,
+        )
+        try:
+            self._orders.record_refund_pending(
+                order.order_id, refund, expected_version=order.version,
+                idempotency_key=f"shop-refund-pending:{order.order_id}",
+                now=moment)
+        except Exception:      # noqa: BLE001 — order already failed
+            logger.warning("[shop] refund pending record failed | order=%s",
+                           order.order_id, exc_info=True)
+            raise
+
+    def _now(self) -> datetime:
+        value = self._now_fn()
+        return (value.replace(tzinfo=timezone.utc)
+                if value.tzinfo is None else value)
+
+
+class _NullContext:
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc_info):
+        return False
+
+
+__all__ = [
+    "CHECKPOINT_EFFECT_DELIVERING_PREFIX",
+    "CHECKPOINT_EFFECT_DONE",
+    "CHECKPOINT_EFFECT_DONE_PREFIX",
+    "CHECKPOINT_EFFECT_PRODUCED_PREFIX",
+    "CHECKPOINT_EFFECT_STARTED",
+    "LEASE_PAYLOAD_KEY",
+    "SHOP_EXECUTE_BATCH",
+    "SHOP_EXECUTE_POLL_SECONDS",
+    "SHOP_EXECUTE_RECOVERY_SECONDS",
+    "SHOP_EXECUTE_STALE_SECONDS",
+    "SHOP_EXECUTE_SWEEP_SECONDS",
+    "SHOP_EXECUTE_TIMEOUT_SECONDS",
+    "ShopEffectFailed",
+    "ShopEffectRegistry",
+    "ShopEffectUnavailable",
+    "ShopExecutionResult",
+    "ShopOrderExecuteWorker",
+    "default_effect_registry",
+    "register_effect",
+]

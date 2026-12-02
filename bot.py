@@ -63,6 +63,7 @@ from handlers.common import common_router, setup_common, setup_common_mimic
 from handlers.olya import olya_router, setup_olya
 from handlers.admin_commands import admin_commands_router, setup_admin_commands
 from handlers.meme_command import meme_command_router, setup_meme_command
+from handlers.shop import shop_router, setup_shop
 from handlers.menu import menu_router
 from services.olya_relay import OlyaRelay
 from handlers.summary import summary_observer_router, summary_router, setup_summary
@@ -321,6 +322,71 @@ _runtime_sqlite_db = None
 # F-STALL-01 — ref для on_shutdown: bounded loop-lag watchdog (наблюдаемость;
 # продуктовое поведение не меняет, см. `services/loop_lag_watchdog.py`).
 _loop_lag_watchdog = None
+# EPIC-SHOP-01 — ref на refund-outbox worker (graceful cancel в on_shutdown).
+_shop_refund_task = None
+_shop_store_ref = None
+# EPIC-SHOP-01 — consumer очереди shop_order_execute (durable effects).
+_shop_execute_worker = None
+
+
+SHOP_REFUND_INTERVAL_SECONDS = 300.0
+SHOP_RECONCILE_INTERVAL_SECONDS = 86400.0
+
+
+async def _shop_worker_loop(store, orders, refund_api, service) -> None:
+    """Durable refund-outbox + суточная read-only сверка Stars.
+
+    Цикл не падает наружу: ошибка сети/БД логируется и повторяется на
+    следующем интервале; секрет и charge_id в лог не попадают.
+    """
+    from services.shop_store import reconcile_refunds_async
+
+    last_reconcile: float | None = None
+    while True:
+        try:
+            results = await reconcile_refunds_async(
+                store, orders, refund_api, star_port=service.bot)
+            if results:
+                logger.info("[shop] refund outbox processed | results=%s",
+                            results)
+        except Exception:      # noqa: BLE001 — worker не должен умирать
+            logger.warning("[shop] refund outbox cycle failed", exc_info=True)
+        loop_time = asyncio.get_running_loop().time()
+        if (last_reconcile is None
+                or loop_time - last_reconcile >= SHOP_RECONCILE_INTERVAL_SECONDS):
+            if service.payload_secret is not None:
+                try:
+                    report = await service.reconcile_star_transactions()
+                    logger.info("[shop] star reconciliation | %s",
+                                report.summary_text())
+                except Exception:      # noqa: BLE001 — диагностика не критична
+                    logger.warning("[shop] star reconciliation failed",
+                                   exc_info=True)
+            last_reconcile = loop_time
+        await asyncio.sleep(SHOP_REFUND_INTERVAL_SECONDS)
+
+
+async def _stop_shop_worker() -> None:
+    global _shop_refund_task, _shop_store_ref, _shop_execute_worker
+    worker, _shop_execute_worker = _shop_execute_worker, None
+    if worker is not None:
+        try:
+            await worker.stop()
+        except Exception:      # noqa: BLE001 — shutdown не должен падать
+            logger.warning("[shop] execute worker stop failed", exc_info=True)
+    task, _shop_refund_task = _shop_refund_task, None
+    if task is not None and not task.done():
+        task.cancel()
+        try:
+            await task
+        except asyncio.CancelledError:
+            pass
+    store, _shop_store_ref = _shop_store_ref, None
+    if store is not None:
+        try:
+            store.close()
+        except Exception:      # noqa: BLE001 — shutdown не должен падать
+            logger.warning("[shop] store close failed", exc_info=True)
 
 
 async def on_startup():
@@ -329,7 +395,8 @@ async def on_startup():
     Возвращает созданный `MemoryManager` — единственный инстанс процесса:
     `main()` передаёт его в web-приложение (гибридный поиск памяти).
     """
-    global _runtime_sqlite_db, _loop_lag_watchdog
+    global _runtime_sqlite_db, _loop_lag_watchdog, _shop_refund_task, _shop_store_ref
+    global _shop_execute_worker
     # ── F-STALL-01: сторож задержек event loop. Только наблюдение: при лаге
     # снимает стеки всех потоков в одну WARNING-запись (антифлуд). Выключен
     # при LOOP_LAG_WARN_S=0; любая ошибка — fail-open, старт не роняем.
@@ -970,6 +1037,97 @@ async def on_startup():
     # публикуется. Регистрируется рядом с админскими командами, до catch-all.
     setup_meme_command(db, _llm_client, bot)
     dp.include_router(meme_command_router)
+    # EPIC-SHOP-01: durable store + Telegram payment handlers. Заводское
+    # состояние готовой функции — включено; секрет payload читается из env,
+    # при отсутствии денежные операции fail-closed, бот стартует.
+    # Release assembly: grants v52 (action_grants) обязан примениться ДО shop
+    # v53; shop-only кандидат отдельно не деплоится (startup guard базы).
+    try:
+        from services.shop_catalog import ShopCatalog as _ShopCatalog
+        from services.shop_context import (
+            BotVotePort as _ShopVotes,
+            GrantsModuleGate as _ShopModuleGate,
+            RolesAccessPort as _ShopAccess,
+            ShopContextProvider as _ShopContext,
+            StoreSlotPort as _ShopSlots,
+        )
+        from services.shop_execution import (
+            ShopOrderExecuteWorker as _ShopExecuteWorker,
+            default_effect_registry as _shop_effect_registry,
+        )
+        from services.shop_grants import ActionGrantsPort as _ShopGrants
+        from services.shop_orders import OrderService as _ShopOrders
+        from services.shop_runtime import (
+            TaskJobExecutionQueue as _ShopQueue,
+        )
+        from services.shop_service import (
+            ShopPaymentService as _ShopPaymentService,
+        )
+        from services.shop_store import (
+            SQLiteShopStore as _ShopStore,
+            TelegramRefundAPI as _ShopRefundAPI,
+        )
+
+        _shop_store = _ShopStore(settings.DB_PATH)
+        _shop_store_ref = _shop_store
+        _shop_catalog = _ShopCatalog()
+        _shop_grant_port = _ShopGrants(db)
+        _shop_orders = _ShopOrders(_shop_store, _shop_catalog)
+        # Реальная доступность: слот из durable-заказов, ACL из roles,
+        # голосование из группового чата + send_poll, исполнитель из
+        # реестра эффектов. Нет обработчика эффекта — товар не продаётся.
+        _shop_effects = _shop_effect_registry()
+        # IMAGE-STARS-CREDITS-20261107: первый реальный исполнитель товара.
+        # Доступность выводится из этого реестра, поэтому продаётся только
+        # товар с настоящим обработчиком; остальные честно недоступны.
+        from services.shop_catalog import ProductKey as _ShopProductKey
+        from services.shop_execution import register_effect as _shop_register
+        from services.shop_image_effect import (
+            build_image_generation_handler as _build_image_effect,
+        )
+        _shop_register(
+            _ShopProductKey.IMAGE_GENERATION,
+            _build_image_effect(bot=bot, db=db,
+                                bot_user_id=getattr(bot, "id", None)))
+        _shop_context = _ShopContext(
+            catalog=_shop_catalog,
+            access_port=_ShopAccess(),
+            slot_port=_ShopSlots(_shop_store),
+            vote_port=_ShopVotes(bot),
+            effects=_shop_effects,
+            module_gate=_ShopModuleGate(_shop_grant_port),
+        )
+        _shop_service = _ShopPaymentService(
+            order_service=_shop_orders,
+            catalog=_shop_catalog,
+            ledger=_shop_store,
+            bot=bot,
+            execution_queue=_ShopQueue(db, _shop_grant_port),
+            grant_port=_shop_grant_port,
+            context_provider=_shop_context,
+        )
+        setup_shop(_shop_service)
+        # Refund-outbox worker: retries durable pending/attention entries;
+        # Stars refund вызывается только на полную сумму исходного charge.
+        _shop_refund_task = asyncio.create_task(_shop_worker_loop(
+            _shop_store, _shop_orders, _ShopRefundAPI(bot, _shop_store),
+            _shop_service))
+        # Execution consumer of the SAME task_jobs queue the payment flow
+        # enqueues; no second scheduler.
+        _shop_execute_worker = _ShopExecuteWorker(
+            store=_shop_store, orders=_shop_orders,
+            grants=_shop_grant_port, effects=_shop_effects, db=db)
+        _shop_execute_worker.start()
+        if not any(_shop_effects.available(spec.key)
+                   for spec in _shop_catalog.products):
+            logger.warning("[shop] no effect handlers registered; paid "
+                           "checkout stays fail-closed until an executor "
+                           "slice registers one")
+        logger.info("[shop] durable service ready | migration=53")
+    except Exception:
+        logger.exception("[shop] durable service unavailable; handlers will "
+                         "answer honestly")
+    dp.include_router(shop_router)
     dp.include_router(menu_router)
 
     # 0a. /debug_config (84.18, T-656) — скрытая диагностика RAM-кэша; DM-only,
@@ -1116,6 +1274,7 @@ async def on_shutdown():
     # не давала ложных срабатываний на синхронных shutdown-операциях.
     await _safe("loop_lag_watchdog",
                 _loop_lag_watchdog.shutdown if _loop_lag_watchdog else None)
+    await _safe("shop_refund_worker", _stop_shop_worker)
     await _safe("nostalgia_worker",
                 _nostalgia_worker.stop if _nostalgia_worker else None)
     await _safe("anticliche_worker",

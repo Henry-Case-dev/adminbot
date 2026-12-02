@@ -1,0 +1,594 @@
+"""EPIC-LIVING-PERSONALITY v0.6 §3 — контракт веб-витрины магазина.
+
+Тесты поведенческие: реальный FastAPI app + реальный ``OrderService``/
+``ShopPaymentService`` на in-memory store/ledger. Подменены только Telegram
+bot/queue/grants и источник доступности (это внешние системы); каталог,
+цены, quote, invoice payload и статусы — настоящие.
+
+Проверяется:
+  * missing price ≠ 0 и отдельное состояние «не настроено»;
+  * Stars-инвойс создаётся существующим create_invoice, сумма/тариф серверные;
+  * target-товар без цели не продаётся, с целью — продаётся;
+  * без context_provider платный путь закрыт и объясняет причину;
+  * список/деталь заказа не отдают чужую сумму; не-покупатель получает 404;
+  * статусы paid / authorized_unpaid / refund_pending / refund_confirmed /
+    attention отображаются из реального состояния заказа;
+  * admin-срез только global admin; «как обычный пользователь» не включает
+    bypass, admin-запуск не двигает Stars.
+"""
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+import time
+import types
+import urllib.parse
+from datetime import datetime, timezone
+
+import pytest
+from fastapi.testclient import TestClient
+
+from handlers import shop as handlers_shop
+from services.permissions import Permissions
+from services.shop_catalog import MappingSettings, OfferContext, ShopCatalog, ViewerContext
+from services.shop_orders import (
+    InMemoryOrderStore,
+    OrderService,
+    OrderStatus,
+    RefundRecord,
+)
+from services.shop_service import ShopPaymentService
+from services.stars_payments import InMemoryPaymentLedger, encode_invoice_payload
+from web.api import deps as deps_mod
+from web.app import create_app
+
+TEST_TOKEN = "123456:TEST_TOKEN_FOR_SHOP_WEB"
+ADMIN_ID = 5885953495
+USER_ID = 999999999
+OTHER_ID = 777777777
+CHAT_ID = -1005778012842
+
+SECRET = "x" * 32
+
+
+def make_init_data(user_id: int) -> str:
+    fields = {
+        "auth_date": str(int(time.time())),
+        "query_id": "AAHkFg",
+        "user": json.dumps({"id": user_id, "first_name": "U",
+                            "username": "u"}, separators=(",", ":")),
+    }
+    data_check = "\n".join(f"{k}={v}" for k, v in sorted(fields.items()))
+    secret = hmac.new(b"WebAppData", TEST_TOKEN.encode(), hashlib.sha256).digest()
+    calc_hash = hmac.new(secret, data_check.encode(), hashlib.sha256).hexdigest()
+    return urllib.parse.urlencode(sorted(fields.items())) + f"&hash={calc_hash}"
+
+
+def headers(user_id: int, chat_id: int | None = CHAT_ID) -> dict:
+    out = {"X-Telegram-Init-Data": make_init_data(user_id)}
+    if chat_id is not None:
+        out["X-Chat-Id"] = str(chat_id)
+    return out
+
+
+class _Cache:
+    """Минимальный ConfigCache-совместимый RBAC-источник для теста."""
+
+    is_initialized = True
+    pg_available = False
+
+    def __init__(self) -> None:
+        self._admins = {ADMIN_ID: "admin"}
+        self._roles = {
+            "admin": Permissions(wildcard=True),
+            "user": Permissions(),
+        }
+
+    def get_role(self, telegram_id: int):
+        return self._admins.get(int(telegram_id), "user")
+
+    def get_permissions(self, role_name: str):
+        return self._roles.get(role_name, Permissions())
+
+    def get_permissions_by_telegram_id(self, telegram_id: int):
+        return self._roles.get(self.get_role(telegram_id), Permissions())
+
+    def roles(self):
+        return {
+            "admin": {"role_type": "global_admin"},
+            "user": {"role_type": "user"},
+        }
+
+
+class _FakeBot:
+    def __init__(self) -> None:
+        self.invoices = []
+
+    async def create_invoice_link(self, **kwargs):
+        self.invoices.append(kwargs)
+        return "https://t.me/$test-invoice"
+
+    async def send_invoice(self, **kwargs):
+        self.invoices.append(kwargs)
+        return None
+
+    async def answer_pre_checkout_query(self, *args, **kwargs):
+        return True
+
+
+class _FakeQueue:
+    def __init__(self) -> None:
+        self.jobs = []
+
+    async def enqueue(self, order, grant_id):
+        self.jobs.append((order.order_id, grant_id))
+        return "job-1"
+
+
+class _FakeGrants:
+    available = True
+
+    def __init__(self) -> None:
+        self.issued = []
+
+    async def issue_for_order(self, order):
+        self.issued.append(order.order_id)
+        return "grant-1"
+
+    async def is_global_admin(self, user_id, chat_id=None):
+        return int(user_id) == ADMIN_ID
+
+
+def _catalog() -> ShopCatalog:
+    values = {
+        "shop.products.personality.tiers": [
+            {"duration_seconds": 3600, "price_xtr": 10, "label": "1 час"},
+            {"duration_seconds": 21600, "price_xtr": 25, "label": "6 часов"},
+            {"duration_seconds": 86400, "price_xtr": 50, "label": "24 часа"},
+        ],
+        "shop.products.avatar.tiers": [
+            {"duration_seconds": 3600, "price_xtr": 5, "label": "1 час"},
+            {"duration_seconds": 86400, "price_xtr": 15, "label": "24 часа"},
+        ],
+        "shop.products.moderation.price_xtr": 3,
+        "shop.products.personality_vote.price_xtr": 4,
+        # task намеренно без цены: missing ≠ 0.
+    }
+    return ShopCatalog(settings=MappingSettings(values))
+
+
+def _provider(order):
+    return OfferContext(
+        chat_id=order.chat_id,
+        viewer=ViewerContext(user_id=int(order.buyer_user_id)),
+        slot_available=True,
+        target_available=True,
+        executor_available=True,
+        vote_available=True,
+    )
+
+
+class _Harness:
+    def __init__(self, *, with_provider: bool = True,
+                 with_secret: bool = True, provider=None) -> None:
+        self.catalog = _catalog()
+        self.store = InMemoryOrderStore()
+        self.orders = OrderService(self.store, self.catalog)
+        self.ledger = InMemoryPaymentLedger()
+        self.bot = _FakeBot()
+        self.queue = _FakeQueue()
+        self.grants = _FakeGrants()
+        self.service = ShopPaymentService(
+            order_service=self.orders,
+            catalog=self.catalog,
+            ledger=self.ledger,
+            bot=self.bot,
+            execution_queue=self.queue,
+            grant_port=self.grants,
+            secret=(SECRET if with_secret else None),
+            context_provider=((provider or _provider) if with_provider else None),
+        )
+
+    def app(self):
+        return create_app(_Cache())
+
+
+@pytest.fixture
+def harness(monkeypatch):
+    monkeypatch.setattr(deps_mod, "settings",
+                        types.SimpleNamespace(API_TOKEN=TEST_TOKEN))
+    h = _Harness()
+    monkeypatch.setattr(handlers_shop, "_shop_service", h.service)
+    with TestClient(h.app()) as client:
+        client.harness = h
+        yield client
+
+
+def _catalog_of(client) -> dict:
+    resp = client.get("/api/shop/catalog", headers=headers(USER_ID))
+    assert resp.status_code == 200, resp.text
+    return resp.json()
+
+
+def test_catalog_missing_price_is_not_zero_and_checkout_is_closed_without_provider(
+        monkeypatch):
+    monkeypatch.setattr(deps_mod, "settings",
+                        types.SimpleNamespace(API_TOKEN=TEST_TOKEN))
+    h = _Harness(with_provider=False)
+    monkeypatch.setattr(handlers_shop, "_shop_service", h.service)
+    with TestClient(h.app()) as client:
+        data = _catalog_of(client)
+    assert data["currency"] == "XTR"
+    assert data["checkout"]["state"] == "closed"
+    assert data["checkout"]["reason"] == "context_provider_missing"
+    products = {p["key"]: p for p in data["products"]}
+    assert set(products) == {"personality", "task", "moderation",
+                             "personality_vote", "avatar", "image_generation"}
+    task = products["task"]
+    assert task["price_state"] == "missing"
+    assert task["price_xtr"] is None
+    assert task["price_label"] == "Цена не задана"
+    assert task["availability"]["state"] == "not_configured"
+    assert task["availability"]["reasons"] == ["price_missing"]
+    # Release 2.58.294 union: the image-generation effect adds a sixth
+    # catalog product. It is listed honestly without a configured price
+    # (no factory starter tier), so checkout stays not_configured.
+    image = products["image_generation"]
+    assert image["price_state"] == "missing"
+    assert image["price_xtr"] is None
+    assert image["availability"]["state"] == "not_configured"
+    assert image["availability"]["reasons"] == ["price_missing"]
+    personality = products["personality"]
+    assert personality["price_state"] == "configured"
+    assert [t["price_xtr"] for t in personality["tiers"]] == [10, 25, 50]
+    assert personality["availability"]["state"] == "available"
+    assert personality["availability"]["runtime_checked"] is False
+
+
+def test_catalog_with_provider_opens_checkout_and_keeps_server_prices(harness):
+    data = _catalog_of(harness)
+    assert data["checkout"]["state"] == "open"
+    assert data["checkout"]["paid"] is True
+    products = {p["key"]: p for p in data["products"]}
+    assert products["personality"]["price_label"] == "Выберите тариф"
+    assert products["avatar"]["default_tier_duration"] == 86400
+
+
+def test_paid_checkout_creates_existing_invoice_and_reports_awaiting_payment(harness):
+    resp = harness.post("/api/shop/checkout",
+                        headers=headers(USER_ID),
+                        json={"product_key": "personality",
+                              "duration_seconds": 21600})
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["status"] == "invoice_created", body
+    assert body["amount_xtr"] == 25
+    assert body["currency"] == "XTR"
+    assert body["invoice_link"] == "https://t.me/$test-invoice"
+    assert body["tier_label"] == "6 часов"
+    order_id = body["order_id"]
+    assert harness.harness.service.orders.store.get(order_id) is not None
+    # цена в счёте — серверная, не клиентская
+    assert harness.harness.bot.invoices[-1]["prices"][0].amount == 25
+
+    orders = harness.get("/api/shop/orders", headers=headers(USER_ID)).json()
+    assert len(orders["orders"]) == 1
+    order = orders["orders"][0]
+    assert order["order_id"] == order_id
+    assert order["display_status"] == "awaiting_payment"
+    assert order["amount_xtr"] == 25
+    assert order["currency"] == "XTR"
+    assert "/paysupport " in order["support"]["command"]
+
+
+def test_missing_price_product_is_not_configured_and_creates_no_order(harness):
+    before = len(harness.harness.service.orders.store.list_by_user(USER_ID))
+    resp = harness.post("/api/shop/checkout", headers=headers(USER_ID),
+                        json={"product_key": "task"})
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["status"] == "not_configured"
+    assert body["reason"] == "price_missing"
+    assert "не задана" in body["message"]
+    after = len(harness.harness.service.orders.store.list_by_user(USER_ID))
+    assert after == before
+
+
+def test_target_scoped_product_requires_explicit_target(harness):
+    resp = harness.post("/api/shop/checkout", headers=headers(USER_ID),
+                        json={"product_key": "moderation"})
+    assert resp.status_code == 200
+    assert resp.json()["status"] == "target_required"
+
+    resp = harness.post(
+        "/api/shop/checkout", headers=headers(USER_ID),
+        json={"product_key": "moderation",
+              "target": {"action": "mute", "target_user_id": 42}})
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["status"] == "invoice_created", body
+    assert body["amount_xtr"] == 3
+    order = harness.harness.service.orders.store.get(body["order_id"])
+    params = order.quote.terms["params"]
+    assert params["action"] == "mute"
+    assert params["target_user_id"] == 42
+    assert params["chat_id"] == CHAT_ID
+
+
+def test_provider_target_unavailable_blocks_sale_before_payment(monkeypatch):
+    def unavailable(order):
+        return OfferContext(
+            chat_id=order.chat_id,
+            viewer=ViewerContext(user_id=int(order.buyer_user_id)),
+            slot_available=True, target_available=False,
+            executor_available=True, vote_available=True)
+
+    monkeypatch.setattr(deps_mod, "settings",
+                        types.SimpleNamespace(API_TOKEN=TEST_TOKEN))
+    h = _Harness(provider=unavailable)
+    monkeypatch.setattr(handlers_shop, "_shop_service", h.service)
+    with TestClient(h.app()) as client:
+        resp = client.post(
+            "/api/shop/checkout", headers=headers(USER_ID),
+            json={"product_key": "moderation",
+                  "target": {"action": "mute", "target_user_id": 42}})
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["status"] == "offer_unavailable"
+    assert "target_unavailable" in body.get("reasons", [])
+    assert h.bot.invoices == []
+    # неудачный provider/quote не оставляет мусорный draft: заказ отменён
+    orders = h.store.list_by_user(USER_ID)
+    assert orders, 'draft был создан до проверки provider'
+    assert all(o.status is OrderStatus.CANCELLED for o in orders), [
+        (o.order_id, o.status) for o in orders]
+
+
+def test_checkout_without_provider_is_closed_and_never_invoices(monkeypatch):
+    monkeypatch.setattr(deps_mod, "settings",
+                        types.SimpleNamespace(API_TOKEN=TEST_TOKEN))
+    h = _Harness(with_provider=False)
+    monkeypatch.setattr(handlers_shop, "_shop_service", h.service)
+    with TestClient(h.app()) as client:
+        resp = client.post("/api/shop/checkout", headers=headers(USER_ID),
+                           json={"product_key": "personality",
+                                 "duration_seconds": 3600})
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["status"] == "closed"
+    assert body["reason"] == "context_provider_missing"
+    assert "Stars не списывались" in body["message"]
+    assert h.bot.invoices == []
+    assert h.store.list_by_user(USER_ID) == []
+
+
+def test_orders_are_private_to_buyer_and_amount_hidden_from_others(harness):
+    resp = harness.post("/api/shop/checkout", headers=headers(USER_ID),
+                        json={"product_key": "personality",
+                              "duration_seconds": 3600})
+    order_id = resp.json()["order_id"]
+    own = harness.get("/api/shop/orders", headers=headers(USER_ID)).json()
+    assert own["orders"][0]["amount_xtr"] == 10
+
+    other_list = harness.get("/api/shop/orders",
+                             headers=headers(OTHER_ID)).json()
+    assert other_list["orders"] == []
+
+    other_detail = harness.get(f"/api/shop/orders/{order_id}",
+                               headers=headers(OTHER_ID))
+    assert other_detail.status_code == 404
+    assert "10" not in other_detail.text
+    assert "Заказ не найден" in other_detail.text
+
+    buyer_detail = harness.get(f"/api/shop/orders/{order_id}",
+                               headers=headers(USER_ID))
+    assert buyer_detail.status_code == 200
+    assert buyer_detail.json()["order"]["amount_xtr"] == 10
+
+
+def _pay(h: _Harness, order_id: str, charge: str) -> None:
+    order = h.service.orders.store.get(order_id)
+    payload = encode_invoice_payload(
+        order_id=order_id, nonce=order.quote.nonce,
+        amount_xtr=order.quote.actual_price_xtr, secret=SECRET)
+    import asyncio
+
+    result = asyncio.run(h.service.handle_successful_payment(
+        payer_user_id=USER_ID, chat_id=CHAT_ID, currency="XTR",
+        total_amount=order.quote.actual_price_xtr,
+        invoice_payload=payload, charge_id=charge))
+    assert result.outcome in ("credited", "replayed"), result
+
+
+def test_paid_and_refund_statuses_come_from_real_order_state(harness):
+    h = harness.harness
+    resp = harness.post("/api/shop/checkout", headers=headers(USER_ID),
+                        json={"product_key": "personality",
+                              "duration_seconds": 3600})
+    order_id = resp.json()["order_id"]
+    _pay(h, order_id, "charge-1")
+
+    orders = harness.get("/api/shop/orders", headers=headers(USER_ID)).json()
+    order = orders["orders"][0]
+    assert order["display_status"] == "paid"
+    assert order["status_label"] == "Оплачено"
+    assert order["amount_xtr"] == 10
+
+    now = datetime.now(timezone.utc)
+    current = h.service.orders.store.get(order_id)
+    pending = RefundRecord(refund_id="refund-1", amount_xtr=10,
+                           reason_code="late", status="pending",
+                           created_at=now)
+    h.service.orders.record_refund_pending(
+        order_id, pending, expected_version=current.version,
+        idempotency_key="refund-1")
+    order = harness.get("/api/shop/orders", headers=headers(USER_ID)).json()[
+        "orders"][0]
+    assert order["display_status"] == "refund_pending"
+    assert order["refund"]["state"] == "pending"
+
+    current = h.service.orders.store.get(order_id)
+    confirmed = RefundRecord(refund_id="refund-2", amount_xtr=10,
+                             reason_code="late", status="confirmed",
+                             created_at=now, confirmed_at=now)
+    h.service.orders.mark_refunded(
+        order_id, confirmed, expected_version=current.version,
+        idempotency_key="refund-2")
+    order = harness.get("/api/shop/orders", headers=headers(USER_ID)).json()[
+        "orders"][0]
+    assert order["display_status"] == "refund_confirmed"
+    assert order["status_label"] == "Возврат Stars подтверждён"
+    assert order["refund"]["state"] == "confirmed"
+    assert order["refund"]["amount_xtr"] == 10
+
+
+def test_attention_status_is_explicit(harness):
+    h = harness.harness
+    resp = harness.post("/api/shop/checkout", headers=headers(USER_ID),
+                        json={"product_key": "avatar",
+                              "duration_seconds": 3600})
+    order_id = resp.json()["order_id"]
+    _pay(h, order_id, "charge-attention")
+    current = h.service.orders.store.get(order_id)
+    attention = RefundRecord(
+        refund_id="refund-att", amount_xtr=5, reason_code="unknown",
+        status="attention", created_at=datetime.now(timezone.utc))
+    h.service.orders.mark_refund_attention(
+        order_id, attention, expected_version=current.version,
+        idempotency_key="refund-att")
+    order = harness.get("/api/shop/orders", headers=headers(USER_ID)).json()[
+        "orders"][0]
+    assert order["display_status"] == "attention"
+    assert order["status_label"] == "Требует внимания поддержки"
+    assert order["refund"]["state"] == "attention"
+
+
+def test_admin_view_is_global_admin_only(harness):
+    assert harness.get("/api/shop/admin",
+                       headers=headers(USER_ID)).status_code == 403
+    resp = harness.get("/api/shop/admin", headers=headers(ADMIN_ID))
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["currency"] == "XTR"
+    assert "Stars" in body["note"]
+    assert "admin bypass" in body["note"]
+    products = {p["key"]: p for p in body["products"]}
+    assert products["task"]["price_state"] == "missing"
+    assert products["personality"]["tiers"][1]["price_xtr"] == 25
+
+
+def test_admin_purchase_as_normal_user_does_not_enable_bypass(harness):
+    resp = harness.post(
+        "/api/shop/checkout", headers=headers(ADMIN_ID),
+        json={"product_key": "personality", "duration_seconds": 3600,
+              "kind": "user"})
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["status"] == "invoice_created", body
+    assert body["amount_xtr"] == 10
+    order = harness.harness.service.orders.store.get(body["order_id"])
+    assert order.quote.authorization_source.value == "stars"
+
+
+def test_admin_bypass_moves_no_stars(harness):
+    # обычный пользователь не может запросить admin bypass
+    assert harness.post(
+        "/api/shop/checkout", headers=headers(USER_ID),
+        json={"product_key": "personality", "duration_seconds": 3600,
+              "kind": "admin"}).status_code == 403
+
+    resp = harness.post(
+        "/api/shop/checkout", headers=headers(ADMIN_ID),
+        json={"product_key": "personality", "duration_seconds": 3600,
+              "kind": "admin"})
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["status"] == "authorized_unpaid", body
+    assert body["amount_xtr"] is None
+    assert body["authorization_source"] == "admin_bypass"
+    assert "Stars не списаны" in body["message"]
+    assert harness.harness.bot.invoices == []
+
+    orders = harness.get("/api/shop/orders", headers=headers(ADMIN_ID)).json()
+    order = orders["orders"][0]
+    assert order["display_status"] == "authorized_unpaid"
+    assert order["amount_xtr"] is None
+    assert order["is_free_authorization"] is True
+
+
+def test_can_view_amount_is_derived_from_buyer_relationship(harness):
+    resp = harness.post("/api/shop/checkout", headers=headers(USER_ID),
+                        json={"product_key": "personality",
+                              "duration_seconds": 3600})
+    order_id = resp.json()["order_id"]
+    own = harness.get("/api/shop/orders", headers=headers(USER_ID)).json()
+    order = own["orders"][0]
+    assert order["viewer_is_buyer"] is True
+    assert order["viewer_is_payer"] is False
+    assert order["can_view_amount"] is True, order
+    # Не-покупатель получает не объект с can_view_amount=false, а маску-404.
+    other = harness.get(f"/api/shop/orders/{order_id}", headers=headers(OTHER_ID))
+    assert other.status_code == 404
+
+
+def test_orders_store_failure_is_honest_error_not_empty_success(
+        harness, monkeypatch):
+    h = harness.harness
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("store down")
+
+    # InMemoryOrderStore не имеет собственного __slots__: instance-подмена
+    # воспроизводит реальный сбой durable-store на этом же пути.
+    monkeypatch.setattr(h.store, "list_by_user", boom)
+    resp = harness.get("/api/shop/orders", headers=headers(USER_ID))
+    assert resp.status_code == 503, resp.text
+    body = resp.json()
+    assert body["ok"] is False
+    assert body["orders"] == []
+    assert body["shop_available"] is False
+    assert body["error"] == "orders_unavailable"
+    assert "неизвестен" in body["detail"]
+
+
+def test_orders_ledger_failure_is_honest_error_not_paid_status(
+        harness, monkeypatch):
+    h = harness.harness
+    resp = harness.post("/api/shop/checkout", headers=headers(USER_ID),
+                        json={"product_key": "personality",
+                              "duration_seconds": 3600})
+    assert resp.status_code == 200, resp.text
+
+    def boom(order_id):
+        raise RuntimeError("ledger down")
+
+    monkeypatch.setattr(h.store, "entries_for_order", boom, raising=False)
+    listing = harness.get("/api/shop/orders", headers=headers(USER_ID))
+    assert listing.status_code == 503, listing.text
+    body = listing.json()
+    assert body["ok"] is False
+    assert body["orders"] == []
+    assert body["error"] == "orders_unavailable"
+    assert "возврат" in body["detail"]
+
+
+def test_provider_failure_cancels_draft(monkeypatch):
+    def broken(order):
+        raise RuntimeError("provider down")
+
+    monkeypatch.setattr(deps_mod, "settings",
+                        types.SimpleNamespace(API_TOKEN=TEST_TOKEN))
+    h = _Harness(provider=broken)
+    monkeypatch.setattr(handlers_shop, "_shop_service", h.service)
+    with TestClient(h.app()) as client:
+        resp = client.post("/api/shop/checkout", headers=headers(USER_ID),
+                           json={"product_key": "personality",
+                                 "duration_seconds": 3600})
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["status"] == "closed"
+    assert body["reason"] == "context_provider_missing"
+    orders = h.store.list_by_user(USER_ID)
+    assert len(orders) == 1, 'draft создан до обращения к provider'
+    assert orders[0].status is OrderStatus.CANCELLED

@@ -604,12 +604,18 @@ class TaskJobStore:
             _body, op_name="task_jobs_enqueue")
 
     async def mark_running(self, job_id: str, *, fencing_token: int | None
-                           = None) -> bool:
+                           = None, lease: dict | None = None) -> bool:
         """Перевести задачу в `running`, обновить heartbeat/attempt/fencing.
 
         L-MCA01-3: UPDATE обусловлен `status = 'queued'` — если переданный
         `job_id` это уже активная (запущенная) задача из durable-dedup, повторный
         `mark_running` не инкрементирует `attempt`/heartbeat впустую.
+
+        F1 (shop): `lease` — durable идентичность владельца (instance/pid/
+        process/started). Записывается в `payload` той же транзакцией, что и
+        claim, поэтому рестарт может отличить свой осиротевший `running`-job
+        от job'а живого процесса без ожидания heartbeat. Payload не теряется:
+        при битом JSON прежний payload сохраняется, плюс lease не пишется.
 
         S5B/W-08: для kind'ов с контрактом `progress` baseline `progress_at`
         ставится при входе в `running` (явно переданный producer'ом baseline
@@ -622,7 +628,7 @@ class TaskJobStore:
 
         async def _body(conn):
             cursor = await conn.execute(
-                "SELECT fencing_token, kind, owner FROM task_jobs "
+                "SELECT fencing_token, kind, owner, payload FROM task_jobs "
                 "WHERE job_id = ?", (job_id,))
             row = await cursor.fetchone()
             if row is None:
@@ -632,15 +638,31 @@ class TaskJobStore:
             # S5B/W-08: baseline прогресса по контракту конкретной задачи.
             track_progress = mca_gates.job_progress_required(
                 row["kind"], row["owner"])
-            cur2 = await conn.execute(
-                "UPDATE task_jobs SET status = ?, heartbeat_at = ?, "
-                "attempt = attempt + 1, fencing_token = ?, updated_at = ?, "
+            assignments = [
+                "status = ?", "heartbeat_at = ?", "attempt = attempt + 1",
+                "fencing_token = ?", "updated_at = ?",
                 "progress_at = (CASE WHEN ? THEN COALESCE(progress_at, ?) "
-                "ELSE progress_at END) "
-                "WHERE job_id = ? AND status = ?"
+                "ELSE progress_at END)",
+            ]
+            params: list = [JOB_RUNNING, now, use_token, now,
+                            1 if track_progress else 0, now]
+            if lease is not None and row["payload"]:
+                base: dict | None = None
+                try:
+                    parsed = json.loads(row["payload"])
+                except (TypeError, ValueError):
+                    parsed = None
+                if isinstance(parsed, dict):
+                    base = parsed
+                if base is not None:
+                    base["execution_lease"] = dict(lease)
+                    assignments.insert(0, "payload = ?")
+                    params.insert(0, json.dumps(base, ensure_ascii=False))
+            cur2 = await conn.execute(
+                "UPDATE task_jobs SET " + ", ".join(assignments)
+                + " WHERE job_id = ? AND status = ?"
                 + _DELIVERY_UNKNOWN_GUARD_SQL,
-                (JOB_RUNNING, now, use_token, now, 1 if track_progress else 0,
-                 now, job_id, JOB_QUEUED))
+                tuple(params + [job_id, JOB_QUEUED]))
             return cur2.rowcount
 
         return bool(await self._db.write_transaction(
@@ -1102,6 +1124,38 @@ class TaskJobStore:
 
         return bool(await self._db.write_transaction(
             _body, op_name="task_jobs_cancel"))
+
+    async def adopt_running(self, job_id: str, *,
+                            expected_fencing_token: int | None = None,
+                            reason_code: str | None = None) -> bool:
+        """Вернуть `running`-job, чей владелец доказано мёртв, в `queued`.
+
+        F1 (shop): осиротевший job нельзя ждать до истечения heartbeat —
+        рестарт обязан подобрать его сразу. `fencing_token` увеличивается,
+        поэтому поздняя запись старого владельца (если он всё-таки жив)
+        отклоняется (`finish`/`heartbeat`/`save_checkpoint` — no-op).
+
+        Безопасность retry остаётся на checkpoint: `effect_started`/
+        `effect_done` обрабатывает consumer, а `delivery_unknown` строки не
+        возобновляются вовсе (слепой повтор side effect запрещён)."""
+        now = int(time.time())
+        token = expected_fencing_token
+
+        async def _body(conn):
+            sql = ("UPDATE task_jobs SET status = ?, reason_code = ?, "
+                   "finished_at = NULL, error_code = NULL, "
+                   "fencing_token = fencing_token + 1, updated_at = ? "
+                   "WHERE job_id = ? AND status = ?")
+            params = [JOB_QUEUED, reason_code, now, job_id, JOB_RUNNING]
+            sql += _DELIVERY_UNKNOWN_GUARD_SQL
+            if token is not None:
+                sql += " AND fencing_token = ?"
+                params.append(int(token))
+            cursor = await conn.execute(sql, tuple(params))
+            return cursor.rowcount
+
+        return bool(await self._db.write_transaction(
+            _body, op_name="task_jobs_adopt"))
 
     async def requeue(self, job_id: str, *,
                       reason_code: str | None = None,

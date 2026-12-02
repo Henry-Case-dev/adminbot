@@ -1272,6 +1272,40 @@ class TestCounterHonesty:
         assert source["facts"]["checkout_sha"] == "b" * 40
 
     @pytest.mark.asyncio
+    async def test_verified_running_checkout_is_not_deployment_verified(
+            self, db):
+        def identity(root, *, process_started_at=None):
+            return {
+                "code": "verified_running_checkout",
+                "reason": "manifest_stale",
+                "deployed_sha": None, "checkout_sha": "b" * 40,
+                "manifest_stale": True,
+                "manifest_stale_reason": "checkout_newer_than_manifest",
+                "local_source_verification": "local_unverified",
+                "local_identity": {"branch": "main", "dirty": False},
+                "conflict": [],
+            }
+
+        collector = _collector(db, identity_collector=identity)
+        _, page = await _collect(collector, "deploy.identity")
+
+        source = page["sources"][0]
+        assert page["status"] == "degraded"
+        assert source["status"] == "stale"
+        assert source["reason_code"] == "manifest_stale"
+        assert source["verified"] is False
+        assert source["healthy"] is None
+        assert source["facts"]["deployed_sha"] is None
+        assert source["facts"]["manifest_stale"] is True
+        assert source["facts"]["manifest_stale_reason"] == (
+            "checkout_newer_than_manifest")
+        assert page["runtime"]["service_identity"] == "unknown"
+        assert page["runtime"]["manifest_stale"] is True
+        assert page["source_verified"] is False
+        assert any("deployed SHA unknown" in claim["statement"]
+                   for claim in page["claims"])
+
+    @pytest.mark.asyncio
     async def test_verified_identity_is_healthy(self, db):
         def identity(root, *, process_started_at=None):
             return {

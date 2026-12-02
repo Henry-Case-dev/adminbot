@@ -450,7 +450,8 @@ class TestCatalogConsistency:
         }
         api_only = {s.pg_key for s in pc.REGISTRY.values()
                     if s.category is None}
-        assert len(api_only) == 26
+        # EPIC-SHOP-01: +1 env-only SHOP_PAYLOAD_SECRET (secret, api-only).
+        assert len(api_only) == 27
 
 
 class TestClassNegatives:
@@ -522,7 +523,8 @@ class TestClassNegatives:
 
 class TestPins:
     def test_counts_and_artifacts(self):
-        assert len(pc.REGISTRY) == 676
+        # EPIC-SHOP-01: +16 (15 shop.products.* + 1 SHOP_PAYLOAD_SECRET).
+        assert len(pc.REGISTRY) == 692
         assert len(pc.GROUPS) == 123
         assert len(pc._TAB_BY_GROUP) == 121
         assert len(pc.TAB_RULES) == 23
@@ -532,7 +534,7 @@ class TestPins:
         # VMQ-MEM-TIME (10.11.2026): +5 ключей limits.graph_hist_* /
         # limits.graph_mmr_fetch_k_historical → 643.
         # SELF-DIAG-01 D4-B: +1 flags.self_diag_repo_origin → 644.
-        assert len(tsv) - 1 == 676
+        assert len(tsv) - 1 == 692
         screen_keys = set()
         for line in (ROOT / "plans/docs/screen-map-round1025.md").read_text(
                 encoding="utf-8").splitlines():

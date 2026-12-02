@@ -337,6 +337,11 @@ def create_app(cache: ConfigCache, control=None, memory=None) -> FastAPI:
     # routes.py не меняется, RBAC — существующие права персоны/ключа.
     from web.api.speech import speech_router
     app.include_router(speech_router, prefix="/api")
+    # EPIC-LIVING-PERSONALITY v0.6 §3: витрина/checkout магазина. Отдельный
+    # файл-зона (прецедент stories/speech); routes.py не меняется. Без
+    # реального context_provider платный checkout честно закрыт.
+    from web.api.shop import shop_router
+    app.include_router(shop_router, prefix="/api")
 
     rendered_index = _render_index()   # один раз at startup (84.21.2)
     rendered_css = _render_app_css()   # F4 10.16: подстановка ?v= в @font-face

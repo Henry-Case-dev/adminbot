@@ -10397,3 +10397,23 @@ body > .sticky-save[data-save-panel] {
   }
   .module-history__filter select { flex: 1 1 auto; max-width: none; }
 }
+
+/* ═══ v0.6 §3: Магазин — витрина и покупки ═══════════════════════════════ */
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+}
+.shop-card { min-width: 0; }
+.shop-price-row {
+  display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;
+}
+.shop-card .btn-ghost.is-active {
+  border-color: var(--ok);
+  box-shadow: inset 0 0 0 1px var(--ok);
+  color: var(--text-1);
+}
+@media (max-width: 640px) {
+  .shop-grid { grid-template-columns: 1fr; }
+  .shop-card .btn-ghost { min-height: 44px; }
+}

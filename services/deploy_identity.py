@@ -33,6 +33,9 @@ from pathlib import Path
 
 CODES = (
     "verified_deployed",
+    # Running checkout подтверждён live-фактами, но deployed SHA неизвестен
+    # (устаревший/отсутствующий манифест). Это НЕ «deployed identity verified».
+    "verified_running_checkout",
     "local_unverified",
     "mismatch",
     "unknown",
@@ -68,6 +71,7 @@ REASONS = (
     "path_denied",
     "no_process_start",
     "version_unknown",
+    "manifest_stale",
     "internal_error",
     "",
 )
@@ -770,6 +774,76 @@ def _env_deployed_sha() -> str | None:
     return None
 
 
+def _git_is_ancestor(root: Path, ancestor: str, descendant: str) -> bool | None:
+    """``ancestor`` — предок ``descendant`` в локальном checkout (без сети).
+
+    ``None`` означает «проверить нельзя» (git/объект недоступен), и тогда
+    прежняя строгая семантика mismatch сохраняется. Устаревший манифест
+    предыдущего релиза обязан быть предком HEAD; чужой/несуществующий SHA —
+    нет.
+    """
+    if not _is_sha(ancestor) or not _is_sha(descendant):
+        return None
+    try:
+        proc = _run_git(root, [
+            "merge-base", "--is-ancestor", ancestor.strip().lower(),
+            descendant.strip().lower()])
+    except (FileNotFoundError, subprocess.TimeoutExpired, OSError, ValueError):
+        return None
+    if proc.returncode == 0:
+        return True
+    if proc.returncode == 1:
+        return False
+    return None
+
+
+def _git_commit_time(root: Path, sha: str) -> datetime.datetime | None:
+    """Commit time of ``sha`` из локального checkout (без сети).
+
+    Нужен только для отличения УСТАРЕВШЕГО манифеста от реального
+    mismatch: если HEAD-коммит новее ``deployed_at`` манифеста, манифест
+    физически не мог описывать этот checkout. Недоступный git/объект →
+    ``None`` (тогда прежняя строгая семантика сохраняется).
+    """
+    if not _is_sha(sha):
+        return None
+    try:
+        proc = _run_git(root, [
+            "log", "-1", "--format=%ct", sha.strip().lower()])
+    except (FileNotFoundError, subprocess.TimeoutExpired, OSError, ValueError):
+        return None
+    if proc.returncode != 0:
+        return None
+    try:
+        timestamp = int(proc.stdout.decode("ascii", errors="strict").strip())
+    except (UnicodeDecodeError, ValueError):
+        return None
+    if timestamp <= 0:
+        return None
+    return datetime.datetime.fromtimestamp(timestamp, datetime.timezone.utc)
+
+
+_APP_VERSION_RE = re.compile(
+    r"^\s*APP_VERSION\s*=\s*[\"']([^\"'\s]{1,64})[\"']", re.MULTILINE)
+
+
+def _checkout_app_version(root: Path) -> str | None:
+    """APP_VERSION, записанный в checkout (только чтение файла, без import).
+
+    Это не «версия работающего процесса»: она нужна лишь для того, чтобы
+    подтвердить, что процесс, запущенный после HEAD-коммита, исполняет
+    именно этот checkout. Нечитаемый/необычный файл → ``None``.
+    """
+    try:
+        base = root.resolve(strict=True)
+        text = _read_text_inside(base / "config" / "settings.py", base,
+                                 max_bytes=1024 * 1024)
+    except (_PathDenied, FileNotFoundError, PermissionError, OSError, ValueError):
+        return None
+    match = _APP_VERSION_RE.search(text)
+    return match.group(1) if match else None
+
+
 # --------------------------------------------------------------------------
 # record
 # --------------------------------------------------------------------------
@@ -798,6 +872,8 @@ def _empty_record(code: str, reason: str,
             "manifest": None,
             "consistent": None,
         },
+        "manifest_stale": False,
+        "manifest_stale_reason": "",
         "local_source_verification": "unknown",
         "artifact": {
             "kind": "git_checkout",
@@ -831,6 +907,11 @@ def collect_identity(repo_root=None, *,
     (ISO-строка или datetime). Если он не передан, identity не может быть
     ``verified_deployed``: честный код ``local_unverified`` / причина
     ``no_process_start``. D6 передаёт ``status.started_at``.
+
+    ``verified_deployed`` требует известного deployed SHA, совпадающего с
+    checkout. Когда манифест устарел и deployed SHA неизвестен, но процесс
+    по live-фактам исполняет текущий checkout, возвращается отдельный код
+    ``verified_running_checkout`` (deployed identity не подтверждена).
     """
     try:
         return _collect_identity(repo_root, process_started_at)
@@ -857,6 +938,8 @@ def collect_identity(repo_root=None, *,
                     "manifest": None,
                     "consistent": None,
                 },
+                "manifest_stale": False,
+                "manifest_stale_reason": "",
                 "local_source_verification": "unknown",
                 "artifact": {
                     "kind": "git_checkout",
@@ -937,15 +1020,54 @@ def _collect_identity(repo_root, process_started_at) -> dict:
     process_dt = _parse_datetime(process_started_at)
     process_started_iso = (_iso_utc(process_dt)
                            if process_dt is not None else None)
+
+    # Устаревший манифест: он указывает на ДРУГОЙ commit, и HEAD-коммит
+    # физически новее даты деплоя. Такой манифест не описывает текущий
+    # checkout, поэтому его SHA/версия не являются mismatch-доказательством:
+    # они честно неизвестны (deployed_sha=None). Свежий манифест с другим SHA
+    # по-прежнему даёт строгий sha_conflict.
+    manifest_stale = False
+    manifest_stale_reason = ""
+    head_commit_dt = None
+    if (manifest_ok and checkout_sha and manifest_sha
+            and manifest_sha != checkout_sha):
+        head_commit_dt = _git_commit_time(root, checkout_sha)
+        if (head_commit_dt is not None and manifest_deployed_at is not None
+                and head_commit_dt > manifest_deployed_at
+                and _git_is_ancestor(root, manifest_sha, checkout_sha) is True):
+            manifest_stale = True
+            manifest_stale_reason = "checkout_newer_than_manifest"
+
+    # Live-факты работающего checkout: процесс запущен ПОСЛЕ HEAD-коммита,
+    # дерево чистое, а APP_VERSION процесса совпадает с версией в checkout.
+    # Это подтверждает именно работу этого commit без выдуманного SHA из
+    # устаревшего манифеста.
+    running_checkout_verified = False
+    if manifest_stale and checkout_sha and dirty is False \
+            and process_dt is not None:
+        if head_commit_dt is None:
+            head_commit_dt = _git_commit_time(root, checkout_sha)
+        checkout_version = _checkout_app_version(root)
+        # N6: неизвестная версия процесса или checkout не является
+        # совпадением. «Версия совпадает» утверждается только по реальному
+        # равенству двух известных значений.
+        version_matches = bool(
+            checkout_version is not None
+            and runtime_version is not None
+            and checkout_version == runtime_version)
+        if (head_commit_dt is not None and process_dt >= head_commit_dt
+                and version_matches):
+            running_checkout_verified = True
+
     if manifest_ok:
-        deployed_sha = manifest_sha
+        deployed_sha = None if manifest_stale else manifest_sha
     elif manifest_reason == "no_manifest":
         # env — резервный источник только при отсутствии манифеста.
         deployed_sha = env_sha
     else:
         deployed_sha = None
 
-    if runtime_version is None or manifest_version is None:
+    if runtime_version is None or manifest_version is None or manifest_stale:
         version_consistent = None
     else:
         version_consistent = manifest_version == runtime_version
@@ -964,6 +1086,8 @@ def _collect_identity(repo_root, process_started_at) -> dict:
             "manifest": manifest_version,
             "consistent": version_consistent,
         },
+        "manifest_stale": manifest_stale,
+        "manifest_stale_reason": manifest_stale_reason,
         "local_source_verification": "unknown",
         "artifact": {
             "kind": "git_checkout",
@@ -1009,6 +1133,15 @@ def _collect_identity(repo_root, process_started_at) -> dict:
         code, reason = "unknown", "no_git"
     elif checkout_sha is None:
         code, reason = "unknown", (head_reason or "head_unresolved")
+    elif manifest_stale:
+        # Манифест устарел: deployed SHA неизвестен, mismatch не фабрикуется.
+        # Подтверждён только работающий checkout по live-фактам — это
+        # отдельное состояние, а не verified_deployed (deployed SHA known
+        # and matching является обязательным условием последнего).
+        if running_checkout_verified:
+            code, reason = "verified_running_checkout", "manifest_stale"
+        else:
+            code, reason = "local_unverified", "manifest_stale"
     elif manifest_ok:
         if env_sha is not None and env_sha != manifest_sha:
             code, reason = "mismatch", "sha_conflict"

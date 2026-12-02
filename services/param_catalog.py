@@ -1177,6 +1177,8 @@ _CONTENT_SETTINGS: list[tuple] = [
 # ── infra: остаётся в .env (84.12.1); category=None — НЕ мигрируется ───────
 # (field, title_ru, type, secret)
 _INFRA: list[tuple] = [
+    # EPIC-SHOP-01: секрет подписи invoice payload (env-only, не в UI).
+    ("SHOP_PAYLOAD_SECRET", "Секрет подписи payload магазина", "str", True),
     ("API_TOKEN", "Токен Telegram-бота", "str", True),
     ("DB_PATH", "Путь к SQLite-БД", "str", False),
     ("MEDIA_BASE", "Корневая папка медиа", "str", False),
@@ -4287,6 +4289,42 @@ _RANDOM_IBM_LIMITS: list[ParamSpec] = [
 ]
 
 
+# EPIC-SHOP-01 (v0.6 §3/§16): цены и доступность магазина. PG-only, без
+# заводских значений: отсутствие price_xtr/tiers — честный PRICE_MISSING,
+# а не 0. Тарифы (`tiers`) — список {duration_seconds, price_xtr, label}.
+_SHOP_PRODUCTS: tuple[tuple[str, str], ...] = (
+    ("personality", "Переписать личность"),
+    ("task", "Дать поручение"),
+    ("moderation", "Управление чатом"),
+    ("personality_vote", "Решение конфы"),
+    ("avatar", "Сменить аватар"),
+)
+
+_SHOP_PARAMS: list[ParamSpec] = []
+for _shop_key, _shop_title in _SHOP_PRODUCTS:
+    _shop_params: list[ParamSpec] = [
+        ParamSpec(None, None, CATEGORY_LIMITS,
+                  f"Цена «{_shop_title}», XTR", "int", secret=False,
+                  pg_id=f"shop.products.{_shop_key}.price_xtr",
+                  group="limits_service", global_only=True,
+                  description="Единственная цена товара в Stars; 0 — "
+                              "бесплатно. Отсутствие ключа — не 0."),
+        ParamSpec(None, None, CATEGORY_LIMITS,
+                  f"Тарифы «{_shop_title}» (срок → XTR)", "json",
+                  secret=False,
+                  pg_id=f"shop.products.{_shop_key}.tiers",
+                  group="limits_service", global_only=True,
+                  description="Список {duration_seconds, price_xtr, label}; "
+                              "цена 0 допустима на отдельном тарифе."),
+        ParamSpec(None, None, CATEGORY_LIMITS,
+                  f"Товар «{_shop_title}» включён", "bool", secret=False,
+                  pg_id=f"shop.products.{_shop_key}.enabled",
+                  group="limits_service", global_only=True,
+                  description="Выключенный товар не выставляет счёт."),
+    ]
+    _SHOP_PARAMS.extend(_shop_params)
+
+
 def _build_registry() -> dict[str, ParamSpec]:
     """Единый реестр: ключ — settings_field (или env_name для env-only)."""
     registry: dict[str, ParamSpec] = {}
@@ -4568,6 +4606,9 @@ def _build_registry() -> dict[str, ParamSpec]:
     for spec in _IBM_KEYS:
         add(spec)
     for spec in _RANDOM_IBM_LIMITS:
+        add(spec)
+    # EPIC-SHOP-01: shop.products.<key>.{price_xtr,tiers,enabled}.
+    for spec in _SHOP_PARAMS:
         add(spec)
     return registry
 

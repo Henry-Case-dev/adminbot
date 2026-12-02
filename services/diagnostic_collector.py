@@ -606,10 +606,26 @@ class DiagnosticCollector:
         code = str(record.get("code") or "")
         verification = {
             "verified_deployed": True,
+            # Running checkout подтверждён live-фактами, но deployed SHA
+            # неизвестен: deployment identity НЕ verified.
+            "verified_running_checkout": False,
             "local_unverified": False,
             "unavailable": False,
             "permission_denied": False,
         }.get(code)
+        manifest_stale = bool(record.get("manifest_stale"))
+        manifest_stale_reason = str(record.get("manifest_stale_reason") or "")
+        if code == "verified_running_checkout":
+            claims.append(bundle.claim(
+                bundle.CLAIM_UNKNOWN,
+                "deploy.identity: running checkout verified by live facts, "
+                "deployed SHA unknown (manifest_stale="
+                f"{manifest_stale_reason or 'manifest_stale'})",
+                ["deploy:identity"]))
+            if reason_code is None:
+                # Не маскировать неизвестную deployment identity под OK по
+                # одной live-проверке checkout.
+                reason_code = "manifest_stale"
         code_lookup = False
         for item in observations:
             facts = getattr(item.get("observation"), "facts", None) or {}
@@ -637,6 +653,8 @@ class DiagnosticCollector:
                                      else "unknown"),
                 "deployed_sha": record.get("deployed_sha"),
                 "deploy_code": code or None,
+                "manifest_stale": manifest_stale,
+                "manifest_stale_reason": manifest_stale_reason,
                 "repo_origin": record.get("repo_origin"),
                 "runtime_kind": probes.runtime_identity().get("kind"),
             },

@@ -516,6 +516,14 @@ def test_js_unit_ur_ban08_direct_workspace():
             ok_marker="UR-BAN08-UI-OK")
 
 
+def test_js_unit_shop_ui():
+    """v0.6 §3 — магазин: missing price ≠ 0, тарифы, доступность, статусы
+    покупки/возврата, скрытие суммы не-покупателю, target-товары, честный
+    закрытый checkout и наличие витрины/покупок/админского среза."""
+    _run_js(os.path.join("tests", "js", "shop_ui_test.js"),
+            ok_marker="SHOP-UI-OK")
+
+
 def test_js_unit_speech_core_scope_ctx():
     """SAC-REV-R1-F1 (28.11.2026): первый вход в чат — Core не грузится до
     применения chat-контекста, дефолт «Куда сохранить» = этот чат, первый Save

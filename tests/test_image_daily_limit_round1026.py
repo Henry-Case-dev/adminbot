@@ -386,6 +386,23 @@ class TestA3DenyRelease:
         assert state.budget[chat_key] == 0
 
 
+@pytest.mark.asyncio
+async def test_release_consumption_returns_only_shared_and_never_negative(env):
+    """F4 follow-up: откат legacy `consume` использует shared-release."""
+    pg, state, _ = env
+    shared_key = (wb.today(), "global", wb.METRIC_IMAGE_CALLS)
+
+    await wb.consume(pg, scope="global", metric=wb.METRIC_IMAGE_CALLS)
+    assert state.budget[shared_key] == 1
+    assert await wb.release_consumption(
+        pg, "global", wb.METRIC_IMAGE_CALLS) is True
+    assert state.budget[shared_key] == 0
+    # GREATEST(..., 0): release без расхода не уходит в минус.
+    assert await wb.release_consumption(
+        pg, "global", wb.METRIC_IMAGE_CALLS) is True
+    assert state.budget[shared_key] == 0
+
+
 # ── A4: идемпотентность D3 ──────────────────────────────────────────────────
 
 class TestA4Idempotency:

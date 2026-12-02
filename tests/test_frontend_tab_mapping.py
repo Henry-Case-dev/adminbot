@@ -208,7 +208,8 @@ class TestTabMappingAudit:
         # дрейфовал от фактического значения — см. комментарий выше).
         assert len(pc._TAB_BY_GROUP) == 121
         assert len(GROUPS) == 123
-        assert len(pc.REGISTRY) == 676
+        # EPIC-SHOP-01: +16 (15 shop.products.* + 1 SHOP_PAYLOAD_SECRET).
+        assert len(pc.REGISTRY) == 692
 
 
 class TestModuleTabs:

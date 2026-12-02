@@ -681,7 +681,9 @@ class TestBoundsA3:
         # ASAP5 §22 (REQ-ADMIN-TYPES, 27.10.2026): +5 тумблеров «Типы
         # медиа» (flags_vision_media_types; вкладка mod_vision) →
         # 587/121/119. Канон самого A3 не меняется.
-        assert len(pc.REGISTRY) == 676
+        # EPIC-SHOP-01 (release 2.58.294 union): +16 ключей каталога
+        # (15 shop.products.* + 1 SHOP_PAYLOAD_SECRET) → 692; группы не менялись.
+        assert len(pc.REGISTRY) == 692
         assert len(pc.GROUPS) == 123
         assert len(pc._TAB_BY_GROUP) == 121
         assert len(pc.TAB_RULES) == 23

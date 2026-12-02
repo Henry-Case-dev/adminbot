@@ -1,0 +1,268 @@
+"""EPIC-SHOP-01 — мост магазина к durable grants/managed actions.
+
+Здесь нет собственной авторизации: admin-free и платные директивы проходят
+через ``services.action_grants`` (кандидат v52) и его проверку ACL. Если
+grants-модуль недоступен, порт честно возвращает отказ — магазин не обходит
+авторизацию и не выдаёт managed-эффект без grant.
+
+Capability-метаданные магазина регистрируются лениво, только при создании
+production-порта (bot wiring), чтобы не менять глобальный реестр в тестах
+других подсистем.
+"""
+from __future__ import annotations
+
+import logging
+from dataclasses import dataclass
+from typing import Protocol
+
+from services import capability_registry as caps
+from services import shop_catalog
+
+logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class ConsumeOutcome:
+    """R17-safe результат ``consume_for_action`` (без текста исключений)."""
+
+    ok: bool
+    reason_code: str = ""
+    already_consumed: bool = False
+    uses_count: int = 0
+
+# directive -> (capability_id, grant auth class)
+SHOP_DIRECTIVE_CAPABILITIES: dict[shop_catalog.Directive, tuple[str, str]] = {
+    shop_catalog.Directive.CORE_OVERRIDE: ("shop_core_override", "paid_directive"),
+    shop_catalog.Directive.BEHAVIOR: ("shop_behavior", "paid_directive"),
+    shop_catalog.Directive.TASK_ACTION: ("shop_task_action", "paid_directive"),
+    shop_catalog.Directive.MODERATION_ACTION: ("shop_moderation_action", "moderation"),
+    shop_catalog.Directive.VOTE_PUBLISH: ("shop_vote_publish", "moderation"),
+    shop_catalog.Directive.AVATAR_REPLACE: ("shop_avatar_replace",
+                                            "identity_change"),
+    # IMAGE-STARS-CREDITS-20261107: оплаченная генерация изображения — обычная
+    # paid-directive, а не модерация/external_send; typed params не требуются.
+    shop_catalog.Directive.IMAGE_GENERATE: ("shop_image_generate",
+                                            "paid_directive"),
+}
+
+# Mirror of ``services.action_grants.SENSITIVE_SCOPE_KINDS`` for this branch,
+# where the grants candidate (v52) is merged separately. The union test fails
+# if these drift: sensitive kinds must carry typed, non-empty scope params.
+SENSITIVE_GRANT_AUTH_CLASSES = frozenset({"moderation", "external_send"})
+
+SHOP_CAPABILITY_METADATA: dict[str, dict] = {
+    cap: {"output_types": ("text",), "effect": caps.EFFECT_CREATE,
+          "idempotent": False, "retryable": False, "auth_class": grant_class}
+    for cap, grant_class in SHOP_DIRECTIVE_CAPABILITIES.values()
+}
+
+# Image generation returns a media artifact; the handler is idempotent by
+# ``action_key`` (replayed job never generates/delivers a second image).
+SHOP_CAPABILITY_METADATA["shop_image_generate"] = {
+    "output_types": ("media", "artifact"),
+    "effect": caps.EFFECT_CREATE,
+    "idempotent": True,
+    "retryable": False,
+    "auth_class": "paid_directive",
+}
+
+
+class GrantPort(Protocol):
+    async def is_global_admin(self, user_id: int,
+                              chat_id: int | None) -> bool: ...
+
+    async def issue_for_order(self, order) -> str | None: ...
+
+    async def register_managed_action(self, action_ref: str, grant_id: str,
+                                      scope_key: str) -> bool: ...
+
+    async def managed_action_gate(self, action_ref: str,
+                                  scope_key: str) -> tuple[bool, str]: ...
+
+    async def consume_for_action(self, grant_id: str,
+                                 action_key: str) -> ConsumeOutcome: ...
+
+
+def install_shop_capabilities() -> None:
+    """Регистрирует shop-capabilities, не перетирая существующие записи."""
+    for capability, meta in SHOP_CAPABILITY_METADATA.items():
+        caps.CAPABILITY_METADATA.setdefault(capability, dict(meta))
+
+
+def _capabilities_for(order) -> tuple[str, ...]:
+    quote = order.quote
+    if quote is None:
+        return ()
+    directives = quote.directives or tuple(
+        shop_catalog.PRODUCT_SPECS[quote.product_key].allowed_directives)
+    capabilities = []
+    for directive in directives:
+        mapping = SHOP_DIRECTIVE_CAPABILITIES.get(directive)
+        if mapping:
+            capabilities.append(mapping[0])
+    return tuple(sorted(set(capabilities)))
+
+
+def _auth_class_for(order) -> str:
+    quote = order.quote
+    if quote is None:
+        return ""
+    directives = quote.directives or tuple(
+        shop_catalog.PRODUCT_SPECS[quote.product_key].allowed_directives)
+    classes = {SHOP_DIRECTIVE_CAPABILITIES[d][1] for d in directives
+               if d in SHOP_DIRECTIVE_CAPABILITIES}
+    # Один grant имеет один auth class; продукты магазина не смешивают классы.
+    if len(classes) == 1:
+        return classes.pop()
+    return ""
+
+
+class ActionGrantsPort:
+    """Production-порт: action_grants + existing ACL (global admin only)."""
+
+    def __init__(self, db):
+        install_shop_capabilities()
+        self._db = db
+        try:
+            from services import action_grants
+            self._grants = action_grants
+        except Exception:      # pragma: no cover - candidate not merged
+            self._grants = None
+
+    @property
+    def available(self) -> bool:
+        return self._grants is not None
+
+    async def is_global_admin(self, user_id: int,
+                              chat_id: int | None) -> bool:
+        try:
+            from services.roles import access_for
+            actor = await access_for(int(user_id), chat_id)
+            return bool(getattr(actor, "is_global_admin", False))
+        except Exception:      # noqa: BLE001 — ACL unavailable means deny
+            logger.warning("[shop] admin check unavailable; fail closed")
+            return False
+
+    async def issue_for_order(self, order) -> str | None:
+        if self._grants is None:
+            logger.warning("[shop] grants unavailable; managed effect denied")
+            return None
+        quote = order.quote
+        if quote is None:
+            return None
+        capabilities = _capabilities_for(order)
+        auth_class = _auth_class_for(order)
+        if not capabilities or not auth_class:
+            return None
+        scope: dict = ({"global": True}
+                       if quote.scope is shop_catalog.ProductScope.GLOBAL
+                       else {})
+        if auth_class in SENSITIVE_GRANT_AUTH_CLASSES:
+            # Grants contract: moderation/external_send require non-empty
+            # typed params; an empty scope must never authorize a target.
+            params = quote.terms.get("params") if quote.terms else None
+            if not isinstance(params, dict) or not params:
+                logger.warning("[shop] sensitive grant without typed params | "
+                               "order=%s | kind=%s", order.order_id, auth_class)
+                return None
+            scope["params"] = dict(params)
+        expires_at = None
+        if quote.frozen_at is not None and quote.duration_seconds:
+            expires_at = (quote.frozen_at.timestamp()
+                          + int(quote.duration_seconds))
+        common = dict(
+            kind=auth_class,
+            capabilities=capabilities,
+            scope=scope,
+            order_id=order.order_id,
+            revision=quote.revision,
+            expires_at=expires_at,
+            reason="shop_order",
+            idempotency_key=f"shop-order:{order.order_id}:r{quote.revision}",
+        )
+        try:
+            if quote.authorization_source is shop_catalog.AuthorizationSource.ADMIN_BYPASS:
+                verified = await self.is_global_admin(
+                    order.buyer_user_id, order.chat_id)
+                if not verified:
+                    return None
+                result = await self._grants.issue_admin_free_grant(
+                    self._db, admin_user_id=order.buyer_user_id,
+                    chat_id=order.chat_id, admin_verified=True, **common)
+            elif quote.authorization_source is shop_catalog.AuthorizationSource.ZERO_PRICE:
+                result = await self._grants.issue_grant(
+                    self._db, owner_user_id=order.buyer_user_id,
+                    chat_id=order.chat_id,
+                    source_kind=self._grants.SOURCE_ZERO_PRICE,
+                    authorization_source="zero_price", **common)
+            else:
+                result = await self._grants.issue_grant(
+                    self._db, owner_user_id=order.buyer_user_id,
+                    chat_id=order.chat_id,
+                    source_kind=self._grants.SOURCE_STARS_ORDER,
+                    authorization_source="stars", **common)
+        except Exception:      # noqa: BLE001 — issuance failure = deny
+            logger.warning("[shop] grant issue failed | order=%s",
+                           order.order_id, exc_info=True)
+            return None
+        if not result or not getattr(result, "issued", False) or result.grant is None:
+            logger.info("[shop] grant not issued | order=%s | reason=%s",
+                        order.order_id,
+                        getattr(result, "reason_code", "unknown"))
+            return None
+        logger.info("[shop] grant bound | order=%s | grant=%s | kind=%s",
+                    order.order_id, result.grant.grant_id, auth_class)
+        return result.grant.grant_id
+
+    async def register_managed_action(self, action_ref: str, grant_id: str,
+                                      scope_key: str) -> bool:
+        if self._grants is None:
+            return False
+        try:
+            return await self._grants.register_managed_action(
+                self._db, action_ref=action_ref, grant_id=grant_id,
+                scope_key=scope_key)
+        except Exception:      # pragma: no cover - fail closed
+            logger.warning("[shop] managed action register failed | action=%s",
+                           action_ref, exc_info=True)
+            return False
+
+    async def managed_action_gate(self, action_ref: str,
+                                  scope_key: str) -> tuple[bool, str]:
+        if self._grants is None:
+            return False, "grants_unavailable"
+        return await self._grants.managed_action_gate(
+            self._db, action_ref=action_ref, scope_key=scope_key)
+
+    async def consume_for_action(self, grant_id: str,
+                                 action_key: str) -> ConsumeOutcome:
+        """Idempotent consumption on the DatabaseService path.
+
+        Never opens a raw connection: the grants module receives the same
+        ``DatabaseService`` used by issuance and managed-action registration.
+        """
+        if self._grants is None:
+            return ConsumeOutcome(False, "grants_unavailable")
+        try:
+            result = await self._grants.consume_for_action(
+                self._db, grant_id, action_key)
+        except Exception:      # noqa: BLE001 — consumption failure = deny
+            logger.warning("[shop] grant consume failed | grant=%s",
+                           grant_id, exc_info=True)
+            return ConsumeOutcome(False, "consume_failed")
+        return ConsumeOutcome(
+            bool(getattr(result, "ok", False)),
+            str(getattr(result, "reason_code", "") or ""),
+            bool(getattr(result, "already_consumed", False)),
+            int(getattr(result, "uses_count", 0) or 0))
+
+
+__all__ = [
+    "ActionGrantsPort",
+    "ConsumeOutcome",
+    "GrantPort",
+    "SENSITIVE_GRANT_AUTH_CLASSES",
+    "SHOP_CAPABILITY_METADATA",
+    "SHOP_DIRECTIVE_CAPABILITIES",
+    "install_shop_capabilities",
+]

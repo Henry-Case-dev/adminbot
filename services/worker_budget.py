@@ -406,6 +406,35 @@ def _scope_chat_id(scope: str | None) -> int | None:
         return None
 
 
+async def release_consumption(pg, scope: str, metric: str) -> bool:
+    """Симметричный откат ОДНОГО ранее выполненного ``consume``.
+
+    ``consume`` инкрементирует счётчик без журнала, поэтому вернуть списание
+    можно только тем же примитивом, которым пользуется reserve-путь при
+    release: ``RESERVE_RELEASE_SQL`` (``GREATEST(used - 1, 0)``, без ухода в
+    минус, день shared-бюджета — ``today()``). Per-chat контур здесь не
+    затрагивается: платные shop-генерации его не инкрементируют.
+
+    Используется, когда провайдер не произвёл результат после инкремента:
+    неудачная платная генерация не должна навсегда расходовать общий
+    дневной image-бюджет. Best-effort (fail-open): ошибка PG не роняет
+    вызывающего; Undo выполняется только при доступном pool.
+    """
+    if not metric:
+        return False
+    pool = await _pool(pg)
+    if pool is None:
+        return False
+    try:
+        async with pool.acquire() as conn:
+            await conn.execute(RESERVE_RELEASE_SQL, today(), scope, metric)
+        return True
+    except Exception:
+        _warn_once("release_err", f"release consumption failed — fail-open | "
+                                  f"scope={scope} metric={metric}")
+        return False
+
+
 async def _resolve_limit(key: str, *, chat_id: int | None, default: int) -> int:
     """Лимит per-chat (`overrides` → global → env-дефолт; ADR-1018-7 D1).
 

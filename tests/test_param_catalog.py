@@ -257,7 +257,8 @@ class TestCompleteness:
         #   VIDEO_INTENT_* (TTL pending-намерения, размер окна соседства, макс.
         #   возраст соседнего медиа) → 468. Каталога не касаются — см.
         #   _ENV_ONLY_SHARED_CONFIG выше (env-уровень, не per-chat ось).
-        assert len(fields) == 477  # CFG-06 v2 (5af56d8b): +3 поля фактчек-конвейера; ASAP5 §22: +5 типов медиа; FC-06C: −2 TTL кеша вердиктов; EVOL-032 §4.3: +3 VIDEO_INTENT_* ; MENU-01 (f8f11a01): +3 MINI_APP_* (deep-link mode/registration confirmed/short name, env-only) -> 471
+        # EPIC-SHOP-01: +1 SHOP_PAYLOAD_SECRET (env-only, secret) -> 478.
+        assert len(fields) == 478
         covered = {s.settings_field for s in REGISTRY.values() if s.settings_field}
         # EVOL-031: 5 no-op полей снятого кеша — сознательно вне каталога.
         # EVOL-032 §4.3: 3 env-only поля общей конфигурации VideoIntent — тоже
@@ -280,7 +281,9 @@ class TestCompleteness:
         # chat_params/hot по этим строкам — B01-снапшот 37423-EOF), при
         # категориях flags/limits. Осознанное ns-исключение, прецедент
         # названия-осей §3.3 (effective = env AND product).
-        NS_EXCEPTIONS = ("initiative.",)
+        # EPIC-SHOP-01: контракт ТЗ фиксирует ключи `shop.products.*` при
+        # категории limits (доступность/цены одного домена магазина).
+        NS_EXCEPTIONS = ("initiative.", "shop.products.")
         # QRNG P3 (17.11.2026, arch D4): ровно три глобальных ключа селектора
         # источника живут в namespace `random.*` при категории memory. Не
         # префикс: новый `random.*`-ключ обязан быть явно добавлен сюда.
@@ -730,8 +733,9 @@ class TestGroups8424:
         # (limits.factcheck_* ресурсного контракта retrieval; группа
         # limits_factcheck in-place) → limits 278; LP-12-B +2 flags →
         # flags 111, итого 650.
+        # EPIC-SHOP-01: +15 limits (5 товаров × price_xtr/tiers/enabled).
         assert counts == {"prompts": 29, "models": 78, "keys": 40,
-                          "limits": 278, "flags": 111, "reactions": 39,
+                          "limits": 293, "flags": 111, "reactions": 39,
                           "content": 5, "memory": 68, "temporal": 2}
         assert {g.category for g in GROUPS} >= set(CATEGORIES)
 

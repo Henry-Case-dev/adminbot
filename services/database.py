@@ -4,6 +4,7 @@ import dataclasses
 import datetime
 import functools
 import hashlib
+import importlib.util
 import json
 import logging
 import re
@@ -1901,6 +1902,24 @@ _SCHEMA_VERSION_FACTCHECK_RUN_LINK = 50
 #: PRAGMA user_version = 50;` — старый код таблицы не читает, данные истории
 #: не затрагиваются.
 _SCHEMA_VERSION_MEMORY_TOPICS = 51
+# EPIC-SHOP-01 (v0.6 §4): v53 - durable store магазина. Grants занимают v52
+# (отдельный candidate); shop DDL не меняет таблицы v52.
+_SCHEMA_VERSION_SHOP = 53
+
+
+def _action_grants_module_available() -> bool:
+    """True when the grants candidate (v52) is present in this build.
+
+    The shop branch intentionally ships without v52; a release assembly must
+    merge grants so 52 is applied before 53. The guard below turns the
+    irreversible "v53 already applied, v52 skipped" state into a visible
+    startup failure instead of a silent missing-schema shop.
+    """
+    try:
+        return importlib.util.find_spec("services.action_grants") is not None
+    except Exception:      # noqa: BLE001 — detection must not crash startup
+        return False
+
 
 #: EPIC-LIVING-PERSONALITY v0.6 (§3/§5.3/§6.2/§7.6/§9.1): v52 — durable
 #: action grants/control: `action_grants`, `action_grant_usages`,
@@ -3279,7 +3298,35 @@ class DatabaseService:
             MigrationStep(_SCHEMA_VERSION_ACTION_GRANTS,
                           action_grants.ACTION_GRANTS_MIGRATION_STEP_NAME,
                           lambda svc: svc._migrate_action_grants_v52()),
+            # EPIC-SHOP-01 (v0.6 §4): v53 - durable orders/events/ledger/
+            # idempotency магазина. Аддитивно (`CREATE ... IF NOT EXISTS`),
+            # без изменений v52 grants; DDL живёт в `services.shop_store`.
+            MigrationStep(_SCHEMA_VERSION_SHOP,
+                          "shop_durable_v53",
+                          lambda svc: svc._migrate_shop_v53()),
         ]
+
+    async def _guard_shop_requires_grants(self, current: int) -> None:
+        """Refuse a v53 database that never received the v52 grants schema.
+
+        ``_run_migrations`` skips steps with ``version <= current``. If a
+        shop-only candidate ever reached v53, a later grants release with
+        step 52 would be skipped forever. Detecting the missing tables at
+        startup is the only safe recovery signal (repair: apply v52 DDL and
+        backfill, or restore a pre-v53 backup).
+        """
+        if current < _SCHEMA_VERSION_SHOP:
+            return
+        if not _action_grants_module_available():
+            return
+        cursor = await self.db.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' "
+            "AND name='action_grants'")
+        if await cursor.fetchone() is None:
+            raise RuntimeError(
+                "[database] shop schema v53 is applied without the v52 "
+                "action_grants schema; release must apply v52 before v53. "
+                "Refusing to start with a silently missing grants store.")
 
     @staticmethod
     def _step_checksum(step: "MigrationStep") -> str:
@@ -3310,6 +3357,7 @@ class DatabaseService:
         current = int(row[0]) if row is not None else 0
         steps = sorted(self.migration_steps(), key=lambda s: s.version)
         pending = [s.version for s in steps if s.version > current]
+        await self._guard_shop_requires_grants(current)
         runner_started = time.monotonic()
         logger.info("[database] migrations: start | current user_version=%d | "
                     "pending=%s", current, pending)
@@ -4029,6 +4077,25 @@ class DatabaseService:
             action_grants.ACTION_MANAGED_ACTIONS_TABLE)
         await self.db.execute(
             f"PRAGMA user_version = {_SCHEMA_VERSION_ACTION_GRANTS}")
+        await self.db.commit()
+
+    async def _migrate_shop_v53(self) -> None:
+        """v53 (EPIC-SHOP-01): durable store магазина.
+
+        Аддитивно: ``shop_orders``, ``shop_order_events``, ``shop_ledger``,
+        ``shop_idempotency`` + индексы. Таблицы grants (v52) не трогаются,
+        backfill нет. Идемпотентно (``CREATE ... IF NOT EXISTS``); откат —
+        ``DROP TABLE shop_idempotency; DROP TABLE shop_ledger;
+        DROP TABLE shop_order_events; DROP TABLE shop_orders;
+        PRAGMA user_version = 52;``.
+        """
+        from services import shop_store
+        for statement in shop_store.SHOP_DDL:
+            await self.db.execute(statement)
+        await self.db.commit()
+        logger.info("[database] migration v53: shop durable tables ready")
+        await self.db.execute(
+            f"PRAGMA user_version = {_SCHEMA_VERSION_SHOP}")
         await self.db.commit()
 
     async def append_factcheck_run_stage(self, *, correlation_id: str,
@@ -6244,6 +6311,28 @@ class DatabaseService:
                 "correlation_id = ? AND delivery_status = 'delivered' "
                 "ORDER BY output_id DESC LIMIT 1",
                 (int(chat_id), str(correlation_id)))
+            row = await cursor.fetchone()
+            return self._bot_output_row_to_dict(row) if row is not None \
+                else None
+        except Exception:
+            return None
+
+    async def get_bot_output_by_content_ref(
+            self, chat_id: int, content_ref: str) -> dict | None:
+        """Последний доставленный output по точной ссылке на артефакт.
+
+        Read-only fallback для durable эффекта магазина: рестарт с
+        ``effect_delivering`` сверяет ``artifact:<asset_id>``, чтобы не
+        отправлять вторую копию. Новых таблиц/DDL нет; fail-open → None."""
+        key = str(content_ref or "").strip()
+        if not key:
+            return None
+        try:
+            cursor = await self.db.execute(
+                "SELECT * FROM mca_bot_outputs WHERE chat_id = ? AND "
+                "content_ref = ? AND delivery_status = 'delivered' "
+                "ORDER BY output_id DESC LIMIT 1",
+                (int(chat_id), key))
             row = await cursor.fetchone()
             return self._bot_output_row_to_dict(row) if row is not None \
                 else None
