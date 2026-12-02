@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T16:10:00Z",
+  "updated": "2026-12-04T16:25:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9909,7 +9909,7 @@
     {
       "id": "SHOP-UI-REBUILD-01",
       "title": "Веб-магазин: компактная витрина и отдельное административное управление на существующей frontend-инфраструктуре",
-      "status": "BUILDING",
+      "status": "READY_TO_SHIP",
       "priority": "P1",
       "queue_position": 74,
       "blocked_by": [],
@@ -9917,22 +9917,22 @@
       "scope": "Rebuild the existing web shop page with modern UX/UI while preserving Adminbot visual identity. Separate the user storefront (compact product cards, short human descriptions, a dedicated checkout window, clear tariffs/terms/price/confirmation, personal generation balance and packages, purchase history, active directives and remaining time, honest statuses, mobile Mini App adaptation, no technical ids/reason codes/payload-secret mentions) from the admin surface (single product catalog with price/tier/availability editing, 0-Star price, free admin run of any implemented function, orders/financial operations/refunds/errors, active directives/votes/temporary personality/avatar, voting parameters, cancel specific action and emergency stop, global vs chat settings). Do not duplicate the storefront as a huge list of admin cards, do not create a second app or frontend framework; reuse existing components/styles/API. Optional compact shop Mini App from the group chat only if it does not block the native panel. Follow SHOP-UI-UX-CONTRACT §3, §12-§26, §28: compact Mini App (home/product/purchases/active), separated web storefront and admin tabs (Products/Orders/Active/Finance/Settings), product editor, admin testing, 0 Stars, mandatory 12-view visual acceptance on desktop/mobile, no anti-patterns. Price semantics: NULL or 0 Stars is free; show \"Бесплатно\"/\"Получить\"/\"Запустить\"; availability is separate and must not be derived from price presence; never show \"Цена не задана — покупка невозможна\".",
       "assigned_to": "Builder",
       "assignment": "ses_dcab586cfffeWiMF1xz7KM7Bcd",
-      "execution_state": "corrective_dispatched",
+      "execution_state": "approved_for_release_preparation",
       "builder_status": "COMPLETED",
       "candidate_commit": "1fc49e8c0",
       "candidate_tree": "1d4900495bc83cd0faf8f6994a9baa1b9fe630a4",
       "worktree": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\worktrees\\c742e4de9e92c489\\epic-living-personality-shop-w-30e60f548eb4-e7b66cf7",
       "builder_result": "F1: _create_order_quote uses normalize_product_payload (web fallback before merge), no 256 cap; 257/1700 chars create an order, no target_invalid. F2: core_text/request -> text, avatar_name -> description, plus mime_type/media_ref/file_id; both keys accepted; non-string -> payload_invalid; personality/task/avatar tests. F3: admin overview exposes price_state_raw/price_xtr_raw/tiers_raw_present from ConfigCache; NULL empty vs 0 zero; no factory ladder as saved; no-op save sends no POST and does not write 0 over NULL. F4 stale hint removed; F5 tabs wrap/no nested scroll at 360/390, 44px targets, admin table stacks <=1100; F6 768/1024 screenshots; F7 read-only name/description with exact API-gap note. Tests: test_shop_web 29, ui_backend/core/enablement 92, node SHOP-UI-OK, compile/diff; Playwright 1440/1024/768/390/360/1920, no overlap; Browser Use unavailable honestly. Gaps: F7 API, admin orders/refund/voting/panel API, credits, avatar upload, managed-action cancel; assembly needs b8aeda00e + moderation + avatar + panel.",
-      "review_state": "changes_requested",
+      "review_state": "approved_for_release_preparation",
       "reviewer_role": "Reviewer",
       "reviewer_assignment": "ses_dca5838d3ffeI4X5ZfobpmRZKl",
       "review_candidate": "1fc49e8c0",
       "review_scope": "F1 long payload; F2 field mapping; F3 raw NULL vs 0/no-op save; F4-F7; tests 29/92/node/visual; no service edits; assembly dependencies",
-      "review_verdict": "NEEDS_FIXES",
-      "review_artifact": "plans/reports/shop-web-ui-review-r1.md",
-      "review_evidence_commit": "828006f666a7ad133cde938f976c2ea8375f8186",
+      "review_verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+      "review_artifact": "plans/reports/shop-web-ui-review-r3.md",
+      "review_evidence_commit": "25fa0cc2c70ba42206ebad13261b49d8b6d5188a",
       "review_findings": "SHOP-WEB-R2-F1: shopAdminPriceStateLabel/Tone checks price_state_raw unset/null before tiers_raw_present; tiered product with no single price_xtr shows \"NULL — бесплатно\" instead of \"Тарифы\"; _raw_price_view reads only spec.price_setting_key so billing.image_pack_price_xtr package shows NULL. Fix precedence invalid -> tiers/canonical billing -> null/unset -> zero -> paid; use has_tiers||tiers_raw_present; add tiered-raw-unset test/screenshot. F1/F2/F4/F5/F6/F7 closed; tests web 29, ui_backend/core/enablement 92, SHOP-UI-OK, visual 360-1920, no overflow.",
-      "review_result": "Candidate 1fc49e8c0 / tree 05df03b6, 6 files web/tests only; F1 257/1700 create orders; F2 shared+legacy keys, non-string honest error; F4 hint removed; F5 tabs wrap/44px/table stacks <=1100, overflow 0; F6 768/1024 screenshots; F7 read-only name/description with API gap; tests 29/92/SHOP-UI-OK/compile clean. R2-F1 badge remains."
+      "review_result": "R3 approved: badge precedence invalid -> has_tiers/tiers_raw_present -> null/unset -> zero -> paid; real probe tiered raw unset/null -> Тарифы/ok, invalid+tiers -> Ошибка цены/err, non-tier null -> NULL — бесплатно/muted, zero -> 0 ★, paid -> Цена задана. _raw_price_view canonical billing.image_pack_price_xtr first then legacy; canonical 25+legacy None -> paid/25; canonical None+legacy 30 -> paid/30; canonical absent+legacy None -> null; both absent -> unset; canonical 0+legacy 40 -> zero/0. test_shop_web 30, combined 92 (122), SHOP-UI-OK, py_compile/node/diff clean; 768/1024 screenshots re-shot with tiered rows; r2 Playwright evidence valid (tabs wrap/44px/no nested scroll/overflow 0); Browser Use unavailable honestly. No regression F1/F2/F4-F7; F7 editable name/description and external APIs remain gaps; assembly requires b8aeda00e, moderation, avatar/panel."
     },
     {
       "id": "ADMIN-BYPASS-FIX-01",
@@ -18055,7 +18055,7 @@
       "moderation": "0dcc9e5bd (v55 votes)",
       "avatar": "f9d7a40e1 (v56 -> renumber v57)",
       "panel": "afe187887 (re-merge corrected commercial/moderation)",
-      "web": "d15a1818a (R2-F1 fix, review pending)",
+      "web": "d15a1818a (approved)",
       "personality_task": "ee19701c9 (version bump 2.58.297, review pending)",
       "migration_order": "v54 live -> v55 moderation -> v56 credits -> v57 avatar"
     }
