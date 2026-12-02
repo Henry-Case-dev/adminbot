@@ -1,17 +1,15 @@
 'use strict';
-/* v0.6 §3 — поведенческий JS-гейт витрины/checkout магазина.
+/* SHOP-UI-UX-CONTRACT — поведенческий JS-гейт витрины, checkout и
+ * административного управления магазином.
  *
  * Проверяет на РЕАЛЬНОМ web/app.js:
- *   * отсутствие цены НЕ печатается как 0 ★;
- *   * явная цена 0 — «Бесплатно», положительная — «N ★»;
- *   * выбор/дефолт тарифа и цена выбранного тарифа;
- *   * честные состояния available / unavailable / not_configured;
- *   * статусы заказа paid / authorized_unpaid / refund_pending /
- *     refund_confirmed / attention;
- *   * сумма скрывается для не-покупателя;
- *   * target-товары требуют цель;
- *   * закрытый платный путь показывает причину, а не успех;
- *   * в разметке есть витрина/покупки/админский срез.
+ *   * ценовую семантику 2026-12-04: NULL/unset и 0 Stars = бесплатно,
+ *     >0 Stars = платно, invalid = ошибка конфигурации;
+ *   * отсутствие технических полей mute/kick/delete_message и Telegram ID;
+ *   * свободный текстовый ввод для личности, поручения, модерации и голосования;
+ *   * честные состояния available/unavailable/executor missing;
+ *   * статусы заказа и приватность суммы;
+ *   * структуру витрины, отдельного управления и модального checkout.
  *
  * Запуск: node tests/js/shop_ui_test.js
  */
@@ -32,7 +30,7 @@ global.Vue = {
     };
   },
 };
-global.window = { location: { hash: '' }, addEventListener() {}, Telegram: null };
+global.window = { location: { hash: '' }, addEventListener() {}, Telegram: null, confirm: function () { return true; } };
 global.window.CogVisual = require(path.join(__dirname, '..', '..', 'web',
   'static', 'cog-visual.js'));
 global.document = {
@@ -67,22 +65,19 @@ require(path.join(__dirname, '..', '..', 'web', 'app.js'));
 assert(captured, 'Vue.createApp не был вызван');
 const methods = captured.methods;
 
-// ── 1. Форматирование цены: missing ≠ 0 ──────────────────────────────────
+// ── 1. Ценовая семантика: NULL/unset = бесплатно, 0 = бесплатно ─────────
 assert.strictEqual(
   methods.shopPriceLabel.call({}, { price_state: 'missing', price_xtr: null }),
-  'Цена не задана', 'missing price не должен выглядеть как 0 ★');
-assert.ok(!/0/.test(methods.shopPriceLabel.call(
-  {}, { price_state: 'missing', price_xtr: null })),
-  'missing price не содержит 0');
-assert.strictEqual(
-  methods.shopPriceLabel.call({}, { price_state: 'invalid', price_xtr: null }),
-  'Цена настроена некорректно');
+  'Бесплатно', 'NULL/unset price — бесплатно, не «цена не задана»');
 assert.strictEqual(
   methods.shopPriceLabel.call({}, { price_state: 'configured', price_xtr: 0 }),
-  'Бесплатно');
+  'Бесплатно', '0 Stars — бесплатно');
 assert.strictEqual(
   methods.shopPriceLabel.call({}, { price_state: 'configured', price_xtr: 25 }),
-  '25 ★');
+  '25 ★', '>0 Stars — платно');
+assert.ok(/некоррект/i.test(methods.shopPriceLabel.call(
+  {}, { price_state: 'invalid', price_xtr: null })),
+  'invalid price — ошибка конфигурации, не бесплатно');
 
 // ── 2. Тарифы ────────────────────────────────────────────────────────────
 const personality = {
@@ -114,23 +109,76 @@ assert.strictEqual(methods.shopPriceLabel.call(tierCtx, personality, tier),
   '25 ★', 'цена выбранного тарифа');
 assert.strictEqual(methods.shopProductPriceLabel.call(tierCtx, personality),
   '25 ★', 'цена товара по выбранному тарифу');
-const noTier = {
-  key: 'task', has_tiers: false, price_state: 'missing', price_xtr: null,
+
+// Витрина: «от N ★» для тарифов, «Бесплатно» для нулевого/отсутствующего.
+const storeCtx = {
+  shopTierOptions: methods.shopTierOptions,
+  shopTierMinPrice: methods.shopTierMinPrice,
+  shopSelectedTier: methods.shopSelectedTier,
+  shopSelected: {},
 };
-assert.strictEqual(methods.shopProductPriceLabel.call(tierCtx, noTier),
-  'Цена не задана', 'отсутствующая цена не превращается в 0');
+assert.strictEqual(methods.shopStorefrontPriceLabel.call(storeCtx, personality),
+  'от 10 ★', 'витрина показывает минимальную цену тарифа');
+assert.strictEqual(methods.shopStorefrontPriceLabel.call(storeCtx, {
+  key: 'task', has_tiers: false, price_state: 'missing', price_xtr: null,
+}), 'Бесплатно', 'NULL price на витрине — бесплатно');
+assert.strictEqual(methods.shopStorefrontPriceLabel.call(storeCtx, {
+  key: 'zero', has_tiers: false, price_state: 'configured', price_xtr: 0,
+}), 'Бесплатно', '0 Stars на витрине — бесплатно');
+assert.strictEqual(methods.shopStorefrontPriceLabel.call(storeCtx, {
+  key: 'paid', has_tiers: false, price_state: 'configured', price_xtr: 7,
+}), '7 ★', '>0 Stars на витрине — цена');
+
+// Админский редактор различает NULL и 0.
+assert.strictEqual(methods.shopAdminPriceLabel.call({}, {
+  key: 'task', price_state: 'missing', price_xtr: null, has_tiers: false,
+}), 'Не задана — бесплатно', 'NULL в админке отличим от 0');
+assert.strictEqual(methods.shopAdminPriceLabel.call({}, {
+  key: 'zero', price_state: 'configured', price_xtr: 0, has_tiers: false,
+}), '0 ★ — бесплатно', '0 Stars в админке отличим от NULL');
+assert.strictEqual(methods.shopAdminPriceLabel.call({}, {
+  key: 'paid', price_state: 'configured', price_xtr: 7, has_tiers: false,
+}), '7 ★', '>0 Stars в админке — платно');
+assert.strictEqual(methods.shopAdminPriceStateLabel.call({}, {
+  price_state: 'missing', price_semantics: 'free_unset', has_tiers: false,
+}), 'NULL — бесплатно', 'админка различает NULL и 0');
+assert.strictEqual(methods.shopAdminPriceStateLabel.call({}, {
+  price_state: 'configured', price_semantics: 'free_zero', price_xtr: 0,
+  has_tiers: false,
+}), '0 ★ — бесплатно', 'админка различает 0 и NULL');
+assert.strictEqual(methods.shopAdminPriceStateLabel.call({}, {
+  price_state: 'configured', price_semantics: 'paid', price_xtr: 7,
+  has_tiers: false,
+}), 'Цена задана', 'админка показывает платную цену');
+
 const freeCtx = {
   shopSelected: {},
   shopTierOptions: methods.shopTierOptions,
   shopSelectedTier: methods.shopSelectedTier,
   shopTierPrice: methods.shopTierPrice,
 };
-assert.strictEqual(methods.shopIsFree.call(freeCtx,
-  { key: 'zero', has_tiers: false, price_state: 'configured', price_xtr: 0 }),
-  true, 'явная цена 0 — бесплатно');
-assert.strictEqual(methods.shopIsFree.call(freeCtx,
-  { key: 'missing', has_tiers: false, price_state: 'missing', price_xtr: null }),
-  false, 'missing price не считается бесплатным');
+assert.strictEqual(methods.shopTierPrice.call(freeCtx, {
+  key: 'missing', has_tiers: false, price_state: 'missing', price_xtr: null,
+}), 0, 'NULL price в checkout — 0, а не null');
+assert.strictEqual(methods.shopIsFree.call(freeCtx, {
+  key: 'missing', has_tiers: false, price_state: 'missing', price_xtr: null,
+}), true, 'NULL price — бесплатно');
+assert.strictEqual(methods.shopIsFree.call(freeCtx, {
+  key: 'zero', has_tiers: false, price_state: 'configured', price_xtr: 0,
+}), true, '0 Stars — бесплатно');
+assert.strictEqual(methods.shopIsFree.call(freeCtx, {
+  key: 'paid', has_tiers: false, price_state: 'configured', price_xtr: 7,
+}), false, '>0 Stars — платно');
+
+assert.strictEqual(methods.shopBalancePrimaryLabel.call({
+  shopBalance: { credits_available: false, credits: null,
+                 free: { available: true, status: 'available' } },
+}), 'Бесплатные генерации доступны',
+'баланс показывает реальную бесплатную квоту, а не «недоступен»');
+assert.ok(/пакеты/i.test(methods.shopBalanceHint.call({
+  shopBalance: { credits_available: false, credits: null,
+                 free: { available: true, status: 'available' } },
+})), 'баланс честно говорит, что пакеты ещё не подключены');
 
 // ── 3. Доступность ───────────────────────────────────────────────────────
 assert.strictEqual(methods.shopAvailabilityTone.call({}, {
@@ -145,43 +193,44 @@ assert.strictEqual(methods.shopAvailabilityTone.call({}, {
 assert.ok(/Недоступно: слот занят/.test(methods.shopAvailabilityLabel.call({}, {
   availability: { state: 'unavailable', reason_labels: ['слот занят'] },
 })));
-assert.ok(/Цена не задана/.test(methods.shopAvailabilityLabel.call({}, {
+assert.ok(!/Цена не задана/.test(methods.shopAvailabilityLabel.call({}, {
   price_state: 'missing',
-  availability: { state: 'not_configured', reason_labels: ['цена не задана'] },
+  availability: { state: 'not_configured', reason_labels: [] },
+})), 'missing price не печатается как «цена не задана»');
+assert.ok(/некоррект/i.test(methods.shopAvailabilityLabel.call({}, {
+  price_state: 'invalid',
+  availability: { state: 'not_configured', reason_labels: [] },
 })));
 
-// ── 4. Target-товары ─────────────────────────────────────────────────────
-assert.strictEqual(methods.shopTargetRequired.call({}, { requires_target: true }),
-  true);
-assert.strictEqual(methods.shopTargetRequired.call({}, { requires_target: false }),
-  false);
+// ── 4. Свободный ввод вместо технических полей ───────────────────────────
 const targetCtx = {
-  shopTargets: {
-    moderation: { action: 'mute', target_user_id: '42', message_id: '' },
-  },
+  shopTargets: {},
   shopTargetDraft: methods.shopTargetDraft,
-  shopTargetRequired: methods.shopTargetRequired,
+  shopNeedsUserInput: methods.shopNeedsUserInput,
 };
-assert.deepStrictEqual(
-  methods.shopTargetPayload.call(targetCtx, { key: 'moderation', requires_target: true }),
-  { action: 'mute', target_user_id: 42 },
-  'target собирается только из явных полей');
-const badTargetCtx = {
-  shopTargets: { moderation: { action: 'mute', target_user_id: 'abc' } },
-  shopTargetDraft: methods.shopTargetDraft,
-  shopTargetRequired: methods.shopTargetRequired,
-};
-assert.deepStrictEqual(
-  methods.shopTargetPayload.call(badTargetCtx,
-    { key: 'moderation', requires_target: true }),
-  { invalid: true, field: 'target_user_id' },
-  'некорректный target отклоняется');
-assert.strictEqual(
-  methods.shopTargetPayload.call(targetCtx, { key: 'personality',
-    requires_target: false }), null,
-  'обычному товару target не нужен');
+assert.strictEqual(methods.shopTargetPayload.call(targetCtx, {
+  key: 'personality', requires_target: false,
+}), null, 'пустая личность не отправляется');
+targetCtx.shopTargets.personality = { core_text: '  чопорный радиоведущий  ' };
+assert.deepStrictEqual(methods.shopTargetPayload.call(targetCtx, {
+  key: 'personality',
+}), { core_text: 'чопорный радиоведущий' },
+'личность уходит свободным текстом без обрезки');
+targetCtx.shopTargets.task = { request: ' весь день отвечай Лёхе на латинском ' };
+assert.deepStrictEqual(methods.shopTargetPayload.call(targetCtx, { key: 'task' }),
+  { request: 'весь день отвечай Лёхе на латинском' }, 'поручение — свободный текст');
+targetCtx.shopTargets.moderation = { request: ' заткнуть Лёху на день ' };
+assert.deepStrictEqual(methods.shopTargetPayload.call(targetCtx, { key: 'moderation' }),
+  { request: 'заткнуть Лёху на день' },
+  'модерация — свободный текст, не mute/kick/delete_message');
+targetCtx.shopTargets.personality_vote = { proposal: ' сделать бота пиратом ' };
+assert.deepStrictEqual(methods.shopTargetPayload.call(targetCtx, {
+  key: 'personality_vote',
+}), { proposal: 'сделать бота пиратом' }, 'голосование — свободное предложение');
+targetCtx.shopTargets.avatar = { avatar_name: 'avatar.png' };
+assert.deepStrictEqual(methods.shopTargetPayload.call(targetCtx, { key: 'avatar' }),
+  { avatar_name: 'avatar.png' }, 'аватар — имя выбранного файла');
 
-// ── 4b. image_generation: prompt обязателен, пустой/короткий — честный отказ ─
 const imageProduct = { key: 'image_generation', requires_target: true,
   requires_prompt: true };
 assert.strictEqual(methods.shopTargetRequired.call({}, imageProduct), true,
@@ -192,6 +241,7 @@ const imageCtx = {
   shopTargets: { image_generation: { prompt: '' } },
   shopTargetDraft: methods.shopTargetDraft,
   shopTargetRequired: methods.shopTargetRequired,
+  shopNeedsUserInput: methods.shopNeedsUserInput,
   shopRequiresPrompt: methods.shopRequiresPrompt,
   shopImagePromptError: methods.shopImagePromptError,
 };
@@ -211,27 +261,124 @@ assert.strictEqual(methods.shopImagePromptError.call(imageCtx, imageProduct),
 assert.deepStrictEqual(methods.shopTargetPayload.call(imageCtx, imageProduct),
   { prompt: 'кот в космосе' }, 'prompt уходит серверу без обрезки');
 
-// ── 5. Закрытый платный путь — честная причина ───────────────────────────
+// ── 4c. Семантический intake модерации/решения конфы ────────────────────
+assert.strictEqual(methods.shopUsesIntake.call({}, { key: 'moderation' }), true);
+assert.strictEqual(methods.shopUsesIntake.call({}, { key: 'personality_vote' }), true);
+assert.strictEqual(methods.shopUsesIntake.call({}, { key: 'personality' }), false);
+const intakePreviewCtx = {
+  shopIntake: { status: 'preview', session_id: 'sess-1',
+                preview: { conditions: 'Предложение новой личности' } },
+  shopCheckoutProduct: { key: 'personality_vote', price_state: 'configured', price_xtr: 4 },
+  shopIntakeBusy: false,
+  shopIsFree: methods.shopIsFree,
+  shopTierPrice: methods.shopTierPrice,
+  shopSelected: {}, shopTierOptions: methods.shopTierOptions,
+  shopSelectedTier: methods.shopSelectedTier,
+};
+assert.strictEqual(methods.shopIntakeCanConfirm.call(intakePreviewCtx), true,
+  'preview разрешает подтверждение');
+assert.strictEqual(methods.shopIntakeCtaLabel.call(intakePreviewCtx),
+  'Подтвердить и оплатить', 'preview CTA');
+assert.strictEqual(methods.shopIntakePreviewText.call(intakePreviewCtx),
+  'Предложение новой личности', 'preview текст условий');
+const intakeFreeCtx = Object.assign({}, intakePreviewCtx, {
+  shopCheckoutProduct: { key: 'personality_vote', price_state: 'missing', price_xtr: null },
+});
+assert.strictEqual(methods.shopIntakeCtaLabel.call(intakeFreeCtx),
+  'Подтвердить бесплатно', 'бесплатный intake CTA');
+const intakeClarifyCtx = {
+  shopIntake: { status: 'clarification', session_id: 'sess-2',
+                message: 'Ответьте на сообщение участника.' },
+  shopCheckoutProduct: { key: 'moderation' },
+  shopIntakeBusy: false,
+};
+assert.strictEqual(methods.shopIntakeCanConfirm.call(intakeClarifyCtx), false,
+  'clarification не подтверждает заказ');
+assert.strictEqual(methods.shopIntakeCtaLabel.call(intakeClarifyCtx),
+  'Продолжить', 'clarification CTA — продолжить уточнение');
+
+// ── 5. Checkout: бесплатный путь без invoice, закрытый платный — причина ─
+const openCtx = {
+  shopCatalog: { checkout: { state: 'open', paid: true, free: true } },
+  shopTierPrice: function () { return 0; },
+};
+assert.strictEqual(methods.shopCheckoutBlocked.call(openCtx, {
+  key: 'task', price_state: 'missing', price_xtr: null,
+  availability: { state: 'available' },
+}), '', 'NULL price не блокирует бесплатный checkout');
+assert.strictEqual(methods.shopCheckoutBlocked.call(openCtx, {
+  key: 'zero', price_state: 'configured', price_xtr: 0,
+  availability: { state: 'available' },
+}), '', '0 Stars не блокирует бесплатный checkout');
+assert.ok(/некоррект/i.test(methods.shopCheckoutBlocked.call(openCtx, {
+  key: 'bad', price_state: 'invalid', price_xtr: null,
+  availability: { state: 'available' },
+})), 'invalid price блокирует покупку');
+assert.ok(/временно недоступна/i.test(methods.shopCheckoutBlocked.call(openCtx, {
+  key: 'soon', price_state: 'missing', price_xtr: null,
+  executor_available: false, availability: { state: 'available' },
+})), 'отсутствующий исполнитель честно блокирует');
+
 const closedCtx = {
   shopCatalog: {
     checkout: {
       state: 'closed', paid: false, free: false,
-      message: 'Платная покупка пока недоступна: нет контекста. Stars не списывались.',
+      message: 'Платная покупка пока недоступна.',
     },
   },
-  shopTierPrice: methods.shopTierPrice,
-};
-const blocked = methods.shopCheckoutBlocked.call(closedCtx,
-  { key: 'personality', price_state: 'configured', price_xtr: 25 });
-assert.ok(/недоступна/.test(blocked), 'закрытый checkout объясняет причину');
-const openCtx = {
-  shopCatalog: { checkout: { state: 'open', paid: true, free: true } },
   shopTierPrice: function () { return 25; },
 };
-assert.strictEqual(methods.shopCheckoutBlocked.call(openCtx,
-  { key: 'personality' }), '', 'открытый checkout не блокирует');
-assert.ok(/Цена не задана/.test(methods.shopCheckoutBlocked.call(openCtx,
-  { key: 'task', price_state: 'missing', price_xtr: null })));
+assert.ok(/Оформление|недоступна/.test(methods.shopCheckoutBlocked.call(closedCtx,
+  { key: 'personality', price_state: 'configured', price_xtr: 25,
+    availability: { state: 'available' } })),
+  'закрытый checkout объясняет причину');
+
+// CTA: бесплатный товар не показывает оплату Stars.
+const ctaCtx = {
+  shopCheckoutBusy: '',
+  shopCheckoutKind: 'user',
+  shopCheckoutProduct: { key: 'task', price_state: 'missing', price_xtr: null },
+  shopIsFree: methods.shopIsFree,
+  shopTierPrice: methods.shopTierPrice,
+  shopSelected: {},
+  shopTierOptions: methods.shopTierOptions,
+  shopSelectedTier: methods.shopSelectedTier,
+  shopUsesIntake: methods.shopUsesIntake,
+};
+assert.strictEqual(methods.shopCheckoutCtaLabel.call(ctaCtx),
+  'Запустить бесплатно', 'NULL price: кнопка «Запустить бесплатно», не «Оплатить»');
+ctaCtx.shopCheckoutProduct = { key: 'image_generation', price_state: 'configured', price_xtr: 0 };
+assert.strictEqual(methods.shopCheckoutCtaLabel.call(ctaCtx),
+  'Получить бесплатно', '0 Stars: «Получить бесплатно»');
+ctaCtx.shopCheckoutProduct = { key: 'personality', price_state: 'configured', price_xtr: 25 };
+assert.strictEqual(methods.shopCheckoutCtaLabel.call(ctaCtx),
+  'Оплатить 25 ★', '>0 Stars: оплата');
+ctaCtx.shopCheckoutKind = 'admin';
+assert.strictEqual(methods.shopCheckoutCtaLabel.call(ctaCtx),
+  'Запустить бесплатно', 'admin run: бесплатный запуск');
+
+const copyCtx = {
+  shopCheckoutProduct: { key: 'task', price_state: 'missing', price_xtr: null },
+  shopCheckoutKind: 'user',
+  shopIsFree: methods.shopIsFree,
+  shopTierPrice: methods.shopTierPrice,
+  shopSelected: {},
+  shopTierOptions: methods.shopTierOptions,
+  shopSelectedTier: methods.shopSelectedTier,
+};
+assert.strictEqual(methods.shopCheckoutSummaryLabel.call(copyCtx),
+  'После запуска', 'free checkout: «После запуска», не «После оплаты»');
+assert.ok(/не требует оплаты Stars/.test(
+  methods.shopCheckoutFooterNote.call(copyCtx)),
+  'free checkout не обещает оплату Stars');
+copyCtx.shopCheckoutProduct = { key: 'personality', price_state: 'configured', price_xtr: 25 };
+assert.strictEqual(methods.shopCheckoutSummaryLabel.call(copyCtx),
+  'После оплаты', 'paid checkout: «После оплаты»');
+assert.ok(/Telegram Stars/.test(methods.shopCheckoutFooterNote.call(copyCtx)),
+  'paid checkout объясняет оплату Stars');
+copyCtx.shopCheckoutKind = 'admin';
+assert.strictEqual(methods.shopCheckoutSummaryLabel.call(copyCtx),
+  'После запуска', 'admin checkout: без оплаты');
 
 // ── 6. Статусы заказа и приватность суммы ────────────────────────────────
 assert.strictEqual(methods.shopOrderStatusLabel.call({},
@@ -249,8 +396,6 @@ assert.strictEqual(methods.shopOrderStatusLabel.call({},
   { status_label: 'Требует внимания поддержки' }),
   'Требует внимания поддержки');
 
-// Серверный payload теперь содержит выведенные из связи флаги; проверяем
-// ровно его форму, а не объект без can_view_amount.
 assert.strictEqual(methods.shopOrderShowsAmount.call({},
   { amount_xtr: 25, can_view_amount: true, viewer_is_buyer: true,
     buyer_user_id: 111 }, 111), true,
@@ -280,18 +425,16 @@ const failedOrders = methods.shopOrdersState.call({},
 assert.strictEqual(failedOrders.orders.length, 0);
 assert.ok(/store down/.test(failedOrders.error),
   'серверная причина ошибки показывается, а не пустой успех');
-const noServiceOrders = methods.shopOrdersState.call({},
-  { ok: true, shop_available: false, orders: [] });
-assert.ok(!!noServiceOrders.error,
-  'shop_available=false не превращается в «покупок нет»');
 
-// ── 6c. Admin-кнопки: missing/invalid price выглядят disabled ────────────
-assert.ok(/Цена не задана/.test(methods.shopAdminCheckoutBlocked.call({},
-  { price_state: 'missing' })), 'admin: missing price блокирует кнопки');
-assert.ok(/некорректно/.test(methods.shopAdminCheckoutBlocked.call({},
-  { price_state: 'invalid' })), 'admin: invalid price блокирует кнопки');
-assert.strictEqual(methods.shopAdminCheckoutBlocked.call({},
-  { price_state: 'configured' }), '', 'настроенная цена не блокирует');
+// ── 6c. Admin-кнопки: цена не блокирует бесплатный запуск ────────────────
+assert.strictEqual(methods.shopAdminCheckoutBlocked.call({}, {
+  price_state: 'missing', executor_available: true,
+  availability: { state: 'available' },
+}), '', 'admin: missing price не блокирует запуск');
+assert.ok(/исполнитель/i.test(methods.shopAdminCheckoutBlocked.call({}, {
+  price_state: 'configured', executor_available: false,
+  availability: { state: 'available' },
+})), 'admin: отсутствующий исполнитель блокирует запуск');
 
 // ── 6d. openInvoice: версия SDK и отсутствие выброшенной ошибки ─────────
 const invoiceNotices = [];
@@ -322,26 +465,36 @@ assert.strictEqual(invoiceCalls, 1, 'SDK >= 6.1: openInvoice вызываетс�
 assert.strictEqual(invoiceNotices.length, 0, 'успешный вызов без лишних notices');
 global.window.Telegram = null;
 
-// ── 7. Разметка/маршрут ──────────────────────────────────────────────────
+// ── 7. Разметка: витрина, отдельное управление, модальный checkout ───────
 const html = fs.readFileSync(path.join(__dirname, '..', '..', 'web',
   'index.html'), 'utf8');
 for (const marker of ['data-shop-page', 'data-shop-products',
-  'data-shop-orders', 'data-shop-admin', 'data-shop-entry',
-  'data-shop-admin-blocked']) {
+  'data-shop-orders', 'data-shop-active', 'data-shop-admin',
+  'data-shop-admin-products', 'data-shop-admin-orders',
+  'data-shop-admin-actions', 'data-shop-admin-finance',
+  'data-shop-admin-settings', 'data-shop-admin-editor',
+  'data-shop-admin-banner', 'data-shop-confirm', 'data-shop-balance',
+  'data-shop-target-prompt', 'data-shop-personality-text',
+  'data-shop-task-text', 'data-shop-moderation-text', 'data-shop-vote-text',
+  'data-shop-avatar-input', 'data-shop-admin-blocked',
+  'data-shop-intake', 'data-shop-intake-preview',
+  'data-shop-intake-error']) {
   assert.ok(html.indexOf(marker) >= 0, 'в index.html нет ' + marker);
 }
-for (const label of ['aria-label="Действие модерации"',
+// Старые технические поля модерации запрещены контрактом §7/§25.
+for (const forbidden of ['aria-label="Действие модерации"',
   'aria-label="ID пользователя для действия"',
   'aria-label="ID сообщения для действия"',
-  'aria-label="Предложение новой личности"',
-  'aria-label="Запрос для генерации изображения"',
-  'data-shop-target-prompt']) {
-  assert.ok(html.indexOf(label) >= 0, 'target-поле без ' + label);
+  'placeholder="Действие: mute / kick / delete_message"']) {
+  assert.ok(html.indexOf(forbidden) < 0,
+    'в пользовательском UI осталось техническое поле: ' + forbidden);
 }
 assert.ok(/activeTab === 'shop'/.test(html), 'нет ветки activeTab=shop');
 assert.ok(/navigateTo\('#\/shop'\)|navTo\('#\/shop'\)/.test(html),
   'нет двери в магазин');
 assert.ok(html.indexOf('<script src="https://') < 0,
   'внешний CDN-скрипт запрещён');
+assert.ok(/shopMode === 'store'/.test(html) && /data-shop-admin/.test(html),
+  'витрина и управление должны быть раздельными поверхностями');
 
 console.log('SHOP-UI-OK');

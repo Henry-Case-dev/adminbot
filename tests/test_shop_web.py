@@ -84,6 +84,10 @@ class _Cache:
             "admin": Permissions(wildcard=True),
             "user": Permissions(),
         }
+        self.written: list = []
+
+    async def set_many(self, items) -> None:
+        self.written.extend(list(items))
 
     def get_role(self, telegram_id: int):
         return self._admins.get(int(telegram_id), "user")
@@ -200,8 +204,8 @@ class _Harness:
             context_provider=((provider or _provider) if with_provider else None),
         )
 
-    def app(self):
-        return create_app(_Cache())
+    def app(self, cache=None):
+        return create_app(cache or _Cache())
 
 
 @pytest.fixture
@@ -238,17 +242,18 @@ def test_catalog_missing_price_is_not_zero_and_checkout_is_closed_without_provid
     task = products["task"]
     assert task["price_state"] == "missing"
     assert task["price_xtr"] is None
-    assert task["price_label"] == "Цена не задана"
-    assert task["availability"]["state"] == "not_configured"
-    assert task["availability"]["reasons"] == ["price_missing"]
-    # Release 2.58.294 union: the image-generation effect adds a sixth
-    # catalog product. It is listed honestly without a configured price
-    # (no factory starter tier), so checkout stays not_configured.
+    # Owner correction 2026-12-04: NULL/unset price means free, not blocked.
+    assert task["price_label"] == "Бесплатно"
+    assert task["price_semantics"] == "free_unset"
+    assert task["availability"]["state"] == "available"
+    assert task["availability"]["reasons"] == []
+    # Image generation is also free when no price is configured.
     image = products["image_generation"]
     assert image["price_state"] == "missing"
     assert image["price_xtr"] is None
-    assert image["availability"]["state"] == "not_configured"
-    assert image["availability"]["reasons"] == ["price_missing"]
+    assert image["price_semantics"] == "free_unset"
+    assert image["availability"]["state"] == "available"
+    assert image["availability"]["reasons"] == []
     # F2: витрина обязана знать, что товару нужен prompt (target), иначе
     # checkout корректно упирается в TARGET_UNAVAILABLE без поля ввода.
     assert image["requires_target"] is True
@@ -296,17 +301,23 @@ def test_paid_checkout_creates_existing_invoice_and_reports_awaiting_payment(har
     assert "/paysupport " in order["support"]["command"]
 
 
-def test_missing_price_product_is_not_configured_and_creates_no_order(harness):
+def test_missing_price_product_is_free_and_creates_free_order(harness):
+    """NULL/unset price = free: real execution path, no invoice, no Stars."""
     before = len(harness.harness.service.orders.store.list_by_user(USER_ID))
     resp = harness.post("/api/shop/checkout", headers=headers(USER_ID),
                         json={"product_key": "task"})
     assert resp.status_code == 200
     body = resp.json()
-    assert body["status"] == "not_configured"
-    assert body["reason"] == "price_missing"
-    assert "не задана" in body["message"]
-    after = len(harness.harness.service.orders.store.list_by_user(USER_ID))
-    assert after == before
+    assert body["status"] == "authorized_unpaid", body
+    assert body["amount_xtr"] is None
+    assert body["authorization_source"] == "zero_price"
+    assert "Бесплатный запуск" in body["message"]
+    assert harness.harness.bot.invoices == [], "free checkout must not invoice"
+    after = harness.harness.service.orders.store.list_by_user(USER_ID)
+    assert len(after) == before + 1
+    order = after[-1]
+    assert order.quote.authorization_source.value == "zero_price"
+    assert order.quote.actual_price_xtr == 0
 
 
 def test_target_scoped_product_requires_explicit_target(harness):
@@ -668,6 +679,129 @@ def test_zero_price_image_without_secret_keeps_authorized_unpaid(monkeypatch):
     orders = h.store.list_by_user(USER_ID)
     assert len(orders) == 1
     assert orders[0].status is OrderStatus.AUTHORIZED_UNPAID
+
+
+def test_zero_price_product_is_free_without_invoice(monkeypatch):
+    """Explicit 0 Stars is free and never creates a Telegram invoice."""
+    values = {
+        "shop.products.personality.price_xtr": 0,
+        "shop.products.personality.enabled": True,
+    }
+    h = _Harness(catalog=ShopCatalog(settings=MappingSettings(values)))
+    with _client_for(monkeypatch, h) as client:
+        resp = client.post("/api/shop/checkout", headers=headers(USER_ID),
+                           json={"product_key": "personality",
+                                 "duration_seconds": 3600})
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["status"] == "authorized_unpaid", body
+    assert body["authorization_source"] == "zero_price"
+    assert h.bot.invoices == []
+    orders = h.store.list_by_user(USER_ID)
+    assert len(orders) == 1
+    assert orders[0].quote.authorization_source.value == "zero_price"
+
+
+def test_admin_bypass_missing_price_is_free_admin_run(harness):
+    """Owner correction §5: missing price must not block admin free run."""
+    resp = harness.post(
+        "/api/shop/checkout", headers=headers(ADMIN_ID),
+        json={"product_key": "task", "kind": "admin"})
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["status"] == "authorized_unpaid", body
+    assert body["amount_xtr"] is None
+    assert body["authorization_source"] == "admin_bypass"
+    assert "Stars не списаны" in body["message"]
+    assert harness.harness.bot.invoices == []
+    orders = harness.harness.service.orders.store.list_by_user(ADMIN_ID)
+    assert orders and orders[-1].quote.authorization_source.value == "admin_bypass"
+
+
+def test_admin_overview_is_global_admin_only_and_honest(harness):
+    assert harness.get("/api/shop/admin/overview",
+                       headers=headers(USER_ID)).status_code == 403
+    resp = harness.get("/api/shop/admin/overview", headers=headers(ADMIN_ID))
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["ok"] is True
+    assert body["scope"]["label"].startswith("Чат")
+    products = {p["key"]: p for p in body["products"]}
+    assert products["task"]["price_semantics"] == "free_unset"
+    assert products["personality"]["price_semantics"] == "paid"
+    # Fake provider has no effect registry: unknown, not a fake success.
+    assert products["task"]["executor_available"] is None
+    assert "orders_note" in body
+    # No control DB bound in this test: actions are honestly unavailable.
+    assert body["actions_available"] is False
+    assert body["actions_note"]
+    # In-memory order store has no ledger API: finance is unavailable, not 0.
+    assert body["finance"]["available"] is False
+    assert body["kpi"]["revenue_xtr"] is None
+    assert body["emergency"]["global"]["available"] is False
+
+
+def test_admin_catalog_editor_distinguishes_null_zero_and_paid(monkeypatch):
+    cache = _Cache()
+    cache.pg_available = True
+    h = _Harness()
+    monkeypatch.setattr(deps_mod, "settings",
+                        types.SimpleNamespace(API_TOKEN=TEST_TOKEN))
+    monkeypatch.setattr(handlers_shop, "_shop_service", h.service)
+    with TestClient(h.app(cache)) as client:
+        # Non-admin cannot edit.
+        assert client.post(
+            "/api/shop/admin/catalog/personality",
+            headers=headers(USER_ID),
+            json={"price_xtr": 0}).status_code == 403
+        # Admin can set explicit 0 Stars.
+        resp = client.post(
+            "/api/shop/admin/catalog/personality",
+            headers=headers(ADMIN_ID),
+            json={"price_xtr": 0, "enabled": True, "tiers": None})
+        assert resp.status_code == 200, resp.text
+        assert ("shop.products.personality.price_xtr", 0,
+                "limits") in cache.written
+        assert ("shop.products.personality.tiers", None,
+                "limits") in cache.written
+        # Reset clears the explicit price (NULL = free).
+        resp = client.post(
+            "/api/shop/admin/catalog/personality",
+            headers=headers(ADMIN_ID),
+            json={"reset": True})
+        assert resp.status_code == 200, resp.text
+        assert ("shop.products.personality.price_xtr", None,
+                "limits") in cache.written
+        # Invalid tier is rejected, not silently coerced.
+        resp = client.post(
+            "/api/shop/admin/catalog/personality",
+            headers=headers(ADMIN_ID),
+            json={"tiers": [{"duration_seconds": 0, "price_xtr": 0}]})
+        assert resp.status_code == 422
+        # Unknown product is 404.
+        assert client.post(
+            "/api/shop/admin/catalog/nope",
+            headers=headers(ADMIN_ID),
+            json={"price_xtr": 0}).status_code == 404
+
+
+def test_admin_catalog_edit_fails_closed_without_pg(harness):
+    resp = harness.post(
+        "/api/shop/admin/catalog/personality", headers=headers(ADMIN_ID),
+        json={"price_xtr": 0})
+    assert resp.status_code == 503
+    assert "базе" in resp.text
+
+
+def test_balance_reports_free_quota_and_no_fake_credits(harness):
+    resp = harness.get("/api/shop/balance", headers=headers(USER_ID))
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["ok"] is True
+    assert body["credits"] is None
+    assert body["credits_available"] is False
+    assert "free" in body
+    assert body["note"]
 
 
 def test_provider_failure_cancels_draft(monkeypatch):
