@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T14:00:00Z",
+  "updated": "2026-12-04T14:15:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9775,7 +9775,7 @@
     {
       "id": "SHOP-EXEC-AVATAR-01",
       "title": "Покупка и исполнение аватара: отдельный от личности путь, голосование и административный контроль",
-      "status": "REVIEWING",
+      "status": "READY_TO_SHIP",
       "priority": "P0",
       "queue_position": 68,
       "blocked_by": [],
@@ -9784,22 +9784,22 @@
       "acceptance": "Real purchase/authorization path, vote and avatar replacement in the test scope; failure/rollback does not leave a half-applied profile; admin can inspect and stop; tests.",
       "assigned_to": "Builder",
       "assignment": "ses_dcab63ce6ffek6emXAge6AYsPq",
-      "execution_state": "corrective_dispatched",
+      "execution_state": "approved_for_release_preparation",
       "builder_status": "COMPLETED",
       "candidate_commit": "f9d7a40e166a2c0a5c08c085d1a9e0a2e6e10bba",
       "candidate_tree": "a6276fce1c8f2a11d60893e84322c18da47980dc",
       "worktree": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\worktrees\\c742e4de9e92c489\\epic-living-personality-87cdd6f210cf-591eaaad",
       "builder_result": "F1a: _restore guards not applied_id and current_id != baseline_id -> restore_attention/unknown_profile, no set_photo; second-sweep test asserts status, last_error, zero set_photo, unchanged external profile. F1b: attention->restoring catches AvatarSessionConflict/AvatarSessionMissing/any exception incl. sqlite3.IntegrityError, logs and continues; SQLiteAvatarStore.update rolls back and raises conflict; _safe_restore per-row; new applied restores while old attention deferred; sweep does not raise and only one restore set_photo. F1 restart recovery, F2 rollback note, F3 preflight/no payment without image, F5 price_label(None)=free, F6 evidence retained; docs mojibake fixed. Tests: avatar 44, 452/1 (only grants base-red), 13-file base/product 404/1; compileall/diff/import OK; migration steps [50,51,52,53,56]. F4 admin lane; F3 integration: real catalog does not preserve AVATAR target, assembly passthrough needed.",
-      "review_state": "re_review",
+      "review_state": "approved_for_release_preparation",
       "reviewer_role": "Reviewer",
       "reviewer_assignment": "ses_dca84a605ffephoi6aaV4Hvk5V",
       "review_candidate": "f9d7a40e166a2c0a5c08c085d1a9e0a2e6e10bba",
       "review_scope": "F1a no blind restore unknown; F1b slot-safe attention retry, IntegrityError caught, sweep continues, new applied restores; no regressions; tests 44/452/1; assembly v57; F4 admin lane",
-      "review_verdict": "NEEDS_FIXES",
+      "review_verdict": "APPROVED_FOR_RELEASE_PREPARATION",
       "review_artifact": "plans/reports/shop-exec-avatar-review-r1.md",
-      "review_evidence_commit": "28efe06c6",
+      "review_evidence_commit": "0a12da90f",
       "review_findings": "F1a blocking: restore_attention retry with empty applied_id overwrites an unknown profile (sweep1 attention/external-new, sweep2 restored/restored-base, set_photo=1). F1b blocking: attention->restoring with a new APPLIED session violates the unique slot index (IntegrityError escapes sweep, later phases blocked, new avatar never expires). F2/F3/F5/F6 closed: rollback note; preflight no payment without image/baseline; price_label(None)=free; evidence corrected. F3 integration: real catalog does not preserve AVATAR target; assembly passthrough needed. F4 admin lane. Docs mojibake minor.",
-      "review_result": "Candidate 4f692b10b / tree b41fb345; 42 avatar tests; product 14-file 451/1 (only grants base-red); F2 rollback corrected; F3 checkout_preflight/avatar payload guard and session/baseline before invoice; F5/F6 corrected. F1a/F1b remain and block."
+      "review_result": "R3 approved: F1a guard not applied_id and current_id != baseline_id -> restore_attention/unknown_profile, no set_photo; independent SQLite probe sweep1/sweep2 sets=0, profile unchanged; test asserts status/last_error/0 set_photo/unchanged external. F1b: SQLiteAvatarStore.update catches IntegrityError, rollback -> AvatarSessionConflict; sweep catches Conflict/Missing and generic, _safe_restore per-row; independent probe old restore_attention + new applied -> new restored, old deferred, set_photo=1, no raise; test confirms. Avatar 44; product 14-file 452/1 (only grants base-red); base failure-set matches; py_compile/diff/import OK; migration steps [50,51,52,53,56]. F2/F3/F5/F6 unchanged. Assembly conditions: renumber avatar to v57, rollback 56; AVATAR target passthrough; F4 admin lane; no real profile mutation/Stars."
     },
     {
       "id": "SHOP-ADMIN-CONTROL-01",
