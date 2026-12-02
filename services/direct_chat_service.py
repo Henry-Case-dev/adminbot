@@ -5457,7 +5457,8 @@ class DirectChatService:
     def __init__(self, memory, db, llm, aliases, throttle=None,
                  bot_id: int | None = None, bot_username: str | None = None,
                  breaker=None, cache=None, tool_router=None,
-                 chat_lore_cache=None, concurrency_pool=None) -> None:
+                 chat_lore_cache=None, concurrency_pool=None,
+                 natural_purchase=None) -> None:
         self.memory = memory
         self.db = db
         self.llm = llm
@@ -5499,6 +5500,10 @@ class DirectChatService:
         # опциональный ChatLoreCache (None → выключено → старое поведение;
         # тесты и вызовы без инжекта не меняются; spec §3.9).
         self.chat_lore_cache = chat_lore_cache
+        # SHOP-NATURAL-PURCHASE-01: optional semantic hook. Receives
+        # (bot, message, raw_user_text) and returns True when the shop already
+        # answered (offer/clarification). None keeps the old behaviour.
+        self.natural_purchase = natural_purchase
         self._lore_cache_errors = 0       # дедуп WARNING (раз в 50 попыток)
         # ASAP-VISION-SYNC-01 §5/§3.5: Direct регистрирует ЕДИНСТВЕННЫЙ
         # обработчик возобновления отложенных медиа-запросов; его вызывает
@@ -5880,6 +5885,9 @@ class DirectChatService:
         # единое событие доходит до семантических путей (L1/интенты/пре-гейты)
         # без потери подписи и без отдельной «caption-реплики».
         query = _message_user_text(message)
+        # SHOP-NATURAL-PURCHASE-01: the user's own text drives semantic
+        # purchase detection; a deferred media question must not change it.
+        raw_query = query
         # F7 (ADR-1023-7 D4): ОДИН сквозной id на ответ пользователя —
         # связывает Stage-1 → tool-раунды → Stage-2 в дерево дашборда.
         correlation_id = usage_events.new_correlation_id()
@@ -5954,6 +5962,21 @@ class DirectChatService:
                          message.message_id)
             self._mark_turn_text_replied(chat_id)     # F6: текст в ходе есть
             return
+        # SHOP-NATURAL-PURCHASE-01: обычная адресованная просьба о
+        # управляемой/платной возможности сначала получает предложение
+        # checkout'а. Хук fail-open: «не покупка» или ошибка продолжают
+        # обычный ответ; сам он ничего не оплачивает и не исполняет.
+        if self.natural_purchase is not None and raw_query:
+            try:
+                handled = await self.natural_purchase(
+                    bot, message, raw_query)
+            except Exception:      # noqa: BLE001 — диалог не рвём
+                logger.warning("[direct] natural purchase hook failed",
+                               exc_info=True)
+                handled = False
+            if handled:
+                self._mark_turn_text_replied(chat_id)
+                return
         # ASAP-VISION-SYNC-01 §3/§4: барьер готовности медиа выполняется ДО
         # захвата per-chat слота — ожидание Vision не блокирует другие
         # сообщения чата и не занимает пул. Разрешённые маркеры ранее

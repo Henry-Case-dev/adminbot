@@ -715,6 +715,47 @@ def preview_view(session: PanelSession, offer: Offer) -> PanelView:
     return PanelView("\n".join(lines), rows)
 
 
+def duration_choice_view(session: PanelSession,
+                         offers: Sequence[Offer]) -> PanelView:
+    """Единственный недостающий параметр — срок: тарифы из каталога.
+
+    Используется, когда просьба пришла обычным сообщением и понятна, но срок
+    не назван. Никакой цены/тарифа здесь не выдумывается: только реальные
+    предложения каталога.
+    """
+    emoji, label, _, _ = PRODUCT_UI.get(session.product_key,
+                                        ("🛒", "Товар", "", ""))
+    usable = [offer for offer in offers if offer.can_purchase]
+    if not usable:
+        reasons = tuple(dict.fromkeys(
+            reason for offer in offers for reason in offer.reasons))
+        return unavailable_session_view(session, _reasons_text(reasons) or None)
+    lines = [f"{emoji} <b>{escape(label)}</b>", "Выбери срок:", ""]
+    excerpt = display_excerpt(session.description)
+    if excerpt:
+        lines.append(f"Суть: {escape(excerpt)}")
+        lines.append("")
+    rows: list[tuple[PanelButton, ...]] = []
+    row: list[PanelButton] = []
+    for offer in usable:
+        term = duration_label(offer.duration_seconds)
+        price = price_label(offer.price_xtr)
+        row.append(PanelButton(
+            f"{term} — {price}",
+            f"{PANEL_CALLBACK_PREFIX}:nd:{session.token}:"
+            f"{offer.duration_seconds}"))
+        if len(row) == 2:
+            rows.append(tuple(row))
+            row = []
+    if row:
+        rows.append(tuple(row))
+    rows.append((
+        PanelButton("← Назад", f"{PANEL_CALLBACK_PREFIX}:bk:{session.token}"),
+        PanelButton("Отмена", f"{PANEL_CALLBACK_PREFIX}:x:{session.token}"),
+    ))
+    return PanelView("\n".join(lines), tuple(rows))
+
+
 def intake_view(session: PanelSession, outcome: IntakeOutcome) -> PanelView:
     """Отрисовать ответ общего semantic intake без второго парсера."""
     text = (outcome.text or outcome.question or "Опишите действие иначе.")
@@ -1111,6 +1152,20 @@ def parse_callback(data: str | None) -> PanelAction | None:
             "bk": "back", "ic": "intake_confirm", "ie": "intake_edit",
             "ix": "intake_cancel",
         }[kind], token=token)
+    if kind == "nd" and len(parts) == 4:
+        # SHOP-NATURAL-PURCHASE-01: срок выбран для уже распознанной просьбы;
+        # описание сохраняется в той же персональной сессии.
+        token, raw_duration = parts[2], parts[3]
+        if not re.fullmatch(r"[0-9a-f]{8,32}", token):
+            return None
+        try:
+            duration = int(raw_duration)
+        except (TypeError, ValueError):
+            return None
+        if duration <= 0 or duration > 90 * 86400:
+            return None
+        return PanelAction("duration", token=token,
+                           duration_seconds=duration)
     if kind in ("st", "oc") and len(parts) == 3:
         order_id = parts[2]
         if not re.fullmatch(r"[0-9a-zA-Z_]{1,64}", order_id):
@@ -1143,6 +1198,7 @@ __all__ = [
     "close_view",
     "cta_label",
     "cancelled_session_view",
+    "duration_choice_view",
     "duration_label",
     "home_view",
     "intake_view",

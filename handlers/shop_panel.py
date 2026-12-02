@@ -19,6 +19,7 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from handlers.shop import get_shop_service
 from services import shop_panel as panel
+from services import shop_natural_purchase as natural
 from services.shop_catalog import ProductKey
 from services.shop_orders import (
     IllegalTransition,
@@ -43,6 +44,7 @@ INTAKE_PRODUCTS = frozenset({ProductKey.MODERATION,
 
 shop_panel_router = Router(name="shop_panel")
 _panel_service: ShopPaymentService | None = None
+_natural_llm = None
 _sessions = panel.SessionStore()
 
 
@@ -50,9 +52,10 @@ class PanelUnavailable(Exception):
     """Магазин/каталог недоступен; текст уже человеческий."""
 
 
-def setup_shop_panel(service: ShopPaymentService) -> None:
-    global _panel_service
+def setup_shop_panel(service: ShopPaymentService, *, llm=None) -> None:
+    global _panel_service, _natural_llm
     _panel_service = service
+    _natural_llm = llm
 
 
 def get_shop_panel_service() -> ShopPaymentService | None:
@@ -61,7 +64,9 @@ def get_shop_panel_service() -> ShopPaymentService | None:
 
 def reset_shop_panel_state() -> None:
     """Тестовый/сервисный сброс короткоживущих сессий."""
+    global _natural_llm
     _sessions.clear()
+    _natural_llm = None
 
 
 def _get_intake():
@@ -186,6 +191,9 @@ async def shop_panel_callback(callback: types.CallbackQuery) -> None:
         elif action.kind == "cancel_session":
             await _handle_cancel_session(callback, user_id, chat_id,
                                          action.token)
+        elif action.kind == "duration":
+            await _handle_duration(callback, service, user_id, chat_id,
+                                   action.token, action.duration_seconds)
         elif action.kind == "back":
             await _handle_back(callback, service, user_id, chat_id,
                                action.token)
@@ -363,6 +371,170 @@ def _extract_image_file_id(message: types.Message) -> str | None:
     if reply is not None:
         return _extract_image_file_id(reply)
     return None
+
+
+# ---------------------------------------------------------------------------
+# semantic natural purchase (SHOP-NATURAL-PURCHASE-01)
+# ---------------------------------------------------------------------------
+async def try_natural_purchase(bot, message, text: str) -> bool:
+    """Распознать покупку в обычной реплике и показать checkout.
+
+    Возвращает True, если сообщение обработано магазином (предложение/вопрос/
+    отказ) и обычный ответ бота не нужен. Ничего не платит и не исполняет:
+    заказ создаётся только кнопкой подтверждения в существующей сессии.
+    """
+    service = get_shop_panel_service()
+    llm = _natural_llm
+    if service is None or llm is None or not natural.enabled():
+        return False
+    user = getattr(message, "from_user", None)
+    chat = getattr(message, "chat", None)
+    if user is None or chat is None:
+        return False
+    if bot is not None and int(getattr(user, "id", 0)) == int(
+            getattr(bot, "id", 0) or 0):
+        return False
+    user_id = int(user.id)
+    chat_id = int(chat.id)
+    body = str(getattr(message, "text", None) or text or "").strip()
+    # Follow-up to an already open personal session (duration/description/
+    # image) must win over a fresh classification and over the normal LLM.
+    session = _sessions.peek(chat_id, user_id)
+    if session is not None and await _consume_pending_session(
+            message, session, body):
+        return True
+    reply = _reply_target(message)
+    detected = await natural.detect_purchase(
+        llm, body, chat_is_group=chat_id < 0, has_reply=reply is not None,
+        reply_author=({"name": reply.name, "username": reply.username}
+                      if reply is not None else None))
+    if detected is None:
+        return False
+    product = _natural_product(detected.product_key)
+    if product is None:
+        return False
+    if product in INTAKE_PRODUCTS:
+        # Same durable intake and same panel callbacks as /shop: the
+        # moderation executor stays the single execution path.
+        session = _sessions.create(
+            chat_id=chat_id, user_id=user_id, product_key=product,
+            duration_seconds=detected.duration_seconds,
+            stage="awaiting_description",
+            panel_message_id=getattr(message, "message_id", None))
+        await _handle_intake_describe(message, session, body)
+        return True
+    description = detected.description
+    if product is ProductKey.TASK and not description.strip():
+        # A task is the user's own wording; never invent a shorter paraphrase.
+        description = body
+    duration = _resolve_natural_duration(
+        service, product, detected.duration_seconds)
+    if duration is None:
+        # Only when the catalog has real tiers and the request did not name a
+        # valid one: ask for the term instead of silently picking a tariff.
+        stage = "awaiting_duration"
+    elif product in (ProductKey.PERSONALITY, ProductKey.TASK) \
+            and not description.strip():
+        stage = "awaiting_description"
+    else:
+        stage = "preview"
+    session = _sessions.create(
+        chat_id=chat_id, user_id=user_id, product_key=product,
+        duration_seconds=duration, stage=stage,
+        panel_message_id=getattr(message, "message_id", None))
+    session.description = description.strip() if description else ""
+    if stage == "preview":
+        sent = await _render_session_preview(message, session, mention=False)
+    elif stage == "awaiting_duration":
+        sent = await _send_duration_choice(message, session)
+    else:
+        sent = await _send_session_message(
+            message, session, panel.prompt_view(session), mention=False)
+    if not sent:
+        _sessions.pop(chat_id, user_id)
+        return False
+    return True
+
+
+def _natural_product(value: str) -> ProductKey | None:
+    try:
+        product = ProductKey(str(value))
+    except (TypeError, ValueError):
+        return None
+    if product not in (ProductKey.PERSONALITY, ProductKey.TASK,
+                       ProductKey.MODERATION, ProductKey.IMAGE_GENERATION):
+        return None
+    return product
+
+
+def _resolve_natural_duration(service, product: ProductKey,
+                              raw_seconds: int | None) -> int | None:
+    """Срок из просьбы; ``None`` только когда нужен выбор реального тарифа."""
+    if product is ProductKey.IMAGE_GENERATION:
+        return 0
+    spec = service.catalog.get_spec(product)
+    effective = service.catalog.effective(product)
+    tier_seconds = [int(tier.duration_seconds) for tier in effective.tiers]
+    if tier_seconds:
+        if raw_seconds is None:
+            return None
+        return int(raw_seconds) if int(raw_seconds) in tier_seconds else None
+    if raw_seconds is None:
+        return int(spec.default_duration_seconds or 0)
+    value = int(raw_seconds)
+    if spec.min_duration_seconds and value < spec.min_duration_seconds:
+        value = int(spec.min_duration_seconds)
+    if spec.max_duration_seconds and value > spec.max_duration_seconds:
+        value = int(spec.max_duration_seconds)
+    return value
+
+
+async def _send_duration_choice(target, session: panel.PanelSession) -> bool:
+    service = get_shop_panel_service()
+    if service is None:
+        return await _edit_session_message(
+            target, session,
+            panel.unavailable_session_view(session, "магазин недоступен"))
+    try:
+        views = await _load_views(service, session.user_id, session.chat_id)
+    except PanelUnavailable as exc:
+        return await _edit_session_message(
+            target, session,
+            panel.unavailable_session_view(session, str(exc)))
+    view = next((item for item in views
+                 if item.product.key is session.product_key), None)
+    offers = list(view.offers) if view is not None else []
+    return await _edit_session_message(
+        target, session, panel.duration_choice_view(session, offers))
+
+
+async def _consume_pending_session(message, session: panel.PanelSession,
+                                   text: str) -> bool:
+    """Ответ на уже заданный вопрос сессии (в т.ч. reply на сообщение бота)."""
+    if session.stage == "awaiting_description":
+        body = str(text or "").strip()
+        if not body:
+            return False
+        if session.product_key in INTAKE_PRODUCTS:
+            await _handle_intake_describe(message, session, body)
+            return True
+        session.description = body
+        session.stage = "preview"
+        if not await _render_session_preview(message, session, mention=False):
+            session.stage = "awaiting_description"
+            return False
+        return True
+    if session.stage == "awaiting_image":
+        file_id = _extract_image_file_id(message)
+        if not file_id:
+            return False
+        session.image_file_id = file_id
+        session.stage = "preview"
+        if not await _render_session_preview(message, session, mention=False):
+            session.stage = "awaiting_image"
+            return False
+        return True
+    return False
 
 
 # ---------------------------------------------------------------------------
@@ -603,6 +775,9 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
     if session.stage == "awaiting_description":
         await _answer(callback, "Сначала опишите действие обычным сообщением.")
         return
+    if session.stage == "awaiting_duration":
+        await _answer(callback, "Сначала выберите срок.")
+        return
     if session.stage != "preview":
         await _answer(callback, "Оформление устарело. Откройте /shop заново.",
                       alert=True)
@@ -673,6 +848,38 @@ async def _handle_edit(callback, service, user_id: int, chat_id: int,
                      else "awaiting_description")
     await _edit_session_message(callback.bot, session,
                                 panel.prompt_view(session))
+    await _answer(callback)
+
+
+async def _handle_duration(callback, service, user_id: int, chat_id: int,
+                           token: str | None,
+                           duration_seconds: int | None) -> None:
+    """SHOP-NATURAL-PURCHASE-01: выбран срок для распознанной просьбы."""
+    session = _sessions.by_token(token or "", chat_id, user_id)
+    if session is None:
+        await _answer(callback, "Оформление устарело. Откройте /shop заново.",
+                      alert=True)
+        return
+    if session.stage != "awaiting_duration":
+        await _answer(callback, "Этот выбор уже неактуален.", alert=True)
+        return
+    try:
+        views = await _load_views(service, user_id, chat_id)
+    except PanelUnavailable as exc:
+        await _answer(callback, str(exc), alert=True)
+        return
+    view = next((item for item in views
+                 if item.product.key is session.product_key), None)
+    offers = list(view.offers) if view is not None else []
+    if duration_seconds is None or not any(
+            offer.duration_seconds == int(duration_seconds)
+            and offer.can_purchase for offer in offers):
+        await _answer(callback, "Этот тариф больше недоступен. "
+                                "Откройте карточку заново.", alert=True)
+        return
+    session.duration_seconds = int(duration_seconds)
+    session.stage = "preview"
+    await _render_session_preview(callback, session, mention=False)
     await _answer(callback)
 
 
@@ -1032,4 +1239,5 @@ __all__ = [
     "reset_shop_panel_state",
     "setup_shop_panel",
     "shop_panel_router",
+    "try_natural_purchase",
 ]

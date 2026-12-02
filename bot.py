@@ -65,6 +65,7 @@ from handlers.admin_commands import admin_commands_router, setup_admin_commands
 from handlers.meme_command import meme_command_router, setup_meme_command
 from handlers.shop import shop_router, setup_shop
 from handlers.shop_avatar import avatar_router, setup_avatar_shop
+from handlers.shop_panel import try_natural_purchase as _try_natural_purchase
 from handlers.menu import menu_router
 from services.olya_relay import OlyaRelay
 from handlers.summary import summary_observer_router, summary_router, setup_summary
@@ -782,6 +783,11 @@ async def on_startup():
             # Раунд 7 (T-781/F1): ChatLoreCache — инжект PG-лора в
             # контекст; None (PG down/ранний старт) → старое поведение.
             chat_lore_cache=get_lore_cache(),
+            # SHOP-NATURAL-PURCHASE-01: ordinary dialogue may start the
+            # existing shop checkout (same service/catalog/grants). The hook
+            # looks up the shop service at call time, so startup order is
+            # irrelevant; it is fail-open.
+            natural_purchase=_try_natural_purchase,
         ),
         bot.id,
         (getattr(bot_user, "username", None) or "").lower(),
@@ -1266,7 +1272,7 @@ async def on_startup():
         # SHOP-NATIVE-PANEL: primary Telegram surface; the same ShopPaymentService,
         # without a second payment path, catalog or execution scheduler.
         from handlers.shop_panel import setup_shop_panel as _setup_shop_panel
-        _setup_shop_panel(_shop_service)
+        _setup_shop_panel(_shop_service, llm=_llm_client)
         # ── SHOP-AVATAR-SLICE (EPIC-LIVING-PERSONALITY §8.2-8.3) — begin ──
         if _avatar_store is not None and _avatar_assets is not None \
                 and _avatar_profile is not None:
