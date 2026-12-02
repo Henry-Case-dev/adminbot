@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T01:20:00Z",
+  "updated": "2026-12-04T01:35:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9566,13 +9566,18 @@
     {
       "id": "SHOP-ENABLEMENT-01",
       "title": "Включить продажи магазина: ключи цен в param_catalog, админ-цена, prompt-target в Mini App и проверка членства по X-Chat-Id",
-      "status": "READY",
+      "status": "IN_PROGRESS",
       "priority": "P1",
       "queue_position": 63,
       "blocked_by": [],
       "source_path": "plans/reports/release-2.58.294-review.md",
       "evidence": "Release 2.58.294 ships the shop code-only: shop.products.image_generation.* keys are declared in SHOP_SETTING_KEYS but missing from param_catalog, so /api/config returns 422 for them and no admin endpoint can set a price; the Mini App has no prompt field so the image product correctly reports TARGET_UNAVAILABLE; RolesAccessPort does not verify X-Chat-Id membership (INT-1). Factory tiers for personality/avatar are already applied.",
-      "scope": "Expose the shop product keys (price_xtr/enabled/tiers) through param_catalog and the existing admin surface; add the prompt/target field to the Mini App checkout; server-side membership/rights verification for the client-supplied X-Chat-Id; then a real Stars E2E for one product with a configured price, and effect handlers for the remaining products as their slices land."
+      "scope": "Expose the shop product keys (price_xtr/enabled/tiers) through param_catalog and the existing admin surface; add the prompt/target field to the Mini App checkout; server-side membership/rights verification for the client-supplied X-Chat-Id; then a real Stars E2E for one product with a configured price, and effect handlers for the remaining products as their slices land.",
+      "assignment": {
+        "role": "Builder",
+        "session": "ses_dcb5b284bffe7TmmY2mnceFOPn",
+        "scope": "param_catalog exposure for shop.product keys, admin price path, Mini App prompt target, server-side X-Chat-Id membership verification, honest .env.example secret wording, tests; base 864988524"
+      }
     },
     {
       "id": "FIX-REGISTRY-PIN-676-01",
@@ -17432,7 +17437,7 @@
       }
     },
     "release_2_58_294": {
-      "status": "DEPLOYING",
+      "status": "DONE",
       "base": "12ad31816d363d164f3f7ea2969a8dc92d3dd8d6",
       "base_version": "2.58.293",
       "candidates": {
@@ -17484,7 +17489,23 @@
         "F2_blocks_sales": "The keys shop.products.image_generation.* are declared in SHOP_SETTING_KEYS but absent from param_catalog, so POST /api/config returns 422 and there is no admin price endpoint; the Mini App has no prompt field (the server correctly answers TARGET_UNAVAILABLE); RolesAccessPort does not verify X-Chat-Id membership (INT-1). Registered as SHOP-ENABLEMENT-01.",
         "F3_low": ".env.example claims invoices are not created without the secret, while in fact the whole shop service stays down (service_unavailable)."
       },
-      "pricing": "No factory price is required for image_generation: §3.1 defines five products and §16 gives no starter price for it and forbids implicit charging. Factory starter tiers for the specified products are applied: personality 10/25/50/150, avatar 5/15. The storefront must send target={\"prompt\": ...}."
+      "pricing": "No factory price is required for image_generation: §3.1 defines five products and §16 gives no starter price for it and forbids implicit charging. Factory starter tiers for the specified products are applied: personality 10/25/50/150, avatar 5/15. The storefront must send target={\"prompt\": ...}.",
+      "deployed": {
+        "prod_commit": "c78a7303cf5f25be2ebf8c634a6a3e52fae34aeb",
+        "product_commit": "8649885242bb0c14ace74ef5bb09c499a94a9d35",
+        "version": "2.58.294",
+        "health": "local /healthz 200 and public /healthz 200 with version 2.58.294; /api/status bot.version=2.58.294, state=polling",
+        "unit": "active/running, NRestarts=0",
+        "schema": "user_version 52->53; schema_migrations 41->42 with one 53/shop_durable_v53 row and no duplicated v52; 5 shop tables (shop_orders, shop_order_events, shop_ledger, shop_idempotency, shop_refund_tx_bindings) and 10 indexes (5 unique + 5 plain); quick_check ok; 144 tables; second restart a true no-op (migrations complete, no backup-guard, no new backup); pre-migration backup pre_migration_20261202_022356.db 7.68 GB with read-back integrity check, older copy pruned by keep=1",
+        "shop_wiring": "[shop] durable service ready | migration=53 logged twice; SHOP_PAYLOAD_SECRET absent, so \"[shop] payload secret unavailable; payments fail closed\" and checkout state=partial paid=false free=true admin_bypass=true reason=secret_missing; 5 shop endpoints and 2 action-control endpoints present in the served OpenAPI (240 paths); no \"effect handlers registered\" warning",
+        "journal": "post-deploy ~25 min / 766 lines: ERROR 2 (both known anticliche_worker sources_unavailable/wikipedia, present in baseline), CRITICAL 0, Traceback 0, ImportError 0, client-closed 0, HTTP 500 0; baseline had 11 ERROR / 53 Traceback",
+        "disk": "39 GB free before and after (peak 30 GB during VACUUM INTO), disk audit 19.8 GiB, cleanup deleted 0",
+        "settings": "bot_settings 566 rows md5 8c06ebfde91b68fd33b27ad72220d617 and max(updated_at) unchanged; .env md5 and mtime unchanged",
+        "live_shop": "catalog with X-Chat-Id: personality and avatar configured with the starter tiers (10/25/50/150 and 5/15), task/moderation/personality_vote/image_generation show \"Цена не задана\"; checkout for image_generation and task returns not_configured/price_missing and creates no rows; all five shop tables remain at 0 rows. Note: the catalog card reports availability=available without runtime executor checking (runtime_checked=false); the missing executor is enforced at checkout.",
+        "source_reader_live": "turn sent by the Orchestrator at ~02:26 UTC; journal correlation pending from DevOps (expect provider=local_snapshot, 0 network calls, real commit)",
+        "limitations": "One post-deploy start was interrupted by the second restart during VACUUM INTO; the migration then completed cleanly on the next start, WAL intact, backup integrity verified by the application before applying. MEMORY_BACKUP_DIR unset, so the pre-migration copy sits in /var/www/admin_bot (pre-existing behaviour) and is not covered by disk audit; rotation keep=1 works.",
+        "rollback": "git checkout -B release/2.58.294 12ad31816 && systemctl restart admin_bot (code-only; old code runs on v53, shop tables unused)"
+      }
     },
     "release_2_58_295": {
       "status": "PLANNED",
