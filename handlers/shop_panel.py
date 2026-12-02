@@ -221,6 +221,17 @@ async def _handle_start(callback, service, user_id: int, chat_id: int,
         await _answer(callback, "Этот тариф больше недоступен. "
                                 "Откройте карточку заново.", alert=True)
         return
+    existing = _sessions.get(chat_id, user_id)
+    if existing is not None:
+        if existing.stage == "submitting":
+            await _answer(callback, "Уже оформляю заказ.")
+            return
+        if (existing.product_key is key
+                and existing.duration_seconds == int(duration_seconds)
+                and existing.stage != "done"):
+            await _answer(callback, "Оформление уже открыто. Продолжите "
+                                    "в сообщении выше.")
+            return
     if key in panel.SEMANTIC_PRODUCTS:
         stage = "awaiting_description"
     elif panel.needs_image(key):

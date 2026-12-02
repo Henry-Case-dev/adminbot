@@ -460,6 +460,19 @@ async def test_personality_checkout_collects_description_and_creates_invoice():
 
 
 @pytest.mark.asyncio
+async def test_repeated_start_does_not_spawn_duplicate_checkout_message():
+    effects = ShopEffectRegistry()
+    add_effect(effects)
+    stack = setup(make_stack(effects=effects))
+    first = FakeCallback("sp:start:personality:3600", bot=stack.bot)
+    await panel_handler.shop_panel_callback(first)
+    second = FakeCallback("sp:start:personality:3600", bot=stack.bot)
+    await panel_handler.shop_panel_callback(second)
+    assert len(stack.bot.sent) == 1
+    assert "уже открыто" in second.answers[-1]["text"].lower()
+
+
+@pytest.mark.asyncio
 async def test_confirmation_token_is_bound_to_real_user():
     effects = ShopEffectRegistry()
     add_effect(effects)
