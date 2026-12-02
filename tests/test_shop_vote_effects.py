@@ -31,6 +31,7 @@ from services.shop_context import (
 )
 from services.shop_execution import (
     CHECKPOINT_EFFECT_DELIVERING_PREFIX,
+    CHECKPOINT_EFFECT_PENDING_PREFIX,
     ShopEffectFailed,
     ShopEffectRegistry,
     ShopOrderExecuteWorker,
@@ -279,6 +280,62 @@ async def test_pending_poll_order_is_not_orphan_swept_before_vote(tmp_path):
             state=votes.VOTE_EXECUTED, execution_ref="mute:1:1")
         assert stack.lifecycle.reconcile_orders() == [row.vote_id]
         assert stack.shop_store.get(order_id).status is OrderStatus.DELIVERED
+    finally:
+        await _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_pending_resume_with_open_vote_returns_pending(tmp_path):
+    stack = await _stack(tmp_path)
+    try:
+        order_id, _job_id = await _paid_job(stack)
+        results = await stack.worker.tick()
+        assert results and results[0].executed is True, results
+        order = stack.shop_store.get(order_id)
+        vote = stack.vote_store.find_by_order(
+            order_id, order.quote.revision, votes.KIND_MODERATION)
+        assert vote.state == votes.VOTE_OPEN
+        handler = build_moderation_handler(
+            bot=stack.bot, store=stack.vote_store, lifecycle=stack.lifecycle,
+            llm=FakeLLM())
+        ref = await handler(
+            order, grant_id=vote.grant_id, job_id="job:resume",
+            action_key="shop:resume",
+            resume_cursor=f"{CHECKPOINT_EFFECT_PENDING_PREFIX}{vote.vote_id}")
+        # Опубликованный опрос резюмируется как pending, НЕ delivery_unknown.
+        assert ref == f"pending:{vote.vote_id}"
+        assert len(stack.bot.polls) == 1
+        assert stack.shop_store.get(order_id).status is OrderStatus.EXECUTING
+        assert stack.shop_store.get(order_id).financial_state \
+            is FinancialState.STARS_PAID
+    finally:
+        await _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_pending_resume_with_unconfirmed_publish_is_unknown(tmp_path):
+    stack = await _stack(tmp_path)
+    try:
+        order_id, _job_id = await _paid_job(stack)
+        await stack.worker.tick()
+        order = stack.shop_store.get(order_id)
+        vote = stack.vote_store.find_by_order(
+            order_id, order.quote.revision, votes.KIND_MODERATION)
+        assert stack.vote_store.transition(
+            vote.vote_id, expected=(votes.VOTE_OPEN,),
+            state=votes.VOTE_PUBLISHING)
+        handler = build_moderation_handler(
+            bot=stack.bot, store=stack.vote_store, lifecycle=stack.lifecycle,
+            llm=FakeLLM())
+        with pytest.raises(ShopEffectFailed) as exc:
+            await handler(
+                order, grant_id=vote.grant_id, job_id="job:resume",
+                action_key="shop:resume",
+                resume_cursor=(
+                    f"{CHECKPOINT_EFFECT_PENDING_PREFIX}{vote.vote_id}"))
+        assert exc.value.reason_code == "delivery_unknown"
+        assert len(stack.bot.polls) == 1
+        assert stack.shop_store.get(order_id).status is OrderStatus.EXECUTING
     finally:
         await _close(stack)
 

@@ -957,27 +957,28 @@ class ShopVoteStore:
         return self._session_from_row(row) if row is not None else None
 
     def expire_sessions(self, now: int, *, limit: int = 50) -> int:
-        """Закрыть просроченные collecting/preview (cleanup, не покупка)."""
+        """Закрыть просроченные collecting/preview/purchasing (cleanup)."""
         with self.atomic():
             cursor = self._conn.execute(
                 f"UPDATE {SHOP_CHECKOUT_SESSIONS_TABLE} SET state=?, "
                 "updated_at=? WHERE session_id IN ("
                 f"SELECT session_id FROM {SHOP_CHECKOUT_SESSIONS_TABLE} "
-                "WHERE state IN (?,?) AND expires_at<=? LIMIT ?)",
+                "WHERE state IN (?,?,?) AND expires_at<=? LIMIT ?)",
                 (SESSION_EXPIRED, int(now), SESSION_COLLECTING,
-                 SESSION_PREVIEW, int(now), int(limit)))
+                 SESSION_PREVIEW, SESSION_PURCHASING, int(now), int(limit)))
             return int(cursor.rowcount or 0)
 
     def purge_sessions(self, older_than: int, *, limit: int = 100) -> int:
-        """Удалить только терминальные сеансы старше срока (без истории)."""
+        """Удалить закрытые/зависшие сеансы старше срока (без истории)."""
         with self.atomic():
             cursor = self._conn.execute(
                 f"DELETE FROM {SHOP_CHECKOUT_SESSIONS_TABLE} "
                 "WHERE session_id IN ("
                 f"SELECT session_id FROM {SHOP_CHECKOUT_SESSIONS_TABLE} "
-                "WHERE state IN (?,?,?,?) AND updated_at<=? LIMIT ?)",
+                "WHERE state IN (?,?,?,?,?) AND updated_at<=? LIMIT ?)",
                 (SESSION_PURCHASED, SESSION_CANCELLED, SESSION_EXPIRED,
-                 SESSION_COLLECTING, int(older_than), int(limit)))
+                 SESSION_COLLECTING, SESSION_PURCHASING, int(older_than),
+                 int(limit)))
             return int(cursor.rowcount or 0)
 
 

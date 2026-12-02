@@ -423,6 +423,27 @@ def _vote_display_status(order: Order) -> str:
         return ""
 
 
+def _refund_state(order: Order, entries: list[Any]) -> str:
+    """Refund state из финансового состояния/ledger, не из display_status."""
+    kinds = {_entry_kind(e) for e in entries}
+    refund_states = {getattr(e, "refund_state", None) for e in entries}
+    if (order.financial_state is FinancialState.REFUNDED
+            or "refund_confirmed" in kinds
+            or bool(order.refund is not None
+                    and order.refund.confirmed_at is not None)):
+        return "confirmed"
+    if (order.financial_state is FinancialState.REFUND_ATTENTION
+            or "refund_attention" in kinds
+            or "attention" in refund_states):
+        return "attention"
+    if (order.financial_state is FinancialState.REFUND_PENDING
+            or any(bool(getattr(e, "requires_refund", False))
+                   and getattr(e, "refund_state", None) == "pending"
+                   for e in entries)):
+        return "pending"
+    return "none"
+
+
 def _order_display_status(order: Order, entries: list[Any]) -> str:
     vote_status = _vote_display_status(order)
     if vote_status:
@@ -540,11 +561,7 @@ async def _order_payload(service: Any, order: Order,
         "created_at": _iso(order.created_at),
         "updated_at": _iso(order.updated_at),
         "refund": {
-            "state": ("confirmed"
-                      if status == "refund_confirmed"
-                      else ("attention" if status == "attention"
-                            else ("pending" if status == "refund_pending"
-                                  else "none"))),
+            "state": _refund_state(order, entries),
             "amount_xtr": (order.refund.amount_xtr
                            if order.refund is not None else None),
         },

@@ -62,6 +62,26 @@ def _checkpoint_cb(checkpoint):
     return _before
 
 
+def _resume_pending(resume_cursor: str, existing) -> str:
+    """Резюме ``effect_pending``: доставка уже принята, а не потеряна.
+
+    ``pending`` cursor пишется ДО sendPoll. Если после рестарта строка
+    голосования уже опубликована (open) или терминальна, повторный send
+    запрещён, но и ``delivery_unknown`` неверен: worker должен оставить заказ
+    в ``executing`` и передать расчёт vote lifecycle. ``delivery_unknown``
+    остаётся только для незавершённой строки ``publishing`` или отсутствия
+    доказательства.
+    """
+    cursor = str(resume_cursor or "")
+    if cursor.startswith(CHECKPOINT_EFFECT_PENDING_PREFIX):
+        pending_id = cursor[len(CHECKPOINT_EFFECT_PENDING_PREFIX):]
+        if (existing is not None
+                and str(existing.vote_id) == pending_id
+                and existing.state != votes.VOTE_PUBLISHING):
+            return f"pending:{existing.vote_id}"
+    raise ShopEffectFailed(DELIVERY_UNKNOWN)
+
+
 def _frozen_params(order) -> dict:
     quote = order.quote
     if quote is None or not isinstance(quote.terms, dict):
@@ -128,12 +148,10 @@ def build_moderation_handler(*, bot, store: votes.ShopVoteStore,
         quote = order.quote
         if quote is None:
             raise ShopEffectFailed(PAYMENT_REQUIRED)
-        if resume_cursor:
-            # Публикация могла уже произойти: второй sendPoll вслепую
-            # запрещён; исход честно неизвестен.
-            raise ShopEffectFailed(DELIVERY_UNKNOWN)
         existing = store.find_by_order(
             order.order_id, int(quote.revision), votes.KIND_MODERATION)
+        if resume_cursor:
+            return _resume_pending(resume_cursor, existing)
         if existing is not None:
             if existing.state == votes.VOTE_PUBLISHING:
                 raise ShopEffectFailed(DELIVERY_UNKNOWN)
@@ -189,10 +207,10 @@ def build_personality_vote_handler(*, bot, store: votes.ShopVoteStore,
         quote = order.quote
         if quote is None:
             raise ShopEffectFailed(PAYMENT_REQUIRED)
-        if resume_cursor:
-            raise ShopEffectFailed(DELIVERY_UNKNOWN)
         existing = store.find_by_order(
             order.order_id, int(quote.revision), votes.KIND_PERSONALITY)
+        if resume_cursor:
+            return _resume_pending(resume_cursor, existing)
         if existing is not None:
             if existing.state == votes.VOTE_PUBLISHING:
                 raise ShopEffectFailed(DELIVERY_UNKNOWN)

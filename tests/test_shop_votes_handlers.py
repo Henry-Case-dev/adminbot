@@ -258,3 +258,20 @@ def test_web_order_status_prefers_active_vote_status():
                               financial_state=FinancialState.AWAITING_PAYMENT,
                               payment=None, refund=None)
     assert api._order_display_status(pending, []) == "awaiting_payment"
+
+
+def test_web_refund_state_comes_from_financial_state():
+    from services.shop_orders import FinancialState, OrderStatus
+    from web.api import shop as api
+
+    pending = SimpleNamespace(financial_state=FinancialState.REFUND_PENDING,
+                              refund=None, status=OrderStatus.EXECUTING)
+    assert api._refund_state(pending, []) == "pending"
+    attention = SimpleNamespace(financial_state=FinancialState.STARS_PAID,
+                                refund=None, status=OrderStatus.FAILED)
+    # failed-статус сам по себе НЕ означает attention-возврат.
+    assert api._refund_state(attention, []) == "none"
+    attention = SimpleNamespace(
+        financial_state=FinancialState.REFUND_ATTENTION,
+        refund=None, status=OrderStatus.FAILED)
+    assert api._refund_state(attention, []) == "attention"

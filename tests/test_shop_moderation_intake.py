@@ -665,16 +665,22 @@ async def test_expired_sessions_are_closed_and_purged(tmp_path):
     stack = _stack(tmp_path)
     try:
         now = int(NOW.timestamp())
-        session = votes.CheckoutSession(
-            session_id="s-old", user_id=BUYER, chat_id=CHAT,
-            product_key="moderation", state=votes.SESSION_PREVIEW,
-            proposal_text="старое", expires_at=now - 10,
-            created_at=now - 20, updated_at=now - 20)
-        assert stack.vote_store.create_session(session)
-        assert stack.vote_store.expire_sessions(now) == 1
+        for sid, state in (("s-old", votes.SESSION_PREVIEW),
+                           ("s-claim", votes.SESSION_PURCHASING)):
+            session = votes.CheckoutSession(
+                session_id=sid, user_id=BUYER, chat_id=CHAT,
+                product_key="moderation", state=state,
+                proposal_text="старое", expires_at=now - 10,
+                created_at=now - 20, updated_at=now - 20)
+            assert stack.vote_store.create_session(session)
+        # Зависший pre-claim тоже обязан закрыться, а не висеть вечно.
+        assert stack.vote_store.expire_sessions(now) == 2
         assert stack.vote_store.session("s-old").state \
             == votes.SESSION_EXPIRED
-        assert stack.vote_store.purge_sessions(now + 1) == 1
+        assert stack.vote_store.session("s-claim").state \
+            == votes.SESSION_EXPIRED
+        assert stack.vote_store.purge_sessions(now + 1) == 2
         assert stack.vote_store.session("s-old") is None
+        assert stack.vote_store.session("s-claim") is None
     finally:
         _close(stack)
