@@ -188,7 +188,7 @@ trusted order/target.
 New focused suite: `tests/test_shop_claims_conflict.py` — **18 passed**.
 
 Broad shop suite (22 files: core/durable/context/panel/avatar/personality/
-task/image/votes/natural/web/ui/releases) — **537 passed, 4 failed**.
+task/image/votes/natural/web/ui/releases) — **538 passed, 4 failed**.
 All four failures also fail on base `5c3322a13` (release worktree `c10844c4`,
 docs-only delta), caused by frozen test time `NOW=2026-12-02` vs current date
 (`grant_expired`):
