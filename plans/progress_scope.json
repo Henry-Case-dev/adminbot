@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T06:50:00Z",
+  "updated": "2026-12-04T07:25:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -1573,7 +1573,7 @@
     },
     {
       "id": "vmq-onto-01",
-      "status": "BUILDING",
+      "status": "PENDING",
       "source_path": "plans/owner_inputs/2026-11-09-vmq-onto-01.md",
       "source_sha256": "11FD732FED30E5EA2B78B1951D2E8DF8B483FF55FEA92285F6DA57FCC7637CD0",
       "maps": [
@@ -1589,7 +1589,7 @@
       "blocked_by": [],
       "position_status": "chained",
       "blocker_sources": {},
-      "execution_state": "d1_closed_next_vmq_q0",
+      "execution_state": "paused_by_owner_2026_12_04",
       "current_assignment": {
         "role": "Builder",
         "scope": "Assemble the independently approved VMQ D1 delta onto the current production-line baseline 04b8486f64b98bee5fd20dd767172add2ea4e96c; preserve exact reviewed changes, prove ancestry/compatibility and byte-level inventory, run focused and adjacent tests, write candidate-bound evidence. No push, production, media, schema, settings, provider/network, or edits to existing D1 review evidence.",
@@ -2501,11 +2501,14 @@
       ],
       "assignment": null,
       "state_correction_2026_12_03": "D1 is delivered (c92307c2e, reviewed; content already an ancestor of 2.58.291 via a6f32e22a). The BUILDING/assembly state and the 2.58.259 deployment binding were stale; evidence artifacts existed only untracked in the old worktree. Next product slice after bookkeeping is VMQ-Q0 (QM rows); Q1/O/U remain blocked by the owner IBM key/CRN.",
-      "next_action": "VMQ-Q0 product slice (QM-01..QM-09, QM rows): provider registry apply/health/admin UI. Q1/O/U remain blocked by the owner IBM key/CRN."
+      "next_action": "VMQ-Q0 product slice (QM-01..QM-09, QM rows): provider registry apply/health/admin UI. Q1/O/U remain blocked by the owner IBM key/CRN.",
+      "paused_status_before": "BUILDING",
+      "paused_reason": "Owner 2026-12-04: EPIC-LIVING-PERSONALITY is the single main goal until full acceptance; no new work on independent old epics. Existing work, worktrees and evidence preserved; resume after the epic.",
+      "preserved_worktree": null
     },
     {
       "id": "self-diag-01",
-      "status": "REVIEWING",
+      "status": "PENDING",
       "source_path": "plans/owner_inputs/2026-11-09-self-diag-01.md",
       "source_sha256": "BA12833AEBC259039C7C198F596346880639618D9EAFDB2E76D8EDE17D0EB400",
       "maps": [
@@ -2519,7 +2522,7 @@
       "blocked_by": [],
       "position_status": "deployed",
       "blocker_sources": {},
-      "execution_state": "d2_approved_d3_d4b_running_main_model",
+      "execution_state": "paused_by_owner_2026_12_04",
       "position_basis": "owner decision",
       "queue_note": "2026-11-13 corrective (owner, P0): core 76fcb829 + identity ea9e9f2a Approved; journal env fix verified; PM bound 23 corrective rows (147 VERIFIED / 41 READY / 16 REVIEW / 2 PENDING). Scoped deploy red only on dependency closure -> one epic-level release train, then release smoke (journal, Telegram E2E, deployed manifest), then corrective closeout. Epic not DONE. | 2026-11-14: remaining SELF-DIAG obligations (stage H) are consolidated into the owner's single priority epic SMART-EXECUTION-RELIABILITY-01; 2.58.199 deployed evidence and 147 VERIFIED rows preserved; no competing epic. | 2026-11-14 re-entry: no live lane; remaining stage-H obligations execute inside SMART S8 (owner consolidation), 2.58.199 deployed evidence (1747 records with bound_from_candidate) preserved; 41 READY_FOR_LIVE rows + CL-02 release-gate leftovers await their own postdeploy evidence, epic not DONE. | 2026-11-20: CL-02 bound VERIFIED (report 15f6cb80; independent review fd1d1b95 Approved, errata nonblocking); delivery gate PASS / PENDING_FUTURE_EVIDENCE with 40 unique RFL deferred (41 records); DONE not claimed; map remains 2.58.199 @ d20a7f73; next product task mod-acl-ux-01 W2c/W3.",
       "active_work": "2026-11-30 recovery pointer: D7 remains open; candidate 815087f78 golden CLI fix was independently approved for release preparation with 37/37 CLI checks, and release/live evidence remains in plans/features/self-diag-01/evidence/. Do not claim umbrella completion: map summary records 9 VERIFIED / 3 READY_FOR_LIVE for D7, and live requirements remain bounded by the existing acceptance map. Stage H obligations were consolidated into SMART-EXECUTION-RELIABILITY-01; preserve that dependency and prior evidence.",
@@ -2965,7 +2968,10 @@
           "review_ref": "plans/features/self-diag-01/evidence/d3-2026-11-30/review-r2.md#sha256=36ef183b3f2873e66745223b08c6422d980bc79395c6010fb222982faea98b91",
           "remaining": "SD1-EVD-01 and SD1-SEM-08 stay READY_FOR_LIVE (live/postdeploy proof, D6/D7); not claimed as verified."
         }
-      }
+      },
+      "paused_status_before": "REVIEWING",
+      "paused_reason": "Owner 2026-12-04: EPIC-LIVING-PERSONALITY is the single main goal until full acceptance; no new work on independent old epics. Existing work, worktrees and evidence preserved; resume after the epic.",
+      "preserved_worktree": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\worktrees\\c742e4de9e92c489\\SELF-DIAG-01-25283fad06db-7addf768"
     },
     {
       "id": "smart-module-semantic-routing-p0",
@@ -5045,7 +5051,7 @@
     },
     {
       "id": "unified-reply",
-      "status": "BUILDING",
+      "status": "PENDING",
       "source_path": "plans/owner_inputs/2026-11-05-unified-reply.md",
       "source_sha256": "68EF29BE4AC838B80ADE0507E76C94EB1EC8046FB9B3BCA99D293AEFC121F25A",
       "maps": [
@@ -5061,7 +5067,7 @@
       "blocked_by": [],
       "position_status": "active",
       "blocker_sources": {},
-      "execution_state": "ur_g_trace_closed_5_rows_open",
+      "execution_state": "paused_by_owner_2026_12_04",
       "current_assignment": {
         "role": "DevOps",
         "scope": "Authorized non-destructive delivery/proof of exact reviewed UR-C-SCHED evidence-only candidate; no product deployment or media change expected",
@@ -6744,7 +6750,10 @@
           "UR-DONE-CRITERION"
         ],
         "note": "Three rows closed by static/process evidence, recorded as such."
-      }
+      },
+      "paused_status_before": "BUILDING",
+      "paused_reason": "Owner 2026-12-04: EPIC-LIVING-PERSONALITY is the single main goal until full acceptance; no new work on independent old epics. Existing work, worktrees and evidence preserved; resume after the epic.",
+      "preserved_worktree": null
     },
     {
       "id": "pvr-fc-corrective-01",
@@ -7019,7 +7028,7 @@
       "id": "fc-trust-01",
       "ticket": "FC-TRUST-01",
       "title": "Достоверный фактчек: семантический поиск, доказательства, вердикт и публикация",
-      "status": "BUILDING",
+      "status": "PENDING",
       "source_path": "plans/owner_inputs/2026-11-11-fc-trust-01-current-task-excerpt.md",
       "source_sha256": "7E25F03E5DAC117659643144BDA18CA5E4984E781583142952C6B311E401F041",
       "maps": [
@@ -7032,7 +7041,7 @@
       "priority": "P0",
       "position_status": "active",
       "blocker_sources": {},
-      "execution_state": "fct225_map_reconciled_s6_open",
+      "execution_state": "paused_by_owner_2026_12_04",
       "current_assignment": {
         "role": "Builder",
         "scope": "FCT-192 S4/U2 relation binding only: server validation of Analyst evidence_quotes against cited current-run passage in merge_claim_coverage plus focused tests/evidence",
@@ -7534,7 +7543,10 @@
         "base": "24d7c2439",
         "branch": "fct221-r3-fix-2026-12-02",
         "result": "refuted top now symmetric: requires all parts refuted or basis*; merge_claim_coverage requires a direct non-snippet-only contradict or basis*, else insufficient_evidence with uncertainty.refuted_without_direct_support and a gap note; opened contradiction still refuted; supported/mixed unchanged; 13 new real-path tests, RED 4 failed on base; 361/626 suites passed; map: FCT-221 REVIEW with both evidence refs, FCT-225 PENDING, FCT-227 REVIEW with the constraint."
-      }
+      },
+      "paused_status_before": "BUILDING",
+      "paused_reason": "Owner 2026-12-04: EPIC-LIVING-PERSONALITY is the single main goal until full acceptance; no new work on independent old epics. Existing work, worktrees and evidence preserved; resume after the epic.",
+      "preserved_worktree": null
     },
     {
       "id": "web-search-quality-01",
@@ -9737,7 +9749,7 @@
     {
       "id": "SHOP-SECRET-PROVISION-01",
       "title": "Создание и хранение SHOP_PAYLOAD_SECRET на production",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "priority": "P0",
       "queue_position": 70,
       "blocked_by": [],
@@ -9746,7 +9758,15 @@
       "acceptance": "Secret exists and survives restart; value never appears in logs/reports/LLM context; checkout of an unfinished product stays closed for the real reason (price/executor), not secret_missing; no real Stars charge; health and settings unchanged.",
       "assigned_to": "DevOps",
       "assignment": "ses_dcabfe0c0ffeO1lryhmMiDDyMn",
-      "execution_state": "in_progress"
+      "execution_state": "completed",
+      "review_state": "not_required_operational",
+      "review_verdict": "NOT_REQUIRED",
+      "delivery_state": "DEPLOYED_AND_VERIFIED",
+      "delivery_session": "ses_dcabfe0c0ffeO1lryhmMiDDyMn",
+      "delivery_role": "DevOps",
+      "delivery_candidate": "47d399e2257c8e152bd80a901960d116de2223a0",
+      "delivery_tree": "5642488029f9328a74019ae98faad2b5d94d74c2",
+      "delivery_result": "SHOP_PAYLOAD_SECRET generated with secrets.token_urlsafe(32) (43 chars) and appended once to /var/www/admin_bot/.env; file 644->600, owner adminbot:adminbot, +64 bytes exactly; no duplicate/rotation; value never printed or logged. Restart: unit active, MainPID 2889784, NRestarts=0, health 200 local+public at 2.58.295, /api/status polling, journal 172 lines with 0 errors/tracebacks/ImportError/HTTP 500, secret present in /proc/<MainPID>/environ (length 43), 0 journal matches. Catalog checkout state partial/secret_missing -> open/paid=true; paid checkout image_generation -> not_configured/price_missing; personality_vote -> not_configured/price_missing; no Stars invoice/charge; shop_orders/ledger/order_events/idempotency/refund_tx_bindings all 0 before and after. bot_settings 566 rows, md5 f7859316ed6c316a9b4e05eef171d7a7, max(updated_at) unchanged; .env backup removed; disk 39G free, cleanup 0. Honest: personality/avatar have prices but executor_available=false, so checkout is offer_unavailable before invoice; catalog availability still runtime_checked=false until the executor slices land."
     },
     {
       "id": "REGISTRY-PIN-DECOUPLE-01",
@@ -9758,6 +9778,63 @@
       "source_path": "plans/owner_inputs/2026-12-04-epic-executors-and-stars.md",
       "scope": "Replace len(pc.REGISTRY) == <absolute number> pins with content-based checks (required keys, uniqueness, consumers), keeping meaningful contract assertions. Do not turn this into a large test-system rewrite and do not delay independent development.",
       "acceptance": "No test depends on the absolute registry size; registry checks still catch missing/duplicate keys and real consumers; full registry test subset green; no product code change."
+    },
+    {
+      "id": "SHOP-NATIVE-PANEL-01",
+      "title": "Нативная панель магазина в групповом Telegram-чате: /shop, inline-навигация, товары, покупки и статусы",
+      "status": "PENDING",
+      "priority": "P0",
+      "queue_position": 72,
+      "blocked_by": [],
+      "source_path": "plans/owner_inputs/2026-12-04-epic-executors-and-stars.md",
+      "scope": "Implement the primary user surface: a registered /shop command with a Russian menu description, group use including /shop@bot_username, and semantic opening by ordinary address. Publish a compact, visually clean message with inline buttons for temporary personality, universal directives, chat management, chat decision/vote, avatar change, image-generation packages, my purchases, active directives, back/close. Prices, tiers, availability and descriptions come from the canonical shop catalog; do not duplicate commercial logic in handlers. Show required parameters, terms and a clear description; prefer editing the panel message over spamming the chat. Provide understandable statuses for payment, execution, voting, cancellation, errors and refunds. The native panel must be a complete standalone checkout surface, not links to the web admin. Per-user checkout sessions must be bound to the real Telegram user id, chat id and order; other members cannot change/confirm/cancel someone else's order or use their invoice; callback authorization, order ownership, chat membership, offer freshness and payment authenticity are verified server-side. Do not reveal personal financial history in the public chat. Reuse the existing checkout, ledger, Action Grants and execution runtime; no second payment path."
+    },
+    {
+      "id": "SHOP-NATURAL-PURCHASE-01",
+      "title": "Естественное оформление платных функций в диалоге: семантическое намерение, уточнение и подтверждение",
+      "status": "PENDING",
+      "priority": "P0",
+      "queue_position": 73,
+      "blocked_by": [],
+      "source_path": "plans/owner_inputs/2026-12-04-epic-executors-and-stars.md",
+      "scope": "When a user asks in ordinary dialogue for an action that needs paid authorization, the Action Runtime must semantically identify the matching intent and offer checkout in reply to the original message (long-running behavior control, temporary personality, moderation action, extra generations). Ask only for genuinely missing parameters, link the reply to the same user/chat/order, show a clear preview (action, target, term, price, conditions), allow edit/confirm/cancel, and do not perform the sensitive action before confirmation. Do not turn ordinary multi-step requests, tool use, initiative or free conversation into paid directives. No hardcoded example phrases or lexical dictionaries; reuse the existing checkout/ledger/grants/runtime."
+    },
+    {
+      "id": "SHOP-UI-REBUILD-01",
+      "title": "Веб-магазин: компактная витрина и отдельное административное управление на существующей frontend-инфраструктуре",
+      "status": "PENDING",
+      "priority": "P1",
+      "queue_position": 74,
+      "blocked_by": [],
+      "source_path": "plans/owner_inputs/2026-12-04-epic-executors-and-stars.md",
+      "scope": "Rebuild the existing web shop page with modern UX/UI while preserving Adminbot visual identity. Separate the user storefront (compact product cards, short human descriptions, a dedicated checkout window, clear tariffs/terms/price/confirmation, personal generation balance and packages, purchase history, active directives and remaining time, honest statuses, mobile Mini App adaptation, no technical ids/reason codes/payload-secret mentions) from the admin surface (single product catalog with price/tier/availability editing, 0-Star price, free admin run of any implemented function, orders/financial operations/refunds/errors, active directives/votes/temporary personality/avatar, voting parameters, cancel specific action and emergency stop, global vs chat settings). Do not duplicate the storefront as a huge list of admin cards, do not create a second app or frontend framework; reuse existing components/styles/API. Optional compact shop Mini App from the group chat only if it does not block the native panel."
+    },
+    {
+      "id": "ADMIN-BYPASS-FIX-01",
+      "title": "Исправить административный бесплатный запуск: цена не должна проверяться раньше ADMIN_BYPASS",
+      "status": "PENDING",
+      "priority": "P0",
+      "queue_position": 75,
+      "blocked_by": [],
+      "source_path": "plans/owner_inputs/2026-12-04-epic-executors-and-stars.md",
+      "scope": "In services/shop_catalog.py::build_quote the configured-price check runs before ADMIN_BYPASS, so a global admin cannot freely test an implemented product without a commercial tariff. Fix the semantics: absence of a commercial price must not block a global admin free run of an implemented function. Keep the admin identity, scope, executor availability, parameter validity, security and applicable vote checks. Admin bypass concerns payment, not execution safety. No fake payments, no revenue accrual, no user tariff changes. Add regression tests for admin bypass with missing/zero/positive price and for non-admin denial."
+    },
+    {
+      "id": "SHOP-ACCEPTANCE-01",
+      "title": "Конечная инженерная приёмка магазина в групповом чате «Тестовая»: все товары, /shop, админ-запуск, 0 Stars, отмена и восстановление",
+      "status": "PENDING",
+      "priority": "P0",
+      "queue_position": 76,
+      "blocked_by": [
+        "SHOP-NATIVE-PANEL-01",
+        "SHOP-EXEC-MODERATION-VOTE-01",
+        "SHOP-EXEC-IMAGE-CREDITS-01",
+        "SHOP-EXEC-PERSONALITY-TASK-01",
+        "SHOP-EXEC-AVATAR-01",
+        "ADMIN-BYPASS-FIX-01"
+      ],
+      "source_path": "plans/owner_inputs/2026-12-04-epic-executors-and-stars.md",
+      "scope": "Final engineering acceptance in the real group chat «Тестовая» with the authenticated session: every product, /shop and /shop@bot_username, native navigation, free-form input, parameter clarification, parallel interaction of multiple members, per-user order isolation, admin free run from both Telegram and web, 0 Stars, cancellation, restart recovery, failures/refunds and payment scenarios in the proper test environment. Also verify natural purchase initiation without opening the shop. Browser-check the web admin on desktop and mobile. Do not treat web storefront availability, API success or order creation as acceptance. Do not ask the owner to test."
     }
   ],
   "owner_inputs": [
@@ -16329,7 +16406,7 @@
     "reuse": "existing Tool Router, Tool Loop, Capability Registry, Observer, L1, IntentService, Writer, Scheduler, Delivery and shared Stars contour; no parallel executor, workflow DB or second registry",
     "note": "No second epic row. This nested remaining scope is the single instance; do not start before MODEL-ROUTING-UX-01 production delivery. Examples are verification scenarios, not handlers.",
     "started": "2026-12-01",
-    "next_slice": "2.58.296 directives v54 assembly/review/deploy -> in parallel SHOP-EXEC-MODERATION-VOTE-01 and SHOP-EXEC-IMAGE-CREDITS-01, SHOP-SECRET-PROVISION-01 -> SHOP-EXEC-PERSONALITY-TASK-01 on the delivered v54 -> SHOP-EXEC-AVATAR-01 -> SHOP-ADMIN-CONTROL-01 -> sections 11-16 and final acceptance. FC-TRUST/UNIFIED-REPLY/VMQ stay paused.",
+    "next_slice": "2.58.296 directives v54 assembly/review/deploy -> native /shop panel + natural purchase + moderation/vote + image credits + avatar in parallel -> personality/task on delivered v54 -> admin bypass and web admin UI -> final acceptance in «Тестовая» -> sections 11-16. FC-TRUST/UNIFIED-REPLY/VMQ paused by owner.",
     "post_deploy_test_chat": {
       "status": "DELIVERED",
       "verified_at": "2026-12-01",
@@ -17734,7 +17811,7 @@
       }
     },
     "release_2_58_296": {
-      "status": "READY",
+      "status": "REVIEW",
       "base": "47d399e2257c8e152bd80a901960d116de2223a0",
       "base_version": "2.58.295 (deployed)",
       "content": "durable managed directives engine (approved at 5f432ca94, review 9e9bc05a1) with additive migration v54 (4 tables + 7 indexes) on top of v53",
@@ -17744,21 +17821,35 @@
       "migration": "v54 additive, must apply after v53; assembly must prove 52->53->54 on a DB copy and idempotent restart",
       "scope_notes": "Ship only the reviewed engine slice; DIRECTIVE-01 admin API/UI and L1/Writer integration remain separate slices. No shop/secret changes. Version bump to 2.58.296; registry stays 695 unless the directive capabilities require a param-catalog change.",
       "assignment": {
-        "role": "Builder",
-        "session": "ses_dcaceb72cffeFEUyx0VmV31KUe",
-        "scope": "create a worktree from 47d399e225, cherry-pick 52c416933..5f432ca94 resolving conflicts against the newer base, add v54 after v53, bump to 2.58.296, prove migration chain 52->53->54 on a copy, run directive/action-grants/database/shop/evidence tests versus base, produce assembly evidence; no push/deploy",
-        "state": "in_progress"
+        "role": "Reviewer",
+        "session": "PENDING",
+        "scope": "independent review of candidate 64ff7fc5a6 / tree 4a4cb300: exact candidate and delta vs 5f432ca94, migration v54 ordering and idempotence, version bump, registry 695, tests vs base, no unrelated files; read-only product"
       },
       "review": {
         "verdict": "PENDING"
       },
       "delivery": {
         "state": "PENDING"
+      },
+      "candidate": "64ff7fc5a6ed8f774c30b0149b4cd59fdcb4a1a2",
+      "tree": "4a4cb3007e1a963c75d77806041ebba35f192bab",
+      "assembly_report": "8bad1e27ba5e42c21f1c88d639fc4b53ee5a8693",
+      "worktree": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\worktrees\\c742e4de9e92c489\\release-2-58-296-8de487e530f5-f40c4993",
+      "assembly": {
+        "files": 15,
+        "candidate": "5f432ca94 verbatim for services/managed_directives.py and tests/test_managed_directives.py; 3-way deltas on bot.py 30/0, handlers/direct_chat.py 63/0, services/action_grants.py 51/2, services/database.py 50/0, tests/test_action_grants.py 4/1, tests/test_mca01_tx_task_supervisor_round1027.py 7/0; six unchanged-base files byte-identical to the candidate; added-line multisets exact for bot.py/database.py",
+        "conflicts": "capability_registry AUTH_CLASSES kept the base set with the paid_directive literal (identical value set); database.py kept v53 and appended v54 with its own commit + PRAGMA user_version",
+        "migration": "fresh -> v54 with 4 tables + 7 indexes; real v53 DB with grant/usage/emergency rows -> v54 exactly once, all 113 pre-existing tables byte-identical, second restart no-op; chain untouched otherwise",
+        "version": "2.58.295 -> 2.58.296, 5 files / 9 occurrences, reverse substitution restores each pre-bump blob",
+        "registry": "gen_param_registry --check -> 695 == REGISTRY; no new key",
+        "tests": "new directives 39 passed; grants+mca01 98 passed/1 failed vs base 58/2; action-runtime 223; database 367/7 identical base; shop/evidence/params 264/2 identical; direct/bot 366/1 identical; capability/registry 145/1 identical; no new failures; compileall and routes OK",
+        "rollback": "code-only 47d399e225 only before v54 applies; after v54, forward-fix or restore the pre-deploy DB backup together with the code revert; never hand-edit user_version"
       }
     },
     "owner_inputs": [
       "plans/owner_inputs/2026-12-04-epic-executors-and-stars.md"
     ],
-    "shop_functional_status": "NOT COMPLETE. The 2.58.295 release delivered the schema, catalog, storefront, money path and protective layer; real executors exist only for image_generation (single request). personality, task, moderation, personality_vote and avatar have no effect handlers yet. Per owner instruction 2026-12-04 these are the active epic scope; schema/catalog/storefront delivery is not completion of paid functions."
+    "shop_functional_status": "NOT COMPLETE. The 2.58.295 release delivered the schema, catalog, storefront, money path and protective layer; real executors exist only for image_generation (single request). personality, task, moderation, personality_vote and avatar have no effect handlers yet. Per owner instruction 2026-12-04 these are the active epic scope; schema/catalog/storefront delivery is not completion of paid functions.",
+    "native_surface": "Primary: group Telegram chat /shop panel + natural dialogue checkout. Web admin is secondary for owner settings/testing/finance; compact Mini App optional, never a blocker."
   }
 }
