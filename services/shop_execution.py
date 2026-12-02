@@ -166,6 +166,10 @@ class ShopEffectFailed(RuntimeError):
 
 
 EffectHandler = Callable[..., Awaitable[str | None]]
+#: Owner-scoped stop seam for a just-created effect (same method the panel and
+#: admin use). Optional per product; called by the worker if the order turns
+#: terminal immediately after the effect returns.
+EffectCancel = Callable[..., Awaitable[bool]]
 
 
 def _handler_accepts(handler: EffectHandler, name: str) -> bool:
@@ -201,14 +205,20 @@ class ShopEffectRegistry:
 
     def __init__(self) -> None:
         self._handlers: dict[ProductKey, EffectHandler] = {}
+        self._cancels: dict[ProductKey, EffectCancel] = {}
         self._supports: dict[ProductKey, set[str]] = {}
         self._timeouts: dict[ProductKey, float] = {}
 
     def register(self, product_key: ProductKey | str,
                  handler: EffectHandler,
-                 *, timeout_seconds: float | None = None) -> None:
+                 *, timeout_seconds: float | None = None,
+                 cancel: EffectCancel | None = None) -> None:
         key = ProductKey(product_key)
         self._handlers[key] = handler
+        if cancel is None:
+            self._cancels.pop(key, None)
+        else:
+            self._cancels[key] = cancel
         supported = set()
         for name in ("checkpoint", "resume_cursor"):
             if _handler_accepts(handler, name):
@@ -233,6 +243,18 @@ class ShopEffectRegistry:
             return ProductKey(product_key) in self._handlers
         except ValueError:
             return False
+
+    def cancel_handler_for(
+            self, product_key: ProductKey | str) -> EffectCancel | None:
+        return self._cancels.get(ProductKey(product_key))
+
+    async def cancel(self, product_key: ProductKey | str, order,
+                     **kwargs) -> bool:
+        """Stop a just-created effect through the product's own seam."""
+        cancel = self.cancel_handler_for(product_key)
+        if cancel is None:
+            return False
+        return bool(await cancel(order, **kwargs))
 
     def timeout_for(self, product_key: ProductKey | str) -> float | None:
         """Per-handler execution timeout hint (provider calls > global 30s)."""
@@ -277,10 +299,11 @@ def default_effect_registry() -> ShopEffectRegistry:
 
 def register_effect(product_key: ProductKey | str,
                     handler: EffectHandler,
-                    *, timeout_seconds: float | None = None) -> None:
+                    *, timeout_seconds: float | None = None,
+                    cancel: EffectCancel | None = None) -> None:
     """Register a real product effect for the shop executor."""
     _DEFAULT_EFFECTS.register(product_key, handler,
-                              timeout_seconds=timeout_seconds)
+                              timeout_seconds=timeout_seconds, cancel=cancel)
 
 
 class ShopExecutionGrantsPort(Protocol):
@@ -851,6 +874,13 @@ class ShopOrderExecuteWorker:
             await self._fail_order(order_id, "effect_failed")
             return ShopExecutionResult(job_id, order_id, "failed",
                                        "effect_failed")
+        # The panel can cancel while the handler is inside the worker
+        # checkpoint (after its last fence). Re-read the durable order and stop
+        # the just-created effect through the same product seam; otherwise the
+        # order would stay CANCELLED while its directive/overlay keeps firing.
+        terminal = await self._terminal_after_effect(order_id)
+        if terminal is not None:
+            return await self._fenced_result(job_id, order_id, terminal)
         # Эффект уже выполнился: сбой записи effect_done не повторяет его —
         # при рестарте сработает effect_done/effect_produced (без повтора).
         # SHOP-AUCTION-01: record the claim reference and settle a replacement
@@ -883,6 +913,12 @@ class ShopOrderExecuteWorker:
                                "order=%s", order_id, exc_info=True)
             logger.info("[shop] effect pending external completion | "
                         "order=%s | ref=%s", order_id, result_ref)
+            # The checkpoint write above is another cancellation window: a
+            # panel cancel that lands while pending is persisted must still
+            # stop the just-created directive.
+            terminal = await self._terminal_after_effect(order_id)
+            if terminal is not None:
+                return await self._fenced_result(job_id, order_id, terminal)
             return ShopExecutionResult(job_id, order_id, "completed",
                                        "effect_pending", executed=True)
         done_cursor = CHECKPOINT_EFFECT_DONE
@@ -899,6 +935,12 @@ class ShopOrderExecuteWorker:
         delivered = await self._confirm_delivery(
             order_id, execution_ref=execution_ref)
         if not delivered:
+            # The order may have become terminal between the post-effect check
+            # and delivery (another panel/admin transition). Never leave the
+            # produced effect live on a terminal order.
+            terminal = await self._terminal_after_effect(order_id)
+            if terminal is not None:
+                return await self._fenced_result(job_id, order_id, terminal)
             # F2: подтверждённая доставка (artifact ref) не превращается в
             # автоматический refund из-за сбоя локального перехода; честный
             # исход — refund_attention/support. Retry уже выполнен.
@@ -913,6 +955,68 @@ class ShopOrderExecuteWorker:
                     order_id, job_id)
         return ShopExecutionResult(job_id, order_id, "completed",
                                    "delivered", executed=True)
+
+    async def _terminal_after_effect(self, order_id: str) -> Order | None:
+        """Fresh order if it is already terminal for execution, else None."""
+        try:
+            fresh = self._store.get(order_id)
+        except Exception:      # noqa: BLE001 — read failure is not a cancel
+            logger.warning("[shop] post-effect order read failed | order=%s",
+                           order_id, exc_info=True)
+            return None
+        if fresh is not None and fresh.status in (
+                OrderStatus.CANCELLED, OrderStatus.REFUNDED,
+                OrderStatus.FAILED):
+            return fresh
+        return None
+
+    async def _fenced_result(self, job_id: str, order_id: str,
+                             order: Order) -> ShopExecutionResult:
+        """Stop the just-created effect and report the terminal outcome."""
+        stopped = await self._cancel_orphan_effect(order)
+        logger.info("[shop] order terminal after effect | order=%s | "
+                    "status=%s | effect_stopped=%s", order_id,
+                    order.status.value, stopped)
+        reason = f"order_terminal_after_effect:{order.status.value}"
+        if not stopped and self._effects.cancel_handler_for(
+                order.product_key) is not None:
+            # A product with a registered cancel seam failed to stop while the
+            # order is already terminal: a deferred directive/overlay may still
+            # execute.  The reason carries the live marker so the queue/support
+            # view surfaces it instead of an informational-only line.
+            reason += ":effect_live"
+        return ShopExecutionResult(job_id, order_id, "failed", reason)
+
+    async def _cancel_orphan_effect(self, order: Order) -> bool:
+        """Stop the effect of an order that became terminal after execute.
+
+        Uses the same per-product ``cancel`` seam as the panel/admin; only
+        products that registered one are affected (personality/task today).
+        A failed cancel is an actionable error, not informational noise: the
+        product effect may still be live while the order is already terminal.
+        """
+        if self._effects.cancel_handler_for(order.product_key) is None:
+            # No deferred effect to stop for this product.
+            return False
+        try:
+            stopped = bool(await self._effects.cancel(
+                order.product_key, order,
+                actor_user_id=int(order.buyer_user_id),
+                actor_source="shop_worker",
+                reason="order_terminal_after_effect"))
+        except Exception:      # noqa: BLE001 — outcome is already terminal
+            logger.error("[shop] ACTION REQUIRED: orphan effect cancel "
+                         "raised; effect may still be live | order=%s | "
+                         "product=%s", order.order_id,
+                         getattr(order.product_key, "value", order.product_key),
+                         exc_info=True)
+            return False
+        if not stopped:
+            logger.error("[shop] ACTION REQUIRED: orphan effect still live "
+                         "after cancel | order=%s | product=%s",
+                         order.order_id,
+                         getattr(order.product_key, "value", order.product_key))
+        return stopped
 
     async def _read_checkpoint(self, job_id: str) -> tuple[bool, str]:
         """(прочитан?, cursor). Любая неопределённость — `False` (fail-closed)."""

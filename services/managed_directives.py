@@ -1376,6 +1376,35 @@ async def list_for_chat(db, chat_id, *, states=None,
             if _directive_from_row(row) is not None]
 
 
+async def list_by_order(db, order_id, *, limit: int | None = None
+                        ) -> list[ManagedDirective]:
+    """Directives for one durable order, newest first.
+
+    The order reference is the authoritative link between a shop order and its
+    directive: during a cancellation race the worker still holds an order whose
+    ``execution_ref`` is not yet bound, and a chat can already contain hundreds
+    of older directives.  A bounded oldest-first chat window would therefore
+    hide the just-created row.  This lookup is deliberately not scoped to a
+    chat/limit window; ``limit`` only exists for explicit bounded callers.
+    """
+    ref = _clean(order_id)
+    if not ref:
+        return []
+    conn = _conn_of(db)
+    if conn is None:
+        return []
+    sql = ("SELECT * FROM %s WHERE order_id=? "
+           "ORDER BY created_at DESC, revision DESC, directive_id DESC"
+           % ACTION_DIRECTIVES_TABLE)
+    params: list[Any] = [ref]
+    if limit is not None:
+        sql += " LIMIT ?"
+        params.append(max(1, int(limit)))
+    cursor = await conn.execute(sql, tuple(params))
+    return [_directive_from_row(row) for row in await cursor.fetchall()
+            if _directive_from_row(row) is not None]
+
+
 async def get_step(db, directive_id, *, revision, occurrence,
                    step_index) -> dict | None:
     conn = _conn_of(db)
@@ -2862,7 +2891,8 @@ __all__ = [
     "EventNotifyResult", "DirectiveStepContext", "init_schema",
     "get_directive", "create_directive", "update_directive",
     "pause_directive", "resume_directive", "cancel_directive",
-    "expire_directive", "list_directives", "list_for_chat", "get_step",
+    "expire_directive", "list_directives", "list_for_chat", "list_by_order",
+    "get_step",
     "claim_due", "claim_step", "complete_step", "event_matches",
     "notify_event", "build_tool_executor", "DirectiveRunner",
     "start_scheduler", "stop_scheduler", "scheduler_running",

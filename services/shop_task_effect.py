@@ -200,13 +200,15 @@ async def _directive_for_order(db, order: Order):
             db, ref[len(EFFECT_REF_PREFIX):])
         if directive is not None:
             return directive
-    if order.chat_id is None:
-        return None
-    for directive in await managed_directives.list_for_chat(
-            db, int(order.chat_id), limit=200):
-        if str(directive.order_id or "") == str(order.order_id):
+    # The order id is the durable link.  During a cancellation race the
+    # execution_ref is still unbound and the chat may already hold hundreds of
+    # older directives, so a bounded oldest-first chat lookup would miss the
+    # just-created row (BLK-R4-01).  Prefer a live row, then the newest one.
+    directives = await managed_directives.list_by_order(db, order.order_id)
+    for directive in directives:
+        if directive.state in managed_directives.LIVE_STATES:
             return directive
-    return None
+    return directives[0] if directives else None
 
 
 def pending_ref(directive_id: str) -> str:
@@ -218,10 +220,27 @@ class TaskEffect:
     """Effect handler + cancellation for ``ProductKey.TASK``."""
 
     def __init__(self, *, db, compiler: Compiler | None = None,
-                 now_fn=None):
+                 now_fn=None, order_reader=None):
         self._db = db
         self._compiler = compiler
         self._now = now_fn or (lambda: datetime.now(timezone.utc))
+        # Re-read the durable order around plan compilation (up to 240 s) so a
+        # panel cancellation cannot be outrun by a stale EXECUTING snapshot.
+        self._order_reader = order_reader
+
+    async def _fresh_order(self, order: Order) -> Order:
+        reader = self._order_reader
+        if reader is None:
+            return order
+        try:
+            fresh = reader(order.order_id)
+            if hasattr(fresh, "__await__"):
+                fresh = await fresh
+        except Exception:      # noqa: BLE001 — stale snapshot is the fallback
+            logger.warning("[shop-task] order re-read failed | order=%s",
+                           order.order_id, exc_info=True)
+            return order
+        return fresh if isinstance(fresh, Order) else order
 
     async def _resolve_plan(self, order: Order, text: str) -> dict:
         plan = _plan_from_target(_target(order))
@@ -246,6 +265,7 @@ class TaskEffect:
                       action_key: str, resume_cursor: str = "",
                       checkpoint=None) -> str:
         del job_id, action_key
+        order = await self._fresh_order(order)
         if order.product_key is not ProductKey.TASK:
             raise ShopEffectFailed("wrong_product")
         if order.chat_id is None:
@@ -287,6 +307,11 @@ class TaskEffect:
         starts_at = _int_ts(plan.get("starts_at"))
         if starts_at is None:
             starts_at = _int_ts(target.get("starts_at"))
+        # Fencing after the (potentially 240 s) compiler: a panel cancel must
+        # not leave a live directive behind.
+        order = await self._fresh_order(order)
+        if order.status is not OrderStatus.EXECUTING:
+            raise ShopEffectFailed("order_not_executing")
         quote = order.quote
         result = await managed_directives.create_directive(
             self._db,
@@ -318,6 +343,21 @@ class TaskEffect:
             # A directive just created is active; if this process observes a
             # different state the settlement still owns the order outcome.
             return pending_ref(directive.directive_id)
+        # Post-create fence: a cancel landing between the pre-check and create
+        # must stop the directive immediately; delivery will never be recorded
+        # for a CANCELLED order and the task would otherwise fire later.
+        fenced = await self._fresh_order(order)
+        if fenced.status is not OrderStatus.EXECUTING:
+            try:
+                await managed_directives.cancel_directive(
+                    self._db, directive.directive_id,
+                    actor_source="shop", reason="order_not_executing",
+                    now=_now_ts(self._now()))
+            except Exception:      # noqa: BLE001 — best-effort compensation
+                logger.warning("[shop-task] post-create fence cleanup failed | "
+                               "directive=%s", directive.directive_id,
+                               exc_info=True)
+            raise ShopEffectFailed("order_not_executing")
         if checkpoint is not None:
             saved = await checkpoint(
                 f"{CHECKPOINT_EFFECT_PRODUCED_PREFIX}{directive.directive_id}")
@@ -332,14 +372,48 @@ class TaskEffect:
                                    "directive=%s", directive.directive_id,
                                    exc_info=True)
                 raise ShopEffectFailed("checkpoint_unwritable")
+            # The panel can cancel while the worker persists the produced
+            # checkpoint. The last fence must run after it, otherwise the
+            # directive stays live on a CANCELLED order.
+            after = await self._fresh_order(order)
+            if after.status is not OrderStatus.EXECUTING:
+                try:
+                    await managed_directives.cancel_directive(
+                        self._db, directive.directive_id,
+                        actor_source="shop", reason="order_not_executing",
+                        now=_now_ts(self._now()))
+                except Exception:      # noqa: BLE001 — best-effort compensation
+                    logger.warning("[shop-task] post-checkpoint fence cleanup "
+                                   "failed | directive=%s",
+                                   directive.directive_id, exc_info=True)
+                raise ShopEffectFailed("order_not_executing")
         logger.info("[shop-task] planned | order=%s | directive=%s | "
                     "trigger=%s | steps=%s", order.order_id,
                     directive.directive_id, trigger.get("kind"),
                     len(directive.steps))
         return pending_ref(directive.directive_id)
 
+    async def session_live(self, order: Order, *, now: datetime | None = None
+                           ) -> bool:
+        """Есть ли у доставленного поручения ещё живая directive.
+
+        Разовое/отложенное поручение имеет ``quote.duration_seconds == 0``,
+        но его directive может быть active и сработать позже. Именно она, а не
+        срок заказа, определяет, нужно ли показывать остановку.
+        """
+        directive = await _directive_for_order(self._db, order)
+        if directive is None \
+                or directive.state not in managed_directives.LIVE_STATES:
+            return False
+        moment = _now_ts(now or self._now())
+        if directive.expires_at is not None \
+                and moment >= int(directive.expires_at):
+            return False
+        return True
+
     async def cancel(self, order: Order, *, actor_user_id=None,
-                     reason: str = "admin_cancel") -> bool:
+                     reason: str = "admin_cancel",
+                     actor_source: str = "admin") -> bool:
         directive = await _directive_for_order(self._db, order)
         if directive is None:
             return False
@@ -351,7 +425,7 @@ class TaskEffect:
             try:
                 result = await managed_directives.cancel_directive(
                     self._db, directive.directive_id,
-                    actor_user_id=actor_user_id, actor_source="admin",
+                    actor_user_id=actor_user_id, actor_source=actor_source,
                     reason=reason, now=_now_ts(self._now()))
                 cancelled = bool(result.ok)
             except Exception:      # noqa: BLE001 - cancellation is idempotent
@@ -374,15 +448,18 @@ class TaskEffect:
                                "directive=%s", directive.directive_id,
                                exc_info=True)
                 revoked = False
+        stopped = bool(cancelled or revoked
+                       or directive.state in managed_directives.TERMINAL_STATES)
         logger.info("[shop-task] cancel requested | order=%s | directive=%s "
                     "| cancelled=%s | grant_revoked=%s", order.order_id,
                     directive.directive_id, cancelled, revoked)
-        return bool(cancelled or revoked)
+        return stopped
 
 
 def build_task_effect(*, db, compiler: Compiler | None = None,
-                      now_fn=None) -> TaskEffect:
-    return TaskEffect(db=db, compiler=compiler, now_fn=now_fn)
+                      now_fn=None, order_reader=None) -> TaskEffect:
+    return TaskEffect(db=db, compiler=compiler, now_fn=now_fn,
+                      order_reader=order_reader)
 
 
 _DEFAULT_EFFECT: TaskEffect | None = None
