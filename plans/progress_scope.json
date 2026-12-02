@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T02:18:00Z",
+  "updated": "2026-12-04T02:35:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9595,7 +9595,7 @@
     {
       "id": "FIX-REGISTRY-PIN-676-01",
       "title": "Обновить пины реестра параметров 676→692 (или общая константа) в 45 тестах",
-      "status": "IN_PROGRESS",
+      "status": "READY_TO_SHIP",
       "priority": "P2",
       "queue_position": 64,
       "blocked_by": [],
@@ -9611,7 +9611,13 @@
       "builder_status": "COMPLETED",
       "builder_result": "49 test files, 106 deletions / 107 insertions, all assertions exact: 52 replacements 676->692 (45 of them len(pc.REGISTRY) == 676), plus counts corrected for the same root cause: 477->478 Settings fields (35), 650->665 categorized (18), 275->291 delta/meta (3), 48->49 secret rows (1), and SHOP_PAYLOAD_SECRET added to the secrets inventory. Sample 7 files: 19 failed/169 passed -> 6 failed/182 passed with the same 6 names as base. All 49 files: 44 failed/1640 passed vs base 44 failed/1637 passed/3 skipped with a 1:1 FAILED list (the 3 skips are git-archive artefacts). Deliberately left pre-existing red files untouched (test_round1025_f8_registry fixtures, test_ia_inventory_round1025, test_webapp_f9, test_budget_data_repair, test_mca19).",
       "reviewer_assignment": "ses_dcb575413ffebjTFIDx4F7U617",
-      "handoff_to_enablement": "Three non-pin failures are caused by missing shop configuration registries and were sent to SHOP-ENABLEMENT-01: five shop.products.*.enabled booleans missing from _PG_ONLY_BOOL_DEFAULTS/PRODUCT_DEFAULTS, and SHOP_PAYLOAD_SECRET missing from CREDENTIAL_FIELDS."
+      "handoff_to_enablement": "Three non-pin failures are caused by missing shop configuration registries and were sent to SHOP-ENABLEMENT-01: five shop.products.*.enabled booleans missing from _PG_ONLY_BOOL_DEFAULTS/PRODUCT_DEFAULTS, and SHOP_PAYLOAD_SECRET missing from CREDENTIAL_FIELDS.",
+      "review_state": "approved_for_release_preparation",
+      "review_verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+      "review_commit": "e5d9acb0a",
+      "review_artifact": "plans/reports/registry-pin-bump-review-r1.md",
+      "review_result": "Independently confirmed: 49 test files, no product code, no weakening (no >=, skip, xfail or deleted tests). Recomputed values: REGISTRY 676->692, categorized 650->665, Settings 477->478, F8 TSV 692/49, delta 291, GROUPS/TAB unchanged; the +16 delta is exactly 15 shop.products.* in limits plus SHOP_PAYLOAD_SECRET as a Settings secret field, and every old value was exact on 2.58.293. 49 files: base 98 failed/1586 passed -> candidate 44 failed/1640 passed with 0 new failures and 54 pins FAILED->PASSED; gen_param_registry --check exit 0 with 692. Pre-existing red files confirmed identical on both sides. N1: a few stale pins of the same class were already drifting before the shop (668/34) and need the F8 re-issue; N2: the builder's base counts were not reproducible, but the 'no new failures' conclusion holds; N3: historical comments not annotated with +16; N4: one order-dependent flake.",
+      "final_repin": "This candidate pins 692, while SHOP-ENABLEMENT-01 raises the registry to 695. The final state must re-sweep all pins to 695 on the combined tree; 692 is a stepping stone, not the release value."
     }
   ],
   "owner_inputs": [
