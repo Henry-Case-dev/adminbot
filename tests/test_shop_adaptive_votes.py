@@ -31,7 +31,7 @@ from services.shop_context import (
 )
 from services.shop_execution import ShopEffectRegistry
 from services.shop_moderation_intake import ShopModerationIntake
-from services.shop_orders import OrderService, OrderStatus
+from services.shop_orders import FinancialState, OrderService, OrderStatus
 from services.shop_service import ShopPaymentService
 from services.shop_store import SQLiteShopStore
 from services.shop_vote_lifecycle import ShopVoteLifecycle
@@ -279,8 +279,9 @@ def _intent(duration=300):
         cadence=1, proposal_text="мут на 5 минут", revision="sha256:t")
 
 
-async def _publish(stack, *, buyer=BUYER, order=None, duration=300):
-    order = order or _order(stack, buyer=buyer, duration=duration)
+async def _publish(stack, *, buyer=BUYER, order=None, duration=300, price=0):
+    order = order or _order(stack, buyer=buyer, duration=duration,
+                            price=price)
     return order, await stack.lifecycle.publish_moderation(
         order=order, grant_id=f"grant:{order.order_id}",
         intent=_intent(duration), target_facts=SimpleNamespace(ok=True))
@@ -317,6 +318,25 @@ async def test_microgroup_owner_initiator_executes_without_poll(
         assert stack.bot.restricted[0]["until_date"] == CLOCK["now"] + 300
         fresh = stack.shop_store.get(order.order_id)
         assert fresh.status is OrderStatus.DELIVERED
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_microgroup_owner_initiator_paid_executes_after_payment(
+        tmp_path, monkeypatch):
+    _set_policy(monkeypatch)
+    bot = AdaptiveBot(member_count=2, owner_id=OWNER,
+                      members={OWNER: ("creator", False),
+                               TARGET: ("member", False)})
+    stack = _stack(tmp_path, bot=bot, price=75)
+    try:
+        order, result = await _publish(stack, buyer=OWNER, price=75)
+        assert result.ok and result.executed is True
+        assert stack.bot.polls == []
+        assert stack.bot.restricted[0]["until_date"] == CLOCK["now"] + 300
+        assert stack.shop_store.get(order.order_id).status \
+            is OrderStatus.DELIVERED
     finally:
         _close(stack)
 
@@ -386,6 +406,28 @@ async def test_microgroup_owner_rejection_never_executes(tmp_path, monkeypatch):
             is OrderStatus.CANCELLED
         assert any("отклонил действие" in str(m.get("text"))
                    for m in stack.bot.messages)
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_microgroup_owner_rejection_refunds_paid_order(tmp_path,
+                                                            monkeypatch):
+    _set_policy(monkeypatch)
+    bot = AdaptiveBot(member_count=3, owner_id=OWNER,
+                      members={OWNER: ("creator", False),
+                               OTHER: ("member", False),
+                               TARGET: ("member", False)})
+    stack = _stack(tmp_path, bot=bot, price=75)
+    try:
+        order, result = await _publish(stack, buyer=OTHER, price=75)
+        rejected = await stack.lifecycle.owner_decision(
+            result.vote_id, actor_user_id=OWNER, chat_id=CHAT, approve=False)
+        assert rejected.ok and rejected.reason == "rejected"
+        assert stack.bot.restricted == []
+        fresh = stack.shop_store.get(order.order_id)
+        assert fresh.financial_state is FinancialState.REFUND_PENDING
+        assert stack.shop_store.outbox_entries()[0].requires_refund is True
     finally:
         _close(stack)
 
