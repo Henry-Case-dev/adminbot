@@ -300,7 +300,7 @@ async def shop_panel_callback(callback: types.CallbackQuery) -> None:
                                 action.product_key, action.duration_seconds)
         elif action.kind == "confirm":
             await _handle_confirm(callback, service, user_id, chat_id,
-                                  action.token)
+                                  action.token, action.price_xtr)
         elif action.kind == "edit":
             await _handle_edit(callback, service, user_id, chat_id,
                                action.token)
@@ -905,7 +905,8 @@ async def _handle_balance(callback, service, user_id: int,
 # session actions
 # ---------------------------------------------------------------------------
 async def _handle_confirm(callback, service, user_id: int, chat_id: int,
-                          token: str | None) -> None:
+                          token: str | None,
+                          price_xtr: int | None = None) -> None:
     session = _sessions.by_token(token or "", chat_id, user_id)
     if session is None:
         await _answer(callback, "Оформление устарело. Откройте /shop заново.",
@@ -962,6 +963,17 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
             await _answer(callback, "Услуга временно недоступна. "
                                     "Звёзды не списаны.", alert=True)
         return
+    # SHOP-AUCTION-01: the card the user clicked may be older than live state.
+    # A bid/price change is shown again for a new confirmation, never charged.
+    current_price = (int(offer.price_xtr)
+                     if offer.price_xtr is not None else None)
+    if price_xtr is not None and current_price != price_xtr:
+        await _edit_session_message(callback.bot, session, view)
+        await _answer(callback,
+                      "Цена изменилась. Проверьте новую стоимость и "
+                      "подтвердите ещё раз. Звёзды не списаны.",
+                      alert=True)
+        return
     # CAS on the durable draft: only one confirm may create an order.
     if not _sessions.claim_confirm(session.token):
         fresh = _sessions.by_token(session.token, chat_id, user_id)
@@ -977,7 +989,10 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
             session.product_key,
             user_id=user_id, chat_id=chat_id,
             duration_seconds=session.duration_seconds,
-            target=panel.session_target(session))
+            target=panel.session_target(session),
+            expected_conflict=(offer.conflict
+                               if price_xtr is not None else None),
+            expected_price_xtr=price_xtr)
     except Exception as exc:      # noqa: BLE001 — no stack trace to chat
         _sessions.release_claim(session.token)
         session.stage = "preview"

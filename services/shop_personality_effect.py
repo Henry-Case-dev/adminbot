@@ -358,6 +358,48 @@ class PersonalityEffect:
     async def current_document(self, chat_id: int) -> Mapping | None:
         return await self._overrides.get(int(chat_id))
 
+    async def supersede_replaced(self, *, replaced_order_id: str,
+                                 holder_ref: str = "") -> bool:
+        """Terminate a displaced personality effect (SHOP-AUCTION-01 §4.4).
+
+        Idempotent and tolerant of an already-terminal directive.  The overlay
+        is cleared only when it still belongs to the displaced order, so a
+        newer purchase is never touched (``clear`` already refuses a newer
+        order).  A displaced effect whose directive was never applied (the
+        replacement landed before activation) has no ``holder_ref`` and
+        nothing to stop — its own effect will fail the claim check.
+        """
+        directive_id = ""
+        ref = str(holder_ref or "")
+        if ref.startswith(EFFECT_REF_PREFIX):
+            directive_id = ref[len(EFFECT_REF_PREFIX):]
+        if not directive_id:
+            return False
+        directive = await managed_directives.get_directive(self._db, directive_id)
+        if directive is None:
+            return False
+        if str(directive.order_id or "") not in ("", str(replaced_order_id)):
+            logger.warning("[shop-personality] supersede refused: directive "
+                           "belongs to another order | directive=%s",
+                           directive_id)
+            return False
+        try:
+            if directive.state == managed_directives.STATE_ACTIVE:
+                await managed_directives.cancel_directive(
+                    self._db, directive_id, actor_source="system",
+                    reason="superseded", now=_now_ts(self._now()))
+        except Exception:      # noqa: BLE001 — termination is idempotent
+            logger.warning("[shop-personality] supersede cancel failed | "
+                           "directive=%s", directive_id, exc_info=True)
+            return False
+        if directive.chat_id is not None:
+            await self._overrides.clear(
+                int(directive.chat_id), order_id=str(replaced_order_id),
+                directive_id=directive_id)
+        logger.info("[shop-personality] superseded | order=%s | directive=%s",
+                    replaced_order_id, directive_id)
+        return True
+
     async def maintain(self, *, limit: int = 50) -> list[str]:
         """Bounded maintenance on the existing shop worker cycle.
 

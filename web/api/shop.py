@@ -584,6 +584,57 @@ def _enrich_product(payload: dict[str, Any], *,
     return out
 
 
+def _conflict_payload(offer: Any) -> dict[str, Any] | None:
+    """SHOP-AUCTION-01: live holder/bid/replacement price for the storefront."""
+    conflict = getattr(offer, "conflict", None)
+    if conflict is None:
+        return None
+    state = str(getattr(getattr(conflict, "state", ""), "value",
+                        getattr(conflict, "state", "")) or "")
+    required = getattr(conflict, "required_xtr", None)
+    return {
+        "state": state,
+        "resource_key": conflict.resource_key,
+        "holder_user_id": conflict.holder_user_id,
+        "holder_label": conflict.holder_label or (
+            f"участник {int(conflict.holder_user_id)}"
+            if conflict.holder_user_id is not None else ""),
+        "active_until": _ts_iso(conflict.active_until),
+        "current_bid_xtr": int(conflict.current_bid_xtr or 0),
+        "required_xtr": required,
+        "factor_millis": int(conflict.factor_millis or 0),
+        "tier_price_xtr": getattr(conflict, "tier_price_xtr", None),
+        "biddable": bool(conflict.biddable),
+        "protected": bool(conflict.protected),
+        "protected_reason": conflict.protected_reason,
+        "revision": int(conflict.revision or 0),
+        "price_label": (None if required is None else
+                        ("Бесплатно" if int(required) == 0
+                         else f"{int(required)} \u2b50")),
+    }
+
+
+async def _catalog_conflict(service: Any, user, product_key: Any,
+                            chat_id: int | None) -> dict[str, Any] | None:
+    provider = getattr(service, "context_provider", None)
+    builder = getattr(provider, "context_for_offer", None)
+    if not callable(builder):
+        return None
+    try:
+        context = builder(product_key, user_id=int(user.id), chat_id=chat_id)
+        if hasattr(context, "__await__"):
+            context = await context
+        if context is None:
+            return None
+        offer = service.catalog.evaluate(product_key, context)
+    except Exception:      # noqa: BLE001 — storefront shows no live bid
+        logger.info("[shop-web] conflict view unavailable | product=%s | %s",
+                    getattr(product_key, "value", product_key),
+                    "error")
+        return None
+    return _conflict_payload(offer)
+
+
 async def _catalog_payload(request: Request, user,
                            chat_id: int | None) -> dict[str, Any]:
     service = get_shop_service()
@@ -592,15 +643,19 @@ async def _catalog_payload(request: Request, user,
     products = []
     for spec in catalog.products:
         payload = _product_payload(catalog.effective(spec.key), chat_id)
+        payload["conflict"] = await _catalog_conflict(
+            service, user, spec.key, chat_id)
         products.append(_enrich_product(
             payload,
             executor_available=_executor_available(service, spec.key.value)))
+    from services import shop_auction
     return {
         "ok": True,
         "currency": "XTR",
         "chat_id": chat_id,
         "is_global_admin": admin_flag,
         "checkout": _checkout_state(service),
+        "auction": shop_auction.auction_settings(catalog).as_payload(),
         "products": products,
     }
 
@@ -1739,6 +1794,55 @@ async def _finance_payload(service: Any) -> dict[str, Any]:
     }
 
 
+def _auction_payload(catalog: Any) -> dict[str, Any]:
+    from services import shop_auction
+    return shop_auction.auction_settings(catalog).as_payload()
+
+
+def _replacements_payload(service: Any, *, limit: int = 50) -> list[dict]:
+    """Recent replacement/auction audit rows (admin read-only)."""
+    store = getattr(getattr(service, "orders", None), "store", None)
+    reader = getattr(store, "list_replacements", None)
+    if not callable(reader):
+        return []
+    try:
+        rows = tuple(reader(limit=limit))
+    except Exception:      # noqa: BLE001 — honest empty, not a fake history
+        logger.warning("[shop-web] replacement history unavailable",
+                       exc_info=True)
+        return []
+    payloads: list[dict] = []
+    for replacement in rows:
+        payload = replacement.as_payload()
+        payload["created_at"] = _ts_iso(replacement.created_at)
+        payload["updated_at"] = _ts_iso(replacement.updated_at)
+        payload["admin_seizure"] = replacement.kind == "admin"
+        payloads.append(payload)
+    return payloads
+
+
+def _order_auction_audit(order_id: str,
+                         replacements: list[dict]) -> dict[str, Any] | None:
+    for replacement in replacements:
+        if order_id in (replacement.get("new_order_id"),
+                        replacement.get("replaced_order_id")):
+            return {
+                "replacement_id": replacement.get("replacement_id"),
+                "role": ("new" if order_id == replacement.get("new_order_id")
+                         else "replaced"),
+                "state": replacement.get("state"),
+                "kind": replacement.get("kind"),
+                "admin_seizure": bool(replacement.get("admin_seizure")),
+                "refund_required": bool(replacement.get("refund_required")),
+                "refund_queued": bool(replacement.get("refund_queued")),
+                "counterparty_order_id": (
+                    replacement.get("replaced_order_id")
+                    if order_id == replacement.get("new_order_id")
+                    else replacement.get("new_order_id")),
+            }
+    return None
+
+
 async def _admin_overview(request: Request, user,
                           chat_id: int | None) -> dict[str, Any]:
     service = get_shop_service()
@@ -1755,6 +1859,7 @@ async def _admin_overview(request: Request, user,
         products.append(_enrich_product(
             payload, executor_available=executor))
     actions, actions_note = await _admin_actions(chat_id)
+    replacements = _replacements_payload(service)
     active_orders: list[dict[str, Any]] = []
     orders_note = ""
     store = getattr(getattr(service, "orders", None), "store", None)
@@ -1772,13 +1877,16 @@ async def _admin_overview(request: Request, user,
                 if chat_id is not None and order.chat_id not in (None, chat_id):
                     continue
                 try:
-                    active_orders.append(await _order_payload(
+                    payload = await _order_payload(
                         service, order, viewer_id=int(user.id),
-                        viewer_is_admin=True))
+                        viewer_is_admin=True)
                 except _LedgerUnavailable:
                     orders_note = ("Не удалось проверить статус возвратов — "
                                    "часть заказов скрыта.")
                     break
+                payload["auction"] = _order_auction_audit(
+                    order.order_id, replacements)
+                active_orders.append(payload)
             orders_note = orders_note or (
                 "Показаны активные и исполняемые заказы. Полный журнал — "
                 "во вкладке «Заказы».")
@@ -1818,6 +1926,7 @@ async def _admin_overview(request: Request, user,
         "scope_label": _scope_label(chat_id),
         "native_panel": _native_panel_payload(catalog),
         "voting": _voting_payload(),
+        "auction": _auction_payload(catalog),
         "image": _image_billing_state(service),
         "inheritance": {
             "catalog_scope": "global",
@@ -1841,6 +1950,7 @@ async def _admin_overview(request: Request, user,
         "checkout": checkout,
         "products": products,
         "orders": active_orders,
+        "replacements": replacements,
         "orders_available": store is not None,
         "orders_note": orders_note,
         "actions": actions,
@@ -2256,6 +2366,67 @@ async def shop_admin_update_voting(
                             ) from exc
     return {"ok": True, "voting": _voting_payload(),
             "note": "Параметры голосований сохранены."}
+
+
+class AuctionUpdateRequest(BaseModel):
+    enabled: bool | None = None
+    factor_millis: int | None = Field(default=None, ge=1001, le=1000_000)
+    products: list[str] | None = None
+
+
+@shop_router.post("/admin/settings/auction")
+async def shop_admin_update_auction(
+    body: AuctionUpdateRequest,
+    request: Request,
+    user: Annotated[Any, Depends(requires_global_admin())],
+) -> dict[str, Any]:
+    """Save the declared auction keys (one server-side price formula).
+
+    No client-side price is accepted or stored: the coefficient and the
+    product applicability are the only owner inputs.  No cap is introduced.
+    """
+    from services import shop_auction
+    cache = getattr(request.app.state, "cache", None)
+    if cache is None or not getattr(cache, "pg_available", False):
+        raise HTTPException(
+            status_code=503,
+            detail="Настройки аукциона доступны только при подключённой базе.")
+    items: list[tuple[str, Any, str]] = []
+    if "enabled" in body.model_fields_set and body.enabled is not None:
+        items.append((shop_auction.AUCTION_ENABLED_KEY, bool(body.enabled),
+                      CATEGORY_LIMITS))
+    if ("factor_millis" in body.model_fields_set
+            and body.factor_millis is not None):
+        if int(body.factor_millis) < shop_auction.MIN_FACTOR_MILLIS:
+            raise HTTPException(status_code=422,
+                                detail="Коэффициент должен быть больше 1.0.")
+        items.append((shop_auction.AUCTION_FACTOR_KEY,
+                      int(body.factor_millis), CATEGORY_LIMITS))
+    if "products" in body.model_fields_set:
+        raw = body.products or []
+        unknown = [value for value in raw
+                   if value not in shop_auction.KNOWN_AUCTION_PRODUCTS]
+        if unknown:
+            raise HTTPException(status_code=422,
+                                detail="Неизвестный товар аукциона.")
+        products = [value for value in raw if value] or list(
+            shop_auction.DEFAULT_AUCTION_PRODUCTS)
+        items.append((shop_auction.AUCTION_PRODUCTS_KEY, products,
+                      CATEGORY_LIMITS))
+    if not items:
+        raise HTTPException(status_code=422, detail="Нет изменений.")
+    try:
+        await cache.set_many(items)
+    except Exception as exc:      # noqa: BLE001
+        logger.warning("[shop-web] auction write failed | %s",
+                       exc.__class__.__name__)
+        raise HTTPException(status_code=503,
+                            detail="Не удалось сохранить настройки аукциона."
+                            ) from exc
+    service = get_shop_service()
+    catalog = _catalog_for(service)
+    return {"ok": True, "auction": shop_auction.auction_settings(
+        catalog).as_payload(), "note": "Настройки аукциона сохранены."}
 
 
 @shop_router.post("/admin/directives/{directive_id}/cancel")

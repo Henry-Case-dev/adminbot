@@ -63,6 +63,10 @@ SHOP_SETTING_KEYS: tuple[str, ...] = (
     "shop.products.image_generation.price_xtr",
     "shop.products.image_generation.tiers",
     "shop.products.image_generation.enabled",
+    # SHOP-AUCTION-01: declared, owner-editable auction keys (default ON).
+    "shop.auction.enabled",
+    "shop.auction.factor_millis",
+    "shop.auction.products",
 )
 
 _MISSING = object()
@@ -114,6 +118,19 @@ class OfferUnavailable(ShopCatalogError):
         super().__init__(
             f"offer {product_key} unavailable: "
             + ", ".join(r.value for r in self.reasons))
+
+
+class OfferChanged(ShopCatalogError):
+    """The live holder/bid/price differs from the offer the user confirmed.
+
+    SHOP-AUCTION-01: a stale bid must be shown again for a new confirmation,
+    never silently charged (owner §16/§19).
+    """
+
+    def __init__(self, product_key: str, reason: str = "bid_changed"):
+        self.product_key = product_key
+        self.reason = str(reason)
+        super().__init__(f"offer {product_key} changed: {self.reason}")
 
 
 class ProductKey(str, Enum):
@@ -831,6 +848,27 @@ class ShopCatalog:
         except KeyError as exc:
             raise UnknownProduct(key.value) from exc
 
+    def setting(self, key: str, default: Any = None) -> Any:
+        """Read one raw declared setting (auction keys, read-only)."""
+        try:
+            return self._settings.get(str(key), default)
+        except Exception:      # noqa: BLE001 — unreadable setting = default
+            return default
+
+    def tier_price(self, product_key: ProductKey | str,
+                   duration_seconds: int | None) -> int | None:
+        """Tariff price of the requested term, or None when unconfigured."""
+        effective = self.effective(product_key)
+        if effective.price_state is not PriceState.CONFIGURED:
+            return None
+        if effective.has_tiers:
+            if duration_seconds is None:
+                duration_seconds = effective.default_tier_duration
+            tier = effective.tier_for(int(duration_seconds or 0))
+            return int(tier.price_xtr) if tier is not None else None
+        return (int(effective.price_xtr)
+                if effective.price_xtr is not None else None)
+
     # --- effective-настройки/цены --------------------------------------
     def effective(self, product_key: ProductKey | str) -> EffectiveProduct:
         spec = self.get_spec(product_key)
@@ -1012,14 +1050,15 @@ class ShopCatalog:
         slot_blocked = (spec.slot in (SlotKind.CHAT, SlotKind.GLOBAL)
                         and not context.slot_available)
         if replace_allowed:
-            # A replacement may only be sold at the server-computed required
-            # price.  Until the auction lane supplies it (or if it disagrees
-            # with the offer price) the quote is refused instead of silently
-            # undercharging for an exclusive effect.
+            # A replacement is sold at the server-computed auction price.  The
+            # old tariff is only a floor: the claim view already applied
+            # ``max(tariff, ceil(bid × factor))`` (self/admin cases included).
             required = conflict.required_xtr if conflict is not None else None
-            if required is None or price is None or int(required) != int(price):
+            if required is None or price is None:
                 reasons.append(UnavailableReason.INVALID_PRICE)
                 replace_allowed = False
+            else:
+                price = int(required)
         if slot_blocked and not replace_allowed:
             reasons.append(UnavailableReason.SLOT_OCCUPIED)
         if conflict_blocked:
@@ -1108,7 +1147,15 @@ class ShopCatalog:
             reasons.append(UnavailableReason.PRICE_MISSING)
         elif effective.price_state is PriceState.INVALID:
             reasons.append(UnavailableReason.INVALID_PRICE)
-        if effective.has_tiers:
+        terms = quote.terms if isinstance(quote.terms, Mapping) else {}
+        auction_quote = isinstance(terms.get("replace"), Mapping)
+        if auction_quote:
+            # SHOP-AUCTION-01: an auction quote is priced by the frozen replace
+            # agreement (holder/revision/bid/required), not by the tariff.  The
+            # agreement itself is re-asserted against live claims in
+            # ``assert_quote_scope`` and in the payment transaction.
+            price_matches = True
+        elif effective.has_tiers:
             tier = effective.tier_for(quote.duration_seconds)
             if tier is None:
                 reasons.append(UnavailableReason.INVALID_TIER)
@@ -1262,8 +1309,14 @@ class ShopCatalog:
                         offer.product.key.value,
                         (UnavailableReason.SLOT_OCCUPIED,))
                 # The accepted replacement agreement is the accepted bid: a
-                # later change of holder/revision/bid makes this quote stale.
-                terms["replace"] = shop_claims.replacement_terms(conflict)
+                # later change of holder/revision/bid/price makes this quote
+                # stale.  ``tier_price_xtr`` lets the payment path recompute
+                # the server price without trusting the offer object.
+                replace_terms = shop_claims.replacement_terms(conflict)
+                replace_terms["required_xtr"] = conflict.required_xtr
+                replace_terms["factor_millis"] = int(conflict.factor_millis)
+                replace_terms["tier_price_xtr"] = conflict.tier_price_xtr
+                terms["replace"] = replace_terms
         return Quote(
             quote_id=quote_id or secrets.token_hex(12),
             revision=int(revision),

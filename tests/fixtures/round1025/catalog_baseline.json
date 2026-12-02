@@ -5,7 +5,7 @@
     "source": "services/param_catalog.py"
   },
   "counts": {
-    "REGISTRY": 700,
+    "REGISTRY": 703,
     "GROUPS": 123,
     "_TAB_BY_GROUP": 121,
     "TAB_RULES": 23
@@ -955,6 +955,9 @@
     "random.ibm.max_qpu_seconds_per_day",
     "random.ibm.poll_interval_seconds",
     "random.primary_provider",
+    "shop.auction.enabled",
+    "shop.auction.factor_millis",
+    "shop.auction.products",
     "shop.products.avatar.enabled",
     "shop.products.avatar.price_xtr",
     "shop.products.avatar.tiers",

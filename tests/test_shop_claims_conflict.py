@@ -81,6 +81,7 @@ def held_claim(*, resource: str, order_id: str = "order-live",
                protected: bool = False,
                state: claims.ClaimState = claims.ClaimState.HELD,
                value: dict | None = None, bid_xtr: int = 100,
+               bid_source: str = "stars",
                revision: int = 1,
                active_until: int = FUTURE) -> claims.Claim:
     now = int(time.time())
@@ -88,6 +89,7 @@ def held_claim(*, resource: str, order_id: str = "order-live",
         resource_key=resource, holder_order_id=order_id,
         holder_user_id=user_id, mode=mode, state=state,
         protected=protected, value=dict(value or {}), bid_xtr=bid_xtr,
+        bid_source=bid_source,
         revision=revision, active_until=active_until, created_at=now,
         updated_at=now)
 
@@ -451,13 +453,15 @@ def _catalog() -> ShopCatalog:
 
 def _view(*, holder: str, revision: int = 1, bid: int = 100,
           protected: bool = False, state: claims.ConflictState | None = None,
-          biddable: bool = True, required: int | None = None) -> claims.ConflictView:
+          biddable: bool = True, required: int | None = None,
+          required_missing: bool = False) -> claims.ConflictView:
     return claims.ConflictView(
         state=state or claims.ConflictState.EXCLUSIVE,
         resource_key=claims.personality_key(CHAT),
         holder_order_id=holder, holder_user_id=OTHER,
         active_until=FUTURE, current_bid_xtr=bid,
-        required_xtr=required if required is not None else 100,
+        required_xtr=(None if required_missing else
+                      required if required is not None else 100),
         biddable=biddable, protected=protected,
         protected_reason=(claims.REASON_PROTECTED_CLAIM if protected else ""),
         revision=revision)
@@ -542,15 +546,28 @@ def test_evaluate_only_allows_slot_when_replacement_is_explicitly_enabled():
     assert protected.can_purchase is False
     assert UnavailableReason.SLOT_OCCUPIED in protected.reasons
 
-    # A biddable replacement without the exact server price is refused rather
-    # than sold at the stale tariff price.
-    mismatch = catalog.evaluate(
+    # SHOP-AUCTION-01: the offer is sold at the server-computed replacement
+    # price (never the stale tariff).  ``required`` is authoritative.
+    auction = catalog.evaluate(
         ProductKey.PERSONALITY,
         OfferContext(chat_id=CHAT, slot_available=False,
                      conflict=_view(holder="old", biddable=True,
                                     required=200)))
-    assert mismatch.can_purchase is False
-    assert UnavailableReason.INVALID_PRICE in mismatch.reasons
+    assert auction.can_purchase is True
+    assert auction.price_xtr == 200
+    assert auction.conflict is not None
+    assert auction.conflict.required_xtr == 200
+
+    # A biddable view without a server price is refused rather than sold at
+    # the stale tariff price.
+    no_price = catalog.evaluate(
+        ProductKey.PERSONALITY,
+        OfferContext(chat_id=CHAT, slot_available=False,
+                     conflict=_view(holder="old", biddable=True,
+                                    required=None,
+                                    required_missing=True)))
+    assert no_price.can_purchase is False
+    assert UnavailableReason.INVALID_PRICE in no_price.reasons
 
 
 # ---------------------------------------------------------------------------

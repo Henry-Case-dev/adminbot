@@ -1252,7 +1252,7 @@ async def on_startup():
                 _build_avatar_effect(store=_avatar_store,
                                      assets=_avatar_assets,
                                      profile=_avatar_profile, db=db,
-                                     bot=bot))
+                                     bot=bot, shop_store=_shop_store))
         except Exception:      # noqa: BLE001 — shop image/products stay usable
             logger.warning("[avatar] wiring unavailable; avatar stays closed",
                            exc_info=True)
@@ -1265,7 +1265,8 @@ async def on_startup():
             _avatar_store = _avatar_assets = _avatar_profile = None
         # ── SHOP-AVATAR-SLICE — end ────────────────────────────────────────
         _shop_claim_slots = _ShopClaimSlots(
-            _shop_store, legacy=_ShopSlots(_shop_store))
+            _shop_store, legacy=_ShopSlots(_shop_store),
+            allow_replacement=True, catalog=_shop_catalog)
         _shop_context = _ShopContext(
             catalog=_shop_catalog,
             # ACL ролей + проверка реального членства в запрошенном чате:
@@ -1335,10 +1336,36 @@ async def on_startup():
             return bool(lifecycle is not None
                         and lifecycle.has_pending_vote(order))
 
+        async def _shop_supersede(replacement) -> bool:
+            """Mark a displaced effect terminal (SHOP-AUCTION-01 §4.4)."""
+            resource = str(getattr(replacement, "resource_key", "") or "")
+            handled = False
+            if resource.startswith("personality.core:"):
+                handler = getattr(_personality_effect,
+                                  "supersede_replaced", None)
+                if callable(handler):
+                    snapshot = getattr(replacement, "snapshot", {}) or {}
+                    holder_ref = str(snapshot.get("holder_ref") or "") \
+                        if isinstance(snapshot, dict) else ""
+                    handled = bool(await handler(
+                        replaced_order_id=replacement.replaced_order_id,
+                        holder_ref=holder_ref))
+            elif resource == "avatar.photo:global" and _avatar_store is not None \
+                    and _avatar_assets is not None:
+                from services.shop_avatar_effect import (
+                    supersede_avatar_session as _supersede_avatar,
+                )
+                handled = bool(await _supersede_avatar(
+                    store=_avatar_store, assets=_avatar_assets,
+                    replaced_order_id=replacement.replaced_order_id,
+                    new_order_id=replacement.new_order_id))
+            return handled
+
         _shop_execute_worker = _ShopExecuteWorker(
             store=_shop_store, orders=_shop_orders,
             grants=_shop_grant_port, effects=_shop_effects, db=db,
             pending_guard=_shop_pending_guard,
+            supersede_handler=_shop_supersede,
             extra_maintainers=(_personality_effect.maintain,))
         _shop_execute_worker.start()
         # A purchased task's plan is not its delivery. The directive runner

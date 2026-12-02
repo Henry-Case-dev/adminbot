@@ -247,7 +247,9 @@ class ShopContextProvider:
         if self._claim_port is not None:
             conflict = await self._claim_port.conflict_for(
                 product_key=spec.key, chat_id=chat_id, target=params,
-                user_id=int(user_id), now=moment)
+                user_id=int(user_id), now=moment,
+                duration_seconds=duration_seconds,
+                admin=bool(access.viewer and access.viewer.has_global_bypass))
         return OfferContext(
             chat_id=chat_id,
             viewer=access.viewer,
@@ -400,12 +402,14 @@ class ClaimContextPort:
     """
 
     def __init__(self, store, *, legacy: SlotPort | None = None,
-                 allow_replacement: bool = False, now_fn=None) -> None:
+                 allow_replacement: bool = False, catalog: Any = None,
+                 now_fn=None) -> None:
         self._store = store
         self._legacy = legacy
         # The auction lane flips this on only when a real replacement executor
         # exists; until then a held claim blocks exactly like the legacy slot.
         self._allow_replacement = bool(allow_replacement)
+        self._catalog = catalog
         self._now_fn = now_fn or (lambda: datetime.now(timezone.utc))
 
     def _now(self, value: datetime | None = None) -> datetime:
@@ -447,9 +451,10 @@ class ClaimContextPort:
     async def conflict_for(self, *, product_key: ProductKey,
                            chat_id: int | None,
                            target: Mapping[str, Any] | None,
-                           user_id: int, now: datetime) -> (
+                           user_id: int, now: datetime,
+                           duration_seconds: int | None = None,
+                           admin: bool = False) -> (
                                shop_claims.ConflictView | None):
-        del user_id
         moment = self._now(now)
         try:
             specs = shop_claims.static_claims(
@@ -476,8 +481,39 @@ class ClaimContextPort:
                 resource_key=keys[0] if keys else "",
                 protected=True,
                 protected_reason="claim_store_unavailable")
+        # SHOP-AUCTION-01: the view carries the server-computed replacement
+        # price so the offer/panel never invent or trust a client price.
+        from services import shop_auction
+        settings = shop_auction.auction_settings(self._catalog) \
+            if self._catalog is not None else shop_auction.AuctionSettings(
+                enabled=True,
+                factor_millis=shop_auction.DEFAULT_FACTOR_MILLIS,
+                products=shop_auction.DEFAULT_AUCTION_PRODUCTS)
+        product = str(getattr(product_key, "value", product_key) or "")
+        tier_price = None
+        if self._catalog is not None:
+            try:
+                tier_price = self._catalog.tier_price(
+                    product_key, duration_seconds)
+            except Exception:      # noqa: BLE001 — unknown price: refuse bids
+                tier_price = None
+        eligible = bool(self._allow_replacement and (
+            admin or (settings.enabled and settings.applies_to(product))))
+        holder = next((claim for claim in live), None)
+        required = None
+        if eligible and holder is not None:
+            required = shop_auction.required_price(
+                tier_price_xtr=tier_price,
+                active_bid_xtr=int(holder.bid_xtr),
+                factor_millis=settings.factor_millis,
+                holder_is_buyer=int(holder.holder_user_id) == int(user_id),
+                admin=admin)
         return shop_claims.build_conflict_view(
-            specs, live, biddable=self._allow_replacement,
+            specs, live, biddable=eligible,
+            required_xtr=required,
+            factor_millis=(0 if admin or required == tier_price
+                           else settings.factor_millis),
+            tier_price_xtr=tier_price,
             now=int(moment.timestamp()))
 
 

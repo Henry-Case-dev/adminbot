@@ -146,6 +146,12 @@ _PG_ONLY_BOOL_DEFAULTS: dict[str, bool] = {
     "billing.image_stars_enabled": True,
     "billing.image_resume_pending_request": True,
     "limits.image_free_per_user_per_chat_daily": 1,
+    # SHOP-AUCTION-01 (PET_PROJECT): the ready feature ships enabled. These are
+    # the factory defaults only; an explicit owner value always wins. No cap
+    # on price or number of outbids is introduced.
+    "shop.auction.enabled": True,
+    "shop.auction.factor_millis": 2000,
+    "shop.auction.products": ["personality", "avatar"],
 }
 
 

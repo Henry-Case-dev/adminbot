@@ -508,6 +508,10 @@ class ConflictView:
     current_bid_xtr: int = 0
     required_xtr: int | None = None
     factor_millis: int = 0
+    #: Tariff price of the *requested* term (SHOP-AUCTION-01).  Frozen into the
+    #: replace agreement so the payment path can recompute the auction price
+    #: without trusting the client or the offer object.
+    tier_price_xtr: int | None = None
     biddable: bool = False
     protected: bool = False
     protected_reason: str = ""
@@ -531,6 +535,7 @@ class ConflictView:
             "current_bid_xtr": int(self.current_bid_xtr),
             "required_xtr": self.required_xtr,
             "factor_millis": int(self.factor_millis),
+            "tier_price_xtr": self.tier_price_xtr,
             "biddable": bool(self.biddable),
             "protected": bool(self.protected),
             "protected_reason": self.protected_reason,
@@ -788,6 +793,18 @@ def _allow(state: ConflictState, reason: str, resource_key: str = "",
                             required_xtr)
 
 
+def _group_live(live: Sequence[Claim]) -> dict[str, list[Claim]]:
+    grouped: dict[str, list[Claim]] = {}
+    for claim in live:
+        grouped.setdefault(claim.resource_key, []).append(claim)
+    return grouped
+
+
+def _shared_equal(spec: ClaimSpec, claim: Claim) -> bool:
+    return (spec.mode is ClaimMode.SHARED and claim.mode is ClaimMode.SHARED
+            and canonical_value(spec.value) == canonical_value(claim.value))
+
+
 def resolve_conflict(specs: Sequence[ClaimSpec], live: Sequence[Claim], *,
                      requester_user_id: int,
                      expected_holder_order_id: str | None = None,
@@ -799,62 +816,92 @@ def resolve_conflict(specs: Sequence[ClaimSpec], live: Sequence[Claim], *,
                      now: int | None = None) -> ConflictDecision:
     """Single server decision function (design §3.5).
 
-    Order matters: protected/vote → allow independent/compatible → self
-    replacement → admin → paid replacement with matching expectations →
-    typed denial.  LLM output is never an input to this decision.
+    Order matters: protected/vote over ALL live holders → allow
+    independent/compatible → self replacement → admin → paid replacement with
+    matching expectations → typed denial.  LLM output is never an input.
+
+    R1-F1/R1-F2 (Wave 2 B): a multi-claim plan must never short-circuit on the
+    first self-held resource before another claimed resource is checked, and a
+    shared resource may have several live holders — every one of them is
+    compared, not just the last row for that key.
     """
     moment = int(now if now is not None else time.time())
     live = tuple(c for c in live if c.live(moment))
-    by_resource = {c.resource_key: c for c in live}
-    worst: ConflictState = ConflictState.INDEPENDENT
+    grouped = _group_live(live)
+
+    # 1. Any protected/pending claim on a requested resource blocks the whole
+    #    purchase, even when another claim is the requester's own.
     for spec in specs:
-        claim = by_resource.get(spec.resource_key)
-        if claim is None:
-            continue
-        if claim.protected:
-            return _deny(ConflictState.BLOCKED, REASON_PROTECTED_CLAIM,
-                         spec.resource_key, required_xtr)
-        if claim.state is ClaimState.PENDING:
-            return _deny(ConflictState.BLOCKED, REASON_VOTE_IN_PROGRESS,
-                         spec.resource_key, required_xtr)
-        if (spec.mode is ClaimMode.SHARED and claim.mode is ClaimMode.SHARED
-                and canonical_value(spec.value) == canonical_value(
-                    claim.value)):
-            if worst is ConflictState.INDEPENDENT:
-                worst = ConflictState.COMPATIBLE
-            continue
-        worst = ConflictState.EXCLUSIVE
-        if int(claim.holder_user_id) == int(requester_user_id):
-            return _allow(ConflictState.EXCLUSIVE, REASON_SELF_REPLACEMENT,
-                          spec.resource_key, replacement=True,
-                          required_xtr=required_xtr)
-        if admin:
-            # Admin authority never bypasses a protected claim (handled
-            # above); on a normal paid effect it wins with price 0.
-            return _allow(ConflictState.EXCLUSIVE, REASON_ADMIN_REPLACEMENT,
-                          spec.resource_key, replacement=True,
-                          required_xtr=0)
-        if not biddable or spec.mode is not ClaimMode.EXCLUSIVE:
+        for claim in grouped.get(spec.resource_key, ()):
+            if claim.protected:
+                return _deny(ConflictState.BLOCKED, REASON_PROTECTED_CLAIM,
+                             spec.resource_key, required_xtr)
+            if claim.state is ClaimState.PENDING:
+                return _deny(ConflictState.BLOCKED, REASON_VOTE_IN_PROGRESS,
+                             spec.resource_key, required_xtr)
+
+    # 2. Classify every spec against every live holder of its resource.
+    exclusive: list[tuple[ClaimSpec, Claim]] = []
+    compatible = False
+    for spec in specs:
+        for claim in grouped.get(spec.resource_key, ()):
+            if _shared_equal(spec, claim):
+                compatible = True
+                continue
+            exclusive.append((spec, claim))
+    if not exclusive:
+        if compatible:
+            return _allow(ConflictState.COMPATIBLE, REASON_COMPATIBLE)
+        return _allow(ConflictState.INDEPENDENT, REASON_INDEPENDENT)
+
+    # A single frozen replace agreement covers exactly one resource.  A plan
+    # owning two different exclusive resources is not silently sold as one
+    # replacement: it must be purchased as independent claims.
+    distinct = {spec.resource_key for spec, _ in exclusive}
+    if len(distinct) > 1:
+        return _deny(ConflictState.EXCLUSIVE, REASON_NOT_BIDDABLE,
+                     exclusive[0][0].resource_key, required_xtr)
+
+    # Every exclusive side must be an exclusive-mode claim owned by someone
+    # else; shared rules are compatible or non-displaceable, never biddable.
+    for spec, claim in exclusive:
+        if (spec.mode is not ClaimMode.EXCLUSIVE
+                or claim.mode is not ClaimMode.EXCLUSIVE):
             return _deny(ConflictState.EXCLUSIVE, REASON_NOT_BIDDABLE,
                          spec.resource_key, required_xtr)
-        if (expected_holder_order_id is not None
-                and claim.holder_order_id != str(expected_holder_order_id)):
-            return _deny(ConflictState.EXCLUSIVE, REASON_HOLDER_CHANGED,
-                         spec.resource_key, required_xtr)
-        if (expected_revision is not None
-                and int(claim.revision) != int(expected_revision)):
-            return _deny(ConflictState.EXCLUSIVE, REASON_CLAIM_REVISION_STALE,
-                         spec.resource_key, required_xtr)
-        if (expected_bid_xtr is not None
-                and int(claim.bid_xtr) != int(expected_bid_xtr)):
-            return _deny(ConflictState.EXCLUSIVE, REASON_BID_PRICE_STALE,
-                         spec.resource_key, required_xtr)
-        return _allow(ConflictState.EXCLUSIVE, REASON_REPLACEMENT,
-                      spec.resource_key, replacement=True,
+
+    if all(int(claim.holder_user_id) == int(requester_user_id)
+           for _, claim in exclusive):
+        return _allow(ConflictState.EXCLUSIVE, REASON_SELF_REPLACEMENT,
+                      exclusive[0][0].resource_key, replacement=True,
                       required_xtr=required_xtr)
-    if worst is ConflictState.COMPATIBLE:
-        return _allow(worst, REASON_COMPATIBLE)
-    return _allow(ConflictState.INDEPENDENT, REASON_INDEPENDENT)
+    if admin:
+        # Admin authority never bypasses a protected claim (handled above);
+        # on a normal paid effect it wins with price 0.
+        return _allow(ConflictState.EXCLUSIVE, REASON_ADMIN_REPLACEMENT,
+                      exclusive[0][0].resource_key, replacement=True,
+                      required_xtr=0)
+    if not biddable:
+        return _deny(ConflictState.EXCLUSIVE, REASON_NOT_BIDDABLE,
+                     exclusive[0][0].resource_key, required_xtr)
+
+    spec, claim = exclusive[0]
+    if (expected_holder_order_id is not None
+            and claim.holder_order_id != str(expected_holder_order_id)):
+        return _deny(ConflictState.EXCLUSIVE, REASON_HOLDER_CHANGED,
+                     spec.resource_key, required_xtr)
+    if (expected_revision is not None
+            and int(claim.revision) != int(expected_revision)):
+        return _deny(ConflictState.EXCLUSIVE, REASON_CLAIM_REVISION_STALE,
+                     spec.resource_key, required_xtr)
+    if (expected_bid_xtr is not None
+            and int(claim.bid_xtr) != int(expected_bid_xtr)):
+        return _deny(ConflictState.EXCLUSIVE, REASON_BID_PRICE_STALE,
+                     spec.resource_key, required_xtr)
+    return _allow(ConflictState.EXCLUSIVE, REASON_REPLACEMENT,
+                  spec.resource_key, replacement=True,
+                  required_xtr=required_xtr)
+
 
 
 def build_conflict_view(specs: Sequence[ClaimSpec],
@@ -862,6 +909,7 @@ def build_conflict_view(specs: Sequence[ClaimSpec],
                         biddable: bool = False,
                         required_xtr: int | None = None,
                         factor_millis: int = 0,
+                        tier_price_xtr: int | None = None,
                         holder_label: str = "",
                         now: int | None = None) -> ConflictView | None:
     """Read-only view of the strongest live claim for these specs."""
@@ -869,66 +917,71 @@ def build_conflict_view(specs: Sequence[ClaimSpec],
     live = tuple(c for c in live if c.live(moment))
     if not specs or not live:
         return None
-    by_resource = {c.resource_key: c for c in live}
+    grouped = _group_live(live)
     worst: ConflictView | None = None
     rank = {ConflictState.COMPATIBLE: 1, ConflictState.EXCLUSIVE: 2,
             ConflictState.BLOCKED: 3}
     for spec in specs:
-        claim = by_resource.get(spec.resource_key)
-        if claim is None:
-            continue
-        if claim.protected:
-            view = ConflictView(
-                state=ConflictState.BLOCKED, resource_key=claim.resource_key,
-                holder_order_id=claim.holder_order_id,
-                holder_user_id=int(claim.holder_user_id),
-                holder_label=holder_label,
-                active_until=int(claim.active_until),
-                current_bid_xtr=int(claim.bid_xtr),
-                required_xtr=required_xtr,
-                factor_millis=int(factor_millis), biddable=False,
-                protected=True, protected_reason=REASON_PROTECTED_CLAIM,
-                revision=int(claim.revision), mode=claim.mode,
-                value=dict(claim.value or {}))
-        elif claim.state is ClaimState.PENDING:
-            view = ConflictView(
-                state=ConflictState.BLOCKED, resource_key=claim.resource_key,
-                holder_order_id=claim.holder_order_id,
-                holder_user_id=int(claim.holder_user_id),
-                holder_label=holder_label,
-                active_until=int(claim.active_until),
-                current_bid_xtr=int(claim.bid_xtr),
-                required_xtr=required_xtr,
-                factor_millis=int(factor_millis), biddable=False,
-                protected=True, protected_reason=REASON_VOTE_IN_PROGRESS,
-                revision=int(claim.revision), mode=claim.mode,
-                value=dict(claim.value or {}))
-        else:
-            compatible = (spec.mode is ClaimMode.SHARED
-                          and claim.mode is ClaimMode.SHARED
-                          and canonical_value(spec.value) == canonical_value(
-                              claim.value))
-            state = (ConflictState.COMPATIBLE if compatible
-                     else ConflictState.EXCLUSIVE)
-            can_bid = bool(
-                biddable and state is ConflictState.EXCLUSIVE
-                and spec.mode is ClaimMode.EXCLUSIVE
-                and claim.mode is ClaimMode.EXCLUSIVE
-                and not claim.protected)
-            view = ConflictView(
-                state=state, resource_key=claim.resource_key,
-                holder_order_id=claim.holder_order_id,
-                holder_user_id=int(claim.holder_user_id),
-                holder_label=holder_label,
-                active_until=int(claim.active_until),
-                current_bid_xtr=int(claim.bid_xtr),
-                required_xtr=required_xtr,
-                factor_millis=int(factor_millis), biddable=can_bid,
-                protected=False, protected_reason="",
-                revision=int(claim.revision), mode=claim.mode,
-                value=dict(claim.value or {}))
-        if worst is None or rank[view.state] > rank[worst.state]:
-            worst = view
+        for claim in grouped.get(spec.resource_key, ()):
+            if claim.protected:
+                view = ConflictView(
+                    state=ConflictState.BLOCKED,
+                    resource_key=claim.resource_key,
+                    holder_order_id=claim.holder_order_id,
+                    holder_user_id=int(claim.holder_user_id),
+                    holder_label=holder_label,
+                    active_until=int(claim.active_until),
+                    current_bid_xtr=int(claim.bid_xtr),
+                    required_xtr=required_xtr,
+                    factor_millis=int(factor_millis),
+                    tier_price_xtr=tier_price_xtr, biddable=False,
+                    protected=True, protected_reason=REASON_PROTECTED_CLAIM,
+                    revision=int(claim.revision), mode=claim.mode,
+                    value=dict(claim.value or {}))
+            elif claim.state is ClaimState.PENDING:
+                view = ConflictView(
+                    state=ConflictState.BLOCKED,
+                    resource_key=claim.resource_key,
+                    holder_order_id=claim.holder_order_id,
+                    holder_user_id=int(claim.holder_user_id),
+                    holder_label=holder_label,
+                    active_until=int(claim.active_until),
+                    current_bid_xtr=int(claim.bid_xtr),
+                    required_xtr=required_xtr,
+                    factor_millis=int(factor_millis),
+                    tier_price_xtr=tier_price_xtr, biddable=False,
+                    protected=True, protected_reason=REASON_VOTE_IN_PROGRESS,
+                    revision=int(claim.revision), mode=claim.mode,
+                    value=dict(claim.value or {}))
+            else:
+                compatible = _shared_equal(spec, claim)
+                state = (ConflictState.COMPATIBLE if compatible
+                         else ConflictState.EXCLUSIVE)
+                can_bid = bool(
+                    biddable and state is ConflictState.EXCLUSIVE
+                    and spec.mode is ClaimMode.EXCLUSIVE
+                    and claim.mode is ClaimMode.EXCLUSIVE
+                    and not claim.protected)
+                view = ConflictView(
+                    state=state, resource_key=claim.resource_key,
+                    holder_order_id=claim.holder_order_id,
+                    holder_user_id=int(claim.holder_user_id),
+                    holder_label=holder_label,
+                    active_until=int(claim.active_until),
+                    current_bid_xtr=int(claim.bid_xtr),
+                    required_xtr=required_xtr,
+                    factor_millis=int(factor_millis),
+                    tier_price_xtr=tier_price_xtr, biddable=can_bid,
+                    protected=False, protected_reason="",
+                    revision=int(claim.revision), mode=claim.mode,
+                    value=dict(claim.value or {}))
+            if worst is None or rank[view.state] > rank[worst.state]:
+                worst = view
+            elif (worst is not None and rank[view.state] == rank[worst.state]
+                  and view.state is ConflictState.EXCLUSIVE
+                  and not view.biddable):
+                # A non-biddable exclusive holder is the honest worst case.
+                worst = view
     return worst
 
 
@@ -1029,6 +1082,16 @@ def replace_view_matches(terms: Mapping[str, Any],
             return False, REASON_BID_PRICE_STALE
         if expected_bid != int(view.current_bid_xtr):
             return False, REASON_BID_PRICE_STALE
+    if terms.get("required_xtr") is not None:
+        # SHOP-AUCTION-01: the frozen auction price is part of the agreement.
+        # A factor/settings change recomputes a different required price; the
+        # quote must be re-confirmed, never silently charged.
+        try:
+            expected_required = int(terms.get("required_xtr"))
+        except (TypeError, ValueError):
+            return False, REASON_BID_PRICE_STALE
+        if view.required_xtr is None or int(view.required_xtr) != expected_required:
+            return False, REASON_BID_PRICE_STALE
     return True, ""
 
 
@@ -1111,32 +1174,55 @@ def assert_order_claims(order: Any, store: Any, *,
         return
     moment = int(now if now is not None else time.time())
     live = tuple(reader(keys, now=moment))
-    by_resource = {claim.resource_key: claim for claim in live}
+    grouped = _group_live(live)
     order_id = str(getattr(order, "order_id", "") or "")
     if isinstance(replace, Mapping):
         resource = str(replace.get("resource_key") or "")
-        claim = by_resource.get(resource)
+        candidates = [claim for claim in grouped.get(resource, ())
+                      if claim.holder_order_id == order_id]
+        if candidates:
+            return          # already swapped (replayed payment)
+        claims = grouped.get(resource) or []
+        claim = next((c for c in claims
+                      if c.holder_order_id == str(
+                          replace.get("holder_order_id") or "")), None)
         if claim is None:
             raise ReplaceStale(REASON_LIVE_CLAIM_MISSING)
-        if claim.holder_order_id == order_id:
-            return          # already swapped (replayed payment)
         assert_replace_terms(replace, claim)
+        try:
+            from services import shop_auction
+            quote = getattr(order, "quote", None)
+            admin = str(getattr(getattr(quote, "authorization_source", None),
+                                "value", "")) == "admin_bypass"
+            charged = int(getattr(quote, "actual_price_xtr", 0) or 0)
+            ok, reason = shop_auction.price_matches_terms(
+                terms, claim,
+                buyer_user_id=int(getattr(order, "buyer_user_id", 0) or 0),
+                admin=admin, charged_xtr=charged)
+            if not ok:
+                raise ReplaceStale(reason)
+        except ReplaceStale:
+            raise
+        except Exception:      # noqa: BLE001 — price proof unavailable: refuse
+            logger.warning("[shop-claims] frozen price check failed | order=%s",
+                           order_id, exc_info=True)
+            raise ReplaceStale(REASON_BID_PRICE_STALE)
     for spec in specs:
-        claim = by_resource.get(spec.resource_key)
-        if claim is None or claim.holder_order_id == order_id:
-            continue
-        if claim.protected:
-            raise ProtectedClaim(spec.resource_key, REASON_PROTECTED_CLAIM)
-        if claim.state is ClaimState.PENDING:
-            raise ProtectedClaim(spec.resource_key, REASON_VOTE_IN_PROGRESS)
-        if (spec.mode is ClaimMode.SHARED and claim.mode is ClaimMode.SHARED
-                and canonical_value(spec.value) == canonical_value(
-                    claim.value)):
-            continue
-        if isinstance(replace, Mapping) and str(
-                replace.get("resource_key") or "") == spec.resource_key:
-            continue
-        raise ClaimConflict(spec.resource_key, reason=REASON_HOLDER_PRESENT)
+        for claim in grouped.get(spec.resource_key, ()):
+            if claim.holder_order_id == order_id:
+                continue
+            if claim.protected:
+                raise ProtectedClaim(spec.resource_key, REASON_PROTECTED_CLAIM)
+            if claim.state is ClaimState.PENDING:
+                raise ProtectedClaim(spec.resource_key, REASON_VOTE_IN_PROGRESS)
+            if _shared_equal(spec, claim):
+                continue
+            if (isinstance(replace, Mapping) and str(
+                    replace.get("resource_key") or "") == spec.resource_key
+                    and claim.holder_order_id == str(
+                        replace.get("holder_order_id") or "")):
+                continue
+            raise ClaimConflict(spec.resource_key, reason=REASON_HOLDER_PRESENT)
 
 
 def assert_context_claims(terms: Mapping[str, Any],

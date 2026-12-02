@@ -198,6 +198,9 @@ class PanelAction:
     duration_seconds: int | None = None
     token: str | None = None
     order_id: str | None = None
+    #: SHOP-AUCTION-01: the exact price shown on the confirm button.  A
+    #: callback may only be honoured while live state still produces it.
+    price_xtr: int | None = None
 
 
 def escape(value: object) -> str:
@@ -301,6 +304,61 @@ def _missing_price_only(offers: Sequence[Offer]) -> bool:
         offer.price_xtr is None
         and set(offer.reasons) == {UnavailableReason.PRICE_MISSING}
         for offer in offers)
+
+
+def _remaining_label(active_until: int | None, *,
+                     now: datetime | None = None) -> str:
+    if not active_until:
+        return ""
+    moment = now or datetime.now(timezone.utc)
+    try:
+        end = datetime.fromtimestamp(int(active_until), tz=timezone.utc)
+    except (TypeError, ValueError, OSError):
+        return ""
+    seconds = int((end - moment).total_seconds())
+    if seconds <= 0:
+        return ""
+    return duration_label(seconds)
+
+
+def _conflict_lines(offer: Offer, *,
+                    now: datetime | None = None) -> list[str]:
+    """Current holder / bid / replacement price (SHOP-AUCTION-01 §16)."""
+    conflict = getattr(offer, "conflict", None)
+    if conflict is None:
+        return []
+    if conflict.state.value == "blocked" or conflict.protected:
+        reason = conflict.protected_reason or "protected_claim"
+        text = ("Сейчас услуга защищена: " + (
+            "идёт голосование, перебить её нельзя."
+            if reason == "vote_in_progress"
+            else "перебить её нельзя."))
+        return ["", escape(text)]
+    if conflict.state.value != "exclusive":
+        return []
+    holder = (f"участник {int(conflict.holder_user_id)}"
+              if conflict.holder_user_id is not None else "другой участник")
+    lines = ["", f"Сейчас действует: {escape(holder)}."]
+    if conflict.value:
+        dimension = conflict.value.get("dimension")
+        if dimension:
+            lines.append(f"Правило: {escape(str(dimension))}.")
+    left = _remaining_label(conflict.active_until, now=now)
+    if left:
+        lines.append(f"Осталось: {escape(left)}.")
+    if conflict.current_bid_xtr:
+        lines.append(
+            f"Текущая ставка: {escape(price_label(conflict.current_bid_xtr))}.")
+    if conflict.biddable:
+        amount = (conflict.required_xtr
+                  if conflict.required_xtr is not None else offer.price_xtr)
+        lines.append(
+            f"Стоимость перебития: {escape(price_label(amount))}.")
+        lines.append("Ты можешь заменить действующую услугу своей; прежнему "
+                     "покупателю вернутся Stars.")
+    else:
+        lines.append("Перебить её сейчас нельзя.")
+    return lines
 
 
 def _offer_line(offer: Offer, *, hide_target: bool = False) -> str:
@@ -479,6 +537,14 @@ def product_view(view: ShopProductOffer) -> PanelView:
             lines.append(f"Цена: {escape(price_label(view.offers[0].price_xtr))}")
     else:
         lines.append("Тарифы: временно недоступны.")
+
+    # SHOP-AUCTION-01: show the live holder/price instead of a bare
+    # "already occupied" refusal (owner §16).  Per-term replacement prices are
+    # already in each tariff line; this block explains who holds it.
+    holder_offer = next((offer for offer in view.offers
+                         if getattr(offer, "conflict", None) is not None), None)
+    if holder_offer is not None:
+        lines += _conflict_lines(holder_offer)
 
     if requirement:
         lines += ["", f"<b>Что нужно:</b> {escape(requirement)}"]
@@ -659,9 +725,25 @@ def preview_view(session: PanelSession, offer: Offer) -> PanelView:
             "списываются.",
         ]
 
+    # SHOP-AUCTION-01: explicit pre-payment replacement terms (owner §16).
+    conflict = getattr(offer, "conflict", None)
+    if conflict is not None and conflict.state.value == "exclusive" \
+            and conflict.biddable:
+        lines += _conflict_lines(offer)
+        lines += [
+            "Условия завершения предыдущей покупки: она прекращается после "
+            "запуска новой услуги, прежнему покупателю оформляется полный "
+            "возврат Stars.",
+        ]
+
     confirm = confirm_cta_label(key, amount)
+    confirm_data = f"{PANEL_CALLBACK_PREFIX}:c:{session.token}"
+    if amount is not None:
+        # The clicked price is serialized so a changed bid is re-confirmed,
+        # never silently charged.
+        confirm_data = f"{confirm_data}:{int(amount)}"
     rows = (
-        (PanelButton(confirm, f"{PANEL_CALLBACK_PREFIX}:c:{session.token}"),),
+        (PanelButton(confirm, confirm_data),),
         (
             PanelButton("← Назад", f"{PANEL_CALLBACK_PREFIX}:bk:{session.token}"),
             PanelButton("Изменить", f"{PANEL_CALLBACK_PREFIX}:e:{session.token}"),
@@ -1128,7 +1210,8 @@ def checkout_error_text(exc: Exception) -> str:
         # невозможна». Пока канонический каталог ещё требует цену, честно
         # сообщаем о временной недоступности без технической причины.
         return "Услуга временно недоступна. Попробуйте позже. Звёзды не списаны."
-    if isinstance(exc, (PriceChangedError, QuoteStaleError)):
+    if isinstance(exc, (PriceChangedError, QuoteStaleError)) \
+            or isinstance(exc, shop_catalog.OfferChanged):
         return ("Условия изменились. Проверьте новую цену и попробуйте "
                 "снова. Звёзды не списаны.")
     if isinstance(exc, PaymentConfigError):
@@ -1189,15 +1272,25 @@ def parse_callback(data: str | None) -> PanelAction | None:
         return PanelAction("start", product_key=key,
                            duration_seconds=duration)
     if kind in ("c", "e", "x", "bk", "ic", "ie", "ix", "r", "rf") \
-            and len(parts) == 3:
+            and len(parts) in (3, 4):
         token = parts[2]
         if not re.fullmatch(r"[0-9a-f]{8,32}", token):
             return None
+        price = None
+        if len(parts) == 4:
+            if kind != "c":
+                return None
+            try:
+                price = int(parts[3])
+            except (TypeError, ValueError):
+                return None
+            if price < 0:
+                return None
         return PanelAction({
             "c": "confirm", "e": "edit", "x": "cancel_session",
             "bk": "back", "ic": "intake_confirm", "ie": "intake_edit",
             "ix": "intake_cancel", "r": "resume", "rf": "refresh",
-        }[kind], token=token)
+        }[kind], token=token, price_xtr=price)
     if kind == "nd" and len(parts) == 4:
         # SHOP-NATURAL-PURCHASE-01: срок выбран для уже распознанной просьбы;
         # описание сохраняется в той же персональной сессии.
