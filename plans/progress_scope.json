@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T10:55:00Z",
+  "updated": "2026-12-04T11:10:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -17948,7 +17948,7 @@
       }
     },
     "release_2_58_296": {
-      "status": "APPROVED_FOR_DEPLOY",
+      "status": "DONE",
       "base": "47d399e2257c8e152bd80a901960d116de2223a0",
       "base_version": "2.58.295 (deployed)",
       "content": "durable managed directives engine (approved at 5f432ca94, review 9e9bc05a1) with additive migration v54 (4 tables + 7 indexes) on top of v53",
@@ -17961,7 +17961,7 @@
         "role": "DevOps",
         "session": "ses_dca93499fffemU4daRYP7z0EF1",
         "scope": "deploy 64ff7fc5a6 / tree 4a4cb300 from branch release-2-58-296; version 2.58.296; schema 53->54 with 4 tables + 7 indexes and one v54 row; pre-migration DB backup with retention; registry 695; health/identity; journal; settings/env unchanged; disk audit + cleanup; rollback is code-only only before v54, after v54 use DB restore + code revert or forward-fix",
-        "state": "in_progress"
+        "state": "completed"
       },
       "review": {
         "verdict": "APPROVED_FOR_DEPLOY",
@@ -17985,6 +17985,20 @@
         "registry": "gen_param_registry --check -> 695 == REGISTRY; no new key",
         "tests": "new directives 39 passed; grants+mca01 98 passed/1 failed vs base 58/2; action-runtime 223; database 367/7 identical base; shop/evidence/params 264/2 identical; direct/bot 366/1 identical; capability/registry 145/1 identical; no new failures; compileall and routes OK",
         "rollback": "code-only 47d399e225 only before v54 applies; after v54, forward-fix or restore the pre-deploy DB backup together with the code revert; never hand-edit user_version"
+      },
+      "deployed": {
+        "prod_commit": "3d0c0fce0bd2ccd2ea75c552893cfbe74577769f",
+        "product_commit": "64ff7fc5a6ed8f774c30b0149b4cd59fdcb4a1a2",
+        "version": "2.58.296",
+        "health": "local 127.0.0.1:8000/healthz and public https://admin-bot.duckdns.org/healthz 200 with version 2.58.296; /api/status bot.version=2.58.296, state=polling; unit active/running, NRestarts=0, MainPID 2912581",
+        "schema": "user_version 53->54; tables 143->147; indexes 144->151 (+7 action_directive indexes); one 54/managed_directives_v54 row; 53/shop_durable_v53 intact; v54 applied after v53; 4 new tables empty; no existing table lost rows; quick_check ok; second restart pending=[] total 0.0s and migration v54 applied exactly once; [shop] durable service ready migration=53 both starts",
+        "backup": "free 41.5 GB before; DB 8.18 GB; pre-migration VACUUM INTO backups/pre_deploy_258296_20261202T062958Z.db 7,708,037,120 B integrity ok user_version 53 143 tables; backup-guard pre_migration_20261202_064038.db 7,708,229,632 B read-back ok; retention removed predeploy-258257 6.3 GiB, backups 27.0->20.7 GiB; keep 1 pre_migration + 2 deploy + 1 daily",
+        "registry": "gen_param_registry --check -> 695 == REGISTRY; served /api/config 668 items, 18 shop.products.* keys; settings 566 rows md5 86548ee78f... max(updated_at) unchanged; .env 8248 B sha256 35d55427... unchanged (secret not printed)",
+        "journal": "baseline 34 ERROR/35 Traceback/0 CRITICAL/0 ImportError/0 HTTP 500; post-restart 2 ERROR anticliche wikipedia (same class as base), 1 Traceback initiative_observer (same class in base), 0 CRITICAL/ImportError/client-closed/HTTP 500/migration/directive errors; second restart all 0",
+        "routes": "OpenAPI 240 paths, 0 removed/0 added; 5 shop and 2 action-control routes present",
+        "disk": "free 41.5 -> 40.5 GB; disk audit clean; cleanup --apply final deleted=0; own temp removed; pre_migration_20261202_064038.db 7.7 GB remains as the keep-1 schema rollback artifact",
+        "rollback": "v54 applied: code-only is not a schema rollback. Preferred forward-fix. DB restore: stop admin_bot; mv local_database.db local_database.db.v54-<ts>; rm -f -wal -shm; cp -a backups/pre_deploy_258296_20261202T062958Z.db local_database.db; chown adminbot:adminbot; git checkout -B release/2.58.295 47d399e225; start; verify health 2.58.295 and user_version 53. Never hand-edit user_version.",
+        "result": "Production runs 2.58.296 with the durable managed-directives engine and v54 live; schema 54, 4 directive tables/7 indexes, v53 preserved, backup/retention healthy, registry 695, settings/env unchanged. Directives are active by default but unused (0 rows); live directive behavior remains to be exercised by the executor slices."
       }
     },
     "owner_inputs": [
@@ -17998,6 +18012,7 @@
     "ui_surface_priority": "1 native group Telegram panel; 2 compact Mini App; 3 web storefront; 4 admin management. One catalog, one checkout, one ledger, one runtime.",
     "price_semantics": "NULL/unset and 0 Stars mean free; >0 means Telegram Stars; global admin is free regardless; availability is a separate setting; invalid price is a config error. Free orders use the real execution path without invoice/secret/Stars and are not revenue.",
     "definition_of_done": "All v0.6 mandatory requirements plus owner clarifications: real executors for every product, native Telegram shop, free and paid scenarios, NULL/0/admin free, universal directives, semantic moderation, native votes, temporary personality, avatar, generation packages, server authorization, cancel/refund/restart recovery, emergency control, full user/admin UI, ordinary free bot capabilities preserved. Migrations/capabilities/unit tests/catalog/no startup errors alone are not completion.",
-    "migration_order": "v54 directives (2.58.296) -> v55 moderation -> v56 image credits -> v57 avatar; the avatar branch currently uses v56 and must be renumbered at assembly; never hand-edit user_version."
+    "migration_order": "v54 directives (2.58.296) -> v55 moderation -> v56 image credits -> v57 avatar; the avatar branch currently uses v56 and must be renumbered at assembly; never hand-edit user_version.",
+    "production": "2.58.296 (product 64ff7fc5a6, prod HEAD 3d0c0fce0), schema v54, health 200, directives engine live (0 rows), registry 695."
   }
 }
