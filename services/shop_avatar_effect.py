@@ -348,6 +348,98 @@ async def source_from_message(bot, message) -> AvatarSource:
                                     if isinstance(message_id, int) else None))
 
 
+async def build_session_from_quote(*, order, quote, store, assets, profile,
+                                   bot, db) -> AvatarSession:
+    """Create the durable avatar session from the frozen quote target.
+
+    Used by the shared panel/reply checkout before payment (preflight) and by
+    the executor as a restart/legacy fallback.  The image is resolved only
+    from server-side references; the user never pastes an id.
+    """
+    existing = await store.get(order.order_id)
+    if existing is not None:
+        return existing
+    target = _target_map(quote)
+    source = await _source_from_target(
+        target, bot=bot, assets=assets,
+        chat_id=order.origin_chat_id or order.chat_id)
+    paid = bool(quote.authorization_source is AuthorizationSource.STARS)
+    if source is None:
+        raise AvatarPurchaseError(
+            SOURCE_MISSING, message=avatar_user_error(SOURCE_MISSING,
+                                                      paid=paid))
+    try:
+        mime = validate_avatar_image(source.content, mime=source.mime)
+    except AvatarImageInvalid as exc:
+        raise AvatarPurchaseError(
+            SOURCE_INVALID, message=avatar_user_error(SOURCE_INVALID,
+                                                      paid=paid)) from exc
+    try:
+        baseline = await profile.current_photo(with_bytes=True)
+    except AvatarProfileError as exc:
+        raise AvatarPurchaseError(
+            BASELINE_MISSING, message=avatar_user_error(BASELINE_MISSING,
+                                                        paid=paid)) from exc
+    if baseline is None or not baseline.content:
+        raise AvatarPurchaseError(
+            BASELINE_MISSING, message=avatar_user_error(BASELINE_MISSING,
+                                                        paid=paid))
+    try:
+        baseline_mime = validate_avatar_image(
+            baseline.content, mime=baseline.mime or "image/jpeg")
+    except AvatarImageInvalid as exc:
+        raise AvatarPurchaseError(
+            BASELINE_MISSING, message=avatar_user_error(BASELINE_MISSING,
+                                                        paid=paid)) from exc
+    chat_id = order.origin_chat_id or order.chat_id
+    source_asset = await assets.save(
+        db, chat_id=chat_id, content=source.content, mime=mime,
+        kind=AVATAR_SOURCE_KIND, key=order.order_id)
+    try:
+        baseline_asset = await assets.save(
+            db, chat_id=chat_id, content=baseline.content,
+            mime=baseline_mime, kind=AVATAR_BASELINE_KIND,
+            key=order.order_id)
+    except Exception:
+        assets.delete(source_asset.asset_id)
+        raise
+    ref = action_refs.MediaRef(
+        ref_id=source_asset.asset_id, chat_scope=chat_id,
+        origin=source.origin, producer="shop_avatar",
+        sha256=source_asset.sha256)
+    now_ts = _timestamp(_utc_now())
+    session = AvatarSession(
+        order_id=order.order_id,
+        buyer_user_id=int(order.buyer_user_id),
+        chat_id=chat_id,
+        status=AvatarSessionStatus.PREVIEWED,
+        purchase_mode="user",
+        source_asset_id=source_asset.asset_id,
+        source_sha256=source_asset.sha256,
+        source_mime=mime,
+        source_origin=source.origin,
+        source_ref_json=json.dumps(ref.as_dict(), ensure_ascii=False,
+                                   sort_keys=True),
+        source_message_id=source.message_id,
+        baseline_asset_id=baseline_asset.asset_id,
+        baseline_file_unique_id=str(baseline.file_unique_id or ""),
+        duration_seconds=int(quote.duration_seconds or 0),
+        revision=1,
+        created_at=now_ts, updated_at=now_ts)
+    try:
+        await store.create(session)
+    except AvatarSessionExists as exc:
+        existing = await store.get(order.order_id)
+        assets.delete(source_asset.asset_id)
+        assets.delete(baseline_asset.asset_id)
+        if existing is not None:
+            return existing
+        raise AvatarPurchaseError(
+            "slot_occupied",
+            message="Сначала завершится текущее изменение аватара.") from exc
+    return session
+
+
 class AvatarPurchaseService:
     """Preview + confirmation over the existing ``ShopPaymentService``."""
 
@@ -476,6 +568,36 @@ class AvatarPurchaseService:
     async def _cleanup_assets(self, session: AvatarSession) -> None:
         self.assets.delete(session.source_asset_id)
         self.assets.delete(session.baseline_asset_id)
+
+    async def preflight_order(self, order, context=None) -> None:
+        """Server-side image + baseline check before any payment.
+
+        Called by ``ShopPaymentService`` for avatar checkout (generic panel /
+        web path).  A missing/invalid image or baseline aborts before an
+        invoice is created; the direct ``AvatarPurchaseService`` path already
+        has a session and this is idempotent.
+        """
+        if order.product_key is not ProductKey.AVATAR:
+            return
+        quote = order.quote
+        if quote is None:
+            raise AvatarPurchaseError(
+                "quote_required",
+                message="Не удалось подготовить аватар: нет предложения.")
+        existing = await self.store.get(order.order_id)
+        if existing is not None:
+            if existing.status in (AvatarSessionStatus.CANCELLED,
+                                   AvatarSessionStatus.FAILED,
+                                   AvatarSessionStatus.RESTORED,
+                                   AvatarSessionStatus.RESTORE_CONFLICT,
+                                   AvatarSessionStatus.SUPERSEDED):
+                raise AvatarPurchaseError(
+                    "session_terminal",
+                    message="Оформление аватара больше недействительно.")
+            return
+        await build_session_from_quote(
+            order=order, quote=quote, store=self.store, assets=self.assets,
+            profile=self.profile, bot=self.shop.bot, db=self.db)
 
     async def _mark(self, session: AvatarSession, *, status: str,
                     detail: str = "", **fields) -> AvatarSession:
@@ -888,83 +1010,14 @@ def build_avatar_effect_handler(*, store: AvatarStore,
                            order.order_id, exc_info=False)
 
     async def _session_from_order(order, quote) -> AvatarSession:
-        """Bridge the shared quote typed-target payload into a session.
-
-        The native panel/reply path may create the order through the generic
-        shop checkout; the image is then carried in the frozen quote.  This
-        fallback captures the baseline and persists the same durable session
-        facts before the effect, so the executor never needs a user-pasted id.
-        """
-        target = _target_map(quote)
-        source = await _source_from_target(
-            target, bot=bot, assets=assets,
-            chat_id=order.origin_chat_id or order.chat_id)
-        if source is None:
-            await _notify_failure(order, SOURCE_MISSING)
-            raise ShopEffectFailed(SOURCE_MISSING)
+        """Bridge the shared quote typed-target payload into a session."""
         try:
-            mime = validate_avatar_image(source.content, mime=source.mime)
-        except AvatarImageInvalid:
-            await _notify_failure(order, SOURCE_INVALID)
-            raise ShopEffectFailed(SOURCE_INVALID)
-        try:
-            baseline = await profile.current_photo(with_bytes=True)
-        except AvatarProfileError:
-            baseline = None
-        if baseline is None or not baseline.content:
-            await _notify_failure(order, BASELINE_MISSING)
-            raise ShopEffectFailed(BASELINE_MISSING)
-        try:
-            baseline_mime = validate_avatar_image(
-                baseline.content, mime=baseline.mime or "image/jpeg")
-        except AvatarImageInvalid:
-            await _notify_failure(order, BASELINE_MISSING)
-            raise ShopEffectFailed(BASELINE_MISSING)
-        chat_id = order.origin_chat_id or order.chat_id
-        source_asset = await assets.save(
-            db, chat_id=chat_id, content=source.content, mime=mime,
-            kind=AVATAR_SOURCE_KIND, key=order.order_id)
-        try:
-            baseline_asset = await assets.save(
-                db, chat_id=chat_id, content=baseline.content,
-                mime=baseline_mime, kind=AVATAR_BASELINE_KIND,
-                key=order.order_id)
-        except Exception:
-            assets.delete(source_asset.asset_id)
-            raise
-        ref = action_refs.MediaRef(
-            ref_id=source_asset.asset_id, chat_scope=chat_id,
-            origin=source.origin, producer="shop_avatar",
-            sha256=source_asset.sha256)
-        now_ts = _timestamp(_now())
-        session = AvatarSession(
-            order_id=order.order_id,
-            buyer_user_id=int(order.buyer_user_id),
-            chat_id=chat_id,
-            status=AvatarSessionStatus.PREVIEWED,
-            purchase_mode="user",
-            source_asset_id=source_asset.asset_id,
-            source_sha256=source_asset.sha256,
-            source_mime=mime,
-            source_origin=source.origin,
-            source_ref_json=json.dumps(ref.as_dict(), ensure_ascii=False,
-                                       sort_keys=True),
-            source_message_id=source.message_id,
-            baseline_asset_id=baseline_asset.asset_id,
-            baseline_file_unique_id=str(baseline.file_unique_id or ""),
-            duration_seconds=int(quote.duration_seconds or 0),
-            revision=1,
-            created_at=now_ts, updated_at=now_ts)
-        try:
-            await store.create(session)
-        except AvatarSessionExists:
-            existing = await store.get(order.order_id)
-            if existing is not None:
-                return existing
-            assets.delete(source_asset.asset_id)
-            assets.delete(baseline_asset.asset_id)
-            raise ShopEffectFailed(SESSION_MISSING)
-        return session
+            return await build_session_from_quote(
+                order=order, quote=quote, store=store, assets=assets,
+                profile=profile, bot=bot, db=db)
+        except AvatarPurchaseError as exc:
+            await _notify_failure(order, exc.reason)
+            raise ShopEffectFailed(exc.reason) from exc
 
     async def _mark(session: AvatarSession, *, status: str,
                     detail: str = "", **fields) -> AvatarSession:
@@ -1166,6 +1219,67 @@ class AvatarLifecycle:
         self.assets.delete(session.source_asset_id)
         self.assets.delete(session.baseline_asset_id)
 
+    async def _recover_applying(self, session: AvatarSession, *,
+                                now: datetime) -> dict:
+        """Reconcile a crash after ``_mark(APPLYING)``.
+
+        The worker checkpoint is already ``effect_started`` in this state, so
+        a restart never calls the effect handler.  We must decide here:
+        abort if the profile is still the baseline, accept an already applied
+        target if its id is known, otherwise restore the baseline instead of
+        applying a second time.
+        """
+        try:
+            current = await self.profile.current_photo(with_bytes=False)
+        except AvatarProfileError:
+            fresh = await self._mark(
+                session, status=AvatarSessionStatus.RESTORE_ATTENTION,
+                detail="apply_read_failed", last_error="apply_read_failed")
+            return {"order_id": session.order_id, "status": fresh.status}
+        current_id = _photo_id(current)
+        baseline_id = str(session.baseline_file_unique_id or "")
+        applied_id = str(session.applied_file_unique_id or "")
+        if ((baseline_id and current_id == baseline_id)
+                or (not baseline_id and not current_id)):
+            # No profile change.  The order will be failed/refunded by the
+            # worker/sweep; release the slot and remove the unused bytes.
+            fresh = await self._mark(
+                session, status=AvatarSessionStatus.CANCELLED,
+                detail="apply_aborted", last_error="")
+            await self._cleanup(session)
+            return {"order_id": session.order_id, "status": fresh.status}
+        if applied_id and current_id == applied_id:
+            now_ts = _timestamp(now)
+            applied_at = float(session.applied_at or now_ts)
+            expires_at = session.expires_at or (
+                applied_at + int(session.duration_seconds))
+            fresh = await self._mark(
+                session, status=AvatarSessionStatus.APPLIED,
+                detail="restart_applied", applied_at=applied_at,
+                expires_at=expires_at)
+            return {"order_id": session.order_id, "status": fresh.status}
+        if applied_id:
+            # The known target is not visible.  _restore distinguishes an
+            # already-restored baseline from an external change (conflict).
+            try:
+                fresh = await self.store.update(
+                    session.order_id, expected_revision=session.revision,
+                    changes={"status": AvatarSessionStatus.RESTORING,
+                             "updated_at": time.time()})
+            except (AvatarSessionConflict, AvatarSessionMissing):
+                fresh = await self.store.get(session.order_id) or session
+            return await self._restore(
+                fresh, now=now, reason="apply_restart_reconcile")
+        # The visible profile changed but the target id was never persisted.
+        # We cannot prove whether it is ours or an external change; restoring
+        # blindly could overwrite a newer profile.  Record attention and
+        # release the slot for the admin lane (F4) instead of double-applying.
+        fresh = await self._mark(
+            session, status=AvatarSessionStatus.RESTORE_ATTENTION,
+            detail="apply_outcome_unknown",
+            last_error="apply_outcome_unknown")
+        return {"order_id": session.order_id, "status": fresh.status}
+
     async def _restore(self, session: AvatarSession, *,
                        now: datetime, reason: str) -> dict:
         try:
@@ -1282,6 +1396,20 @@ class AvatarLifecycle:
                 continue
             results.append(await self._restore(
                 fresh, now=moment, reason="attention_retry"))
+        # Crash recovery for in-flight apply/restore.  These states are never
+        # revisited by the worker (checkpoint is already STARTED/DONE), so the
+        # maintenance cycle must reconcile them or the global slot stays held.
+        try:
+            in_progress = await self.store.list_in_progress()
+        except Exception:      # noqa: BLE001
+            in_progress = []
+        for session in in_progress[:self.batch]:
+            if session.status == AvatarSessionStatus.APPLYING:
+                results.append(await self._recover_applying(
+                    session, now=moment))
+            else:
+                results.append(await self._restore(
+                    session, now=moment, reason="restart_restore"))
         try:
             expired = await self.store.list_expired(now=now_ts)
             active = await self.store.list_active(now=now_ts)

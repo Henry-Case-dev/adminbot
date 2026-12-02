@@ -305,6 +305,7 @@ async def make_stack(tmp_path, *, price=15, admin=False, allowed=True,
     avatar = AvatarPurchaseService(
         shop=service, store=avatar_store, assets=assets, profile=profile,
         membership_port=membership, db=db, now_fn=lambda: NOW)
+    service.set_checkout_preflight(avatar.preflight_order)
     lifecycle = AvatarLifecycle(
         store=avatar_store, assets=assets, profile=profile, db=db,
         now_fn=lambda: NOW)
@@ -619,43 +620,40 @@ async def test_quote_target_media_ref_survives_to_executor(tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_executor_rejects_missing_image_with_human_error(tmp_path):
+async def test_generic_avatar_without_image_is_refused_before_payment(tmp_path):
     stack = await make_stack(tmp_path, price=15,
                              catalog_cls=AvatarTargetCatalog)
     try:
-        order_id, _job_id = await paid_generic_avatar(stack, target=None)
-        tick = await stack.worker.tick()
-        assert tick and tick[0].status == "failed"
-        order = stack.store.get(order_id)
-        assert order.status is OrderStatus.FAILED
-        assert order.financial_state is FinancialState.REFUND_PENDING
-        assert stack.bot.messages
-        text = stack.bot.messages[-1][1]
-        assert "изображение не получено" in text
-        assert "Звёзды вернутся" in text
-        assert "source_missing" not in text
-        assert "file_id" not in text
+        with pytest.raises(AvatarPurchaseError) as exc:
+            await stack.service.start_purchase(
+                ProductKey.AVATAR, user_id=BUYER, chat_id=CHAT,
+                duration_seconds=3600, target=None, now=NOW)
+        assert exc.value.reason == "source_missing"
+        assert "изображение не получено" in exc.value.message
+        assert len(stack.bot.invoices) == 0
+        orders = stack.store.list_by_user(BUYER)
+        assert all(order.payment is None for order in orders)
+        assert all(order.status is not OrderStatus.PAID for order in orders)
     finally:
         await close_stack(stack)
 
 
 @pytest.mark.asyncio
-async def test_executor_rejects_invalid_image_with_human_error(tmp_path):
+async def test_generic_avatar_invalid_image_is_refused_before_payment(tmp_path):
     stack = await make_stack(tmp_path, price=15,
                              catalog_cls=AvatarTargetCatalog,
                              bot_source=b"not an image")
     try:
-        order_id, _job_id = await paid_generic_avatar(
-            stack, target={"file_id": "photo-bad", "origin": "sent"})
-        tick = await stack.worker.tick()
-        assert tick and tick[0].status == "failed"
-        order = stack.store.get(order_id)
-        assert order.status is OrderStatus.FAILED
-        assert stack.bot.messages
-        text = stack.bot.messages[-1][1]
-        assert "изображение не подходит" in text
-        assert "PNG или JPEG" in text
-        assert "source_invalid" not in text
+        with pytest.raises(AvatarPurchaseError) as exc:
+            await stack.service.start_purchase(
+                ProductKey.AVATAR, user_id=BUYER, chat_id=CHAT,
+                duration_seconds=3600,
+                target={"file_id": "photo-bad", "origin": "sent"}, now=NOW)
+        assert exc.value.reason == "source_invalid"
+        assert "PNG или JPEG" in exc.value.message
+        assert len(stack.bot.invoices) == 0
+        orders = stack.store.list_by_user(BUYER)
+        assert all(order.payment is None for order in orders)
     finally:
         await close_stack(stack)
 
@@ -1047,6 +1045,103 @@ async def test_restart_reconciles_applied_profile_without_second_apply(
 
 async def _truthy():
     return True
+
+
+@pytest.mark.asyncio
+async def test_restart_after_applying_without_profile_change_releases_slot(
+        tmp_path):
+    stack = await make_stack(tmp_path, price=15)
+    try:
+        _preview, order_id, _job_id = await paid_avatar(stack)
+        order = stack.store.get(order_id)
+        stack.orders.start_execution(
+            order_id, expected_version=order.version,
+            idempotency_key=f"test-start:{order_id}", now=NOW)
+        session = await stack.avatar_store.get(order_id)
+        await stack.avatar_store.update(
+            order_id, expected_revision=session.revision,
+            changes={"status": AvatarSessionStatus.APPLYING})
+        calls = len(stack.profile.set_calls)
+        results = await stack.lifecycle.sweep(now=NOW)
+        assert any(item["order_id"] == order_id for item in results)
+        session = await stack.avatar_store.get(order_id)
+        assert session.status == AvatarSessionStatus.CANCELLED
+        assert session.last_error == ""
+        assert len(stack.profile.set_calls) == calls
+        assert stack.profile.unique == "base-unique"
+        assert stack.assets.load(session.source_asset_id) is None
+        assert stack.assets.load(session.baseline_asset_id) is None
+        assert await stack.avatar_store.list_in_progress() == []
+        # Release the shop slot too and prove a new preview can start.
+        fresh = stack.store.get(order_id)
+        stack.orders.mark_failed(
+            order_id, expected_version=fresh.version,
+            idempotency_key=f"test-fail:{order_id}",
+            failure_reason="test_abort", now=NOW)
+        new = await stack.avatar.prepare(
+            source=AvatarSource(OTHER_IMAGE, "image/png", "sent"),
+            user_id=OTHER, chat_id=CHAT, duration_seconds=3600)
+        assert new.session.status == AvatarSessionStatus.PREVIEWED
+    finally:
+        await close_stack(stack)
+
+
+@pytest.mark.asyncio
+async def test_restart_inside_restore_completes_baseline_restoration(
+        tmp_path):
+    stack = await make_stack(tmp_path, price=15)
+    try:
+        _preview, order_id, _job_id = await paid_avatar(stack)
+        await stack.worker.tick()
+        session = await stack.avatar_store.get(order_id)
+        assert stack.profile.unique == session.applied_file_unique_id
+        await stack.avatar_store.update(
+            order_id, expected_revision=session.revision,
+            changes={"status": AvatarSessionStatus.RESTORING})
+        results = await stack.lifecycle.sweep(now=NOW)
+        assert any(item["order_id"] == order_id for item in results)
+        session = await stack.avatar_store.get(order_id)
+        assert session.status == AvatarSessionStatus.RESTORED
+        assert stack.profile.unique == "base-unique"
+        assert stack.assets.load(session.source_asset_id) is None
+        assert stack.assets.load(session.baseline_asset_id) is None
+        assert await stack.avatar_store.list_in_progress() == []
+        # Idempotent restart: a second sweep does not restore again.
+        calls = len(stack.profile.set_calls)
+        await stack.lifecycle.sweep(now=NOW)
+        assert len(stack.profile.set_calls) == calls
+    finally:
+        await close_stack(stack)
+
+
+@pytest.mark.asyncio
+async def test_restart_after_unknown_apply_does_not_double_apply(tmp_path):
+    stack = await make_stack(tmp_path, price=15)
+    try:
+        _preview, order_id, _job_id = await paid_avatar(stack)
+        order = stack.store.get(order_id)
+        stack.orders.start_execution(
+            order_id, expected_version=order.version,
+            idempotency_key=f"test-start:{order_id}", now=NOW)
+        # Simulate setMyProfilePhoto succeeded but the applied id was not
+        # persisted, then the process died.
+        await stack.profile.set_photo(PNG, "image/png")
+        session = await stack.avatar_store.get(order_id)
+        await stack.avatar_store.update(
+            order_id, expected_revision=session.revision,
+            changes={"status": AvatarSessionStatus.APPLYING})
+        assert len(stack.profile.set_calls) == 1
+        results = await stack.lifecycle.sweep(now=NOW)
+        assert any(item["order_id"] == order_id for item in results)
+        session = await stack.avatar_store.get(order_id)
+        assert session.status == AvatarSessionStatus.RESTORE_ATTENTION
+        assert session.last_error == "apply_outcome_unknown"
+        # No second avatar apply; the profile is left for admin resolution.
+        assert len(stack.profile.set_calls) == 1
+        assert stack.profile.unique != "base-unique"
+        assert await stack.avatar_store.list_in_progress() == []
+    finally:
+        await close_stack(stack)
 
 
 @pytest.mark.asyncio

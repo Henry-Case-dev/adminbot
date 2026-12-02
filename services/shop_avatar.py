@@ -93,13 +93,13 @@ SHOP_AVATAR_INDEX_DDL = (
     f"ON {SHOP_AVATAR_EVENTS_TABLE} (order_id, event_id)",
     # One global avatar slot.  Open/uncertain states are unique per slot; a
     # cancelled/failed/restored session releases the slot.  restore_attention
-    # and restore_conflict deliberately keep it occupied until the profile
-    # state is reconciled, so a new purchase never captures a temporary photo
-    # as its baseline.
+    # and restore_conflict deliberately do not keep the slot occupied: the
+    # maintenance recovery has already stopped applying, and admin resolution
+    # (F4) owns the remaining uncertainty.
     f"CREATE UNIQUE INDEX IF NOT EXISTS idx_shop_avatar_single_open "
     f"ON {SHOP_AVATAR_SESSIONS_TABLE} (slot_key) "
     "WHERE status IN ('previewed','checkout','authorized','applying',"
-    "'applied','restoring','restore_attention','restore_conflict')",
+    "'applied','restoring')",
 )
 
 SHOP_AVATAR_DDL = (
@@ -264,6 +264,7 @@ class AvatarStore(Protocol):
     async def list_expired(self, *, now: float) -> list[AvatarSession]: ...
     async def list_stale_previews(self, *, before: float) -> list[AvatarSession]: ...
     async def list_attention(self) -> list[AvatarSession]: ...
+    async def list_in_progress(self) -> list[AvatarSession]: ...
     async def append_event(self, order_id: str, event: str,
                            detail: str = "") -> None: ...
     async def list_events(self, order_id: str) -> list[dict]: ...
@@ -340,6 +341,14 @@ class InMemoryAvatarStore:
                 if s.status == AvatarSessionStatus.RESTORE_ATTENTION
             ]
 
+    async def list_in_progress(self) -> list[AvatarSession]:
+        with self._lock:
+            return [
+                s for s in self._sessions.values()
+                if s.status in (AvatarSessionStatus.APPLYING,
+                                AvatarSessionStatus.RESTORING)
+            ]
+
     async def append_event(self, order_id: str, event: str,
                            detail: str = "") -> None:
         with self._lock:
@@ -387,6 +396,10 @@ class SQLiteAvatarStore:
                     f"ALTER TABLE {SHOP_AVATAR_SESSIONS_TABLE} "
                     "ADD COLUMN slot_key TEXT NOT NULL DEFAULT 'global'")
             self._conn.execute(SHOP_AVATAR_EVENTS_DDL)
+            # Replace the previous slot index if an earlier candidate created
+            # it (attention states are intentionally released).
+            self._conn.execute(
+                "DROP INDEX IF EXISTS idx_shop_avatar_single_open")
             for statement in SHOP_AVATAR_INDEX_DDL:
                 self._conn.execute(statement)
             self._conn.commit()
@@ -497,6 +510,14 @@ class SQLiteAvatarStore:
             rows = self._conn.execute(
                 f"SELECT * FROM {SHOP_AVATAR_SESSIONS_TABLE} WHERE status=?",
                 (AvatarSessionStatus.RESTORE_ATTENTION,)).fetchall()
+        return [_row_to_session(dict(row)) for row in rows]
+
+    async def list_in_progress(self) -> list[AvatarSession]:
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT * FROM {SHOP_AVATAR_SESSIONS_TABLE} WHERE status IN (?,?)",
+                (AvatarSessionStatus.APPLYING,
+                 AvatarSessionStatus.RESTORING)).fetchall()
         return [_row_to_session(dict(row)) for row in rows]
 
     async def append_event(self, order_id: str, event: str,
@@ -769,7 +790,7 @@ def price_label(quote, *, admin_mode: bool = False) -> str:
     if admin_mode:
         return "Бесплатный запуск администратора"
     if quote is None:
-        return "Цена не задана"
+        return "Бесплатно"
     if int(getattr(quote, "actual_price_xtr", 0) or 0) <= 0:
         return "Бесплатно"
     return f"{int(quote.actual_price_xtr)} ⭐"

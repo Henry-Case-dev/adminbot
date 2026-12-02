@@ -1190,6 +1190,8 @@ async def on_startup():
                     shop=_shop_service, store=_avatar_store,
                     assets=_avatar_assets, profile=_avatar_profile,
                     membership_port=_ShopMembership(bot), db=db)
+                _shop_service.set_checkout_preflight(
+                    _avatar_service.preflight_order)
                 setup_avatar_shop(_avatar_service)
                 _avatar_lifecycle_ref = _AvatarLifecycle(
                     store=_avatar_store, assets=_avatar_assets,

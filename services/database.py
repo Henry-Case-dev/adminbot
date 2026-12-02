@@ -1908,8 +1908,10 @@ _SCHEMA_VERSION_SHOP = 53
 
 # ── SHOP-AVATAR-SLICE (EPIC-LIVING-PERSONALITY §8.2-8.3) — begin ────────────
 # v56 — durable avatar sessions/events.  The release assembler MUST renumber
-# this step so it runs after the personality/directive candidates v54/v55;
-# the DDL is additive and does not read or change their tables.
+# this step so it runs after the personality/directive candidates v54/v55.
+# Assembly order: v54 -> v55 -> v56 -> v57.  Standalone v56 rollback is 53;
+# assembled v57 rollback is 56.  The DDL is additive and does not read or
+# change the other candidates' tables.
 _SCHEMA_VERSION_SHOP_AVATAR = 56
 # ── SHOP-AVATAR-SLICE — end ─────────────────────────────────────────────────
 
@@ -4123,7 +4125,8 @@ class DatabaseService:
         verbatim.  No existing shop/grants table is changed, no backfill is
         required, a repeat run is a no-op (``CREATE ... IF NOT EXISTS``), and
         old code does not read these tables (cold revert is safe).
-        Rollback: DROP the two tables + ``PRAGMA user_version = 55``.
+        Standalone v56 rollback: DROP the two tables + ``PRAGMA user_version = 53``.
+        Assembled v57 rollback: DROP the two tables + ``PRAGMA user_version = 56``.
         """
         from services import shop_avatar
         for statement in shop_avatar.SHOP_AVATAR_DDL:
