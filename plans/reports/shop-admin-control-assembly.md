@@ -5,8 +5,10 @@
 
 - **Base:** `0c71bf462` (production 2.58.297, schema v57)
 - **Branch:** `shop-admin-control`
-- **Product commit:** `b06c0f9cf0b6c531beb095ed0d1fd7028bd436fa`
-  (tree `50a3a3f9e3d3be703fcf67f5d3e52781147c258c`)
+- **Product commits:** `b06c0f9cf0b6c531beb095ed0d1fd7028bd436fa`
+  (tree `50a3a3f9e3d3be703fcf67f5d3e52781147c258c`) and follow-up UI fix
+  `a8dfae51acd6d94453518fe073dd48f44e618611`
+  (tree `021718debd579db01641aabf577b4cfa302fecf7`)
 - **Docs commit:** this file (separate commit)
 - **Deploy:** not performed (not assigned); no push.
 - **Worktree:** dedicated `epic-living-personality-87cdd6f210cf-46aa48a6`,
