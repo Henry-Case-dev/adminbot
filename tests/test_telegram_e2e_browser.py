@@ -43,10 +43,12 @@ from tools.telegram_e2e.diagnostics import (
     BROWSER_UNAVAILABLE,
     DISMISS_SECURITY_NOTICE,
     EMBEDDED_TAB_TOP_LEVEL_ONLY,
+    FIX_CREDENTIALS,
     REAUTHORIZE_ACCOUNT,
     TELE_CREDENTIALS_MISSING,
     TELE_NOT_AUTHORIZED,
     TELE_READY,
+    TELE_REVOKED,
     TELE_SESSION_MISSING,
     USE_BROWSER,
     USE_TELETHON,
@@ -1660,3 +1662,77 @@ def test_cli_redacts_browser_profile_and_cdp_credentials(monkeypatch):
     for secret in ("cdpuser", "cdppass", "9222"):
         assert secret not in redacted
     assert "<redacted>" in redacted
+
+
+def test_require_authenticated_security_notice_is_not_auth():
+    report = classify_auth(
+        PageState(notices=("Someone just got access to your messages!",))
+    )
+    assert report.state == SECURITY_NOTICE
+    with pytest.raises(BrowserUiError) as info:
+        require_authenticated(report)
+    assert "not a logout" in str(info.value)
+
+
+def test_chat_visible_with_logout_notice_is_not_authenticated():
+    report = classify_auth(
+        PageState(
+            chat_title="Тестовая",
+            notices=("You have logged out of your account",),
+            ui_variant="a",
+        )
+    )
+    assert report.state != AUTHENTICATED
+    assert report.state == UNKNOWN
+
+
+def test_plan_diagnosis_telethon_revoked_reauthorizes_account():
+    diagnosis = plan_diagnosis(
+        telethon_state=TELE_REVOKED,
+        browser_state=LOGIN_REQUIRED,
+        browser_reason="persisted_profile_login_required",
+    )
+    assert diagnosis.recommended_transport == REAUTHORIZE_ACCOUNT
+    assert "re-authorize" in diagnosis.message.lower()
+    assert diagnosis.embedded_tab_top_level_only is False
+
+
+def test_plan_diagnosis_missing_credentials_uses_fix_credentials_branch():
+    diagnosis = plan_diagnosis(
+        telethon_state=TELE_CREDENTIALS_MISSING,
+        browser_state=BROWSER_UNAVAILABLE,
+    )
+    assert diagnosis.recommended_transport == FIX_CREDENTIALS
+    assert diagnosis.next_action == FIX_CREDENTIALS
+    assert diagnosis.embedded_tab_top_level_only is True
+
+
+def test_diagnose_fresh_profile_is_reported_without_creating_it(monkeypatch):
+    import uuid
+
+    import tools.telegram_e2e.__main__ as cli
+    from tools.telegram_e2e.client import DEFAULT_SESSION_DIR
+
+    # The durable profile must live outside the repo and outside temp, so a
+    # unique path under the workflow data dir is used and merely inspected.
+    profile = DEFAULT_SESSION_DIR / f"fresh-diagnose-{uuid.uuid4().hex}"
+    monkeypatch.setenv(cli.PROFILE_ENV, str(profile))
+
+    async def boom(*args, **kwargs):
+        raise AssertionError(
+            "diagnose must not launch a browser for a fresh persistent profile"
+        )
+
+    monkeypatch.setattr(cli, "check_browser_auth", boom)
+    args = types.SimpleNamespace(
+        skip_browser=False,
+        cdp=None,
+        browser_profile=None,
+        browser_headless=None,
+    )
+    state, reason, notice = asyncio.run(cli._probe_browser_state(args))
+
+    assert state == LOGIN_REQUIRED
+    assert reason == "fresh_context_login_required"
+    assert notice is False
+    assert not profile.exists()

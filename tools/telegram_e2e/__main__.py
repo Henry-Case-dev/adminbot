@@ -27,12 +27,15 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import unquote, urlsplit
 
+from tools.telegram_e2e import browser_auth
 from tools.telegram_e2e.browser import (
+    MODE_PERSISTENT,
     PROFILE_ENV,
     BrowserRunner,
     BrowserSession,
     check_browser_auth,
     open_browser_runner,
+    profile_persistence,
     resolve_browser_profile_dir,
     resolve_browser_target,
 )
@@ -477,10 +480,31 @@ async def _probe_telethon_state(args: argparse.Namespace) -> str:
 async def _probe_browser_state(
     args: argparse.Namespace,
 ) -> tuple[str, str, bool]:
-    """Read-only browser probe; never resets or deletes the profile."""
+    """Read-only browser probe; never resets or deletes the profile.
+
+    A persistent profile that does not exist yet is reported as a fresh
+    login-required context *without launching Chromium*: launching would
+    create the profile directory and write browser files, which a read-only
+    diagnostic must not do.  An existing profile (or CDP attach) is probed
+    normally.
+    """
     if getattr(args, "skip_browser", False):
         return BROWSER_NOT_CHECKED, "", False
     try:
+        target = resolve_browser_target(
+            cdp=getattr(args, "cdp", None),
+            profile=getattr(args, "browser_profile", None),
+        )
+        if (
+            target.mode == MODE_PERSISTENT
+            and profile_persistence(target.profile_dir)
+            == browser_auth.FRESH_CONTEXT
+        ):
+            return (
+                browser_auth.LOGIN_REQUIRED,
+                "fresh_context_login_required",
+                False,
+            )
         report = await check_browser_auth(
             cdp=args.cdp,
             profile=args.browser_profile,

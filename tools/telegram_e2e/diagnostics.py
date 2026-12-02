@@ -2,10 +2,14 @@
 
 The harness is executed in several roles with different reach:
 
-* top-level OpenCode session — has ``browser``/``browse`` MCP tools and can
-  drive the already-authenticated embedded Telegram Web tab;
-* subagent (Builder/Reviewer/DevOps) — has no browser MCP tools at all, so that
-  embedded tab is unreachable even though it exists;
+* top-level OpenCode session — can drive the already-authenticated embedded
+  Telegram Web tab through its browser MCP tooling;
+* subagent (Builder/Reviewer/DevOps) — *does* receive its own ``browse``,
+  Playwright and browser-use tools, but they are separate sessions:
+  ``browse.status()`` reports ``connected=true`` with ``browse.tabs`` empty, and
+  the Playwright MCP uses its own pipe-bound profile. The owner's authenticated
+  OpenCode embedded tab is therefore not exposed to a subagent. That is a
+  tab-visibility limitation, not an absence of browser tooling;
 * plain tool venv — Telethon over MTProto and/or the durable Playwright
   profile.
 
@@ -53,10 +57,15 @@ INTERACTIVE_LOGIN = "interactive_login_required"
 
 EMBEDDED_TAB_GUIDANCE = (
     "An authenticated Telegram Web tab in the OpenCode embedded browser "
-    "(canonical chat «Тестовая») is usable only by the top-level session "
-    "through the browser/browse MCP; subagent sessions have no browser MCP "
-    "tools. Do not reset, clear or delete the browser profile. Use one tab "
-    "exclusively at a time and re-check the canonical chat before every action."
+    "(canonical chat «Тестовая») is exposed only to the top-level session. A "
+    "subagent does receive browse/Playwright/browser-use tools, but they are "
+    "separate sessions: browse.status() shows connected=true while browse.tabs "
+    "is empty, and the Playwright MCP uses its own pipe-bound profile, so the "
+    "owner's embedded tab is top-level only. This is a tab-visibility "
+    "limitation, not an absent browser tool: a subagent must still run the "
+    "browser check it has. Do not reset, clear or delete any browser profile. "
+    "Use one tab exclusively at a time and re-check the canonical chat before "
+    "every action."
 )
 
 
@@ -131,6 +140,40 @@ def plan_diagnosis(
             message=(
                 "An automated browser session is authenticated; use the "
                 "browser transport (CDP attach or the durable profile)."
+            ),
+        )
+
+    if telethon_state == TELE_REVOKED:
+        return Diagnosis(
+            recommended_transport=REAUTHORIZE_ACCOUNT,
+            next_action=browser_auth.NEXT_REAUTHORIZE_ACCOUNT,
+            telethon_state=telethon_state,
+            browser_state=browser_state,
+            browser_reason=browser_reason,
+            embedded_tab_top_level_only=False,
+            security_notice=security_notice,
+            message=(
+                "The Telethon session is revoked or unregistered. Re-authorize "
+                "the dedicated test account (a one-time owner action) without "
+                "terminating other sessions or changing security settings. This "
+                "is not inferred from a browser login screen."
+            ),
+        )
+
+    if telethon_state == TELE_CREDENTIALS_MISSING:
+        return Diagnosis(
+            recommended_transport=FIX_CREDENTIALS,
+            next_action=FIX_CREDENTIALS,
+            telethon_state=telethon_state,
+            browser_state=browser_state,
+            browser_reason=browser_reason,
+            embedded_tab_top_level_only=True,
+            security_notice=security_notice,
+            message=(
+                "Telethon credentials (TELEGRAM_API_ID/TELEGRAM_API_HASH) are "
+                "not configured for the harness. Configure them in the tool or "
+                "gateway environment. The authenticated embedded tab remains "
+                "top-level only."
             ),
         )
 

@@ -159,6 +159,7 @@ def classify_auth(state: PageState) -> BrowserAuthReport:
     """
     combined = tuple(state.notices) + tuple(state.console_lines)
     security_notice = _contains_notice(combined, SECURITY_NOTICE_MARKERS)
+    logout_notice = _contains_notice(combined, LOGOUT_NOTICE_MARKERS)
 
     marker = _contains_any(combined, REVOCATION_MARKERS)
     if marker is not None:
@@ -174,7 +175,12 @@ def classify_auth(state: PageState) -> BrowserAuthReport:
         )
 
     if state.has_composer or (
-        state.chat_title and not (state.has_qr or state.has_login_form)
+        state.chat_title
+        and not (state.has_qr or state.has_login_form)
+        # A "you have logged out" notice contradicts a merely-visible chat
+        # header (e.g. a stale frame); do not call that authenticated.  A
+        # visible composer is stronger positive evidence and is kept above.
+        and not logout_notice
     ):
         # Positive page evidence: the composer is loaded or a real chat header
         # is visible.  A missing composer on its own is not a login screen.
@@ -209,7 +215,7 @@ def classify_auth(state: PageState) -> BrowserAuthReport:
             # CDP attach: the profile is not ours, so neither claim is safe.
             reason = "login_required"
             next_action = NEXT_VERIFY_TAB
-        if _contains_notice(combined, LOGOUT_NOTICE_MARKERS):
+        if logout_notice:
             reason += "+logged_out_notice"
         if security_notice:
             reason += "+security_notice"

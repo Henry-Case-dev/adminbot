@@ -200,9 +200,10 @@ async def open_transport(
         hint = ""
         if isinstance(exc, (BrowserLoginRequired, BrowserSessionRevoked)):
             hint = (
-                "; the durable browser profile needs attention and an "
-                "authenticated embedded Telegram Web tab is usable only by the "
-                "top-level session (subagents have no browser MCP) - run "
+                "; the durable browser profile needs attention. A subagent "
+                "still has browse/Playwright/browser-use tools, but the "
+                "authenticated embedded Telegram Web tab is exposed only to the "
+                "top-level session, so it is top-level only - run "
                 "`python -m tools.telegram_e2e diagnose`"
             )
         raise TransportUnavailable(
