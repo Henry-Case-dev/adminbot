@@ -3,6 +3,7 @@
 Examples::
 
     python -m tools.telegram_e2e whoami
+    python -m tools.telegram_e2e diagnose
     python -m tools.telegram_e2e send --text "hello"
     python -m tools.telegram_e2e send --album a.jpg b.jpg --caption "album"
     python -m tools.telegram_e2e reply --message-id 123 --text "reply"
@@ -41,7 +42,33 @@ from tools.telegram_e2e.client import (
     resolve_session_path,
     safe_disconnect,
 )
-from tools.telegram_e2e.errors import ScenarioError, TelegramE2EError
+from tools.telegram_e2e.diagnostics import (
+    BROWSER_NOT_CHECKED,
+    BROWSER_UNAVAILABLE,
+    EMBEDDED_TAB_TOP_LEVEL_ONLY,
+    FIX_CREDENTIALS,
+    REAUTHORIZE_ACCOUNT,
+    TELE_CREDENTIALS_MISSING,
+    TELE_NOT_AUTHORIZED,
+    TELE_READY,
+    TELE_REVOKED,
+    TELE_SESSION_MISSING,
+    TELE_UNAVAILABLE,
+    USE_BROWSER,
+    USE_TELETHON,
+    plan_diagnosis,
+)
+from tools.telegram_e2e.errors import (
+    BrowserAuthError,
+    BrowserUnavailable,
+    CredentialsMissing,
+    NotAuthorized,
+    SafetyError,
+    ScenarioError,
+    SessionRevoked,
+    TelegramE2EError,
+    TelethonUnavailable,
+)
 from tools.telegram_e2e.runner import (
     TelegramRunner,
     run_scenario_spec,
@@ -60,6 +87,14 @@ _BROWSER_EXIT_CODES = {
     "login_required": 3,
     "server_revoked": 4,
     "unknown": 5,
+    "security_notice": 7,
+}
+_DIAGNOSE_EXIT_CODES = {
+    USE_TELETHON: 0,
+    USE_BROWSER: 0,
+    EMBEDDED_TAB_TOP_LEVEL_ONLY: 6,
+    REAUTHORIZE_ACCOUNT: 4,
+    FIX_CREDENTIALS: 2,
 }
 
 
@@ -106,6 +141,14 @@ def _build_parser() -> argparse.ArgumentParser:
     sub.add_parser(
         "browser-check",
         help="report authenticated / login_required / server_revoked",
+    )
+    diagnose = sub.add_parser(
+        "diagnose",
+        help="probe MTProto and browser read-only and recommend the next transport",
+    )
+    diagnose.add_argument(
+        "--skip-browser", action="store_true",
+        help="do not launch/attach the browser (report telethon only)",
     )
 
     send = sub.add_parser("send", help="send a text or media message")
@@ -253,6 +296,11 @@ def _dry_run(args: argparse.Namespace, chat_id: int) -> int:
         result["note"] = (
             "would open the browser transport and report the auth state"
         )
+    elif args.command == "diagnose":
+        result["note"] = (
+            "would probe MTProto and the browser read-only and recommend the "
+            "next transport without resetting any profile or session"
+        )
     print(json.dumps(result, ensure_ascii=False, indent=2, default=str))
     return 0
 
@@ -383,6 +431,88 @@ async def _run_browser_check(args: argparse.Namespace) -> int:
     return _BROWSER_EXIT_CODES.get(str(report.get("state")), 5)
 
 
+def _telethon_session_present(base: Path) -> bool:
+    """Check for an existing session file without creating one."""
+    if base.is_file():
+        return True
+    return Path(str(base) + ".session").is_file()
+
+
+async def _probe_telethon_state(args: argparse.Namespace) -> str:
+    """Read-only MTProto probe; never authorizes or creates a session."""
+    base = resolve_session_path(args.session)
+    if not _telethon_session_present(base):
+        return TELE_SESSION_MISSING
+    try:
+        probe = connect_client(session_path=args.session, proxy=args.proxy)
+        timeout = getattr(args, "telethon_probe_timeout", 0) or 0
+        if timeout and timeout > 0:
+            client = await asyncio.wait_for(probe, timeout)
+        else:
+            client = await probe
+    except asyncio.TimeoutError:
+        return TELE_UNAVAILABLE
+    except CredentialsMissing:
+        return TELE_CREDENTIALS_MISSING
+    except TelethonUnavailable:
+        return TELE_UNAVAILABLE
+    except SessionRevoked:
+        return TELE_REVOKED
+    except NotAuthorized:
+        return TELE_NOT_AUTHORIZED
+    except SafetyError:
+        raise
+    except (OSError, ValueError):
+        return TELE_UNAVAILABLE
+    except Exception:
+        # Third-party transport errors are reduced to a fixed state; their
+        # text can contain a session path and is never printed.
+        return TELE_UNAVAILABLE
+    try:
+        return TELE_READY
+    finally:
+        await safe_disconnect(client)
+
+
+async def _probe_browser_state(
+    args: argparse.Namespace,
+) -> tuple[str, str, bool]:
+    """Read-only browser probe; never resets or deletes the profile."""
+    if getattr(args, "skip_browser", False):
+        return BROWSER_NOT_CHECKED, "", False
+    try:
+        report = await check_browser_auth(
+            cdp=args.cdp,
+            profile=args.browser_profile,
+            headless=args.browser_headless,
+        )
+    except (BrowserUnavailable, BrowserAuthError, OSError):
+        return BROWSER_UNAVAILABLE, "", False
+    state = str(report.get("state") or "unknown")
+    reason = str(report.get("reason") or "")
+    return state, reason, bool(report.get("security_notice"))
+
+
+async def _run_diagnose(args: argparse.Namespace) -> int:
+    telethon_state = await _probe_telethon_state(args)
+    browser_state, browser_reason, security_notice = await _probe_browser_state(args)
+    diagnosis = plan_diagnosis(
+        telethon_state=telethon_state,
+        browser_state=browser_state,
+        browser_reason=browser_reason,
+        security_notice=security_notice,
+    )
+    payload = diagnosis.as_dict()
+    payload["browser_checked"] = not getattr(args, "skip_browser", False)
+    print(
+        _redact(
+            json.dumps(payload, ensure_ascii=False, indent=2, default=str),
+            args,
+        )
+    )
+    return _DIAGNOSE_EXIT_CODES.get(diagnosis.recommended_transport, 5)
+
+
 async def _run(args: argparse.Namespace) -> int:
     chat_id = assert_test_chat(
         args.chat_id if args.chat_id is not None else TEST_CHAT_ID
@@ -391,6 +521,8 @@ async def _run(args: argparse.Namespace) -> int:
         return _dry_run(args, chat_id)
     if args.command == "browser-check":
         return await _run_browser_check(args)
+    if args.command == "diagnose":
+        return await _run_diagnose(args)
 
     opened = await open_transport(
         args.transport,

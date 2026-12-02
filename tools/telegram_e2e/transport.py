@@ -25,6 +25,8 @@ from dataclasses import dataclass
 from typing import Any, Awaitable, Callable
 
 from tools.telegram_e2e.errors import (
+    BrowserLoginRequired,
+    BrowserSessionRevoked,
     CredentialsMissing,
     FloodWaitExceeded,
     NotAuthorized,
@@ -195,9 +197,17 @@ async def open_transport(
         if isinstance(exc, (KeyboardInterrupt, SystemExit)):
             raise
         browser_error = _error_name(exc)
+        hint = ""
+        if isinstance(exc, (BrowserLoginRequired, BrowserSessionRevoked)):
+            hint = (
+                "; the durable browser profile needs attention and an "
+                "authenticated embedded Telegram Web tab is usable only by the "
+                "top-level session (subagents have no browser MCP) - run "
+                "`python -m tools.telegram_e2e diagnose`"
+            )
         raise TransportUnavailable(
             "no Telegram E2E transport could be opened: "
-            f"telethon={telethon_error}, browser={browser_error}"
+            f"telethon={telethon_error}, browser={browser_error}{hint}"
         ) from exc
 
     return OpenedTransport(

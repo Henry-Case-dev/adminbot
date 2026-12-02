@@ -35,6 +35,7 @@ from tools.telegram_e2e import browser_auth
 from tools.telegram_e2e.browser_auth import (
     AUTHENTICATED,
     LOGIN_REQUIRED,
+    SECURITY_NOTICE,
     SERVER_REVOKED,
     BrowserAuthReport,
     PageState,
@@ -389,6 +390,11 @@ def require_authenticated(report: BrowserAuthReport) -> None:
             "Telegram Web needs an interactive sign-in "
             f"({report.reason}); a logged-out context is not proof of "
             "server-side revocation"
+        )
+    if report.state == SECURITY_NOTICE:
+        raise BrowserUiError(
+            "Telegram Web shows a security notice, which is not a logout "
+            f"({report.reason}); dismiss it and verify the composer"
         )
     raise BrowserUiError(
         "Telegram Web page is not recognizable as a logged-in chat "

@@ -13,29 +13,61 @@ correlation with Adminbot's own durable records.
 This is permanent infrastructure, not a one-off script. Do not build a second
 dev harness or an always-on LLM tester.
 
-## Two transports, one CLI
+## Transport order and roles
 
-`tools/telegram_e2e/` has one primitive surface and two executors:
+Selection is explicit and honest, in this fixed order:
 
-| transport | path | when |
-|---|---|---|
-| `telethon` | MTProto + dedicated session file | preferred whenever installed, reachable and authorized |
-| `browser` | Telegram Web in an authenticated browser | full fallback when MTProto is unreachable |
-| `auto` (default) | telethon probe → browser | Telethon wins when usable; otherwise the browser |
+1. an **authorized MTProto session** (`telethon`);
+2. the **durable saved browser session** (CDP attach or persistent profile);
+3. **embedded-tab guidance** for the top-level session.
+
+A subagent (Builder/Reviewer/DevOps) must not claim that no authenticated
+Telegram session exists just because its own transport probes failed: the
+OpenCode embedded browser tab may be authenticated and unreachable from a
+subagent. See "Delegation reality" below.
 
 The runner must **not** declare an external blocker while an authenticated
 browser session exists. A logged-out Playwright/Brave profile says nothing
 about the owner's embedded-browser session: different profile, different
-cookies.
+cookies. Equally, an authenticated embedded tab says nothing about the durable
+profile and cannot be used by a subagent.
 
 ```powershell
 python -m tools.telegram_e2e --transport auto whoami
 python -m tools.telegram_e2e --transport browser --cdp http://127.0.0.1:9222 send --text "hello"
 python -m tools.telegram_e2e --transport browser browser-check
+python -m tools.telegram_e2e diagnose
 ```
 
 `browser` and `telethon` never fall back silently. Only `auto` chooses; an
 explicit transport that cannot open fails with its own typed error.
+
+## Delegation reality: embedded tab is top-level only
+
+Verified 03.12.2026:
+
+- **Subagent sessions do not receive the `browser` or `browse` MCP tools at
+  all** (unknown tool, empty catalog). A subagent cannot drive or even inspect
+  the OpenCode embedded browser tab. Do not change the global OpenCode harness
+  to work around this and do not invent a second browser harness.
+- The authenticated embedded tab (title «Тестовая», URL
+  `https://web.telegram.org/a/#-1005778012842`, composer present) belongs to the
+  **top-level session**. Its existence is not proof that the durable profile is
+  logged out.
+- Telegram's security notice *"Someone just got access to your messages!"* is
+  **not a logout and not an auth failure**. The harness reports it as
+  `security_notice`, never as `login_required` or `server_revoked`.
+- A subagent that finds no automated transport must report
+  `embedded_tab_top_level_only` and hand the live acceptance to the
+  Orchestrator; it must not fake a live send with a mock or declare the whole
+  Telegram channel broken.
+- Live acceptance is executed by the **Orchestrator** using the embedded tab;
+  an independent **Reviewer** verdict must be based on raw evidence (real
+  message ids, JSON results, read-only DB rows), not on the executor's summary.
+- Use **one tab at a time exclusively** across sessions; never fight over the
+  owner's tab. Re-check the canonical chat (`TEST_CHAT_ID`/«Тестовая») before
+  every action, even when the tab was already authenticated.
+
 
 
 ## Required environment
@@ -119,24 +151,43 @@ Rules for the profile:
 
 ```powershell
 python -m tools.telegram_e2e --transport browser browser-check
+python -m tools.telegram_e2e diagnose                 # MTProto + browser, read-only
+python -m tools.telegram_e2e diagnose --skip-browser  # subagent: no browser MCP
 ```
 
-Reports one of:
+`browser-check` reports one of:
 
 | state | meaning |
 |---|---|
-| `authenticated` | Telegram Web composer is visible |
-| `login_required` | QR/login form shown; `reason` is `fresh_context_login_required` when the durable profile did not exist before launch, `persisted_profile_login_required` when a populated profile lost its session (suspicious, still not proof of revocation), and plain `login_required` for CDP attach where the profile is not ours (storage emptiness is never used to claim "fresh") |
-| `server_revoked` | explicit `AUTH_KEY_UNREGISTERED`/`SESSION_REVOKED` marker in the page or console |
+| `authenticated` | Telegram Web composer **or a visible chat header** is present |
+| `login_required` | a real QR code or login form is shown; `reason` is `fresh_context_login_required` when the durable profile did not exist before launch, `persisted_profile_login_required` when a populated profile lost its session (suspicious, still not proof of revocation), and plain `login_required` for CDP attach where the profile is not ours (storage emptiness is never used to claim "fresh") |
+| `server_revoked` | **only** an explicit `AUTH_KEY_UNREGISTERED`/`SESSION_REVOKED` marker in the page or console |
+| `security_notice` | a Telegram security notice is visible and nothing else proves a session; this is **not a logout** — dismiss it and verify the composer |
+| `unknown` | no recognizable auth evidence; never reported as authenticated |
+
+`classify_auth` never reports `login_required` for page emptiness. It requires a
+real QR/login form; a visible chat header or composer is positive evidence of an
+authenticated session. `+security_notice` is appended to `reason` when the
+notice coexists with real evidence.
 
 The report contains booleans and fixed reason codes only: no cookies, storage
-values, tokens, phone numbers, session or profile paths. Exit codes:
-`0` authenticated, `3` login_required, `4` server_revoked, `5` unknown.
+values, tokens, phone numbers, session or profile paths. It also carries a
+fixed `next_action` code. Exit codes: `0` authenticated, `3` login_required,
+`4` server_revoked, `5` unknown, `7` security_notice.
 
-Honest limit: the OpenCode embedded browser is a separate process. The
-harness cannot enumerate or attach to its profile without an explicit CDP
-endpoint; do not infer the embedded browser's login state from an unrelated
-Playwright/Brave run.
+`diagnose` combines a bounded, read-only MTProto probe with the browser probe
+and reports `recommended_transport`, `next_action`, per-transport state and
+`embedded_tab_top_level_only`. It never authorizes, resets or creates a
+session/profile. Exit codes: `0` use_telethon/use_browser, `6`
+embedded_tab_top_level_only, `4` reauthorize_test_account, `2` missing
+credentials, `5` unknown.
+
+Honest limit: the OpenCode embedded browser is a separate process and its tab is
+exposed only to the top-level session through the `browser`/`browse` MCP tools.
+The harness cannot enumerate or attach to it without an explicit CDP endpoint;
+a subagent must not infer the embedded browser's login state from an unrelated
+Playwright/Brave run, and must not call it a logout.
+
 
 
 ## Safety and chat identity
@@ -207,6 +258,7 @@ captures a screenshot outside the repository on failure.
 
 ```powershell
 python -m tools.telegram_e2e whoami
+python -m tools.telegram_e2e diagnose
 python -m tools.telegram_e2e --transport browser browser-check
 python -m tools.telegram_e2e send --text "hello"
 python -m tools.telegram_e2e --transport browser --cdp http://127.0.0.1:9222 send --text "hello"
@@ -316,7 +368,10 @@ them.
 - **Browser auth**: `BrowserLoginRequired` / `BrowserSessionRevoked` /
   `BrowserUiError` are distinct. A QR screen is not assumed to be a revoked
   account; `browser-check` reports the honest state and whether the context
-  looked fresh or persisted.
+  looked fresh or persisted. A security notice is reported as
+  `security_notice`, never as a logout; `diagnose` recommends the next
+  transport and flags `embedded_tab_top_level_only` when no automated
+  transport is usable.
 - **Cleanup**: delete only messages created by the test account. Do not remove
   owner history or unrelated test artifacts, and never clear the browser
   profile.

@@ -33,10 +33,24 @@ from tools.telegram_e2e.browser_auth import (
     FRESH_CONTEXT,
     LOGIN_REQUIRED,
     PERSISTED_PROFILE,
+    SECURITY_NOTICE,
     SERVER_REVOKED,
     UNKNOWN,
     PageState,
     classify_auth,
+)
+from tools.telegram_e2e.diagnostics import (
+    BROWSER_UNAVAILABLE,
+    DISMISS_SECURITY_NOTICE,
+    EMBEDDED_TAB_TOP_LEVEL_ONLY,
+    REAUTHORIZE_ACCOUNT,
+    TELE_CREDENTIALS_MISSING,
+    TELE_NOT_AUTHORIZED,
+    TELE_READY,
+    TELE_SESSION_MISSING,
+    USE_BROWSER,
+    USE_TELETHON,
+    plan_diagnosis,
 )
 from tools.telegram_e2e.client import DEFAULT_SESSION_DIR, repo_root
 from tools.telegram_e2e.errors import (
@@ -293,6 +307,22 @@ async def test_auto_does_not_fall_back_on_configuration_errors():
 
 
 @pytest.mark.asyncio
+async def test_auto_fallback_hint_names_embedded_tab_and_diagnose():
+    async def telethon():
+        raise OSError("down")
+
+    async def browser():
+        raise BrowserLoginRequired("durable profile shows a login screen")
+
+    with pytest.raises(TransportUnavailable) as info:
+        await open_transport("auto", open_telethon=telethon, open_browser=browser)
+    message = str(info.value)
+    assert "browser=BrowserLoginRequired" in message
+    assert "top-level" in message
+    assert "diagnose" in message
+
+
+@pytest.mark.asyncio
 async def test_explicit_transport_never_falls_back():
     async def telethon():
         raise OSError("down")
@@ -489,6 +519,64 @@ def test_unknown_profile_with_empty_storage_is_not_called_fresh():
     assert report.state != SERVER_REVOKED
 
 
+def test_security_notice_alone_is_not_logout_or_login_required():
+    report = classify_auth(PageState(
+        notices=("Someone just got access to your messages!",),
+        profile_persistence=PERSISTED_PROFILE,
+    ))
+    assert report.state == SECURITY_NOTICE
+    assert report.reason == "security_notice_not_logout"
+    assert report.security_notice is True
+    assert report.next_action == "dismiss_security_notice_and_verify_composer"
+    assert report.state not in {LOGIN_REQUIRED, SERVER_REVOKED}
+
+
+def test_security_notice_with_composer_is_authenticated():
+    report = classify_auth(PageState(
+        has_composer=True,
+        notices=("Someone just got access to your messages!",),
+        profile_persistence=PERSISTED_PROFILE,
+    ))
+    assert report.state == AUTHENTICATED
+    assert report.reason == "composer_visible+security_notice"
+    assert report.security_notice is True
+    assert report.authenticated is True
+
+
+def test_visible_chat_title_without_composer_is_authenticated():
+    report = classify_auth(PageState(
+        chat_title=TEST_CHAT_TITLE,
+        ui_variant="a",
+        profile_persistence=PERSISTED_PROFILE,
+    ))
+    assert report.state == AUTHENTICATED
+    assert report.reason == "chat_visible"
+    assert report.next_action == "ready"
+
+
+def test_login_screen_with_security_notice_stays_login_required_not_revoked():
+    report = classify_auth(PageState(
+        has_login_form=True,
+        notices=("Someone just got access to your messages!",),
+        profile_persistence=PERSISTED_PROFILE,
+    ))
+    assert report.state == LOGIN_REQUIRED
+    assert report.reason == "persisted_profile_login_required+security_notice"
+    assert report.state != SERVER_REVOKED
+
+
+def test_security_notice_text_is_not_copied_into_report():
+    report = classify_auth(PageState(
+        notices=("Someone just got access to your messages!",),
+        console_lines=("device=Pixel serial=secret-imei",),
+    ))
+    payload = json.dumps(report.as_dict())
+    assert "Someone" not in payload
+    assert "secret-imei" not in payload
+    assert report.security_notice is True
+
+
+
 @pytest.mark.asyncio
 async def test_browser_check_opens_only_the_canonical_chat(monkeypatch):
     page = FakeWebPage()
@@ -510,6 +598,8 @@ async def test_browser_check_opens_only_the_canonical_chat(monkeypatch):
 
     report = await check_browser_auth()
     assert report["state"] == AUTHENTICATED
+    assert report["next_action"] == "ready"
+    assert report["security_notice"] is False
     assert ("open_chat", TEST_CHAT_ID) in page.calls
     assert closed["value"] is True
 
@@ -1351,6 +1441,170 @@ def test_cli_browser_check_revoked_returns_exit_4(monkeypatch, capsys):
 
     monkeypatch.setattr(cli, "check_browser_auth", report_revoked)
     assert cli.main(["browser-check"]) == 4
+
+
+def test_cli_browser_check_security_notice_returns_exit_7(monkeypatch, capsys):
+    import tools.telegram_e2e.__main__ as cli
+
+    async def report_notice(*args, **kwargs):
+        return {
+            "state": "security_notice",
+            "reason": "security_notice_not_logout",
+            "security_notice": True,
+        }
+
+    monkeypatch.setattr(cli, "check_browser_auth", report_notice)
+    assert cli.main(["browser-check"]) == 7
+    out, _ = capsys.readouterr()
+    assert "security_notice_not_logout" in out
+
+
+# --------------------------------------------------------------------------
+# Diagnosis selector and CLI
+# --------------------------------------------------------------------------
+
+
+def test_plan_diagnosis_prefers_authorized_telethon():
+    diagnosis = plan_diagnosis(
+        telethon_state=TELE_READY,
+        browser_state=LOGIN_REQUIRED,
+        browser_reason="fresh_context_login_required",
+    )
+    assert diagnosis.recommended_transport == USE_TELETHON
+    assert diagnosis.embedded_tab_top_level_only is False
+
+
+def test_plan_diagnosis_uses_authenticated_browser_without_claiming_telethon():
+    diagnosis = plan_diagnosis(
+        telethon_state=TELE_NOT_AUTHORIZED,
+        browser_state=AUTHENTICATED,
+    )
+    assert diagnosis.recommended_transport == USE_BROWSER
+    assert diagnosis.next_action == "ready"
+    assert diagnosis.embedded_tab_top_level_only is False
+
+
+def test_plan_diagnosis_never_reports_bare_login_required():
+    diagnosis = plan_diagnosis(
+        telethon_state=TELE_NOT_AUTHORIZED,
+        browser_state=LOGIN_REQUIRED,
+        browser_reason="persisted_profile_login_required",
+    )
+    assert diagnosis.recommended_transport == EMBEDDED_TAB_TOP_LEVEL_ONLY
+    assert diagnosis.embedded_tab_top_level_only is True
+    assert diagnosis.browser_reason == "persisted_profile_login_required"
+    assert "subagent" in diagnosis.message
+    assert "Do not reset" in diagnosis.message
+
+
+def test_plan_diagnosis_revocation_requires_an_explicit_marker():
+    diagnosis = plan_diagnosis(
+        telethon_state=TELE_NOT_AUTHORIZED,
+        browser_state=SERVER_REVOKED,
+    )
+    assert diagnosis.recommended_transport == REAUTHORIZE_ACCOUNT
+    assert diagnosis.embedded_tab_top_level_only is False
+    assert "not inferred" in diagnosis.message
+
+
+def test_plan_diagnosis_security_notice_is_not_logout():
+    diagnosis = plan_diagnosis(
+        telethon_state=TELE_NOT_AUTHORIZED,
+        browser_state=SECURITY_NOTICE,
+    )
+    assert diagnosis.next_action == DISMISS_SECURITY_NOTICE
+    assert diagnosis.security_notice is True
+    assert "not a logout" in diagnosis.message
+
+
+def test_plan_diagnosis_reports_missing_credentials():
+    diagnosis = plan_diagnosis(
+        telethon_state=TELE_CREDENTIALS_MISSING,
+        browser_state=BROWSER_UNAVAILABLE,
+    )
+    assert diagnosis.embedded_tab_top_level_only is True
+    assert "credentials" in diagnosis.message.lower()
+
+
+def test_cli_diagnose_reports_embedded_guidance(monkeypatch, capsys):
+    import tools.telegram_e2e.__main__ as cli
+
+    async def tele_probe(args):
+        return TELE_NOT_AUTHORIZED
+
+    async def browser_probe(args):
+        return LOGIN_REQUIRED, "persisted_profile_login_required", False
+
+    monkeypatch.setattr(cli, "_probe_telethon_state", tele_probe)
+    monkeypatch.setattr(cli, "_probe_browser_state", browser_probe)
+
+    rc = cli.main(["diagnose"])
+    out, err = capsys.readouterr()
+    assert rc == 6
+    payload = json.loads(out)
+    assert payload["recommended_transport"] == EMBEDDED_TAB_TOP_LEVEL_ONLY
+    assert payload["browser_reason"] == "persisted_profile_login_required"
+    assert payload["embedded_tab_top_level_only"] is True
+    assert "subagent" in payload["message"]
+    assert "Do not reset" in payload["message"]
+
+
+def test_cli_diagnose_exit_zero_when_telethon_ready(monkeypatch, capsys):
+    import tools.telegram_e2e.__main__ as cli
+
+    async def tele_probe(args):
+        return TELE_READY
+
+    async def browser_probe(args):
+        return LOGIN_REQUIRED, "fresh_context_login_required", False
+
+    monkeypatch.setattr(cli, "_probe_telethon_state", tele_probe)
+    monkeypatch.setattr(cli, "_probe_browser_state", browser_probe)
+
+    assert cli.main(["diagnose"]) == 0
+    out, _ = capsys.readouterr()
+    assert '"use_telethon"' in out
+
+
+def test_cli_diagnose_skip_browser_does_not_open_browser(monkeypatch, capsys):
+    import tools.telegram_e2e.__main__ as cli
+
+    async def tele_probe(args):
+        return TELE_NOT_AUTHORIZED
+
+    async def browser_must_not_open(*args, **kwargs):
+        raise AssertionError("--skip-browser must not open the browser")
+
+    monkeypatch.setattr(cli, "_probe_telethon_state", tele_probe)
+    monkeypatch.setattr(cli, "check_browser_auth", browser_must_not_open)
+
+    rc = cli.main(["diagnose", "--skip-browser"])
+    out, _ = capsys.readouterr()
+    assert rc == 6
+    payload = json.loads(out)
+    assert payload["browser_checked"] is False
+    assert payload["browser_state"] == "not_checked"
+
+
+def test_diagnose_telethon_probe_does_not_create_a_session(monkeypatch, tmp_path):
+    import tools.telegram_e2e.__main__ as cli
+
+    base = tmp_path / "missing-session"
+    called = {"connect": False}
+
+    async def must_not_connect(**kwargs):
+        called["connect"] = True
+        raise AssertionError("a missing session must not be created or connected")
+
+    monkeypatch.setattr(cli, "resolve_session_path", lambda *a: base)
+    monkeypatch.setattr(cli, "connect_client", must_not_connect)
+
+    args = types.SimpleNamespace(
+        session=None, proxy=None, telethon_probe_timeout=1
+    )
+    assert asyncio.run(cli._probe_telethon_state(args)) == TELE_SESSION_MISSING
+    assert called["connect"] is False
+    assert not base.exists()
 
 
 def test_cli_browser_send_uses_browser_transport(monkeypatch, capsys):
