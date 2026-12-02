@@ -1042,6 +1042,49 @@ async def test_personality_overlay_uses_chat_params_single_writer(
 
 
 @pytest.mark.asyncio
+async def test_personality_overlay_creates_missing_profile_once(
+        tmp_path, monkeypatch):
+    """A chat without a profile row is provisioned via the canonical helper."""
+    from services import chat_params
+    from services.shop_personality_effect import (
+        ChatParamsPersonalityStore, build_override,
+    )
+
+    stack = await Stack(tmp_path).init()
+    cache = FakeChatParamsCache({})
+    prev = chat_params.get_chat_params_cache()
+    chat_params.set_chat_params_cache(cache)
+    ensured: list[tuple[int, bool]] = []
+    calls = {"n": 0}
+
+    async def fake_ensure(chat_id, *, dm, pg=None):
+        ensured.append((int(chat_id), bool(dm)))
+        cache.updated_at = "2026-12-04T12:00:01+00:00"
+        return True
+
+    async def fake_set_chat_params(chat_id, patch, *, changed_by=None,
+                                   pg=None, expected_updated_at=None):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise chat_params.ChatParamsConflict(int(chat_id), None)
+        cache.root = dict(patch)
+        cache.updated_at = "2026-12-04T12:00:02+00:00"
+
+    monkeypatch.setattr(chat_params, "ensure_scope_profile", fake_ensure)
+    monkeypatch.setattr(chat_params, "set_chat_params", fake_set_chat_params)
+    try:
+        store = ChatParamsPersonalityStore(FakePG())
+        doc = build_override(order_id="o1", directive_id="d1",
+                             core_text="характер", expires_at=2 ** 40,
+                             revision=1, chat_id=CHAT)
+        assert await store.apply(CHAT, doc)
+        assert ensured == [(CHAT, False)]
+        assert (await store.get(CHAT))["core_text"] == "характер"
+    finally:
+        chat_params.set_chat_params_cache(prev)
+
+
+@pytest.mark.asyncio
 async def test_directive_executor_exposes_user_instruction_as_turn(tmp_path):
     """Tool steps are the user's instruction, not an autonomous turn.
 

@@ -105,7 +105,20 @@ class ChatParamsPersonalityStore:
                     int(chat_id), {"overrides": overrides}, pg=pg,
                     expected_updated_at=updated_at)
                 return True
-            except chat_params.ChatParamsConflict:
+            except chat_params.ChatParamsConflict as exc:
+                # A chat that never wrote parameters has no profile row yet.
+                # Create it through the canonical helper, then retry the very
+                # same single-writer patch (no second store / no raw INSERT).
+                if getattr(exc, "current_updated_at", "missing") is None:
+                    try:
+                        await chat_params.ensure_scope_profile(
+                            int(chat_id),
+                            dm=chat_params.is_dm_scope(int(chat_id)), pg=pg)
+                    except Exception:      # noqa: BLE001 — honest store failure
+                        logger.warning(
+                            "[shop-personality] profile ensure failed | chat=%s",
+                            chat_id, exc_info=True)
+                        return False
                 continue
             except Exception:      # noqa: BLE001 — honest store failure
                 logger.warning("[shop-personality] overlay write failed | "
