@@ -332,10 +332,25 @@ class ShopModerationIntake:
                 cadence=intent.cadence, reason=intent.reason,
                 proposal_text=intent.proposal_text,
                 revision=intent.revision)
+        decision = await self._decision_facts(
+            chat_id=chat_id, user_id=user_id)
         return await self._preview(
             session_id=session_id, user_id=user_id, chat_id=chat_id,
             product=product, proposal_text=proposal_text,
-            duration_seconds=intent.duration_seconds, intent=intent)
+            duration_seconds=intent.duration_seconds, intent=intent,
+            decision=decision)
+
+    async def _decision_facts(self, *, chat_id: int, user_id: int):
+        bot = getattr(self._service, "bot", None)
+        if bot is None:
+            return None
+        try:
+            return await moderation.inspect_chat_decision(
+                bot, chat_id=int(chat_id), initiator_user_id=int(user_id))
+        except Exception:      # noqa: BLE001 — нет данных = обычный опрос
+            logger.warning("[shop-intake] decision inspection failed | "
+                           "chat=%s", chat_id, exc_info=True)
+            return None
 
     async def _describe_personality(self, *, user_id: int, chat_id: int,
                                     session_id: str, proposal_text: str,
@@ -349,10 +364,12 @@ class ShopModerationIntake:
                 missing=("proposal",))
         spec = self._catalog.get_spec(product)
         duration = int(spec.default_duration_seconds or 86400)
+        decision = await self._decision_facts(
+            chat_id=chat_id, user_id=user_id)
         return await self._preview(
             session_id=session_id, user_id=user_id, chat_id=chat_id,
             product=product, proposal_text=proposal_text,
-            duration_seconds=duration, intent=None)
+            duration_seconds=duration, intent=None, decision=decision)
 
     def _missing_question(self, missing: tuple[str, ...]) -> str:
         if "duration" in missing:
@@ -391,7 +408,8 @@ class ShopModerationIntake:
     async def _preview(self, *, session_id: str, user_id: int, chat_id: int,
                        product: ProductKey, proposal_text: str,
                        duration_seconds: int | None,
-                       intent: moderation.IntentDraft | None) -> IntakeOutcome:
+                       intent: moderation.IntentDraft | None,
+                       decision=None) -> IntakeOutcome:
         params = self._target_params(
             product_key=product.value, session_id=session_id, intent=intent,
             proposal_text=proposal_text, chat_id=int(chat_id))
@@ -405,44 +423,77 @@ class ShopModerationIntake:
                                  text=text, reason=reason)
         policy = self._policy()
         price_text = _price_text(offer)
-        lines = []
+        free = int(offer.price_xtr or 0) <= 0
+        owner_mode = bool(
+            policy.microgroup_owner_confirmation and decision is not None
+            and decision.microgroup and decision.owner_known)
+        effective_quorum, quorum_source = votes.resolve_quorum(
+            policy.quorum,
+            (decision.eligible_voters if decision is not None else None),
+            adaptive=policy.adaptive_quorum)
         if intent is not None:
             who = moderation.target_label(intent)
-            action = _ACTION_TEXT.get(intent.capability, "модерационное действие")
-            lines.extend([
-                "Предложение на голосование",
-                f"Действие: {action}.",
-                f"Участник: {who}.",
-            ])
-            if intent.duration_seconds:
-                lines.append(f"Срок: {_human(intent.duration_seconds)}.")
-            if intent.capability == moderation.CAP_DELETE_NEW:
-                every = ("каждое" if intent.cadence <= 1
-                         else f"каждое {intent.cadence}-е")
-                lines.append(f"Удалять: {every} новое сообщение.")
+            action = _ACTION_TEXT.get(intent.capability,
+                                     "модерационное действие")
+            if owner_mode:
+                text = moderation.build_owner_confirmation_text(
+                    intent, price_text=price_text, free=free,
+                    initiator_is_owner=bool(decision.initiator_is_owner))
+            else:
+                lines = [
+                    "Предложение на голосование",
+                    f"Действие: {action}.",
+                    f"Участник: {who}.",
+                ]
+                if intent.duration_seconds:
+                    lines.append(
+                        f"Срок действия: {_human(intent.duration_seconds)}.")
+                if intent.capability == moderation.CAP_DELETE_NEW:
+                    every = ("каждое" if intent.cadence <= 1
+                             else f"каждое {intent.cadence}-е")
+                    lines.append(f"Удалять: {every} новое сообщение.")
+                lines.append(f"Стоимость: {price_text}.")
+                lines.append(
+                    "Условия: оплата не списывалась; возврат Stars не "
+                    "требуется." if free else
+                    "Условия: действие будет выполнено только при "
+                    "положительном результате голосования; при отклонении "
+                    "применяется возврат оплаты.")
+                lines.append(self._decision_line(
+                    effective_quorum, quorum_source,
+                    (decision.eligible_voters
+                     if decision is not None else None),
+                    int(policy.poll_seconds)))
+                text = "\n".join(lines)
         else:
-            lines.extend([
-                "Предложение новой личности",
-                f"Личность: {proposal_text}",
-                "Область: этот чат.",
-                f"Срок роли: {_human(duration_seconds)}.",
-            ])
-        lines.extend([
-            f"Стоимость: {price_text}.",
-            "Условия: действие будет выполнено только при положительном "
-            "результате голосования.",
-        ])
-        if intent is not None:
-            lines.append("При отклонении предложения применяется возврат "
-                         "оплаты.")
-        else:
-            lines.append("Если голосование не пройдёт, оплата не "
-                         "возвращается.")
-        lines.append(
-            f"Голосование открытое, кворум {int(policy.quorum)} "
-            f"действительных голоса, строгое большинство «За», "
-            f"длительность {_human(policy.poll_seconds)}.")
-        text = "\n".join(lines)
+            if owner_mode:
+                text = moderation.build_personality_owner_confirmation_text(
+                    proposal_text=proposal_text,
+                    duration_seconds=duration_seconds, price_text=price_text,
+                    free=free,
+                    initiator_is_owner=bool(decision.initiator_is_owner))
+            else:
+                lines = [
+                    "Предложение новой личности",
+                    f"Личность: {proposal_text}",
+                    "Область: этот чат.",
+                    f"Срок роли: {_human(duration_seconds)}.",
+                    f"Стоимость: {price_text}.",
+                ]
+                lines.append(
+                    "Оплата не списывалась: возврат Stars не требуется."
+                    if free else
+                    "Если голосование не пройдёт, оплата не возвращается "
+                    "по условиям товара.")
+                lines.append(self._decision_line(
+                    effective_quorum, quorum_source,
+                    (decision.eligible_voters
+                     if decision is not None else None),
+                    int(policy.poll_seconds)))
+                text = "\n".join(lines)
+        confirm_label = ("Подтвердить действие" if owner_mode
+                         else "Подтвердить и оплатить")
+        edit_label = "Изменить" if owner_mode else "Изменить действие"
         preview = {
             "action": (_ACTION_TEXT.get(intent.capability, "")
                        if intent is not None else "новая личность"),
@@ -451,14 +502,32 @@ class ShopModerationIntake:
             "duration_seconds": duration_seconds,
             "price_xtr": int(offer.price_xtr or 0),
             "price_text": price_text,
+            "free": bool(free),
             "conditions": text,
             "buttons": [
-                {"id": "confirm", "label": "Подтвердить и оплатить"},
-                {"id": "edit", "label": "Изменить действие"},
+                {"id": "confirm", "label": confirm_label},
+                {"id": "edit", "label": edit_label},
                 {"id": "cancel", "label": "Отмена"},
             ],
             "intent": dict(intent.as_intent()) if intent is not None else {},
-            "quorum": int(policy.quorum),
+            "decision_mode": (votes.DECISION_OWNER_CONFIRMATION
+                              if owner_mode else votes.DECISION_POLL),
+            "initiator_is_owner": bool(
+                decision is not None and decision.initiator_is_owner),
+            "owner_user_id": (int(decision.owner_user_id)
+                              if decision is not None
+                              and decision.owner_user_id is not None else None),
+            "participant_count": (int(decision.participant_count)
+                                  if decision is not None
+                                  and decision.participant_count is not None
+                                  else None),
+            "eligible_voters": (int(decision.eligible_voters)
+                                if decision is not None
+                                and decision.eligible_voters is not None
+                                else None),
+            "configured_quorum": int(policy.quorum),
+            "quorum": int(effective_quorum),
+            "quorum_source": quorum_source,
             "poll_seconds": int(policy.poll_seconds),
         }
         now = self._now()
@@ -483,6 +552,21 @@ class ShopModerationIntake:
                           if self._store.session(session_id) else 1))
         return IntakeOutcome(STATUS_PREVIEW, session_id=session_id,
                              text=text, preview=preview)
+
+    @staticmethod
+    def _decision_line(effective_quorum: int, quorum_source: str,
+                       eligible_voters: int | None,
+                       poll_seconds: int) -> str:
+        if eligible_voters is None:
+            quorum = (f"кворум {int(effective_quorum)} действительных "
+                      "голосов")
+        else:
+            quorum = (f"кворум {int(effective_quorum)} из "
+                      f"{int(eligible_voters)} участников с правом голоса")
+        source = (" (настроенный)" if quorum_source == "configured" else "")
+        return (f"Решение: голосование, {quorum}{source}, строгое "
+                f"большинство «За»; длительность голосования "
+                f"{_human(poll_seconds)}.")
 
     # ── confirm / cancel ───────────────────────────────────────────────
     async def confirm(self, *, user_id: int, chat_id: int,
@@ -600,10 +684,18 @@ class ShopModerationIntake:
                 STATUS_PURCHASED, session_id=session_id,
                 order_id=order.order_id, invoice_sent=True,
                 text="Ожидаю оплату. Счёт отправлен в чат.")
+        preview = dict(session.preview or {})
+        owner_mode = (str(preview.get("decision_mode") or "")
+                      == votes.DECISION_OWNER_CONFIRMATION)
+        if owner_mode and not preview.get("initiator_is_owner"):
+            text = ("Заказ создан. Ожидаю подтверждения владельца группы.")
+        elif owner_mode:
+            text = "Подтверждено. Выполняю действие."
+        else:
+            text = "Бесплатный запуск подтверждён. Публикую голосование."
         return IntakeOutcome(
             STATUS_PURCHASED, session_id=session_id, order_id=order.order_id,
-            free_authorized=True,
-            text="Бесплатный запуск подтверждён. Публикую голосование.")
+            free_authorized=True, text=text)
 
     async def begin_edit(self, *, user_id: int, chat_id: int,
                          session_id: str) -> IntakeOutcome | None:
@@ -750,16 +842,25 @@ def _order_status_text(order, vote=None) -> str:
         financial = " Проверяю состояние платежа."
     if vote is not None:
         vote_state = str(getattr(vote, "state", "") or "")
+        owner_mode = (votes.decision_mode_of(getattr(vote, "intent", None))
+                      == votes.DECISION_OWNER_CONFIRMATION)
         if vote_state in (votes.VOTE_OPEN, votes.VOTE_FINALIZING):
+            if owner_mode:
+                return "Ожидает подтверждения владельца группы." + financial
             return "Идёт голосование." + financial
-        if vote_state == votes.VOTE_APPROVED:
+        if vote_state in (votes.VOTE_APPROVED, votes.VOTE_EXECUTING):
+            if owner_mode:
+                return "Подтверждено владельцем, выполняю действие." + financial
             return "Голосование прошло, выполняю действие." + financial
         if vote_state == votes.VOTE_EXECUTED:
             if vote.kind == votes.KIND_PERSONALITY:
-                return "Голосование прошло. Новая личность применена."
+                return ("Владелец подтвердил. Новая личность применена."
+                        if owner_mode else
+                        "Голосование прошло. Новая личность применена.")
             return "Выполнено." + financial
         if vote_state == votes.VOTE_REJECTED:
-            return "Голосование отклонено." + financial
+            return ("Отклонено владельцем группы." if owner_mode
+                    else "Голосование отклонено.") + financial
         if vote_state == votes.VOTE_FAILED:
             return "Голосование прошло, но действие не выполнено." + financial
         if vote_state == votes.VOTE_CANCELLED:

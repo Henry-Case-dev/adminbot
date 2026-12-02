@@ -485,8 +485,9 @@ def product_view(view: ShopProductOffer) -> PanelView:
     if spec.requires_vote:
         lines += [
             "",
-            "<b>Голосование:</b> решение публикуется в этой беседе. "
-            "При отклонении применяется предусмотренный возврат.",
+            "<b>Решение:</b> принимается в этой беседе — голосованием "
+            "или подтверждением владельца группы. Точный способ, кворум, "
+            "срок действия и условия показаны до подтверждения.",
         ]
     if spec.scope is ProductScope.GLOBAL:
         lines += [
@@ -608,17 +609,31 @@ def preview_view(session: PanelSession, offer: Offer) -> PanelView:
 
     lines.append(f"Область действия: {_scope_text(offer.scope)}")
     if key is not ProductKey.IMAGE_GENERATION:
-        lines.append(f"Срок: {escape(duration_label(offer.duration_seconds))}")
+        # Для модерации это тариф, а не запрошенный срок действия: точный
+        # срок действия показывается в предпросмотре после описания.
+        if key is ProductKey.MODERATION:
+            lines.append("Тариф услуги: "
+                         f"{escape(duration_label(offer.duration_seconds))}")
+        else:
+            lines.append(
+                f"Срок: {escape(duration_label(offer.duration_seconds))}")
     lines.append(f"Стоимость: {escape(price_label(offer.price_xtr))}")
     amount = offer.price_xtr
     free = amount is None or amount == 0
     if key in (ProductKey.MODERATION, ProductKey.PERSONALITY_VOTE):
-        lines += [
-            "",
-            "Условия: действие выполнится только при положительном "
-            "результате голосования. При отклонении применяется "
-            "предусмотренный возврат.",
-        ]
+        if offer.price_xtr in (0, None):
+            lines += [
+                "",
+                "Условия: оплата не списывалась; возврат Stars не "
+                "требуется. Решение принимается в этой беседе.",
+            ]
+        else:
+            lines += [
+                "",
+                "Условия: действие выполнится только при положительном "
+                "результате голосования. При отклонении применяется "
+                "предусмотренный возврат.",
+            ]
     elif key is ProductKey.IMAGE_GENERATION:
         lines += [
             "",
@@ -667,14 +682,21 @@ def intake_view(session: PanelSession, outcome: IntakeOutcome) -> PanelView:
             price = int((outcome.preview or {}).get("price_xtr") or 0)
         except (TypeError, ValueError):
             price = 0
-        confirm = "Получить бесплатно" if price <= 0 else "Подтвердить и оплатить"
+        owner_mode = (
+            str((outcome.preview or {}).get("decision_mode") or "")
+            == "owner_confirmation")
+        if owner_mode:
+            confirm = "Подтвердить действие"
+        else:
+            confirm = ("Получить бесплатно" if price <= 0
+                       else "Подтвердить и оплатить")
         return PanelView(text, (
             (PanelButton(confirm,
                          f"{PANEL_CALLBACK_PREFIX}:ic:{session.token}"),),
             (
                 PanelButton("← Назад",
                             f"{PANEL_CALLBACK_PREFIX}:bk:{session.token}"),
-                PanelButton("Изменить действие",
+                PanelButton("Изменить" if owner_mode else "Изменить действие",
                             f"{PANEL_CALLBACK_PREFIX}:ie:{session.token}"),
                 PanelButton("Отмена",
                             f"{PANEL_CALLBACK_PREFIX}:ix:{session.token}"),

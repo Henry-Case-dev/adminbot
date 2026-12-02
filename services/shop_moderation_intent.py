@@ -30,6 +30,8 @@ import re
 from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
 
+from services import shop_votes as votes
+
 logger = logging.getLogger(__name__)
 
 # ── capability registry (единственный источник возможностей) ───────────────
@@ -486,32 +488,120 @@ def build_question(intent: IntentDraft) -> str:
     return "Применить предложенное действие?"
 
 
+def action_text(intent: IntentDraft) -> str:
+    """Человекочитаемое действие без срока и цены (единый источник)."""
+    if intent.capability == CAP_MUTE:
+        return "ограничить отправку сообщений"
+    if intent.capability == CAP_KICK:
+        return "исключить из чата с возможностью вернуться"
+    if intent.capability == CAP_BAN:
+        return "запретить вход в чат"
+    if intent.capability == CAP_DELETE_MESSAGE:
+        return "удалить сообщение"
+    if intent.capability == CAP_DELETE_NEW:
+        return "удалять новые сообщения"
+    return "модерационное действие"
+
+
+def _action_details_lines(intent: IntentDraft) -> list[str]:
+    if intent.capability == CAP_MUTE:
+        return ["Действие: временный запрет отправлять сообщения."]
+    if intent.capability == CAP_KICK:
+        return ["Действие: однократное исключение; участник сможет "
+                "вернуться сам. Это не бан."]
+    if intent.capability == CAP_BAN:
+        return ["Действие: запрет входа на указанный срок."]
+    if intent.capability == CAP_DELETE_MESSAGE:
+        return ["Действие: необратимое удаление одного сообщения."]
+    if intent.capability == CAP_DELETE_NEW:
+        lines = ["Действие: удаление только новых подходящих сообщений "
+                 "после активации; прошлая история не затрагивается."]
+        every = ("каждое" if int(intent.cadence or 1) <= 1
+                 else f"каждое {int(intent.cadence)}-е")
+        lines.append(f"Удалять: {every} новое сообщение.")
+        return lines
+    return []
+
+
+def build_owner_confirmation_text(intent: IntentDraft, *, price_text: str,
+                                  free: bool,
+                                  initiator_is_owner: bool) -> str:
+    """Условия микрогруппы: решение принимает фактический владелец.
+
+    Ни срок действия, ни цена не подменяются тарифом или длительностью
+    голосования: опроса здесь нет.
+    """
+    lines = ["Предложение действия", *_action_details_lines(intent),
+             f"Участник: {target_label(intent)}."]
+    if intent.duration_seconds:
+        lines.append(f"Срок: {_human_duration(intent.duration_seconds)}.")
+    lines.append(f"Стоимость: {price_text}.")
+    if initiator_is_owner:
+        lines.append("Решение подтверждает владелец группы.")
+    else:
+        lines.append("Решение подтверждает владелец группы: он может "
+                     "подтвердить или отклонить действие в этом чате.")
+    if free:
+        lines.append("Оплата не списывалась.")
+    else:
+        lines.append("Оплата уже авторизована; при отклонении вернётся.")
+    if intent.reason:
+        lines.append(f"Причина по правилам чата: {intent.reason}")
+    return "\n".join(lines)
+
+
+def build_personality_owner_confirmation_text(*, proposal_text: str,
+                                              duration_seconds: int | None,
+                                              price_text: str, free: bool,
+                                              initiator_is_owner: bool) -> str:
+    lines = [
+        "Предложение новой личности",
+        f"Личность: {str(proposal_text or '')[:1500]}",
+        "Область: этот чат.",
+    ]
+    if duration_seconds:
+        lines.append(f"Срок роли: {_human_duration(duration_seconds)}.")
+    lines.append(f"Стоимость: {price_text}.")
+    if initiator_is_owner:
+        lines.append("Решение подтверждает владелец группы.")
+    else:
+        lines.append("Решение подтверждает владелец группы: он может "
+                     "подтвердить или отклонить действие в этом чате.")
+    lines.append("Оплата не списывалась." if free else
+                 "Оплата уже авторизована; при отклонении она не "
+                 "возвращается по условиям товара.")
+    return "\n".join(lines)
+
+
 def build_terms_text(intent: IntentDraft, *, quorum: int,
                      poll_seconds: int, price_text: str,
-                     cleanup_guaranteed: bool) -> str:
+                     cleanup_guaranteed: bool, free: bool | None = None,
+                     effective_quorum: int | None = None,
+                     eligible_voters: int | None = None) -> str:
     """Полные неизменяемые условия в связанном сообщении (§7.3/§7.4)."""
     who = target_label(intent)
     lines = [f"Предложение: {build_question(intent)}"]
-    if intent.capability == CAP_MUTE:
-        lines.append("Действие: временный запрет отправлять сообщения.")
-    elif intent.capability == CAP_KICK:
-        lines.append("Действие: однократное исключение; участник сможет "
-                     "вернуться сам. Это не бан.")
-    elif intent.capability == CAP_BAN:
-        lines.append("Действие: запрет входа на указанный срок.")
-    elif intent.capability == CAP_DELETE_MESSAGE:
-        lines.append("Действие: необратимое удаление одного сообщения.")
-    elif intent.capability == CAP_DELETE_NEW:
-        lines.append("Действие: удаление только новых подходящих сообщений "
-                     "после активации; прошлая история не затрагивается.")
+    lines.extend(_action_details_lines(intent))
     lines.append(f"Цена: {price_text}")
     lines.append(f"Голосование открытое (видно, кто как голосовал), "
                  f"один голос на участника, голос можно изменить.")
-    lines.append(f"Кворум: {int(quorum)} действительных голоса, решение — "
-                 f"строгое большинство «За». Длительность опроса: "
+    effective = int(quorum if effective_quorum is None else effective_quorum)
+    if eligible_voters is None:
+        quorum_text = (f"Кворум: {effective} действительных голоса, решение "
+                       f"— строгое большинство «За».")
+    else:
+        quorum_text = (f"Кворум: {effective} из "
+                       f"{int(eligible_voters)} участников с правом голоса, "
+                       f"решение — строгое большинство «За».")
+    lines.append(f"{quorum_text} Длительность голосования: "
                  f"{_human_duration(poll_seconds)}.")
-    lines.append("Отмена покупателем до финализации возвращает оплату; "
-                 "проигранное голосование по модерации возвращает оплату.")
+    is_free = (price_text.strip().lower() in ("бесплатно", "0 ★")
+               if free is None else bool(free))
+    if is_free:
+        lines.append("Оплата не списывалась: возврат Stars не требуется.")
+    else:
+        lines.append("Отмена покупателем до финализации возвращает оплату; "
+                     "проигранное голосование по модерации возвращает оплату.")
     if not cleanup_guaranteed:
         lines.append("Внимание: опрос длиннее 48 часов — Telegram может не "
                      "позволить удалить сообщение опроса; предложение всё "
@@ -601,6 +691,137 @@ async def verify_target(bot, *, chat_id: int, user_id: int | None,
                            username=username, name=name, chat_type=chat_type)
     return TargetFacts(True, status=status, username=username, name=name,
                        chat_type=chat_type)
+
+
+def _status_value(member: Any) -> str:
+    status = getattr(member, "status", "")
+    return str(getattr(status, "value", status) or "")
+
+
+async def _bot_user_id(bot) -> int | None:
+    value = getattr(bot, "id", None)
+    if value is None:
+        me = getattr(bot, "me", None)
+        value = getattr(me, "id", None)
+    if value is None:
+        get_me = getattr(bot, "get_me", None)
+        if callable(get_me):
+            try:
+                me = await get_me()
+                value = getattr(me, "id", None)
+            except Exception:      # noqa: BLE001 — неизвестный бот = None
+                value = None
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        return None
+    return number or None
+
+
+async def _participant_count(bot, chat_id: int) -> int | None:
+    getter = getattr(bot, "get_chat_member_count", None)
+    if not callable(getter):
+        return None
+    try:
+        value = await getter(chat_id=int(chat_id))
+        number = int(value)
+    except Exception:      # noqa: BLE001 — нет данных = None (не угадываем)
+        logger.warning("[shop-moderation] member count unavailable | chat=%s",
+                       chat_id, exc_info=True)
+        return None
+    return number if number >= 0 else None
+
+
+async def count_eligible_voters(bot, *, chat_id: int) -> int | None:
+    """Фактическое число избирателей: участники без этого бота.
+
+    ``None`` — Telegram не дал достоверного числа; вызывающий код обязан
+    сохранить настроенный кворум, а не понижать его произвольно.
+    """
+    total = await _participant_count(bot, chat_id=int(chat_id))
+    if total is None:
+        return None
+    bot_id = await _bot_user_id(bot)
+    if bot_id is None:
+        # Бот не идентифицирован: не вычитаем «на глаз», оставляем верхнюю
+        # оценку — она не ослабляет кворум.
+        return total
+    return max(0, int(total) - 1)
+
+
+async def fetch_chat_owner(bot, *, chat_id: int) -> tuple[int | None, str]:
+    """Фактический владелец группы из Telegram (status=creator)."""
+    getter = getattr(bot, "get_chat_administrators", None)
+    if not callable(getter):
+        return None, ""
+    try:
+        members = await getter(chat_id=int(chat_id))
+    except Exception:      # noqa: BLE001 — права/транспорт недоступны
+        logger.warning("[shop-moderation] chat administrators unavailable | "
+                       "chat=%s", chat_id, exc_info=True)
+        return None, ""
+    for member in members or ():
+        if _status_value(member) != "creator":
+            continue
+        user = getattr(member, "user", None)
+        try:
+            user_id = int(getattr(user, "id", 0) or 0)
+        except (TypeError, ValueError):
+            user_id = 0
+        if user_id:
+            return user_id, str(getattr(user, "username", "") or "")
+    return None, ""
+
+
+@dataclass(frozen=True)
+class ChatDecisionFacts:
+    """Фактические данные для выбора способа решения.
+
+    ``participant_count`` включает этого бота; ``eligible_voters`` — уже без
+    него. Любое поле может быть ``None``: отсутствие данных не является
+    разрешением и не понижает кворум само по себе.
+    """
+
+    participant_count: int | None = None
+    eligible_voters: int | None = None
+    owner_user_id: int | None = None
+    owner_username: str = ""
+    initiator_user_id: int | None = None
+
+    @property
+    def initiator_is_owner(self) -> bool:
+        return (self.owner_user_id is not None
+                and self.initiator_user_id is not None
+                and int(self.owner_user_id) == int(self.initiator_user_id))
+
+    @property
+    def microgroup(self) -> bool:
+        return votes.is_microgroup(self.participant_count)
+
+    @property
+    def owner_known(self) -> bool:
+        return self.owner_user_id is not None
+
+
+async def inspect_chat_decision(bot, *, chat_id: int,
+                                initiator_user_id: int | None = None
+                                ) -> ChatDecisionFacts:
+    """Собрать фактическое число участников и владельца группы.
+
+    Это чтение, а не решение: способ принятия выбирает lifecycle по
+    настройкам. Ошибки Telegram не превращаются в «маленькая группа».
+    """
+    total = await _participant_count(bot, chat_id=int(chat_id))
+    bot_id = await _bot_user_id(bot)
+    eligible = (None if total is None
+                else max(0, int(total) - 1) if bot_id is not None else total)
+    owner_id, owner_username = await fetch_chat_owner(bot,
+                                                      chat_id=int(chat_id))
+    return ChatDecisionFacts(
+        participant_count=total, eligible_voters=eligible,
+        owner_user_id=owner_id, owner_username=owner_username,
+        initiator_user_id=(int(initiator_user_id)
+                           if initiator_user_id is not None else None))
 
 
 def capability_needs(capability: str) -> tuple[bool, bool]:
@@ -746,10 +967,13 @@ def validate_frozen_intent(intent: Mapping[str, Any]) -> IntentDraft:
 
 __all__ = [
     "CAP_BAN", "CAP_DELETE_MESSAGE", "CAP_DELETE_NEW", "CAP_KICK", "CAP_MUTE",
-    "ExecutionOutcome", "IntentDraft", "IntentError", "MODERATION_CAPABILITIES",
-    "ModerationCapability", "ParsedIntent", "ReplyTarget", "TargetFacts",
-    "build_intent", "build_question", "build_terms_text", "capability_needs",
-    "capability_duration", "execute_capability", "parse_intent",
+    "ChatDecisionFacts", "ExecutionOutcome", "IntentDraft", "IntentError",
+    "MODERATION_CAPABILITIES", "ModerationCapability", "ParsedIntent",
+    "ReplyTarget", "TargetFacts", "action_text", "build_intent",
+    "build_owner_confirmation_text", "build_personality_owner_confirmation_text",
+    "build_question", "build_terms_text", "capability_needs",
+    "capability_duration", "count_eligible_voters", "execute_capability",
+    "fetch_chat_owner", "inspect_chat_decision", "parse_intent",
     "parse_llm_intent", "resolve_target", "target_label",
     "validate_frozen_intent", "verify_target",
 ]
