@@ -534,6 +534,15 @@ def _task_plan(*, steps, trigger, limits=None, targets=None,
     return plan
 
 
+def _directive_id(ref: str) -> str:
+    """Directive id from a materialized task ref (``pending:directive:<id>``)."""
+    value = str(ref)
+    if value.startswith("pending:"):
+        value = value[len("pending:"):]
+    assert value.startswith("directive:"), value
+    return value.split(":", 1)[1]
+
+
 class RecordingExecutor:
     def __init__(self):
         self.calls = []
@@ -577,7 +586,7 @@ async def test_task_one_off_multi_step_delayed_and_addressed_execute(tmp_path):
                  "when": "через минуту", "end": "после доставки"})
     order, grant, ref = await _make_task(stack, plan)
     directive = await managed_directives.get_directive(
-        stack.db, ref.split(":", 1)[1])
+        stack.db, _directive_id(ref))
     assert directive is not None and directive.state == "active"
     executor = RecordingExecutor()
     runner = managed_directives.DirectiveRunner(
@@ -608,7 +617,7 @@ async def test_task_periodic_and_event_triggers_execute(tmp_path):
     await runner.run_due(now=NOW.timestamp() + 122)
     assert len(executor.calls) == 2
     assert (await managed_directives.get_directive(
-        stack.db, ref1.split(":", 1)[1])).run_count == 2
+        stack.db, _directive_id(ref1))).run_count == 2
 
     event_plan = _task_plan(
         steps=[{"action": "deliver", "text": "событие"}],
@@ -674,7 +683,7 @@ async def test_task_cancel_revocation_and_emergency_stop_stop_execution(
     await runner.run_due(now=NOW.timestamp() + 61)
     assert executor.calls == []
     directive2 = await managed_directives.get_directive(
-        stack.db, ref2.split(":", 1)[1])
+        stack.db, _directive_id(ref2))
     assert directive2.state in ("failed", "active", "stopped")
 
     order3, grant3, ref3 = await _make_task(
@@ -731,7 +740,7 @@ async def test_task_free_paid_admin_and_plan_required(tmp_path):
         effect = TaskEffect(db=stack.db, now_fn=lambda: NOW)
         ref = await effect.handler(
             order, grant_id=grant, job_id="j", action_key="a")
-        assert ref.startswith("directive:")
+        assert ref.startswith("pending:directive:")
 
     case = tmp_path / "missing"
     case.mkdir()
@@ -762,7 +771,7 @@ async def test_task_compiler_seam_uses_semantic_result(tmp_path):
     ref = await effect.handler(order, grant_id=grant, job_id="j",
                                action_key="a")
     directive = await managed_directives.get_directive(
-        stack.db, ref.split(":", 1)[1])
+        stack.db, _directive_id(ref))
     assert directive is not None and len(directive.steps) == 1
 
 
@@ -873,19 +882,31 @@ async def test_task_effect_runs_through_real_worker(tmp_path):
         assert job_id
         results = await worker.tick()
         assert results and results[0].status == "completed"
-        delivered = stack.store.get(order.order_id)
-        assert delivered.status is OrderStatus.DELIVERED
-        assert delivered.execution_ref.startswith("directive:")
+        # Plan creation is not delivery: the order is honestly scheduled.
+        scheduled = stack.store.get(order.order_id)
+        assert scheduled.status is OrderStatus.EXECUTING
+        assert scheduled.execution_ref.startswith("pending:directive:")
         directive = await managed_directives.get_directive(
-            stack.db, delivered.execution_ref.split(":", 1)[1])
+            stack.db, _directive_id(scheduled.execution_ref))
         assert directive is not None and directive.state == "active"
         executor = RecordingExecutor()
         runner = managed_directives.DirectiveRunner(
-            stack.db, executor=executor, worker_id="worker-task")
+            stack.db, executor=executor, worker_id="worker-task",
+            settlement=worker.settle_directive)
         assert await runner.run_due(now=NOW.timestamp() + 30) == []
         await runner.run_due(now=NOW.timestamp() + 61)
         assert [c[0]["action"] for c in executor.calls] == ["deliver"]
         assert executor.calls[0][1].targets["addressed_user_id"] == 4242
+        delivered = stack.store.get(order.order_id)
+        assert delivered.status is OrderStatus.DELIVERED
+        assert delivered.execution_ref.startswith("directive:")
+        # A restarted runner sees nothing due and executes nothing twice.
+        restarted = managed_directives.DirectiveRunner(
+            stack.db, executor=executor, worker_id="worker-task-restart",
+            settlement=worker.settle_directive)
+        assert await restarted.run_due(now=NOW.timestamp() + 62) == []
+        assert len(executor.calls) == 1
+        assert stack.store.get(order.order_id).status is OrderStatus.DELIVERED
     finally:
         worker.close()
         await stack.db.close()
@@ -1024,7 +1045,7 @@ async def test_task_free_text_compiles_and_executes(tmp_path):
         order, grant_id=grant, job_id="j", action_key="a")
     assert llm.calls, "the existing LLM runtime must be used for free text"
     directive = await managed_directives.get_directive(
-        stack.db, ref.split(":", 1)[1])
+        stack.db, _directive_id(ref))
     assert directive is not None and directive.state == "active"
     assert [s["action"] for s in directive.steps] == ["tool", "deliver"]
     assert directive.steps[0]["tool"] == "generate_image"
@@ -1096,7 +1117,7 @@ async def test_task_compiler_retry_keeps_one_directive(tmp_path):
     assert ref1 == ref2
     assert await _count_directives(stack.db) == 1
     directive = await managed_directives.get_directive(
-        stack.db, ref1.split(":", 1)[1])
+        stack.db, _directive_id(ref1))
     assert directive.steps[0]["text"] == "первый план"
 
 

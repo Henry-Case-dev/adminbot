@@ -1311,6 +1311,16 @@ async def on_startup():
             pending_guard=_shop_pending_guard,
             extra_maintainers=(_personality_effect.maintain,))
         _shop_execute_worker.start()
+        # A purchased task's plan is not its delivery. The directive runner
+        # reports its real durable outcome here; the same shop worker also
+        # reconciles after a restart (no second scheduler/executor).
+        try:
+            from services import managed_directives as _md_settlement
+            _md_settlement.set_settlement_handler(
+                _shop_execute_worker.settle_directive)
+        except Exception:      # noqa: BLE001 — shop stays usable
+            logger.warning("[shop] task settlement wiring failed — fail-open",
+                           exc_info=True)
         # ── EPIC-LIVING-PERSONALITY §7/§8.1 ────────────────────────────────
         # Нативные голосования модерации и коллективной личности. Тот же
         # реестр эффектов и та же очередь shop_order_execute; единственный
@@ -1546,6 +1556,7 @@ async def on_shutdown():
                 _goodmorning_scheduler.shutdown if _goodmorning_scheduler else None)
     try:
         from services import managed_directives as _managed_directives
+        _managed_directives.set_settlement_handler(None)
         await _safe("managed_directives", _managed_directives.stop_scheduler)
     except Exception:
         logger.warning("[shutdown] managed_directives closer unavailable",

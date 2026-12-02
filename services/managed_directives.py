@@ -1370,6 +1370,29 @@ async def get_step(db, directive_id, *, revision, occurrence,
     }
 
 
+async def has_completed_step(db, directive_id) -> bool:
+    """True if any step of this directive durably reached ``done``.
+
+    ``run_count`` alone is not proof of a performed action: an occurrence can
+    be closed with skipped steps (emergency stop/refusal) and still advance the
+    occurrence index. Product settlement uses this query to distinguish a real
+    execution from a plan that never ran.
+    """
+    conn = _conn_of(db)
+    if conn is None:
+        return False
+    try:
+        cursor = await conn.execute(
+            "SELECT 1 FROM %s WHERE directive_id=? AND state=? LIMIT 1" % (
+                ACTION_DIRECTIVE_STEPS_TABLE),
+            (_clean(directive_id), STEP_DONE))
+        return await cursor.fetchone() is not None
+    except Exception:      # noqa: BLE001 — uncertain read is not proof
+        logger.warning("[managed-directives] completed-step read failed | "
+                       "directive=%s", directive_id, exc_info=True)
+        return False
+
+
 async def _next_pending_event(db, directive_id, *, revision) -> dict | None:
     conn = _conn_of(db)
     if conn is None:
@@ -2046,6 +2069,22 @@ async def notify_event(db, event: Mapping, *, now=None) -> EventNotifyResult:
 
 # ── executor ──────────────────────────────────────────────────────────────
 Executor = Callable[[dict, DirectiveStepContext], Awaitable[dict]]
+#: Optional durable-outcome observer. It runs after a claimed directive has
+#: been executed/settled, so a product that materialized a directive (for
+#: example a purchased task) can confirm delivery or a truthful failure from
+#: the directive's real state instead of treating plan creation as delivery.
+Settlement = Callable[[ManagedDirective], Awaitable[None]]
+_DEFAULT_SETTLEMENT: Settlement | None = None
+
+
+def set_settlement_handler(handler: Settlement | None) -> None:
+    """Install the process-wide directive outcome observer (or clear it)."""
+    global _DEFAULT_SETTLEMENT
+    _DEFAULT_SETTLEMENT = handler
+
+
+def settlement_handler() -> Settlement | None:
+    return _DEFAULT_SETTLEMENT
 
 
 async def _default_executor(step, ctx) -> dict:
@@ -2135,7 +2174,7 @@ class DirectiveRunner:
 
     def __init__(self, db, *, executor=None, worker_id: str | None = None,
                  lease_seconds: int = _DEFAULT_LEASE_SECONDS,
-                 supervisor=None, job_store=None):
+                 supervisor=None, job_store=None, settlement=None):
         self.db = db
         self.executor: Executor = executor or _default_executor
         self.worker_id = str(worker_id or ("directive-" + uuid.uuid4().hex))
@@ -2144,6 +2183,10 @@ class DirectiveRunner:
         # tests can drive one claim directly.
         self.supervisor = supervisor
         self.job_store = job_store
+        # Optional outcome observer (product settlement, never a second
+        # executor): invoked once per claimed directive after its durable
+        # steps/state were written.
+        self.settlement: Settlement | None = settlement
 
     async def _check_scope_stopped(self, scope_key: str) -> bool:
         try:
@@ -2192,7 +2235,43 @@ class DirectiveRunner:
 
     async def run_claim(self, claim: Mapping, *, now=None
                         ) -> DirectiveRunResult:
-        """Execute one durable claim (used directly or via TaskSupervisor)."""
+        """Execute one durable claim, then let the product settle its outcome.
+
+        The settlement observer runs even when the run ended in an early
+        refund/expiry/stop branch, so a buyer-facing order never depends on a
+        successful plan instead of a real execution.
+        """
+        directive_id = str(claim.get("directive_id") or "")
+        try:
+            result = await self._run_claim_inner(claim, now=now)
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            await self._settle_quiet(directive_id)
+            raise
+        await self._settle_quiet(directive_id)
+        return result
+
+    async def _settle_quiet(self, directive_id: str) -> None:
+        handler = self.settlement or _DEFAULT_SETTLEMENT
+        if handler is None or not directive_id:
+            return
+        try:
+            directive = await get_directive(self.db, directive_id)
+            if directive is None:
+                return
+            if directive.source_kind != SOURCE_SHOP_ORDER \
+                    or not directive.order_id:
+                return
+            await handler(directive)
+        except Exception:      # noqa: BLE001 — settlement never stops the queue
+            logger.warning(
+                "[managed-directives] settlement failed | directive=%s",
+                directive_id, exc_info=True)
+
+    async def _run_claim_inner(self, claim: Mapping, *, now=None
+                               ) -> DirectiveRunResult:
+        """The claim executor (durable steps/state only, no product logic)."""
         ts = _now(now)
         directive_id = claim["directive_id"]
         directive = await get_directive(self.db, directive_id)
@@ -2644,7 +2723,8 @@ async def recover_orphan_jobs(db) -> int:
 
 def start_scheduler(db, *, executor=None, interval_seconds: float | None = None,
                     worker_id: str | None = None,
-                    lease_seconds: int = _DEFAULT_LEASE_SECONDS) -> bool:
+                    lease_seconds: int = _DEFAULT_LEASE_SECONDS,
+                    settlement=None) -> bool:
     """Start the one directive tick loop (idempotent per process)."""
     global _scheduler_task, _scheduler_stop
     if _scheduler_task is not None and not _scheduler_task.done():
@@ -2660,7 +2740,8 @@ def start_scheduler(db, *, executor=None, interval_seconds: float | None = None,
         supervisor = None
     runner = DirectiveRunner(db, executor=executor, worker_id=worker_id,
                              lease_seconds=lease_seconds,
-                             supervisor=supervisor, job_store=job_store)
+                             supervisor=supervisor, job_store=job_store,
+                             settlement=settlement)
     interval = float(interval_seconds or _SCHEDULER_INTERVAL_SECONDS)
 
     async def _loop():

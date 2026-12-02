@@ -839,6 +839,14 @@ def _format_moment(value: datetime | None) -> str:
     return value.astimezone(timezone.utc).strftime("%d.%m %H:%M")
 
 
+def _task_scheduled(order: Order) -> bool:
+    """A task order whose plan exists but whose first execution is ahead."""
+    if order.product_key is not ProductKey.TASK:
+        return False
+    ref = str(order.execution_ref or "")
+    return ref.startswith("directive:") or ref.startswith("pending:directive:")
+
+
 def status_text(order: Order, *, now: datetime | None = None) -> str:
     """Понятный пользовательский статус из контракта §11."""
     moment = now or datetime.now(timezone.utc)
@@ -863,6 +871,8 @@ def status_text(order: Order, *, now: datetime | None = None) -> str:
             return f"Действует до {_format_moment(active)}"
         return "Выполнено"
     if order.status is OrderStatus.EXECUTING:
+        if _task_scheduled(order):
+            return "Запланировано"
         return "Идёт голосование" if requires_vote else "Выполняю поручение"
     if order.status is OrderStatus.PAID:
         return "Оплачено"
