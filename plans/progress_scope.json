@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T09:10:00Z",
+  "updated": "2026-12-04T09:25:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9812,7 +9812,7 @@
     {
       "id": "SHOP-NATIVE-PANEL-01",
       "title": "Нативная панель магазина в групповом Telegram-чате: /shop, inline-навигация, товары, покупки и статусы",
-      "status": "BUILDING",
+      "status": "REVIEWING",
       "priority": "P0",
       "queue_position": 72,
       "blocked_by": [],
@@ -9820,7 +9820,16 @@
       "scope": "Implement the primary user surface: a registered /shop command with a Russian menu description, group use including /shop@bot_username, and semantic opening by ordinary address. Publish a compact, visually clean message with inline buttons for temporary personality, universal directives, chat management, chat decision/vote, avatar change, image-generation packages, my purchases, active directives, back/close. Prices, tiers, availability and descriptions come from the canonical shop catalog; do not duplicate commercial logic in handlers. Show required parameters, terms and a clear description; prefer editing the panel message over spamming the chat. Provide understandable statuses for payment, execution, voting, cancellation, errors and refunds. The native panel must be a complete standalone checkout surface, not links to the web admin. Per-user checkout sessions must be bound to the real Telegram user id, chat id and order; other members cannot change/confirm/cancel someone else's order or use their invoice; callback authorization, order ownership, chat membership, offer freshness and payment authenticity are verified server-side. Do not reveal personal financial history in the public chat. Reuse the existing checkout, ledger, Action Grants and execution runtime; no second payment path. Follow SHOP-UI-UX-CONTRACT §4-§11, §22-§25, §28: exact compact panel and product cards, native Stars, human statuses, no technical ids, per-user isolation, edit-in-place navigation. Price semantics: NULL or 0 Stars is free; show \"Бесплатно\"/\"Получить\"/\"Запустить\"; availability is separate and must not be derived from price presence; never show \"Цена не задана — покупка невозможна\".",
       "assigned_to": "Builder",
       "assignment": "ses_dcab67e18ffe45swttJ5E3VSi3",
-      "execution_state": "dispatched"
+      "execution_state": "review_dispatched",
+      "builder_status": "COMPLETED",
+      "candidate_commit": "d56236923",
+      "builder_result": "handlers/shop_panel.py + services/shop_panel.py + marked bot.py registration before legacy shop_router; old /shop text list replaced (no product keys, order ids, price-not-set); /shop in setMyCommands; 26 new tests, shop set 237 vs base 211, no new failures; compileall/routes OK; no service/catalog edits. Panel shows compact inline grid, catalog prices, NULL/0 free wording, admin free mode, per-user sessions, callback ownership, statuses; \"Открыть витрину\" omitted because no working Mini App URL. External gaps: canonical catalog NULL still PRICE_MISSING and factory starter tiers; quote does not preserve personality/task/avatar target/MediaRef; image credit balance API missing; no semantic open point; no buyer refund API.",
+      "worktree": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\worktrees\\c742e4de9e92c489\\epic-living-personality-87cdd6f210cf-b57a2c17",
+      "review_state": "dispatched",
+      "reviewer_role": "Reviewer",
+      "reviewer_assignment": "PENDING",
+      "review_candidate": "d56236923",
+      "review_scope": "exact candidate/tree, base 47d399e2; panel structure vs SHOP-UI-UX-CONTRACT §4-§11/§22-§25; old handler replacement; per-user/callback ownership and membership/stale offer; no technical ids; NULL/0/>0 price display with fake catalog; admin free mode; statuses; tests; no service/catalog edits; external gaps correctly identified"
     },
     {
       "id": "SHOP-NATURAL-PURCHASE-01",
