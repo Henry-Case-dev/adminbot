@@ -661,7 +661,7 @@ async def test_migration_adds_grants_schema_at_next_free_version(tmp_path):
         row = await cursor.fetchone()
         assert int(row[0]) >= grants.ACTION_GRANTS_SCHEMA_VERSION
         latest = max(step.version for step in service.migration_steps())
-        assert latest == grants.ACTION_GRANTS_SCHEMA_VERSION
+        assert latest >= grants.ACTION_GRANTS_SCHEMA_VERSION
         cursor = await service.db.execute(
             "SELECT name FROM sqlite_master WHERE type='table'")
         names = {str(r["name"]) for r in await cursor.fetchall()}

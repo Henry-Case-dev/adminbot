@@ -46,7 +46,7 @@ def test_catalog_counts_sanctioned():
     # TTL-ключа TEMPORAL_FRESHNESS_*, кеш вердиктов удалён W1).
     # EVOL-031 (28d55bd1, 30.10.2026): 586→581, 121→119, 119→117, 23→22 —
     # удаление answer-cache ключей/группы/tab (SMART_CACHE_*, CHAT_DEDUP).
-    assert len(pc.REGISTRY) == 695          # 510 → 519 (+9) → 586 → 581
+    assert len(pc.REGISTRY) == pc.EXPECTED_REGISTRY_SIZE          # 510 → 519 (+9) → 586 → 581
     assert len(pc.GROUPS) == 123            # 108 → 112 (+4) → 121 → 119
     assert len(pc._TAB_BY_GROUP) == 121     # 106 → 110 → 119 → 117
     assert len(pc.TAB_RULES) == 23          # 21 → 22 (mod_vision)
@@ -131,7 +131,7 @@ def test_screen_map_and_registry_artifacts_regenerated():
     # QND-NONDET (10.11.2026): +32 ключа квантового расписания и вероятности
     # публикации (31 `limits.qnd_*` + compat `initiative.trigger_probability`)
     # → 638+header=639.
-    assert len(tsv) - 1 == 695
+    assert len(tsv) - 1 == pc.EXPECTED_REGISTRY_SIZE
     assert "flags.vision_enabled" in "\t".join(tsv)
     meta = (ROOT / "plans/docs/param-registry-round1025.meta.md").read_text(
         encoding="utf-8")

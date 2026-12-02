@@ -1905,6 +1905,11 @@ _SCHEMA_VERSION_MEMORY_TOPICS = 51
 # EPIC-SHOP-01 (v0.6 §4): v53 - durable store магазина. Grants занимают v52
 # (отдельный candidate); shop DDL не меняет таблицы v52.
 _SCHEMA_VERSION_SHOP = 53
+# IMAGE-STARS-CREDITS-20261107: v56 — durable кредитный ledger генераций
+# (lots/reservations/free daily usage). Номер оставлен после v53 с запасом:
+# release assembly ставит v54 (directives) и возможную moderation-миграцию
+# v55 ПЕРЕД этим шагом; сортировка по version сохраняет порядок.
+_SCHEMA_VERSION_IMAGE_CREDITS = 56
 
 
 def _action_grants_module_available() -> bool:
@@ -3000,6 +3005,7 @@ class DatabaseService:
         from services import self_diag_samples  # v49: DDL срезов у владельца
         from services import memory_topics  # v51: DDL реестра тем у владельца
         from services import action_grants  # v52: DDL grant/stop у владельца
+        from services import image_credits  # v56: DDL кредитов у владельца
         return [
             MigrationStep(1, "graphrag_v2",
                           lambda svc: svc._migrate_graphrag_v2()),
@@ -3304,6 +3310,12 @@ class DatabaseService:
             MigrationStep(_SCHEMA_VERSION_SHOP,
                           "shop_durable_v53",
                           lambda svc: svc._migrate_shop_v53()),
+            # IMAGE-STARS-CREDITS-20261107: v56 — внутренний кредитный ledger
+            # генераций (lots по order/charge, атомарные резервы, free day).
+            # Строго аддитивно; DDL — в модуле `services.image_credits`.
+            MigrationStep(_SCHEMA_VERSION_IMAGE_CREDITS,
+                          image_credits.IMAGE_CREDITS_MIGRATION_STEP_NAME,
+                          lambda svc: svc._migrate_image_credits_v56()),
         ]
 
     async def _guard_shop_requires_grants(self, current: int) -> None:
@@ -4096,6 +4108,26 @@ class DatabaseService:
         logger.info("[database] migration v53: shop durable tables ready")
         await self.db.execute(
             f"PRAGMA user_version = {_SCHEMA_VERSION_SHOP}")
+        await self.db.commit()
+
+    async def _migrate_image_credits_v56(self) -> None:
+        """v56 (IMAGE-STARS-CREDITS-20261107): кредитный ledger генераций.
+
+        Аддитивно: ``image_credit_lots`` (начисления по order/charge),
+        ``image_credit_reservations`` (атомарные free/paid резервы) и
+        ``image_free_usage`` (персональная суточная квота) + индексы.
+        Существующие таблицы (shop v53, grants v52) не меняются, backfill
+        нет. Идемпотентно (``CREATE ... IF NOT EXISTS``). Поведенческий
+        откат: старый код таблицы не читает; схема удаляется только вместе
+        с ``PRAGMA user_version = 55``.
+        """
+        from services import image_credits
+        for statement in image_credits.IMAGE_CREDITS_DDL:
+            await self.db.execute(statement)
+        await self.db.commit()
+        logger.info("[database] migration v56: image credit ledger ready")
+        await self.db.execute(
+            f"PRAGMA user_version = {_SCHEMA_VERSION_IMAGE_CREDITS}")
         await self.db.commit()
 
     async def append_factcheck_run_stage(self, *, correlation_id: str,

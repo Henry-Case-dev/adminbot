@@ -8,6 +8,7 @@ send at ``services.telegram_send.send_photo_with_id``. Durable store,
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import json
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
@@ -146,6 +147,28 @@ def settings_values(*, image_price=30, image_enabled=True):
     }
 
 
+class LegacyImageCatalog(ShopCatalog):
+    """Fixture: quotes shaped like pre-credit-pack orders.
+
+    The production catalog now sells generation *packages*; the execution
+    safety suite below intentionally keeps exercising the legacy one-image
+    fulfilment branch (in-flight old orders). New package behaviour is covered
+    by ``test_shop_image_credits.py`` with the real catalog.
+    """
+
+    def build_quote(self, *args, **kwargs):
+        quote = super().build_quote(*args, **kwargs)
+        if quote.product_key is not ProductKey.IMAGE_GENERATION:
+            return quote
+        terms = dict(quote.terms)
+        resume_prompt = terms.pop("resume_prompt", PROMPT)
+        terms.pop("pack_size", None)
+        terms.pop("unit", None)
+        terms.pop("pricing_key", None)
+        terms["prompt"] = resume_prompt
+        return dataclasses.replace(quote, terms=terms)
+
+
 async def make_stack(tmp_path, monkeypatch, *, image_price=30,
                      provider_ok=True, grants=None, admin=False,
                      handler_factory=None, bot_user_id=None):
@@ -153,7 +176,7 @@ async def make_stack(tmp_path, monkeypatch, *, image_price=30,
     db = DatabaseService(path)
     await db.initialize()
     store = SQLiteShopStore(path)
-    catalog = ShopCatalog(settings=MappingSettings(
+    catalog = LegacyImageCatalog(settings=MappingSettings(
         settings_values(image_price=image_price)))
     orders = OrderService(store, catalog, reservation_ttl=timedelta(minutes=15))
     effects = ShopEffectRegistry()
@@ -288,26 +311,38 @@ def test_image_product_is_unavailable_without_executor():
     assert UnavailableReason.EXECUTOR_UNAVAILABLE not in with_handler.reasons
 
 
-def test_build_quote_freezes_prompt_into_terms():
+def test_build_quote_freezes_resume_prompt_and_pack_size():
     catalog = ShopCatalog(settings=MappingSettings(settings_values()))
     quote = catalog.build_quote(
         ProductKey.IMAGE_GENERATION,
         OfferContext(chat_id=CHAT, executor_available=True,
                      target={"prompt": PROMPT, "reply_to_message_id": 55}),
         buyer_user_id=BUYER)
-    assert quote.terms["prompt"] == PROMPT
+    # Пакет покупается без обязательного промпта; prompt исходного запроса
+    # сохраняется как связь для автоматического продолжения.
+    assert quote.terms["resume_prompt"] == PROMPT
     assert quote.terms["reply_to_message_id"] == 55
+    assert quote.terms["pack_size"] == 3
 
 
-def test_image_quote_without_prompt_is_not_sold():
-    from services.shop_catalog import OfferUnavailable
-
+def test_image_quote_without_prompt_sells_package():
     catalog = ShopCatalog(settings=MappingSettings(settings_values()))
-    with pytest.raises(OfferUnavailable):
-        catalog.build_quote(
-            ProductKey.IMAGE_GENERATION,
-            OfferContext(chat_id=CHAT, executor_available=True),
-            buyer_user_id=BUYER)
+    quote = catalog.build_quote(
+        ProductKey.IMAGE_GENERATION,
+        OfferContext(chat_id=CHAT, executor_available=True),
+        buyer_user_id=BUYER)
+    assert quote.terms["pack_size"] == 3
+    assert "resume_prompt" not in quote.terms
+    assert quote.list_price_xtr == 30
+
+
+def test_image_evaluate_without_prompt_is_available():
+    catalog = ShopCatalog(settings=MappingSettings(settings_values()))
+    offer = catalog.evaluate(
+        ProductKey.IMAGE_GENERATION,
+        OfferContext(chat_id=CHAT, executor_available=True))
+    assert offer.can_purchase is True
+    assert UnavailableReason.TARGET_UNAVAILABLE not in offer.reasons
 
 
 # ---------------------------------------------------------------------------
@@ -1470,13 +1505,13 @@ async def test_context_for_order_restores_image_prompt(tmp_path, monkeypatch):
         await close_stack(stack)
 
 
-def test_evaluate_reports_target_unavailable_without_prompt():
+def test_evaluate_does_not_require_prompt_for_package():
     catalog = ShopCatalog(settings=MappingSettings(settings_values()))
     missing = catalog.evaluate(
         ProductKey.IMAGE_GENERATION,
         OfferContext(chat_id=CHAT, executor_available=True))
-    assert UnavailableReason.TARGET_UNAVAILABLE in missing.reasons
-    assert missing.can_purchase is False
+    assert UnavailableReason.TARGET_UNAVAILABLE not in missing.reasons
+    assert missing.can_purchase is True
 
     ready = catalog.evaluate(
         ProductKey.IMAGE_GENERATION,

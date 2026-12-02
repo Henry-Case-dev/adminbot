@@ -267,6 +267,8 @@ class ShopContextProvider:
                             params["reply_to_message_id"] = int(reply)
                 else:
                     raw = quote.terms.get("params")
+                    if not isinstance(raw, Mapping):
+                        raw = quote.terms.get("payload")
                     if isinstance(raw, Mapping):
                         params = dict(raw)
         origin_chat = order.origin_chat_id

@@ -612,5 +612,5 @@ class TestFlagBoundary:
 
     def test_delta_catalog_zero(self):
         from services import param_catalog as pc
-        assert len(pc.REGISTRY) == 695
+        assert len(pc.REGISTRY) == pc.EXPECTED_REGISTRY_SIZE
         assert len(pc.GROUPS) == 123

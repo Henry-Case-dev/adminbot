@@ -166,7 +166,7 @@ class TestFrozenInvariants:
         # union (15 shop.products.* + SHOP_PAYLOAD_SECRET) → 692; +3
         # shop.products.image_generation.* → 695; GROUPS/табы in-place
         # (123/121/23). FIXTURE переснят тем же reissue.
-        assert len(pc.REGISTRY) == FIXTURE["counts"]["REGISTRY"] == 695
+        assert len(pc.REGISTRY) == FIXTURE["counts"]["REGISTRY"] == pc.EXPECTED_REGISTRY_SIZE
         assert len(pc.GROUPS) == FIXTURE["counts"]["GROUPS"] == 123
         assert len(pc._TAB_BY_GROUP) == \
             FIXTURE["counts"]["TAB_BY_GROUP"] == 121
@@ -218,7 +218,7 @@ class TestRegistry:
         # SOUL-1 mobile-prompts (2026-10-16): +1 (L1 Planner) → 572.
         # P0-FACTCHECK §6.3 (FC-06C): −2 (TEMPORAL_FRESHNESS_*) → 586.
         # EVOL-031 (30.10.2026): −5 (Exact Match Cache / direct_dedup) → 581.
-        assert len(rows) == 695
+        assert len(rows) == pc.EXPECTED_REGISTRY_SIZE
         assert [r["internal_key"] for r in rows] == sorted(_registry_keys())
         assert all(v != "" for r in rows for v in r.values())
         assert len(rows[0]) == len(gen.TSV_COLUMNS) == 23
@@ -362,7 +362,7 @@ class TestScreenMap:
         # SOUL-1 mobile-prompts (2026-10-16): санкционированная Δ +1 → 572.
         # P0-FACTCHECK §6.3 (FC-06C): санкционированная Δ −2 → 586.
         # EVOL-031 (30.10.2026): санкционированная Δ −5 → 581.
-        assert len(keys) == 695
+        assert len(keys) == pc.EXPECTED_REGISTRY_SIZE
 
     def test_no_empty_new_screen(self):
         text = (ROOT / "plans/docs/screen-map-round1025.md").read_text(encoding="utf-8")

@@ -272,41 +272,49 @@ def test_paid_price_freezes_full_amount_and_stars_authorization():
     assert quote.requires_stars is True
 
 
-def test_missing_price_is_unavailable_not_free():
-    # Personality has a factory starter ladder; TASK has none, so a missing
-    # price stays an honest PRICE_MISSING and never becomes free (0).
+def test_missing_price_is_free():
+    # SHOP-PRICE-FREE-SEMANTICS-01: NULL/unset price = free, availability is a
+    # separate product setting. An explicit invalid value remains an error.
     values = all_prices()
     values.pop(price_key(ProductKey.TASK))
     service, catalog, _, _ = make_service(values=values)
 
     offer = catalog.evaluate(ProductKey.TASK, ctx())
-    assert offer.price_state is PriceState.MISSING
-    assert offer.price_kind == "unavailable"
-    assert UnavailableReason.PRICE_MISSING in offer.reasons
-    assert offer.can_purchase is False
+    assert offer.price_state is PriceState.CONFIGURED
+    assert offer.price_xtr == 0
+    assert offer.price_kind == "free"
+    assert UnavailableReason.PRICE_MISSING not in offer.reasons
+    assert offer.can_purchase is True
 
-    with pytest.raises(OfferUnavailable) as exc:
-        create_quoted(service, product=ProductKey.TASK)
-    assert UnavailableReason.PRICE_MISSING in exc.value.reasons
+    quoted = create_quoted(service, product=ProductKey.TASK)
+    assert quoted.quote.authorization_source is AuthorizationSource.ZERO_PRICE
+    assert quoted.quote.actual_price_xtr == 0
 
 
-def test_factory_starter_tiers_apply_only_to_unconfigured_products():
+def test_no_implicit_factory_tiers_null_price_is_free():
     _, catalog, _, _ = make_service(values={})
 
     personality = catalog.effective(ProductKey.PERSONALITY)
     assert personality.price_state is PriceState.CONFIGURED
-    assert personality.has_tiers
-    assert catalog.price_for_duration(ProductKey.PERSONALITY, 3600) == 10
-    assert catalog.price_for_duration(ProductKey.PERSONALITY, 24 * 3600) == 50
+    assert personality.has_tiers is False
+    assert personality.price_xtr == 0
+    assert catalog.price_for_duration(ProductKey.PERSONALITY, 3600) == 0
     avatar = catalog.effective(ProductKey.AVATAR)
-    assert catalog.price_for_duration(ProductKey.AVATAR, 24 * 3600) == 15
-    # Products without a starter ladder still refuse to sell.
+    assert avatar.has_tiers is False
+    assert catalog.price_for_duration(ProductKey.AVATAR, 24 * 3600) == 0
     task = catalog.effective(ProductKey.TASK)
-    assert task.price_state is PriceState.MISSING
-    # An explicit zero overrides the factory ladder and remains free.
-    _, free_catalog, _, _ = make_service(
-        values={price_key(ProductKey.PERSONALITY): 0})
-    assert free_catalog.price_for_duration(ProductKey.PERSONALITY, 3600) == 0
+    assert task.price_state is PriceState.CONFIGURED
+    assert task.price_xtr == 0
+    # An explicit saved price/tiers still creates the paid product.
+    _, explicit_catalog, _, _ = make_service(values={
+        price_key(ProductKey.PERSONALITY): 40,
+        "shop.products.avatar.tiers": [
+            {"duration_seconds": 3600, "price_xtr": 7, "label": "1 ч"}],
+    })
+    assert explicit_catalog.price_for_duration(
+        ProductKey.PERSONALITY, 3600) == 40
+    assert explicit_catalog.price_for_duration(
+        ProductKey.AVATAR, 3600) == 7
 
 
 @pytest.mark.parametrize("bad_price", [-1, "abc", True, 3.5])
@@ -1001,38 +1009,37 @@ def test_moderation_and_vote_require_typed_target_before_payment():
     assert UnavailableReason.TARGET_UNAVAILABLE in foreign.reasons
 
 
-def test_image_generation_requires_prompt_and_minimum_meaningful_length():
-    """F2: без prompt товар не продаётся; пустой/слишком короткий — отказ.
+def test_image_generation_sells_package_and_keeps_resume_link():
+    """IMAGE-STARS-CREDITS: пакет продаётся без обязательного prompt.
 
-    Сервер остаётся авторитетным (evaluate/build_quote), prompt не обрезается
-    искусственной квотой: только пустой/пробельный/1-2-символьный ввод
-    считается недоступной целью.
+    Prompt исходного заблокированного запроса сохраняется как resume-связь
+    (пользователь не перенабирает описание); из витрины purchase идёт без него.
     """
     values = dict(all_prices())
-    values[price_key(ProductKey.IMAGE_GENERATION)] = 10
+    values.pop(price_key(ProductKey.IMAGE_GENERATION), None)
     _, catalog, _, _ = make_service(values=values)
 
-    missing = catalog.evaluate(ProductKey.IMAGE_GENERATION, ctx())
-    assert missing.can_purchase is False
-    assert UnavailableReason.TARGET_UNAVAILABLE in missing.reasons
+    effective = catalog.effective(ProductKey.IMAGE_GENERATION)
+    assert effective.pack_size == 3
+    assert effective.price_state is PriceState.CONFIGURED
+    assert effective.price_xtr == 0
 
-    for bad in ("", "   ", "a", "ab"):
-        offer = catalog.evaluate(
-            ProductKey.IMAGE_GENERATION, ctx(target={"prompt": bad}))
-        assert offer.can_purchase is False, repr(bad)
-        assert UnavailableReason.TARGET_UNAVAILABLE in offer.reasons, repr(bad)
+    no_prompt = catalog.evaluate(ProductKey.IMAGE_GENERATION, ctx())
+    assert no_prompt.can_purchase is True
+    assert UnavailableReason.TARGET_UNAVAILABLE not in no_prompt.reasons
 
-    # Минимум осмысленности пройден; длинный текст не обрезается.
-    long_prompt = "кот" + " в космосе" * 80
-    ready = catalog.evaluate(
-        ProductKey.IMAGE_GENERATION, ctx(target={"prompt": long_prompt}))
-    assert ready.can_purchase is True
-    assert ready.price_xtr == 10
     quote = catalog.build_quote(
+        ProductKey.IMAGE_GENERATION, ctx(), buyer_user_id=BUYER_ID)
+    assert quote.terms["pack_size"] == 3
+    assert "resume_prompt" not in quote.terms
+    assert quote.list_price_xtr == 0
+
+    long_prompt = "кот" + " в космосе" * 80
+    linked = catalog.build_quote(
         ProductKey.IMAGE_GENERATION,
         ctx(target={"prompt": long_prompt}), buyer_user_id=BUYER_ID)
-    assert quote.terms["prompt"] == long_prompt
-    assert quote.list_price_xtr == 10
+    assert linked.terms["resume_prompt"] == long_prompt
+    assert linked.list_price_xtr == 0
 
 
 def test_refund_attention_guards_terminal_and_confirmed_refunds():

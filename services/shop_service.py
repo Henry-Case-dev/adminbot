@@ -193,7 +193,7 @@ class ShopPaymentService:
                  ledger: PaymentLedger, bot: ShopBotPort,
                  execution_queue: ExecutionQueuePort, grant_port: GrantPort,
                  secret: str | bytes | None = None, now_fn=None,
-                 context_provider=None):
+                 context_provider=None, image_credits_db=None):
         self.orders = order_service
         self.catalog = catalog
         self.ledger = ledger
@@ -205,6 +205,10 @@ class ShopPaymentService:
         # still re-validates order/payload/price but cannot see runtime
         # availability, and no user-facing handler creates paid invoices yet.
         self.context_provider = context_provider
+        # IMAGE-STARS-CREDITS: optional durable ledger for the UI/service
+        # balance surface. Bot wiring may pass the same DatabaseService;
+        # image_generation.get_entitlement_db() remains the fallback.
+        self._image_credits_db = image_credits_db
         self._now_fn = now_fn or (lambda: datetime.now(timezone.utc))
         self._secret: str | bytes | None = None
         self._secret_error: str | None = None
@@ -882,6 +886,58 @@ class ShopPaymentService:
             admin_mode=True, now=now)
 
     # --- support --------------------------------------------------------
+    async def image_credits_summary(self, *, user_id: int,
+                                    chat_id: int | None) -> dict[str, Any]:
+        """UI/service-контракт: пакет + персональный free/paid баланс.
+
+        Возвращает честное ``available=False`` при недоступном ledger/чате,
+        а не выдуманные нули. Денег не двигает.
+        """
+        effective = self.catalog.effective(ProductKey.IMAGE_GENERATION)
+        summary: dict[str, Any] = {
+            "pack_size": effective.pack_size,
+            "price_state": effective.price_state.value,
+            "price_xtr": (effective.price_xtr
+                          if effective.price_state is shop_catalog.PriceState
+                          .CONFIGURED else None),
+            "price_label": (
+                "Бесплатно"
+                if (effective.price_state is shop_catalog.PriceState.CONFIGURED
+                    and effective.price_xtr == 0)
+                else (f"{effective.price_xtr} ⭐"
+                      if (effective.price_state
+                          is shop_catalog.PriceState.CONFIGURED
+                          and effective.price_xtr is not None)
+                      else "Цена не задана")),
+            "sales_enabled": bool(effective.enabled),
+            "free_unlimited": False,
+            "can_purchase": bool(
+                effective.enabled and effective.price_state
+                is shop_catalog.PriceState.CONFIGURED),
+            "available": False,
+            "reason": "ledger_unavailable",
+        }
+        if chat_id is None:
+            summary["reason"] = "chat_required"
+            return summary
+        try:
+            from services import image_credits, image_generation, worker_budget
+            db = self._image_credits_db or image_generation.get_entitlement_db()
+            if db is None:
+                return summary
+            day = worker_budget.image_day(int(chat_id))
+            balance = await image_credits.balance(
+                db, chat_id=int(chat_id), user_id=int(user_id), day=day)
+        except Exception:       # noqa: BLE001 — UI не должен врать нулями
+            logger.warning("[shop] image credit summary unavailable | chat=%s",
+                           chat_id)
+            return summary
+        summary.update(balance)
+        summary["pack_size"] = effective.pack_size
+        summary["free_unlimited"] = summary.get("free_remaining") is None
+        summary["reason"] = ""
+        return summary
+
     @property
     def payload_secret(self) -> str | bytes | None:
         """Секрет подписи (None — денежные операции fail-closed); не логируется."""

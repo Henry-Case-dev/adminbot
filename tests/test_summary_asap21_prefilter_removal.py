@@ -218,7 +218,7 @@ def test_catalog_summary_filter_keys_removed():
     groups = {g.id for g in pc.GROUPS}
     assert "flags_summary_filter" not in groups
     assert "limits_summary_filter" not in groups
-    assert len(pc.REGISTRY) == 695
+    assert len(pc.REGISTRY) == pc.EXPECTED_REGISTRY_SIZE
     assert len(pc.GROUPS) == 123
     assert len(pc._TAB_BY_GROUP) == 121
     assert len(pc.TAB_RULES) == 23

@@ -151,7 +151,7 @@ class TestCatalogPins:
         # REGISTRY: пин 587 дрейфовал ещё на базе W1 (факт 586) — учтено.
         # EPIC-SHOP-01 (release 2.58.294 union): +16 (15 shop.products.* +
         # 1 SHOP_PAYLOAD_SECRET) -> 692; shop enablement +3 -> 695.
-        assert len(pc.REGISTRY) == 695
+        assert len(pc.REGISTRY) == pc.EXPECTED_REGISTRY_SIZE
         assert len(pc.GROUPS) == 123
         assert len(pc._TAB_BY_GROUP) == 121
         # QRNG P4 (17.11.2026): TAB_RULES/TAB_NAV/TITLES 22→23 (+mod_random).
@@ -463,6 +463,6 @@ class TestDeltaZeroGuard:
         # F23 — только тесты. EVOL-031 (30.10.2026): −5 REGISTRY, −2 GROUPS/
         # mapped (см. пин выше; вкладка «Умный кэш» удалена).
         # EPIC-SHOP-01 (release 2.58.294 union): +16 -> 692; shop enablement +3 -> 695.
-        assert len(pc.REGISTRY) == 695
+        assert len(pc.REGISTRY) == pc.EXPECTED_REGISTRY_SIZE
         assert len(pc.GROUPS) == 123
         assert len(pc._TAB_BY_GROUP) == 121

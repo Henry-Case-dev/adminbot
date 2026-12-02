@@ -139,6 +139,13 @@ _PG_ONLY_BOOL_DEFAULTS: dict[str, bool] = {
     "shop.products.personality_vote.enabled": True,
     "shop.products.avatar.enabled": True,
     "shop.products.image_generation.enabled": True,
+    # IMAGE-STARS-CREDITS-20261107: заводские продуктовые значения пакета
+    # генераций. Это не «неявное списание»: цена/размер видны в витрине и
+    # меняются владельцем без деплоя. 0 XTR — явный бесплатный пакет.
+    "billing.image_paid_pack_size": 3,
+    "billing.image_stars_enabled": True,
+    "billing.image_resume_pending_request": True,
+    "limits.image_free_per_user_per_chat_daily": 1,
 }
 
 

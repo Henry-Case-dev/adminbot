@@ -350,7 +350,7 @@ def test_ai_hub_five_pages_order():
 def test_catalog_delta_zero():
     import services.param_catalog as pc
     from config.settings import Settings
-    assert len(pc.REGISTRY) == 695
+    assert len(pc.REGISTRY) == pc.EXPECTED_REGISTRY_SIZE
     assert len(pc.GROUPS) == 123
     assert len(pc._TAB_BY_GROUP) == 121
     assert len(pc.TAB_RULES) == 23

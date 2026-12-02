@@ -48,7 +48,7 @@ class TestCatalogInvariant106:
         # (VIDEO_INTENT_PENDING_TTL_SECONDS / _WINDOW_MESSAGES /
         # _WINDOW_MAX_AGE_SECONDS); REGISTRY/GROUPS/TAB_RULES не растут
         # (hot.get с settings-дефолтом, ΔDDL = 0) → Settings 465→468.
-        assert len(pc.REGISTRY) == 695
+        assert len(pc.REGISTRY) == pc.EXPECTED_REGISTRY_SIZE
         assert len(pc.GROUPS) == 123
         assert len(pc._TAB_BY_GROUP) == 121
         assert len(pc.TAB_RULES) == 23

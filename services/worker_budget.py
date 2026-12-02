@@ -44,6 +44,11 @@ METRIC_IMAGE_CALLS = "image_calls"
 #                         styled/recovery image-бюджет не тратят — сохранено).
 CONSUMPTION_USER = "user_image"
 CONSUMPTION_COVER = "summary_cover"
+#: IMAGE-STARS-CREDITS-20261107: пользовательская генерация, чья квота
+#: считается персонально (chat_id, user_id) в `image_credits`, а не общим
+#: per-chat счётчиком. Журнал всё равно пишет shared-провайдерский расход;
+#: per-chat `limits.image_daily_limit` для такого типа не инкрементируется.
+CONSUMPTION_USER_PER_USER = "user_image_per_user"
 COVER_SOURCE_PREFIX = "summary_cover:"
 
 
@@ -51,8 +56,11 @@ def journal_consumption_type(source) -> str:
     """Тип потребления строки журнала по `source` (единый маппер, без второй
     копии правил). Исторические строки (`direct`/`tool`) — пользовательские:
     обложки в журнал не писались, перезаписи истории нет (forward-only)."""
-    if str(source or "").startswith(COVER_SOURCE_PREFIX):
+    raw = str(source or "")
+    if raw.startswith(COVER_SOURCE_PREFIX):
         return CONSUMPTION_COVER
+    if raw.startswith(CONSUMPTION_USER_PER_USER):
+        return CONSUMPTION_USER_PER_USER
     return CONSUMPTION_USER
 
 
@@ -739,6 +747,10 @@ async def reserve_image(pg, *, chat_id: int | None, idem_key: str, source: str,
     блокируются ею (даже при `0`). Тип виден в журнале (`source`
     `summary_cover:<stage>`; маппер `journal_consumption_type`)."""
     is_cover = str(consumption_type or CONSUMPTION_USER) == CONSUMPTION_COVER
+    is_per_user = (str(consumption_type or CONSUMPTION_USER)
+                   == CONSUMPTION_USER_PER_USER)
+    journal_source = (f"{CONSUMPTION_USER_PER_USER}:{source}"
+                      if is_per_user else source)
     if not idem_key:
         idem_key = f"{chat_id}:{message_id}:{source}"
     pool = await _pool(pg)
@@ -765,7 +777,8 @@ async def reserve_image(pg, *, chat_id: int | None, idem_key: str, source: str,
                 chat_day = image_day(chat_id) if chat_id is not None \
                     else shared_day
                 row = await conn.fetchrow(RESERVATION_INSERT_SQL, idem_key,
-                                          chat_id, source, message_id, chat_day)
+                                          chat_id, journal_source, message_id,
+                                          chat_day)
                 if row is None:
                     # Replay: ключ уже существует → прежний исход (D3).
                     prev = await conn.fetchrow(RESERVATION_SELECT_SQL,
@@ -802,10 +815,12 @@ async def reserve_image(pg, *, chat_id: int | None, idem_key: str, source: str,
                     return ImageReserveResult(ok=False,
                                               reason="limit_global",
                                               status="denied")
-                if chat_id is None or is_cover:
+                if chat_id is None or is_cover or is_per_user:
                     # CFG-02C: cover-контур журналируется типизированно, но
                     # per-chat пользовательскую квоту не расходует (chat_id
                     # остаётся в строке журнала для диагностики/разбивки).
+                    # IMAGE-STARS-CREDITS: per-user контур считает квоту в
+                    # `image_credits`; per-chat счётчик здесь не трогается.
                     return ImageReserveResult(ok=True, reason="ok",
                                               status="reserved")
                 chat_limit = await _metric_limit(
@@ -921,7 +936,8 @@ async def release_image(pg, idem_key: str,
                                    METRIC_IMAGE_CALLS)
                 # CFG-02C: cover-строка per-chat контур НЕ инкрементировала —
                 # откат не должен «одолжить» пользовательскую квоту.
-                if journal_consumption_type(row_source) == CONSUMPTION_COVER:
+                if journal_consumption_type(row_source) in (
+                        CONSUMPTION_COVER, CONSUMPTION_USER_PER_USER):
                     return
                 effective_chat = int(j_chat) if j_chat is not None \
                     else (int(chat_id) if chat_id is not None else None)

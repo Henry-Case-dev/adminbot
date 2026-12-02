@@ -66,7 +66,7 @@ class TestCatalogParity:
         # (факт 586) — учтено → 581/119.
         # QND-NONDET (10.11.2026): +32 REGISTRY / +2 GROUPS (квантовое
         # расписание и вероятность публикации на существующих вкладках).
-        assert len(REGISTRY) == 695, len(REGISTRY)
+        assert len(REGISTRY) == pc.EXPECTED_REGISTRY_SIZE, len(REGISTRY)
         assert len(GROUPS) == 123
         from config.settings import Settings
         import dataclasses

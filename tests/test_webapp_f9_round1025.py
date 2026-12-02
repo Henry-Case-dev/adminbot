@@ -164,7 +164,7 @@ class TestInvariants:
         # LP-12-B: +2 flags / +1 group (flags_social_sources) →
         # 692/123/121/23/478; EPIC-SHOP-01 +16 / shop enablement +3 →
         # 695/123/121/23/478.
-        assert len(pc.REGISTRY) == 695
+        assert len(pc.REGISTRY) == pc.EXPECTED_REGISTRY_SIZE
         assert len(pc.GROUPS) == 123
         assert len(pc._TAB_BY_GROUP) == 121
         assert len(pc.TAB_RULES) == 23
