@@ -999,12 +999,16 @@ async def test_unknown_profile_outcome_uses_attention_not_auto_refund(
         # The profile may already be applied; baseline stays for recovery.
         assert stack.assets.load(session.baseline_asset_id) == BASELINE
         assert stack.assets.load(session.source_asset_id) == PNG
-        # The existing maintenance cycle retries the uncertain restore.
+        applied_calls = len(stack.profile.set_calls)
+        # The maintenance cycle retries attention, but with an unknown applied
+        # id it must not blindly restore/overwrite the profile.
         swept = await stack.lifecycle.sweep(now=NOW)
         assert any(item["order_id"] == order_id for item in swept)
-        assert stack.profile.unique == "base-unique"
+        assert len(stack.profile.set_calls) == applied_calls
+        assert stack.profile.unique != "base-unique"
         session = await stack.avatar_store.get(order_id)
-        assert session.status == AvatarSessionStatus.RESTORED
+        assert session.status == AvatarSessionStatus.RESTORE_ATTENTION
+        assert session.last_error == "unknown_profile"
     finally:
         await close_stack(stack)
 
@@ -1140,6 +1144,98 @@ async def test_restart_after_unknown_apply_does_not_double_apply(tmp_path):
         assert len(stack.profile.set_calls) == 1
         assert stack.profile.unique != "base-unique"
         assert await stack.avatar_store.list_in_progress() == []
+    finally:
+        await close_stack(stack)
+
+
+@pytest.mark.asyncio
+async def test_attention_retry_never_overwrites_unknown_profile(tmp_path):
+    stack = await make_stack(tmp_path, price=15)
+    try:
+        source = await stack.assets.save(
+            None, chat_id=CHAT, content=PNG, mime="image/png",
+            kind="avatar_source", key="attn")
+        baseline = await stack.assets.save(
+            None, chat_id=CHAT, content=BASELINE, mime="image/png",
+            kind="avatar_baseline", key="attn")
+        await stack.avatar_store.create(AvatarSession(
+            order_id="attn", buyer_user_id=BUYER, chat_id=CHAT,
+            status=AvatarSessionStatus.APPLYING,
+            source_asset_id=source.asset_id,
+            baseline_asset_id=baseline.asset_id,
+            baseline_file_unique_id="base-unique",
+            applied_file_unique_id="",
+            duration_seconds=3600, created_at=100.0, updated_at=100.0))
+        stack.profile.unique = "external-new"
+        stack.profile.content = OTHER_IMAGE
+        # First sweep: applying with unknown profile -> attention (no set).
+        first = await stack.lifecycle.sweep(now=NOW)
+        assert first and first[0]["status"] == (
+            AvatarSessionStatus.RESTORE_ATTENTION)
+        assert len(stack.profile.set_calls) == 0
+        assert stack.profile.unique == "external-new"
+        # Second sweep: attention retry must not blindly restore the baseline.
+        second = await stack.lifecycle.sweep(now=NOW)
+        assert second and second[0]["status"] == (
+            AvatarSessionStatus.RESTORE_ATTENTION)
+        session = await stack.avatar_store.get("attn")
+        assert session.status == AvatarSessionStatus.RESTORE_ATTENTION
+        assert session.last_error == "unknown_profile"
+        assert len(stack.profile.set_calls) == 0
+        assert stack.profile.unique == "external-new"
+        assert stack.profile.content == OTHER_IMAGE
+    finally:
+        await close_stack(stack)
+
+
+@pytest.mark.asyncio
+async def test_attention_retry_defers_when_new_avatar_owns_slot(tmp_path):
+    stack = await make_stack(tmp_path, price=15)
+    try:
+        old_source = await stack.assets.save(
+            None, chat_id=CHAT, content=PNG, mime="image/png",
+            kind="avatar_source", key="old")
+        old_baseline = await stack.assets.save(
+            None, chat_id=CHAT, content=BASELINE, mime="image/png",
+            kind="avatar_baseline", key="old")
+        new_source = await stack.assets.save(
+            None, chat_id=CHAT, content=PNG, mime="image/png",
+            kind="avatar_source", key="new")
+        new_baseline = await stack.assets.save(
+            None, chat_id=CHAT, content=BASELINE, mime="image/png",
+            kind="avatar_baseline", key="new")
+        await stack.avatar_store.create(AvatarSession(
+            order_id="old-attention", buyer_user_id=BUYER, chat_id=CHAT,
+            status=AvatarSessionStatus.RESTORE_ATTENTION,
+            source_asset_id=old_source.asset_id,
+            baseline_asset_id=old_baseline.asset_id,
+            baseline_file_unique_id="base-unique",
+            applied_file_unique_id="", duration_seconds=3600,
+            created_at=100.0, updated_at=100.0))
+        await stack.avatar_store.create(AvatarSession(
+            order_id="new-applied", buyer_user_id=OTHER, chat_id=CHAT,
+            status=AvatarSessionStatus.APPLIED,
+            source_asset_id=new_source.asset_id,
+            baseline_asset_id=new_baseline.asset_id,
+            baseline_file_unique_id="new-base",
+            applied_file_unique_id="new-applied-id",
+            applied_at=200.0, expires_at=300.0, duration_seconds=100,
+            created_at=200.0, updated_at=200.0))
+        stack.profile.unique = "new-applied-id"
+        stack.profile.content = OTHER_IMAGE
+        later = datetime.fromtimestamp(301.0, timezone.utc)
+        results = await stack.lifecycle.sweep(now=later)
+        # Old attention was deferred (slot held by new-applied); the new
+        # applied session still expired and restored in the same sweep.
+        assert any(item["order_id"] == "new-applied"
+                   and item["status"] == AvatarSessionStatus.RESTORED
+                   for item in results)
+        old = await stack.avatar_store.get("old-attention")
+        assert old.status == AvatarSessionStatus.RESTORE_ATTENTION
+        new = await stack.avatar_store.get("new-applied")
+        assert new.status == AvatarSessionStatus.RESTORED
+        assert stack.profile.unique == "base-unique"
+        assert len(stack.profile.set_calls) == 1
     finally:
         await close_stack(stack)
 

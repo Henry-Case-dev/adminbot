@@ -464,10 +464,17 @@ class SQLiteAvatarStore:
         values = list(payload.values()) + [
             str(order_id), int(expected_revision)]
         with self._lock:
-            cursor = self._conn.execute(
-                f"UPDATE {SHOP_AVATAR_SESSIONS_TABLE} SET {assignments}, "
-                "revision=revision+1 WHERE order_id=? AND revision=?",
-                values)
+            try:
+                cursor = self._conn.execute(
+                    f"UPDATE {SHOP_AVATAR_SESSIONS_TABLE} SET {assignments}, "
+                    "revision=revision+1 WHERE order_id=? AND revision=?",
+                    values)
+            except sqlite3.IntegrityError as exc:
+                try:
+                    self._conn.rollback()
+                except sqlite3.Error:
+                    pass
+                raise AvatarSessionConflict(order_id) from exc
             self._conn.commit()
             if cursor.rowcount != 1:
                 if self._conn.execute(

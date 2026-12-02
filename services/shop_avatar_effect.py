@@ -1299,6 +1299,14 @@ class AvatarLifecycle:
             await self._cleanup(session)
             return {"order_id": session.order_id, "status": fresh.status}
         applied_id = str(session.applied_file_unique_id or "")
+        if not applied_id and current_id != baseline_id:
+            # We do not know whether this is our applied photo or an external
+            # change.  Restoring the captured baseline could overwrite a newer
+            # profile, so keep attention and never call set_photo.
+            fresh = await self._mark(
+                session, status=AvatarSessionStatus.RESTORE_ATTENTION,
+                detail="unknown_profile", last_error="unknown_profile")
+            return {"order_id": session.order_id, "status": fresh.status}
         if applied_id and current_id and current_id != applied_id:
             fresh = await self._mark(
                 session, status=AvatarSessionStatus.RESTORE_CONFLICT,
@@ -1344,6 +1352,15 @@ class AvatarLifecycle:
             session, status=AvatarSessionStatus.RESTORE_ATTENTION,
             detail="restore_failed", last_error="restore_failed")
         return {"order_id": session.order_id, "status": fresh.status}
+
+    async def _safe_restore(self, session: AvatarSession, *,
+                            now: datetime, reason: str) -> dict:
+        try:
+            return await self._restore(session, now=now, reason=reason)
+        except Exception as exc:      # noqa: BLE001 - one row must not stop sweep
+            logger.warning("[avatar] restore deferred | order=%s | %s",
+                           session.order_id, exc)
+            return {"order_id": session.order_id, "status": "deferred"}
 
     async def sweep(self, *, now: datetime | None = None) -> list[dict]:
         moment = now or self._now()
@@ -1394,7 +1411,11 @@ class AvatarLifecycle:
                              "updated_at": time.time()})
             except (AvatarSessionConflict, AvatarSessionMissing):
                 continue
-            results.append(await self._restore(
+            except Exception as exc:      # noqa: BLE001 - slot may be occupied
+                logger.warning("[avatar] attention retry deferred | order=%s "
+                               "| %s", session.order_id, exc)
+                continue
+            results.append(await self._safe_restore(
                 fresh, now=moment, reason="attention_retry"))
         # Crash recovery for in-flight apply/restore.  These states are never
         # revisited by the worker (checkpoint is already STARTED/DONE), so the
@@ -1405,10 +1426,14 @@ class AvatarLifecycle:
             in_progress = []
         for session in in_progress[:self.batch]:
             if session.status == AvatarSessionStatus.APPLYING:
-                results.append(await self._recover_applying(
-                    session, now=moment))
+                try:
+                    results.append(await self._recover_applying(
+                        session, now=moment))
+                except Exception as exc:      # noqa: BLE001 - keep sweep alive
+                    logger.warning("[avatar] apply recovery deferred | "
+                                   "order=%s | %s", session.order_id, exc)
             else:
-                results.append(await self._restore(
+                results.append(await self._safe_restore(
                     session, now=moment, reason="restart_restore"))
         try:
             expired = await self.store.list_expired(now=now_ts)
@@ -1439,8 +1464,12 @@ class AvatarLifecycle:
                              "updated_at": time.time()})
             except (AvatarSessionConflict, AvatarSessionMissing):
                 continue
-            results.append(await self._restore(fresh, now=moment,
-                                               reason="expired"))
+            except Exception as exc:      # noqa: BLE001 - concurrency/slot
+                logger.warning("[avatar] expiry retry deferred | order=%s | "
+                               "%s", session.order_id, exc)
+                continue
+            results.append(await self._safe_restore(
+                fresh, now=moment, reason="expired"))
         return results
 
     async def restore_now(self, order_id: str, *, reason: str = "admin_stop",
