@@ -10,8 +10,9 @@
 |---|---|
 | Ветка | `shop-adaptive-vote` |
 | База | `0c71bf462` (production 2.58.297, schema v57) |
-| Product commit | `29adf42592b71cec87908a945b7e023b50d89d54` |
-| Tree | `d3cdb66a02521fb8ce6c5d942c708b3feb959a1e` |
+| Product commits | `29adf42592b71cec87908a945b7e023b50d89d54` (код), `8926306c6f2006a37a8c22919e98d977a3a54a22` (paid-тесты) |
+| Product tree | `80ab37a00084396fe1dc1ec6e7cbb1c32c028ad1` (после paid-тестов) |
+| Docs commits | `d255484aa` + уточнение counts/paid-тестов в этом файле |
 | Worktree | `WorkspaceData/worktrees/.../EPIC-LIVING-PERSONALITY-2ef6a0d1792c-d44ef4ce` |
 | Деплой | не выполнялся (запрет задания) |
 
@@ -93,7 +94,7 @@ cancel/emergency stop/recovery. Подтверждение владельца н
 - `handlers/shop_votes.py` — кнопки предпросмотра и ownerok/ownerno.
 - `services/shop_panel.py` — подписи кнопок/тарифа, нейтральная карточка.
 - `web/api/shop.py`, `web/app.js` — статусы и CTA Mini App.
-- `tests/test_shop_adaptive_votes.py` — 16 новых тестов.
+- `tests/test_shop_adaptive_votes.py` — 18 новых тестов.
 - `tests/test_shop_moderation_intake.py` — обновлён устаревший тест, который
   требовал обещания возврата для бесплатного заказа (противоречит owner
   input §4).
@@ -110,7 +111,7 @@ cancel/emergency stop/recovery. Подтверждение владельца н
 284 passed
 
 # кандидат, те же 12 + tests/test_shop_adaptive_votes.py
-300 passed
+302 passed
 ```
 
 Команда: `python3.12 -m pytest tests/test_shop_vote_lifecycle.py
@@ -122,8 +123,9 @@ tests/test_shop_release_258297.py [tests/test_shop_adaptive_votes.py] -q`
 
 Новые тесты покрывают:
 
-- owner-инициатор микрогруппы → подтверждение → фактический
-  `restrict_chat_member` на 5 минут, без опроса;
+- owner-инициатор микрогруппы (бесплатный и оплаченный заказ) →
+  подтверждение → фактический `restrict_chat_member` на 5 минут, без опроса;
+- платное отклонение владельцем → refund-pending, без действия;
 - обычный инициатор → подтверждение/отклонение владельцем; неавторизованное
   подтверждение → `not_owner`, состояние не меняется;
 - отсутствие подтверждения → `owner_confirmation_missing`, действие не
