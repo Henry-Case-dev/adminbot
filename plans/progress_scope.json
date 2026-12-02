@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-03T22:25:00Z",
+  "updated": "2026-12-03T22:38:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -17274,7 +17274,7 @@
       "EPIC-MODERATION-01": "NOT_STARTED - paid moderation with one free-text field, LLM interpretation without an action table, native poll, preview/authorization/deadline/removal/refund rules, execution through grants.",
       "EPIC-AVATAR-01": "NOT_STARTED - global avatar purchase with preview and the separate personality vote.",
       "EPIC-SECTIONS-11-16": "GAP_CHECK_REQUIRED - thematic memory/analytics, test-chat rule (delivered as AGENTS rule + harness), final §15 acceptance matrix; verify against current_task.md 16021+ before declaring done.",
-      "EPIC-SHOP-EFFECT-IMAGE-01": "r1 review of b8700505c = NEEDS_FIXES (plans/reports/shop-image-effect-review-r1.md, 383574642): F1 duplicate image when the receipt write fails after a successful send (probe sends=2, generate_calls=1); F2 refund after a confirmed delivery when mark_delivered raises (sends=1, refund pending). Non-blocking: F3 execution_ref uses the job id on recovery, F4 paid generations bypass the shared provider budget, F5 duplicated get_bot_output_by_correlation, F6 delivery retry from a ready artifact not implemented, F7 bot_user_id/parent_message_ref empty, F8 product does not respect flags.image_generation_module_enabled, F9 catalog does not mark TARGET_UNAVAILABLE without a prompt and the chat parser rejects multi-word prompts. Corrective at ses_dcc01fb0affetnmZSqHx3feBFt from b8700505c: durable pre-send marker with no blind resend, no refund for a confirmed delivery, artifact ref on recovery, shared budget accounting, duplicate removed, flag-aware availability, prompt target handling. Release-assembly work remains: price_xtr/enabled values, storefront prompt target, image-pack/credit ledger, free-quota integration, other products."
+      "EPIC-SHOP-EFFECT-IMAGE-01": "r2 corrective candidate f74d57085 (tree c4659046, 9 files +720/-64) at ses_dcc1c6794ffe53FGeAi0sOAg05: durable effect_delivering marker before the send with receipt reconciliation and delivery_unknown->refund_attention instead of a blind resend; mark_delivered retried from the artifact ref and never auto-refunded after a confirmed delivery; terminal cursor effect_done:<asset_id> sets execution_ref=artifact:<id>; paid path consumes shared worker_budget global/image_calls without the user quota; duplicate correlation lookup removed; bot_user_id and parent_message_ref restored; availability honours flags.image_generation_module_enabled; catalog marks TARGET_UNAVAILABLE without a prompt and multi-word prompt parsing works. 162 shop tests / 2 skipped, 32 image-effect tests, 4/4 union with grants, 223 action-runtime, image 453 with three pre-existing 676/692 pins, media 418 with four pre-existing youtube failures. Release assembly still needs factory price/enabled values, the storefront prompt target, and the image-pack ledger; other products stay unavailable."
     },
     "delivered_slices": {
       "SECTION-0_MODEL-ROUTING": "2.58.280",
