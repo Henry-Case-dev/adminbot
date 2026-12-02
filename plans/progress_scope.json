@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T10:20:00Z",
+  "updated": "2026-12-04T10:30:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9716,9 +9716,10 @@
       "builder_result": "New services/shop_votes.py (v55 store/DDL), shop_moderation_intent.py (LLM intent + capability registry + target/rights validation + execution), shop_vote_lifecycle.py (publish/votes/tally/execute/cancel/stop/roles/cleanup/worker), shop_moderation_intake.py (durable session/preview/confirm/edit/cancel), shop_vote_effects.py (two real effects via existing registry), handlers/shop_votes.py (command/free text/inline/poll/poll_answer/delete-new-messages rule), web/api/shop_votes.py (/api/shop/describe|confirm|cancel|session/{id}); bot.py marked registration + bounded loop + graceful stop; handlers/shop.py semantic path; web/api/shop.py manual form -> semantic_intake_required; shop_catalog price missing = free; database v55 (5 tables + 10 indexes, v52/v53 untouched, fail-closed v54-before-v55 guard). Semantic free text -> LLM registered capability, no phrase tables/regex; target only from reply (real Telegram object); clarify missing params; preview action/@username/term/price/conditions; no order/invoice before confirm; native poll (За/Против, non-anonymous, quorum/majority/duration, initiator-only cancel); result/execution after stopPoll/closed; personality via bot_persona.save_persona with CAS restore; public statuses; per-user (user,chat) isolation; paid payer mismatch rejected. Free price path without invoice/Stars/secret; saved non-zero unchanged. Tests: 58 new passed, branch regression 480 passed, base 248/1 pre-existing, no new failures; compileall/routes OK. Limitations: no live Telegram send_poll/restrict/ban/unban/delete or Stars; Mini App moderation lacks reply context (needs server-verified candidate list or chat transition); js shop_ui still has \"Цена не задана\" branch; FACTORY_STARTER_TIERS not touched (commercial candidate removes); PRICE_MISSING kept in enum only.",
       "review_state": "dispatched",
       "reviewer_role": "Reviewer",
-      "reviewer_assignment": "PENDING",
+      "reviewer_assignment": "ses_dca8205e4ffeZEHyIJS2xoX7an",
       "review_candidate": "6959796ad75ff0194ac72d51bc065d8b1499dce5",
-      "review_scope": "exact candidate/tree, base 47d399e2; semantic free-form moderation (LLM intent, no phrase tables/regex, reply-based target, missing-param clarification), preview, native poll lifecycle/quorum/majority/duration/initiator-only cancel, result/execution after confirmed Telegram outcome, personality vote separate with persona CAS, per-user isolation, free price path without invoice/secret/Stars, v55 additive after v53 with v54-before-v55 guard, web API additions, tests vs base; flag the shop_catalog overlap with the commercial candidate 582e958f5a and the web/app.py overlap with the UI lane; no real Telegram mutations in this task"
+      "review_scope": "exact candidate/tree, base 47d399e2; semantic free-form moderation (LLM intent, no phrase tables/regex, reply-based target, missing-param clarification), preview, native poll lifecycle/quorum/majority/duration/initiator-only cancel, result/execution after confirmed Telegram outcome, personality vote separate with persona CAS, per-user isolation, free price path without invoice/secret/Stars, v55 additive after v53 with v54-before-v55 guard, web API additions, tests vs base; flag the shop_catalog overlap with the commercial candidate 582e958f5a and the web/app.py overlap with the UI lane; no real Telegram mutations in this task",
+      "integration_overlap": "services/shop_catalog.py is also changed by the commercial candidate 582e958f5a (authoritative price semantics); web/app.py and web/api/shop.py are also in the UI lane. Assembly must take the commercial price semantics + moderation non-catalog delta and merge the web API without duplicate flows."
     },
     {
       "id": "SHOP-EXEC-IMAGE-CREDITS-01",
