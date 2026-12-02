@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-03T23:20:00Z",
+  "updated": "2026-12-03T23:38:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -17274,7 +17274,7 @@
       "EPIC-MODERATION-01": "NOT_STARTED - paid moderation with one free-text field, LLM interpretation without an action table, native poll, preview/authorization/deadline/removal/refund rules, execution through grants.",
       "EPIC-AVATAR-01": "NOT_STARTED - global avatar purchase with preview and the separate personality vote.",
       "EPIC-SECTIONS-11-16": "GAP_CHECK_REQUIRED - thematic memory/analytics, test-chat rule (delivered as AGENTS rule + harness), final §15 acceptance matrix; verify against current_task.md 16021+ before declaring done.",
-      "EPIC-SHOP-EFFECT-IMAGE-01": "r3 corrective candidate efb4e92c8 (tree 9d15fd9e, 8 files +376/-25) at ses_dcc1c6794ffe53FGeAi0sOAg05: `_fail_order(refund_attention=True)` now writes an independent REFUND_ATTENTION ledger row (requires_refund=0, refund_state=attention), atomically converts any earlier pending row for the charge and calls mark_refund_attention; a failing attention write rolls back with no pending row. Probe on the base: outbox pending + refund_calls=[[charge-image-1,30]] + final refunded; candidate: outbox empty, no refund calls, final failed, entry refund_attention/attention/non-processable, /paysupport says manual review. The legitimate pre-send provider failure still refunds automatically. `convert_pending_refund_to_attention` idempotent; `worker_budget.release_consumption` symmetrically releases one shared image_calls increment on a failed paid provider call. 167 shop tests / 2 skipped, 37 image-effect, 4/4 union, 223 action-runtime, image 458 with three 676/692 pins, media 400/4/18 identical to base. Enablement remains: price_xtr/enabled, storefront prompt target, image-pack ledger, other products."
+      "EPIC-SHOP-EFFECT-IMAGE-01": "r3 review of efb4e92c8 = NEEDS_FIXES with F2-residual: the normal attention path is fixed (REFUND_ATTENTION with requires_refund=0, outbox empty, no refund, order failed, /paysupport manual review; the legitimate pre-send provider failure still refunds automatically; idempotent conversion; F4 release verified). Residual money hole: if the REFUND_ATTENTION ledger append itself fails, the atomic _fail_order rolls back and the order stays executing/stars_paid; after 300 s sweep_executing treats it as an orphan and calls _fail_order(\"execution_orphaned\") without attention, so the delivered image is refunded (probe: refund_calls=[[charge-image-1,30]], final refunded, sends=1). The existing attention test breaks only mark_refund_attention, not the append. Because this is the third iteration of the same contract (delivered product must never be auto-refunded), an Arbiter decision was requested at ses_dcbd077f8ffet8An4gVrwNsX4R: minimal design for the invariant, exact patch scope and the acceptance checks (sweep -> outbox cycle included), plus a ruling on the F4 fail-open edge. Enablement remains: price_xtr/enabled, storefront prompt target, image-pack ledger, other products."
     },
     "delivered_slices": {
       "SECTION-0_MODEL-ROUTING": "2.58.280",
