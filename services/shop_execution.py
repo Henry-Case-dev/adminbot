@@ -1172,19 +1172,10 @@ class ShopOrderExecuteWorker:
             return None
         if order.status is not OrderStatus.EXECUTING:
             return None
-        # ``run_count`` alone is not delivery: an occurrence can close with
-        # only skipped steps (emergency stop/refusal) and still advance the
-        # index. A performed action leaves a durable ``done`` step.
-        ran = False
-        if int(getattr(directive, "run_count", 0) or 0) > 0:
-            try:
-                ran = await directives.has_completed_step(
-                    self._db, directive.directive_id)
-            except Exception:      # noqa: BLE001 — uncertain: retry later
-                logger.warning("[shop] task step evidence read failed | "
-                               "directive=%s", directive.directive_id,
-                               exc_info=True)
-                return None
+        # Delivery is a durable occurrence-level fact: every step of the last
+        # completed occurrence must be ``done``. ``run_count`` alone is not
+        # proof — a skipped/failed last step can advance it.
+        ran = directives.delivery_confirmed(directive)
         if ran:
             ref = f"{self._DIRECTIVE_REF_PREFIX}{directive.directive_id}"
             if await self._confirm_delivery(order_id, execution_ref=ref):
@@ -1192,7 +1183,16 @@ class ShopOrderExecuteWorker:
                             "order=%s | directive=%s", order_id,
                             directive.directive_id)
                 return "delivered"
-            return None         # retry on the next bounded maintenance pass
+            # The action really happened but the local delivery transition is
+            # permanently unwritable. Never auto-refund a performed action and
+            # never retry the effect: a durable attention case is the honest
+            # terminal state.
+            await self._fail_order_attention_safe(
+                order_id, "delivery_record_failed")
+            logger.warning("[shop] task delivery record unwritable → "
+                           "attention | order=%s | directive=%s", order_id,
+                           directive.directive_id)
+            return "failed"
         state = str(getattr(directive, "state", "") or "")
         if state in directives.TERMINAL_STATES \
                 or state == directives.STATE_STOPPED:
@@ -1230,17 +1230,17 @@ class ShopOrderExecuteWorker:
         for order in candidates[:max(1, budget)]:
             try:
                 directive, was_directive = await self._task_directive(order)
-            except Exception:      # noqa: BLE001 — uncertain: do not refund
-                logger.warning("[shop] task settlement directive read failed | "
-                               "order=%s", order.order_id, exc_info=True)
+                if directive is None:
+                    if was_directive:
+                        await self._fail_order_safe(order.order_id,
+                                                    "directive_missing")
+                        settled.append(order.order_id)
+                    continue
+                outcome = await self.settle_directive(directive)
+            except Exception:      # noqa: BLE001 — isolate one order's failure
+                logger.warning("[shop] task settlement failed | order=%s",
+                               order.order_id, exc_info=True)
                 continue
-            if directive is None:
-                if was_directive:
-                    await self._fail_order_safe(order.order_id,
-                                                "directive_missing")
-                    settled.append(order.order_id)
-                continue
-            outcome = await self.settle_directive(directive)
             if outcome in ("delivered", "failed"):
                 settled.append(order.order_id)
         if settled:

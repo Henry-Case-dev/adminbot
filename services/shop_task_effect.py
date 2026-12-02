@@ -336,18 +336,41 @@ class TaskEffect:
         directive = await _directive_for_order(self._db, order)
         if directive is None:
             return False
-        try:
-            result = await managed_directives.cancel_directive(
-                self._db, directive.directive_id,
-                actor_user_id=actor_user_id, actor_source="admin",
-                reason=reason, now=_now_ts(self._now()))
-        except Exception:      # noqa: BLE001 — cancellation is idempotent
-            logger.warning("[shop-task] cancel failed | directive=%s",
-                           directive.directive_id, exc_info=True)
-            return False
-        logger.info("[shop-task] cancelled | order=%s | directive=%s",
-                    order.order_id, directive.directive_id)
-        return bool(result.ok)
+        cancelled = False
+        # One retry, then a durable grant revocation as defense in depth: a
+        # buyer-facing order must not stay cancelled while its directive keeps
+        # executing. Any failure is reported instead of a false success.
+        for _attempt in (1, 2):
+            try:
+                result = await managed_directives.cancel_directive(
+                    self._db, directive.directive_id,
+                    actor_user_id=actor_user_id, actor_source="admin",
+                    reason=reason, now=_now_ts(self._now()))
+                cancelled = bool(result.ok)
+            except Exception:      # noqa: BLE001 - cancellation is idempotent
+                logger.warning("[shop-task] cancel failed | directive=%s",
+                               directive.directive_id, exc_info=True)
+                cancelled = False
+            if cancelled:
+                break
+        revoked = False
+        if getattr(directive, "grant_id", ""):
+            try:
+                from services import action_grants as grants
+                revoked = await grants.revoke_grant(
+                    self._db, directive.grant_id,
+                    actor_user_id=actor_user_id,
+                    reason=f"shop_task_cancel:{reason}"[:128],
+                    now=_now_ts(self._now()))
+            except Exception:      # noqa: BLE001 - best-effort hard stop
+                logger.warning("[shop-task] cancel grant revoke failed | "
+                               "directive=%s", directive.directive_id,
+                               exc_info=True)
+                revoked = False
+        logger.info("[shop-task] cancel requested | order=%s | directive=%s "
+                    "| cancelled=%s | grant_revoked=%s", order.order_id,
+                    directive.directive_id, cancelled, revoked)
+        return bool(cancelled or revoked)
 
 
 def build_task_effect(*, db, compiler: Compiler | None = None,

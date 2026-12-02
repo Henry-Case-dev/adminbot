@@ -790,6 +790,7 @@ async def _handle_cancel_order(callback, service, user_id: int, chat_id: int,
         logger.info("[shop-panel] cancel failed", exc_info=True)
         await _answer(callback, panel.checkout_error_text(exc), alert=True)
         return
+    task_stopped = True
     if order.product_key is ProductKey.TASK:
         # A scheduled task is cancellable (no payment fact); its durable
         # directive must not keep running after the buyer cancelled the order.
@@ -797,11 +798,18 @@ async def _handle_cancel_order(callback, service, user_id: int, chat_id: int,
             from services.shop_task_effect import default_effect
             effect = default_effect()
             if effect is not None:
-                await effect.cancel(order, reason="buyer_cancelled")
+                task_stopped = await effect.cancel(
+                    order, reason="buyer_cancelled")
         except Exception:      # noqa: BLE001 — order is already cancelled
+            task_stopped = False
             logger.warning("[shop-panel] task directive cancel failed | "
                            "order=%s", order.order_id, exc_info=True)
-    await _answer(callback, "Отменено.")
+    if not task_stopped:
+        await _answer(callback, "Заказ отменён, но задачу остановить не "
+                                "удалось. Напишите /paysupport — проверим.",
+                      alert=True)
+    else:
+        await _answer(callback, "Отменено.")
     try:
         orders = service.orders.list_by_user(int(user_id))
         view = panel.active_view(panel.active_orders(orders))

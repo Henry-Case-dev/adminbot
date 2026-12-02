@@ -359,8 +359,104 @@ async def test_emergency_stop_before_execution_is_not_delivery(tmp_path):
         directive = await managed_directives.get_directive(
             stack.db, _directive_id(order.execution_ref))
         assert directive is not None
-        assert await managed_directives.has_completed_step(
-            stack.db, directive.directive_id) is False
+        assert managed_directives.delivery_confirmed(directive) is False
+    finally:
+        worker.close()
+        await stack.db.close()
+        stack.store.close()
+
+
+@pytest.mark.asyncio
+async def test_multi_step_emergency_stop_between_steps_is_not_delivery(
+        tmp_path):
+    """A done tool step must not make a later skipped deliver count as delivery."""
+    stack = await Stack(
+        tmp_path, values=settings_values(task=100)).init()
+    plan = _task_plan(
+        steps=[{"action": "tool", "tool": "generate_image",
+                "arguments": {"prompt": "cat"}},
+               {"action": "deliver", "text": "готово"}],
+        trigger={"kind": "at", "at": int(NOW.timestamp()) + 60},
+        limits={"max_runs": 1})
+    order, grant = await _task_order(stack, plan, duration=3600)
+    queue, effects, worker = await _worker_stack(stack)
+    effects.register(ProductKey.TASK, TaskEffect(
+        db=stack.db, now_fn=lambda: NOW).handler)
+    calls: list[str] = []
+
+    class StopAfterFirstStep:
+        async def __call__(self, step, ctx):
+            calls.append(str(step.get("action")))
+            if step.get("action") == "tool":
+                await engage_emergency_stop(
+                    stack.db, scope_key=scope_key_for(CHAT), reason="stop",
+                    actor_user_id=1, admin_verified=True,
+                    now=NOW.timestamp())
+                return {"ok": True, "result": {"tool": step.get("tool")}}
+            return {"ok": True, "delivered": True,
+                    "result": {"delivered": True}}
+
+    runner = managed_directives.DirectiveRunner(
+        stack.db, executor=StopAfterFirstStep(), worker_id="stop-between",
+        settlement=worker.settle_directive)
+    try:
+        await queue.enqueue(stack.store.get(order.order_id), grant)
+        await worker.tick()
+        await runner.run_due(now=NOW.timestamp() + 61)
+        assert calls == ["tool"], "the deliver step must never run"
+        refused = stack.store.get(order.order_id)
+        assert refused.status is OrderStatus.FAILED
+        assert refused.financial_state is FinancialState.REFUND_PENDING
+        assert refused.refund is not None and refused.refund.status == "pending"
+        scheduled = stack.store.get(order.order_id)
+        directive = await managed_directives.get_directive(
+            stack.db, _directive_id(scheduled.execution_ref))
+        assert directive is not None
+        assert managed_directives.delivery_confirmed(directive) is False
+    finally:
+        worker.close()
+        await stack.db.close()
+        stack.store.close()
+
+
+@pytest.mark.asyncio
+async def test_failed_deliver_with_stop_on_failure_false_is_refunded(
+        tmp_path):
+    """stop_on_failure=false must not turn a failed delivery into success."""
+    stack = await Stack(
+        tmp_path, values=settings_values(task=100)).init()
+    plan = _task_plan(
+        steps=[{"action": "tool", "tool": "generate_image",
+                "arguments": {"prompt": "cat"}},
+               {"action": "deliver", "text": "готово"}],
+        trigger={"kind": "at", "at": int(NOW.timestamp()) + 60},
+        limits={"max_runs": 2, "stop_on_failure": False})
+    order, grant = await _task_order(stack, plan, duration=3600)
+    queue, effects, worker = await _worker_stack(stack)
+    effects.register(ProductKey.TASK, TaskEffect(
+        db=stack.db, now_fn=lambda: NOW).handler)
+
+    class DeliverFails:
+        async def __call__(self, step, ctx):
+            if step.get("action") == "tool":
+                return {"ok": True, "result": {"tool": step.get("tool")}}
+            return {"ok": False, "reason": "send_failed"}
+
+    runner = managed_directives.DirectiveRunner(
+        stack.db, executor=DeliverFails(), worker_id="soft-fail",
+        settlement=worker.settle_directive)
+    try:
+        await queue.enqueue(stack.store.get(order.order_id), grant)
+        await worker.tick()
+        await runner.run_due(now=NOW.timestamp() + 61)
+        failed = stack.store.get(order.order_id)
+        assert failed.status is OrderStatus.FAILED
+        assert failed.financial_state is FinancialState.REFUND_PENDING
+        assert failed.refund is not None and failed.refund.status == "pending"
+        directive = await managed_directives.get_directive(
+            stack.db, _directive_id(failed.execution_ref))
+        assert directive is not None
+        assert managed_directives.delivery_confirmed(directive) is False
     finally:
         worker.close()
         await stack.db.close()
@@ -403,6 +499,137 @@ async def test_edited_directive_still_proves_completed_delivery(tmp_path):
         assert order.order_id in await worker.settle_task_orders()
         assert stack.store.get(order.order_id).status is OrderStatus.DELIVERED
         assert len(executor.calls) == 1
+    finally:
+        worker.close()
+        await stack.db.close()
+        stack.store.close()
+
+
+@pytest.mark.asyncio
+async def test_cancel_failure_revokes_grant_and_stops_execution(
+        tmp_path, monkeypatch):
+    """If directive cancellation fails, the grant is revoked as a hard stop."""
+    from services import action_grants
+
+    stack = await Stack(tmp_path).init()
+    _plan, order, worker = await _scheduled_order(stack)
+    effect = TaskEffect(db=stack.db, now_fn=lambda: NOW)
+
+    async def broken_cancel(*_args, **_kwargs):
+        raise RuntimeError("cancel store unavailable")
+
+    monkeypatch.setattr(managed_directives, "cancel_directive",
+                        broken_cancel)
+    try:
+        cancelled_order = stack.orders.cancel(
+            order.order_id, expected_version=order.version,
+            idempotency_key="test-cancel", reason="buyer_cancelled",
+            now=NOW)
+        assert cancelled_order.status is OrderStatus.CANCELLED
+        assert await effect.cancel(order, reason="buyer_cancelled") is True
+        directive = await managed_directives.get_directive(
+            stack.db, _directive_id(order.execution_ref))
+        grant = await action_grants.get_grant(stack.db, directive.grant_id)
+        assert grant is not None
+        assert grant.state == action_grants.STATE_REVOKED
+        # Revoked grant denies the step: nothing executes.
+        executor = RecordingExecutor()
+        runner = managed_directives.DirectiveRunner(
+            stack.db, executor=executor, worker_id="revoked",
+            settlement=worker.settle_directive)
+        await runner.run_due(now=NOW.timestamp() + 61)
+        assert executor.calls == []
+    finally:
+        worker.close()
+        await stack.db.close()
+        stack.store.close()
+
+
+@pytest.mark.asyncio
+async def test_permanent_delivery_record_failure_is_attention(
+        tmp_path, monkeypatch):
+    """A performed action with an unwritable delivery is attention, not retry."""
+    stack = await Stack(
+        tmp_path, values=settings_values(task=100)).init()
+    plan = _task_plan(
+        steps=[{"action": "deliver", "text": "готово"}],
+        trigger={"kind": "at", "at": int(NOW.timestamp()) + 60},
+        limits={"max_runs": 1})
+    order, grant = await _task_order(stack, plan, duration=3600)
+    queue, effects, worker = await _worker_stack(stack)
+    effects.register(ProductKey.TASK, TaskEffect(
+        db=stack.db, now_fn=lambda: NOW).handler)
+    executor = RecordingExecutor()
+    runner = managed_directives.DirectiveRunner(
+        stack.db, executor=executor, worker_id="record-fail")
+    try:
+        await queue.enqueue(stack.store.get(order.order_id), grant)
+        await worker.tick()
+        await runner.run_due(now=NOW.timestamp() + 61)
+        assert len(executor.calls) == 1
+
+        async def unwritable(*_args, **_kwargs):
+            return False
+
+        monkeypatch.setattr(worker, "_confirm_delivery", unwritable)
+        settled = await worker.settle_task_orders()
+        assert order.order_id in settled
+        failed = stack.store.get(order.order_id)
+        assert failed.status is OrderStatus.FAILED
+        assert failed.financial_state is FinancialState.REFUND_ATTENTION
+        assert failed.refund is not None \
+            and failed.refund.status == "attention"
+        # Idempotent: no second execution and no automatic refund retry.
+        assert await worker.settle_task_orders() == []
+        assert len(executor.calls) == 1
+    finally:
+        worker.close()
+        await stack.db.close()
+        stack.store.close()
+
+
+@pytest.mark.asyncio
+async def test_settle_task_orders_isolates_one_order_failure(
+        tmp_path, monkeypatch):
+    """One failing settlement must not abort the maintenance pass."""
+    stack = await Stack(tmp_path).init()
+    queue, effects, worker = await _worker_stack(stack)
+    effects.register(ProductKey.TASK, TaskEffect(
+        db=stack.db, now_fn=lambda: NOW).handler)
+    orders = []
+    try:
+        for index in range(2):
+            plan = _task_plan(
+                steps=[{"action": "deliver", "text": f"t{index}"}],
+                trigger={"kind": "at", "at": int(NOW.timestamp()) + 60},
+                limits={"max_runs": 1})
+            order, grant = await _task_order(stack, plan)
+            await queue.enqueue(stack.store.get(order.order_id), grant)
+            await worker.tick()
+            scheduled = stack.store.get(order.order_id)
+            directive = await managed_directives.get_directive(
+                stack.db, _directive_id(scheduled.execution_ref))
+            await managed_directives.cancel_directive(
+                stack.db, directive.directive_id, reason="test_cancel",
+                now=NOW.timestamp())
+            orders.append(scheduled.order_id)
+
+        original = worker.settle_directive
+        calls = []
+
+        async def flaky(directive):
+            calls.append(directive.order_id)
+            if len(calls) == 1:
+                raise RuntimeError("one order failed")
+            return await original(directive)
+
+        monkeypatch.setattr(worker, "settle_directive", flaky)
+        settled = await worker.settle_task_orders()
+        assert calls, "both candidates must be visited"
+        statuses = [stack.store.get(order_id).status for order_id in orders]
+        assert statuses.count(OrderStatus.CANCELLED) == 1
+        assert statuses.count(OrderStatus.EXECUTING) == 1
+        assert settled
     finally:
         worker.close()
         await stack.db.close()

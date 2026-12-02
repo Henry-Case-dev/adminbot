@@ -726,6 +726,10 @@ def _initial_next_due(trigger: dict, *, starts_at: int | None,
 
 
 _RUNS_COMPLETED_KEY = "_runs_completed"
+#: Internal durable fact: at least one occurrence completed with every step
+#: ``done``. ``run_count`` alone is not delivery (a skipped/failed last step
+#: can also advance it). Kept in the existing limits blob, never public.
+_DELIVERY_CONFIRMED_KEY = "_delivery_confirmed"
 
 
 def _raw_limits(directive: ManagedDirective) -> dict:
@@ -758,11 +762,17 @@ def _limits_with_runs(limits: Mapping, runs: int) -> dict:
 
 
 def _public_limits(limits: Mapping) -> dict:
-    """Copy limits without the internal completed-run counter."""
+    """Copy limits without internal durable counters/facts."""
     if not isinstance(limits, Mapping):
         return {}
+    internal = {_RUNS_COMPLETED_KEY, _DELIVERY_CONFIRMED_KEY}
     return {key: value for key, value in limits.items()
-            if key != _RUNS_COMPLETED_KEY}
+            if key not in internal}
+
+
+def delivery_confirmed(directive: ManagedDirective) -> bool:
+    """True only after an occurrence completed with every step ``done``."""
+    return bool(_raw_limits(directive).get(_DELIVERY_CONFIRMED_KEY))
 
 
 def _next_due_after_run(directive: ManagedDirective, *, now: int,
@@ -1083,6 +1093,9 @@ async def update_directive(
                 return DirectiveResult(False, directive=row,
                                        reason_code=reason)
             new_limits = _limits_with_runs(clean_limits, runs_completed)
+            if _raw_limits(row).get(_DELIVERY_CONFIRMED_KEY):
+                # A delivery that already happened is not erased by an edit.
+                new_limits[_DELIVERY_CONFIRMED_KEY] = True
         if new_limits.get("max_steps") is not None:
             if len(new_steps) > int(new_limits["max_steps"]):
                 return DirectiveResult(False, directive=row,
@@ -1368,37 +1381,6 @@ async def get_step(db, directive_id, *, revision, occurrence,
         "result": _json_load(_row_get(row, "result_json", 7), {}),
         "updated_at": _row_get(row, "updated_at", 10),
     }
-
-
-async def has_completed_step(db, directive_id) -> bool:
-    """True if any step of this directive durably reached ``done``.
-
-    ``run_count`` alone is not proof of a performed action: an occurrence can
-    be closed with skipped steps (emergency stop/refusal) and still advance the
-    occurrence index. Product settlement uses this query to distinguish a real
-    execution from a plan that never ran.
-    """
-    conn = _conn_of(db)
-    if conn is None:
-        return False
-    try:
-        cursor = await conn.execute(
-            "SELECT 1 FROM %s WHERE directive_id=? AND state=? LIMIT 1" % (
-                ACTION_DIRECTIVE_STEPS_TABLE),
-            (_clean(directive_id), STEP_DONE))
-        if await cursor.fetchone() is not None:
-            return True
-        # An edit drops step rows of older revisions but never the audit trail.
-        # A real completed step therefore stays provable after a revision bump.
-        cursor = await conn.execute(
-            "SELECT 1 FROM %s WHERE directive_id=? AND action='step' "
-            "AND state=? LIMIT 1" % ACTION_DIRECTIVE_AUDIT_TABLE,
-            (_clean(directive_id), STEP_DONE))
-        return await cursor.fetchone() is not None
-    except Exception:      # noqa: BLE001 — uncertain read is not proof
-        logger.warning("[managed-directives] completed-step read failed | "
-                       "directive=%s", directive_id, exc_info=True)
-        return False
 
 
 async def _next_pending_event(db, directive_id, *, revision) -> dict | None:
@@ -1794,6 +1776,18 @@ async def complete_step(
             run_count = row.run_count + 1
             runs_completed += 1
             new_limits = _limits_with_runs(new_limits, runs_completed)
+            state_cursor = await conn.execute(
+                "SELECT state FROM %s WHERE directive_id=? AND revision=? "
+                "AND occurrence=?" % ACTION_DIRECTIVE_STEPS_TABLE,
+                (directive_id, int(expected_revision), int(occurrence)))
+            occurrence_states = [
+                str(_row_get(item, "state", 0) or "")
+                for item in await state_cursor.fetchall()]
+            if len(occurrence_states) == len(row.steps) and all(
+                    state == STEP_DONE for state in occurrence_states):
+                # Durable delivery fact: every step of this occurrence
+                # actually succeeded. Never derived from run_count alone.
+                new_limits[_DELIVERY_CONFIRMED_KEY] = True
             new_state, next_due = _next_due_after_run(
                 dataclasses.replace(row, run_count=run_count,
                                     _limits=new_limits),
