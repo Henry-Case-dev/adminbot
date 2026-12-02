@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T06:25:00Z",
+  "updated": "2026-12-04T06:40:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9137,12 +9137,12 @@
     {
       "id": "SELF-DIAG-SOURCE-READER-INCIDENT-01",
       "title": "P0-инцидент: отказ исследования собственного кода (SourceReader / inspect_runtime) в обычном семантическом запросе",
-      "status": "IN_PROGRESS",
+      "status": "DONE",
       "priority": "P0",
       "queue_position": 56,
       "blocked_by": [],
       "position_status": "ordered_after_epic_v06",
-      "execution_state": "capability_fix_shipped_evidence_policy_drops_source_tool",
+      "execution_state": "completed",
       "position_basis": "Owner order 2026-12-01: register immediately after EPIC-LIVING-PERSONALITY v0.6; P0 does not preempt current work or the stated order (MODEL-ROUTING -> epic v0.6 incl. ACTION-RUNTIME-COMPOSITION-01 and Stars requirements -> this incident -> prior durable queue).",
       "source_path": "plans/owner_inputs/2026-12-01-self-diag-source-reader-incident.md",
       "source_sha256": "38A34EFEF2667820DE608C586B3EEF22ACBD17AA7A27BF0CEDB1D1C14465D7C5",
@@ -9271,7 +9271,19 @@
         "reply": "opened with «Читалка исходников снова не выполнилась…» and described a generic python-telegram-bot/FastAPI/Stable Diffusion stack with zero project facts (no file, service, commit or version)",
         "conclusion": "the source-reader slice is NOT confirmed live in this release: the evidence policy replaced the planned source capability with web search, so the source tool never executed even though it was planned and available"
       },
-      "live_expectation": "L1_PLAN capabilities=source_code tools=read_source_code; zero L1_CAPABILITY_REJECTED; EVIDENCE_POLICY_DECIDED required_caps=source_code source_kind=source_code; TOOL_CALL_START read_source_code before any web with a real verified status; a code-grounded answer or an honest refusal; when unavailable, required_unmet with the \"do not claim you checked\" note. If the plan lacks diagnostic_research target=self the reader may return not_found — that is the source-resolution layer, so check the payload verified field."
+      "live_expectation": "L1_PLAN capabilities=source_code tools=read_source_code; zero L1_CAPABILITY_REJECTED; EVIDENCE_POLICY_DECIDED required_caps=source_code source_kind=source_code; TOOL_CALL_START read_source_code before any web with a real verified status; a code-grounded answer or an honest refusal; when unavailable, required_unmet with the \"do not claim you checked\" note. If the plan lacks diagnostic_research target=self the reader may return not_found — that is the source-resolution layer, so check the payload verified field.",
+      "assigned_to": "Orchestrator",
+      "delivery_state": "COMPLETED_VERIFIED",
+      "delivery_role": "Orchestrator",
+      "delivery_result": "Live check passed on production 2.58.295. Sent «Бот, посмотри свой код: как устроен сервис image_generation?» into «Тестовая» (-1005778012842) at 05:23:43 UTC; message 35 ingested in 2883 ms, [direct] triggered 05:23:44.501, DIRECT_TRIGGER trigger_type=keyword addressed=True 05:25:19.949. L1_PLAN capabilities=source_code tools=read_source_code latency_ms=29915; evidence_policy_decided required=true unmet=false required_caps=source_code source_kind=source_code network_calls=0; TOOL_CALL_START read_source_code, ACTION_POLICY allowed capability=source_code, read_source_attempted status=read, read_source_code op=read status=ok verified=True lines=[178,381] files=1 out_chars=55759 in ~1.0 s; read_source_verified status=selected checkout_sha=47d399e2 deployed_sha=null sha_match=null (no false identity claim); L1_CAPABILITY_REJECTED=0; no ERROR/WARNING/Traceback for the chat or run; reply output 2181 delivered tg 36 at 05:27:21, 1790 chars, evidence_delivery fetched=1 delivered_to_writer=1 coverage_ratio=1.0. The answer is grounded in real names (services/image_generation.py, capability_registry, flags.image_generation_module_enabled, INTENT_CREATE_IMAGE, IMAGE_KEYWORD_RE, maybe_handle_keyword, build_final_prompt, produce_artifact, deliver_artifact, reason_class, record_media_output) and corrects the earlier generic FastAPI/diffusers claim; the model honestly states the one thing it could not reach (provider call under models.image_* due to the scan budget). A preceding non-addressed message 34 was ingested but produced no DIRECT_TRIGGER (expected group addressing), not a reader failure.",
+      "live_check": {
+        "chat_id": -1005778012842,
+        "message_id": 35,
+        "run_id": "a7100548e9f94a70a1c7b0a18342de7b",
+        "evidence": "EVIDENCE_POLICY_DECIDED required_caps=source_code, TOOL_CALL_START read_source_code, read_source_verified selected, output 2181 delivered tg 36, coverage 1.0",
+        "latency": "ingest 05:23:43 -> reply 05:27:21 (~218 s); trigger -> reply ~122 s; L1 29.9 s; tool ~1.0 s; writer 90.7 s",
+        "limitations": "deployed_sha=null and sha_match=null in read_source_verified (honest unknown, checkout_sha=47d399e2 equals the deployed server HEAD); the provider call under models.image_* was not read because of the scan budget."
+      }
     },
     {
       "id": "ADMINBOT-TELEGRAM-E2E-01",
@@ -9647,24 +9659,30 @@
     {
       "id": "SHOP-EXEC-MODERATION-VOTE-01",
       "title": "Реальные исполнители moderation и personality_vote: нативные опросы, дедлайн, принятие, удаление и исполнение",
-      "status": "PENDING",
+      "status": "BUILDING",
       "priority": "P0",
       "queue_position": 65,
       "blocked_by": [],
       "source_path": "plans/owner_inputs/2026-12-04-epic-executors-and-stars.md",
       "scope": "Implement real ShopEffectRegistry handlers for moderation and personality_vote over the existing Action Runtime, Action Grants, Shop Execution Worker and durable queue. §7: free-form moderation proposal, LLM parsing without an action table or hardcoded examples, preview, authorization, native poll publication, deadline, acceptance, poll deletion, buyer cancellation, admin control, and execution of the concrete moderation capabilities. §8.1: separate collective personality-change vote with native poll and the same lifecycle. No parallel executor/scheduler; reuse shop orders/grants/ledger. Durable poll state must survive restart; any migration must be additive after v53 and sequenced after v54 at assembly.",
-      "acceptance": "Real end-to-end scenario in the test chat: order -> grant -> preview -> native poll -> votes -> deadline/acceptance -> concrete moderation action or personality change; cancellation and emergency stop block execution; restart does not duplicate a poll or action; tests and honest failure states."
+      "acceptance": "Real end-to-end scenario in the test chat: order -> grant -> preview -> native poll -> votes -> deadline/acceptance -> concrete moderation action or personality change; cancellation and emergency stop block execution; restart does not duplicate a poll or action; tests and honest failure states.",
+      "assigned_to": "Builder",
+      "assignment": "ses_dcac0603bffesqyzLj3wCfuBu6",
+      "execution_state": "dispatched"
     },
     {
       "id": "SHOP-EXEC-IMAGE-CREDITS-01",
       "title": "Платная генерация изображений по IMAGE-STARS-CREDITS: суточная квота, накопительные пакеты, баланс и списание после доставки",
-      "status": "PENDING",
+      "status": "BUILDING",
       "priority": "P0",
       "queue_position": 66,
       "blocked_by": [],
       "source_path": "plans/owner_inputs/2026-12-04-epic-executors-and-stars.md",
       "scope": "Reconcile services/shop_image_effect.py with the approved IMAGE-STARS-CREDITS-20261107 contract (plans/current_task.md lines 16299-16490): free personal daily quota, purchasable cumulative generation packages, configurable package size, price 0 Stars support, admin bypass, durable balance, atomic reservation and deduction only after confirmed delivery. Do not substitute package purchases with single-request purchases. Reuse ShopEffectRegistry and the existing artifact creation/delivery path. Close F2 from plans/reports/release-2.58.294-review.md: missing product parameters, matching UI, server-side chat membership/rights check. Keep covers, initiative memes and other free features independent.",
-      "acceptance": "Package purchase and balance survive restart; concurrent generations reserve atomically and cannot overspend; failed/undelivered generation releases the reservation; delivered generation charges exactly once; free daily quota and 0-Star/admin paths work; UI shows the package, balance and price; tests and migration proof if new durable state is required."
+      "acceptance": "Package purchase and balance survive restart; concurrent generations reserve atomically and cannot overspend; failed/undelivered generation releases the reservation; delivered generation charges exactly once; free daily quota and 0-Star/admin paths work; UI shows the package, balance and price; tests and migration proof if new durable state is required.",
+      "assigned_to": "Builder",
+      "assignment": "ses_dcac0256affekX0aAFTXPIQIx5",
+      "execution_state": "dispatched"
     },
     {
       "id": "SHOP-EXEC-PERSONALITY-TASK-01",
@@ -9709,13 +9727,16 @@
     {
       "id": "SHOP-SECRET-PROVISION-01",
       "title": "Безопасно создать и сохранить SHOP_PAYLOAD_SECRET на production без раскрытия и без открытия незавершённых товаров",
-      "status": "PENDING",
+      "status": "IN_PROGRESS",
       "priority": "P0",
       "queue_position": 70,
       "blocked_by": [],
       "source_path": "plans/owner_inputs/2026-12-04-epic-executors-and-stars.md",
       "scope": "Generate a cryptographically strong SHOP_PAYLOAD_SECRET on production, store it persistently with restrictive permissions, never print/log/commit it, never overwrite an existing value or rotate without cause. Do not treat its absence as a Human Gate. Do not open sales of unfinished products and do not perform real charges.",
-      "acceptance": "Secret exists and survives restart; value never appears in logs/reports/LLM context; checkout of an unfinished product stays closed for the real reason (price/executor), not secret_missing; no real Stars charge; health and settings unchanged."
+      "acceptance": "Secret exists and survives restart; value never appears in logs/reports/LLM context; checkout of an unfinished product stays closed for the real reason (price/executor), not secret_missing; no real Stars charge; health and settings unchanged.",
+      "assigned_to": "DevOps",
+      "assignment": "ses_dcabfe0c0ffeO1lryhmMiDDyMn",
+      "execution_state": "in_progress"
     },
     {
       "id": "REGISTRY-PIN-DECOUPLE-01",
@@ -17714,8 +17735,9 @@
       "scope_notes": "Ship only the reviewed engine slice; DIRECTIVE-01 admin API/UI and L1/Writer integration remain separate slices. No shop/secret changes. Version bump to 2.58.296; registry stays 695 unless the directive capabilities require a param-catalog change.",
       "assignment": {
         "role": "Builder",
-        "session": "PENDING",
-        "scope": "create a worktree from 47d399e225, cherry-pick 52c416933..5f432ca94 resolving conflicts against the newer base, add v54 after v53, bump to 2.58.296, prove migration chain 52->53->54 on a copy, run directive/action-grants/database/shop/evidence tests versus base, produce assembly evidence; no push/deploy"
+        "session": "ses_dcaceb72cffeFEUyx0VmV31KUe",
+        "scope": "create a worktree from 47d399e225, cherry-pick 52c416933..5f432ca94 resolving conflicts against the newer base, add v54 after v53, bump to 2.58.296, prove migration chain 52->53->54 on a copy, run directive/action-grants/database/shop/evidence tests versus base, produce assembly evidence; no push/deploy",
+        "state": "in_progress"
       },
       "review": {
         "verdict": "PENDING"
