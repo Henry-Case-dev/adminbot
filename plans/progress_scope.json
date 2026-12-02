@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T15:00:00Z",
+  "updated": "2026-12-04T15:15:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9699,7 +9699,7 @@
     {
       "id": "SHOP-EXEC-MODERATION-VOTE-01",
       "title": "Исполнители moderation и personality_vote: нативные опросы и исполнение",
-      "status": "REVIEWING",
+      "status": "BUILDING",
       "priority": "P0",
       "queue_position": 65,
       "blocked_by": [],
@@ -9708,23 +9708,23 @@
       "acceptance": "Real end-to-end scenario in the test chat: order -> grant -> preview -> native poll -> votes -> deadline/acceptance -> concrete moderation action or personality change; cancellation and emergency stop block execution; restart does not duplicate a poll or action; tests and honest failure states.",
       "assigned_to": "Builder",
       "assignment": "ses_dca58ad8dffeg55Mu7fUqe96XM",
-      "execution_state": "re_review_dispatched",
+      "execution_state": "corrective_dispatched",
       "builder_status": "COMPLETED",
       "candidate_commit": "36b0b19817dde1f8700f0d28ad8d5d65919c4727",
       "candidate_tree": "a9a096fee40d5a175f8b1554f5ba8cf0192031ef",
       "worktree": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\worktrees\\c742e4de9e92c489\\epic-living-personality-87cdd6f210cf-e9097db2",
       "builder_result": "Corrective commits: 1a0f8cd9e (vote delivery after action, restart recovery, confirm claim), 3a9e4aa90 (claim progression during stale-confirm reset), d014033e4 (settle expired role with undelivered order), plus evidence. Delta from 6959796ad: bot.py 10, shop_execution.py 54, shop_moderation_intake.py 77, shop_vote_effects.py 12, shop_vote_lifecycle.py 331, shop_votes.py 79, tests +~700, web/api/shop.py 32. Worktree clean. B1/B2/B3 fixes implemented; re-review pending.",
-      "review_state": "re_review",
+      "review_state": "changes_requested",
       "reviewer_role": "Reviewer",
       "reviewer_assignment": "ses_dca8205e4ffeZEHyIJS2xoX7an",
       "review_candidate": "36b0b19817dde1f8700f0d28ad8d5d65919c4727",
       "review_scope": "B1 delivery after actual action/statuses/attention; B2 finalizing/approved recovery; B3 pre-claim/idempotency concurrent confirm; no regression; tests vs base; assembly notes (drop shop_catalog hunk, take commercial b8aeda00e, v55 pins/guard)",
       "integration_overlap": "services/shop_catalog.py is also changed by the commercial candidate 582e958f5a (authoritative price semantics); web/app.py and web/api/shop.py are also in the UI lane. Assembly must take the commercial price semantics + moderation non-catalog delta and merge the web API without duplicate flows.",
       "review_verdict": "NEEDS_FIXES",
-      "review_artifact": "plans/reports/shop-exec-moderation-vote-review-r1.md",
-      "review_evidence_commit": "fab4b01dd6bd9e430631103d57c93c1a132658f2",
-      "review_findings": "B1: delivery marked delivered at poll publication; order shows paid instead of awaiting vote, completed never appears, attention/refund cannot work. B2: no recovery for finalizing/approved after restart; paid vote hangs forever. B3: parallel confirm creates 2 orders + 2 invoices; no pre-claim/idempotency before start_purchase. Non-blocking: attention only in ledger due to RefundNotAllowed(delivered) (fixed by B1); Mini App needs server candidate/target endpoint; shop_checkout_sessions not cleaned; vote_policy quote vs refund; price can change between preview/confirm; no handlers/shop_votes tests.",
-      "review_result": "Candidate 6959796ad / tree fda28777, 22 files, only §7/§8.1 + price semantics; no second executor; LLM intent no phrase tables/regex; reply-only target; preview before order/invoice; native non-anonymous poll За/Против, quorum/majority/10 min, initiator-only cancel, result/sanction only after stopPoll/closed; personality vote separate with save_persona CAS; (user,chat) isolation; NULL/0 free without invoice/secret/Stars; v55 5 tables+10 indexes additive, v52/v53 untouched, second initialize no-op, data preserved; 58 new passed, 480 branch, 1 base-red reproduced; compile/import OK. B1/B2/B3 block.",
+      "review_artifact": "plans/reports/shop-exec-moderation-vote-review-r2.md",
+      "review_evidence_commit": "75ebcaca9d343f92ccd94fc39cae9fd7cae072c0",
+      "review_findings": "R2-1 blocking: shop_vote_effects checks `if resume_cursor: raise DELIVERY_UNKNOWN` before store.find_by_order; after publish (vote open) requeue+tick gives delivery_unknown, order failed+refund_attention while the vote continues and may execute. Fix: lookup first; effect_pending + open/terminal -> pending:<vote>; publishing -> delivery_unknown; effect_delivering unchanged; tests for open and publishing. Non-blocking: refund.state from financial_state not display; purchasing sessions expire/purge; Mini App candidate/target endpoint; personality loss closes failed (contract delivery=publish, semantics arguable); role_until extends on recovery.",
+      "review_result": "B1 closed: publish -> pending:<vote>, order executing; mark_delivered only after confirmed action; approve -> delivered, reject -> refund_pending+outbox; emergency stop attention on executing. B2 closed for vote lifecycle: recover_stale finalizing/approved/executing; reconcile_orders. B3 closed: CAS preview->purchasing before start_purchase; 5 concurrent confirm -> 1 order/1 invoice; stale-claim/cancel/price-change covered. 83 vote tests; 520 passed/1 base-red; compile/import OK; handlers covered. Assembly: drop shop_catalog hunk, take b8aeda00e; panel carries older vote modules; rebase user_version 55 pins.",
       "note_resume": "Existing worktree has uncommitted corrective work; new session must preserve and finish B1/B2/B3."
     },
     {
