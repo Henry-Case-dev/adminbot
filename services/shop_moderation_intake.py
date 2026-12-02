@@ -512,6 +512,14 @@ class ShopModerationIntake:
                 session_id, state=votes.SESSION_PREVIEW,
                 expected_state=votes.SESSION_PURCHASING)
             session = self._store.session(session_id) or session
+            if session.state == votes.SESSION_PURCHASED:
+                return IntakeOutcome(
+                    STATUS_PURCHASED, session_id=session_id,
+                    order_id=session.order_id, text="Заказ уже создан.")
+            if session.state == votes.SESSION_PURCHASING:
+                return IntakeOutcome(
+                    STATUS_ERROR, session_id=session_id,
+                    text="Подтверждение уже обрабатывается.")
         if session.state != votes.SESSION_PREVIEW:
             return IntakeOutcome(STATUS_ERROR, session_id=session_id,
                                  text="Сначала опишите действие.")
