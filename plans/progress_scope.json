@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T19:10:00Z",
+  "updated": "2026-12-04T19:25:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9988,17 +9988,25 @@
     {
       "id": "SHOP-ACCEPTANCE-01",
       "title": "Конечная приёмка магазина в групповом чате: все товары и сценарии",
-      "status": "BLOCKED",
+      "status": "IN_PROGRESS",
       "priority": "P0",
       "queue_position": 76,
       "blocked_by": [],
       "source_path": "plans/owner_inputs/2026-12-04-price-semantics-and-e2e.md",
       "scope": "Final engineering acceptance in the real group chat «Тестовая» with the authenticated session: every product, /shop and /shop@bot_username, native navigation, free-form input, parameter clarification, parallel interaction of multiple members, per-user order isolation, admin free run from both Telegram and web, 0 Stars, cancellation, restart recovery, failures/refunds and payment scenarios in the proper test environment. Also verify natural purchase initiation without opening the shop. Browser-check the web admin on desktop and mobile. Do not treat web storefront availability, API success or order creation as acceptance. Do not ask the owner to test. Follow SHOP-UI-UX-CONTRACT §24, §26: mandatory 12 control views, widths 360/390/768/1024/1440/1920, Telegram Android/iOS/Desktop, Mini App and admin desktop/mobile; Playwright + Browser Use; no owner QA. Follow the mandatory live acceptance in plans/owner_inputs/2026-12-04-price-semantics-and-e2e.md §3-§8: test through /shop, buttons, natural dialogue, free input, clarifications and native votes in «Тестовая» (-1005778012842) as a normal participant, not via internal Python/DB/API shortcuts; cover NULL-price free, 0 Stars free, admin free run, Stars in the proper test environment, all products and the positive/negative scenarios; verify actual Telegram rights/results, restart recovery, cancel/refund, and that ordinary free conversation/tools still work. Do not accept correct refusals as completion; fix reproducible defects and repeat the live scenario.",
-      "execution_state": "blocked_test_account_auth",
+      "execution_state": "live_e2e_partial",
       "assignment": "ses_dc9853177ffe2gl7Cig0Sxb4gT",
       "note": "All executors/panel/web/credits/avatar/personality-task are live in 2.58.297. Run the mandatory live scenarios in «Тестовая» through /shop, buttons, free input, native votes, admin free run, 0 Stars, restart/cancel/refund; then close DONE.",
-      "blocked_reason": "Live E2E could not start: the test account LightNight33 (9190579388) has no valid authorization. Telethon whoami is NotAuthorized for lightnight.session/check_copy.session (TCP DC issue worked around via loopback relay; DC2 auth keys imported into temporary sessions return get_me=None). The durable browser profile reports login_required with number_of_accounts=0 and only dangling dc2_auth_key slots; Telegram Web /a/ and /k/ show QR login. The embedded authenticated tab is still on «Тестовая» but now shows the security alert \"Someone just got access to your messages!\" with YES/NO; do not click it on the owner's behalf. No scenarios ran: no messages/callbacks/orders/invoices/charges were created. This is a credential/security prerequisite, not a shop defect.",
-      "live_e2e_evidence": "plans/reports/shop-live-e2e-2.58.297.md"
+      "blocked_reason": "",
+      "live_e2e_evidence": "plans/reports/shop-live-e2e-2.58.297.md",
+      "live_results": {
+        "shop_panel": "PASS: /shop in «Тестовая» shows the compact inline panel with 6 products + purchases/active/close; product cards use human text, free labels, no technical ids.",
+        "personality_free": "PASS (with defects): free 1-day personality, preview (character/scope/term/free), free confirm without invoice; effective reply was pirate-style; order active until 03.12 11:47. Defect: preview footer says \"Оплата звёздами Telegram\" on a free product; active actions dialog has no cancel button.",
+        "task_free": "DEFECT: free task order created and \"Мои покупки\" shows \"Поручение — Выполнено\", but the requested \"готово\" message did not arrive within ~75 s; journal correlation pending.",
+        "generations": "PASS: free 3-generation package, no prompt required, free confirm without invoice, status \"Выполнено\", balance 3, free quota 1/1.",
+        "moderation": "PASS (card only): free 1-hour moderation card, human text, no manual mute/user-id fields; native poll not run because no safe consenting non-admin target was available; limitation recorded.",
+        "purchases": "Generations — Выполнено — Бесплатно; Поручение — Выполнено — Бесплатно; Личность — Действует до 03.12 11:47 — Бесплатно."
+      }
     },
     {
       "id": "SHOP-PRICE-FREE-SEMANTICS-01",
@@ -10032,6 +10040,39 @@
       "delivery_commit": "ce28a2943058b982208b01a119ac5d89459bd7bb",
       "delivery_version": "2.58.297",
       "live_check": "pending"
+    },
+    {
+      "id": "PANEL-ACTIVE-CANCEL-01",
+      "title": "Отмена активной личности/поручения из нативной панели",
+      "status": "PENDING",
+      "priority": "P0",
+      "queue_position": 78,
+      "blocked_by": [],
+      "source_path": "plans/reports/shop-live-e2e-2.58.297.md",
+      "scope": "Add a cancel action for active personality/task sessions in the native panel «Активные действия» (and the card), using the existing effect cancel seam; verify ownership and terminal state; no second cancel path.",
+      "acceptance": "User can cancel their active personality/task from the panel; overlay/directive stops; dialog reflects cancellation; other user cannot cancel."
+    },
+    {
+      "id": "PANEL-FREE-COPY-01",
+      "title": "Убрать упоминание оплаты Stars из бесплатного preview",
+      "status": "PENDING",
+      "priority": "P2",
+      "queue_position": 79,
+      "blocked_by": [],
+      "source_path": "plans/reports/shop-live-e2e-2.58.297.md",
+      "scope": "When the effective price is free (NULL/0), the preview must not say \"Оплата звёздами Telegram\"; use free-specific conditions. Keep paid copy for >0.",
+      "acceptance": "Free personality/task preview shows no Stars payment text; paid preview still does; tests."
+    },
+    {
+      "id": "PANEL-NAME-01",
+      "title": "Заголовок магазина в характере бота, а не Adminbot",
+      "status": "PENDING",
+      "priority": "P3",
+      "queue_position": 80,
+      "blocked_by": [],
+      "source_path": "plans/reports/shop-live-e2e-2.58.297.md",
+      "scope": "Use the bot character name in the native shop header (e.g. «Магазин Базовичка») instead of the technical Adminbot label.",
+      "acceptance": "Header matches the bot character and no technical label."
     }
   ],
   "owner_inputs": [
