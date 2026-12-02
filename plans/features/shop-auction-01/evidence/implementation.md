@@ -7,8 +7,9 @@ branch `shop-auction-01`.
 
 - Base: `fb6b47c0cc62fa09f3d37ddb9e2d83b5e08cb3b1` (approved
   SHOP-CONFLICT-MODEL-01 A, schema v59) — same commit as this worktree's base.
-- Candidate: the code commit below plus this evidence commit; exact SHA/tree
-  are frozen in the Builder handoff reply (no later edits).
+- Candidate commit: `24ffc26f5ac461d3347fd357a19fa8734a472719`
+  (tree `458833803eea2d1375591aa8dec006ea7fc1b27b`); code and this evidence are
+  one frozen commit, frozen in the Builder handoff reply (no later edits).
 - No new migration, no `ALTER TABLE`, no DDL change. v59 (A) is consumed as is;
   calendar (C) and dynamic panel history (Wave 3) are untouched.
 
@@ -232,3 +233,11 @@ not increase that set.
 Calendar (C), dynamic panel history (Wave 3), A's v59 DDL, `shop_task_plan.py`,
 `managed_directives.py`, prompt/media/prices. No push, no deploy, no
 production/SSH, no real Stars.
+
+## Cleanup
+
+The temporary detached base-verification worktree
+(`…\SHOP-AUCTION-01-a1fad2709358-59f2f037`, base `fb6b47c0c`) was clean and was
+removed with `git worktree remove` (no `--force`, no branch deleted); its only
+purpose was the base-identical failure proof recorded above. No temp DB copies,
+no production files, no other worktrees created or removed.
