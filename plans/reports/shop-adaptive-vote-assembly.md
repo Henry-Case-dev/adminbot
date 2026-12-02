@@ -10,9 +10,9 @@
 |---|---|
 | Ветка | `shop-adaptive-vote` |
 | База | `0c71bf462` (production 2.58.297, schema v57) |
-| Product commits | `29adf42592b71cec87908a945b7e023b50d89d54` (код), `8926306c6f2006a37a8c22919e98d977a3a54a22` (paid-тесты) |
-| Product tree | `80ab37a00084396fe1dc1ec6e7cbb1c32c028ad1` (после paid-тестов) |
-| Docs commits | `d255484aa` + уточнение counts/paid-тестов в этом файле |
+| Product commits | `29adf4259` (код), `8926306c6` (paid-тесты), `c0013e9fd` (personality + final counts) |
+| Docs commits | `d255484aa`, `a154b5673`, `ebe150633` (+ этот файл) |
+| Final HEAD/tree | сообщаются в handoff; worktree чист |
 | Worktree | `WorkspaceData/worktrees/.../EPIC-LIVING-PERSONALITY-2ef6a0d1792c-d44ef4ce` |
 | Деплой | не выполнялся (запрет задания) |
 
