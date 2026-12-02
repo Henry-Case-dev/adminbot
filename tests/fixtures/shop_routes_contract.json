@@ -15,6 +15,137 @@
       "helper_checks": []
     },
     {
+      "path": "/api/shop/admin/actions/{action_id}/cancel",
+      "methods": [
+        "POST"
+      ],
+      "init_data": true,
+      "direct_checks": [
+        "get_tma_user",
+        "requires_global_admin"
+      ],
+      "helper_checks": []
+    },
+    {
+      "path": "/api/shop/admin/avatar/upload",
+      "methods": [
+        "POST"
+      ],
+      "init_data": true,
+      "direct_checks": [
+        "get_tma_user",
+        "requires_global_admin"
+      ],
+      "helper_checks": []
+    },
+    {
+      "path": "/api/shop/admin/catalog/{product_key}",
+      "methods": [
+        "POST"
+      ],
+      "init_data": true,
+      "direct_checks": [
+        "get_tma_user",
+        "requires_global_admin"
+      ],
+      "helper_checks": []
+    },
+    {
+      "path": "/api/shop/admin/directives/{directive_id}/cancel",
+      "methods": [
+        "POST"
+      ],
+      "init_data": true,
+      "direct_checks": [
+        "get_tma_user",
+        "requires_global_admin"
+      ],
+      "helper_checks": []
+    },
+    {
+      "path": "/api/shop/admin/orders",
+      "methods": [
+        "GET"
+      ],
+      "init_data": true,
+      "direct_checks": [
+        "get_tma_user",
+        "requires_global_admin"
+      ],
+      "helper_checks": []
+    },
+    {
+      "path": "/api/shop/admin/orders/{order_id}",
+      "methods": [
+        "GET"
+      ],
+      "init_data": true,
+      "direct_checks": [
+        "get_tma_user",
+        "requires_global_admin"
+      ],
+      "helper_checks": []
+    },
+    {
+      "path": "/api/shop/admin/orders/{order_id}/refund",
+      "methods": [
+        "POST"
+      ],
+      "init_data": true,
+      "direct_checks": [
+        "get_tma_user",
+        "requires_global_admin"
+      ],
+      "helper_checks": []
+    },
+    {
+      "path": "/api/shop/admin/overview",
+      "methods": [
+        "GET"
+      ],
+      "init_data": true,
+      "direct_checks": [
+        "get_tma_user",
+        "requires_global_admin"
+      ],
+      "helper_checks": []
+    },
+    {
+      "path": "/api/shop/admin/settings/voting",
+      "methods": [
+        "POST"
+      ],
+      "init_data": true,
+      "direct_checks": [
+        "get_tma_user",
+        "requires_global_admin"
+      ],
+      "helper_checks": []
+    },
+    {
+      "path": "/api/shop/admin/votes/{vote_id}/cancel",
+      "methods": [
+        "POST"
+      ],
+      "init_data": true,
+      "direct_checks": [
+        "get_tma_user",
+        "requires_global_admin"
+      ],
+      "helper_checks": []
+    },
+    {
+      "path": "/api/shop/balance",
+      "methods": [
+        "GET"
+      ],
+      "init_data": true,
+      "direct_checks": [
+        "get_tma_user"
+      ],
+      "helper_checks": []
+    },
+    {
       "path": "/api/shop/catalog",
       "methods": [
         "GET"
@@ -60,53 +191,6 @@
       "direct_checks": [
         "_is_global_admin",
         "get_tma_user"
-      ],
-      "helper_checks": []
-    },
-    {
-      "path": "/api/shop/balance",
-      "methods": [
-        "GET"
-      ],
-      "init_data": true,
-      "direct_checks": [
-        "get_tma_user"
-      ],
-      "helper_checks": []
-    },
-    {
-      "path": "/api/shop/admin/overview",
-      "methods": [
-        "GET"
-      ],
-      "init_data": true,
-      "direct_checks": [
-        "get_tma_user",
-        "requires_global_admin"
-      ],
-      "helper_checks": []
-    },
-    {
-      "path": "/api/shop/admin/catalog/{product_key}",
-      "methods": [
-        "POST"
-      ],
-      "init_data": true,
-      "direct_checks": [
-        "get_tma_user",
-        "requires_global_admin"
-      ],
-      "helper_checks": []
-    },
-    {
-      "path": "/api/shop/admin/actions/{action_id}/cancel",
-      "methods": [
-        "POST"
-      ],
-      "init_data": true,
-      "direct_checks": [
-        "get_tma_user",
-        "requires_global_admin"
       ],
       "helper_checks": []
     }

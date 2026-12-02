@@ -17291,27 +17291,27 @@
                               :aria-selected="shopAdminTab === 'products'"
                               :class="{ 'is-active': shopAdminTab === 'products' }"
                               data-shop-admin-tab="products"
-                              @click="shopAdminTab = 'products'">Товары</button>
+                              @click="shopAdminSelectTab('products')">Товары</button>
                       <button type="button" class="shop-tab" role="tab"
                               :aria-selected="shopAdminTab === 'orders'"
                               :class="{ 'is-active': shopAdminTab === 'orders' }"
                               data-shop-admin-tab="orders"
-                              @click="shopAdminTab = 'orders'">Заказы</button>
+                              @click="shopAdminSelectTab('orders')">Заказы</button>
                       <button type="button" class="shop-tab" role="tab"
                               :aria-selected="shopAdminTab === 'actions'"
                               :class="{ 'is-active': shopAdminTab === 'actions' }"
                               data-shop-admin-tab="actions"
-                              @click="shopAdminTab = 'actions'">Активные действия</button>
+                              @click="shopAdminSelectTab('actions')">Активные действия</button>
                       <button type="button" class="shop-tab" role="tab"
                               :aria-selected="shopAdminTab === 'finance'"
                               :class="{ 'is-active': shopAdminTab === 'finance' }"
                               data-shop-admin-tab="finance"
-                              @click="shopAdminTab = 'finance'">Финансы</button>
+                              @click="shopAdminSelectTab('finance')">Финансы</button>
                       <button type="button" class="shop-tab" role="tab"
                               :aria-selected="shopAdminTab === 'settings'"
                               :class="{ 'is-active': shopAdminTab === 'settings' }"
                               data-shop-admin-tab="settings"
-                              @click="shopAdminTab = 'settings'">Настройки</button>
+                              @click="shopAdminSelectTab('settings')">Настройки</button>
                     </nav>
 
                     <div v-if="shopAdminTab === 'products'" data-shop-admin-products>
@@ -17372,37 +17372,72 @@
                       <div class="shop-filters">
                         <input type="search" class="field text-xs" placeholder="Поиск"
                                aria-label="Поиск по заказам"
-                               v-model="shopAdminFilters.q">
+                               v-model="shopAdminOrderFilters.q"
+                               @keyup.enter="shopAdminOrderFiltersChanged()">
                         <select class="field text-xs" aria-label="Фильтр по статусу"
-                                v-model="shopAdminFilters.status">
+                                v-model="shopAdminOrderFilters.status"
+                                @change="shopAdminOrderFiltersChanged()">
                           <option value="">Все статусы</option>
                           <option value="paid">Оплачено</option>
                           <option value="authorized_unpaid">Без оплаты</option>
                           <option value="executing">Выполняется</option>
                           <option value="delivered">Выполнено</option>
-                          <option value="refund_pending">Возврат обрабатывается</option>
+                          <option value="refund_pending">Возврат ожидает</option>
+                          <option value="refund_confirmed">Возврат подтверждён</option>
                           <option value="attention">Требует внимания</option>
+                          <option value="cancelled">Отменено</option>
                         </select>
                         <select class="field text-xs" aria-label="Фильтр по товару"
-                                v-model="shopAdminFilters.product">
+                                v-model="shopAdminOrderFilters.product"
+                                @change="shopAdminOrderFiltersChanged()">
                           <option value="">Все товары</option>
                           <option v-for="p in shopAdminOverview.products" :key="'shop-fp-' + p.key"
                                   :value="p.key">{{ p.title }}</option>
                         </select>
+                        <select class="field text-xs" aria-label="Фильтр по области"
+                                v-model="shopAdminOrderFilters.scope"
+                                @change="shopAdminOrderFiltersChanged()">
+                          <option value="">Все области</option>
+                          <option value="global">Весь бот</option>
+                          <option value="chat">Чатовые</option>
+                        </select>
+                        <select class="field text-xs" aria-label="Фильтр по периоду"
+                                v-model="shopAdminOrderFilters.period"
+                                @change="shopAdminOrderFiltersChanged()">
+                          <option value="all">Всё время</option>
+                          <option value="today">Сутки</option>
+                          <option value="7d">7 дней</option>
+                          <option value="30d">30 дней</option>
+                        </select>
+                        <button type="button" class="btn-ghost text-xs"
+                                :disabled="shopAdminOrdersLoading"
+                                @click="loadShopAdminOrders()">Обновить</button>
                       </div>
-                      <div class="shop-note shop-note--muted">{{ shopAdminOverview.orders_note }}</div>
-                      <div v-if="!shopAdminFilteredOrders().length" class="shop-empty">
-                        Подходящих активных заказов нет.
+                      <div v-if="shopAdminOrdersError" class="shop-note shop-note--err"
+                           data-shop-admin-orders-error>{{ shopAdminOrdersError }}</div>
+                      <div class="shop-note shop-note--muted">
+                        Показано {{ (shopAdminOrders || []).length }} заказов.
+                        Технические детали — в раскрытии строки.
+                      </div>
+                      <div v-if="shopAdminOrdersLoading && !(shopAdminOrders || []).length"
+                           class="shop-skeleton">
+                        <div class="shop-skeleton__card"></div>
+                      </div>
+                      <div v-else-if="!shopAdminOrdersError && !(shopAdminOrders || []).length"
+                           class="shop-empty">
+                        Подходящих заказов нет.
                       </div>
                       <div v-else class="shop-list">
-                        <article v-for="o in shopAdminFilteredOrders()" :key="'shop-ao-' + o.order_id"
+                        <article v-for="o in shopAdminOrders" :key="'shop-ao-' + o.order_id"
                                  class="shop-list__row is-clickable"
-                                 @click="shopAdminSelectedOrder = (shopAdminSelectedOrder === o.order_id ? null : o.order_id)">
+                                 :data-shop-admin-order="o.order_id"
+                                 @click="shopAdminOpenOrder(o)">
                           <div class="shop-list__main">
                             <div class="shop-list__title">{{ o.product_title || o.product_key }}</div>
                             <div class="shop-list__sub">
                               {{ o.created_at ? o.created_at.slice(0, 16).replace('T', ' ') : '' }}
-                              <template v-if="o.chat_id"> · чат {{ o.chat_id }}</template>
+                              · {{ o.scope_label || 'Весь бот' }}
+                              <template v-if="o.buyer_user_id"> · покупатель {{ o.buyer_user_id }}</template>
                             </div>
                           </div>
                           <span class="shop-state" :class="'is-' + (o.status_tone || 'muted')">
@@ -17413,13 +17448,64 @@
                           </div>
                           <span class="msr shop-list__chevron" aria-hidden="true">{{ iconGlyph(shopAdminSelectedOrder === o.order_id ? 'expand_less' : 'expand_more') }}</span>
                         </article>
-                        <div v-for="o in shopAdminFilteredOrders()" :key="'shop-aod-' + o.order_id"
-                             v-show="shopAdminSelectedOrder === o.order_id"
-                             class="shop-details" :data-shop-admin-order-detail="o.order_id">
-                          <div><span>Заказ</span><code>{{ o.order_id }}</code></div>
-                          <div><span>Финансовое состояние</span><strong>{{ o.financial_state }}</strong></div>
-                          <div><span>Возврат</span><strong>{{ o.refund && o.refund.state !== 'none' ? o.refund.state : 'нет' }}</strong></div>
-                          <div v-if="o.support && o.support.command"><span>Поддержка</span><code>{{ o.support.command }}</code></div>
+                        <div v-if="shopAdminSelectedOrder
+                                   && shopAdminOrderDetail
+                                   && shopAdminOrderDetail.order_id === shopAdminSelectedOrder"
+                             class="shop-details" :data-shop-admin-order-detail="shopAdminOrderDetail.order_id">
+                          <div><span>Заказ</span><code>{{ shopAdminOrderDetail.order_id }}</code></div>
+                          <div><span>Покупатель</span><strong>{{ shopAdminOrderDetail.buyer_user_id }}</strong></div>
+                          <div><span>Область</span><strong>{{ shopAdminOrderDetail.scope_label || 'Весь бот' }}</strong></div>
+                          <div><span>Финансовое состояние</span><strong>{{ shopAdminOrderDetail.financial_state }}</strong></div>
+                          <div><span>Возврат</span><strong>{{ shopAdminOrderDetail.refund && shopAdminOrderDetail.refund.state !== 'none' ? shopAdminOrderDetail.refund.state : 'нет' }}</strong></div>
+                          <div v-if="shopAdminOrderDetail.refundable_amount_xtr != null">
+                            <span>К возврату</span><strong>{{ shopAdminOrderDetail.refundable_amount_xtr }} ★</strong>
+                          </div>
+                          <div v-if="shopAdminOrderDetail.quote && shopAdminOrderDetail.quote.duration_seconds">
+                            <span>Срок</span><strong>{{ shopAdminOrderDetail.quote.duration_seconds }} с</strong>
+                          </div>
+                          <div v-if="shopAdminOrderDetail.quote && shopAdminOrderDetail.quote.terms">
+                            <span>Содержание</span>
+                            <strong>{{ shopAdminOrderDetail.quote.terms.text
+                              || shopAdminOrderDetail.quote.terms.description
+                              || shopAdminOrderDetail.quote.terms.prompt
+                              || (shopAdminOrderDetail.quote.terms.payload
+                                  && (shopAdminOrderDetail.quote.terms.payload.text
+                                    || shopAdminOrderDetail.quote.terms.payload.description
+                                    || shopAdminOrderDetail.quote.terms.payload.prompt))
+                              || '—' }}</strong>
+                          </div>
+                          <div v-if="shopAdminOrderDetail.support && shopAdminOrderDetail.support.command">
+                            <span>Поддержка</span><code>{{ shopAdminOrderDetail.support.command }}</code>
+                          </div>
+                          <details class="shop-details-block" v-if="(shopAdminOrderDetail.history || []).length">
+                            <summary>История исполнения</summary>
+                            <div v-for="(h, hi) in shopAdminOrderDetail.history"
+                                 :key="'shop-oh-' + hi" class="shop-kv__row">
+                              <span>{{ h.at ? h.at.slice(0, 16).replace('T', ' ') : '' }}</span>
+                              <strong>{{ h.from_status || '—' }} → {{ h.to_status }}{{ h.reason ? ' · ' + h.reason : '' }}</strong>
+                            </div>
+                          </details>
+                          <details class="shop-details-block" v-if="(shopAdminOrderDetail.ledger || []).length">
+                            <summary>Финансовые записи</summary>
+                            <div v-for="(row, li) in shopAdminOrderDetail.ledger"
+                                 :key="'shop-ol-' + li" class="shop-kv__row">
+                              <span>{{ row.kind }}{{ row.refund_state ? ' · ' + row.refund_state : '' }}</span>
+                              <strong>{{ row.amount_xtr }} ★</strong>
+                            </div>
+                          </details>
+                          <div class="shop-details__actions">
+                            <button v-if="shopAdminOrderDetail.can_refund"
+                                    type="button" class="btn-ghost text-xs shop-danger"
+                                    :disabled="shopAdminBusy === ('refund:' + shopAdminOrderDetail.order_id)"
+                                    data-shop-admin-refund
+                                    @click="shopAdminRefund(shopAdminOrderDetail.order_id)">
+                              Оформить возврат Stars
+                            </button>
+                            <span v-else class="shop-hint">
+                              Возврат недоступен: нет оплаты Stars, уже подтверждён
+                              или поставлен в очередь.
+                            </span>
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -17446,22 +17532,28 @@
                       </section>
                       <div v-if="shopAdminOverview.actions_note"
                            class="shop-note shop-note--warn">{{ shopAdminOverview.actions_note }}</div>
-                      <div v-else-if="!shopAdminOverview.actions.length" class="shop-empty">
+                      <div v-if="!shopAdminOverview.actions.length" class="shop-empty">
                         Активных управляемых действий нет.
                       </div>
                       <div v-else class="shop-list">
                         <article v-for="a in shopAdminOverview.actions" :key="'shop-act-' + a.id"
                                  class="shop-list__row" :data-shop-action="a.id">
                           <div class="shop-list__main">
-                            <div class="shop-list__title">{{ shopActionTitle(a) }}</div>
+                            <div class="shop-list__title">
+                              {{ shopActionTitle(a) }}
+                              <span class="shop-hint">· {{ a.cancel_kind || a.kind }}</span>
+                            </div>
                             <div class="shop-list__sub">
                               {{ shopActionScopeLabel(a) }} · {{ a.state }}
                               <template v-if="a.owner_user_id"> · инициатор {{ a.owner_user_id }}</template>
                               <template v-if="shopActionTimeLabel(a)"> · {{ shopActionTimeLabel(a) }}</template>
+                              <template v-if="a.run_count"> · запусков {{ a.run_count }}</template>
                             </div>
+                            <div v-if="a.summary" class="shop-list__sub">{{ a.summary }}</div>
                           </div>
                           <button v-if="a.can_cancel" type="button" class="btn-ghost text-xs"
                                   :disabled="shopAdminBusy === ('cancel:' + a.id)"
+                                  data-shop-admin-cancel
                                   @click="shopAdminCancelAction(a)">Отменить</button>
                           <span v-else class="shop-hint">Через аварийную остановку</span>
                         </article>
@@ -17476,9 +17568,25 @@
                         </div>
                       </div>
                       <div class="shop-note shop-note--muted">{{ shopAdminOverview.finance.note }}</div>
+                      <details class="shop-details-block"
+                               v-if="shopAdminFinanceOperations().length">
+                        <summary>Операции возврата</summary>
+                        <div v-for="(op, oi) in shopAdminFinanceOperations()"
+                             :key="'shop-fin-op-' + oi" class="shop-kv__row">
+                          <span>
+                            {{ op.created_at ? op.created_at.slice(0, 16).replace('T', ' ') : '' }}
+                            · {{ op.state === 'confirmed' ? 'подтверждён' : 'ожидает' }}
+                          </span>
+                          <strong>
+                            {{ op.amount_xtr }} ★
+                            <button type="button" class="btn-ghost text-xs"
+                                    @click="shopAdminTab = 'orders'; shopAdminFilters.q = op.order_id; shopAdminOrderFilters.q = op.order_id; loadShopAdminOrders()">Заказ</button>
+                          </strong>
+                        </div>
+                      </details>
                       <div class="shop-note shop-note--muted">
-                        Возврат выполняется существующим серверным механизмом;
-                        кнопка ручного возврата появится после отдельного API.
+                        Возврат оформляется в деталях оплаченного заказа
+                        существующим серверным механизмом с защитой от повтора.
                       </div>
                     </div>
 
@@ -17490,6 +17598,40 @@
                           <strong :class="'shop-state is-' + (row.tone || 'muted')">{{ row.value }}</strong>
                         </div>
                       </div>
+                      <div class="shop-section-head" data-shop-admin-voting
+                           v-if="shopAdminVotingDraft">
+                        <div class="shop-section-head__title">Параметры голосований</div>
+                        <div class="shop-list__sub">
+                          Общие для нативных опросов модерации и решения конфы.
+                        </div>
+                      </div>
+                      <div v-if="shopAdminVotingDraft" class="shop-editor-grid">
+                        <div class="shop-field">
+                          <label class="shop-field__label" for="shop-vote-seconds">Длительность, секунд</label>
+                          <input id="shop-vote-seconds" class="field" type="number" min="5"
+                                 v-model.number="shopAdminVotingDraft.poll_seconds">
+                        </div>
+                        <div class="shop-field">
+                          <label class="shop-field__label" for="shop-vote-quorum">Кворум голосов</label>
+                          <input id="shop-vote-quorum" class="field" type="number" min="1"
+                                 v-model.number="shopAdminVotingDraft.quorum">
+                        </div>
+                        <div class="shop-field">
+                          <label class="shop-field__label" for="shop-vote-ttl">Окно оформления, секунд</label>
+                          <input id="shop-vote-ttl" class="field" type="number" min="60"
+                                 v-model.number="shopAdminVotingDraft.session_ttl_seconds">
+                        </div>
+                        <div class="shop-field">
+                          <button type="button" class="btn-accent"
+                                  :disabled="shopAdminVotingBusy"
+                                  data-shop-admin-voting-save
+                                  @click="shopAdminSaveVoting()">Сохранить голосования</button>
+                        </div>
+                      </div>
+                      <div v-else class="shop-note shop-note--muted">
+                        {{ (shopAdminOverview.settings.voting || {}).note
+                          || 'Параметры голосований недоступны.' }}
+                      </div>
                       <details class="shop-details-block">
                         <summary>Исполнители товаров</summary>
                         <div v-for="x in (shopAdminOverview.settings.executors || [])"
@@ -17499,6 +17641,10 @@
                             : (x.available === true ? 'Готов' : 'Не проверен') }}</strong>
                         </div>
                       </details>
+                      <div class="shop-note shop-note--muted">
+                        {{ (shopAdminOverview.settings.inheritance || {}).catalog_note }}
+                        {{ (shopAdminOverview.settings.inheritance || {}).chat_note }}
+                      </div>
                     </div>
                   </template>
                 </div>
@@ -17611,8 +17757,9 @@
                         <img :src="shopAvatarPreview" alt="Предпросмотр аватара">
                       </div>
                       <div class="shop-hint shop-hint--warn">
-                        Аватар меняется во всех чатах. Загрузка станет доступна
-                        после подключения исполнителя.
+                        Аватар меняется во всех чатах. Покупка в вебе использует
+                        изображение из Telegram-чата; для проверки администратор
+                        может загрузить файл в редакторе товара «Аватар».
                       </div>
                     </div>
 
@@ -17743,21 +17890,61 @@
                       <button type="button" class="btn-ghost text-xs"
                               @click="shopAdminAddTier()">Добавить тариф</button>
                     </div>
-                    <div class="shop-note shop-note--muted"
+                    <div class="shop-editor-grid"
                          v-if="shopAdminDraft.key === 'image_generation'">
-                      Размер пакета и суточная квота задаются исполнителем; этот
-                      API пока не отдаёт отдельные поля пакета.
+                      <div class="shop-field">
+                        <label class="shop-field__label" for="shop-pack-size">Размер пакета</label>
+                        <input id="shop-pack-size" class="field" type="number" min="1"
+                               v-model.number="shopAdminDraft.pack_size">
+                        <div class="shop-hint">Сколько генераций даёт один пакет.</div>
+                      </div>
+                      <div class="shop-field">
+                        <label class="shop-field__label" for="shop-free-daily">Бесплатно в сутки</label>
+                        <input id="shop-free-daily" class="field" type="number" min="0"
+                               v-model.number="shopAdminDraft.free_daily">
+                        <div class="shop-hint">0 — безлимит бесплатных генераций.</div>
+                      </div>
+                      <div class="shop-field">
+                        <label class="shop-field__label">Продажа пакетов</label>
+                        <label class="shop-check">
+                          <input type="checkbox" v-model="shopAdminDraft.stars_enabled">
+                          <span>Приём новых пакетов включён</span>
+                        </label>
+                      </div>
+                      <div class="shop-field">
+                        <label class="shop-field__label">После покупки</label>
+                        <label class="shop-check">
+                          <input type="checkbox" v-model="shopAdminDraft.resume_pending">
+                          <span>Продолжать исходный запрос</span>
+                        </label>
+                      </div>
+                    </div>
+                    <div class="shop-editor-grid"
+                         v-if="shopAdminDraft.key === 'avatar'">
+                      <div class="shop-field">
+                        <label class="shop-field__label">Изображение для проверки</label>
+                        <input type="file" accept="image/jpeg,image/png" class="field"
+                               data-shop-admin-avatar-upload
+                               @change="shopAdminUploadAvatar($event)">
+                        <div class="shop-hint">
+                          JPEG/PNG сохраняется в реальном хранилище аватара; затем
+                          «Тестировать» использует этот файл.
+                        </div>
+                        <div v-if="shopAdminAvatarUpload" class="shop-note shop-note--info">
+                          Загружено: <code>{{ shopAdminAvatarUpload.asset_id }}</code>
+                        </div>
+                      </div>
                     </div>
                     <div class="shop-note shop-note--muted"
                          v-if="shopAdminDraft.key === 'moderation' || shopAdminDraft.key === 'personality_vote'">
-                      Параметры голосования появятся после подключения voting API.
+                      Параметры голосований — общие, в разделе «Настройки».
                     </div>
                     <div v-if="shopAdminDraftDirty()" class="shop-note shop-note--warn">
                       Есть несохранённые изменения.
                     </div>
                   </div>
                   <footer class="shop-modal__foot shop-modal__foot--wrap">
-                    <button type="button" class="btn-ghost" @click="shopAdminResetProduct()">Сбросить цену</button>
+                    <button type="button" class="btn-ghost" @click="shopAdminResetProduct()">Сбросить цену и тарифы</button>
                     <button type="button" class="btn-ghost" @click="shopAdminCloseEditor()">Отмена</button>
                     <button type="button" class="btn-accent"
                             :disabled="!!shopAdminBusy"

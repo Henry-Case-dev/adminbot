@@ -258,6 +258,11 @@ class ShopVoteLifecycle:
         self._persona = persona or BotPersonaPort()
         self._now = now_fn or _now
 
+    @property
+    def store(self) -> votes.ShopVoteStore:
+        """Durable vote store (read-only access for admin diagnostics)."""
+        return self._store
+
     # ── publication ────────────────────────────────────────────────────
     async def publish_moderation(self, *, order: Order, grant_id: str,
                                  intent: moderation.IntentDraft,

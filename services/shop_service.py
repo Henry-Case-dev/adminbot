@@ -51,7 +51,9 @@ from services.shop_orders import (
     PaymentStateError,
     RefundDecision,
     RefundKind,
+    RefundNotAllowed,
     RefundReason,
+    RefundRecord,
     RefundScenario,
     order_outcome_text,
 )
@@ -1009,6 +1011,80 @@ class ShopPaymentService:
         from services.shop_store import reconcile_star_transactions
         return await reconcile_star_transactions(
             self.orders.store, self.bot, secret=self._require_secret())
+
+    async def request_refund(self, order_id: str, *,
+                             actor_user_id: int | None = None,
+                             reason: str = "admin_refund") -> Order:
+        """Queue a full Stars refund through the existing refund outbox.
+
+        This is the administrative entry point for the *same* server mechanism
+        the failure flows already use: a durable ``requires_refund`` ledger row
+        plus a pending ``RefundRecord``. The background worker performs the
+        real ``refundStarPayment``; no client, no second payment path. Calling
+        it again while a refund is pending/confirmed is idempotent and never
+        queues a second refund.
+        """
+        del actor_user_id  # audit actor is logged by the caller/endpoint
+        order = self._get(order_id)
+        if order.payment is None:
+            raise RefundNotAllowed(order_id, "no_payment_fact")
+        if (order.financial_state is FinancialState.REFUNDED
+                or (order.refund is not None
+                    and order.refund.confirmed_at is not None)):
+            raise RefundNotAllowed(order_id, "confirmed_refund_exists")
+        if (order.financial_state is FinancialState.REFUND_PENDING
+                or (order.refund is not None
+                    and order.refund.status == "pending")):
+            # Already queued: return the current durable state untouched.
+            return order
+        payment = order.payment
+        amount = int(payment.amount_xtr)
+        if amount <= 0:
+            raise RefundNotAllowed(order_id, "no_charge")
+        moment = self._now()
+        entry = LedgerEntry(
+            entry_id=uuid.uuid4().hex,
+            kind=LedgerKind.ADJUSTMENT,
+            order_id=order.order_id,
+            charge_id=payment.charge_id,
+            amount_xtr=amount,
+            balance_effect_xtr=0,
+            idempotency_key=(
+                f"shop-admin-refund:{order.order_id}:{payment.charge_id}"),
+            created_at=moment,
+            requires_refund=True,
+            note=("admin refund request: " + str(reason))[:200],
+            payer_user_id=int(payment.payer_user_id),
+        )
+        self.ledger.append(entry)
+        refund = RefundRecord(
+            refund_id=f"shop-admin:{order.order_id}:{payment.charge_id}",
+            amount_xtr=amount,
+            reason_code=str(reason)[:64],
+            status="pending",
+            created_at=moment,
+        )
+        return self.orders.record_refund_pending(
+            order.order_id, refund, expected_version=order.version,
+            idempotency_key=f"shop-admin-refund-pending:{order.order_id}",
+            now=moment)
+
+    async def can_refund(self, order: Order) -> bool:
+        """True when a full refund is possible and not already queued."""
+        if order is None or order.payment is None:
+            return False
+        if int(order.payment.amount_xtr) <= 0:
+            return False
+        if (order.financial_state is FinancialState.REFUNDED
+                or (order.refund is not None
+                    and order.refund.confirmed_at is not None)):
+            return False
+        if (order.financial_state is FinancialState.REFUND_PENDING
+                or (order.refund is not None
+                    and order.refund.status == "pending")):
+            return False
+        return order.status in (OrderStatus.PAID, OrderStatus.EXECUTING,
+                                OrderStatus.DELIVERED, OrderStatus.FAILED)
 
     async def paysupport_text(self, *, order_id: str | None = None,
                               requesting_user_id: int | None = None) -> str:
