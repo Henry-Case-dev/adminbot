@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T00:10:00Z",
+  "updated": "2026-12-04T00:25:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -17274,7 +17274,7 @@
       "EPIC-MODERATION-01": "NOT_STARTED - paid moderation with one free-text field, LLM interpretation without an action table, native poll, preview/authorization/deadline/removal/refund rules, execution through grants.",
       "EPIC-AVATAR-01": "NOT_STARTED - global avatar purchase with preview and the separate personality vote.",
       "EPIC-SECTIONS-11-16": "GAP_CHECK_REQUIRED - thematic memory/analytics, test-chat rule (delivered as AGENTS rule + harness), final §15 acceptance matrix; verify against current_task.md 16021+ before declaring done.",
-      "EPIC-SHOP-EFFECT-IMAGE-01": "ARBITER DESIGN IMPLEMENTED at 0f51b92a3 (tree 629418b5, 2 files: shop_execution +152/-14, tests +265/-6), r4 review at ses_dcc1c6794ffe53FGeAi0sOAg05. A non-cancellable delivery hold (REFUND_ATTENTION, requires_refund=0, amount=payment amount, balance_effect_xtr=0, key prefix shop-delivery-hold:) is written AFTER save_checkpoint(effect_delivering) and BEFORE the send; `_checkpoint` returns True only when both are durable, so a hold failure means no send and a pending automatic refund. `_fail_order` inside atomic() re-reads the order and ORs in `_has_delivery_hold`, matched by kind/requires_refund/refund_state/charge_id plus the key prefix so genuine unknown-refund rows are not confused; `_confirm_delivery` marks the hold done; shop_store/reconcile/sweep/schema unchanged. Acceptance implemented: append-failure residual (tick sends=1/executing+hold/outbox empty, sweep -> failed+REFUND_ATTENTION no pending, reconcile no refund call), hold-before-send assertion, hold-failure keeps the automatic refund, delivered order clean, timeout attention, idempotency (<=2 attention rows), existing attention test now breaks store.append. 173 shop tests / 2 skipped, 42 image-effect, 4/4 union, 223 action-runtime, image 463 + 3 pins, media 418 + 4 youtube. Builder limitation: the real image handler calls the provider before the delivering checkpoint, so a hold failure happens after the provider call but before any send, keeping the automatic refund. Enablement remains: price_xtr/enabled, storefront prompt target, image-pack ledger, other products. F4 fail-open budget edge is non-blocking with a follow-up (`_consume_paid_shared_budget` should report whether the increment applied)."
+      "EPIC-SHOP-EFFECT-IMAGE-01": "APPROVED_FOR_RELEASE_PREPARATION at 0f51b92a3 (tree 629418b5; r4 83bfb452). Arbiter design verified end-to-end: a non-cancellable delivery hold (REFUND_ATTENTION, requires_refund=0, shop-delivery-hold: key) is written after save_checkpoint(effect_delivering) and before the send; a hold failure means no send and a pending automatic refund; `_fail_order` derives attention from the hold inside atomic(), the key prefix keeps genuine unknown-refund rows distinct, `_confirm_delivery` closes the hold. Reviewer checks 1-8 passed: residual append-failure now runs sweep+reconcile with refund_calls=[] and no REFUNDED; hold exists before send; honest pre-send refund preserved; delivered order clean; timeout uses the same choke point; idempotency keeps at most 2 attention rows; repeated sweeps add nothing. Non-blocking: `_resolve_delivery_hold` is best-effort so a failed mark_outbox can leave a delivered order showing manual review (no refund); the effect_started branch still uses outcome_unknown without attention (pre-existing XTR-24 gap); the F4 fail-open budget edge. 173 shop tests / 2 skipped, 42 image-effect, 4/4 union, 223 action-runtime, image 463 + 3 pins, media 418 + 4 youtube, all identical to base."
     },
     "delivered_slices": {
       "SECTION-0_MODEL-ROUTING": "2.58.280",
@@ -17405,28 +17405,31 @@
       }
     },
     "release_2_58_294": {
-      "status": "WAITING_CANDIDATES",
+      "status": "ASSEMBLING",
       "base": "12ad31816d363d164f3f7ea2969a8dc92d3dd8d6",
       "base_version": "2.58.293",
       "candidates": {
         "shop_money_path": "3840f40a3cf4d9e9a25a4f92bfe1b248e7e0f41b",
-        "shop_execution": "ee2e80de0462bfb7b1d00e2fc20be9f4b5097764",
+        "shop_execution_and_image_effect": "0f51b92a3939c17cc243688d2fab7c930727e423",
         "shop_storefront": "7f0ca913eeef23f310610217cd512122fb9c0118",
-        "shop_image_effect": "b8700505c (NEEDS_FIXES; corrective ses_dcc01fb0affetnmZSqHx3feBFt)",
         "source_reader": "f4cda1d8cfbc82b78720fb8d1592e02da4545082",
         "deploy_identity": "d202a8f40bbfb3e5443c41a1c1168a580f3de1a8"
       },
       "reviews": {
-        "money_path": "plans/reports/epic-shop-integration-review-r1.md r3 (61cd5f641) APPROVED_FOR_RELEASE_PREPARATION",
-        "execution": "plans/reports/shop-ui-backend-review-r1.md r2 (17c859059) APPROVED_FOR_RELEASE_PREPARATION",
-        "storefront": "plans/reports/shop-web-review-r1.md r3 (b1fe2d01c) APPROVED_FOR_RELEASE_PREPARATION",
-        "image_effect": "plans/reports/shop-image-effect-review-r1.md (383574642) NEEDS_FIXES",
-        "source_reader": "plans/reports/source-reader-repo-resolution-review-r1.md r2 (e720daf59) APPROVED_FOR_RELEASE_PREPARATION",
-        "deploy_identity": "plans/reports/deploy-identity-stale-review-r1.md (56e7dfd7c) APPROVED_FOR_RELEASE_PREPARATION"
+        "money_path": "epic-shop-integration-review-r1.md r3 (61cd5f641)",
+        "execution_image_effect": "shop-image-effect-review-r1.md r4 (83bfb452)",
+        "storefront": "shop-web-review-r1.md r3 (b1fe2d01c)",
+        "source_reader": "source-reader-repo-resolution-review-r1.md r2 (e720daf59)",
+        "deploy_identity": "deploy-identity-stale-review-r1.md (56e7dfd7c)"
       },
-      "migration": "v53 (shop durable) strictly after the deployed v52; assembly must prove 52->53 on a copy and keep v54 out",
+      "migration": "v53 (shop durable) strictly after the deployed v52; v54 stays out and follows in 2.58.295",
       "enablement": "before sales: wire the real context_provider, send target={\"prompt\": ...} from the storefront, set shop.products.image_generation.price_xtr/enabled, SHOP_PAYLOAD_SECRET >= 16 bytes in the secret store, and verify that paid checkout stays closed outside the image_generation product",
-      "note": "Approved for release preparation: shop money path 3840f40a3 (v53), execution ee2e80de0, storefront 7f0ca913e, source-reader f4cda1d8c, deploy identity d202a8f40. The image-generation effect joins after its corrective is approved; directives v54 stay out of this release and follow as 2.58.295. Migration 52->53 strictly after the deployed v52."
+      "note": "Enablement facts for deploy, not code: shop.products.image_generation.price_xtr/enabled, the storefront prompt target, the image-pack ledger, and the fact that all other products remain unavailable.",
+      "assignment": {
+        "role": "Builder",
+        "session": "ses_dcbb4f82effeIaPDkEFpERmcZ4",
+        "scope": "union of five product diffs computed against their own bases, per-file blob proof, 52->53 migration proof on a v52 copy, version 5/9, full test comparison, assembly evidence"
+      }
     },
     "release_2_58_295": {
       "status": "PLANNED",
