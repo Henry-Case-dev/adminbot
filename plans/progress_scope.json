@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T03:38:00Z",
+  "updated": "2026-12-04T03:55:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -17542,7 +17542,7 @@
       }
     },
     "release_2_58_295": {
-      "status": "ASSEMBLING",
+      "status": "REVIEW",
       "base": "8649885242bb0c14ace74ef5bb09c499a94a9d35",
       "base_version": "2.58.294 (deployed)",
       "candidates": {
@@ -17561,7 +17561,25 @@
         "role": "Builder",
         "session": "ses_dcb1e3785ffeayIbbqP6dgVx24",
         "scope": "union of the enablement+pin chain and the evidence-policy fix on the 2.58.294 product base, registry check 695, version 5/9, full test comparison, assembly evidence"
-      }
+      },
+      "candidate": "47d399e2257c8e152bd80a901960d116de2223a0",
+      "tree": "5642488029f9328a74019ae98faad2b5d94d74c2",
+      "assembly_report": "8a5386a62",
+      "assembly": {
+        "files": 84,
+        "union": "80 candidate paths with zero overlap; every release blob byte-identical to its candidate blob except the param-registry meta version literal (2.58.294->2.58.295, reverse-substitution proven); 84 files = 80 union + 4 version-only; web blobs equal candidate 1; no prompts/media/requirements changes; no reports in the product commit",
+        "registry": "gen_param_registry --check reports 695 == REGISTRY with idempotent TSV/screen-map; F8 fixtures converge (test_round1025_f8_registry green, 8 red on base)",
+        "tests": "shop 208 passed; evidence/reader/direct 644 passed / 7 failed with the same names as base (5 direct fallback, stale summary, L1 reply caps); action-runtime/tool_router 223; params/menu/JS/registry 1852 passed / 61 failed versus base 1788/125 — 64 base-only pin failures fixed and 0 new; routes OK; node SHOP-UI-OK; compileall OK",
+        "migration": "none; services/database.py blob identical to base, chain untouched, v54 absent",
+        "version": "5 files / 9 occurrences, reverse substitution restores each pre-bump blob, runtime 2.58.295",
+        "notes": "One inherited artifact: tests/test_shop_enablement.py:453 new blank line at EOF, byte-identical to the approved candidate; not fixed to preserve byte identity."
+      },
+      "review": {
+        "verdict": "PENDING",
+        "artifact": "plans/reports/release-2.58.295-review.md",
+        "session": "ses_dcb02840cffevfF6ZFj05fqz5C"
+      },
+      "rollback": "code-only to 864988524 (2.58.294); no DB change needed"
     }
   }
 }
