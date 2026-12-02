@@ -1666,6 +1666,32 @@ class ShopOrderExecuteWorker:
                         OrderStatus.DELIVERED, OrderStatus.REFUNDED,
                         OrderStatus.CANCELLED):
                     return
+                if current.payment is not None:
+                    from services.shop_orders import FinancialState
+                    refund_in_flight = (
+                        current.financial_state in (
+                            FinancialState.REFUND_PENDING,
+                            FinancialState.REFUNDED,
+                            FinancialState.REFUND_ATTENTION)
+                        or (current.refund is not None
+                            and current.refund.confirmed_at is None
+                            and current.refund.status in (
+                                "pending", "attention")))
+                    if refund_in_flight:
+                        # B2 (SHOP-AUCTION-01): a durable refund already exists
+                        # for this charge (duplicate payment, outbid
+                        # displacement or an earlier failure). Starting
+                        # execution on a non-paid financial state raises
+                        # ``PaymentStateError`` and appending another refund
+                        # would duplicate money movement. Only finish claim
+                        # cleanup; the outbox owns the refund.
+                        self._restore_replacements(order_id, moment)
+                        self._release_order_claims(
+                            order_id, "order_failed", moment)
+                        logger.info(
+                            "[shop] failure skipped: refund already queued | "
+                            "order=%s | reason=%s", order_id, reason)
+                        return
                 if current.status in (OrderStatus.PAID,
                                       OrderStatus.AUTHORIZED_UNPAID):
                     current = self._orders.start_execution(

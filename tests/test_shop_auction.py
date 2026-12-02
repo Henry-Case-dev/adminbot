@@ -19,7 +19,9 @@ from __future__ import annotations
 
 import asyncio
 import threading
+from collections.abc import Mapping
 from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
 
 import pytest
 
@@ -884,5 +886,207 @@ def test_web_payload_exposes_conflict_and_auction_settings(tmp_path):
         assert history[0]["admin_seizure"] is True
         assert history[0]["refund_required"] is True
         assert history[0]["created_at"]
+    finally:
+        store.close()
+
+
+# ---------------------------------------------------------------------------
+# Corrective r2 — B1 web tiered quote / B5 catalog logger / B2 replayed fail
+# ---------------------------------------------------------------------------
+
+
+class _WebProvider:
+    """Real claim-backed provider exposing both context entry points.
+
+    The web draft path calls ``context_for_offer`` with the selected duration
+    (B1); invoice/pre-checkout call the provider as an order callable.  Both
+    must resolve the SAME claim view for the same term.
+    """
+
+    def __init__(self, port):
+        self.port = port
+
+    async def context_for_offer(self, product_key, *, user_id, chat_id,
+                                duration_seconds=None, target=None,
+                                exclude_order_id=None, now=None):
+        view = await self.port.conflict_for(
+            product_key=product_key, chat_id=chat_id, target=target,
+            user_id=int(user_id), now=NOW,
+            duration_seconds=duration_seconds)
+        return OfferContext(chat_id=chat_id, target=target, conflict=view)
+
+    async def context_for_order(self, order, *, duration_seconds=None):
+        quote = order.quote
+        duration = (duration_seconds if duration_seconds is not None
+                    else (quote.duration_seconds
+                          if quote is not None else None))
+        target = None
+        if quote is not None and isinstance(quote.terms, Mapping):
+            target = quote.terms.get("payload") or quote.terms.get("params")
+        return await self.context_for_offer(
+            order.product_key, user_id=int(order.buyer_user_id),
+            chat_id=(order.origin_chat_id or order.chat_id),
+            duration_seconds=duration, target=target,
+            exclude_order_id=order.order_id)
+
+    async def __call__(self, order):
+        return await self.context_for_order(order)
+
+
+def _tiered_values() -> dict:
+    cfg = values()
+    cfg["shop.products.personality.tiers"] = [
+        {"duration_seconds": HOUR, "price_xtr": 50, "label": "1 час"},
+        {"duration_seconds": 6 * HOUR, "price_xtr": 150, "label": "6 часов"},
+    ]
+    return cfg
+
+
+async def _web_checkout(service, *, duration, user_id=BUYER):
+    from handlers import shop as handlers_shop
+    from web.api import shop as web_shop
+
+    request = SimpleNamespace(
+        app=SimpleNamespace(state=SimpleNamespace(cache=None)))
+    body = web_shop.CheckoutRequest(
+        product_key="personality", duration_seconds=duration)
+    previous = handlers_shop._shop_service
+    handlers_shop._shop_service = service
+    try:
+        return await web_shop.shop_checkout(
+            request, body, SimpleNamespace(id=int(user_id)), str(CHAT))
+    finally:
+        handlers_shop._shop_service = previous
+
+
+@pytest.mark.asyncio
+async def test_web_tiered_quote_uses_selected_duration_and_precheckout(
+        tmp_path):
+    store, catalog, orders, service, bot, grants, queue = make_stack(
+        tmp_path, settings_values=_tiered_values())
+    ensure_claim_schema(str(tmp_path / "shop.db"))
+    resource = claims.personality_key(CHAT)
+    try:
+        store.insert_claim(held_claim(
+            resource=resource, order_id="old", user_id=OTHER, bid_xtr=0))
+        port = _port(store, catalog)
+        service.context_provider = _WebProvider(port)
+
+        # 6h tier (150) at bid 0 → the web quote, invoice and pre-checkout
+        # must all use 150, not the default 1h tier (50).
+        resp = await _web_checkout(service, duration=6 * HOUR)
+        assert resp["status"] == "invoice_created", resp
+        assert resp["amount_xtr"] == 150
+        assert resp["actual_price_xtr"] == 150
+        assert resp["tier_label"] == "6 часов"
+        order = store.get(resp["order_id"])
+        quote = order.quote
+        assert quote.duration_seconds == 6 * HOUR
+        assert quote.terms["replace"]["required_xtr"] == 150
+        assert quote.terms["replace"]["tier_price_xtr"] == 150
+        assert bot.invoices[-1]["prices"][0].amount == 150
+
+        pre = await service.handle_pre_checkout(
+            query_id="pre-6h", payer_user_id=BUYER, currency=XTR,
+            total_amount=150, invoice_payload=payload_for(order), now=NOW)
+        assert pre.approved is True, pre
+
+        # 1h tier of the same live claim is 50, still server-computed.
+        resp_1h = await _web_checkout(service, duration=HOUR)
+        assert resp_1h["status"] == "invoice_created", resp_1h
+        assert resp_1h["amount_xtr"] == 50
+        order_1h = store.get(resp_1h["order_id"])
+        assert order_1h.quote.terms["replace"]["required_xtr"] == 50
+
+        # Panel/Telegram for the same state is unchanged: same 6h price.
+        telegram = await service.start_purchase(
+            ProductKey.PERSONALITY, user_id=THIRD, chat_id=CHAT,
+            duration_seconds=6 * HOUR, target={"text": "новый"}, now=NOW)
+        assert telegram.offer.price_xtr == 150
+        assert telegram.invoice is not None
+        assert telegram.invoice.amount_xtr == 150
+    finally:
+        store.close()
+
+
+@pytest.mark.asyncio
+async def test_web_tiered_quote_with_live_bid_uses_computed_price(tmp_path):
+    store, catalog, orders, service, bot, grants, queue = make_stack(
+        tmp_path, settings_values=_tiered_values())
+    ensure_claim_schema(str(tmp_path / "shop.db"))
+    try:
+        store.insert_claim(held_claim(
+            resource=claims.personality_key(CHAT), order_id="old",
+            user_id=OTHER, bid_xtr=100))
+        port = _port(store, catalog)
+        service.context_provider = _WebProvider(port)
+
+        # max(6h tariff 150, ceil(100 * 2000 / 1000)=200) = 200.
+        resp = await _web_checkout(service, duration=6 * HOUR)
+        assert resp["status"] == "invoice_created", resp
+        assert resp["amount_xtr"] == 200
+        order = store.get(resp["order_id"])
+        assert order.quote.terms["replace"]["required_xtr"] == 200
+        assert order.quote.terms["replace"]["tier_price_xtr"] == 150
+        assert bot.invoices[-1]["prices"][0].amount == 200
+
+        pre = await service.handle_pre_checkout(
+            query_id="pre-live-bid", payer_user_id=BUYER, currency=XTR,
+            total_amount=200, invoice_payload=payload_for(order), now=NOW)
+        assert pre.approved is True, pre
+    finally:
+        store.close()
+
+
+def test_build_quote_claim_mapping_rejection_is_offer_unavailable():
+    # B5: the catalog must translate a claim-mapping contract violation into
+    # the typed OfferUnavailable, not raise NameError from a missing logger.
+    catalog = _catalog()
+    context = OfferContext(
+        chat_id=CHAT,
+        target={"text": "план", "plan": {"claims": "not-a-list"}})
+    with pytest.raises(OfferUnavailable):
+        catalog.build_quote(
+            ProductKey.TASK, context, buyer_user_id=BUYER,
+            quote_id="bad-plan")
+
+
+@pytest.mark.asyncio
+async def test_fail_order_after_displacement_refund_is_idempotent(tmp_path):
+    store, catalog, orders, service, bot, grants, queue = make_stack(tmp_path)
+    ensure_claim_schema(str(tmp_path / "shop.db"))
+    resource = claims.personality_key(CHAT)
+    try:
+        first = await _checkout_with_conflict(
+            orders, catalog, None, buyer=BUYER, target={"text": "пират"})
+        await _buy_for(service, first, payer=BUYER, charge="charge-a")
+        port = _port(store, catalog)
+        view = await _view_for(port, user=OTHER, target={"text": "робот"})
+        second = await _checkout_with_conflict(
+            orders, catalog, view, buyer=OTHER, target={"text": "робот"})
+        await _buy_for(service, second, payer=OTHER, charge="charge-b")
+        worker = ShopOrderExecuteWorker(
+            store=store, orders=orders, grants=FakeGrants(),
+            effects=None, db=None, now_fn=lambda: NOW)
+        await worker._on_effect_applied(
+            store.get(second.order_id), "directive:new")
+
+        displaced = store.get(first.order_id)
+        assert displaced.financial_state is FinancialState.REFUND_PENDING
+        before = [entry for entry in store.entries_for_order(first.order_id)
+                  if entry.requires_refund]
+        assert len(before) == 1
+
+        # The displaced order's own late job must not raise
+        # PaymentStateError nor queue a second refund for the same charge.
+        await worker._fail_order(first.order_id, "claim_lost")
+
+        after = [entry for entry in store.entries_for_order(first.order_id)
+                 if entry.requires_refund]
+        assert len(after) == 1
+        still = store.get(first.order_id)
+        assert still.financial_state is FinancialState.REFUND_PENDING
+        assert still.status is OrderStatus.PAID
+        assert _claim_row(store, resource)[0].holder_order_id == second.order_id
     finally:
         store.close()

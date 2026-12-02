@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import secrets
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -38,6 +39,8 @@ from typing import Any, Mapping, Protocol, Sequence
 
 from services import hot_config as hot
 from services import shop_claims
+
+logger = logging.getLogger(__name__)
 
 XTR_CURRENCY = "XTR"
 

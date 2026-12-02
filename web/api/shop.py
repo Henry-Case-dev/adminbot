@@ -338,12 +338,35 @@ def _viewer(user_id: int, *, admin_flag: bool,
     )
 
 
-async def _provider_context(service: Any, order: Order) -> OfferContext | None:
+async def _provider_context(service: Any, order: Order, *,
+                            duration_seconds: int | None = None
+                            ) -> OfferContext | None:
+    """Real availability context for a fresh draft or an existing order.
+
+    SHOP-AUCTION-01 B1: the claim/replacement price depends on the chosen
+    term.  ``context_for_order`` derives the duration from ``order.quote``,
+    but a just-created draft has no quote yet, so it would build the claim
+    view for the product's **default** tier.  When the caller already knows
+    the selected term (web ``/checkout`` body), use the same
+    ``context_for_offer`` the panel/Telegram path uses so the offer, the
+    invoice and pre-checkout all see the same tier price.
+    """
     provider = getattr(service, "context_provider", None)
     if provider is None:
         return None
     try:
-        value = provider(order)
+        builder = getattr(provider, "context_for_offer", None)
+        if callable(builder) and duration_seconds is not None:
+            chat_id = (getattr(order, "origin_chat_id", None)
+                       or getattr(order, "chat_id", None))
+            value = builder(
+                order.product_key,
+                user_id=int(order.buyer_user_id),
+                chat_id=chat_id,
+                duration_seconds=int(duration_seconds),
+                exclude_order_id=order.order_id)
+        else:
+            value = provider(order)
         if inspect.isawaitable(value):
             value = await value
     except Exception as exc:      # noqa: BLE001 — закрываем оплату, не врём
@@ -1033,7 +1056,8 @@ async def _create_order_quote(
         logger.info("[shop-web] draft rejected | %s", exc.__class__.__name__)
         return None, "order_rejected", None
 
-    context = await _provider_context(service, draft)
+    context = await _provider_context(
+        service, draft, duration_seconds=duration_seconds)
     if context is None:
         _cancel_draft(service, draft, "provider_unavailable", orders=orders)
         return None, "context_provider_missing", None
