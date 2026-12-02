@@ -8,7 +8,10 @@ branch `shop-conflict-model-01`.
 - Base commit: `5c3322a1358d09b0bb0f1416c2aa3b8ea52ce83e`
   (frozen product candidate of release 2.58.298, schema v58).
 - Candidate code commit: `d280596ee8ae40c59c4c95097488184ff8e1f173`
-- Candidate tree: `eee25727022cabec0ed77f8cbd85a99ca7a28d24`
+  (tree `eee25727022cabec0ed77f8cbd85a99ca7a28d24`).
+- Follow-up price-integrity commit: `765326e4eb1865f575dccff5f534ffe4515a7254`.
+- Final candidate HEAD/tree: the evidence commit on top of the two code
+  commits; exact values are in the Builder handoff reply.
 
 Base identity check: existing release worktree
 `release-2-58-298-675cd77931f8-7f133722` is at `c10844c4` which is
@@ -163,7 +166,9 @@ trusted order/target.
 - `build_quote` freezes `terms["claims"]` and, only when a replacement is
   explicitly allowed and live, the exact `terms["replace"]`
   (resource/holder/revision/bid). Protected/blocked claims raise before a
-  quote exists.
+  quote exists. A biddable replacement is refused (`INVALID_PRICE`) unless
+  the server-supplied `required_xtr` exactly equals the offer price — A never
+  sells an exclusive effect at a stale tariff price.
 - `assert_quote_scope` now re-asserts the frozen replace/claim agreement;
   invoice and pre-checkout refuse a stale holder/revision/bid with typed
   errors and no order transition.
