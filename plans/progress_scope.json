@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T14:15:00Z",
+  "updated": "2026-12-04T14:30:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9900,7 +9900,7 @@
     {
       "id": "SHOP-UI-REBUILD-01",
       "title": "Веб-магазин: компактная витрина и отдельное административное управление на существующей frontend-инфраструктуре",
-      "status": "REVIEWING",
+      "status": "BUILDING",
       "priority": "P1",
       "queue_position": 74,
       "blocked_by": [],
@@ -9908,17 +9908,22 @@
       "scope": "Rebuild the existing web shop page with modern UX/UI while preserving Adminbot visual identity. Separate the user storefront (compact product cards, short human descriptions, a dedicated checkout window, clear tariffs/terms/price/confirmation, personal generation balance and packages, purchase history, active directives and remaining time, honest statuses, mobile Mini App adaptation, no technical ids/reason codes/payload-secret mentions) from the admin surface (single product catalog with price/tier/availability editing, 0-Star price, free admin run of any implemented function, orders/financial operations/refunds/errors, active directives/votes/temporary personality/avatar, voting parameters, cancel specific action and emergency stop, global vs chat settings). Do not duplicate the storefront as a huge list of admin cards, do not create a second app or frontend framework; reuse existing components/styles/API. Optional compact shop Mini App from the group chat only if it does not block the native panel. Follow SHOP-UI-UX-CONTRACT §3, §12-§26, §28: compact Mini App (home/product/purchases/active), separated web storefront and admin tabs (Products/Orders/Active/Finance/Settings), product editor, admin testing, 0 Stars, mandatory 12-view visual acceptance on desktop/mobile, no anti-patterns. Price semantics: NULL or 0 Stars is free; show \"Бесплатно\"/\"Получить\"/\"Запустить\"; availability is separate and must not be derived from price presence; never show \"Цена не задана — покупка невозможна\".",
       "assigned_to": "Builder",
       "assignment": "ses_dcab586cfffeWiMF1xz7KM7Bcd",
-      "execution_state": "review_dispatched",
+      "execution_state": "corrective_dispatched",
       "builder_status": "COMPLETED",
       "candidate_commit": "d986b9289",
       "candidate_tree": "1d4900495bc83cd0faf8f6994a9baa1b9fe630a4",
       "worktree": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\worktrees\\c742e4de9e92c489\\epic-living-personality-shop-w-30e60f548eb4-e7b66cf7",
       "builder_result": "Compact #/shop storefront: header/payment status, generation balance, tabs Витрина/Покупки/Активные, 6 compact cards (2 mobile/3 desktop), human descriptions, server prices, honest availability; checkout in modal/bottom sheet with one CTA, tariffs, free text, total/term/scope/conditions; purchases/active compact lists with empty/error states, amount visible only to buyer. Separate global-admin \"Управление магазином\": KPI, tabs Товары/Заказы/Активные/Финансы/Настройки; catalog with separate enabled/price (NULL free, 0 free, tariffs, configured, error)/executor/purchasable states; product editor price/tiers/availability/reset/cancel/save/unsaved warning; orders with filters/diagnostics; active actions with human names/term/cancel grant/emergency stop; finance from ledger; settings without secrets. POST /api/shop/admin/catalog/{key} via ConfigCache; GET /api/shop/admin/overview. NULL/0 free, >0 Stars, admin free, saved non-zero unchanged. Moderation/personality_vote call /api/shop/describe|confirm|cancel (candidate 6959796ad), no second parser; moderation without reply shows human chat instruction; web admin test for moderation/vote disabled with \"Тест — в чате\". Tests: test_shop_web 26, ui_backend 31, core 53, enablement 8; node SHOP-UI-OK/QRNG/BUDGET; compile/diff OK. Visual: Playwright local deterministic harness at 1440x900, 390x844, 360x780, 1920x1080, no horizontal overflow, 12 JPEG screenshots; Browser Use unavailable (no automation Chrome on 127.0.0.1:9222), recorded honestly. Gaps: moderation routes/router merge; shop_catalog.evaluate still PRICE_MISSING (web compensates); checkout does not persist personality/task free text in quote terms; no admin mode in semantic intake; no admin orders list/refund/voting/panel APIs; no credit ledger/balance endpoint; no web avatar media upload; no action cancel endpoint except emergency stop; only image_generation executor registered, others show \"Скоро\".",
-      "review_state": "dispatched",
+      "review_state": "approved_conditional",
       "reviewer_role": "Reviewer",
       "reviewer_assignment": "ses_dca5838d3ffeI4X5ZfobpmRZKl",
       "review_candidate": "d986b9289",
-      "review_scope": "exact candidate/tree, base 47d399e2; separate compact storefront and admin; checkout modal; balance/purchases/active; admin KPI/tabs/catalog/editor/orders/active/finance/settings; NULL/0 free, >0 Stars, admin free, no secrets/technical ids; moderation/personality_vote API integration; mobile widths 360/390/768/1024/1440/1920; no overflow/clipping/keyboard/focus/safe-area issues; Playwright and independent Browser Use if available; tests/screenshots; classify external API gaps vs blocking UI defects; note the candidate predates the corrected commercial/moderation branches and assembly must use those"
+      "review_scope": "exact candidate/tree, base 47d399e2; separate compact storefront and admin; checkout modal; balance/purchases/active; admin KPI/tabs/catalog/editor/orders/active/finance/settings; NULL/0 free, >0 Stars, admin free, no secrets/technical ids; moderation/personality_vote API integration; mobile widths 360/390/768/1024/1440/1920; no overflow/clipping/keyboard/focus/safe-area issues; Playwright and independent Browser Use if available; tests/screenshots; classify external API gaps vs blocking UI defects; note the candidate predates the corrected commercial/moderation branches and assembly must use those",
+      "review_verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+      "review_artifact": "plans/reports/shop-web-ui-review-r1.md",
+      "review_evidence_commit": "aa0e8cefbb3d53b0bc0e72103df68205ef907f5c",
+      "review_findings": "F1: web _create_order_quote uses normalize_target_params and rejects >256 chars (257 -> target_invalid). F2: web sends core_text/request/avatar_name but normalize_product_payload accepts text/description/file_id/asset_id/media_ref/mime_type; after merge checkout TARGET_UNAVAILABLE. F3: commercial effective() collapses NULL->CONFIGURED 0, admin editor cannot distinguish NULL vs 0 and no-op save writes 0; use raw config. Minor F4 stale factory ladder hint; F5 360/390 admin tabs internal scroll/36px targets; F6 no 768/1024 screenshots; F7 editor lacks name/description fields (service capability).",
+      "review_result": "Candidate d986b9289 / tree 1d4900495, 6 files web/tests only; test_shop_web 26, ui_backend 31, core 53, enablement 8; node SHOP-UI-OK/QRNG/BUDGET; py_compile/diff clean; 12 real-render screenshots and independent Playwright at 360/390/768/1024/1440/1920, overflow 0, grid 2->3 at 768; Browser Use unavailable honestly. Storefront/admin separation, compact cards, checkout modal, KPI/tabs/catalog/editor/orders/active/finance/settings, NULL/0 free, moderation/vote API match, amounts buyer-only, no secrets; external gaps honestly surfaced. Approved conditional on F1-F3 assembly fixes."
     },
     {
       "id": "ADMIN-BYPASS-FIX-01",
