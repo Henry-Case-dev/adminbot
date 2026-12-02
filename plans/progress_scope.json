@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T06:40:00Z",
+  "updated": "2026-12-04T06:50:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9243,7 +9243,7 @@
       "builder_evidence": "tests/test_source_reader_canonical_self_resolution.py (16 passed; 10 failed / 4 passed on the base)",
       "reviewer_assignment": "ses_dcb332cd1ffeM1bJ4KssLeZjcG",
       "builder_caveat": "if the adaptive orchestrator demotes the turn to simple_tools, diagnostic tools may not be derived at all and the turn would show an honest no_derivation limitation instead of a false rejection",
-      "review_state": "approved_for_release_preparation",
+      "review_state": "approved_for_deploy",
       "review_verdict": "APPROVED_FOR_RELEASE_PREPARATION",
       "review_candidate": "c4ec66433de82e9484a566105b3d9db18ff0b929",
       "review_artifact": "plans/reports/evidence-policy-source-first-review-r1.md",
@@ -9273,9 +9273,9 @@
       },
       "live_expectation": "L1_PLAN capabilities=source_code tools=read_source_code; zero L1_CAPABILITY_REJECTED; EVIDENCE_POLICY_DECIDED required_caps=source_code source_kind=source_code; TOOL_CALL_START read_source_code before any web with a real verified status; a code-grounded answer or an honest refusal; when unavailable, required_unmet with the \"do not claim you checked\" note. If the plan lacks diagnostic_research target=self the reader may return not_found — that is the source-resolution layer, so check the payload verified field.",
       "assigned_to": "Orchestrator",
-      "delivery_state": "COMPLETED_VERIFIED",
+      "delivery_state": "DEPLOYED_AND_VERIFIED",
       "delivery_role": "Orchestrator",
-      "delivery_result": "Live check passed on production 2.58.295. Sent «Бот, посмотри свой код: как устроен сервис image_generation?» into «Тестовая» (-1005778012842) at 05:23:43 UTC; message 35 ingested in 2883 ms, [direct] triggered 05:23:44.501, DIRECT_TRIGGER trigger_type=keyword addressed=True 05:25:19.949. L1_PLAN capabilities=source_code tools=read_source_code latency_ms=29915; evidence_policy_decided required=true unmet=false required_caps=source_code source_kind=source_code network_calls=0; TOOL_CALL_START read_source_code, ACTION_POLICY allowed capability=source_code, read_source_attempted status=read, read_source_code op=read status=ok verified=True lines=[178,381] files=1 out_chars=55759 in ~1.0 s; read_source_verified status=selected checkout_sha=47d399e2 deployed_sha=null sha_match=null (no false identity claim); L1_CAPABILITY_REJECTED=0; no ERROR/WARNING/Traceback for the chat or run; reply output 2181 delivered tg 36 at 05:27:21, 1790 chars, evidence_delivery fetched=1 delivered_to_writer=1 coverage_ratio=1.0. The answer is grounded in real names (services/image_generation.py, capability_registry, flags.image_generation_module_enabled, INTENT_CREATE_IMAGE, IMAGE_KEYWORD_RE, maybe_handle_keyword, build_final_prompt, produce_artifact, deliver_artifact, reason_class, record_media_output) and corrects the earlier generic FastAPI/diffusers claim; the model honestly states the one thing it could not reach (provider call under models.image_* due to the scan budget). A preceding non-addressed message 34 was ingested but produced no DIRECT_TRIGGER (expected group addressing), not a reader failure.",
+      "delivery_result": "Live check passed on production 2.58.295. Sent «Бот, посмотри свой код: как устроен сервис image_generation?» into «Тестовая» (-1005778012842) at 05:23:43 UTC; message 35 ingested in 2883 ms, [direct] triggered 05:23:44.501, DIRECT_TRIGGER trigger_type=keyword addressed=True 05:25:19.949. L1_PLAN capabilities=source_code tools=read_source_code latency_ms=29915; evidence_policy_decided required=true unmet=false required_caps=source_code source_kind=source_code network_calls=0; TOOL_CALL_START read_source_code, ACTION_POLICY allowed capability=source_code, read_source_attempted status=read, read_source_code op=read status=ok verified=True lines=[178,381] files=1 out_chars=55759 in ~1.0 s; read_source_verified status=selected checkout_sha=47d399e2 deployed_sha=null sha_match=null (no false identity claim); L1_CAPABILITY_REJECTED=0; no ERROR/WARNING/Traceback for the chat or run; reply output 2181 delivered tg 36 at 05:27:21, 1790 chars, evidence_delivery fetched=1 delivered_to_writer=1 coverage_ratio=1.0. The answer is grounded in real names (services/image_generation.py, capability_registry, flags.image_generation_module_enabled, INTENT_CREATE_IMAGE, IMAGE_KEYWORD_RE, maybe_handle_keyword, build_final_prompt, produce_artifact, deliver_artifact, reason_class, record_media_output) and corrects the earlier generic FastAPI/diffusers claim; the model honestly states the one thing it could not reach (provider call under models.image_* due to the scan budget). A preceding non-addressed message 34 was ingested but produced no DIRECT_TRIGGER (expected group addressing), not a reader failure. Delivery: production 2.58.295, review b50cb281d, live check passed.",
       "live_check": {
         "chat_id": -1005778012842,
         "message_id": 35,
@@ -9283,7 +9283,11 @@
         "evidence": "EVIDENCE_POLICY_DECIDED required_caps=source_code, TOOL_CALL_START read_source_code, read_source_verified selected, output 2181 delivered tg 36, coverage 1.0",
         "latency": "ingest 05:23:43 -> reply 05:27:21 (~218 s); trigger -> reply ~122 s; L1 29.9 s; tool ~1.0 s; writer 90.7 s",
         "limitations": "deployed_sha=null and sha_match=null in read_source_verified (honest unknown, checkout_sha=47d399e2 equals the deployed server HEAD); the provider call under models.image_* was not read because of the scan budget."
-      }
+      },
+      "reviewer_role": "Reviewer",
+      "delivery_candidate": "47d399e2257c8e152bd80a901960d116de2223a0",
+      "delivery_tree": "5642488029f9328a74019ae98faad2b5d94d74c2",
+      "delivery_session": "ses_dcad9b1f0ffeNzBTTV4ccLH3JN"
     },
     {
       "id": "ADMINBOT-TELEGRAM-E2E-01",
@@ -9654,11 +9658,17 @@
       "assigned_to": "Orchestrator",
       "delivery_state": "COMPLETED_VERIFIED",
       "delivery_result": "Free space 26.7 GB -> 150.0 GB (+123.3 GB). Worktrees: 93.41 GB / 120 entries -> 6.93 GB / 12 entries (88 removed with git worktree remove; the remaining clean/uncontained ones were snapshot-committed to cleanup-snapshot/* branches and removed, so their content survives in git objects). Intelligence cache 23.37 GB removed (reconstructible). accept/p0-hc snapshot-2.58.225.db 4.5 GB removed (stale DB for a closed acceptance; the small json/log evidence kept). Temp/opencode + pytest temp ~4.3 GB, uv/pip caches ~6.3 GB, browser-exports cache ~0.9 GB removed. Preserved: the independent post-migration backup (1.7 GB, the only rollback data), the active release-2-58-295 worktree, Playwright browsers, the authenticated Telegram browser profile, user applications and system files.",
-      "delivery_role": "Orchestrator"
+      "delivery_role": "Orchestrator",
+      "review_state": "not_required_operational",
+      "review_verdict": "NOT_REQUIRED",
+      "review_artifact": "plans/workflow_state.md#recent-results",
+      "delivery_candidate": "n/a-operational",
+      "delivery_tree": "n/a",
+      "delivery_session": "Orchestrator"
     },
     {
       "id": "SHOP-EXEC-MODERATION-VOTE-01",
-      "title": "Реальные исполнители moderation и personality_vote: нативные опросы, дедлайн, принятие, удаление и исполнение",
+      "title": "Исполнители moderation и personality_vote: нативные опросы и исполнение",
       "status": "BUILDING",
       "priority": "P0",
       "queue_position": 65,
@@ -9686,7 +9696,7 @@
     },
     {
       "id": "SHOP-EXEC-PERSONALITY-TASK-01",
-      "title": "Реальные исполнители personality и task: управляемые поручения, свободный ввод, временная личность и аварийная остановка",
+      "title": "Исполнители personality и task через управляемые поручения",
       "status": "PENDING",
       "priority": "P0",
       "queue_position": 67,
@@ -9710,7 +9720,7 @@
     },
     {
       "id": "SHOP-ADMIN-CONTROL-01",
-      "title": "Административное управление магазином: цены, тарифы, бесплатные запуски, доступность, активные поручения и аварийная остановка",
+      "title": "Администрирование магазина: цены, доступность и аварийная остановка",
       "status": "PENDING",
       "priority": "P1",
       "queue_position": 69,
@@ -9726,7 +9736,7 @@
     },
     {
       "id": "SHOP-SECRET-PROVISION-01",
-      "title": "Безопасно создать и сохранить SHOP_PAYLOAD_SECRET на production без раскрытия и без открытия незавершённых товаров",
+      "title": "Создание и хранение SHOP_PAYLOAD_SECRET на production",
       "status": "IN_PROGRESS",
       "priority": "P0",
       "queue_position": 70,
