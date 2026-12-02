@@ -419,7 +419,12 @@ async def test_schema_v58_applies_and_drafts_table_exists(tmp_path):
 
 @pytest.mark.asyncio
 async def test_v57_copy_upgrades_to_v58_without_touching_orders(tmp_path):
-    """Production 2.58.297 is v57; a copy upgrades additively to v58."""
+    """Production 2.58.297 is v57; a copy upgrades additively to the head.
+
+    SHOP-CONFLICT-MODEL-01 adds v59 after v58, so a natural v57 copy now lands
+    on 59 in one run; v58's table/data/order rows are still untouched and both
+    v58 and v59 are recorded once.
+    """
     path = str(tmp_path / "v57-copy.db")
     seed = DatabaseService(path)
     await seed.initialize()
@@ -430,6 +435,9 @@ async def test_v57_copy_upgrades_to_v58_without_touching_orders(tmp_path):
         conn.execute(f"DROP TABLE IF EXISTS {SHOP_PANEL_DRAFTS_TABLE}")
         conn.execute("DELETE FROM schema_migrations WHERE version=?",
                      (SHOP_PANEL_DRAFTS_SCHEMA_VERSION,))
+        conn.execute("DROP TABLE IF EXISTS shop_replacements")
+        conn.execute("DROP TABLE IF EXISTS shop_service_claims")
+        conn.execute("DELETE FROM schema_migrations WHERE version=59")
         conn.execute("CREATE TABLE release_marker (value TEXT)")
         conn.execute("INSERT INTO release_marker VALUES ('keep-me')")
         conn.execute("PRAGMA user_version = 57")
@@ -439,12 +447,16 @@ async def test_v57_copy_upgrades_to_v58_without_touching_orders(tmp_path):
     await upgraded.initialize()
     try:
         with sqlite3.connect(path) as conn:
-            assert conn.execute("PRAGMA user_version").fetchone()[0] == 58
+            assert conn.execute("PRAGMA user_version").fetchone()[0] >= 58
             assert conn.execute(
                 "SELECT value FROM release_marker").fetchone()[0] == "keep-me"
             names = {row[0] for row in conn.execute(
                 "SELECT name FROM sqlite_master WHERE type='table'")}
             assert SHOP_PANEL_DRAFTS_TABLE in names
             assert {"shop_orders", "shop_checkout_sessions"} <= names
+            assert {"shop_service_claims", "shop_replacements"} <= names
+            assert conn.execute(
+                "SELECT COUNT(*) FROM schema_migrations WHERE version=58"
+            ).fetchone()[0] == 1
     finally:
         await upgraded.close()

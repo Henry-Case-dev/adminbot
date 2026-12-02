@@ -1930,6 +1930,15 @@ _SCHEMA_VERSION_SHOP_AVATAR = 57
 # read the table (cold revert safe); rollback: DROP table + user_version=57.
 _SCHEMA_VERSION_SHOP_PANEL_DRAFTS = 58
 # ── SHOP-INTERFACE-LIFECYCLE-01 — end ───────────────────────────────────────
+# ── SHOP-CONFLICT-MODEL-01 (A) — begin ──────────────────────────────────────
+# v59 — additive server-side conflict/claim tables (`shop_service_claims`,
+# `shop_replacements`) + the partial unique exclusive-holder index.  DDL lives
+# verbatim in the owner module `services.shop_claims`; this step only applies
+# it.  No backfill, no ALTER of existing tables.  2.58.298 code never reads
+# these tables, so a code-only rollback after v59 is safe (the runner skips
+# pending steps only; no "schema ahead" failure exists).
+_SCHEMA_VERSION_SHOP_CLAIMS = 59
+# ── SHOP-CONFLICT-MODEL-01 — end ────────────────────────────────────────────
 
 
 def _action_grants_module_available() -> bool:
@@ -3041,6 +3050,7 @@ class DatabaseService:
         from services import image_credits  # v56: DDL кредитов у владельца
         from services import shop_avatar  # v57: DDL аватара у владельца
         from services import shop_panel_store  # v58: DDL черновиков панели
+        from services import shop_claims  # v59: DDL claims/replacements
         return [
             MigrationStep(1, "graphrag_v2",
                           lambda svc: svc._migrate_graphrag_v2()),
@@ -3381,6 +3391,13 @@ class DatabaseService:
                 _SCHEMA_VERSION_SHOP_PANEL_DRAFTS,
                 shop_panel_store.SHOP_PANEL_DRAFTS_MIGRATION_STEP_NAME,
                 lambda svc: svc._migrate_shop_panel_drafts_v58()),
+            # SHOP-CONFLICT-MODEL-01 (Wave 1 A): v59 — durable claim rows and
+            # replacement tokens.  Additive only; DDL in `services.shop_claims`.
+            # Must run after v58 (sorted by version) and never renumber v58.
+            MigrationStep(
+                _SCHEMA_VERSION_SHOP_CLAIMS,
+                shop_claims.SHOP_CLAIMS_MIGRATION_STEP_NAME,
+                lambda svc: svc._migrate_shop_claims_v59()),
         ]
 
     async def _guard_shop_requires_grants(self, current: int) -> None:
@@ -4326,6 +4343,42 @@ class DatabaseService:
         logger.info("[database] migration v58: shop panel drafts ready")
         await self.db.execute(
             f"PRAGMA user_version = {_SCHEMA_VERSION_SHOP_PANEL_DRAFTS}")
+        await self.db.commit()
+
+    async def _migrate_shop_claims_v59(self) -> None:
+        """v59 (SHOP-CONFLICT-MODEL-01 A): claim/conflict primitives.
+
+        Additive only: ``shop_service_claims``, ``shop_replacements`` and the
+        partial unique exclusive-holder index.  DDL lives verbatim in
+        ``services.shop_claims``; no existing table is altered, no backfill is
+        performed, and a repeat run is a no-op.  The partial index is the
+        physical race arbiter, so its presence and shape are asserted here
+        (design risk #2); a degraded SQLite build fails startup instead of
+        silently allowing two exclusive holders.
+        """
+        import sqlite3
+        from services import shop_claims
+        if sqlite3.sqlite_version_info < (3, 8, 0):  # pragma: no cover
+            raise RuntimeError(
+                "[database] SQLite 3.8+ is required for the v59 partial "
+                f"unique claim index; found {sqlite3.sqlite_version}")
+        for statement in shop_claims.SHOP_CLAIMS_DDL:
+            await self.db.execute(statement)
+        cursor = await self.db.execute(
+            "SELECT sql FROM sqlite_master WHERE type='index' "
+            "AND name='idx_shop_claim_exclusive_holder'")
+        row = await cursor.fetchone()
+        index_sql = str(row[0] or "") if row is not None else ""
+        if ("WHERE" not in index_sql.upper()
+                or "pending" not in index_sql
+                or "held" not in index_sql):
+            raise RuntimeError(
+                "[database] v59 exclusive-claim partial index is missing or "
+                "not partial; refusing to start without the race arbiter")
+        await self.db.commit()
+        logger.info("[database] migration v59: shop service claims ready")
+        await self.db.execute(
+            f"PRAGMA user_version = {_SCHEMA_VERSION_SHOP_CLAIMS}")
         await self.db.commit()
 
     async def append_factcheck_run_stage(self, *, correlation_id: str,

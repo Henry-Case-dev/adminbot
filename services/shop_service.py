@@ -29,6 +29,7 @@ from typing import Any, Mapping, Protocol
 
 from config.settings import settings
 from services import shop_catalog
+from services import shop_claims
 from services.shop_catalog import (
     AuthorizationSource,
     EffectiveProduct,
@@ -276,12 +277,30 @@ class ShopPaymentService:
         self._checkout_preflight = hook
 
     async def _run_checkout_preflight(self, order, context=None) -> None:
-        hook = self._checkout_preflight
-        if hook is None:
+        """Run every installed product preflight (composable seam).
+
+        SHOP-CONFLICT-MODEL-01: avatar and task/claims preflights are separate
+        concerns; a single overwriting hook silently disabled one of them.
+        """
+        hooks = self._checkout_preflight
+        if hooks is None:
             return
-        value = hook(order, context)
-        if hasattr(value, "__await__"):
-            await value
+        if callable(hooks):
+            hooks = (hooks,)
+        for hook in hooks:
+            value = hook(order, context)
+            if hasattr(value, "__await__"):
+                await value
+
+    def add_checkout_preflight(self, hook) -> None:
+        """Append a preflight without replacing an already installed one."""
+        current = self._checkout_preflight
+        if current is None:
+            self._checkout_preflight = hook
+            return
+        if callable(current):
+            current = (current,)
+        self._checkout_preflight = tuple(current) + (hook,)
 
     def _require_avatar_payload(self, order, context=None) -> None:
         """Avatar checkout must carry an image reference before payment."""
@@ -348,6 +367,24 @@ class ShopPaymentService:
         if not offer.can_execute:
             raise shop_catalog.OfferUnavailable(
                 quote.product_key.value, offer.reasons)
+        self._assert_order_claims(order)
+
+    def _assert_order_claims(self, order: Order,
+                             now: datetime | None = None) -> None:
+        """Re-assert frozen claims against live rows (same store).
+
+        Read-only; the auction lane executes a swap inside the payment
+        transaction.  Here a stale/conflicting bid must fail before an
+        invoice or activation, never be silently repriced.
+        """
+        try:
+            shop_claims.assert_order_claims(
+                order, self.orders.store,
+                now=int(self._now(now).timestamp()))
+        except shop_claims.ShopClaimError:
+            logger.info("[shop] order claim check refused | order=%s",
+                        getattr(order, "order_id", "-"))
+            raise
 
     async def _context_for_product(self, product_key: ProductKey | str, *,
                                    user_id: int, chat_id: int | None,
@@ -549,6 +586,7 @@ class ShopPaymentService:
             validate_pre_checkout(
                 request, order=order, catalog=self.catalog, secret=secret,
                 context=context, now=self._now(now))
+            self._assert_order_claims(order)
         except PaymentConfigError as exc:
             await self._answer_pre_checkout(query_id, False,
                                             "Оплата временно недоступна")
@@ -665,6 +703,11 @@ class ShopPaymentService:
         verification = None
         try:
             with self._atomic():
+                # SHOP-CONFLICT-MODEL-01: a confirmed charge must not honour
+                # a stale bid.  Runs in the same BEGIN IMMEDIATE transaction
+                # as verify+mark_paid; a mismatch raises and the existing
+                # unmatched-charge path refunds in full with no effect.
+                self._assert_order_claims(order, now=moment)
                 verification = verify_successful_payment(
                     payment, order=order, secret=secret, ledger=self.ledger,
                     now=moment)
@@ -883,6 +926,7 @@ class ShopPaymentService:
             raise NoInvoiceRequired(quote.authorization_source.value)
         self._require_avatar_payload(order)
         await self._run_checkout_preflight(order, None)
+        self._assert_order_claims(order)
         authorized = self.orders.authorize_free(
             order_id, expected_version=expected_version,
             idempotency_key=idempotency_key, now=self._now(now))

@@ -1129,6 +1129,7 @@ async def on_startup():
         from services.shop_catalog import ShopCatalog as _ShopCatalog
         from services.shop_context import (
             BotVotePort as _ShopVotes,
+            ClaimContextPort as _ShopClaimSlots,
             GrantsModuleGate as _ShopModuleGate,
             RolesAccessPort as _ShopAccess,
             ShopContextProvider as _ShopContext,
@@ -1263,12 +1264,18 @@ async def on_startup():
                 _avatar_store_ref = None
             _avatar_store = _avatar_assets = _avatar_profile = None
         # ── SHOP-AVATAR-SLICE — end ────────────────────────────────────────
+        _shop_claim_slots = _ShopClaimSlots(
+            _shop_store, legacy=_ShopSlots(_shop_store))
         _shop_context = _ShopContext(
             catalog=_shop_catalog,
             # ACL ролей + проверка реального членства в запрошенном чате:
             # клиентский X-Chat-Id сам по себе больше не авторизует покупку.
             access_port=_ShopAccess(_ShopMembership(bot)),
-            slot_port=_ShopSlots(_shop_store),
+            # SHOP-CONFLICT-MODEL-01: claim rows (v59) are authoritative for
+            # slot-bearing effects; the legacy order-derived slot stays as the
+            # fallback while a resource has no claim yet.
+            slot_port=_shop_claim_slots,
+            claim_port=_shop_claim_slots,
             vote_port=_ShopVotes(bot),
             effects=_shop_effects,
             module_gate=_ShopModuleGate(_shop_grant_port),
