@@ -744,6 +744,25 @@ def test_cli_builds_operations():
     assert payload == {"ttl": 60}
 
 
+def test_cli_auto_sizes_timeout_for_wait_and_scenario():
+    import tools.telegram_e2e.gateway_cli as cli
+
+    parser = cli._build_parser()
+    args = parser.parse_args(["wait", "--query", "x", "--seconds", "180"])
+    op, payload = cli.build_operation(args)
+    assert cli._effective_timeout(args, op, payload) == 210.0
+
+    spec = {
+        "steps": [
+            {"action": "send_text", "args": {"text": "hi"}},
+            {"action": "wait_for_message", "args": {"timeout": 240}},
+        ]
+    }
+    args = parser.parse_args(["scenario", "--json", json.dumps(spec)])
+    op, payload = cli.build_operation(args)
+    assert cli._effective_timeout(args, op, payload) == 300.0
+
+
 def test_ssh_settings_reads_env_and_never_describes_password(monkeypatch):
     from tools.telegram_e2e.gateway_client import load_ssh_settings
 

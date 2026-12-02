@@ -105,7 +105,10 @@ def _build_parser() -> argparse.ArgumentParser:
         "--wait-lock", type=float, default=0.0,
         help="bounded seconds to wait for the scenario lock",
     )
-    parser.add_argument("--timeout", type=float, default=60.0)
+    parser.add_argument(
+        "--timeout", type=float, default=None,
+        help="transport/request timeout; auto-sized for wait/scenario",
+    )
     parser.add_argument("--dry-run", action="store_true")
 
     sub = parser.add_subparsers(dest="command", required=True)
@@ -372,6 +375,30 @@ def _exit_code(response: Response) -> int:
     return EXIT_CODES.get(str(code), 1)
 
 
+def _effective_timeout(
+    args: argparse.Namespace, op: str, payload: dict[str, Any]
+) -> float:
+    if args.timeout is not None:
+        return max(1.0, float(args.timeout))
+    if op == WAIT:
+        return max(60.0, float(payload.get("timeout", 30)) + 30.0)
+    if op == SCENARIO:
+        spec = payload.get("spec") or {}
+        total = 0.0
+        for step in spec.get("steps", []):
+            if not isinstance(step, dict):
+                continue
+            if step.get("action") != "wait_for_message":
+                continue
+            step_args = step.get("args") or {}
+            try:
+                total += float(step_args.get("timeout", 0) or 0)
+            except (TypeError, ValueError):
+                continue
+        return min(900.0, max(60.0, total + 60.0))
+    return 60.0
+
+
 def _stage_payload(
     client: GatewayClient, op: str, payload: dict[str, Any]
 ) -> dict[str, Any]:
@@ -413,8 +440,9 @@ def main(argv: list[str] | None = None) -> int:
                 )
             )
             return 0
+        effective_timeout = _effective_timeout(args, op, payload)
         client = GatewayClient(
-            mode=args.mode, timeout=args.timeout, owner=args.owner
+            mode=args.mode, timeout=effective_timeout, owner=args.owner
         )
         try:
             payload = _stage_payload(client, op, payload)
@@ -424,7 +452,7 @@ def main(argv: list[str] | None = None) -> int:
                 owner=args.owner,
                 scenario_token=args.scenario_token,
                 wait_seconds=args.wait_lock,
-                timeout=args.timeout,
+                timeout=effective_timeout,
             )
         finally:
             client.close()
