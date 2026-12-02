@@ -1915,6 +1915,13 @@ _SCHEMA_VERSION_SHOP_VOTES = 55
 # (lots/reservations/free daily usage). v54/v55 применяются ПЕРЕД этим шагом;
 # сортировка по version сохраняет порядок.
 _SCHEMA_VERSION_IMAGE_CREDITS = 56
+# ── SHOP-AVATAR-SLICE (EPIC-LIVING-PERSONALITY §8.2-8.3) — begin ────────────
+# v57 — durable avatar sessions/events.  Release assembly renumbers the
+# standalone v56 step to v57 so it runs after v54/v55/v56.  Assembly order:
+# v54 -> v55 -> v56 -> v57.  Assembled v57 rollback is 56 (code-only revert is
+# safe before v57 applies; after it applies, forward-fix or DB restore).
+_SCHEMA_VERSION_SHOP_AVATAR = 57
+# ── SHOP-AVATAR-SLICE — end ─────────────────────────────────────────────────
 
 
 def _action_grants_module_available() -> bool:
@@ -3024,6 +3031,7 @@ class DatabaseService:
         from services import managed_directives  # v54: DDL директив у владельца
         from services import shop_votes  # v55: DDL голосований у владельца
         from services import image_credits  # v56: DDL кредитов у владельца
+        from services import shop_avatar  # v57: DDL аватара у владельца
         return [
             MigrationStep(1, "graphrag_v2",
                           lambda svc: svc._migrate_graphrag_v2()),
@@ -3350,6 +3358,13 @@ class DatabaseService:
             MigrationStep(_SCHEMA_VERSION_IMAGE_CREDITS,
                           image_credits.IMAGE_CREDITS_MIGRATION_STEP_NAME,
                           lambda svc: svc._migrate_image_credits_v56()),
+            # ── SHOP-AVATAR-SLICE (EPIC-LIVING-PERSONALITY §8.2-8.3) — begin ──
+            # v57 — durable avatar session/restore facts.  Additive only;
+            # renumbered from the standalone v56 so it runs after v54-v56.
+            MigrationStep(_SCHEMA_VERSION_SHOP_AVATAR,
+                          "shop_avatar_v57",
+                          lambda svc: svc._migrate_shop_avatar_v57()),
+            # ── SHOP-AVATAR-SLICE — end ─────────────────────────────────────
         ]
 
     async def _guard_shop_requires_grants(self, current: int) -> None:
@@ -4253,6 +4268,27 @@ class DatabaseService:
         logger.info("[database] migration v56: image credit ledger ready")
         await self.db.execute(
             f"PRAGMA user_version = {_SCHEMA_VERSION_IMAGE_CREDITS}")
+        await self.db.commit()
+
+    async def _migrate_shop_avatar_v57(self) -> None:
+        """v57 (EPIC-LIVING-PERSONALITY §8.2-8.3): durable avatar sessions.
+
+        Additive only: ``shop_avatar_sessions`` (source/baseline refs, applied
+        photo identity, paid window, restore state) and
+        ``shop_avatar_events`` (append-only audit) + two indexes.  DDL lives
+        in the owner module ``services.shop_avatar``; this step applies it
+        verbatim.  No existing shop/grants table is changed, no backfill is
+        required, a repeat run is a no-op (``CREATE ... IF NOT EXISTS``), and
+        old code does not read these tables (cold revert is safe).
+        Assembled v57 rollback: DROP the two tables + ``PRAGMA user_version = 56``.
+        """
+        from services import shop_avatar
+        for statement in shop_avatar.SHOP_AVATAR_DDL:
+            await self.db.execute(statement)
+        await self.db.commit()
+        logger.info("[database] migration v57: avatar sessions/events ready")
+        await self.db.execute(
+            f"PRAGMA user_version = {_SCHEMA_VERSION_SHOP_AVATAR}")
         await self.db.commit()
 
     async def append_factcheck_run_stage(self, *, correlation_id: str,

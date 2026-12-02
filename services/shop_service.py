@@ -22,6 +22,7 @@ from __future__ import annotations
 import contextlib
 import logging
 import uuid
+from collections.abc import Mapping as MappingABC
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any, Mapping, Protocol
@@ -97,6 +98,30 @@ def resolve_payload_secret(value: str | bytes | None = None) -> str | bytes:
         raise PaymentConfigError(
             "shop payload secret missing or shorter than 16 bytes")
     return raw
+
+
+def _avatar_payload_present(value: Any) -> bool:
+    """True when a quote/target carries a real avatar image reference."""
+    if not isinstance(value, MappingABC) or not value:
+        return False
+    for key in ("target", "avatar", "payload", "params"):
+        nested = value.get(key)
+        if isinstance(nested, MappingABC) and _avatar_payload_present(nested):
+            return True
+    for key in ("file_id", "asset_id"):
+        text = value.get(key)
+        if isinstance(text, str) and text.strip():
+            return True
+    media_ref = value.get("media_ref")
+    if isinstance(media_ref, MappingABC) and media_ref:
+        return True
+    return callable(getattr(media_ref, "as_dict", None))
+
+
+def _avatar_quote_payload_present(order) -> bool:
+    quote = getattr(order, "quote", None)
+    terms = getattr(quote, "terms", None)
+    return _avatar_payload_present(terms)
 
 
 class NoInvoiceRequired(PaymentError):
@@ -193,13 +218,15 @@ class ShopPaymentService:
                  ledger: PaymentLedger, bot: ShopBotPort,
                  execution_queue: ExecutionQueuePort, grant_port: GrantPort,
                  secret: str | bytes | None = None, now_fn=None,
-                 context_provider=None, image_credits_db=None):
+                 context_provider=None, image_credits_db=None,
+                 checkout_preflight=None):
         self.orders = order_service
         self.catalog = catalog
         self.ledger = ledger
         self.bot = bot
         self.execution_queue = execution_queue
         self.grants = grant_port
+        self._checkout_preflight = checkout_preflight
         # Optional real availability provider (slot/permission/vote/target/
         # executor). Wired by the UI/session slice; without it the service
         # still re-validates order/payload/price but cannot see runtime
@@ -241,6 +268,31 @@ class ShopPaymentService:
         """
         if getattr(self.grants, "available", True) is False:
             raise PaymentConfigError("managed execution grants unavailable")
+
+    def set_checkout_preflight(self, hook) -> None:
+        """Install an optional product preflight before payment/invoice."""
+        self._checkout_preflight = hook
+
+    async def _run_checkout_preflight(self, order, context=None) -> None:
+        hook = self._checkout_preflight
+        if hook is None:
+            return
+        value = hook(order, context)
+        if hasattr(value, "__await__"):
+            await value
+
+    def _require_avatar_payload(self, order, context=None) -> None:
+        """Avatar checkout must carry an image reference before payment."""
+        if order.product_key is not ProductKey.AVATAR:
+            return
+        if self._checkout_preflight is not None:
+            return          # preflight resolves and binds it
+        target = getattr(context, "target", None) if context is not None else None
+        if _avatar_payload_present(target) or _avatar_quote_payload_present(order):
+            return
+        raise shop_catalog.OfferUnavailable(
+            ProductKey.AVATAR.value,
+            (shop_catalog.UnavailableReason.TARGET_UNAVAILABLE,))
 
     def _get(self, order_id: str) -> Order:
         order = self.orders.store.get(order_id)
@@ -378,6 +430,8 @@ class ShopPaymentService:
             expected_version=draft.version,
             idempotency_key=f"shop-quote:{draft.order_id}",
             duration_seconds=duration_seconds, now=moment)
+        self._require_avatar_payload(quoted, context)
+        await self._run_checkout_preflight(quoted, context)
         checkout = self.orders.begin_checkout(
             quoted.order_id, expected_version=quoted.version,
             idempotency_key=f"shop-checkout:{draft.order_id}", now=moment)
@@ -421,6 +475,8 @@ class ShopPaymentService:
             # Refuse before the quote transitions: an unavailable slot/
             # permission/target must not mutate the order into checkout.
             self._validate_offer_context(order, context)
+        self._require_avatar_payload(order, context)
+        await self._run_checkout_preflight(order, context)
         if order.status is OrderStatus.QUOTED:
             order = self.orders.begin_checkout(
                 order.order_id, expected_version=expected_version,
@@ -823,6 +879,8 @@ class ShopPaymentService:
                 raise AdminRequired()
         elif quote.authorization_source is not AuthorizationSource.ZERO_PRICE:
             raise NoInvoiceRequired(quote.authorization_source.value)
+        self._require_avatar_payload(order)
+        await self._run_checkout_preflight(order, None)
         authorized = self.orders.authorize_free(
             order_id, expected_version=expected_version,
             idempotency_key=idempotency_key, now=self._now(now))
@@ -838,14 +896,16 @@ class ShopPaymentService:
         draft = self.orders.create_draft(
             buyer_user_id=user_id, product_key=product_key, chat_id=chat_id,
             now=self._now(now))
+        context = OfferContext(chat_id=chat_id,
+                               viewer=ViewerContext(user_id=user_id),
+                               target=target)
         quoted = self.orders.freeze_quote(
-            draft.order_id,
-            context=OfferContext(chat_id=chat_id,
-                                 viewer=ViewerContext(user_id=user_id),
-                                 target=target),
+            draft.order_id, context=context,
             expected_version=draft.version,
             idempotency_key=f"shop-quote:{draft.order_id}",
             duration_seconds=duration_seconds, now=self._now(now))
+        self._require_avatar_payload(quoted, context)
+        await self._run_checkout_preflight(quoted, context)
         awaiting = self.orders.begin_checkout(
             quoted.order_id, expected_version=quoted.version,
             idempotency_key=f"shop-checkout:{draft.order_id}",
@@ -868,13 +928,14 @@ class ShopPaymentService:
         draft = self.orders.create_draft(
             buyer_user_id=user_id, product_key=product_key, chat_id=chat_id,
             now=self._now(now))
+        context = OfferContext(chat_id=chat_id, viewer=viewer, target=target)
         quoted = self.orders.freeze_quote(
-            draft.order_id,
-            context=OfferContext(chat_id=chat_id, viewer=viewer,
-                                 target=target),
+            draft.order_id, context=context,
             expected_version=draft.version,
             idempotency_key=f"shop-quote:{draft.order_id}",
             duration_seconds=duration_seconds, now=self._now(now))
+        self._require_avatar_payload(quoted, context)
+        await self._run_checkout_preflight(quoted, context)
         awaiting = self.orders.begin_checkout(
             quoted.order_id, expected_version=quoted.version,
             idempotency_key=f"shop-checkout:{draft.order_id}",

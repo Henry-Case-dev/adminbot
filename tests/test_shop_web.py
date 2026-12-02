@@ -457,7 +457,7 @@ def test_paid_and_refund_statuses_come_from_real_order_state(harness):
 def test_attention_status_is_explicit(harness):
     h = harness.harness
     resp = harness.post("/api/shop/checkout", headers=headers(USER_ID),
-                        json={"product_key": "avatar",
+                        json={"product_key": "personality",
                               "duration_seconds": 3600})
     order_id = resp.json()["order_id"]
     _pay(h, order_id, "charge-attention")
