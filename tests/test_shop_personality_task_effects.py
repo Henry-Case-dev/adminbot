@@ -426,6 +426,52 @@ async def test_maintenance_cleans_overlay_of_completed_session(tmp_path):
 
 
 @pytest.mark.asyncio
+async def test_maintenance_active_not_starved_by_completed_backlog(
+        tmp_path, monkeypatch):
+    """R2-F1: an old COMPLETED backlog must not hide an active session.
+
+    50 completed personality directives sort before the active one; a shared
+    ACTIVE+COMPLETED query would see only the backlog. The active query must
+    still clear the overlay on emergency stop / expiry.
+    """
+    stack = await Stack(tmp_path).init()
+    _on_core_override(monkeypatch, stack.overrides)
+    order, grant = await stack.order(
+        ProductKey.PERSONALITY, target={"text": "temp"}, duration=3600)
+    effect = PersonalityEffect(
+        db=stack.db, overrides=stack.overrides, now_fn=lambda: NOW)
+    ref = await effect.handler(
+        order, grant_id=grant, job_id="j", action_key="a")
+    active_id = ref.split(":", 1)[1]
+    assert (await stack.overrides.get(CHAT)) is not None
+
+    old_ts = int(NOW.timestamp()) - 10_000
+    conn = stack.db.db
+    for index in range(50):
+        await conn.execute(
+            "INSERT INTO action_directives "
+            "(directive_id, scope_key, state, targets_json, created_at, "
+            " updated_at, idempotency_key) VALUES (?,?,?,?,?,?,?)",
+            (f"completed-{index}", f"chat:{CHAT}",
+             managed_directives.STATE_COMPLETED,
+             '{"kind":"shop_personality"}', old_ts + index, old_ts + index,
+             f"completed-{index}"))
+    await conn.commit()
+
+    await engage_emergency_stop(
+        stack.db, scope_key=scope_key_for(CHAT), reason="stop",
+        actor_user_id=1, admin_verified=True, now=NOW.timestamp())
+    cleaned = await effect.maintain(limit=50)
+    assert active_id in cleaned
+    assert await stack.overrides.get(CHAT) is None
+    assert (await prompt_composer.resolve_core_ref(CHAT)).source \
+        != "temporary"
+    directive = await managed_directives.get_directive(stack.db, active_id)
+    assert directive is not None
+    assert directive.state == managed_directives.STATE_CANCELLED
+
+
+@pytest.mark.asyncio
 async def test_personality_global_emergency_stop_restores_core(
         tmp_path, monkeypatch):
     stack = await Stack(tmp_path).init()

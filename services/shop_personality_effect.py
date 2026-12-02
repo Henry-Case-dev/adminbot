@@ -365,33 +365,29 @@ class PersonalityEffect:
         session and clears the overlay so a stopped/expired personality cannot
         linger in chat_params.  A chat-scoped emergency stop cancels only the
         affected chat occurrence and restores the ordinary Core.
+
+        ACTIVE and COMPLETED are read by SEPARATE bounded queries.  Completed
+        rows are never purged and sort by ``created_at ASC``; sharing one
+        query would let an old completed backlog hide an active session and
+        starve its expiry/emergency-stop cleanup (R2-F1).
         """
+        budget = max(1, int(limit))
         cleaned: list[str] = []
         try:
-            # ACTIVE covers the paid window and emergency-stop release; a
-            # COMPLETED `at` directive (the session's own end marker) may still
-            # leave its overlay row behind, so it is cleaned here too. Readers
-            # already ignore an expired overlay; this only removes the row.
-            directives = await managed_directives.list_directives(
-                self._db, states={managed_directives.STATE_ACTIVE,
-                                  managed_directives.STATE_COMPLETED},
-                limit=max(1, int(limit)))
+            # ACTIVE covers the paid window and emergency-stop release.  This
+            # query must never be mixed with COMPLETED rows.
+            active = await managed_directives.list_directives(
+                self._db, states={managed_directives.STATE_ACTIVE},
+                limit=budget)
         except Exception:      # noqa: BLE001 — maintenance must not kill loop
             logger.warning("[shop-personality] maintenance read failed",
                            exc_info=True)
             return cleaned
         now_ts = _now_ts(self._now())
-        for directive in directives:
+        for directive in active:
             targets = directive.targets if isinstance(
                 directive.targets, Mapping) else {}
             if str(targets.get("kind") or "") != "shop_personality":
-                continue
-            if directive.state == managed_directives.STATE_COMPLETED:
-                if directive.chat_id is not None:
-                    await self._overrides.clear(
-                        int(directive.chat_id), order_id=directive.order_id,
-                        directive_id=directive.directive_id)
-                    cleaned.append(directive.directive_id)
                 continue
             expired = (directive.expires_at is not None
                        and now_ts >= int(directive.expires_at))
@@ -424,6 +420,28 @@ class PersonalityEffect:
                 await self._overrides.clear(
                     int(directive.chat_id), order_id=directive.order_id,
                     directive_id=directive.directive_id)
+            cleaned.append(directive.directive_id)
+        # A COMPLETED `at` directive (the session's own end marker) may still
+        # leave its overlay row behind.  Readers already ignore an expired
+        # overlay; this only removes the row, in its own bounded sweep.
+        try:
+            completed = await managed_directives.list_directives(
+                self._db, states={managed_directives.STATE_COMPLETED},
+                limit=budget)
+        except Exception:      # noqa: BLE001 — completed sweep is best-effort
+            logger.warning("[shop-personality] completed sweep failed",
+                           exc_info=True)
+            completed = []
+        for directive in completed:
+            targets = directive.targets if isinstance(
+                directive.targets, Mapping) else {}
+            if str(targets.get("kind") or "") != "shop_personality":
+                continue
+            if directive.chat_id is None:
+                continue
+            await self._overrides.clear(
+                int(directive.chat_id), order_id=directive.order_id,
+                directive_id=directive.directive_id)
             cleaned.append(directive.directive_id)
         return cleaned
 
