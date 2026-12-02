@@ -1177,6 +1177,10 @@ async def on_startup():
             context_provider=_shop_context,
         )
         setup_shop(_shop_service)
+        # SHOP-NATIVE-PANEL: primary Telegram surface; the same ShopPaymentService,
+        # without a second payment path, catalog or execution scheduler.
+        from handlers.shop_panel import setup_shop_panel as _setup_shop_panel
+        _setup_shop_panel(_shop_service)
         # Refund-outbox worker: retries durable pending/attention entries;
         # Stars refund вызывается только на полную сумму исходного charge.
         _shop_refund_task = asyncio.create_task(_shop_worker_loop(
@@ -1198,6 +1202,13 @@ async def on_startup():
     except Exception:
         logger.exception("[shop] durable service unavailable; handlers will "
                          "answer honestly")
+    # SHOP-NATIVE-PANEL: bare /shop opens the native panel; legacy /shop buy
+    # stays in shop_router. The panel router is registered first on purpose.
+    try:
+        from handlers.shop_panel import shop_panel_router as _shop_panel_router
+        dp.include_router(_shop_panel_router)
+    except Exception:
+        logger.exception("[shop] native panel router unavailable")
     dp.include_router(shop_router)
     dp.include_router(menu_router)
 

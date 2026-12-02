@@ -22,7 +22,6 @@ from services.shop_service import (
     PaymentHandlingResult,
     PurchaseResult,
     ShopPaymentService,
-    ShopProductOffer,
 )
 from services.stars_payments import PaymentConfigError
 
@@ -104,7 +103,11 @@ async def shop_successful_payment(message: types.Message) -> None:
 
 @shop_router.message(Command("shop"))
 async def shop_command(message: types.Message) -> None:
-    """`/shop` — витрина, `/shop buy <товар> [часы] [key=value]` — checkout."""
+    """Legacy alias. `/shop`/`/shop list` → нативная панель.
+
+    Панель — основная поверхность; технический `/shop buy ...` сохранён
+    только как скрытый совместимый путь и не является основным UX.
+    """
     service = _shop_service
     if service is None:
         await _reply(message, "Магазин временно недоступен.")
@@ -116,12 +119,14 @@ async def shop_command(message: types.Message) -> None:
     args = (message.text or "").split()
     rest = args[1:]
     if not rest or rest[0].lower() in ("list", "список"):
-        await _shop_send_listing(service, message)
+        from handlers.shop_panel import open_shop_panel
+        await open_shop_panel(message)
         return
     if rest[0].lower() in ("buy", "купить"):
         rest = rest[1:]
     if not rest:
-        await _shop_send_listing(service, message)
+        from handlers.shop_panel import open_shop_panel
+        await open_shop_panel(message)
         return
     product, hours, target, error = _parse_shop_args(rest)
     if error is not None:
@@ -148,23 +153,6 @@ async def shop_command(message: types.Message) -> None:
         await _reply(message, _checkout_rejection_text(exc))
         return
     await _reply(message, _purchase_text(result))
-
-
-async def _shop_send_listing(service: ShopPaymentService,
-                             message: types.Message) -> None:
-    actor = message.from_user
-    try:
-        views = await service.list_offers(
-            user_id=int(actor.id), chat_id=message.chat.id)
-    except PaymentConfigError:
-        await _reply(message, "Магазин пока не открыт: нет реального "
-                              "контекста доступности.")
-        return
-    except Exception:      # noqa: BLE001
-        logger.info("[shop] listing failed", exc_info=True)
-        await _reply(message, "Не удалось получить витрину. Попробуйте позже.")
-        return
-    await _reply(message, _listing_text(views))
 
 
 def _parse_shop_args(rest: list[str]) -> tuple[str, int | None, dict | None,
@@ -218,67 +206,12 @@ def _parse_shop_args(rest: list[str]) -> tuple[str, int | None, dict | None,
     return product, hours, (target or None), None
 
 
-def _listing_text(views: list[ShopProductOffer]) -> str:
-    lines = ["Магазин Adminbot:"]
-    for view in views:
-        title = view.product.title
-        key = view.product.key.value
-        if view.error or not view.offers:
-            lines.append(f"• {title} ({key}) — недоступно сейчас")
-            continue
-        prices = " · ".join(
-            f"{_price_text(offer)}" for offer in view.offers)
-        status = "доступно" if view.available else "недоступно"
-        lines.append(f"• {title} ({key}) — {prices} — {status}")
-        if not view.available:
-            reasons = view.default_offer.reasons if view.default_offer else ()
-            if reasons:
-                lines.append("  причина: " + ", ".join(
-                    _reason_text(r) for r in reasons))
-    lines.append("Купить: /shop buy <товар> [часы] [user_id=…]")
-    return "\n".join(lines)
-
-
-_REASON_TEXT = {
-    "module_disabled": "магазин временно закрыт",
-    "product_disabled": "товар отключён",
-    "price_missing": "цена не настроена",
-    "invalid_price": "цена настроена неверно",
-    "not_permitted": "покупка недоступна этому пользователю",
-    "slot_occupied": "слот занят",
-    "vote_unavailable": "голосование недоступно",
-    "target_unavailable": "нужна корректная цель действия",
-    "executor_unavailable": "исполнитель недоступен",
-    "invalid_duration": "недопустимый срок",
-    "invalid_tier": "тариф не настроен",
-    "directive_not_allowed": "директива не разрешена",
-    "invalid_scope": "не выбран чат",
-}
-
-
-def _reason_text(reason) -> str:
-    value = getattr(reason, "value", str(reason))
-    return _REASON_TEXT.get(value, value)
-
-
-def _price_text(offer) -> str:
-    if offer.price_xtr == 0:
-        return "Бесплатно"
-    if offer.price_xtr is None:
-        return "цена не настроена"
-    label = offer.tier.label if offer.tier is not None else ""
-    suffix = f"/{label}" if label else ""
-    return f"{offer.price_xtr} ★{suffix}"
-
-
 def _purchase_text(result: PurchaseResult) -> str:
     if result.invoice is not None:
         return (f"Счёт на {result.invoice.amount_xtr} ★ выставлен. "
-                "После оплаты заказ запустится автоматически. "
-                f"ID заказа: {result.order.order_id}")
+                "После оплаты заказ запустится автоматически.")
     if result.free_result is not None:
-        return (f"{_free_user_text(result.free_result)} "
-                f"ID заказа: {result.order.order_id}")
+        return _free_user_text(result.free_result)
     return "Заказ создан, но запуск не подтверждён. Напишите /paysupport."
 
 
@@ -291,11 +224,12 @@ def _checkout_rejection_text(exc: Exception) -> str:
         if "vote_unavailable" in reasons:
             return "Голосование сейчас недоступно в этом чате."
         if "target_unavailable" in reasons:
-            return "Нужна корректная типизированная цель действия."
+            return "Нужно описать действие обычным сообщением."
         if "not_permitted" in reasons:
-            return "Покупка недоступна для этого пользователя."
+            return "Покупка недоступна: нужно быть участником этой беседы."
         if "executor_unavailable" in reasons:
-            return "Исполнитель товара недоступен: оплата не открывается."
+            return ("Услуга временно недоступна: исполнитель пока не "
+                    "подключён. Оплата не откроется.")
         return "Товар сейчас недоступен для покупки."
     return "Не удалось начать покупку. Stars не списывались."
 

@@ -257,15 +257,18 @@ def add_effect(effects, product=ProductKey.PERSONALITY, calls=None):
 
 def fake_message(text, *, user_id=BUYER, chat_id=CHAT):
     answers = []
+    answer_kwargs = []
 
-    async def answer(value):
+    async def answer(value, **kwargs):
         answers.append(value)
+        answer_kwargs.append(kwargs)
 
     return SimpleNamespace(
         text=text,
         from_user=SimpleNamespace(id=user_id),
         chat=SimpleNamespace(id=chat_id),
         answers=answers,
+        answer_kwargs=answer_kwargs,
         answer=answer,
     )
 
@@ -436,7 +439,7 @@ async def test_pre_checkout_uses_real_provider_context():
 
 
 @pytest.mark.asyncio
-async def test_shop_listing_uses_real_prices_and_tiers():
+async def test_shop_command_routes_to_native_panel():
     effects = ShopEffectRegistry()
     add_effect(effects)
     stack = make_stack(effects=effects)
@@ -444,11 +447,19 @@ async def test_shop_listing_uses_real_prices_and_tiers():
     message = fake_message("/shop")
     await shop_handler.shop_command(message)
     text = message.answers[-1]
-    assert "Переписать личность" in text
-    assert "10 ★/1 час" in text
-    assert "25 ★/6 часов" in text
-    assert "50 ★" in text
-    assert "недоступно" in text  # task has no executor in this stack
+    # Legacy /shop text list is replaced by the compact native panel. Prices
+    # are checked in tests/test_shop_panel.py against the same catalog.
+    assert "Магазин" in text
+    assert "Личность" in text
+    assert "personality" not in text
+    assert "цена не задана" not in text.lower()
+    assert "Купить: /shop buy" not in text
+    markup = message.answer_kwargs[-1].get("reply_markup")
+    assert markup is not None
+    labels = [button.text for row in markup.inline_keyboard
+              for button in row]
+    assert "Мои покупки" in labels
+    assert "🧠 Личность" in labels
 
 
 @pytest.mark.asyncio
@@ -512,7 +523,8 @@ async def test_shop_buy_rejects_unavailable_without_invoice():
     message = fake_message("/shop buy personality 1")
     await shop_handler.shop_command(message)
     assert stack.bot.invoices == []
-    assert "Исполнитель" in message.answers[-1] or "недоступен" in message.answers[-1]
+    text = message.answers[-1].lower()
+    assert "исполнитель" in text or "недоступ" in text
     assert stack.store.list_by_user(BUYER) == []
 
 

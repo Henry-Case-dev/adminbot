@@ -10,13 +10,14 @@ from services.bot_commands import _COMMANDS, setup_bot_commands
 _DESCRIPTION = "Пересказ последнего дня в личных сообщениях, если включены"
 _INFO_DESCRIPTION = "Справка о боте"
 _MENU_DESCRIPTION = "Меню бота — открыть мини-апп"
+_SHOP_DESCRIPTION = "Магазин — покупки и поручения в этом чате"
 
 
 class TestCommandsTuple:
-    """D95 + Epic 43 (T-338-B) + Задание B: /summary + /info + /menu (append)."""
+    """D95 + Epic 43 + Задание B + native shop: /summary /info /menu /shop."""
 
     def test_commands_contains_summary_and_info(self):
-        assert len(_COMMANDS) == 3
+        assert len(_COMMANDS) == 4
         cmd = _COMMANDS[0]
         assert isinstance(cmd, BotCommand)
         assert cmd.command == "summary"
@@ -28,6 +29,9 @@ class TestCommandsTuple:
         menu = _COMMANDS[2]
         assert menu.command == "menu"
         assert menu.description == _MENU_DESCRIPTION
+        shop = _COMMANDS[3]
+        assert shop.command == "shop"
+        assert shop.description == _SHOP_DESCRIPTION
 
 
 class TestSetupBotCommands:
@@ -41,7 +45,7 @@ class TestSetupBotCommands:
         bot.set_my_commands.assert_awaited_once()
         kwargs = bot.set_my_commands.await_args.kwargs
         commands = kwargs["commands"]
-        assert len(commands) == 3
+        assert len(commands) == 4
         assert isinstance(commands[0], BotCommand)
         assert commands[0].command == "summary"
         assert commands[0].description == _DESCRIPTION
@@ -49,11 +53,14 @@ class TestSetupBotCommands:
         assert commands[1].description == _INFO_DESCRIPTION
         assert commands[2].command == "menu"
         assert commands[2].description == _MENU_DESCRIPTION
+        assert commands[3].command == "shop"
+        assert commands[3].description == _SHOP_DESCRIPTION
         assert isinstance(kwargs.get("scope"), BotCommandScopeDefault)
         assert kwargs.get("language_code") is None
         assert any("set_my_commands ok" in r.message for r in caplog.records)
         assert any(
-            "['summary', 'info', 'menu']" in r.message for r in caplog.records
+            "['summary', 'info', 'menu', 'shop']" in r.message
+            for r in caplog.records
         )
 
     @pytest.mark.asyncio

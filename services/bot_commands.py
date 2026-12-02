@@ -26,6 +26,10 @@ _COMMANDS: tuple[BotCommand, ...] = (
         command="menu",
         description="Меню бота — открыть мини-апп",   # Задание B (2026-09-03)
     ),
+    BotCommand(
+        command="shop",
+        description="Магазин — покупки и поручения в этом чате",
+    ),
 )
 
 
