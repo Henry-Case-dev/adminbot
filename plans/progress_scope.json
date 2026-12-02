@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T18:40:00Z",
+  "updated": "2026-12-04T18:50:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9991,8 +9991,8 @@
       "blocked_by": [],
       "source_path": "plans/owner_inputs/2026-12-04-price-semantics-and-e2e.md",
       "scope": "Final engineering acceptance in the real group chat «Тестовая» with the authenticated session: every product, /shop and /shop@bot_username, native navigation, free-form input, parameter clarification, parallel interaction of multiple members, per-user order isolation, admin free run from both Telegram and web, 0 Stars, cancellation, restart recovery, failures/refunds and payment scenarios in the proper test environment. Also verify natural purchase initiation without opening the shop. Browser-check the web admin on desktop and mobile. Do not treat web storefront availability, API success or order creation as acceptance. Do not ask the owner to test. Follow SHOP-UI-UX-CONTRACT §24, §26: mandatory 12 control views, widths 360/390/768/1024/1440/1920, Telegram Android/iOS/Desktop, Mini App and admin desktop/mobile; Playwright + Browser Use; no owner QA. Follow the mandatory live acceptance in plans/owner_inputs/2026-12-04-price-semantics-and-e2e.md §3-§8: test through /shop, buttons, natural dialogue, free input, clarifications and native votes in «Тестовая» (-1005778012842) as a normal participant, not via internal Python/DB/API shortcuts; cover NULL-price free, 0 Stars free, admin free run, Stars in the proper test environment, all products and the positive/negative scenarios; verify actual Telegram rights/results, restart recovery, cancel/refund, and that ordinary free conversation/tools still work. Do not accept correct refusals as completion; fix reproducible defects and repeat the live scenario.",
-      "execution_state": "live_e2e_pending",
-      "assignment": "PENDING",
+      "execution_state": "live_e2e_running",
+      "assignment": "ses_dc9853177ffe2gl7Cig0Sxb4gT",
       "note": "All executors/panel/web/credits/avatar/personality-task are live in 2.58.297. Run the mandatory live scenarios in «Тестовая» through /shop, buttons, free input, native votes, admin free run, 0 Stars, restart/cancel/refund; then close DONE."
     },
     {
