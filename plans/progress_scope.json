@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T03:05:00Z",
+  "updated": "2026-12-04T03:20:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9245,10 +9245,10 @@
       "builder_caveat": "if the adaptive orchestrator demotes the turn to simple_tools, diagnostic tools may not be derived at all and the turn would show an honest no_derivation limitation instead of a false rejection",
       "review_state": "approved_for_release_preparation",
       "review_verdict": "APPROVED_FOR_RELEASE_PREPARATION",
-      "review_candidate": "f4cda1d8cfbc82b78720fb8d1592e02da4545082",
-      "review_artifact": "plans/reports/source-reader-repo-resolution-review-r1.md",
-      "review_commit": "e720daf59",
-      "review_result": "F1 closed independently: stale manifest yields verification=verified_running, deployed_sha empty, manifest_stale=true, and a note that explicitly says the deployed SHA is not confirmed; a fresh equal SHA keeps the match wording; a fresh non-ancestor SHA yields sha_conflict and no false match. The changed existing test was shown to be a stale expectation (RED on the base, GREEN on the candidate) with the content-level payload[\"verified\"] preserved. Mechanics unchanged: canonical forms -> local_snapshot with 0 network calls and real commit/snippet, typed external refusal, one canonical retry, path_denied safety. 18 new tests, 145 deploy-identity/turn-resolution, 343/2 source-reader diagnostics (same two pre-existing), 68 tool_router/tool_loop/smoke, 129 smart_*.",
+      "review_candidate": "c4ec66433de82e9484a566105b3d9db18ff0b929",
+      "review_artifact": "plans/reports/evidence-policy-source-first-review-r1.md",
+      "review_commit": "4e93be9d7",
+      "review_result": "Independently reproduced on the real seam (evaluate_evidence_need -> _l1_tool_subset -> run_tool_phase with the orchestrator always finishing): base caps=web_search dispatches only execute_web_search with orch_calls=1; candidate caps=source_code dispatches read_source_code with orch_calls=0 and the event reports required_caps=source_code, source_kind=source_code. Verified: a planned source read is never replaced in factual/unknown passes; web is only added (source first) for a plan that declares web or an explicit verify; low_confidence and verified-reuse do not drop it; an unavailable source gives required_unmet with the honest Writer note and no web substitution, and the env kill-switch yields external_disabled; canonicalization cannot make a disabled tool look enabled; inspect_runtime survives (adaptive, no demotion); the returned snippet reaches pack.text; evaluate_evidence_need is only called from direct_chat_service. New file 14 passed (13 failed/1 passed on base); 20-file sample 539 passed/6 failed identical to base (the known L1 reply cap and five fallback recompose). Both corrected oracles are stale-expectation fixes, not weakening.",
       "live_after_293": {
         "run": "e32c3e9f649d44bfb442ba0ce8818187, tg 27 -> reply tg 28 (mca_bot_outputs 2166) at 22:03:03-22:05:37 UTC",
         "capability_fix": "L1_PLAN capabilities=source_code tools=read_source_code, latency 7880 ms; ZERO L1_CAPABILITY_REJECTED lines; read_source_attempted status=read and TOOL_CALL_START read_source_code — the 2.58.292 fix works",
@@ -9271,7 +9271,7 @@
         "reply": "opened with «Читалка исходников снова не выполнилась…» and described a generic python-telegram-bot/FastAPI/Stable Diffusion stack with zero project facts (no file, service, commit or version)",
         "conclusion": "the source-reader slice is NOT confirmed live in this release: the evidence policy replaced the planned source capability with web search, so the source tool never executed even though it was planned and available"
       },
-      "live_expectation": "EVIDENCE_POLICY_DECIDED required_caps=source_code source_kind=source_code; TOOL_CALL_START read_source_code (and web after it if requested); an answer grounded in real code; when the source tool is genuinely unavailable, required_unmet with the honest Writer note and no web material presented as its own code."
+      "live_expectation": "L1_PLAN capabilities=source_code tools=read_source_code; zero L1_CAPABILITY_REJECTED; EVIDENCE_POLICY_DECIDED required_caps=source_code source_kind=source_code; TOOL_CALL_START read_source_code before any web with a real verified status; a code-grounded answer or an honest refusal; when unavailable, required_unmet with the \"do not claim you checked\" note. If the plan lacks diagnostic_research target=self the reader may return not_found — that is the source-resolution layer, so check the payload verified field."
     },
     {
       "id": "ADMINBOT-TELEGRAM-E2E-01",
@@ -17540,15 +17540,20 @@
     },
     "release_2_58_295": {
       "status": "PLANNED",
-      "base_version": "2.58.294 (after shop v53 is live)",
+      "base": "8649885242bb0c14ace74ef5bb09c499a94a9d35",
+      "base_version": "2.58.294 (deployed)",
       "candidates": {
-        "directives": "5f432ca94442fd82e790c84f225306530f18e5a6"
+        "shop_enablement": "2e75ff1255cb8f85b7b5289e11800a586e270317",
+        "registry_pins": "final sweep 695 on top of enablement (in progress at ses_dcb2f61e1ffewUx6f1pagJObUk)",
+        "evidence_policy_source_first": "c4ec66433de82e9484a566105b3d9db18ff0b929"
       },
       "reviews": {
-        "directives": "plans/reports/directive-01-review-r1.md r7 (9e9bc05a1) APPROVED_FOR_RELEASE_PREPARATION"
+        "shop_enablement": "plans/reports/shop-enablement-review-r1.md (e21415cdd) APPROVED_FOR_RELEASE_PREPARATION",
+        "evidence_policy": "plans/reports/evidence-policy-source-first-review-r1.md (4e93be9d7) APPROVED_FOR_RELEASE_PREPARATION",
+        "registry_pins": "plans/reports/registry-pin-bump-review-r1.md (e5d9acb0a) approved at 692; final 695 sweep pending"
       },
-      "migration": "v54 (4 directive tables + 7 indexes) strictly after v53; assembly must prove 52->53->54 on a copy of the production DB and keep the chain ordered",
-      "note": "Admin API/UI, L1/Writer integration and the moderation/poll path are separate follow-up slices and not part of this release."
+      "migration": "none — v53 already deployed; v54 stays out and ships separately",
+      "note": "This release enables the shop settings/price surface, the prompt target and server-side membership verification, fixes the evidence policy so a planned source read actually runs, and lands the final registry pins. Real Stars still need SHOP_PAYLOAD_SECRET and an owner-set price."
     }
   }
 }
