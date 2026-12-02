@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T09:25:00Z",
+  "updated": "2026-12-04T09:30:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9827,7 +9827,7 @@
       "worktree": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\worktrees\\c742e4de9e92c489\\epic-living-personality-87cdd6f210cf-b57a2c17",
       "review_state": "dispatched",
       "reviewer_role": "Reviewer",
-      "reviewer_assignment": "PENDING",
+      "reviewer_assignment": "ses_dca90eb1bffepRc2pikP4DRSIV",
       "review_candidate": "d56236923",
       "review_scope": "exact candidate/tree, base 47d399e2; panel structure vs SHOP-UI-UX-CONTRACT §4-§11/§22-§25; old handler replacement; per-user/callback ownership and membership/stale offer; no technical ids; NULL/0/>0 price display with fake catalog; admin free mode; statuses; tests; no service/catalog edits; external gaps correctly identified"
     },
