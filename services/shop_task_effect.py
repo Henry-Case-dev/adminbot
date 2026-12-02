@@ -16,6 +16,12 @@ Execution itself is done by ``DirectiveRunner`` in ``bot.py``: at/interval/event
 triggers, multi-step tool calls, deliveries, checkpoints, cancellation, grant
 revocation and emergency stop are all engine behaviour.  This module only adds
 the shop-to-directive bridge.
+
+Creating the directive is *not* a delivery (the owner's rule: a successful plan
+is not a successful execution).  The handler therefore returns
+``pending:directive:<id>``: the shop worker keeps the order ``executing`` and
+the actual transition to ``delivered`` happens only after the directive's first
+occurrence really executed (see ``ShopOrderExecuteWorker.settle_directive``).
 """
 from __future__ import annotations
 
@@ -27,7 +33,9 @@ from services import managed_directives
 from services import shop_catalog
 from services.shop_catalog import AuthorizationSource, ProductKey
 from services.shop_execution import (
+    CHECKPOINT_EFFECT_PENDING_PREFIX,
     CHECKPOINT_EFFECT_PRODUCED_PREFIX,
+    PENDING_RESULT_PREFIX,
     ShopEffectFailed,
 )
 from services.shop_orders import Order, OrderStatus
@@ -174,6 +182,12 @@ def preview(order: Order, plan: Mapping | None = None) -> dict:
 
 async def _directive_for_order(db, order: Order):
     ref = str(order.execution_ref or "")
+    # ``pending:directive:<id>`` is the honest "plan created, not delivered"
+    # reference the shop worker attaches while the directive is scheduled.
+    for prefix in (PENDING_RESULT_PREFIX,
+                   CHECKPOINT_EFFECT_PENDING_PREFIX):
+        if ref.startswith(prefix):
+            ref = ref[len(prefix):]
     if ref.startswith(EFFECT_REF_PREFIX):
         directive = await managed_directives.get_directive(
             db, ref[len(EFFECT_REF_PREFIX):])
@@ -186,6 +200,11 @@ async def _directive_for_order(db, order: Order):
         if str(directive.order_id or "") == str(order.order_id):
             return directive
     return None
+
+
+def pending_ref(directive_id: str) -> str:
+    """Reference for a materialized but not yet executed task directive."""
+    return f"{PENDING_RESULT_PREFIX}{EFFECT_REF_PREFIX}{directive_id}"
 
 
 class TaskEffect:
@@ -219,7 +238,7 @@ class TaskEffect:
     async def handler(self, order: Order, *, grant_id: str, job_id: str,
                       action_key: str, resume_cursor: str = "",
                       checkpoint=None) -> str:
-        del job_id, action_key, resume_cursor
+        del job_id, action_key
         if order.product_key is not ProductKey.TASK:
             raise ShopEffectFailed("wrong_product")
         if order.chat_id is None:
@@ -231,9 +250,12 @@ class TaskEffect:
         # retry must return it verbatim instead of compiling a second plan.
         existing = await _directive_for_order(self._db, order)
         if existing is not None:
-            if existing.state == managed_directives.STATE_ACTIVE:
-                return f"{EFFECT_REF_PREFIX}{existing.directive_id}"
-            raise ShopEffectFailed(SESSION_TERMINAL)
+            # A materialized plan is not a delivery.  Even when the directive
+            # already reached a terminal state, the shop settlement owns the
+            # honest order outcome (delivered if an occurrence really ran,
+            # refunded otherwise); blindly failing here could refund a task
+            # whose message was already delivered before a crash.
+            return pending_ref(existing.directive_id)
         plan = await self._resolve_plan(order, text)
         steps = plan.get("steps")
         trigger = plan.get("trigger")
@@ -286,7 +308,9 @@ class TaskEffect:
             raise ShopEffectFailed(reason)
         directive = result.directive
         if directive.state != managed_directives.STATE_ACTIVE:
-            raise ShopEffectFailed(SESSION_TERMINAL)
+            # A directive just created is active; if this process observes a
+            # different state the settlement still owns the order outcome.
+            return pending_ref(directive.directive_id)
         if checkpoint is not None:
             saved = await checkpoint(
                 f"{CHECKPOINT_EFFECT_PRODUCED_PREFIX}{directive.directive_id}")
@@ -305,25 +329,48 @@ class TaskEffect:
                     "trigger=%s | steps=%s", order.order_id,
                     directive.directive_id, trigger.get("kind"),
                     len(directive.steps))
-        return f"{EFFECT_REF_PREFIX}{directive.directive_id}"
+        return pending_ref(directive.directive_id)
 
     async def cancel(self, order: Order, *, actor_user_id=None,
                      reason: str = "admin_cancel") -> bool:
         directive = await _directive_for_order(self._db, order)
         if directive is None:
             return False
-        try:
-            result = await managed_directives.cancel_directive(
-                self._db, directive.directive_id,
-                actor_user_id=actor_user_id, actor_source="admin",
-                reason=reason, now=_now_ts(self._now()))
-        except Exception:      # noqa: BLE001 — cancellation is idempotent
-            logger.warning("[shop-task] cancel failed | directive=%s",
-                           directive.directive_id, exc_info=True)
-            return False
-        logger.info("[shop-task] cancelled | order=%s | directive=%s",
-                    order.order_id, directive.directive_id)
-        return bool(result.ok)
+        cancelled = False
+        # One retry, then a durable grant revocation as defense in depth: a
+        # buyer-facing order must not stay cancelled while its directive keeps
+        # executing. Any failure is reported instead of a false success.
+        for _attempt in (1, 2):
+            try:
+                result = await managed_directives.cancel_directive(
+                    self._db, directive.directive_id,
+                    actor_user_id=actor_user_id, actor_source="admin",
+                    reason=reason, now=_now_ts(self._now()))
+                cancelled = bool(result.ok)
+            except Exception:      # noqa: BLE001 - cancellation is idempotent
+                logger.warning("[shop-task] cancel failed | directive=%s",
+                               directive.directive_id, exc_info=True)
+                cancelled = False
+            if cancelled:
+                break
+        revoked = False
+        if getattr(directive, "grant_id", ""):
+            try:
+                from services import action_grants as grants
+                revoked = await grants.revoke_grant(
+                    self._db, directive.grant_id,
+                    actor_user_id=actor_user_id,
+                    reason=f"shop_task_cancel:{reason}"[:128],
+                    now=_now_ts(self._now()))
+            except Exception:      # noqa: BLE001 - best-effort hard stop
+                logger.warning("[shop-task] cancel grant revoke failed | "
+                               "directive=%s", directive.directive_id,
+                               exc_info=True)
+                revoked = False
+        logger.info("[shop-task] cancel requested | order=%s | directive=%s "
+                    "| cancelled=%s | grant_revoked=%s", order.order_id,
+                    directive.directive_id, cancelled, revoked)
+        return bool(cancelled or revoked)
 
 
 def build_task_effect(*, db, compiler: Compiler | None = None,
@@ -353,6 +400,7 @@ __all__ = [
     "TASK_EFFECT_TIMEOUT_SECONDS",
     "build_task_effect",
     "default_effect",
+    "pending_ref",
     "preview",
     "set_default_effect",
     "trigger_label",

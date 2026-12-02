@@ -421,6 +421,7 @@ class ShopOrderExecuteWorker:
     async def maintain(self) -> dict:
         """Bounded periodic recovery + sweep (вызывается loop'ом и тестами)."""
         adopted = await self.recover()
+        settled = await self.settle_task_orders()
         swept = await self.sweep_executing()
         credits_released = 0
         try:
@@ -431,7 +432,8 @@ class ShopOrderExecuteWorker:
             logger.warning("[shop] image credit reconciliation failed",
                            exc_info=True)
         outcome = {"adopted": adopted, "swept": swept,
-                   "credits_released": credits_released}
+                   "credits_released": credits_released,
+                   "task_settled": settled}
         for index, maintainer in enumerate(self._extra_maintainers):
             try:
                 outcome[f"extra_{index}"] = await maintainer()
@@ -950,6 +952,18 @@ class ShopOrderExecuteWorker:
         for order in candidates[:self._batch]:
             if order.order_id in busy:
                 continue
+            # A task order whose execution_ref points to a durable directive is
+            # owned by that directive's settlement, not by the orphan sweep:
+            # the message must not be refunded while the task is still
+            # scheduled or while its real outcome is being reconciled.
+            try:
+                directive, had_directive = await self._task_directive(order)
+            except Exception:      # noqa: BLE001 — uncertain: never refund
+                logger.warning("[shop] executing sweep directive read failed | "
+                               "order=%s", order.order_id, exc_info=True)
+                continue
+            if directive is not None or had_directive:
+                continue
             if self._pending_guard is not None:
                 try:
                     if self._pending_guard(order):
@@ -1067,6 +1081,172 @@ class ShopOrderExecuteWorker:
                     order_id, self._payment_charge_id(order_id))
                 return True
         return False
+
+    # --- task directive settlement --------------------------------------
+    _DIRECTIVE_REF_PREFIX = "directive:"
+    _TASK_TARGET_KIND = "shop_task"
+
+    @classmethod
+    def _directive_id_from_ref(cls, ref) -> str:
+        """Extract a directive id from an order/checkpoint reference.
+
+        Accepted forms: ``directive:md1_x``, ``pending:directive:md1_x`` and
+        the durable checkpoint forms ``effect_pending:directive:md1_x`` /
+        ``effect_produced:directive:md1_x``.
+        """
+        value = str(ref or "")
+        prefixes = (PENDING_RESULT_PREFIX, CHECKPOINT_EFFECT_PENDING_PREFIX,
+                    CHECKPOINT_EFFECT_PRODUCED_PREFIX,
+                    CHECKPOINT_EFFECT_DELIVERING_PREFIX,
+                    CHECKPOINT_EFFECT_DONE_PREFIX)
+        changed = True
+        while changed:
+            changed = False
+            for prefix in prefixes:
+                if value.startswith(prefix):
+                    value = value[len(prefix):]
+                    changed = True
+        if value.startswith(cls._DIRECTIVE_REF_PREFIX):
+            value = value[len(cls._DIRECTIVE_REF_PREFIX):]
+        return value if value.startswith("md1_") else ""
+
+    async def _task_directive(self, order: Order):
+        """``(directive, ref_was_directive)`` for a shop-task order."""
+        try:
+            from services import managed_directives as directives
+        except Exception:      # noqa: BLE001 — no store, no claim
+            return None, False
+        directive_id = self._directive_id_from_ref(order.execution_ref)
+        if directive_id:
+            directive = await directives.get_directive(self._db, directive_id)
+            return directive, True
+        if order.product_key is not ProductKey.TASK or order.chat_id is None:
+            return None, False
+        try:
+            candidates = await directives.list_for_chat(
+                self._db, int(order.chat_id), limit=200)
+        except Exception:      # noqa: BLE001 — uncertain read is not proof
+            logger.warning("[shop] task directive read failed | order=%s",
+                           order.order_id, exc_info=True)
+            return None, True
+        for directive in candidates:
+            if str(directive.order_id or "") != str(order.order_id):
+                continue
+            targets = directive.targets if isinstance(
+                directive.targets, Mapping) else {}
+            if str(targets.get("kind") or "") == self._TASK_TARGET_KIND:
+                return directive, True
+        return None, False
+
+    async def settle_directive(self, directive) -> str | None:
+        """Confirm a purchased task's real outcome from its directive state.
+
+        Plan creation is not delivery: the order is marked ``delivered`` only
+        after at least one directive occurrence completed all its steps.  A
+        terminal directive that never ran fails the order through the existing
+        refund/cancel path; an unknown outcome stays an attention case.
+        """
+        if directive is None:
+            return None
+        try:
+            from services import managed_directives as directives
+        except Exception:      # noqa: BLE001
+            return None
+        if str(getattr(directive, "source_kind", "") or "") \
+                != directives.SOURCE_SHOP_ORDER:
+            return None
+        order_id = str(getattr(directive, "order_id", "") or "")
+        if not order_id:
+            return None
+        targets = getattr(directive, "targets", None)
+        if not isinstance(targets, Mapping) \
+                or str(targets.get("kind") or "") != self._TASK_TARGET_KIND:
+            return None
+        order = self._store.get(order_id)
+        if order is None:
+            return None
+        if order.status is OrderStatus.DELIVERED:
+            return "delivered"
+        if order.status in (OrderStatus.REFUNDED, OrderStatus.CANCELLED,
+                            OrderStatus.FAILED):
+            return None
+        if order.status is not OrderStatus.EXECUTING:
+            return None
+        # Delivery is a durable occurrence-level fact: every step of the last
+        # completed occurrence must be ``done``. ``run_count`` alone is not
+        # proof — a skipped/failed last step can advance it.
+        ran = directives.delivery_confirmed(directive)
+        if ran:
+            ref = f"{self._DIRECTIVE_REF_PREFIX}{directive.directive_id}"
+            if await self._confirm_delivery(order_id, execution_ref=ref):
+                logger.info("[shop] task delivered after execution | "
+                            "order=%s | directive=%s", order_id,
+                            directive.directive_id)
+                return "delivered"
+            # The action really happened but the local delivery transition is
+            # permanently unwritable. Never auto-refund a performed action and
+            # never retry the effect: a durable attention case is the honest
+            # terminal state.
+            await self._fail_order_attention_safe(
+                order_id, "delivery_record_failed")
+            logger.warning("[shop] task delivery record unwritable → "
+                           "attention | order=%s | directive=%s", order_id,
+                           directive.directive_id)
+            return "failed"
+        state = str(getattr(directive, "state", "") or "")
+        if state in directives.TERMINAL_STATES \
+                or state == directives.STATE_STOPPED:
+            reason = f"directive_{state}"[:128]
+            attention = str(getattr(directive, "last_error", "") or "") in (
+                "outcome_unknown", "delivery_unknown",
+                directives.REASON_DIRECTIVE_STEP_OUTCOME_UNKNOWN)
+            await self._fail_order(order_id, reason,
+                                   refund_attention=attention)
+            logger.info("[shop] task directive terminal without delivery | "
+                        "order=%s | directive=%s | state=%s",
+                        order_id, directive.directive_id, state)
+            return "failed"
+        return "pending"
+
+    async def settle_task_orders(self, *, limit: int | None = None) -> list[str]:
+        """Reconcile EXECUTING task orders with their durable directive.
+
+        Restart/crash safety: a directive may have executed (and delivered its
+        message) while the process died before recording the order transition.
+        This pass is the same shop worker's bounded maintenance, not a second
+        scheduler, and is idempotent with the runner's fast-path observer.
+        """
+        lister = getattr(self._store, "active_slot_orders", None)
+        if not callable(lister):
+            return []
+        try:
+            candidates = [order for order in lister()
+                          if order.status is OrderStatus.EXECUTING]
+        except Exception:      # noqa: BLE001 — read failure is not proof
+            logger.warning("[shop] task settlement read failed", exc_info=True)
+            return []
+        settled: list[str] = []
+        budget = int(limit) if limit is not None else self._batch
+        for order in candidates[:max(1, budget)]:
+            try:
+                directive, was_directive = await self._task_directive(order)
+                if directive is None:
+                    if was_directive:
+                        await self._fail_order_safe(order.order_id,
+                                                    "directive_missing")
+                        settled.append(order.order_id)
+                    continue
+                outcome = await self.settle_directive(directive)
+            except Exception:      # noqa: BLE001 — isolate one order's failure
+                logger.warning("[shop] task settlement failed | order=%s",
+                               order.order_id, exc_info=True)
+                continue
+            if outcome in ("delivered", "failed"):
+                settled.append(order.order_id)
+        if settled:
+            logger.info("[shop] task orders settled | orders=%s",
+                        ",".join(settled))
+        return settled
 
     # --- failure/refund -------------------------------------------------
     async def _fail_order_attention_safe(self, order_id: str,

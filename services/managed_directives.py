@@ -726,6 +726,10 @@ def _initial_next_due(trigger: dict, *, starts_at: int | None,
 
 
 _RUNS_COMPLETED_KEY = "_runs_completed"
+#: Internal durable fact: at least one occurrence completed with every step
+#: ``done``. ``run_count`` alone is not delivery (a skipped/failed last step
+#: can also advance it). Kept in the existing limits blob, never public.
+_DELIVERY_CONFIRMED_KEY = "_delivery_confirmed"
 
 
 def _raw_limits(directive: ManagedDirective) -> dict:
@@ -758,11 +762,17 @@ def _limits_with_runs(limits: Mapping, runs: int) -> dict:
 
 
 def _public_limits(limits: Mapping) -> dict:
-    """Copy limits without the internal completed-run counter."""
+    """Copy limits without internal durable counters/facts."""
     if not isinstance(limits, Mapping):
         return {}
+    internal = {_RUNS_COMPLETED_KEY, _DELIVERY_CONFIRMED_KEY}
     return {key: value for key, value in limits.items()
-            if key != _RUNS_COMPLETED_KEY}
+            if key not in internal}
+
+
+def delivery_confirmed(directive: ManagedDirective) -> bool:
+    """True only after an occurrence completed with every step ``done``."""
+    return bool(_raw_limits(directive).get(_DELIVERY_CONFIRMED_KEY))
 
 
 def _next_due_after_run(directive: ManagedDirective, *, now: int,
@@ -1083,6 +1093,9 @@ async def update_directive(
                 return DirectiveResult(False, directive=row,
                                        reason_code=reason)
             new_limits = _limits_with_runs(clean_limits, runs_completed)
+            if _raw_limits(row).get(_DELIVERY_CONFIRMED_KEY):
+                # A delivery that already happened is not erased by an edit.
+                new_limits[_DELIVERY_CONFIRMED_KEY] = True
         if new_limits.get("max_steps") is not None:
             if len(new_steps) > int(new_limits["max_steps"]):
                 return DirectiveResult(False, directive=row,
@@ -1763,6 +1776,18 @@ async def complete_step(
             run_count = row.run_count + 1
             runs_completed += 1
             new_limits = _limits_with_runs(new_limits, runs_completed)
+            state_cursor = await conn.execute(
+                "SELECT state FROM %s WHERE directive_id=? AND revision=? "
+                "AND occurrence=?" % ACTION_DIRECTIVE_STEPS_TABLE,
+                (directive_id, int(expected_revision), int(occurrence)))
+            occurrence_states = [
+                str(_row_get(item, "state", 0) or "")
+                for item in await state_cursor.fetchall()]
+            if len(occurrence_states) == len(row.steps) and all(
+                    state == STEP_DONE for state in occurrence_states):
+                # Durable delivery fact: every step of this occurrence
+                # actually succeeded. Never derived from run_count alone.
+                new_limits[_DELIVERY_CONFIRMED_KEY] = True
             new_state, next_due = _next_due_after_run(
                 dataclasses.replace(row, run_count=run_count,
                                     _limits=new_limits),
@@ -2046,6 +2071,22 @@ async def notify_event(db, event: Mapping, *, now=None) -> EventNotifyResult:
 
 # ── executor ──────────────────────────────────────────────────────────────
 Executor = Callable[[dict, DirectiveStepContext], Awaitable[dict]]
+#: Optional durable-outcome observer. It runs after a claimed directive has
+#: been executed/settled, so a product that materialized a directive (for
+#: example a purchased task) can confirm delivery or a truthful failure from
+#: the directive's real state instead of treating plan creation as delivery.
+Settlement = Callable[[ManagedDirective], Awaitable[None]]
+_DEFAULT_SETTLEMENT: Settlement | None = None
+
+
+def set_settlement_handler(handler: Settlement | None) -> None:
+    """Install the process-wide directive outcome observer (or clear it)."""
+    global _DEFAULT_SETTLEMENT
+    _DEFAULT_SETTLEMENT = handler
+
+
+def settlement_handler() -> Settlement | None:
+    return _DEFAULT_SETTLEMENT
 
 
 async def _default_executor(step, ctx) -> dict:
@@ -2135,7 +2176,7 @@ class DirectiveRunner:
 
     def __init__(self, db, *, executor=None, worker_id: str | None = None,
                  lease_seconds: int = _DEFAULT_LEASE_SECONDS,
-                 supervisor=None, job_store=None):
+                 supervisor=None, job_store=None, settlement=None):
         self.db = db
         self.executor: Executor = executor or _default_executor
         self.worker_id = str(worker_id or ("directive-" + uuid.uuid4().hex))
@@ -2144,6 +2185,10 @@ class DirectiveRunner:
         # tests can drive one claim directly.
         self.supervisor = supervisor
         self.job_store = job_store
+        # Optional outcome observer (product settlement, never a second
+        # executor): invoked once per claimed directive after its durable
+        # steps/state were written.
+        self.settlement: Settlement | None = settlement
 
     async def _check_scope_stopped(self, scope_key: str) -> bool:
         try:
@@ -2192,7 +2237,43 @@ class DirectiveRunner:
 
     async def run_claim(self, claim: Mapping, *, now=None
                         ) -> DirectiveRunResult:
-        """Execute one durable claim (used directly or via TaskSupervisor)."""
+        """Execute one durable claim, then let the product settle its outcome.
+
+        The settlement observer runs even when the run ended in an early
+        refund/expiry/stop branch, so a buyer-facing order never depends on a
+        successful plan instead of a real execution.
+        """
+        directive_id = str(claim.get("directive_id") or "")
+        try:
+            result = await self._run_claim_inner(claim, now=now)
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            await self._settle_quiet(directive_id)
+            raise
+        await self._settle_quiet(directive_id)
+        return result
+
+    async def _settle_quiet(self, directive_id: str) -> None:
+        handler = self.settlement or _DEFAULT_SETTLEMENT
+        if handler is None or not directive_id:
+            return
+        try:
+            directive = await get_directive(self.db, directive_id)
+            if directive is None:
+                return
+            if directive.source_kind != SOURCE_SHOP_ORDER \
+                    or not directive.order_id:
+                return
+            await handler(directive)
+        except Exception:      # noqa: BLE001 — settlement never stops the queue
+            logger.warning(
+                "[managed-directives] settlement failed | directive=%s",
+                directive_id, exc_info=True)
+
+    async def _run_claim_inner(self, claim: Mapping, *, now=None
+                               ) -> DirectiveRunResult:
+        """The claim executor (durable steps/state only, no product logic)."""
         ts = _now(now)
         directive_id = claim["directive_id"]
         directive = await get_directive(self.db, directive_id)
@@ -2644,7 +2725,8 @@ async def recover_orphan_jobs(db) -> int:
 
 def start_scheduler(db, *, executor=None, interval_seconds: float | None = None,
                     worker_id: str | None = None,
-                    lease_seconds: int = _DEFAULT_LEASE_SECONDS) -> bool:
+                    lease_seconds: int = _DEFAULT_LEASE_SECONDS,
+                    settlement=None) -> bool:
     """Start the one directive tick loop (idempotent per process)."""
     global _scheduler_task, _scheduler_stop
     if _scheduler_task is not None and not _scheduler_task.done():
@@ -2660,7 +2742,8 @@ def start_scheduler(db, *, executor=None, interval_seconds: float | None = None,
         supervisor = None
     runner = DirectiveRunner(db, executor=executor, worker_id=worker_id,
                              lease_seconds=lease_seconds,
-                             supervisor=supervisor, job_store=job_store)
+                             supervisor=supervisor, job_store=job_store,
+                             settlement=settlement)
     interval = float(interval_seconds or _SCHEDULER_INTERVAL_SECONDS)
 
     async def _loop():
