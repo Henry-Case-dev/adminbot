@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T12:30:00Z",
+  "updated": "2026-12-04T12:40:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9859,7 +9859,7 @@
     {
       "id": "SHOP-NATIVE-PANEL-01",
       "title": "Нативная панель магазина в групповом Telegram-чате: /shop, inline-навигация, товары, покупки и статусы",
-      "status": "REVIEWING",
+      "status": "BUILDING",
       "priority": "P0",
       "queue_position": 72,
       "blocked_by": [],
@@ -9867,21 +9867,21 @@
       "scope": "Implement the primary user surface: a registered /shop command with a Russian menu description, group use including /shop@bot_username, and semantic opening by ordinary address. Publish a compact, visually clean message with inline buttons for temporary personality, universal directives, chat management, chat decision/vote, avatar change, image-generation packages, my purchases, active directives, back/close. Prices, tiers, availability and descriptions come from the canonical shop catalog; do not duplicate commercial logic in handlers. Show required parameters, terms and a clear description; prefer editing the panel message over spamming the chat. Provide understandable statuses for payment, execution, voting, cancellation, errors and refunds. The native panel must be a complete standalone checkout surface, not links to the web admin. Per-user checkout sessions must be bound to the real Telegram user id, chat id and order; other members cannot change/confirm/cancel someone else's order or use their invoice; callback authorization, order ownership, chat membership, offer freshness and payment authenticity are verified server-side. Do not reveal personal financial history in the public chat. Reuse the existing checkout, ledger, Action Grants and execution runtime; no second payment path. Follow SHOP-UI-UX-CONTRACT §4-§11, §22-§25, §28: exact compact panel and product cards, native Stars, human statuses, no technical ids, per-user isolation, edit-in-place navigation. Price semantics: NULL or 0 Stars is free; show \"Бесплатно\"/\"Получить\"/\"Запустить\"; availability is separate and must not be derived from price presence; never show \"Цена не задана — покупка невозможна\".",
       "assigned_to": "Builder",
       "assignment": "ses_dcab67e18ffe45swttJ5E3VSi3",
-      "execution_state": "re_review_dispatched",
+      "execution_state": "corrective_dispatched",
       "builder_status": "COMPLETED",
       "candidate_commit": "51f728692",
       "builder_result": "R1 corrective on the same branch. Merged shared candidates 582e958f5a (NULL/0 free, credits, quote payload) and 6959796ad (moderation intake/votes); conflicts resolved to the shared contract, shop_catalog taken from 582e, database v55+v56. R1-P1: _handle_start no longer drops price_xtr None; real catalog NULL -> free session/order authorized_unpaid, no invoice/precheckout, queue non-empty (two real-catalog tests). R1-P2: panel uses ShopModerationIntake describe/confirm/edit/cancel, typed target preserved across clarification; 75⭐ moderation invoice, 0⭐ vote no invoice. Non-blocking: back sp:bk, edit/cancel sp:e/sp:x, long description excerpt 1200 with full text preserved, avatar file_id, no duplicate prompt. Tests 33 panel, 335 shop set, compileall/imports OK. Remaining >256 payload gap is in shared ShopContextProvider._typed_target/normalize_target_params (commercial B3), not panel; panel preserves full text.",
       "worktree": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\worktrees\\c742e4de9e92c489\\epic-living-personality-87cdd6f210cf-b57a2c17",
-      "review_state": "re_review",
+      "review_state": "changes_requested",
       "reviewer_role": "Reviewer",
       "reviewer_assignment": "ses_dca90eb1bffepRc2pikP4DRSIV",
       "review_candidate": "51f728692",
       "review_scope": "R1-P1 real-catalog NULL free start; R1-P2 shared intake/typed target/clarification; non-blocking back/edit/long/avatar/duplicate; panel code only; shared candidates are pre-corrective and must be re-merged at assembly; >256 payload gap is commercial B3",
       "review_verdict": "NEEDS_FIXES",
-      "review_artifact": "plans/reports/shop-native-panel-review-r1.md",
-      "review_evidence_commit": "8d594b64e9ded0491d866b93568b1b82b8e0fec8",
-      "review_findings": "R1-P1 NULL price dead-end in _handle_start (price_xtr None dropped; test wrapper masked it); R1-P2 moderation/personality_vote preview calls list_offers without typed target so TARGET_UNAVAILABLE. Non-blocking: no Back in personal prompt/preview, long descriptions near 4096, missing moderation/vote checkout/session cancel-edit/avatar/real-catalog NULL tests.",
-      "review_result": "Candidate d56236923 / tree f93fd29a; 26 panel tests, shop 237 vs base 211, compileall/imports OK; grid/prices/edit/back/ownership/statuses confirmed; external gaps accurate. Blocking R1-P1/R1-P2, corrective on the same branch.",
+      "review_artifact": "plans/reports/shop-native-panel-review-r2.md",
+      "review_evidence_commit": "3aac92e019583b667c5dd319d96ba4db87b1114f",
+      "review_findings": "R2-P1 blocking: IMAGE card renders sp:bal, parse_callback returns PanelAction(\"bal\") but shop_panel_callback handles only kind == \"balance\"; pressing sp:bal returns stale-button message and _handle_balance is never called. Test only asserts label. Also sp:x cancel test missing. R1-P1/R1-P2 closed; >256 payload gap external (commercial B3); Mini App URL/semantic open/buyer refund external.",
+      "review_result": "Candidate 51f728692 / tree 1291a20f5, docs ff24aed8a, merged 582e958f5a and 6959796ad; 33 panel tests, 335 shop set, compileall/imports OK. R1-P1 closed (real catalog NULL free start, authorized_unpaid, no invoice/precheckout, enqueued); R1-P2 closed (shared intake, typed target, reply preservation, 75⭐ invoice, 0⭐ no invoice, foreign user rejected); back/edit/long/avatar/duplicate guard implemented. R2-P1 blocks.",
       "candidate_tree": "1291a20f5db63dfb9b798cb80518254e60c9a4fa"
     },
     {
