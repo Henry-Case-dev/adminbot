@@ -9,9 +9,10 @@
     personality_vote, avatar;
   * типизированные метаданные: область chat/global, разрешённые директивы,
     границы срока;
-  * effective-настройки и цены читаются из config/hot settings. Цена ``0`` —
-    самостоятельное валидное значение («Бесплатно»), а отсутствие или
-    невалидность тарифа — это ``PRICE_MISSING``/``INVALID_PRICE``, а не 0;
+  * effective-настройки и цены читаются из config/hot settings. Цена ``0`` и
+    отсутствие цены — самостоятельное валидное значение («Бесплатно»),
+    невалидный тариф — ``INVALID_PRICE``, а не неявное изменение стоимости;
+    доступность товара управляется отдельной настройкой ``enabled``;
   * состояние «недоступно/неисполнимо» вычисляется ДО любой оплаты;
   * глобальный администратор с действующим продуктовым ACL получает
     бесплатный запуск (``ADMIN_BYPASS``), но не обходит доступность,
@@ -295,9 +296,9 @@ PRODUCT_SPECS: dict[ProductKey, ProductSpec] = {
 # §16: стартовая тарифная лестница. Это заводские значения для товаров,
 # у которых владелец ещё не задал ни ``tiers``, ни ``price_xtr``: магазин
 # остаётся работоспособным сразу после первого выката. Любая явная настройка
-# полностью перекрывает эти значения; отсутствие цены у товара БЕЗ стартовой
-# лестницы по-прежнему остаётся ``PRICE_MISSING``, а не 0. Ограничений на
-# число тарифов нет.
+# полностью перекрывает эти значения; у товара БЕЗ стартовой лестницы
+# отсутствие цены означает бесплатное использование (§price-semantics),
+# а не недоступность.
 DEFAULT_TIER_EXAMPLES: dict[ProductKey, tuple[PriceTier, ...]] = {
     ProductKey.PERSONALITY: (
         PriceTier(3600, 10, "1 час"),
@@ -322,7 +323,6 @@ TARGET_SCOPED_PRODUCTS = frozenset({
     ProductKey.MODERATION,
     ProductKey.PERSONALITY_VOTE,
 })
-
 #: Products that cannot be sold without a target. Sensitive grant kinds need
 #: typed params; the image product needs a real prompt (stored in quote terms).
 TARGET_REQUIRED_PRODUCTS = frozenset(
@@ -758,6 +758,12 @@ class ShopCatalog:
                     tier_state = PriceState.CONFIGURED
                     tiers = tuple(starter)
                     state, price = PriceState.CONFIGURED, None
+                else:
+                    # §price-semantics (owner 2026-12-04): отсутствующая цена —
+                    # это бесплатное использование, а не недоступный товар.
+                    # Явный 0 остаётся 0; сохранённые ненулевые цены не
+                    # меняются. Доступность управляется отдельным enabled.
+                    state, price = PriceState.CONFIGURED, 0
         return EffectiveProduct(
             spec=spec,
             enabled=enabled,

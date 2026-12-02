@@ -123,6 +123,11 @@ async def shop_command(message: types.Message) -> None:
     if not rest:
         await _shop_send_listing(service, message)
         return
+    # §7.2: модерация и решение конфы — только свободный текст (reply +
+    # описание), без ручного ввода типа действия и числовых id.
+    from handlers.shop_votes import handle_shop_command
+    if await handle_shop_command(message, rest):
+        return
     product, hours, target, error = _parse_shop_args(rest)
     if error is not None:
         await _reply(message, error)

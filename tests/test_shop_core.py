@@ -272,22 +272,26 @@ def test_paid_price_freezes_full_amount_and_stars_authorization():
     assert quote.requires_stars is True
 
 
-def test_missing_price_is_unavailable_not_free():
-    # Personality has a factory starter ladder; TASK has none, so a missing
-    # price stays an honest PRICE_MISSING and never becomes free (0).
+def test_missing_price_means_free_not_unavailable():
+    # §price-semantics (owner 2026-12-04): отсутствующая цена — бесплатное
+    # использование, а не недоступный товар. Явный 0 и сохранённые ненулевые
+    # цены не меняются.
     values = all_prices()
     values.pop(price_key(ProductKey.TASK))
     service, catalog, _, _ = make_service(values=values)
 
     offer = catalog.evaluate(ProductKey.TASK, ctx())
-    assert offer.price_state is PriceState.MISSING
-    assert offer.price_kind == "unavailable"
-    assert UnavailableReason.PRICE_MISSING in offer.reasons
-    assert offer.can_purchase is False
+    assert offer.price_state is PriceState.CONFIGURED
+    assert offer.price_xtr == 0
+    assert offer.price_kind == "free"
+    assert UnavailableReason.PRICE_MISSING not in offer.reasons
+    assert offer.can_purchase is True
 
-    with pytest.raises(OfferUnavailable) as exc:
-        create_quoted(service, product=ProductKey.TASK)
-    assert UnavailableReason.PRICE_MISSING in exc.value.reasons
+    quoted = create_quoted(service, product=ProductKey.TASK)
+    assert quoted.quote is not None
+    assert quoted.quote.actual_price_xtr == 0
+    assert quoted.quote.authorization_source is AuthorizationSource.ZERO_PRICE
+    assert quoted.quote.requires_stars is False
 
 
 def test_factory_starter_tiers_apply_only_to_unconfigured_products():
@@ -300,9 +304,10 @@ def test_factory_starter_tiers_apply_only_to_unconfigured_products():
     assert catalog.price_for_duration(ProductKey.PERSONALITY, 24 * 3600) == 50
     avatar = catalog.effective(ProductKey.AVATAR)
     assert catalog.price_for_duration(ProductKey.AVATAR, 24 * 3600) == 15
-    # Products without a starter ladder still refuse to sell.
+    # Products without a starter ladder are free when no price is configured.
     task = catalog.effective(ProductKey.TASK)
-    assert task.price_state is PriceState.MISSING
+    assert task.price_state is PriceState.CONFIGURED
+    assert task.price_xtr == 0
     # An explicit zero overrides the factory ladder and remains free.
     _, free_catalog, _, _ = make_service(
         values={price_key(ProductKey.PERSONALITY): 0})

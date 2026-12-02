@@ -1905,6 +1905,12 @@ _SCHEMA_VERSION_MEMORY_TOPICS = 51
 # EPIC-SHOP-01 (v0.6 §4): v53 - durable store магазина. Grants занимают v52
 # (отдельный candidate); shop DDL не меняет таблицы v52.
 _SCHEMA_VERSION_SHOP = 53
+#: EPIC-LIVING-PERSONALITY §7/§8.1: v55 — durable нативные голосования
+#: (`shop_votes`, `shop_vote_ballots`, `shop_vote_events`,
+#: `shop_moderation_rules`) и семантические checkout-сеансы
+#: (`shop_checkout_sessions`). v54 (управляемые директивы) вставляется
+#: сборщиком релиза ДО v55; этот шаг не переиспользует и не меняет v52/v53.
+_SCHEMA_VERSION_SHOP_VOTES = 55
 
 
 def _action_grants_module_available() -> bool:
@@ -3000,6 +3006,7 @@ class DatabaseService:
         from services import self_diag_samples  # v49: DDL срезов у владельца
         from services import memory_topics  # v51: DDL реестра тем у владельца
         from services import action_grants  # v52: DDL grant/stop у владельца
+        from services import shop_votes  # v55: DDL голосований у владельца
         return [
             MigrationStep(1, "graphrag_v2",
                           lambda svc: svc._migrate_graphrag_v2()),
@@ -3304,6 +3311,14 @@ class DatabaseService:
             MigrationStep(_SCHEMA_VERSION_SHOP,
                           "shop_durable_v53",
                           lambda svc: svc._migrate_shop_v53()),
+            # EPIC-LIVING-PERSONALITY §7/§8.1: v55 — durable нативные
+            # голосования модерации/личности и семантические checkout-сеансы.
+            # Аддитивно (`CREATE ... IF NOT EXISTS`), DDL — у владельца
+            # (`services.shop_votes`), v52/v53 не меняются. v54 (директивы)
+            # сборщик релиза вставляет ПЕРЕД этим шагом.
+            MigrationStep(_SCHEMA_VERSION_SHOP_VOTES,
+                          shop_votes.SHOP_VOTES_MIGRATION_STEP_NAME,
+                          lambda svc: svc._migrate_shop_votes_v55()),
         ]
 
     async def _guard_shop_requires_grants(self, current: int) -> None:
@@ -3327,6 +3342,44 @@ class DatabaseService:
                 "[database] shop schema v53 is applied without the v52 "
                 "action_grants schema; release must apply v52 before v53. "
                 "Refusing to start with a silently missing grants store.")
+
+    @staticmethod
+    def _directives_module_available() -> bool:
+        """True when the v54 managed-directives module is present in this build."""
+        try:
+            return importlib.util.find_spec(
+                "services.managed_directives") is not None
+        except Exception:      # noqa: BLE001 — detection must not crash startup
+            return False
+
+    async def _guard_shop_votes_requires_directives(self, current: int) -> None:
+        """Refuse a v55 database that never received the v54 directives schema.
+
+        Same hazard as v52/v53: the runner skips steps with
+        ``version <= current``. The release assembler must apply v54 before
+        v55; a build that applied v55 without v54 would skip directives
+        forever. The guard is inert in branches where the v54 module does not
+        exist yet.
+        """
+        if current < _SCHEMA_VERSION_SHOP_VOTES:
+            return
+        if not self._directives_module_available():
+            return
+        try:
+            from services import managed_directives
+        except Exception:      # pragma: no cover — module present but broken
+            return
+        table = str(getattr(managed_directives, "DIRECTIVES_TABLE", "") or "")
+        if not table:
+            return
+        cursor = await self.db.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
+            (table,))
+        if await cursor.fetchone() is None:
+            raise RuntimeError(
+                "[database] shop votes schema v55 is applied without the v54 "
+                "managed-directives schema; release must apply v54 before v55. "
+                "Refusing to start with a silently missing directives store.")
 
     @staticmethod
     def _step_checksum(step: "MigrationStep") -> str:
@@ -3358,6 +3411,7 @@ class DatabaseService:
         steps = sorted(self.migration_steps(), key=lambda s: s.version)
         pending = [s.version for s in steps if s.version > current]
         await self._guard_shop_requires_grants(current)
+        await self._guard_shop_votes_requires_directives(current)
         runner_started = time.monotonic()
         logger.info("[database] migrations: start | current user_version=%d | "
                     "pending=%s", current, pending)
@@ -4096,6 +4150,28 @@ class DatabaseService:
         logger.info("[database] migration v53: shop durable tables ready")
         await self.db.execute(
             f"PRAGMA user_version = {_SCHEMA_VERSION_SHOP}")
+        await self.db.commit()
+
+    async def _migrate_shop_votes_v55(self) -> None:
+        """v55 (EPIC-LIVING-PERSONALITY §7/§8.1): нативные голосования.
+
+        Аддитивно: ``shop_votes`` (durable lifecycle опроса),
+        ``shop_vote_ballots`` (проверяемые голоса), ``shop_vote_events``
+        (аудит), ``shop_moderation_rules`` (длительные правила удаления) и
+        ``shop_checkout_sessions`` (семантический сеанс покупки) + индексы.
+        Ни одной правки v52/v53, ни UPDATE/DELETE/backfill. DDL — дословно в
+        модуле-владельце (``services.shop_votes``). Повтор/legacy-БД — no-op
+        (``CREATE ... IF NOT EXISTS``); PG — no-op. Откат поведенческий: старый
+        код таблицы не читает; полный откат — DROP пяти таблиц +
+        ``PRAGMA user_version = 54``.
+        """
+        from services import shop_votes
+        for statement in shop_votes.SHOP_VOTES_DDL_ALL:
+            await self.db.execute(statement)
+        await self.db.commit()
+        logger.info("[database] migration v55: shop vote tables ready")
+        await self.db.execute(
+            f"PRAGMA user_version = {_SCHEMA_VERSION_SHOP_VOTES}")
         await self.db.commit()
 
     async def append_factcheck_run_stage(self, *, correlation_id: str,

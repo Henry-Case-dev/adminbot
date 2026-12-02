@@ -1,0 +1,292 @@
+"""EPIC-LIVING-PERSONALITY §7.2/§7.6 — семантический разбор модерации.
+
+Никаких таблиц фраз: проверяем строгий JSON-контракт модели, серверную
+резолюцию цели по reply, защиту целей и узкое исполнение возможности.
+"""
+from __future__ import annotations
+
+from types import SimpleNamespace
+
+import pytest
+
+from services import shop_moderation_intent as mi
+
+CHAT = -1005778012842
+BUYER = 7001
+TARGET = 5005
+
+
+class FakeLLM:
+    def __init__(self, payload: str):
+        self.payload = payload
+        self.calls = []
+
+    async def generate_background(self, messages, *, purpose, deadline,
+                                  max_attempts):
+        self.calls.append({"messages": messages, "purpose": purpose,
+                           "deadline": deadline, "attempts": max_attempts})
+        return self.payload
+
+
+class FakeBot:
+    id = 42
+
+    def __init__(self, *, chat_type="supergroup", bot_rights=None,
+                 member_status="member", is_member=True):
+        self.chat_type = chat_type
+        self.bot_rights = bot_rights or {"can_restrict_members": True,
+                                         "can_delete_messages": True}
+        self.member_status = member_status
+        self.is_member = is_member
+        self.calls = []
+
+    async def get_chat(self, chat_id):
+        return SimpleNamespace(id=chat_id, type=self.chat_type)
+
+    async def get_chat_member(self, chat_id, user_id):
+        if int(user_id) == self.id:
+            return SimpleNamespace(
+                status="administrator",
+                can_restrict_members=self.bot_rights.get(
+                    "can_restrict_members", False),
+                can_delete_messages=self.bot_rights.get(
+                    "can_delete_messages", False))
+        return SimpleNamespace(
+            status=self.member_status, is_member=self.is_member,
+            user=SimpleNamespace(id=int(user_id), username="target",
+                                 first_name="Лёха", last_name=""))
+
+    async def restrict_chat_member(self, **kwargs):
+        self.calls.append(("restrict", kwargs))
+
+    async def ban_chat_member(self, **kwargs):
+        self.calls.append(("ban", kwargs))
+
+    async def unban_chat_member(self, **kwargs):
+        self.calls.append(("unban", kwargs))
+
+    async def delete_message(self, **kwargs):
+        self.calls.append(("delete", kwargs))
+
+
+# ── строгий разбор модели ─────────────────────────────────────────────────
+def test_parse_llm_intent_accepts_fenced_json():
+    parsed = mi.parse_llm_intent(
+        "```json\n{\"capability\": \"mute\", \"duration_seconds\": 86400, "
+        "\"target_mention\": \"Лёху\"}\n```")
+    assert parsed.capability == mi.CAP_MUTE
+    assert parsed.duration_seconds == 86400
+    assert parsed.target_mention == "Лёху"
+
+
+def test_parse_llm_intent_rejects_invented_capability():
+    with pytest.raises(mi.IntentError) as exc:
+        mi.parse_llm_intent('{"capability": "promote_admin"}')
+    assert exc.value.reason_code == "unsupported_capability"
+
+
+def test_parse_llm_intent_rejects_garbage():
+    with pytest.raises(mi.IntentError):
+        mi.parse_llm_intent("не JSON")
+    with pytest.raises(mi.IntentError):
+        mi.parse_llm_intent('{"needs_clarification": true}')
+
+
+def test_parse_llm_intent_asks_only_for_missing_parameters():
+    parsed = mi.parse_llm_intent(
+        '{"capability": "mute", "needs_clarification": true, '
+        '"question": "На какой срок?"}')
+    assert parsed.needs_clarification is True
+    assert parsed.duration_seconds is None
+    assert parsed.question == "На какой срок?"
+
+
+# ── цель только из reply ──────────────────────────────────────────────────
+def _reply(user_id=TARGET, message_id=77, username="target", name="Лёха"):
+    return mi.ReplyTarget(user_id=user_id, username=username, name=name,
+                          message_id=message_id)
+
+
+def test_build_intent_uses_reply_identity_and_duration():
+    parsed = mi.ParsedIntent(capability=mi.CAP_MUTE, duration_seconds=86400,
+                             target_mention="Лёху")
+    intent, reason, missing = mi.build_intent(
+        parsed, reply=_reply(), buyer_user_id=BUYER, fallback_seconds=None,
+        max_seconds=7 * 86400, proposal_text="заткнуть Лёху на день")
+    assert reason == "" and missing == ()
+    assert intent.target_user_id == TARGET
+    assert intent.duration_seconds == 86400
+    assert intent.revision.startswith("sha256:")
+    params = intent.as_params()
+    assert params["target_user_id"] == TARGET
+    assert params["chat_id"] if "chat_id" in params else True
+
+
+def test_build_intent_without_reply_requires_reply_not_guess():
+    parsed = mi.ParsedIntent(capability=mi.CAP_MUTE, duration_seconds=86400,
+                             target_mention="Лёху")
+    intent, reason, missing = mi.build_intent(
+        parsed, reply=None, buyer_user_id=BUYER, fallback_seconds=None,
+        max_seconds=7 * 86400, proposal_text="заткнуть Лёху на день")
+    assert intent is None
+    assert "target" in missing
+
+
+def test_build_intent_rejects_mismatched_reply_target():
+    parsed = mi.ParsedIntent(capability=mi.CAP_MUTE, duration_seconds=86400,
+                             target_mention="Алину")
+    intent, reason, _ = mi.build_intent(
+        parsed, reply=_reply(name="Лёха", username="target"),
+        buyer_user_id=BUYER, fallback_seconds=None, max_seconds=7 * 86400,
+        proposal_text="заткнуть Алину")
+    assert intent is None
+    assert reason == "target_mismatch"
+
+
+def test_build_intent_never_targets_self_or_bot():
+    parsed = mi.ParsedIntent(capability=mi.CAP_KICK)
+    intent, reason, _ = mi.build_intent(
+        parsed, reply=_reply(user_id=BUYER), buyer_user_id=BUYER,
+        fallback_seconds=None, max_seconds=7 * 86400,
+        proposal_text="кикни меня")
+    assert intent is None and reason == "target_self"
+    intent, reason, _ = mi.build_intent(
+        parsed, reply=mi.ReplyTarget(user_id=42, message_id=1, is_bot=True),
+        buyer_user_id=BUYER, fallback_seconds=None, max_seconds=7 * 86400,
+        proposal_text="кикни бота")
+    assert intent is None and reason == "target_protected"
+
+
+def test_delete_message_uses_reply_message_id():
+    parsed = mi.ParsedIntent(capability=mi.CAP_DELETE_MESSAGE)
+    intent, reason, _ = mi.build_intent(
+        parsed, reply=_reply(message_id=321), buyer_user_id=BUYER,
+        fallback_seconds=None, max_seconds=7 * 86400,
+        proposal_text="удали это")
+    assert reason == ""
+    assert intent.target_message_id == 321
+    assert intent.target_user_id is None
+
+
+def test_duration_bounds_follow_telegram_semantics():
+    parsed = mi.ParsedIntent(capability=mi.CAP_MUTE, duration_seconds=5)
+    _, reason, _ = mi.build_intent(
+        parsed, reply=_reply(), buyer_user_id=BUYER, fallback_seconds=None,
+        max_seconds=7 * 86400, proposal_text="мут 5 секунд")
+    assert reason == "duration_too_short"
+    parsed = mi.ParsedIntent(capability=mi.CAP_BAN,
+                             duration_seconds=400 * 86400)
+    _, reason, _ = mi.build_intent(
+        parsed, reply=_reply(), buyer_user_id=BUYER, fallback_seconds=None,
+        max_seconds=7 * 86400, proposal_text="бан на 400 дней")
+    assert reason == "duration_too_long"
+
+
+def test_question_states_action_target_and_term():
+    intent = mi.IntentDraft(
+        capability=mi.CAP_MUTE, target_user_id=TARGET,
+        target_username="target", duration_seconds=86400)
+    question = mi.build_question(intent)
+    assert "@target" in question
+    assert "дн." in question or "24" in question or "ч" in question
+    assert len(question) <= 300
+    # Полные условия остаются в связанном сообщении, а не обрезаются.
+    terms = mi.build_terms_text(
+        intent, quorum=3, poll_seconds=600, price_text="Бесплатно",
+        cleanup_guaranteed=True)
+    assert "кворум" in terms.lower()
+    assert "Бесплатно" in terms
+
+
+# ── live validation ───────────────────────────────────────────────────────
+@pytest.mark.asyncio
+async def test_verify_target_checks_rights_membership_and_protection():
+    ok = await mi.verify_target(
+        FakeBot(), chat_id=CHAT, user_id=TARGET, needs_restrict=True,
+        needs_delete=False, buyer_user_id=BUYER)
+    assert ok.ok and ok.username == "target"
+
+    no_rights = await mi.verify_target(
+        FakeBot(bot_rights={"can_restrict_members": False}),
+        chat_id=CHAT, user_id=TARGET, needs_restrict=True,
+        needs_delete=False, buyer_user_id=BUYER)
+    assert not no_rights.ok and no_rights.reason == "bot_cannot_restrict"
+
+    admin = await mi.verify_target(
+        FakeBot(member_status="administrator"), chat_id=CHAT,
+        user_id=TARGET, needs_restrict=True, needs_delete=False,
+        buyer_user_id=BUYER)
+    assert not admin.ok and admin.reason == "target_protected"
+
+    gone = await mi.verify_target(
+        FakeBot(member_status="left"), chat_id=CHAT, user_id=TARGET,
+        needs_restrict=True, needs_delete=False, buyer_user_id=BUYER)
+    assert not gone.ok and gone.reason == "target_not_member"
+
+    group = await mi.verify_target(
+        FakeBot(chat_type="group"), chat_id=CHAT, user_id=TARGET,
+        needs_restrict=True, needs_delete=False, buyer_user_id=BUYER)
+    assert not group.ok and group.reason == "chat_not_supergroup"
+
+
+# ── execution ─────────────────────────────────────────────────────────────
+@pytest.mark.asyncio
+async def test_execute_mute_uses_exact_until_date_and_independent_rights():
+    bot = FakeBot()
+    outcome = await mi.execute_capability(
+        bot, chat_id=CHAT,
+        intent={"capability": mi.CAP_MUTE, "target_user_id": TARGET},
+        until_ts=1_800_000_000)
+    assert outcome.ok
+    kind, kwargs = bot.calls[0]
+    assert kind == "restrict"
+    assert kwargs["until_date"] == 1_800_000_000
+    assert kwargs["use_independent_chat_permissions"] is True
+    assert kwargs["permissions"].can_send_messages is False
+    # Мут не расширяется до бана.
+    assert all(call[0] != "ban" for call in bot.calls)
+
+
+@pytest.mark.asyncio
+async def test_execute_kick_is_one_shot_removal_without_revoke():
+    bot = FakeBot()
+    outcome = await mi.execute_capability(
+        bot, chat_id=CHAT,
+        intent={"capability": mi.CAP_KICK, "target_user_id": TARGET},
+        until_ts=None)
+    assert outcome.ok
+    assert [call[0] for call in bot.calls] == ["ban", "unban"]
+    assert bot.calls[0][1]["revoke_messages"] is False
+    assert bot.calls[1][1]["only_if_banned"] is True
+
+
+@pytest.mark.asyncio
+async def test_execute_delete_one_message_and_report_failure():
+    bot = FakeBot()
+    outcome = await mi.execute_capability(
+        bot, chat_id=CHAT,
+        intent={"capability": mi.CAP_DELETE_MESSAGE, "message_id": 321},
+        until_ts=None)
+    assert outcome.ok and bot.calls[0] == ("delete", {"chat_id": CHAT,
+                                                     "message_id": 321})
+
+    class Broken(FakeBot):
+        async def delete_message(self, **kwargs):
+            raise RuntimeError("message to delete not found")
+
+    failed = await mi.execute_capability(
+        Broken(), chat_id=CHAT,
+        intent={"capability": mi.CAP_DELETE_MESSAGE, "message_id": 321},
+        until_ts=None)
+    assert not failed.ok and failed.reason == "telegram_failed"
+
+
+def test_validate_frozen_intent_rejects_widened_scope():
+    with pytest.raises(mi.IntentError):
+        mi.validate_frozen_intent({"capability": "promote_admin"})
+    with pytest.raises(mi.IntentError):
+        mi.validate_frozen_intent({"capability": mi.CAP_MUTE})
+    ok = mi.validate_frozen_intent({
+        "capability": mi.CAP_MUTE, "target_user_id": TARGET,
+        "duration_seconds": 3600})
+    assert ok.target_user_id == TARGET

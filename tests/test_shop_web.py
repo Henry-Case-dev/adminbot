@@ -236,19 +236,20 @@ def test_catalog_missing_price_is_not_zero_and_checkout_is_closed_without_provid
     assert set(products) == {"personality", "task", "moderation",
                              "personality_vote", "avatar", "image_generation"}
     task = products["task"]
-    assert task["price_state"] == "missing"
-    assert task["price_xtr"] is None
-    assert task["price_label"] == "Цена не задана"
-    assert task["availability"]["state"] == "not_configured"
-    assert task["availability"]["reasons"] == ["price_missing"]
+    assert task["price_state"] == "configured"
+    assert task["price_xtr"] == 0
+    assert task["price_label"] == "Бесплатно"
+    assert task["availability"]["state"] == "available"
+    assert task["availability"]["reasons"] == []
     # Release 2.58.294 union: the image-generation effect adds a sixth
-    # catalog product. It is listed honestly without a configured price
-    # (no factory starter tier), so checkout stays not_configured.
+    # catalog product. Without a configured price it is free (§price
+    # semantics), not "not configured".
     image = products["image_generation"]
-    assert image["price_state"] == "missing"
-    assert image["price_xtr"] is None
-    assert image["availability"]["state"] == "not_configured"
-    assert image["availability"]["reasons"] == ["price_missing"]
+    assert image["price_state"] == "configured"
+    assert image["price_xtr"] == 0
+    assert image["price_label"] == "Бесплатно"
+    assert image["availability"]["state"] == "available"
+    assert image["availability"]["reasons"] == []
     # F2: витрина обязана знать, что товару нужен prompt (target), иначе
     # checkout корректно упирается в TARGET_UNAVAILABLE без поля ввода.
     assert image["requires_target"] is True
@@ -296,41 +297,38 @@ def test_paid_checkout_creates_existing_invoice_and_reports_awaiting_payment(har
     assert "/paysupport " in order["support"]["command"]
 
 
-def test_missing_price_product_is_not_configured_and_creates_no_order(harness):
+def test_missing_price_product_is_free_and_creates_order_without_invoice(harness):
+    # §price-semantics: отсутствующая цена = бесплатно, без invoice/Stars.
     before = len(harness.harness.service.orders.store.list_by_user(USER_ID))
     resp = harness.post("/api/shop/checkout", headers=headers(USER_ID),
                         json={"product_key": "task"})
     assert resp.status_code == 200
     body = resp.json()
-    assert body["status"] == "not_configured"
-    assert body["reason"] == "price_missing"
-    assert "не задана" in body["message"]
+    assert body["status"] == "authorized_unpaid", body
+    assert body.get("amount_xtr") in (None, 0)
+    assert "invoice_link" not in body
     after = len(harness.harness.service.orders.store.list_by_user(USER_ID))
-    assert after == before
+    assert after == before + 1
 
 
-def test_target_scoped_product_requires_explicit_target(harness):
-    resp = harness.post("/api/shop/checkout", headers=headers(USER_ID),
-                        json={"product_key": "moderation"})
-    assert resp.status_code == 200
-    assert resp.json()["status"] == "target_required"
-
-    resp = harness.post(
-        "/api/shop/checkout", headers=headers(USER_ID),
-        json={"product_key": "moderation",
-              "target": {"action": "mute", "target_user_id": 42}})
-    assert resp.status_code == 200, resp.text
-    body = resp.json()
-    assert body["status"] == "invoice_created", body
-    assert body["amount_xtr"] == 3
-    order = harness.harness.service.orders.store.get(body["order_id"])
-    params = order.quote.terms["params"]
-    assert params["action"] == "mute"
-    assert params["target_user_id"] == 42
-    assert params["chat_id"] == CHAT_ID
+def test_target_scoped_manual_form_is_replaced_by_semantic_intake(harness):
+    # §7.2: ручная форма с mute/kick/delete_message и числовыми id больше не
+    # принимается; заказ здесь не создаётся.
+    for payload in ({"product_key": "moderation"},
+                    {"product_key": "moderation",
+                     "target": {"action": "mute", "target_user_id": 42}}):
+        resp = harness.post("/api/shop/checkout", headers=headers(USER_ID),
+                            json=payload)
+        assert resp.status_code == 200, resp.text
+        body = resp.json()
+        assert body["status"] == "semantic_intake_required", body
+        assert "/api/shop/describe" in body["endpoints"]
+    assert harness.harness.service.orders.store.list_by_user(USER_ID) == []
 
 
 def test_provider_target_unavailable_blocks_sale_before_payment(monkeypatch):
+    # §7.2: модерация больше не продаётся через ручной /checkout — форма
+    # заменена семантическим вводом, который и проверяет доступность цели.
     def unavailable(order):
         return OfferContext(
             chat_id=order.chat_id,
@@ -349,14 +347,10 @@ def test_provider_target_unavailable_blocks_sale_before_payment(monkeypatch):
                   "target": {"action": "mute", "target_user_id": 42}})
     assert resp.status_code == 200
     body = resp.json()
-    assert body["status"] == "offer_unavailable"
-    assert "target_unavailable" in body.get("reasons", [])
+    assert body["status"] == "semantic_intake_required"
     assert h.bot.invoices == []
-    # неудачный provider/quote не оставляет мусорный draft: заказ отменён
-    orders = h.store.list_by_user(USER_ID)
-    assert orders, 'draft был создан до проверки provider'
-    assert all(o.status is OrderStatus.CANCELLED for o in orders), [
-        (o.order_id, o.status) for o in orders]
+    # Никакого заказа/счёта до семантического предпросмотра.
+    assert h.store.list_by_user(USER_ID) == []
 
 
 def test_checkout_without_provider_is_closed_and_never_invoices(monkeypatch):
@@ -488,7 +482,10 @@ def test_admin_view_is_global_admin_only(harness):
     assert "Stars" in body["note"]
     assert "admin bypass" in body["note"]
     products = {p["key"]: p for p in body["products"]}
-    assert products["task"]["price_state"] == "missing"
+    # §price-semantics: отсутствующая цена — бесплатно, не «не настроено».
+    assert products["task"]["price_state"] == "configured"
+    assert products["task"]["price_xtr"] == 0
+    assert products["task"]["price_label"] == "Бесплатно"
     assert products["personality"]["tiers"][1]["price_xtr"] == 25
 
 

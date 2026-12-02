@@ -745,6 +745,16 @@ async def shop_checkout(
     state = _checkout_state(service)
     admin_flag = _is_global_admin(request, user)
     admin_bypass = body.kind == "admin"
+    if body.product_key in {key.value for key in TARGET_SCOPED_PRODUCTS}:
+        # §7.2: ручная форма с mute/kick/delete_message и числовыми id
+        # заменена семантическим вводом; заказ здесь не создаётся.
+        return {
+            "status": "semantic_intake_required",
+            "message": ("Опишите действие словами — тип действия и числовые "
+                        "идентификаторы больше не нужны."),
+            "endpoints": ["/api/shop/describe", "/api/shop/confirm",
+                          "/api/shop/cancel"],
+        }
     if admin_bypass and not admin_flag:
         raise HTTPException(status_code=403,
                             detail="admin bypass доступен только глобальному админу")

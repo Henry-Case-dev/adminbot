@@ -201,7 +201,9 @@ async def test_migration_v53_additive_and_idempotent(tmp_path):
     await db.initialize()
     try:
         cursor = await db.db.execute("PRAGMA user_version")
-        assert (await cursor.fetchone())[0] == SHOP_SCHEMA_VERSION == 53
+        # Текущая голова после v55 (нативные голосования §7/§8.1).
+        assert (await cursor.fetchone())[0] == 55
+        assert SHOP_SCHEMA_VERSION == 53
         cursor = await db.db.execute(
             "SELECT name FROM sqlite_master WHERE type='table' AND name IN "
             "('shop_orders','shop_order_events','shop_ledger',"
@@ -220,15 +222,20 @@ async def test_migration_v53_additive_and_idempotent(tmp_path):
         steps = {step.version: step.name
                  for step in DatabaseService.migration_steps()}
         assert steps[53] == "shop_durable_v53"
+        assert steps[55] == "shop_votes_v55"
 
         # Повтор шага и раннера — no-op; книга миграций без дублей.
         await db._migrate_shop_v53()
         await db._migrate_shop_v53()
+        await db._migrate_shop_votes_v55()
         await db._run_migrations()
         cursor = await db.db.execute("PRAGMA user_version")
-        assert (await cursor.fetchone())[0] == 53
+        assert (await cursor.fetchone())[0] == 55
         cursor = await db.db.execute(
             "SELECT COUNT(*) AS c FROM schema_migrations WHERE version=53")
+        assert (await cursor.fetchone())["c"] == 1
+        cursor = await db.db.execute(
+            "SELECT COUNT(*) AS c FROM schema_migrations WHERE version=55")
         assert (await cursor.fetchone())["c"] == 1
     finally:
         await db.close()
@@ -285,7 +292,7 @@ async def test_v53_head_without_grants_schema_fails_when_grants_merged(
     try:
         await shop_only.initialize()
         cursor = await shop_only.db.execute("PRAGMA user_version")
-        assert (await cursor.fetchone())[0] == 53
+        assert (await cursor.fetchone())[0] == 55
     finally:
         await shop_only.close()
 
@@ -333,7 +340,7 @@ async def test_v51_db_upgrades_to_v53_without_grant_tables(tmp_path):
         await db.db.commit()
         await db._run_migrations()
         cursor = await db.db.execute("PRAGMA user_version")
-        assert (await cursor.fetchone())[0] == 53
+        assert (await cursor.fetchone())[0] == 55
     finally:
         await db.close()
 
@@ -976,11 +983,14 @@ def test_shop_params_registered_without_fake_defaults():
     assert price is not None and price.type == "int"
     assert tiers is not None and tiers.type == "json"
     assert enabled is not None and enabled.type == "bool"
-    # Отсутствие ключа у товара без стартовой лестницы — не 0: каталог не
-    # подставляет цену. У personality/avatar есть заводские тарифы §16.
+    # §price-semantics: отсутствие ключа у товара без стартовой лестницы —
+    # бесплатное использование (0), а не недоступность. У personality/avatar
+    # есть заводские тарифы §16.
     catalog = ShopCatalog(settings=MappingSettings({}))
-    assert catalog.effective(ProductKey.TASK).price_state.value == "missing"
-    assert catalog.effective(ProductKey.TASK).enabled is True
+    task = catalog.effective(ProductKey.TASK)
+    assert task.price_state.value == "configured"
+    assert task.price_xtr == 0
+    assert task.enabled is True
     starter = catalog.effective(ProductKey.PERSONALITY)
     assert starter.price_state.value == "configured"
     assert starter.has_tiers is True

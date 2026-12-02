@@ -342,6 +342,11 @@ def create_app(cache: ConfigCache, control=None, memory=None) -> FastAPI:
     # реального context_provider платный checkout честно закрыт.
     from web.api.shop import shop_router
     app.include_router(shop_router, prefix="/api")
+    # EPIC-LIVING-PERSONALITY §7/§8.1: семантический checkout модерации и
+    # решения конфы (свободный текст → предпросмотр → подтверждение). Ручная
+    # форма с user/message id этим путём больше не принимается.
+    from web.api.shop_votes import shop_votes_router
+    app.include_router(shop_votes_router, prefix="/api")
 
     rendered_index = _render_index()   # один раз at startup (84.21.2)
     rendered_css = _render_app_css()   # F4 10.16: подстановка ?v= в @font-face

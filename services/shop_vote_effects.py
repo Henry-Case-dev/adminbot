@@ -1,0 +1,220 @@
+"""EPIC-LIVING-PERSONALITY §7/§8.1 — реальные исполнители товаров магазина.
+
+Два обработчика, зарегистрированные через существующий
+``services.shop_execution.register_effect``:
+
+* ``moderation`` — собирает проверенное намерение из замороженного заказа,
+  повторно проверяет цель/права бота и публикует нативный опрос через
+  ``services.shop_vote_lifecycle``;
+* ``personality_vote`` — публикует отдельный нативный опрос за коллективную
+  смену личности; применение происходит только после положительного
+  результата в том же жизненном цикле.
+
+Исполнитель НЕ исполняет модерацию и не меняет личность сразу: оплата даёт
+право на публикацию предложения, а эффект — только после голосования и
+повторной проверки grant. Никакого второго планировщика/очереди здесь нет:
+durable ``shop_order_execute`` worker уже проверил gate и списал grant, а
+дальнейшая жизнь опроса идёт durable-строками v55.
+"""
+from __future__ import annotations
+
+import logging
+
+from services import shop_moderation_intent as moderation
+from services import shop_votes as votes
+from services.shop_catalog import AuthorizationSource, ProductKey
+from services.shop_execution import (
+    CHECKPOINT_EFFECT_DELIVERING_PREFIX,
+    ShopEffectFailed,
+)
+from services.shop_orders import OrderStatus
+from services.shop_vote_lifecycle import ShopVoteLifecycle
+
+logger = logging.getLogger(__name__)
+
+PAYMENT_REQUIRED = "payment_required"
+CHAT_REQUIRED = "chat_required"
+INTENT_MISSING = "intent_missing"
+TARGET_INVALID = "target_invalid"
+DELIVERY_UNKNOWN = "delivery_unknown"
+PUBLISH_FAILED = "publish_failed"
+
+
+def _assert_authorized(order) -> None:
+    """Заказ уже оплачен/авторизован и находится в исполнении."""
+    quote = order.quote
+    if quote is None:
+        raise ShopEffectFailed(PAYMENT_REQUIRED)
+    if quote.authorization_source is AuthorizationSource.STARS:
+        if order.payment is None:
+            raise ShopEffectFailed(PAYMENT_REQUIRED)
+    if order.status is not OrderStatus.EXECUTING:
+        raise ShopEffectFailed("order_not_executing")
+
+
+def _checkpoint_cb(checkpoint):
+    async def _before(vote_id: str) -> bool:
+        if checkpoint is None:
+            return False
+        return bool(await checkpoint(
+            f"{CHECKPOINT_EFFECT_DELIVERING_PREFIX}{vote_id}"))
+
+    return _before
+
+
+def _frozen_params(order) -> dict:
+    quote = order.quote
+    if quote is None or not isinstance(quote.terms, dict):
+        return {}
+    params = quote.terms.get("params")
+    return dict(params) if isinstance(params, dict) else {}
+
+
+def _full_proposal(store: votes.ShopVoteStore, params: dict) -> str:
+    """Полный текст предложения: durable-сеанс, затем короткий params."""
+    ref = str(params.get("proposal_ref") or "")
+    if ref:
+        session = store.session(ref)
+        if session is not None and session.proposal_text:
+            return str(session.proposal_text)
+    return str(params.get("proposal") or "")
+
+
+async def _intent_for_order(order, *, store, llm, bot) -> moderation.IntentDraft:
+    params = _frozen_params(order)
+    capability = str(params.get("capability") or "").strip().lower()
+    if capability:
+        # Замороженное typed-намерение уже подтверждено до оплаты: повторно
+        # проверяем только форму и границы.
+        try:
+            return moderation.validate_frozen_intent(params)
+        except moderation.IntentError as exc:
+            raise ShopEffectFailed(exc.reason_code) from exc
+    proposal = _full_proposal(store, params)
+    if not proposal:
+        raise ShopEffectFailed(INTENT_MISSING)
+    # Свободный текст без предварительного разбора: LLM выбирает
+    # зарегистрированную возможность; личность берётся только из reply,
+    # который фиксируется в params до оплаты.
+    parsed = await moderation.parse_intent(llm, proposal)
+    reply = moderation.ReplyTarget(
+        user_id=(params.get("target_user_id")
+                 if isinstance(params.get("target_user_id"), int) else None),
+        username=str(params.get("target_username") or ""),
+        name=str(params.get("target_label") or ""),
+        message_id=(params.get("message_id")
+                    if isinstance(params.get("message_id"), int) else None))
+    intent, reason, _missing = moderation.build_intent(
+        parsed, reply=reply, buyer_user_id=int(order.buyer_user_id),
+        fallback_seconds=(int(order.quote.duration_seconds)
+                          if order.quote and order.quote.duration_seconds else None),
+        max_seconds=7 * 86400, proposal_text=proposal)
+    if intent is None:
+        raise ShopEffectFailed(reason or INTENT_MISSING)
+    return intent
+
+
+def build_moderation_handler(*, bot, store: votes.ShopVoteStore,
+                             lifecycle: ShopVoteLifecycle, llm=None):
+    """Handler ``ProductKey.MODERATION`` (нативная публикация предложения)."""
+
+    async def handler(order, *, grant_id, job_id, action_key,
+                      resume_cursor: str = "", checkpoint=None):
+        del job_id, action_key
+        if order.product_key is not ProductKey.MODERATION:
+            raise ShopEffectFailed("wrong_product")
+        if order.chat_id is None or int(order.chat_id) >= 0:
+            raise ShopEffectFailed(CHAT_REQUIRED)
+        quote = order.quote
+        if quote is None:
+            raise ShopEffectFailed(PAYMENT_REQUIRED)
+        if resume_cursor:
+            # Публикация могла уже произойти: второй sendPoll вслепую
+            # запрещён; исход честно неизвестен.
+            raise ShopEffectFailed(DELIVERY_UNKNOWN)
+        existing = store.find_by_order(
+            order.order_id, int(quote.revision), votes.KIND_MODERATION)
+        if existing is not None:
+            if existing.state == votes.VOTE_PUBLISHING:
+                raise ShopEffectFailed(DELIVERY_UNKNOWN)
+            return f"vote:{existing.vote_id}"
+        _assert_authorized(order)
+        intent = await _intent_for_order(order, store=store, llm=llm,
+                                         bot=bot)
+        needs_restrict, needs_delete = moderation.capability_needs(
+            intent.capability)
+        facts = await moderation.verify_target(
+            bot, chat_id=int(order.chat_id),
+            user_id=intent.target_user_id, needs_restrict=needs_restrict,
+            needs_delete=needs_delete,
+            buyer_user_id=int(order.buyer_user_id))
+        if not facts.ok:
+            raise ShopEffectFailed(f"target:{facts.reason}")
+        if facts.username and not intent.target_username:
+            intent = moderation.IntentDraft(
+                capability=intent.capability,
+                target_user_id=intent.target_user_id,
+                target_label=intent.target_label or facts.name,
+                target_username=facts.username,
+                target_message_id=intent.target_message_id,
+                duration_seconds=intent.duration_seconds,
+                cadence=intent.cadence, reason=intent.reason,
+                proposal_text=intent.proposal_text,
+                revision=intent.revision)
+        result = await lifecycle.publish_moderation(
+            order=order, grant_id=str(grant_id), intent=intent,
+            target_facts=facts,
+            before_send=_checkpoint_cb(checkpoint))
+        if not result.ok:
+            raise ShopEffectFailed(result.reason or PUBLISH_FAILED)
+        logger.info("[shop-vote] moderation poll published | order=%s | "
+                    "vote=%s", order.order_id, result.vote_id)
+        return result.ref
+
+    handler.timeout_seconds = 60.0
+    return handler
+
+
+def build_personality_vote_handler(*, bot, store: votes.ShopVoteStore,
+                                   lifecycle: ShopVoteLifecycle):
+    """Handler ``ProductKey.PERSONALITY_VOTE`` (коллективная смена личности)."""
+
+    async def handler(order, *, grant_id, job_id, action_key,
+                      resume_cursor: str = "", checkpoint=None):
+        del job_id, action_key
+        if order.product_key is not ProductKey.PERSONALITY_VOTE:
+            raise ShopEffectFailed("wrong_product")
+        if order.chat_id is None or int(order.chat_id) >= 0:
+            raise ShopEffectFailed(CHAT_REQUIRED)
+        quote = order.quote
+        if quote is None:
+            raise ShopEffectFailed(PAYMENT_REQUIRED)
+        if resume_cursor:
+            raise ShopEffectFailed(DELIVERY_UNKNOWN)
+        existing = store.find_by_order(
+            order.order_id, int(quote.revision), votes.KIND_PERSONALITY)
+        if existing is not None:
+            if existing.state == votes.VOTE_PUBLISHING:
+                raise ShopEffectFailed(DELIVERY_UNKNOWN)
+            return f"vote:{existing.vote_id}"
+        _assert_authorized(order)
+        params = _frozen_params(order)
+        proposal = _full_proposal(store, params)
+        if not proposal.strip():
+            raise ShopEffectFailed("proposal_missing")
+        result = await lifecycle.publish_personality(
+            order=order, grant_id=str(grant_id), proposal_text=proposal,
+            before_send=_checkpoint_cb(checkpoint))
+        if not result.ok:
+            raise ShopEffectFailed(result.reason or PUBLISH_FAILED)
+        logger.info("[shop-vote] personality poll published | order=%s | "
+                    "vote=%s", order.order_id, result.vote_id)
+        return result.ref
+
+    handler.timeout_seconds = 60.0
+    return handler
+
+
+__all__ = [
+    "build_moderation_handler", "build_personality_vote_handler",
+]
