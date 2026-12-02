@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T11:10:00Z",
+  "updated": "2026-12-04T11:20:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9752,15 +9752,17 @@
     {
       "id": "SHOP-EXEC-PERSONALITY-TASK-01",
       "title": "Исполнители personality и task через управляемые поручения",
-      "status": "PENDING",
+      "status": "BUILDING",
       "priority": "P0",
       "queue_position": 67,
-      "blocked_by": [
-        "DIRECTIVE-01-ENGINE"
-      ],
+      "blocked_by": [],
       "source_path": "plans/owner_inputs/2026-12-04-epic-executors-and-stars.md",
-      "scope": "After the directive engine (v54) is delivered, register real effect handlers for personality and task. They must create durable managed directives/personality changes through the approved engine, accept free semantic input, support long-running actions, temporary personality and emergency stop, and reuse Action Runtime/grants/orders. No hardcoded scenario examples and no second execution loop. Follow SHOP-UI-UX-CONTRACT §5, §6, §11: personality term cards and task preview with human description, no internal terms or JSON plans. Price semantics: NULL or 0 Stars is free; show \"Бесплатно\"/\"Получить\"/\"Запустить\"; availability is separate and must not be derived from price presence; never show \"Цена не задана — покупка невозможна\".",
-      "acceptance": "Paid/unpaid order creates a durable directive that actually executes on schedule; free semantic input compiles without hardcoded templates; temporary personality is bounded and reverts; emergency stop blocks further steps; restart resumes without duplication; live test-chat scenario."
+      "scope": "After the directive engine (v54) is delivered, register real effect handlers for personality and task. They must create durable managed directives/personality changes through the approved engine, accept free semantic input, support long-running actions, temporary personality and emergency stop, and reuse Action Runtime/grants/orders. No hardcoded scenario examples and no second execution loop. Follow SHOP-UI-UX-CONTRACT §5, §6, §11: personality term cards and task preview with human description, no internal terms or JSON plans. Price semantics: NULL or 0 Stars is free; show \"Бесплатно\"/\"Получить\"/\"Запустить\"; availability is separate and must not be derived from price presence; never show \"Цена не задана — покупка невозможна\". Base is now 3d0c0fce0 with the v54 engine live; reuse managed_directives, ShopEffectRegistry, Action Grants and the worker; no second scheduler; free/paid/admin semantics; per-user isolation; no hardcoded phrases.",
+      "acceptance": "Paid/unpaid order creates a durable directive that actually executes on schedule; free semantic input compiles without hardcoded templates; temporary personality is bounded and reverts; emergency stop blocks further steps; restart resumes without duplication; live test-chat scenario.",
+      "execution_state": "dispatched",
+      "assigned_to": "Builder",
+      "assignment": "ses_dca716f1effeRIbVsI6bTWqyw5",
+      "base": "3d0c0fce0 (2.58.296, v54 live)"
     },
     {
       "id": "SHOP-EXEC-AVATAR-01",
