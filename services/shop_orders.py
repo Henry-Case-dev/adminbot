@@ -327,6 +327,15 @@ class OrderStore:
                      statuses: Sequence[OrderStatus] | None = None) -> list[Order]:
         raise NotImplementedError
 
+    def list_all(self, *, limit: int | None = None) -> list[Order]:
+        """Admin journal: every order, newest first.
+
+        Read-only; the admin payment surface must never infer the existence of
+        other buyers' orders from a client-supplied filter, and a store that
+        cannot list cannot be mistaken for "no orders".
+        """
+        raise NotImplementedError
+
 
 class InMemoryOrderStore(OrderStore):
     """Эталонный in-memory store для тестов/dev; НЕ durable production store."""
@@ -377,6 +386,15 @@ class InMemoryOrderStore(OrderStore):
                 result.append(copy.deepcopy(stored))
             result.sort(key=lambda o: (o.created_at, o.order_id))
             return result
+
+    def list_all(self, *, limit: int | None = None) -> list[Order]:
+        with self._lock:
+            result = [copy.deepcopy(stored)
+                      for stored in self._orders.values()]
+        result.sort(key=lambda o: (o.created_at, o.order_id), reverse=True)
+        if limit is not None:
+            result = result[:max(0, int(limit))]
+        return result
 
 
 # ---------------------------------------------------------------------------

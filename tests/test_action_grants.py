@@ -893,3 +893,35 @@ async def test_ordinary_non_grant_tools_are_unaffected(raw_db, monkeypatch):
                          {}).allowed is True
     assert policy.decide(_ctx(), "generate_image",
                          {"prompt": "кот"}).allowed is True
+
+@pytest.mark.asyncio
+async def test_cancel_managed_action_targets_one_live_action(raw_db):
+    """Per-action admin cancel: one action stops, peers/scope keep working."""
+    scope = "chat:%d" % CHAT
+    assert await grants.register_managed_action(
+        raw_db, action_ref="run-1", scope_key=scope)
+    assert await grants.mark_managed_action_running(raw_db, "run-1")
+    assert await grants.register_managed_action(
+        raw_db, action_ref="run-2", scope_key=scope)
+
+    assert await grants.cancel_managed_action(
+        raw_db, "run-1", reason="admin_cancel", actor_user_id=1) is True
+    ok, reason = await grants.managed_action_gate(
+        raw_db, action_ref="run-1", scope_key=scope)
+    assert ok is False
+    assert reason == grants.REASON_MANAGED_ACTION_CANCELLED
+    # The peer action in the same scope is untouched.
+    ok, reason = await grants.managed_action_gate(
+        raw_db, action_ref="run-2", scope_key=scope)
+    assert ok is True and reason == ""
+
+    # Idempotent: a second cancel reports success, not a fake new change.
+    assert await grants.cancel_managed_action(
+        raw_db, "run-1", actor_user_id=1) is True
+    # A finished/cancelled row is not silently overwritten by finish().
+    assert await grants.finish_managed_action(
+        raw_db, "run-1", state="completed") is False
+    assert await grants.managed_action_cancelled(raw_db, "run-1")
+    # Unknown is not a fake success.
+    assert await grants.cancel_managed_action(
+        raw_db, "missing-action", actor_user_id=1) is False

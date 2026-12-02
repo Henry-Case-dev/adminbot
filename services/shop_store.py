@@ -491,6 +491,18 @@ class SQLiteShopStore(OrderStore, PaymentLedger):
             rows = self._conn.execute(sql, params).fetchall()
         return [self._order_from_row(row) for row in rows]
 
+    def list_all(self, *, limit: int | None = None) -> list[Order]:
+        """Durable admin journal: newest first, optional limit."""
+        sql = (f"SELECT {_ORDER_COLUMNS} FROM {SHOP_ORDERS_TABLE} "
+               "ORDER BY created_at DESC, rowid DESC")
+        params: tuple[Any, ...] = ()
+        if limit is not None:
+            sql += " LIMIT ?"
+            params = (max(1, int(limit)),)
+        with self._lock:
+            rows = self._conn.execute(sql, params).fetchall()
+        return [self._order_from_row(row) for row in rows]
+
     def active_slot_orders(self) -> list[Order]:
         """Заказы, чей оплаченный срок может занимать продуктовый слот.
 
