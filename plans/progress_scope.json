@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T05:45:00Z",
+  "updated": "2026-12-04T06:25:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9643,6 +9643,90 @@
       "delivery_state": "COMPLETED_VERIFIED",
       "delivery_result": "Free space 26.7 GB -> 150.0 GB (+123.3 GB). Worktrees: 93.41 GB / 120 entries -> 6.93 GB / 12 entries (88 removed with git worktree remove; the remaining clean/uncontained ones were snapshot-committed to cleanup-snapshot/* branches and removed, so their content survives in git objects). Intelligence cache 23.37 GB removed (reconstructible). accept/p0-hc snapshot-2.58.225.db 4.5 GB removed (stale DB for a closed acceptance; the small json/log evidence kept). Temp/opencode + pytest temp ~4.3 GB, uv/pip caches ~6.3 GB, browser-exports cache ~0.9 GB removed. Preserved: the independent post-migration backup (1.7 GB, the only rollback data), the active release-2-58-295 worktree, Playwright browsers, the authenticated Telegram browser profile, user applications and system files.",
       "delivery_role": "Orchestrator"
+    },
+    {
+      "id": "SHOP-EXEC-MODERATION-VOTE-01",
+      "title": "Реальные исполнители moderation и personality_vote: нативные опросы, дедлайн, принятие, удаление и исполнение",
+      "status": "PENDING",
+      "priority": "P0",
+      "queue_position": 65,
+      "blocked_by": [],
+      "source_path": "plans/owner_inputs/2026-12-04-epic-executors-and-stars.md",
+      "scope": "Implement real ShopEffectRegistry handlers for moderation and personality_vote over the existing Action Runtime, Action Grants, Shop Execution Worker and durable queue. §7: free-form moderation proposal, LLM parsing without an action table or hardcoded examples, preview, authorization, native poll publication, deadline, acceptance, poll deletion, buyer cancellation, admin control, and execution of the concrete moderation capabilities. §8.1: separate collective personality-change vote with native poll and the same lifecycle. No parallel executor/scheduler; reuse shop orders/grants/ledger. Durable poll state must survive restart; any migration must be additive after v53 and sequenced after v54 at assembly.",
+      "acceptance": "Real end-to-end scenario in the test chat: order -> grant -> preview -> native poll -> votes -> deadline/acceptance -> concrete moderation action or personality change; cancellation and emergency stop block execution; restart does not duplicate a poll or action; tests and honest failure states."
+    },
+    {
+      "id": "SHOP-EXEC-IMAGE-CREDITS-01",
+      "title": "Платная генерация изображений по IMAGE-STARS-CREDITS: суточная квота, накопительные пакеты, баланс и списание после доставки",
+      "status": "PENDING",
+      "priority": "P0",
+      "queue_position": 66,
+      "blocked_by": [],
+      "source_path": "plans/owner_inputs/2026-12-04-epic-executors-and-stars.md",
+      "scope": "Reconcile services/shop_image_effect.py with the approved IMAGE-STARS-CREDITS-20261107 contract (plans/current_task.md lines 16299-16490): free personal daily quota, purchasable cumulative generation packages, configurable package size, price 0 Stars support, admin bypass, durable balance, atomic reservation and deduction only after confirmed delivery. Do not substitute package purchases with single-request purchases. Reuse ShopEffectRegistry and the existing artifact creation/delivery path. Close F2 from plans/reports/release-2.58.294-review.md: missing product parameters, matching UI, server-side chat membership/rights check. Keep covers, initiative memes and other free features independent.",
+      "acceptance": "Package purchase and balance survive restart; concurrent generations reserve atomically and cannot overspend; failed/undelivered generation releases the reservation; delivered generation charges exactly once; free daily quota and 0-Star/admin paths work; UI shows the package, balance and price; tests and migration proof if new durable state is required."
+    },
+    {
+      "id": "SHOP-EXEC-PERSONALITY-TASK-01",
+      "title": "Реальные исполнители personality и task: управляемые поручения, свободный ввод, временная личность и аварийная остановка",
+      "status": "PENDING",
+      "priority": "P0",
+      "queue_position": 67,
+      "blocked_by": [
+        "DIRECTIVE-01-ENGINE"
+      ],
+      "source_path": "plans/owner_inputs/2026-12-04-epic-executors-and-stars.md",
+      "scope": "After the directive engine (v54) is delivered, register real effect handlers for personality and task. They must create durable managed directives/personality changes through the approved engine, accept free semantic input, support long-running actions, temporary personality and emergency stop, and reuse Action Runtime/grants/orders. No hardcoded scenario examples and no second execution loop.",
+      "acceptance": "Paid/unpaid order creates a durable directive that actually executes on schedule; free semantic input compiles without hardcoded templates; temporary personality is bounded and reverts; emergency stop blocks further steps; restart resumes without duplication; live test-chat scenario."
+    },
+    {
+      "id": "SHOP-EXEC-AVATAR-01",
+      "title": "Покупка и исполнение аватара: отдельный от личности путь, голосование и административный контроль",
+      "status": "PENDING",
+      "priority": "P0",
+      "queue_position": 68,
+      "blocked_by": [],
+      "source_path": "plans/owner_inputs/2026-12-04-epic-executors-and-stars.md",
+      "scope": "Implement §8.2-8.3: avatar is critically distinct from personality; purchase path, authorization, collective vote where required, execution through the existing runtime and Telegram profile API, admin control and audit. No real charges without the payment conditions; no hidden OFF state after delivery.",
+      "acceptance": "Real purchase/authorization path, vote and avatar replacement in the test scope; failure/rollback does not leave a half-applied profile; admin can inspect and stop; tests."
+    },
+    {
+      "id": "SHOP-ADMIN-CONTROL-01",
+      "title": "Административное управление магазином: цены, тарифы, бесплатные запуски, доступность, активные поручения и аварийная остановка",
+      "status": "PENDING",
+      "priority": "P1",
+      "queue_position": 69,
+      "blocked_by": [
+        "SHOP-EXEC-MODERATION-VOTE-01",
+        "SHOP-EXEC-IMAGE-CREDITS-01",
+        "SHOP-EXEC-PERSONALITY-TASK-01",
+        "SHOP-EXEC-AVATAR-01"
+      ],
+      "source_path": "plans/owner_inputs/2026-12-04-epic-executors-and-stars.md",
+      "scope": "Complete the prescribed admin UI/API for prices, tiers, free runs, product availability, active directives and emergency stop. Ready features must be available after delivery; do not leave hidden OFF/SHADOW states or require manual technical fixes; do not overwrite saved user settings.",
+      "acceptance": "Admin can change price/tier/free runs/availability and see active directives; emergency stop works; effective state is reflected in the storefront and checkout; no user setting is overwritten; UI tests/screenshots."
+    },
+    {
+      "id": "SHOP-SECRET-PROVISION-01",
+      "title": "Безопасно создать и сохранить SHOP_PAYLOAD_SECRET на production без раскрытия и без открытия незавершённых товаров",
+      "status": "PENDING",
+      "priority": "P0",
+      "queue_position": 70,
+      "blocked_by": [],
+      "source_path": "plans/owner_inputs/2026-12-04-epic-executors-and-stars.md",
+      "scope": "Generate a cryptographically strong SHOP_PAYLOAD_SECRET on production, store it persistently with restrictive permissions, never print/log/commit it, never overwrite an existing value or rotate without cause. Do not treat its absence as a Human Gate. Do not open sales of unfinished products and do not perform real charges.",
+      "acceptance": "Secret exists and survives restart; value never appears in logs/reports/LLM context; checkout of an unfinished product stays closed for the real reason (price/executor), not secret_missing; no real Stars charge; health and settings unchanged."
+    },
+    {
+      "id": "REGISTRY-PIN-DECOUPLE-01",
+      "title": "Убрать хрупкую зависимость тестов от абсолютного размера реестра параметров",
+      "status": "PENDING",
+      "priority": "P2",
+      "queue_position": 71,
+      "blocked_by": [],
+      "source_path": "plans/owner_inputs/2026-12-04-epic-executors-and-stars.md",
+      "scope": "Replace len(pc.REGISTRY) == <absolute number> pins with content-based checks (required keys, uniqueness, consumers), keeping meaningful contract assertions. Do not turn this into a large test-system rewrite and do not delay independent development.",
+      "acceptance": "No test depends on the absolute registry size; registry checks still catch missing/duplicate keys and real consumers; full registry test subset green; no product code change."
     }
   ],
   "owner_inputs": [
@@ -16214,7 +16298,7 @@
     "reuse": "existing Tool Router, Tool Loop, Capability Registry, Observer, L1, IntentService, Writer, Scheduler, Delivery and shared Stars contour; no parallel executor, workflow DB or second registry",
     "note": "No second epic row. This nested remaining scope is the single instance; do not start before MODEL-ROUTING-UX-01 production delivery. Examples are verification scenarios, not handlers.",
     "started": "2026-12-01",
-    "next_slice": "2.58.293 assembly review -> deploy (grants v52 + source-reader + media readiness) -> live source-reader and photo checks. Then 2.58.294 with the approved shop money path (v53, strictly after v52) plus the shop backend/web UI slice. Then DIRECTIVE-01 (v54 only after v53) -> EPIC-MODERATION-01 / EPIC-AVATAR-01 -> sections 11-16 gap check and final acceptance. FC-TRUST/UNIFIED-REPLY/VMQ stay paused in a safe state; no new epic.",
+    "next_slice": "2.58.296 directives v54 assembly/review/deploy -> in parallel SHOP-EXEC-MODERATION-VOTE-01 and SHOP-EXEC-IMAGE-CREDITS-01, SHOP-SECRET-PROVISION-01 -> SHOP-EXEC-PERSONALITY-TASK-01 on the delivered v54 -> SHOP-EXEC-AVATAR-01 -> SHOP-ADMIN-CONTROL-01 -> sections 11-16 and final acceptance. FC-TRUST/UNIFIED-REPLY/VMQ stay paused.",
     "post_deploy_test_chat": {
       "status": "DELIVERED",
       "verified_at": "2026-12-01",
@@ -17639,6 +17723,10 @@
       "delivery": {
         "state": "PENDING"
       }
-    }
+    },
+    "owner_inputs": [
+      "plans/owner_inputs/2026-12-04-epic-executors-and-stars.md"
+    ],
+    "shop_functional_status": "NOT COMPLETE. The 2.58.295 release delivered the schema, catalog, storefront, money path and protective layer; real executors exist only for image_generation (single request). personality, task, moderation, personality_vote and avatar have no effect handlers yet. Per owner instruction 2026-12-04 these are the active epic scope; schema/catalog/storefront delivery is not completion of paid functions."
   }
 }
