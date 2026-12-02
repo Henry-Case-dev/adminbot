@@ -530,7 +530,7 @@ async def test_confirmation_token_is_bound_to_real_user():
     other = FakeCallback(f"sp:c:{session.token}", user_id=OTHER, bot=stack.bot)
     await panel_handler.shop_panel_callback(other)
     assert other.answers[-1]["show_alert"] is True
-    assert "устарело" in other.answers[-1]["text"]
+    assert "другого участника" in other.answers[-1]["text"]
     assert stack.bot.invoices == []
     buyer = FakeCallback(f"sp:c:{session.token}", bot=stack.bot)
     await panel_handler.shop_panel_callback(buyer)
@@ -614,7 +614,7 @@ async def test_zero_price_says_free_and_authorizes_without_invoice():
     await panel_handler.shop_panel_callback(card)
     text = card.message.edited[-1][0]
     assert "Бесплатно" in text
-    assert "Получить бесплатно" in flat_labels(card.message)
+    assert "Запустить поручение" in flat_labels(card.message)
     assert "0 ⭐" not in text
     start = FakeCallback("sp:start:task:0", bot=stack.bot)
     await panel_handler.shop_panel_callback(start)
@@ -665,7 +665,7 @@ async def test_missing_price_displays_free_and_never_blocks_purchase():
     assert "Бесплатно" in text
     assert "Цена не задана" not in text
     assert "Услуга временно недоступна" not in text
-    assert "Получить бесплатно" in flat_labels(card.message)
+    assert "Запустить поручение" in flat_labels(card.message)
 
 
 @pytest.mark.asyncio

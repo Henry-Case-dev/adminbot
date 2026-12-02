@@ -66,12 +66,12 @@ def _admin() -> ViewerContext:
 
 @pytest.mark.asyncio
 async def test_migration_v56_is_additive_and_idempotent(tmp_path):
-    # Assembly 2.58.297: v56 is followed by avatar v57; the step under test is
-    # still exactly once and the fresh head is the assembled head (57).
+    # Assembly 2.58.297: v56 is followed by avatar v57; later additive
+    # migrations (panel drafts v58) may follow, but v56 must stay exactly once.
     db = await _db(tmp_path)
     try:
         cur = await db.db.execute("PRAGMA user_version")
-        assert (await cur.fetchone())[0] == 57
+        assert (await cur.fetchone())[0] >= 57
         for table in (image_credits.LOTS_TABLE,
                       image_credits.RESERVATIONS_TABLE,
                       image_credits.FREE_USAGE_TABLE):
@@ -113,7 +113,7 @@ async def test_v53_copy_upgrades_to_v57_additively(tmp_path):
     await upgraded.initialize()
     try:
         cur = await upgraded.db.execute("PRAGMA user_version")
-        assert (await cur.fetchone())[0] == 57
+        assert (await cur.fetchone())[0] >= 57
         cur = await upgraded.db.execute(
             "SELECT name FROM sqlite_master WHERE type='table' AND name IN "
             "(?, ?, ?, 'shop_orders')",
