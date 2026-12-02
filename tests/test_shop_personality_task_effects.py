@@ -296,6 +296,23 @@ async def test_personality_rejects_targetless_or_unpaid_order(tmp_path):
 
 
 @pytest.mark.asyncio
+async def test_personality_without_description_fails_before_side_effects(
+        tmp_path):
+    stack = await Stack(tmp_path).init()
+    order, grant = await stack.order(
+        ProductKey.PERSONALITY, target={}, duration=3600)
+    effect = PersonalityEffect(
+        db=stack.db, overrides=stack.overrides, now_fn=lambda: NOW)
+    from services.shop_execution import ShopEffectFailed
+    with pytest.raises(ShopEffectFailed) as err:
+        await effect.handler(order, grant_id=grant, job_id="j",
+                             action_key="a")
+    assert err.value.reason_code == "target_missing"
+    assert await _count_directives(stack.db) == 0
+    assert await stack.overrides.get(CHAT) is None
+
+
+@pytest.mark.asyncio
 async def test_personality_maintenance_clears_on_expiry_and_stop(
         tmp_path, monkeypatch):
     stack = await Stack(tmp_path).init()
@@ -432,6 +449,8 @@ async def test_task_one_off_multi_step_delayed_and_addressed_execute(tmp_path):
     plan = _task_plan(
         steps=[{"action": "tool", "tool": "generate_image",
                 "arguments": {"prompt": "cat"}},
+               {"action": "tool", "tool": "fact_check",
+                "arguments": {"query": "cat facts"}},
                {"action": "deliver", "text": "готово", "reply_to": 55}],
         trigger={"kind": "at", "at": int(NOW.timestamp()) + 60},
         targets={"addressed_user_id": 4242},
@@ -447,10 +466,11 @@ async def test_task_one_off_multi_step_delayed_and_addressed_execute(tmp_path):
     # Not due yet.
     assert (await runner.run_due(now=NOW.timestamp() + 30)) == []
     due = await runner.run_due(now=NOW.timestamp() + 61)
-    assert due and due[0].steps_run == 2
-    assert [c[0]["action"] for c in executor.calls] == ["tool", "deliver"]
+    assert due and due[0].steps_run == 3
+    assert [c[0]["action"] for c in executor.calls] == [
+        "tool", "tool", "deliver"]
     assert executor.calls[0][1].targets["addressed_user_id"] == 4242
-    assert executor.calls[1][1].chat_id == CHAT
+    assert executor.calls[2][1].chat_id == CHAT
 
 
 @pytest.mark.asyncio
@@ -614,6 +634,102 @@ async def test_grants_include_managed_directive_capability(tmp_path):
     assert stored is not None
     assert "managed_directive" in stored.capabilities
     assert "shop_core_override" in stored.capabilities
+
+
+# ---------------------------------------------------------------------------
+# Real worker/registry path (the only scheduler: task_jobs + shop worker)
+# ---------------------------------------------------------------------------
+
+async def _worker_stack(stack):
+    from services.shop_execution import (
+        ShopEffectRegistry, ShopOrderExecuteWorker,
+    )
+    from services.shop_runtime import TaskJobExecutionQueue
+
+    queue = TaskJobExecutionQueue(stack.db, stack.grants)
+    effects = ShopEffectRegistry()
+    worker = ShopOrderExecuteWorker(
+        store=stack.store, orders=stack.orders, grants=stack.grants,
+        effects=effects, db=stack.db, now_fn=lambda: NOW)
+    return queue, effects, worker
+
+
+@pytest.mark.asyncio
+async def test_personality_effect_runs_through_real_worker(tmp_path, monkeypatch):
+    stack = await Stack(tmp_path).init()
+    _on_core_override(monkeypatch, stack.overrides)
+    text = "Ты бодрый радиоведущий, споришь о музыке."
+    order, grant = await stack.order(
+        ProductKey.PERSONALITY, target={"text": text}, duration=3600)
+    queue, effects, worker = await _worker_stack(stack)
+    effect = PersonalityEffect(
+        db=stack.db, overrides=stack.overrides, now_fn=lambda: NOW)
+    effects.register(ProductKey.PERSONALITY, effect.handler)
+    later = PersonalityEffect(
+        db=stack.db, overrides=stack.overrides,
+        now_fn=lambda: NOW + timedelta(hours=2))
+    worker._extra_maintainers = (later.maintain,)
+    try:
+        job_id = await queue.enqueue(stack.store.get(order.order_id), grant)
+        assert job_id
+        results = await worker.tick()
+        assert results and results[0].status == "completed"
+        assert results[0].executed is True
+        delivered = stack.store.get(order.order_id)
+        assert delivered.status is OrderStatus.DELIVERED
+        assert delivered.execution_ref.startswith("directive:")
+        core = await prompt_composer.resolve_core_ref(CHAT)
+        assert core.source == "temporary" and core.text == text
+        # A second tick/restart must not apply or execute anything twice.
+        assert await worker.tick() == []
+        assert await _count_directives(stack.db) == 1
+        # The worker's maintenance hook restores the ordinary Core on expiry.
+        outcome = await worker.maintain()
+        assert outcome["extra_0"]
+        assert await stack.overrides.get(CHAT) is None
+        assert (await prompt_composer.resolve_core_ref(CHAT)).source \
+            != "temporary"
+    finally:
+        worker.close()
+        await stack.db.close()
+        stack.store.close()
+
+
+@pytest.mark.asyncio
+async def test_task_effect_runs_through_real_worker(tmp_path):
+    stack = await Stack(tmp_path).init()
+    plan = _task_plan(
+        steps=[{"action": "deliver", "text": "готово", "reply_to": 55}],
+        trigger={"kind": "at", "at": int(NOW.timestamp()) + 60},
+        limits={"max_runs": 1},
+        targets={"addressed_user_id": 4242})
+    order, grant = await stack.order(
+        ProductKey.TASK, target={"text": "напомни", "plan": plan}, duration=0)
+    queue, effects, worker = await _worker_stack(stack)
+    effects.register(ProductKey.TASK, TaskEffect(
+        db=stack.db, now_fn=lambda: NOW).handler)
+    try:
+        job_id = await queue.enqueue(stack.store.get(order.order_id), grant)
+        assert job_id
+        results = await worker.tick()
+        assert results and results[0].status == "completed"
+        delivered = stack.store.get(order.order_id)
+        assert delivered.status is OrderStatus.DELIVERED
+        assert delivered.execution_ref.startswith("directive:")
+        directive = await managed_directives.get_directive(
+            stack.db, delivered.execution_ref.split(":", 1)[1])
+        assert directive is not None and directive.state == "active"
+        executor = RecordingExecutor()
+        runner = managed_directives.DirectiveRunner(
+            stack.db, executor=executor, worker_id="worker-task")
+        assert await runner.run_due(now=NOW.timestamp() + 30) == []
+        await runner.run_due(now=NOW.timestamp() + 61)
+        assert [c[0]["action"] for c in executor.calls] == ["deliver"]
+        assert executor.calls[0][1].targets["addressed_user_id"] == 4242
+    finally:
+        worker.close()
+        await stack.db.close()
+        stack.store.close()
 
 
 # ---------------------------------------------------------------------------
