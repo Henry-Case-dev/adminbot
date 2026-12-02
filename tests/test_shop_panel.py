@@ -217,8 +217,8 @@ class FakeEffect:
 
 
 def make_stack(*, effects=None, values=None, access=None, vote=None,
-               catalog=None):
-    store = SQLiteShopStore(":memory:")
+               catalog=None, store=None, claim_port=None, now_fn=None):
+    store = store or SQLiteShopStore(":memory:")
     catalog = catalog or ShopCatalog(settings=MappingSettings(
         values if values is not None else settings_values()))
     orders = OrderService(store, catalog, reservation_ttl=timedelta(minutes=15))
@@ -233,7 +233,8 @@ def make_stack(*, effects=None, values=None, access=None, vote=None,
         vote_port=vote or FakeVote(),
         effects=effects,
         module_gate=None,
-        now_fn=lambda: NOW,
+        claim_port=claim_port,
+        now_fn=now_fn or (lambda: NOW),
     )
     service = ShopPaymentService(
         order_service=orders, catalog=catalog, ledger=store, bot=bot,
@@ -379,8 +380,8 @@ async def test_home_panel_exact_grid_and_no_showcase_without_mini_app():
     assert kwargs.get("parse_mode") == "HTML"
     assert flat_labels(message) == [
         "🧠 Личность", "📋 Поручение", "⚖️ Модерация", "🗳 Решение конфы",
-        "👤 Аватар", "🎨 Генерации", "Мои покупки", "Активные действия",
-        "Закрыть",
+        "👤 Аватар", "🎨 Генерации", "Мои покупки", "История",
+        "Активные действия", "Обновить", "Закрыть",
     ]
     assert "Открыть витрину" not in flat_labels(message)
 
@@ -394,14 +395,17 @@ async def test_home_panel_output_replaces_legacy_technical_list():
     await panel_handler.open_shop_panel(message)
     text = message.answers[-1][0]
     assert text.startswith("🛒 <b>Магазин Adminbot</b>")
-    for line in ("🧠 <b>Личность</b>", "📋 <b>Поручение</b>",
-                 "⚖️ <b>Модерация</b>", "🗳 <b>Решение конфы</b>",
-                 "👤 <b>Аватар</b>", "🎨 <b>Генерации</b>"):
-        assert line in text
+    # Empty live state is one compact line, not six static catalog sections.
+    assert "Сейчас нет активных услуг." in text
+    assert "Сейчас активно" not in text
+    assert "Недавно завершено" not in text
     for legacy in ("Магазин Adminbot:", "(personality)", "(task)",
                    "цена не настроена", "исполнитель недоступен",
                    "Купить: /shop buy", "user_id="):
         assert legacy not in text
+    assert "sp:p:personality" in flat_data(message)
+    assert "sp:p:task" in flat_data(message)
+    assert "sp:hist" in flat_data(message)
 
 
 @pytest.mark.asyncio

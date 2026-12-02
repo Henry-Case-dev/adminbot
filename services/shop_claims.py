@@ -935,7 +935,11 @@ def build_conflict_view(specs: Sequence[ClaimSpec],
                     required_xtr=required_xtr,
                     factor_millis=int(factor_millis),
                     tier_price_xtr=tier_price_xtr, biddable=False,
-                    protected=True, protected_reason=REASON_PROTECTED_CLAIM,
+                    protected=True,
+                    protected_reason=(
+                        REASON_VOTE_IN_PROGRESS
+                        if claim.state is ClaimState.PENDING
+                        else REASON_PROTECTED_CLAIM),
                     revision=int(claim.revision), mode=claim.mode,
                     value=dict(claim.value or {}))
             elif claim.state is ClaimState.PENDING:

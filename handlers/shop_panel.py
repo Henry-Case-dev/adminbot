@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import logging
+from datetime import datetime, timezone
 from typing import Any
 
 from aiogram import F, Router, types
@@ -215,6 +216,132 @@ async def _show_done_order(callback, service, session) -> None:
 
 
 # ---------------------------------------------------------------------------
+# live state assembly (SHOP-DYNAMIC-PANEL-01)
+# ---------------------------------------------------------------------------
+def _now() -> datetime:
+    """Single clock seam for live remaining-time/recency rendering."""
+    return datetime.now(timezone.utc)
+
+
+def _order_in_chat(order, chat_id: int) -> bool:
+    allowed = {int(value) for value in
+               (getattr(order, "chat_id", None),
+                getattr(order, "origin_chat_id", None))
+               if value is not None}
+    return int(chat_id) in allowed
+
+
+def _chat_orders(service, chat_id: int) -> list:
+    """Durable chat orders, newest first; no technical id is rendered."""
+    store = getattr(getattr(service, "orders", None), "store", None)
+    reader = getattr(store, "list_by_chat", None)
+    try:
+        if callable(reader):
+            return list(reader(int(chat_id)))
+        # Test double without the chat read: filter the durable journal.
+        all_orders = getattr(store, "list_all", None)
+        if callable(all_orders):
+            return [order for order in all_orders()
+                    if _order_in_chat(order, chat_id)]
+    except Exception:      # noqa: BLE001 — panel stays readable without it
+        logger.warning("[shop-panel] chat orders read failed", exc_info=True)
+    return []
+
+
+def _vote_store():
+    try:
+        from handlers.shop_votes import get_shop_intake, get_shop_lifecycle
+    except Exception:      # noqa: BLE001 — votes unavailable = no vote rows
+        return None
+    store = getattr(get_shop_lifecycle(), "store", None)
+    if store is None:
+        intake = get_shop_intake()
+        store = getattr(intake, "store", None) or getattr(
+            intake, "_store", None)
+    return store
+
+
+def _open_votes(chat_id: int) -> tuple:
+    store = _vote_store()
+    reader = getattr(store, "open_for_scope", None)
+    if not callable(reader):
+        return ()
+    try:
+        records = list(reader(f"chat:{int(chat_id)}"))
+        records += list(reader("global"))
+    except Exception:      # noqa: BLE001 — no vote state = no vote rows
+        logger.info("[shop-panel] vote state read failed", exc_info=True)
+        return ()
+    unique: list = []
+    seen: set[str] = set()
+    for record in records:
+        vote_id = str(getattr(record, "vote_id", "") or "")
+        if not vote_id or vote_id in seen:
+            continue
+        seen.add(vote_id)
+        unique.append(record)
+    return tuple(unique)
+
+
+def _slot_holders(views) -> dict[str, str]:
+    """Claim holder per product from the server-computed conflict view."""
+    holders: dict[str, str] = {}
+    for view in views:
+        for offer in view.offers:
+            conflict = getattr(offer, "conflict", None)
+            holder = str(getattr(conflict, "holder_order_id", "") or "")
+            if holder:
+                holders[view.product.key.value] = holder
+                break
+    return holders
+
+
+async def _member_names(bot, chat_id: int,
+                        user_ids) -> dict[int, str]:
+    """Human initiator labels; a failed lookup never becomes a numeric id."""
+    names: dict[int, str] = {}
+    if bot is None:
+        return names
+    for user_id in sorted({int(value) for value in user_ids
+                           if value is not None}):
+        try:
+            member = await bot.get_chat_member(
+                chat_id=int(chat_id), user_id=user_id)
+        except Exception:      # noqa: BLE001 — fallback label is used
+            continue
+        user = getattr(member, "user", None)
+        name = " ".join(filter(None, [
+            str(getattr(user, "first_name", "") or ""),
+            str(getattr(user, "last_name", "") or "")])).strip()
+        if not name:
+            name = str(getattr(user, "username", "") or "").strip()
+        if name:
+            names[user_id] = name
+    return names
+
+
+async def _load_live(service, views, bot, user_id: int,
+                     chat_id: int) -> panel.PanelLive:
+    orders = _chat_orders(service, chat_id)
+    live_ids = await _live_effect_ids(orders)
+    votes = _open_votes(chat_id)
+    holders = _slot_holders(views)
+    moment = _now()
+    state = panel.live_state(
+        orders, live_order_ids=live_ids, votes=votes,
+        slot_holders=holders, viewer_user_id=user_id, now=moment)
+    user_ids = {entry.user_id for entry in
+                (*state.active, *state.in_process, *state.recent)}
+    names = await _member_names(bot, chat_id, user_ids)
+    if names:
+        state = panel.live_state(
+            orders, live_order_ids=live_ids, votes=votes,
+            slot_holders=holders, names=names, viewer_user_id=user_id,
+            now=moment)
+    return state
+
+
+# ---------------------------------------------------------------------------
 # command
 # ---------------------------------------------------------------------------
 @shop_panel_router.message(Command("shop"), _is_bare_shop)
@@ -235,7 +362,10 @@ async def open_shop_panel(message: types.Message) -> None:
     except PanelUnavailable as exc:
         await _reply(message, str(exc))
         return
-    view = panel.home_view(views, showcase_url=_showcase_url())
+    live = await _load_live(service, views, getattr(message, "bot", None),
+                            int(user.id), int(chat.id))
+    view = panel.home_view(views, showcase_url=_showcase_url(),
+                           live=live, now=_now())
     try:
         await message.answer(view.text, parse_mode="HTML",
                              reply_markup=_keyboard(view))
@@ -337,6 +467,9 @@ async def shop_panel_callback(callback: types.CallbackQuery) -> None:
                                  action.order_id)
         elif action.kind == "mine":
             await _handle_mine(callback, service, user_id)
+        elif action.kind == "history":
+            await _handle_history(callback, service, user_id, chat_id,
+                                  action.page)
         elif action.kind == "active":
             await _handle_active(callback, service, user_id)
         elif action.kind == "cancel_order":
@@ -358,7 +491,10 @@ async def shop_panel_callback(callback: types.CallbackQuery) -> None:
 
 async def _handle_home(callback, service, user_id: int, chat_id: int) -> None:
     views = await _load_views(service, user_id, chat_id)
-    view = panel.home_view(views, showcase_url=_showcase_url())
+    live = await _load_live(service, views, _bot_of(callback), user_id,
+                            chat_id)
+    view = panel.home_view(views, showcase_url=_showcase_url(),
+                           live=live, now=_now())
     await _edit_message(callback.message, view)
     await _answer(callback)
 
@@ -375,7 +511,27 @@ async def _handle_product(callback, service, user_id: int, chat_id: int,
         await _answer(callback, "Товар не найден. Откройте /shop заново.",
                       alert=True)
         return
-    await _edit_message(callback.message, panel.product_view(view))
+    live = await _load_live(service, views, _bot_of(callback), user_id,
+                            chat_id)
+    await _edit_message(callback.message, panel.product_view(
+        view, live=live, viewer_user_id=user_id, now=_now()))
+    await _answer(callback)
+
+
+async def _handle_history(callback, service, user_id: int, chat_id: int,
+                          page: int | None = None) -> None:
+    orders = _chat_orders(service, chat_id)
+    live_ids = await _live_effect_ids(orders)
+    moment = _now()
+    entries = panel.history_entries(orders, live_order_ids=live_ids,
+                                    viewer_user_id=user_id, now=moment)
+    items, index, pages = panel.history_page(entries, page or 0)
+    names = await _member_names(_bot_of(callback), chat_id,
+                                {entry.user_id for entry in items})
+    view = panel.history_view(items, page=index, pages=pages,
+                              names=names, viewer_user_id=user_id,
+                              now=moment)
+    await _edit_message(callback.message, view)
     await _answer(callback)
 
 
@@ -869,10 +1025,14 @@ async def _handle_back(callback, service, user_id: int, chat_id: int,
         view = next((item for item in views
                      if item.product.key is session.product_key), None)
         if view is not None and session.panel_message_id:
+            live = await _load_live(service, views, _bot_of(callback),
+                                    user_id, chat_id)
+            card = panel.product_view(view, live=live,
+                                      viewer_user_id=user_id, now=_now())
             await callback.bot.edit_message_text(
                 chat_id=chat_id, message_id=session.panel_message_id,
-                text=panel.product_view(view).text, parse_mode="HTML",
-                reply_markup=_keyboard(panel.product_view(view)))
+                text=card.text, parse_mode="HTML",
+                reply_markup=_keyboard(card))
     except Exception:      # noqa: BLE001
         logger.info("[shop-panel] back panel refresh failed", exc_info=True)
     # Удалить/погасить персональное сообщение.
@@ -1298,9 +1458,10 @@ async def _live_effect_ids(orders) -> set[str]:
     return live
 
 
-def _active_with_live(orders, live_ids: set[str]):
+def _active_with_live(orders, live_ids: set[str], *,
+                      now: datetime | None = None):
     """Активные по сроку + доставленные заказы с живой directive/overlay."""
-    active = panel.active_orders(orders)
+    active = panel.active_orders(orders, now=now)
     seen = {order.order_id for order in active}
     for order in orders:
         if (order.order_id in live_ids
@@ -1332,11 +1493,12 @@ async def _handle_active(callback, service, user_id: int) -> None:
                                 "Попробуйте позже.", alert=True)
         return
     live_ids = await _live_effect_ids(orders)
-    active = _active_with_live(orders, live_ids)
+    active = _active_with_live(orders, live_ids, now=_now())
     if not active:
         await _answer(callback, "Активных действий пока нет.", alert=True)
         return
-    view = panel.active_view(active, stoppable_order_ids=live_ids)
+    view = panel.active_view(active, now=_now(),
+                             stoppable_order_ids=live_ids)
     sent = await _send_private(callback, view)
     if sent is not None:
         _remember_active_surface(user_id, int(user_id),
@@ -1394,7 +1556,9 @@ async def _refresh_active_surface(callback, service, user_id: int,
     try:
         orders = service.orders.list_by_user(int(user_id))
         live_ids = await _live_effect_ids(orders)
-        view = panel.active_view(_active_with_live(orders, live_ids),
+        view = panel.active_view(_active_with_live(orders, live_ids,
+                                                   now=_now()),
+                                 now=_now(),
                                  stoppable_order_ids=live_ids)
         if int(chat_id) == int(user_id):
             await _edit_message(callback.message, view)
