@@ -1050,6 +1050,7 @@ async def on_startup():
             RolesAccessPort as _ShopAccess,
             ShopContextProvider as _ShopContext,
             StoreSlotPort as _ShopSlots,
+            TelegramMembershipPort as _ShopMembership,
         )
         from services.shop_execution import (
             ShopOrderExecuteWorker as _ShopExecuteWorker,
@@ -1091,7 +1092,9 @@ async def on_startup():
                                 bot_user_id=getattr(bot, "id", None)))
         _shop_context = _ShopContext(
             catalog=_shop_catalog,
-            access_port=_ShopAccess(),
+            # ACL ролей + проверка реального членства в запрошенном чате:
+            # клиентский X-Chat-Id сам по себе больше не авторизует покупку.
+            access_port=_ShopAccess(_ShopMembership(bot)),
             slot_port=_ShopSlots(_shop_store),
             vote_port=_ShopVotes(bot),
             effects=_shop_effects,

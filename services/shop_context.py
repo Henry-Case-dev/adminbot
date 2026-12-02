@@ -72,6 +72,24 @@ class VotePort(Protocol):
     async def available(self, chat_id: int | None) -> bool: ...
 
 
+@dataclass(frozen=True)
+class MembershipResult:
+    """Server-side membership fact for a buyer in the requested chat.
+
+    ``verified=False`` is always fail-closed: the checkout/purchase path must
+    not proceed on a client-supplied ``X-Chat-Id`` alone. ``reason`` is a
+    typed, value-free diagnostic (never a Telegram payload).
+    """
+
+    verified: bool
+    status: str = ""
+    reason: str = ""
+
+
+class MembershipPort(Protocol):
+    async def verify(self, *, user_id: int, chat_id: int) -> MembershipResult: ...
+
+
 class EffectAvailabilityPort(Protocol):
     def available(self, product_key: ProductKey | str) -> bool: ...
 
@@ -266,8 +284,63 @@ class ShopContextProvider:
 # ---------------------------------------------------------------------------
 # production ports
 # ---------------------------------------------------------------------------
+class TelegramMembershipPort:
+    """Membership/rights fact from the existing Telegram Bot API path.
+
+    Uses ``bot.get_chat_member`` (the same source ``BotVotePort`` already
+    relies on). Only a real positive member state authorizes a group-chat
+    purchase; any error, missing API or non-member state is fail-closed.
+    Private chats (``chat_id >= 0``) are not checked here: the requester is
+    already authenticated by signed initData and the chat id equals the user.
+    """
+
+    _MEMBER_STATES = frozenset({"creator", "administrator", "member"})
+
+    def __init__(self, bot) -> None:
+        self._bot = bot
+
+    async def verify(self, *, user_id: int,
+                     chat_id: int) -> MembershipResult:
+        try:
+            chat = int(chat_id)
+            uid = int(user_id)
+        except (TypeError, ValueError):
+            return MembershipResult(False, reason="membership_invalid")
+        if chat >= 0:
+            return MembershipResult(False, reason="membership_not_group")
+        getter = getattr(self._bot, "get_chat_member", None)
+        if not callable(getter):
+            return MembershipResult(False, reason="membership_unavailable")
+        try:
+            member = await getter(chat_id=chat, user_id=uid)
+        except Exception:      # noqa: BLE001 — API недоступен = отказ
+            logger.warning("[shop] membership check failed — closed | chat=%s",
+                           chat, exc_info=True)
+            return MembershipResult(False, reason="membership_unavailable")
+        raw_status = getattr(member, "status", "")
+        status = str(getattr(raw_status, "value", raw_status) or "")
+        if status in self._MEMBER_STATES:
+            return MembershipResult(True, status=status)
+        if status == "restricted" and bool(getattr(member, "is_member", False)):
+            return MembershipResult(True, status=status)
+        return MembershipResult(False, status=status,
+                                reason="membership_not_member")
+
+
 class RolesAccessPort:
-    """Существующий ACL: ``services.roles.access_for`` (strict, fail-closed)."""
+    """Существующий ACL + server-side membership проверка группы.
+
+    ACL (``services.roles.access_for``, strict) остаётся авторитетным для
+    ролей; он НЕ заменяется и не ослабляется. Но ``X-Chat-Id`` приходит от
+    клиента, поэтому для группового чата дополнительно проверяется реальное
+    членство покупателя через Telegram Bot API. Без проверяемого членства
+    покупка закрывается (fail-closed). Глобальный админ с действующим ACL
+    сохраняет свой admin-bypass без membership-требования; ЛС не проверяется
+    (идентичность уже подтверждена подписью initData).
+    """
+
+    def __init__(self, membership: MembershipPort | None = None) -> None:
+        self._membership = membership
 
     async def snapshot(self, user_id: int,
                        chat_id: int | None) -> AccessSnapshot:
@@ -279,6 +352,17 @@ class RolesAccessPort:
             global_admin_acl=bool(getattr(ctx, "is_global_admin", False)),
             is_chat_admin=bool(getattr(ctx, "is_local_admin", False)),
         )
+        if (chat_id is not None and int(chat_id) < 0
+                and not viewer.is_global_admin):
+            if self._membership is None:
+                logger.warning("[shop] membership port missing — closed | "
+                               "chat=%s", chat_id)
+                return AccessSnapshot(False, viewer, "membership_unavailable")
+            result = await self._membership.verify(
+                user_id=int(user_id), chat_id=int(chat_id))
+            if not result.verified:
+                return AccessSnapshot(False, viewer,
+                                      result.reason or "membership_unverified")
         return AccessSnapshot(True, viewer)
 
 
@@ -393,9 +477,12 @@ __all__ = [
     "BotVotePort",
     "EffectAvailabilityPort",
     "GrantsModuleGate",
+    "MembershipPort",
+    "MembershipResult",
     "ModuleGatePort",
     "RolesAccessPort",
     "ShopContextProvider",
+    "TelegramMembershipPort",
     "SlotPort",
     "SlotState",
     "StoreSlotPort",

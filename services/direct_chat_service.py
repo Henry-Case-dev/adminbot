@@ -4174,10 +4174,10 @@ def _evidence_explicit_request(query: str,
     * ``recheck`` — optional-поле плана L1 (решение Architect «г»): просьба
       проверить заново/освежить, для которой детерминированного детектора нет;
       только ДОБАВЛЯЕТ проверку;
-    * ``read_source`` — поручение читать код/файл; инструмента нет до
-      EVOL-SRC, поэтому политика честно вернёт ``capability_not_ready``
-      только когда такое поручение реально распознано (сейчас — никогда,
-      детектор не заводится).
+    * ``read_source`` — поручение читать код/файл. Словарного детектора нет;
+      структурный сигнал — объявленная планом capability ``source_code``
+      (``_planned_read_capabilities`` в ``evidence_policy``), и политика
+      сохраняет её как обязательную, не подменяя веб-поиском.
 
     Review-fix 5 (reviewer BLOCKER-2, §1.2 п.2 + §3.3): явная просьба
     перепроверить обязана снимать reuse. Сигнал берётся из СУЩЕСТВУЮЩЕГО
@@ -4401,7 +4401,10 @@ async def _evidence_context(chat_id: int, required_caps=(), *,
     try:
         from services import capability_registry as _capsreg
         for cap in tuple(required_caps or ()):
-            name = str(cap or "").strip().lower()
+            # Evidence namespace (``source_read``) vs tool/plan namespace
+            # (``source_code``): canonicalise before reading registry state so a
+            # planned source capability resolves to its real state.
+            name = _evp.canonical_capability(cap)
             registry_id = _EVIDENCE_CAP_REGISTRY.get(name)
             if not registry_id:
                 continue
@@ -4414,7 +4417,7 @@ async def _evidence_context(chat_id: int, required_caps=(), *,
                 getattr(state, "status", ""))
     except Exception:      # pragma: no cover - защитная ветка
         for cap in tuple(required_caps or ()):
-            states.setdefault(str(cap or "").strip().lower(),
+            states.setdefault(_evp.canonical_capability(cap),
                               (False, _evp.BLOCK_CAPABILITY_NOT_READY))
     return _evp.EvidenceContext(
         network_allowed=network, capabilities=states,

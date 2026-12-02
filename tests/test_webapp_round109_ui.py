@@ -236,9 +236,10 @@ class TestCatalog109:
         # MODEL-ROUTING-UX-01 §0.3: +6 REGISTRY (service primary/reserve
         # base_url/model_name + 2 keys), +1 GROUPS/_TAB_BY_GROUP
         # (models_service) → 674/122/120/23/477; LP-12-B +2 flags/+1 group →
-        # 676/123/121/23/477.
-        assert len(pc.REGISTRY) == 676
+        # 692/123/121/23/478; EPIC-SHOP-01 +16 / shop enablement +3 →
+        # 695/123/121/23/478.
+        assert len(pc.REGISTRY) == 695
         assert len(pc.GROUPS) == 123
         assert len(pc._TAB_BY_GROUP) == 121
         assert len(pc.TAB_RULES) == 23
-        assert len({f.name for f in dataclasses.fields(Settings)}) == 477  # CFG-06 v2 (5af56d8b): +3 поля фактчек-конвейера, пересанкционировано 20.10 ; MENU-01 (f8f11a01): +3 MINI_APP_* (deep-link mode/registration confirmed/short name, env-only) -> 471
+        assert len({f.name for f in dataclasses.fields(Settings)}) == 478  # CFG-06 v2 (5af56d8b): +3 поля фактчек-конвейера, пересанкционировано 20.10 ; MENU-01 (f8f11a01): +3 MINI_APP_* (deep-link mode/registration confirmed/short name, env-only) -> 471

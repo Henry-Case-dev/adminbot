@@ -169,10 +169,20 @@ def _provider(order):
     )
 
 
+def _image_catalog(*, price: int = 10, enabled: bool = True) -> ShopCatalog:
+    values = {
+        "shop.products.personality.price_xtr": 100,
+        "shop.products.image_generation.price_xtr": price,
+        "shop.products.image_generation.enabled": enabled,
+    }
+    return ShopCatalog(settings=MappingSettings(values))
+
+
 class _Harness:
     def __init__(self, *, with_provider: bool = True,
-                 with_secret: bool = True, provider=None) -> None:
-        self.catalog = _catalog()
+                 with_secret: bool = True, provider=None,
+                 catalog: ShopCatalog | None = None) -> None:
+        self.catalog = catalog or _catalog()
         self.store = InMemoryOrderStore()
         self.orders = OrderService(self.store, self.catalog)
         self.ledger = InMemoryPaymentLedger()
@@ -239,6 +249,10 @@ def test_catalog_missing_price_is_not_zero_and_checkout_is_closed_without_provid
     assert image["price_xtr"] is None
     assert image["availability"]["state"] == "not_configured"
     assert image["availability"]["reasons"] == ["price_missing"]
+    # F2: витрина обязана знать, что товару нужен prompt (target), иначе
+    # checkout корректно упирается в TARGET_UNAVAILABLE без поля ввода.
+    assert image["requires_target"] is True
+    assert image["requires_prompt"] is True
     personality = products["personality"]
     assert personality["price_state"] == "configured"
     assert [t["price_xtr"] for t in personality["tiers"]] == [10, 25, 50]
@@ -571,6 +585,89 @@ def test_orders_ledger_failure_is_honest_error_not_paid_status(
     assert body["orders"] == []
     assert body["error"] == "orders_unavailable"
     assert "возврат" in body["detail"]
+
+
+def _client_for(monkeypatch, h: _Harness) -> TestClient:
+    monkeypatch.setattr(deps_mod, "settings",
+                        types.SimpleNamespace(API_TOKEN=TEST_TOKEN))
+    monkeypatch.setattr(handlers_shop, "_shop_service", h.service)
+    return TestClient(h.app())
+
+
+def test_image_generation_requires_prompt_and_reaches_invoice(monkeypatch):
+    h = _Harness(catalog=_image_catalog(price=10))
+    with _client_for(monkeypatch, h) as client:
+        # Пустой target: сервер обязан вернуть prompt-требование, а не счёт.
+        resp = client.post("/api/shop/checkout", headers=headers(USER_ID),
+                           json={"product_key": "image_generation"})
+        assert resp.status_code == 200, resp.text
+        body = resp.json()
+        assert body["status"] == "target_required", body
+        assert body["reason"] == "prompt_required"
+        assert h.bot.invoices == []
+
+        # Слишком короткий/пустой prompt — отказ до оплаты.
+        resp = client.post(
+            "/api/shop/checkout", headers=headers(USER_ID),
+            json={"product_key": "image_generation",
+                  "target": {"prompt": "  ab  "}})
+        assert resp.status_code == 200, resp.text
+        body = resp.json()
+        assert body["status"] == "target_invalid", body
+        assert body["reason"] == "prompt_invalid"
+        assert h.bot.invoices == []
+
+        # Валидный prompt: серверный счёт, prompt заморожен в quote.
+        resp = client.post(
+            "/api/shop/checkout", headers=headers(USER_ID),
+            json={"product_key": "image_generation",
+                  "target": {"prompt": "a cat in space"}})
+        assert resp.status_code == 200, resp.text
+        body = resp.json()
+        assert body["status"] == "invoice_created", body
+        assert body["amount_xtr"] == 10
+        order = h.service.orders.store.get(body["order_id"])
+        assert order is not None and order.quote is not None
+        assert order.quote.terms["prompt"] == "a cat in space"
+        assert h.bot.invoices[-1]["prices"][0].amount == 10
+
+
+def test_image_generation_secret_missing_leaves_no_order_rows(monkeypatch):
+    monkeypatch.setattr("services.shop_service.settings",
+                        types.SimpleNamespace(SHOP_PAYLOAD_SECRET=""))
+    h = _Harness(with_secret=False, catalog=_image_catalog(price=10))
+    with _client_for(monkeypatch, h) as client:
+        resp = client.post(
+            "/api/shop/checkout", headers=headers(USER_ID),
+            json={"product_key": "image_generation",
+                  "target": {"prompt": "a cat in space"}})
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["status"] == "closed", body
+    assert body["reason"] == "secret_missing"
+    assert h.bot.invoices == []
+    # Fail-fast: отсутствие секрета не оставляет draft/quote-строк.
+    assert h.store.list_by_user(USER_ID) == []
+
+
+def test_zero_price_image_without_secret_keeps_authorized_unpaid(monkeypatch):
+    monkeypatch.setattr("services.shop_service.settings",
+                        types.SimpleNamespace(SHOP_PAYLOAD_SECRET=""))
+    h = _Harness(with_secret=False, catalog=_image_catalog(price=0))
+    with _client_for(monkeypatch, h) as client:
+        resp = client.post(
+            "/api/shop/checkout", headers=headers(USER_ID),
+            json={"product_key": "image_generation",
+                  "target": {"prompt": "a cat in space"}})
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["status"] == "authorized_unpaid", body
+    assert body["amount_xtr"] is None
+    assert body["authorization_source"] == "zero_price"
+    assert h.bot.invoices == []
+    orders = h.store.list_by_user(USER_ID)
+    assert len(orders) == 1
+    assert orders[0].status is OrderStatus.AUTHORIZED_UNPAID
 
 
 def test_provider_failure_cancels_draft(monkeypatch):

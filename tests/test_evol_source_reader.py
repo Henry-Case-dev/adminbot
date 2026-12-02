@@ -1341,7 +1341,13 @@ class TestEvidencePolicyChain:
             plan=None, task_kind="question",
             explicit=evp.ExplicitRequest(read_source=True))
         assert decision.required is True
-        assert decision.required_caps == (evp.CAPABILITY_SOURCE_READ,)
+        # 2026-12-02 corrective: required_caps uses the TOOL-facing name
+        # (``source_code``) so the planned read survives into
+        # ``_l1_tool_subset``/``derive_simple_steps``; ``allowed``/the registry
+        # still read the same state via ``canonical_capability``.
+        assert decision.required_caps == (evp.CAPABILITY_SOURCE_CODE,)
+        assert evp.canonical_capability(
+            evp.CAPABILITY_SOURCE_CODE) == evp.CAPABILITY_SOURCE_READ
         assert decision.source_kind == "source_code"
 
 

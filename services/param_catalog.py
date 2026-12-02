@@ -4298,6 +4298,10 @@ _SHOP_PRODUCTS: tuple[tuple[str, str], ...] = (
     ("moderation", "Управление чатом"),
     ("personality_vote", "Решение конфы"),
     ("avatar", "Сменить аватар"),
+    # F2 (release 2.58.294 review): без этой записи ключи товара существовали
+    # только в SHOP_SETTING_KEYS, а POST /api/config отвергал их с 422.
+    # Цена отсутствует = not configured (не 0); enabled по умолчанию True.
+    ("image_generation", "Генерация картинки"),
 )
 
 _SHOP_PARAMS: list[ParamSpec] = []

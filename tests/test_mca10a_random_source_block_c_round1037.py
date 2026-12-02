@@ -97,7 +97,7 @@ class TestCatalogContract:
         # QRNG P4 (17.11.2026, arch D4/§9): +1 config-вкладка mod_random
         # (TAB_RULES 22→23); группы перенесены, не добавлены.
         # QRNG P5 (24.11.2026): +5 ключей IBM +6 лимитов → 659.
-        assert len(pc.REGISTRY) == 676
+        assert len(pc.REGISTRY) == 695
         assert len(pc.GROUPS) == 123
         assert len(pc._TAB_BY_GROUP) == 121
         assert len(pc.TAB_RULES) == 23
@@ -147,7 +147,7 @@ class TestCatalogContract:
         assert s.RANDOM_QUANTUM_REFILL_LOW_WATERMARK == 256
         assert s.RANDOM_QUANTUM_BUFFER_MAX_VALUES == 2048
         # QRNG P5: +5 IBM-полей (key/CRN/instance/region/channel) → 477.
-        assert len({f.name for f in dataclasses.fields(Settings)}) == 477  # CFG-06 v2 (5af56d8b): +3 поля фактчек-конвейера, пересанкционировано 20.10 ; MENU-01 (f8f11a01): +3 MINI_APP_* (deep-link mode/registration confirmed/short name, env-only) -> 471
+        assert len({f.name for f in dataclasses.fields(Settings)}) == 478  # CFG-06 v2 (5af56d8b): +3 поля фактчек-конвейера, пересанкционировано 20.10 ; MENU-01 (f8f11a01): +3 MINI_APP_* (deep-link mode/registration confirmed/short name, env-only) -> 471
 
     def test_per_chat_override_cast(self):
         # per-chat override mode через chat_params (каст по каталогу);

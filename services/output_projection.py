@@ -137,6 +137,10 @@ CREDENTIAL_FIELDS: tuple[CredentialField, ...] = (
                     "keys.youtube_transcript_proxy_password"),
     CredentialField("YOUTUBE_COOKIES_FILE", "keys.youtube_cookies_file"),
     CredentialField("SAFE_FETCH_UPSTREAM_PROXY", "safe_fetch_upstream_proxy"),
+    # EPIC-SHOP-01: HMAC-секрет подписи invoice payload. Без регистрации
+    # значение не попадало бы в набор известных секретов и могло бы утечь
+    # через диагностический вывод; сам секрет никогда не эхоится/не логируется.
+    CredentialField("SHOP_PAYLOAD_SECRET", "keys.shop_payload_secret"),
 )
 
 #: Резделитель списковых credential-полей (через запятую/пробел/перевод строки).

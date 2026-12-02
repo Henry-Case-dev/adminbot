@@ -181,6 +181,36 @@ assert.strictEqual(
     requires_target: false }), null,
   'обычному товару target не нужен');
 
+// ── 4b. image_generation: prompt обязателен, пустой/короткий — честный отказ ─
+const imageProduct = { key: 'image_generation', requires_target: true,
+  requires_prompt: true };
+assert.strictEqual(methods.shopTargetRequired.call({}, imageProduct), true,
+  'image_generation помечен requires_target сервером');
+assert.strictEqual(methods.shopRequiresPrompt.call({}, imageProduct), true,
+  'image_generation требует prompt');
+const imageCtx = {
+  shopTargets: { image_generation: { prompt: '' } },
+  shopTargetDraft: methods.shopTargetDraft,
+  shopTargetRequired: methods.shopTargetRequired,
+  shopRequiresPrompt: methods.shopRequiresPrompt,
+  shopImagePromptError: methods.shopImagePromptError,
+};
+assert.ok(/Опишите/.test(methods.shopImagePromptError.call(imageCtx,
+  imageProduct)), 'пустой prompt даёт честное состояние');
+assert.strictEqual(methods.shopTargetPayload.call(imageCtx, imageProduct),
+  null, 'пустой prompt не отправляется');
+imageCtx.shopTargets.image_generation.prompt = '  ab  ';
+assert.ok(/коротк/.test(methods.shopImagePromptError.call(imageCtx,
+  imageProduct)), 'слишком короткий prompt объясняется');
+assert.deepStrictEqual(methods.shopTargetPayload.call(imageCtx, imageProduct),
+  { invalid: true, field: 'prompt', reason: 'too_short' },
+  'слишком короткий prompt отклоняется');
+imageCtx.shopTargets.image_generation.prompt = '  кот в космосе  ';
+assert.strictEqual(methods.shopImagePromptError.call(imageCtx, imageProduct),
+  '', 'валидный prompt не блокируется');
+assert.deepStrictEqual(methods.shopTargetPayload.call(imageCtx, imageProduct),
+  { prompt: 'кот в космосе' }, 'prompt уходит серверу без обрезки');
+
 // ── 5. Закрытый платный путь — честная причина ───────────────────────────
 const closedCtx = {
   shopCatalog: {
@@ -303,7 +333,9 @@ for (const marker of ['data-shop-page', 'data-shop-products',
 for (const label of ['aria-label="Действие модерации"',
   'aria-label="ID пользователя для действия"',
   'aria-label="ID сообщения для действия"',
-  'aria-label="Предложение новой личности"']) {
+  'aria-label="Предложение новой личности"',
+  'aria-label="Запрос для генерации изображения"',
+  'data-shop-target-prompt']) {
   assert.ok(html.indexOf(label) >= 0, 'target-поле без ' + label);
 }
 assert.ok(/activeTab === 'shop'/.test(html), 'нет ветки activeTab=shop');

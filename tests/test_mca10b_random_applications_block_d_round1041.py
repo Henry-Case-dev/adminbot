@@ -270,7 +270,7 @@ def test_blockE_catalog_random_uses_keys():
     # снята) → 581/119/117/22.
     # QND-NONDET (10.11.2026): +32 REGISTRY / +2 GROUPS / +2 mapped (группы
     # limits_qnd|limits_qnd_nostalgia на существующих вкладках), TAB_RULES 22.
-    assert len(pc.REGISTRY) == 676
+    assert len(pc.REGISTRY) == 695
     assert len(pc.GROUPS) == 123
     assert len(pc._TAB_BY_GROUP) == 121
     assert len(pc.TAB_RULES) == 23
@@ -288,8 +288,10 @@ def test_blockE_catalog_random_uses_keys():
     assert pc.get_by_pg_key("memory.random_uses_enabled") is None
     # секрет-счётчик: 33 (mca-10b) + 1 (ASAP 7 F2: keys.direct_l1_api_key,
     # secret=True; F4 secret-осей НЕ добавлял — 13 флагов не секреты)
+    # + 3 EPIC-SHOP-01 union (SHOP_PAYLOAD_SECRET,
+    # keys.service_primary_api_key, keys.service_reserve_api_key) → 37.
     secrets = [s for s in pc.REGISTRY.values() if s.secret]
-    assert len(secrets) == 34
+    assert len(secrets) == 37
 
 
 def test_blockE_f8_check_green_and_baselines():
@@ -318,12 +320,12 @@ def test_blockE_f8_check_green_and_baselines():
     # семантического контракта уроков).
     # QND-NONDET (10.11.2026): 606 → 638 (+32: limits.qnd_* и compat-мэппинг
     # initiative.trigger_probability).
-    assert "668" in res.stdout
+    assert "695" in res.stdout
     fx = json.loads((ROOT / "tests/fixtures/round1025/f8_baseline.json")
                     .read_text(encoding="utf-8"))
-    assert fx["counts"]["REGISTRY"] == 668
-    assert fx["counts"]["GROUPS"] == 121
-    assert fx["counts"]["TAB_BY_GROUP"] == 119
+    assert fx["counts"]["REGISTRY"] == 695
+    assert fx["counts"]["GROUPS"] == 123
+    assert fx["counts"]["TAB_BY_GROUP"] == 121
     assert fx["counts"]["TAB_RULES"] == 23
     # v6.3 B01 (W1-CHAT-INTEL): delta 150→160 (+10 INITIATIVE_*, все new).
     # SOUL-1 mobile-prompts (2026-10-16): delta 160→161 (+1 L1 Planner).
@@ -331,10 +333,10 @@ def test_blockE_f8_check_green_and_baselines():
     # распознавания: предел ответа/режимы модели + границы ожидания и жизни
     # медиа-задачи). FC-06C/EVOL-031 сняли ключи исторически — набор не
     # пересчитывался.
-    assert fx["counts"]["delta"] == 267
+    assert fx["counts"]["delta"] == 294
     cb = json.loads((ROOT / "tests/fixtures/round1025/catalog_baseline.json")
                     .read_text(encoding="utf-8"))
-    assert len(cb["registry_keys"]) == 668
+    assert len(cb["registry_keys"]) == 695
     for key in ("memory.random_uses_belief_review",
                 "memory.random_uses_ui_visualization"):
         assert key in cb["registry_keys"]

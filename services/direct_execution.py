@@ -103,6 +103,14 @@ REASON_ADAPTIVE_NO_TOOLS = "adaptive_no_tools"
 #: требует read-only проверку — mode переопределён (не молчаливо).
 REASON_EVIDENCE_REQUIRED = "evidence_required_overrides_plan"
 
+#: Read-only evidence capabilities with a deterministic step derivation
+#: (``derive_simple_steps``). An adaptive chain cannot guarantee they run — the
+#: free-form orchestrator may ``finish`` before calling them — so a turn that
+#: requires one runs it as a deterministic first step before the adaptive chain
+#: (other adaptive tools stay available). Scoped to capabilities the L1
+#: plan/runtime explicitly required. No phrase matching, no hardcoded ids.
+DETERMINISTIC_EVIDENCE_CAPS = frozenset({"source_code"})
+
 # ── Границы adaptive-цепочки (§18C.7) ───────────────────────────────────────
 # SMART-EXECUTION-RELIABILITY-01 (owner 2026-11-14 §B1/B3): 4 шага / 6000
 # токенов / 4 платных вызова больше НЕ заводские пределы исследования.
@@ -666,6 +674,32 @@ def derive_simple_steps(plan, *, query: str, reply_text: str = "",
                               "tool": "get_bot_health",
                               "arguments": {}, "depends_on": [],
                               "failure_policy": "optional"})
+                continue
+            if cap in ("source_code", "read_source_code"):
+                # SELF-DIAG/SOURCE-READER: план L1 объявил чтение исходников.
+                # Детерминированный шаг — чтобы запланированный source-ридер
+                # РЕАЛЬНО исполнялся, а не растворялся в веб-поиске. Один
+                # инструмент `read_source_code` (discover|locate|read), его
+                # внутренние bounded follow-up/локальный snapshot не
+                # дублируются. Идентичность repo резолвит сам инструмент из
+                # аргументов/ctx (target=self → канонический локальный снимок).
+                tool = "read_source_code"
+                if tool in active:
+                    index += 1
+                    steps.append({
+                        "step_id": f"src_{index}", "tool": tool,
+                        "arguments": {"operation": "read",
+                                      "query": _boundary_cut(q, 256)},
+                        "depends_on": [], "failure_policy": "optional"})
+                    continue
+                # Инструмент реально не активен: честная машинная запись, а не
+                # молчаливое исчезновение. Веб-выдача не выдаётся за код.
+                text = (f"{cap}: инструмент чтения исходников не активен — "
+                        f"не исполнено")
+                limitations.append(text)
+                limitations.unsupported.append({
+                    "capability": cap, "tool": tool,
+                    "reason": "tool_absent", "message": text})
                 continue
             if cap == "image_understanding":
                 # TR-FIX2 (live 2.58.91, finding 3): цель — разрешённая
@@ -2730,7 +2764,59 @@ async def run_tool_phase(*, plan, router, ctx, query: str, chat_id,
     raw = None
     try:
         if mode == EXECUTION_ADAPTIVE:
-            if search_needed:
+            _required_lower = {str(c or "").strip().lower()
+                               for c in exec_required if str(c or "").strip()}
+            if _required_lower & DETERMINISTIC_EVIDENCE_CAPS:
+                # Source-first: the required read REALLY executes even when the
+                # free-form orchestrator would answer from other evidence
+                # (production 2.58.294: evidence forced web_search and the
+                # orchestrator finished before read_source_code). The pre-step
+                # runs with a capability-cleared plan so only the required
+                # deterministic caps derive; other adaptive tools (e.g.
+                # inspect_runtime for chekap) stay in `remaining` and are not
+                # demoted away. Both web and source may run; source is first.
+                pre_caps = tuple(
+                    c for c in exec_required
+                    if str(c or "").strip().lower()
+                    in DETERMINISTIC_EVIDENCE_CAPS)
+                if search_needed:
+                    pre_caps = pre_caps + (SEARCH_CAPABILITY_NAME,)
+                pre_plan = plan_view
+                try:
+                    from dataclasses import replace as _pre_replace
+                    pre_plan = _pre_replace(plan_view, capabilities_needed=())
+                except Exception:      # pragma: no cover - защитная ветка
+                    pre_plan = plan_view
+                raw = await run_simple_tools(
+                    plan=pre_plan, router=router, ctx=ctx, query=query,
+                    chat_id=chat_id, correlation_id=correlation_id,
+                    announced=announced, addressee=addressee,
+                    reply_text=reply_text, required_caps=pre_caps,
+                    search_query=search_query or None,
+                    search_forbidden=search_forbidden)
+                consumed = {"read_source_code"}
+                if search_needed:
+                    consumed.add("execute_web_search")
+                remaining = [
+                    schema for schema in (tool_schemas or ())
+                    if str(((schema or {}).get("function") or {}).get("name")
+                           or "") not in consumed]
+                second = None
+                if remaining:
+                    try:
+                        second = await run_adaptive_chain(
+                            llm=llm, router=router, ctx=ctx, plan=plan_view,
+                            query=query, tool_schemas=remaining, chat_id=chat_id,
+                            correlation_id=correlation_id,
+                            time_context=time_context)
+                    except asyncio.CancelledError:
+                        raise
+                    except Exception:      # источник уже прочитан — не теряем
+                        logger.warning(
+                            "[direct-exec] adaptive continuation failed | "
+                            "chat=%s", chat_id, exc_info=True)
+                raw = _merge_chain_results(raw, second)
+            elif search_needed:
                 # Search-first: реальный дет. поиск, затем adaptive по остальным
                 # (не более одного поиска за ход — второй не дублируется).
                 raw = await _run_search_first(
@@ -3460,7 +3546,8 @@ def build_l2_fallback_adapter(*, system: str, parts: list[str],
 __all__ = [
     "EXECUTION_MODES", "EXECUTION_NONE", "EXECUTION_SIMPLE",
     "EXECUTION_ADAPTIVE", "REASON_NO_TOOLS", "REASON_ADAPTIVE_DISABLED",
-    "REASON_ADAPTIVE_NO_TOOLS", "EvidenceSource", "EvidencePack",
+    "REASON_ADAPTIVE_NO_TOOLS", "DETERMINISTIC_EVIDENCE_CAPS", "EvidenceSource",
+    "EvidencePack",
     "ChainResult", "ChainBudget", "adaptive_orchestrator_enabled",
     "orchestrator_max_steps", "orchestrator_max_time_seconds",
     "orchestrator_max_total_tokens", "orchestrator_max_metered_calls",

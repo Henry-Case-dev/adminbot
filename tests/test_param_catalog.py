@@ -734,8 +734,10 @@ class TestGroups8424:
         # limits_factcheck in-place) → limits 278; LP-12-B +2 flags →
         # flags 111, итого 650.
         # EPIC-SHOP-01: +15 limits (5 товаров × price_xtr/tiers/enabled).
+        # SHOP-ENABLEMENT-01: +3 limits (image_generation price/tiers/enabled;
+        # ключи магазина уже существовали для остальных пяти товаров).
         assert counts == {"prompts": 29, "models": 78, "keys": 40,
-                          "limits": 293, "flags": 111, "reactions": 39,
+                          "limits": 296, "flags": 111, "reactions": 39,
                           "content": 5, "memory": 68, "temporal": 2}
         assert {g.category for g in GROUPS} >= set(CATEGORIES)
 

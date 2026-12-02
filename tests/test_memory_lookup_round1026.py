@@ -258,7 +258,7 @@ class TestContract:
             f.name for f in dataclasses.fields(Settings)}
         # P0-FACTCHECK §6.3 (FC-06C, round 10.48): 587 → 586 (−2 мёртвых
         # TTL-ключа TEMPORAL_FRESHNESS_*, кеш вердиктов удалён W1).
-        assert len(pc.REGISTRY) == 676
+        assert len(pc.REGISTRY) == 695
         assert len(pc.GROUPS) == 123
         assert len(pc._TAB_BY_GROUP) == 121
         assert len(pc.TAB_RULES) == 23

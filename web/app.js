@@ -33594,13 +33594,38 @@
       shopTargetRequired: function (product) {
         return !!(product && product.requires_target);
       },
+      shopRequiresPrompt: function (product) {
+        return !!(product && (product.requires_prompt
+          || product.key === 'image_generation'));
+      },
       shopTargetDraft: function (product) {
         if (!product || !this.shopTargets) return {};
         return this.shopTargets[product.key] || {};
       },
+      // Минимальная осмысленность prompt — зеркало серверного
+      // MIN_IMAGE_PROMPT_CHARS (3). Это НЕ квота и НЕ обрезка: текст
+      // запроса не сокращается; реальные лимиты провайдера — в сервисе.
+      shopImagePromptError: function (product) {
+        if (!product || product.key !== 'image_generation') return '';
+        var d = this.shopTargetDraft(product);
+        var prompt = String((d && d.prompt) == null ? '' : d.prompt).trim();
+        if (!prompt) return 'Опишите запрос для генерации изображения.';
+        if (prompt.length < 3) {
+          return 'Запрос слишком короткий: минимум 3 символа.';
+        }
+        return '';
+      },
       shopTargetPayload: function (product) {
         if (!this.shopTargetRequired(product)) return null;
         var d = this.shopTargetDraft(product);
+        if (product.key === 'image_generation') {
+          var prompt = String((d && d.prompt) == null ? '' : d.prompt).trim();
+          if (!prompt) return null;
+          if (prompt.length < 3) {
+            return { invalid: true, field: 'prompt', reason: 'too_short' };
+          }
+          return { prompt: prompt };
+        }
         var out = {};
         var action = String(d.action || '').trim();
         if (action) out.action = action;
@@ -33702,7 +33727,7 @@
             }
             if (p && p.requires_target && !targets[p.key]) {
               targets[p.key] = { action: '', target_user_id: '',
-                                 message_id: '', proposal: '' };
+                                 message_id: '', proposal: '', prompt: '' };
             }
           }
           this.shopSelected = selected;
@@ -33806,14 +33831,29 @@
         }
         var target = null;
         if (this.shopTargetRequired(product)) {
+          if (this.shopRequiresPrompt(product)) {
+            var promptError = this.shopImagePromptError(product);
+            if (promptError) {
+              this.shopSetNotice(promptError, 'warn');
+              return;
+            }
+          }
           target = this.shopTargetPayload(product);
           if (target && target.invalid) {
-            this.shopSetNotice('Проверьте цель: поле ' + target.field
-              + ' должно быть положительным целым.', 'err');
+            if (target.field === 'prompt') {
+              this.shopSetNotice(target.reason === 'too_short'
+                ? 'Запрос слишком короткий: минимум 3 символа.'
+                : 'Опишите запрос для генерации изображения.', 'err');
+            } else {
+              this.shopSetNotice('Проверьте цель: поле ' + target.field
+                + ' должно быть положительным целым.', 'err');
+            }
             return;
           }
           if (!target) {
-            this.shopSetNotice('Выберите цель действия перед покупкой.', 'warn');
+            this.shopSetNotice(this.shopRequiresPrompt(product)
+              ? 'Опишите запрос для генерации изображения.'
+              : 'Выберите цель действия перед покупкой.', 'warn');
             return;
           }
         }

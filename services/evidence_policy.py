@@ -51,7 +51,8 @@ __all__ = [
     "REASON_EVIDENCE_SKIPPED",
     "REASON_EVIDENCE_REUSED", "REASON_EVIDENCE_CLAIM_OBSERVED",
     "REASON_EVIDENCE_CLAIM_REMOVED",
-    "EVIDENCE_STAGE", "CAPABILITY_SOURCE_READ",
+    "EVIDENCE_STAGE", "CAPABILITY_SOURCE_READ", "CAPABILITY_SOURCE_CODE",
+    "canonical_capability",
 ]
 
 # ── закрытые перечисления §1.1 / §1.4 ───────────────────────────────────────
@@ -188,6 +189,31 @@ EVIDENCE_STAGE = "evidence_policy"
 #: (`capability_registry.resolve("source_read")` → анонсирован ли инструмент и
 #: не выключен ли его env-рубильник), а не безусловным `capability_not_ready`.
 CAPABILITY_SOURCE_READ = "source_read"
+
+#: Tool/plan-facing name of the same capability. The L1 plan and
+#: ``direct_capabilities.CAPABILITY_TOOLS`` name it ``source_code`` while the
+#: evidence/registry namespace calls the state ``source_read``. ``required_caps``
+#: uses the tool-facing name so the planned capability survives into
+#: ``_l1_tool_subset``/``derive_simple_steps`` unchanged; :func:`allowed` maps
+#: it back to the registry state through :func:`canonical_capability`.
+CAPABILITY_SOURCE_CODE = "source_code"
+
+#: Aliases of the single source-read state (tool namespace → evidence namespace).
+_SOURCE_CAPABILITY_ALIASES = {
+    CAPABILITY_SOURCE_CODE: CAPABILITY_SOURCE_READ,
+    "read_source_code": CAPABILITY_SOURCE_READ,
+}
+
+
+def canonical_capability(capability) -> str:
+    """Evidence/registry name of a capability (``source_code`` → ``source_read``).
+
+    The plan/tool layer and the evidence layer use different names for the same
+    capability. Canonicalising at the single resolution point keeps
+    ``required_caps`` in the plan's namespace while ``allowed`` reads the real
+    registry state. Unknown names pass through unchanged. Never raises."""
+    name = str(capability or "").strip().lower()
+    return _SOURCE_CAPABILITY_ALIASES.get(name, name)
 
 
 def skip_reason_code(reason, *, found: bool = True) -> str:
@@ -490,7 +516,7 @@ def allowed(capability: str, ctx: EvidenceContext | None
     не понижается confidence/tool_policy/execution_mode — это забота
     вызывающего; здесь решается только «разрешено ли технически».
     Никогда не бросает."""
-    cap = str(capability or "").strip().lower()
+    cap = canonical_capability(capability)
     if not cap:
         return (False, BLOCK_CAPABILITY_NOT_READY)
     if ctx is None:
@@ -596,11 +622,58 @@ def _plan_attr(plan, name, default=None):
         return default
 
 
+def _planned_read_capabilities(plan) -> tuple[str, ...]:
+    """Read-only capabilities the L1 plan itself declared.
+
+    Structural signal only (``plan.capabilities_needed``): no phrase parsing.
+    They are preserved as evidence requirements so a generic factual class
+    cannot replace a planned source read with a web search. Order preserved,
+    tool names normalised to the capability namespace. Never raises."""
+    try:
+        raw = tuple(getattr(plan, "capabilities_needed", ()) or ())
+    except Exception:      # pragma: no cover - защитная ветка
+        return ()
+    out: list[str] = []
+    for item in raw:
+        name = str(item or "").strip().lower()
+        if name == "read_source_code":
+            name = "source_code"
+        if name in ("source_code", "web_search", "fetch_url") \
+                and name not in out:
+            out.append(name)
+    return tuple(out)
+
+
 def _required_caps_for(explicit: ExplicitRequest, *, claims, supplied,
-                       evidence_class: str) -> tuple[str, ...]:
-    """Read-only capabilities, обязательные для этого класса (§1.2/§2.1)."""
-    if explicit.read_source:
-        return (CAPABILITY_SOURCE_READ,)
+                       evidence_class: str, planned_read=()) -> tuple[str, ...]:
+    """Read-only capabilities, обязательные для этого класса (§1.2/§2.1).
+
+    ``planned_read`` — read-only capabilities, которые план L1 объявил сам
+    (``capabilities_needed``). Они авторитетны: если план выбрал
+    ``source_code``/``read_source_code``, политика НЕ подменяет его
+    ``web_search`` из общего факт-класса. Веб-поиск при этом может
+    ДОБАВИТЬСЯ явной просьбой (verify/search/recheck) или собственным
+    объявлением плана — оба инструмента тогда исполняются, источник идёт
+    первым. Без объявленного source поведение прежнее."""
+    planned = tuple(str(c or "").strip().lower() for c in (planned_read or ())
+                    if str(c or "").strip())
+    has_source = bool(explicit.read_source) or "source_code" in planned
+    if has_source:
+        caps: list[str] = [CAPABILITY_SOURCE_CODE]
+        # Явная просьба о веб-проверке ДОБАВЛЯЕТ веб, не заменяя источник.
+        if explicit.verify:
+            if "web_search" not in caps:
+                caps.append("web_search")
+        if explicit.search or explicit.recheck:
+            if supplied.urls and "fetch_url" not in caps:
+                caps.append("fetch_url")
+            if "web_search" not in caps:
+                caps.append("web_search")
+        # Собственное объявление плана (source + web/fetch) сохраняется.
+        for cap in planned:
+            if cap in ("web_search", "fetch_url") and cap not in caps:
+                caps.append(cap)
+        return tuple(caps)
     if explicit.verify:
         # «проверь это» — read-only внешняя сверка. Исполнитель — существующий
         # tool-путь (web); фактчек-вердикт остаётся за FC-полосой и
@@ -661,6 +734,10 @@ def _evaluate(*, plan, task_kind, explicit, supplied, runtime_state,
     claims = classify_claims(plan)
     act = str(_plan_attr(plan, "response_act", "other") or "other")
     structure = str(_plan_attr(plan, "structure", "chat") or "chat")
+    # Plan-declared read-only capability (structural, no phrase matching).
+    # It stays authoritative for the whole decision, so a generic factual
+    # class cannot replace a planned source read with a web search.
+    planned_read = _planned_read_capabilities(plan)
     # 2. Явное поручение — независимо от confidence/tool_policy/mode
     #    (снимает C1/C2 на уровне решения).
     #    Инициативный ход (нет входящей реплики) не несёт просьбы человека:
@@ -669,11 +746,12 @@ def _evaluate(*, plan, task_kind, explicit, supplied, runtime_state,
     if runtime_state.initiative:
         explicit = replace(explicit, recheck=False)
     if explicit.any:
-        kind = ("source_code" if explicit.read_source
-                else ("web" if explicit.search or explicit.verify else "web"))
         caps = _required_caps_for(explicit, claims=claims,
-                                 supplied=supplied,
-                                 evidence_class="externally_factual")
+                                  supplied=supplied,
+                                  evidence_class="externally_factual",
+                                  planned_read=planned_read)
+        kind = ("source_code" if CAPABILITY_SOURCE_CODE in caps
+                else ("web" if explicit.search or explicit.verify else "web"))
         return _with_allowed(
             EvidenceDecision(required=True, evidence_class="externally_factual",
                              claims=claims, source_kind=kind,
@@ -735,8 +813,11 @@ def _evaluate(*, plan, task_kind, explicit, supplied, runtime_state,
         or str(task_kind or "") in ("explanation", "research", "comparison")
     if factual:
         # 9. Свежий claim-bound источник уже есть → reuse (не Smart Cache).
+        #    Объявленный планом source-читатель reuse не отменяет: план
+        #    выбрал прочитать код, а не переиспользовать чужую выдержку.
         if claims and runtime_state.reuse_enabled \
-                and supplied.reuse_covers(claims):
+                and supplied.reuse_covers(claims) \
+                and CAPABILITY_SOURCE_CODE not in planned_read:
             return EvidenceDecision(
                 required=False, evidence_class="externally_factual",
                 claims=claims, source_kind="web",
@@ -744,13 +825,16 @@ def _evaluate(*, plan, task_kind, explicit, supplied, runtime_state,
                 required_caps=(), note="verified_reuse")
         caps = _required_caps_for(explicit, claims=claims,
                                  supplied=supplied,
-                                 evidence_class="externally_factual")
+                                 evidence_class="externally_factual",
+                                 planned_read=planned_read)
         return _with_allowed(
             EvidenceDecision(
                 required=True, evidence_class="externally_factual",
                 claims=claims,
-                source_kind=("web" if "web_search" in caps or "fetch_url" in caps
-                             else ""),
+                source_kind=(CAPABILITY_SOURCE_CODE
+                             if CAPABILITY_SOURCE_CODE in caps
+                             else ("web" if "web_search" in caps
+                                   or "fetch_url" in caps else "")),
                 required_caps=caps,
                 note=("external_claims" if claims else "factual_plan_act")),
             context=context, runtime_state=runtime_state)
@@ -779,10 +863,18 @@ def _evaluate(*, plan, task_kind, explicit, supplied, runtime_state,
             required=False, evidence_class="social", claims=claims,
             skip_reason=EvidenceSkipReason.NO_NEW_EXTERNAL_CLAIM,
             note="degraded_plan_without_signal")
+    # Объявленный планом source сохраняется и здесь: неизвестный акт не повод
+    # подменить запланированное чтение кода веб-поиском.
+    caps = _required_caps_for(explicit, claims=claims, supplied=supplied,
+                              evidence_class="externally_factual",
+                              planned_read=planned_read)
     return _with_allowed(
         EvidenceDecision(required=True, evidence_class="externally_factual",
-                         claims=claims, source_kind="web",
-                         required_caps=("web_search",),
+                         claims=claims,
+                         source_kind=(CAPABILITY_SOURCE_CODE
+                                      if CAPABILITY_SOURCE_CODE in caps
+                                      else "web"),
+                         required_caps=caps,
                          note="unknown_requires_check"),
         context=context, runtime_state=runtime_state)
 

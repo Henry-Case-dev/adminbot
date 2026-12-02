@@ -129,6 +129,16 @@ _PG_ONLY_BOOL_DEFAULTS: dict[str, bool] = {
     # существующим `flags.search_enabled`; явный выбор владельца/чата важнее.
     "flags.social_sources_enabled": True,
     "flags.social_source_dvach_enabled": True,
+    # EPIC-SHOP-01 (F2 shop enablement): товарные тумблеры магазина —
+    # PG-only bool без Settings-поля. Зеркало runtime-дефолта
+    # `shop_catalog._read_bool(..., default=True)`: отсутствие ключа =
+    # товар включён, но цена при этом остаётся «не задана» (не 0).
+    "shop.products.personality.enabled": True,
+    "shop.products.task.enabled": True,
+    "shop.products.moderation.enabled": True,
+    "shop.products.personality_vote.enabled": True,
+    "shop.products.avatar.enabled": True,
+    "shop.products.image_generation.enabled": True,
 }
 
 

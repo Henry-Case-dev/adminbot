@@ -35,12 +35,15 @@ from services.shop_catalog import (
     AuthorizationSource,
     OfferContext,
     PriceState,
+    ProductKey,
     ProductScope,
     ShopCatalog,
     ShopCatalogError,
+    TARGET_REQUIRED_PRODUCTS,
     TARGET_SCOPED_PRODUCTS,
     UnavailableReason,
     ViewerContext,
+    normalize_image_target,
     normalize_target_params,
 )
 from services.shop_orders import (
@@ -137,6 +140,36 @@ def _chat_id_or_none(raw: str | None) -> int | None:
     except (TypeError, ValueError):
         return None
     return value if value != 0 else None
+
+
+def _configured_price_is_paid(service: Any, product_key: str,
+                              duration_seconds: int | None) -> bool:
+    """Есть ли у товара ДО создания заказа реальная цена > 0.
+
+    Нужно только для fail-fast гейта отсутствующего секрета: платный путь
+    без `SHOP_PAYLOAD_SECRET` должен ответить `secret_missing`, не оставляя
+    draft/quote-строк. Ошибки/unknown/absent цена → False (дальше решает
+    обычная валидация каталога).
+    """
+    catalog = getattr(service, "catalog", None)
+    if not isinstance(catalog, ShopCatalog):
+        return False
+    try:
+        spec = catalog.get_spec(product_key)
+        effective = catalog.effective(spec.key)
+    except ShopCatalogError:
+        return False
+    if effective.price_state is not PriceState.CONFIGURED:
+        return False
+    if effective.has_tiers:
+        duration = (duration_seconds if duration_seconds is not None
+                    else effective.default_tier_duration)
+        if duration is None:
+            return False
+        tier = effective.tier_for(int(duration))
+        return bool(tier is not None and int(tier.price_xtr) > 0)
+    return bool(effective.price_xtr is not None
+                and int(effective.price_xtr) > 0)
 
 
 def _is_global_admin(request: Request, user) -> bool:
@@ -275,7 +308,11 @@ def _product_payload(effective, chat_id: int | None) -> dict[str, Any]:
         "max_duration_seconds": spec.max_duration_seconds,
         "default_duration_seconds": spec.default_duration_seconds,
         "requires_vote": bool(spec.requires_vote),
-        "requires_target": spec.key in TARGET_SCOPED_PRODUCTS,
+        # Цель нужна и sensitive-товарам (moderation/vote), и товару
+        # генерации изображения (prompt). UI рендерит prompt-поле по
+        # requires_prompt; серверная проверка остаётся авторитетной.
+        "requires_target": spec.key in TARGET_REQUIRED_PRODUCTS,
+        "requires_prompt": spec.key is ProductKey.IMAGE_GENERATION,
         "enabled": bool(effective.enabled),
         "price_state": effective.price_state.value,
         "price_xtr": (effective.price_xtr
@@ -554,15 +591,25 @@ async def _create_order_quote(
         return None, "invalid_price", None
     if spec.scope is ProductScope.CHAT and chat_id is None:
         return None, "chat_required", None
-    if spec.key in TARGET_SCOPED_PRODUCTS and not target:
+    if spec.key in TARGET_REQUIRED_PRODUCTS and not target:
+        if spec.key is ProductKey.IMAGE_GENERATION:
+            return None, "prompt_required", None
         return None, "target_required", None
     normalized_target = None
     if target:
-        normalized_target = normalize_target_params(target, chat_id=chat_id)
-        if normalized_target is None:
-            return None, "target_invalid", None
-        if chat_id is not None and "chat_id" not in normalized_target:
-            normalized_target["chat_id"] = int(chat_id)
+        if spec.key is ProductKey.IMAGE_GENERATION:
+            # Prompt — свободный текст, а не 256-символьный typed param:
+            # не обрезаем его искусственной квотой; сервер проверяет только
+            # непустоту/минимальную осмысленность (MIN_IMAGE_PROMPT_CHARS).
+            normalized_target = normalize_image_target(target, chat_id=chat_id)
+            if normalized_target is None:
+                return None, "prompt_invalid", None
+        else:
+            normalized_target = normalize_target_params(target, chat_id=chat_id)
+            if normalized_target is None:
+                return None, "target_invalid", None
+            if chat_id is not None and "chat_id" not in normalized_target:
+                normalized_target["chat_id"] = int(chat_id)
 
     try:
         draft = service.orders.create_draft(
@@ -586,7 +633,9 @@ async def _create_order_quote(
     if normalized_target is not None:
         # Не подменяем вердикт провайдера: если он говорит, что цель
         # недоступна, quote/evaluate отклонит продажу до оплаты. Мы лишь
-        # добавляем типизированные params для grants.
+        # добавляем типизированные params для grants. Флаг target_available
+        # провайдера НЕ подменяем: если он говорит «цель недоступна», продажа
+        # отклоняется до оплаты (image_generation проверяет сам prompt).
         context = replace(context, target=normalized_target)
 
     try:
@@ -705,6 +754,13 @@ async def shop_checkout(
     if not admin_bypass and not state["paid"] and not state["free"]:
         return {"status": "closed", "reason": state["reason"],
                 "message": state["message"]}
+    if (not admin_bypass and not state["paid"]
+            and _configured_price_is_paid(
+                service, body.product_key, body.duration_seconds)):
+        # Fail-fast: без секрета платный товар закрыт ДО создания заказа,
+        # чтобы не оставлять draft/quote-строк и не изображать частичный путь.
+        return {"status": "closed", "reason": "secret_missing",
+                "message": _CHECKOUT_CLOSED_MESSAGES["secret_missing"]}
 
     chat_id = _chat_id_or_none(x_chat_id)
     order, error, extra = await _create_order_quote(
@@ -736,6 +792,13 @@ async def shop_checkout(
     if error == "target_invalid":
         return {"status": "target_invalid",
                 "message": "Цель указана неверно или относится к другому чату."}
+    if error == "prompt_required":
+        return {"status": "target_required", "reason": "prompt_required",
+                "message": "Опишите запрос для генерации изображения перед "
+                           "покупкой."}
+    if error == "prompt_invalid":
+        return {"status": "target_invalid", "reason": "prompt_invalid",
+                "message": "Запрос для генерации пустой или слишком короткий."}
     if error == "unknown_product":
         return {"status": "unknown_product", "message": "Товар не найден."}
     if error == "context_scope_mismatch":
@@ -764,6 +827,9 @@ async def shop_checkout(
     if (not admin_bypass and quote is not None
             and quote.authorization_source is AuthorizationSource.STARS
             and not state["paid"]):
+        # Defense-in-depth (например, цена изменилась между pre-check и quote):
+        # закрываем платный путь и убираем уже созданный draft/quote.
+        _cancel_draft(service, order, "secret_missing")
         return {"status": "closed", "reason": "secret_missing",
                 "message": _CHECKOUT_CLOSED_MESSAGES["secret_missing"]}
     response = await _checkout_response(service, order, context=context,

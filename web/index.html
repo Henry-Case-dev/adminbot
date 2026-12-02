@@ -17177,9 +17177,27 @@
                   <div v-if="shopTargetRequired(p)" class="mt-3"
                        data-shop-target>
                     <div class="text-xs font-semibold mb-1">
-                      Цель действия (обязательно)
+                      {{ p.key === 'image_generation'
+                        ? 'Запрос для генерации (обязательно)'
+                        : 'Цель действия (обязательно)' }}
                     </div>
-                    <div v-if="p.key === 'moderation'"
+                    <div v-if="p.key === 'image_generation'"
+                         class="flex flex-col gap-1">
+                      <textarea class="field text-xs" rows="3"
+                                aria-label="Запрос для генерации изображения"
+                                placeholder="Опишите, что нарисовать"
+                                :value="shopTargetDraft(p).prompt"
+                                data-shop-target-prompt
+                                @input="shopUpdateTarget(p, 'prompt', $event.target.value)"></textarea>
+                      <div class="text-[10px]"
+                           :class="shopImagePromptError(p)
+                             ? 'text-amber-300' : 'text-gray-500'"
+                           data-shop-target-prompt-hint>
+                        {{ shopImagePromptError(p)
+                          || 'Минимум 3 символа; текст запроса не обрезается.' }}
+                      </div>
+                    </div>
+                    <div v-else-if="p.key === 'moderation'"
                          class="flex flex-col gap-1">
                       <input class="field text-xs" type="text"
                              aria-label="Действие модерации"
@@ -17209,8 +17227,9 @@
                              @input="shopUpdateTarget(p, 'proposal', $event.target.value)">
                     </div>
                     <div class="text-[10px] text-gray-500 mt-1">
-                      Цель связывается с выбранным чатом на сервере; чужой чат
-                      или пустая цель отклоняются до оплаты.
+                      {{ p.key === 'image_generation'
+                        ? 'Запрос фиксируется в заказе и уходит в генерацию; пустой или слишком короткий запрос отклоняется до оплаты.'
+                        : 'Цель связывается с выбранным чатом на сервере; чужой чат или пустая цель отклоняются до оплаты.' }}
                     </div>
                   </div>
 

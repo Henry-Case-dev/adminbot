@@ -1001,6 +1001,40 @@ def test_moderation_and_vote_require_typed_target_before_payment():
     assert UnavailableReason.TARGET_UNAVAILABLE in foreign.reasons
 
 
+def test_image_generation_requires_prompt_and_minimum_meaningful_length():
+    """F2: без prompt товар не продаётся; пустой/слишком короткий — отказ.
+
+    Сервер остаётся авторитетным (evaluate/build_quote), prompt не обрезается
+    искусственной квотой: только пустой/пробельный/1-2-символьный ввод
+    считается недоступной целью.
+    """
+    values = dict(all_prices())
+    values[price_key(ProductKey.IMAGE_GENERATION)] = 10
+    _, catalog, _, _ = make_service(values=values)
+
+    missing = catalog.evaluate(ProductKey.IMAGE_GENERATION, ctx())
+    assert missing.can_purchase is False
+    assert UnavailableReason.TARGET_UNAVAILABLE in missing.reasons
+
+    for bad in ("", "   ", "a", "ab"):
+        offer = catalog.evaluate(
+            ProductKey.IMAGE_GENERATION, ctx(target={"prompt": bad}))
+        assert offer.can_purchase is False, repr(bad)
+        assert UnavailableReason.TARGET_UNAVAILABLE in offer.reasons, repr(bad)
+
+    # Минимум осмысленности пройден; длинный текст не обрезается.
+    long_prompt = "кот" + " в космосе" * 80
+    ready = catalog.evaluate(
+        ProductKey.IMAGE_GENERATION, ctx(target={"prompt": long_prompt}))
+    assert ready.can_purchase is True
+    assert ready.price_xtr == 10
+    quote = catalog.build_quote(
+        ProductKey.IMAGE_GENERATION,
+        ctx(target={"prompt": long_prompt}), buyer_user_id=BUYER_ID)
+    assert quote.terms["prompt"] == long_prompt
+    assert quote.list_price_xtr == 10
+
+
 def test_refund_attention_guards_terminal_and_confirmed_refunds():
     """S2: attention не трогает терминальные/неоплаченные заказы."""
     service, _, store, _ = make_service()

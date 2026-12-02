@@ -323,6 +323,17 @@ TARGET_SCOPED_PRODUCTS = frozenset({
     ProductKey.PERSONALITY_VOTE,
 })
 
+#: Products that cannot be sold without a target. Sensitive grant kinds need
+#: typed params; the image product needs a real prompt (stored in quote terms).
+TARGET_REQUIRED_PRODUCTS = frozenset(
+    set(TARGET_SCOPED_PRODUCTS) | {ProductKey.IMAGE_GENERATION})
+
+#: Minimal meaningful prompt length for the image product. This is an input
+#: validation floor (empty/whitespace/one-symbol gibberish), NOT a quota and
+#: NOT a truncation: the prompt text is never shortened here; real provider
+#: limits stay in the existing image_generation path.
+MIN_IMAGE_PROMPT_CHARS = 3
+
 
 class SettingsSource(Protocol):
     def get(self, key: str, default: Any = None) -> Any: ...
@@ -670,7 +681,7 @@ def normalize_image_target(target: Any, *, chat_id: int | None) -> dict | None:
     if not isinstance(prompt, str):
         return None
     prompt = prompt.strip()
-    if not prompt:
+    if len(prompt) < MIN_IMAGE_PROMPT_CHARS:
         return None
     result: dict[str, Any] = {"prompt": prompt}
     reply = target.get("reply_to_message_id")

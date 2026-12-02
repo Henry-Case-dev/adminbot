@@ -162,12 +162,13 @@ class TestInvariants:
         # MODEL-ROUTING-UX-01 §0.3: +6 REGISTRY/GROUPS(+1)/_TAB_BY_GROUP(+1)
         # for the explicit Service primary/reserve pair → 674/122/120/23/477;
         # LP-12-B: +2 flags / +1 group (flags_social_sources) →
-        # 676/123/121/23/477.
-        assert len(pc.REGISTRY) == 676
+        # 692/123/121/23/478; EPIC-SHOP-01 +16 / shop enablement +3 →
+        # 695/123/121/23/478.
+        assert len(pc.REGISTRY) == 695
         assert len(pc.GROUPS) == 123
         assert len(pc._TAB_BY_GROUP) == 121
         assert len(pc.TAB_RULES) == 23
-        assert len({f.name for f in dataclasses.fields(Settings)}) == 477  # CFG-06 v2 (5af56d8b): +3 поля фактчек-конвейера, пересанкционировано 20.10 ; MENU-01 (f8f11a01): +3 MINI_APP_* (deep-link mode/registration confirmed/short name, env-only) -> 471
+        assert len({f.name for f in dataclasses.fields(Settings)}) == 478  # CFG-06 v2 (5af56d8b): +3 поля фактчек-конвейера, пересанкционировано 20.10 ; MENU-01 (f8f11a01): +3 MINI_APP_* (deep-link mode/registration confirmed/short name, env-only) -> 471
 
     def test_secret_inventory_exact(self):
         # Не «магическое число», а объявленный инвентарь секретов: любое
@@ -184,7 +185,8 @@ class TestInvariants:
             "LLM_API_KEY", "LLM_FALLBACK_API_KEY", "LOGTAIL_SOURCE_TOKEN",
             "MEDIA_SHARE_SECRET", "OPENROUTER_API_KEY", "POSTGRES_DSN",
             "POSTGRES_PASSWORD", "RANDOM_IBM_API_KEY", "RANDOM_IBM_CRN",
-            "RANDOM_QUANTUM_API_KEY", "SENTRY_DSN", "TAVILY_API_KEY",
+            "RANDOM_QUANTUM_API_KEY", "SHOP_PAYLOAD_SECRET",
+            "SENTRY_DSN", "TAVILY_API_KEY",
             "TELEGRAM_API_HASH", "TELEGRAM_API_ID", "VISION_API_KEY",
             "YOUTUBE_COOKIES_FILE", "YOUTUBE_TRANSCRIPT_PROXY_PASSWORD",
             "YOUTUBE_TRANSCRIPT_PROXY_URL",

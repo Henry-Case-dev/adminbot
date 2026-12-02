@@ -205,12 +205,19 @@ async def test_optional_step_failure_does_not_break_the_chain(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_planned_capability_without_branch_is_visible_to_writer():
-    """Root-cause hardening: no derivation branch must not be silent."""
-    plan = _plan(capabilities_needed=("source_code",))
+    """Root-cause hardening: no derivation branch must not be silent.
+
+    2026-12-02 corrective: ``source_code`` now HAS a derivation branch
+    (``read_source_code``) — it was the old example here. The contract under
+    test (a planned capability without a branch becomes an explicit
+    ``unsupported`` source) is still required, so use ``statistics``: a real
+    capability with no tool/derivation (``CAPABILITY_TOOLS["statistics"] == ()``).
+    """
+    plan = _plan(capabilities_needed=("statistics",))
     steps, limitations = dx.derive_simple_steps(
         plan, query="прочитай код", ctx=None, announced=set())
     assert steps == []
-    assert any("source_code" in line for line in limitations)
+    assert any("statistics" in line for line in limitations)
 
     result = await dx.run_simple_tools(
         plan=plan, router=_router(_MediaDb()), ctx=None,
@@ -219,14 +226,14 @@ async def test_planned_capability_without_branch_is_visible_to_writer():
 
     assert result is not None, "unsupported planned capability vanished"
     src = result.evidence_sources[0]
-    assert src.tool == "source_code"
+    assert src.tool == "statistics"
     assert src.status == "unsupported"
     assert src.error_code == "no_derivation"
-    assert "source_code" in (result.tool_context or "")
-    assert any("source_code" in line
+    assert "statistics" in (result.tool_context or "")
+    assert any("statistics" in line
                for line in (result.chain_meta.get("limitations") or []))
     pack = dx.build_evidence_pack(result, plan)
-    assert any("source_code" in line for line in pack.limitations)
+    assert any("statistics" in line for line in pack.limitations)
 
 
 # ── Real photo + caption (the live failing turn) and universal media forms ──

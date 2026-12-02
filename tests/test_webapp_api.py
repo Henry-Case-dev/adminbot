@@ -1727,7 +1727,7 @@ class TestParamPermissionFlagsApi:
         # (flags.social_sources_enabled, flags.social_source_dvach_enabled) →
         # 650. LP-12-C параметров каталога не добавляет (список досок —
         # внутренний ресурс control plane, REGISTRY не меняется).
-        assert len(items) == len(categorized) == 650
+        assert len(items) == len(categorized) == 668
         m = items["limits.search_max_symbols"]
         assert m["category"] == "limits"
         assert m["group"] == "limits_search"
