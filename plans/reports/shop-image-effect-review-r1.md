@@ -83,3 +83,82 @@ Scope: DDL ╨╜╨╡╤В; `services/database.py` тАФ read-only ╨╖╨�
 
 ╨Ъ╨░╨╜╨┤╨╕╨┤╨░╤В ╨┐╤А╨░╨▓╨╕╨╗╤М╨╜╨╛ ╨┐╤А╨╛╨▓╨╛╨┤╨╕╤В ╨┤╨╡╨╜╤М╨│╨╕ ╨╕ entitlement: ╨┐╨╗╨░╤В╨╜╤Л╨╣ ╨╖╨░╨║╨░╨╖ ╨▒╨╡╨╖ ╨┐╨╛╨┤╤В╨▓╨╡╤А╨╢╨┤╤С╨╜╨╜╨╛╨╣ ╨╛╨┐╨╗╨░╤В╤Л ╨╜╨╡ ╨╕╤Б╨┐╨╛╨╗╨╜╤П╨╡╤В╤Б╤П, free/admin ╨╜╨╡ ╤Б╨┐╨╕╤Б╤Л╨▓╨░╨╡╤В Stars, provider failure ╨┤╨░╤С╤В refund, receipt/artifact/order.ref ╨╜╨░ ╤И╤В╨░╤В╨╜╨╛╨╝ ╨┐╤Г╤В╨╕ ╤Б╨╛╨│╨╗╨░╤Б╨╛╨▓╨░╨╜╤Л, ╨┐╨╛╨▓╤В╨╛╤А╨╜╤Л╨╣ job ╨╜╨╡ ╨┤╨╡╨╗╨░╨╡╤В ╨▓╤В╨╛╤А╨╛╨╣ provider call. ╨Э╨╛ ╨┤╨▓╨░ ╨┤╨╡╨╜╨╡╨╢╨╜╤Л╤Е/╨┤╨╛╤Б╤В╨░╨▓╨╛╤З╨╜╤Л╤Е ╨║╨╛╨╜╤В╤А╨░╨║╤В╨░ ╨╜╨░╤А╤Г╤И╨╡╨╜╤Л: ╨▓╨╛╨╖╨╝╨╛╨╢╨╡╨╜ duplicate send ╨┐╤А╨╕ ╨╜╨╡╨╕╨╖╨▓╨╡╤Б╤В╨╜╨╛╨╝ ╨╕╤Б╤Е╨╛╨┤╨╡ (F1) ╨╕ refund ╨┐╨╛╤Б╨╗╨╡ ╨┐╨╛╨┤╤В╨▓╨╡╤А╨╢╨┤╤С╨╜╨╜╨╛╨╣ ╨┤╨╛╤Б╤В╨░╨▓╨║╨╕ (F2). ╨Я╨╛╤Н╤В╨╛╨╝╤Г **NEEDS_FIXES**, ╨░ ╨╜╨╡ APPROVED_FOR_RELEASE_PREPARATION.
 
+
+---
+
+# R2 тАФ ╨┐╨╛╨▓╤В╨╛╤А╨╜╨╛╨╡ ╤А╨╡╨▓╤М╤О ╨║╨╛╤А╤А╨╡╨║╤В╨╕╨▓╨░ image-generation effect
+
+**╨Ъ╨░╨╜╨┤╨╕╨┤╨░╤В:** `f74d57085d01f0a69a7065a940851b293cd7f58c` (tree `c4659046c8558e614bf9e034a8b2b8e7a5f1f0ae`), ╨▒╨░╨╖╨░ `b8700505c`, ╨▓╨╡╤В╨║╨░ `fix/shop-effect-image-r2-2026-12-03`.
+**╨Ф╨░╤В╨░:** 02.12.2026. **╨Т╨╡╤А╨┤╨╕╨║╤В: NEEDS_FIXES.**
+╨а╨╡╨▓╤М╤О ╨▓╤Л╨┐╨╛╨╗╨╜╨╡╨╜╨╛ ╨╜╨░ ╤В╨╛╤З╨╜╨╛╨╝ ╨║╨░╨╜╨┤╨╕╨┤╨░╤В╨╡ ╨▓ ╨╛╤В╨┤╨╡╨╗╤М╨╜╨╛╨╝ worktree; product/tests/shared plans ╨╜╨╡ ╤А╨╡╨┤╨░╨║╤В╨╕╤А╨╛╨▓╨░╨╗╨╕╤Б╤М.
+
+## R2.1. ╨з╤В╨╛ ╨┐╤А╨╛╨▓╨╡╤А╨╡╨╜╨╛
+
+- F1: durable `effect_delivering:<asset_id>` ╨┐╨╡╤А╨╡╨┤ send; restart ╤Б marker ╤Б╨▓╨╡╤А╤П╨╡╤В receipt ╨┐╨╛ `action_key` ╨╕ ╨┐╨╛ `artifact:<asset_id>`; ╨┐╤А╨╕ ╨╛╤В╤Б╤Г╤В╤Б╤В╨▓╨╕╨╕ ╨┐╨╛╨┤╤В╨▓╨╡╤А╨╢╨┤╨╡╨╜╨╕╤П тАФ `delivery_unknown` ╨▒╨╡╨╖ ╨▓╤В╨╛╤А╨╛╨│╨╛ send; `effect_produced` ╤Б╨╛╤Е╤А╨░╨╜╤С╨╜ ╨┤╨╗╤П pre-send restart.
+- F2: `_confirm_delivery` ╤Б bounded retry 3; unrecoverable тЖТ `refund_attention`/support; ╨▒╨╡╨╖╨╛╨┐╨░╤Б╨╜╨░╤П ╨╖╨░╨┐╨╕╤Б╤М attention.
+- F3: `effect_done:<asset_id>` ╨╕ recovery ╤Б `execution_ref=artifact:<asset_id>`.
+- F4: paid path ╨▓╤Л╨╖╤Л╨▓╨░╨╡╤В `worker_budget.consume(scope="global", metric=image_calls)` ╨▒╨╡╨╖ per-chat user quota.
+- F5: ╤Г╨┤╨░╨╗╤С╨╜ shadowed duplicate `get_bot_output_by_correlation`; ╨┤╨╛╨▒╨░╨▓╨╗╨╡╨╜ read-only `get_bot_output_by_content_ref`; DDL ╨╜╨╡╤В.
+- F7: `bot_user_id` ╨╕╨╖ `bot.py`; resume ╨▓╨╛╤Б╤Б╤В╨░╨╜╨░╨▓╨╗╨╕╨▓╨░╨╡╤В `source_message_id`/`parent_message_ref`.
+- F8: ╨┤╨╛╤Б╤В╤Г╨┐╨╜╨╛╤Б╤В╤М ╤В╨╛╨▓╨░╤А╨░ ╤Г╤З╨╕╤В╤Л╨▓╨░╨╡╤В `flags.image_generation_module_enabled`; ╨┐╤А╨╕╤З╨╕╨╜╨░ `MODULE_DISABLED`.
+- F9: `evaluate` ╨┤╨░╤С╤В `TARGET_UNAVAILABLE` ╨▒╨╡╨╖ prompt; `context_for_order` ╨▓╨╛╤Б╤Б╤В╨░╨╜╨░╨▓╨╗╨╕╨▓╨░╨╡╤В prompt; `_parse_shop_args` ╨┐╤А╨╕╨╜╨╕╨╝╨░╨╡╤В ╨╝╨╜╨╛╨│╨╛╤Б╨╗╨╛╨▓╨╜╤Л╨╣ `prompt=`.
+
+## R2.2. ╨С╨╗╨╛╨║╨╕╤А╤Г╤О╤Й╨╕╨╡ findings
+
+### F2 (╨╕╨╖ r1) ╨╜╨╡ ╨╕╤Б╨┐╤А╨░╨▓╨╗╨╡╨╜: attention ╨┐╨╛-╨┐╤А╨╡╨╢╨╜╨╡╨╝╤Г ╨░╨▓╤В╨╛╨╝╨░╤В╨╕╤З╨╡╤Б╨║╨╕ ╨▓╨╛╨╖╨▓╤А╨░╤Й╨░╨╡╤В Stars
+
+**╨Ю╨╢╨╕╨┤╨░╨╡╨╝╨╛:** ╨┐╨╛╤Б╨╗╨╡ ╨┐╨╛╨┤╤В╨▓╨╡╤А╨╢╨┤╤С╨╜╨╜╨╛╨╣ ╨┤╨╛╤Б╤В╨░╨▓╨║╨╕ (`artifact:<asset_id>`, receipt/`tg_message_id`) ╤Б╨▒╨╛╨╣ ╨╗╨╛╨║╨░╨╗╤М╨╜╨╛╨│╨╛ `mark_delivered` ╨╜╨╡ ╨┤╨╛╨╗╨╢╨╡╨╜ ╨┐╤А╨╕╨▓╨╛╨┤╨╕╤В╤М ╨║ ╨░╨▓╤В╨╛╨╝╨░╤В╨╕╤З╨╡╤Б╨║╨╛╨╝╤Г refund. ╨Ф╨╛╨┐╤Г╤Б╤В╨╕╨╝╤Л╨╣ ╨╕╤Б╤Е╨╛╨┤ тАФ `delivered` ╨┐╨╛╤Б╨╗╨╡ retry ╨╗╨╕╨▒╨╛ ╤А╤Г╤З╨╜╨╛╨╣ `refund_attention`/support ╨▒╨╡╨╖ ╨░╨▓╤В╨╛╨╝╨░╤В╨╕╤З╨╡╤Б╨║╨╛╨│╨╛ ╨▓╤Л╨╖╨╛╨▓╨░ `refundStarPayment`.
+
+**╨д╨░╨║╤В╨╕╤З╨╡╤Б╨║╨╕:** `_fail_order_attention_safe` ╨▓╤Л╨╖╤Л╨▓╨░╨╡╤В `_fail_order(..., refund_attention=True)`. `_fail_order` ╤Б╨╜╨░╤З╨░╨╗╨░ ╨┤╨╡╨╗╨░╨╡╤В `_record_refund_pending`: ╨┤╨╛╨▒╨░╨▓╨╗╤П╨╡╤В ╨▓ `shop_ledger` ╤Б╤В╤А╨╛╨║╤Г `kind=adjustment`, `requires_refund=1`, `refund_state='pending'`, ╨╖╨░╤В╨╡╨╝ `mark_refund_attention` ╨╝╨╡╨╜╤П╨╡╤В ╤В╨╛╨╗╤М╨║╨╛ `RefundRecord`/`financial_state` ╨╖╨░╨║╨░╨╖╨░. Ledger-╤Б╤В╤А╨╛╨║╨░ ╨╛╤Б╤В╨░╤С╤В╤Б╤П pending. ╨и╤В╨░╤В╨╜╤Л╨╣ `_shop_worker_loop` ╨▓╤Л╨╖╤Л╨▓╨░╨╡╤В `reconcile_refunds_async`, ╨║╨╛╤В╨╛╤А╨░╤П ╨▓╤Л╨▒╨╕╤А╨░╨╡╤В pending-╤Б╤В╤А╨╛╨║╨╕ ╨╕ ╨▓╤Л╨╖╤Л╨▓╨░╨╡╤В `refund_api.refund(...)`; ╨▓ ╤А╨╡╨╖╤Г╨╗╤М╤В╨░╤В╨╡ ╨┤╨╛╤Б╤В╨░╨▓╨╗╨╡╨╜╨╜╤Л╨╣ ╨╖╨░╨║╨░╨╖ ╤Б╤В╨░╨╜╨╛╨▓╨╕╤В╤Б╤П `refunded`.
+
+**Evidence (independent probe ╨╜╨░ `f74d5708`):** broken `mark_delivered` тЖТ worker tick: ╨╖╨░╨║╨░╨╖ `failed`/`refund_attention`, `RefundRecord.status='attention'`, ╨╜╨╛ `outbox_entries()` ╤Б╨╛╨┤╨╡╤А╨╢╨╕╤В `{"kind":"adjustment","requires_refund":true,"state":"pending","amount":30}`. ╨Т╤Л╨╖╨╛╨▓ `reconcile_refunds_async(store, orders, FakeRefund())` тЖТ `refund_calls=[["charge-image-1", 30]]`, outcome `confirmed`, ╨╖╨░╨║╨░╨╖ ╨┐╨╛╤Б╨╗╨╡ ╤Ж╨╕╨║╨╗╨░ `refunded`. ╨в╨╛ ╨╡╤Б╤В╤М ╨╕╨╖╨╛╨▒╤А╨░╨╢╨╡╨╜╨╕╨╡ ╨┤╨╛╤Б╤В╨░╨▓╨╗╨╡╨╜╨╛, ╨┐╨╛╨╗╤М╨╖╨╛╨▓╨░╤В╨╡╨╗╤М ╨┐╨╛╨╗╤Г╤З╨░╨╡╤В ╨┐╨╛╨╗╨╜╤Л╨╣ ╨▓╨╛╨╖╨▓╤А╨░╤В; F2 ╨╕╨╖ r1 ╤Б╨╛╤Е╤А╨░╨╜╤С╨╜.
+
+╨Ф╨╛╨┐╨╛╨╗╨╜╨╕╤В╨╡╨╗╤М╨╜╨╛: ╨╡╤Б╨╗╨╕ ╤Б╨░╨╝╨░ `mark_refund_attention` ╨┐╨░╨┤╨░╨╡╤В, `_fail_order_attention_safe` ╨╗╨╛╨▓╨╕╤В ╨╕╤Б╨║╨╗╤О╤З╨╡╨╜╨╕╨╡, ╨╜╨╛ ╨╖╨░╨║╨░╨╖ ╨╛╤Б╤В╨░╤С╤В╤Б╤П `failed` + `refund_pending` (╨╜╨╡ attention), ledger тАФ pending; probe: `{"order_status":"failed","financial":"refund_pending","refund_record":"pending","outbox":[...pending...]}`. ┬л╨С╨╡╨╖╨╛╨┐╨░╤Б╨╜╨░╤П┬╗ ╨╖╨░╨┐╨╕╤Б╤М attention ╨╜╨╡ ╨┐╤А╨╡╨┤╨╛╤В╨▓╤А╨░╤Й╨░╨╡╤В ╨░╨▓╤В╨╛╨╝╨░╤В╨╕╤З╨╡╤Б╨║╨╕╨╣ refund.
+
+**Fix:** attention-╨╕╤Б╤Е╨╛╨┤ ╨┤╨╛╨╗╨╢╨╡╨╜ ╨╛╤Б╤В╨░╨▓╨╗╤П╤В╤М ledger-╤Б╤В╤А╨╛╨║╤Г, ╨║╨╛╤В╨╛╤А╤Г╤О refund-outbox **╨╜╨╡** ╨╛╨▒╤А╨░╨▒╨░╤В╤Л╨▓╨░╨╡╤В ╨░╨▓╤В╨╛╨╝╨░╤В╨╕╤З╨╡╤Б╨║╨╕: ╨╛╤В╨┤╨╡╨╗╤М╨╜╨░╤П `REFUND_ATTENTION`-╤Б╤В╤А╨╛╨║╨░ (`requires_refund=0`, `refund_state='attention'`) ╨╗╨╕╨▒╨╛ ╨░╤В╨╛╨╝╨░╤А╨╜╤Л╨╣ ╨┐╨╡╤А╨╡╨▓╨╛╨┤ ╤Б╤Г╤Й╨╡╤Б╤В╨▓╤Г╤О╤Й╨╡╨╣ ╤Б╤В╤А╨╛╨║╨╕ ╨▓ `refund_state='attention'` ╤Б `requires_refund=0`; ╨┐╤А╨╕ ╤Б╨▒╨╛╨╡ attention-╨╖╨░╨┐╨╕╤Б╨╕ ╨╜╨╡╨╗╤М╨╖╤П ╨╛╤Б╤В╨░╨▓╨╗╤П╤В╤М pending-╤Б╤В╤А╨╛╨║╤Г тАФ ╨╜╤Г╨╢╨╡╨╜ ╨┐╨╛╨▓╤В╨╛╤А/╤А╤Г╤З╨╜╨░╤П ╨╛╤З╨╡╤А╨╡╨┤╤М ╨▒╨╡╨╖ `refundStarPayment`. ╨Я╤А╨╛╨▓╨╡╤А╨╕╤В╤М ╨╕╨╝╨╡╨╜╨╜╨╛ `reconcile_refunds_async`/outbox, ╨░ ╨╜╨╡ ╤В╨╛╨╗╤М╨║╨╛ `financial_state` ╨╖╨░╨║╨░╨╖╨░.
+
+### F1: duplicate send ╤Г╤Б╤В╤А╨░╨╜╤С╨╜, ╨╜╨╛ unknown-╨╕╤Б╤Е╨╛╨┤ ╨▓╤Б╤С ╨╡╤Й╤С ╨▓╨╡╨┤╤С╤В ╨║ ╨░╨▓╤В╨╛╨╝╨░╤В╨╕╤З╨╡╤Б╨║╨╛╨╝╤Г refund
+
+**╨е╨╛╤А╨╛╤И╨╛:** probe ╨▓╨╛╤Б╨┐╤А╨╛╨╕╨╖╨▓╨╛╨┤╨╕╤В r1 F1: ╤Г╤Б╨┐╨╡╤И╨╜╤Л╨╣ send + ╨╛╤В╨║╨░╨╖ receipt-write; cursor `effect_delivering:art_...`; ╨┐╨╛╨▓╤В╨╛╤А╨╜╤Л╨╣ handler ╤Б ╤Н╤В╨╕╨╝ cursor тЖТ `ShopEffectFailed("delivery_unknown")`, `sends=1`, `generate_calls=1`. ╨Т╤В╨╛╤А╨╛╨╣ send ╨╜╨╡ ╨▓╤Л╨┐╨╛╨╗╨╜╤П╨╡╤В╤Б╤П. Benign-╨▓╨╡╤В╨║╨╕: restart ╨┤╨╛ send (`effect_produced`) тАФ ╨╛╨┤╨╕╨╜ send ╤В╨╛╨│╨╛ ╨╢╨╡ asset; restart ╤Б receipt тАФ 0 send ╨╕ ╨▓╨╛╨╖╨▓╤А╨░╤Й╤С╨╜ recorded ref (╤В╨╡╤Б╤В╤Л `test_restart_before_send...`, `test_restart_with_receipt...`).
+
+**╨Ю╤Б╤В╨░╤В╨╛╨║:** `delivery_unknown` ╨▓ worker ╨╕╨┤╤С╤В ╨▓ `_fail_order_attention_safe` тЖТ ╤В╨╛╤В ╨╢╨╡ pending-ledger тЖТ ╨░╨▓╤В╨╛╨╝╨░╤В╨╕╤З╨╡╤Б╨║╨╕╨╣ refund (╤Б╨╝. F2). ╨Ф╨╗╤П unknown send ╤Н╤В╨╛ ╤Д╨╕╨╜╨░╨╜╤Б╨╛╨▓╤Л╨╣ ╤А╨╕╤Б╨║ ╨▓╨╗╨░╨┤╨╡╨╗╤М╤Ж╨░; ╨╜╤Г╨╢╨╡╨╜ ╤В╨╛╤В ╨╢╨╡ attention-╨╝╨╡╤Е╨░╨╜╨╕╨╖╨╝ ╨▒╨╡╨╖ auto-refund.
+
+## R2.3. ╨Ю╤Б╤В╨░╨╗╤М╨╜╤Л╨╡ findings
+
+- **F3 тАФ fixed:** terminal cursor `effect_done:<asset_id>`; recovery `_confirm_delivery(execution_ref=artifact:<asset_id>)`. Test `test_effect_done_recovery_uses_artifact_execution_ref` + probe path; `order.execution_ref` ╤Б╨╛╨▓╨┐╨░╨┤╨░╨╡╤В ╤Б receipt ╨╜╨░ recovery. ╨Я╤А╨╕ ╤Б╨▒╨╛╨╡ `_confirm_delivery` ╨╜╨░ recovery ╤Б╨╜╨╛╨▓╨░ ╨▓╤Л╨╖╤Л╨▓╨░╨╡╤В╤Б╤П `_fail_order_attention_safe` тАФ ╤В╨╛╤В ╨╢╨╡ auto-refund ╨╕╨╖ F2.
+- **F4 тАФ fixed (╤Б ╨╛╨│╨╛╨▓╨╛╤А╨║╨╛╨╣):** paid path ╨▓╤Л╨╖╤Л╨▓╨░╨╡╤В `worker_budget.consume(scope='global', metric=image_calls)` ╤А╨╛╨▓╨╜╨╛ ╨╛╨┤╨╕╨╜ ╤А╨░╨╖ ╨╕ ╨╜╨╡ ╨▓╤Л╨╖╤Л╨▓╨░╨╡╤В per-chat/user quota; test `test_paid_generation_counts_shared_provider_budget_only`. ╨Ю╨│╨╛╨▓╨╛╤А╨║╨░: ╨┐╤А╨╕ provider failure shared-╨╕╨╜╨║╤А╨╡╨╝╨╡╨╜╤В ╨╜╨╡ ╨╛╤Б╨▓╨╛╨▒╨╛╨╢╨┤╨░╨╡╤В╤Б╤П (╨▓ ╨╛╨▒╤Л╤З╨╜╨╛╨╝ reserve-╨┐╤Г╤В╨╕ release ╨╡╤Б╤В╤М); ╤Н╤В╨╛ ╨╜╨╡ double-charge, ╨╜╨╛ failed paid attempt ╤А╨░╤Б╤Е╨╛╨┤╤Г╨╡╤В shared cap. ╨Э╨╡ ╨▒╨╗╨╛╨║╨╡╤А, ╨╢╨╡╨╗╨░╤В╨╡╨╗╤М╨╜╨╛ ╨▓╤Л╤А╨╛╨▓╨╜╤П╤В╤М lifecycle.
+- **F5 тАФ fixed:** ╨▓ `services/database.py` ╨╛╨┤╨╕╨╜ `get_bot_output_by_correlation` (╤Б╤В╤А╨╛╨║╨░ 6252); ╨┤╨╛╨▒╨░╨▓╨╗╨╡╨╜ read-only `get_bot_output_by_content_ref` (6252+), DDL/╨╖╨░╨┐╨╕╤Б╨╕ ╨╜╨╡╤В; ╤Б╤В╨░╤А╤Л╨╣ ╨▓╤Л╨╖╤Л╨▓╨░╤О╤Й╨╕╨╣ ╨┐╤Г╤В╤М ╨╜╨╡ ╨╕╨╖╨╝╨╡╨╜╨╕╨╗╤Б╤П.
+- **F7 тАФ fixed:** `bot.py` ╨┐╨╡╤А╨╡╨┤╨░╤С╤В `bot_user_id=getattr(bot, "id", None)`; test `receipt["bot_user_id"]==4242`; resume ╨▓╨╛╤Б╤Б╤В╨░╨╜╨░╨▓╨╗╨╕╨▓╨░╨╡╤В `source_message_id`, receipt `parent_message_ref="tg:55"` (test `test_restart_before_send...`).
+- **F8 тАФ fixed:** `ShopContextProvider` ╤Г╤З╨╕╤В╤Л╨▓╨░╨╡╤В `resolve_module_enabled` ╨┤╨╗╤П image-╤В╨╛╨▓╨░╤А╨░; `MODULE_DISABLED` ╨▓ `evaluate` (test `test_image_availability_respects_module_flag`); ╤В╨╛╨▓╨░╤А╨╜╤Л╨╣ `enabled` ╨╛╤Б╤В╨░╤С╤В╤Б╤П ╨░╨▓╤В╨╛╤А╨╕╤В╨╡╤В╨╜╤Л╨╝.
+- **F9 тАФ fixed:** `evaluate` ╨┤╨░╤С╤В `TARGET_UNAVAILABLE` ╨▒╨╡╨╖ prompt; `context_for_order` ╨▓╨╛╤Б╤Б╤В╨░╨╜╨░╨▓╨╗╨╕╨▓╨░╨╡╤В prompt/reply; `_parse_shop_args` ╨┐╤А╨╕╨╜╨╕╨╝╨░╨╡╤В `prompt=` ╤Б ╨┐╤А╨╛╨▒╨╡╨╗╨░╨╝╨╕ (tests `test_evaluate_reports_target_unavailable_without_prompt`, `test_context_for_order_restores_image_prompt`, `test_parse_shop_args_accepts_multi_word_prompt`).
+
+## R2.4. ╨Ф╨╡╨╜╤М╨│╨╕/entitlement ╨╕ scope
+
+- Paid order ╨▒╨╡╨╖ ╨┐╨╛╨┤╤В╨▓╨╡╤А╨╢╨┤╤С╨╜╨╜╨╛╨│╨╛ `PaymentRecord` ╨┐╨╛-╨┐╤А╨╡╨╢╨╜╨╡╨╝╤Г ╨╜╨╡ ╨╕╤Б╨┐╨╛╨╗╨╜╤П╨╡╤В╤Б╤П: worker status + `_assert_authorized` ╨┐╨╛╤Б╨╗╨╡ receipt-short-circuit; unpaid receipt ╨┐╨╛╤П╨▓╨╕╤В╤М╤Б╤П ╨╜╨╡ ╨╝╨╛╨╢╨╡╤В. Free/admin `authorized_unpaid` ╨╜╨╡ ╤В╤А╨╛╨│╨░╨╡╤В Stars.
+- Failure paths ╨┐╨╛-╨┐╤А╨╡╨╢╨╜╨╡╨╝╤Г ╤Б╨╛╨╖╨┤╨░╤О╤В durable ledger/outbox ╨╕╨╗╨╕ attention; ╨┐╤А╨╛╨▒╨╗╨╡╨╝╨░ ╨▓ ╤В╨╛╨╝, ╤З╤В╨╛ attention ╤Б╨╡╨╣╤З╨░╤Б **╨╜╨╡** ╨╛╤В╨┤╨╡╨╗╤С╨╜ ╨╛╤В ╨░╨▓╤В╨╛╨╝╨░╤В╨╕╤З╨╡╤Б╨║╨╛╨│╨╛ refund (F2).
+- DDL/╤Б╤Е╨╡╨╝╤Л ╨╜╨╡ ╨╝╨╡╨╜╤П╨╗╨╕╤Б╤М (v53); ╨╜╨╡╤В UI/web/prompts/settings values; ╨▓ ╤В╨╡╤Б╤В╨░╤Е provider/Telegram ╨╖╨░╨╝╨╛╨║╨░╨╜╤Л; ╤Б╨╡╨║╤А╨╡╤В╤Л ╨╜╨╡ ╨┐╨╡╤З╨░╤В╨░╤О╤В╤Б╤П; hardcoded id ╤В╨╛╨╗╤М╨║╨╛ ╤В╨╡╤Б╤В╨╛╨▓╤Л╨╣ chat id. ╨г╨┤╨░╨╗╨╡╨╜╨╕╨╡ duplicate ╨╜╨╡ ╨╕╨╖╨╝╨╡╨╜╨╕╨╗╨╛ ╨▓╤Л╨╖╤Л╨▓╨░╤О╤Й╨╕╨╣ ╨┐╤Г╤В╤М.
+
+## R2.5. ╨в╨╡╤Б╤В╤Л
+
+| ╨Э╨░╨▒╨╛╤А | ╨а╨╡╨╖╤Г╨╗╤М╤В╨░╤В |
+|---|---|
+| shop core/durable/ui_backend/image_effect | **162 passed, 2 skipped** |
+| `test_shop_image_effect` (32) | **32 passed** |
+| action-runtime (6 ╤Д╨░╨╣╨╗╨╛╨▓) + tool_router | **223 passed** (╨▒╨╡╨╖ ╨╜╨╛╨▓╤Л╤Е ╨┐╨░╨┤╨╡╨╜╨╕╨╣; 19 leaked aiosqlite warning тАФ pre-existing) |
+| image-╨╜╨░╨▒╨╛╤А (14 ╤Д╨░╨╣╨╗╨╛╨▓, `-k not no_plaintext...`) | **452 passed, 3 failed** тАФ ╤В╨╛╨╗╤М╨║╨╛ 676/692 pins; ╨╜╨░ ╨▒╨░╨╖╨╡ `b8700505c` ╤В╨╡ ╨╢╨╡ 3 ╨┐╨░╨┤╨░╤О╤В |
+| media-╨╜╨░╨▒╨╛╤А (17 ╤Д╨░╨╣╨╗╨╛╨▓) | **326 passed, 4 failed** тАФ ╤В╨╛╨╗╤М╨║╨╛ youtube; ╨╜╨░ ╨▒╨░╨╖╨╡ `b8700505c` ╤В╨╡ ╨╢╨╡ 4 ╨┐╨░╨┤╨░╤О╤В |
+| union `test_shop_union_grants` + `services/action_grants` ╨╕╨╖ `08da2f337` | **4 passed** |
+
+╨б╤З╤С╤В image-╨╜╨░╨▒╨╛╤А╨░ ╤А╨╡╨▓╤М╤О╨╡╤А╨░ тАФ 452 passed + 3 pins (455 total); ╨▓ ╨╛╤В╤З╤С╤В╨╡ Builder ╤Г╨║╨░╨╖╨░╨╜╨╛ 453 тАФ ╤А╨░╨╖╨╜╨╕╤Ж╨░ ╨▓ ╨▓╤Л╨▒╨╛╤А╨╡ ╤Д╨░╨╣╨╗╨╛╨▓, ╨╜╨╛╨▓╤Л╤Е ╨┐╨░╨┤╨╡╨╜╨╕╨╣ ╨╜╨╡╤В. `test_no_plaintext_image_key_in_repo` ╨╕╤Б╨║╨╗╤О╤З╤С╨╜ ╨║╨░╨║ pre-existing ╨╝╨╡╨┤╨╗╨╡╨╜╨╜╤Л╨╣ repo-scan (r1: ╨╖╨░╨▓╨╕╤Б╨░╨╗ ╨╜╨░ ╤З╤В╨╡╨╜╨╕╨╕ ╨▓╤Б╨╡╤Е tracked-╤Д╨░╨╣╨╗╨╛╨▓), ╨╜╨╡ ╨╛╤В╨╜╨╛╤Б╤П╤Й╨╕╨╣╤Б╤П ╨║ ╨╕╨╖╨╝╨╡╨╜╨╡╨╜╨╕╤О.
+
+## R2.6. Release assembly / ╨╛╤Б╤В╨░╤В╨╛╨║
+
+- ╨Ш╤Б╨┐╤А╨░╨▓╨╕╤В╤М F2 (attention ╨▒╨╡╨╖ auto-refund) ╨╕ ╨┐╨╡╤А╨╡╨┐╤А╨╛╨▓╨╡╤А╨╕╤В╤М outbox, ╨░ ╨╜╨╡ ╤В╨╛╨╗╤М╨║╨╛ `financial_state`; F1 unknown-╨┐╤Г╤В╤М ╨┤╨╛╨╗╨╢╨╡╨╜ ╨╕╤Б╨┐╨╛╨╗╤М╨╖╨╛╨▓╨░╤В╤М ╤В╨╛╤В ╨╢╨╡ attention.
+- ╨Т╤Л╤А╨╛╨▓╨╜╤П╤В╤М shared-budget release ╨┤╨╗╤П failed paid provider call (F4-╨╛╨│╨╛╨▓╨╛╤А╨║╨░).
+- ╨Т╨║╨╗╤О╤З╨╡╨╜╨╕╨╡: `shop.products.image_generation.price_xtr`/`enabled`, storefront/Mini App prompt target, image-pack/credit ledger, free-quota ╨╕╨╜╤В╨╡╨│╤А╨░╤Ж╨╕╤П, ╨╛╤Б╤В╨░╨╗╤М╨╜╤Л╨╡ ╤В╨╛╨▓╨░╤А╤Л (`personality`, `task`, `moderation`, `personality_vote`, `avatar`) ╨╕ UI тАФ ╨╛╤В╨┤╨╡╨╗╤М╨╜╨░╤П enablement-╤А╨░╨▒╨╛╤В╨░, ╨╜╨╡ ╨┤╨╡╤Д╨╡╨║╤В ╤Н╤В╨╛╨│╨╛ ╨║╨░╨╜╨┤╨╕╨┤╨░╤В╨░.
+- ╨Я╤Г╤И/╨┤╨╡╨┐╨╗╨╛╨╣/╨╜╨░╤Б╤В╤А╨╛╨╣╨║╨╕ ╨╜╨╡ ╨▓╤Л╨┐╨╛╨╗╨╜╤П╨╗╨╕╤Б╤М; ╨▓ ╨║╨╛╨╝╨╝╨╕╤В╨╡ ╤В╨╛╨╗╤М╨║╨╛ ╤Н╤В╨╛╤В ╨╛╤В╤З╤С╤В.
+
+## R2.7. ╨Ш╤В╨╛╨│
+
+F1 (duplicate send), F3, F4, F5, F7, F8, F9 ╨╕╤Б╨┐╤А╨░╨▓╨╗╨╡╨╜╤Л ╨╕ ╨┐╨╛╨┤╤В╨▓╨╡╤А╨╢╨┤╨╡╨╜╤Л. F2 **╨╜╨╡ ╨╕╤Б╨┐╤А╨░╨▓╨╗╨╡╨╜**: `refund_attention` ╨╛╤Б╤В╨░╨▓╨╗╤П╨╡╤В `requires_refund=1`/`pending` ╨▓ `shop_ledger`, ╨╕ ╤И╤В╨░╤В╨╜╤Л╨╣ refund-outbox ╨░╨▓╤В╨╛╨╝╨░╤В╨╕╤З╨╡╤Б╨║╨╕ ╨▓╨╛╨╖╨▓╤А╨░╤Й╨░╨╡╤В Stars ╨╖╨░ ╤Г╨╢╨╡ ╨┤╨╛╤Б╤В╨░╨▓╨╗╨╡╨╜╨╜╨╛╨╡ ╨╕╨╖╨╛╨▒╤А╨░╨╢╨╡╨╜╨╕╨╡; ╨┐╤А╨╕ ╤Б╨▒╨╛╨╡ attention-╨╖╨░╨┐╨╕╤Б╨╕ ╨╖╨░╨║╨░╨╖ ╨╛╤Б╤В╨░╤С╤В╤Б╤П `failed` + `refund_pending`. ╨Я╨╛╤Н╤В╨╛╨╝╤Г **NEEDS_FIXES**.
+
