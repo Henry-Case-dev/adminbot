@@ -237,14 +237,16 @@ Grep-аудит `audit_unregistered_prompt_constants(root)` (эвристика 
   какого-либо блока реестра либо входить в `PROMPT_AUDIT_ALLOWLIST` с
   **непустой причиной**.
 
-Фактический прогон (замер на релизном кандидате 2.58.297):
-365 файлов, 84 кандидата — 82 закрыто `code_source`, 2 в allowlist,
+Фактический прогон (замер на релизном кандидате 2.58.298):
+366 файлов, 84 кандидата — 82 закрыто `code_source`, 2 в allowlist,
 0 вне реестра. Предыдущий замер SMART release train 01 давал 323 файла /
 78 кандидатов / 76 закрыто; shop-срез 2.58.297 добавил shop-модули и два
 зарегистрированных постоянных промпта (`shop.task_plan`,
 `shop.moderation.intent`), а SHOP-NATURAL-PURCHASE-01 добавил
 `services/shop_natural_purchase.py` и блок `shop.natural_purchase.intent`
-(365 файлов / 84 кандидата / 82 закрыто). Базовые 312 файлов / 76 кандидатов относились к линии до
+(365 файлов / 84 кандидата / 82 закрыто). Сборка 2.58.298 добавила ещё
+`services/shop_panel_store.py` (durable drafts, prompt-констант нет) —
+итог релизного дерева 366 файлов / 84 кандидата / 82 закрыто. Базовые 312 файлов / 76 кандидатов относились к линии до
 SELF-DIAG-01 и SMART-EXECUTION-RELIABILITY-01; §G добавил один
 зарегистрированный кандидат (`services.tool_loop.TOOL_FINALIZE_PROMPT`, блок
 `direct.tool_finalize`), а параллельные срезы кандидата добавили
