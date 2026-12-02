@@ -7,9 +7,11 @@ branch `shop-auction-01`.
 
 - Base: `fb6b47c0cc62fa09f3d37ddb9e2d83b5e08cb3b1` (approved
   SHOP-CONFLICT-MODEL-01 A, schema v59) — same commit as this worktree's base.
-- Candidate commit: `24ffc26f5ac461d3347fd357a19fa8734a472719`
-  (tree `458833803eea2d1375591aa8dec006ea7fc1b27b`); code and this evidence are
-  one frozen commit, frozen in the Builder handoff reply (no later edits).
+- Product-code candidate: `24ffc26f5ac461d3347fd357a19fa8734a472719`
+  (tree `458833803eea2d1375591aa8dec006ea7fc1b27b`).
+- This evidence file is committed as a docs-only follow-up on top of it; the
+  exact final HEAD/tree are frozen in the Builder handoff reply (no later
+  product-code edits).
 - No new migration, no `ALTER TABLE`, no DDL change. v59 (A) is consumed as is;
   calendar (C) and dynamic panel history (Wave 3) are untouched.
 
