@@ -368,7 +368,9 @@ async def test_personality_vote_preview_and_free_confirm(tmp_path):
         assert preview.status == STATUS_PREVIEW
         assert "Предложение новой личности" in preview.text
         assert "Сделай бота спокойным и ироничным" in preview.text
-        assert "оплата не возвращается" in preview.text
+        # Бесплатный заказ не обещает возврат Stars: списания не было.
+        assert "Оплата не списывалась" in preview.text
+        assert "оплата не возвращается" not in preview.text.lower()
         confirmed = await stack.intake.confirm(
             user_id=BUYER, chat_id=CHAT, session_id=preview.session_id)
         assert confirmed.free_authorized is True

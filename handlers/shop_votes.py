@@ -78,13 +78,15 @@ def _reply_target(message: types.Message) -> moderation.ReplyTarget | None:
         is_bot=bool(getattr(user, "is_bot", False)))
 
 
-def _preview_keyboard(session_id: str):
+def _preview_keyboard(session_id: str, *, decision_mode: str = ""):
+    owner_mode = decision_mode == votes.DECISION_OWNER_CONFIRMATION
     return types.InlineKeyboardMarkup(inline_keyboard=[[
         types.InlineKeyboardButton(
-            text="Подтвердить и оплатить",
+            text=("Подтвердить действие" if owner_mode
+                  else "Подтвердить и оплатить"),
             callback_data=f"shopmod:ok:{session_id}")], [
         types.InlineKeyboardButton(
-            text="Изменить действие",
+            text=("Изменить" if owner_mode else "Изменить действие"),
             callback_data=f"shopmod:edit:{session_id}")], [
         types.InlineKeyboardButton(
             text="Отмена",
@@ -118,9 +120,12 @@ async def handle_shop_command(message: types.Message,
 
 async def _send_outcome(message: types.Message, outcome) -> None:
     if outcome.status == STATUS_PREVIEW:
+        decision_mode = str(
+            (outcome.preview or {}).get("decision_mode") or "")
         await message.reply(
             outcome.text,
-            reply_markup=_preview_keyboard(outcome.session_id))
+            reply_markup=_preview_keyboard(
+                outcome.session_id, decision_mode=decision_mode))
         return
     if outcome.status == STATUS_CLARIFICATION:
         sent = await message.reply(outcome.question or outcome.text)
@@ -170,6 +175,42 @@ async def shopmod_callback(callback: types.CallbackQuery) -> None:
             await callback.answer(
                 "Предложение уже нельзя отменить — оно завершено.",
                 show_alert=True)
+        return
+    if action in ("ownerok", "ownerno"):
+        if lifecycle is None:
+            await callback.answer("Подтверждение сейчас недоступно.")
+            return
+        result = await lifecycle.owner_decision(
+            target_id, actor_user_id=int(actor.id), chat_id=chat_id,
+            approve=(action == "ownerok"))
+        if result.ok:
+            if action == "ownerok" and not result.executed:
+                await callback.answer(
+                    "Подтверждено, но действие не выполнено. Проверьте "
+                    "статус заказа.", show_alert=True)
+            else:
+                await callback.answer(
+                    "Действие подтверждено." if action == "ownerok"
+                    else "Действие отклонено.")
+            await _strip_buttons(callback)
+        elif result.reason == "not_owner":
+            await callback.answer(
+                "Подтвердить или отклонить действие может только владелец "
+                "группы.", show_alert=True)
+        elif result.reason == "owner_unverified":
+            await callback.answer(
+                "Не удалось проверить владельца группы. Попробуйте позже.",
+                show_alert=True)
+        elif result.reason in ("not_pending", "expired"):
+            await callback.answer(
+                "Предложение уже завершено или срок подтверждения истёк.",
+                show_alert=True)
+        elif result.reason == "wrong_chat":
+            await callback.answer(
+                "Это предложение относится к другому чату.", show_alert=True)
+        else:
+            await callback.answer("Подтверждение сейчас недоступно.",
+                                  show_alert=True)
         return
     if intake is None:
         await callback.answer("Магазин временно недоступен.")

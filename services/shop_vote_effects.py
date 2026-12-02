@@ -185,9 +185,12 @@ def build_moderation_handler(*, bot, store: votes.ShopVoteStore,
             before_send=_checkpoint_cb(checkpoint))
         if not result.ok:
             raise ShopEffectFailed(result.reason or PUBLISH_FAILED)
-        logger.info("[shop-vote] moderation poll published | order=%s | "
-                    "vote=%s", order.order_id, result.vote_id)
-        return result.pending_ref
+        logger.info("[shop-vote] moderation published | order=%s | "
+                    "vote=%s | executed=%s", order.order_id, result.vote_id,
+                    result.executed)
+        # Микрогруппа с владельцем-инициатором исполняется сразу: это уже
+        # доставка, а не ожидание опроса. Иначе — durable pending.
+        return result.ref if result.executed else result.pending_ref
 
     handler.timeout_seconds = 60.0
     return handler
@@ -225,9 +228,10 @@ def build_personality_vote_handler(*, bot, store: votes.ShopVoteStore,
             before_send=_checkpoint_cb(checkpoint))
         if not result.ok:
             raise ShopEffectFailed(result.reason or PUBLISH_FAILED)
-        logger.info("[shop-vote] personality poll published | order=%s | "
-                    "vote=%s", order.order_id, result.vote_id)
-        return result.pending_ref
+        logger.info("[shop-vote] personality published | order=%s | "
+                    "vote=%s | executed=%s", order.order_id, result.vote_id,
+                    result.executed)
+        return result.ref if result.executed else result.pending_ref
 
     handler.timeout_seconds = 60.0
     return handler
