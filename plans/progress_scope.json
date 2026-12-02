@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T15:40:00Z",
+  "updated": "2026-12-04T15:55:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9759,18 +9759,27 @@
     {
       "id": "SHOP-EXEC-PERSONALITY-TASK-01",
       "title": "Исполнители personality и task через управляемые поручения",
-      "status": "BUILDING",
+      "status": "REVIEWING",
       "priority": "P0",
       "queue_position": 67,
       "blocked_by": [],
       "source_path": "plans/owner_inputs/2026-12-04-epic-executors-and-stars.md",
       "scope": "After the directive engine (v54) is delivered, register real effect handlers for personality and task. They must create durable managed directives/personality changes through the approved engine, accept free semantic input, support long-running actions, temporary personality and emergency stop, and reuse Action Runtime/grants/orders. No hardcoded scenario examples and no second execution loop. Follow SHOP-UI-UX-CONTRACT §5, §6, §11: personality term cards and task preview with human description, no internal terms or JSON plans. Price semantics: NULL or 0 Stars is free; show \"Бесплатно\"/\"Получить\"/\"Запустить\"; availability is separate and must not be derived from price presence; never show \"Цена не задана — покупка невозможна\". Base is now 3d0c0fce0 with the v54 engine live; reuse managed_directives, ShopEffectRegistry, Action Grants and the worker; no second scheduler; free/paid/admin semantics; per-user isolation; no hardcoded phrases.",
       "acceptance": "Paid/unpaid order creates a durable directive that actually executes on schedule; free semantic input compiles without hardcoded templates; temporary personality is bounded and reverts; emergency stop blocks further steps; restart resumes without duplication; live test-chat scenario.",
-      "execution_state": "implementation_resumed",
+      "execution_state": "review_dispatched",
       "assigned_to": "Builder",
       "assignment": "ses_dca406236ffe5faHCN1gGO3JEb",
       "base": "3d0c0fce0 (2.58.296, v54 live)",
-      "note_resume": "Worktree has substantial uncommitted work; new session must make a WIP commit first, then finish."
+      "note_resume": "Worktree has substantial uncommitted work; new session must make a WIP commit first, then finish.",
+      "builder_status": "COMPLETED",
+      "candidate_commit": "ee19701c9",
+      "candidate_tree": "b00405ce1",
+      "builder_result": "Personality: term/tier from canonical catalog, free text from frozen quote, durable v54 directive as session, effective Core via chat-scoped shop.personality overlay (not prompts.*/character.*), resolve_core_ref for subsequent replies, restore on expiry, admin cancel, maintenance on existing shop worker, restart idempotency. Task: free text -> typed v54 plan via existing LLMClient + real chat tool catalog; DirectiveRunner at/interval/event, multi-tool, delayed, addressed, delivery; cancel, grant revocation, emergency stop, no double execution; no phrase/scenario tables. Both through ShopEffectRegistry/worker/task_jobs/paid_directive; no migration; bot.py minimal/marked; version bump 2.58.297. Tests: base 462/0 vs branch 488/0 (26 new), prompt-core 50, deploy 46, compileall/routes OK. Limitations: no live Telegram E2E/LLM effective reply; UI preview separate lane; 256-char target cap in checkout; emergency stop overlay via ~30s maintenance; narrow directive-created/effect_produced window -> outcome_unknown.",
+      "review_state": "dispatched",
+      "reviewer_role": "Reviewer",
+      "reviewer_assignment": "ses_dca2c1347ffeUK30elGIBGGIAO",
+      "review_candidate": "ee19701c9",
+      "review_scope": "exact candidate/base; personality overlay/resolve_core_ref/restore/admin cancel/restart; task plan via LLM+real tools, DirectiveRunner at/interval/event/multi-tool/delayed/addressed/delivery, cancel/grant/emergency/no double; commerce free/paid/admin; no second scheduler/migration; version bump; tests 488/0 vs base 462/0; limitations"
     },
     {
       "id": "SHOP-EXEC-AVATAR-01",
