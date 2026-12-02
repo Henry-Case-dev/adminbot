@@ -6,7 +6,8 @@
 - Product commits: `ab496e058` (feat) + `fecb85c99` (profile-provision fix) +
   `66a8b9104` (version bump, `APP_VERSION = "2.58.297"`) +
   `4820313a5` (review-r1 fixes: activation-anchored term + declared prompt +
-  non-blocking N2/N3/N5).
+  non-blocking N2/N3/N5) + `0b4d3800a` (R2-F1: split active/completed
+  maintenance queries).
 - Review: `plans/reports/shop-exec-personality-task-review-r1.md` (NEEDS_FIXES);
   this candidate corrects R1-F1/R1-F2 and the small non-blocking items.
 - No new DB migration: v54 `action_directives` tables, `chat_params`, `action_grants`,
@@ -51,7 +52,7 @@ Runtime:
   compiler; the worker gets `_personality_effect.maintain` and the task
   product's timeout hint. No second scheduler/executor.
 
-Tests: `tests/test_shop_personality_task_effects.py` (new, 34 tests) plus
+Tests: `tests/test_shop_personality_task_effects.py` (new, 35 tests) plus
 deliberate pin updates in `tests/test_p0_prompts_core.py`,
 `tests/test_expression_isolation_followup.py` and
 `tests/test_evol018_prompt_audit.py` for the new factory-set fingerprint and
@@ -113,10 +114,11 @@ Base (`3d0c0fce0`, worktree `shop-exec-base-red-...`), 16 suites
 Branch (same 16 suites + `test_shop_personality_task_effects`):
 
 ```
-496 passed, 1 warning
+497 passed, 1 warning
 ```
 
-=> 34 new tests (26 original + 8 review-r1 cases), 0 new failures vs base.
+=> 35 new tests (26 original + 8 review-r1 cases + 1 R2-F1 regression),
+0 new failures vs base.
 The old file/candidate pin in `test_evol018_prompt_audit.py` was already red on
 the 2.58.296 base; it is updated to the actual candidate tree (352/82/80,
 test-only) and now passes.
@@ -138,7 +140,7 @@ Additional:
 - Deploy identity: `test_deploy_identity.py` = 38 passed; the three identity
   files = 119 passed.
 
-The 34 tests cover: personality purchase → preview → apply → effective reply
+The 35 tests cover: personality purchase → preview → apply → effective reply
 Core → expiry restore → admin cancel → restart; maintenance on chat/global
 emergency stop; per-user/chat isolation; free/paid/admin quotes and saved price;
 missing-description failure before side effects; the overlay's single-writer
@@ -151,7 +153,7 @@ products executed through the real `ShopEffectRegistry` + `ShopOrderExecuteWorke
 term-start at activation (personality/task/grant/slot); the declared compiler
 prompt and audit visibility; the worker timeout hint; delivery fallback to the
 confirmed reply target and the no-technical-id preview; completed-session
-overlay cleanup.
+overlay cleanup; ACTIVE expiry/stop not starved by a 50-completed backlog.
 
 ## Not verified live / limitations (honest)
 
@@ -215,3 +217,24 @@ overlay cleanup.
   file/candidate pin was stale and is updated to the actual candidate tree
   (352/82/80, test-only; it was already red on the 2.58.296 base); the new
   registry block is covered by its own test and by seal/fingerprint integrity.
+
+## Review r2 fix (candidate `shop-exec-personality-task`, 2.58.297)
+
+- **R2-F1 (fixed):** `PersonalityEffect.maintain` no longer mixes
+  `STATE_COMPLETED` into the ACTIVE expiry/stop query. It performs a separate
+  bounded ACTIVE query first (expiry/emergency-stop cleanup) and a separate
+  bounded COMPLETED overlay sweep afterwards, so an old completed backlog
+  cannot starve an active session. Regression test: 50 completed personality
+  directives created before one active session + chat emergency stop +
+  `maintain(limit=50)` → the active directive is cancelled, the overlay is
+  cleared and `resolve_core_ref` is no longer `temporary`. The simple N5
+  completed-session cleanup test remains.
+
+Cross-lane notes (outside this lane, not edited):
+
+- `shop_grants` activation anchoring is shared by all term products: the avatar
+  lane must reconcile the same confirmed-activation anchor.
+- The prompt fingerprint/count pins must be re-pinned on the final combined
+  tree when lanes are merged.
+- N4 admin-cancel caller remains a separate lane; the effect seam is exposed
+  via `cancel()` + `default_effect()`.
