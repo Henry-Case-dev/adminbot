@@ -111,6 +111,18 @@
       "helper_checks": []
     },
     {
+      "path": "/api/shop/admin/settings/auction",
+      "methods": [
+        "POST"
+      ],
+      "init_data": true,
+      "direct_checks": [
+        "get_tma_user",
+        "requires_global_admin"
+      ],
+      "helper_checks": []
+    },
+    {
       "path": "/api/shop/admin/settings/voting",
       "methods": [
         "POST"

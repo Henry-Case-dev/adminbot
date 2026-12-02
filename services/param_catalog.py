@@ -4328,6 +4328,33 @@ for _shop_key, _shop_title in _SHOP_PRODUCTS:
     ]
     _SHOP_PARAMS.extend(_shop_params)
 
+# SHOP-AUCTION-01: declared auction keys (default ON, owner/admin editable).
+# No new instruction/token quota and no price/bid cap is introduced.
+_SHOP_PARAMS.extend([
+    ParamSpec(None, None, CATEGORY_LIMITS,
+              "Аукцион перебития включён", "bool", secret=False,
+              pg_id="shop.auction.enabled", group="limits_service",
+              global_only=True,
+              description=("Разрешает досрочно заменить действующую платную "
+                           "услугу (личность, аватар). Заводское значение — "
+                           "включено; выключение возвращает обычную "
+                           "недоступность занятой услуги.")),
+    ParamSpec(None, None, CATEGORY_LIMITS,
+              "Коэффициент перебития (×1000)", "int", secret=False,
+              pg_id="shop.auction.factor_millis", group="limits_service",
+              global_only=True,
+              description=("Множитель текущей ставки при перебитии; 2000 = "
+                           "2.0×. Должен быть больше 1000. Цена никогда не "
+                           "ниже обычного тарифа выбранного срока.")),
+    ParamSpec(None, None, CATEGORY_LIMITS,
+              "Товары с аукционом перебития", "json", secret=False,
+              pg_id="shop.auction.products", group="limits_service",
+              global_only=True,
+              description=("Список товаров, для которых допустимо перебитие; "
+                           "по умолчанию personality и avatar. Потолков цены "
+                           "или числа перебитий нет.")),
+])
+
 # IMAGE-STARS-CREDITS-20261107: параметры пакета генераций. Цена/размер —
 # целые без десятичных частей; free=0 означает безлимит, price=0 — явный
 # бесплатный пакет. Валидация типа — штатный слой /api/config (не 0 при мусоре).
@@ -4661,9 +4688,9 @@ REGISTRY: dict[str, ParamSpec] = _build_registry()
 #: Явно объявленный ожидаемый размер реестра для тестовых пин-проверок.
 #: Растёт вместе с осознанным добавлением параметров; тесты не должны
 #: дублировать магическое число в 49 файлах (owner 2026-12-04 §5).
-EXPECTED_REGISTRY_SIZE = 700
+EXPECTED_REGISTRY_SIZE = 703
 #: Ожидаемое число параметров с назначенной категорией (UI-каталог).
-EXPECTED_CATEGORIZED_PARAMS = 673
+EXPECTED_CATEGORIZED_PARAMS = 676
 
 # Раунд 10.23 (F2, ADR-1023-2): внутренние ключи — остаются в реестре и
 # правах, но исключаются из UI-каталога (get_config/params-meta).

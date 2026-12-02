@@ -386,8 +386,149 @@ class ShopPaymentService:
                         getattr(order, "order_id", "-"))
             raise
 
-    async def _context_for_product(self, product_key: ProductKey | str, *,
-                                   user_id: int, chat_id: int | None,
+    # --- SHOP-AUCTION-01: claim arbiter inside the payment transaction ---
+    @staticmethod
+    def _claim_bid_source(quote) -> str:
+        from services import shop_auction
+        source = getattr(quote, "authorization_source", None)
+        value = str(getattr(source, "value", source) or "")
+        if value == "admin_bypass":
+            return shop_auction.BID_SOURCE_ADMIN
+        if value == "stars" and int(getattr(quote, "actual_price_xtr", 0) or 0) > 0:
+            return shop_auction.BID_SOURCE_STARS
+        return shop_auction.BID_SOURCE_ZERO
+
+    def _displaced_refund_check(self, replaced_order_id: str) -> bool:
+        """Only a real Stars charge is refunded (owner §18)."""
+        try:
+            order = self.orders.store.get(replaced_order_id)
+        except Exception:      # noqa: BLE001 — unknown payment = no refund
+            return False
+        if order is None or order.payment is None:
+            return False
+        if str(order.payment.currency or "") != shop_catalog.XTR_CURRENCY:
+            return False
+        return int(order.payment.amount_xtr or 0) > 0
+
+    def _swap_claims_for_order(self, order: Order, *, now: datetime,
+                               price_xtr: int | None = None,
+                               bid_source: str | None = None) -> int:
+        """Apply the claim swap for a paid/free/admin order (same tx).
+
+        MUST be called inside ``store.atomic()``: claim transition, new claim,
+        replacement row, payment credit and ``mark_paid`` commit or roll back
+        together.  A conflicting/stale claim raises, the transaction rolls
+        back, and the existing confirmed-unmatched path refunds the charge.
+        """
+        from services import shop_auction
+        store = self.orders.store
+        if not isinstance(store, SQLiteShopStore):
+            return 0
+        quote = order.quote
+        if quote is None or not isinstance(quote.terms, Mapping):
+            return 0
+        # Vote/moderation claims are owned by the vote lifecycle (a `pending`
+        # protected row); the payment path must not fabricate a `held` claim
+        # for them, or it would block its own vote and become displaceable.
+        if quote.product_key in (ProductKey.PERSONALITY_VOTE,
+                                 ProductKey.MODERATION):
+            return 0
+        try:
+            specs = tuple(spec for spec in shop_claims.claim_specs_from_terms(
+                quote.terms) if not spec.protected)
+        except shop_claims.ShopClaimError:
+            return 0
+        if not specs:
+            return 0
+        moment = int(self._now(now).timestamp())
+        keys = tuple(dict.fromkeys(spec.resource_key for spec in specs))
+        # An expired row still occupies the partial unique index; natural end
+        # is not a replacement and never refunds (owner §18).
+        release_expired = getattr(store, "release_expired_claims", None)
+        if callable(release_expired):
+            for key in keys:
+                release_expired(key, now=moment)
+        live = tuple(store.live_claims(keys, now=moment))
+        replace_terms = quote.terms.get("replace")
+        if not isinstance(replace_terms, Mapping):
+            replace_terms = None
+        actual_price = (int(quote.actual_price_xtr)
+                        if price_xtr is None else int(price_xtr))
+        source = bid_source or self._claim_bid_source(quote)
+        steps = shop_auction.build_swap_plan(
+            specs, live, order_id=order.order_id,
+            user_id=int(order.buyer_user_id), price_xtr=actual_price,
+            bid_source=source,
+            duration_seconds=int(quote.duration_seconds or 0),
+            replace_terms=replace_terms,
+            factor_millis=shop_auction.factor_millis_for(self.catalog),
+            refund_check=self._displaced_refund_check, now=moment)
+        applied = 0
+        for step in steps:
+            if step.displaced is not None:
+                store.transition_claim(
+                    step.displaced.resource_key,
+                    step.displaced.holder_order_id,
+                    expected_revision=int(step.displaced.revision),
+                    expected_state=step.displaced.state.value,
+                    new_state=shop_claims.ClaimState.RELEASED.value,
+                    release_reason="superseded", now=moment)
+            try:
+                store.insert_claim(step.new_claim)
+            except shop_claims.ClaimAlreadyExists:
+                pass             # replayed payment: the row is already ours
+            except shop_claims.ClaimStoreUnavailable:
+                # pre-v59 database / plain store: the legacy slot stays
+                # authoritative; the v59 migration owns the real schema.
+                logger.warning("[shop] claim schema unavailable; legacy "
+                               "slot path")
+                return 0
+            if step.replacement is not None:
+                try:
+                    store.insert_replacement(step.replacement)
+                except shop_claims.ClaimConflict as exc:
+                    if exc.reason != "replacement_already_exists":
+                        raise
+                except shop_claims.ClaimStoreUnavailable:
+                    logger.warning("[shop] replacement schema unavailable; "
+                                   "legacy slot path")
+                    return 0
+            applied += 1
+        return applied
+
+    @staticmethod
+    def _assert_expected_bid(product_key, offer, expected_conflict,
+                             expected_price_xtr: int | None) -> None:
+        """Refuse when the confirmed holder/bid/price is no longer live."""
+        if expected_conflict is not None:
+            fresh = offer.conflict
+            if fresh is None:
+                raise shop_catalog.OfferChanged(
+                    product_key.value
+                    if hasattr(product_key, "value") else str(product_key),
+                    shop_claims.REASON_LIVE_CLAIM_MISSING)
+            terms = shop_claims.replacement_terms(expected_conflict)
+            ok, reason = shop_claims.replace_view_matches(terms, fresh)
+            if not ok:
+                raise shop_catalog.OfferChanged(
+                    product_key.value
+                    if hasattr(product_key, "value") else str(product_key),
+                    reason)
+            if (expected_conflict.required_xtr is not None
+                    and fresh.required_xtr != expected_conflict.required_xtr):
+                raise shop_catalog.OfferChanged(
+                    product_key.value
+                    if hasattr(product_key, "value") else str(product_key),
+                    shop_claims.REASON_BID_PRICE_STALE)
+        if expected_price_xtr is not None:
+            current = int(offer.price_xtr or 0)
+            if current != int(expected_price_xtr):
+                raise shop_catalog.OfferChanged(
+                    product_key.value
+                    if hasattr(product_key, "value") else str(product_key),
+                    shop_claims.REASON_BID_PRICE_STALE)
+
+    async def _context_for_product(self, product_key: ProductKey | str, *,                                   user_id: int, chat_id: int | None,
                                    duration_seconds: int | None = None,
                                    target=None) -> OfferContext:
         """Реальный контекст витрины/checkout; без провайдера — отказ."""
@@ -417,18 +558,21 @@ class ShopPaymentService:
         views: list[ShopProductOffer] = []
         for spec in self.catalog.products:
             effective = self.catalog.effective(spec.key)
-            try:
-                context = await self._context_for_product(
-                    spec.key, user_id=user_id, chat_id=chat_id)
-            except Exception as exc:      # noqa: BLE001 — товар витрины
-                views.append(ShopProductOffer(
-                    spec, effective, (),
-                    error=exc.__class__.__name__))
-                continue
             durations = ([tier.duration_seconds for tier in effective.tiers]
                          or [None])
             offers: list[Offer] = []
+            error: str | None = None
             for duration in durations:
+                try:
+                    # SHOP-AUCTION-01: the claim view (holder + auction price)
+                    # depends on the chosen term, so the context is built per
+                    # tier instead of once per product.
+                    context = await self._context_for_product(
+                        spec.key, user_id=user_id, chat_id=chat_id,
+                        duration_seconds=duration)
+                except Exception as exc:      # noqa: BLE001 — товар витрины
+                    error = exc.__class__.__name__
+                    continue
                 try:
                     offers.append(self.catalog.evaluate(
                         spec.key, context, duration_seconds=duration))
@@ -436,17 +580,25 @@ class ShopPaymentService:
                     logger.info("[shop] offer evaluation failed | product=%s | "
                                 "reason=%s", spec.key.value,
                                 exc.__class__.__name__)
-            views.append(ShopProductOffer(spec, effective, tuple(offers)))
+            views.append(ShopProductOffer(spec, effective, tuple(offers),
+                                          error=error))
         return views
 
     async def start_purchase(self, product_key: ProductKey | str, *,
                              user_id: int, chat_id: int | None,
                              duration_seconds: int | None = None,
                              target=None,
+                             expected_conflict=None,
+                             expected_price_xtr: int | None = None,
                              now: datetime | None = None) -> PurchaseResult:
         """Явный checkout из чата: quote -> invoice или authorized_unpaid.
 
         Контекст реальный; неисполнимый/недоступный товар не выставляет счёт.
+
+        SHOP-AUCTION-01: ``expected_conflict``/``expected_price_xtr`` are the
+        exact holder/bid/price the user confirmed.  When they no longer match
+        live state the checkout is refused before any order/invoice so a
+        stale bid is re-confirmed instead of charged (owner §16/§19).
         """
         spec = self.catalog.get_spec(product_key)
         self._require_execution_available()
@@ -459,6 +611,8 @@ class ShopPaymentService:
                 spec.key.value, (shop_catalog.UnavailableReason.INVALID_SCOPE,))
         offer = self.catalog.evaluate(
             spec.key, context, duration_seconds=duration_seconds)
+        self._assert_expected_bid(spec.key, offer, expected_conflict,
+                                  expected_price_xtr)
         if not offer.can_purchase:
             raise shop_catalog.OfferUnavailable(spec.key.value, offer.reasons)
         draft = self.orders.create_draft(
@@ -712,6 +866,13 @@ class ShopPaymentService:
                     payment, order=order, secret=secret, ledger=self.ledger,
                     now=moment)
                 if verification.outcome is PaymentOutcome.CREDITED:
+                    # SHOP-AUCTION-01: release the displaced claim, insert the
+                    # new holder and the exactly-once replacement token in the
+                    # SAME transaction as the credit + mark_paid below.
+                    self._swap_claims_for_order(
+                        order, now=moment,
+                        price_xtr=int(order.quote.actual_price_xtr
+                                      if order.quote is not None else 0))
                     order = self.orders.mark_paid(
                         order.order_id,
                         PaymentRecord(
@@ -926,10 +1087,14 @@ class ShopPaymentService:
             raise NoInvoiceRequired(quote.authorization_source.value)
         self._require_avatar_payload(order)
         await self._run_checkout_preflight(order, None)
-        self._assert_order_claims(order)
-        authorized = self.orders.authorize_free(
-            order_id, expected_version=expected_version,
-            idempotency_key=idempotency_key, now=self._now(now))
+        # SHOP-AUCTION-01: free/admin replacement shares the same arbiter and
+        # transaction boundary as a paid one (claim swap + authorization).
+        with self._atomic():
+            self._assert_order_claims(order)
+            self._swap_claims_for_order(order, now=self._now(now))
+            authorized = self.orders.authorize_free(
+                order_id, expected_version=expected_version,
+                idempotency_key=idempotency_key, now=self._now(now))
         return await self._enqueue_after_paid(
             authorized, "authorized_unpaid")
 
@@ -974,7 +1139,23 @@ class ShopPaymentService:
         draft = self.orders.create_draft(
             buyer_user_id=user_id, product_key=product_key, chat_id=chat_id,
             now=self._now(now))
+        # SHOP-AUCTION-01: admin seizure needs the same live claim view as a
+        # paid bid (holder/revision/required=0), otherwise the money guard
+        # would refuse a legitimate, non-protected seizure.
         context = OfferContext(chat_id=chat_id, viewer=viewer, target=target)
+        if self.context_provider is not None:
+            try:
+                live_context = await self._context_for_product(
+                    product_key, user_id=int(user_id), chat_id=chat_id,
+                    duration_seconds=duration_seconds, target=target)
+            except Exception:      # noqa: BLE001 — quote falls back to guard
+                live_context = None
+            if live_context is not None:
+                from dataclasses import replace as _replace_ctx
+                context = _replace_ctx(
+                    live_context, viewer=viewer,
+                    target=(target if target is not None
+                            else live_context.target))
         quoted = self.orders.freeze_quote(
             draft.order_id, context=context,
             expected_version=draft.version,

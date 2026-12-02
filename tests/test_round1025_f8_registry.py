@@ -244,7 +244,7 @@ class TestRegistry:
         # добавились 16 EPIC-SHOP-01 + 3 shop-enablement + 8 social/service
         # ключей; ни один снятый ключ в дельту не входил (inventory 10.14).
         # IMAGE-STARS-CREDITS v56: +5 ключей пакета/квоты → delta 299.
-        assert len(delta) == 299
+        assert len(delta) == 302
         new_rows = {r["internal_key"] for r in _read_registry_rows()
                     if r["status"] == "new"}
         assert new_rows == delta
@@ -344,7 +344,9 @@ class TestRegistry:
         # shop enablement +3, social/service +8; TSV/screen-map/meta
         # переэмитированы генератором).
         # IMAGE-STARS-CREDITS v56: reissue под 700/299 (+5 ключей).
-        assert "700" in meta and "411" in meta and "299" in meta
+        # SHOP-AUCTION-01 (Wave 2 B): reissue под 703/302 (+3 ключа
+        # shop.auction.*, default ON).
+        assert "703" in meta and "411" in meta and "302" in meta
         from config.settings import APP_VERSION
         assert APP_VERSION in meta
 

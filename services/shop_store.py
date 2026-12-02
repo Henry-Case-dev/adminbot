@@ -939,6 +939,7 @@ class SQLiteShopStore(OrderStore, PaymentLedger):
                          bid_xtr: int | None = None,
                          bid_source: str | None = None,
                          protected: bool | None = None,
+                         clear_release_reason: bool = False,
                          now: int | None = None) -> shop_claims.Claim:
         """CAS claim transition; exactly one row or a typed conflict.
 
@@ -952,6 +953,8 @@ class SQLiteShopStore(OrderStore, PaymentLedger):
         if release_reason:
             changes.append("release_reason=?")
             params.append(str(release_reason))
+        elif clear_release_reason:
+            changes.append("release_reason=''")
         if active_until is not None:
             changes.append("active_until=?")
             params.append(int(active_until))
@@ -1002,6 +1005,176 @@ class SQLiteShopStore(OrderStore, PaymentLedger):
             resource_key, holder_order_id,
             expected_revision=expected_revision, expected_state="held",
             new_state="released", release_reason=reason, now=now)
+
+    def release_expired_claims(self, resource_key: str, *,
+                               now: int | None = None) -> int:
+        """Release held/pending rows whose term already ended.
+
+        The partial unique index ignores ``active_until``, so an expired row
+        still physically blocks a new exclusive holder.  Expiry is the natural
+        end of a claim and never produces a refund (owner §18 only refunds a
+        *terminated* term), so this is a plain release with an audit reason.
+        """
+        moment = int(now if now is not None else time.time())
+        sql = (f"SELECT * FROM {shop_claims.SHOP_SERVICE_CLAIMS_TABLE} "
+               "WHERE resource_key=? AND state IN ('pending','held') "
+               "AND active_until <= ?")
+        with self._lock:
+            try:
+                rows = self._conn.execute(sql, (str(resource_key),
+                                                 moment)).fetchall()
+            except sqlite3.OperationalError as exc:
+                if self._claim_table_missing(exc):
+                    return 0
+                raise shop_claims.ClaimStoreUnavailable(str(exc)) from exc
+            claims = [shop_claims.Claim.from_row(row) for row in rows]
+        released = 0
+        for claim in claims:
+            try:
+                self.transition_claim(
+                    claim.resource_key, claim.holder_order_id,
+                    expected_revision=claim.revision,
+                    expected_state=claim.state.value,
+                    new_state="released", release_reason="expired",
+                    now=moment)
+            except shop_claims.ClaimRevisionConflict:
+                continue        # another writer advanced/closed it first
+            released += 1
+        return released
+
+    # --- ReplacementStore (v59, SHOP-AUCTION-01) ------------------------
+    # Deliberately on the SAME connection/transaction as the claim and order
+    # DAO: the swap, the new payment credit and ``mark_paid`` commit together.
+    @staticmethod
+    def _replacement_table_missing(exc: BaseException) -> bool:
+        return "no such table" in str(exc).lower()
+
+    def insert_replacement(
+            self, replacement: "shop_auction.Replacement"
+    ) -> "shop_auction.Replacement":
+        from services import shop_auction
+        if not isinstance(replacement, shop_auction.Replacement):
+            raise shop_claims.ClaimConflict(
+                replacement.resource_key if hasattr(replacement, "resource_key")
+                else "", reason="invalid_replacement_object")
+        with self._write():
+            try:
+                self._conn.execute(
+                    f"INSERT INTO {shop_claims.SHOP_REPLACEMENTS_TABLE} "
+                    "(replacement_id, resource_key, kind, new_order_id, "
+                    "new_user_id, new_bid_xtr, replaced_order_id, "
+                    "replaced_user_id, replaced_bid_xtr, replaced_revision, "
+                    "factor_millis, refund_required, refund_queued, state, "
+                    "snapshot_json, reason, created_at, updated_at) "
+                    "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    replacement.to_row())
+            except sqlite3.IntegrityError as exc:
+                message = str(exc)
+                if ("new_order_id, shop_replacements.resource_key" in message
+                        or "replaced_order_id, shop_replacements.resource_key"
+                        in message or "shop_replacements.replacement_id"
+                        in message or "UNIQUE constraint failed: shop_replacements"
+                        in message):
+                    raise shop_claims.ClaimConflict(
+                        replacement.resource_key,
+                        reason="replacement_already_exists") from exc
+                raise shop_claims.ClaimConflict(
+                    replacement.resource_key,
+                    reason="replacement_insert_conflict") from exc
+            except sqlite3.OperationalError as exc:
+                if self._replacement_table_missing(exc):
+                    raise shop_claims.ClaimStoreUnavailable(
+                        "shop_replacements schema is missing") from exc
+                raise
+        return replacement
+
+    def _replacement_rows(self, where: str, params: tuple) -> tuple:
+        from services import shop_auction
+        sql = (f"SELECT * FROM {shop_claims.SHOP_REPLACEMENTS_TABLE} "
+               f"{where}")
+        with self._lock:
+            try:
+                rows = self._conn.execute(sql, params).fetchall()
+            except sqlite3.OperationalError as exc:
+                if self._replacement_table_missing(exc):
+                    return ()
+                raise shop_claims.ClaimStoreUnavailable(str(exc)) from exc
+        return tuple(shop_auction.Replacement.from_row(row) for row in rows)
+
+    def replacement_for_new(self, new_order_id: str, *,
+                            resource_key: str | None = None
+                            ) -> "shop_auction.Replacement | None":
+        if resource_key:
+            rows = self._replacement_rows(
+                "WHERE new_order_id=? AND resource_key=?",
+                (str(new_order_id), str(resource_key)))
+        else:
+            rows = self._replacement_rows(
+                "WHERE new_order_id=? ORDER BY resource_key",
+                (str(new_order_id),))
+        return rows[0] if rows else None
+
+    def replacements_for_new(self, new_order_id: str) -> tuple:
+        return self._replacement_rows(
+            "WHERE new_order_id=? ORDER BY resource_key",
+            (str(new_order_id),))
+
+    def replacements_for_replaced(self, replaced_order_id: str) -> tuple:
+        return self._replacement_rows(
+            "WHERE replaced_order_id=? ORDER BY created_at",
+            (str(replaced_order_id),))
+
+    def replacements_by_state(self, state: str, *, limit: int = 50) -> tuple:
+        bounded = max(1, int(limit))
+        return self._replacement_rows(
+            "WHERE state=? ORDER BY created_at LIMIT ?",
+            (str(state), bounded))
+
+    def list_replacements(self, *, limit: int = 50) -> tuple:
+        """Newest replacements first (admin history / audit)."""
+        bounded = max(1, int(limit))
+        return self._replacement_rows(
+            "ORDER BY created_at DESC, replacement_id DESC LIMIT ?",
+            (bounded,))
+
+    def transition_replacement(self, replacement_id: str, *,
+                               expected_state: str, new_state: str,
+                               refund_queued: bool | None = None,
+                               reason: str | None = None,
+                               now: int | None = None
+                               ) -> "shop_auction.Replacement":
+        from services import shop_auction
+        moment = int(now if now is not None else time.time())
+        changes = ["state=?", "updated_at=?"]
+        params: list[Any] = [str(new_state), moment]
+        if refund_queued is not None:
+            changes.append("refund_queued=?")
+            params.append(1 if refund_queued else 0)
+        if reason is not None:
+            changes.append("reason=?")
+            params.append(str(reason)[:128])
+        sql = (f"UPDATE {shop_claims.SHOP_REPLACEMENTS_TABLE} SET "
+               + ", ".join(changes)
+               + " WHERE replacement_id=? AND state=?")
+        params.extend([str(replacement_id), str(expected_state)])
+        with self._write():
+            try:
+                cursor = self._conn.execute(sql, params)
+            except sqlite3.OperationalError as exc:
+                if self._replacement_table_missing(exc):
+                    raise shop_claims.ClaimStoreUnavailable(
+                        "shop_replacements schema is missing") from exc
+                raise
+            if cursor.rowcount != 1:
+                raise shop_claims.ClaimConflict(
+                    "", reason="replacement_state_conflict")
+            row = self._conn.execute(
+                f"SELECT * FROM {shop_claims.SHOP_REPLACEMENTS_TABLE} "
+                "WHERE replacement_id=?", (str(replacement_id),)).fetchone()
+        if row is None:      # pragma: no cover - impossible after rowcount==1
+            raise shop_claims.ClaimConflict(
+                "", reason="replacement_state_conflict")
+        return shop_auction.Replacement.from_row(row)
 
 
 # ---------------------------------------------------------------------------

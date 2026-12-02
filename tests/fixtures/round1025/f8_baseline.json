@@ -8,11 +8,11 @@
     "plans/reports/round1025_f8_config_diff.md"
   ],
   "counts": {
-    "REGISTRY": 700,
+    "REGISTRY": 703,
     "GROUPS": 123,
     "TAB_BY_GROUP": 121,
     "TAB_RULES": 23,
-    "delta": 299,
+    "delta": 302,
     "inventory": 411,
     "_TAB_BY_GROUP": 121
   },
