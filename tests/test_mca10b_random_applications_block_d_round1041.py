@@ -334,7 +334,8 @@ def test_blockE_f8_check_green_and_baselines():
     # распознавания: предел ответа/режимы модели + границы ожидания и жизни
     # медиа-задачи). FC-06C/EVOL-031 сняли ключи исторически — набор не
     # пересчитывался.
-    assert fx["counts"]["delta"] == 299
+    # SHOP-AUCTION-01 (Wave 2 B, 2.58.299): delta 299→302 (+3 auction-ключа).
+    assert fx["counts"]["delta"] == 302
     cb = json.loads((ROOT / "tests/fixtures/round1025/catalog_baseline.json")
                     .read_text(encoding="utf-8"))
     assert len(cb["registry_keys"]) == pc.EXPECTED_REGISTRY_SIZE
