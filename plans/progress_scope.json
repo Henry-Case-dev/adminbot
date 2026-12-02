@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T15:55:00Z",
+  "updated": "2026-12-04T16:10:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9699,7 +9699,7 @@
     {
       "id": "SHOP-EXEC-MODERATION-VOTE-01",
       "title": "Исполнители moderation и personality_vote: нативные опросы и исполнение",
-      "status": "REVIEWING",
+      "status": "READY_TO_SHIP",
       "priority": "P0",
       "queue_position": 65,
       "blocked_by": [],
@@ -9708,23 +9708,23 @@
       "acceptance": "Real end-to-end scenario in the test chat: order -> grant -> preview -> native poll -> votes -> deadline/acceptance -> concrete moderation action or personality change; cancellation and emergency stop block execution; restart does not duplicate a poll or action; tests and honest failure states.",
       "assigned_to": "Builder",
       "assignment": "ses_dca58ad8dffeg55Mu7fUqe96XM",
-      "execution_state": "re_review_dispatched",
+      "execution_state": "approved_for_release_preparation",
       "builder_status": "COMPLETED",
       "candidate_commit": "0dcc9e5bd41234cfb7007647a571a466a4ca872f",
       "candidate_tree": "e1bb2a1337040b874b1d629ed2d7f4d53145c33e",
       "worktree": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\worktrees\\c742e4de9e92c489\\epic-living-personality-87cdd6f210cf-e9097db2",
       "builder_result": "R2-1 fixed: shop_vote_effects reads store.find_by_order before the resume_cursor guard; effect_pending + open/terminal matching row -> pending:<vote> (no second sendPoll, order executing, stars_paid); publishing/missing/id-mismatch -> delivery_unknown; effect_delivering unchanged. Two tests (open, publishing). Non-blocking: /api/shop/orders refund.state from financial_state/ledger; purchasing sessions in expire/purge; Mini App candidate/target gap recorded. Tests: 86 moderation/vote passed; 520/1 with the same grants base-red; compile/import OK. Assembly: drop shop_catalog hunk, take b8aeda00e; panel vote modules replaced by this head; rebase user_version 55 pins.",
-      "review_state": "re_review",
+      "review_state": "approved_for_release_preparation",
       "reviewer_role": "Reviewer",
       "reviewer_assignment": "ses_dca8205e4ffeZEHyIJS2xoX7an",
       "review_candidate": "0dcc9e5bd41234cfb7007647a571a466a4ca872f",
       "review_scope": "R2-1 open/publishing pending resume; refund.state financial; purchasing expire/purge; no regression; tests 86/520; assembly notes",
       "integration_overlap": "services/shop_catalog.py is also changed by the commercial candidate 582e958f5a (authoritative price semantics); web/app.py and web/api/shop.py are also in the UI lane. Assembly must take the commercial price semantics + moderation non-catalog delta and merge the web API without duplicate flows.",
-      "review_verdict": "NEEDS_FIXES",
-      "review_artifact": "plans/reports/shop-exec-moderation-vote-review-r2.md",
-      "review_evidence_commit": "75ebcaca9d343f92ccd94fc39cae9fd7cae072c0",
+      "review_verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+      "review_artifact": "plans/reports/shop-exec-moderation-vote-review-r3.md",
+      "review_evidence_commit": "85cd67b6d92ab93c32f66d106d9e4bc0b03f54fc",
       "review_findings": "R2-1 blocking: shop_vote_effects checks `if resume_cursor: raise DELIVERY_UNKNOWN` before store.find_by_order; after publish (vote open) requeue+tick gives delivery_unknown, order failed+refund_attention while the vote continues and may execute. Fix: lookup first; effect_pending + open/terminal -> pending:<vote>; publishing -> delivery_unknown; effect_delivering unchanged; tests for open and publishing. Non-blocking: refund.state from financial_state not display; purchasing sessions expire/purge; Mini App candidate/target endpoint; personality loss closes failed (contract delivery=publish, semantics arguable); role_until extends on recovery.",
-      "review_result": "B1 closed: publish -> pending:<vote>, order executing; mark_delivered only after confirmed action; approve -> delivered, reject -> refund_pending+outbox; emergency stop attention on executing. B2 closed for vote lifecycle: recover_stale finalizing/approved/executing; reconcile_orders. B3 closed: CAS preview->purchasing before start_purchase; 5 concurrent confirm -> 1 order/1 invoice; stale-claim/cancel/price-change covered. 83 vote tests; 520 passed/1 base-red; compile/import OK; handlers covered. Assembly: drop shop_catalog hunk, take b8aeda00e; panel carries older vote modules; rebase user_version 55 pins.",
+      "review_result": "R3 approved: shop_vote_effects reads shop_votes before resume_cursor; _resume_pending accepts effect_pending:<vote> only with matching vote_id and state != publishing -> pending:<vote>; publishing/missing/foreign id -> delivery_unknown; effect_delivering unchanged. Probe: publish -> executing/pending; requeue+tick -> completed/effect_pending, order executing/stars_paid, exactly one poll; new tests cover open and publishing. N1 refund.state from financial_state/ledger; N4 purchasing in expire/purge. 86 moderation/vote passed; 520/1 same grants base-red; compile/import OK. Assembly: drop shop_catalog hunk, take b8aeda00e; panel vote modules replaced by this head; rebase user_version 55 pins; v55 guard with v54 covered.",
       "note_resume": "Existing worktree has uncommitted corrective work; new session must preserve and finish B1/B2/B3."
     },
     {
@@ -18049,6 +18049,15 @@
     "price_semantics": "NULL/unset and 0 Stars mean free; >0 means Telegram Stars; global admin is free regardless; availability is a separate setting; invalid price is a config error. Free orders use the real execution path without invoice/secret/Stars and are not revenue.",
     "definition_of_done": "All v0.6 mandatory requirements plus owner clarifications: real executors for every product, native Telegram shop, free and paid scenarios, NULL/0/admin free, universal directives, semantic moderation, native votes, temporary personality, avatar, generation packages, server authorization, cancel/refund/restart recovery, emergency control, full user/admin UI, ordinary free bot capabilities preserved. Migrations/capabilities/unit tests/catalog/no startup errors alone are not completion.",
     "migration_order": "v54 directives (2.58.296) -> v55 moderation -> v56 image credits -> v57 avatar; the avatar branch currently uses v56 and must be renumbered at assembly; never hand-edit user_version.",
-    "production": "2.58.296 (product 64ff7fc5a6, prod HEAD 3d0c0fce0), schema v54, health 200, directives engine live (0 rows), registry 695."
+    "production": "2.58.296 (product 64ff7fc5a6, prod HEAD 3d0c0fce0), schema v54, health 200, directives engine live (0 rows), registry 695.",
+    "assembly_candidates": {
+      "commercial": "b8aeda00e (v56 credits, price semantics)",
+      "moderation": "0dcc9e5bd (v55 votes)",
+      "avatar": "f9d7a40e1 (v56 -> renumber v57)",
+      "panel": "afe187887 (re-merge corrected commercial/moderation)",
+      "web": "d15a1818a (R2-F1 fix, review pending)",
+      "personality_task": "ee19701c9 (version bump 2.58.297, review pending)",
+      "migration_order": "v54 live -> v55 moderation -> v56 credits -> v57 avatar"
+    }
   }
 }
