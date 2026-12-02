@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T05:10:00Z",
+  "updated": "2026-12-04T05:45:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9634,7 +9634,7 @@
       "title": "Фактическая очистка диска C: от агентских worktree, кешей и временных артефактов",
       "status": "DONE",
       "priority": "P0",
-      "queue_position": 0,
+      "queue_position": 1,
       "blocked_by": [],
       "source_path": "owner instruction 2026-12-04",
       "result": "Free space 26.7 GB -> 150.0 GB (+123.3 GB). Worktrees: 93.41 GB / 120 entries -> 6.93 GB / 12 entries (88 removed with git worktree remove; the remaining clean/uncontained ones were snapshot-committed to cleanup-snapshot/* branches and removed, so their content survives in git objects). Intelligence cache 23.37 GB removed (reconstructible). accept/p0-hc snapshot-2.58.225.db 4.5 GB removed (stale DB for a closed acceptance; the small json/log evidence kept). Temp/opencode + pytest temp ~4.3 GB, uv/pip caches ~6.3 GB, browser-exports cache ~0.9 GB removed. Preserved: the independent post-migration backup (1.7 GB, the only rollback data), the active release-2-58-295 worktree, Playwright browsers, the authenticated Telegram browser profile, user applications and system files.",
@@ -17557,7 +17557,7 @@
       }
     },
     "release_2_58_295": {
-      "status": "REVIEW",
+      "status": "DONE",
       "base": "8649885242bb0c14ace74ef5bb09c499a94a9d35",
       "base_version": "2.58.294 (deployed)",
       "candidates": {
@@ -17574,8 +17574,9 @@
       "note": "This release enables the shop settings/price surface, the prompt target and server-side membership verification, fixes the evidence policy so a planned source read actually runs, and lands the final registry pins. Real Stars still need SHOP_PAYLOAD_SECRET and an owner-set price.",
       "assignment": {
         "role": "DevOps",
-        "session": "PENDING",
-        "scope": "deploy 47d399e22; version 2.58.295; schema stays 53 with no v54; registry 695 through admin config; SHOP_PAYLOAD_SECRET absent so checkout is partial/secret_missing and no paid order is created; journal/health; disk audit + cleanup; settings unchanged"
+        "session": "ses_dcad9b1f0ffeNzBTTV4ccLH3JN",
+        "scope": "deploy 47d399e22; version 2.58.295; schema stays 53 with no v54; registry 695 through admin config; SHOP_PAYLOAD_SECRET absent so checkout is partial/secret_missing and no paid order is created; journal/health; disk audit + cleanup; settings unchanged",
+        "state": "completed"
       },
       "candidate": "47d399e2257c8e152bd80a901960d116de2223a0",
       "tree": "5642488029f9328a74019ae98faad2b5d94d74c2",
@@ -17595,7 +17596,49 @@
         "artifact": "plans/reports/release-2.58.295-review.md",
         "result": "Union: candidate 1 has 74 paths, candidate 2 has 6, intersection 0, union 80; the product commit has 84 paths (80 union + 4 version-only); every candidate blob matches byte-for-byte, the only divergence is the registry meta version literal with reverse substitution proven; 32487c1a8 not applied. Registry: 695 == REGISTRY, GROUPS 123, TAB 121, RULES 23, categorized 668, Settings 478, secrets 49, delta 294, F8 fixtures match (test_round1025_f8_registry 29 passed); no skip/xfail/deleted checks. Migration: services/database.py blob identical to base, schema max v53, v54 absent. Version 5/9 reverse-equal, runtime 2.58.295. Shop spot-check through real /api/config: secret absent from keys and body, enabled True, price and tiers None, setting 10 works, removing returns missing/None (not 0), paid checkout without the secret is closed/secret_missing with 0 orders and 0 invoices, membership left/unavailable/member behave correctly, prompt required with min 3 chars. Evidence policy: source-first, web only added after source, canonicalization to source_read, inspect_runtime preserved, honest required_unmet; new test 14 passed on release and 13 failed/1 passed on base. Tests: shop 208; evidence/reader/direct 644/7 with base-identical nodeids; action-runtime 223; 62 affected test files 1990 passed/48 failed vs base 1900/112 — 0 new and 64 base-only fixed; js_unit+menu same 13/56; routes OK; node SHOP-UI-OK; compileall 0. UI blobs identical to the reviewed candidate. Non-blocking: membership has no own timeout (aiogram 60 s bound) and the pg-key label keys.shop_payload_secret does not match the catalog shop_payload_secret (value still editable and not exposed)."
       },
-      "rollback": "code-only to 864988524 (2.58.294); no DB change needed"
+      "rollback": "code-only to 864988524 (2.58.294); no DB change needed",
+      "delivery": {
+        "role": "DevOps",
+        "session": "ses_dcad9b1f0ffeNzBTTV4ccLH3JN",
+        "server_head": "47d399e2257c8e152bd80a901960d116de2223a0",
+        "tree": "5642488029f9328a74019ae98faad2b5d94d74c2",
+        "version": "2.58.295",
+        "health": "local and public https://admin-bot.duckdns.org /healthz -> {\"status\":\"ok\",\"version\":\"2.58.295\"}; /api/status bot.version=2.58.295, state=polling",
+        "unit": "admin_bot active, NRestarts=0, PID 2880684",
+        "schema": "PRAGMA user_version=53; schema_migrations max 53; one 53/shop_durable_v53 row; 5 shop tables / 10 indexes; no v54 row; restart journal migrations start/complete user_version=53 pending=[] total 0.0s",
+        "registry": "gen_param_registry_round1025 --check -> 695 == REGISTRY; served /api/config 668 items shows shop.products.image_generation.enabled=true, price_xtr=null, tiers=null; no shop_payload_secret key in the surface",
+        "secret": "SHOP_PAYLOAD_SECRET absent (status only, value never read/printed)",
+        "checkout": "GET /api/shop/catalog -> checkout.state=partial reason=secret_missing; POST paid checkout -> 200 {\"status\":\"closed\",\"reason\":\"secret_missing\"}; shop_orders=0, shop_ledger=0, shop_order_events=0, shop_idempotency=0, shop_refund_tx_bindings=0 before and after",
+        "routes": "OpenAPI has /api/shop/{admin,catalog,checkout,orders,orders/{order_id}} and /api/control/{restart,start,stop}",
+        "journal": "new PID 213 lines: ERROR 0, CRITICAL 0, Traceback 0, ImportError 0, client has been closed 0, HTTP 500 0, membership 0, migration v54 0; baseline old PID had 187 ERROR/1 CRITICAL/31 Traceback so no new errors",
+        "disk": "free 39G/99G (59%) before and after; disk audit total 19.8 GiB (db_backup 7.1, deploy_backup 12.7 count=2 keep=2); cleanup --apply deleted=0 bytes_freed=0; own /tmp/ab295_* removed",
+        "settings": "bot_settings count 566, md5 fc2680119509ff3759a4ef02013e7e2a, max(updated_at) 2026-12-02 03:24:31.211731+00:00 identical pre/post; .env md5 cc9675d83af3d0c1e35d244e92edd4fd unchanged",
+        "rollback": "git checkout -B release/2.58.295 8649885242bb0c14ace74ef5bb09c499a94a9d35 && systemctl restart admin_bot (code-only; no DB change)",
+        "notes": "No DB backup was made deliberately: the release writes no schema/data and an 8 GB copy would violate P0-PROD-DISK-01. Real Stars purchase not executed (no secret, no owner price) — expected fail-closed, not an untested risk.",
+        "result": "Production runs 2.58.295: shop settings/price surface enabled by default, paid checkout honestly closed with secret_missing and zero rows, source-first evidence policy shipped, registry 695, schema unchanged at 53, settings and env untouched."
+      }
+    },
+    "release_2_58_296": {
+      "status": "READY",
+      "base": "47d399e2257c8e152bd80a901960d116de2223a0",
+      "base_version": "2.58.295 (deployed)",
+      "content": "durable managed directives engine (approved at 5f432ca94, review 9e9bc05a1) with additive migration v54 (4 tables + 7 indexes) on top of v53",
+      "candidates": {
+        "directive_engine": "5f432ca94 (7 commits 52c416933..5f432ca94 over 08da2f337)"
+      },
+      "migration": "v54 additive, must apply after v53; assembly must prove 52->53->54 on a DB copy and idempotent restart",
+      "scope_notes": "Ship only the reviewed engine slice; DIRECTIVE-01 admin API/UI and L1/Writer integration remain separate slices. No shop/secret changes. Version bump to 2.58.296; registry stays 695 unless the directive capabilities require a param-catalog change.",
+      "assignment": {
+        "role": "Builder",
+        "session": "PENDING",
+        "scope": "create a worktree from 47d399e225, cherry-pick 52c416933..5f432ca94 resolving conflicts against the newer base, add v54 after v53, bump to 2.58.296, prove migration chain 52->53->54 on a copy, run directive/action-grants/database/shop/evidence tests versus base, produce assembly evidence; no push/deploy"
+      },
+      "review": {
+        "verdict": "PENDING"
+      },
+      "delivery": {
+        "state": "PENDING"
+      }
     }
   }
 }
