@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T07:40:00Z",
+  "updated": "2026-12-04T07:55:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9299,7 +9299,16 @@
       "reviewer_role": "Reviewer",
       "delivery_candidate": "47d399e2257c8e152bd80a901960d116de2223a0",
       "delivery_tree": "5642488029f9328a74019ae98faad2b5d94d74c2",
-      "delivery_session": "ses_dcad9b1f0ffeNzBTTV4ccLH3JN"
+      "delivery_session": "ses_dcad9b1f0ffeNzBTTV4ccLH3JN",
+      "delivery": {
+        "kind": "deployment",
+        "candidate": "47d399e2257c8e152bd80a901960d116de2223a0",
+        "deployed_commit": "47d399e2257c8e152bd80a901960d116de2223a0",
+        "review_ref": "plans/reports/release-2.58.295-review.md",
+        "delivery_ref": "plans/workflow_state.md#recent-results",
+        "result": "Live source-reader turn on production 2.58.295: evidence_policy_decided required_caps=source_code, TOOL_CALL_START read_source_code, read_source_verified selected, output 2181 delivered, coverage 1.0; answer grounded in real module names; no L1_CAPABILITY_REJECTED.",
+        "deferred_req_ids": []
+      }
     },
     {
       "id": "ADMINBOT-TELEGRAM-E2E-01",
@@ -9676,7 +9685,16 @@
       "review_artifact": "plans/workflow_state.md#recent-results",
       "delivery_candidate": "n/a-operational",
       "delivery_tree": "n/a",
-      "delivery_session": "Orchestrator"
+      "delivery_session": "Orchestrator",
+      "delivery": {
+        "kind": "operational",
+        "candidate": "n/a-operational",
+        "deployed_commit": "n/a",
+        "review_ref": "plans/workflow_state.md#recent-results",
+        "delivery_ref": "plans/workflow_state.md#recent-results",
+        "result": "Free space 26.7 GB -> 150.0 GB (+123.3 GB); 88 worktrees removed, intelligence cache, stale acceptance DB and tool caches removed; rollback backup and active release worktree preserved.",
+        "deferred_req_ids": []
+      }
     },
     {
       "id": "SHOP-EXEC-MODERATION-VOTE-01",
@@ -9769,7 +9787,16 @@
       "delivery_role": "DevOps",
       "delivery_candidate": "47d399e2257c8e152bd80a901960d116de2223a0",
       "delivery_tree": "5642488029f9328a74019ae98faad2b5d94d74c2",
-      "delivery_result": "SHOP_PAYLOAD_SECRET generated with secrets.token_urlsafe(32) (43 chars) and appended once to /var/www/admin_bot/.env; file 644->600, owner adminbot:adminbot, +64 bytes exactly; no duplicate/rotation; value never printed or logged. Restart: unit active, MainPID 2889784, NRestarts=0, health 200 local+public at 2.58.295, /api/status polling, journal 172 lines with 0 errors/tracebacks/ImportError/HTTP 500, secret present in /proc/<MainPID>/environ (length 43), 0 journal matches. Catalog checkout state partial/secret_missing -> open/paid=true; paid checkout image_generation -> not_configured/price_missing; personality_vote -> not_configured/price_missing; no Stars invoice/charge; shop_orders/ledger/order_events/idempotency/refund_tx_bindings all 0 before and after. bot_settings 566 rows, md5 f7859316ed6c316a9b4e05eef171d7a7, max(updated_at) unchanged; .env backup removed; disk 39G free, cleanup 0. Honest: personality/avatar have prices but executor_available=false, so checkout is offer_unavailable before invoice; catalog availability still runtime_checked=false until the executor slices land."
+      "delivery_result": "SHOP_PAYLOAD_SECRET generated with secrets.token_urlsafe(32) (43 chars) and appended once to /var/www/admin_bot/.env; file 644->600, owner adminbot:adminbot, +64 bytes exactly; no duplicate/rotation; value never printed or logged. Restart: unit active, MainPID 2889784, NRestarts=0, health 200 local+public at 2.58.295, /api/status polling, journal 172 lines with 0 errors/tracebacks/ImportError/HTTP 500, secret present in /proc/<MainPID>/environ (length 43), 0 journal matches. Catalog checkout state partial/secret_missing -> open/paid=true; paid checkout image_generation -> not_configured/price_missing; personality_vote -> not_configured/price_missing; no Stars invoice/charge; shop_orders/ledger/order_events/idempotency/refund_tx_bindings all 0 before and after. bot_settings 566 rows, md5 f7859316ed6c316a9b4e05eef171d7a7, max(updated_at) unchanged; .env backup removed; disk 39G free, cleanup 0. Honest: personality/avatar have prices but executor_available=false, so checkout is offer_unavailable before invoice; catalog availability still runtime_checked=false until the executor slices land.",
+      "delivery": {
+        "kind": "operational",
+        "candidate": "47d399e2257c8e152bd80a901960d116de2223a0",
+        "deployed_commit": "47d399e2257c8e152bd80a901960d116de2223a0",
+        "review_ref": "plans/workflow_state.md#recent-results",
+        "delivery_ref": "plans/workflow_state.md#recent-results",
+        "result": "SHOP_PAYLOAD_SECRET generated and persisted once in .env (600), not printed; restart healthy at 2.58.295; checkout open/paid=true but unfinished products closed by price/executor; shop tables 0 rows; settings unchanged.",
+        "deferred_req_ids": []
+      }
     },
     {
       "id": "REGISTRY-PIN-DECOUPLE-01",
@@ -9797,7 +9824,7 @@
     },
     {
       "id": "SHOP-NATURAL-PURCHASE-01",
-      "title": "Естественное оформление платных функций в диалоге: семантическое намерение, уточнение и подтверждение",
+      "title": "Естественное оформление платных функций в диалоге",
       "status": "PENDING",
       "priority": "P0",
       "queue_position": 73,
@@ -9830,7 +9857,7 @@
     },
     {
       "id": "SHOP-ACCEPTANCE-01",
-      "title": "Конечная инженерная приёмка магазина в групповом чате «Тестовая»: все товары, /shop, админ-запуск, 0 Stars, отмена и восстановление",
+      "title": "Конечная приёмка магазина в групповом чате: все товары и сценарии",
       "status": "PENDING",
       "priority": "P0",
       "queue_position": 76,
@@ -17808,15 +17835,15 @@
         "unit": "admin_bot active, NRestarts=0, PID 2880684",
         "schema": "PRAGMA user_version=53; schema_migrations max 53; one 53/shop_durable_v53 row; 5 shop tables / 10 indexes; no v54 row; restart journal migrations start/complete user_version=53 pending=[] total 0.0s",
         "registry": "gen_param_registry_round1025 --check -> 695 == REGISTRY; served /api/config 668 items shows shop.products.image_generation.enabled=true, price_xtr=null, tiers=null; no shop_payload_secret key in the surface",
-        "secret": "SHOP_PAYLOAD_SECRET absent (status only, value never read/printed)",
-        "checkout": "GET /api/shop/catalog -> checkout.state=partial reason=secret_missing; POST paid checkout -> 200 {\"status\":\"closed\",\"reason\":\"secret_missing\"}; shop_orders=0, shop_ledger=0, shop_order_events=0, shop_idempotency=0, shop_refund_tx_bindings=0 before and after",
+        "secret": "SHOP_PAYLOAD_SECRET was absent at deploy; provisioned 2026-12-04 05:41 UTC (43 chars, .env 600, value never exposed). After provisioning catalog checkout is open/paid=true, but unfinished products remain closed by price/executor and shop tables stay empty.",
+        "checkout": "At deploy: partial/secret_missing, zero rows. After secret provisioning: catalog open/paid=true; paid checkout image_generation -> not_configured/price_missing; personality_vote -> not_configured/price_missing; personality/avatar -> offer_unavailable (no executor); zero orders/invoices/ledger rows.",
         "routes": "OpenAPI has /api/shop/{admin,catalog,checkout,orders,orders/{order_id}} and /api/control/{restart,start,stop}",
         "journal": "new PID 213 lines: ERROR 0, CRITICAL 0, Traceback 0, ImportError 0, client has been closed 0, HTTP 500 0, membership 0, migration v54 0; baseline old PID had 187 ERROR/1 CRITICAL/31 Traceback so no new errors",
         "disk": "free 39G/99G (59%) before and after; disk audit total 19.8 GiB (db_backup 7.1, deploy_backup 12.7 count=2 keep=2); cleanup --apply deleted=0 bytes_freed=0; own /tmp/ab295_* removed",
         "settings": "bot_settings count 566, md5 fc2680119509ff3759a4ef02013e7e2a, max(updated_at) 2026-12-02 03:24:31.211731+00:00 identical pre/post; .env md5 cc9675d83af3d0c1e35d244e92edd4fd unchanged",
         "rollback": "git checkout -B release/2.58.295 8649885242bb0c14ace74ef5bb09c499a94a9d35 && systemctl restart admin_bot (code-only; no DB change)",
         "notes": "No DB backup was made deliberately: the release writes no schema/data and an 8 GB copy would violate P0-PROD-DISK-01. Real Stars purchase not executed (no secret, no owner price) — expected fail-closed, not an untested risk.",
-        "result": "Production runs 2.58.295: shop settings/price surface enabled by default, paid checkout honestly closed with secret_missing and zero rows, source-first evidence policy shipped, registry 695, schema unchanged at 53, settings and env untouched."
+        "result": "Production runs 2.58.295: shop settings/price surface enabled by default, source-first evidence policy shipped, registry 695, schema 53, settings/env untouched. The internal payload secret is now provisioned; paid checkout is technically open but no unfinished product can be sold (price/executor fail-closed) and all shop tables are empty."
       }
     },
     "release_2_58_296": {
