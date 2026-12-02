@@ -2,6 +2,18 @@
   "schema": "openworkflow-coverage-v1",
   "source_path": "plans/features/epic-adminbot-corrective-ym-nost-20261108/source-2026-11-08.md",
   "source_sha256": "e93991785cf75c7b37e6364ad00150ffc2cd10e1539c4bf0c2bcc3a66f3c4a7d",
+  "transport_supersession": {
+    "date": "2026-11-30",
+    "id": "IMAGE-STARS-CREDITS-20261107",
+    "source_path": "plans/current_task.md#IMAGE-STARS-CREDITS-20261107",
+    "sha256": "B5E35B31811CF1AEBBD65EF0964BCB8282563E40BB6B5E522AA6793BF7E1FFB1",
+    "owner_input": "plans/owner_inputs/2026-11-30-image-stars-credits.md",
+    "supplement": "plans/features/epic-adminbot-corrective-ym-nost-20261108/image-stars-supplement.md",
+    "supersedes": "YooMoney, SBP, Platega, RUB/kopecks, quickpay, wallet/OAuth, third-party webhooks and merchant requisites",
+    "only_payment_method": "native Telegram Stars (XTR)",
+    "reuse": "existing free image quota and image_reservation in services/image_generation.py and services/worker_budget.py",
+    "acceptance_matrix": "XTR-01..XTR-52 from the owner supplement; YooMoney-specific checks are superseded"
+  },
   "candidate_commit": "",
   "deployed_commit": "",
   "strict_evidence": true,

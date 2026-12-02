@@ -1,5 +1,7 @@
 # PAY-ARCH — контракт контура ЮMoney
 
+> **SUPERSEDED 2026-11-30 (payment transport only):** требования ЮMoney, RUB/копеек, quickpay, wallet/OAuth, сторонних webhook и реквизитов отменены `IMAGE-STARS-CREDITS-20261107` и EPIC-LIVING-PERSONALITY v0.6. Единственный платёжный транспорт — нативный Telegram Stars (XTR) на общем checkout/receipt/reconciliation/refund контуре. Продуктовые инварианты заказа, ledger, резервирования, частичных списаний и восстановления сохраняют силу; разделы ниже про подпись/форму/историю ЮMoney — исторические, не реализовывать. Актуальная замена: `plans/features/epic-adminbot-corrective-ym-nost-20261108/image-stars-supplement.md`.
+
 Эпик `EPIC-ADMINBOT-CORRECTIVE-YM-NOST-20261108`. Срез `PAY-ARCH`. Вердикт: `ARCHITECT_ADJUSTMENT_REQUIRED`. Продуктовая модель §§9–18 сохранена. Поправки ниже — несовместимость с продом `77a63bc5` и официальным API, не новый продукт. Код, карта, прод и провайдер не трогались. Исключено: Platega, Stars, крипто, СБП как обещание, 15-минутный TTL, автовыплаты, второй генератор картинок.
 
 Код: только `git show 77a63bc5`. Документы ЮMoney, прочитаны 2026-11-11: [формы](https://yoomoney.ru/docs/payment-buttons/using-api/forms), [уведомления](https://yoomoney.ru/docs/payment-buttons/using-api/notifications), [operation-history](https://yoomoney.ru/docs/wallet/user-account/operation-history).

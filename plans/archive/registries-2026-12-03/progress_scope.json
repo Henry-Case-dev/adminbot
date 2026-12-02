@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T20:05:00Z",
+  "updated": "2026-12-05T01:00:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9363,6 +9363,49 @@
         "checks": "99 passed, 3 skipped on master (2 worktree-only skips + pre-existing telethon skip); compileall OK",
         "rules": "AGENTS items 2/3/4/6 updated: two transports, durable profile outside any checkout and temp, fresh-vs-persisted by pre-launch profile existence, fallback only on transport/auth errors, canonical chat re-check in CDP mode.",
         "live_gap": "Live DOM/send through the Python browser transport is unproven because Chromium cannot reach web.telegram.org from this host while curl works; the authenticated path is the OpenCode embedded browser (persistent profile at %LOCALAPPDATA%/ms-playwright-mcp/mcp-chrome-baadfdc), which the runner cannot attach to (pipe-only CDP)."
+      },
+      "correction_2026_12_04": {
+        "scope": "transport selection order (authorized MTProto -> durable saved browser session -> authenticated OpenCode embedded tab), security notice is not logout, verify actual send state before login_required, delegated exclusive-tab access for agents; pin in skill",
+        "branch": "fix/e2e-transport-selection-2026-12-04",
+        "worktree": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\worktrees\\c742e4de9e92c489\\ADMINBOT-TELEGRAM-E2E-01-46e1c78d0c96-e98adbef",
+        "base": "master d5f1eaa09",
+        "status": "NEEDS_FIXES",
+        "assignment": "ses_dc950fc46ffeMnSsOEvP6fswvM",
+        "delegation_finding": "Subagent sessions have no browser/browse MCP tools; the authenticated embedded tab is top-level only; Brave relay profile is logged out. Live acceptance is Orchestrator-executed with independent Reviewer verdict on raw evidence; one exclusive tab owner at a time.",
+        "candidate": "ac4194f5e4499a763398f01e6c2de7fbeed73190",
+        "tree": "0898c7bb76e11bdc87b1d34365dbe3ea557aff5b",
+        "review_assignment": "ses_dc945dedcffeIGiy38NUBumeqj",
+        "builder_result": "diagnostics.py selector; security_notice separate from login_required/server_revoked; diagnose CLI; transport guidance; skill/AGENTS delegation reality; 101->118 passed/1 skipped; no live send.",
+        "review_result": "NEEDS_FIXES: R1 false claim that all subagents lack browser tools (Reviewer child has browse 26, playwright 25, browseruse 2; browse connected, 0 tabs); real limitation is the embedded authenticated tab is not exposed. R2 diagnose can create a profile; R3 dead exit 2; R4 notice/chat_visible edge + missing test. Transport logic itself confirmed.",
+        "review_assignment_done": "ses_dc945dedcffeIGiy38NUBumeqj"
+      },
+      "gateway_2026_12_04": {
+        "source_path": "plans/owner_inputs/2026-12-04-telegram-e2e-gateway.md",
+        "status": "BUILDING",
+        "scope": "Permanent project Telegram E2E gateway: VPS-hosted single-owner process with persistent Telethon session and Playwright persistent profile; structured CLI over secure SSH; MTProto primary, Playwright secondary; canonical test chat only; interactive one-time owner auth (QR/code) with no secrets in LLM/logs; concurrency/scenario lock; failure taxonomy and no-duplicate retry; skill/AGENTS contract; mandatory independent subagent live acceptance.",
+        "empirical_finding": "Child/explore session: browser.tabs.list -> Unknown tool; browse/browser catalogs empty. Embedded telegram tab is top-level only. VPS TCP 443 to DC1/DC2/DC4 and web.telegram.org OK; telethon/playwright not installed on VPS. Local MTProto previously unreachable.",
+        "branch": "feat/telegram-e2e-gateway",
+        "worktree": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\worktrees\\c742e4de9e92c489\\ADMINBOT-TELEGRAM-E2E-GATEWAY-b1339bae0b11-a3999933",
+        "base": "ac4194f5e",
+        "assignment": "ses_dc93fe662ffe7O015uwYyeRqtG",
+        "next_roles": "DevOps installs venv/systemd on VPS and runs one-time auth with owner; independent Reviewer performs live send/reply/inline-button acceptance from a subagent, twice from independent sessions; then use for EPIC-LIVING-PERSONALITY acceptance.",
+        "env": {
+          "status": "READY",
+          "host": "192.255.209.205 Ubuntu 24.04 Python 3.12.3",
+          "venv": "/opt/adminbot-e2e/venv, telethon 1.46.0, playwright 1.65.3, chromium 159.0.8154.6",
+          "state": "/var/lib/adminbot-e2e 0700 (adminbot-e2e), /run/adminbot-e2e 0700",
+          "unit_template": "/opt/adminbot-e2e/deploy/adminbot-e2e-gateway.service.template (placeholder ExecStart, verified)",
+          "disk": "36.6 GiB free after +1.12 GB",
+          "constraints": "reboot-required from unrelated dbus update; AppArmor userns restriction may need --no-sandbox or profile; no public listener; adminbot untouched/healthy 2.58.297",
+          "remaining": "Builder installs code/unit ExecStart; one-time owner auth under adminbot-e2e; DevOps enable/verify; independent Reviewer live acceptance twice."
+        },
+        "devops_assignment": "ses_dc93e2b82ffezC2AHb46E7OTQ8",
+        "candidate": "74f62aa0ad429472e1bcf5da9c0d66ca990fdc20",
+        "tree": "8c15007162708cba9691f8faf78b7cab8ccec8d5",
+        "review_assignment": "ses_dc91761c8ffe1CBNzzcPaVht4U",
+        "builder_result": "Gateway process: persistent Telethon + Playwright profile, process/operation/scenario locks, canonical chat guard, whitelist ops, uploads sandbox, reconnect/anti-duplicate, structured JSON, CLI over SSH, TTY-only login, systemd/runbook; R1-R4 fixed; 154 passed/1 skipped; no live auth/install.",
+        "execution_state": "corrective",
+        "review_result": "NEEDS_FIXES: blocking E2E-GW-UPLOAD-01 scenario bypasses uploads guard (send_photo/send_album/video/document/voice accept any existing path; can upload gateway.env). Fix scenario media normalization or reject media in scenarios before any step; regression test. Verified: 154/1 tests, process lock cross-process, one session/profile, canonical guard, taxonomy/retry, R1-R4, systemd/runbook. Non-blocking: read-only probes queue behind waits, main diagnose browser_checked wrong, SSH AutoAddPolicy/no known_hosts, runbook delivery/screenshot missing, login lock race, Paramiko missing from requirements, messages cap, raw exception text, tautological chat assert."
       }
     },
     {
@@ -9834,17 +9877,20 @@
     {
       "id": "SHOP-ADMIN-CONTROL-01",
       "title": "Администрирование магазина: цены, доступность и аварийная остановка",
-      "status": "BUILDING",
+      "status": "APPROVED_FOR_RELEASE_PREPARATION",
       "priority": "P1",
       "queue_position": 69,
       "blocked_by": [],
       "source_path": "plans/owner_inputs/2026-12-04-epic-executors-and-stars.md",
       "scope": "Complete the prescribed admin UI/API for prices, tiers, free runs, product availability, active directives and emergency stop. Ready features must be available after delivery; do not leave hidden OFF/SHADOW states or require manual technical fixes; do not overwrite saved user settings.",
       "acceptance": "Admin can change price/tier/free runs/availability and see active directives; emergency stop works; effective state is reflected in the storefront and checkout; no user setting is overwritten; UI tests/screenshots.",
-      "execution_state": "dispatched",
+      "execution_state": "approved",
       "assigned_to": "Builder",
       "assignment": "ses_dc96ffa6bffeE7LlXJ850t2AfC",
-      "base": "0c71bf462 (2.58.297)"
+      "base": "0c71bf462 (2.58.297)",
+      "review_status": "APPROVED",
+      "review_ref": "ses_dc9438b20ffefxsDJ4Ra3sB37u",
+      "review_result": "APPROVED_FOR_RELEASE_PREPARATION: real SQLite refund probe one outbox entry/one worker call/refunded; double click 409; free 400; non-admin 403; cancel_managed_action/blocked; canonical+legacy price; avatar validate/store; real balance; 71/28/318 tests; Playwright 1440/390 + independent Browser Use via headless CDP, overflow 0. N1 HTTP cancel test gap, N2 chat scope label, N3 reset enables product, N4 refunded active effect lives, harness finance limitation."
     },
     {
       "id": "SHOP-SECRET-PROVISION-01",
@@ -9923,16 +9969,25 @@
     {
       "id": "SHOP-NATURAL-PURCHASE-01",
       "title": "Естественное оформление платных функций в диалоге",
-      "status": "BUILDING",
+      "status": "APPROVED_FOR_RELEASE_PREPARATION",
       "priority": "P0",
       "queue_position": 73,
       "blocked_by": [],
       "source_path": "plans/owner_inputs/2026-12-04-epic-executors-and-stars.md",
       "scope": "When a user asks in ordinary dialogue for an action that needs paid authorization, the Action Runtime must semantically identify the matching intent and offer checkout in reply to the original message (long-running behavior control, temporary personality, moderation action, extra generations). Ask only for genuinely missing parameters, link the reply to the same user/chat/order, show a clear preview (action, target, term, price, conditions), allow edit/confirm/cancel, and do not perform the sensitive action before confirmation. Do not turn ordinary multi-step requests, tool use, initiative or free conversation into paid directives. No hardcoded example phrases or lexical dictionaries; reuse the existing checkout/ledger/grants/runtime.",
-      "execution_state": "dispatched",
+      "execution_state": "approved",
       "assigned_to": "Builder",
       "assignment": "ses_dc970255effeLhu8rvNHalyTPv",
-      "base": "0c71bf462 (2.58.297)"
+      "base": "0c71bf462 (2.58.297)",
+      "candidate": "87eb9f477",
+      "tree": "5c38823bc30725f62ac0a314ae9b30aadabd3d65",
+      "branch": "shop-natural-purchase",
+      "worktree": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\worktrees\\c742e4de9e92c489\\shop-natural-purchase-51cb942edfe2-4e5ba60c",
+      "builder_result": "18 new tests passed; strict fail-open intent detector; reuses PanelSession/preview/confirm and ShopPaymentService; free NULL/0 and admin paths; no order before confirm; duplicate confirm idempotent; prompt shop.natural_purchase.intent registered, pins 117/116/107/77; no push/deploy.",
+      "review_assignment": "ses_dc9526807ffeVJf9URqwoovhJI",
+      "review_status": "APPROVED",
+      "review_ref": "ses_dc9526807ffeVJf9URqwoovhJI",
+      "review_result": "APPROVED_FOR_RELEASE_PREPARATION: strict fail-open detector, no price/order/grant power, reply linkage, no order before confirm, free NULL/0/admin reuse, 18 new tests, regressions 466/161/160/200/73/122; N1 missing-description precedence, N2 free-text duration, N3 extra LLM latency, N4 duplicate update offer are non-blocking; live classification/Telegram round-trip unproven."
     },
     {
       "id": "SHOP-UI-REBUILD-01",
@@ -10006,7 +10061,9 @@
         "generations": "PASS: free 3-generation package, no prompt required, free confirm without invoice, status \"Выполнено\", balance 3, free quota 1/1.",
         "moderation": "PASS (card only): free 1-hour moderation card, human text, no manual mute/user-id fields; native poll not run because no safe consenting non-admin target was available; limitation recorded.",
         "purchases": "Generations — Выполнено — Бесплатно; Поручение — Выполнено — Бесплатно; Личность — Действует до 03.12 11:47 — Бесплатно."
-      }
+      },
+      "gateway_dependency": "Use the permanent Telegram E2E gateway for delegated live acceptance once installed and authorized; the embedded OpenCode tab remains a top-level fallback only.",
+      "scope_contract": "ACTION-RUNTIME-CAPABILITY-ACCEPTANCE §17-24 live matrix A-K, §18 resilience, §21 independent unknown scenarios. Use the permanent Telegram E2E gateway; do not count order/grant/plan/schedule/job/promise as execution."
     },
     {
       "id": "SHOP-PRICE-FREE-SEMANTICS-01",
@@ -10051,68 +10108,205 @@
       "source_path": "plans/reports/shop-live-e2e-2.58.297.md",
       "scope": "Add a cancel action for active personality/task sessions in the native panel «Активные действия» (and the card), using the existing effect cancel seam; verify ownership and terminal state; no second cancel path.",
       "acceptance": "User can cancel their active personality/task from the panel; overlay/directive stops; dialog reflects cancellation; other user cannot cancel.",
-      "execution_state": "dispatched",
+      "execution_state": "corrective_3",
       "assigned_to": "Builder",
       "assignment": "ses_dc962e576ffe9owr1YXduKSJAt",
-      "base": "0c71bf462 (2.58.297)"
+      "base": "0c71bf462 (2.58.297)",
+      "candidate": "b2c7ae93e",
+      "branch": "shop-panel-live-fixes",
+      "worktree": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\worktrees\\c742e4de9e92c489\\shop-panel-live-fixes-ef200d5ce3fd-ccaaef19",
+      "review_assignment": "ses_dc944be10ffe90S8fxmeALAtVF",
+      "builder_result": "cancel own active personality/task via existing effect cancel seam, foreign denied, executing effect-cancel before order cancel, durable buyer_cancelled_active_session; free preview no Stars; header from Bot.me; 101->106 and 328->333 tests; no push/deploy.",
+      "review_status": "NEEDS_FIXES",
+      "review_result": "Re-review 2: long compilation and create->apply fences confirmed; remaining blocking race during worker checkpoint after the last fence. Cancel in checkpoint leaves order CANCELLED while directive/overlay stays active and fires later; panel no longer lists it. Fix at worker level after effects.execute/_confirm_delivery failure: re-read order and cancel/clear the created effect via the cancel seam; deterministic checkpoint tests for task and personality. Also decouple personality cancel_directive from overlay clear.",
+      "tree": "879f46fc7bfa43428a299fd71a3455ba1c4905fe",
+      "builder_result_corrective_2": "F2 race closed at effect level: order_reader re-reads durable order at handler start, before create_directive after compilation, and after create/overlay apply; if not EXECUTING, no directive or immediate cancel (personality clears overlay), ShopEffectFailed(order_not_executing); no live effect; job fails standard. Deterministic tests for cancel during compilation, between create and delivery, personality overlay. Already-finished now propagates cancel False. 117 panel tests, 343/1 base-identical."
     },
     {
       "id": "PANEL-FREE-COPY-01",
       "title": "Убрать упоминание оплаты Stars из бесплатного preview",
-      "status": "BUILDING",
+      "status": "REVIEW",
       "priority": "P2",
       "queue_position": 79,
       "blocked_by": [],
       "source_path": "plans/reports/shop-live-e2e-2.58.297.md",
       "scope": "When the effective price is free (NULL/0), the preview must not say \"Оплата звёздами Telegram\"; use free-specific conditions. Keep paid copy for >0.",
       "acceptance": "Free personality/task preview shows no Stars payment text; paid preview still does; tests.",
-      "execution_state": "dispatched",
+      "execution_state": "approved_pending_release",
       "assigned_to": "Builder",
       "assignment": "ses_dc962e576ffe9owr1YXduKSJAt",
-      "base": "0c71bf462 (2.58.297)"
+      "base": "0c71bf462 (2.58.297)",
+      "candidate": "c4c64b6db",
+      "branch": "shop-panel-live-fixes",
+      "worktree": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\worktrees\\c742e4de9e92c489\\shop-panel-live-fixes-ef200d5ce3fd-ccaaef19",
+      "review_assignment": "ses_dc944be10ffe90S8fxmeALAtVF",
+      "builder_result": "cancel own active personality/task via existing effect cancel seam, foreign denied, executing effect-cancel before order cancel, durable buyer_cancelled_active_session; free preview no Stars; header from Bot.me; 101->106 and 328->333 tests; no push/deploy.",
+      "review_status": "APPROVED",
+      "review_result": "F1 P0: delivered task duration=0 with live directive missing from active list/stop; F2 P1: executing order without directive cannot be cancelled; F3 P1: personality cancel reports success even if overlay clear failed. Non-blocking: stale paid stop refund message, refresh duplicates, synthetic delivered->delivered contract."
     },
     {
       "id": "PANEL-NAME-01",
       "title": "Заголовок магазина в характере бота, а не Adminbot",
-      "status": "BUILDING",
+      "status": "REVIEW",
       "priority": "P3",
       "queue_position": 80,
       "blocked_by": [],
       "source_path": "plans/reports/shop-live-e2e-2.58.297.md",
       "scope": "Use the bot character name in the native shop header (e.g. «Магазин Базовичка») instead of the technical Adminbot label.",
       "acceptance": "Header matches the bot character and no technical label.",
-      "execution_state": "dispatched",
+      "execution_state": "approved_pending_release",
       "assigned_to": "Builder",
       "assignment": "ses_dc962e576ffe9owr1YXduKSJAt",
-      "base": "0c71bf462 (2.58.297)"
+      "base": "0c71bf462 (2.58.297)",
+      "candidate": "c4c64b6db",
+      "branch": "shop-panel-live-fixes",
+      "worktree": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\worktrees\\c742e4de9e92c489\\shop-panel-live-fixes-ef200d5ce3fd-ccaaef19",
+      "review_assignment": "ses_dc944be10ffe90S8fxmeALAtVF",
+      "builder_result": "cancel own active personality/task via existing effect cancel seam, foreign denied, executing effect-cancel before order cancel, durable buyer_cancelled_active_session; free preview no Stars; header from Bot.me; 101->106 and 328->333 tests; no push/deploy.",
+      "review_status": "APPROVED",
+      "review_result": "F1 P0: delivered task duration=0 with live directive missing from active list/stop; F2 P1: executing order without directive cannot be cancelled; F3 P1: personality cancel reports success even if overlay clear failed. Non-blocking: stale paid stop refund message, refresh duplicates, synthetic delivered->delivered contract."
     },
     {
       "id": "ADAPTIVE-VOTE-01",
       "title": "Адаптивная механика голосований: микрогруппы, динамический кворум и честный UI",
-      "status": "BUILDING",
+      "status": "APPROVED_FOR_RELEASE_PREPARATION",
       "priority": "P0",
       "queue_position": 81,
       "blocked_by": [],
       "source_path": "plans/owner_inputs/2026-12-04-adaptive-vote-mechanics.md",
       "assigned_to": "Builder",
       "assignment": "ses_dc9605388ffelRsFIdFmIbQP0P",
-      "execution_state": "dispatched",
+      "execution_state": "approved",
       "scope": "Owner correction 2026-12-04: microgroups <=3 participants incl bot/owner use simplified decision: owner initiator explicit confirmation, ordinary initiator asks actual group owner to confirm/reject in chat; no confirmation != approval; verify owner via get_chat_member creator. Larger groups use dynamic quorum = min(configured, actual eligible voters), exclude bots, actual membership/rights, joins/leaves, repeat/changed/revoked votes, strict yes>no; insufficient data no arbitrary lowering/auto. Reuse existing settings; adaptive and microgroup owner confirmation ON by default; no extra limits/parallel mechanisms. Preview shows actual method, requested term (5 min not 1h tariff), free/paid, no Stars refund for free; normal group shows effective quorum/duration/condition. Keep all security checks; reuse grants/worker. Live test 5-min mute via owner confirmation and real Telegram restriction if a suitable participant exists.",
-      "acceptance": "Unit/integration tests for microgroup owner/ordinary flows, unauthorized confirm, dynamic quorum with joins/leaves/bots/repeat/revoke, strict majority, insufficient data, free copy/5-min term; live mute/unmute in «Тестовая» or exact limitation; no new scheduler/limits; merge with panel live fixes."
+      "acceptance": "Unit/integration tests for microgroup owner/ordinary flows, unauthorized confirm, dynamic quorum with joins/leaves/bots/repeat/revoke, strict majority, insufficient data, free copy/5-min term; live mute/unmute in «Тестовая» or exact limitation; no new scheduler/limits; merge with panel live fixes.",
+      "candidate": "d0041b4c5",
+      "tree": "11745670d418027ba98d37f97d6eaed430abe36d",
+      "branch": "shop-adaptive-vote",
+      "worktree": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\worktrees\\c742e4de9e92c489\\EPIC-LIVING-PERSONALITY-2ef6a0d1792c-d44ef4ce",
+      "review_assignment": "ses_dc93934ecffe72Dkbk0ldJTT7r",
+      "builder_result": "microgroups <=3 owner getChatMember creator confirmation, ordinary initiator asks owner, expiry=reject; dynamic quorum min(configured,eligible), bots excluded, joins/leaves/repeat/change/revoke, strict yes>no, fail-closed; flags ON; UI method/term/free; 19 new tests, 303/485; live limited to 2 participants, no safe non-admin.",
+      "review_status": "APPROVED",
+      "review_ref": "ses_dc93934ecffe72Dkbk0ldJTT7r",
+      "review_result": "APPROVED_FOR_RELEASE_PREPARATION: microgroup owner confirmation via live getChatMember creator only; expiry=reject; dynamic quorum min(configured,eligible), bots excluded, membership re-tally, strict yes>no, fail-closed; free no invoice/refund promise, paid refund pending; 19/284/303/485 tests, node OK. Independent probes: wrong_chat rejected, administrator not creator rejected, real restrict after creator confirm, poll text has effective quorum/duration/no refund promise. Live gap: 2 participants, no safe non-admin. N1 preview says already authorized before payment; N2 other bots may inflate eligible; N3 missing committed wrong_chat/admin tests; N4 test name; N5 web owner_confirmation untested; N6 source path only in main."
     },
     {
       "id": "TASK-ORDER-DELIVERY-01",
       "title": "Статус заказа task: не «Выполнено» при создании плана, а после фактического исполнения",
-      "status": "BUILDING",
+      "status": "APPROVED_FOR_RELEASE_PREPARATION",
       "priority": "P0",
       "queue_position": 82,
       "blocked_by": [],
       "source_path": "plans/reports/shop-live-e2e-2.58.297.md",
       "assigned_to": "Builder",
       "assignment": "ses_dc95df154ffeFk0QIZdBgUI55V",
-      "execution_state": "dispatched",
+      "execution_state": "approved",
       "scope": "Live 2.58.297: order 90510f95 got delivered at 11:52:52 right after directive.planned; the directive actually ran and delivered at 11:53:46. The order must use scheduled/executing/awaiting_execution until the directive step actually performs the action and delivery is confirmed; then delivered, with honest failure/attention/refund. No second scheduler/executor; reuse managed directives/shop worker/task_jobs.",
-      "acceptance": "Tests: order not delivered at plan creation; delivered only after directive step/delivery; delayed/periodic status honest; failure/attention; restart/no double; free/paid/admin unchanged."
+      "acceptance": "Tests: order not delivered at plan creation; delivered only after directive step/delivery; delayed/periodic status honest; failure/attention; restart/no double; free/paid/admin unchanged.",
+      "candidate": "82f39c08d",
+      "tree": "3b15a6611f60dcd2d05029ae1e8325f7f069cea5",
+      "branch": "shop-task-delivery-state",
+      "worktree": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\worktrees\\c742e4de9e92c489\\shop-task-delivery-state-1d8655cbde2e-03f24bd0",
+      "review_assignment": "ses_dc942daf0ffeIslyU6ZWQ28zex",
+      "builder_result": "TaskEffect returns pending:directive:<id>; order stays executing/effect_pending; settle_directive requires a durable done step, not run_count; skipped-only/expiry/stop not delivered; paid failure refund_pending/attention, free cancelled; startup/maintenance reconcile, no orphan refund; panel shows Запланировано; cancel cancels directive; 13 new tests, base 536 -> 584; no migration/scheduler.",
+      "review_status": "APPROVED",
+      "review_result": "APPROVED_FOR_RELEASE_PREPARATION: internal _delivery_confirmed only when all steps of closing occurrence done; delivery_confirmed is the only proof; run_count never delivery; failed/skipped/unknown -> paid failed/refund_pending/attention; stop_on_failure=false cannot fake success; cancel retry+revoke grant; settle isolation; permanent delivered write -> refund attention. Independent real-stack re-probes: two F1 cases failed/refund, success delivered, fact survives edit, no public key. 18 new, 585/4 base time-bomb. Non-blocking: fixed NOW fixtures, free local write edge, conservative refund, pre-existing crash window.",
+      "builder_result_corrective": "F1 fixed: complete_step writes internal _delivery_confirmed only when every step of the closing occurrence is done; settle uses delivery_confirmed only; failed/skipped/unknown in delivered occurrence -> failed/refund/attention; stop_on_failure=false cannot fake success. TaskEffect.cancel retries then revokes grant; settle loop isolated; permanent delivered write -> refund attention. 18 new tests; 92 targeted; 17-file 585/4 base-identical (fixed-timestamp grant fixtures expired).",
+      "review_ref": "ses_dc942daf0ffeIslyU6ZWQ28zex"
+    },
+    {
+      "id": "SHOP-DYNAMIC-PANEL-01",
+      "title": "Динамическая панель магазина: активные услуги, процессы, история и покупки",
+      "status": "QUEUED",
+      "priority": "P0",
+      "queue_position": 83,
+      "blocked_by": [],
+      "source_path": "plans/owner_inputs/2026-12-04-dynamic-shop-lifecycle-auction.md",
+      "scope": "§2-7, §21: /shop is a live state panel, not a static catalog. Main view shows actual active services with initiator, scope and remaining time, in-process items (voting/execution), and compact recent completions; empty state is one line. Per-product cards show live states (free/active/awaiting/executing/voting/overridable/clarification needed/unavailable/disabled) from server state, not catalog registration. Full standalone views for Active actions (name, description, initiator, scope, activation/end, remaining, state, allowed actions), History (completed/replaced/cancelled/failed, public-safe, durable), and My purchases (details, financial state, execution state, refund state, pagination, own-only, never public). Header uses the bot's current display name. Event-driven refresh only; no per-second edits, no LLM rendering. Reuse existing Action Runtime/grants/orders/panel; coordinate with SHOP-ADMIN-CONTROL-01 and PANEL-*-01.",
+      "acceptance": "In «Тестовая» the panel immediately answers what is active/executing/available; active personality shows initiator and remaining; history distinguishes completed/replaced/cancelled/failed; own purchases are private; a completed order is not shown as done before real execution; compact empty state; no chat clutter; tests + delegated live acceptance.",
+      "execution_state": "queued"
+    },
+    {
+      "id": "SHOP-INTERFACE-LIFECYCLE-01",
+      "title": "Жизненный цикл интерфейса магазина: управляемые представления, сессии и автоочистка",
+      "status": "APPROVED_FOR_RELEASE_PREPARATION",
+      "priority": "P0",
+      "queue_position": 84,
+      "blocked_by": [],
+      "source_path": "plans/owner_inputs/2026-12-04-dynamic-shop-lifecycle-auction.md",
+      "scope": "§8-12: managed message registry (chat, message id, owner, kind, order, created, last activity, state, deletable); one public panel per chat/topic plus independent per-user checkout panel, edited in place; per-user UI session/draft/revision keyed by Telegram user+chat+topic, no global chat FSM and no cross-user parameter bleed; stale callbacks rejected with refresh hint; idempotent repeats; inactivity cleanup (configurable, initial ~5 min) for closed/replaced/idle UI only, never for orders, paid services, votes or meaningful results; restart recovery; ephemeral messages/commands where the installed SDK and clients actually support them with full inline fallback; no UI deletion of others' messages; no new always-on LLM cleaner.",
+      "acceptance": "Two users navigate and check out concurrently without interference; a foreign/stale callback is rejected safely; repeated /shop reuses/replaces instead of piling panels; idle panels are removed or deactivated after the configured window; active checkout/order state survives cleanup and restart; all meaningful results/payments remain; fallback works when ephemeral is unsupported.",
+      "execution_state": "approved",
+      "note": "Reproduced 2026-12-04: a free task preview created at 00:08 stayed visible, but confirm later returned «Оформление устарело. Откройте /shop заново.» and created no order. A fresh preview confirmed within ~2 min worked. In-memory PanelSession is lost/invalidated while its message remains; the user gets a dead button and no order. Fix durable/resumable checkout sessions, explicit refresh/recovery, and stale callbacks; keep per-user isolation.",
+      "assigned_to": "Builder",
+      "assignment": "ses_dc945deddffeKFQBN8RtV1pS07",
+      "branch": "shop-interface-lifecycle",
+      "worktree": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\worktrees\\c742e4de9e92c489\\SHOP-INTERFACE-LIFECYCLE-01-61bde84b8517-fb19066b",
+      "base": "0c71bf462 (2.58.297)",
+      "candidate": "13d41f49c",
+      "tree": "a735d3179ffdec9ff36f27e6928576ea457ec56d",
+      "review_assignment": "ses_dc922c890ffepNJxl50mJEzwdK",
+      "builder_result": "Durable shop_panel_drafts (schema v58, additive); callback by durable token; reopen supersedes not deletes, old message offers Продолжить preserving text; expired offers Обновить; restart edits same message; CAS confirm one order; foreign user denied; free task Запустить поручение/no Stars, accepted/status refresh; 12 new lifecycle tests, shop 474/4 base-identical; crash window between order and mark_done may allow a second order after 120s stale claim (idempotency-key gap).",
+      "review_status": "APPROVED",
+      "review_ref": "ses_dc922c890ffepNJxl50mJEzwdK",
+      "review_result": "APPROVED_FOR_RELEASE_PREPARATION: v58 additive shop_panel_drafts, v57->58 once with data preserved; durable token/CAS, supersede-not-delete, Продолжить/Обновить preserving text, restart same message, foreign denied, free task Запустить поручение/no Stars, status refresh same message; 12 new + 35 panel + 475/4 shop base-identical; compileall. Non-blocking: SHOP-IF-01 stale-claim crash can create a second order/invoice (also at base), IF-02 no test for stale claim, IF-03 intake confirm stuck after mid-confirm restart, IF-04 submitting blocks new checkout, IF-05 in-memory fallback lacks superseded=0, IF-06 done-order transient fail shows cancelled, drafts no GC; live UI unverified."
+    },
+    {
+      "id": "SHOP-AUCTION-01",
+      "title": "Перебитие активных услуг: настраиваемая ставка, атомарное замещение и возврат",
+      "status": "QUEUED",
+      "priority": "P0",
+      "queue_position": 85,
+      "blocked_by": [],
+      "source_path": "plans/owner_inputs/2026-12-04-dynamic-shop-lifecycle-auction.md",
+      "scope": "§13-20, §22: early replacement of exclusive temporary effects (personality, avatar) at price = max(chosen tier price, current accepted bid x configurable coefficient, default 2.0, ceil to whole Stars), no artificial caps, bids scoped to the current active effect and reset after normal expiry. Free/NULL/0 means free; admin free override audited separately and never counted as revenue; no synthetic minimum Stars. Server-authoritative atomic replacement with revision check at pre-checkout and successful_payment, idempotent double-purchase prevention, full Stars refund to the previous payer of the prematurely ended effect only (no refund for free/admin, no fictional events, pending refund state shown honestly), previous effect restored if the new one cannot apply after payment. Baseline restoration must ignore displaced temporary effects and stale scheduled jobs. UI shows current holder, remaining, normal tier price, override price, and explicit confirmation; web/mini app/admin use the same calculation and settings (coefficient, applicability, active bid, replacement history, refunds). No bidding war, no bypass of moderation/ACL/owner powers.",
+      "acceptance": "Paid personality/avatar can be replaced early at the shown price; concurrent buyers cannot both win an outdated price/revision; previous payer receives the correct full refund; free/admin replacement costs nothing and creates no fake revenue; normal expiry restores the true base state; displaced effects are not resurrected; UI shows honest prices/states; unit + integration + delegated live checks.",
+      "execution_state": "queued"
+    },
+    {
+      "id": "SHOP-CONFLICT-MODEL-01",
+      "title": "Универсальная модель конфликтов активных услуг",
+      "status": "QUEUED",
+      "priority": "P1",
+      "queue_position": 86,
+      "blocked_by": [],
+      "source_path": "plans/owner_inputs/2026-12-04-dynamic-shop-lifecycle-auction.md",
+      "scope": "§13, §15: typed server-side effect model over Action Runtime/Grants describing scope, resource, target, conditions and exclusivity; classify independent, compatible-parallel, mutually exclusive, scoped-conflict, temporary-exclusive, specially authorized. Conflict is decided by actual effect/scope, not product name; no per-example hardcoded handlers and no blanket conflict for two purchases of the same product. LLM may suggest semantic contradictions but never sets price or grants override authority; server code enforces scope, permissions and switching. Preserve moderation votes, collective decisions, ACL, admin bans and owner authority. Integration with SHOP-AUCTION-01 eligibility.",
+      "acceptance": "Two compatible directives run in parallel; two contradictory ones in the same scope are detected and resolved via the supported path; independent chats unaffected; protected moderation/collective actions cannot be overridden by payment; tests cover scope/target/conditions and no hardcoded phrase lists.",
+      "execution_state": "queued"
+    },
+    {
+      "id": "SHOP-AGENTIC-EXECUTION-01",
+      "title": "Реальная агентность поручений: многошаговое исполнение, самопродолжение и честное состояние",
+      "status": "BUILDING",
+      "priority": "P0",
+      "queue_position": 87,
+      "blocked_by": [],
+      "source_path": "plans/owner_inputs/2026-12-04-action-runtime-capability-acceptance.md",
+      "scope": "Owner 2026-12-04: verify and fix the complete chain request -> semantic understanding -> checkout -> confirm -> grant -> managed task -> executable plan -> actions -> delivery check -> order completion. The bot must compose tools, repeat actions, send several independent messages, keep state, continue without new user input, handle at/interval/event triggers, react to intermediate results, adapt the plan, verify the goal and stop. Use existing Action Runtime/Execution Graph/Capability Registry/Tool Loop/Task Supervisor/Grants/durable jobs; no second executor and no count_to_ten/counting command/phrase trigger/scenario table. No new artificial limits on messages, steps, tool calls, iterations, tokens, context or duration. Real state: awaiting confirmation, accepted, executing, waiting for event, partially done, completed, cancelled, failed; one done step is not whole-task completion; restart resumes without duplicating confirmed operations; uncertain delivery uses existing reconciliation; stop after cancel/expiry/grant revocation. Free preview uses no Stars text and an action-appropriate button (e.g. «Запустить поручение»), then reflects accepted/executing/completed. Live checks in «Тестовая» for the eight owner scenarios plus additional varied compositions.",
+      "acceptance": "Live «Тестовая»: 10 separate delivered messages for counting; three separate messages; delayed message; Latin replies for 5 minutes; photo-triggered describe+draw; history image reference delivered as a reply; two compatible tasks in parallel; cancel before goal; honest partial/complete/failure status; no duplicate sends after restart; no hardcoded scenario; ordinary chat stays responsive.",
+      "execution_state": "dispatched",
+      "note": "Reproduced 2026-12-04 12:25-12:26 UTC: after a fresh /shop task preview and confirm, order 6f19102e57f3441c8212cc6706a99f32 created, directive md1_699397f7da5b4aae9230840a426c3dbc compiled 10 deliver steps and delivered 1..10 as separate messages (steps 0-4 at 12:26:04, 5-9 at 12:26:12). Order was marked delivered at 12:25:59 before execution (TASK-ORDER-DELIVERY-01); completed_steps stayed 0. The owner's 00:08 preview confirm returned «Оформление устарело. Откройте /shop заново.» and created no order, so the observed 'no execution' was a checkout-session lifecycle failure, not an executor failure. Separate reproduced defect for SHOP-INTERFACE-LIFECYCLE-01.",
+      "assigned_to": "Builder",
+      "assignment": "ses_dc93977adffefWw44NV1lbgsHi",
+      "architecture_note": "Static multi-step/deliver already works live. Gaps identified in code: task compiler advertises only text_contains; trigger engine supports has_media/media_kind/reply_to_bot but no event payload reaches tool steps; no prior-step result binding; no task-level temporary behavior overlay. Architect to specify minimal typed refs/event binding/behavior effect/replan, reusing managed_directives and shop effects.",
+      "branch": "shop-agentic-execution",
+      "worktree": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\worktrees\\c742e4de9e92c489\\SHOP-AGENTIC-EXECUTION-01-cd65f4f64bae-f15a96f5",
+      "base": "a03c7de9e (includes TASK-ORDER-DELIVERY-01)",
+      "architecture_decision": "Additive typed primitives in managed_directives: whole-value $ref (event/directive/targets/steps, no expressions), behavior step reusing the shop.personality overlay with expiry/cancel/conflict guard, loop step over existing tool_loop with gated proxy; compiler full event surface and safe tool allowlist; no schema change, no second executor, no numeric limits.",
+      "scope_contract": "Full ACTION-RUNTIME-CAPABILITY-ACCEPTANCE §1-28. Phase 1 (current Builder): $ref event/step binding, behavior step, loop step, compiler event surface, no hardcode. Sibling SHOP-SCHEDULE-CALENDAR-01 covers calendar/missed-runs/long-duration. SHOP-ACCEPTANCE-01 owns the live matrix and independent unknown scenarios."
+    },
+    {
+      "id": "SHOP-SCHEDULE-CALENDAR-01",
+      "title": "Календарные расписания, пропуски и длительные поручения",
+      "status": "QUEUED",
+      "priority": "P0",
+      "queue_position": 88,
+      "blocked_by": [],
+      "source_path": "plans/owner_inputs/2026-12-04-action-runtime-capability-acceptance.md",
+      "scope": "§6-9, §23 on the existing managed-directives runtime: calendar schedules (weekday/monthly/cron-like with timezone and DST), absolute/relative time, duration vs condition vs indefinite, explicit clarification when term is ambiguous, scale estimate and confirmation for heavy long-running plans without a hidden cap, missed-run policies per task meaning (skip/coalesce/continue/recover), no artificial max duration, restart stability anchored to the original schedule, short real tests plus controlled-clock calendar tests. No second executor/scheduler, no production hardcode, no automatic price change/hidden charges.",
+      "acceptance": "Real creation of a month/year schedule; correct calendar transitions on controlled clocks; nearest real run delivered; cancel/change; short-period equivalent live; restart doesn't shift the anchor; missed-run semantics honest; ambiguous term asks instead of inventing; heavy plan shows scale and gets confirmation; no artificial maximum.",
+      "execution_state": "queued",
+      "note": "Sibling of SHOP-AGENTIC-EXECUTION-01; build on its refs/behavior/loop branch after it lands. Reuse the canonical chat clock/timezone and existing durable director."
     }
   ],
   "owner_inputs": [
@@ -14525,6 +14719,65 @@
       "received": "2026-12-03",
       "reconciled": true,
       "note": "Authenticated Telegram Web exists; fix browser transport/profile persistence instead of declaring an external blocker; finish the real image-edit E2E; no new epic."
+    },
+    {
+      "id": "OI-2026-12-04-DYNAMIC-SHOP",
+      "source_path": "plans/owner_inputs/2026-12-04-dynamic-shop-lifecycle-auction.md",
+      "kind": "scope_amendment",
+      "target_task_ids": [
+        "SHOP-DYNAMIC-PANEL-01",
+        "SHOP-INTERFACE-LIFECYCLE-01",
+        "SHOP-AUCTION-01",
+        "SHOP-CONFLICT-MODEL-01"
+      ],
+      "reconciled": true,
+      "origin": "owner message 2026-12-04",
+      "received": "2026-12-04",
+      "note": "Mandatory refinement of EPIC-LIVING-PERSONALITY v0.6 and SHOP-UI-UX-CONTRACT: dynamic state shop, managed interface lifecycle, per-user sessions, universal conflict model, override auction with refunds, delegated live acceptance. No new epic; no per-button tasks."
+    },
+    {
+      "id": "OI-2026-12-04-AGENTIC",
+      "source_path": "plans/owner_inputs/2026-12-04-agentic-execution.md",
+      "kind": "scope_amendment",
+      "target_task_ids": [
+        "SHOP-AGENTIC-EXECUTION-01",
+        "SHOP-INTERFACE-LIFECYCLE-01",
+        "TASK-ORDER-DELIVERY-01"
+      ],
+      "reconciled": true,
+      "origin": "owner message 2026-12-04",
+      "received": "2026-12-04",
+      "note": "Mandatory verification of real Action Runtime agency; no new epic, no hardcoded counting scenario, no artificial limits."
+    },
+    {
+      "id": "OI-2026-12-04-E2E-GATEWAY",
+      "source_path": "plans/owner_inputs/2026-12-04-telegram-e2e-gateway.md",
+      "kind": "scope_amendment",
+      "target_task_ids": [
+        "ADMINBOT-TELEGRAM-E2E-01",
+        "SHOP-ACCEPTANCE-01",
+        "SHOP-AGENTIC-EXECUTION-01"
+      ],
+      "reconciled": true,
+      "origin": "owner message 2026-12-04",
+      "received": "2026-12-04",
+      "note": "Permanent gateway required; no new epic, no global harness rewrite, no duplicate runner. Reviewer must independently execute live Telegram E2E via the gateway from a subagent session."
+    },
+    {
+      "id": "OI-2026-12-04-ACTION-RUNTIME-CAPABILITY",
+      "source_path": "plans/owner_inputs/2026-12-04-action-runtime-capability-acceptance.md",
+      "kind": "scope_amendment",
+      "target_task_ids": [
+        "SHOP-AGENTIC-EXECUTION-01",
+        "SHOP-SCHEDULE-CALENDAR-01",
+        "SHOP-ACCEPTANCE-01",
+        "ADAPTIVE-VOTE-01",
+        "TASK-ORDER-DELIVERY-01"
+      ],
+      "reconciled": true,
+      "origin": "owner message 2026-12-04",
+      "received": "2026-12-04",
+      "note": "Mandatory universal Action Runtime acceptance: no hardcode, full primitive composition, calendar/missed runs/long durations, behavior control, address delivery, state/recovery, security, independent unknown scenarios. Use as one coverage contract; no dozens of tasks; no artificial limits."
     }
   ],
   "source_inventory": {
@@ -18241,5 +18494,29 @@
         "limitations": "N-02 unwritten billing.image_pack_price_xtr -> free packages without limit (owner NULL=free decision; prices/flags not changed); PG baseline count/max updated_at evidence only; no real Stars/Telegram mutations."
       }
     }
+  },
+  "release_2_58_298": {
+    "status": "BUILDING",
+    "version": "2.58.298",
+    "base": "0c71bf462 (2.58.297)",
+    "schema": "v58 from lifecycle",
+    "branch": "release-2-58-298",
+    "worktree": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\worktrees\\c742e4de9e92c489\\release-2-58-298-675cd77931f8-7f133722",
+    "assignment": "ses_dc90af5e9ffeRY4K5HoIdNVLD3",
+    "candidates": {
+      "TASK-ORDER-DELIVERY-01": "82f39c08d",
+      "SHOP-INTERFACE-LIFECYCLE-01": "13d41f49c (v58)",
+      "ADAPTIVE-VOTE-01": "d0041b4c5",
+      "SHOP-ADMIN-CONTROL-01": "7904d9171",
+      "SHOP-NATURAL-PURCHASE-01": "87eb9f477"
+    },
+    "excluded": [
+      "panel F2 corrective",
+      "E2E gateway",
+      "agentic phase 1",
+      "schedule calendar",
+      "auction/conflict/dynamic panel"
+    ],
+    "note": "Overlapping panel files merged from task-delivery + lifecycle + natural-purchase; only v58; prompt pins actual combined; no push/deploy."
   }
 }

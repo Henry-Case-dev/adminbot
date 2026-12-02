@@ -17,9 +17,10 @@ deploy_result.json
 .deploy/
 # Локальная БД (переписка/пользователи) и файлы деплой-команд — не в git
 *.db
-# SQLite WAL/SHM runtime-файлы (в т.ч. воркера импорта истории) — не в git
+# SQLite WAL/SHM/journal runtime-файлы (воркер импорта истории, plans/workflow.db) — не в git
 *.db-wal
 *.db-shm
+*.db-journal
 deploy_commands.txt
 # Telethon/MTProto E2E sessions — must stay outside the repo (defence in depth)
 *.session
