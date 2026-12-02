@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T00:42:00Z",
+  "updated": "2026-12-04T01:05:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9562,6 +9562,28 @@
       "review_artifact": "plans/reports/deploy-identity-stale-review-r1.md",
       "review_result": "Independently reproduced on the base and the candidate: the stale manifest gave verified_deployed with deployed_sha=null on the base and now gives verified_running_checkout/manifest_stale/null/local_unverified with no match claim; stale with an unknown checkout version also moved to local_unverified; probe and collector changed from ok/verified/healthy/service_identity=verified to stale/false/null/unknown with manifest_stale and reason_code in facts and a CLAIM_UNKNOWN; fresh equal SHA and fresh non-ancestor SHA unchanged; no consumer treats the new code as success; source reader still reads local code and keeps the honest note. 119 deploy-identity, 19 canonical, 75 diagnostic probes, 257 diagnostics/self-diag, 169 source-reader, 43 golden; the two known selfdiag failures are identical to the base.",
       "nonblocking": "NB-1 pre-existing flake in test_release_manifest::test_moved_checkout_after_manifest_is_mismatch_with_both_shas when the commit lands in the next wall-clock second (expects mismatch, stale heuristic fires); fix by pinning GIT_COMMITTER_DATE or accepting the stale classification; no production impact. NB-2 deploy_identity._empty_record still reports manifest_stale=false for an unavailable root (tri-state only at the provider layer). NB-3 _empty_verification labels internal_error with root_unavailable while the real reason stays in reason."
+    },
+    {
+      "id": "SHOP-ENABLEMENT-01",
+      "title": "Включить продажи магазина: ключи цен в param_catalog, админ-цена, prompt-target в Mini App и проверка членства по X-Chat-Id",
+      "status": "READY",
+      "priority": "P1",
+      "queue_position": 63,
+      "blocked_by": [],
+      "source_path": "plans/reports/release-2.58.294-review.md",
+      "evidence": "Release 2.58.294 ships the shop code-only: shop.products.image_generation.* keys are declared in SHOP_SETTING_KEYS but missing from param_catalog, so /api/config returns 422 for them and no admin endpoint can set a price; the Mini App has no prompt field so the image product correctly reports TARGET_UNAVAILABLE; RolesAccessPort does not verify X-Chat-Id membership (INT-1). Factory tiers for personality/avatar are already applied.",
+      "scope": "Expose the shop product keys (price_xtr/enabled/tiers) through param_catalog and the existing admin surface; add the prompt/target field to the Mini App checkout; server-side membership/rights verification for the client-supplied X-Chat-Id; then a real Stars E2E for one product with a configured price, and effect handlers for the remaining products as their slices land."
+    },
+    {
+      "id": "FIX-REGISTRY-PIN-676-01",
+      "title": "Обновить пины реестра параметров 676→692 (или общая константа) в 45 тестах",
+      "status": "READY",
+      "priority": "P2",
+      "queue_position": 64,
+      "blocked_by": [],
+      "source_path": "plans/reports/release-2.58.294-review.md",
+      "evidence": "Shop added 16 registry keys; 45 test files still assert len(pc.REGISTRY) == 676 and a 15-file sample shows exactly 16 new failures, all catalog counters. No CI/full-suite gate exists and the baseline is already red, so this is a follow-up rather than a release blocker.",
+      "scope": "Mechanical bump to 692, preferably via one shared constant, without weakening the size assertion; verify the sampled files drop to the base failure names."
     }
   ],
   "owner_inputs": [
@@ -17405,7 +17427,7 @@
       }
     },
     "release_2_58_294": {
-      "status": "REVIEW",
+      "status": "DEPLOYING",
       "base": "12ad31816d363d164f3f7ea2969a8dc92d3dd8d6",
       "base_version": "2.58.293",
       "candidates": {
@@ -17426,9 +17448,9 @@
       "enablement": "before sales: wire the real context_provider, send target={\"prompt\": ...} from the storefront, set shop.products.image_generation.price_xtr/enabled, SHOP_PAYLOAD_SECRET >= 16 bytes in the secret store, and verify that paid checkout stays closed outside the image_generation product",
       "note": "Enablement facts for deploy, not code: shop.products.image_generation.price_xtr/enabled, the storefront prompt target, the image-pack ledger, and the fact that all other products remain unavailable.",
       "assignment": {
-        "role": "Builder",
-        "session": "ses_dcbb4f82effeIaPDkEFpERmcZ4",
-        "scope": "union of five product diffs computed against their own bases, per-file blob proof, 52->53 migration proof on a v52 copy, version 5/9, full test comparison, assembly evidence"
+        "role": "DevOps",
+        "session": "ses_dcb752bb0ffexbJhS9sm62HS7D",
+        "scope": "deploy exact ref; identity; schema 52->53 with one shop_durable_v53 row and a no-op second restart; SHOP_PAYLOAD_SECRET presence/length; routes; journal; disk audit/cleanup; settings; live /shop smoke without real Stars; source-reader turn if browser access exists"
       },
       "candidate": "8649885242bb0c14ace74ef5bb09c499a94a9d35",
       "tree": "74f15f4d3d806f7c3c51a19a045c0aeda6b81445",
@@ -17441,16 +17463,23 @@
         "tests": "shop 196 passed; source-reader/deploy 222; action-runtime/tool_router 223; media/image 544 passed / 8 failed; params/menu/JS 160/22 (+1 new pass); all failures identical to base by name (8 nostalgia, 22 params/menu/JS)"
       },
       "review": {
-        "verdict": "PENDING",
+        "verdict": "APPROVED_FOR_DEPLOY",
+        "commit": "c78a7303c",
         "artifact": "plans/reports/release-2.58.294-review.md",
-        "session": "ses_dcb9300d7ffeqk5yir3FKoi3Er"
+        "result": "Union verified: 37 single-source files byte-identical, bot.py/web/app.py reproduced by merge-file --diff3, settings by merge3 + bump, meta by reverse substitution, test_lp11a deliberately the base blob; C1/C2 share 7 identical files, C4/C5 5 identical, database.py a manual v52+v53 union; no reports in the product commit. Migration on a real v52 DB: 5 shop tables and 10 indexes, one 53/shop_durable_v53 row, no v52 duplication, second initialize no-op, already-53 no re-run, steps 1..53 unique, synthetic 54 applies, guard refuses v53 without grants, v54 absent. Version 5/9 reverse-equal. Tests: shop 102+94, source-reader/deploy 288, action-runtime 223, media/image/lp11a 210, params/menu/JS 161P/22F vs base 160P/22F with identical failure names, routes OK. UI verified with BOTH Playwright (320/390/1440) and independent Browser Use (390/1440): overflow 0, six cards, aria-labels, missing-price disabled, configured product \"Купить за 10 ★\", empty and 503 states honest, Status card links to #/shop. Rollback code-only to 12ad31816 verified: old code runs on v53."
       },
       "open_questions_for_review": [
         "Is the ~45-file REGISTRY 676->692 test-pin drift blocking (full-suite gate) or a recorded follow-up?",
         "Does the spec §16 require a seeded starter price for image_generation so the product is sellable at first deploy?",
         "Storefront/Mini App must send target={\"prompt\": ...}; confirm the UI blocks a purchase without it."
       ],
-      "rollback": "code-only to 12ad31816 (schema stays v53, additive and unread by old code); full schema rollback would be DROP 5 shop tables + user_version=52"
+      "rollback": "code-only to 12ad31816 (schema stays v53, additive and unread by old code); full schema rollback would be DROP 5 shop tables + user_version=52",
+      "review_findings": {
+        "F1_medium_followup": "45 test files still pin len(pc.REGISTRY) == 676 while it is 692; a 15-file sample shows 16 new failures, all catalog counters. No CI/full-suite gate exists and the baseline is already red, so this does not block the deploy — registered as FIX-REGISTRY-PIN-676-01.",
+        "F2_blocks_sales": "The keys shop.products.image_generation.* are declared in SHOP_SETTING_KEYS but absent from param_catalog, so POST /api/config returns 422 and there is no admin price endpoint; the Mini App has no prompt field (the server correctly answers TARGET_UNAVAILABLE); RolesAccessPort does not verify X-Chat-Id membership (INT-1). Registered as SHOP-ENABLEMENT-01.",
+        "F3_low": ".env.example claims invoices are not created without the secret, while in fact the whole shop service stays down (service_unavailable)."
+      },
+      "pricing": "No factory price is required for image_generation: §3.1 defines five products and §16 gives no starter price for it and forbids implicit charging. Factory starter tiers for the specified products are applied: personality 10/25/50/150, avatar 5/15. The storefront must send target={\"prompt\": ...}."
     },
     "release_2_58_295": {
       "status": "PLANNED",
