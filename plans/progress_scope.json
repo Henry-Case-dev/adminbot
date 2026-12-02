@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-03T22:12:00Z",
+  "updated": "2026-12-03T22:25:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9539,7 +9539,7 @@
     {
       "id": "FIX-DEPLOY-IDENTITY-STALE-01",
       "title": "Диагностика деплоя не должна показывать identity verified при неизвестном deployed SHA",
-      "status": "IN_PROGRESS",
+      "status": "READY_TO_SHIP",
       "priority": "P2",
       "queue_position": 62,
       "blocked_by": [],
@@ -9555,7 +9555,13 @@
       "builder_status": "COMPLETED",
       "builder_result": "new verified_running_checkout code (running checkout confirmed by live facts, deployed SHA unknown); verified_deployed now requires a known matching SHA; stale path gives deployed_sha=None, manifest_stale=true, local_source_verification=local_unverified; runtime_probes reports status=stale/verified=False/healthy=None with manifest_stale facts; diagnostic_collector reports service_identity=unknown, source_verified=False and a CLAIM_UNKNOWN; N6 version match only with two known equal versions; N7 tri-state manifest state for an unavailable root. 8 files +126/-11; 119 deploy-identity, 19 canonical self-resolution, 75 diagnostic probes, 146 diagnostic group, 62 self-diag, 175 source-reader, 20 release manifest; 2 known selfdiag failures identical to base.",
       "reviewer_assignment": "ses_dcbfcb336ffeWzySZnPL6Eoecs",
-      "builder_limitation": "one golden-recorder CLI test aborts the shell in the builder environment and was not proven; honest limitation, not a pass"
+      "builder_limitation": "one golden-recorder CLI test aborts the shell in the builder environment and was not proven; honest limitation, not a pass",
+      "review_state": "approved_for_release_preparation",
+      "review_verdict": "APPROVED_FOR_RELEASE_PREPARATION",
+      "review_commit": "56e7dfd7c",
+      "review_artifact": "plans/reports/deploy-identity-stale-review-r1.md",
+      "review_result": "Independently reproduced on the base and the candidate: the stale manifest gave verified_deployed with deployed_sha=null on the base and now gives verified_running_checkout/manifest_stale/null/local_unverified with no match claim; stale with an unknown checkout version also moved to local_unverified; probe and collector changed from ok/verified/healthy/service_identity=verified to stale/false/null/unknown with manifest_stale and reason_code in facts and a CLAIM_UNKNOWN; fresh equal SHA and fresh non-ancestor SHA unchanged; no consumer treats the new code as success; source reader still reads local code and keeps the honest note. 119 deploy-identity, 19 canonical, 75 diagnostic probes, 257 diagnostics/self-diag, 169 source-reader, 43 golden; the two known selfdiag failures are identical to the base.",
+      "nonblocking": "NB-1 pre-existing flake in test_release_manifest::test_moved_checkout_after_manifest_is_mismatch_with_both_shas when the commit lands in the next wall-clock second (expects mismatch, stale heuristic fires); fix by pinning GIT_COMMITTER_DATE or accepting the stale classification; no production impact. NB-2 deploy_identity._empty_record still reports manifest_stale=false for an unavailable root (tri-state only at the provider layer). NB-3 _empty_verification labels internal_error with root_unavailable while the real reason stays in reason."
     }
   ],
   "owner_inputs": [
@@ -17407,18 +17413,20 @@
         "shop_execution": "ee2e80de0462bfb7b1d00e2fc20be9f4b5097764",
         "shop_storefront": "7f0ca913eeef23f310610217cd512122fb9c0118",
         "shop_image_effect": "b8700505c (NEEDS_FIXES; corrective ses_dcc01fb0affetnmZSqHx3feBFt)",
-        "source_reader": "f4cda1d8cfbc82b78720fb8d1592e02da4545082"
+        "source_reader": "f4cda1d8cfbc82b78720fb8d1592e02da4545082",
+        "deploy_identity": "d202a8f40bbfb3e5443c41a1c1168a580f3de1a8"
       },
       "reviews": {
         "money_path": "plans/reports/epic-shop-integration-review-r1.md r3 (61cd5f641) APPROVED_FOR_RELEASE_PREPARATION",
         "execution": "plans/reports/shop-ui-backend-review-r1.md r2 (17c859059) APPROVED_FOR_RELEASE_PREPARATION",
         "storefront": "plans/reports/shop-web-review-r1.md r3 (b1fe2d01c) APPROVED_FOR_RELEASE_PREPARATION",
         "image_effect": "plans/reports/shop-image-effect-review-r1.md (383574642) NEEDS_FIXES",
-        "source_reader": "plans/reports/source-reader-repo-resolution-review-r1.md r2 (e720daf59) APPROVED_FOR_RELEASE_PREPARATION"
+        "source_reader": "plans/reports/source-reader-repo-resolution-review-r1.md r2 (e720daf59) APPROVED_FOR_RELEASE_PREPARATION",
+        "deploy_identity": "plans/reports/deploy-identity-stale-review-r1.md (56e7dfd7c) APPROVED_FOR_RELEASE_PREPARATION"
       },
       "migration": "v53 (shop durable) strictly after the deployed v52; assembly must prove 52->53 on a copy and keep v54 out",
       "enablement": "before sales: wire the real context_provider, send target={\"prompt\": ...} from the storefront, set shop.products.image_generation.price_xtr/enabled, SHOP_PAYLOAD_SECRET >= 16 bytes in the secret store, and verify that paid checkout stays closed outside the image_generation product",
-      "note": "Four candidates are approved for release preparation (money path 3840f40a3, execution ee2e80de0, storefront 7f0ca913e, source-reader f4cda1d8c). The image-generation effect joins after its corrective is approved. Migration 52->53 strictly after the deployed v52; v54 stays out."
+      "note": "Approved for release preparation: shop money path 3840f40a3 (v53), execution ee2e80de0, storefront 7f0ca913e, source-reader f4cda1d8c, deploy identity d202a8f40. The image-generation effect joins after its corrective is approved; directives v54 stay out of this release and follow as 2.58.295. Migration 52->53 strictly after the deployed v52."
     }
   }
 }
