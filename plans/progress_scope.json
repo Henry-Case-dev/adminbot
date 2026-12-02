@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T19:00:00Z",
+  "updated": "2026-12-04T19:10:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9834,18 +9834,17 @@
     {
       "id": "SHOP-ADMIN-CONTROL-01",
       "title": "Администрирование магазина: цены, доступность и аварийная остановка",
-      "status": "PENDING",
+      "status": "BUILDING",
       "priority": "P1",
       "queue_position": 69,
-      "blocked_by": [
-        "SHOP-EXEC-MODERATION-VOTE-01",
-        "SHOP-EXEC-IMAGE-CREDITS-01",
-        "SHOP-EXEC-PERSONALITY-TASK-01",
-        "SHOP-EXEC-AVATAR-01"
-      ],
+      "blocked_by": [],
       "source_path": "plans/owner_inputs/2026-12-04-epic-executors-and-stars.md",
       "scope": "Complete the prescribed admin UI/API for prices, tiers, free runs, product availability, active directives and emergency stop. Ready features must be available after delivery; do not leave hidden OFF/SHADOW states or require manual technical fixes; do not overwrite saved user settings.",
-      "acceptance": "Admin can change price/tier/free runs/availability and see active directives; emergency stop works; effective state is reflected in the storefront and checkout; no user setting is overwritten; UI tests/screenshots."
+      "acceptance": "Admin can change price/tier/free runs/availability and see active directives; emergency stop works; effective state is reflected in the storefront and checkout; no user setting is overwritten; UI tests/screenshots.",
+      "execution_state": "dispatched",
+      "assigned_to": "Builder",
+      "assignment": "ses_dc96ffa6bffeE7LlXJ850t2AfC",
+      "base": "0c71bf462 (2.58.297)"
     },
     {
       "id": "SHOP-SECRET-PROVISION-01",
@@ -9924,12 +9923,16 @@
     {
       "id": "SHOP-NATURAL-PURCHASE-01",
       "title": "Естественное оформление платных функций в диалоге",
-      "status": "PENDING",
+      "status": "BUILDING",
       "priority": "P0",
       "queue_position": 73,
       "blocked_by": [],
       "source_path": "plans/owner_inputs/2026-12-04-epic-executors-and-stars.md",
-      "scope": "When a user asks in ordinary dialogue for an action that needs paid authorization, the Action Runtime must semantically identify the matching intent and offer checkout in reply to the original message (long-running behavior control, temporary personality, moderation action, extra generations). Ask only for genuinely missing parameters, link the reply to the same user/chat/order, show a clear preview (action, target, term, price, conditions), allow edit/confirm/cancel, and do not perform the sensitive action before confirmation. Do not turn ordinary multi-step requests, tool use, initiative or free conversation into paid directives. No hardcoded example phrases or lexical dictionaries; reuse the existing checkout/ledger/grants/runtime."
+      "scope": "When a user asks in ordinary dialogue for an action that needs paid authorization, the Action Runtime must semantically identify the matching intent and offer checkout in reply to the original message (long-running behavior control, temporary personality, moderation action, extra generations). Ask only for genuinely missing parameters, link the reply to the same user/chat/order, show a clear preview (action, target, term, price, conditions), allow edit/confirm/cancel, and do not perform the sensitive action before confirmation. Do not turn ordinary multi-step requests, tool use, initiative or free conversation into paid directives. No hardcoded example phrases or lexical dictionaries; reuse the existing checkout/ledger/grants/runtime.",
+      "execution_state": "dispatched",
+      "assigned_to": "Builder",
+      "assignment": "ses_dc970255effeLhu8rvNHalyTPv",
+      "base": "0c71bf462 (2.58.297)"
     },
     {
       "id": "SHOP-UI-REBUILD-01",
