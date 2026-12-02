@@ -4,7 +4,7 @@
 **Branch:** `shop-web-ui`
 **Base:** `47d399e2257c8e152bd80a901960d116de2223a0` (production 2.58.295)
 **Worktree:** `C:\Users\main\.config\opencode\WorkspaceData\worktrees\c742e4de9e92c489\epic-living-personality-shop-w-30e60f548eb4-e7b66cf7`
-**Product commit:** `d986b9289` (this report and screenshots are the separate docs commit on the same branch).
+**Product commit:** `1fc49e8c0` (assembly fixes F1-F7 on top of `d986b9289`; this report and screenshots are the separate docs commit on the same branch).
 **Status:** implementation + focused checks complete; no push/deploy performed.
 
 ## 1. What was built
@@ -75,6 +75,18 @@ Behaviour:
 - If the moderation/vote routes are not merged yet, the UI shows `Семантическое оформление ещё не подключено на сервере.` instead of a generic failure.
 - Admin test for moderation/personality_vote is disabled with the honest note `Тест — в чате`, because the intake API has no admin-bypass mode yet.
 
+## 1a. Assembly fixes F1-F7
+
+| Finding | Fix |
+|---|---|
+| F1 — >256 chars rejected | `web/api/shop.py` routes personality/task/avatar through `_normalize_product_payload_compat` instead of `normalize_target_params`. It uses `services.shop_catalog.normalize_product_payload` after merge and an identical web fallback before merge. Tests cover 257 and 1700 chars through `/api/shop/checkout`. |
+| F2 — field mapping | Web legacy keys are mapped to shared commercial keys: `core_text`/`request` → `text`, `avatar_name` → `description`, plus `mime_type`/`media_ref`/`file_id` when present. The server accepts both forms during the transition. Tests cover personality, task and avatar with shared and legacy keys. |
+| F3 — NULL vs 0 in admin | Admin overview now returns `price_state_raw` (`unset`/`null`/`zero`/`paid`/`invalid`), `price_xtr_raw` and `tiers_raw_present` from `ConfigCache`, not from effective(). The editor renders NULL as empty and 0 as `0`; save sends only changed fields and a no-op save writes nothing. Tests cover raw NULL vs 0 and no-op save. |
+| F4 — stale hint | Removed `заводская лестница` from the tier editor hint. |
+| F5 — 360/390 tabs and targets | Shop tabs wrap instead of using nested horizontal scroll (`scrollWidth === clientWidth` at 360/390). Tab and mobile action buttons are 44 px. Admin table switches to stacked cards at ≤1100 px to avoid overlap at 768/1024. |
+| F6 — 768/1024 screenshots | Added `admin-products-768.jpg` and `admin-products-1024.jpg`; retook 390 and editor screenshots after F5/F7. |
+| F7 — name/description editor | The service has no product-name/description parameter keys. The editor now shows read-only name/description and the exact gap note; editing remains an API gap. |
+
 ## 2. Files changed
 
 | File | Change |
@@ -90,7 +102,7 @@ Behaviour:
 
 ### Automated
 
-- `python -m pytest tests/test_shop_web.py -q` — **26 passed** (base had 20).
+- `python -m pytest tests/test_shop_web.py -q` — **29 passed** (base had 20; F1/F2/F3 coverage added).
 - `python -m pytest tests/test_shop_ui_backend.py -q` — **31 passed**.
 - `python -m pytest tests/test_shop_core.py -q` — **53 passed**.
 - `python -m pytest tests/test_shop_enablement.py -q` — **8 passed**.
@@ -103,7 +115,7 @@ Behaviour:
 
 ### Visual (Playwright, local deterministic harness)
 
-A local-only harness served `web/` with a stubbed fetch/Telegram WebApp (no production host, no secrets, no real payments). Checked real rendered states at **1440×900**, **390×844**, **360×780** and **1920×1080**; no horizontal overflow (`scrollWidth == clientWidth` at 360 and 1920).
+A local-only harness served `web/` with a stubbed fetch/Telegram WebApp (no production host, no secrets, no real payments). Checked real rendered states at **1440×900**, **1024×900**, **768×900**, **390×844**, **360×780** and **1920×1080**. No horizontal overflow (`scrollWidth == clientWidth` at 360/390/1024/1920). F5 measured at 360 and 390: shop tabs wrap (`scrollHeight 100`, `scrollWidth == clientWidth`), tab height 44 px, mobile action buttons 44 px; no nested tab scroll. Admin table stacks as cards at ≤1100 px, so 768/1024 no longer overlap state badges with actions.
 
 Screenshots (committed under `plans/features/epic-living-personality/evidence/shop-web-ui/`):
 
@@ -113,8 +125,10 @@ Screenshots (committed under `plans/features/epic-living-personality/evidence/sh
 - `checkout-paid-personality.jpg` — paid tariffs, `Оплатить 50 ★`.
 - `checkout-admin-banner.jpg` — `Административный запуск — Stars не списываются.`
 - `admin-products-desktop.jpg` — KPI, product table, NULL/0/paid and executor states.
-- `admin-products-mobile-390.jpg` — mobile admin cards, no horizontal scroll.
-- `admin-editor-desktop.jpg` — price/tier editor, NULL/0 distinction, save/cancel/reset.
+- `admin-products-768.jpg` — tablet stacked catalog, no badge/action overlap.
+- `admin-products-1024.jpg` — small-desktop stacked catalog, no badge/action overlap.
+- `admin-products-mobile-390.jpg` — mobile admin cards, wrapped tabs, 44 px targets.
+- `admin-editor-desktop.jpg` — raw NULL price, read-only name/description, tier editor, save/cancel/reset.
 - `admin-orders.jpg` — filters, statuses, buyer/chat/amount.
 - `admin-actions.jpg` — human action titles, scope/time, cancel, emergency stop.
 - `admin-finance.jpg` — gross/refunds/net, pending/confirmed.
@@ -126,7 +140,7 @@ Browser Use was unavailable in this environment: the dedicated automation Chrome
 
 1. **Moderation/vote routes not merged into this branch.** The UI calls `POST /api/shop/describe`, `/confirm`, `/cancel` and `GET /api/shop/session/{id}` from `shop-exec-moderation-vote` (candidate `6959796ad`). That lane must merge and include `shop_votes_router` in `web/app.py`. Until then the UI shows the honest "semantic checkout not connected" state.
 2. **Service-level price semantics.** `web/api/shop.py` compensates for NULL price by quoting through a zero-price catalog view. `services/shop_catalog.py::evaluate` still reports `PRICE_MISSING`, and the native Telegram panel/other consumers that call it directly still need the service-level correction (owner correction 2026-12-04). The web UI does not edit services.
-3. **Personality/task free text is not persisted by `/api/shop/checkout`.** `_create_order_quote` / `build_quote` freeze `target` only for moderation/vote/image. The web UI collects `core_text`/`request`, but the quote drops it for personality/task. Needed contract: persist the free-text intent in quote terms and pass it to the executor.
+3. **Payload persistence depends on the commercial merge.** The web layer now maps legacy fields to `text`/`description`/media keys and accepts 257/1700-char input. After `b8aeda00e`, `build_quote` stores `terms["payload"]` for personality/task/avatar. Before that merge the base `build_quote` still ignores non-sensitive payloads, so the order is created but the executor input needs the merged commercial code.
 4. **Admin mode for semantic intake.** `describe/confirm` have no admin bypass. The UI disables admin testing for moderation/personality_vote and says `Тест — в чате`. Needed contract: an explicit admin-mode path that still runs the real vote/execution.
 5. **Full admin order list.** Only active/executing/delivered orders are exposed via `active_slot_orders`. Needed contract: `GET /api/shop/admin/orders?status=&product=&chat=&cursor=` with buyer/chat/amount/status and detail.
 6. **Admin refund action.** The finance view lists confirmed/pending ledger entries, but there is no refund endpoint/button. Needed contract: `POST /api/shop/admin/orders/{id}/refund` with charge binding, idempotency and confirmation.
@@ -137,6 +151,7 @@ Browser Use was unavailable in this environment: the dedicated automation Chrome
 11. **Managed-action cancel.** Grants can be cancelled; queued/running managed actions can only be stopped via the emergency-stop API. Needed contract: `POST /api/shop/admin/actions/{action_ref}/cancel` for managed actions.
 12. **Executors.** In the real base runtime only `image_generation` has a registered effect; the UI shows `Скоро` for the rest. The executor lanes must register the remaining products.
 13. **Mini App shell.** The shop remains a compact route inside the existing Vue app (no second app/framework, per §27). A fully isolated lightweight Mini App entry would require a separate frontend, which the architecture forbids; the current page is mobile-adaptive and does not show admin sections to non-admins.
+14. **Product name/description editing (F7).** The service has no `shop.products.<key>.title/description` parameter keys. The editor shows read-only name/description and the gap note; editable fields require a catalog parameter API.
 
 ## 5. Cleanup
 
