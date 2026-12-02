@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T09:50:00Z",
+  "updated": "2026-12-04T10:00:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9750,7 +9750,7 @@
     {
       "id": "SHOP-EXEC-AVATAR-01",
       "title": "Покупка и исполнение аватара: отдельный от личности путь, голосование и административный контроль",
-      "status": "BUILDING",
+      "status": "REVIEWING",
       "priority": "P0",
       "queue_position": 68,
       "blocked_by": [],
@@ -9759,7 +9759,17 @@
       "acceptance": "Real purchase/authorization path, vote and avatar replacement in the test scope; failure/rollback does not leave a half-applied profile; admin can inspect and stop; tests.",
       "assigned_to": "Builder",
       "assignment": "ses_dcab63ce6ffek6emXAge6AYsPq",
-      "execution_state": "dispatched"
+      "execution_state": "review_dispatched",
+      "builder_status": "COMPLETED",
+      "candidate_commit": "ef5f8f812e1ecd4486a3780849bb5205929521da",
+      "candidate_tree": "505cb33b1352d12a4d95deb566b2ce16df388391",
+      "worktree": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\worktrees\\c742e4de9e92c489\\epic-living-personality-87cdd6f210cf-591eaaad",
+      "builder_result": "Real avatar purchase -> preview -> Stars/0/admin-free authorization -> existing grant/worker -> set_my_profile_photo; global slot with durable shop_avatar_sessions/shop_avatar_events and one-open-session partial unique index; sent/reply/context/shared-quote file_id/MediaRef sources; preview with global-scope warning; effect_produced checkpoint and profile reconciliation; failed update refunds, unknown outcome refund_attention/restore_attention, expiry restore, restore_conflict on external change; stale preview cleanup. Migration block marked v56 shop_avatar_v56 with 2 tables + indexes, additive after v53, no existing step edited; rollback drop tables + user_version=55. Tests: base 401/4 vs product 401/4 same base-red; new avatar 39 passed; avatar+14 suites 444/4 same base-red; compileall/routes OK. Limitations: no real profile mutation/Stars, no web UI, migration proven on fresh/simulated v53 only, generic catalog factory tiers still apply for other consumers (commercial candidate removes them), normalize_target_params nested media_ref limitation.",
+      "review_state": "dispatched",
+      "reviewer_role": "Reviewer",
+      "reviewer_assignment": "PENDING",
+      "review_candidate": "ef5f8f812e1ecd4486a3780849bb5205929521da",
+      "review_scope": "exact candidate/tree, base 47d399e2; real executor through existing registry/worker/grants; image sources and MediaRef; preview/global-scope warning; durable idempotency/reconciliation; failure refund/attention; expiry restore and restore_conflict; no double apply; tests vs base; migration block additive after v53 and the duplicate v56 conflict with image credits v56 — assembly must renumber avatar to v57 after v54/v55/v56; no real Telegram profile mutation in tests"
     },
     {
       "id": "SHOP-ADMIN-CONTROL-01",
@@ -17957,6 +17967,7 @@
     "ui_contract": "plans/owner_inputs/2026-12-04-shop-ui-ux-contract.md",
     "ui_surface_priority": "1 native group Telegram panel; 2 compact Mini App; 3 web storefront; 4 admin management. One catalog, one checkout, one ledger, one runtime.",
     "price_semantics": "NULL/unset and 0 Stars mean free; >0 means Telegram Stars; global admin is free regardless; availability is a separate setting; invalid price is a config error. Free orders use the real execution path without invoice/secret/Stars and are not revenue.",
-    "definition_of_done": "All v0.6 mandatory requirements plus owner clarifications: real executors for every product, native Telegram shop, free and paid scenarios, NULL/0/admin free, universal directives, semantic moderation, native votes, temporary personality, avatar, generation packages, server authorization, cancel/refund/restart recovery, emergency control, full user/admin UI, ordinary free bot capabilities preserved. Migrations/capabilities/unit tests/catalog/no startup errors alone are not completion."
+    "definition_of_done": "All v0.6 mandatory requirements plus owner clarifications: real executors for every product, native Telegram shop, free and paid scenarios, NULL/0/admin free, universal directives, semantic moderation, native votes, temporary personality, avatar, generation packages, server authorization, cancel/refund/restart recovery, emergency control, full user/admin UI, ordinary free bot capabilities preserved. Migrations/capabilities/unit tests/catalog/no startup errors alone are not completion.",
+    "migration_order": "v54 directives (2.58.296) -> v55 moderation -> v56 image credits -> v57 avatar; the avatar branch currently uses v56 and must be renumbered at assembly; never hand-edit user_version."
   }
 }
