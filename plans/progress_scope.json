@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T19:50:00Z",
+  "updated": "2026-12-04T20:05:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -10002,7 +10002,7 @@
       "live_results": {
         "shop_panel": "PASS: /shop in «Тестовая» shows the compact inline panel with 6 products + purchases/active/close; product cards use human text, free labels, no technical ids.",
         "personality_free": "PASS (with defects): free 1-day personality, preview (character/scope/term/free), free confirm without invoice; effective reply was pirate-style; order active until 03.12 11:47. Defect: preview footer says \"Оплата звёздами Telegram\" on a free product; active actions dialog has no cancel button.",
-        "task_free": "DEFECT: free task order created and \"Мои покупки\" shows \"Поручение — Выполнено\", but the requested \"готово\" message did not arrive within ~75 s; journal correlation pending.",
+        "task_free": "DEFECT confirmed by journal: order 90510f95 was marked delivered at 11:52:52 right after directive.planned; the directive actually ran at 11:53:46 and sent the message. The task delivered at ~95 s after the text (~63 s after confirm), so the earlier 75-s observation was just outside the window; the real defect is the order status being delivered before execution. Fix TASK-ORDER-DELIVERY-01.",
         "generations": "PASS: free 3-generation package, no prompt required, free confirm without invoice, status \"Выполнено\", balance 3, free quota 1/1.",
         "moderation": "PASS (card only): free 1-hour moderation card, human text, no manual mute/user-id fields; native poll not run because no safe consenting non-admin target was available; limitation recorded.",
         "purchases": "Generations — Выполнено — Бесплатно; Поручение — Выполнено — Бесплатно; Личность — Действует до 03.12 11:47 — Бесплатно."
@@ -10099,6 +10099,20 @@
       "execution_state": "dispatched",
       "scope": "Owner correction 2026-12-04: microgroups <=3 participants incl bot/owner use simplified decision: owner initiator explicit confirmation, ordinary initiator asks actual group owner to confirm/reject in chat; no confirmation != approval; verify owner via get_chat_member creator. Larger groups use dynamic quorum = min(configured, actual eligible voters), exclude bots, actual membership/rights, joins/leaves, repeat/changed/revoked votes, strict yes>no; insufficient data no arbitrary lowering/auto. Reuse existing settings; adaptive and microgroup owner confirmation ON by default; no extra limits/parallel mechanisms. Preview shows actual method, requested term (5 min not 1h tariff), free/paid, no Stars refund for free; normal group shows effective quorum/duration/condition. Keep all security checks; reuse grants/worker. Live test 5-min mute via owner confirmation and real Telegram restriction if a suitable participant exists.",
       "acceptance": "Unit/integration tests for microgroup owner/ordinary flows, unauthorized confirm, dynamic quorum with joins/leaves/bots/repeat/revoke, strict majority, insufficient data, free copy/5-min term; live mute/unmute in «Тестовая» or exact limitation; no new scheduler/limits; merge with panel live fixes."
+    },
+    {
+      "id": "TASK-ORDER-DELIVERY-01",
+      "title": "Статус заказа task: не «Выполнено» при создании плана, а после фактического исполнения",
+      "status": "BUILDING",
+      "priority": "P0",
+      "queue_position": 82,
+      "blocked_by": [],
+      "source_path": "plans/reports/shop-live-e2e-2.58.297.md",
+      "assigned_to": "Builder",
+      "assignment": "ses_dc95df154ffeFk0QIZdBgUI55V",
+      "execution_state": "dispatched",
+      "scope": "Live 2.58.297: order 90510f95 got delivered at 11:52:52 right after directive.planned; the directive actually ran and delivered at 11:53:46. The order must use scheduled/executing/awaiting_execution until the directive step actually performs the action and delivery is confirmed; then delivered, with honest failure/attention/refund. No second scheduler/executor; reuse managed directives/shop worker/task_jobs.",
+      "acceptance": "Tests: order not delivered at plan creation; delivered only after directive step/delivery; delayed/periodic status honest; failure/attention; restart/no double; free/paid/admin unchanged."
     }
   ],
   "owner_inputs": [
