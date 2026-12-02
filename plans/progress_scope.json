@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T16:25:00Z",
+  "updated": "2026-12-04T16:40:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9759,14 +9759,14 @@
     {
       "id": "SHOP-EXEC-PERSONALITY-TASK-01",
       "title": "Исполнители personality и task через управляемые поручения",
-      "status": "REVIEWING",
+      "status": "BUILDING",
       "priority": "P0",
       "queue_position": 67,
       "blocked_by": [],
       "source_path": "plans/owner_inputs/2026-12-04-epic-executors-and-stars.md",
       "scope": "After the directive engine (v54) is delivered, register real effect handlers for personality and task. They must create durable managed directives/personality changes through the approved engine, accept free semantic input, support long-running actions, temporary personality and emergency stop, and reuse Action Runtime/grants/orders. No hardcoded scenario examples and no second execution loop. Follow SHOP-UI-UX-CONTRACT §5, §6, §11: personality term cards and task preview with human description, no internal terms or JSON plans. Price semantics: NULL or 0 Stars is free; show \"Бесплатно\"/\"Получить\"/\"Запустить\"; availability is separate and must not be derived from price presence; never show \"Цена не задана — покупка невозможна\". Base is now 3d0c0fce0 with the v54 engine live; reuse managed_directives, ShopEffectRegistry, Action Grants and the worker; no second scheduler; free/paid/admin semantics; per-user isolation; no hardcoded phrases.",
       "acceptance": "Paid/unpaid order creates a durable directive that actually executes on schedule; free semantic input compiles without hardcoded templates; temporary personality is bounded and reverts; emergency stop blocks further steps; restart resumes without duplication; live test-chat scenario.",
-      "execution_state": "review_dispatched",
+      "execution_state": "corrective_dispatched",
       "assigned_to": "Builder",
       "assignment": "ses_dca406236ffe5faHCN1gGO3JEb",
       "base": "3d0c0fce0 (2.58.296, v54 live)",
@@ -9775,11 +9775,16 @@
       "candidate_commit": "ee19701c9",
       "candidate_tree": "b00405ce1",
       "builder_result": "Personality: term/tier from canonical catalog, free text from frozen quote, durable v54 directive as session, effective Core via chat-scoped shop.personality overlay (not prompts.*/character.*), resolve_core_ref for subsequent replies, restore on expiry, admin cancel, maintenance on existing shop worker, restart idempotency. Task: free text -> typed v54 plan via existing LLMClient + real chat tool catalog; DirectiveRunner at/interval/event, multi-tool, delayed, addressed, delivery; cancel, grant revocation, emergency stop, no double execution; no phrase/scenario tables. Both through ShopEffectRegistry/worker/task_jobs/paid_directive; no migration; bot.py minimal/marked; version bump 2.58.297. Tests: base 462/0 vs branch 488/0 (26 new), prompt-core 50, deploy 46, compileall/routes OK. Limitations: no live Telegram E2E/LLM effective reply; UI preview separate lane; 256-char target cap in checkout; emergency stop overlay via ~30s maintenance; narrow directive-created/effect_produced window -> outcome_unknown.",
-      "review_state": "dispatched",
+      "review_state": "changes_requested",
       "reviewer_role": "Reviewer",
       "reviewer_assignment": "ses_dca2c1347ffeUK30elGIBGGIAO",
       "review_candidate": "ee19701c9",
-      "review_scope": "exact candidate/base; personality overlay/resolve_core_ref/restore/admin cancel/restart; task plan via LLM+real tools, DirectiveRunner at/interval/event/multi-tool/delayed/addressed/delivery, cancel/grant/emergency/no double; commerce free/paid/admin; no second scheduler/migration; version bump; tests 488/0 vs base 462/0; limitations"
+      "review_scope": "exact candidate/base; personality overlay/resolve_core_ref/restore/admin cancel/restart; task plan via LLM+real tools, DirectiveRunner at/interval/event/multi-tool/delayed/addressed/delivery, cancel/grant/emergency/no double; commerce free/paid/admin; no second scheduler/migration; version bump; tests 488/0 vs base 462/0; limitations",
+      "review_verdict": "NEEDS_FIXES",
+      "review_artifact": "plans/reports/shop-exec-personality-task-review-r1.md",
+      "review_evidence_commit": "17d00a25cafd1cfdf7e629069f2eb54e7180b911",
+      "review_findings": "R1-F1 blocking: personality/task expiry and shop_grants anchor use quote.frozen_at + duration instead of confirmed activation; probe frozen 12:00/effect 12:10/3600 -> expires 12:00+3600 (600 s short); late payment can invalid_term/SESSION_TERMINAL/refund. Fix both effect expiries and grant anchor; test +600 s. R1-F2 blocking: _COMPILER_SYSTEM in shop_task_plan.py is not declared via prompt_registry.declare_prompt and has no all_blocks() entry; EVOL-016/§5 violation, EVOL-018 audit misses it. Register/version the block, include it, add audit test. Non-blocking: N1 evidence wording (outcome_unknown is refund_pending/auto-refund); N2 effect timeout hint for 30 s worker; N3 deliver addressed_user_id/preview.who; N4 admin cancel effect-seam; N5 overlay cleanup after at directive; N6 correct deploy counts; N7 assembly NULL=free with commercial.",
+      "review_result": "Candidate ee19701c9 / tree b00405ce1, 14 files, version 2.58.297, no web/handlers/database/migration; 488/0 vs base 462/0 (26 new), prompt-core 50, compile/routes OK. Personality purchase -> v54 directive -> shop.personality overlay -> resolve_core_ref temporary/origin/detail, normal Core untouched, expiry/clear immediate, maintenance, admin cancel, restart idempotent. Task free text -> validated v54 plan via real LLMClient+active_tools_for_chat, at/interval/event/multi-step/deliver/cancel/revocation/emergency/no double. Commerce through real registry/worker/task_jobs/paid_directive, free/paid/admin, missing target before side effect, per-chat isolation. R1-F1/R1-F2 block."
     },
     {
       "id": "SHOP-EXEC-AVATAR-01",
