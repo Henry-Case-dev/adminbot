@@ -1,0 +1,359 @@
+"""EPIC-LIVING-PERSONALITY §6 — real universal-task shop effect.
+
+A purchased task is a durable managed directive (v54), not a second scheduler
+and not a table of hardcoded phrases.  The order payload carries the user's
+free text plus the typed plan produced by the existing LLM/action runtime
+*before* checkout (the human preview is that plan).  This module validates the
+plan through the already-reviewed directive engine and materializes it with the
+same ``paid_directive`` grant the shop already issued.
+
+The optional ``compiler`` seam exists for callers that provide only free text.
+It must use the existing action runtime; this module never pattern-matches
+phrases or ships a scenario table.  When no plan/compiler is available the
+order fails honestly with ``task_plan_required`` before any side effect.
+
+Execution itself is done by ``DirectiveRunner`` in ``bot.py``: at/interval/event
+triggers, multi-step tool calls, deliveries, checkpoints, cancellation, grant
+revocation and emergency stop are all engine behaviour.  This module only adds
+the shop-to-directive bridge.
+"""
+from __future__ import annotations
+
+import logging
+from datetime import datetime, timezone
+from typing import Awaitable, Callable, Mapping, Protocol
+
+from services import managed_directives
+from services import shop_catalog
+from services.shop_catalog import AuthorizationSource, ProductKey
+from services.shop_execution import (
+    CHECKPOINT_EFFECT_PRODUCED_PREFIX,
+    ShopEffectFailed,
+)
+from services.shop_orders import Order, OrderStatus
+
+logger = logging.getLogger(__name__)
+
+CHAT_REQUIRED = "chat_required"
+TARGET_MISSING = "target_missing"
+PLAN_REQUIRED = "task_plan_required"
+PLAN_INVALID = "task_plan_invalid"
+COMPILER_FAILED = "task_compiler_failed"
+PAYMENT_REQUIRED = "payment_required"
+DIRECTIVE_FAILED = "directive_failed"
+SESSION_TERMINAL = "task_directive_terminal"
+EFFECT_REF_PREFIX = "directive:"
+#: Bounded liveness hint for the shop worker: one plan-compiler LLM call can
+#: legitimately exceed the global 30 s worker timeout.  The hint only extends
+#: the worker's wait; it is not a model/instruction quota.
+TASK_EFFECT_TIMEOUT_SECONDS = 240.0
+
+
+class TaskPlanCompiler(Protocol):
+    async def __call__(self, *, order: Order, text: str) -> Mapping | None: ...
+
+
+Compiler = Callable[..., Awaitable[Mapping | None]]
+
+
+def _now_ts(now: datetime | None = None) -> float:
+    return (now or datetime.now(timezone.utc)).timestamp()
+
+
+def _target(order: Order) -> dict:
+    quote = order.quote
+    terms = quote.terms if quote is not None and isinstance(
+        quote.terms, Mapping) else {}
+    target = terms.get("target")
+    return dict(target) if isinstance(target, Mapping) else {}
+
+
+def _free_text(order: Order) -> str:
+    text = _target(order).get("text")
+    if not isinstance(text, str) or not text.strip():
+        raise ShopEffectFailed(TARGET_MISSING)
+    return text
+
+
+def _plan_from_target(target: Mapping) -> dict | None:
+    plan = target.get("plan")
+    if isinstance(plan, Mapping):
+        return dict(plan)
+    # Callers may flatten the plan into the target itself.
+    if "steps" in target and "trigger" in target:
+        return dict(target)
+    return None
+
+
+def _int_ts(value) -> int | None:
+    if value is None:
+        return None
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, datetime):
+        moment = value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+        return int(moment.timestamp())
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _assert_authorized(order: Order) -> None:
+    quote = order.quote
+    if quote is None:
+        raise ShopEffectFailed(PAYMENT_REQUIRED)
+    if quote.authorization_source is AuthorizationSource.STARS \
+            and order.payment is None:
+        raise ShopEffectFailed(PAYMENT_REQUIRED)
+    if order.status is not OrderStatus.EXECUTING:
+        raise ShopEffectFailed("order_not_executing")
+
+
+def trigger_label(trigger: Mapping | None) -> str:
+    trig = trigger if isinstance(trigger, Mapping) else {}
+    kind = str(trig.get("kind") or "")
+    if kind == managed_directives.TRIGGER_AT:
+        at = _int_ts(trig.get("at"))
+        if at is not None:
+            return datetime.fromtimestamp(
+                at, tz=timezone.utc).strftime("%d.%m.%Y %H:%M UTC")
+        return "В назначенный срок"
+    if kind == managed_directives.TRIGGER_INTERVAL:
+        every = _int_ts(trig.get("every")) or 0
+        return f"Повтор каждые {every} с"
+    if kind == managed_directives.TRIGGER_EVENT:
+        event = trig.get("event") or "*"
+        return f"По событию: {event}"
+    return "Однократно"
+
+
+def preview(order: Order, plan: Mapping | None = None) -> dict:
+    """Human preview: what, who, when, end condition, price, conditions."""
+    quote = order.quote
+    target = _target(order)
+    source = str(target.get("text") or "")
+    chosen = plan if isinstance(plan, Mapping) else {}
+    plan_preview = chosen.get("preview") if isinstance(
+        chosen.get("preview"), Mapping) else {}
+    trigger = chosen.get("trigger") if isinstance(
+        chosen.get("trigger"), Mapping) else {}
+    limits = chosen.get("limits") if isinstance(
+        chosen.get("limits"), Mapping) else {}
+    targets = chosen.get("targets") if isinstance(
+        chosen.get("targets"), Mapping) else {}
+    expires = _int_ts(chosen.get("expires_at"))
+    duration = int(quote.duration_seconds) if quote is not None else 0
+    price = int(quote.actual_price_xtr) if quote is not None else 0
+    addressed = bool(targets.get("addressed_user_id")
+                     or targets.get("user_id"))
+    who = plan_preview.get("who")
+    if not who:
+        # No technical IDs in the human preview: a participant addressed by
+        # numeric id is described as a participant, never as `12345`.
+        who = "Участник" if addressed else "В этом чате"
+    return {
+        "product": ProductKey.TASK.value,
+        "what": str(plan_preview.get("what") or source),
+        "who": str(who),
+        "when": str(plan_preview.get("when") or trigger_label(trigger)),
+        "end_condition": str(
+            plan_preview.get("end")
+            or (f"До {datetime.fromtimestamp(expires, tz=timezone.utc):%d.%m.%Y %H:%M UTC}"
+                if expires else
+                (f"Не более {limits.get('max_runs')} запусков"
+                 if limits.get("max_runs") else "По завершении шагов"))),
+        "price_xtr": price,
+        "term_seconds": duration,
+        "conditions": (
+            "Исполнение идёт существующим планировщиком; отмена и аварийная "
+            "остановка прекращают будущие шаги. Отзыв полномочий "
+            "останавливает исполнение."),
+    }
+
+
+async def _directive_for_order(db, order: Order):
+    ref = str(order.execution_ref or "")
+    if ref.startswith(EFFECT_REF_PREFIX):
+        directive = await managed_directives.get_directive(
+            db, ref[len(EFFECT_REF_PREFIX):])
+        if directive is not None:
+            return directive
+    if order.chat_id is None:
+        return None
+    for directive in await managed_directives.list_for_chat(
+            db, int(order.chat_id), limit=200):
+        if str(directive.order_id or "") == str(order.order_id):
+            return directive
+    return None
+
+
+class TaskEffect:
+    """Effect handler + cancellation for ``ProductKey.TASK``."""
+
+    def __init__(self, *, db, compiler: Compiler | None = None,
+                 now_fn=None):
+        self._db = db
+        self._compiler = compiler
+        self._now = now_fn or (lambda: datetime.now(timezone.utc))
+
+    async def _resolve_plan(self, order: Order, text: str) -> dict:
+        plan = _plan_from_target(_target(order))
+        compiled_attempted = False
+        if plan is None and self._compiler is not None:
+            compiled_attempted = True
+            try:
+                compiled = await self._compiler(order=order, text=text)
+            except Exception:      # noqa: BLE001 — compiler failure is honest
+                logger.warning("[shop-task] compiler failed | order=%s",
+                               order.order_id, exc_info=True)
+                raise ShopEffectFailed(COMPILER_FAILED)
+            plan = dict(compiled) if isinstance(compiled, Mapping) else None
+        if plan is None:
+            # A configured compiler that could not produce a valid plan is a
+            # different, honest outcome from "no plan was supplied at all".
+            raise ShopEffectFailed(
+                COMPILER_FAILED if compiled_attempted else PLAN_REQUIRED)
+        return plan
+
+    async def handler(self, order: Order, *, grant_id: str, job_id: str,
+                      action_key: str, resume_cursor: str = "",
+                      checkpoint=None) -> str:
+        del job_id, action_key, resume_cursor
+        if order.product_key is not ProductKey.TASK:
+            raise ShopEffectFailed("wrong_product")
+        if order.chat_id is None:
+            raise ShopEffectFailed(CHAT_REQUIRED)
+        _assert_authorized(order)
+        text = _free_text(order)
+        # Restart/idempotency: a plan compiled from free text is not
+        # deterministic.  If this order already materialized a directive, a
+        # retry must return it verbatim instead of compiling a second plan.
+        existing = await _directive_for_order(self._db, order)
+        if existing is not None:
+            if existing.state == managed_directives.STATE_ACTIVE:
+                return f"{EFFECT_REF_PREFIX}{existing.directive_id}"
+            raise ShopEffectFailed(SESSION_TERMINAL)
+        plan = await self._resolve_plan(order, text)
+        steps = plan.get("steps")
+        trigger = plan.get("trigger")
+        if not isinstance(steps, (list, tuple)) or not steps \
+                or not isinstance(trigger, Mapping):
+            raise ShopEffectFailed(PLAN_INVALID)
+        limits = plan.get("limits") if isinstance(
+            plan.get("limits"), Mapping) else {}
+        targets = dict(plan.get("targets") or {}) if isinstance(
+            plan.get("targets"), Mapping) else {}
+        target = _target(order)
+        for key in ("addressed_user_id", "reply_to_message_id", "user_id"):
+            if key in target and key not in targets:
+                targets[key] = target[key]
+        targets.setdefault("kind", "shop_task")
+        targets.setdefault("order_id", order.order_id)
+        targets.setdefault("source_text", text)
+        targets["preview"] = preview(order, plan)
+        expires_at = _int_ts(plan.get("expires_at"))
+        if expires_at is None:
+            expires_at = _int_ts(target.get("expires_at"))
+        starts_at = _int_ts(plan.get("starts_at"))
+        if starts_at is None:
+            starts_at = _int_ts(target.get("starts_at"))
+        quote = order.quote
+        result = await managed_directives.create_directive(
+            self._db,
+            owner_user_id=order.buyer_user_id,
+            chat_id=int(order.chat_id),
+            steps=list(steps),
+            trigger=dict(trigger),
+            grant_id=grant_id,
+            source_text=text,
+            source_kind=managed_directives.SOURCE_SHOP_ORDER,
+            order_id=order.order_id,
+            limits=dict(limits),
+            targets=targets,
+            starts_at=starts_at,
+            expires_at=expires_at,
+            idempotency_key=(
+                f"shop-task:{order.order_id}:"
+                f"{quote.revision if quote is not None else 1}"),
+            actor_source="shop",
+            now=_now_ts(self._now()),
+        )
+        if not result.ok or result.directive is None:
+            reason = result.reason_code or DIRECTIVE_FAILED
+            if reason == managed_directives.REASON_DIRECTIVE_UNBOUNDED:
+                reason = PLAN_INVALID
+            raise ShopEffectFailed(reason)
+        directive = result.directive
+        if directive.state != managed_directives.STATE_ACTIVE:
+            raise ShopEffectFailed(SESSION_TERMINAL)
+        if checkpoint is not None:
+            saved = await checkpoint(
+                f"{CHECKPOINT_EFFECT_PRODUCED_PREFIX}{directive.directive_id}")
+            if not saved:
+                try:
+                    await managed_directives.cancel_directive(
+                        self._db, directive.directive_id,
+                        actor_source="shop", reason="checkpoint_unwritable",
+                        now=_now_ts(self._now()))
+                except Exception:      # noqa: BLE001 — best effort
+                    logger.warning("[shop-task] checkpoint rollback failed | "
+                                   "directive=%s", directive.directive_id,
+                                   exc_info=True)
+                raise ShopEffectFailed("checkpoint_unwritable")
+        logger.info("[shop-task] planned | order=%s | directive=%s | "
+                    "trigger=%s | steps=%s", order.order_id,
+                    directive.directive_id, trigger.get("kind"),
+                    len(directive.steps))
+        return f"{EFFECT_REF_PREFIX}{directive.directive_id}"
+
+    async def cancel(self, order: Order, *, actor_user_id=None,
+                     reason: str = "admin_cancel") -> bool:
+        directive = await _directive_for_order(self._db, order)
+        if directive is None:
+            return False
+        try:
+            result = await managed_directives.cancel_directive(
+                self._db, directive.directive_id,
+                actor_user_id=actor_user_id, actor_source="admin",
+                reason=reason, now=_now_ts(self._now()))
+        except Exception:      # noqa: BLE001 — cancellation is idempotent
+            logger.warning("[shop-task] cancel failed | directive=%s",
+                           directive.directive_id, exc_info=True)
+            return False
+        logger.info("[shop-task] cancelled | order=%s | directive=%s",
+                    order.order_id, directive.directive_id)
+        return bool(result.ok)
+
+
+def build_task_effect(*, db, compiler: Compiler | None = None,
+                      now_fn=None) -> TaskEffect:
+    return TaskEffect(db=db, compiler=compiler, now_fn=now_fn)
+
+
+_DEFAULT_EFFECT: TaskEffect | None = None
+
+
+def set_default_effect(effect: TaskEffect | None) -> None:
+    global _DEFAULT_EFFECT
+    _DEFAULT_EFFECT = effect
+
+
+def default_effect() -> TaskEffect | None:
+    return _DEFAULT_EFFECT
+
+
+__all__ = [
+    "Compiler",
+    "EFFECT_REF_PREFIX",
+    "PLAN_INVALID",
+    "PLAN_REQUIRED",
+    "TaskEffect",
+    "TaskPlanCompiler",
+    "TASK_EFFECT_TIMEOUT_SECONDS",
+    "build_task_effect",
+    "default_effect",
+    "preview",
+    "set_default_effect",
+    "trigger_label",
+]

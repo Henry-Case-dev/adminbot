@@ -1114,6 +1114,49 @@ async def on_startup():
             _ShopProductKey.IMAGE_GENERATION,
             _build_image_effect(bot=bot, db=db,
                                 bot_user_id=getattr(bot, "id", None)))
+        # EPIC-LIVING-PERSONALITY §5/§6: real executors for the temporary
+        # personality and universal task products.  Personality uses the
+        # reviewed durable-directive session + the existing chat_params
+        # overlay; task materializes the typed plan through the same directive
+        # engine.  No second scheduler/executor is created.
+        _shop_pg = getattr(hot.get_config_cache(), "pg", None)
+        from services.shop_personality_effect import (
+            build_personality_effect as _build_personality_effect,
+            set_default_effect as _set_personality_effect,
+        )
+        from services.shop_task_effect import (
+            TASK_EFFECT_TIMEOUT_SECONDS as _TASK_EFFECT_TIMEOUT,
+            build_task_effect as _build_task_effect,
+            set_default_effect as _set_task_effect,
+        )
+        from services.shop_task_plan import (
+            build_llm_compiler as _build_task_compiler,
+        )
+
+        async def _shop_task_tools(chat_id):
+            """The same tool catalogue the direct-chat runtime announces."""
+            from services import tool_schemas as _tool_schemas
+            image_on = False
+            try:
+                from services import image_generation as _image_generation
+                image_on = bool(await _image_generation.resolve_module_enabled(
+                    chat_id))
+            except Exception:
+                image_on = False
+            return await _tool_schemas.active_tools_for_chat(
+                chat_id, image_generation_enabled=image_on)
+
+        _personality_effect = _build_personality_effect(db=db, pg=_shop_pg)
+        _task_effect = _build_task_effect(
+            db=db,
+            compiler=_build_task_compiler(
+                _llm_client, tools_provider=_shop_task_tools))
+        _set_personality_effect(_personality_effect)
+        _set_task_effect(_task_effect)
+        _shop_register(_ShopProductKey.PERSONALITY,
+                       _personality_effect.handler)
+        _shop_register(_ShopProductKey.TASK, _task_effect.handler,
+                       timeout_seconds=_TASK_EFFECT_TIMEOUT)
         _shop_context = _ShopContext(
             catalog=_shop_catalog,
             # ACL ролей + проверка реального членства в запрошенном чате:
@@ -1143,7 +1186,8 @@ async def on_startup():
         # enqueues; no second scheduler.
         _shop_execute_worker = _ShopExecuteWorker(
             store=_shop_store, orders=_shop_orders,
-            grants=_shop_grant_port, effects=_shop_effects, db=db)
+            grants=_shop_grant_port, effects=_shop_effects, db=db,
+            extra_maintainers=(_personality_effect.maintain,))
         _shop_execute_worker.start()
         if not any(_shop_effects.available(spec.key)
                    for spec in _shop_catalog.products):

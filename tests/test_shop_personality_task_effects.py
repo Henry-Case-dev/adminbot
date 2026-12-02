@@ -1,0 +1,1346 @@
+"""EPIC-LIVING-PERSONALITY §5/§6 — real personality/task shop effects.
+
+The tests use the real durable directive/grant/shop stacks (SQLite temp files)
+and only replace Telegram/LLM edges.  They are contract tests:
+
+* personality purchase -> durable session -> effective Core -> expiry restore
+  -> admin cancel -> restart idempotency;
+* task plan -> durable directive -> one-off/delayed/periodic/event/multi-tool/
+  addressed/artifact execution -> cancel -> grant revocation -> emergency stop;
+* free/paid/admin authorization and per-user isolation.
+"""
+from __future__ import annotations
+
+from datetime import datetime, timedelta, timezone
+
+import pytest
+
+from services import managed_directives, prompt_composer
+from services.action_grants import (
+    SCOPE_GLOBAL,
+    engage_emergency_stop,
+    clear_emergency_stop,
+    revoke_grant,
+    scope_key_for,
+)
+from services.database import DatabaseService
+from services.shop_catalog import (
+    MappingSettings,
+    OfferContext,
+    ProductKey,
+    ShopCatalog,
+    ViewerContext,
+)
+from services.shop_grants import ActionGrantsPort
+from services.shop_orders import OrderService, OrderStatus
+from services.shop_personality_effect import (
+    ChatParamsPersonalityStore,
+    PersonalityEffect,
+    build_personality_effect,
+)
+from services.shop_service import ShopPaymentService
+from services.shop_store import SQLiteShopStore
+from services.shop_task_effect import TaskEffect, build_task_effect
+
+NOW = datetime(2026, 12, 4, 12, 0, tzinfo=timezone.utc)
+CHAT = -1005778012842
+CHAT2 = -1005778012843
+BUYER = 7001
+BUYER2 = 7002
+SECRET = b"personality-task-effect-secret-0123456789"
+
+
+def settings_values(*, personality=0, task=0) -> dict:
+    return {
+        "shop.products.personality.price_xtr": personality,
+        "shop.products.personality.enabled": True,
+        "shop.products.task.price_xtr": task,
+        "shop.products.task.enabled": True,
+        "shop.products.moderation.price_xtr": 75,
+        "shop.products.moderation.enabled": True,
+        "shop.products.personality_vote.price_xtr": 150,
+        "shop.products.personality_vote.enabled": True,
+        "shop.products.avatar.price_xtr": 80,
+        "shop.products.avatar.enabled": True,
+    }
+
+
+class FakeBot:
+    async def create_invoice_link(self, **kwargs):
+        return "https://t.me/invoice/test"
+
+    async def send_invoice(self, **kwargs):
+        return {"invoice_id": "fake"}
+
+    async def answer_pre_checkout_query(self, query_id, **kwargs):
+        return None
+
+    async def refund_star_payment(self, **kwargs):
+        return True
+
+    async def get_star_transactions(self, offset=0, limit=100,
+                                    request_timeout=None):
+        from types import SimpleNamespace
+        return SimpleNamespace(transactions=[])
+
+
+class FakeQueue:
+    def __init__(self):
+        self.orders = []
+
+    async def enqueue(self, order, grant_id):
+        job_id = f"job:{order.order_id}"
+        self.orders.append((order.order_id, grant_id, job_id))
+        return job_id
+
+
+class MemoryOverrides:
+    """In-memory stand-in for chat_params.overrides in focused tests."""
+
+    def __init__(self):
+        self.docs: dict[int, dict] = {}
+
+    async def get(self, chat_id: int):
+        return self.docs.get(int(chat_id))
+
+    async def apply(self, chat_id: int, document):
+        self.docs[int(chat_id)] = dict(document)
+        return True
+
+    async def clear(self, chat_id: int, *, order_id: str = "",
+                    directive_id: str = ""):
+        current = self.docs.get(int(chat_id))
+        if current is None:
+            return True
+        if order_id and str(current.get("order_id") or "") != str(order_id):
+            return True
+        if directive_id and current.get("directive_id") \
+                and str(current.get("directive_id")) != str(directive_id):
+            return True
+        self.docs.pop(int(chat_id), None)
+        return True
+
+
+class Stack:
+    def __init__(self, tmp_path, *, values=None):
+        self.db = DatabaseService(str(tmp_path / "db.sqlite"))
+        self.store = SQLiteShopStore(str(tmp_path / "shop.db"))
+        self.catalog = ShopCatalog(settings=MappingSettings(
+            values if values is not None else settings_values()))
+        self.orders = OrderService(
+            self.store, self.catalog, reservation_ttl=timedelta(minutes=15))
+        self.queue = FakeQueue()
+        self.grants = ActionGrantsPort(self.db)
+        self.bot = FakeBot()
+        self.service = ShopPaymentService(
+            order_service=self.orders, catalog=self.catalog,
+            ledger=self.store, bot=self.bot, execution_queue=self.queue,
+            grant_port=self.grants, secret=SECRET,
+            now_fn=lambda: NOW)
+        self.overrides = MemoryOverrides()
+
+    async def init(self):
+        await self.db.initialize()
+        return self
+
+    async def order(self, product=ProductKey.PERSONALITY, *, target,
+                    buyer=BUYER, chat=CHAT, duration=3600, admin=False):
+        draft = self.orders.create_draft(
+            buyer_user_id=buyer, product_key=product, chat_id=chat, now=NOW)
+        viewer = (ViewerContext(user_id=buyer, is_global_admin=True,
+                                global_admin_acl=True) if admin else None)
+        quoted = self.orders.freeze_quote(
+            draft.order_id,
+            context=OfferContext(chat_id=chat, viewer=viewer, target=target),
+            expected_version=draft.version, idempotency_key="quote",
+            duration_seconds=duration, now=NOW)
+        awaiting = self.orders.begin_checkout(
+            quoted.order_id, expected_version=quoted.version,
+            idempotency_key="checkout", now=NOW)
+        if admin or quoted.quote.authorization_source.value == "zero_price":
+            if admin:
+                async def _admin(*_args, **_kwargs):
+                    return True
+                self.grants.is_global_admin = _admin
+            result = await self.service.authorize_free(
+                awaiting.order_id, user_id=buyer,
+                expected_version=awaiting.version,
+                idempotency_key="free", admin_mode=admin, now=NOW)
+            assert result.durable
+        else:
+            from services.stars_payments import encode_invoice_payload
+            payload = encode_invoice_payload(
+                order_id=awaiting.order_id, nonce=quoted.quote.nonce,
+                amount_xtr=quoted.quote.actual_price_xtr, secret=SECRET)
+            result = await self.service.handle_successful_payment(
+                payer_user_id=buyer, chat_id=chat,
+                currency="XTR", total_amount=quoted.quote.actual_price_xtr,
+                invoice_payload=payload, charge_id=f"charge:{draft.order_id}",
+                paid_at=NOW + timedelta(minutes=1),
+                now=NOW + timedelta(minutes=1))
+            assert result.durable
+        current = self.store.get(draft.order_id)
+        grant_id = await self.grants.issue_for_order(current)
+        assert grant_id
+        executing = self.orders.start_execution(
+            current.order_id, expected_version=current.version,
+            idempotency_key="exec", now=NOW + timedelta(minutes=2))
+        return executing, grant_id
+
+
+async def _count_directives(db) -> int:
+    cursor = await db.db.execute(
+        "SELECT COUNT(*) AS c FROM action_directives")
+    row = await cursor.fetchone()
+    return int(row["c"] if row is not None else 0)
+
+
+def _on_core_override(monkeypatch, overrides: MemoryOverrides):
+    async def _override(chat_id, key):
+        if key == "shop.personality":
+            return await overrides.get(int(chat_id))
+        return None
+    monkeypatch.setattr(prompt_composer, "_chat_override", _override)
+
+
+# ---------------------------------------------------------------------------
+# Personality
+# ---------------------------------------------------------------------------
+
+@pytest.mark.asyncio
+async def test_personality_purchase_applies_effective_core_and_restores(
+        tmp_path, monkeypatch):
+    stack = await Stack(tmp_path).init()
+    _on_core_override(monkeypatch, stack.overrides)
+    text = "Ты чопорный ведущий музыкального радио. Спорь о музыке."
+    order, grant = await stack.order(
+        ProductKey.PERSONALITY, target={"text": text}, duration=3600)
+    effect = PersonalityEffect(
+        db=stack.db, overrides=stack.overrides, now_fn=lambda: NOW)
+    ref = await effect.handler(
+        order, grant_id=grant, job_id="job", action_key="act")
+    assert ref.startswith("directive:")
+    directive_id = ref.split(":", 1)[1]
+
+    # The real reply path sees the purchased Core, not only a DB row.
+    from services import prompt_registry as pr
+    core = await prompt_composer.resolve_core_ref(CHAT)
+    assert core.source == "temporary"
+    assert core.origin == "shop_purchase"
+    assert core.text == text
+    assert core.enabled is True
+    assert core.revision.startswith("shop:")
+    assert core.detail_reason in pr.CORE_DETAIL_REASONS
+
+    # Expiry is enforced by the reader even before cleanup runs.
+    stack.overrides.docs[CHAT]["expires_at"] = 1
+    restored = await prompt_composer.resolve_core_ref(CHAT)
+    assert restored.source != "temporary"
+    assert text not in restored.text
+
+
+@pytest.mark.asyncio
+async def test_personality_admin_cancel_restores_and_restart_is_idempotent(
+        tmp_path, monkeypatch):
+    stack = await Stack(tmp_path).init()
+    _on_core_override(monkeypatch, stack.overrides)
+    text = "Говори как строгий librarian."
+    order, grant = await stack.order(
+        ProductKey.PERSONALITY, target={"text": text}, duration=3600)
+    effect = build_personality_effect(
+        db=stack.db, pg=None, now_fn=lambda: NOW)
+    effect._overrides = stack.overrides
+    ref = await effect.handler(
+        order, grant_id=grant, job_id="job", action_key="act")
+    assert await _count_directives(stack.db) == 1
+
+    # Retry after a restart: same directive, same overlay.
+    restarted = PersonalityEffect(
+        db=stack.db, overrides=stack.overrides, now_fn=lambda: NOW)
+    again = await restarted.handler(
+        order, grant_id=grant, job_id="job2", action_key="act2")
+    assert again == ref
+    assert await _count_directives(stack.db) == 1
+    assert (await stack.overrides.get(CHAT))["core_text"] == text
+
+    order = stack.store.get(order.order_id)
+    # The durable execution_ref is the ordinary place admin control reads.
+    from dataclasses import replace
+    order = replace(order, execution_ref=ref)
+    assert await restarted.cancel(order, actor_user_id=1)
+    assert await stack.overrides.get(CHAT) is None
+    directive = await managed_directives.get_directive(
+        stack.db, ref.split(":", 1)[1])
+    assert directive is not None and directive.state == \
+        managed_directives.STATE_CANCELLED
+    restored = await prompt_composer.resolve_core_ref(CHAT)
+    assert restored.source != "temporary"
+
+
+@pytest.mark.asyncio
+async def test_personality_rejects_targetless_or_unpaid_order(tmp_path):
+    stack = await Stack(tmp_path).init()
+    order, grant = await stack.order(
+        ProductKey.PERSONALITY, target={"text": "x"}, duration=3600)
+    # A direct caller cannot execute before the real worker state.
+    from dataclasses import replace
+    pending = replace(order, status=OrderStatus.AUTHORIZED_UNPAID)
+    effect = PersonalityEffect(
+        db=stack.db, overrides=stack.overrides, now_fn=lambda: NOW)
+    from services.shop_execution import ShopEffectFailed
+    with pytest.raises(ShopEffectFailed) as err:
+        await effect.handler(pending, grant_id=grant, job_id="j",
+                             action_key="a")
+    assert err.value.reason_code == "order_not_executing"
+    assert await _count_directives(stack.db) == 0
+
+
+@pytest.mark.asyncio
+async def test_personality_term_starts_at_activation_not_quote_freeze(
+        tmp_path, monkeypatch):
+    """v0.6 §2.2/§4.1 п.7: paid term starts at confirmed activation.
+
+    Quote frozen at 12:00, effect runs at 12:10 with a 3600 s term → the
+    session must end at 13:10 (+3600 s from activation), not at 13:00.
+    """
+    stack = await Stack(tmp_path).init()
+    _on_core_override(monkeypatch, stack.overrides)
+    text = "Ты строгий редактор."
+    order, grant = await stack.order(
+        ProductKey.PERSONALITY, target={"text": text}, duration=3600)
+    activation = NOW + timedelta(minutes=10)
+    effect = PersonalityEffect(
+        db=stack.db, overrides=stack.overrides, now_fn=lambda: activation)
+    ref = await effect.handler(
+        order, grant_id=grant, job_id="j", action_key="a")
+    expected = int(activation.timestamp()) + 3600
+    directive = await managed_directives.get_directive(
+        stack.db, ref.split(":", 1)[1])
+    assert directive is not None and int(directive.expires_at) == expected
+    overlay = await stack.overrides.get(CHAT)
+    assert overlay is not None and int(overlay["expires_at"]) == expected
+    # Probe: activation delay adds exactly the elapsed 600 s.
+    assert expected - int(NOW.timestamp()) == 3600 + 600
+    # And the previous (quote-anchored) value would have been 600 s short.
+    assert expected != int(NOW.timestamp()) + 3600
+
+
+@pytest.mark.asyncio
+async def test_personality_slot_covers_activation_term(tmp_path, monkeypatch):
+    """The chat slot must cover the activation-anchored paid term."""
+    from dataclasses import replace
+
+    from services.shop_context import StoreSlotPort
+
+    stack = await Stack(tmp_path).init()
+    order, _grant = await stack.order(
+        ProductKey.PERSONALITY, target={"text": "x"}, duration=3600)
+    delivered_at = NOW + timedelta(minutes=10)
+    delivered = replace(order, status=OrderStatus.DELIVERED,
+                        updated_at=delivered_at)
+    monkeypatch.setattr(stack.store, "active_slot_orders",
+                        lambda: [delivered])
+    state = await StoreSlotPort(stack.store).slot_state(
+        product_key=ProductKey.PERSONALITY, chat_id=CHAT,
+        now=delivered_at + timedelta(minutes=1))
+    assert state.available is False and state.reason == "slot_occupied"
+    assert state.free_at == delivered_at + timedelta(hours=1)
+
+
+@pytest.mark.asyncio
+async def test_personality_without_description_fails_before_side_effects(
+        tmp_path):
+    stack = await Stack(tmp_path).init()
+    order, grant = await stack.order(
+        ProductKey.PERSONALITY, target={}, duration=3600)
+    effect = PersonalityEffect(
+        db=stack.db, overrides=stack.overrides, now_fn=lambda: NOW)
+    from services.shop_execution import ShopEffectFailed
+    with pytest.raises(ShopEffectFailed) as err:
+        await effect.handler(order, grant_id=grant, job_id="j",
+                             action_key="a")
+    assert err.value.reason_code == "target_missing"
+    assert await _count_directives(stack.db) == 0
+    assert await stack.overrides.get(CHAT) is None
+
+
+@pytest.mark.asyncio
+async def test_personality_maintenance_clears_on_expiry_and_stop(
+        tmp_path, monkeypatch):
+    stack = await Stack(tmp_path).init()
+    _on_core_override(monkeypatch, stack.overrides)
+    order, grant = await stack.order(
+        ProductKey.PERSONALITY, target={"text": "temp"}, duration=3600)
+    effect = PersonalityEffect(
+        db=stack.db, overrides=stack.overrides, now_fn=lambda: NOW)
+    await effect.handler(order, grant_id=grant, job_id="j", action_key="a")
+    assert (await stack.overrides.get(CHAT)) is not None
+    # A chat-scoped emergency stop restores the ordinary Core on the next
+    # existing maintenance cycle.
+    await engage_emergency_stop(
+        stack.db, scope_key=scope_key_for(CHAT), reason="stop",
+        actor_user_id=1, admin_verified=True, now=NOW.timestamp())
+    cleaned = await effect.maintain()
+    assert cleaned
+    assert (await stack.overrides.get(CHAT)) is None
+    cleared = await clear_emergency_stop(
+        stack.db, scope_key=scope_key_for(CHAT), actor_user_id=1,
+        admin_verified=True, expected_generation=1, now=NOW.timestamp())
+    assert cleared and not cleared.stopped
+
+    # Expired sessions disappear without relying on a reader.
+    order2, grant2 = await stack.order(
+        ProductKey.PERSONALITY, target={"text": "temp2"}, duration=3600)
+    ref2 = await effect.handler(
+        order2, grant_id=grant2, job_id="j2", action_key="a2")
+    assert (await stack.overrides.get(CHAT)) is not None
+    directive = await managed_directives.get_directive(
+        stack.db, ref2.split(":", 1)[1])
+    assert directive is not None
+    future = NOW + timedelta(hours=2)
+    later = PersonalityEffect(
+        db=stack.db, overrides=stack.overrides, now_fn=lambda: future)
+    assert await later.maintain()
+    assert (await stack.overrides.get(CHAT)) is None
+
+
+@pytest.mark.asyncio
+async def test_maintenance_cleans_overlay_of_completed_session(tmp_path):
+    """A runner-completed `at` session must not leave its overlay row behind."""
+    stack = await Stack(tmp_path).init()
+    order, grant = await stack.order(
+        ProductKey.PERSONALITY, target={"text": "temp"}, duration=3600)
+    effect = PersonalityEffect(
+        db=stack.db, overrides=stack.overrides, now_fn=lambda: NOW)
+    ref = await effect.handler(
+        order, grant_id=grant, job_id="j", action_key="a")
+    assert (await stack.overrides.get(CHAT)) is not None
+    directive_id = ref.split(":", 1)[1]
+    cursor = await stack.db.db.execute(
+        "UPDATE action_directives SET state=? WHERE directive_id=?",
+        (managed_directives.STATE_COMPLETED, directive_id))
+    await stack.db.db.commit()
+    assert cursor is not None
+    assert await effect.maintain()
+    assert (await stack.overrides.get(CHAT)) is None
+
+
+@pytest.mark.asyncio
+async def test_maintenance_active_not_starved_by_completed_backlog(
+        tmp_path, monkeypatch):
+    """R2-F1: an old COMPLETED backlog must not hide an active session.
+
+    50 completed personality directives sort before the active one; a shared
+    ACTIVE+COMPLETED query would see only the backlog. The active query must
+    still clear the overlay on emergency stop / expiry.
+    """
+    stack = await Stack(tmp_path).init()
+    _on_core_override(monkeypatch, stack.overrides)
+    order, grant = await stack.order(
+        ProductKey.PERSONALITY, target={"text": "temp"}, duration=3600)
+    effect = PersonalityEffect(
+        db=stack.db, overrides=stack.overrides, now_fn=lambda: NOW)
+    ref = await effect.handler(
+        order, grant_id=grant, job_id="j", action_key="a")
+    active_id = ref.split(":", 1)[1]
+    assert (await stack.overrides.get(CHAT)) is not None
+
+    old_ts = int(NOW.timestamp()) - 10_000
+    conn = stack.db.db
+    for index in range(50):
+        await conn.execute(
+            "INSERT INTO action_directives "
+            "(directive_id, scope_key, state, targets_json, created_at, "
+            " updated_at, idempotency_key) VALUES (?,?,?,?,?,?,?)",
+            (f"completed-{index}", f"chat:{CHAT}",
+             managed_directives.STATE_COMPLETED,
+             '{"kind":"shop_personality"}', old_ts + index, old_ts + index,
+             f"completed-{index}"))
+    await conn.commit()
+
+    await engage_emergency_stop(
+        stack.db, scope_key=scope_key_for(CHAT), reason="stop",
+        actor_user_id=1, admin_verified=True, now=NOW.timestamp())
+    cleaned = await effect.maintain(limit=50)
+    assert active_id in cleaned
+    assert await stack.overrides.get(CHAT) is None
+    assert (await prompt_composer.resolve_core_ref(CHAT)).source \
+        != "temporary"
+    directive = await managed_directives.get_directive(stack.db, active_id)
+    assert directive is not None
+    assert directive.state == managed_directives.STATE_CANCELLED
+
+
+@pytest.mark.asyncio
+async def test_personality_global_emergency_stop_restores_core(
+        tmp_path, monkeypatch):
+    stack = await Stack(tmp_path).init()
+    _on_core_override(monkeypatch, stack.overrides)
+    order, grant = await stack.order(
+        ProductKey.PERSONALITY, target={"text": "глобальный стоп"},
+        duration=3600)
+    effect = PersonalityEffect(
+        db=stack.db, overrides=stack.overrides, now_fn=lambda: NOW)
+    await effect.handler(order, grant_id=grant, job_id="j", action_key="a")
+    assert (await stack.overrides.get(CHAT)) is not None
+    await engage_emergency_stop(
+        stack.db, scope_key=SCOPE_GLOBAL, reason="stop",
+        actor_user_id=1, admin_verified=True, now=NOW.timestamp())
+    assert await effect.maintain()
+    assert (await stack.overrides.get(CHAT)) is None
+    restored = await prompt_composer.resolve_core_ref(CHAT)
+    assert restored.source != "temporary"
+    cleared = await clear_emergency_stop(
+        stack.db, scope_key=SCOPE_GLOBAL, actor_user_id=1,
+        admin_verified=True, expected_generation=1, now=NOW.timestamp())
+    assert cleared and not cleared.stopped
+
+
+@pytest.mark.asyncio
+async def test_personality_users_are_isolated(tmp_path, monkeypatch):
+    stack = await Stack(tmp_path).init()
+    _on_core_override(monkeypatch, stack.overrides)
+    one, grant1 = await stack.order(
+        ProductKey.PERSONALITY, target={"text": "first"}, buyer=BUYER,
+        chat=CHAT, duration=3600)
+    two, grant2 = await stack.order(
+        ProductKey.PERSONALITY, target={"text": "second"}, buyer=BUYER2,
+        chat=CHAT2, duration=3600)
+    effect = PersonalityEffect(
+        db=stack.db, overrides=stack.overrides, now_fn=lambda: NOW)
+    await effect.handler(one, grant_id=grant1, job_id="j1", action_key="a1")
+    await effect.handler(two, grant_id=grant2, job_id="j2", action_key="a2")
+    listed = await managed_directives.list_directives(
+        stack.db, states={managed_directives.STATE_ACTIVE})
+    by_order = {d.order_id: d for d in listed}
+    assert by_order[one.order_id].owner_user_id == BUYER
+    assert by_order[two.order_id].owner_user_id == BUYER2
+    assert (await stack.overrides.get(CHAT))["core_text"] == "first"
+    assert (await stack.overrides.get(CHAT2))["core_text"] == "second"
+
+
+# ---------------------------------------------------------------------------
+# Task
+# ---------------------------------------------------------------------------
+
+def _task_plan(*, steps, trigger, limits=None, targets=None,
+               expires_at=None, preview=None):
+    plan = {"steps": steps, "trigger": trigger, "limits": limits or {},
+            "targets": targets or {}}
+    if expires_at is not None:
+        plan["expires_at"] = expires_at
+    if preview is not None:
+        plan["preview"] = preview
+    return plan
+
+
+class RecordingExecutor:
+    def __init__(self):
+        self.calls = []
+
+    async def __call__(self, step, ctx):
+        self.calls.append((dict(step), ctx))
+        action = step.get("action")
+        if action == "tool":
+            return {"ok": True,
+                    "result": {"tool": step.get("tool"),
+                               "artifact": f"artifact:{len(self.calls)}"}}
+        if action == "deliver":
+            return {"ok": True, "delivered": True,
+                    "result": {"delivered": True}}
+        return {"ok": True, "result": {"noop": True}}
+
+
+async def _make_task(stack, plan, *, buyer=BUYER, chat=CHAT):
+    target = {"text": plan.get("preview", {}).get("what", "task"), "plan": plan}
+    order, grant = await stack.order(
+        ProductKey.TASK, target=target, buyer=buyer, chat=chat, duration=0)
+    effect = TaskEffect(db=stack.db, now_fn=lambda: NOW)
+    ref = await effect.handler(
+        order, grant_id=grant, job_id="job", action_key="act")
+    from dataclasses import replace
+    return replace(order, execution_ref=ref), grant, ref
+
+
+@pytest.mark.asyncio
+async def test_task_one_off_multi_step_delayed_and_addressed_execute(tmp_path):
+    stack = await Stack(tmp_path).init()
+    plan = _task_plan(
+        steps=[{"action": "tool", "tool": "generate_image",
+                "arguments": {"prompt": "cat"}},
+               {"action": "tool", "tool": "fact_check",
+                "arguments": {"query": "cat facts"}},
+               {"action": "deliver", "text": "готово", "reply_to": 55}],
+        trigger={"kind": "at", "at": int(NOW.timestamp()) + 60},
+        targets={"addressed_user_id": 4242},
+        preview={"what": "Сделать картинку", "who": "Лёха",
+                 "when": "через минуту", "end": "после доставки"})
+    order, grant, ref = await _make_task(stack, plan)
+    directive = await managed_directives.get_directive(
+        stack.db, ref.split(":", 1)[1])
+    assert directive is not None and directive.state == "active"
+    executor = RecordingExecutor()
+    runner = managed_directives.DirectiveRunner(
+        stack.db, executor=executor, worker_id="t1")
+    # Not due yet.
+    assert (await runner.run_due(now=NOW.timestamp() + 30)) == []
+    due = await runner.run_due(now=NOW.timestamp() + 61)
+    assert due and due[0].steps_run == 3
+    assert [c[0]["action"] for c in executor.calls] == [
+        "tool", "tool", "deliver"]
+    assert executor.calls[0][1].targets["addressed_user_id"] == 4242
+    assert executor.calls[2][1].chat_id == CHAT
+
+
+@pytest.mark.asyncio
+async def test_task_periodic_and_event_triggers_execute(tmp_path):
+    stack = await Stack(tmp_path).init()
+    periodic = _task_plan(
+        steps=[{"action": "deliver", "text": "тик"}],
+        trigger={"kind": "interval", "every": 60,
+                 "until": int(NOW.timestamp()) + 200},
+        limits={"max_runs": 2})
+    order1, grant1, ref1 = await _make_task(stack, periodic)
+    executor = RecordingExecutor()
+    runner = managed_directives.DirectiveRunner(
+        stack.db, executor=executor, worker_id="t2")
+    await runner.run_due(now=NOW.timestamp() + 61)
+    await runner.run_due(now=NOW.timestamp() + 122)
+    assert len(executor.calls) == 2
+    assert (await managed_directives.get_directive(
+        stack.db, ref1.split(":", 1)[1])).run_count == 2
+
+    event_plan = _task_plan(
+        steps=[{"action": "deliver", "text": "событие"}],
+        trigger={"kind": "event", "event": "message", "user_id": 777,
+                 "text_contains": "слово"},
+        limits={"max_runs": 1},
+        expires_at=int(NOW.timestamp()) + 3600)
+    order2, grant2, ref2 = await _make_task(stack, event_plan, buyer=BUYER2,
+                                            chat=CHAT2)
+    notified = await managed_directives.notify_event(
+        stack.db, {"event_key": "e1", "chat_id": CHAT2, "user_id": 777,
+                   "message_id": 9, "text": "нужное слово"},
+        now=NOW.timestamp() + 10)
+    assert notified.scheduled
+    await runner.run_due(now=NOW.timestamp() + 11)
+    assert executor.calls[-1][0]["text"] == "событие"
+
+
+@pytest.mark.asyncio
+async def test_deliver_uses_confirmed_reply_target(tmp_path):
+    """A confirmed reply target is not dropped by the delivery step."""
+    stack = await Stack(tmp_path).init()
+    plan = _task_plan(
+        steps=[{"action": "deliver", "text": "готово"}],
+        trigger={"kind": "at", "at": int(NOW.timestamp()) + 60},
+        targets={"reply_to_message_id": 77})
+    _order, _grant, _ref = await _make_task(stack, plan)
+    sent: list[tuple] = []
+
+    async def sender(chat_id, text, reply_to):
+        sent.append((int(chat_id), text, reply_to))
+        return True
+
+    executor = managed_directives.build_tool_executor(
+        None, None, sender=sender)
+    runner = managed_directives.DirectiveRunner(
+        stack.db, executor=executor, worker_id="deliver")
+    await runner.run_due(now=NOW.timestamp() + 61)
+    assert sent == [(CHAT, "готово", 77)]
+
+
+@pytest.mark.asyncio
+async def test_task_cancel_revocation_and_emergency_stop_stop_execution(
+        tmp_path):
+    stack = await Stack(tmp_path).init()
+    plan = _task_plan(
+        steps=[{"action": "tool", "tool": "fact_check",
+                "arguments": {"query": "x"}}],
+        trigger={"kind": "at", "at": int(NOW.timestamp()) + 60},
+        limits={"max_runs": 1})
+    order, grant, ref = await _make_task(stack, plan)
+    effect = TaskEffect(db=stack.db, now_fn=lambda: NOW)
+    assert await effect.cancel(order, actor_user_id=1)
+    executor = RecordingExecutor()
+    runner = managed_directives.DirectiveRunner(
+        stack.db, executor=executor, worker_id="t3")
+    await runner.run_due(now=NOW.timestamp() + 61)
+    assert executor.calls == []
+
+    order2, grant2, ref2 = await _make_task(stack, plan, buyer=BUYER2,
+                                            chat=CHAT2)
+    assert await revoke_grant(stack.db, grant2, reason="test")
+    await runner.run_due(now=NOW.timestamp() + 61)
+    assert executor.calls == []
+    directive2 = await managed_directives.get_directive(
+        stack.db, ref2.split(":", 1)[1])
+    assert directive2.state in ("failed", "active", "stopped")
+
+    order3, grant3, ref3 = await _make_task(
+        stack, plan, buyer=BUYER, chat=CHAT2)
+    await engage_emergency_stop(
+        stack.db, scope_key=scope_key_for(CHAT2), reason="test",
+        actor_user_id=1, admin_verified=True, now=NOW.timestamp())
+    await runner.run_due(now=NOW.timestamp() + 61)
+    assert executor.calls == []
+    cleared = await clear_emergency_stop(
+        stack.db, scope_key=scope_key_for(CHAT2), actor_user_id=1,
+        admin_verified=True, expected_generation=1, now=NOW.timestamp())
+    assert cleared and not cleared.stopped
+
+
+@pytest.mark.asyncio
+async def test_task_restart_does_not_double_execute(tmp_path):
+    stack = await Stack(tmp_path).init()
+    plan = _task_plan(
+        steps=[{"action": "deliver", "text": "один раз"}],
+        trigger={"kind": "at", "at": int(NOW.timestamp()) + 60},
+        limits={"max_runs": 1})
+    order, grant, ref = await _make_task(stack, plan)
+    executor = RecordingExecutor()
+    runner = managed_directives.DirectiveRunner(
+        stack.db, executor=executor, worker_id="t4")
+    await runner.run_due(now=NOW.timestamp() + 61)
+    assert len(executor.calls) == 1
+    # A restarted runner sees the same durable state; nothing is due.
+    restarted = managed_directives.DirectiveRunner(
+        stack.db, executor=executor, worker_id="t4-restart")
+    assert await restarted.run_due(now=NOW.timestamp() + 62) == []
+    assert len(executor.calls) == 1
+
+
+@pytest.mark.asyncio
+async def test_task_free_paid_admin_and_plan_required(tmp_path):
+    # Free and admin are authorization variants of the same durable effect.
+    for admin, price in ((False, 0), (True, 500)):
+        case = tmp_path / f"{'admin' if admin else 'free'}_{price}"
+        case.mkdir()
+        stack = await Stack(
+            case,
+            values=settings_values(personality=0, task=price)).init()
+        plan = _task_plan(
+            steps=[{"action": "deliver", "text": "ok"}],
+            trigger={"kind": "at", "at": int(NOW.timestamp()) + 60})
+        target = {"text": "task", "plan": plan}
+        order, grant = await stack.order(
+            ProductKey.TASK, target=target, admin=admin, duration=0)
+        assert order.quote.authorization_source.value in (
+            "admin_bypass" if admin else ("zero_price" if price == 0
+                                          else "stars"))
+        effect = TaskEffect(db=stack.db, now_fn=lambda: NOW)
+        ref = await effect.handler(
+            order, grant_id=grant, job_id="j", action_key="a")
+        assert ref.startswith("directive:")
+
+    case = tmp_path / "missing"
+    case.mkdir()
+    stack = await Stack(case).init()
+    order, grant = await stack.order(
+        ProductKey.TASK, target={"text": "no plan"}, duration=0)
+    effect = TaskEffect(db=stack.db, now_fn=lambda: NOW)
+    from services.shop_execution import ShopEffectFailed
+    with pytest.raises(ShopEffectFailed) as err:
+        await effect.handler(order, grant_id=grant, job_id="j",
+                             action_key="a")
+    assert err.value.reason_code == "task_plan_required"
+
+
+@pytest.mark.asyncio
+async def test_task_compiler_seam_uses_semantic_result(tmp_path):
+    stack = await Stack(tmp_path).init()
+
+    async def compiler(*, order, text):
+        assert text == "напомни через час"
+        return _task_plan(
+            steps=[{"action": "deliver", "text": "напоминание"}],
+            trigger={"kind": "at", "at": int(NOW.timestamp()) + 3600})
+
+    order, grant = await stack.order(
+        ProductKey.TASK, target={"text": "напомни через час"}, duration=0)
+    effect = TaskEffect(db=stack.db, compiler=compiler, now_fn=lambda: NOW)
+    ref = await effect.handler(order, grant_id=grant, job_id="j",
+                               action_key="a")
+    directive = await managed_directives.get_directive(
+        stack.db, ref.split(":", 1)[1])
+    assert directive is not None and len(directive.steps) == 1
+
+
+@pytest.mark.asyncio
+async def test_grant_term_anchored_at_confirmed_payment_not_quote(tmp_path):
+    """The paid grant must not expire from the frozen quote time."""
+    stack = await Stack(
+        tmp_path, values=settings_values(task=100)).init()
+    order, grant = await stack.order(
+        ProductKey.TASK, target={"text": "напомни"}, duration=3600)
+    assert order.quote.authorization_source.value == "stars"
+    from services import action_grants
+    stored = await action_grants.get_grant(stack.db, grant)
+    assert stored is not None and stored.expires_at is not None
+    # Payment is confirmed at NOW+1min (see Stack.order).  A quote-anchored
+    # grant would be 60 s shorter than the confirmed activation term.
+    assert int(stored.expires_at) == int(
+        (NOW + timedelta(minutes=1)).timestamp()) + 3600
+    assert int(stored.expires_at) != int(NOW.timestamp()) + 3600
+
+
+@pytest.mark.asyncio
+async def test_grants_include_managed_directive_capability(tmp_path):
+    stack = await Stack(tmp_path).init()
+    order, grant = await stack.order(
+        ProductKey.PERSONALITY, target={"text": "x"}, duration=3600)
+    from services import action_grants
+    stored = await action_grants.get_grant(stack.db, grant)
+    assert stored is not None
+    assert "managed_directive" in stored.capabilities
+    assert "shop_core_override" in stored.capabilities
+
+
+# ---------------------------------------------------------------------------
+# Real worker/registry path (the only scheduler: task_jobs + shop worker)
+# ---------------------------------------------------------------------------
+
+async def _worker_stack(stack):
+    from services.shop_execution import (
+        ShopEffectRegistry, ShopOrderExecuteWorker,
+    )
+    from services.shop_runtime import TaskJobExecutionQueue
+
+    queue = TaskJobExecutionQueue(stack.db, stack.grants)
+    effects = ShopEffectRegistry()
+    worker = ShopOrderExecuteWorker(
+        store=stack.store, orders=stack.orders, grants=stack.grants,
+        effects=effects, db=stack.db, now_fn=lambda: NOW)
+    return queue, effects, worker
+
+
+@pytest.mark.asyncio
+async def test_personality_effect_runs_through_real_worker(tmp_path, monkeypatch):
+    stack = await Stack(tmp_path).init()
+    _on_core_override(monkeypatch, stack.overrides)
+    text = "Ты бодрый радиоведущий, споришь о музыке."
+    order, grant = await stack.order(
+        ProductKey.PERSONALITY, target={"text": text}, duration=3600)
+    queue, effects, worker = await _worker_stack(stack)
+    effect = PersonalityEffect(
+        db=stack.db, overrides=stack.overrides, now_fn=lambda: NOW)
+    effects.register(ProductKey.PERSONALITY, effect.handler)
+    later = PersonalityEffect(
+        db=stack.db, overrides=stack.overrides,
+        now_fn=lambda: NOW + timedelta(hours=2))
+    worker._extra_maintainers = (later.maintain,)
+    try:
+        job_id = await queue.enqueue(stack.store.get(order.order_id), grant)
+        assert job_id
+        results = await worker.tick()
+        assert results and results[0].status == "completed"
+        assert results[0].executed is True
+        delivered = stack.store.get(order.order_id)
+        assert delivered.status is OrderStatus.DELIVERED
+        assert delivered.execution_ref.startswith("directive:")
+        core = await prompt_composer.resolve_core_ref(CHAT)
+        assert core.source == "temporary" and core.text == text
+        # A second tick/restart must not apply or execute anything twice.
+        assert await worker.tick() == []
+        assert await _count_directives(stack.db) == 1
+        # The worker's maintenance hook restores the ordinary Core on expiry.
+        outcome = await worker.maintain()
+        assert outcome["extra_0"]
+        assert await stack.overrides.get(CHAT) is None
+        assert (await prompt_composer.resolve_core_ref(CHAT)).source \
+            != "temporary"
+    finally:
+        worker.close()
+        await stack.db.close()
+        stack.store.close()
+
+
+@pytest.mark.asyncio
+async def test_task_effect_runs_through_real_worker(tmp_path):
+    stack = await Stack(tmp_path).init()
+    plan = _task_plan(
+        steps=[{"action": "deliver", "text": "готово", "reply_to": 55}],
+        trigger={"kind": "at", "at": int(NOW.timestamp()) + 60},
+        limits={"max_runs": 1},
+        targets={"addressed_user_id": 4242})
+    order, grant = await stack.order(
+        ProductKey.TASK, target={"text": "напомни", "plan": plan}, duration=0)
+    queue, effects, worker = await _worker_stack(stack)
+    effects.register(ProductKey.TASK, TaskEffect(
+        db=stack.db, now_fn=lambda: NOW).handler)
+    try:
+        job_id = await queue.enqueue(stack.store.get(order.order_id), grant)
+        assert job_id
+        results = await worker.tick()
+        assert results and results[0].status == "completed"
+        delivered = stack.store.get(order.order_id)
+        assert delivered.status is OrderStatus.DELIVERED
+        assert delivered.execution_ref.startswith("directive:")
+        directive = await managed_directives.get_directive(
+            stack.db, delivered.execution_ref.split(":", 1)[1])
+        assert directive is not None and directive.state == "active"
+        executor = RecordingExecutor()
+        runner = managed_directives.DirectiveRunner(
+            stack.db, executor=executor, worker_id="worker-task")
+        assert await runner.run_due(now=NOW.timestamp() + 30) == []
+        await runner.run_due(now=NOW.timestamp() + 61)
+        assert [c[0]["action"] for c in executor.calls] == ["deliver"]
+        assert executor.calls[0][1].targets["addressed_user_id"] == 4242
+    finally:
+        worker.close()
+        await stack.db.close()
+        stack.store.close()
+
+
+# ---------------------------------------------------------------------------
+# Human previews
+# ---------------------------------------------------------------------------
+
+@pytest.mark.asyncio
+async def test_personality_preview_is_human_readable(tmp_path):
+    from services.shop_personality_effect import preview as personality_preview
+
+    stack = await Stack(tmp_path).init()
+    text = "Ты строгий редактор, говоришь коротко и по делу."
+    order, _grant = await stack.order(
+        ProductKey.PERSONALITY, target={"text": text}, duration=3600)
+    view = personality_preview(order)
+    assert view["product"] == "personality"
+    assert view["character"] == text
+    assert "чате" in view["scope"]
+    assert view["term_seconds"] == 3600
+    assert view["term_label"]
+    assert view["price_xtr"] == 0
+    assert "срок" in view["conditions"].lower()
+
+
+@pytest.mark.asyncio
+async def test_personality_saved_price_is_used_and_applied(tmp_path):
+    from services.shop_personality_effect import preview as personality_preview
+
+    stack = await Stack(
+        tmp_path,
+        values=settings_values(personality=50, task=0)).init()
+    text = "Говори как капитан дальнего плавания."
+    order, grant = await stack.order(
+        ProductKey.PERSONALITY, target={"text": text}, duration=3600)
+    assert order.quote.authorization_source.value == "stars"
+    assert order.quote.actual_price_xtr == 50
+    assert personality_preview(order)["price_xtr"] == 50
+    effect = PersonalityEffect(
+        db=stack.db, overrides=stack.overrides, now_fn=lambda: NOW)
+    ref = await effect.handler(
+        order, grant_id=grant, job_id="j", action_key="a")
+    assert ref.startswith("directive:")
+
+
+@pytest.mark.asyncio
+async def test_task_preview_reports_what_who_when_end_price(tmp_path):
+    from services.shop_task_effect import preview as task_preview
+
+    stack = await Stack(tmp_path).init()
+    plan = _task_plan(
+        steps=[{"action": "deliver", "text": "готово"}],
+        trigger={"kind": "at", "at": int(NOW.timestamp()) + 60},
+        targets={"addressed_user_id": 4242},
+        preview={"what": "Напомнить о встрече", "who": "Лёха",
+                 "when": "через минуту", "end": "после доставки"})
+    order, _grant = await stack.order(
+        ProductKey.TASK, target={"text": "напомни", "plan": plan},
+        duration=0)
+    view = task_preview(order, plan)
+    assert view["what"] == "Напомнить о встрече"
+    assert view["who"] == "Лёха"
+    assert view["when"] == "через минуту"
+    assert view["end_condition"] == "после доставки"
+    assert view["price_xtr"] == 0
+    assert view["conditions"]
+
+    # No technical numeric id is shown when the plan has no human "who".
+    anonymized = task_preview(order, {**plan, "preview": {"what": "x"}})
+    assert anonymized["who"] == "Участник"
+    assert "4242" not in str(anonymized.values())
+
+
+# ---------------------------------------------------------------------------
+# Free-text task compiler (existing LLM/action runtime, no phrase tables)
+# ---------------------------------------------------------------------------
+
+TOOLS = [
+    {"type": "function", "function": {
+        "name": "execute_web_search",
+        "parameters": {"properties": {"query": {"type": "string"}}}}},
+    {"type": "function", "function": {
+        "name": "generate_image",
+        "parameters": {"properties": {"prompt": {"type": "string"}}}}},
+]
+
+FAR_FUTURE = 4102444800  # 2100-01-01, safely after the test process clock
+
+
+class ScriptedLLM:
+    def __init__(self, payload):
+        import json
+        self.raw = payload if isinstance(payload, str) else json.dumps(
+            payload, ensure_ascii=False)
+        self.calls = []
+
+    async def generate(self, messages, **kwargs):
+        self.calls.append((messages, kwargs))
+        return self.raw
+
+
+async def _tools_provider(_chat_id):
+    return TOOLS
+
+
+@pytest.mark.asyncio
+async def test_task_free_text_compiles_and_executes(tmp_path):
+    import json
+    from services.shop_task_plan import build_llm_compiler
+
+    stack = await Stack(tmp_path).init()
+    payload = {
+        "steps": [
+            {"action": "tool", "tool": "generate_image",
+             "arguments": {"prompt": "кот в шляпе"}},
+            {"action": "deliver", "text": "Готово, держи кота.",
+             "reply_to": 77},
+        ],
+        "trigger": {"kind": "at", "at": FAR_FUTURE},
+        "limits": {"max_runs": 1},
+        "targets": {"addressed_user_id": 4242},
+        "preview": {"what": "Сделать картинку", "who": "Лёха",
+                    "when": "в назначенный срок", "end": "после доставки"},
+    }
+    llm = ScriptedLLM(json.dumps(payload, ensure_ascii=False))
+    order, grant = await stack.order(
+        ProductKey.TASK, target={"text": "сделай картинку кота"},
+        duration=0)
+    effect = TaskEffect(
+        db=stack.db,
+        compiler=build_llm_compiler(llm, tools_provider=_tools_provider))
+    ref = await effect.handler(
+        order, grant_id=grant, job_id="j", action_key="a")
+    assert llm.calls, "the existing LLM runtime must be used for free text"
+    directive = await managed_directives.get_directive(
+        stack.db, ref.split(":", 1)[1])
+    assert directive is not None and directive.state == "active"
+    assert [s["action"] for s in directive.steps] == ["tool", "deliver"]
+    assert directive.steps[0]["tool"] == "generate_image"
+    assert directive.steps[1]["reply_to"] == 77
+    assert directive.targets["addressed_user_id"] == 4242
+    assert directive.targets["preview"]["what"] == "Сделать картинку"
+
+    executor = RecordingExecutor()
+    runner = managed_directives.DirectiveRunner(
+        stack.db, executor=executor, worker_id="compiled")
+    await runner.run_due(now=FAR_FUTURE + 1)
+    assert [c[0]["action"] for c in executor.calls] == ["tool", "deliver"]
+    assert executor.calls[0][1].source_text == "сделай картинку кота"
+
+
+@pytest.mark.asyncio
+async def test_task_plan_default_expiry_starts_at_activation(tmp_path):
+    """A compiler-produced bound uses activation, not quote freeze."""
+    from services.shop_task_plan import compile_plan
+
+    stack = await Stack(tmp_path).init()
+    order, _grant = await stack.order(
+        ProductKey.TASK, target={"text": "тик"}, duration=3600)
+    activation_ts = int((NOW + timedelta(minutes=10)).timestamp())
+    payload = {
+        "steps": [{"action": "deliver", "text": "тик"}],
+        "trigger": {"kind": "interval", "every": 60},
+        "limits": {"max_runs": 2},
+    }
+    plan = await compile_plan(
+        llm=ScriptedLLM(payload), order=order, text="тик", tools=TOOLS,
+        now=activation_ts)
+    assert plan is not None
+    assert plan["expires_at"] == activation_ts + 3600
+    assert plan["expires_at"] != int(NOW.timestamp()) + 3600
+
+
+@pytest.mark.asyncio
+async def test_task_compiler_retry_keeps_one_directive(tmp_path):
+    """A non-deterministic compiler must not create a second plan on retry."""
+    import json
+    from services.shop_task_plan import build_llm_compiler
+
+    stack = await Stack(tmp_path).init()
+    first = {
+        "steps": [{"action": "deliver", "text": "первый план"}],
+        "trigger": {"kind": "at", "at": FAR_FUTURE},
+    }
+    second = {
+        "steps": [{"action": "deliver", "text": "другой план"}],
+        "trigger": {"kind": "at", "at": FAR_FUTURE + 10},
+    }
+    order, grant = await stack.order(
+        ProductKey.TASK, target={"text": "сделай что-то"}, duration=0)
+    effect1 = TaskEffect(
+        db=stack.db,
+        compiler=build_llm_compiler(
+            ScriptedLLM(json.dumps(first, ensure_ascii=False)),
+            tools_provider=_tools_provider))
+    ref1 = await effect1.handler(
+        order, grant_id=grant, job_id="j1", action_key="a1")
+    effect2 = TaskEffect(
+        db=stack.db,
+        compiler=build_llm_compiler(
+            ScriptedLLM(json.dumps(second, ensure_ascii=False)),
+            tools_provider=_tools_provider))
+    ref2 = await effect2.handler(
+        order, grant_id=grant, job_id="j2", action_key="a2")
+    assert ref1 == ref2
+    assert await _count_directives(stack.db) == 1
+    directive = await managed_directives.get_directive(
+        stack.db, ref1.split(":", 1)[1])
+    assert directive.steps[0]["text"] == "первый план"
+
+
+@pytest.mark.asyncio
+async def test_task_compiler_invalid_plans_fail_before_side_effects(tmp_path):
+    import json
+    from services.shop_execution import ShopEffectFailed
+    from services.shop_task_plan import build_llm_compiler
+
+    stack = await Stack(tmp_path).init()
+    cases = {
+        "unknown_tool": {
+            "steps": [{"action": "tool", "tool": "delete_everything",
+                       "arguments": {}}],
+            "trigger": {"kind": "at", "at": FAR_FUTURE}},
+        "unbounded_interval": {
+            "steps": [{"action": "deliver", "text": "тик"}],
+            "trigger": {"kind": "interval", "every": 60}},
+        "past_at": {
+            "steps": [{"action": "deliver", "text": "поздно"}],
+            "trigger": {"kind": "at", "at": 1}},
+        "malformed": "{not json",
+    }
+    for name, payload in cases.items():
+        order, grant = await stack.order(
+            ProductKey.TASK, target={"text": f"задача {name}"}, duration=0)
+        llm = ScriptedLLM(payload if isinstance(payload, str)
+                          else json.dumps(payload, ensure_ascii=False))
+        effect = TaskEffect(
+            db=stack.db,
+            compiler=build_llm_compiler(
+                llm, tools_provider=_tools_provider))
+        with pytest.raises(ShopEffectFailed) as err:
+            await effect.handler(order, grant_id=grant, job_id="j",
+                                 action_key="a")
+        assert err.value.reason_code == "task_compiler_failed"
+        assert await _count_directives(stack.db) == 0
+
+
+def test_task_plan_accepts_periodic_and_event_with_real_bounds():
+    from services.shop_task_plan import parse_plan
+
+    allowed = {"execute_web_search", "generate_image"}
+    periodic = parse_plan(
+        {"steps": [{"action": "deliver", "text": "тик"}],
+         "trigger": {"kind": "interval", "every": 60,
+                     "until": int(NOW.timestamp()) + 600},
+         "limits": {"max_runs": 3}},
+        allowed_tools=allowed, now=int(NOW.timestamp()))
+    assert periodic is not None
+    assert periodic["trigger"]["kind"] == "interval"
+    assert periodic["limits"]["max_runs"] == 3
+
+    event = parse_plan(
+        {"steps": [{"action": "tool", "tool": "execute_web_search",
+                    "arguments": {"query": "x"}}],
+         "trigger": {"kind": "event", "event": "message",
+                     "text_contains": "слово"},
+         "expires_at": int(NOW.timestamp()) + 3600},
+        allowed_tools=allowed, now=int(NOW.timestamp()))
+    assert event is not None
+    assert event["trigger"]["kind"] == "event"
+    assert event["expires_at"] == int(NOW.timestamp()) + 3600
+
+
+# ---------------------------------------------------------------------------
+# Production chat_params overlay store (single writer, CAS, ownership)
+# ---------------------------------------------------------------------------
+
+class FakeChatParamsCache:
+    def __init__(self, root=None):
+        self.root = dict(root or {})
+        self.updated_at = "2026-12-04T12:00:00+00:00"
+
+    async def get_chat_params(self, chat_id):
+        return dict(self.root)
+
+    async def get_chat_params_full(self, chat_id):
+        return dict(self.root), self.updated_at
+
+
+class FakePG:
+    def __init__(self):
+        self.pool = object()
+
+
+@pytest.mark.asyncio
+async def test_personality_overlay_uses_chat_params_single_writer(
+        tmp_path, monkeypatch):
+    from services import chat_params
+    from services.shop_personality_effect import (
+        ChatParamsPersonalityStore, build_override,
+    )
+
+    stack = await Stack(tmp_path).init()
+    cache = FakeChatParamsCache({"overrides": {"other.key": {"x": 1}}})
+    prev = chat_params.get_chat_params_cache()
+    chat_params.set_chat_params_cache(cache)
+    writes = []
+
+    async def fake_set_chat_params(chat_id, patch, *, changed_by=None,
+                                   pg=None, expected_updated_at=None):
+        writes.append((chat_id, dict(patch), expected_updated_at))
+        root = dict(cache.root)
+        for key, value in (patch or {}).items():
+            root[key] = value
+        cache.root = root
+
+    monkeypatch.setattr(chat_params, "set_chat_params", fake_set_chat_params)
+    try:
+        store = ChatParamsPersonalityStore(FakePG())
+        doc = build_override(order_id="o1", directive_id="d1",
+                             core_text="характер", expires_at=2 ** 40,
+                             revision=1, chat_id=CHAT)
+        assert await store.apply(CHAT, doc)
+        assert writes and writes[0][0] == CHAT
+        assert writes[0][2] == "2026-12-04T12:00:00+00:00"
+        stored = await store.get(CHAT)
+        assert stored["core_text"] == "характер"
+        # The unrelated override survives the single-writer patch.
+        assert "other.key" in cache.root["overrides"]
+        # A different order's session is not ours to clear.
+        assert await store.clear(CHAT, order_id="o2", directive_id="d1")
+        assert await store.get(CHAT) is not None
+        assert await store.clear(CHAT, order_id="o1", directive_id="d1")
+        assert await store.get(CHAT) is None
+        assert "other.key" in cache.root["overrides"]
+    finally:
+        chat_params.set_chat_params_cache(prev)
+
+
+@pytest.mark.asyncio
+async def test_personality_overlay_creates_missing_profile_once(
+        tmp_path, monkeypatch):
+    """A chat without a profile row is provisioned via the canonical helper."""
+    from services import chat_params
+    from services.shop_personality_effect import (
+        ChatParamsPersonalityStore, build_override,
+    )
+
+    stack = await Stack(tmp_path).init()
+    cache = FakeChatParamsCache({})
+    prev = chat_params.get_chat_params_cache()
+    chat_params.set_chat_params_cache(cache)
+    ensured: list[tuple[int, bool]] = []
+    calls = {"n": 0}
+
+    async def fake_ensure(chat_id, *, dm, pg=None):
+        ensured.append((int(chat_id), bool(dm)))
+        cache.updated_at = "2026-12-04T12:00:01+00:00"
+        return True
+
+    async def fake_set_chat_params(chat_id, patch, *, changed_by=None,
+                                   pg=None, expected_updated_at=None):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise chat_params.ChatParamsConflict(int(chat_id), None)
+        cache.root = dict(patch)
+        cache.updated_at = "2026-12-04T12:00:02+00:00"
+
+    monkeypatch.setattr(chat_params, "ensure_scope_profile", fake_ensure)
+    monkeypatch.setattr(chat_params, "set_chat_params", fake_set_chat_params)
+    try:
+        store = ChatParamsPersonalityStore(FakePG())
+        doc = build_override(order_id="o1", directive_id="d1",
+                             core_text="характер", expires_at=2 ** 40,
+                             revision=1, chat_id=CHAT)
+        assert await store.apply(CHAT, doc)
+        assert ensured == [(CHAT, False)]
+        assert (await store.get(CHAT))["core_text"] == "характер"
+    finally:
+        chat_params.set_chat_params_cache(prev)
+
+
+def test_task_plan_prompt_is_registered_and_audit_visible():
+    """EVOL-016/§5: the compiler system prompt is a declared/versioned block."""
+    import pathlib
+
+    from services import prompt_registry as pr
+
+    pr.reset_cache()
+    spec = pr.block("shop.task_plan")
+    assert spec is not None
+    assert spec.code_source == \
+        "services.shop_task_plan.SHOP_TASK_PLAN_SYSTEM_PROMPT"
+    assert spec.scope == "code" and spec.pg_key is None
+    text = pr.factory_text("shop.task_plan")
+    assert text and len(text) == pr.factory_chars("shop.task_plan")
+    label, seal = pr.FACTORY_REVISION_SEALS["shop.task_plan"]
+    assert pr.FACTORY_REVISION_LABELS["shop.task_plan"] == label
+    assert seal == pr.sha12(text)
+
+    root = pathlib.Path(__file__).resolve().parent.parent
+    # The audit heuristic must actually SEE the constant (this is the exact
+    # gap R1-F2 found: a SYSTEM value whose first line was short).
+    every = pr.audit_unregistered_prompt_constants(
+        root, blocks=[], allowlist={})
+    assert any(p["attr"] == "SHOP_TASK_PLAN_SYSTEM_PROMPT"
+               for p in every), every
+    outside = pr.audit_unregistered_prompt_constants(root)
+    assert not any(p["attr"] == "SHOP_TASK_PLAN_SYSTEM_PROMPT"
+                   for p in outside), outside
+
+
+def test_shop_worker_timeout_hint_extends_for_task_compiler():
+    from services.shop_execution import ShopEffectRegistry
+    from services.shop_task_effect import TASK_EFFECT_TIMEOUT_SECONDS
+
+    async def handler(*args, **kwargs):      # pragma: no cover — identity only
+        return None
+
+    effects = ShopEffectRegistry()
+    effects.register(ProductKey.TASK, handler,
+                     timeout_seconds=TASK_EFFECT_TIMEOUT_SECONDS)
+    assert effects.timeout_for(ProductKey.TASK) == \
+        TASK_EFFECT_TIMEOUT_SECONDS > 30.0
+
+
+@pytest.mark.asyncio
+async def test_directive_executor_exposes_user_instruction_as_turn(tmp_path):
+    """Tool steps are the user's instruction, not an autonomous turn.
+
+    Paid/user-turn-gated tools (e.g. image generation) must see the trusted
+    source text so the existing action policy can authorize the step.
+    """
+    from services import managed_directives as md
+
+    stack = await Stack(tmp_path).init()
+    plan = _task_plan(
+        steps=[{"action": "tool", "tool": "generate_image",
+                "arguments": {"prompt": "cat"}}],
+        trigger={"kind": "at", "at": int(NOW.timestamp()) + 60},
+        preview={"what": "Сделай картинку кота"})
+    order, grant, ref = await _make_task(stack, plan)
+    seen = []
+
+    class Router:
+        async def dispatch(self, name, arguments, ctx):
+            seen.append((name, arguments, ctx))
+            return "OK"
+
+    executor = md.build_tool_executor(Router(), None)
+    runner = md.DirectiveRunner(stack.db, executor=executor, worker_id="q")
+    await runner.run_due(now=NOW.timestamp() + 61)
+    assert seen
+    _, _, ctx = seen[0]
+    assert ctx.query == "Сделай картинку кота"

@@ -2078,9 +2078,14 @@ def build_tool_executor(tool_router, bot, *, sender=None) -> Executor:
             if ctx.chat_id is None:
                 return {"ok": False,
                         "reason": REASON_DIRECTIVE_DELIVERY_UNAVAILABLE}
+            reply_to = _int_or_none(step.get("reply_to"))
+            if reply_to is None:
+                # The plan's confirmed reply target is the fallback; an
+                # addressed participant is not silently dropped.
+                reply_to = _int_or_none(
+                    (ctx.targets or {}).get("reply_to_message_id"))
             try:
-                sent = await sender(int(ctx.chat_id), text,
-                                    _int_or_none(step.get("reply_to")))
+                sent = await sender(int(ctx.chat_id), text, reply_to)
             except Exception:
                 logger.warning(
                     "[managed-directives] delivery failed | directive=%s | "
@@ -2099,8 +2104,13 @@ def build_tool_executor(tool_router, bot, *, sender=None) -> Executor:
             return {"ok": False, "reason": REASON_DIRECTIVE_STEP_INVALID}
         try:
             from services.tool_router import ToolContext
+            # The directive's source text is the owner's real instruction; it
+            # is the trusted turn signal the action policy uses to distinguish
+            # a user-authorized step from an autonomous one.  It is not model
+            # input and never comes from step arguments.
             tool_ctx = ToolContext(
-                ctx.chat_id, "", bot=bot, user_id=ctx.owner_user_id,
+                ctx.chat_id, ctx.source_text, bot=bot,
+                user_id=ctx.owner_user_id,
                 authorization_ref=ctx.grant_id)
             output = await tool_router.dispatch(
                 tool, dict(step.get("arguments") or {}), tool_ctx)

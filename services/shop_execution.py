@@ -188,9 +188,11 @@ class ShopEffectRegistry:
     def __init__(self) -> None:
         self._handlers: dict[ProductKey, EffectHandler] = {}
         self._supports: dict[ProductKey, set[str]] = {}
+        self._timeouts: dict[ProductKey, float] = {}
 
     def register(self, product_key: ProductKey | str,
-                 handler: EffectHandler) -> None:
+                 handler: EffectHandler,
+                 *, timeout_seconds: float | None = None) -> None:
         key = ProductKey(product_key)
         self._handlers[key] = handler
         supported = set()
@@ -198,6 +200,15 @@ class ShopEffectRegistry:
             if _handler_accepts(handler, name):
                 supported.add(name)
         self._supports[key] = supported
+        if timeout_seconds is not None:
+            try:
+                value = float(timeout_seconds)
+            except (TypeError, ValueError):
+                value = 0.0
+            if value > 0:
+                self._timeouts[key] = value
+            else:
+                self._timeouts.pop(key, None)
 
     def handler_for(
             self, product_key: ProductKey | str) -> EffectHandler | None:
@@ -211,7 +222,10 @@ class ShopEffectRegistry:
 
     def timeout_for(self, product_key: ProductKey | str) -> float | None:
         """Per-handler execution timeout hint (provider calls > global 30s)."""
-        handler = self.handler_for(product_key)
+        key = ProductKey(product_key)
+        if key in self._timeouts:
+            return self._timeouts[key]
+        handler = self.handler_for(key)
         raw = getattr(handler, "timeout_seconds", None)
         try:
             value = float(raw) if raw is not None else None
@@ -248,9 +262,11 @@ def default_effect_registry() -> ShopEffectRegistry:
 
 
 def register_effect(product_key: ProductKey | str,
-                    handler: EffectHandler) -> None:
+                    handler: EffectHandler,
+                    *, timeout_seconds: float | None = None) -> None:
     """Register a real product effect for the shop executor."""
-    _DEFAULT_EFFECTS.register(product_key, handler)
+    _DEFAULT_EFFECTS.register(product_key, handler,
+                              timeout_seconds=timeout_seconds)
 
 
 class ShopExecutionGrantsPort(Protocol):
@@ -285,6 +301,7 @@ class ShopOrderExecuteWorker:
                  executing_sweep_seconds: float = SHOP_EXECUTE_SWEEP_SECONDS,
                  heartbeat_interval_seconds: float | None = None,
                  instance_id: str | None = None,
+                 extra_maintainers: tuple | list = (),
                  now_fn=None) -> None:
         self._store = store
         self._orders = orders
@@ -299,6 +316,7 @@ class ShopOrderExecuteWorker:
         self._sweep_seconds = max(1.0, float(executing_sweep_seconds))
         self._heartbeat_interval = heartbeat_interval_seconds
         self.instance_id = str(instance_id or uuid.uuid4().hex)
+        self._extra_maintainers = tuple(extra_maintainers or ())
         self._stopped = False
         self._now_fn = now_fn or (lambda: datetime.now(timezone.utc))
         self._task: asyncio.Task | None = None
@@ -384,7 +402,14 @@ class ShopOrderExecuteWorker:
         """Bounded periodic recovery + sweep (вызывается loop'ом и тестами)."""
         adopted = await self.recover()
         swept = await self.sweep_executing()
-        return {"adopted": adopted, "swept": swept}
+        outcome = {"adopted": adopted, "swept": swept}
+        for index, maintainer in enumerate(self._extra_maintainers):
+            try:
+                outcome[f"extra_{index}"] = await maintainer()
+            except Exception:      # noqa: BLE001 — additive maintenance only
+                logger.warning("[shop] extra maintenance failed | index=%s",
+                               index, exc_info=True)
+        return outcome
 
     async def recover(self) -> list[str]:
         """Requeue own ``running`` jobs left by a previous process.
