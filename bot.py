@@ -326,6 +326,8 @@ _loop_lag_watchdog = None
 # EPIC-SHOP-01 — ref на refund-outbox worker (graceful cancel в on_shutdown).
 _shop_refund_task = None
 _shop_store_ref = None
+# SHOP-INTERFACE-LIFECYCLE-01: durable panel checkout drafts (schema v58).
+_shop_panel_store_ref = None
 # EPIC-SHOP-01 — consumer очереди shop_order_execute (durable effects).
 _shop_execute_worker = None
 # EPIC-LIVING-PERSONALITY §7/§8.1 — durable native-vote lifecycle.
@@ -388,8 +390,15 @@ async def _shop_worker_loop(store, orders, refund_api, service) -> None:
 
 async def _stop_shop_worker() -> None:
     global _shop_refund_task, _shop_store_ref, _shop_execute_worker
-    global _shop_vote_worker, _shop_vote_store_ref
+    global _shop_vote_worker, _shop_vote_store_ref, _shop_panel_store_ref
     global _avatar_store_ref, _avatar_lifecycle_ref
+    panel_store, _shop_panel_store_ref = _shop_panel_store_ref, None
+    if panel_store is not None:
+        try:
+            panel_store.close()
+        except Exception:      # noqa: BLE001 — shutdown не должен падать
+            logger.warning("[shop] panel draft store close failed",
+                           exc_info=True)
     vote_worker, _shop_vote_worker = _shop_vote_worker, None
     if vote_worker is not None:
         try:
@@ -440,7 +449,7 @@ async def on_startup():
     """
     global _runtime_sqlite_db, _loop_lag_watchdog, _shop_refund_task, _shop_store_ref
     global _avatar_store_ref, _avatar_lifecycle_ref
-    global _shop_execute_worker
+    global _shop_execute_worker, _shop_panel_store_ref
     # ── F-STALL-01: сторож задержек event loop. Только наблюдение: при лаге
     # снимает стеки всех потоков в одну WARNING-запись (антифлуд). Выключен
     # при LOOP_LAG_WARN_S=0; любая ошибка — fail-open, старт не роняем.
@@ -1139,6 +1148,13 @@ async def on_startup():
 
         _shop_store = _ShopStore(settings.DB_PATH)
         _shop_store_ref = _shop_store
+        # Durable panel checkout drafts: a visible preview survives /shop
+        # reopen and bot restart; callbacks resolve by draft token (v58).
+        from services.shop_panel_store import (
+            SQLitePanelDraftStore as _ShopPanelStore,
+        )
+        _shop_panel_store = _ShopPanelStore(settings.DB_PATH)
+        _shop_panel_store_ref = _shop_panel_store
         _shop_catalog = _ShopCatalog()
         _shop_grant_port = _ShopGrants(db)
         _shop_orders = _ShopOrders(_shop_store, _shop_catalog)
@@ -1266,7 +1282,7 @@ async def on_startup():
         # SHOP-NATIVE-PANEL: primary Telegram surface; the same ShopPaymentService,
         # without a second payment path, catalog or execution scheduler.
         from handlers.shop_panel import setup_shop_panel as _setup_shop_panel
-        _setup_shop_panel(_shop_service)
+        _setup_shop_panel(_shop_service, store=_shop_panel_store)
         # ── SHOP-AVATAR-SLICE (EPIC-LIVING-PERSONALITY §8.2-8.3) — begin ──
         if _avatar_store is not None and _avatar_assets is not None \
                 and _avatar_profile is not None:

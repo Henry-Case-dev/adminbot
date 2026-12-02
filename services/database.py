@@ -1922,6 +1922,14 @@ _SCHEMA_VERSION_IMAGE_CREDITS = 56
 # safe before v57 applies; after it applies, forward-fix or DB restore).
 _SCHEMA_VERSION_SHOP_AVATAR = 57
 # ── SHOP-AVATAR-SLICE — end ─────────────────────────────────────────────────
+# ── SHOP-INTERFACE-LIFECYCLE-01 (P0 «dead confirm») — begin ─────────────────
+# v58 — additive durable panel checkout drafts (`shop_panel_drafts`).  A
+# visible preview survives /shop reopen and bot restart; expiry never deletes
+# the row or typed text.  DDL lives in the owner module
+# `services.shop_panel_store`, this step only applies it.  Old code does not
+# read the table (cold revert safe); rollback: DROP table + user_version=57.
+_SCHEMA_VERSION_SHOP_PANEL_DRAFTS = 58
+# ── SHOP-INTERFACE-LIFECYCLE-01 — end ───────────────────────────────────────
 
 
 def _action_grants_module_available() -> bool:
@@ -3032,6 +3040,7 @@ class DatabaseService:
         from services import shop_votes  # v55: DDL голосований у владельца
         from services import image_credits  # v56: DDL кредитов у владельца
         from services import shop_avatar  # v57: DDL аватара у владельца
+        from services import shop_panel_store  # v58: DDL черновиков панели
         return [
             MigrationStep(1, "graphrag_v2",
                           lambda svc: svc._migrate_graphrag_v2()),
@@ -3365,6 +3374,13 @@ class DatabaseService:
                           "shop_avatar_v57",
                           lambda svc: svc._migrate_shop_avatar_v57()),
             # ── SHOP-AVATAR-SLICE — end ─────────────────────────────────────
+            # SHOP-INTERFACE-LIFECYCLE-01: v58 — durable panel checkout
+            # drafts.  Additive (`CREATE ... IF NOT EXISTS`), DDL in the owner
+            # module `services.shop_panel_store`, no existing row is changed.
+            MigrationStep(
+                _SCHEMA_VERSION_SHOP_PANEL_DRAFTS,
+                shop_panel_store.SHOP_PANEL_DRAFTS_MIGRATION_STEP_NAME,
+                lambda svc: svc._migrate_shop_panel_drafts_v58()),
         ]
 
     async def _guard_shop_requires_grants(self, current: int) -> None:
@@ -4293,6 +4309,23 @@ class DatabaseService:
         logger.info("[database] migration v57: avatar sessions/events ready")
         await self.db.execute(
             f"PRAGMA user_version = {_SCHEMA_VERSION_SHOP_AVATAR}")
+        await self.db.commit()
+
+    async def _migrate_shop_panel_drafts_v58(self) -> None:
+        """v58 (SHOP-INTERFACE-LIFECYCLE-01): durable panel checkout drafts.
+
+        Additive only: ``shop_panel_drafts`` + two indexes.  DDL lives in the
+        owner module ``services.shop_panel_store``; this step applies it
+        verbatim.  No existing table/row is changed, a repeat run is a no-op,
+        and old code does not read the table (cold revert safe).
+        """
+        from services import shop_panel_store
+        for statement in shop_panel_store.SHOP_PANEL_DRAFTS_DDL:
+            await self.db.execute(statement)
+        await self.db.commit()
+        logger.info("[database] migration v58: shop panel drafts ready")
+        await self.db.execute(
+            f"PRAGMA user_version = {_SCHEMA_VERSION_SHOP_PANEL_DRAFTS}")
         await self.db.commit()
 
     async def append_factcheck_run_stage(self, *, correlation_id: str,

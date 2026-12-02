@@ -45,14 +45,25 @@ shop_panel_router = Router(name="shop_panel")
 _panel_service: ShopPaymentService | None = None
 _sessions = panel.SessionStore()
 
+#: Callback kinds that address one durable draft by token.
+_SESSION_ACTIONS = frozenset({
+    "confirm", "edit", "cancel_session", "back", "intake_confirm",
+    "intake_edit", "intake_cancel", "resume", "refresh",
+})
+#: These actions are allowed to revive a superseded/expired draft.
+_RECOVERY_ACTIONS = frozenset({"resume", "refresh", "cancel_session"})
+
 
 class PanelUnavailable(Exception):
     """Магазин/каталог недоступен; текст уже человеческий."""
 
 
-def setup_shop_panel(service: ShopPaymentService) -> None:
-    global _panel_service
+def setup_shop_panel(service: ShopPaymentService,
+                     *, store=None) -> None:
+    """Wire the panel service and (in production) the durable draft store."""
+    global _panel_service, _sessions
     _panel_service = service
+    _sessions = store if store is not None else panel.SessionStore()
 
 
 def get_shop_panel_service() -> ShopPaymentService | None:
@@ -120,6 +131,78 @@ def _has_pending_session(message: types.Message) -> bool:
 
 
 # ---------------------------------------------------------------------------
+# durable draft resolution
+# ---------------------------------------------------------------------------
+def _lookup_any(token: str | None):
+    if not token:
+        return None
+    getter = getattr(_sessions, "by_token_any", None)
+    if callable(getter):
+        return getter(token)
+    # Fallback for an older in-memory store object.
+    for session in getattr(_sessions, "_items", {}).values():
+        if session.token == token:
+            return session
+    return None
+
+
+def _owned_session(token: str | None, chat_id: int, user_id: int):
+    """Return (session, status) where status is missing/foreign/ok."""
+    session = _lookup_any(token)
+    if session is None:
+        return None, "missing"
+    if (int(session.chat_id) != int(chat_id)
+            or int(session.user_id) != int(user_id)):
+        return session, "foreign"
+    return session, "ok"
+
+
+async def _show_superseded(callback, session) -> None:
+    await _edit_message(callback.message, panel.superseded_view(session))
+    await _answer(callback, "Оформление сохранено. Нажмите «Продолжить».")
+
+
+async def _show_expired(callback, session) -> None:
+    await _edit_message(callback.message, panel.expired_view(session))
+    await _answer(callback, "Оформление устарело, но данные сохранены. "
+                            "Нажмите «Обновить».")
+
+
+async def _show_cancelled(callback) -> None:
+    await _edit_message(callback.message, panel.cancelled_session_view())
+    await _answer(callback, "Оформление уже отменено.")
+
+
+def _owned_order(service: ShopPaymentService, order_id: str | None,
+                 user_id: int, chat_id: int):
+    """Order lookup used by both status cards; owner/chat checked."""
+    if not order_id:
+        return None
+    try:
+        order = service.orders.store.get(order_id)
+    except Exception:      # noqa: BLE001
+        return None
+    if order is None or int(order.buyer_user_id) != int(user_id):
+        return None
+    allowed = {int(value) for value in (order.chat_id, order.origin_chat_id)
+               if value is not None}
+    if (allowed and int(chat_id) not in allowed
+            and int(chat_id) != int(user_id)):
+        return None
+    return order
+
+
+async def _show_done_order(callback, service, session) -> None:
+    order = _owned_order(service, session.order_id,
+                         session.user_id, session.chat_id)
+    if order is not None:
+        await _edit_message(callback.message, panel.order_card_view(order))
+    else:
+        await _edit_message(callback.message, panel.cancelled_session_view())
+    await _answer(callback, "Заказ уже оформлен. Откройте «Мои покупки».")
+
+
+# ---------------------------------------------------------------------------
 # command
 # ---------------------------------------------------------------------------
 @shop_panel_router.message(Command("shop"), _is_bare_shop)
@@ -169,6 +252,34 @@ async def shop_panel_callback(callback: types.CallbackQuery) -> None:
     user_id = int(user.id)
     chat_id = int(chat.id)
     try:
+        if action.kind in _SESSION_ACTIONS:
+            session, status = _owned_session(action.token, chat_id, user_id)
+            if status == "missing":
+                await _answer(callback, "Кнопка устарела. Откройте /shop "
+                                        "заново.", alert=True)
+                return
+            if status == "foreign":
+                await _answer(callback, "Это оформление другого участника.",
+                              alert=True)
+                return
+            if (session.superseded
+                    and action.kind not in _RECOVERY_ACTIONS):
+                await _show_superseded(callback, session)
+                return
+            if (session.stage == "expired"
+                    and action.kind not in _RECOVERY_ACTIONS):
+                await _show_expired(callback, session)
+                return
+            if (session.stage == "cancelled"
+                    and action.kind not in _RECOVERY_ACTIONS):
+                await _show_cancelled(callback)
+                return
+    except Exception:      # noqa: BLE001 — draft store unavailable
+        logger.warning("[shop-panel] draft lookup failed", exc_info=True)
+        await _answer(callback, "Не получилось. Попробуйте ещё раз.",
+                      alert=True)
+        return
+    try:
         if action.kind == "home":
             await _handle_home(callback, service, user_id, chat_id)
         elif action.kind == "product":
@@ -189,6 +300,12 @@ async def shop_panel_callback(callback: types.CallbackQuery) -> None:
         elif action.kind == "back":
             await _handle_back(callback, service, user_id, chat_id,
                                action.token)
+        elif action.kind in ("resume", "refresh"):
+            await _handle_recover(callback, service, user_id, chat_id,
+                                  action.token)
+        elif action.kind == "order_refresh":
+            await _handle_order_refresh(callback, service, user_id, chat_id,
+                                        action.order_id)
         elif action.kind == "intake_confirm":
             await _handle_intake_confirm(callback, service, user_id, chat_id,
                                          action.token)
@@ -287,6 +404,9 @@ async def _handle_start(callback, service, user_id: int, chat_id: int,
             await _answer(callback, "Оформление уже открыто. Продолжите "
                                     "в сообщении выше.")
             return
+    had_draft = bool(existing is not None and (
+        existing.description or existing.image_file_id
+        or existing.stage in ("preview", "intake_preview")))
     if key in panel.SEMANTIC_PRODUCTS:
         stage = "awaiting_description"
     elif panel.needs_image(key):
@@ -307,7 +427,10 @@ async def _handle_start(callback, service, user_id: int, chat_id: int,
         await _answer(callback, "Не удалось открыть оформление. "
                                 "Попробуйте ещё раз.", alert=True)
         return
-    await _answer(callback)
+    await _answer(
+        callback,
+        ("Предыдущее оформление сохранено: вернуться к нему можно кнопкой "
+         "в старом сообщении." if had_draft else None))
 
 
 # ---------------------------------------------------------------------------
@@ -333,6 +456,7 @@ async def shop_panel_pending_input(message: types.Message) -> None:
             return
         session.description = text
         session.stage = "preview"
+        _sessions.save(session)
         await _render_session_preview(message, session, mention=False)
         return
     if session.stage == "awaiting_image":
@@ -343,6 +467,7 @@ async def shop_panel_pending_input(message: types.Message) -> None:
             return
         session.image_file_id = file_id
         session.stage = "preview"
+        _sessions.save(session)
         await _render_session_preview(message, session, mention=False)
 
 
@@ -402,6 +527,7 @@ async def _handle_intake_describe(message, session: panel.PanelSession,
         # Пользователь ответил на уточняющий вопрос бота, а не на цель:
         # сохраняем исходный реальный reply target между уточнениями.
         reply = _session_reply_target(session)
+    session.description = text
     try:
         outcome = await intake.describe(
             user_id=session.user_id, chat_id=session.chat_id,
@@ -425,6 +551,7 @@ async def _handle_intake_describe(message, session: panel.PanelSession,
         session.order_id = outcome.order_id or None
     else:
         session.stage = "intake_error"
+    _sessions.save(session)
     await _edit_session_message(message, session,
                                 panel.intake_view(session, outcome))
 
@@ -436,6 +563,9 @@ async def _handle_intake_confirm(callback, service, user_id: int,
         await _answer(callback, "Оформление устарело. Откройте /shop заново.",
                       alert=True)
         return
+    if session.stage == "done":
+        await _show_done_order(callback, service, session)
+        return
     if session.stage == "submitting":
         await _answer(callback, "Уже оформляю заказ.")
         return
@@ -443,25 +573,32 @@ async def _handle_intake_confirm(callback, service, user_id: int,
     if intake is None or not session.intake_session_id:
         await _answer(callback, "Сервис предложений недоступен.", alert=True)
         return
+    if not _sessions.claim_confirm(session.token):
+        await _answer(callback, "Уже оформляю заказ.")
+        return
     session.stage = "submitting"
     try:
         outcome = await intake.confirm(
             user_id=user_id, chat_id=chat_id,
             session_id=session.intake_session_id)
     except Exception:      # noqa: BLE001
+        _sessions.release_claim(session.token)
         session.stage = "intake_preview"
         logger.warning("[shop-panel] intake confirm failed", exc_info=True)
         await _answer(callback, "Не удалось создать покупку. "
                                 "Звёзды не списаны.", alert=True)
         return
     if outcome.status == INTAKE_PURCHASED:
+        _sessions.mark_done(session.token, outcome.order_id or None)
         session.stage = "done"
         session.order_id = outcome.order_id or None
     elif outcome.status in (INTAKE_UNAVAILABLE, INTAKE_EXPIRED,
                             INTAKE_NOT_OWNER):
         session.stage = "intake_error"
+        _sessions.save(session)
     else:
         session.stage = "intake_preview"
+        _sessions.save(session)
     await _edit_session_message(callback.bot, session,
                                 panel.intake_view(session, outcome))
     await _answer(callback, outcome.text[:190] if outcome.text else None,
@@ -474,6 +611,9 @@ async def _handle_intake_edit(callback, service, user_id: int, chat_id: int,
     if session is None:
         await _answer(callback, "Оформление устарело. Откройте /shop заново.",
                       alert=True)
+        return
+    if session.stage == "done":
+        await _show_done_order(callback, service, session)
         return
     intake = _get_intake()
     if intake is None or not session.intake_session_id:
@@ -489,6 +629,7 @@ async def _handle_intake_edit(callback, service, user_id: int, chat_id: int,
         await _answer(callback, "Предложение уже нельзя изменить.", alert=True)
         return
     session.stage = "awaiting_description"
+    _sessions.save(session)
     await _edit_session_message(callback.bot, session,
                                 panel.intake_view(session, outcome))
     await _answer(callback)
@@ -500,6 +641,10 @@ async def _handle_intake_cancel(callback, user_id: int, chat_id: int,
     if session is None:
         await _answer(callback, "Оформление уже отменено.")
         return
+    if session.stage == "done":
+        await _answer(callback, "Заказ уже оформлен. Откройте «Мои покупки».",
+                      alert=True)
+        return
     intake = _get_intake()
     if intake is not None and session.intake_session_id:
         try:
@@ -507,8 +652,8 @@ async def _handle_intake_cancel(callback, user_id: int, chat_id: int,
                                 session_id=session.intake_session_id)
         except Exception:      # noqa: BLE001
             logger.info("[shop-panel] intake cancel failed", exc_info=True)
-    _sessions.pop(chat_id, user_id)
-    await _edit_session_message(callback.bot, session,
+    cancelled = _sessions.cancel(session.token) or session
+    await _edit_session_message(callback.bot, cancelled,
                                 panel.cancelled_session_view())
     await _answer(callback)
 
@@ -519,6 +664,9 @@ async def _handle_back(callback, service, user_id: int, chat_id: int,
     if session is None:
         await _answer(callback, "Оформление устарело. Откройте /shop заново.",
                       alert=True)
+        return
+    if session.stage == "done":
+        await _show_done_order(callback, service, session)
         return
     if session.product_key in INTAKE_PRODUCTS and session.intake_session_id:
         intake = _get_intake()
@@ -590,18 +738,24 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
         await _handle_intake_confirm(callback, service, user_id, chat_id,
                                      token)
         return
-    if session.stage == "submitting":
-        await _answer(callback, "Уже оформляю заказ.")
-        return
     if session.stage == "done":
-        await _answer(callback, "Заказ уже оформлен. Откройте «Мои покупки».",
-                      alert=True)
+        await _show_done_order(callback, service, session)
         return
+    if session.stage == "submitting":
+        if _sessions.release_stale_claim(session.token, seconds=120):
+            session = _sessions.by_token(session.token, chat_id, user_id) \
+                or session
+        else:
+            await _answer(callback, "Уже оформляю заказ.")
+            return
     if session.stage == "awaiting_image":
         await _answer(callback, "Сначала пришлите изображение.")
         return
     if session.stage == "awaiting_description":
         await _answer(callback, "Сначала опишите действие обычным сообщением.")
+        return
+    if session.stage == "expired":
+        await _show_expired(callback, session)
         return
     if session.stage != "preview":
         await _answer(callback, "Оформление устарело. Откройте /shop заново.",
@@ -628,6 +782,14 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
             await _answer(callback, "Услуга временно недоступна. "
                                     "Звёзды не списаны.", alert=True)
         return
+    # CAS on the durable draft: only one confirm may create an order.
+    if not _sessions.claim_confirm(session.token):
+        fresh = _sessions.by_token(session.token, chat_id, user_id)
+        if fresh is not None and fresh.stage == "done":
+            await _show_done_order(callback, service, fresh)
+        else:
+            await _answer(callback, "Уже оформляю заказ.")
+        return
     session.stage = "submitting"
     session.duration_seconds = int(offer.duration_seconds)
     try:
@@ -637,6 +799,7 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
             duration_seconds=session.duration_seconds,
             target=panel.session_target(session))
     except Exception as exc:      # noqa: BLE001 — no stack trace to chat
+        _sessions.release_claim(session.token)
         session.stage = "preview"
         message = panel.checkout_error_text(exc)
         retry_view, _, _ = await panel.preview_for_session(service, session)
@@ -647,6 +810,7 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
         await _edit_session_message(callback.bot, session, retry_view)
         await _answer(callback, message, alert=True)
         return
+    _sessions.mark_done(session.token, result.order.order_id)
     session.stage = "done"
     session.order_id = result.order.order_id
     await _edit_session_message(callback.bot, session,
@@ -662,8 +826,7 @@ async def _handle_edit(callback, service, user_id: int, chat_id: int,
                       alert=True)
         return
     if session.stage == "done":
-        await _answer(callback, "Заказ уже оформлен. Откройте «Мои покупки».",
-                      alert=True)
+        await _show_done_order(callback, service, session)
         return
     if session.product_key in INTAKE_PRODUCTS:
         await _handle_intake_edit(callback, service, user_id, chat_id, token)
@@ -671,6 +834,7 @@ async def _handle_edit(callback, service, user_id: int, chat_id: int,
     session.stage = ("awaiting_image"
                      if session.product_key is ProductKey.AVATAR
                      else "awaiting_description")
+    _sessions.save(session)
     await _edit_session_message(callback.bot, session,
                                 panel.prompt_view(session))
     await _answer(callback)
@@ -682,38 +846,99 @@ async def _handle_cancel_session(callback, user_id: int, chat_id: int,
     if session is None:
         await _answer(callback, "Оформление уже отменено.")
         return
+    if session.stage == "done":
+        await _answer(callback, "Заказ уже оформлен. Откройте «Мои покупки».",
+                      alert=True)
+        return
     if session.product_key in INTAKE_PRODUCTS:
         await _handle_intake_cancel(callback, user_id, chat_id, token)
         return
-    _sessions.pop(chat_id, user_id)
-    await _edit_session_message(callback.bot, session,
+    cancelled = _sessions.cancel(session.token) or session
+    await _edit_session_message(callback.bot, cancelled,
                                 panel.cancelled_session_view())
+    await _answer(callback)
+
+
+async def _handle_recover(callback, service, user_id: int, chat_id: int,
+                          token: str | None) -> None:
+    """«Продолжить»/«Обновить»: revive a superseded/expired durable draft."""
+    session = _sessions.by_token(token or "", chat_id, user_id)
+    if session is None:
+        await _answer(callback, "Оформление устарело. Откройте /shop заново.",
+                      alert=True)
+        return
+    if session.stage == "done":
+        await _show_done_order(callback, service, session)
+        return
+    if session.stage == "cancelled":
+        await _show_cancelled(callback)
+        return
+    session = _sessions.activate(session.token) or session
+    if session.stage == "expired":
+        if session.product_key in panel.SEMANTIC_PRODUCTS:
+            session.stage = ("preview" if session.description
+                             else "awaiting_description")
+        elif panel.needs_image(session.product_key):
+            session.stage = ("preview" if session.image_file_id
+                             else "awaiting_image")
+        else:
+            session.stage = "preview"
+        _sessions.save(session)
+    if session.stage in ("awaiting_description", "awaiting_image"):
+        await _edit_session_message(callback.bot, session,
+                                    panel.prompt_view(session))
+        await _answer(callback, "Продолжаем оформление.")
+        return
+    if session.product_key in INTAKE_PRODUCTS and not session.intake_session_id:
+        session.stage = "awaiting_description"
+        _sessions.save(session)
+        await _edit_session_message(callback.bot, session,
+                                    panel.prompt_view(session))
+        await _answer(callback, "Опишите действие ещё раз одним сообщением.")
+        return
+    if session.product_key in INTAKE_PRODUCTS and session.intake_session_id:
+        intake = _get_intake()
+        outcome = None
+        if intake is not None:
+            try:
+                outcome = intake.session_view(
+                    user_id=user_id, chat_id=chat_id,
+                    session_id=session.intake_session_id)
+            except Exception:      # noqa: BLE001
+                outcome = None
+        if outcome is not None and outcome.status == INTAKE_PREVIEW:
+            session.stage = "intake_preview"
+            _sessions.save(session)
+            await _edit_session_message(callback.bot, session,
+                                        panel.intake_view(session, outcome))
+            await _answer(callback, "Оформление обновлено.")
+            return
+        session.stage = "awaiting_description"
+        _sessions.save(session)
+        await _edit_session_message(callback.bot, session,
+                                    panel.prompt_view(session))
+        await _answer(callback, "Опишите действие ещё раз одним сообщением.")
+        return
+    ok = await _render_session_preview(callback, session, mention=False)
+    await _answer(callback,
+                  "Оформление обновлено." if ok else
+                  "Не удалось обновить. Попробуйте позже.", alert=not ok)
+
+
+async def _handle_order_refresh(callback, service, user_id: int, chat_id: int,
+                                order_id: str | None) -> None:
+    """Edit the same order message with the current read-only status."""
+    order = _owned_order(service, order_id, user_id, chat_id)
+    if order is None:
+        await _answer(callback, "Заказ не найден.", alert=True)
+        return
+    await _edit_message(callback.message, panel.order_card_view(order))
     await _answer(callback)
 
 
 # ---------------------------------------------------------------------------
 # personal surfaces
 # ---------------------------------------------------------------------------
-def _owned_order(service: ShopPaymentService, order_id: str | None,
-                 user_id: int, chat_id: int):
-    if not order_id:
-        return None
-    try:
-        order = service.orders.store.get(order_id)
-    except Exception:      # noqa: BLE001
-        return None
-    if order is None or int(order.buyer_user_id) != int(user_id):
-        return None
-    allowed = {int(value) for value in (order.chat_id, order.origin_chat_id)
-               if value is not None}
-    # Личная поверхность (ЛС покупателя) допустима без принудительного
-    # перехода в неё; групповая проверка остаётся строгой.
-    if (allowed and int(chat_id) not in allowed
-            and int(chat_id) != int(user_id)):
-        return None
-    return order
-
-
 async def _handle_status(callback, service, user_id: int, chat_id: int,
                          order_id: str | None) -> None:
     order = _owned_order(service, order_id, user_id, chat_id)
@@ -928,6 +1153,7 @@ async def _send_session_message(callback, session: panel.PanelSession,
                            exc_info=True)
             return False
     session.session_message_id = getattr(sent, "message_id", None)
+    _sessions.save(session)
     return True
 
 
@@ -993,6 +1219,8 @@ async def _render_session_preview(target, session: panel.PanelSession, *,
             panel.unavailable_session_view(session, error or "товар недоступен"))
     if offer is not None:
         session.duration_seconds = int(offer.duration_seconds)
+    session.preview_text = view.text
+    _sessions.save(session)
     return await _edit_session_message(target, session, view)
 
 

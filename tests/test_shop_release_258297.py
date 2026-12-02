@@ -93,7 +93,9 @@ async def test_fresh_database_applies_54_55_56_57_in_order_once(tmp_path):
     try:
         with sqlite3.connect(path) as conn:
             version = conn.execute("PRAGMA user_version").fetchone()[0]
-        assert version == 57
+        # Later additive migrations may follow v57; the 54->57 chain below
+        # still has to apply exactly once.
+        assert version >= 57
         versions = [v for v, _ in _steps(path)]
         assert [v for v in versions if v in (54, 55, 56, 57)] == \
             [54, 55, 56, 57]
@@ -140,7 +142,7 @@ async def test_production_like_v54_copy_upgrades_to_57_once_and_preserves(tmp_pa
     await upgraded.initialize()
     try:
         with sqlite3.connect(path) as conn:
-            assert conn.execute("PRAGMA user_version").fetchone()[0] == 57
+            assert conn.execute("PRAGMA user_version").fetchone()[0] >= 57
             assert conn.execute(
                 "SELECT value FROM release_marker").fetchone()[0] == "keep-me"
         tables, _ = _objects(path)
@@ -178,7 +180,7 @@ async def test_v52_copy_upgrades_through_53_54_55_56_57(tmp_path):
     await upgraded.initialize()
     try:
         with sqlite3.connect(path) as conn:
-            assert conn.execute("PRAGMA user_version").fetchone()[0] == 57
+            assert conn.execute("PRAGMA user_version").fetchone()[0] >= 57
         versions = [v for v, _ in _steps(path)]
         for version in (53, 54, 55, 56, 57):
             assert versions.count(version) == 1
