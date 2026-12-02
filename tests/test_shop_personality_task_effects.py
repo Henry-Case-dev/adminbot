@@ -11,11 +11,12 @@ and only replace Telegram/LLM edges.  They are contract tests:
 """
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from services import managed_directives, prompt_composer
+from services import managed_directives, prompt_composer, shop_panel
 from services.action_grants import (
     SCOPE_GLOBAL,
     engage_emergency_stop,
@@ -32,7 +33,12 @@ from services.shop_catalog import (
     ViewerContext,
 )
 from services.shop_grants import ActionGrantsPort
-from services.shop_orders import OrderService, OrderStatus
+from services.shop_orders import (
+    ACTIVE_SESSION_CANCELLED_REASON,
+    OrderService,
+    OrderStatus,
+    active_session_cancelled,
+)
 from services.shop_personality_effect import (
     ChatParamsPersonalityStore,
     PersonalityEffect,
@@ -660,6 +666,224 @@ async def test_deliver_uses_confirmed_reply_target(tmp_path):
 
 
 @pytest.mark.asyncio
+async def test_delivered_zero_duration_task_is_live_until_directive_cancel(
+        tmp_path):
+    """F1 durable probe: срок 0, но живая directive делает задачу stoppable."""
+    stack = await Stack(tmp_path).init()
+    plan = _task_plan(
+        steps=[{"action": "deliver", "text": "готово завтра"}],
+        trigger={"kind": "at", "at": int(NOW.timestamp()) + 86400},
+        limits={"max_runs": 1})
+    order, _grant, ref = await _make_task(stack, plan)
+    delivered = stack.orders.mark_delivered(
+        order.order_id, expected_version=order.version,
+        idempotency_key="deliver-live", execution_ref=ref, now=NOW)
+    effect = TaskEffect(db=stack.db, now_fn=lambda: NOW)
+
+    assert delivered.quote.duration_seconds == 0
+    assert await effect.session_live(delivered) is True
+    # Старая эвристика по сроку заказа задачу не видит.
+    assert shop_panel.active_orders([delivered]) == []
+    assert shop_panel.stoppable_session(delivered) is False
+
+    assert await effect.cancel(
+        delivered, actor_user_id=BUYER, actor_source="shop_panel",
+        reason=ACTIVE_SESSION_CANCELLED_REASON)
+    assert await effect.session_live(delivered) is False
+    directive = await managed_directives.get_directive(
+        stack.db, _directive_id(ref))
+    assert directive is not None
+    assert directive.state == managed_directives.STATE_CANCELLED
+
+    closed = stack.orders.cancel_active_session(
+        delivered.order_id, expected_version=delivered.version,
+        idempotency_key="panel-stop")
+    assert active_session_cancelled(closed) is True
+    assert shop_panel.status_text(closed) == "Отменено"
+    # Идемпотентный повтор со старым expected_version не мутирует заказ.
+    again = stack.orders.cancel_active_session(
+        delivered.order_id, expected_version=delivered.version,
+        idempotency_key="panel-stop-2")
+    assert again.version == closed.version
+
+
+@pytest.mark.asyncio
+async def test_executing_task_without_live_directive_allows_generic_cancel(
+        tmp_path):
+    """F2 durable probe: окно до directive не блокирует отмену заказа."""
+    stack = await Stack(tmp_path).init()
+    plan = _task_plan(
+        steps=[{"action": "deliver", "text": "готово"}],
+        trigger={"kind": "at", "at": int(NOW.timestamp()) + 60})
+    target = {"text": "delay", "plan": plan}
+    order, _grant = await stack.order(
+        ProductKey.TASK, target=target, duration=0)
+    effect = TaskEffect(db=stack.db, now_fn=lambda: NOW)
+    assert await effect.session_live(order) is False
+    cancelled = stack.orders.cancel(
+        order.order_id, expected_version=order.version,
+        idempotency_key="no-directive-cancel",
+        reason="buyer_cancelled_from_panel", now=NOW)
+    assert cancelled.status is OrderStatus.CANCELLED
+
+
+class _FlakyClearOverrides(MemoryOverrides):
+    def __init__(self):
+        super().__init__()
+        self.fail_clear = True
+
+    async def clear(self, chat_id, **kwargs):
+        if self.fail_clear:
+            return False
+        return await super().clear(chat_id, **kwargs)
+
+
+@pytest.mark.asyncio
+async def test_personality_cancel_reports_failure_while_overlay_survives(
+        tmp_path):
+    """F3 durable probe: сбой clear() не считается успешной остановкой."""
+    stack = await Stack(tmp_path).init()
+    overrides = _FlakyClearOverrides()
+    order, grant = await stack.order(
+        ProductKey.PERSONALITY, target={"text": "Говори как пират"},
+        duration=3600)
+    effect = PersonalityEffect(
+        db=stack.db, overrides=overrides, now_fn=lambda: NOW)
+    ref = await effect.handler(
+        order, grant_id=grant, job_id="job", action_key="act")
+    order = replace(order, execution_ref=ref)
+
+    assert await effect.session_live(order) is True
+    assert await effect.cancel(
+        order, actor_user_id=BUYER, actor_source="shop_panel",
+        reason=ACTIVE_SESSION_CANCELLED_REASON) is False
+    assert await overrides.get(CHAT) is not None
+    directive = await managed_directives.get_directive(
+        stack.db, ref.split(":", 1)[1])
+    assert directive.state == managed_directives.STATE_CANCELLED
+    # Directive терминальна, но overlay жив → повторная отмена разрешена.
+    assert await effect.session_live(order) is True
+
+    overrides.fail_clear = False
+    assert await effect.cancel(
+        order, actor_user_id=BUYER, actor_source="shop_panel",
+        reason=ACTIVE_SESSION_CANCELLED_REASON) is True
+    assert await overrides.get(CHAT) is None
+    assert await effect.session_live(order) is False
+
+
+@pytest.mark.asyncio
+async def test_task_cancel_during_compilation_creates_no_directive(tmp_path):
+    """F2 race: cancel while the compiler is held → no live directive."""
+    import asyncio
+
+    from services.shop_execution import ShopEffectFailed
+
+    stack = await Stack(tmp_path).init()
+
+    class GateCompiler:
+        def __init__(self):
+            self.entered = asyncio.Event()
+            self.release = asyncio.Event()
+
+        async def __call__(self, *, order, text):
+            self.entered.set()
+            await self.release.wait()
+            return _task_plan(
+                steps=[{"action": "deliver", "text": "поздно"}],
+                trigger={"kind": "at", "at": int(NOW.timestamp()) + 60},
+                limits={"max_runs": 1})
+
+    compiler = GateCompiler()
+    order, grant = await stack.order(
+        ProductKey.TASK, target={"text": "поздно"}, duration=0)
+    effect = TaskEffect(
+        db=stack.db, compiler=compiler, now_fn=lambda: NOW,
+        order_reader=stack.store.get)
+    running = asyncio.create_task(effect.handler(
+        order, grant_id=grant, job_id="job", action_key="act"))
+    await asyncio.wait_for(compiler.entered.wait(), timeout=2)
+    cancelled = stack.orders.cancel(
+        order.order_id, expected_version=order.version,
+        idempotency_key="race-cancel", reason="buyer_cancelled", now=NOW)
+    assert cancelled.status is OrderStatus.CANCELLED
+    compiler.release.set()
+    with pytest.raises(ShopEffectFailed) as err:
+        await asyncio.wait_for(running, timeout=5)
+    assert err.value.reason_code == "order_not_executing"
+    assert await _count_directives(stack.db) == 0
+
+
+@pytest.mark.asyncio
+async def test_task_cancel_between_create_and_delivery_stops_directive(tmp_path):
+    """F2 narrow window: cancel after create → directive is cancelled."""
+    from services.shop_execution import ShopEffectFailed
+
+    stack = await Stack(tmp_path).init()
+    plan = _task_plan(
+        steps=[{"action": "deliver", "text": "поздно"}],
+        trigger={"kind": "at", "at": int(NOW.timestamp()) + 60},
+        limits={"max_runs": 1})
+    order, grant = await stack.order(
+        ProductKey.TASK, target={"text": "поздно", "plan": plan}, duration=0)
+
+    class SequenceReader:
+        def __init__(self):
+            self.calls = 0
+
+        def __call__(self, order_id):
+            self.calls += 1
+            base = stack.store.get(order_id)
+            status = (OrderStatus.CANCELLED if self.calls >= 3
+                      else OrderStatus.EXECUTING)
+            return replace(base, status=status)
+
+    reader = SequenceReader()
+    effect = TaskEffect(db=stack.db, now_fn=lambda: NOW, order_reader=reader)
+    with pytest.raises(ShopEffectFailed) as err:
+        await effect.handler(order, grant_id=grant, job_id="job",
+                             action_key="act")
+    assert err.value.reason_code == "order_not_executing"
+    rows = await managed_directives.list_directives(stack.db)
+    assert rows and rows[0].state == managed_directives.STATE_CANCELLED
+
+
+@pytest.mark.asyncio
+async def test_personality_cancel_between_apply_and_delivery_clears_overlay(
+        tmp_path):
+    """F2 narrow window for personality: directive cancelled + overlay gone."""
+    from services.shop_execution import ShopEffectFailed
+
+    stack = await Stack(tmp_path).init()
+    order, grant = await stack.order(
+        ProductKey.PERSONALITY, target={"text": "Говори как пират"},
+        duration=3600)
+
+    class SequenceReader:
+        def __init__(self):
+            self.calls = 0
+
+        def __call__(self, order_id):
+            self.calls += 1
+            base = stack.store.get(order_id)
+            status = (OrderStatus.CANCELLED if self.calls >= 3
+                      else OrderStatus.EXECUTING)
+            return replace(base, status=status)
+
+    reader = SequenceReader()
+    effect = PersonalityEffect(
+        db=stack.db, overrides=stack.overrides, now_fn=lambda: NOW,
+        order_reader=reader)
+    with pytest.raises(ShopEffectFailed) as err:
+        await effect.handler(order, grant_id=grant, job_id="job",
+                             action_key="act")
+    assert err.value.reason_code == "order_not_executing"
+    assert await stack.overrides.get(CHAT) is None
+    rows = await managed_directives.list_directives(stack.db)
+    assert rows and rows[0].state == managed_directives.STATE_CANCELLED
+
+
+@pytest.mark.asyncio
 async def test_task_cancel_revocation_and_emergency_stop_stop_execution(
         tmp_path):
     stack = await Stack(tmp_path).init()
@@ -862,6 +1086,134 @@ async def test_personality_effect_runs_through_real_worker(tmp_path, monkeypatch
         worker.close()
         await stack.db.close()
         stack.store.close()
+
+
+@pytest.mark.asyncio
+async def test_worker_cancels_personality_when_cancel_lands_in_checkpoint(
+        tmp_path):
+    """Cancel during the worker checkpoints still clears the live overlay."""
+    from services.shop_execution import CHECKPOINT_EFFECT_DONE
+
+    stack = await Stack(tmp_path).init()
+    order, grant = await stack.order(
+        ProductKey.PERSONALITY, target={"text": "Говори как пират"},
+        duration=3600)
+    queue, effects, worker = await _worker_stack(stack)
+    effect = PersonalityEffect(
+        db=stack.db, overrides=stack.overrides, now_fn=lambda: NOW,
+        order_reader=stack.store.get)
+    effects.register(ProductKey.PERSONALITY, effect.handler,
+                     cancel=effect.cancel)
+    original = worker._save_checkpoint
+    state = {"cancelled": False}
+
+    async def cancel_in_checkpoint(job_id, cursor, fencing_token):
+        if cursor == CHECKPOINT_EFFECT_DONE and not state["cancelled"]:
+            fresh = stack.store.get(order.order_id)
+            stack.orders.cancel(
+                fresh.order_id, expected_version=fresh.version,
+                idempotency_key="race-checkpoint", reason="buyer_cancelled",
+                now=NOW)
+            state["cancelled"] = True
+        return await original(job_id, cursor, fencing_token)
+
+    worker._save_checkpoint = cancel_in_checkpoint
+    try:
+        assert await queue.enqueue(stack.store.get(order.order_id), grant)
+        results = await worker.tick()
+        assert state["cancelled"] is True
+        assert results and results[0].status == "failed"
+        assert stack.store.get(order.order_id).status is OrderStatus.CANCELLED
+        rows = await managed_directives.list_directives(stack.db)
+        assert rows and rows[0].state == managed_directives.STATE_CANCELLED
+        assert await stack.overrides.get(CHAT) is None
+    finally:
+        worker.close()
+
+
+@pytest.mark.asyncio
+async def test_worker_cancels_task_when_cancel_lands_in_checkpoint(tmp_path):
+    stack = await Stack(tmp_path).init()
+    plan = _task_plan(
+        steps=[{"action": "deliver", "text": "поздно"}],
+        trigger={"kind": "at", "at": int(NOW.timestamp()) + 60},
+        limits={"max_runs": 1})
+    order, grant = await stack.order(
+        ProductKey.TASK, target={"text": "поздно", "plan": plan}, duration=0)
+    queue, effects, worker = await _worker_stack(stack)
+    effect = TaskEffect(
+        db=stack.db, now_fn=lambda: NOW, order_reader=stack.store.get)
+    effects.register(ProductKey.TASK, effect.handler, cancel=effect.cancel)
+    original = worker._save_checkpoint
+    state = {"cancelled": False}
+
+    async def cancel_in_checkpoint(job_id, cursor, fencing_token):
+        if cursor.startswith("effect_pending:") and not state["cancelled"]:
+            fresh = stack.store.get(order.order_id)
+            stack.orders.cancel(
+                fresh.order_id, expected_version=fresh.version,
+                idempotency_key="race-checkpoint", reason="buyer_cancelled",
+                now=NOW)
+            state["cancelled"] = True
+        return await original(job_id, cursor, fencing_token)
+
+    worker._save_checkpoint = cancel_in_checkpoint
+    try:
+        assert await queue.enqueue(stack.store.get(order.order_id), grant)
+        results = await worker.tick()
+        assert state["cancelled"] is True
+        assert results and results[0].status == "failed"
+        assert stack.store.get(order.order_id).status is OrderStatus.CANCELLED
+        rows = await managed_directives.list_directives(stack.db)
+        assert rows and rows[0].state == managed_directives.STATE_CANCELLED
+        executor = RecordingExecutor()
+        runner = managed_directives.DirectiveRunner(
+            stack.db, executor=executor, worker_id="race")
+        await runner.run_due(now=NOW.timestamp() + 3600)
+        assert executor.calls == []
+    finally:
+        worker.close()
+
+
+@pytest.mark.asyncio
+async def test_worker_cancels_task_cancelled_inside_handler_checkpoint(
+        tmp_path):
+    """Cancel during the handler's own produced-checkpoint is fenced there."""
+    stack = await Stack(tmp_path).init()
+    plan = _task_plan(
+        steps=[{"action": "deliver", "text": "поздно"}],
+        trigger={"kind": "at", "at": int(NOW.timestamp()) + 60},
+        limits={"max_runs": 1})
+    order, grant = await stack.order(
+        ProductKey.TASK, target={"text": "поздно", "plan": plan}, duration=0)
+    queue, effects, worker = await _worker_stack(stack)
+    effect = TaskEffect(
+        db=stack.db, now_fn=lambda: NOW, order_reader=stack.store.get)
+    effects.register(ProductKey.TASK, effect.handler, cancel=effect.cancel)
+    original = worker._save_checkpoint
+    state = {"cancelled": False}
+
+    async def cancel_in_checkpoint(job_id, cursor, fencing_token):
+        if cursor.startswith("effect_produced:") and not state["cancelled"]:
+            fresh = stack.store.get(order.order_id)
+            stack.orders.cancel(
+                fresh.order_id, expected_version=fresh.version,
+                idempotency_key="race-produced", reason="buyer_cancelled",
+                now=NOW)
+            state["cancelled"] = True
+        return await original(job_id, cursor, fencing_token)
+
+    worker._save_checkpoint = cancel_in_checkpoint
+    try:
+        assert await queue.enqueue(stack.store.get(order.order_id), grant)
+        results = await worker.tick()
+        assert state["cancelled"] is True
+        assert results and results[0].status == "failed"
+        assert stack.store.get(order.order_id).status is OrderStatus.CANCELLED
+        rows = await managed_directives.list_directives(stack.db)
+        assert rows and rows[0].state == managed_directives.STATE_CANCELLED
+    finally:
+        worker.close()
 
 
 @pytest.mark.asyncio

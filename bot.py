@@ -1212,17 +1212,21 @@ async def on_startup():
             return await _tool_schemas.active_tools_for_chat(
                 chat_id, image_generation_enabled=image_on)
 
-        _personality_effect = _build_personality_effect(db=db, pg=_shop_pg)
+        _personality_effect = _build_personality_effect(
+            db=db, pg=_shop_pg, order_reader=_shop_orders.store.get)
         _task_effect = _build_task_effect(
             db=db,
             compiler=_build_task_compiler(
-                _llm_client, tools_provider=_shop_task_tools))
+                _llm_client, tools_provider=_shop_task_tools),
+            order_reader=_shop_orders.store.get)
         _set_personality_effect(_personality_effect)
         _set_task_effect(_task_effect)
         _shop_register(_ShopProductKey.PERSONALITY,
-                       _personality_effect.handler)
+                       _personality_effect.handler,
+                       cancel=_personality_effect.cancel)
         _shop_register(_ShopProductKey.TASK, _task_effect.handler,
-                       timeout_seconds=_TASK_EFFECT_TIMEOUT)
+                       timeout_seconds=_TASK_EFFECT_TIMEOUT,
+                       cancel=_task_effect.cancel)
         # ── SHOP-AVATAR-SLICE (EPIC-LIVING-PERSONALITY §8.2-8.3) — begin ──
         # One real handler in the existing registry + durable avatar store.
         # The same shop maintenance loop restores the baseline after expiry.

@@ -22,6 +22,7 @@ from services import shop_panel as panel
 from services import shop_natural_purchase as natural
 from services.shop_catalog import ProductKey
 from services.shop_orders import (
+    ACTIVE_SESSION_CANCELLED_REASON,
     IllegalTransition,
     OrderStatus,
     OrderVersionConflict,
@@ -79,9 +80,10 @@ def get_shop_panel_service() -> ShopPaymentService | None:
 
 
 def reset_shop_panel_state() -> None:
-    """Тестовый/сервисный сброс короткоживущих сессий."""
+    """Тестовый/сервисный сброс короткоживущих сессий и поверхностей."""
     global _natural_llm
     _sessions.clear()
+    _ACTIVE_SURFACES.clear()
     _natural_llm = None
 
 
@@ -1236,6 +1238,77 @@ async def _handle_mine(callback, service, user_id: int) -> None:
         await _answer(callback, panel.alert_text(text), alert=True)
 
 
+async def _effect_for(order):
+    """Live-эффект личности/поручения из общего ``default_effect`` seam."""
+    module = None
+    if order.product_key is ProductKey.PERSONALITY:
+        from services import shop_personality_effect as module
+    elif order.product_key is ProductKey.TASK:
+        from services import shop_task_effect as module
+    if module is None:
+        return None
+    try:
+        return module.default_effect()
+    except Exception:      # noqa: BLE001 — эффект не подключён
+        logger.info("[shop-panel] effect lookup failed")
+        return None
+
+
+async def _effect_live(order) -> bool:
+    """Подтверждённая живая directive/overlay, а не догадка по сроку."""
+    effect = await _effect_for(order)
+    checker = getattr(effect, "session_live", None)
+    if not callable(checker):
+        return False
+    try:
+        return bool(await checker(order))
+    except Exception:      # noqa: BLE001 — неизвестное состояние не живое
+        logger.info("[shop-panel] effect live check failed", exc_info=True)
+        return False
+
+
+async def _live_effect_ids(orders) -> set[str]:
+    live: set[str] = set()
+    for order in orders:
+        if order.order_id in live:
+            continue
+        if panel.is_cancelled_session(order):
+            continue
+        if order.status is not OrderStatus.DELIVERED:
+            continue
+        if order.product_key not in panel.EFFECT_SESSION_PRODUCTS:
+            continue
+        if await _effect_live(order):
+            live.add(order.order_id)
+    return live
+
+
+def _active_with_live(orders, live_ids: set[str]):
+    """Активные по сроку + доставленные заказы с живой directive/overlay."""
+    active = panel.active_orders(orders)
+    seen = {order.order_id for order in active}
+    for order in orders:
+        if (order.order_id in live_ids
+                and order.status is OrderStatus.DELIVERED
+                and order.order_id not in seen):
+            active.append(order)
+            seen.add(order.order_id)
+    return active
+
+
+#: Последняя отправленная пользователю поверхность «Активные действия»:
+#: user_id → (chat_id, message_id). Позволяет обновлять её на месте из
+#: callback другого чата, не плодя дубликаты приватных списков.
+_ACTIVE_SURFACES: dict[int, tuple[int, int]] = {}
+
+
+def _remember_active_surface(user_id: int, chat_id: int,
+                             message_id: int | None) -> None:
+    if message_id is None:
+        return
+    _ACTIVE_SURFACES[int(user_id)] = (int(chat_id), int(message_id))
+
+
 async def _handle_active(callback, service, user_id: int) -> None:
     try:
         orders = service.orders.list_by_user(int(user_id))
@@ -1243,15 +1316,139 @@ async def _handle_active(callback, service, user_id: int) -> None:
         await _answer(callback, "Не удалось получить активные действия. "
                                 "Попробуйте позже.", alert=True)
         return
-    active = panel.active_orders(orders)
+    live_ids = await _live_effect_ids(orders)
+    active = _active_with_live(orders, live_ids)
     if not active:
         await _answer(callback, "Активных действий пока нет.", alert=True)
         return
-    view = panel.active_view(active)
-    if await _send_private(callback, view):
+    view = panel.active_view(active, stoppable_order_ids=live_ids)
+    sent = await _send_private(callback, view)
+    if sent is not None:
+        _remember_active_surface(user_id, int(user_id),
+                                 getattr(sent, "message_id", None))
         await _answer(callback)
     else:
         await _answer(callback, panel.alert_text(view.text), alert=True)
+
+
+async def _effect_cancel(order, user_id: int) -> bool:
+    """Остановить live-эффект личности/поручения через общий seam.
+
+    Панель не создаёт второй путь отмены: используется тот же
+    ``PersonalityEffect``/``TaskEffect``, который применял директиву. Для
+    личности это также снимает chat_params-overlay; иначе generic-отмена
+    оставила бы чужой характер активным.
+    """
+    effect = await _effect_for(order)
+    if effect is None:
+        return False
+    try:
+        return bool(await effect.cancel(
+            order, actor_user_id=int(user_id),
+            actor_source="shop_panel",
+            reason=ACTIVE_SESSION_CANCELLED_REASON))
+    except Exception:      # noqa: BLE001 — no stack trace to chat
+        logger.warning("[shop-panel] effect cancel failed | order=%s | "
+                       "product=%s", getattr(order, "order_id", "?"),
+                       getattr(getattr(order, "product_key", None),
+                               "value", "?"), exc_info=True)
+        return False
+
+
+async def _edit_private_surface(bot, user_id: int, message_id: int,
+                                view: panel.PanelView) -> bool:
+    if bot is None:
+        return False
+    kwargs: dict[str, Any] = {
+        "chat_id": int(user_id), "message_id": int(message_id),
+        "text": view.text, "parse_mode": "HTML",
+    }
+    keyboard = _keyboard(view)
+    if keyboard is not None:
+        kwargs["reply_markup"] = keyboard
+    try:
+        await bot.edit_message_text(**kwargs)
+        return True
+    except Exception as exc:      # noqa: BLE001
+        return "message is not modified" in str(exc).lower()
+
+
+async def _refresh_active_surface(callback, service, user_id: int,
+                                  chat_id: int) -> None:
+    """Обновить персональную поверхность, не публикуя её в общий чат."""
+    try:
+        orders = service.orders.list_by_user(int(user_id))
+        live_ids = await _live_effect_ids(orders)
+        view = panel.active_view(_active_with_live(orders, live_ids),
+                                 stoppable_order_ids=live_ids)
+        if int(chat_id) == int(user_id):
+            await _edit_message(callback.message, view)
+            _remember_active_surface(
+                user_id, chat_id,
+                getattr(getattr(callback, "message", None),
+                        "message_id", None))
+            return
+        surface = _ACTIVE_SURFACES.get(int(user_id))
+        if surface is not None and await _edit_private_surface(
+                _bot_of(callback), user_id, surface[1], view):
+            return
+        sent = await _send_private(callback, view)
+        if sent is not None:
+            _remember_active_surface(user_id, int(user_id),
+                                     getattr(sent, "message_id", None))
+    except Exception:      # noqa: BLE001 — подтверждение уже отправлено
+        logger.info("[shop-panel] active surface refresh failed", exc_info=True)
+
+
+async def _handle_stop_active_session(callback, service, order, user_id: int,
+                                      chat_id: int) -> None:
+    """Досрочно закрыть доставленную активную личность/поручение владельца."""
+    if panel.is_cancelled_session(order):
+        await _answer(callback, "Действие уже остановлено.")
+        await _refresh_active_surface(callback, service, user_id, chat_id)
+        return
+    was_live = await _effect_live(order)
+    if not was_live:
+        # Directive уже терминальна. Ещё раз снимаем возможный overlay
+        # (частично неудачная прошлая отмена) и не выдаём «завершено», если
+        # очистку не удалось подтвердить.
+        if not await _effect_cancel(order, user_id):
+            await _answer(callback, "Не удалось подтвердить завершение "
+                                    "действия. Попробуйте позже.", alert=True)
+            return
+        await _answer(callback, "Действие уже завершено.")
+        await _refresh_active_surface(callback, service, user_id, chat_id)
+        return
+    if not await _effect_cancel(order, user_id):
+        # Повторное нажатие после неудачного clear(): overlay ещё жив, отмена
+        # должна оставаться доступной. Успех без живого эффекта не выдумываем.
+        await _answer(callback, "Не удалось остановить действие. "
+                                "Попробуйте позже.", alert=True)
+        return
+    current = order
+    try:
+        latest = service.orders.store.get(order.order_id)
+        if latest is not None:
+            current = latest
+        if not panel.is_cancelled_session(current):
+            service.orders.cancel_active_session(
+                current.order_id, expected_version=current.version,
+                idempotency_key=(
+                    f"panel-stop:{current.order_id}:{current.version}"),
+                reason=ACTIVE_SESSION_CANCELLED_REASON)
+    except (IllegalTransition, OrderVersionConflict):
+        await _answer(callback, "Действие остановлено, состояние заказа уже "
+                                "изменилось. Откройте «Активные действия» "
+                                "заново.", alert=True)
+        return
+    except Exception:      # noqa: BLE001
+        logger.warning("[shop-panel] active session record failed | order=%s",
+                       getattr(order, "order_id", "?"), exc_info=True)
+        await _answer(callback, "Действие остановлено, но заказ не удалось "
+                                "обновить. Напишите /paysupport.", alert=True)
+        return
+    await _answer(callback, "Действие остановлено.")
+    await _refresh_active_surface(callback, service, user_id, chat_id)
 
 
 async def _handle_cancel_order(callback, service, user_id: int, chat_id: int,
@@ -1259,6 +1456,13 @@ async def _handle_cancel_order(callback, service, user_id: int, chat_id: int,
     order = _owned_order(service, order_id, user_id, chat_id)
     if order is None:
         await _answer(callback, "Заказ не найден.", alert=True)
+        return
+    # Любая доставленная личность/поручение закрывается только через
+    # effect-seam: срок заказа здесь не источник истины.
+    if (order.status is OrderStatus.DELIVERED
+            and order.product_key in panel.EFFECT_SESSION_PRODUCTS):
+        await _handle_stop_active_session(callback, service, order, user_id,
+                                          chat_id)
         return
     if not panel.cancellable(order):
         if order.has_payment_fact:
@@ -1268,6 +1472,17 @@ async def _handle_cancel_order(callback, service, user_id: int, chat_id: int,
         else:
             await _answer(callback, panel.status_text(order), alert=True)
         return
+    # Личность/поручение сначала снимают живой эффект: generic-отмена заказа
+    # без остановки директивы оставила бы overlay активным. Если directive
+    # ещё не создана (компиляция/рестарт), живой эффект отсутствует и обычная
+    # отмена заказа не блокирует пользователя.
+    if (order.product_key in panel.EFFECT_SESSION_PRODUCTS
+            and order.status is OrderStatus.EXECUTING
+            and await _effect_live(order)):
+        if not await _effect_cancel(order, user_id):
+            await _answer(callback, "Не удалось остановить действие. "
+                                    "Попробуйте позже.", alert=True)
+            return
     try:
         service.orders.cancel(
             order.order_id, expected_version=order.version,
@@ -1286,32 +1501,8 @@ async def _handle_cancel_order(callback, service, user_id: int, chat_id: int,
         logger.info("[shop-panel] cancel failed", exc_info=True)
         await _answer(callback, panel.checkout_error_text(exc), alert=True)
         return
-    task_stopped = True
-    if order.product_key is ProductKey.TASK:
-        # A scheduled task is cancellable (no payment fact); its durable
-        # directive must not keep running after the buyer cancelled the order.
-        try:
-            from services.shop_task_effect import default_effect
-            effect = default_effect()
-            if effect is not None:
-                task_stopped = await effect.cancel(
-                    order, reason="buyer_cancelled")
-        except Exception:      # noqa: BLE001 — order is already cancelled
-            task_stopped = False
-            logger.warning("[shop-panel] task directive cancel failed | "
-                           "order=%s", order.order_id, exc_info=True)
-    if not task_stopped:
-        await _answer(callback, "Заказ отменён, но задачу остановить не "
-                                "удалось. Напишите /paysupport — проверим.",
-                      alert=True)
-    else:
-        await _answer(callback, "Отменено.")
-    try:
-        orders = service.orders.list_by_user(int(user_id))
-        view = panel.active_view(panel.active_orders(orders))
-        await _edit_message(callback.message, view)
-    except Exception:      # noqa: BLE001 — подтверждение уже отправлено
-        logger.warning("[shop-panel] active list refresh failed", exc_info=True)
+    await _answer(callback, "Отменено.")
+    await _refresh_active_surface(callback, service, user_id, chat_id)
 
 
 async def _handle_close(callback) -> None:
@@ -1495,11 +1686,12 @@ async def _render_session_preview(target, session: panel.PanelSession, *,
     return await _edit_session_message(target, session, view)
 
 
-async def _send_private(callback, view: panel.PanelView) -> bool:
+async def _send_private(callback, view: panel.PanelView):
+    """Отправить персональную поверхность; вернуть message или None."""
     bot = _bot_of(callback)
     user = getattr(callback, "from_user", None)
     if bot is None or user is None:
-        return False
+        return None
     kwargs: dict[str, Any] = {
         "chat_id": int(user.id), "text": view.text, "parse_mode": "HTML",
     }
@@ -1507,11 +1699,10 @@ async def _send_private(callback, view: panel.PanelView) -> bool:
     if keyboard is not None:
         kwargs["reply_markup"] = keyboard
     try:
-        await bot.send_message(**kwargs)
-        return True
+        return await bot.send_message(**kwargs)
     except Exception:      # noqa: BLE001 — ЛС не открыта/бот заблокирован
         logger.info("[shop-panel] private surface unavailable")
-        return False
+        return None
 
 
 async def _answer(callback, text: str | None = None, *,

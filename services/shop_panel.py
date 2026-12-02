@@ -34,6 +34,7 @@ from services.shop_orders import (
     FinancialState,
     Order,
     OrderStatus,
+    active_session_cancelled,
 )
 from services.shop_service import (
     AdminRequired,
@@ -157,6 +158,12 @@ SEMANTIC_PRODUCTS = frozenset({
     ProductKey.MODERATION,
     ProductKey.PERSONALITY_VOTE,
 })
+
+#: Товары, активная сессия которых живёт в durable-directive/overlay слое и
+#: останавливается через seam эффекта, а не обычным ``orders.cancel``. Для них
+#: generic-отмена обязана сначала снять директиву и overlay, иначе
+#: личность/поручение продолжают действовать.
+EFFECT_SESSION_PRODUCTS = frozenset({ProductKey.PERSONALITY, ProductKey.TASK})
 
 BLOCKING_REASONS = frozenset({
     UnavailableReason.MODULE_DISABLED,
@@ -824,6 +831,8 @@ async def preview_for_session(
 # status / personal lists
 # ---------------------------------------------------------------------------
 def _active_until(order: Order, now: datetime | None = None) -> datetime | None:
+    if active_session_cancelled(order):
+        return None
     quote = order.quote
     if quote is None or quote.duration_seconds <= 0 or quote.frozen_at is None:
         return None
@@ -870,6 +879,8 @@ def status_text(order: Order, *, now: datetime | None = None) -> str:
             return "Проверяю состояние платежа"
         return "Не получилось. Звёзды не списаны"
     if order.status is OrderStatus.DELIVERED:
+        if active_session_cancelled(order):
+            return "Отменено"
         active = _active_until(order, moment)
         if active is not None:
             return f"Действует до {_format_moment(active)}"
@@ -909,6 +920,23 @@ def is_active(order: Order, *, now: datetime | None = None) -> bool:
     if order.status is OrderStatus.DELIVERED:
         return _active_until(order, now) is not None
     return False
+
+
+def is_cancelled_session(order: Order) -> bool:
+    """Заказ доставлен, но его активная сессия остановлена покупателем."""
+    return active_session_cancelled(order)
+
+
+def stoppable_session(order: Order, *, now: datetime | None = None) -> bool:
+    """Доставленная, но ещё действующая личность/поручение.
+
+    Такая сессия не отменяется обычным ``orders.cancel``: заказ уже
+    терминален, а живое действие нужно снять через effect-seam. Пользователь
+    вправе остановить свою сессию досрочно; оплата при этом не меняется.
+    """
+    return (order.product_key in EFFECT_SESSION_PRODUCTS
+            and order.status is OrderStatus.DELIVERED
+            and is_active(order, now=now))
 
 
 def cancellable(order: Order) -> bool:
@@ -953,7 +981,14 @@ def active_orders(orders: Sequence[Order], *,
 
 
 def active_view(orders: Sequence[Order], *, now: datetime | None = None,
-                limit: int = 8) -> PanelView:
+                limit: int = 8,
+                stoppable_order_ids: set[str] | None = None) -> PanelView:
+    """Активные действия.
+
+    ``stoppable_order_ids`` — заказы с подтверждённой живой directive/effect
+    (источник истины для доставленных сессий). Без него сохраняется прежняя
+    эвристика по сроку заказа для чистых/тестовых вызовов.
+    """
     lines = ["⏳ <b>Активные действия</b>"]
     if not orders:
         lines.append("Активных действий пока нет.")
@@ -962,13 +997,24 @@ def active_view(orders: Sequence[Order], *, now: datetime | None = None,
     rows: list[tuple[PanelButton, ...]] = []
     for order in ordered[:limit]:
         label = product_label(order.product_key)
+        live = (order.order_id in stoppable_order_ids
+                if stoppable_order_ids is not None else False)
         status = status_text(order, now=now)
         active = _active_until(order, now)
+        if live and order.status is OrderStatus.DELIVERED and active is None \
+                and status == "Выполнено":
+            # Разовое/отложенное поручение: срок заказа 0, но directive жива.
+            status = "Активно"
         suffix = f" — до {_format_moment(active)}" if active else ""
         lines.append(f"• {escape(label)} — {escape(status)}{suffix}")
         if cancellable(order):
             rows.append((PanelButton(
                 f"Отменить: {label}",
+                f"{PANEL_CALLBACK_PREFIX}:oc:{order.order_id}"),))
+        elif live or (stoppable_order_ids is None
+                      and stoppable_session(order, now=now)):
+            rows.append((PanelButton(
+                f"Остановить: {label}",
                 f"{PANEL_CALLBACK_PREFIX}:oc:{order.order_id}"),))
     if len(ordered) > limit:
         lines.append(f"…и ещё {len(ordered) - limit}")
@@ -1230,6 +1276,7 @@ def _parse_product(value: str) -> ProductKey | None:
 
 
 __all__ = [
+    "EFFECT_SESSION_PRODUCTS",
     "PANEL_CALLBACK_PREFIX",
     "PRODUCT_ORDER",
     "PanelAction",
@@ -1253,6 +1300,7 @@ __all__ = [
     "intake_view",
     "is_active",
     "is_bare_shop_command",
+    "is_cancelled_session",
     "needs_description",
     "needs_image",
     "order_card_view",
@@ -1269,6 +1317,7 @@ __all__ = [
     "purchases_text",
     "session_target",
     "status_text",
+    "stoppable_session",
     "superseded_view",
     "unavailable_session_view",
     "with_notice",
