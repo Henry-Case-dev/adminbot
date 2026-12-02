@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T12:55:00Z",
+  "updated": "2026-12-04T13:10:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9772,7 +9772,7 @@
     {
       "id": "SHOP-EXEC-AVATAR-01",
       "title": "Покупка и исполнение аватара: отдельный от личности путь, голосование и административный контроль",
-      "status": "REVIEWING",
+      "status": "BUILDING",
       "priority": "P0",
       "queue_position": 68,
       "blocked_by": [],
@@ -9781,22 +9781,22 @@
       "acceptance": "Real purchase/authorization path, vote and avatar replacement in the test scope; failure/rollback does not leave a half-applied profile; admin can inspect and stop; tests.",
       "assigned_to": "Builder",
       "assignment": "ses_dcab63ce6ffek6emXAge6AYsPq",
-      "execution_state": "re_review_dispatched",
+      "execution_state": "corrective_dispatched",
       "builder_status": "COMPLETED",
       "candidate_commit": "4f692b10b20092ada94fb141baf70536336f2724",
       "candidate_tree": "b41fb34556201c19545b56ce19cb71423d1e108d",
       "worktree": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\worktrees\\c742e4de9e92c489\\epic-living-personality-87cdd6f210cf-591eaaad",
       "builder_result": "F1: AvatarStore.list_in_progress + sweep recover applying/restoring after restart: baseline/no photo -> cancelled + slot released + worker fail/refund; known applied id matches profile -> applied with durable applied_at/expires_at; known id but profile differs -> restoring -> restored/restore_conflict; unknown target -> restore_attention + slot released, no blind apply; restoring idempotent; restore_attention/conflict release the single slot. F2: rollback note corrected (standalone v56 -> user_version 53; assembled v57 -> 56; order v54->v55->v56->v57). F3: checkout_preflight hook + avatar payload guard; no file_id/media_ref/asset_id -> TARGET_UNAVAILABLE before payment/invoice; bot wiring installs AvatarPurchaseService.preflight_order; session/baseline before invoice. F5 price_label(None)=free. F6 evidence corrected: only grants base-red; three action-runtime tests pass on both from worktree cwd. Tests: base/product 13-file 404/1; avatar 42; avatar+14 450/1; compileall/diff/import OK; migration steps [50,51,52,53,56]. No real Telegram profile mutation/Stars; F4 admin resolution remains admin-lane and releases slot.",
-      "review_state": "re_review",
+      "review_state": "changes_requested",
       "reviewer_role": "Reviewer",
       "reviewer_assignment": "ses_dca84a605ffephoi6aaV4Hvk5V",
       "review_candidate": "4f692b10b20092ada94fb141baf70536336f2724",
       "review_scope": "F1 applying/restoring recovery, slot release, no double apply; F2 rollback note; F3 preflight no payment without image/baseline; F5 price label; F6 evidence; tests 42/450/1; migration order; no real profile mutation; F4 admin lane",
       "review_verdict": "NEEDS_FIXES",
       "review_artifact": "plans/reports/shop-exec-avatar-review-r1.md",
-      "review_evidence_commit": "73b34a8f0",
-      "review_findings": "F1 blocking: no recovery for applying/restoring after restart; sweep ignores them, slot stays occupied, temporary avatar can remain, worker may complete without handler. F2 assembly: v56 collides with credits v56; order v54->v55->v56->v57; built v57 rollback 56, standalone v56 rollback 53 (branch says 55, wrong). F3 integration: generic start_purchase(avatar) can take payment without image/baseline; enforce server-side payload/baseline before payment; media_ref string-only. F5 nit price_label(None). F6 evidence claim about base-red tests corrected.",
-      "review_result": "Candidate ef5f8f812 / tree 505cb33b; real set_my_profile_photo path, baseline stored in managed media + mca_media_assets, effect_produced/unique idempotency, one-open-slot SQL proof, v53->v56 double-run idempotent, NULL/0 free, 5/15 unchanged, warning in preview/invoice; avatar 39/39, 14 files 408/1, 15 files 422/1, only grants base-red; compile/import/diff-check OK. F1 blocks."
+      "review_evidence_commit": "28efe06c6",
+      "review_findings": "F1a blocking: restore_attention retry with empty applied_id overwrites an unknown profile (sweep1 attention/external-new, sweep2 restored/restored-base, set_photo=1). F1b blocking: attention->restoring with a new APPLIED session violates the unique slot index (IntegrityError escapes sweep, later phases blocked, new avatar never expires). F2/F3/F5/F6 closed: rollback note; preflight no payment without image/baseline; price_label(None)=free; evidence corrected. F3 integration: real catalog does not preserve AVATAR target; assembly passthrough needed. F4 admin lane. Docs mojibake minor.",
+      "review_result": "Candidate 4f692b10b / tree b41fb345; 42 avatar tests; product 14-file 451/1 (only grants base-red); F2 rollback corrected; F3 checkout_preflight/avatar payload guard and session/baseline before invoice; F5/F6 corrected. F1a/F1b remain and block."
     },
     {
       "id": "SHOP-ADMIN-CONTROL-01",
