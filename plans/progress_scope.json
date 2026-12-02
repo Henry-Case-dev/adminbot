@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T01:35:00Z",
+  "updated": "2026-12-04T01:52:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9593,7 +9593,12 @@
         "role": "Builder",
         "session": "ses_dcb739244fferFTZzSFL6IK58p",
         "scope": "676 -> 692 exact pins plus any other counts wrong for the same +16 keys; base 864988524"
-      }
+      },
+      "candidate_commit": "32487c1a81d71a402fd9d8f10a6594326a561334",
+      "builder_status": "COMPLETED",
+      "builder_result": "49 test files, 106 deletions / 107 insertions, all assertions exact: 52 replacements 676->692 (45 of them len(pc.REGISTRY) == 676), plus counts corrected for the same root cause: 477->478 Settings fields (35), 650->665 categorized (18), 275->291 delta/meta (3), 48->49 secret rows (1), and SHOP_PAYLOAD_SECRET added to the secrets inventory. Sample 7 files: 19 failed/169 passed -> 6 failed/182 passed with the same 6 names as base. All 49 files: 44 failed/1640 passed vs base 44 failed/1637 passed/3 skipped with a 1:1 FAILED list (the 3 skips are git-archive artefacts). Deliberately left pre-existing red files untouched (test_round1025_f8_registry fixtures, test_ia_inventory_round1025, test_webapp_f9, test_budget_data_repair, test_mca19).",
+      "reviewer_assignment": "ses_dcb575413ffebjTFIDx4F7U617",
+      "handoff_to_enablement": "Three non-pin failures are caused by missing shop configuration registries and were sent to SHOP-ENABLEMENT-01: five shop.products.*.enabled booleans missing from _PG_ONLY_BOOL_DEFAULTS/PRODUCT_DEFAULTS, and SHOP_PAYLOAD_SECRET missing from CREDENTIAL_FIELDS."
     }
   ],
   "owner_inputs": [
