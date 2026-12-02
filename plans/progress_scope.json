@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T01:52:00Z",
+  "updated": "2026-12-04T02:05:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9142,7 +9142,7 @@
       "queue_position": 56,
       "blocked_by": [],
       "position_status": "ordered_after_epic_v06",
-      "execution_state": "capability_fix_shipped_tool_resolution_defect_open",
+      "execution_state": "capability_fix_shipped_evidence_policy_drops_source_tool",
       "position_basis": "Owner order 2026-12-01: register immediately after EPIC-LIVING-PERSONALITY v0.6; P0 does not preempt current work or the stated order (MODEL-ROUTING -> epic v0.6 incl. ACTION-RUNTIME-COMPOSITION-01 and Stars requirements -> this incident -> prior durable queue).",
       "source_path": "plans/owner_inputs/2026-12-01-self-diag-source-reader-incident.md",
       "source_sha256": "38A34EFEF2667820DE608C586B3EEF22ACBD17AA7A27BF0CEDB1D1C14465D7C5",
@@ -9210,8 +9210,8 @@
       "unblocked_reason": "ACTION-RUNTIME (the real prerequisite) delivered in 2.58.291; the epic-level acceptance gate was stale and does not require waiting for the remaining epic sections.",
       "assignment": {
         "role": "Builder",
-        "session": "ses_dccca52bdffezFy1lI3ZR51dTd",
-        "scope": "root cause of the tool_not_active rejection (direct_capabilities:140 vs direct_chat_service drift branch), single source of truth for the turn tool set, honest limitation path, tests; base 5e1fcc12"
+        "session": "ses_dcb51c2feffegscfAhJKN7pj8C",
+        "scope": "root-cause and fix the evidence-policy override that drops a planned source_code capability in favour of web_search, keep the planned tool authoritative or preserve both, keep the degraded path honest, tests for the exact ordering and negatives; base 864988524"
       },
       "candidate": "52a54fda9b4cafc5552fe759e14d6283a0727a3c",
       "tree": "6bdc1064da4cc1a2b51d5f8b73d823c449e6c8b4",
@@ -9262,7 +9262,15 @@
         "session": "ses_dcc36f47fffeSX3r1ZrH0P5RjT",
         "scope": "r2 review of the note/payload fix and the changed existing test; decide whether the residual deploy_identity code=verified_deployed for the stale path is acceptable or blocking"
       },
-      "residual": "N5: deploy_identity still returns code=verified_deployed when deployed_sha is None on the stale path, so runtime_probes and diagnostic_collector can report service_identity=verified/healthy without a manifest match; no false SHA or match claim, but broader than proven. Registered as FIX-DEPLOY-IDENTITY-STALE-01 for the slice before any release that changes deployment identity. N6: the version-match note is stronger than proven when runtime/checkout versions are None. N7: _empty_verification reports manifest_stale=false when the root is unavailable."
+      "residual": "N5: deploy_identity still returns code=verified_deployed when deployed_sha is None on the stale path, so runtime_probes and diagnostic_collector can report service_identity=verified/healthy without a manifest match; no false SHA or match claim, but broader than proven. Registered as FIX-DEPLOY-IDENTITY-STALE-01 for the slice before any release that changes deployment identity. N6: the version-match note is stronger than proven when runtime/checkout versions are None. N7: _empty_verification reports manifest_stale=false when the root is unavailable.",
+      "live_after_294": {
+        "run": "e295d6a1725a4d358b924d2ad192c26a, tg 32 -> reply tg 33 (mca_bot_outputs 2171), 02:46:08-02:47:22 UTC on 2.58.294",
+        "plan": "L1_PLAN capabilities=source_code tools=read_source_code latency 13249 ms, no fallback",
+        "capability_gate": "ZERO L1_CAPABILITY_REJECTED — the 2.58.292/2.58.294 capability fix works",
+        "new_layer": "113 ms after the plan: evidence_policy_decided evidence_class=externally_factual source_kind=web required_caps=web_search note=factual_plan_act, then [direct] evidence policy caps=web_search; the only tool call was execute_web_search (ok, 6791 chars) and there is no TOOL_CALL_START or [tools] read_source_code line at all; [direct] tool-loop degraded reason=finish rounds_used=2",
+        "reply": "opened with «Читалка исходников снова не выполнилась…» and described a generic python-telegram-bot/FastAPI/Stable Diffusion stack with zero project facts (no file, service, commit or version)",
+        "conclusion": "the source-reader slice is NOT confirmed live in this release: the evidence policy replaced the planned source capability with web search, so the source tool never executed even though it was planned and available"
+      }
     },
     {
       "id": "ADMINBOT-TELEGRAM-E2E-01",
