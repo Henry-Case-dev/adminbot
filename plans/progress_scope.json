@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T03:55:00Z",
+  "updated": "2026-12-04T04:35:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9628,6 +9628,16 @@
       "final_candidate": "6976625bc",
       "final_result": "53 files (52 tests + 1 plans/docs meta), 179 insertions / 135 deletions: 82 exact 692->695 replacements across 50 test files, delta 291->294, and derivative counts that were also stale: categorized 665->668, f8_baseline GROUPS 121->123 and TAB_BY_GROUP 119->121, secret rows 34->37. F8 fixtures regenerated (f8_baseline.json 695/123/121/23 delta 294 inventory 411 with fresh sha256; catalog_baseline.json 695 registry keys), gen_param_registry --check reports 695 == REGISTRY and idempotent TSV/screen-map. Affected 55-file set: base 1735 passed/109 failed -> 1796 passed/48 failed, 61 pins fixed, 0 new failures; the remaining 48 are base-red and unrelated (summary_l1_clusterizer stubs, budget JS pins, cfg03 knobs, tab mirrors, webapp snapshots, youtube/round106, settings RAG). It supersedes 32487c1a8.",
       "assignment_note": "supersedes the 692 candidate; included in 2.58.295 assembly"
+    },
+    {
+      "id": "CLEANUP-C-DISK-01",
+      "title": "Фактическая очистка диска C: от агентских worktree, кешей и временных артефактов",
+      "status": "DONE",
+      "priority": "P0",
+      "queue_position": 0,
+      "blocked_by": [],
+      "source_path": "owner instruction 2026-12-04",
+      "result": "Free space 26.7 GB -> 150.0 GB (+123.3 GB). Worktrees: 93.41 GB / 120 entries -> 6.93 GB / 12 entries (88 removed with git worktree remove; the remaining clean/uncontained ones were snapshot-committed to cleanup-snapshot/* branches and removed, so their content survives in git objects). Intelligence cache 23.37 GB removed (reconstructible). accept/p0-hc snapshot-2.58.225.db 4.5 GB removed (stale DB for a closed acceptance; the small json/log evidence kept). Temp/opencode + pytest temp ~4.3 GB, uv/pip caches ~6.3 GB, browser-exports cache ~0.9 GB removed. Preserved: the independent post-migration backup (1.7 GB, the only rollback data), the active release-2-58-295 worktree, Playwright browsers, the authenticated Telegram browser profile, user applications and system files."
     }
   ],
   "owner_inputs": [
@@ -17558,9 +17568,9 @@
       "migration": "none — v53 already deployed; v54 stays out and ships separately",
       "note": "This release enables the shop settings/price surface, the prompt target and server-side membership verification, fixes the evidence policy so a planned source read actually runs, and lands the final registry pins. Real Stars still need SHOP_PAYLOAD_SECRET and an owner-set price.",
       "assignment": {
-        "role": "Builder",
-        "session": "ses_dcb1e3785ffeayIbbqP6dgVx24",
-        "scope": "union of the enablement+pin chain and the evidence-policy fix on the 2.58.294 product base, registry check 695, version 5/9, full test comparison, assembly evidence"
+        "role": "DevOps",
+        "session": "PENDING",
+        "scope": "deploy 47d399e22; version 2.58.295; schema stays 53 with no v54; registry 695 through admin config; SHOP_PAYLOAD_SECRET absent so checkout is partial/secret_missing and no paid order is created; journal/health; disk audit + cleanup; settings unchanged"
       },
       "candidate": "47d399e2257c8e152bd80a901960d116de2223a0",
       "tree": "5642488029f9328a74019ae98faad2b5d94d74c2",
@@ -17575,9 +17585,10 @@
         "notes": "One inherited artifact: tests/test_shop_enablement.py:453 new blank line at EOF, byte-identical to the approved candidate; not fixed to preserve byte identity."
       },
       "review": {
-        "verdict": "PENDING",
+        "verdict": "APPROVED_FOR_DEPLOY",
+        "commit": "b50cb281d",
         "artifact": "plans/reports/release-2.58.295-review.md",
-        "session": "ses_dcb02840cffevfF6ZFj05fqz5C"
+        "result": "Union: candidate 1 has 74 paths, candidate 2 has 6, intersection 0, union 80; the product commit has 84 paths (80 union + 4 version-only); every candidate blob matches byte-for-byte, the only divergence is the registry meta version literal with reverse substitution proven; 32487c1a8 not applied. Registry: 695 == REGISTRY, GROUPS 123, TAB 121, RULES 23, categorized 668, Settings 478, secrets 49, delta 294, F8 fixtures match (test_round1025_f8_registry 29 passed); no skip/xfail/deleted checks. Migration: services/database.py blob identical to base, schema max v53, v54 absent. Version 5/9 reverse-equal, runtime 2.58.295. Shop spot-check through real /api/config: secret absent from keys and body, enabled True, price and tiers None, setting 10 works, removing returns missing/None (not 0), paid checkout without the secret is closed/secret_missing with 0 orders and 0 invoices, membership left/unavailable/member behave correctly, prompt required with min 3 chars. Evidence policy: source-first, web only added after source, canonicalization to source_read, inspect_runtime preserved, honest required_unmet; new test 14 passed on release and 13 failed/1 passed on base. Tests: shop 208; evidence/reader/direct 644/7 with base-identical nodeids; action-runtime 223; 62 affected test files 1990 passed/48 failed vs base 1900/112 — 0 new and 64 base-only fixed; js_unit+menu same 13/56; routes OK; node SHOP-UI-OK; compileall 0. UI blobs identical to the reviewed candidate. Non-blocking: membership has no own timeout (aiogram 60 s bound) and the pg-key label keys.shop_payload_secret does not match the catalog shop_payload_secret (value still editable and not exposed)."
       },
       "rollback": "code-only to 864988524 (2.58.294); no DB change needed"
     }
