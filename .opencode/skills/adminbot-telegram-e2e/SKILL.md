@@ -77,6 +77,43 @@ Optional MTProto proxy:
 - `ADMINBOT_TELEGRAM_PROXY=socks5://user:pass@host:port`
   (`socks4://` and `http://` are also accepted)
 
+## Deployed gateway (preferred transport for subagents)
+
+A permanent gateway runs on the E2E VPS as the `adminbot-e2e-gateway` systemd
+unit (enabled, active) from `feat/telegram-e2e-gateway` commit `74f62aa0a`,
+installed at `/opt/adminbot-e2e/app`. It owns the persistent Telethon session of
+the dedicated test account and exposes a structured CLI over SSH. Subagent
+sessions use it directly; the OpenCode browser or its embedded tab is not needed.
+
+Set these before any CLI call (values are not secrets except the key path):
+
+```powershell
+$env:ADMINBOT_E2E_SSH_HOST   = "192.255.209.205"
+$env:ADMINBOT_E2E_SSH_USER   = "root"
+$env:ADMINBOT_E2E_SSH_KEY    = "$env:USERPROFILE\.ssh\adminbot_vps"
+$env:ADMINBOT_E2E_REMOTE_DIR = "/opt/adminbot-e2e/app"
+```
+
+`ADMINBOT_E2E_REMOTE_DIR` is **required**: the client default is
+`/var/www/admin_bot` (production checkout, no gateway module), which makes the
+relay return an empty response.
+
+Run the CLI from a checkout that contains the gateway module (`74f62aa0a` or a
+later integrated commit). Global options go **before** the subcommand:
+
+```powershell
+py -3 -m tools.telegram_e2e.gateway_cli --mode ssh --timeout 60 status
+py -3 -m tools.telegram_e2e.gateway_cli --mode ssh --timeout 60 auth-status
+py -3 -m tools.telegram_e2e.gateway_cli --mode ssh --timeout 60 send --text "probe"
+py -3 -m tools.telegram_e2e.gateway_cli --mode ssh --timeout 60 messages --limit 5
+py -3 -m tools.telegram_e2e.gateway_cli --mode ssh --timeout 60 cleanup --message-id <id>
+```
+
+The gateway sends only to the canonical test chat `-1005778012842` («Тестовая»)
+and rejects any other chat id. Delete only your own test messages. The session is
+already authorized; never re-authorize, print or copy the session, API hash or
+cookies.
+
 ## Browser transport
 
 Two browser modes, both preserving the authenticated Telegram Web session:
