@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T01:05:00Z",
+  "updated": "2026-12-04T01:20:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9577,13 +9577,18 @@
     {
       "id": "FIX-REGISTRY-PIN-676-01",
       "title": "Обновить пины реестра параметров 676→692 (или общая константа) в 45 тестах",
-      "status": "READY",
+      "status": "IN_PROGRESS",
       "priority": "P2",
       "queue_position": 64,
       "blocked_by": [],
       "source_path": "plans/reports/release-2.58.294-review.md",
       "evidence": "Shop added 16 registry keys; 45 test files still assert len(pc.REGISTRY) == 676 and a 15-file sample shows exactly 16 new failures, all catalog counters. No CI/full-suite gate exists and the baseline is already red, so this is a follow-up rather than a release blocker.",
-      "scope": "Mechanical bump to 692, preferably via one shared constant, without weakening the size assertion; verify the sampled files drop to the base failure names."
+      "scope": "Mechanical bump to 692, preferably via one shared constant, without weakening the size assertion; verify the sampled files drop to the base failure names.",
+      "assignment": {
+        "role": "Builder",
+        "session": "ses_dcb739244fferFTZzSFL6IK58p",
+        "scope": "676 -> 692 exact pins plus any other counts wrong for the same +16 keys; base 864988524"
+      }
     }
   ],
   "owner_inputs": [
