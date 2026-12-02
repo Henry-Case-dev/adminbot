@@ -1,0 +1,427 @@
+"""EPIC-LIVING-PERSONALITY §5/§6 — real personality shop effect.
+
+The product is sold through the existing catalog/orders/Stars/grant path.  This
+module only supplies the real fulfillment registered in
+``ShopEffectRegistry``; it does not add a scheduler, a second prompt editor or a
+second payment path.
+
+Application model
+-----------------
+* the free-text character comes from the immutable quote target and is kept
+  verbatim;
+* a durable ``action_directives`` row (v54) is the session record: owner, chat,
+  order, grant, revision, absolute expiry, audit and admin cancellation all use
+  the already-reviewed directive engine;
+* the *effective* Core is a chat-scoped overlay in the existing
+  ``chat_params.overrides`` document under ``shop.personality``.  The prompt
+  composer reads it for the paid window and ignores it after expiry, so restore
+  does not depend on a timer or on a restart;
+* the overlay is not a permanent prompt revision and never touches
+  ``character.core``; the owner editor and the prompt journal stay intact.
+
+Restart/idempotency: directive creation is idempotent by order+revision, and
+re-applying the same overlay is a no-op.  A crash between the two steps is
+healed by the retry: the directive is found, then the overlay is written.
+"""
+from __future__ import annotations
+
+import logging
+from datetime import datetime, timezone
+from typing import Mapping, Protocol
+
+from services import chat_params
+from services import managed_directives
+from services import shop_catalog
+from services import action_grants as grants
+from services.shop_catalog import AuthorizationSource, ProductKey
+from services.shop_execution import (
+    CHECKPOINT_EFFECT_PRODUCED_PREFIX,
+    ShopEffectFailed,
+)
+from services.shop_orders import Order, OrderStatus
+from services.shop_personality_session import (
+    PERSONALITY_OVERRIDE_KEY,
+    build_override,
+)
+
+logger = logging.getLogger(__name__)
+
+CHAT_REQUIRED = "chat_required"
+TARGET_MISSING = "target_missing"
+INVALID_TERM = "invalid_term"
+PAYMENT_REQUIRED = "payment_required"
+DIRECTIVE_FAILED = "directive_failed"
+OVERRIDE_FAILED = "personality_store_unavailable"
+SESSION_TERMINAL = "personality_session_terminal"
+EFFECT_REF_PREFIX = "directive:"
+
+
+class PersonalityOverrideStore(Protocol):
+    async def get(self, chat_id: int) -> Mapping | None: ...
+    async def apply(self, chat_id: int, document: Mapping) -> bool: ...
+    async def clear(self, chat_id: int, *, order_id: str = "",
+                    directive_id: str = "") -> bool: ...
+
+
+class ChatParamsPersonalityStore:
+    """Production overlay store over the existing chat_params writer."""
+
+    def __init__(self, pg=None):
+        self._pg = pg
+
+    def _resolved_pg(self):
+        if self._pg is not None:
+            return self._pg
+        cache = chat_params.get_chat_params_cache()
+        return getattr(cache, "_pg", None)
+
+    def _cache(self):
+        cache = chat_params.get_chat_params_cache()
+        if cache is None:
+            raise RuntimeError("chat_params cache unavailable")
+        return cache
+
+    async def get(self, chat_id: int) -> Mapping | None:
+        root = await self._cache().get_chat_params(int(chat_id))
+        return (root.get("overrides") or {}).get(
+            PERSONALITY_OVERRIDE_KEY) if isinstance(root, Mapping) else None
+
+    async def _write(self, chat_id: int, document) -> bool:
+        pg = self._resolved_pg()
+        if pg is None or getattr(pg, "pool", None) is None:
+            logger.warning("[shop-personality] chat_params PG unavailable | "
+                           "chat=%s", chat_id)
+            return False
+        cache = self._cache()
+        for _ in range(3):
+            root, updated_at = await cache.get_chat_params_full(int(chat_id))
+            overrides = dict((root or {}).get("overrides") or {})
+            if document is None:
+                overrides.pop(PERSONALITY_OVERRIDE_KEY, None)
+            else:
+                overrides[PERSONALITY_OVERRIDE_KEY] = dict(document)
+            try:
+                await chat_params.set_chat_params(
+                    int(chat_id), {"overrides": overrides}, pg=pg,
+                    expected_updated_at=updated_at)
+                return True
+            except chat_params.ChatParamsConflict:
+                continue
+            except Exception:      # noqa: BLE001 — honest store failure
+                logger.warning("[shop-personality] overlay write failed | "
+                               "chat=%s", chat_id, exc_info=True)
+                return False
+        return False
+
+    async def apply(self, chat_id: int, document: Mapping) -> bool:
+        return await self._write(int(chat_id), dict(document))
+
+    async def clear(self, chat_id: int, *, order_id: str = "",
+                    directive_id: str = "") -> bool:
+        current = await self.get(chat_id)
+        if current is None:
+            return True
+        current = dict(current)
+        if order_id and str(current.get("order_id") or "") != str(order_id):
+            return True        # a newer purchased session is not ours to clear
+        if directive_id and current.get("directive_id") \
+                and str(current.get("directive_id")) != str(directive_id):
+            return True
+        return await self._write(int(chat_id), None)
+
+
+def _now_ts(now: datetime | None = None) -> float:
+    moment = now or datetime.now(timezone.utc)
+    return moment.timestamp()
+
+
+def _free_text(order: Order) -> str:
+    quote = order.quote
+    terms = quote.terms if quote is not None and isinstance(
+        quote.terms, Mapping) else {}
+    target = terms.get("target")
+    if not isinstance(target, Mapping):
+        raise ShopEffectFailed(TARGET_MISSING)
+    text = target.get("text")
+    if not isinstance(text, str) or not text.strip():
+        raise ShopEffectFailed(TARGET_MISSING)
+    return text
+
+
+def _expiry(order: Order, now: datetime | None = None) -> float:
+    quote = order.quote
+    if quote is None or not quote.duration_seconds:
+        raise ShopEffectFailed(INVALID_TERM)
+    base = quote.frozen_at or (now or datetime.now(timezone.utc))
+    expires_at = base.timestamp() + int(quote.duration_seconds)
+    if expires_at <= _now_ts(now):
+        raise ShopEffectFailed(INVALID_TERM)
+    return expires_at
+
+
+def _assert_authorized(order: Order) -> None:
+    quote = order.quote
+    if quote is None:
+        raise ShopEffectFailed(PAYMENT_REQUIRED)
+    if quote.authorization_source is AuthorizationSource.STARS \
+            and order.payment is None:
+        raise ShopEffectFailed(PAYMENT_REQUIRED)
+    if order.status is not OrderStatus.EXECUTING:
+        raise ShopEffectFailed("order_not_executing")
+
+
+def preview(order: Order) -> dict:
+    """Human-readable preview: character, scope, term, price, conditions."""
+    quote = order.quote
+    spec = shop_catalog.PRODUCT_SPECS[ProductKey.PERSONALITY]
+    terms = quote.terms if quote is not None else {}
+    target = terms.get("target") if isinstance(terms, Mapping) else None
+    text = target.get("text") if isinstance(target, Mapping) else ""
+    duration = int(quote.duration_seconds) if quote is not None else 0
+    hours = duration // 3600
+    label = (quote.tier_label if quote is not None else "") or (
+        f"{hours} ч" if hours else f"{duration} с")
+    return {
+        "product": ProductKey.PERSONALITY.value,
+        "what": "Временная смена характера и манеры речи бота",
+        "character": str(text or ""),
+        "scope": ("В выбранном чате" if quote is None or
+                  quote.scope is shop_catalog.ProductScope.CHAT
+                  else "Во всех чатах"),
+        "term_seconds": duration,
+        "term_label": label,
+        "price_xtr": int(quote.actual_price_xtr) if quote is not None else 0,
+        "conditions": ("Действует только оплаченный срок; по окончании "
+                       "автоматически возвращается обычная личность. "
+                       "Отмена доступна администратору."),
+    }
+
+
+async def _directive_for_order(db, order: Order):
+    ref = str(order.execution_ref or "")
+    if ref.startswith(EFFECT_REF_PREFIX):
+        directive = await managed_directives.get_directive(
+            db, ref[len(EFFECT_REF_PREFIX):])
+        if directive is not None:
+            return directive
+    if order.chat_id is None:
+        return None
+    for directive in await managed_directives.list_for_chat(
+            db, int(order.chat_id), limit=200):
+        if str(directive.order_id or "") == str(order.order_id):
+            return directive
+    return None
+
+
+class PersonalityEffect:
+    """Effect handler + admin cancellation for ``ProductKey.PERSONALITY``."""
+
+    def __init__(self, *, db, overrides: PersonalityOverrideStore,
+                 now_fn=None):
+        self._db = db
+        self._overrides = overrides
+        self._now = now_fn or (lambda: datetime.now(timezone.utc))
+
+    async def handler(self, order: Order, *, grant_id: str, job_id: str,
+                      action_key: str, resume_cursor: str = "",
+                      checkpoint=None) -> str:
+        del job_id, action_key, resume_cursor
+        if order.product_key is not ProductKey.PERSONALITY:
+            raise ShopEffectFailed("wrong_product")
+        if order.chat_id is None:
+            raise ShopEffectFailed(CHAT_REQUIRED)
+        _assert_authorized(order)
+        text = _free_text(order)
+        expires_at = _expiry(order, self._now())
+        quote = order.quote
+        target = dict((quote.terms or {}).get("target") or {}) \
+            if quote is not None else {}
+
+        result = await managed_directives.create_directive(
+            self._db,
+            owner_user_id=order.buyer_user_id,
+            chat_id=int(order.chat_id),
+            steps=[{"action": "noop"}],
+            trigger={"kind": "at", "at": int(expires_at)},
+            grant_id=grant_id,
+            source_text=text,
+            source_kind=managed_directives.SOURCE_SHOP_ORDER,
+            order_id=order.order_id,
+            expires_at=int(expires_at),
+            targets={
+                "kind": "shop_personality",
+                "order_id": order.order_id,
+                "core_text": text,
+                "preview": preview(order),
+                "rules": target.get("rules") or [],
+            },
+            idempotency_key=(
+                f"shop-personality:{order.order_id}:"
+                f"{quote.revision if quote is not None else 1}"),
+            actor_source="shop",
+            now=_now_ts(self._now()),
+        )
+        if not result.ok or result.directive is None:
+            raise ShopEffectFailed(result.reason_code or DIRECTIVE_FAILED)
+        directive = result.directive
+        if directive.state != managed_directives.STATE_ACTIVE \
+                or (directive.expires_at is not None
+                    and _now_ts(self._now()) >= int(directive.expires_at)):
+            raise ShopEffectFailed(SESSION_TERMINAL)
+
+        document = build_override(
+            order_id=order.order_id,
+            directive_id=directive.directive_id,
+            core_text=text,
+            expires_at=expires_at,
+            revision=directive.revision,
+            chat_id=int(order.chat_id),
+        )
+        if not await self._overrides.apply(int(order.chat_id), document):
+            try:
+                await managed_directives.cancel_directive(
+                    self._db, directive.directive_id,
+                    actor_source="shop", reason="override_write_failed",
+                    now=_now_ts(self._now()))
+            except Exception:      # noqa: BLE001 — best-effort compensation
+                logger.warning("[shop-personality] compensation failed | "
+                               "directive=%s", directive.directive_id)
+            raise ShopEffectFailed(OVERRIDE_FAILED)
+        # Durable proof before the worker records delivery. A restart between
+        # apply and effect_done must not refund an active personality and must
+        # not re-apply a different one; the produced cursor makes the retry
+        # idempotent (create/apply are already idempotent by order).
+        if checkpoint is not None:
+            saved = await checkpoint(
+                f"{CHECKPOINT_EFFECT_PRODUCED_PREFIX}{directive.directive_id}")
+            if not saved:
+                try:
+                    await managed_directives.cancel_directive(
+                        self._db, directive.directive_id,
+                        actor_source="shop", reason="checkpoint_unwritable",
+                        now=_now_ts(self._now()))
+                    await self._overrides.clear(
+                        int(order.chat_id), order_id=order.order_id,
+                        directive_id=directive.directive_id)
+                except Exception:      # noqa: BLE001 — best effort
+                    logger.warning("[shop-personality] checkpoint rollback "
+                                   "failed | directive=%s",
+                                   directive.directive_id, exc_info=True)
+                raise ShopEffectFailed("checkpoint_unwritable")
+        logger.info("[shop-personality] applied | order=%s | directive=%s | "
+                    "chat=%s | expires=%s", order.order_id,
+                    directive.directive_id, order.chat_id, int(expires_at))
+        return f"{EFFECT_REF_PREFIX}{directive.directive_id}"
+
+    async def cancel(self, order: Order, *, actor_user_id=None,
+                     reason: str = "admin_cancel") -> bool:
+        """Admin/stop cancellation: stop the directive and clear its overlay."""
+        directive = await _directive_for_order(self._db, order)
+        if directive is None:
+            return False
+        try:
+            await managed_directives.cancel_directive(
+                self._db, directive.directive_id,
+                actor_user_id=actor_user_id, actor_source="admin",
+                reason=reason, now=_now_ts(self._now()))
+        except Exception:      # noqa: BLE001 — cancellation is idempotent
+            logger.warning("[shop-personality] cancel failed | directive=%s",
+                           directive.directive_id, exc_info=True)
+            return False
+        if order.chat_id is not None:
+            await self._overrides.clear(
+                int(order.chat_id), order_id=order.order_id,
+                directive_id=directive.directive_id)
+        logger.info("[shop-personality] cancelled | order=%s | directive=%s",
+                    order.order_id, directive.directive_id)
+        return True
+
+    async def current_document(self, chat_id: int) -> Mapping | None:
+        return await self._overrides.get(int(chat_id))
+
+    async def maintain(self, *, limit: int = 50) -> list[str]:
+        """Bounded maintenance on the existing shop worker cycle.
+
+        Expiry is already enforced by readers; this pass releases the durable
+        session and clears the overlay so a stopped/expired personality cannot
+        linger in chat_params.  A chat-scoped emergency stop cancels only the
+        affected chat occurrence and restores the ordinary Core.
+        """
+        cleaned: list[str] = []
+        try:
+            directives = await managed_directives.list_directives(
+                self._db, states={managed_directives.STATE_ACTIVE},
+                limit=max(1, int(limit)))
+        except Exception:      # noqa: BLE001 — maintenance must not kill loop
+            logger.warning("[shop-personality] maintenance read failed",
+                           exc_info=True)
+            return cleaned
+        now_ts = _now_ts(self._now())
+        for directive in directives:
+            targets = directive.targets if isinstance(
+                directive.targets, Mapping) else {}
+            if str(targets.get("kind") or "") != "shop_personality":
+                continue
+            expired = (directive.expires_at is not None
+                       and now_ts >= int(directive.expires_at))
+            try:
+                # A global emergency stop must also restore the ordinary Core
+                # in every chat; the scope check alone sees only chat stops.
+                stopped = await grants.is_stopped(
+                    self._db, directive.scope_key) or await grants.is_stopped(
+                    self._db, grants.SCOPE_GLOBAL)
+            except Exception:      # noqa: BLE001 — unknown stop is not a stop
+                stopped = False
+            if not expired and not stopped:
+                continue
+            try:
+                if stopped:
+                    await managed_directives.cancel_directive(
+                        self._db, directive.directive_id,
+                        actor_source="system", reason="emergency_stop",
+                        now=now_ts)
+                else:
+                    await managed_directives.expire_directive(
+                        self._db, directive.directive_id,
+                        actor_source="scheduler", reason="expired",
+                        now=now_ts)
+            except Exception:      # noqa: BLE001 — overlay still cleaned
+                logger.warning("[shop-personality] maintenance transition "
+                               "failed | directive=%s",
+                               directive.directive_id, exc_info=True)
+            if directive.chat_id is not None:
+                await self._overrides.clear(
+                    int(directive.chat_id), order_id=directive.order_id,
+                    directive_id=directive.directive_id)
+            cleaned.append(directive.directive_id)
+        return cleaned
+
+
+def build_personality_effect(*, db, pg=None, now_fn=None) -> PersonalityEffect:
+    return PersonalityEffect(
+        db=db, overrides=ChatParamsPersonalityStore(pg), now_fn=now_fn)
+
+
+_DEFAULT_EFFECT: PersonalityEffect | None = None
+
+
+def set_default_effect(effect: PersonalityEffect | None) -> None:
+    """Publish the live effect for admin/control callers (no second store)."""
+    global _DEFAULT_EFFECT
+    _DEFAULT_EFFECT = effect
+
+
+def default_effect() -> PersonalityEffect | None:
+    return _DEFAULT_EFFECT
+
+
+__all__ = [
+    "ChatParamsPersonalityStore",
+    "EFFECT_REF_PREFIX",
+    "PersonalityEffect",
+    "PersonalityOverrideStore",
+    "build_personality_effect",
+    "default_effect",
+    "preview",
+    "set_default_effect",
+]

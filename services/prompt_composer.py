@@ -831,6 +831,39 @@ async def resolve_core_ref(chat_id: int) -> CoreRef:
     from services import prompt_text as _pt
 
     _pt.guard_view(CORE_KEY)
+    # EPIC-LIVING-PERSONALITY §5.2/§6.1: a purchased temporary Core is
+    # separate session state, not a permanent prompt revision.  It is stored
+    # under a non-prompt key in the same chat_params layer and is authoritative
+    # for the paid window; an expired/cancelled overlay is ignored here, so
+    # restore is a read-time fact (no second timer).
+    try:
+        from services.shop_personality_session import (
+            PERSONALITY_OVERRIDE_KEY,
+            active_personality,
+            core_text_of,
+        )
+        raw_temporary = await _chat_override(
+            int(chat_id), PERSONALITY_OVERRIDE_KEY)
+        temporary = active_personality(raw_temporary)
+        if temporary is not None:
+            text = core_text_of(temporary)
+            if text.strip():
+                from services import prompt_registry as _pr
+                document_revision = str(temporary.get("revision") or "")
+                return CoreRef(
+                    text=text,
+                    revision=("shop:" + _pr.sha12(text)),
+                    source="temporary",
+                    document_revision=document_revision,
+                    detail_level="full",
+                    compact_words=len(text.split()),
+                    origin="shop_purchase",
+                    enabled=True,
+                    detail_reason="shop_temporary",
+                )
+    except Exception:      # pragma: no cover — overlay must not break replies
+        logger.warning("[composer] temporary personality unreadable",
+                       exc_info=True)
     try:
         from services import hot_config as hot
         raw_global = hot.get(CORE_KEY, None)

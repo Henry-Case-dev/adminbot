@@ -2099,8 +2099,13 @@ def build_tool_executor(tool_router, bot, *, sender=None) -> Executor:
             return {"ok": False, "reason": REASON_DIRECTIVE_STEP_INVALID}
         try:
             from services.tool_router import ToolContext
+            # The directive's source text is the owner's real instruction; it
+            # is the trusted turn signal the action policy uses to distinguish
+            # a user-authorized step from an autonomous one.  It is not model
+            # input and never comes from step arguments.
             tool_ctx = ToolContext(
-                ctx.chat_id, "", bot=bot, user_id=ctx.owner_user_id,
+                ctx.chat_id, ctx.source_text, bot=bot,
+                user_id=ctx.owner_user_id,
                 authorization_ref=ctx.grant_id)
             output = await tool_router.dispatch(
                 tool, dict(step.get("arguments") or {}), tool_ctx)

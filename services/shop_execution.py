@@ -285,6 +285,7 @@ class ShopOrderExecuteWorker:
                  executing_sweep_seconds: float = SHOP_EXECUTE_SWEEP_SECONDS,
                  heartbeat_interval_seconds: float | None = None,
                  instance_id: str | None = None,
+                 extra_maintainers: tuple | list = (),
                  now_fn=None) -> None:
         self._store = store
         self._orders = orders
@@ -299,6 +300,7 @@ class ShopOrderExecuteWorker:
         self._sweep_seconds = max(1.0, float(executing_sweep_seconds))
         self._heartbeat_interval = heartbeat_interval_seconds
         self.instance_id = str(instance_id or uuid.uuid4().hex)
+        self._extra_maintainers = tuple(extra_maintainers or ())
         self._stopped = False
         self._now_fn = now_fn or (lambda: datetime.now(timezone.utc))
         self._task: asyncio.Task | None = None
@@ -384,7 +386,14 @@ class ShopOrderExecuteWorker:
         """Bounded periodic recovery + sweep (вызывается loop'ом и тестами)."""
         adopted = await self.recover()
         swept = await self.sweep_executing()
-        return {"adopted": adopted, "swept": swept}
+        outcome = {"adopted": adopted, "swept": swept}
+        for index, maintainer in enumerate(self._extra_maintainers):
+            try:
+                outcome[f"extra_{index}"] = await maintainer()
+            except Exception:      # noqa: BLE001 — additive maintenance only
+                logger.warning("[shop] extra maintenance failed | index=%s",
+                               index, exc_info=True)
+        return outcome
 
     async def recover(self) -> list[str]:
         """Requeue own ``running`` jobs left by a previous process.

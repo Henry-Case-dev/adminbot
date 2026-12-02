@@ -2083,6 +2083,9 @@ CORE_DETAIL_REASONS = frozenset({
     "owner_setting",         # выбор владельца (detail_level документа)
     "full_text_missing",     # полной редакции нет → компактная
     "compact_text_missing",  # компактной редакции нет → полная
+    # Купленная временная личность: действует не документ владельца, а
+    # оплаченный оверлей на срок сессии (services.shop_personality_session).
+    "shop_temporary",
 })
 
 #: Провенанс первоисточника полной редакции. ИСТОРИЯ:

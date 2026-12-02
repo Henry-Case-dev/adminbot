@@ -701,6 +701,42 @@ def normalize_image_target(target: Any, *, chat_id: int | None) -> dict | None:
     return result
 
 
+def normalize_freeform_target(target: Any, *, chat_id: int | None) -> dict | None:
+    """Free semantic input of the personality/task products.
+
+    These products are driven by natural text (and, for tasks, by a typed plan
+    produced by the existing action runtime *before* checkout).  The catalog
+    only freezes the already-confirmed payload; it does not parse phrases and
+    does not create a second planner.  A claimed ``chat_id`` must match the
+    real context so one order cannot address another chat.
+    """
+    if not isinstance(target, Mapping) or not target:
+        return None
+    text = ""
+    for key in ("text", "source_text", "description", "core_text", "prompt"):
+        value = target.get(key)
+        if isinstance(value, str) and value.strip():
+            text = value
+            break
+    if not text:
+        return None
+    result: dict[str, Any] = {"text": text}
+    # A typed execution plan is accepted as produced by the existing
+    # LLM/action runtime; the durable directive engine validates its shape.
+    for key in ("plan", "steps", "trigger", "limits", "targets",
+                "starts_at", "expires_at", "preview", "reply_to_message_id",
+                "addressed_user_id", "rules"):
+        if key in target:
+            result[key] = target[key]
+    claimed_chat = target.get("chat_id")
+    if claimed_chat is not None:
+        if not isinstance(claimed_chat, int) or isinstance(claimed_chat, bool):
+            return None
+        if chat_id is None or int(claimed_chat) != int(chat_id):
+            return None
+    return result
+
+
 def _validate_duration(spec: ProductSpec, duration_seconds: Any) -> int:
     if isinstance(duration_seconds, bool) or not isinstance(duration_seconds, int):
         raise InvalidDuration(spec.key.value, duration_seconds,
@@ -1001,6 +1037,11 @@ class ShopCatalog:
                 terms["reply_to_message_id"] = params["reply_to_message_id"]
             if "origin_request_id" in params:
                 terms["origin_request_id"] = params["origin_request_id"]
+        if offer.product.key in (ProductKey.PERSONALITY, ProductKey.TASK):
+            freeform = normalize_freeform_target(context.target,
+                                                 chat_id=context.chat_id)
+            if freeform is not None:
+                terms["target"] = freeform
         return Quote(
             quote_id=quote_id or secrets.token_hex(12),
             revision=int(revision),

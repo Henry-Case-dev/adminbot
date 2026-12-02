@@ -100,6 +100,13 @@ def _capabilities_for(order) -> tuple[str, ...]:
         mapping = SHOP_DIRECTIVE_CAPABILITIES.get(directive)
         if mapping:
             capabilities.append(mapping[0])
+    # EPIC-LIVING-PERSONALITY §6.2: personality and task are durable managed
+    # directives.  The same already-issued ``paid_directive`` grant must carry
+    # the engine's authority capability; otherwise ``create_directive`` would
+    # reject the order after money moved.  No second grant/class is created.
+    if quote.product_key in (shop_catalog.ProductKey.PERSONALITY,
+                             shop_catalog.ProductKey.TASK):
+        capabilities.append("managed_directive")
     return tuple(sorted(set(capabilities)))
 
 
