@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T19:35:00Z",
+  "updated": "2026-12-04T19:50:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -10085,6 +10085,20 @@
       "assigned_to": "Builder",
       "assignment": "ses_dc962e576ffe9owr1YXduKSJAt",
       "base": "0c71bf462 (2.58.297)"
+    },
+    {
+      "id": "ADAPTIVE-VOTE-01",
+      "title": "Адаптивная механика голосований: микрогруппы, динамический кворум и честный UI",
+      "status": "BUILDING",
+      "priority": "P0",
+      "queue_position": 81,
+      "blocked_by": [],
+      "source_path": "plans/owner_inputs/2026-12-04-adaptive-vote-mechanics.md",
+      "assigned_to": "Builder",
+      "assignment": "ses_dc9605388ffelRsFIdFmIbQP0P",
+      "execution_state": "dispatched",
+      "scope": "Owner correction 2026-12-04: microgroups <=3 participants incl bot/owner use simplified decision: owner initiator explicit confirmation, ordinary initiator asks actual group owner to confirm/reject in chat; no confirmation != approval; verify owner via get_chat_member creator. Larger groups use dynamic quorum = min(configured, actual eligible voters), exclude bots, actual membership/rights, joins/leaves, repeat/changed/revoked votes, strict yes>no; insufficient data no arbitrary lowering/auto. Reuse existing settings; adaptive and microgroup owner confirmation ON by default; no extra limits/parallel mechanisms. Preview shows actual method, requested term (5 min not 1h tariff), free/paid, no Stars refund for free; normal group shows effective quorum/duration/condition. Keep all security checks; reuse grants/worker. Live test 5-min mute via owner confirmation and real Telegram restriction if a suitable participant exists.",
+      "acceptance": "Unit/integration tests for microgroup owner/ordinary flows, unauthorized confirm, dynamic quorum with joins/leaves/bots/repeat/revoke, strict majority, insufficient data, free copy/5-min term; live mute/unmute in «Тестовая» or exact limitation; no new scheduler/limits; merge with panel live fixes."
     }
   ],
   "owner_inputs": [
@@ -18129,6 +18143,7 @@
       }
     },
     "owner_inputs": [
+      "plans/owner_inputs/2026-12-04-adaptive-vote-mechanics.md",
       "plans/owner_inputs/2026-12-04-epic-executors-and-stars.md",
       "plans/owner_inputs/2026-12-04-price-semantics-and-e2e.md",
       "plans/owner_inputs/2026-12-04-shop-ui-ux-contract.md"
