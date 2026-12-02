@@ -4,7 +4,11 @@
 - Branch: `shop-exec-personality-task`
 - Base: `3d0c0fce0` (2.58.296, v54 live, APPROVED_FOR_DEPLOY candidate `64ff7fc5a`)
 - Product commits: `ab496e058` (feat) + `fecb85c99` (profile-provision fix) +
-  `66a8b9104` (version bump, `APP_VERSION = "2.58.297"`)
+  `66a8b9104` (version bump, `APP_VERSION = "2.58.297"`) +
+  `4820313a5` (review-r1 fixes: activation-anchored term + declared prompt +
+  non-blocking N2/N3/N5).
+- Review: `plans/reports/shop-exec-personality-task-review-r1.md` (NEEDS_FIXES);
+  this candidate corrects R1-F1/R1-F2 and the small non-blocking items.
 - No new DB migration: v54 `action_directives` tables, `chat_params`, `action_grants`,
   `task_jobs` and the existing shop worker are reused. `v58` is not used.
 
@@ -25,23 +29,33 @@ Runtime:
   `terms["target"]` for the two products (catalog freezes the confirmed payload;
   no phrase parsing).
 - `services/shop_grants.py` — the already-issued `paid_directive` grant carries
-  the engine capability `managed_directive` for the two products.
-- `services/shop_execution.py` — additive `extra_maintainers` hook on the one
-  existing shop worker (default empty; existing callers unchanged).
+  the engine capability `managed_directive` for the two products; its expiry is
+  anchored at the confirmed payment/authorization fact.
+- `services/shop_execution.py` — additive `extra_maintainers` hook and an
+  optional `timeout_seconds` hint on the one existing shop worker (defaults
+  unchanged; existing callers untouched).
+- `services/shop_context.py` — the personality chat slot covers the
+  activation-anchored term instead of the frozen quote window.
 - `services/prompt_composer.py` — `resolve_core_ref` reads a live, unexpired
   `shop.personality` overlay as `source="temporary"`, `origin="shop_purchase"`,
   `detail_reason="shop_temporary"`; expired/cleared overlays are ignored at read
   time, so restore does not depend on a timer.
 - `services/prompt_registry.py` — registers `shop_temporary` in
-  `CORE_DETAIL_REASONS`.
+  `CORE_DETAIL_REASONS` and declares/versions the new `shop.task_plan` prompt
+  block (label + seal + factory-set fingerprint).
 - `services/managed_directives.py` — the directive's trusted `source_text` is
   passed as the tool-turn query, so paid/user-turn-gated tools see the owner's
-  real instruction (not model step arguments).
+  real instruction (not model step arguments); delivery falls back to the
+  confirmed reply target.
 - `bot.py` — minimal marked registration of the two effects and the task
-  compiler; the worker gets `_personality_effect.maintain`. No second
-  scheduler/executor.
+  compiler; the worker gets `_personality_effect.maintain` and the task
+  product's timeout hint. No second scheduler/executor.
 
-Tests: `tests/test_shop_personality_task_effects.py` (new, 26 tests).
+Tests: `tests/test_shop_personality_task_effects.py` (new, 34 tests) plus
+deliberate pin updates in `tests/test_p0_prompts_core.py`,
+`tests/test_expression_isolation_followup.py` and
+`tests/test_evol018_prompt_audit.py` for the new factory-set fingerprint and
+the actual audit counts.
 
 Untouched as required: `web/`, `handlers/shop_panel.py`, moderation/avatar/
 credits services and UI lanes.
@@ -99,10 +113,13 @@ Base (`3d0c0fce0`, worktree `shop-exec-base-red-...`), 16 suites
 Branch (same 16 suites + `test_shop_personality_task_effects`):
 
 ```
-488 passed, 1 warning
+496 passed, 1 warning
 ```
 
-=> 26 new tests, 0 new failures vs base, no base-red.
+=> 34 new tests (26 original + 8 review-r1 cases), 0 new failures vs base.
+The old file/candidate pin in `test_evol018_prompt_audit.py` was already red on
+the 2.58.296 base; it is updated to the actual candidate tree (352/82/80,
+test-only) and now passes.
 
 Additional:
 
@@ -111,9 +128,17 @@ Additional:
   `web/api/shop.py` contracts match (no route drift).
 - Prompt-core regression suites (`test_p0_prompts_core`,
   `test_p0_checkup_core_contract`, `test_asap_w1_semantics`,
-  `test_expression_isolation_followup`): 50 passed.
+  `test_expression_isolation_followup`): 50 passed. The two fingerprint pins
+  were deliberately moved to the new `FACTORY_SET_SHA256_12` (`96668e984f63`)
+  because the new block legitimately changes the factory set; the test also
+  still asserts the constant equals the recomputed fingerprint.
+- `test_evol018_prompt_audit.py`: 11 passed (seal/fingerprint integrity and
+  the audit now sees `SHOP_TASK_PLAN_SYSTEM_PROMPT` as a candidate and closes
+  it through the real registry).
+- Deploy identity: `test_deploy_identity.py` = 38 passed; the three identity
+  files = 119 passed.
 
-The 26 tests cover: personality purchase → preview → apply → effective reply
+The 34 tests cover: personality purchase → preview → apply → effective reply
 Core → expiry restore → admin cancel → restart; maintenance on chat/global
 emergency stop; per-user/chat isolation; free/paid/admin quotes and saved price;
 missing-description failure before side effects; the overlay's single-writer
@@ -122,7 +147,11 @@ one-off/delayed/multi-tool/addressed delivery, periodic and event triggers,
 free-text compiler, non-determinism-safe retry, invalid/past/unbounded plans,
 cancel/grant-revocation/emergency stop, restart without double execution; both
 products executed through the real `ShopEffectRegistry` + `ShopOrderExecuteWorker`
-+ `task_jobs` queue; the directive tool turn carries the user instruction.
++ `task_jobs` queue; the directive tool turn carries the user instruction;
+term-start at activation (personality/task/grant/slot); the declared compiler
+prompt and audit visibility; the worker timeout hint; delivery fallback to the
+confirmed reply target and the no-technical-id preview; completed-session
+overlay cleanup.
 
 ## Not verified live / limitations (honest)
 
@@ -150,5 +179,39 @@ products executed through the real `ShopEffectRegistry` + `ShopOrderExecuteWorke
   stop checks are immediate for tasks.
 - A crash in the narrow window after the v54 directive is created but before the
   `effect_produced` checkpoint is recorded is treated by the existing worker as
-  `outcome_unknown` (attention/manual review, not auto-refund); the directive
-  stays active for review.
+  `outcome_unknown`; in this base that path is `_fail_order("outcome_unknown")`
+  **without** `refund_attention`, i.e. `refund_pending`/automatic refund, and
+  the directive/overlay may remain active until cancelled. This is a known base
+  `effect_started` follow-up, not introduced by this candidate; the admin lane
+  must cancel the effect (or maintenance must also scan the affected state).
+
+## Review r1 fixes (candidate `shop-exec-personality-task`, 2.58.297)
+
+- **R1-F1 (fixed):** the paid term now starts at confirmed activation.
+  `shop_personality_effect._expiry` uses the effect-start `now` (not
+  `quote.frozen_at`); `shop_task_plan._plan_expiry` uses the compiler/effect
+  `now`; `shop_grants.issue_for_order` anchors the grant at the confirmed
+  payment/authorization fact (`order.updated_at`) with a current-time fallback.
+  Probe test: frozen 12:00, effect 12:10, duration 3600 → `expires_at` is
+  activation+3600 (+600 s vs the old quote anchor).
+- **R1-F2 (fixed):** the compiler instruction was renamed
+  `SHOP_TASK_PLAN_SYSTEM_PROMPT` (so the EVOL-018 grep heuristic sees it) and
+  declared via `prompt_registry.declare_prompt` as block `shop.task_plan`
+  (`services/shop_task_plan.SHOP_TASK_PLAN_SYSTEM_PROMPT`, composition point
+  `shop/task_plan`). Label `shop-task-plan-01`, seal `sha12` recorded in
+  `FACTORY_REVISION_SEALS`, `FACTORY_SET_SHA256_12` bumped
+  (`25c48d093c8e` → `96668e984f63`). The new test proves the audit sees the
+  constant as an unregistered candidate with an empty registry and closes it
+  with the real registry.
+- **N2:** task product registered with a bounded `timeout_seconds=240` hint on
+  the existing worker (compile may exceed the 30 s global liveness window).
+- **N3:** delivery falls back to the confirmed `reply_to_message_id` target;
+  the human preview never prints a raw numeric participant id.
+- **N5:** maintenance also cleans the overlay of a `completed` `at` session.
+- **N4:** admin cancel remains an explicit effect seam (`cancel()` +
+  `default_effect()`); a generic directive cancel does not clear the overlay.
+- **N6:** identity counts corrected: `test_deploy_identity.py` = 38 passed;
+  the three identity files = 119 passed. `test_evol018_prompt_audit.py`'s
+  file/candidate pin was stale and is updated to the actual candidate tree
+  (352/82/80, test-only; it was already red on the 2.58.296 base); the new
+  registry block is covered by its own test and by seal/fingerprint integrity.
