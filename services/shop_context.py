@@ -27,6 +27,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Mapping, Protocol
 
 from services import shop_catalog
+from services import shop_claims
 from services.shop_catalog import (
     OfferContext,
     PAYLOAD_PASSTHROUGH_PRODUCTS,
@@ -113,6 +114,7 @@ class ShopContextProvider:
                  slot_port: SlotPort, vote_port: VotePort,
                  effects: EffectAvailabilityPort,
                  module_gate: ModuleGatePort | None = None,
+                 claim_port: "ClaimContextPort | None" = None,
                  now_fn=None) -> None:
         self._catalog = catalog
         self._access = access_port
@@ -120,6 +122,7 @@ class ShopContextProvider:
         self._votes = vote_port
         self._effects = effects
         self._module_gate = module_gate
+        self._claim_port = claim_port
         self._now_fn = now_fn or (lambda: datetime.now(timezone.utc))
 
     # --- helpers --------------------------------------------------------
@@ -232,14 +235,19 @@ class ShopContextProvider:
             # а не только собственный ``shop.products.*.enabled``.
             module_enabled = await self._image_module_enabled(chat_id)
         access = await self._access_snapshot(user_id, chat_id)
+        params, target_available = self._typed_target(
+            spec.key, chat_id=chat_id, target=target)
         slots = await self._slot_state(
             product_key=spec.key, chat_id=chat_id, now=moment,
             exclude_order_id=exclude_order_id)
         vote_available = True
         if spec.requires_vote:
             vote_available = await self._vote_available(chat_id)
-        params, target_available = self._typed_target(
-            spec.key, chat_id=chat_id, target=target)
+        conflict = None
+        if self._claim_port is not None:
+            conflict = await self._claim_port.conflict_for(
+                product_key=spec.key, chat_id=chat_id, target=params,
+                user_id=int(user_id), now=moment)
         return OfferContext(
             chat_id=chat_id,
             viewer=access.viewer,
@@ -251,6 +259,7 @@ class ShopContextProvider:
             executor_available=self._executor_available(spec.key),
             vote_available=vote_available,
             target=params,
+            conflict=conflict,
         )
 
     async def context_for_order(self, order) -> OfferContext:
@@ -278,6 +287,10 @@ class ShopContextProvider:
                         raw = quote.terms.get("payload")
                     if isinstance(raw, Mapping):
                         params = dict(raw)
+                    plan = quote.terms.get("plan")
+                    if isinstance(plan, Mapping):
+                        params = dict(params or {})
+                        params.setdefault("plan", dict(plan))
         origin_chat = order.origin_chat_id
         if origin_chat is None:
             origin_chat = order.chat_id
@@ -373,6 +386,99 @@ class RolesAccessPort:
                 return AccessSnapshot(False, viewer,
                                       result.reason or "membership_unverified")
         return AccessSnapshot(True, viewer)
+
+
+class ClaimContextPort:
+    """Claim-backed slot/conflict port (SHOP-CONFLICT-MODEL-01).
+
+    Implements the existing ``SlotPort`` contract: a live claim for a
+    slot-bearing product is occupied; otherwise the legacy order-derived slot
+    port remains authoritative.  Also exposes ``conflict_for`` so the offer
+    carries the typed holder/replacement view.  Reads use the same
+    ``SQLiteShopStore`` connection as the payment transaction; a read failure
+    for a product with real claims is fail-closed.
+    """
+
+    def __init__(self, store, *, legacy: SlotPort | None = None,
+                 allow_replacement: bool = False, now_fn=None) -> None:
+        self._store = store
+        self._legacy = legacy
+        # The auction lane flips this on only when a real replacement executor
+        # exists; until then a held claim blocks exactly like the legacy slot.
+        self._allow_replacement = bool(allow_replacement)
+        self._now_fn = now_fn or (lambda: datetime.now(timezone.utc))
+
+    def _now(self, value: datetime | None = None) -> datetime:
+        moment = value or self._now_fn()
+        return (moment.replace(tzinfo=timezone.utc)
+                if moment.tzinfo is None else moment)
+
+    def _live(self, keys, now: datetime):
+        reader = getattr(self._store, "live_claims", None)
+        if not callable(reader):
+            return ()
+        return tuple(reader(tuple(keys), now=int(now.timestamp())))
+
+    async def slot_state(self, *, product_key: ProductKey,
+                         chat_id: int | None, now: datetime,
+                         exclude_order_id: str | None = None) -> SlotState:
+        moment = self._now(now)
+        keys = shop_claims.slot_resource_keys(product_key, chat_id)
+        if keys:
+            try:
+                live = [claim for claim in self._live(keys, moment)
+                        if claim.holder_order_id != exclude_order_id]
+            except Exception:      # noqa: BLE001 — claim read = fail closed
+                logger.warning("[shop] claim slot read failed — closed",
+                               exc_info=True)
+                return SlotState(False, None, "claim_store_unavailable")
+            if live:
+                until = max(int(claim.active_until) for claim in live)
+                return SlotState(
+                    False,
+                    datetime.fromtimestamp(until, tz=timezone.utc),
+                    "claim_held")
+        if self._legacy is not None:
+            return await self._legacy.slot_state(
+                product_key=product_key, chat_id=chat_id, now=now,
+                exclude_order_id=exclude_order_id)
+        return SlotState(True, None, "")
+
+    async def conflict_for(self, *, product_key: ProductKey,
+                           chat_id: int | None,
+                           target: Mapping[str, Any] | None,
+                           user_id: int, now: datetime) -> (
+                               shop_claims.ConflictView | None):
+        del user_id
+        moment = self._now(now)
+        try:
+            specs = shop_claims.static_claims(
+                product_key, chat_id=chat_id, target=target,
+                now=int(moment.timestamp()))
+        except shop_claims.ShopClaimError:
+            logger.warning("[shop] claim mapping failed — closed | product=%s",
+                           getattr(product_key, "value", product_key),
+                           exc_info=True)
+            return shop_claims.ConflictView(
+                state=shop_claims.ConflictState.BLOCKED,
+                protected=True,
+                protected_reason=shop_claims.REASON_PROTECTED_CLAIM)
+        if not specs:
+            return None
+        keys = tuple(dict.fromkeys(spec.resource_key for spec in specs))
+        try:
+            live = self._live(keys, moment)
+        except Exception:      # noqa: BLE001 — claim read = fail closed
+            logger.warning("[shop] claim conflict read failed — closed",
+                           exc_info=True)
+            return shop_claims.ConflictView(
+                state=shop_claims.ConflictState.BLOCKED,
+                resource_key=keys[0] if keys else "",
+                protected=True,
+                protected_reason="claim_store_unavailable")
+        return shop_claims.build_conflict_view(
+            specs, live, biddable=self._allow_replacement,
+            now=int(moment.timestamp()))
 
 
 class StoreSlotPort:
@@ -497,6 +603,7 @@ __all__ = [
     "AccessPort",
     "AccessSnapshot",
     "BotVotePort",
+    "ClaimContextPort",
     "EffectAvailabilityPort",
     "GrantsModuleGate",
     "MembershipPort",

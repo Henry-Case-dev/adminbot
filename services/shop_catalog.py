@@ -37,6 +37,7 @@ from enum import Enum
 from typing import Any, Mapping, Protocol, Sequence
 
 from services import hot_config as hot
+from services import shop_claims
 
 XTR_CURRENCY = "XTR"
 
@@ -390,6 +391,9 @@ class OfferContext:
     # vote). Without it those products are explicitly unavailable before
     # payment: an empty scope must never authorize an arbitrary target.
     target: Mapping[str, Any] | None = None
+    # SHOP-CONFLICT-MODEL-01: live claim view for this product's effect
+    # resource. None keeps the pre-v59 legacy slot behaviour.
+    conflict: "shop_claims.ConflictView | None" = None
 
 
 @dataclass(frozen=True)
@@ -498,6 +502,9 @@ class Offer:
     authorization_options: tuple[AuthorizationSource, ...]
     slot_free_at: datetime | None
     tier: PriceTier | None = None
+    # SHOP-CONFLICT-MODEL-01: structured current holder/bid view for the
+    # panel. ``can_purchase`` stays authoritative; the view only explains.
+    conflict: "shop_claims.ConflictView | None" = None
 
     @property
     def is_free(self) -> bool:
@@ -987,9 +994,29 @@ class ShopCatalog:
                 continue
             normalized.append(parsed)
 
-        if spec.slot is SlotKind.CHAT and not context.slot_available:
+        # SHOP-CONFLICT-MODEL-01: the typed claim view decides replacement
+        # eligibility. A live protected/pending claim always blocks; a live
+        # exclusive claim blocks unless the caller explicitly allows a valid
+        # replacement (auction lane). No blanket occupancy by product name.
+        conflict = context.conflict
+        replace_allowed = False
+        conflict_blocked = False
+        if conflict is not None:
+            if conflict.state is shop_claims.ConflictState.BLOCKED:
+                conflict_blocked = True
+            elif conflict.state is shop_claims.ConflictState.EXCLUSIVE:
+                if conflict.biddable and not conflict.protected:
+                    replace_allowed = True
+                else:
+                    conflict_blocked = True
+        slot_blocked = (spec.slot in (SlotKind.CHAT, SlotKind.GLOBAL)
+                        and not context.slot_available)
+        if slot_blocked and not replace_allowed:
             reasons.append(UnavailableReason.SLOT_OCCUPIED)
-        if spec.slot is SlotKind.GLOBAL and not context.slot_available:
+        if conflict_blocked:
+            # Reuse the existing typed reason so every current UI keeps
+            # refusing instead of silently selling; the structured conflict
+            # view carries ``protected_claim``/``vote_in_progress`` detail.
             reasons.append(UnavailableReason.SLOT_OCCUPIED)
         if spec.requires_vote and not context.vote_available:
             reasons.append(UnavailableReason.VOTE_UNAVAILABLE)
@@ -1060,6 +1087,7 @@ class ShopCatalog:
             authorization_options=tuple(options),
             slot_free_at=context.slot_free_at,
             tier=tier,
+            conflict=conflict,
         )
 
     def quote_freshness(self, quote: Quote) -> QuoteFreshness:
@@ -1186,6 +1214,47 @@ class ShopCatalog:
                     terms["reply_to_message_id"] = params["reply_to_message_id"]
                 if "origin_request_id" in params:
                     terms["origin_request_id"] = params["origin_request_id"]
+        # SHOP-CONFLICT-MODEL-01: freeze the typed claims this purchase would
+        # hold plus (when the caller allows replacement) the exact live holder
+        # agreement. Invoice/pre-checkout/success re-assert this against live
+        # state; the plan is never recompiled after money moved.
+        try:
+            claims = shop_claims.static_claims(
+                offer.product.key.value,
+                chat_id=(offer.chat_id or context.chat_id),
+                target=context.target,
+                now=int(frozen_at.timestamp()))
+        except shop_claims.ShopClaimError as exc:
+            logger.warning("[shop] claim mapping rejected | product=%s | "
+                           "reason=%s", offer.product.key.value,
+                           exc.__class__.__name__)
+            raise OfferUnavailable(
+                offer.product.key.value,
+                (UnavailableReason.TARGET_UNAVAILABLE,)) from exc
+        if claims:
+            terms["claims"] = [claim.as_terms() for claim in claims]
+            if offer.product.key is ProductKey.TASK:
+                plan = None
+                if isinstance(context.target, Mapping):
+                    plan = context.target.get("plan")
+                    if not isinstance(plan, Mapping) and "steps" in context.target:
+                        plan = context.target
+                if isinstance(plan, Mapping):
+                    terms["plan"] = dict(plan)
+        conflict = context.conflict
+        if conflict is not None:
+            if conflict.state is shop_claims.ConflictState.BLOCKED:
+                raise OfferUnavailable(
+                    offer.product.key.value,
+                    (UnavailableReason.SLOT_OCCUPIED,))
+            if conflict.state is shop_claims.ConflictState.EXCLUSIVE:
+                if not conflict.biddable:
+                    raise OfferUnavailable(
+                        offer.product.key.value,
+                        (UnavailableReason.SLOT_OCCUPIED,))
+                # The accepted replacement agreement is the accepted bid: a
+                # later change of holder/revision/bid makes this quote stale.
+                terms["replace"] = shop_claims.replacement_terms(conflict)
         return Quote(
             quote_id=quote_id or secrets.token_hex(12),
             revision=int(revision),
@@ -1214,3 +1283,10 @@ class ShopCatalog:
         elif quote.scope is not ProductScope.GLOBAL:
             raise ScopeMismatch(quote.product_key.value, "chat|global",
                                 quote.scope.value)
+        # SHOP-CONFLICT-MODEL-01: the frozen replace/claim agreement is part
+        # of the quote scope. A stale bid is a typed refusal here (invoice,
+        # pre-checkout and success all call this through the same path).
+        terms = quote.terms if isinstance(quote.terms, Mapping) else {}
+        conflict = context.conflict
+        shop_claims.assert_context_claims(
+            terms, conflict, order_id=str(quote.quote_id or ""))

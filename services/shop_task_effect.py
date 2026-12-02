@@ -73,7 +73,14 @@ def _target(order: Order) -> dict:
     terms = quote.terms if quote is not None and isinstance(
         quote.terms, Mapping) else {}
     target = terms.get("target")
-    return dict(target) if isinstance(target, Mapping) else {}
+    result = dict(target) if isinstance(target, Mapping) else {}
+    # SHOP-CONFLICT-MODEL-01 (D4 seam): the checkout preflight may freeze the
+    # validated plan separately from the user payload.  The effect must reuse
+    # that exact plan instead of compiling a second one after payment.
+    plan = terms.get("plan")
+    if isinstance(plan, Mapping):
+        result.setdefault("plan", dict(plan))
+    return result
 
 
 def _free_text(order: Order) -> str:
