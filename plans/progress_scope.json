@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T02:35:00Z",
+  "updated": "2026-12-04T02:50:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9237,11 +9237,11 @@
         "why_not_snapshots": "the union of fetched and turn_announced was applied and L1_PLAN tools=read_source_code proves the tool was announced; no cache and no chat-scope difference for read_source_code",
         "repro": "resolve_capabilities(['source_code','source_code'], {'read_source_code'}) -> (['read_source_code'], [('source_code','tool_not_active')]) on the base"
       },
-      "candidate_commit": "f4cda1d8cfbc82b78720fb8d1592e02da4545082",
-      "builder_status": "CORRECTED",
-      "builder_result": "the match wording is used only when deployed_sha == checkout_sha; otherwise the note states live facts and that the deployed SHA is unconfirmed, the payload carries manifest_stale/manifest_stale_reason, and local_source_verification is verified_deployed only with a known equal SHA (otherwise local_unverified). 3 files +123/-10 including the honest correction of an existing test that asserted verified_deployed with deployed_sha=None.",
+      "candidate_commit": "c4ec66433de82e9484a566105b3d9db18ff0b929",
+      "builder_status": "COMPLETED",
+      "builder_result": "Root cause: `_required_caps_for` derived required_caps only from explicit requests/claims and returned (\"web_search\",) for externally_factual without looking at plan.capabilities_needed, so the real L1 plan (source_code) was overridden 113 ms later; `derive_simple_steps` had no source_code branch, making the capability unsupported; in adaptive mode web ran first and the orchestrator finished before the source tool. Fix: canonical_capability maps tool name source_code to registry state source_read; _planned_read_capabilities reads only capabilities_needed; a planned source read is authoritative and never replaced by web (web may be added explicitly or by the plan, source first); required_caps uses the tool namespace; _evidence_context canonicalizes; derive_simple_steps gains a deterministic read_source_code branch with an honest unsupported/tool_absent when inactive; adaptive executes the required source read deterministically before the free orchestrator without demoting adaptive so inspect_runtime survives. 6 files +591/-32; new test file 14 passed; consolidated suite 590 passed; two stale oracles corrected with evidence; pre-existing failures unchanged (test_build_l1_context_bot_replies_caps_and_limit and five fallback_recompose).",
       "builder_evidence": "tests/test_source_reader_canonical_self_resolution.py (16 passed; 10 failed / 4 passed on the base)",
-      "reviewer_assignment": "ses_dcc36f47fffeSX3r1ZrH0P5RjT",
+      "reviewer_assignment": "ses_dcb332cd1ffeM1bJ4KssLeZjcG",
       "builder_caveat": "if the adaptive orchestrator demotes the turn to simple_tools, diagnostic tools may not be derived at all and the turn would show an honest no_derivation limitation instead of a false rejection",
       "review_state": "approved_for_release_preparation",
       "review_verdict": "APPROVED_FOR_RELEASE_PREPARATION",
@@ -9270,7 +9270,8 @@
         "new_layer": "113 ms after the plan: evidence_policy_decided evidence_class=externally_factual source_kind=web required_caps=web_search note=factual_plan_act, then [direct] evidence policy caps=web_search; the only tool call was execute_web_search (ok, 6791 chars) and there is no TOOL_CALL_START or [tools] read_source_code line at all; [direct] tool-loop degraded reason=finish rounds_used=2",
         "reply": "opened with «Читалка исходников снова не выполнилась…» and described a generic python-telegram-bot/FastAPI/Stable Diffusion stack with zero project facts (no file, service, commit or version)",
         "conclusion": "the source-reader slice is NOT confirmed live in this release: the evidence policy replaced the planned source capability with web search, so the source tool never executed even though it was planned and available"
-      }
+      },
+      "live_expectation": "EVIDENCE_POLICY_DECIDED required_caps=source_code source_kind=source_code; TOOL_CALL_START read_source_code (and web after it if requested); an answer grounded in real code; when the source tool is genuinely unavailable, required_unmet with the honest Writer note and no web material presented as its own code."
     },
     {
       "id": "ADMINBOT-TELEGRAM-E2E-01",
