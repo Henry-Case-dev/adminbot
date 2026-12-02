@@ -112,6 +112,9 @@ cancel/emergency stop/recovery. Подтверждение владельца н
 
 # кандидат, те же 12 + tests/test_shop_adaptive_votes.py
 302 passed
+
+# кандидат, весь tests/test_shop_*.py (19 файлов)
+484 passed
 ```
 
 Команда: `python3.12 -m pytest tests/test_shop_vote_lifecycle.py
