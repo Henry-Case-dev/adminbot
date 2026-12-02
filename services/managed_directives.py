@@ -1,0 +1,2753 @@
+"""EPIC-LIVING-PERSONALITY v0.6 §6 — durable managed directives.
+
+This module is the single durable store and execution contract for persistent,
+scoped directives (an owner/admin request that must actually happen), as
+opposed to a free-form personality prompt. It deliberately does **not** add a
+second executor, tool loop, scheduler daemon or LLM classifier:
+
+* a directive is a durable, revisioned row (scope, typed steps, trigger,
+  limits, state, provenance, grant reference);
+* execution reuses the existing ``services.action_grants`` authorization /
+  emergency-stop store and the existing ``ToolRouter`` for tool steps;
+* composite and deferred work is represented by per-step rows with a durable
+  lease, so a restarted scheduler resumes after the last confirmed step and
+  never repeats a completed one;
+* every side effect is checked through ``managed_action_gate`` +
+  ``check_generation`` + ``consume_for_action`` **on the caller's
+  ``DatabaseService`` instance** (never a raw connection), then the existing
+  managed-action row is closed;
+* a stopped scope blocks execution; cancelling a directive drops its pending
+  deferred work; expiry is terminal;
+* lifecycle changes use compare-and-set generations, and all observability is
+  structured log events with machine ids (no message text/prompts).
+
+DDL is additive and owned here: `action_directives`,
+`action_directive_steps`, `action_directive_events`,
+`action_directive_audit`. The v54 migration step in ``services.database`` only
+applies this module's DDL; PG is a no-op (operational SQLite registry).
+
+Caller obligation: only trusted server code creates directives, after the real
+owner/admin check and after issuing a durable ``paid_directive`` grant. Request
+text/model output never becomes a directive by itself.
+"""
+from __future__ import annotations
+
+import asyncio
+import contextlib
+import dataclasses
+import hashlib
+import json
+import logging
+import time
+import uuid
+from typing import Any, Awaitable, Callable, Mapping
+
+from services import action_grants as _grants
+from services import action_runtime as _ar
+
+logger = logging.getLogger(__name__)
+
+# ── schema (owned here; applied by database v54) ──────────────────────────
+DIRECTIVES_SCHEMA_VERSION = 54
+DIRECTIVES_MIGRATION_STEP_NAME = "managed_directives_v54"
+ACTION_DIRECTIVES_TABLE = "action_directives"
+ACTION_DIRECTIVE_STEPS_TABLE = "action_directive_steps"
+ACTION_DIRECTIVE_EVENTS_TABLE = "action_directive_events"
+ACTION_DIRECTIVE_AUDIT_TABLE = "action_directive_audit"
+
+ACTION_DIRECTIVES_DDL_SQLITE: tuple[str, ...] = (
+    "CREATE TABLE IF NOT EXISTS action_directives ("
+    " directive_id        TEXT PRIMARY KEY,"
+    " owner_user_id       INTEGER,"
+    " chat_id             INTEGER,"
+    " scope_key           TEXT NOT NULL,"
+    " source_text         TEXT NOT NULL DEFAULT '',"
+    " source_kind         TEXT NOT NULL DEFAULT '',"
+    " order_id            TEXT,"
+    " session_id          TEXT,"
+    " intent_id           TEXT,"
+    " revision            INTEGER NOT NULL DEFAULT 1,"
+    " generation          INTEGER NOT NULL DEFAULT 1,"
+    " state               TEXT NOT NULL DEFAULT 'active',"
+    " reason              TEXT NOT NULL DEFAULT '',"
+    " trigger_json        TEXT NOT NULL DEFAULT '{}',"
+    " steps_json          TEXT NOT NULL DEFAULT '[]',"
+    " limits_json         TEXT NOT NULL DEFAULT '{}',"
+    " targets_json        TEXT NOT NULL DEFAULT '{}',"
+    " grant_id            TEXT NOT NULL DEFAULT '',"
+    " grant_generation    INTEGER NOT NULL DEFAULT 0,"
+    " run_count           INTEGER NOT NULL DEFAULT 0,"
+    " completed_steps     INTEGER NOT NULL DEFAULT 0,"
+    " event_counter       INTEGER NOT NULL DEFAULT 0,"
+    " event_pending       INTEGER NOT NULL DEFAULT 0,"
+    " last_event_key      TEXT NOT NULL DEFAULT '',"
+    " next_due_at         INTEGER,"
+    " starts_at           INTEGER,"
+    " expires_at          INTEGER,"
+    " lease_owner         TEXT NOT NULL DEFAULT '',"
+    " lease_until         INTEGER,"
+    " last_error          TEXT NOT NULL DEFAULT '',"
+    " created_at          INTEGER NOT NULL,"
+    " updated_at          INTEGER NOT NULL,"
+    " idempotency_key     TEXT NOT NULL,"
+    " UNIQUE (idempotency_key)"
+    ")",
+
+    "CREATE TABLE IF NOT EXISTS action_directive_steps ("
+    " directive_id  TEXT NOT NULL,"
+    " revision      INTEGER NOT NULL,"
+    " occurrence    INTEGER NOT NULL,"
+    " step_index    INTEGER NOT NULL,"
+    " action_key    TEXT NOT NULL,"
+    " state         TEXT NOT NULL DEFAULT 'pending',"
+    " reason        TEXT NOT NULL DEFAULT '',"
+    " result_json   TEXT NOT NULL DEFAULT '{}',"
+    " lease_owner   TEXT NOT NULL DEFAULT '',"
+    " lease_until   INTEGER,"
+    " updated_at    INTEGER NOT NULL,"
+    " PRIMARY KEY (directive_id, revision, occurrence, step_index)"
+    ")",
+
+    "CREATE TABLE IF NOT EXISTS action_directive_events ("
+    " directive_id  TEXT NOT NULL,"
+    " revision      INTEGER NOT NULL,"
+    " event_key     TEXT NOT NULL,"
+    " chat_id       INTEGER,"
+    " user_id       INTEGER,"
+    " message_id    INTEGER,"
+    " state         TEXT NOT NULL DEFAULT 'pending',"
+    " created_at    INTEGER NOT NULL,"
+    " PRIMARY KEY (directive_id, revision, event_key)"
+    ")",
+
+    "CREATE TABLE IF NOT EXISTS action_directive_audit ("
+    " audit_id      INTEGER PRIMARY KEY AUTOINCREMENT,"
+    " directive_id  TEXT NOT NULL,"
+    " revision      INTEGER NOT NULL DEFAULT 0,"
+    " action        TEXT NOT NULL,"
+    " step_index    INTEGER,"
+    " state         TEXT NOT NULL DEFAULT '',"
+    " reason        TEXT NOT NULL DEFAULT '',"
+    " actor_user_id INTEGER,"
+    " actor_source  TEXT NOT NULL DEFAULT '',"
+    " detail_json   TEXT NOT NULL DEFAULT '{}',"
+    " created_at    INTEGER NOT NULL"
+    ")",
+)
+
+ACTION_DIRECTIVES_INDEX_DDL: tuple[str, ...] = (
+    "CREATE INDEX IF NOT EXISTS idx_action_directives_scope_state "
+    "ON action_directives(scope_key, state)",
+    "CREATE INDEX IF NOT EXISTS idx_action_directives_due "
+    "ON action_directives(state, next_due_at)",
+    "CREATE INDEX IF NOT EXISTS idx_action_directives_owner "
+    "ON action_directives(owner_user_id)",
+    "CREATE INDEX IF NOT EXISTS idx_action_directive_steps_state "
+    "ON action_directive_steps(directive_id, occurrence, state)",
+    "CREATE INDEX IF NOT EXISTS idx_action_directive_events_time "
+    "ON action_directive_events(created_at)",
+    "CREATE INDEX IF NOT EXISTS idx_action_directive_events_pending "
+    "ON action_directive_events(directive_id, revision, state, created_at)",
+    "CREATE INDEX IF NOT EXISTS idx_action_directive_audit_directive "
+    "ON action_directive_audit(directive_id, created_at)",
+)
+
+# ── states ────────────────────────────────────────────────────────────────
+STATE_ACTIVE = "active"
+STATE_PAUSED = "paused"
+STATE_STOPPED = "stopped"
+STATE_CANCELLED = "cancelled"
+STATE_EXPIRED = "expired"
+STATE_COMPLETED = "completed"
+STATE_FAILED = "failed"
+DIRECTIVE_STATES = frozenset({
+    STATE_ACTIVE, STATE_PAUSED, STATE_STOPPED, STATE_CANCELLED,
+    STATE_EXPIRED, STATE_COMPLETED, STATE_FAILED})
+TERMINAL_STATES = frozenset({
+    STATE_CANCELLED, STATE_EXPIRED, STATE_COMPLETED, STATE_FAILED})
+LIVE_STATES = frozenset({STATE_ACTIVE, STATE_PAUSED, STATE_STOPPED})
+
+STEP_PENDING = "pending"
+STEP_RUNNING = "running"
+STEP_DONE = "done"
+STEP_FAILED = "failed"
+STEP_SKIPPED = "skipped"
+STEP_UNKNOWN = "unknown"
+STEP_STATES = frozenset({
+    STEP_PENDING, STEP_RUNNING, STEP_DONE, STEP_FAILED, STEP_SKIPPED,
+    STEP_UNKNOWN})
+STEP_TERMINAL = frozenset({
+    STEP_DONE, STEP_FAILED, STEP_SKIPPED, STEP_UNKNOWN})
+
+# ── triggers ──────────────────────────────────────────────────────────────
+TRIGGER_AT = "at"
+TRIGGER_INTERVAL = "interval"
+TRIGGER_EVENT = "event"
+TRIGGER_KINDS = frozenset({TRIGGER_AT, TRIGGER_INTERVAL, TRIGGER_EVENT})
+
+# ── source kinds ──────────────────────────────────────────────────────────
+SOURCE_OWNER = "owner"
+SOURCE_ADMIN = "admin"
+SOURCE_SHOP_ORDER = "shop_order"
+SOURCE_SESSION = "session"
+SOURCE_INTENT = "intent"
+SOURCE_SYSTEM = "system"
+SOURCE_KINDS = frozenset({
+    SOURCE_OWNER, SOURCE_ADMIN, SOURCE_SHOP_ORDER, SOURCE_SESSION,
+    SOURCE_INTENT, SOURCE_SYSTEM})
+
+#: The only capability a directive grant needs. It is not a model-callable
+#: tool; it is the server-side authority for this runtime.
+MANAGED_DIRECTIVE_CAPABILITY = "managed_directive"
+GRANT_KIND = _grants.KIND_PAID_DIRECTIVE
+
+# ── reason codes (machine codes; never user prose) ────────────────────────
+REASON_DIRECTIVE_NOT_FOUND = "directive_not_found"
+REASON_DIRECTIVE_INVALID = "directive_invalid"
+REASON_DIRECTIVE_STORE_UNAVAILABLE = "directive_store_unavailable"
+REASON_DIRECTIVE_CAS_CONFLICT = "directive_cas_conflict"
+REASON_DIRECTIVE_STATE_INVALID = "directive_state_invalid"
+REASON_DIRECTIVE_SCOPE_DENIED = "directive_scope_denied"
+REASON_DIRECTIVE_GRANT_INVALID = "directive_grant_invalid"
+REASON_DIRECTIVE_GRANT_MISMATCH = "directive_grant_mismatch"
+REASON_DIRECTIVE_SCOPE_STOPPED = "directive_scope_stopped"
+REASON_DIRECTIVE_UNBOUNDED = "directive_unbounded"
+REASON_DIRECTIVE_IDEMPOTENCY_CONFLICT = "directive_idempotency_conflict"
+REASON_DIRECTIVE_STEP_BUSY = "directive_step_busy"
+REASON_DIRECTIVE_STEP_INVALID = "directive_step_invalid"
+REASON_DIRECTIVE_CHANGED = "directive_changed"
+REASON_DIRECTIVE_EXECUTOR_UNAVAILABLE = "directive_executor_unavailable"
+REASON_DIRECTIVE_STEP_OUTCOME_UNKNOWN = "directive_step_outcome_unknown"
+REASON_DIRECTIVE_DELIVERY_UNAVAILABLE = "directive_delivery_unavailable"
+REASON_DIRECTIVE_EVENT_INVALID = "directive_event_invalid"
+REASON_DIRECTIVE_NO_DUE = "directive_no_due"
+
+# ── helpers ───────────────────────────────────────────────────────────────
+_UNSET = object()
+#: ``notify_event`` sentinel: the event row already existed for this revision
+#: (transactional dedup), so nothing was changed.
+_EVENT_DUPLICATE = object()
+_DEFAULT_LEASE_SECONDS = 30
+_SCHEDULER_INTERVAL_SECONDS = 5.0
+_EVENT_DEDUP_RETENTION_SECONDS = 7 * 24 * 3600
+
+
+class DirectiveStoreUnavailable(RuntimeError):
+    """The directive store/connection is not available (fail closed)."""
+
+
+class _EventCasConflict(Exception):
+    """The directive changed between listing and the event insert.
+
+    Raised inside the write transaction so the just-inserted ``pending`` row
+    (and the counter/queue updates) are rolled back together instead of
+    leaving a row without a counter or due time.
+    """
+
+
+class _OccurrenceCasConflict(Exception):
+    """The occurrence changed before its drop committed.
+
+    Raised inside the write transaction so the dropped event, the skipped
+    steps and the advanced occurrence counter are rolled back together: a
+    half-dropped chain would let a later step of a refused occurrence run in
+    another chat.
+    """
+
+
+def _conn_of(db):
+    if db is None:
+        return None
+    conn = getattr(db, "db", None)
+    if conn is None and hasattr(db, "execute"):
+        conn = db
+    return conn if hasattr(conn, "execute") else None
+
+
+async def _rollback_quietly(conn) -> None:
+    try:
+        await conn.rollback()
+    except BaseException:      # pragma: no cover - defensive
+        logger.warning("[managed-directives] rollback failed", exc_info=True)
+
+
+async def _write(db, fn, *, op_name: str):
+    """Run a multi-statement mutation under the canonical single writer.
+
+    ``DatabaseService.write_transaction`` is reentrant per task, but this
+    function is only used for directive-local state. Grant consumption and
+    managed-action calls are separate units of work on purpose (their own
+    commits must never be folded into an outer directive transaction).
+    """
+    if db is None:
+        raise DirectiveStoreUnavailable("no database handle")
+    writer = getattr(db, "write_transaction", None)
+    if callable(writer):
+        return await writer(fn, op_name=op_name)
+    conn = _conn_of(db)
+    if conn is None:
+        raise DirectiveStoreUnavailable("no database connection")
+    lock = getattr(conn, "_managed_directives_write_lock", None)
+    if lock is None:
+        lock = asyncio.Lock()
+        try:
+            setattr(conn, "_managed_directives_write_lock", lock)
+        except Exception:      # pragma: no cover - exotic connection
+            lock = None
+    if lock is None:      # pragma: no cover - exotic connection
+        try:
+            result = await fn(conn)
+            await conn.commit()
+            return result
+        except BaseException:
+            await _rollback_quietly(conn)
+            raise
+    async with lock:
+        try:
+            result = await fn(conn)
+            await conn.commit()
+            return result
+        except BaseException:
+            await _rollback_quietly(conn)
+            raise
+
+
+async def init_schema(db) -> None:
+    """Apply the additive directive schema (migration v54 and tests)."""
+    conn = _conn_of(db)
+    if conn is None:
+        raise ValueError("managed_directives: database handle is unavailable")
+    for statement in ACTION_DIRECTIVES_DDL_SQLITE:
+        await conn.execute(statement)
+    for statement in ACTION_DIRECTIVES_INDEX_DDL:
+        await conn.execute(statement)
+    await conn.commit()
+
+
+def _now(now: float | int | None = None) -> int:
+    return int(now if now is not None else time.time())
+
+
+def _clean(value, limit: int = 256) -> str:
+    return str(value or "").strip()[:limit]
+
+
+def _int_or_none(value) -> int | None:
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _row_get(row, key: str, index: int):
+    if row is None:
+        return None
+    try:
+        return row[key]
+    except (TypeError, IndexError, KeyError):
+        try:
+            return row[index]
+        except (TypeError, IndexError):
+            return None
+
+
+def _json_load(raw, default):
+    try:
+        value = json.loads(raw or "")
+    except (TypeError, ValueError):
+        return default
+    return value
+
+
+def _json_dump(value) -> str:
+    return json.dumps(value, ensure_ascii=False, sort_keys=True,
+                      separators=(",", ":"))
+
+
+def _normalize_scope_key(chat_id) -> str:
+    return _grants.scope_key_for(chat_id)
+
+
+# ── data model ────────────────────────────────────────────────────────────
+@dataclasses.dataclass(frozen=True)
+class ManagedDirective:
+    directive_id: str
+    owner_user_id: int | None
+    chat_id: int | None
+    scope_key: str
+    source_text: str
+    source_kind: str
+    order_id: str | None
+    session_id: str | None
+    intent_id: str | None
+    revision: int
+    generation: int
+    state: str
+    reason: str
+    trigger: dict
+    steps: tuple[dict, ...]
+    #: Internal ``limits_json`` storage: public limits plus the private
+    #: completed-run counter. Never expose it directly; read ``limits``.
+    _limits: dict
+    targets: dict
+    grant_id: str
+    grant_generation: int
+    run_count: int
+    completed_steps: int
+    event_counter: int
+    event_pending: int
+    last_event_key: str
+    next_due_at: int | None
+    starts_at: int | None
+    expires_at: int | None
+    lease_owner: str
+    lease_until: int | None
+    last_error: str
+    created_at: int
+    updated_at: int
+
+    @property
+    def limits(self) -> dict:
+        """The public limits view (never the internal run counter).
+
+        Every consumer of a ``ManagedDirective`` (admin API/UI, diagnostics,
+        serializers) reads this property, so the internal
+        ``_runs_completed`` key can never leak through the dataclass even
+        though it is stored in the same durable ``limits_json`` blob.
+        """
+        return _public_limits(self._limits)
+
+    @property
+    def active(self) -> bool:
+        return self.state == STATE_ACTIVE
+
+    @property
+    def terminal(self) -> bool:
+        return self.state in TERMINAL_STATES
+
+    def as_dict(self, *, include_source_text: bool = False) -> dict:
+        data = {
+            "directive_id": self.directive_id,
+            "owner_user_id": self.owner_user_id,
+            "chat_id": self.chat_id,
+            "scope_key": self.scope_key,
+            "source_kind": self.source_kind,
+            "order_id": self.order_id,
+            "session_id": self.session_id,
+            "intent_id": self.intent_id,
+            "revision": int(self.revision),
+            "generation": int(self.generation),
+            "state": self.state,
+            "reason": self.reason,
+            "trigger": dict(self.trigger),
+            "steps": [dict(step) for step in self.steps],
+            "limits": _public_limits(self.limits),
+            "targets": dict(self.targets),
+            "grant_id": self.grant_id,
+            "grant_generation": int(self.grant_generation),
+            "run_count": int(self.run_count),
+            "completed_steps": int(self.completed_steps),
+            "event_counter": int(self.event_counter),
+            "event_pending": int(self.event_pending),
+            "last_event_key": self.last_event_key,
+            "next_due_at": self.next_due_at,
+            "starts_at": self.starts_at,
+            "expires_at": self.expires_at,
+            "last_error": self.last_error,
+            "created_at": int(self.created_at),
+            "updated_at": int(self.updated_at),
+        }
+        if include_source_text:
+            data["source_text"] = self.source_text
+        return data
+
+
+@dataclasses.dataclass(frozen=True)
+class DirectiveResult:
+    ok: bool
+    directive: ManagedDirective | None = None
+    reason_code: str = ""
+    created: bool = False
+
+
+@dataclasses.dataclass(frozen=True)
+class DirectiveRunResult:
+    ok: bool
+    directive_id: str = ""
+    state: str = ""
+    steps_run: int = 0
+    reason_code: str = ""
+    blocked: bool = False
+
+
+@dataclasses.dataclass(frozen=True)
+class EventNotifyResult:
+    scheduled: tuple[str, ...] = ()
+    duplicates: tuple[str, ...] = ()
+    ignored: tuple[str, ...] = ()
+    #: Directives whose event row could not be committed together with the
+    #: counter/queue update (revision/pause race). Nothing was persisted.
+    conflicts: tuple[str, ...] = ()
+
+
+@dataclasses.dataclass(frozen=True)
+class DirectiveStepContext:
+    directive_id: str
+    revision: int
+    occurrence: int
+    step_index: int
+    scope_key: str
+    chat_id: int | None
+    owner_user_id: int | None
+    grant_id: str
+    action_key: str
+    targets: dict
+    source_text: str
+
+
+def _directive_from_row(row) -> ManagedDirective | None:
+    if row is None:
+        return None
+    try:
+        return ManagedDirective(
+            directive_id=str(_row_get(row, "directive_id", 0)),
+            owner_user_id=_int_or_none(_row_get(row, "owner_user_id", 1)),
+            chat_id=_int_or_none(_row_get(row, "chat_id", 2)),
+            scope_key=str(_row_get(row, "scope_key", 3)
+                          or _grants.SCOPE_GLOBAL),
+            source_text=str(_row_get(row, "source_text", 4) or ""),
+            source_kind=str(_row_get(row, "source_kind", 5) or ""),
+            order_id=(_clean(_row_get(row, "order_id", 6)) or None),
+            session_id=(_clean(_row_get(row, "session_id", 7)) or None),
+            intent_id=(_clean(_row_get(row, "intent_id", 8)) or None),
+            revision=int(_row_get(row, "revision", 9) or 1),
+            generation=int(_row_get(row, "generation", 10) or 1),
+            state=str(_row_get(row, "state", 11) or STATE_ACTIVE),
+            reason=str(_row_get(row, "reason", 12) or ""),
+            trigger=_json_load(_row_get(row, "trigger_json", 13), {}),
+            steps=tuple(_json_load(_row_get(row, "steps_json", 14), [])),
+            _limits=_json_load(_row_get(row, "limits_json", 15), {}),
+            targets=_json_load(_row_get(row, "targets_json", 16), {}),
+            grant_id=str(_row_get(row, "grant_id", 17) or ""),
+            grant_generation=int(
+                _row_get(row, "grant_generation", 18) or 0),
+            run_count=int(_row_get(row, "run_count", 19) or 0),
+            completed_steps=int(_row_get(row, "completed_steps", 20) or 0),
+            event_counter=int(_row_get(row, "event_counter", 21) or 0),
+            event_pending=int(_row_get(row, "event_pending", 22) or 0),
+            last_event_key=str(_row_get(row, "last_event_key", 23) or ""),
+            next_due_at=_int_or_none(_row_get(row, "next_due_at", 24)),
+            starts_at=_int_or_none(_row_get(row, "starts_at", 25)),
+            expires_at=_int_or_none(_row_get(row, "expires_at", 26)),
+            lease_owner=str(_row_get(row, "lease_owner", 27) or ""),
+            lease_until=_int_or_none(_row_get(row, "lease_until", 28)),
+            last_error=str(_row_get(row, "last_error", 29) or ""),
+            created_at=int(_row_get(row, "created_at", 30) or 0),
+            updated_at=int(_row_get(row, "updated_at", 31) or 0),
+        )
+    except (TypeError, ValueError):      # pragma: no cover - defensive
+        return None
+
+
+async def _load_directive(conn, directive_id) -> ManagedDirective | None:
+    cursor = await conn.execute(
+        "SELECT * FROM %s WHERE directive_id=?" % ACTION_DIRECTIVES_TABLE,
+        (_clean(directive_id),))
+    return _directive_from_row(await cursor.fetchone())
+
+
+async def get_directive(db, directive_id) -> ManagedDirective | None:
+    conn = _conn_of(db)
+    if conn is None:
+        return None
+    return await _load_directive(conn, directive_id)
+
+
+def _row_to_directive(directive) -> ManagedDirective | None:
+    return directive if isinstance(directive, ManagedDirective) else None
+
+
+# ── validation ────────────────────────────────────────────────────────────
+_STEP_ALLOWED_KEYS = frozenset({
+    "action", "tool", "arguments", "text", "reply_to", "idempotent",
+})
+_STEP_ACTIONS = frozenset({"tool", "deliver", "noop"})
+
+
+def _validate_steps(steps) -> tuple[list[dict] | None, str]:
+    if not isinstance(steps, (list, tuple)) or not steps:
+        return None, REASON_DIRECTIVE_STEP_INVALID
+    clean_steps: list[dict] = []
+    for raw in steps:
+        if not isinstance(raw, Mapping):
+            return None, REASON_DIRECTIVE_STEP_INVALID
+        step = dict(raw)
+        if any(key not in _STEP_ALLOWED_KEYS for key in step):
+            return None, REASON_DIRECTIVE_STEP_INVALID
+        action = str(step.get("action") or "tool").strip()
+        if action not in _STEP_ACTIONS:
+            return None, REASON_DIRECTIVE_STEP_INVALID
+        if action == "tool":
+            tool = str(step.get("tool") or "").strip()
+            if not tool:
+                return None, REASON_DIRECTIVE_STEP_INVALID
+            args = step.get("arguments")
+            if args is not None and not isinstance(args, Mapping):
+                return None, REASON_DIRECTIVE_STEP_INVALID
+            for key in (args or {}):
+                if _ar.bind_path_denial(str(key)):
+                    return None, REASON_DIRECTIVE_STEP_INVALID
+            step["action"] = "tool"
+            step["tool"] = tool[:128]
+            step["arguments"] = dict(args or {})
+        elif action == "deliver":
+            text = str(step.get("text") or "")
+            if not text.strip():
+                return None, REASON_DIRECTIVE_STEP_INVALID
+            reply_to = _int_or_none(step.get("reply_to"))
+            if step.get("reply_to") is not None and reply_to is None:
+                return None, REASON_DIRECTIVE_STEP_INVALID
+            step["action"] = "deliver"
+            step["text"] = text[:4000]
+            step.pop("reply_to", None)
+            if reply_to is not None:
+                step["reply_to"] = reply_to
+        else:
+            step = {"action": "noop"}
+        clean_steps.append(step)
+    return clean_steps, ""
+
+
+def _validate_trigger(trigger) -> tuple[dict | None, str]:
+    if not isinstance(trigger, Mapping):
+        return None, REASON_DIRECTIVE_INVALID
+    kind = str(trigger.get("kind") or "").strip()
+    if kind not in TRIGGER_KINDS:
+        return None, REASON_DIRECTIVE_INVALID
+    clean: dict[str, Any] = {"kind": kind}
+    if kind == TRIGGER_AT:
+        at = _int_or_none(trigger.get("at"))
+        if at is None:
+            return None, REASON_DIRECTIVE_INVALID
+        clean["at"] = at
+    elif kind == TRIGGER_INTERVAL:
+        every = _int_or_none(trigger.get("every"))
+        if every is None or every < 1:
+            return None, REASON_DIRECTIVE_INVALID
+        clean["every"] = every
+        until = _int_or_none(trigger.get("until"))
+        if trigger.get("until") is not None and until is None:
+            return None, REASON_DIRECTIVE_INVALID
+        if until is not None:
+            clean["until"] = until
+    else:
+        event = trigger.get("event") or "*"
+        if isinstance(event, (list, tuple, set, frozenset)):
+            values = [_clean(item, 64) for item in event if _clean(item, 64)]
+            if not values:
+                return None, REASON_DIRECTIVE_INVALID
+            clean["event"] = values
+        else:
+            clean["event"] = _clean(event, 64)
+        for key in ("user_id", "chat_id", "message_id"):
+            if trigger.get(key) is not None:
+                value = _int_or_none(trigger.get(key))
+                if value is None:
+                    return None, REASON_DIRECTIVE_INVALID
+                clean[key] = value
+        for key in ("reply_to_bot", "has_media"):
+            if trigger.get(key) is not None:
+                clean[key] = bool(trigger.get(key))
+        media_kind = trigger.get("media_kind")
+        if media_kind is not None:
+            media_kind = _clean(media_kind, 32)
+            if not media_kind:
+                return None, REASON_DIRECTIVE_INVALID
+            clean["media_kind"] = media_kind
+        text_contains = trigger.get("text_contains")
+        if text_contains is not None:
+            text_contains = str(text_contains)[:200]
+            if text_contains:
+                clean["text_contains"] = text_contains
+        every_n = _int_or_none(trigger.get("every_n"))
+        if trigger.get("every_n") is not None:
+            if every_n is None or every_n < 1:
+                return None, REASON_DIRECTIVE_INVALID
+            clean["every_n"] = every_n
+    return clean, ""
+
+
+def _validate_limits(limits) -> tuple[dict | None, str]:
+    if limits is None:
+        return {}, ""
+    if not isinstance(limits, Mapping):
+        return None, REASON_DIRECTIVE_INVALID
+    clean: dict[str, Any] = {}
+    max_runs = _int_or_none(limits.get("max_runs"))
+    if limits.get("max_runs") is not None:
+        if max_runs is None or max_runs < 1:
+            return None, REASON_DIRECTIVE_INVALID
+        clean["max_runs"] = max_runs
+    max_steps = _int_or_none(limits.get("max_steps"))
+    if limits.get("max_steps") is not None:
+        if max_steps is None or max_steps < 1:
+            return None, REASON_DIRECTIVE_INVALID
+        clean["max_steps"] = max_steps
+    if "stop_on_failure" in limits:
+        clean["stop_on_failure"] = bool(limits.get("stop_on_failure"))
+    return clean, ""
+
+
+def _bounded(trigger: dict, limits: dict, expires_at: int | None) -> bool:
+    kind = trigger.get("kind")
+    if kind == TRIGGER_AT:
+        return True
+    if expires_at is not None or limits.get("max_runs"):
+        return True
+    if kind == TRIGGER_INTERVAL and trigger.get("until") is not None:
+        return True
+    return False
+
+
+def _initial_next_due(trigger: dict, *, starts_at: int | None,
+                      now: int) -> int | None:
+    kind = trigger.get("kind")
+    if kind == TRIGGER_AT:
+        due = int(trigger["at"])
+    elif kind == TRIGGER_INTERVAL:
+        due = now + int(trigger["every"])
+    else:
+        return None
+    if starts_at is not None:
+        due = max(due, int(starts_at))
+    return due
+
+
+_RUNS_COMPLETED_KEY = "_runs_completed"
+
+
+def _raw_limits(directive: ManagedDirective) -> dict:
+    """Copy the internal limits storage (public limits + run counter).
+
+    Only durable-state writers use this; readers of a directive's public
+    contract use ``directive.limits``.
+    """
+    limits = getattr(directive, "_limits", None)
+    return dict(limits) if isinstance(limits, Mapping) else {}
+
+
+def _runs_completed(directive: ManagedDirective) -> int:
+    """Return the durable number of runs that actually executed.
+
+    ``run_count`` is the occurrence index (the key of the step rows), not the
+    run budget: a dropped occurrence advances it without executing anything.
+    The completed-run counter lives in the existing ``limits_json`` blob so a
+    chat-local drop never consumes ``max_runs``. It is internal: the public
+    ``directive.limits`` property filters it out.
+    """
+    value = _int_or_none(_raw_limits(directive).get(_RUNS_COMPLETED_KEY))
+    return max(0, int(value or 0))
+
+
+def _limits_with_runs(limits: Mapping, runs: int) -> dict:
+    clean = dict(limits) if isinstance(limits, Mapping) else {}
+    clean[_RUNS_COMPLETED_KEY] = max(0, int(runs))
+    return clean
+
+
+def _public_limits(limits: Mapping) -> dict:
+    """Copy limits without the internal completed-run counter."""
+    if not isinstance(limits, Mapping):
+        return {}
+    return {key: value for key, value in limits.items()
+            if key != _RUNS_COMPLETED_KEY}
+
+
+def _next_due_after_run(directive: ManagedDirective, *, now: int,
+                        completed_runs: int) -> tuple[str, int | None]:
+    """Return ``(state, next_due_at)`` for the run that just completed.
+
+    ``completed_runs`` is passed in already incremented exactly once, so the
+    ``max_runs`` budget is never double-counted and never consumed by a
+    dropped occurrence.
+    """
+    limits = directive.limits
+    max_runs = _int_or_none(limits.get("max_runs"))
+    if max_runs is not None and int(completed_runs) >= max_runs:
+        return STATE_COMPLETED, None
+    trigger = directive.trigger
+    kind = trigger.get("kind")
+    if kind == TRIGGER_EVENT:
+        return STATE_ACTIVE, None
+    if kind == TRIGGER_AT:
+        return STATE_COMPLETED, None
+    if kind == TRIGGER_INTERVAL:
+        every = int(trigger["every"])
+        until = _int_or_none(trigger.get("until"))
+        next_due = now + every
+        if until is not None and next_due > until:
+            return STATE_COMPLETED, None
+        return STATE_ACTIVE, next_due
+    return STATE_COMPLETED, None
+
+
+# ── audit / logs ──────────────────────────────────────────────────────────
+async def _audit(conn, *, directive_id: str, revision: int, action: str,
+                 step_index: int | None = None, state: str = "",
+                 reason: str = "", actor_user_id=None,
+                 actor_source: str = "server", detail=None, ts: int) -> None:
+    await conn.execute(
+        "INSERT INTO %s (directive_id, revision, action, step_index, state, "
+        "reason, actor_user_id, actor_source, detail_json, created_at) "
+        "VALUES (?,?,?,?,?,?,?,?,?,?)" % ACTION_DIRECTIVE_AUDIT_TABLE,
+        (_clean(directive_id), int(revision or 0), _clean(action, 64),
+         step_index, _clean(state, 32), _clean(reason, 128),
+         _int_or_none(actor_user_id), _clean(actor_source, 64),
+         _json_dump(detail or {}), ts))
+
+
+def _emit(event: str, directive: ManagedDirective | None = None, *,
+          step_index: int | None = None, state: str = "", reason: str = "") -> None:
+    """R17-safe structured log event (never source text or arguments)."""
+    directive_id = getattr(directive, "directive_id", "-") if directive else "-"
+    revision = getattr(directive, "revision", "-") if directive else "-"
+    scope = getattr(directive, "scope_key", "-") if directive else "-"
+    run = getattr(directive, "run_count", "-") if directive else "-"
+    resolved_state = state or (getattr(directive, "state", "") if directive
+                               else "")
+    logger.info(
+        "[managed-directives] directive.%s | directive=%s | revision=%s | "
+        "scope=%s | run=%s | step=%s | state=%s | reason=%s",
+        event, directive_id, revision, scope, run,
+        step_index if step_index is not None else "-",
+        resolved_state, reason or "-")
+
+
+# ── create/update/lifecycle ───────────────────────────────────────────────
+def _idempotency_material(*, owner, chat, source_kind, ref, revision,
+                          steps_json, trigger_json, limits_json="",
+                          targets_json="", expires_at=None,
+                          grant_id="") -> str:
+    material = "|".join((
+        str(owner if owner is not None else ""),
+        str(chat if chat is not None else "global"),
+        str(source_kind or ""), str(ref or ""), str(int(revision or 1)),
+        steps_json, trigger_json, limits_json, targets_json,
+        str(expires_at if expires_at is not None else ""),
+        str(grant_id or "")))
+    return "md1:" + hashlib.sha256(material.encode("utf-8")).hexdigest()
+
+
+async def _grant_problem(db, *, grant_id, owner, chat, grant_generation,
+                         now: int) -> tuple[Any, str, int]:
+    grant = await _grants.get_grant(db, grant_id)
+    if grant is None:
+        return None, REASON_DIRECTIVE_GRANT_INVALID, 0
+    if grant.kind != GRANT_KIND:
+        return None, REASON_DIRECTIVE_GRANT_MISMATCH, 0
+    if grant.owner_user_id != owner or grant.chat_id != chat:
+        return None, REASON_DIRECTIVE_GRANT_MISMATCH, 0
+    if MANAGED_DIRECTIVE_CAPABILITY not in grant.capabilities:
+        return None, REASON_DIRECTIVE_GRANT_MISMATCH, 0
+    expected = int(grant_generation if grant_generation is not None
+                   else grant.generation)
+    ok, reason = await _grants.check_generation(
+        db, grant.grant_id, expected, now=now)
+    if not ok:
+        return None, reason or REASON_DIRECTIVE_GRANT_INVALID, expected
+    return grant, "", expected
+
+
+async def create_directive(
+        db, *, owner_user_id, chat_id, steps, trigger, grant_id,
+        grant_generation: int | None = None, source_text: str = "",
+        source_kind: str = SOURCE_OWNER, order_id=None, session_id=None,
+        intent_id=None, revision: int = 1, limits=None, targets=None,
+        starts_at=None, expires_at=None, idempotency_key=None,
+        admin_verified: bool = False, actor_source: str = "server",
+        now: float | int | None = None) -> DirectiveResult:
+    """Create a durable directive, or idempotently return the same one.
+
+    Global scope requires an explicit verified admin proof. The directive is
+    bound to an existing active ``paid_directive`` grant with the same owner
+    and chat scope; a directive never creates its own authority.
+    """
+    owner = _int_or_none(owner_user_id)
+    if owner is None:
+        return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
+    chat = _int_or_none(chat_id)
+    if chat_id is not None and chat is None:
+        return DirectiveResult(False, reason_code=REASON_DIRECTIVE_SCOPE_DENIED)
+    if chat is None and not admin_verified:
+        return DirectiveResult(False,
+                               reason_code=REASON_DIRECTIVE_SCOPE_DENIED)
+    source_kind = _clean(source_kind, 64)
+    if source_kind not in SOURCE_KINDS:
+        return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
+    clean_steps, step_reason = _validate_steps(steps)
+    if clean_steps is None:
+        return DirectiveResult(False, reason_code=step_reason)
+    clean_trigger, trigger_reason = _validate_trigger(trigger)
+    if clean_trigger is None:
+        return DirectiveResult(False, reason_code=trigger_reason)
+    clean_limits, limits_reason = _validate_limits(limits)
+    if clean_limits is None:
+        return DirectiveResult(False, reason_code=limits_reason)
+    if clean_limits.get("max_steps") is not None:
+        if len(clean_steps) > int(clean_limits["max_steps"]):
+            return DirectiveResult(False,
+                                   reason_code=REASON_DIRECTIVE_INVALID)
+    ts = _now(now)
+    try:
+        revision = max(1, int(revision or 1))
+    except (TypeError, ValueError):
+        return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
+    starts = _int_or_none(starts_at)
+    if starts_at is not None and starts is None:
+        return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
+    expires = _int_or_none(expires_at)
+    if expires_at is not None and expires is None:
+        return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
+    if clean_trigger.get("kind") == TRIGGER_INTERVAL:
+        until = _int_or_none(clean_trigger.get("until"))
+        if expires is None and until is not None:
+            expires = until
+        if expires is None:
+            expires = ts + int(clean_trigger["every"]) * int(
+                clean_limits.get("max_runs") or 1) \
+                if clean_limits.get("max_runs") else None
+    if expires is not None and expires <= ts:
+        return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
+    if starts is not None and expires is not None and starts >= expires:
+        return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
+    if not _bounded(clean_trigger, clean_limits, expires):
+        return DirectiveResult(False, reason_code=REASON_DIRECTIVE_UNBOUNDED)
+    targets = targets or {}
+    if not isinstance(targets, dict):
+        return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
+    targets = dict(targets)
+    grant, grant_reason, grant_generation = await _grant_problem(
+        db, grant_id=grant_id, owner=owner, chat=chat,
+        grant_generation=grant_generation, now=ts)
+    if grant is None:
+        return DirectiveResult(False, reason_code=grant_reason)
+    scope_key = _normalize_scope_key(chat)
+    try:
+        stopped = await _grants.is_stopped(db, scope_key)
+    except Exception:
+        stopped = True
+    if stopped:
+        return DirectiveResult(False,
+                               reason_code=REASON_DIRECTIVE_SCOPE_STOPPED)
+    steps_json = _json_dump(clean_steps)
+    trigger_json = _json_dump(clean_trigger)
+    limits_json = _json_dump(clean_limits)
+    targets_json = _json_dump(targets)
+    ref = _clean(order_id) or _clean(session_id) or _clean(intent_id)
+    idem = _clean(idempotency_key, 256) or _idempotency_material(
+        owner=owner, chat=chat, source_kind=source_kind, ref=ref,
+        revision=revision, steps_json=steps_json,
+        trigger_json=trigger_json, limits_json=limits_json,
+        targets_json=targets_json, expires_at=expires,
+        grant_id=grant.grant_id)
+    directive_id = "md1_" + uuid.uuid4().hex
+    next_due = _initial_next_due(clean_trigger, starts_at=starts, now=ts)
+
+    async def op(conn):
+        cursor = await conn.execute(
+            "INSERT OR IGNORE INTO %s (directive_id, owner_user_id, chat_id, "
+            "scope_key, source_text, source_kind, order_id, session_id, "
+            "intent_id, revision, generation, state, reason, trigger_json, "
+            "steps_json, limits_json, targets_json, grant_id, "
+            "grant_generation, run_count, completed_steps, event_counter, "
+            "event_pending, last_event_key, next_due_at, starts_at, "
+            "expires_at, lease_owner, lease_until, last_error, created_at, "
+            "updated_at, idempotency_key) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,"
+            "'',NULL,'',?,?,?)" % ACTION_DIRECTIVES_TABLE,
+            (directive_id, owner, chat, scope_key, _clean(source_text, 4000),
+             source_kind, _clean(order_id) or None,
+             _clean(session_id) or None, _clean(intent_id) or None,
+             revision, 1, STATE_ACTIVE, "", trigger_json, steps_json,
+             limits_json, targets_json, _clean(grant.grant_id),
+             grant_generation, 0, 0, 0, 0, "", next_due, starts, expires,
+             ts, ts, idem))
+        if int(cursor.rowcount or 0) > 0:
+            await _audit(
+                conn, directive_id=directive_id, revision=revision,
+                action="create", state=STATE_ACTIVE,
+                actor_user_id=owner, actor_source=actor_source,
+                detail={"steps": len(clean_steps),
+                        "trigger": clean_trigger.get("kind"),
+                        "bounded": True}, ts=ts)
+        return int(cursor.rowcount or 0) > 0
+
+    try:
+        created = await _write(db, op, op_name="directive_create")
+    except DirectiveStoreUnavailable:
+        return DirectiveResult(False,
+                               reason_code=REASON_DIRECTIVE_STORE_UNAVAILABLE)
+    directive = await get_directive(db, directive_id)
+    if directive is None:
+        cursor = None
+        conn = _conn_of(db)
+        if conn is not None:
+            cursor = await conn.execute(
+                "SELECT * FROM %s WHERE idempotency_key=?" % (
+                    ACTION_DIRECTIVES_TABLE), (idem,))
+            directive = _directive_from_row(
+                await cursor.fetchone() if cursor is not None else None)
+    if directive is None:
+        return DirectiveResult(False,
+                               reason_code=REASON_DIRECTIVE_STORE_UNAVAILABLE)
+    if (directive.owner_user_id != owner or directive.chat_id != chat
+            or directive.revision != revision
+            or _json_dump(list(directive.steps)) != steps_json
+            or directive.expires_at != expires
+            or _json_dump(directive.trigger) != trigger_json
+            or _json_dump(_public_limits(directive.limits)) != limits_json
+            or _json_dump(directive.targets) != targets_json):
+        return DirectiveResult(
+            False, directive=directive,
+            reason_code=REASON_DIRECTIVE_IDEMPOTENCY_CONFLICT)
+    if not created:
+        return DirectiveResult(True, directive=directive, created=False)
+    _emit("planned", directive)
+    return DirectiveResult(True, directive=directive, created=True)
+
+
+async def update_directive(
+        db, directive_id, *, expected_revision: int,
+        expected_generation: int | None = None, steps=None, trigger=None,
+        limits=None, targets=None, source_text=None, expires_at=_UNSET,
+        actor_user_id=None, actor_source: str = "server",
+        now: float | int | None = None) -> DirectiveResult:
+    """CAS update of a live directive; bumps revision and generation.
+
+    Editing semantics for the run budget (§6.1: editing is part of the term
+    and never extends it):
+
+    * the durable completed-run counter is **never** reset by an update;
+    * ``limits=None`` (steps/trigger-only edit) keeps the stored limits blob
+      and the counter exactly as they are;
+    * an explicit ``limits`` change replaces only the public limit keys and
+      keeps the counter, so raising ``max_runs`` is an explicit owner decision
+      while lowering it spends from what already ran; if the counter has
+      already reached the new ``max_runs`` the directive is settled
+      ``completed`` in the same update.
+    """
+    ts = _now(now)
+
+    async def op(conn):
+        row = await _load_directive(conn, directive_id)
+        if row is None:
+            return DirectiveResult(False,
+                                   reason_code=REASON_DIRECTIVE_NOT_FOUND)
+        if row.state not in (STATE_ACTIVE, STATE_PAUSED):
+            return DirectiveResult(False, directive=row,
+                                   reason_code=REASON_DIRECTIVE_STATE_INVALID)
+        if int(expected_revision) != int(row.revision):
+            return DirectiveResult(False, directive=row,
+                                   reason_code=REASON_DIRECTIVE_CAS_CONFLICT)
+        if (expected_generation is not None
+                and int(expected_generation) != int(row.generation)):
+            return DirectiveResult(False, directive=row,
+                                   reason_code=REASON_DIRECTIVE_CAS_CONFLICT)
+        new_steps = row.steps if steps is None else None
+        if steps is not None:
+            clean_steps, reason = _validate_steps(steps)
+            if clean_steps is None:
+                return DirectiveResult(False, directive=row,
+                                       reason_code=reason)
+            new_steps = tuple(clean_steps)
+        new_trigger = row.trigger if trigger is None else None
+        if trigger is not None:
+            clean_trigger, reason = _validate_trigger(trigger)
+            if clean_trigger is None:
+                return DirectiveResult(False, directive=row,
+                                       reason_code=reason)
+            new_trigger = clean_trigger
+        # An edit never resets the completed-run counter. That counter is part
+        # of the directive's term (how much of ``max_runs`` is already spent),
+        # not of its editable public limits: a steps-only edit keeps the raw
+        # blob untouched, and an explicit limits change keeps the counter so
+        # ``max_runs`` can be lowered but never silently reset/extended.
+        runs_completed = _runs_completed(row)
+        if limits is None:
+            new_limits = _raw_limits(row)
+        else:
+            clean_limits, reason = _validate_limits(limits)
+            if clean_limits is None:
+                return DirectiveResult(False, directive=row,
+                                       reason_code=reason)
+            new_limits = _limits_with_runs(clean_limits, runs_completed)
+        if new_limits.get("max_steps") is not None:
+            if len(new_steps) > int(new_limits["max_steps"]):
+                return DirectiveResult(False, directive=row,
+                                       reason_code=REASON_DIRECTIVE_INVALID)
+        new_targets = row.targets if targets is None else None
+        if targets is not None:
+            if not isinstance(targets, Mapping):
+                return DirectiveResult(False, directive=row,
+                                       reason_code=REASON_DIRECTIVE_INVALID)
+            new_targets = dict(targets)
+        new_source = row.source_text if source_text is None \
+            else _clean(source_text, 4000)
+        new_expires = row.expires_at if expires_at is _UNSET \
+            else _int_or_none(expires_at)
+        if expires_at is not _UNSET and expires_at is not None \
+                and new_expires is None:
+            return DirectiveResult(False, directive=row,
+                                   reason_code=REASON_DIRECTIVE_INVALID)
+        if new_expires is not None and new_expires <= ts:
+            return DirectiveResult(False, directive=row,
+                                   reason_code=REASON_DIRECTIVE_INVALID)
+        if not _bounded(new_trigger, new_limits, new_expires):
+            return DirectiveResult(False, directive=row,
+                                   reason_code=REASON_DIRECTIVE_UNBOUNDED)
+        new_revision = int(row.revision) + 1
+        new_generation = int(row.generation) + 1
+        # The preserved counter applies to the edited directive too: if the
+        # explicit ``max_runs`` is already spent, the edit settles it as
+        # completed instead of leaving it active with an exhausted budget.
+        max_runs = _int_or_none(new_limits.get("max_runs"))
+        budget_exhausted = (max_runs is not None
+                            and runs_completed >= int(max_runs))
+        new_state = STATE_COMPLETED if budget_exhausted else row.state
+        next_due = None if budget_exhausted else _initial_next_due(
+            new_trigger, starts_at=row.starts_at, now=ts)
+        cursor = await conn.execute(
+            "UPDATE %s SET revision=?, generation=?, steps_json=?, "
+            "trigger_json=?, limits_json=?, targets_json=?, source_text=?, "
+            "state=?, expires_at=?, next_due_at=?, completed_steps=0, "
+            "event_counter=0, event_pending=0, last_event_key='', "
+            "lease_owner='', lease_until=NULL, updated_at=? "
+            "WHERE directive_id=? AND revision=? AND generation=? "
+            "AND state IN (?,?)" % ACTION_DIRECTIVES_TABLE,
+            (new_revision, new_generation, _json_dump(list(new_steps)),
+             _json_dump(new_trigger), _json_dump(new_limits),
+             _json_dump(new_targets), new_source, new_state, new_expires,
+             next_due, ts, directive_id, row.revision, row.generation,
+             STATE_ACTIVE, STATE_PAUSED))
+        if int(cursor.rowcount or 0) != 1:
+            return DirectiveResult(False, directive=row,
+                                   reason_code=REASON_DIRECTIVE_CAS_CONFLICT)
+        await conn.execute(
+            "DELETE FROM %s WHERE directive_id=? AND revision<>?" % (
+                ACTION_DIRECTIVE_EVENTS_TABLE), (directive_id, new_revision))
+        await conn.execute(
+            "DELETE FROM %s WHERE directive_id=? AND revision<>?" % (
+                ACTION_DIRECTIVE_STEPS_TABLE), (directive_id, new_revision))
+        await _audit(
+            conn, directive_id=directive_id, revision=new_revision,
+            action="update", state=new_state, actor_user_id=actor_user_id,
+            actor_source=actor_source,
+            detail={"steps": len(new_steps),
+                    "trigger": new_trigger.get("kind")}, ts=ts)
+
+        async def _load():
+            return await _load_directive(conn, directive_id)
+        return _load
+
+    try:
+        result_or_loader = await _write(db, op, op_name="directive_update")
+    except DirectiveStoreUnavailable:
+        return DirectiveResult(False,
+                               reason_code=REASON_DIRECTIVE_STORE_UNAVAILABLE)
+    if isinstance(result_or_loader, DirectiveResult):
+        return result_or_loader
+    directive = await result_or_loader()
+    _emit("updated", directive)
+    return DirectiveResult(True, directive=directive)
+
+
+async def _transition(
+        db, directive_id, *, expected_generation: int | None,
+        from_states, to_state: str, reason: str,
+        actor_user_id=None, actor_source: str = "server",
+        event: str = "", now: float | int | None = None,
+        require_scope_clear: bool = False,
+        audit_action: str = "") -> DirectiveResult:
+    ts = _now(now)
+
+    async def op(conn):
+        row = await _load_directive(conn, directive_id)
+        if row is None:
+            return DirectiveResult(False,
+                                   reason_code=REASON_DIRECTIVE_NOT_FOUND)
+        if row.state == to_state:
+            return DirectiveResult(True, directive=row)
+        if row.state not in from_states:
+            return DirectiveResult(False, directive=row,
+                                   reason_code=REASON_DIRECTIVE_STATE_INVALID)
+        if (expected_generation is not None
+                and int(expected_generation) != int(row.generation)):
+            return DirectiveResult(False, directive=row,
+                                   reason_code=REASON_DIRECTIVE_CAS_CONFLICT)
+        if require_scope_clear:
+            # The grant stop table is read on the same durable state; a
+            # concurrent stop/clear is ordered by the single writer.
+            stopped = await _grants.is_stopped(db, row.scope_key)
+            if stopped:
+                return DirectiveResult(
+                    False, directive=row,
+                    reason_code=REASON_DIRECTIVE_SCOPE_STOPPED)
+        next_due = row.next_due_at
+        if to_state == STATE_ACTIVE:
+            next_due = _initial_next_due(
+                row.trigger, starts_at=row.starts_at, now=ts)
+            if row.trigger.get("kind") == TRIGGER_EVENT:
+                next_due = None
+        elif to_state in (STATE_PAUSED, STATE_STOPPED):
+            next_due = row.next_due_at
+        else:
+            next_due = None
+        cursor = await conn.execute(
+            "UPDATE %s SET state=?, reason=?, generation=generation+1, "
+            "next_due_at=?, lease_owner='', lease_until=NULL, "
+            "updated_at=? WHERE directive_id=? AND generation=? AND state=?"
+            % ACTION_DIRECTIVES_TABLE,
+            (to_state, _clean(reason, 128), next_due, ts, directive_id,
+             row.generation, row.state))
+        if int(cursor.rowcount or 0) != 1:
+            return DirectiveResult(False, directive=row,
+                                   reason_code=REASON_DIRECTIVE_CAS_CONFLICT)
+        if to_state in TERMINAL_STATES or to_state == STATE_STOPPED:
+            await _skip_steps_from(
+                conn, row, occurrence=row.run_count, start_index=0,
+                reason=_clean(reason, 128) or to_state, ts=ts)
+        if to_state in TERMINAL_STATES or to_state in (
+                STATE_STOPPED, STATE_PAUSED):
+            await _drop_pending_events(
+                conn, directive_id, revision=row.revision, ts=ts)
+            await conn.execute(
+                "UPDATE %s SET event_pending=0 WHERE directive_id=?" % (
+                    ACTION_DIRECTIVES_TABLE), (directive_id,))
+        if to_state in TERMINAL_STATES:
+            await conn.execute(
+                "DELETE FROM %s WHERE directive_id=?" % (
+                    ACTION_DIRECTIVE_EVENTS_TABLE), (directive_id,))
+        await _audit(
+            conn, directive_id=directive_id, revision=row.revision,
+            action=audit_action or to_state, state=to_state, reason=reason,
+            actor_user_id=actor_user_id, actor_source=actor_source,
+            detail={"from": row.state}, ts=ts)
+
+        async def _load():
+            return await _load_directive(conn, directive_id)
+        return _load
+
+    try:
+        result_or_loader = await _write(db, op, op_name="directive_" + to_state)
+    except DirectiveStoreUnavailable:
+        return DirectiveResult(False,
+                               reason_code=REASON_DIRECTIVE_STORE_UNAVAILABLE)
+    if isinstance(result_or_loader, DirectiveResult):
+        return result_or_loader
+    directive = await result_or_loader()
+    if event:
+        _emit(event, directive, state=to_state, reason=reason)
+    return DirectiveResult(True, directive=directive)
+
+
+async def pause_directive(db, directive_id, *, expected_generation=None,
+                          actor_user_id=None, actor_source="server",
+                          reason="paused", now=None) -> DirectiveResult:
+    return await _transition(
+        db, directive_id, expected_generation=expected_generation,
+        from_states=(STATE_ACTIVE,), to_state=STATE_PAUSED, reason=reason,
+        actor_user_id=actor_user_id, actor_source=actor_source,
+        event="paused", now=now, audit_action="pause")
+
+
+async def resume_directive(db, directive_id, *, expected_generation=None,
+                           actor_user_id=None, actor_source="server",
+                           reason="resumed", now=None) -> DirectiveResult:
+    return await _transition(
+        db, directive_id, expected_generation=expected_generation,
+        from_states=(STATE_PAUSED,), to_state=STATE_ACTIVE,
+        reason=reason, actor_user_id=actor_user_id,
+        actor_source=actor_source, event="resumed", now=now,
+        require_scope_clear=True, audit_action="resume")
+
+
+async def cancel_directive(db, directive_id, *, expected_generation=None,
+                           actor_user_id=None, actor_source="server",
+                           reason="cancelled", now=None) -> DirectiveResult:
+    return await _transition(
+        db, directive_id, expected_generation=expected_generation,
+        from_states=(STATE_ACTIVE, STATE_PAUSED, STATE_STOPPED),
+        to_state=STATE_CANCELLED, reason=reason, actor_user_id=actor_user_id,
+        actor_source=actor_source, event="cancelled", now=now,
+        audit_action="cancel")
+
+
+async def expire_directive(db, directive_id, *, expected_generation=None,
+                           actor_user_id=None, actor_source="server",
+                           reason="expired", now=None) -> DirectiveResult:
+    return await _transition(
+        db, directive_id, expected_generation=expected_generation,
+        from_states=(STATE_ACTIVE, STATE_PAUSED, STATE_STOPPED),
+        to_state=STATE_EXPIRED, reason=reason, actor_user_id=actor_user_id,
+        actor_source=actor_source, event="expired", now=now,
+        audit_action="expire")
+
+
+# ── queries ───────────────────────────────────────────────────────────────
+async def list_directives(db, *, scope_key=None, owner_user_id=None,
+                          states=None, limit: int = 200
+                          ) -> list[ManagedDirective]:
+    conn = _conn_of(db)
+    if conn is None:
+        return []
+    clauses: list[str] = []
+    params: list[Any] = []
+    if scope_key is not None:
+        clauses.append("scope_key=?")
+        params.append(str(scope_key))
+    if owner_user_id is not None:
+        clauses.append("owner_user_id=?")
+        params.append(int(owner_user_id))
+    if states:
+        values = tuple(str(state) for state in states)
+        clauses.append("state IN (%s)" % ",".join("?" * len(values)))
+        params.extend(values)
+    where = (" WHERE " + " AND ".join(clauses)) if clauses else ""
+    params.append(max(1, int(limit)))
+    cursor = await conn.execute(
+        "SELECT * FROM %s%s ORDER BY created_at ASC, directive_id ASC "
+        "LIMIT ?" % (ACTION_DIRECTIVES_TABLE, where), tuple(params))
+    return [_directive_from_row(row) for row in await cursor.fetchall()
+            if _directive_from_row(row) is not None]
+
+
+async def list_for_chat(db, chat_id, *, states=None,
+                        limit: int = 200) -> list[ManagedDirective]:
+    conn = _conn_of(db)
+    if conn is None:
+        return []
+    scope_key = _normalize_scope_key(chat_id)
+    clauses = ["(scope_key=? OR scope_key=?)"]
+    params: list[Any] = [_grants.SCOPE_GLOBAL, scope_key]
+    if states:
+        values = tuple(str(state) for state in states)
+        clauses.append("state IN (%s)" % ",".join("?" * len(values)))
+        params.extend(values)
+    params.append(max(1, int(limit)))
+    cursor = await conn.execute(
+        "SELECT * FROM %s WHERE %s ORDER BY created_at ASC, directive_id ASC "
+        "LIMIT ?" % (ACTION_DIRECTIVES_TABLE, " AND ".join(clauses)),
+        tuple(params))
+    return [_directive_from_row(row) for row in await cursor.fetchall()
+            if _directive_from_row(row) is not None]
+
+
+async def get_step(db, directive_id, *, revision, occurrence,
+                   step_index) -> dict | None:
+    conn = _conn_of(db)
+    if conn is None:
+        return None
+    cursor = await conn.execute(
+        "SELECT * FROM %s WHERE directive_id=? AND revision=? AND "
+        "occurrence=? AND step_index=?" % ACTION_DIRECTIVE_STEPS_TABLE,
+        (_clean(directive_id), int(revision), int(occurrence),
+         int(step_index)))
+    row = await cursor.fetchone()
+    if row is None:
+        return None
+    return {
+        "directive_id": _row_get(row, "directive_id", 0),
+        "revision": _row_get(row, "revision", 1),
+        "occurrence": _row_get(row, "occurrence", 2),
+        "step_index": _row_get(row, "step_index", 3),
+        "action_key": _row_get(row, "action_key", 4),
+        "state": _row_get(row, "state", 5),
+        "reason": _row_get(row, "reason", 6),
+        "result": _json_load(_row_get(row, "result_json", 7), {}),
+        "updated_at": _row_get(row, "updated_at", 10),
+    }
+
+
+async def _next_pending_event(db, directive_id, *, revision) -> dict | None:
+    conn = _conn_of(db)
+    if conn is None:
+        return None
+    try:
+        cursor = await conn.execute(
+            "SELECT event_key, chat_id, user_id, message_id FROM %s "
+            "WHERE directive_id=? AND revision=? AND state='pending' "
+            "ORDER BY created_at ASC, event_key ASC LIMIT 1" % (
+                ACTION_DIRECTIVE_EVENTS_TABLE),
+            (_clean(directive_id), int(revision)))
+        row = await cursor.fetchone()
+    except Exception:
+        return None
+    if row is None:
+        return None
+    return {
+        "event_key": str(_row_get(row, "event_key", 0) or ""),
+        "chat_id": _int_or_none(_row_get(row, "chat_id", 1)),
+        "user_id": _int_or_none(_row_get(row, "user_id", 2)),
+        "message_id": _int_or_none(_row_get(row, "message_id", 3)),
+    }
+
+
+async def _drop_pending_events(conn, directive_id, *, revision,
+                               state: str = "dropped", ts: int) -> None:
+    await conn.execute(
+        "UPDATE %s SET state=? WHERE directive_id=? AND revision=? "
+        "AND state='pending'" % ACTION_DIRECTIVE_EVENTS_TABLE,
+        (_clean(state, 32) or "dropped", _clean(directive_id),
+         int(revision)))
+
+
+async def _skip_steps_from(conn, row: ManagedDirective, *, occurrence: int,
+                           start_index: int, reason: str, ts: int) -> None:
+    """Drop deferred steps truthfully: insert/update durable skipped rows."""
+    for index in range(max(0, int(start_index)), len(row.steps)):
+        action_key = "md1:%s:%s:%s:%s" % (
+            row.directive_id, row.revision, int(occurrence), index)
+        await conn.execute(
+            "INSERT OR IGNORE INTO %s (directive_id, revision, occurrence, "
+            "step_index, action_key, state, reason, result_json, "
+            "lease_owner, lease_until, updated_at) "
+            "VALUES (?,?,?,?,?,?,?,'{}','',NULL,?)" % (
+                ACTION_DIRECTIVE_STEPS_TABLE),
+            (row.directive_id, int(row.revision), int(occurrence), index,
+             action_key, STEP_SKIPPED, _clean(reason, 128) or "skipped", ts))
+        await conn.execute(
+            "UPDATE %s SET state=?, reason=?, lease_owner='', "
+            "lease_until=NULL, updated_at=? WHERE directive_id=? "
+            "AND revision=? AND occurrence=? AND step_index=? "
+            "AND state IN (?,?)" % ACTION_DIRECTIVE_STEPS_TABLE,
+            (STEP_SKIPPED, _clean(reason, 128) or "skipped", ts,
+             row.directive_id, int(row.revision), int(occurrence), index,
+             STEP_PENDING, STEP_RUNNING))
+
+
+# ── scheduling claims ─────────────────────────────────────────────────────
+async def claim_due(db, *, now=None, worker_id: str = "scheduler",
+                    lease_seconds: int = _DEFAULT_LEASE_SECONDS,
+                    limit: int = 1) -> list[dict]:
+    """Atomically claim up to ``limit`` due directives for one worker."""
+    ts = _now(now)
+    lease = max(1, int(lease_seconds))
+
+    async def op(conn):
+        cursor = await conn.execute(
+            "SELECT directive_id, generation, revision FROM %s "
+            "WHERE state=? AND next_due_at IS NOT NULL AND next_due_at<=? "
+            "AND (lease_until IS NULL OR lease_until<=?) "
+            "ORDER BY next_due_at ASC, directive_id ASC LIMIT ?" % (
+                ACTION_DIRECTIVES_TABLE),
+            (STATE_ACTIVE, ts, ts, max(1, int(limit))))
+        claimed: list[dict] = []
+        for row in await cursor.fetchall():
+            directive_id = str(_row_get(row, "directive_id", 0))
+            generation = int(_row_get(row, "generation", 1) or 0)
+            revision = int(_row_get(row, "revision", 2) or 0)
+            update = await conn.execute(
+                "UPDATE %s SET lease_owner=?, lease_until=?, updated_at=? "
+                "WHERE directive_id=? AND generation=? AND state=? "
+                "AND next_due_at IS NOT NULL AND next_due_at<=? "
+                "AND (lease_until IS NULL OR lease_until<=?)" % (
+                    ACTION_DIRECTIVES_TABLE),
+                (str(worker_id), ts + lease, ts, directive_id, generation,
+                 STATE_ACTIVE, ts, ts))
+            if int(update.rowcount or 0) == 1:
+                claimed.append({
+                    "directive_id": directive_id,
+                    "generation": generation,
+                    "revision": revision,
+                    "lease_until": ts + lease,
+                })
+        return claimed
+
+    try:
+        return await _write(db, op, op_name="directive_claim_due")
+    except DirectiveStoreUnavailable:
+        return []
+
+
+async def _release_lease(db, directive_id, *, worker_id: str,
+                         now=None) -> None:
+    ts = _now(now)
+
+    async def op(conn):
+        await conn.execute(
+            "UPDATE %s SET lease_owner='', lease_until=NULL, updated_at=? "
+            "WHERE directive_id=? AND lease_owner=?" % (
+                ACTION_DIRECTIVES_TABLE), (ts, _clean(directive_id),
+                                           str(worker_id)))
+    try:
+        await _write(db, op, op_name="directive_release")
+    except DirectiveStoreUnavailable:
+        return
+
+
+async def _clear_due(db, directive_id, *, worker_id: str, now=None) -> None:
+    ts = _now(now)
+
+    async def op(conn):
+        await conn.execute(
+            "UPDATE %s SET next_due_at=NULL, lease_owner='', "
+            "lease_until=NULL, updated_at=? WHERE directive_id=? "
+            "AND lease_owner=?" % ACTION_DIRECTIVES_TABLE,
+            (ts, _clean(directive_id), str(worker_id)))
+    try:
+        await _write(db, op, op_name="directive_clear_due")
+    except DirectiveStoreUnavailable:
+        return
+
+
+async def _drop_event_row_tx(conn, directive_id, *, revision, event_key,
+                             reason: str, ts: int) -> int:
+    """Mark one event row ``dropped`` inside the caller's transaction.
+
+    Returns how many events are still ``pending`` for that revision. The
+    caller owns the directive-row update (pending counter, due time), so the
+    event state and the schedule it implies commit together.
+    """
+    await conn.execute(
+        "UPDATE %s SET state='dropped' WHERE directive_id=? AND "
+        "revision=? AND event_key=?" % ACTION_DIRECTIVE_EVENTS_TABLE,
+        (_clean(directive_id), int(revision), _clean(event_key, 200)))
+    cursor = await conn.execute(
+        "SELECT COUNT(*) AS c FROM %s WHERE directive_id=? AND "
+        "revision=? AND state='pending'" % (
+            ACTION_DIRECTIVE_EVENTS_TABLE),
+        (_clean(directive_id), int(revision)))
+    row = await cursor.fetchone()
+    pending = int((row["c"] if hasattr(row, "keys") else row[0])
+                  if row is not None else 0)
+    await _audit(
+        conn, directive_id=_clean(directive_id), revision=int(revision),
+        action="event_dropped", state=STATE_ACTIVE, reason=reason,
+        detail={"event_key": _clean(event_key, 200)}, ts=ts)
+    return pending
+
+
+async def _drop_event_occurrence(
+        db, directive: ManagedDirective, *, event_key, reason: str,
+        occurrence: int, step_index: int, now=None) -> bool:
+    """Drop the whole pending occurrence of a global event directive.
+
+    A chat-local stop refuses the triggering occurrence only. In one
+    transaction: the event is dropped, every remaining step of that occurrence
+    (from ``step_index`` to the last) is settled ``skipped``, and the
+    occurrence counter advances, so the next event starts a fresh chain at
+    step 0 and no later step of the refused chain can ever execute in another
+    chat. The directive stays ``active``; the dropped occurrence executed
+    nothing, so it does not consume ``max_runs`` by itself.
+    """
+    ts = _now(now)
+    occurrence = int(occurrence)
+
+    async def op(conn):
+        row = await _load_directive(conn, directive.directive_id)
+        if row is None or row.state != STATE_ACTIVE \
+                or int(row.generation) != int(directive.generation) \
+                or int(row.revision) != int(directive.revision) \
+                or int(row.run_count) != occurrence:
+            raise _OccurrenceCasConflict()
+        pending = await _drop_event_row_tx(
+            conn, row.directive_id, revision=row.revision,
+            event_key=event_key, reason=reason, ts=ts)
+        await _skip_steps_from(
+            conn, row, occurrence=occurrence,
+            start_index=max(0, int(step_index)), reason=reason, ts=ts)
+        cursor = await conn.execute(
+            "UPDATE %s SET generation=generation+1, run_count=?, "
+            "completed_steps=0, event_pending=?, next_due_at=?, "
+            "lease_owner='', lease_until=NULL, updated_at=? "
+            "WHERE directive_id=? AND generation=? AND revision=? "
+            "AND state=? AND run_count=?" % ACTION_DIRECTIVES_TABLE,
+            (occurrence + 1, pending, (ts if pending > 0 else None), ts,
+             row.directive_id, int(row.generation), int(row.revision),
+             STATE_ACTIVE, occurrence))
+        if int(cursor.rowcount or 0) != 1:
+            raise _OccurrenceCasConflict()
+        await _audit(
+            conn, directive_id=row.directive_id, revision=row.revision,
+            action="step", step_index=int(step_index), state=STEP_SKIPPED,
+            reason=reason, actor_source="scheduler",
+            detail={"action_key": "%s:%s:%s" % (
+                row.directive_id, occurrence, int(step_index))}, ts=ts)
+        await _audit(
+            conn, directive_id=row.directive_id, revision=row.revision,
+            action="occurrence_dropped", state=STATE_ACTIVE, reason=reason,
+            detail={"event_key": _clean(event_key, 200),
+                    "occurrence": occurrence,
+                    "from_step": int(step_index)}, ts=ts)
+
+    try:
+        await _write(db, op, op_name="directive_drop_occurrence")
+        return True
+    except _OccurrenceCasConflict:
+        return False
+    except DirectiveStoreUnavailable:
+        return False
+
+
+async def claim_step(db, *, directive_id, expected_generation,
+                     expected_revision, occurrence, step_index, action_key,
+                     worker_id: str, lease_seconds: int = _DEFAULT_LEASE_SECONDS,
+                     now=None) -> tuple[bool, str, dict | None]:
+    """Claim one pending step; only one worker can own it at a time."""
+    ts = _now(now)
+    lease = max(1, int(lease_seconds))
+
+    async def op(conn):
+        row = await _load_directive(conn, directive_id)
+        if row is None:
+            return False, REASON_DIRECTIVE_NOT_FOUND, None
+        if row.state != STATE_ACTIVE:
+            return False, REASON_DIRECTIVE_STATE_INVALID, None
+        if (int(row.generation) != int(expected_generation)
+                or int(row.revision) != int(expected_revision)):
+            return False, REASON_DIRECTIVE_CHANGED, None
+        if row.expires_at is not None and ts >= int(row.expires_at):
+            return False, REASON_DIRECTIVE_STATE_INVALID, None
+        cursor = await conn.execute(
+            "SELECT state, action_key, lease_until FROM %s WHERE "
+            "directive_id=? AND revision=? AND occurrence=? AND step_index=?"
+            % ACTION_DIRECTIVE_STEPS_TABLE,
+            (directive_id, int(expected_revision), int(occurrence),
+             int(step_index)))
+        existing = await cursor.fetchone()
+        if existing is not None:
+            state = str(_row_get(existing, "state", 0) or "")
+            if state in STEP_TERMINAL:
+                return False, state, None
+            existing_key = str(_row_get(existing, "action_key", 1) or "")
+            if existing_key and existing_key != action_key:
+                return False, REASON_DIRECTIVE_STEP_INVALID, None
+            existing_lease = _int_or_none(_row_get(existing, "lease_until", 2))
+            if state == STEP_RUNNING and existing_lease is not None \
+                    and existing_lease > ts:
+                return False, REASON_DIRECTIVE_STEP_BUSY, None
+            update = await conn.execute(
+                "UPDATE %s SET state=?, reason='', lease_owner=?, "
+                "lease_until=?, updated_at=? WHERE directive_id=? AND "
+                "revision=? AND occurrence=? AND step_index=? AND state=? "
+                "AND (lease_until IS NULL OR lease_until<=?)" % (
+                    ACTION_DIRECTIVE_STEPS_TABLE),
+                (STEP_RUNNING, str(worker_id), ts + lease, ts, directive_id,
+                 int(expected_revision), int(occurrence), int(step_index),
+                 state, ts))
+            if int(update.rowcount or 0) != 1:
+                return False, REASON_DIRECTIVE_STEP_BUSY, None
+            return True, "", {"action_key": action_key}
+        cursor = await conn.execute(
+            "INSERT OR IGNORE INTO %s (directive_id, revision, occurrence, "
+            "step_index, action_key, state, reason, result_json, "
+            "lease_owner, lease_until, updated_at) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?)" % ACTION_DIRECTIVE_STEPS_TABLE,
+            (directive_id, int(expected_revision), int(occurrence),
+             int(step_index), action_key, STEP_RUNNING, "", "{}",
+             str(worker_id), ts + lease, ts))
+        if int(cursor.rowcount or 0) != 1:
+            return False, REASON_DIRECTIVE_STEP_BUSY, None
+        return True, "", {"action_key": action_key}
+
+    try:
+        return await _write(db, op, op_name="directive_claim_step")
+    except DirectiveStoreUnavailable:
+        return False, REASON_DIRECTIVE_STORE_UNAVAILABLE, None
+
+
+async def _mark_step_attempt(
+        db, *, directive_id, expected_revision, occurrence, step_index,
+        action_key, worker_id: str, now=None) -> bool:
+    """Durably record the attempt marker before the external side effect.
+
+    The authoritative "this action key already ran" record is the grant usage
+    row committed by ``consume_for_action`` before the executor. This step-row
+    marker makes the attempt observable from the durable step itself, and (by
+    matching the current lease owner) never overwrites a row a newer worker
+    has already reclaimed. It is best-effort on purpose: failing to write the
+    marker must not turn a would-be single effect into lost work.
+    """
+    ts = _now(now)
+    payload = _json_dump({"executing": True, "action_key": action_key,
+                          "attempt_at": ts})
+
+    async def op(conn):
+        cursor = await conn.execute(
+            "UPDATE %s SET result_json=?, updated_at=? WHERE directive_id=? "
+            "AND revision=? AND occurrence=? AND step_index=? AND state=? "
+            "AND lease_owner=?" % ACTION_DIRECTIVE_STEPS_TABLE,
+            (payload, ts, _clean(directive_id), int(expected_revision),
+             int(occurrence), int(step_index), STEP_RUNNING,
+             str(worker_id)))
+        return int(cursor.rowcount or 0) == 1
+
+    try:
+        return await _write(db, op, op_name="directive_step_attempt")
+    except DirectiveStoreUnavailable:
+        return False
+
+
+async def complete_step(
+        db, *, directive_id, expected_generation, expected_revision,
+        occurrence, step_index, step_state: str, reason: str = "",
+        result=None, actor_user_id=None, actor_source: str = "scheduler",
+        event_key: str | None = None, now=None) -> DirectiveResult:
+    """Record one step outcome and advance/settle the directive truthfully."""
+    ts = _now(now)
+    if step_state not in STEP_TERMINAL:
+        return DirectiveResult(False,
+                               reason_code=REASON_DIRECTIVE_STEP_INVALID)
+
+    async def op(conn):
+        row = await _load_directive(conn, directive_id)
+        if row is None:
+            return DirectiveResult(False,
+                                   reason_code=REASON_DIRECTIVE_NOT_FOUND)
+        cursor = await conn.execute(
+            "SELECT state FROM %s WHERE directive_id=? AND revision=? AND "
+            "occurrence=? AND step_index=?" % ACTION_DIRECTIVE_STEPS_TABLE,
+            (directive_id, int(expected_revision), int(occurrence),
+             int(step_index)))
+        current = await cursor.fetchone()
+        if current is None:
+            return DirectiveResult(False, directive=row,
+                                   reason_code=REASON_DIRECTIVE_STEP_INVALID)
+        current_state = str(_row_get(current, "state", 0) or "")
+        if current_state in STEP_TERMINAL:
+            if current_state == step_state:
+                return DirectiveResult(True, directive=row)
+            return DirectiveResult(False, directive=row,
+                                   reason_code=REASON_DIRECTIVE_STEP_INVALID)
+        if (int(row.generation) != int(expected_generation)
+                or int(row.revision) != int(expected_revision)):
+            return DirectiveResult(False, directive=row,
+                                   reason_code=REASON_DIRECTIVE_CHANGED)
+        update = await conn.execute(
+            "UPDATE %s SET state=?, reason=?, result_json=?, "
+            "lease_owner='', lease_until=NULL, updated_at=? "
+            "WHERE directive_id=? AND revision=? AND occurrence=? "
+            "AND step_index=? AND state=?" % ACTION_DIRECTIVE_STEPS_TABLE,
+            (step_state, _clean(reason, 128), _json_dump(result or {}), ts,
+             directive_id, int(expected_revision), int(occurrence),
+             int(step_index), current_state))
+        if int(update.rowcount or 0) != 1:
+            return DirectiveResult(False, directive=row,
+                                   reason_code=REASON_DIRECTIVE_STEP_BUSY)
+        stop_on_failure = bool(row.limits.get("stop_on_failure", True))
+        is_failure = step_state in (STEP_FAILED, STEP_UNKNOWN)
+        last_index = len(row.steps) - 1
+        new_state = row.state
+        new_revision = row.revision
+        new_generation = row.generation
+        next_due = row.next_due_at
+        run_count = row.run_count
+        runs_completed = _runs_completed(row)
+        new_limits = _raw_limits(row)
+        completed_steps = max(row.completed_steps,
+                              int(step_index) + (0 if is_failure else 1))
+        last_error = row.last_error
+        if is_failure and stop_on_failure:
+            new_state = STATE_FAILED
+            new_generation = row.generation + 1
+            next_due = None
+            last_error = _clean(reason, 128) or "step_failed"
+            await _skip_steps_from(
+                conn, row, occurrence=int(occurrence),
+                start_index=int(step_index) + 1, reason=last_error, ts=ts)
+            await _drop_pending_events(
+                conn, directive_id, revision=row.revision, ts=ts)
+        elif int(step_index) >= last_index:
+            run_count = row.run_count + 1
+            runs_completed += 1
+            new_limits = _limits_with_runs(new_limits, runs_completed)
+            new_state, next_due = _next_due_after_run(
+                dataclasses.replace(row, run_count=run_count,
+                                    _limits=new_limits),
+                now=ts, completed_runs=runs_completed)
+            new_generation = row.generation + 1
+            completed_steps = 0
+            if row.trigger.get("kind") == TRIGGER_EVENT:
+                if event_key:
+                    await conn.execute(
+                        "UPDATE %s SET state='processed' WHERE "
+                        "directive_id=? AND revision=? AND event_key=?" % (
+                            ACTION_DIRECTIVE_EVENTS_TABLE),
+                        (directive_id, int(expected_revision),
+                         _clean(event_key, 200)))
+                pending_cursor = await conn.execute(
+                    "SELECT COUNT(*) AS c FROM %s WHERE directive_id=? "
+                    "AND revision=? AND state='pending'" % (
+                        ACTION_DIRECTIVE_EVENTS_TABLE),
+                    (directive_id, int(expected_revision)))
+                pending_row = await pending_cursor.fetchone()
+                pending = int((pending_row["c"] if hasattr(
+                    pending_row, "keys") else pending_row[0]) or 0) \
+                    if pending_row is not None else 0
+                if pending > 0 and new_state == STATE_ACTIVE:
+                    next_due = ts
+                await conn.execute(
+                    "UPDATE %s SET event_pending=? WHERE directive_id=?"
+                    % ACTION_DIRECTIVES_TABLE, (pending, directive_id))
+            if new_state in (STATE_COMPLETED, STATE_FAILED):
+                await conn.execute(
+                    "DELETE FROM %s WHERE directive_id=? AND occurrence<>?" % (
+                        ACTION_DIRECTIVE_STEPS_TABLE),
+                    (directive_id, int(occurrence)))
+        direct_update = await conn.execute(
+            "UPDATE %s SET state=?, generation=?, next_due_at=?, "
+            "run_count=?, completed_steps=?, limits_json=?, last_error=?, "
+            "lease_owner='', lease_until=NULL, updated_at=? "
+            "WHERE directive_id=? AND generation=? AND revision=? "
+            "AND state=?" % ACTION_DIRECTIVES_TABLE,
+            (new_state, new_generation, next_due, run_count,
+             completed_steps, _json_dump(new_limits), last_error, ts,
+             directive_id, row.generation,
+             row.revision, row.state))
+        if int(direct_update.rowcount or 0) != 1:
+            # Someone changed the directive while this step was executing.
+            # The step outcome remains recorded; the directive transition is
+            # left to the winning lifecycle operation.
+            return DirectiveResult(False, directive=row,
+                                   reason_code=REASON_DIRECTIVE_CAS_CONFLICT)
+        await _audit(
+            conn, directive_id=directive_id, revision=row.revision,
+            action="step", step_index=int(step_index), state=step_state,
+            reason=reason, actor_user_id=actor_user_id,
+            actor_source=actor_source,
+            detail={"action_key": "%s:%s:%s" % (
+                directive_id, int(occurrence), int(step_index))}, ts=ts)
+
+        async def _load():
+            return await _load_directive(conn, directive_id)
+        return _load
+
+    try:
+        result_or_loader = await _write(db, op, op_name="directive_step")
+    except DirectiveStoreUnavailable:
+        return DirectiveResult(False,
+                               reason_code=REASON_DIRECTIVE_STORE_UNAVAILABLE)
+    if isinstance(result_or_loader, DirectiveResult):
+        return result_or_loader
+    directive = await result_or_loader()
+    _emit("step", directive, step_index=int(step_index),
+          state=step_state, reason=reason)
+    return DirectiveResult(True, directive=directive)
+
+
+async def _stop_running_directive(db, directive, *, reason: str,
+                                  actor_user_id=None, now=None
+                                  ) -> DirectiveResult:
+    ts = _now(now)
+
+    async def op(conn):
+        row = await _load_directive(conn, directive.directive_id)
+        if row is None:
+            return DirectiveResult(False,
+                                   reason_code=REASON_DIRECTIVE_NOT_FOUND)
+        if row.state != STATE_ACTIVE:
+            return DirectiveResult(False, directive=row,
+                                   reason_code=REASON_DIRECTIVE_STATE_INVALID)
+        cursor = await conn.execute(
+            "UPDATE %s SET state=?, reason=?, generation=generation+1, "
+            "next_due_at=NULL, lease_owner='', lease_until=NULL, "
+            "updated_at=? WHERE directive_id=? AND generation=? AND state=?"
+            % ACTION_DIRECTIVES_TABLE,
+            (STATE_STOPPED, _clean(reason, 128), ts, directive.directive_id,
+             row.generation, STATE_ACTIVE))
+        if int(cursor.rowcount or 0) != 1:
+            return DirectiveResult(False, directive=row,
+                                   reason_code=REASON_DIRECTIVE_CAS_CONFLICT)
+        await _skip_steps_from(
+            conn, row, occurrence=row.run_count, start_index=0,
+            reason=_clean(reason, 128), ts=ts)
+        await _drop_pending_events(
+            conn, directive.directive_id, revision=row.revision, ts=ts)
+        await _audit(
+            conn, directive_id=row.directive_id, revision=row.revision,
+            action="stop", state=STATE_STOPPED, reason=reason,
+            actor_user_id=actor_user_id, actor_source="scheduler",
+            detail={"scope": row.scope_key}, ts=ts)
+
+        async def _load():
+            return await _load_directive(conn, row.directive_id)
+        return _load
+
+    try:
+        result_or_loader = await _write(db, op, op_name="directive_stop")
+    except DirectiveStoreUnavailable:
+        return DirectiveResult(False,
+                               reason_code=REASON_DIRECTIVE_STORE_UNAVAILABLE)
+    if isinstance(result_or_loader, DirectiveResult):
+        return result_or_loader
+    directive_after = await result_or_loader()
+    _emit("stopped", directive_after, state=STATE_STOPPED, reason=reason)
+    return DirectiveResult(True, directive=directive_after)
+
+
+# ── event path ────────────────────────────────────────────────────────────
+def event_matches(trigger: Mapping, event: Mapping) -> bool:
+    """Pure structured matcher; no semantic/keyword intent classification."""
+    if str(trigger.get("kind") or "") != TRIGGER_EVENT:
+        return False
+    expected = trigger.get("event") or "*"
+    kinds = event.get("kinds")
+    if not isinstance(kinds, (list, tuple, set, frozenset)):
+        kinds = [event.get("kind") or "message"]
+    kinds = {str(kind) for kind in kinds}
+    if isinstance(expected, (list, tuple, set, frozenset)):
+        if not ({str(item) for item in expected} & kinds):
+            return False
+    elif str(expected) != "*" and str(expected) not in kinds:
+        return False
+    for key in ("user_id", "chat_id", "message_id"):
+        if trigger.get(key) is not None:
+            if _int_or_none(trigger.get(key)) != _int_or_none(event.get(key)):
+                return False
+    for key in ("reply_to_bot", "has_media"):
+        if trigger.get(key) is not None:
+            if bool(trigger.get(key)) != bool(event.get(key)):
+                return False
+    media_kind = trigger.get("media_kind")
+    if media_kind is not None \
+            and str(media_kind) != str(event.get("media_kind") or ""):
+        return False
+    contains = trigger.get("text_contains")
+    if contains:
+        haystack = str(event.get("text") or "").lower()
+        if str(contains).lower() not in haystack:
+            return False
+    return True
+
+
+async def notify_event(db, event: Mapping, *, now=None) -> EventNotifyResult:
+    """Offer one structured event to active event directives.
+
+    Returns the exact directive ids that were newly scheduled. Duplicate
+    source event keys are ignored transactionally per directive revision.
+    """
+    if not isinstance(event, Mapping):
+        return EventNotifyResult()
+    chat_id = _int_or_none(event.get("chat_id"))
+    if chat_id is None:
+        return EventNotifyResult()
+    event_key = _clean(event.get("event_key"), 200)
+    if not event_key:
+        message_id = _int_or_none(event.get("message_id"))
+        kind = _clean(event.get("kind") or "message", 32)
+        event_key = "msg:%s:%s:%s" % (chat_id, message_id, kind)
+    ts = _now(now)
+    directives = await list_for_chat(
+        db, chat_id, states=(STATE_ACTIVE,))
+    scheduled: list[str] = []
+    duplicates: list[str] = []
+    ignored: list[str] = []
+    conflicts: list[str] = []
+    for directive in directives:
+        if not event_matches(directive.trigger, event):
+            ignored.append(directive.directive_id)
+            continue
+        every_n = _int_or_none(directive.trigger.get("every_n")) or 1
+
+        async def op(conn):
+            inserted = await conn.execute(
+                "INSERT OR IGNORE INTO %s (directive_id, revision, "
+                "event_key, chat_id, user_id, message_id, state, created_at) "
+                "VALUES (?,?,?,?,?,?,?,?)" % (
+                    ACTION_DIRECTIVE_EVENTS_TABLE),
+                (directive.directive_id, int(directive.revision),
+                 event_key, chat_id, _int_or_none(event.get("user_id")),
+                 _int_or_none(event.get("message_id")), "pending", ts))
+            if int(inserted.rowcount or 0) != 1:
+                # The row already exists for this revision: nothing changed.
+                return _EVENT_DUPLICATE
+            cursor = await conn.execute(
+                "UPDATE %s SET event_counter=event_counter+1, "
+                "last_event_key=?, updated_at=? "
+                "WHERE directive_id=? AND revision=? AND generation=? "
+                "AND state=?" % ACTION_DIRECTIVES_TABLE,
+                (event_key, ts, directive.directive_id,
+                 int(directive.revision), int(directive.generation),
+                 STATE_ACTIVE))
+            if int(cursor.rowcount or 0) != 1:
+                # Revision/generation/state changed after the listing. The
+                # insert must not survive alone: fail the transaction so the
+                # counter, pending marker and event row commit together or
+                # not at all.
+                raise _EventCasConflict()
+            counter_cursor = await conn.execute(
+                "SELECT event_counter FROM %s WHERE directive_id=?" % (
+                    ACTION_DIRECTIVES_TABLE), (directive.directive_id,))
+            counter_row = await counter_cursor.fetchone()
+            counter = int(_row_get(counter_row, "event_counter", 0) or 0)
+            should_schedule = (counter % every_n) == 0
+            if should_schedule:
+                await conn.execute(
+                    "UPDATE %s SET event_pending=event_pending+1, "
+                    "next_due_at=CASE WHEN next_due_at IS NULL "
+                    "OR next_due_at>? THEN ? ELSE next_due_at END "
+                    "WHERE directive_id=? AND revision=? AND state=?" % (
+                        ACTION_DIRECTIVES_TABLE),
+                    (ts, ts, directive.directive_id,
+                     int(directive.revision), STATE_ACTIVE))
+            else:
+                await conn.execute(
+                    "UPDATE %s SET state='ignored' WHERE directive_id=? "
+                    "AND revision=? AND event_key=?" % (
+                        ACTION_DIRECTIVE_EVENTS_TABLE),
+                    (directive.directive_id, int(directive.revision),
+                     event_key))
+            await _audit(
+                conn, directive_id=directive.directive_id,
+                revision=directive.revision, action="event",
+                state=STATE_ACTIVE, reason="",
+                detail={"event_key": event_key,
+                        "scheduled": bool(should_schedule)}, ts=ts)
+            return should_schedule
+
+        try:
+            result = await _write(db, op, op_name="directive_event")
+        except _EventCasConflict:
+            # The listing snapshot lost the CAS; log the directive's real
+            # durable state (or that it is gone), never the stale 'active'.
+            # A failed store read is not proof of deletion, so it is logged
+            # as 'unknown' rather than misreported as 'deleted'.
+            store_error = False
+            try:
+                current = await get_directive(db, directive.directive_id)
+            except Exception:
+                current = None
+                store_error = True
+            if store_error:
+                conflict_state = "unknown"
+            elif current is None:
+                conflict_state = "deleted"
+            else:
+                conflict_state = current.state
+            _emit("event_conflict", current or directive,
+                  state=conflict_state,
+                  reason=REASON_DIRECTIVE_CAS_CONFLICT)
+            conflicts.append(directive.directive_id)
+            continue
+        except DirectiveStoreUnavailable:
+            ignored.append(directive.directive_id)
+            continue
+        if result is _EVENT_DUPLICATE:
+            duplicates.append(directive.directive_id)
+        elif result:
+            scheduled.append(directive.directive_id)
+        else:
+            ignored.append(directive.directive_id)
+    return EventNotifyResult(tuple(scheduled), tuple(duplicates),
+                             tuple(ignored), tuple(conflicts))
+
+
+# ── executor ──────────────────────────────────────────────────────────────
+Executor = Callable[[dict, DirectiveStepContext], Awaitable[dict]]
+
+
+async def _default_executor(step, ctx) -> dict:
+    if str(step.get("action") or "tool") == "noop":
+        return {"ok": True, "result": {"noop": True}}
+    return {"ok": False, "reason": REASON_DIRECTIVE_EXECUTOR_UNAVAILABLE}
+
+
+def build_tool_executor(tool_router, bot, *, sender=None) -> Executor:
+    """Build the production step executor over the existing ToolRouter.
+
+    Tool steps dispatch through the same policy/grant hook as any other tool
+    call (``authorization_ref`` is the directive grant). Delivery steps use
+    the supplied server-side sender; the directive text is data, never a
+    system prompt.
+    """
+
+    async def _execute(step, ctx) -> dict:
+        action = str(step.get("action") or "tool")
+        if action == "noop":
+            return {"ok": True, "result": {"noop": True}}
+        if action == "deliver":
+            text = str(step.get("text") or "")
+            if not text.strip():
+                return {"ok": False,
+                        "reason": REASON_DIRECTIVE_STEP_INVALID}
+            if sender is None:
+                return {"ok": False,
+                        "reason": REASON_DIRECTIVE_DELIVERY_UNAVAILABLE}
+            if ctx.chat_id is None:
+                return {"ok": False,
+                        "reason": REASON_DIRECTIVE_DELIVERY_UNAVAILABLE}
+            try:
+                sent = await sender(int(ctx.chat_id), text,
+                                    _int_or_none(step.get("reply_to")))
+            except Exception:
+                logger.warning(
+                    "[managed-directives] delivery failed | directive=%s | "
+                    "step=%s", ctx.directive_id, ctx.step_index,
+                    exc_info=True)
+                return {"ok": False, "reason": "delivery_failed"}
+            if not sent:
+                return {"ok": False, "reason": "delivery_failed"}
+            return {"ok": True, "delivered": True,
+                    "result": {"delivered": True}}
+        if action != "tool":
+            return {"ok": False,
+                    "reason": REASON_DIRECTIVE_STEP_INVALID}
+        tool = str(step.get("tool") or "").strip()
+        if not tool:
+            return {"ok": False, "reason": REASON_DIRECTIVE_STEP_INVALID}
+        try:
+            from services.tool_router import ToolContext
+            tool_ctx = ToolContext(
+                ctx.chat_id, "", bot=bot, user_id=ctx.owner_user_id,
+                authorization_ref=ctx.grant_id)
+            output = await tool_router.dispatch(
+                tool, dict(step.get("arguments") or {}), tool_ctx)
+        except Exception:
+            logger.warning(
+                "[managed-directives] tool step failed | directive=%s | "
+                "step=%s | tool=%s", ctx.directive_id, ctx.step_index, tool,
+                exc_info=True)
+            return {"ok": False, "reason": "tool_error"}
+        ok = not (isinstance(output, str) and output.startswith("ОШИБКА"))
+        return {"ok": ok,
+                "result": {"tool": tool,
+                           "output": (output or "")[:500]},
+                "reason": "" if ok else "tool_error"}
+
+    return _execute
+
+
+# ── runner ────────────────────────────────────────────────────────────────
+class DirectiveRunner:
+    """One scheduler worker; durable leases make concurrent runners safe."""
+
+    def __init__(self, db, *, executor=None, worker_id: str | None = None,
+                 lease_seconds: int = _DEFAULT_LEASE_SECONDS,
+                 supervisor=None, job_store=None):
+        self.db = db
+        self.executor: Executor = executor or _default_executor
+        self.worker_id = str(worker_id or ("directive-" + uuid.uuid4().hex))
+        self.lease_seconds = max(1, int(lease_seconds))
+        # Existing concurrency/durable-job machinery; optional so focused
+        # tests can drive one claim directly.
+        self.supervisor = supervisor
+        self.job_store = job_store
+
+    async def _check_scope_stopped(self, scope_key: str) -> bool:
+        try:
+            return await _grants.is_stopped(self.db, scope_key)
+        except Exception:
+            return True
+
+    async def _drop_global_event_occurrence(
+            self, directive: ManagedDirective, *, reason: str, event_key,
+            occurrence: int, step_index: int, now: int) -> bool:
+        """Refuse one occurrence of a global event directive only.
+
+        A chat-local stop must not stop a global rule for every chat: the
+        whole triggering occurrence is dropped in one transaction (its claimed
+        step and every later step settled ``skipped``, the occurrence counter
+        advanced) and the directive stays ``active``. Mirrors the pre-step
+        branch in ``run_claim``. Returns True when the caller must stop this
+        run only.
+        """
+        if directive.chat_id is not None or not event_key:
+            return False
+        if await self._check_scope_stopped(_grants.SCOPE_GLOBAL):
+            # The global scope itself is stopped: this is a genuine stop.
+            return False
+        dropped = await _drop_event_occurrence(
+            self.db, directive, reason=reason, event_key=event_key,
+            occurrence=occurrence, step_index=step_index, now=now)
+        if dropped:
+            _emit("step", directive, step_index=step_index,
+                  state=STEP_SKIPPED, reason=reason)
+        return True
+
+    async def _claim_next(self, now: int):
+        claims = await claim_due(
+            self.db, now=now, worker_id=self.worker_id,
+            lease_seconds=self.lease_seconds, limit=1)
+        return claims[0] if claims else None
+
+    async def run_once(self, *, now=None) -> DirectiveRunResult:
+        ts = _now(now)
+        claim = await self._claim_next(ts)
+        if claim is None:
+            return DirectiveRunResult(True,
+                                      reason_code=REASON_DIRECTIVE_NO_DUE)
+        return await self.run_claim(claim, now=ts)
+
+    async def run_claim(self, claim: Mapping, *, now=None
+                        ) -> DirectiveRunResult:
+        """Execute one durable claim (used directly or via TaskSupervisor)."""
+        ts = _now(now)
+        directive_id = claim["directive_id"]
+        directive = await get_directive(self.db, directive_id)
+        if directive is None or directive.state != STATE_ACTIVE \
+                or int(directive.generation) != int(claim["generation"]):
+            await _release_lease(self.db, directive_id,
+                                 worker_id=self.worker_id, now=ts)
+            return DirectiveRunResult(
+                False, directive_id=directive_id,
+                reason_code=REASON_DIRECTIVE_CAS_CONFLICT, blocked=True)
+        if directive.expires_at is not None \
+                and ts >= int(directive.expires_at):
+            await expire_directive(
+                self.db, directive_id,
+                expected_generation=directive.generation,
+                actor_source="scheduler", reason="expired", now=ts)
+            await _release_lease(self.db, directive_id,
+                                 worker_id=self.worker_id, now=ts)
+            return DirectiveRunResult(False, directive_id=directive_id,
+                                      state=STATE_EXPIRED,
+                                      reason_code="expired")
+        effective_chat = directive.chat_id
+        event_key = None
+        if directive.trigger.get("kind") == TRIGGER_EVENT:
+            pending_event = await _next_pending_event(
+                self.db, directive_id, revision=directive.revision)
+            if pending_event is None:
+                await _clear_due(self.db, directive_id,
+                                 worker_id=self.worker_id, now=ts)
+                return DirectiveRunResult(
+                    True, directive_id=directive_id,
+                    reason_code=REASON_DIRECTIVE_NO_DUE)
+            event_key = pending_event["event_key"]
+            if effective_chat is None:
+                effective_chat = pending_event["chat_id"]
+        effective_scope = (_normalize_scope_key(effective_chat)
+                           if effective_chat is not None
+                           else directive.scope_key)
+        scope_stopped = await self._check_scope_stopped(effective_scope)
+        if scope_stopped:
+            global_stopped = await self._check_scope_stopped(
+                _grants.SCOPE_GLOBAL)
+            if (directive.chat_id is None and not global_stopped
+                    and effective_chat is not None and event_key):
+                # A chat-local stop drops this global directive's occurrence
+                # for that chat only; the global rule itself stays active and
+                # the next event starts a fresh chain at step 0.
+                await _drop_event_occurrence(
+                    self.db, directive, reason="emergency_stop",
+                    event_key=event_key, occurrence=int(directive.run_count),
+                    step_index=0, now=ts)
+                await _release_lease(self.db, directive_id,
+                                     worker_id=self.worker_id, now=ts)
+                return DirectiveRunResult(
+                    False, directive_id=directive_id,
+                    state=STATE_ACTIVE, reason_code="emergency_stop",
+                    blocked=True)
+            await _stop_running_directive(
+                self.db, directive, reason="emergency_stop", now=ts)
+            await _release_lease(self.db, directive_id,
+                                 worker_id=self.worker_id, now=ts)
+            return DirectiveRunResult(False, directive_id=directive_id,
+                                      state=STATE_STOPPED,
+                                      reason_code="emergency_stop",
+                                      blocked=True)
+        _emit("started", directive, state=STATE_ACTIVE)
+        steps_run = 0
+        occurrence = int(directive.run_count)
+        for step_index in range(len(directive.steps)):
+            # Re-read through a separate short read: lifecycle operations and
+            # the previous step may have changed the directive.
+            directive = await get_directive(self.db, directive_id)
+            if directive is None or directive.state != STATE_ACTIVE:
+                break
+            if int(directive.generation) != int(claim["generation"]) \
+                    or int(directive.revision) != int(claim["revision"]) \
+                    or int(directive.run_count) != occurrence:
+                break
+            if directive.expires_at is not None \
+                    and ts >= int(directive.expires_at):
+                await expire_directive(
+                    self.db, directive_id,
+                    expected_generation=directive.generation,
+                    actor_source="scheduler", reason="expired", now=ts)
+                break
+            existing = await get_step(
+                self.db, directive_id, revision=directive.revision,
+                occurrence=occurrence, step_index=step_index)
+            if existing is not None \
+                    and str(existing.get("state") or "") in STEP_TERMINAL:
+                continue
+            step = directive.steps[step_index]
+            action_key = "md1:%s:%s:%s:%s" % (
+                directive_id, directive.revision, occurrence, step_index)
+            claimed, reason, _ = await claim_step(
+                self.db, directive_id=directive_id,
+                expected_generation=directive.generation,
+                expected_revision=directive.revision,
+                occurrence=occurrence, step_index=step_index,
+                action_key=action_key, worker_id=self.worker_id,
+                lease_seconds=self.lease_seconds, now=ts)
+            if not claimed:
+                if reason in STEP_TERMINAL:
+                    continue
+                break
+            if await self._check_scope_stopped(effective_scope):
+                if await self._drop_global_event_occurrence(
+                        directive, reason="emergency_stop",
+                        event_key=event_key, occurrence=occurrence,
+                        step_index=step_index, now=ts):
+                    break
+                await complete_step(
+                    self.db, directive_id=directive_id,
+                    expected_generation=directive.generation,
+                    expected_revision=directive.revision,
+                    occurrence=occurrence, step_index=step_index,
+                    step_state=STEP_SKIPPED, reason="emergency_stop",
+                    event_key=event_key, now=ts)
+                await _stop_running_directive(
+                    self.db, directive, reason="emergency_stop", now=ts)
+                break
+            action_ref = "md1-%s-%s-%s" % (
+                directive_id, occurrence, step_index)
+            try:
+                await _grants.register_managed_action(
+                    self.db, action_ref=action_ref,
+                    grant_id=directive.grant_id,
+                    scope_key=effective_scope,
+                    generation=directive.grant_generation, now=ts)
+                await _grants.mark_managed_action_running(
+                    self.db, action_ref, now=ts)
+                gate_ok, gate_reason = await _grants.managed_action_gate(
+                    self.db, action_ref, scope_key=effective_scope)
+            except Exception:
+                gate_ok, gate_reason = False, \
+                    _grants.REASON_GRANT_STORE_UNAVAILABLE
+            if not gate_ok:
+                if gate_reason in (_grants.REASON_GRANT_EMERGENCY_STOP,
+                                   _grants.REASON_MANAGED_ACTION_CANCELLED):
+                    if await self._drop_global_event_occurrence(
+                            directive, reason=gate_reason,
+                            event_key=event_key, occurrence=occurrence,
+                            step_index=step_index, now=ts):
+                        break
+                    await complete_step(
+                        self.db, directive_id=directive_id,
+                        expected_generation=directive.generation,
+                        expected_revision=directive.revision,
+                        occurrence=occurrence, step_index=step_index,
+                        step_state=STEP_SKIPPED,
+                        reason=gate_reason, event_key=event_key, now=ts)
+                    await _stop_running_directive(
+                        self.db, directive, reason=gate_reason, now=ts)
+                else:
+                    await complete_step(
+                        self.db, directive_id=directive_id,
+                        expected_generation=directive.generation,
+                        expected_revision=directive.revision,
+                        occurrence=occurrence, step_index=step_index,
+                        step_state=STEP_FAILED, reason=gate_reason,
+                        event_key=event_key, now=ts)
+                break
+            grant_ok, grant_reason = await _grants.check_generation(
+                self.db, directive.grant_id, directive.grant_generation,
+                now=ts)
+            if not grant_ok:
+                await _finish_action(self.db, action_ref, ok=False, now=ts)
+                await complete_step(
+                    self.db, directive_id=directive_id,
+                    expected_generation=directive.generation,
+                    expected_revision=directive.revision,
+                    occurrence=occurrence, step_index=step_index,
+                    step_state=STEP_FAILED, reason=grant_reason,
+                    event_key=event_key, now=ts)
+                break
+            consume = await _grants.consume_for_action(
+                self.db, directive.grant_id, action_key, now=ts)
+            if consume.already_consumed:
+                # Consumed by an earlier attempt (restart, expired step lease
+                # or an overlapping worker): the external effect may already
+                # have happened. Never call the executor again; resolve the
+                # step to an honest unknown outcome and let the directive's
+                # stop_on_failure policy decide whether the chain continues.
+                await _finish_action(self.db, action_ref, ok=False, now=ts)
+                resolved = await complete_step(
+                    self.db, directive_id=directive_id,
+                    expected_generation=directive.generation,
+                    expected_revision=directive.revision,
+                    occurrence=occurrence, step_index=step_index,
+                    step_state=STEP_UNKNOWN,
+                    reason=REASON_DIRECTIVE_STEP_OUTCOME_UNKNOWN,
+                    event_key=event_key, now=ts)
+                if resolved.ok and resolved.directive is not None \
+                        and resolved.directive.state == STATE_ACTIVE:
+                    continue
+                break
+            if not consume.ok:
+                await _finish_action(self.db, action_ref, ok=False, now=ts)
+                await complete_step(
+                    self.db, directive_id=directive_id,
+                    expected_generation=directive.generation,
+                    expected_revision=directive.revision,
+                    occurrence=occurrence, step_index=step_index,
+                    step_state=STEP_FAILED,
+                    reason=(consume.reason_code or "grant_denied"),
+                    event_key=event_key, now=ts)
+                break
+            # Final directive/CAS check before the external side effect.
+            fresh = await get_directive(self.db, directive_id)
+            if fresh is None or fresh.state != STATE_ACTIVE \
+                    or int(fresh.generation) != int(directive.generation) \
+                    or int(fresh.revision) != int(directive.revision) \
+                    or int(fresh.run_count) != occurrence:
+                await _finish_action(self.db, action_ref, ok=False, now=ts)
+                await complete_step(
+                    self.db, directive_id=directive_id,
+                    expected_generation=directive.generation,
+                    expected_revision=directive.revision,
+                    occurrence=occurrence, step_index=step_index,
+                    step_state=STEP_SKIPPED,
+                    reason=REASON_DIRECTIVE_CHANGED, event_key=event_key,
+                    now=ts)
+                break
+            # Decision is already durable (the grant usage row); write the
+            # attempt marker on the step before the external side effect.
+            await _mark_step_attempt(
+                self.db, directive_id=directive_id,
+                expected_revision=directive.revision,
+                occurrence=occurrence, step_index=step_index,
+                action_key=action_key, worker_id=self.worker_id, now=ts)
+            # The marker above is an awaited write: an emergency stop (or a
+            # grant revocation) may commit while it runs. Re-check the durable
+            # guards immediately before the effect so a stop committed first
+            # always wins; a refusal never reaches the executor.
+            stopped_now = await self._check_scope_stopped(effective_scope)
+            if stopped_now:
+                gate_ok = False
+                gate_reason = _grants.REASON_GRANT_EMERGENCY_STOP
+            else:
+                try:
+                    gate_ok, gate_reason = await _grants.managed_action_gate(
+                        self.db, action_ref, scope_key=effective_scope)
+                except Exception:
+                    gate_ok, gate_reason = False, \
+                        _grants.REASON_GRANT_STORE_UNAVAILABLE
+            if gate_ok:
+                try:
+                    grant_ok, grant_reason = await _grants.check_generation(
+                        self.db, directive.grant_id,
+                        directive.grant_generation, now=ts)
+                except Exception:
+                    grant_ok, grant_reason = False, \
+                        _grants.REASON_GRANT_STORE_UNAVAILABLE
+            else:
+                grant_ok, grant_reason = False, gate_reason
+            if not gate_ok or not grant_ok:
+                refusal = gate_reason if not gate_ok else grant_reason
+                await _finish_action(self.db, action_ref, ok=False, now=ts)
+                if refusal in (_grants.REASON_GRANT_EMERGENCY_STOP,
+                               _grants.REASON_MANAGED_ACTION_CANCELLED):
+                    if await self._drop_global_event_occurrence(
+                            directive, reason=refusal, event_key=event_key,
+                            occurrence=occurrence, step_index=step_index,
+                            now=ts):
+                        break
+                    await _stop_running_directive(
+                        self.db, directive, reason=refusal, now=ts)
+                else:
+                    await complete_step(
+                        self.db, directive_id=directive_id,
+                        expected_generation=directive.generation,
+                        expected_revision=directive.revision,
+                        occurrence=occurrence, step_index=step_index,
+                        step_state=STEP_FAILED, reason=refusal,
+                        event_key=event_key, now=ts)
+                break
+            ctx = DirectiveStepContext(
+                directive_id=directive_id, revision=directive.revision,
+                occurrence=occurrence, step_index=step_index,
+                scope_key=effective_scope, chat_id=effective_chat,
+                owner_user_id=directive.owner_user_id,
+                grant_id=directive.grant_id, action_key=action_key,
+                targets=dict(directive.targets),
+                source_text=directive.source_text)
+            try:
+                outcome = await self.executor(step, ctx)
+                if not isinstance(outcome, Mapping):
+                    outcome = {"ok": False, "reason": "executor_error"}
+            except BaseException:
+                logger.warning(
+                    "[managed-directives] executor raised | directive=%s | "
+                    "step=%s", directive_id, step_index, exc_info=True)
+                outcome = {"ok": False, "reason": "executor_error"}
+            ok = bool(outcome.get("ok"))
+            await _finish_action(self.db, action_ref, ok=ok, now=ts)
+            step_state = STEP_DONE if ok else STEP_FAILED
+            result = outcome.get("result")
+            if not isinstance(result, Mapping):
+                result = {}
+            completed = await complete_step(
+                self.db, directive_id=directive_id,
+                expected_generation=directive.generation,
+                expected_revision=directive.revision,
+                occurrence=occurrence, step_index=step_index,
+                step_state=step_state,
+                reason="" if ok else _clean(
+                    outcome.get("reason") or "step_failed", 128),
+                result=dict(result), event_key=event_key, now=ts)
+            if not completed.ok:
+                break
+            steps_run += 1
+            if ok and bool(outcome.get("delivered")):
+                _emit("delivered", completed.directive,
+                      step_index=step_index, state=STEP_DONE)
+            if not completed.directive or \
+                    completed.directive.state != STATE_ACTIVE:
+                break
+        final = await get_directive(self.db, directive_id)
+        await _release_lease(self.db, directive_id,
+                             worker_id=self.worker_id, now=ts)
+        final_state = final.state if final else ""
+        blocked = final_state == STATE_STOPPED
+        return DirectiveRunResult(
+            True, directive_id=directive_id, state=final_state,
+            steps_run=steps_run,
+            reason_code=("emergency_stop" if blocked else ""),
+            blocked=blocked)
+
+    async def _execute_claims(self, claims, *, now: int
+                              ) -> list[DirectiveRunResult]:
+        if self.supervisor is None:
+            results: list[DirectiveRunResult] = []
+            for claim in claims:
+                try:
+                    results.append(await self.run_claim(claim, now=now))
+                except Exception:
+                    logger.warning(
+                        "[managed-directives] claim failed | directive=%s",
+                        claim.get("directive_id"), exc_info=True)
+                    await _release_lease(
+                        self.db, claim["directive_id"],
+                        worker_id=self.worker_id, now=now)
+                    results.append(DirectiveRunResult(
+                        False, directive_id=claim["directive_id"],
+                        reason_code="directive_job_error"))
+            return results
+
+        from services.task_supervisor import KIND_IMPORTANT
+
+        async def _run(claim):
+            holder: dict[str, DirectiveRunResult] = {}
+
+            async def _job():
+                holder["result"] = await self.run_claim(claim, now=now)
+                return None
+
+            try:
+                await self.supervisor.run(
+                    _job, owner="managed_directives", kind=KIND_IMPORTANT,
+                    coalesce_key="md1:%s:%s:%s" % (
+                        claim["directive_id"], claim["generation"],
+                        claim["revision"]),
+                    job_store=self.job_store, emit_event=False)
+            except Exception:
+                logger.warning(
+                    "[managed-directives] supervisor job failed | "
+                    "directive=%s", claim.get("directive_id"),
+                    exc_info=True)
+                await _release_lease(
+                    self.db, claim["directive_id"],
+                    worker_id=self.worker_id, now=now)
+                return DirectiveRunResult(
+                    False, directive_id=claim["directive_id"],
+                    reason_code="directive_job_error")
+            return holder.get("result") or DirectiveRunResult(
+                False, directive_id=claim["directive_id"],
+                reason_code="directive_job_error")
+
+        gathered = await asyncio.gather(
+            *(_run(claim) for claim in claims), return_exceptions=True)
+        results = []
+        for item in gathered:
+            if isinstance(item, DirectiveRunResult):
+                results.append(item)
+            elif isinstance(item, BaseException):
+                logger.warning("[managed-directives] run_due task failed",
+                               exc_info=item)
+        return results
+
+    async def run_due(self, *, now=None, limit: int = 20
+                      ) -> list[DirectiveRunResult]:
+        ts = _now(now)
+        remaining = max(1, int(limit))
+        results: list[DirectiveRunResult] = []
+        while remaining > 0:
+            claims = await claim_due(
+                self.db, now=ts, worker_id=self.worker_id,
+                lease_seconds=self.lease_seconds, limit=remaining)
+            if not claims:
+                break
+            remaining -= len(claims)
+            results.extend(await self._execute_claims(claims, now=ts))
+        return results
+
+
+async def _finish_action(db, action_ref: str, *, ok: bool, now=None) -> None:
+    try:
+        finisher = getattr(_grants, "finish_managed_action", None)
+        if finisher is not None:
+            await finisher(db, action_ref, state=("completed" if ok
+                                                  else "failed"),
+                           now=now)
+    except Exception:
+        logger.warning(
+            "[managed-directives] managed action finish failed | action=%s",
+            action_ref, exc_info=True)
+
+
+# ── background scheduler (existing event loop; no second queue) ───────────
+_scheduler_task: asyncio.Task | None = None
+_scheduler_stop: asyncio.Event | None = None
+
+
+async def recover_orphan_jobs(db) -> int:
+    """Close durable run records left by a previous process.
+
+    Directive state/leases are the execution source of truth; a stale
+    ``task_jobs`` row from this feature must not stay 'running' and confuse
+    the existing watchdog. This is startup-only and scoped by owner.
+    """
+    try:
+        from services.task_supervisor import JOB_CANCELLED, TaskJobStore
+        store = TaskJobStore(db)
+        rows = await store.active()
+        closed = 0
+        for row in rows:
+            if str(row.get("owner") or "") != "managed_directives":
+                continue
+            if await store.finish(
+                    str(row.get("job_id") or ""), status=JOB_CANCELLED,
+                    reason_code="directive_restart", recovery=True):
+                closed += 1
+        return closed
+    except Exception:
+        logger.warning("[managed-directives] orphan job recovery failed",
+                       exc_info=True)
+        return 0
+
+
+def start_scheduler(db, *, executor=None, interval_seconds: float | None = None,
+                    worker_id: str | None = None,
+                    lease_seconds: int = _DEFAULT_LEASE_SECONDS) -> bool:
+    """Start the one directive tick loop (idempotent per process)."""
+    global _scheduler_task, _scheduler_stop
+    if _scheduler_task is not None and not _scheduler_task.done():
+        return False
+    _scheduler_stop = asyncio.Event()
+    try:
+        from services.task_supervisor import (TaskJobStore,
+                                              get_task_supervisor)
+        job_store = TaskJobStore(db)
+        supervisor = get_task_supervisor()
+    except Exception:      # pragma: no cover - defensive
+        job_store = None
+        supervisor = None
+    runner = DirectiveRunner(db, executor=executor, worker_id=worker_id,
+                             lease_seconds=lease_seconds,
+                             supervisor=supervisor, job_store=job_store)
+    interval = float(interval_seconds or _SCHEDULER_INTERVAL_SECONDS)
+
+    async def _loop():
+        try:
+            await recover_orphan_jobs(db)
+        except Exception:
+            logger.warning("[managed-directives] startup recovery failed",
+                           exc_info=True)
+        while not _scheduler_stop.is_set():
+            try:
+                await runner.run_due(limit=20)
+                await prune_event_dedup(db)
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                logger.warning(
+                    "[managed-directives] scheduler tick failed — fail-open",
+                    exc_info=True)
+            try:
+                await asyncio.wait_for(_scheduler_stop.wait(),
+                                       timeout=interval)
+            except asyncio.TimeoutError:
+                pass
+
+    _scheduler_task = asyncio.create_task(_loop(),
+                                          name="managed-directives-scheduler")
+    logger.info("[managed-directives] scheduler started | interval=%.1fs",
+                interval)
+    return True
+
+
+async def stop_scheduler() -> None:
+    global _scheduler_task, _scheduler_stop
+    task, stop = _scheduler_task, _scheduler_stop
+    _scheduler_task = None
+    _scheduler_stop = None
+    if stop is not None:
+        stop.set()
+    if task is not None and not task.done():
+        task.cancel()
+        with contextlib.suppress(asyncio.CancelledError, Exception):
+            await task
+
+
+def scheduler_running() -> bool:
+    return _scheduler_task is not None and not _scheduler_task.done()
+
+
+async def prune_event_dedup(db, *, now=None,
+                            retention_seconds: int =
+                            _EVENT_DEDUP_RETENTION_SECONDS) -> int:
+    ts = _now(now)
+    cutoff = ts - max(1, int(retention_seconds))
+
+    async def op(conn):
+        cursor = await conn.execute(
+            "DELETE FROM %s WHERE created_at<? AND state<>'pending'" % (
+                ACTION_DIRECTIVE_EVENTS_TABLE), (cutoff,))
+        return int(cursor.rowcount or 0)
+
+    try:
+        return await _write(db, op, op_name="directive_prune_events")
+    except DirectiveStoreUnavailable:
+        return 0
+
+
+__all__ = [
+    "DIRECTIVES_SCHEMA_VERSION", "DIRECTIVES_MIGRATION_STEP_NAME",
+    "ACTION_DIRECTIVES_TABLE", "ACTION_DIRECTIVE_STEPS_TABLE",
+    "ACTION_DIRECTIVE_EVENTS_TABLE", "ACTION_DIRECTIVE_AUDIT_TABLE",
+    "ACTION_DIRECTIVES_DDL_SQLITE", "ACTION_DIRECTIVES_INDEX_DDL",
+    "STATE_ACTIVE", "STATE_PAUSED", "STATE_STOPPED", "STATE_CANCELLED",
+    "STATE_EXPIRED", "STATE_COMPLETED", "STATE_FAILED", "DIRECTIVE_STATES",
+    "TERMINAL_STATES", "LIVE_STATES", "STEP_PENDING", "STEP_RUNNING",
+    "STEP_DONE", "STEP_FAILED", "STEP_SKIPPED", "STEP_UNKNOWN",
+    "STEP_STATES", "STEP_TERMINAL", "TRIGGER_AT", "TRIGGER_INTERVAL",
+    "TRIGGER_EVENT", "TRIGGER_KINDS", "SOURCE_OWNER", "SOURCE_ADMIN",
+    "SOURCE_SHOP_ORDER", "SOURCE_SESSION", "SOURCE_INTENT", "SOURCE_SYSTEM",
+    "SOURCE_KINDS", "MANAGED_DIRECTIVE_CAPABILITY", "GRANT_KIND",
+    "REASON_DIRECTIVE_NOT_FOUND", "REASON_DIRECTIVE_INVALID",
+    "REASON_DIRECTIVE_STORE_UNAVAILABLE", "REASON_DIRECTIVE_CAS_CONFLICT",
+    "REASON_DIRECTIVE_STATE_INVALID", "REASON_DIRECTIVE_SCOPE_DENIED",
+    "REASON_DIRECTIVE_GRANT_INVALID", "REASON_DIRECTIVE_GRANT_MISMATCH",
+    "REASON_DIRECTIVE_SCOPE_STOPPED", "REASON_DIRECTIVE_UNBOUNDED",
+    "REASON_DIRECTIVE_IDEMPOTENCY_CONFLICT", "REASON_DIRECTIVE_STEP_BUSY",
+    "REASON_DIRECTIVE_STEP_INVALID", "REASON_DIRECTIVE_CHANGED",
+    "REASON_DIRECTIVE_EXECUTOR_UNAVAILABLE",
+    "REASON_DIRECTIVE_STEP_OUTCOME_UNKNOWN",
+    "REASON_DIRECTIVE_DELIVERY_UNAVAILABLE", "REASON_DIRECTIVE_EVENT_INVALID",
+    "REASON_DIRECTIVE_NO_DUE", "DirectiveStoreUnavailable",
+    "ManagedDirective", "DirectiveResult", "DirectiveRunResult",
+    "EventNotifyResult", "DirectiveStepContext", "init_schema",
+    "get_directive", "create_directive", "update_directive",
+    "pause_directive", "resume_directive", "cancel_directive",
+    "expire_directive", "list_directives", "list_for_chat", "get_step",
+    "claim_due", "claim_step", "complete_step", "event_matches",
+    "notify_event", "build_tool_executor", "DirectiveRunner",
+    "start_scheduler", "stop_scheduler", "scheduler_running",
+    "recover_orphan_jobs", "prune_event_dedup",
+]

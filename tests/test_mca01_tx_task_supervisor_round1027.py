@@ -1015,6 +1015,13 @@ def test_write_points_go_through_single_writer():
     sanctioned_b3 = {
         ("database.py", "set_embedding_generation_status"),
         ("embedding_control_plane.py", "embedding_canary_check"),
+        # EPIC-LIVING-PERSONALITY v0.6 §6: additive DDL/test init and the
+        # explicit raw-connection fallback (per-connection lock) for tests and
+        # legacy handles. Production directive writes use
+        # DatabaseService.write_transaction; grant/managed-action calls use
+        # their own canonical single-writer path.
+        ("managed_directives.py", "init_schema"),
+        ("managed_directives.py", "_write"),
     }
 
     def _decorators(node) -> list[str]:

@@ -1931,6 +1931,17 @@ def _action_grants_module_available() -> bool:
 #: `PRAGMA user_version = 51`; старый код их не читает.
 _SCHEMA_VERSION_ACTION_GRANTS = 52
 
+#: EPIC-LIVING-PERSONALITY v0.6 (§6): v54 — durable managed directives:
+#: `action_directives`, `action_directive_steps`, `action_directive_events`,
+#: `action_directive_audit` + indexes. DDL — дословно в модуле-владельце
+#: (`services.managed_directives`), шаг только применяет его. Аддитивно
+#: (`CREATE ... IF NOT EXISTS`), backfill нет, существующие таблицы не
+#: меняются, PG — no-op. Интеграционное требование: v53 (shop) должен
+#: применяться до v54 в итоговой ветке; на изолированной ветке без v53 шаг
+#: всё равно аддитивен и не читает shop-таблицы. Откат: DROP четырёх таблиц +
+#: `PRAGMA user_version = 53`; старый код их не читает.
+_SCHEMA_VERSION_MANAGED_DIRECTIVES = 54
+
 _FACTCHECK_RUN_LINK_COLUMNS: tuple[tuple[str, str], ...] = (
     ("correlation_id", "TEXT"),
 )
@@ -3000,6 +3011,7 @@ class DatabaseService:
         from services import self_diag_samples  # v49: DDL срезов у владельца
         from services import memory_topics  # v51: DDL реестра тем у владельца
         from services import action_grants  # v52: DDL grant/stop у владельца
+        from services import managed_directives  # v54: DDL директив у владельца
         return [
             MigrationStep(1, "graphrag_v2",
                           lambda svc: svc._migrate_graphrag_v2()),
@@ -3304,6 +3316,14 @@ class DatabaseService:
             MigrationStep(_SCHEMA_VERSION_SHOP,
                           "shop_durable_v53",
                           lambda svc: svc._migrate_shop_v53()),
+            # EPIC-LIVING-PERSONALITY v0.6 (§6): v54 — durable managed
+            # directives: 4 аддитивные таблицы + индексы. DDL — в модуле-
+            # владельце (`services.managed_directives`), шаг его только
+            # применяет. Backfill нет, PG — no-op, старый код таблицы не
+            # читает (cold revert безопасен). Интеграция: shop v53 — до v54.
+            MigrationStep(_SCHEMA_VERSION_MANAGED_DIRECTIVES,
+                          managed_directives.DIRECTIVES_MIGRATION_STEP_NAME,
+                          lambda svc: svc._migrate_managed_directives_v54()),
         ]
 
     async def _guard_shop_requires_grants(self, current: int) -> None:
@@ -4096,6 +4116,36 @@ class DatabaseService:
         logger.info("[database] migration v53: shop durable tables ready")
         await self.db.execute(
             f"PRAGMA user_version = {_SCHEMA_VERSION_SHOP}")
+        await self.db.commit()
+
+    async def _migrate_managed_directives_v54(self) -> None:
+        """v54 (EPIC-LIVING-PERSONALITY v0.6 §6): durable managed directives.
+
+        Аддитивно: `action_directives` (определение/состояние директивы),
+        `action_directive_steps` (per-step/resume/lease),
+        `action_directive_events` (устойчивый dedup событий) и
+        `action_directive_audit` (аудит жизненного цикла/шагов) + индексы.
+        Ни одной правки существующих таблиц, ни UPDATE/DELETE/backfill.
+        DDL — дословно в модуле-владельце (`services.managed_directives`),
+        шаг применяет именно его. Повтор/legacy-БД — no-op
+        (`CREATE ... IF NOT EXISTS`). PG — no-op (операционный SQLite-реестр).
+        Откат: DROP четырёх таблиц + `PRAGMA user_version = 53`; старый код
+        таблицы не читает. v53 (shop) в итоговой ветке применяется до v54.
+        """
+        from services import managed_directives
+        for statement in managed_directives.ACTION_DIRECTIVES_DDL_SQLITE:
+            await self.db.execute(statement)
+        for statement in managed_directives.ACTION_DIRECTIVES_INDEX_DDL:
+            await self.db.execute(statement)
+        await self.db.commit()
+        logger.info(
+            "[database] migration v54: %s/%s/%s/%s tables ready",
+            managed_directives.ACTION_DIRECTIVES_TABLE,
+            managed_directives.ACTION_DIRECTIVE_STEPS_TABLE,
+            managed_directives.ACTION_DIRECTIVE_EVENTS_TABLE,
+            managed_directives.ACTION_DIRECTIVE_AUDIT_TABLE)
+        await self.db.execute(
+            f"PRAGMA user_version = {_SCHEMA_VERSION_MANAGED_DIRECTIVES}")
         await self.db.commit()
 
     async def append_factcheck_run_stage(self, *, correlation_id: str,

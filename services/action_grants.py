@@ -574,6 +574,22 @@ async def _load_grant(conn, grant_id) -> ActionGrant | None:
     return _grant_from_row(await cursor.fetchone())
 
 
+async def get_grant(db, grant_id) -> ActionGrant | None:
+    """Read one grant for a trusted server consumer (never model input).
+
+    Directive creation/execution needs to bind to the durable authority
+    without duplicating grant SQL. This is a read-only accessor; it does not
+    authorize anything by itself and never changes state.
+    """
+    conn = _conn_of(db)
+    if conn is None:
+        return None
+    try:
+        return await _load_grant(conn, _clean(grant_id))
+    except Exception:
+        return None
+
+
 def _ctx_grant_refs(ctx) -> tuple[str, ...]:
     """Trusted grant ids from the server-owned ToolContext (never args)."""
     refs: list[str] = []
@@ -1296,6 +1312,38 @@ async def mark_managed_action_running(
         return False
 
 
+@_serialized_mutation
+async def finish_managed_action(
+        db, action_ref: str, *, state: str = "completed",
+        reason: str = "", now: float | int | None = None) -> bool:
+    """Close a managed action after its step actually settled.
+
+    Only the two live states may be closed; an emergency stop that already
+    marked the row ``cancelled`` is never overwritten. This keeps a later
+    stop from reporting already-finished steps as cancelled work.
+    """
+    ref = _clean(action_ref)
+    target = _clean(state, 32) or "completed"
+    if not ref or target not in ("completed", "failed"):
+        return False
+    conn = _conn_of(db)
+    if conn is None:
+        return False
+    try:
+        cursor = await conn.execute(
+            "UPDATE %s SET state=?, reason=?, updated_at=? "
+            "WHERE action_ref=? AND state IN ('queued','running')" % (
+                ACTION_MANAGED_ACTIONS_TABLE),
+            (target, _clean(reason, 128), _now(now), ref))
+        await conn.commit()
+        return int(cursor.rowcount or 0) > 0
+    except Exception:
+        await _rollback_quietly(db)
+        logger.warning("[action-grants] managed action finish failed | "
+                       "action=%s", ref, exc_info=True)
+        return False
+
+
 async def managed_action_gate(
         db, action_ref: str, *, scope_key: str) -> tuple[bool, str]:
     """Executor gate before a managed side effect.
@@ -1632,9 +1680,10 @@ __all__ = [
     "init_schema", "bind_dispatch_decision", "reset_dispatch_decision",
     "pending_dispatch_decision", "reset_local_state", "cancellation_event",
     "issue_grant", "issue_admin_free_grant", "verify_dispatch",
-    "check_generation", "revoke_grant", "consume_for_action",
+    "check_generation", "revoke_grant", "consume_for_action", "get_grant",
     "register_managed_action", "managed_action_cancelled",
-    "mark_managed_action_running", "managed_action_gate", "is_stopped",
+    "mark_managed_action_running", "finish_managed_action",
+    "managed_action_gate", "is_stopped",
     "control_generation", "engage_emergency_stop", "clear_emergency_stop",
     "ControlDatabaseUnavailable", "set_control_db", "get_control_db",
     "reset_control_db",

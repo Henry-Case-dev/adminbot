@@ -970,12 +970,17 @@ AUTH_MEMORY_READ = "memory_read"
 AUTH_EXTERNAL_READ = "external_read"
 AUTH_PAID_MEDIA = "paid_media"
 AUTH_ADMIN = "admin"
+#: EPIC-LIVING-PERSONALITY v0.6 §6: the server-side authority of a durable
+#: managed directive. It is deliberately not a model-callable tool; the
+#: directive runner consumes the grant before a step.
+AUTH_PAID_DIRECTIVE = "paid_directive"
 AUTH_CLASSES = frozenset({
     AUTH_MEMORY_READ, AUTH_EXTERNAL_READ, AUTH_PAID_MEDIA, AUTH_ADMIN,
     # EPIC-LIVING-PERSONALITY v0.6: grant-классы требуют durable grant
     # (см. action_policy.GRANT_AUTH_CLASSES); capability-метаданные магазина
     # используют эти классы, поэтому набор остаётся закрытым и валидируемым.
-    "moderation", "paid_directive", "identity_change", "external_send",
+    # ``AUTH_PAID_DIRECTIVE`` = "paid_directive" из этого же набора.
+    "moderation", AUTH_PAID_DIRECTIVE, "identity_change", "external_send",
 })
 
 #: Реальные метаданные существующих capability. Это НЕ источник статуса:
@@ -1059,6 +1064,14 @@ CAPABILITY_METADATA: dict[str, dict] = {
         "output_types": ("text", "evidence"), "effect": EFFECT_DIAGNOSE,
         "idempotent": True, "retryable": False,
         "auth_class": AUTH_ADMIN},
+    # EPIC-LIVING-PERSONALITY v0.6 §6: authority for a durable managed
+    # directive. No canonical tool maps to it; ``ToolRouter`` never receives
+    # it from model arguments. It exists so the real grant store can bind
+    # owner/chat/revision before the directive runner touches a step.
+    "managed_directive": {
+        "output_types": ("text",), "effect": EFFECT_CREATE,
+        "idempotent": False, "retryable": False,
+        "auth_class": AUTH_PAID_DIRECTIVE},
 }
 
 
@@ -1459,5 +1472,5 @@ __all__ = [
     "image_quota_state", "CAPABILITY_METADATA", "EFFECTS", "AUTH_CLASSES",
     "EFFECT_READ", "EFFECT_CREATE", "EFFECT_TRANSFORM", "EFFECT_DIAGNOSE",
     "EFFECT_DOWNLOAD", "AUTH_MEMORY_READ", "AUTH_EXTERNAL_READ",
-    "AUTH_PAID_MEDIA", "AUTH_ADMIN",
+    "AUTH_PAID_MEDIA", "AUTH_ADMIN", "AUTH_PAID_DIRECTIVE",
 ]

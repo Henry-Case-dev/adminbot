@@ -744,6 +744,30 @@ async def on_startup():
     )
     logger.info("SmartModule DirectChat (Epic 50) initialized")
 
+    # ── EPIC-LIVING-PERSONALITY v0.6 §6: durable managed directives ───────
+    # Tick loop over the SAME durable store; tool steps use the SAME
+    # ToolRouter/policy/grant hook. No second queue or model-visible tool.
+    # Fail-open: a directive wiring error never prevents bot startup.
+    try:
+        from services import managed_directives as _managed_directives
+
+        async def _directive_sender(chat_id: int, text: str,
+                                    reply_to: int | None = None) -> bool:
+            from services.smartmodule_utils import _send_once
+            sent = await _send_once(bot, int(chat_id), text,
+                                    reply_to_message_id=reply_to)
+            return sent is not None
+
+        _managed_directives.start_scheduler(
+            db,
+            executor=_managed_directives.build_tool_executor(
+                _tool_router, bot, sender=_directive_sender),
+            worker_id="directive-scheduler")
+        logger.info("[managed-directives] runtime initialized")
+    except Exception:
+        logger.warning("[managed-directives] runtime init failed — fail-open",
+                       exc_info=True)
+
     # ── VoiceTranscriber (Epic 67, Section 71.6) — сервис зависит от
     # memory/aliases; пустые ключи → стратегии пропустит контроллер ──
     # Epic 79.5 (D295): max_concurrency из настроек для защиты Groq Free Tier.
@@ -1299,6 +1323,12 @@ async def on_shutdown():
                 _uptime_heartbeat.shutdown if _uptime_heartbeat else None)
     await _safe("goodmorning_scheduler",
                 _goodmorning_scheduler.shutdown if _goodmorning_scheduler else None)
+    try:
+        from services import managed_directives as _managed_directives
+        await _safe("managed_directives", _managed_directives.stop_scheduler)
+    except Exception:
+        logger.warning("[shutdown] managed_directives closer unavailable",
+                       exc_info=True)
     await _safe("summary_service",
                 _summary_service.shutdown if _summary_service else None)
     await _safe("memory_backup_service",

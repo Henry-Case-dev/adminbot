@@ -333,6 +333,65 @@ def _direct_trigger_type(message: types.Message,
     return None
 
 
+def _directive_event_payload(message: types.Message, user, text: str) -> dict:
+    """R17-safe structured event for durable event directives.
+
+    Message text is passed only for an explicitly configured ``text_contains``
+    filter; it is never persisted by the directive store. Edits are not a new
+    event (the message id is the stable key), matching the spec default.
+    """
+    message_id = getattr(message, "message_id", None)
+    media_kind = ""
+    if getattr(message, "photo", None):
+        media_kind = "photo"
+    elif getattr(message, "video", None):
+        media_kind = "video"
+    elif getattr(message, "animation", None):
+        media_kind = "animation"
+    elif getattr(message, "voice", None) or getattr(message, "audio", None):
+        media_kind = "voice"
+    elif getattr(message, "video_note", None):
+        media_kind = "video_note"
+    elif getattr(message, "document", None):
+        media_kind = "document"
+    elif getattr(message, "sticker", None):
+        media_kind = "sticker"
+    kinds = ["message"]
+    if media_kind:
+        kinds.append(media_kind)
+    reply_to = getattr(message, "reply_to_message", None)
+    reply_from = getattr(reply_to, "from_user", None) if reply_to else None
+    return {
+        "kind": media_kind or "message",
+        "kinds": kinds,
+        "chat_id": message.chat.id,
+        "user_id": getattr(user, "id", None),
+        "message_id": message_id,
+        "has_media": bool(media_kind),
+        "media_kind": media_kind,
+        "reply_to_bot": bool(reply_from is not None
+                             and reply_from.id == _bot_id),
+        "text": text or "",
+        "event_key": "msg:%s:%s:%s" % (message.chat.id, message_id,
+                                       media_kind or "message"),
+    }
+
+
+async def _notify_directive_event(message: types.Message, user,
+                                  text: str) -> None:
+    """Offer the incoming message to active event directives (fail-open)."""
+    db = getattr(_service, "db", None) if _service is not None else None
+    if db is None:
+        return
+    try:
+        from services import managed_directives as _directives
+        await _directives.notify_event(
+            db, _directive_event_payload(message, user, text))
+    except Exception:
+        logger.warning("[direct] directive event notify failed — fail-open",
+                       exc_info=True)
+
+
 def _is_direct_trigger_unscoped(message: types.Message) -> bool:
     """Триггерная поверхность БЕЗ модульного master-гейта.
 
@@ -635,6 +694,10 @@ async def direct_chat_handler(message: types.Message, bot: Bot = None) -> None:
     text = command_prefix.own_message_text(message)
     if text.startswith("/"):
         return UNHANDLED                       # команды не перехватываются
+    # EPIC-LIVING-PERSONALITY v0.6 §6: event-triggered durable directives are
+    # offered every participant message (photo/voice too), independent of the
+    # direct-chat trigger/master flag. Fail-open; no reply is generated here.
+    await _notify_directive_event(message, user, text)
     if not text and not _has_image_attachment(message):
         # Пустая подпись без картинки — прежнее поведение (голос/видео/
         # стикер и т.п. уходят в 0i и ниже). «Голое» photo/image-document
