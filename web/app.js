@@ -33607,12 +33607,15 @@
       shopAdminPriceStateLabel: function (product) {
         if (!product) return '—';
         var raw = product.price_state_raw;
+        // Precedence: invalid -> tiers/canonical billing -> null/unset ->
+        // zero -> paid. A tiered product without a single price_xtr is a
+        // valid tariff product, not "NULL — бесплатно".
         if (raw === 'invalid' || product.price_semantics === 'invalid'
             || product.price_state === 'invalid') return 'Ошибка цены';
+        if (product.has_tiers || product.tiers_raw_present) return 'Тарифы';
         if (raw === 'unset' || raw === 'null'
             || product.price_semantics === 'free_unset'
             || product.price_state === 'missing') return 'NULL — бесплатно';
-        if (product.tiers_raw_present) return 'Тарифы';
         if (raw === 'zero' || Number(product.price_xtr) === 0) {
           return '0 ★ — бесплатно';
         }
@@ -33626,6 +33629,7 @@
         var raw = product.price_state_raw;
         if (raw === 'invalid' || product.price_semantics === 'invalid'
             || product.price_state === 'invalid') return 'err';
+        if (product.has_tiers || product.tiers_raw_present) return 'ok';
         if (raw === 'unset' || raw === 'null'
             || product.price_semantics === 'free_unset'
             || product.price_state === 'missing') return 'muted';

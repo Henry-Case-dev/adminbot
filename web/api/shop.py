@@ -483,9 +483,27 @@ def _raw_price_view(request: Request, spec: Any) -> dict[str, Any]:
     sentinel = object()
     raw_price = sentinel
     raw_tiers = sentinel
+    # IMAGE-STARS-CREDITS-20261107 canonical package price. The commercial
+    # candidate stores it in billing.image_pack_price_xtr; legacy shop price
+    # remains a fallback for older configs.
+    price_keys = [spec.price_setting_key]
+    if getattr(spec, "key", None) is ProductKey.IMAGE_GENERATION \
+            or str(getattr(spec, "key", "")) == "image_generation":
+        price_keys.insert(0, "billing.image_pack_price_xtr")
     if cache is not None and hasattr(cache, "get"):
         try:
-            raw_price = cache.get(spec.price_setting_key, sentinel)
+            saw_explicit_null = False
+            for key in price_keys:
+                value = cache.get(key, sentinel)
+                if value is sentinel or value == "":
+                    continue
+                if value is None:
+                    saw_explicit_null = True
+                    continue
+                raw_price = value
+                break
+            if raw_price is sentinel and saw_explicit_null:
+                raw_price = None
             raw_tiers = cache.get(spec.tiers_setting_key, sentinel)
         except Exception:      # noqa: BLE001 — unavailable raw view, not 0
             raw_price = sentinel

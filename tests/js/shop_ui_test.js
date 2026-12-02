@@ -158,6 +158,24 @@ assert.strictEqual(methods.shopAdminPriceStateLabel.call({}, {
   price_state: 'configured', price_semantics: 'free_zero',
   price_state_raw: 'zero', price_xtr_raw: 0, has_tiers: false,
 }), '0 ★ — бесплатно', 'raw 0 отличим от NULL');
+assert.strictEqual(methods.shopAdminPriceStateLabel.call({}, {
+  price_state: 'configured', price_semantics: 'free_unset',
+  price_state_raw: 'unset', price_xtr_raw: null,
+  has_tiers: true, tiers_raw_present: false,
+}), 'Тарифы', 'tiered product без price_xtr — Тарифы, не NULL');
+assert.strictEqual(methods.shopAdminPriceStateTone.call({}, {
+  price_state: 'configured', price_semantics: 'free_unset',
+  price_state_raw: 'unset', has_tiers: true, tiers_raw_present: false,
+}), 'ok', 'tiered product получает ok-tone');
+assert.strictEqual(methods.shopAdminPriceStateLabel.call({}, {
+  price_state: 'configured', price_semantics: 'paid',
+  price_state_raw: 'paid', price_xtr_raw: 25,
+  has_tiers: false, tiers_raw_present: false,
+}), 'Цена задана', 'canonical billing price показывается как платная');
+assert.strictEqual(methods.shopAdminPriceStateLabel.call({}, {
+  price_state: 'configured', price_semantics: 'invalid',
+  price_state_raw: 'invalid', has_tiers: true, tiers_raw_present: true,
+}), 'Ошибка цены', 'invalid имеет приоритет над тарифами');
 
 const editorCtx = {
   shopProductDescription: function () { return 'desc'; },

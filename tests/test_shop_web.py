@@ -790,6 +790,28 @@ def test_admin_overview_raw_null_vs_zero(monkeypatch):
         assert cache.written == before
 
 
+def test_admin_overview_canonical_image_billing_price(monkeypatch):
+    """F3: image package canonical billing price is not shown as NULL."""
+    cache = _Cache()
+    cache.pg_available = True
+    cache.values = {
+        "billing.image_pack_price_xtr": 25,
+        "shop.products.image_generation.price_xtr": None,
+    }
+    h = _Harness()
+    monkeypatch.setattr(deps_mod, "settings",
+                        types.SimpleNamespace(API_TOKEN=TEST_TOKEN))
+    monkeypatch.setattr(handlers_shop, "_shop_service", h.service)
+    with TestClient(h.app(cache)) as client:
+        resp = client.get("/api/shop/admin/overview",
+                          headers=headers(ADMIN_ID))
+        assert resp.status_code == 200, resp.text
+        image = {p["key"]: p for p in resp.json()["products"]}[
+            "image_generation"]
+        assert image["price_state_raw"] == "paid", image
+        assert image["price_xtr_raw"] == 25, image
+
+
 def test_admin_bypass_missing_price_is_free_admin_run(harness):
     """Owner correction §5: missing price must not block admin free run."""
     resp = harness.post(
