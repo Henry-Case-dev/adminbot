@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-03T22:52:00Z",
+  "updated": "2026-12-03T23:05:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -17274,7 +17274,7 @@
       "EPIC-MODERATION-01": "NOT_STARTED - paid moderation with one free-text field, LLM interpretation without an action table, native poll, preview/authorization/deadline/removal/refund rules, execution through grants.",
       "EPIC-AVATAR-01": "NOT_STARTED - global avatar purchase with preview and the separate personality vote.",
       "EPIC-SECTIONS-11-16": "GAP_CHECK_REQUIRED - thematic memory/analytics, test-chat rule (delivered as AGENTS rule + harness), final §15 acceptance matrix; verify against current_task.md 16021+ before declaring done.",
-      "EPIC-SHOP-EFFECT-IMAGE-01": "r2 corrective candidate f74d57085 (tree c4659046, 9 files +720/-64) at ses_dcc1c6794ffe53FGeAi0sOAg05: durable effect_delivering marker before the send with receipt reconciliation and delivery_unknown->refund_attention instead of a blind resend; mark_delivered retried from the artifact ref and never auto-refunded after a confirmed delivery; terminal cursor effect_done:<asset_id> sets execution_ref=artifact:<id>; paid path consumes shared worker_budget global/image_calls without the user quota; duplicate correlation lookup removed; bot_user_id and parent_message_ref restored; availability honours flags.image_generation_module_enabled; catalog marks TARGET_UNAVAILABLE without a prompt and multi-word prompt parsing works. 162 shop tests / 2 skipped, 32 image-effect tests, 4/4 union with grants, 223 action-runtime, image 453 with three pre-existing 676/692 pins, media 418 with four pre-existing youtube failures. Release assembly still needs factory price/enabled values, the storefront prompt target, and the image-pack ledger; other products stay unavailable."
+      "EPIC-SHOP-EFFECT-IMAGE-01": "r2 review of f74d57085 = NEEDS_FIXES with one blocking F2: attention still leaves a pending shop_ledger row (requires_refund=1) that reconcile_refunds_async automatically processes, so a delivered order ends refunded; if mark_refund_attention itself fails the order stays failed+refund_pending. Confirmed fixed: F1 duplicate send (effect_delivering + receipt reconciliation, sends=1), F3 artifact ref on recovery, F4 shared budget consume without user quota (release on provider failure still to align), F5 single correlation lookup, F7 bot_user_id/parent ref, F8 module-flag-aware availability, F9 TARGET_UNAVAILABLE and multi-word prompt. Corrective at ses_dcbe82875ffewx6ak7xy2FGH2Q from f74d57085: attention must write/convert the ledger row to a non-processable state atomically (or not leave a pending row), with reconcile-level tests for the delivered case and the genuine pre-send failure case, plus shared-budget release. Release assembly still needs price/enabled values, storefront prompt target and the image-pack ledger."
     },
     "delivered_slices": {
       "SECTION-0_MODEL-ROUTING": "2.58.280",
