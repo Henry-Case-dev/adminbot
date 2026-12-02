@@ -1175,6 +1175,8 @@ async def on_startup():
             execution_queue=_ShopQueue(db, _shop_grant_port),
             grant_port=_shop_grant_port,
             context_provider=_shop_context,
+            # SHOP-NATIVE-PANEL: real personal image-credit balance surface.
+            image_credits_db=db,
         )
         setup_shop(_shop_service)
         # SHOP-NATIVE-PANEL: primary Telegram surface; the same ShopPaymentService,
