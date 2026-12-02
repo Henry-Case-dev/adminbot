@@ -1386,6 +1386,14 @@ async def has_completed_step(db, directive_id) -> bool:
             "SELECT 1 FROM %s WHERE directive_id=? AND state=? LIMIT 1" % (
                 ACTION_DIRECTIVE_STEPS_TABLE),
             (_clean(directive_id), STEP_DONE))
+        if await cursor.fetchone() is not None:
+            return True
+        # An edit drops step rows of older revisions but never the audit trail.
+        # A real completed step therefore stays provable after a revision bump.
+        cursor = await conn.execute(
+            "SELECT 1 FROM %s WHERE directive_id=? AND action='step' "
+            "AND state=? LIMIT 1" % ACTION_DIRECTIVE_AUDIT_TABLE,
+            (_clean(directive_id), STEP_DONE))
         return await cursor.fetchone() is not None
     except Exception:      # noqa: BLE001 — uncertain read is not proof
         logger.warning("[managed-directives] completed-step read failed | "

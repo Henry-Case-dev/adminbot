@@ -368,6 +368,48 @@ async def test_emergency_stop_before_execution_is_not_delivery(tmp_path):
 
 
 @pytest.mark.asyncio
+async def test_edited_directive_still_proves_completed_delivery(tmp_path):
+    """A revision bump drops step rows; the audit trail still proves delivery."""
+    stack = await Stack(tmp_path).init()
+    plan = _task_plan(
+        steps=[{"action": "deliver", "text": "тик"}],
+        trigger={"kind": "interval", "every": 60},
+        limits={"max_runs": 3})
+    order, grant = await _task_order(stack, plan)
+    queue, effects, worker = await _worker_stack(stack)
+    effects.register(ProductKey.TASK, TaskEffect(
+        db=stack.db, now_fn=lambda: NOW).handler)
+    executor = RecordingExecutor()
+    runner = managed_directives.DirectiveRunner(
+        stack.db, executor=executor, worker_id="edited")
+    try:
+        await queue.enqueue(stack.store.get(order.order_id), grant)
+        await worker.tick()
+        await runner.run_due(now=NOW.timestamp() + 61)
+        assert len(executor.calls) == 1
+        scheduled = stack.store.get(order.order_id)
+        directive = await managed_directives.get_directive(
+            stack.db, _directive_id(scheduled.execution_ref))
+        assert directive is not None and directive.run_count == 1
+        updated = await managed_directives.update_directive(
+            stack.db, directive.directive_id,
+            expected_revision=directive.revision,
+            expected_generation=directive.generation,
+            steps=directive.steps, trigger=directive.trigger,
+            limits=directive.limits, targets=directive.targets,
+            now=int(NOW.timestamp()) + 62)
+        assert updated.ok
+        # Old-revision step rows are gone, but the real action happened.
+        assert order.order_id in await worker.settle_task_orders()
+        assert stack.store.get(order.order_id).status is OrderStatus.DELIVERED
+        assert len(executor.calls) == 1
+    finally:
+        worker.close()
+        await stack.db.close()
+        stack.store.close()
+
+
+@pytest.mark.asyncio
 async def test_cancelled_directive_settles_scheduled_free_order(tmp_path):
     stack = await Stack(tmp_path).init()
     _plan, order, worker = await _scheduled_order(stack)
