@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T09:05:00Z",
+  "updated": "2026-12-04T09:10:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -17887,8 +17887,9 @@
       "scope_notes": "Ship only the reviewed engine slice; DIRECTIVE-01 admin API/UI and L1/Writer integration remain separate slices. No shop/secret changes. Version bump to 2.58.296; registry stays 695 unless the directive capabilities require a param-catalog change.",
       "assignment": {
         "role": "DevOps",
-        "session": "PENDING",
-        "scope": "deploy 64ff7fc5a6 / tree 4a4cb300 from branch release-2-58-296; version 2.58.296; schema 53->54 with 4 tables + 7 indexes and one v54 row; pre-migration DB backup with retention; registry 695; health/identity; journal; settings/env unchanged; disk audit + cleanup; rollback is code-only only before v54, after v54 use DB restore + code revert or forward-fix"
+        "session": "ses_dca93499fffemU4daRYP7z0EF1",
+        "scope": "deploy 64ff7fc5a6 / tree 4a4cb300 from branch release-2-58-296; version 2.58.296; schema 53->54 with 4 tables + 7 indexes and one v54 row; pre-migration DB backup with retention; registry 695; health/identity; journal; settings/env unchanged; disk audit + cleanup; rollback is code-only only before v54, after v54 use DB restore + code revert or forward-fix",
+        "state": "in_progress"
       },
       "review": {
         "verdict": "APPROVED_FOR_DEPLOY",
