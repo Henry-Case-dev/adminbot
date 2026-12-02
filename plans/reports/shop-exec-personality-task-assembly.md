@@ -3,7 +3,8 @@
 - Worktree: `WorkspaceData/worktrees/c742e4de9e92c489/shop-exec-personality-task-267f56320da2-7bc0d4ff`
 - Branch: `shop-exec-personality-task`
 - Base: `3d0c0fce0` (2.58.296, v54 live, APPROVED_FOR_DEPLOY candidate `64ff7fc5a`)
-- Product commits: `ab496e058` (feat) + `fecb85c99` (profile-provision fix)
+- Product commits: `ab496e058` (feat) + `fecb85c99` (profile-provision fix) +
+  `66a8b9104` (version bump, `APP_VERSION = "2.58.297"`)
 - No new DB migration: v54 `action_directives` tables, `chat_params`, `action_grants`,
   `task_jobs` and the existing shop worker are reused. `v58` is not used.
 
