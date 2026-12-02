@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T02:05:00Z",
+  "updated": "2026-12-04T02:18:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9585,7 +9585,12 @@
         "role": "Builder",
         "session": "ses_dcb5b284bffe7TmmY2mnceFOPn",
         "scope": "param_catalog exposure for shop.product keys, admin price path, Mini App prompt target, server-side X-Chat-Id membership verification, honest .env.example secret wording, tests; base 864988524"
-      }
+      },
+      "candidate_commit": "2e75ff1255cb8f85b7b5289e11800a586e270317",
+      "builder_status": "COMPLETED",
+      "builder_result": "22 files +915/-41: image_generation added to _SHOP_PRODUCTS (REGISTRY 692->695) so price_xtr/tiers/enabled are readable and writable through POST /api/config with enabled=True by default and missing price never 0; a real POST sets a price and ShopCatalog immediately reports CONFIGURED, unknown keys 422; image_generation requires a prompt target server-side with target_required/prompt_required and invalid/short rejections plus a Mini App textarea; new TelegramMembershipPort over bot.get_chat_member and RolesAccessPort fails closed for group chats without confirmed membership while admin/DM paths are unchanged; .env.example wording corrected, paid checkout returns secret_missing before creating an order, zero-price stays authorized_unpaid, SHOP_PAYLOAD_SECRET added to CREDENTIAL_FIELDS and redacted. Shop 208, routes OK, node SHOP-UI-OK, param set 212 with the same 30 pre-existing failures, action-runtime 223, credential/diagnostics 162, the three previously red config tests now pass.",
+      "reviewer_assignment": "ses_dcb46dc24ffeYOk1Tr0e7ozBxL",
+      "pin_interaction": "This candidate raises the registry to 695 while FIX-REGISTRY-PIN-676-01 pins 692 in 49 files, so after combining them the pins must be re-swept to 695; the 692 candidate is a stepping stone, not final."
     },
     {
       "id": "FIX-REGISTRY-PIN-676-01",
