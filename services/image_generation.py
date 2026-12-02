@@ -543,7 +543,7 @@ async def image_denial_details(result, chat_id: int | None, *,
         lines.append("Раньше, чем закончатся оба ограничения, генерация "
                      "будет недоступна.")
     reason = str(getattr(result, "reason", "") or "")
-    if reason == "budget":
+    if reason in ("budget", "quota_exhausted"):
         offer = image_credit_offer_note()
         if offer:
             lines.append(offer)
@@ -917,6 +917,7 @@ _REASON_CLASS_BY_REASON = {
     "timeout": "timeout",
     "network": "network",
     "budget": "budget",
+    "quota_exhausted": "budget",
     "bad_json": "bad_json",
     "bad_b64": "bad_json",
     "no_url": "bad_response",
@@ -2216,6 +2217,7 @@ _IMAGE_REASON_TO_CODE = {
     "empty_prompt": "validation_failed",
     "too_large": "too_many_bytes",
     "budget": "financial_limit_reached",
+    "quota_exhausted": "financial_limit_reached",
     # CFG-02C (§02C.4): shared (технический) потолок — тоже финансовый/
     # capacity-класс, но с отдельной честной причиной (не «квота чата»).
     "shared_budget": "financial_limit_reached",

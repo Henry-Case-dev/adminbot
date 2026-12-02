@@ -714,6 +714,218 @@ async def test_null_price_free_order_runs_real_executor_without_secret(tmp_path)
         await db.close()
 
 
+@pytest.mark.asyncio
+async def test_quota_exhaustion_offer_purchase_and_resume(tmp_path, monkeypatch):
+    from services import capability_registry as caps
+    from services.image_generation import image_denial_details
+    from tests.test_shop_image_effect import (
+        FakeAccess, FakeBot, FakeGrants, FakeSlot, FakeVote,
+    )
+
+    # B1: quota exhaustion is a clear non-error state with a purchase offer,
+    # not "unknown".
+    class _Denied:
+        reason = "quota_exhausted"
+        retry_after_seconds = None
+
+    assert caps.failure_code_for_reason("quota_exhausted") == "quota_exhausted"
+    text, block, _source = caps.failure_message_for_reason("quota_exhausted")
+    assert block == "message.image_failure.quota_exhausted"
+    assert text and "неизвест" not in text.lower()
+    note = await image_denial_details(
+        _Denied(), CHAT, daily_already_shown=True)
+    assert "/shop buy image_generation" in note
+
+    db = await _db(tmp_path)
+    calls = _production_stack(tmp_path, monkeypatch)
+    store = SQLiteShopStore(str(tmp_path / "credits.db"))
+    catalog = ShopCatalog(settings=MappingSettings({}))
+    orders = OrderService(store, catalog)
+    effects = ShopEffectRegistry()
+    bot = FakeBot()
+    effects.register(ProductKey.IMAGE_GENERATION,
+                     build_image_generation_handler(bot=bot, db=db))
+    provider = ShopContextProvider(
+        catalog=catalog, access_port=FakeAccess(), slot_port=FakeSlot(),
+        vote_port=FakeVote(), effects=effects)
+    grants = FakeGrants()
+    service = ShopPaymentService(
+        order_service=orders, catalog=catalog, ledger=store, bot=bot,
+        execution_queue=TaskJobExecutionQueue(db, grants),
+        grant_port=grants, secret=None, context_provider=provider,
+        now_fn=lambda: NOW)
+    image_generation.set_entitlement_db(db)
+    try:
+        day = worker_budget.image_day(CHAT)
+        # Free personal quota is already spent → the next request must offer.
+        await image_credits.reserve_credit(
+            db, chat_id=CHAT, user_id=USER, idem_key="blocked-free",
+            day=day, free_limit=1)
+        result = await service.start_purchase(
+            ProductKey.IMAGE_GENERATION, user_id=USER, chat_id=CHAT,
+            target={"prompt": "нарисуй кота после покупки"})
+        assert result.invoice is None
+        order = result.order
+        assert order.quote.authorization_source is AuthorizationSource.ZERO_PRICE
+        assert order.quote.terms["pack_size"] == 3
+        assert order.quote.terms["resume_prompt"] == "нарисуй кота после покупки"
+        worker = ShopOrderExecuteWorker(
+            store=store, orders=orders, grants=grants, effects=effects,
+            db=db, poll_seconds=0.01, batch=1, timeout_seconds=5,
+            stale_seconds=1, now_fn=lambda: NOW)
+        await worker.tick()
+        delivered = store.get(order.order_id)
+        assert delivered.status is OrderStatus.DELIVERED
+        # Grant 3 then resume consumes exactly one paid credit.
+        balance = await image_credits.balance(
+            db, chat_id=CHAT, user_id=USER, day=day)
+        assert balance["paid_available"] == 2
+        assert calls["generate"] == 1 and calls["send"] == 1
+    finally:
+        image_generation.set_entitlement_db(None)
+        store.close()
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_stale_reserved_is_reconciled_without_double_charge(tmp_path):
+    db = await _db(tmp_path)
+    try:
+        day = date(2026, 12, 3)
+        await image_credits.grant_pack(
+            db, order_id="o-1", chat_id=CHAT, user_id=USER, quantity=2)
+        reservation = await image_credits.reserve_credit(
+            db, chat_id=CHAT, user_id=USER, idem_key="stale",
+            day=day, free_limit=0)
+        assert reservation["source"] == image_credits.SOURCE_FREE_UNLIMITED
+        paid = await image_credits.reserve_credit(
+            db, chat_id=CHAT, user_id=USER, idem_key="stale-paid",
+            day=day, free_limit=1)
+        # Free limit 1 with no usage → this is free, so force a paid one by
+        # exhausting the day first.
+        if paid["source"] != image_credits.SOURCE_PAID:
+            await image_credits.reserve_credit(
+                db, chat_id=CHAT, user_id=USER, idem_key="fill-free",
+                day=day, free_limit=1)
+            paid = await image_credits.reserve_credit(
+                db, chat_id=CHAT, user_id=USER, idem_key="stale-paid-2",
+                day=day, free_limit=1)
+        assert paid["source"] == image_credits.SOURCE_PAID
+        released = await image_credits.reconcile_stale_reservations(
+            db, older_than_seconds=1,
+            now=NOW.replace(year=2027))
+        assert released >= 1
+        assert await image_credits.commit_credit(
+            db, paid["reservation_id"]) is False
+        balance = await image_credits.balance(
+            db, chat_id=CHAT, user_id=USER, day=day)
+        assert balance["paid_available"] == 2
+        assert await image_credits.reconcile_stale_reservations(
+            db, older_than_seconds=1, now=NOW.replace(year=2027)) == 0
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_refund_revoke_freezes_available_and_inflight(tmp_path):
+    db = await _db(tmp_path)
+    try:
+        day = date(2026, 12, 3)
+        await image_credits.grant_pack(
+            db, order_id="refund-order", chat_id=CHAT, user_id=USER,
+            quantity=3)
+        reserved = await image_credits.reserve_credit(
+            db, chat_id=CHAT, user_id=USER, idem_key="inflight",
+            day=day, free_limit=1)
+        # consume free first, then reserve a paid unit
+        if reserved["source"] != image_credits.SOURCE_PAID:
+            paid = await image_credits.reserve_credit(
+                db, chat_id=CHAT, user_id=USER, idem_key="inflight-paid",
+                day=day, free_limit=1)
+        else:
+            paid = reserved
+        assert paid["source"] == image_credits.SOURCE_PAID
+        store = SQLiteShopStore(str(tmp_path / "credits.db"))
+        try:
+            frozen = image_credits.revoke_order_credits_sync(
+                store._conn, "refund-order", reason="test")
+            assert frozen == 3                    # all not-consumed units
+            balance = await image_credits.balance(
+                db, chat_id=CHAT, user_id=USER, day=day)
+            assert balance["paid_available"] == 0
+            await image_credits.release_credit(
+                db, paid["reservation_id"])
+            after_release = await image_credits.balance(
+                db, chat_id=CHAT, user_id=USER, day=day)
+            assert after_release["paid_available"] == 0
+        finally:
+            store.close()
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_cover_generation_does_not_touch_personal_credits(
+        tmp_path, monkeypatch):
+    calls = {"generate": 0}
+
+    async def fake_generate(prompt, *, chat_id=None, correlation_id=None,
+                            timeout=None, consume_budget=True, retry=True):
+        calls["generate"] += 1
+        return image_generation.GenerationResult(
+            ok=True, content=b"\x89PNG\r\n\x1a\n" + b"0" * 16,
+            filename="cover.png")
+
+    async def boom(*args, **kwargs):
+        raise AssertionError("cover path touched personal credits")
+
+    async def cover_none(chat_id, *, stage, correlation_id):
+        return "none", "", "ok"
+
+    monkeypatch.setattr(image_generation, "generate", fake_generate)
+    monkeypatch.setattr(image_generation, "_cover_charge", cover_none)
+    monkeypatch.setattr("services.image_credits.reserve_credit", boom)
+    monkeypatch.setenv("IMAGE_ARTIFACT_DIR", str(tmp_path / "artifacts"))
+    path, reason = await image_generation.generate_image_verbose(
+        "обложка", chat_id=CHAT,
+        consumption_type=image_generation.CONSUMPTION_COVER)
+    assert path and reason == "ok"
+    assert calls["generate"] == 1
+
+
+@pytest.mark.asyncio
+async def test_long_payload_survives_start_purchase(tmp_path):
+    from tests.test_shop_image_effect import (
+        FakeAccess, FakeBot, FakeGrants, FakeSlot, FakeVote,
+    )
+    db = await _db(tmp_path)
+    store = SQLiteShopStore(str(tmp_path / "credits.db"))
+    catalog = ShopCatalog(settings=MappingSettings({}))
+    orders = OrderService(store, catalog)
+    effects = ShopEffectRegistry()
+    effects.register(ProductKey.TASK, lambda *args, **kwargs: None)
+    provider = ShopContextProvider(
+        catalog=catalog, access_port=FakeAccess(admin=True),
+        slot_port=FakeSlot(), vote_port=FakeVote(), effects=effects)
+    grants = FakeGrants(admin=True)
+    service = ShopPaymentService(
+        order_service=orders, catalog=catalog, ledger=store,
+        bot=FakeBot(), execution_queue=TaskJobExecutionQueue(db, grants),
+        grant_port=grants, secret=None, context_provider=provider,
+        now_fn=lambda: NOW)
+    long_text = "поручение " * 200
+    assert len(long_text) > 1700
+    try:
+        result = await service.start_purchase(
+            ProductKey.TASK, user_id=USER, chat_id=CHAT,
+            target={"text": long_text})
+        assert result.order.quote.terms["payload"]["text"] == long_text
+        assert result.order.status is OrderStatus.AUTHORIZED_UNPAID
+    finally:
+        store.close()
+        await db.close()
+
+
 def test_existing_nonzero_prices_are_unchanged():
     # Saved owner values are preserved exactly; they are not factory defaults.
     catalog = ShopCatalog(settings=MappingSettings({
@@ -807,3 +1019,30 @@ def test_payload_chat_mismatch_is_rejected():
         {"text": "x", "chat_id": CHAT + 1}, chat_id=CHAT) is None
     assert normalize_product_payload(
         {"text": "x", "chat_id": CHAT}, chat_id=CHAT)["text"] == "x"
+
+
+@pytest.mark.asyncio
+async def test_long_payload_survives_context_for_order():
+    from tests.test_shop_image_effect import (
+        FakeAccess, FakeSlot, FakeVote,
+    )
+    catalog = ShopCatalog(settings=MappingSettings({}))
+    long_text = "очень длинное описание " * 90
+    assert len(long_text) > 1700
+    quote = catalog.build_quote(
+        ProductKey.TASK,
+        OfferContext(chat_id=CHAT, executor_available=True,
+                     target={"text": long_text}),
+        buyer_user_id=USER)
+    order = Order(
+        order_id="payload-order", product_key=ProductKey.TASK,
+        buyer_user_id=USER, chat_id=CHAT, origin_chat_id=CHAT,
+        status=OrderStatus.AUTHORIZED_UNPAID, quote=quote,
+        draft_revision=1, created_at=NOW, updated_at=NOW, version=1,
+        financial_state=FinancialState.ZERO_PRICE)
+    provider = ShopContextProvider(
+        catalog=catalog, access_port=FakeAccess(), slot_port=FakeSlot(),
+        vote_port=FakeVote(), effects=ShopEffectRegistry())
+    context = await provider.context_for_order(order)
+    assert context.target["text"] == long_text
+    assert len(context.target["text"]) == len(long_text)

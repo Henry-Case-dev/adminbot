@@ -5,7 +5,7 @@
     "source": "services/param_catalog.py"
   },
   "counts": {
-    "REGISTRY": 695,
+    "REGISTRY": 700,
     "GROUPS": 123,
     "_TAB_BY_GROUP": 121,
     "TAB_RULES": 23
@@ -788,6 +788,10 @@
     "YOUTUBE_TRANSCRIPT_PROXY_URL",
     "YOUTUBE_TRANSCRIPT_PROXY_USERNAME",
     "YTDLP_FOR_YOUTUBE",
+    "billing.image_pack_price_xtr",
+    "billing.image_paid_pack_size",
+    "billing.image_resume_pending_request",
+    "billing.image_stars_enabled",
     "content.info_how_it_works",
     "content.intelligence_guide",
     "content.no_key_reply",
@@ -825,6 +829,7 @@
     "limits.factcheck_retrieval_seconds",
     "limits.factcheck_retrieval_seconds_max",
     "limits.factcheck_search_text_chars",
+    "limits.image_free_per_user_per_chat_daily",
     "limits.qnd_activity_max_factor",
     "limits.qnd_activity_min_factor",
     "limits.qnd_activity_target_mps",

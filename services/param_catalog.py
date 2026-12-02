@@ -4343,7 +4343,7 @@ _SHOP_PARAMS.extend([
               pg_id="billing.image_pack_price_xtr",
               group="limits_images", global_only=True,
               description="Цена одного пакета в Stars; 0 — явный бесплатный "
-                          "пакет (без invoice). Заводское значение 25."),
+                          "пакет (без invoice). NULL/отсутствие = бесплатно."),
     ParamSpec(None, None, CATEGORY_LIMITS,
               "Продажа пакетов генераций включена", "bool", secret=False,
               pg_id="billing.image_stars_enabled",

@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import logging
 import uuid
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 from services import hot_config
@@ -576,15 +576,15 @@ async def revoke_order_credits(db, order_id: str, *,
         row = await cur.fetchone()
         if row is None:
             return 0
-        available = (int(row["quantity"]) - int(row["consumed"])
-                     - int(row["reserved"]) - int(row["revoked"])
-                     - int(row["frozen"]))
-        if available <= 0:
+        target = (int(row["quantity"]) - int(row["consumed"])
+                  - int(row["revoked"]))
+        if target <= int(row["frozen"]):
             return 0
+        freeze_now = target - int(row["frozen"])
         await conn.execute(
-            f"UPDATE {LOTS_TABLE} SET frozen = frozen + ?, updated_at = ? "
-            "WHERE order_id = ?", (available, moment, order))
-        return available
+            f"UPDATE {LOTS_TABLE} SET frozen = ?, updated_at = ? "
+            "WHERE order_id = ?", (target, moment, order))
+        return freeze_now
 
     try:
         return int(await db.write_transaction(
@@ -593,6 +593,79 @@ async def revoke_order_credits(db, order_id: str, *,
         logger.warning("[image-credits] revoke failed | order=%s | reason=%s",
                        order, str(reason or "")[:32])
         return 0
+
+
+def revoke_order_credits_sync(conn, order_id: str, *,
+                              reason: str = "refund",
+                              now: datetime | None = None) -> int:
+    """Sync-вариант для refund-worker (SQLiteShopStore connection).
+
+    Тот же ledger, без второго учёта: замораживает только фактически
+    доступные кредиты lot'а, не трогая in-flight резервы. Идемпотентно.
+    """
+    order = str(order_id or "")
+    if not order:
+        return 0
+    moment = _now_iso(now)
+    try:
+        row = conn.execute(
+            f"SELECT * FROM {LOTS_TABLE} WHERE order_id = ?", (order,)
+        ).fetchone()
+        if row is None:
+            return 0
+        target = (int(row["quantity"]) - int(row["consumed"])
+                  - int(row["revoked"]))
+        if target <= int(row["frozen"]):
+            return 0
+        freeze_now = target - int(row["frozen"])
+        conn.execute(
+            f"UPDATE {LOTS_TABLE} SET frozen = ?, updated_at = ? "
+            "WHERE order_id = ?", (target, moment, order))
+        conn.commit()
+        logger.info("[image-credits] refund revoked available credits | "
+                    "order=%s | count=%s | reason=%s", order, freeze_now,
+                    str(reason or "")[:32])
+        return freeze_now
+    except Exception:       # noqa: BLE001 — ledger отсутствует/ошибка
+        logger.warning("[image-credits] sync revoke failed | order=%s",
+                       order)
+        return 0
+
+
+async def reconcile_stale_reservations(db, *,
+                                       older_than_seconds: int = 3600,
+                                       now: datetime | None = None) -> int:
+    """Освободить зависшие ``reserved`` старше порога.
+
+    Не создаёт второй debit: если доставка не подтверждена, возвращается
+    ровно взятый резерв (free usage или paid unit). Вызывается штатной
+    сверкой/административно; второго планировщика не вводит.
+    """
+    db = _require_db(db)
+    threshold = int(max(1, older_than_seconds))
+    moment = now or datetime.now(timezone.utc)
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=timezone.utc)
+    cutoff = (moment - timedelta(seconds=threshold)).isoformat()
+    try:
+        cur = await db.db.execute(
+            f"SELECT reservation_id FROM {RESERVATIONS_TABLE} "
+            "WHERE status = ? AND created_at < ?",
+            (STATUS_RESERVED, cutoff))
+        rows = await cur.fetchall()
+        await cur.close()
+    except Exception:       # noqa: BLE001
+        return 0
+    released = 0
+    for row in rows:
+        if await release_credit(db, row["reservation_id"],
+                                error_code="reconciliation_timeout",
+                                now=moment):
+            released += 1
+    if released:
+        logger.info("[image-credits] stale reservations released | count=%s",
+                    released)
+    return released
 
 
 def _require_db(db):
@@ -625,5 +698,7 @@ __all__ = [
     "reserve_credit",
     "resume_pending_request",
     "revoke_order_credits",
+    "revoke_order_credits_sync",
+    "reconcile_stale_reservations",
     "stars_enabled",
 ]

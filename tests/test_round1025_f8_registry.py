@@ -243,7 +243,8 @@ class TestRegistry:
         # FIXTURE-дельта переснята PIN-SWEEP-695 (было 267 → 294): к дельте
         # добавились 16 EPIC-SHOP-01 + 3 shop-enablement + 8 social/service
         # ключей; ни один снятый ключ в дельту не входил (inventory 10.14).
-        assert len(delta) == 294
+        # IMAGE-STARS-CREDITS v56: +5 ключей пакета/квоты → delta 299.
+        assert len(delta) == 299
         new_rows = {r["internal_key"] for r in _read_registry_rows()
                     if r["status"] == "new"}
         assert new_rows == delta
@@ -341,8 +342,9 @@ class TestRegistry:
         # (+11 PG-only порогов/бюджетов уроков).
         # PIN-SWEEP-695 (02.12.2026): reissue под 695/294 (shop union +16,
         # shop enablement +3, social/service +8; TSV/screen-map/meta
-        # переэмитированы генератором, --check OK 695 == REGISTRY).
-        assert "695" in meta and "411" in meta and "294" in meta
+        # переэмитированы генератором).
+        # IMAGE-STARS-CREDITS v56: reissue под 700/299 (+5 ключей).
+        assert "700" in meta and "411" in meta and "299" in meta
         from config.settings import APP_VERSION
         assert APP_VERSION in meta
 
