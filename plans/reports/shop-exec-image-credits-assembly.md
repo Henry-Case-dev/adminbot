@@ -2,7 +2,7 @@
 
 **Branch:** `shop-exec-image-credits` (dedicated worktree).
 **Base:** `47d399e2257c8e152bd80a901960d116de2223a0` (production 2.58.295, schema v53).
-**Product commit:** `582e958f5a9d35c37a2d78148d34446d70be8ac5`, tree `2fc4b8a871eee046e521526ecd8c47c1bd500e46`.
+**Product commits:** `582e958f5a9d35c37a2d78148d34446d70be8ac5` (initial) + `043ab91eb005b0e4cc6db1beb743dcf57f711aea` (review fixes), final tree `49d772ea222fd792be4b1857762e012e1d6ebe06`.
 **Worktree:** `C:\Users\main\.config\opencode\WorkspaceData\worktrees\c742e4de9e92c489\shop-exec-image-credits-bc2b695e7497-b0e9aa71`.
 **Docs commit:** separate commit for this file only.
 
@@ -194,22 +194,27 @@ Candidate runs (worktree, `.venv` Python 3.12 / pytest 9.1.1):
 
 | Suite | Result |
 |---|---|
-| `test_shop_core`, `test_shop_enablement`, `test_shop_web`, `test_shop_image_credits`, `test_shop_image_effect`, `test_shop_durable`, `test_shop_ui_backend`, `test_shop_union_grants` | **241 passed** |
-| `test_shop_image_credits` alone | **32 passed** |
-| image/budget/action-grants/database set (16 files, slow repo-scan test deselected) | **564 passed, 13 failed** |
+| `test_shop_core`, `test_shop_enablement`, `test_shop_web`, `test_shop_image_credits`, `test_shop_image_effect`, `test_shop_durable`, `test_shop_ui_backend`, `test_shop_union_grants` | **247 passed** |
+| `test_shop_image_credits` alone | **38 passed** |
+| image/budget/action-grants/database/catalog set (18 files, slow repo-scan test deselected) | **599 passed, 14 failed** |
 | `python -m tests.routes_contract --check` | **CHECK OK** (main + shop manifest) |
 | `compileall` (services + new/changed shop tests) | **0** |
 | `git diff --check` | **0** |
 
-The 13 failures in the broad set are not in the changed shop/image code:
+The 14 failures in the broad set are not in the changed shop/image code:
 - base `47d399e2` spot-check reproduced
   `test_budget_overrides_merge...::test_delete_parity_removes_exactly_one`
   and `test_budget_global_toggle...::test_master_off_overrides_context_on`
   with the same `_FakeChatParams.set_chat_params() missing 'removed'` /
   `direct_chat_service` TypeError;
 - the rest are the known base-red budget/menu/JS harness drift
-  (`web/app.js` structure, catalog/menu pins) recorded by the 2.58.294 review’s
-  pre-existing 22 failures.
+  (`web/app.js` structure) recorded by the 2.58.294 review’s pre-existing
+  failures;
+- `test_ia_inventory...::test_no_orphan_tabs` is the same pre-existing
+  `web/app.js` `MODULES` structural drift, not a catalog pin.
+Catalog/fixture tests (`test_round1025_f8_registry.py`,
+`test_ia_inventory...` counters/keys) are green: `--check` prints
+`CHECK OK: реестр 700 == REGISTRY`.
 
 New/updated tests cover: v56 migration on fresh DB and simulated v53 copy;
 per-user/per-chat free quota and day reset; unlimited free; idempotent and
@@ -222,23 +227,52 @@ factory tiers; admin bypass with missing/zero/positive price and execution-safet
 negatives; generic payload preservation for personality/task/avatar; config
 surface.
 
+## 6.1 Independent-review fixes (r1)
+
+- **B1 (quota exhaustion → unknown):** `capability_registry._FAILURE_CODE_BY_REASON`
+  now maps `quota_exhausted` → `quota_exhausted`; `image_generation` maps
+  `quota_exhausted` to the quota reason class/code and `image_denial_details`
+  appends the `/shop buy image_generation` offer for both `budget` and
+  `quota_exhausted`. E2E test: exhausted free quota → offer present → package
+  purchase → automatic resume consumes exactly one credit.
+- **B2 (registry fixtures):** generator reissued
+  `plans/docs/param-registry-round1025.tsv`,
+  `screen-map-round1025.md`, `param-registry-round1025.meta.md` for 700 keys;
+  `catalog_baseline.json` / `f8_baseline.json` updated to 700/299; hardcoded
+  294 delta and meta 695/294 pins updated. `gen --check`:
+  `CHECK OK: реестр 700 == REGISTRY`.
+- **B3 (long payload):** `ShopContextProvider._typed_target` uses
+  `normalize_product_payload` for personality/task/avatar instead of the
+  256-char `normalize_target_params`; `context_for_order` restores the full
+  payload. Tests cover 1700+ chars through quote, context/restart and
+  `start_purchase`.
+- **N1:** billing `image_pack_price_xtr` description now says NULL = free.
+- **N2:** `image_credits.reconcile_stale_reservations()` releases stale
+  `reserved` units once (no debit); tested no double charge.
+- **N4:** confirmed full refund calls `revoke_order_credits_sync()`; freezes all
+  not-yet-consumed units (in-flight included), tested.
+- **N6:** cover path test proves `reserve_credit` is never called; Vision and
+  initiative use the same independent paths.
+- **N5:** admin-bypass display remains UI-lane; service state exposes
+  `ADMIN_BYPASS`/free authorization.
+
 ## 7. Limitations / not tested live
 
 - No real Telegram/Stars invoice, payment, refund or live Mini App run in this
   branch; no real charges were made. The free path is exercised through the real
   `ShopPaymentService` → grant → `task_jobs` → worker with a temp DB.
-- Full refund revocation of unused paid credits is **not wired** into the refund
-  worker in this branch. `image_credits.revoke_order_credits()` exists and is
-  unit-ready, but the refund lane owns the hook; until wired, a confirmed full
-  refund will not automatically freeze remaining lot credits.
+- Full refund revocation of unused paid credits is wired: confirmed full refund
+  calls `image_credits.revoke_order_credits_sync()` from
+  `_finalize_confirmed_refund`; it freezes every not-yet-consumed unit
+  (including in-flight reservations) so a later release/commit cannot
+  resurrect a refunded credit.
 - `billing.image_order_ui_cleanup_minutes` / user status texts are UI-lane work;
   the service exposes data, not the final panel copy.
-- Legacy fixture/audit pins (`tests/fixtures/round1025/*`, inventory TSV and
-  `tests/test_round1025_f8_registry.py`, `test_ia_inventory_round1025.py`) still
-  encode 695-registry snapshots. The 49 inline `REGISTRY == 695` / categorized
-  pins were moved to `param_catalog.EXPECTED_REGISTRY_SIZE` /
-  `EXPECTED_CATEGORIZED_PARAMS`; static audit fixtures need regeneration by the
-  audit owner (pre-existing F1 debt, not product behavior).
+- Registry fixtures/TSV/screen-map were reissued for 700 keys
+  (`catalog_baseline.json`, `f8_baseline.json`, `plans/docs/*`); the generator
+  `--check` is green. One legacy UI-structure test
+  (`test_ia_inventory...::test_no_orphan_tabs`) remains red from the existing
+  `web/app.js` `MODULES` drift, not from catalog growth.
 - Paths without a durable `db` fall back to legacy per-chat quota; production
   direct/tool callers already pass `db`. Bot/UI wiring remains with those lanes.
 - Worktree retained (not removed) for review/assembly; branch not pushed or
