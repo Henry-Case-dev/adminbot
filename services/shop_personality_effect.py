@@ -223,13 +223,15 @@ async def _directive_for_order(db, order: Order):
             db, ref[len(EFFECT_REF_PREFIX):])
         if directive is not None:
             return directive
-    if order.chat_id is None:
-        return None
-    for directive in await managed_directives.list_for_chat(
-            db, int(order.chat_id), limit=200):
-        if str(directive.order_id or "") == str(order.order_id):
+    # The order id is the durable link.  During a cancellation race the
+    # execution_ref is still unbound and the chat may already hold hundreds of
+    # older directives, so a bounded oldest-first chat lookup would miss the
+    # just-created row (BLK-R4-01).  Prefer a live row, then the newest one.
+    directives = await managed_directives.list_by_order(db, order.order_id)
+    for directive in directives:
+        if directive.state in managed_directives.LIVE_STATES:
             return directive
-    return None
+    return directives[0] if directives else None
 
 
 class PersonalityEffect:
@@ -403,37 +405,45 @@ class PersonalityEffect:
         panel cancel can never leave the temporary personality active.
         """
         directive = await _directive_for_order(self._db, order)
-        if directive is None:
-            return False
+        directive_id = directive.directive_id if directive is not None else ""
         result = None
-        try:
-            result = await managed_directives.cancel_directive(
-                self._db, directive.directive_id,
-                actor_user_id=actor_user_id, actor_source=actor_source,
-                reason=reason, now=_now_ts(self._now()))
-        except Exception:      # noqa: BLE001 — cancellation is idempotent
-            logger.warning("[shop-personality] cancel failed | directive=%s",
-                           directive.directive_id, exc_info=True)
-        # The overlay is the live effect: clear it even if the durable state
-        # was already terminal, otherwise the chat keeps the old character.
-        # A failed chat_params write must NOT be reported as success: the panel
-        # would hide the order while the old character survives until expiry.
+        if directive is not None:
+            try:
+                result = await managed_directives.cancel_directive(
+                    self._db, directive.directive_id,
+                    actor_user_id=actor_user_id, actor_source=actor_source,
+                    reason=reason, now=_now_ts(self._now()))
+            except Exception:      # noqa: BLE001 — cancellation is idempotent
+                logger.warning(
+                    "[shop-personality] cancel failed | directive=%s",
+                    directive.directive_id, exc_info=True)
+        # The overlay is the live effect: clear it by order id even when no
+        # directive row was found (or the lookup raced), otherwise the chat
+        # keeps the old character although the order is stopped.  A failed
+        # chat_params write must NOT be reported as success: the panel would
+        # hide the order while the old character survives until expiry.
         cleared = True
         if order.chat_id is not None:
             try:
                 cleared = bool(await self._overrides.clear(
                     int(order.chat_id), order_id=order.order_id,
-                    directive_id=directive.directive_id))
+                    directive_id=directive_id))
             except Exception:      # noqa: BLE001 — retry must stay possible
                 cleared = False
                 logger.warning("[shop-personality] overlay clear failed | "
                                "order=%s", order.order_id, exc_info=True)
-        stopped = ((bool(getattr(result, "ok", False))
-                    or directive.state in managed_directives.TERMINAL_STATES)
-                   and cleared)
+        if directive is None:
+            # Nothing durable to stop; the overlay clear is the whole
+            # cancellation.  This stays idempotent (a missing overlay is a
+            # successful clear) and never claims success over a failed write.
+            stopped = cleared
+        else:
+            stopped = ((bool(getattr(result, "ok", False))
+                        or directive.state in managed_directives.TERMINAL_STATES)
+                       and cleared)
         logger.info("[shop-personality] cancelled | order=%s | directive=%s | "
                     "ok=%s | cleared=%s", order.order_id,
-                    directive.directive_id, stopped, cleared)
+                    directive_id, stopped, cleared)
         return stopped
 
     async def session_live(self, order: Order, *, now: datetime | None = None

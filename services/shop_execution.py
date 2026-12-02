@@ -952,26 +952,46 @@ class ShopOrderExecuteWorker:
         logger.info("[shop] order terminal after effect | order=%s | "
                     "status=%s | effect_stopped=%s", order_id,
                     order.status.value, stopped)
-        return ShopExecutionResult(
-            job_id, order_id, "failed",
-            f"order_terminal_after_effect:{order.status.value}")
+        reason = f"order_terminal_after_effect:{order.status.value}"
+        if not stopped and self._effects.cancel_handler_for(
+                order.product_key) is not None:
+            # A product with a registered cancel seam failed to stop while the
+            # order is already terminal: a deferred directive/overlay may still
+            # execute.  The reason carries the live marker so the queue/support
+            # view surfaces it instead of an informational-only line.
+            reason += ":effect_live"
+        return ShopExecutionResult(job_id, order_id, "failed", reason)
 
     async def _cancel_orphan_effect(self, order: Order) -> bool:
         """Stop the effect of an order that became terminal after execute.
 
         Uses the same per-product ``cancel`` seam as the panel/admin; only
         products that registered one are affected (personality/task today).
+        A failed cancel is an actionable error, not informational noise: the
+        product effect may still be live while the order is already terminal.
         """
+        if self._effects.cancel_handler_for(order.product_key) is None:
+            # No deferred effect to stop for this product.
+            return False
         try:
-            return bool(await self._effects.cancel(
+            stopped = bool(await self._effects.cancel(
                 order.product_key, order,
                 actor_user_id=int(order.buyer_user_id),
                 actor_source="shop_worker",
                 reason="order_terminal_after_effect"))
         except Exception:      # noqa: BLE001 — outcome is already terminal
-            logger.warning("[shop] orphan effect cancel failed | order=%s",
-                           order.order_id, exc_info=True)
+            logger.error("[shop] ACTION REQUIRED: orphan effect cancel "
+                         "raised; effect may still be live | order=%s | "
+                         "product=%s", order.order_id,
+                         getattr(order.product_key, "value", order.product_key),
+                         exc_info=True)
             return False
+        if not stopped:
+            logger.error("[shop] ACTION REQUIRED: orphan effect still live "
+                         "after cancel | order=%s | product=%s",
+                         order.order_id,
+                         getattr(order.product_key, "value", order.product_key))
+        return stopped
 
     async def _read_checkpoint(self, job_id: str) -> tuple[bool, str]:
         """(прочитан?, cursor). Любая неопределённость — `False` (fail-closed)."""

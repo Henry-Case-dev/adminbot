@@ -1634,3 +1634,42 @@ async def test_public_limits_never_expose_the_internal_run_counter(db):
     assert sent == [(OTHER_CHAT, "tick")] * 3
     final = await md.get_directive(db, directive.directive_id)
     assert final.state == md.STATE_COMPLETED
+
+
+@pytest.mark.asyncio
+async def test_list_by_order_is_newest_first_beyond_chat_window(db):
+    """BLK-R4-01 store contract: order lookup is not a bounded chat window."""
+    conn = db.db
+    old_ts = NOW - 100_000
+    for index in range(205):
+        await conn.execute(
+            "INSERT INTO action_directives "
+            "(directive_id, chat_id, scope_key, order_id, state, "
+            " created_at, updated_at, idempotency_key) "
+            "VALUES (?,?,?,?,?,?,?,?)",
+            (f"history-{index}", CHAT, "chat:%d" % CHAT, None,
+             md.STATE_COMPLETED, old_ts + index, old_ts + index,
+             f"history-{index}"))
+    for offset in (1, 2):
+        await conn.execute(
+            "INSERT INTO action_directives "
+            "(directive_id, chat_id, scope_key, order_id, state, "
+            " created_at, updated_at, idempotency_key) "
+            "VALUES (?,?,?,?,?,?,?,?)",
+            (f"target-{offset}", CHAT, "chat:%d" % CHAT, "order-target",
+             md.STATE_ACTIVE, NOW + offset, NOW + offset,
+             f"target-{offset}"))
+    await conn.commit()
+
+    # The 200-oldest chat window cannot contain the rows created last.
+    window = await md.list_for_chat(db, CHAT)
+    assert len(window) == 200
+    assert not {item.directive_id for item in window} & {
+        "target-1", "target-2"}
+
+    rows = await md.list_by_order(db, "order-target")
+    assert [item.directive_id for item in rows] == ["target-2", "target-1"]
+    assert rows[0].order_id == "order-target"
+    assert [item.directive_id for item in await md.list_by_order(
+        db, "order-target", limit=1)] == ["target-2"]
+    assert await md.list_by_order(db, "") == []

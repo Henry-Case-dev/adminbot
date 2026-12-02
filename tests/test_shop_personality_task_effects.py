@@ -201,6 +201,28 @@ async def _count_directives(db) -> int:
     return int(row["c"] if row is not None else 0)
 
 
+async def _seed_historical_directives(
+        stack, count: int = 205, *, chat: int = CHAT,
+        state: str = managed_directives.STATE_COMPLETED):
+    """Fill the chat scope with older directives before the real one exists.
+
+    The r4 regression: >200 older rows in the chat scope make a bounded
+    oldest-first lookup miss the just-created directive during a cancel race.
+    """
+    old_ts = int(NOW.timestamp()) - 100_000
+    conn = stack.db.db
+    for index in range(count):
+        await conn.execute(
+            "INSERT INTO action_directives "
+            "(directive_id, chat_id, scope_key, state, targets_json, "
+            " created_at, updated_at, idempotency_key) "
+            "VALUES (?,?,?,?,?,?,?,?)",
+            (f"history-{index}", chat, scope_key_for(chat), state,
+             '{"kind":"shop_personality"}', old_ts + index, old_ts + index,
+             f"history-{index}"))
+    await conn.commit()
+
+
 def _on_core_override(monkeypatch, overrides: MemoryOverrides):
     async def _override(chat_id, key):
         if key == "shop.personality":
@@ -1214,6 +1236,160 @@ async def test_worker_cancels_task_cancelled_inside_handler_checkpoint(
         assert rows and rows[0].state == managed_directives.STATE_CANCELLED
     finally:
         worker.close()
+
+
+@pytest.mark.asyncio
+async def test_worker_cancels_personality_with_205_historical_directives(
+        tmp_path):
+    """BLK-R4-01: a 200-oldest chat window must not hide the new directive."""
+    from services.shop_execution import CHECKPOINT_EFFECT_DONE
+
+    stack = await Stack(tmp_path).init()
+    order, grant = await stack.order(
+        ProductKey.PERSONALITY, target={"text": "Говори как пират"},
+        duration=3600)
+    await _seed_historical_directives(stack, 205)
+    queue, effects, worker = await _worker_stack(stack)
+    effect = PersonalityEffect(
+        db=stack.db, overrides=stack.overrides, now_fn=lambda: NOW,
+        order_reader=stack.store.get)
+    effects.register(ProductKey.PERSONALITY, effect.handler,
+                     cancel=effect.cancel)
+    original = worker._save_checkpoint
+    state = {"cancelled": False}
+
+    async def cancel_in_checkpoint(job_id, cursor, fencing_token):
+        if cursor == CHECKPOINT_EFFECT_DONE and not state["cancelled"]:
+            fresh = stack.store.get(order.order_id)
+            stack.orders.cancel(
+                fresh.order_id, expected_version=fresh.version,
+                idempotency_key="race-205-personality",
+                reason="buyer_cancelled", now=NOW)
+            state["cancelled"] = True
+        return await original(job_id, cursor, fencing_token)
+
+    worker._save_checkpoint = cancel_in_checkpoint
+    try:
+        assert await queue.enqueue(stack.store.get(order.order_id), grant)
+        results = await worker.tick()
+        assert state["cancelled"] is True
+        assert results and results[0].status == "failed"
+        assert "effect_live" not in results[0].reason
+        assert stack.store.get(order.order_id).status is OrderStatus.CANCELLED
+        assert await stack.overrides.get(CHAT) is None
+        assert await effect.session_live(stack.store.get(order.order_id)) \
+            is False
+        directives = await managed_directives.list_by_order(
+            stack.db, order.order_id)
+        assert len(directives) == 1
+        assert directives[0].state == managed_directives.STATE_CANCELLED
+    finally:
+        worker.close()
+
+
+@pytest.mark.asyncio
+async def test_worker_cancels_task_with_205_historical_directives(tmp_path):
+    """BLK-R4-01: the task directive is found by order id, not a chat window."""
+    stack = await Stack(tmp_path).init()
+    plan = _task_plan(
+        steps=[{"action": "deliver", "text": "поздно"}],
+        trigger={"kind": "at", "at": int(NOW.timestamp()) + 60},
+        limits={"max_runs": 1})
+    order, grant = await stack.order(
+        ProductKey.TASK, target={"text": "поздно", "plan": plan}, duration=0)
+    await _seed_historical_directives(stack, 205)
+    queue, effects, worker = await _worker_stack(stack)
+    effect = TaskEffect(
+        db=stack.db, now_fn=lambda: NOW, order_reader=stack.store.get)
+    effects.register(ProductKey.TASK, effect.handler, cancel=effect.cancel)
+    original = worker._save_checkpoint
+    state = {"cancelled": False}
+
+    async def cancel_in_checkpoint(job_id, cursor, fencing_token):
+        if cursor.startswith("effect_pending:") and not state["cancelled"]:
+            fresh = stack.store.get(order.order_id)
+            stack.orders.cancel(
+                fresh.order_id, expected_version=fresh.version,
+                idempotency_key="race-205-task",
+                reason="buyer_cancelled", now=NOW)
+            state["cancelled"] = True
+        return await original(job_id, cursor, fencing_token)
+
+    worker._save_checkpoint = cancel_in_checkpoint
+    try:
+        assert await queue.enqueue(stack.store.get(order.order_id), grant)
+        results = await worker.tick()
+        assert state["cancelled"] is True
+        assert results and results[0].status == "failed"
+        assert "effect_live" not in results[0].reason
+        assert stack.store.get(order.order_id).status is OrderStatus.CANCELLED
+        executor = RecordingExecutor()
+        runner = managed_directives.DirectiveRunner(
+            stack.db, executor=executor, worker_id="race-205")
+        await runner.run_due(now=NOW.timestamp() + 3600)
+        assert executor.calls == []
+        directives = await managed_directives.list_by_order(
+            stack.db, order.order_id)
+        assert len(directives) == 1
+        assert directives[0].state == managed_directives.STATE_CANCELLED
+    finally:
+        worker.close()
+
+
+@pytest.mark.asyncio
+async def test_personality_cancel_clears_overlay_without_directive_row(
+        tmp_path):
+    """BLK-R4-01: the overlay is cleared by order id even with no directive."""
+    stack = await Stack(tmp_path).init()
+    order, _grant = await stack.order(
+        ProductKey.PERSONALITY, target={"text": "Говори как пират"},
+        duration=3600)
+    document = {
+        "order_id": order.order_id,
+        "directive_id": "md1_missing",
+        "core_text": "Говори как пират",
+        "expires_at": int(NOW.timestamp()) + 3600,
+    }
+    await stack.overrides.apply(CHAT, document)
+    effect = PersonalityEffect(
+        db=stack.db, overrides=stack.overrides, now_fn=lambda: NOW)
+
+    assert await effect.cancel(
+        order, actor_user_id=BUYER, actor_source="shop_panel",
+        reason=ACTIVE_SESSION_CANCELLED_REASON) is True
+    assert await stack.overrides.get(CHAT) is None
+    # Idempotent: nothing durable and no overlay is still a clean cancel.
+    assert await effect.cancel(
+        order, actor_user_id=BUYER, actor_source="shop_panel",
+        reason=ACTIVE_SESSION_CANCELLED_REASON) is True
+
+
+@pytest.mark.asyncio
+async def test_personality_cancel_without_directive_never_claims_failed_clear(
+        tmp_path):
+    """A missing directive must not turn a failed overlay write into success."""
+    stack = await Stack(tmp_path).init()
+    order, _grant = await stack.order(
+        ProductKey.PERSONALITY, target={"text": "Говори как пират"},
+        duration=3600)
+    overrides = _FlakyClearOverrides()
+    await overrides.apply(CHAT, {
+        "order_id": order.order_id, "directive_id": "md1_missing",
+        "core_text": "Говори как пират",
+        "expires_at": int(NOW.timestamp()) + 3600,
+    })
+    effect = PersonalityEffect(
+        db=stack.db, overrides=overrides, now_fn=lambda: NOW)
+
+    assert await effect.cancel(
+        order, actor_user_id=BUYER, actor_source="shop_panel",
+        reason=ACTIVE_SESSION_CANCELLED_REASON) is False
+    assert await overrides.get(CHAT) is not None
+    overrides.fail_clear = False
+    assert await effect.cancel(
+        order, actor_user_id=BUYER, actor_source="shop_panel",
+        reason=ACTIVE_SESSION_CANCELLED_REASON) is True
+    assert await overrides.get(CHAT) is None
 
 
 @pytest.mark.asyncio

@@ -193,13 +193,15 @@ async def _directive_for_order(db, order: Order):
             db, ref[len(EFFECT_REF_PREFIX):])
         if directive is not None:
             return directive
-    if order.chat_id is None:
-        return None
-    for directive in await managed_directives.list_for_chat(
-            db, int(order.chat_id), limit=200):
-        if str(directive.order_id or "") == str(order.order_id):
+    # The order id is the durable link.  During a cancellation race the
+    # execution_ref is still unbound and the chat may already hold hundreds of
+    # older directives, so a bounded oldest-first chat lookup would miss the
+    # just-created row (BLK-R4-01).  Prefer a live row, then the newest one.
+    directives = await managed_directives.list_by_order(db, order.order_id)
+    for directive in directives:
+        if directive.state in managed_directives.LIVE_STATES:
             return directive
-    return None
+    return directives[0] if directives else None
 
 
 def pending_ref(directive_id: str) -> str:
