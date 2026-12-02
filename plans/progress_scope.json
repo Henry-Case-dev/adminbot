@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T00:25:00Z",
+  "updated": "2026-12-04T00:42:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -17405,7 +17405,7 @@
       }
     },
     "release_2_58_294": {
-      "status": "ASSEMBLING",
+      "status": "REVIEW",
       "base": "12ad31816d363d164f3f7ea2969a8dc92d3dd8d6",
       "base_version": "2.58.293",
       "candidates": {
@@ -17429,7 +17429,28 @@
         "role": "Builder",
         "session": "ses_dcbb4f82effeIaPDkEFpERmcZ4",
         "scope": "union of five product diffs computed against their own bases, per-file blob proof, 52->53 migration proof on a v52 copy, version 5/9, full test comparison, assembly evidence"
-      }
+      },
+      "candidate": "8649885242bb0c14ace74ef5bb09c499a94a9d35",
+      "tree": "74f15f4d3d806f7c3c51a19a045c0aeda6b81445",
+      "assembly_report": "ac4746abc426c37c14dd80665440c8c42a65419e",
+      "assembly": {
+        "files": 60,
+        "union": "57 unique candidate paths; single-source files byte-identical; base-divergent files (bot.py, database.py, settings.py, meta, test_lp11a, web/app.py) are three-way unions with merge-tree equality except a manual database.py v52+v53 union and a release-base test_lp11a blob; C1/C2 share 9 files (7 identical, bot.py and database.py three-way), C4/C5 share 5 (all identical), C3 web share 5 (4 identical, app.py three-way)",
+        "migration_proof": "real v52 DB: 52->53 adds 5 shop tables + 5 indexes, one 53/shop_durable_v53 row, no v52 duplication, second initialize no-op, already-53 no re-run, migration_steps 1..53 unique, synthetic 54 applies after 53, startup guard refuses v53 without grants; v54 absent",
+        "version": "5 files / 9 occurrences, reverse substitution restores each pre-bump blob, runtime 2.58.294",
+        "tests": "shop 196 passed; source-reader/deploy 222; action-runtime/tool_router 223; media/image 544 passed / 8 failed; params/menu/JS 160/22 (+1 new pass); all failures identical to base by name (8 nostalgia, 22 params/menu/JS)"
+      },
+      "review": {
+        "verdict": "PENDING",
+        "artifact": "plans/reports/release-2.58.294-review.md",
+        "session": "ses_dcb9300d7ffeqk5yir3FKoi3Er"
+      },
+      "open_questions_for_review": [
+        "Is the ~45-file REGISTRY 676->692 test-pin drift blocking (full-suite gate) or a recorded follow-up?",
+        "Does the spec §16 require a seeded starter price for image_generation so the product is sellable at first deploy?",
+        "Storefront/Mini App must send target={\"prompt\": ...}; confirm the UI blocks a purchase without it."
+      ],
+      "rollback": "code-only to 12ad31816 (schema stays v53, additive and unread by old code); full schema rollback would be DROP 5 shop tables + user_version=52"
     },
     "release_2_58_295": {
       "status": "PLANNED",
