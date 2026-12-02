@@ -848,6 +848,27 @@ async def test_pending_guard_defers_orphan_sweep_until_settlement(tmp_path):
 
 
 @pytest.mark.asyncio
+async def test_reconcile_settles_expired_role_left_undelivered(tmp_path):
+    stack = _stack(tmp_path)
+    try:
+        order, result = await _publish(
+            stack, product=ProductKey.PERSONALITY_VOTE)
+        assert stack.store.transition(
+            result.vote_id, expected=(votes.VOTE_OPEN,),
+            state=votes.VOTE_EXECUTED, execution_ref="persona:1")
+        assert stack.store.transition(
+            result.vote_id, expected=(votes.VOTE_EXECUTED,),
+            state=votes.VOTE_EXPIRED)
+        # Истёкшая роль не должна оставить оплаченный заказ без delivery.
+        assert stack.lifecycle.has_pending_vote(order) is True
+        assert stack.lifecycle.reconcile_orders() == [result.vote_id]
+        assert stack.shop_store.get(order.order_id).status \
+            is OrderStatus.DELIVERED
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
 async def test_reconcile_rejected_moderation_refunds_order(tmp_path):
     stack = _stack(tmp_path)
     try:

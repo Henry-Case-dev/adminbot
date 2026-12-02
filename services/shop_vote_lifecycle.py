@@ -887,19 +887,15 @@ class ShopVoteLifecycle:
     def has_pending_vote(self, order) -> bool:
         """Заказ с незавершённым голосованием не является orphan'ом.
 
-        Пока по исполняющемуся заказу есть нетерминальное голосование ИЛИ
-        терминальное, чей delivery/возврат ещё не подтверждён, расчётом
-        владеет vote lifecycle, а не orphan-sweep исполнителя. ``expired`` —
-        уже доставленная роль с истёкшим сроком, отдельного расчёта не требует.
+        Пока по исполняющемуся заказу есть любое голосование, расчётом
+        владеет vote lifecycle, а не orphan-sweep исполнителя: активный опрос,
+        терминальный исход или уже истёкшая роль с неподтверждённым delivery.
         """
         if getattr(order, "status", None) is not None \
                 and order.status is not OrderStatus.EXECUTING:
             return False
         order_id = getattr(order, "order_id", order)
-        for vote in self._store.list_for_order(str(order_id)):
-            if vote.state != VOTE_EXPIRED:
-                return True
-        return False
+        return bool(self._store.list_for_order(str(order_id)))
 
     def vote_status_for_order(self, order_id: str) -> str:
         """Пользовательский статус голосования заказа (для витрины/истории)."""
@@ -1030,14 +1026,15 @@ class ShopVoteLifecycle:
                 break
             votes = self._store.list_for_order(order.order_id)
             terminal = [v for v in votes
-                        if v.state in (VOTE_EXECUTED, VOTE_REJECTED,
-                                       VOTE_FAILED, VOTE_CANCELLED)]
+                        if v.state in (VOTE_EXECUTED, VOTE_EXPIRED,
+                                       VOTE_REJECTED, VOTE_FAILED,
+                                       VOTE_CANCELLED)]
             if not terminal:
                 continue
             vote = terminal[-1]
             financial = str(getattr(order.financial_state, "value",
                                     order.financial_state or ""))
-            if vote.state == VOTE_EXECUTED:
+            if vote.state in (VOTE_EXECUTED, VOTE_EXPIRED):
                 if self._complete_delivery(
                         vote, vote.execution_ref or vote.vote_id):
                     settled.append(vote.vote_id)
