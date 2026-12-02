@@ -394,7 +394,8 @@ class SQLitePanelDraftStore(SessionStore):
             f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} "
             "SET stage = 'expired', revision = revision + 1, updated_at = ? "
             "WHERE stage IN ('awaiting_description', 'awaiting_image', "
-            "'preview', 'intake_preview', 'intake_error') "
+            "'awaiting_duration', 'preview', 'intake_preview', "
+            "'intake_error') "
             "AND superseded = 0 AND expires_at > 0 AND expires_at <= ?",
             (_epoch(moment), _epoch(moment)))
 

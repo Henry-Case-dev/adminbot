@@ -414,6 +414,9 @@ FACTORY_REVISION_LABELS: dict[str, str] = {
     # купленного поручения (free text → typed v54 plan).
     "shop.task_plan": "shop-task-plan-01",
     "shop.moderation.intent": "shop-moderation-intent-01",
+    # SHOP-NATURAL-PURCHASE-01: semantic detection of a purchase intent in
+    # ordinary dialogue (no price/order authority).
+    "shop.natural_purchase.intent": "shop-natural-purchase-intent-01",
 }
 
 
@@ -600,6 +603,8 @@ FACTORY_REVISION_SEALS: dict[str, tuple[str, str]] = {
     # SHOP-EXEC (2.58.297): shop task-plan compiler instruction.
     "shop.task_plan": ("shop-task-plan-01", "ca56a17c496f"),
     "shop.moderation.intent": ("shop-moderation-intent-01", "2867769c038b"),
+    "shop.natural_purchase.intent": ("shop-natural-purchase-intent-01",
+                                     "73485d58f344"),
 }
 
 #: Явные исключения grep-аудита EVOL-018 (контракт §1.7 п.4): имя константы
@@ -2083,6 +2088,18 @@ _CODE_BLOCKS: tuple[PromptBlockSpec, ...] = (
         consumers=("shop_moderation_intent.py:describe",),
         composition_point="shop/moderation_intent",
         migration="factory", owner_lane="W-SHOP-01", speech=False),
+    # SHOP-NATURAL-PURCHASE-01: ordinary-dialogue purchase intent detection.
+    # Only classifies the approved product and free-text parameters; prices,
+    # orders, grants and execution stay in the existing shop service.
+    declare_prompt(
+        block_id="shop.natural_purchase.intent",
+        purpose="Распознавание просьбы о покупке в обычном диалоге: товар и "
+                "свободные параметры, без цены/заказа/авторизации.",
+        family="shop", scope="code",
+        code_source="services.shop_natural_purchase._SYSTEM_PROMPT",
+        consumers=("shop_natural_purchase.py:detect_purchase",),
+        composition_point="shop/natural_purchase_intent",
+        migration="factory", owner_lane="W-SHOP-01", speech=False),
     # EVOL §5 (W5, 31.10.2026; review-fix B1/B2): блок
     # ``factcheck.critique.directive`` больше НЕ объявляется здесь — он стал
     # PG-управляемым промптом каталога (``prompts.factcheck_critique_directive``)
@@ -3130,8 +3147,9 @@ def factory_set_fingerprint() -> str:
 #: ``services.shop_task_plan.SHOP_TASK_PLAN_SYSTEM_PROMPT``); прочие каноны
 #: байт-в-байт. Было ``25c48d093c8e``, стало ``96668e984f63``, затем
 #: ``627eb2221061`` (2.58.297 assembly: +shop.task_plan и
-#: +shop.moderation.intent; прочие каноны байт-в-байт).
-FACTORY_SET_SHA256_12 = "627eb2221061"
+#: +shop.moderation.intent; прочие каноны байт-в-байт), затем
+#: ``dd1012fccc71`` (SHOP-NATURAL-PURCHASE-01: +shop.natural_purchase.intent).
+FACTORY_SET_SHA256_12 = "dd1012fccc71"
 
 
 
