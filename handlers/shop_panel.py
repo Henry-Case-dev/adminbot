@@ -1077,6 +1077,19 @@ async def _handle_cancel_session(callback, user_id: int, chat_id: int,
     await _answer(callback)
 
 
+def _intake_owns_term(session: panel.PanelSession) -> bool:
+    """The semantic intake lane owns the term of moderation/vote purchases.
+
+    Those drafts are created with the detector's duration (often ``None``) and
+    their typed target lives in the intake session, not in the panel draft, so
+    the panel must never offer them the catalog term chooser: it has no valid
+    target for it and would render an unavailable screen instead of resuming
+    the intake preview (or asking the user to describe the action again).
+    """
+    return (session.product_key in INTAKE_PRODUCTS
+            or bool(session.intake_session_id))
+
+
 def _duration_choice_needed(service, session: panel.PanelSession) -> bool:
     """True only when the draft never committed a real catalog term.
 
@@ -1086,6 +1099,8 @@ def _duration_choice_needed(service, session: panel.PanelSession) -> bool:
     silent default could later invoice a term the buyer never chose.
     """
     if session.duration_seconds is not None:
+        return False
+    if _intake_owns_term(session):
         return False
     if service is None or session.product_key is ProductKey.IMAGE_GENERATION:
         return False
@@ -1128,10 +1143,12 @@ async def _handle_recover(callback, service, user_id: int, chat_id: int,
         else:
             session.stage = "preview"
         _sessions.save(session)
-    if session.stage == "awaiting_duration":
+    if session.stage == "awaiting_duration" and not _intake_owns_term(session):
         # Both a superseded and an expired draft that still lacks its term
         # must resume at the same real catalog question, never at a default
         # preview (which would make confirm fail or invoice a hidden term).
+        # Intake products are excluded: their term is owned by the intake lane
+        # handled below, and the panel has no typed target for a chooser here.
         ok = await _send_duration_choice(callback, session)
         await _answer(
             callback,

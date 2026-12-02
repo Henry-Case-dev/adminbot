@@ -1111,6 +1111,10 @@ async def update_directive(
             if _raw_limits(row).get(_DELIVERY_CONFIRMED_KEY):
                 # A delivery that already happened is not erased by an edit.
                 new_limits[_DELIVERY_CONFIRMED_KEY] = True
+            if _raw_limits(row).get(_OUTCOME_UNKNOWN_KEY):
+                # An unknown step already observed must keep its attention
+                # signal: an edit cannot make it look delivered.
+                new_limits[_OUTCOME_UNKNOWN_KEY] = True
         if new_limits.get("max_steps") is not None:
             if len(new_steps) > int(new_limits["max_steps"]):
                 return DirectiveResult(False, directive=row,

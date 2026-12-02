@@ -34,6 +34,7 @@ from tests.test_shop_panel import (
     NOW,
     FakeCallback,
     FakeMessage,
+    make_intake,
     make_stack,
     settings_values,
 )
@@ -191,7 +192,14 @@ async def test_expired_awaiting_duration_refresh_asks_terms_not_silent_default(
         await panel_handler.shop_panel_callback(refresh)
         resumed = store.by_token(token, CHAT, BUYER)
         assert resumed is not None and resumed.stage == "awaiting_duration"
-        assert "Выбери срок" in stack.bot.edited[-1]["text"]
+        chooser = stack.bot.edited[-1]
+        assert "Выбери срок" in chooser["text"]
+        chooser_data = [button.callback_data
+                        for row in chooser["reply_markup"].inline_keyboard
+                        for button in row if button.callback_data]
+        # The full catalog tier set is offered, not just the first tier.
+        assert f"sp:nd:{token}:3600" in chooser_data
+        assert f"sp:nd:{token}:21600" in chooser_data
         assert stack.bot.invoices == []
 
         premature = FakeCallback(f"sp:c:{token}", bot=stack.bot)
@@ -213,6 +221,115 @@ async def test_expired_awaiting_duration_refresh_asks_terms_not_silent_default(
         orders = stack.store.list_by_user(BUYER)
         assert len(orders) == 1
         assert orders[0].quote.duration_seconds == 21600
+    finally:
+        store.close()
+
+
+@pytest.mark.asyncio
+async def test_expired_intake_draft_with_tiers_resumes_intake_preview(tmp_path):
+    """An expired intake draft must not be routed to the panel term chooser.
+
+    The intake lane owns the moderation term; the panel draft has ``None`` and
+    the catalog has configured tiers, which previously made the new
+    ``_duration_choice_needed`` branch render an unavailable empty chooser.
+    """
+    values = settings_values()
+    values["shop.products.moderation.tiers"] = [
+        {"duration_seconds": 86400, "price_xtr": 75, "label": "1 день"},
+    ]
+    stack = make_stack(effects=_effects(), values=values)
+    make_intake(stack)
+    llm = RoutedLLM(detection_json(
+        "moderation", description="заткнуть Лёху", duration=None))
+    clock = [NOW]
+    store = SQLitePanelDraftStore(str(tmp_path / "drafts.db"),
+                                  now_fn=lambda: clock[0])
+    panel_handler.setup_shop_panel(stack.service, store=store, llm=llm)
+    try:
+        target = FakeMessage("сообщение Лёхи", user_id=5005, message_id=301)
+        target.from_user.first_name = "Лёха"
+        target.from_user.username = "u5005"
+        message = FakeMessage("бот, заткни Лёху на день", bot=stack.bot,
+                              message_id=813, reply_to_message=target)
+        assert await panel_handler.try_natural_purchase(
+            stack.bot, message, message.text) is True
+        session = store.peek(CHAT, BUYER)
+        assert session is not None and session.stage == "intake_preview"
+        assert session.intake_session_id
+        # The panel draft never chose a panel term; the intake owns it.
+        assert session.duration_seconds is None
+        token = session.token
+        assert stack.bot.invoices == []
+
+        clock[0] = NOW + PANEL_SESSION_TTL + timedelta(seconds=30)
+        expired = store.by_token(token, CHAT, BUYER)
+        assert expired is not None and expired.stage == "expired"
+        assert expired.duration_seconds is None
+
+        refresh = FakeCallback(f"sp:rf:{token}", bot=stack.bot)
+        await panel_handler.shop_panel_callback(refresh)
+        restored = store.by_token(token, CHAT, BUYER)
+        assert restored is not None and restored.stage == "intake_preview"
+        view = stack.bot.edited[-1]
+        assert "Услуга временно недоступна" not in view["text"]
+        assert "Выбери срок" not in view["text"]
+        data = [button.callback_data
+                for row in view["reply_markup"].inline_keyboard
+                for button in row if button.callback_data]
+        assert not any(str(item).startswith("sp:nd:") for item in data)
+        assert "Предложение на голосование" in view["text"]
+        assert stack.bot.invoices == []
+        assert stack.store.list_by_user(BUYER) == []
+
+        # Recovery keeps the genuine intake confirmation; only that valid
+        # intake flow may invoice, and it does so exactly once.
+        confirm = FakeCallback(f"sp:ic:{token}", bot=stack.bot)
+        await panel_handler.shop_panel_callback(confirm)
+        assert len(stack.bot.invoices) == 1
+        assert stack.bot.invoices[0]["prices"][0].amount == 75
+        orders = stack.store.list_by_user(BUYER)
+        assert len(orders) == 1
+        assert orders[0].product_key is ProductKey.MODERATION
+    finally:
+        store.close()
+        stack.intake_store.close()
+
+
+@pytest.mark.asyncio
+async def test_expired_intake_draft_without_live_session_asks_to_redescribe(
+        tmp_path):
+    """No live intake session: recovery asks for the action again, not a term."""
+    values = settings_values()
+    values["shop.products.moderation.tiers"] = [
+        {"duration_seconds": 86400, "price_xtr": 75, "label": "1 день"},
+    ]
+    stack = make_stack(effects=_effects(), values=values)
+    clock = [NOW]
+    store = SQLitePanelDraftStore(str(tmp_path / "drafts.db"),
+                                  now_fn=lambda: clock[0])
+    panel_handler.setup_shop_panel(stack.service, store=store)
+    try:
+        session = store.create(
+            chat_id=CHAT, user_id=BUYER, product_key=ProductKey.MODERATION,
+            duration_seconds=None, stage="preview")
+        session.description = "заткнуть Лёху"
+        session.intake_session_id = "expired-intake-session"
+        store.save(session)
+        clock[0] = NOW + PANEL_SESSION_TTL + timedelta(seconds=30)
+        expired = store.by_token(session.token, CHAT, BUYER)
+        assert expired is not None and expired.stage == "expired"
+
+        # The intake lane is unavailable, so its session_view cannot restore.
+        shop_votes_handler.setup_shop_votes(intake=None, lifecycle=None)
+        refresh = FakeCallback(f"sp:rf:{session.token}", bot=stack.bot)
+        await panel_handler.shop_panel_callback(refresh)
+        restored = store.by_token(session.token, CHAT, BUYER)
+        assert restored is not None and restored.stage == "awaiting_description"
+        view = stack.bot.sent[-1]
+        assert "Услуга временно недоступна" not in view["text"]
+        assert "Выбери срок" not in view["text"]
+        assert "одним сообщением" in refresh.answers[-1]["text"]
+        assert stack.bot.invoices == []
     finally:
         store.close()
 

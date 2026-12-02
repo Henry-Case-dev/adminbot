@@ -719,6 +719,40 @@ async def test_crash_after_consume_respects_continue_policy(db):
 
 
 @pytest.mark.asyncio
+async def test_update_limits_preserves_unknown_outcome_marker(db):
+    """NB-03: an explicit limits edit must not erase an unknown step fact."""
+    grant = await _issue(db)
+    directive = (await _create(
+        db, grant, steps=[{"action": "noop"}, {"action": "noop"}],
+        limits={"stop_on_failure": False})).directive
+    action_key = "md1:%s:%s:%s:%s" % (
+        directive.directive_id, directive.revision, 0, 0)
+    claimed, _, _ = await md.claim_step(
+        db, directive_id=directive.directive_id,
+        expected_generation=directive.generation,
+        expected_revision=directive.revision, occurrence=0, step_index=0,
+        action_key=action_key, worker_id="t", lease_seconds=30, now=NOW)
+    assert claimed
+    done = await md.complete_step(
+        db, directive_id=directive.directive_id,
+        expected_generation=directive.generation,
+        expected_revision=directive.revision, occurrence=0, step_index=0,
+        step_state=md.STEP_UNKNOWN,
+        reason=md.REASON_DIRECTIVE_STEP_OUTCOME_UNKNOWN, now=NOW)
+    assert done.ok and done.directive is not None
+    assert md.outcome_unknown(done.directive)
+
+    updated = await md.update_directive(
+        db, directive.directive_id,
+        expected_revision=done.directive.revision,
+        expected_generation=done.directive.generation,
+        limits={"max_runs": 5, "stop_on_failure": False}, now=NOW + 1)
+    assert updated.ok and updated.directive is not None
+    assert md.outcome_unknown(updated.directive)
+    assert "_outcome_unknown" not in updated.directive.limits
+
+
+@pytest.mark.asyncio
 async def test_lease_expiry_while_step_runs_does_not_duplicate_effect(db):
     """A second worker must not re-run a step that is still executing."""
     grant = await _issue(db)
