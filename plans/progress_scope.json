@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T09:45:00Z",
+  "updated": "2026-12-04T09:50:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9730,7 +9730,7 @@
       "builder_result": "Price semantics: ShopCatalog.effective NULL/unset -> CONFIGURED/0 without PRICE_MISSING; evaluate no longer derives unavailability from price; INVALID_PRICE stays an error; build_quote accepts NULL/0 as free without secret/invoice; implicit FACTORY_STARTER_TIERS removed, saved 10/25/50/150 and 5/15 unchanged; availability separate; admin bypass works at NULL/0/>0 and invalid price while disabled/scope/payload/slot/vote/rights/executor still block. Quote payload: quote.terms[\"payload\"] with text/description/file_id/asset_id/media_ref/mime_type/reply_to_message_id for personality/task/avatar; context restores after restart; image pack uses unit/pack_size/pricing_key and optional resume_prompt/origin_request_id. Free checkout: no invoice/secret/Stars; authorize_free -> grant -> task_jobs -> existing worker -> delivery; no fake payment/ledger/revenue; cancel is cancelled not refund; idempotent. Credits v56: image_credit_lots, image_credit_reservations, image_free_usage; per (chat,user) daily quota (0=unlimited); cumulative packages idempotent by order_id; FIFO; atomic reserve, commit only after confirmed delivery, release on error; covers/initiative/Vision do not consume personal credits; legacy in-flight one-image orders preserved. Tests: shop 8 files 241 passed; test_shop_image_credits 32; broad image/budget/grants/database 564 passed/13 failed, 2 reproduced on base with same errors, rest known base-red; routes CHECK OK; compileall/diff-check 0. Gaps: refund hook not connected (revoke_order_credits ready), UI texts/web belong to UI lane, legacy audit fixtures still 695.",
       "review_state": "dispatched",
       "reviewer_role": "Reviewer",
-      "reviewer_assignment": "PENDING",
+      "reviewer_assignment": "ses_dca86f323ffeu78f2tqFuwx2xI",
       "review_candidate": "582e958f5a9d35c37a2d78148d34446d70be8ac5",
       "review_scope": "exact candidate/tree, base 47d399e2; price semantics at catalog/evaluate/quote/checkout/service/ledger/grants/worker; NULL/0 free, >0 Stars, admin bypass, invalid price error, saved prices unchanged, no implicit factory tiers; free path no invoice/secret/Stars and real execution; quote payload passthrough; credits v56 tables/indices, daily quota, packages, FIFO, atomic reserve/commit/release, idempotency, no double charge, restart; migration v56 additive after v53 and ordering v54/v55/v56; tests vs base; no web/handlers/bot.py edits"
     },
@@ -9915,7 +9915,7 @@
       "builder_result": "Price semantics: ShopCatalog.effective NULL/unset -> CONFIGURED/0 without PRICE_MISSING; evaluate no longer derives unavailability from price; INVALID_PRICE stays an error; build_quote accepts NULL/0 as free without secret/invoice; implicit FACTORY_STARTER_TIERS removed, saved 10/25/50/150 and 5/15 unchanged; availability separate; admin bypass works at NULL/0/>0 and invalid price while disabled/scope/payload/slot/vote/rights/executor still block. Quote payload: quote.terms[\"payload\"] with text/description/file_id/asset_id/media_ref/mime_type/reply_to_message_id for personality/task/avatar; context restores after restart; image pack uses unit/pack_size/pricing_key and optional resume_prompt/origin_request_id. Free checkout: no invoice/secret/Stars; authorize_free -> grant -> task_jobs -> existing worker -> delivery; no fake payment/ledger/revenue; cancel is cancelled not refund; idempotent. Credits v56: image_credit_lots, image_credit_reservations, image_free_usage; per (chat,user) daily quota (0=unlimited); cumulative packages idempotent by order_id; FIFO; atomic reserve, commit only after confirmed delivery, release on error; covers/initiative/Vision do not consume personal credits; legacy in-flight one-image orders preserved. Tests: shop 8 files 241 passed; test_shop_image_credits 32; broad image/budget/grants/database 564 passed/13 failed, 2 reproduced on base with same errors, rest known base-red; routes CHECK OK; compileall/diff-check 0. Gaps: refund hook not connected (revoke_order_credits ready), UI texts/web belong to UI lane, legacy audit fixtures still 695.",
       "review_state": "dispatched",
       "reviewer_role": "Reviewer",
-      "reviewer_assignment": "PENDING",
+      "reviewer_assignment": "ses_dca86f323ffeu78f2tqFuwx2xI",
       "review_candidate": "582e958f5a9d35c37a2d78148d34446d70be8ac5",
       "review_scope": "exact candidate/tree, base 47d399e2; price semantics at catalog/evaluate/quote/checkout/service/ledger/grants/worker; NULL/0 free, >0 Stars, admin bypass, invalid price error, saved prices unchanged, no implicit factory tiers; free path no invoice/secret/Stars and real execution; quote payload passthrough; credits v56 tables/indices, daily quota, packages, FIFO, atomic reserve/commit/release, idempotency, no double charge, restart; migration v56 additive after v53 and ordering v54/v55/v56; tests vs base; no web/handlers/bot.py edits"
     }
