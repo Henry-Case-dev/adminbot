@@ -3,10 +3,10 @@
 - **APP_VERSION:** `2.58.296`
 - **HEAD (short):** `2e75ff125`
 - **Источник:** `services/param_catalog.py` (REGISTRY/GROUPS/_TAB_BY_GROUP/TAB_RULES) + `inventory.tsv` (10.14) для дельты.
-- **Счётчики каталога:** REGISTRY **695** / GROUPS **123** / `_TAB_BY_GROUP` **121** / TAB_RULES **23**.
-- **Реестр:** 695 строк == REGISTRY.
+- **Счётчики каталога:** REGISTRY **700** / GROUPS **123** / `_TAB_BY_GROUP` **121** / TAB_RULES **23**.
+- **Реестр:** 700 строк == REGISTRY.
 - **inventory.tsv (10.14):** 401 baseline-ключей.
-- **Дельта 411 → 695 = 294** новых ключей (`status=new`).
+- **Дельта 411 → 700 = 299** новых ключей (`status=new`).
 - **Команда генерации:** `python tools/gen_param_registry_round1025.py`
 - **Проверка (маркер):** `python tools/gen_param_registry_round1025.py --check`
 
@@ -22,10 +22,14 @@
 - `-` = поле неприменимо/отсутствует (документированное отсутствие).
 - `ui_visibility=api-only` — ключ существует (env/каталог), но UI-места нет → **не** считается сохранённым в UI.
 
-## Дельта 411 → 695 = 294 (ключи, отсутствовавшие в inventory.tsv)
+## Дельта 411 → 700 = 299 (ключи, отсутствовавшие в inventory.tsv)
 
 - `api_token`
 - `betterstack_host`
+- `billing.image_pack_price_xtr`
+- `billing.image_paid_pack_size`
+- `billing.image_resume_pending_request`
+- `billing.image_stars_enabled`
 - `checkup_log_unit`
 - `checkup_log_window_lines`
 - `cobalt_api_url`
@@ -141,6 +145,7 @@
 - `limits.graph_hist_rel_floor`
 - `limits.graph_mmr_fetch_k_historical`
 - `limits.image_daily_limit`
+- `limits.image_free_per_user_per_chat_daily`
 - `limits.image_freq_limit_burst`
 - `limits.image_freq_limit_cooldown_seconds`
 - `limits.image_freq_limit_enabled`

@@ -4328,6 +4328,45 @@ for _shop_key, _shop_title in _SHOP_PRODUCTS:
     ]
     _SHOP_PARAMS.extend(_shop_params)
 
+# IMAGE-STARS-CREDITS-20261107: параметры пакета генераций. Цена/размер —
+# целые без десятичных частей; free=0 означает безлимит, price=0 — явный
+# бесплатный пакет. Валидация типа — штатный слой /api/config (не 0 при мусоре).
+_SHOP_PARAMS.extend([
+    ParamSpec(None, None, CATEGORY_LIMITS,
+              "Размер пакета генераций", "int", secret=False,
+              pg_id="billing.image_paid_pack_size",
+              group="limits_images", global_only=True,
+              description="Сколько генераций даёт один купленный пакет "
+                          "(положительное целое)."),
+    ParamSpec(None, None, CATEGORY_LIMITS,
+              "Цена пакета генераций, XTR", "int", secret=False,
+              pg_id="billing.image_pack_price_xtr",
+              group="limits_images", global_only=True,
+              description="Цена одного пакета в Stars; 0 — явный бесплатный "
+                          "пакет (без invoice). NULL/отсутствие = бесплатно."),
+    ParamSpec(None, None, CATEGORY_LIMITS,
+              "Продажа пакетов генераций включена", "bool", secret=False,
+              pg_id="billing.image_stars_enabled",
+              group="limits_images", global_only=True,
+              description="Приём новых пакетов. Выключение не блокирует "
+                          "расход уже купленных кредитов."),
+    ParamSpec(None, None, CATEGORY_LIMITS,
+              "Продолжать исходный запрос после покупки пакета", "bool",
+              secret=False,
+              pg_id="billing.image_resume_pending_request",
+              group="limits_images", global_only=True,
+              description="Если покупка началась из заблокированного запроса "
+                          "на картинку, продолжить именно его один раз после "
+                          "начисления кредитов."),
+    ParamSpec(None, None, CATEGORY_LIMITS,
+              "Бесплатных генераций в сутки на участника", "int",
+              secret=False,
+              pg_id="limits.image_free_per_user_per_chat_daily",
+              group="limits_images", global_only=True,
+              description="Персональная квота (чат, участник) в календарные "
+                          "сутки чата; 0 — безлимит."),
+])
+
 
 def _build_registry() -> dict[str, ParamSpec]:
     """Единый реестр: ключ — settings_field (или env_name для env-only)."""
@@ -4618,6 +4657,13 @@ def _build_registry() -> dict[str, ParamSpec]:
 
 
 REGISTRY: dict[str, ParamSpec] = _build_registry()
+
+#: Явно объявленный ожидаемый размер реестра для тестовых пин-проверок.
+#: Растёт вместе с осознанным добавлением параметров; тесты не должны
+#: дублировать магическое число в 49 файлах (owner 2026-12-04 §5).
+EXPECTED_REGISTRY_SIZE = 700
+#: Ожидаемое число параметров с назначенной категорией (UI-каталог).
+EXPECTED_CATEGORIZED_PARAMS = 673
 
 # Раунд 10.23 (F2, ADR-1023-2): внутренние ключи — остаются в реестре и
 # правах, но исключаются из UI-каталога (get_config/params-meta).

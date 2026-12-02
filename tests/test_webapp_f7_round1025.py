@@ -113,7 +113,7 @@ class TestKillSwitch:
 class TestInvariants:
     def test_catalog_delta_zero(self):
         from services import param_catalog as pc
-        assert len(pc.REGISTRY) == 695
+        assert len(pc.REGISTRY) == pc.EXPECTED_REGISTRY_SIZE
         assert len(pc.GROUPS) == 123
         assert len(pc._TAB_BY_GROUP) == 121
         assert len(pc.TAB_RULES) == 23

@@ -1163,6 +1163,18 @@ def _finalize_confirmed_refund(
             idempotency_key=f"refund:{refund_id}", now=moment)
     except Exception:      # noqa: BLE001 — ledger is primary
         pass
+    # IMAGE-STARS-CREDITS (N4): a confirmed full XTR refund freezes only the
+    # remaining available credits of this lot; in-flight reservations are not
+    # revoked and delivered units are never clawed back.
+    try:
+        from services import image_credits
+        conn = getattr(store, "_conn", None)
+        if conn is not None:
+            image_credits.revoke_order_credits_sync(
+                conn, order.order_id, reason="refund_confirmed", now=moment)
+    except Exception:      # noqa: BLE001 — refund fact is primary
+        logger.warning("[shop] image credit revoke failed | order=%s",
+                       order.order_id, exc_info=True)
 
 
 async def reconcile_refunds_async(store, order_service, refund_api: RefundAPI,

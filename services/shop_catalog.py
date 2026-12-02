@@ -292,12 +292,10 @@ PRODUCT_SPECS: dict[ProductKey, ProductSpec] = {
     ),
 }
 
-# §16: стартовая тарифная лестница. Это заводские значения для товаров,
-# у которых владелец ещё не задал ни ``tiers``, ни ``price_xtr``: магазин
-# остаётся работоспособным сразу после первого выката. Любая явная настройка
-# полностью перекрывает эти значения; отсутствие цены у товара БЕЗ стартовой
-# лестницы по-прежнему остаётся ``PRICE_MISSING``, а не 0. Ограничений на
-# число тарифов нет.
+# §16: примеры тарифной лестницы (документация/тесты), НЕ применяются
+# автоматически. SHOP-PRICE-FREE-SEMANTICS-01 (owner 2026-12-04): NULL/unset
+# price = free; неявное начисление запрещено. Владелец сохраняет явные tiers
+# или price_xtr, и только они создают платный товар.
 DEFAULT_TIER_EXAMPLES: dict[ProductKey, tuple[PriceTier, ...]] = {
     ProductKey.PERSONALITY: (
         PriceTier(3600, 10, "1 час"),
@@ -311,9 +309,6 @@ DEFAULT_TIER_EXAMPLES: dict[ProductKey, tuple[PriceTier, ...]] = {
     ),
 }
 
-#: Заводские тарифы, применяемые только при полном отсутствии конфигурации.
-FACTORY_STARTER_TIERS: dict[ProductKey, tuple[PriceTier, ...]] = (
-    DEFAULT_TIER_EXAMPLES)
 
 #: Products whose grant auth class is ``moderation``: the grants contract
 #: demands non-empty typed ``scope["params"]``. They are not sellable without
@@ -324,9 +319,18 @@ TARGET_SCOPED_PRODUCTS = frozenset({
 })
 
 #: Products that cannot be sold without a target. Sensitive grant kinds need
-#: typed params; the image product needs a real prompt (stored in quote terms).
-TARGET_REQUIRED_PRODUCTS = frozenset(
-    set(TARGET_SCOPED_PRODUCTS) | {ProductKey.IMAGE_GENERATION})
+#: typed params; the image product is a *package* purchase and needs no prompt
+#: (the prompt belongs to the later generation request, not to the pack).
+TARGET_REQUIRED_PRODUCTS = frozenset(TARGET_SCOPED_PRODUCTS)
+
+#: Товары, чей пользовательский ввод сохраняется как универсальный
+#: ``quote.terms["payload"]`` (описание/MediaRef/file_id), а не как grant
+#: params. Продуктовые исполнители остаются в своих lanes.
+PAYLOAD_PASSTHROUGH_PRODUCTS = frozenset({
+    ProductKey.PERSONALITY,
+    ProductKey.TASK,
+    ProductKey.AVATAR,
+})
 
 #: Minimal meaningful prompt length for the image product. This is an input
 #: validation floor (empty/whitespace/one-symbol gibberish), NOT a quota and
@@ -397,6 +401,9 @@ class EffectiveProduct:
     duration_seconds: int
     revision: str
     tiers: tuple[PriceTier, ...] = ()
+    #: IMAGE-STARS-CREDITS-20261107: размер накопительного пакета генераций.
+    #: Для остальных товаров None.
+    pack_size: int | None = None
 
     @property
     def has_tiers(self) -> bool:
@@ -504,7 +511,8 @@ def _canonical_json(value: Any) -> str:
 
 def _revision(*, spec: ProductSpec, enabled: bool, price: int | None,
               price_state: PriceState,
-              tiers: Sequence[PriceTier] = ()) -> str:
+              tiers: Sequence[PriceTier] = (),
+              pack_size: int | None = None) -> str:
     payload = {
         "product": spec.key.value,
         "scope": spec.scope.value,
@@ -524,6 +532,8 @@ def _revision(*, spec: ProductSpec, enabled: bool, price: int | None,
     if tiers:
         payload["tiers"] = [[t.duration_seconds, t.price_xtr, t.label]
                             for t in tiers]
+    if pack_size is not None:
+        payload["pack_size"] = int(pack_size)
     return hashlib.sha256(_canonical_json(payload).encode("utf-8")).hexdigest()[:16]
 
 
@@ -701,40 +711,73 @@ def normalize_image_target(target: Any, *, chat_id: int | None) -> dict | None:
     return result
 
 
-def normalize_freeform_target(target: Any, *, chat_id: int | None) -> dict | None:
-    """Free semantic input of the personality/task products.
+def normalize_product_payload(target: Any, *, chat_id: int | None) -> dict | None:
+    """Типизированный payload для товаров без grant-санкции.
 
-    These products are driven by natural text (and, for tasks, by a typed plan
-    produced by the existing action runtime *before* checkout).  The catalog
-    only freezes the already-confirmed payload; it does not parse phrases and
-    does not create a second planner.  A claimed ``chat_id`` must match the
-    real context so one order cannot address another chat.
+    Панель/исполнительные lanes передают пользовательский ввод (описание
+    поручения/личности, типизированный план, MediaRef/file_id для аватара).
+    Контракт сохраняет его в immutable ``quote.terms["payload"]`` без обрезки
+    текста искусственной квотой (план валидирует уже существующий движок
+    директив, а не второй планировщик). Принимаются только строковые
+    примитивы, безопасные JSON-структуры плана и целые id; ``chat_id``, если
+    указан, обязан совпадать с контекстом.
     """
+    from collections.abc import Mapping as MappingABC
+
     if not isinstance(target, Mapping) or not target:
         return None
-    text = ""
-    for key in ("text", "source_text", "description", "core_text", "prompt"):
+    result: dict[str, Any] = {}
+    # Свободный текст: первый непустой алиас фиксируется как ``text``.
+    for key in ("text", "source_text", "core_text", "description", "prompt"):
         value = target.get(key)
         if isinstance(value, str) and value.strip():
-            text = value
+            result["text"] = value
             break
-    if not text:
+    if "text" not in result:
         return None
-    result: dict[str, Any] = {"text": text}
+    for key in ("file_id", "asset_id", "mime_type"):
+        value = target.get(key)
+        if value is None:
+            continue
+        if not isinstance(value, str):
+            return None
+        text = value.strip()
+        if not text:
+            return None
+        result[key] = text
+    media_ref = target.get("media_ref")
+    if media_ref is not None:
+        # Avatar panel sends a MediaRef mapping (or a dataclass with
+        # ``as_dict``); plain strings are still accepted for compatibility.
+        if isinstance(media_ref, str):
+            if not media_ref.strip():
+                return None
+            result["media_ref"] = media_ref.strip()
+        elif isinstance(media_ref, MappingABC) and media_ref:
+            result["media_ref"] = dict(media_ref)
+        elif callable(getattr(media_ref, "as_dict", None)):
+            result["media_ref"] = dict(media_ref.as_dict())
+        else:
+            return None
     # A typed execution plan is accepted as produced by the existing
     # LLM/action runtime; the durable directive engine validates its shape.
     for key in ("plan", "steps", "trigger", "limits", "targets",
-                "starts_at", "expires_at", "preview", "reply_to_message_id",
-                "addressed_user_id", "rules"):
+                "starts_at", "expires_at", "preview", "addressed_user_id",
+                "rules"):
         if key in target:
             result[key] = target[key]
+    reply = target.get("reply_to_message_id")
+    if reply is not None:
+        if isinstance(reply, bool) or not isinstance(reply, int) or reply <= 0:
+            return None
+        result["reply_to_message_id"] = int(reply)
     claimed_chat = target.get("chat_id")
     if claimed_chat is not None:
-        if not isinstance(claimed_chat, int) or isinstance(claimed_chat, bool):
+        if isinstance(claimed_chat, bool) or not isinstance(claimed_chat, int):
             return None
         if chat_id is None or int(claimed_chat) != int(chat_id):
             return None
-    return result
+    return result or None
 
 
 def _validate_duration(spec: ProductSpec, duration_seconds: Any) -> int:
@@ -775,6 +818,58 @@ class ShopCatalog:
             self._settings.get(spec.enabled_setting_key, _MISSING), default=True)
         tier_state, tiers = _read_tiers(
             self._settings.get(spec.tiers_setting_key, _MISSING))
+        pack_size: int | None = None
+        if spec.key is ProductKey.IMAGE_GENERATION:
+            # IMAGE-STARS-CREDITS-20261107: image_generation — пакет
+            # генераций, а не товар со сроком. Канонический ключ цены —
+            # billing.image_pack_price_xtr; legacy
+            # shop.products.image_generation.price_xtr уважается, если
+            # billing-ключ не задан. NULL/отсутствие = бесплатно; tiers для
+            # пакета не применяются.
+            from services import image_credits
+            enabled = bool(
+                enabled and _read_bool(
+                    self._settings.get(image_credits.STARS_ENABLED_KEY, _MISSING),
+                    default=True))
+            raw_pack = self._settings.get(image_credits.PACK_SIZE_KEY, _MISSING)
+            if raw_pack in (_MISSING, None, ""):
+                pack_size = image_credits.DEFAULT_PACK_SIZE
+            else:
+                parsed_pack = None
+                if isinstance(raw_pack, int) and not isinstance(raw_pack, bool):
+                    parsed_pack = raw_pack if raw_pack > 0 else None
+                elif isinstance(raw_pack, str) and raw_pack.strip().isdigit():
+                    parsed_pack = int(raw_pack.strip()) or None
+                pack_size = parsed_pack or image_credits.DEFAULT_PACK_SIZE
+            legacy_state, legacy_price = _read_price(
+                self._settings.get(spec.price_setting_key, _MISSING))
+            billing_state, billing_price = _read_price(
+                self._settings.get(image_credits.PACK_PRICE_KEY, _MISSING))
+            if billing_state is PriceState.MISSING:
+                # NULL/unset price = бесплатно (owner price semantics), but an
+                # existing saved legacy owner price is preserved.
+                if legacy_state is PriceState.CONFIGURED:
+                    state, price = legacy_state, legacy_price
+                elif legacy_state is PriceState.INVALID:
+                    state, price = PriceState.INVALID, None
+                else:
+                    state, price = PriceState.CONFIGURED, 0
+            elif billing_state is PriceState.INVALID:
+                state, price = PriceState.INVALID, None
+            else:
+                state, price = PriceState.CONFIGURED, int(billing_price)
+            tiers = ()
+            return EffectiveProduct(
+                spec=spec,
+                enabled=enabled,
+                price_xtr=price,
+                price_state=state,
+                duration_seconds=spec.default_duration_seconds,
+                revision=_revision(spec=spec, enabled=enabled, price=price,
+                                   price_state=state, pack_size=pack_size),
+                tiers=(),
+                pack_size=pack_size,
+            )
         if tier_state is PriceState.CONFIGURED:
             # Тарифная таблица — самостоятельный источник цен; одиночный
             # price_xtr при этом не подмешивается, чтобы смена тарифа была
@@ -786,14 +881,10 @@ class ShopCatalog:
             state, price = _read_price(
                 self._settings.get(spec.price_setting_key, _MISSING))
             if state is PriceState.MISSING:
-                starter = FACTORY_STARTER_TIERS.get(spec.key)
-                if starter:
-                    # Заводская лестница применяется только к полностью
-                    # неконфигурированному товару; явный 0/INVALID не
-                    # подменяется и остаётся честным состоянием.
-                    tier_state = PriceState.CONFIGURED
-                    tiers = tuple(starter)
-                    state, price = PriceState.CONFIGURED, None
+                # SHOP-PRICE-FREE-SEMANTICS-01 (owner 2026-12-04): NULL/unset
+                # price = free. No implicit factory ladder/charging; only an
+                # explicitly saved owner price/tiers creates a paid product.
+                state, price = PriceState.CONFIGURED, 0
         return EffectiveProduct(
             spec=spec,
             enabled=enabled,
@@ -897,15 +988,25 @@ class ShopCatalog:
             # authorize an arbitrary target. Sell only when the typed target
             # is present; otherwise explicitly unavailable.
             reasons.append(UnavailableReason.TARGET_UNAVAILABLE)
-        if (spec.key is ProductKey.IMAGE_GENERATION
-                and normalize_image_target(context.target,
-                                           chat_id=context.chat_id) is None):
-            # One image needs a real server-confirmed prompt. Without it the
-            # product must be reported unavailable here too, not only when
-            # build_quote raises after the user already chose it.
+        if (spec.key in PAYLOAD_PASSTHROUGH_PRODUCTS and context.target
+                and normalize_product_payload(
+                    context.target, chat_id=context.chat_id) is None):
             reasons.append(UnavailableReason.TARGET_UNAVAILABLE)
         if not context.executor_available:
             reasons.append(UnavailableReason.EXECUTOR_UNAVAILABLE)
+
+        # ADMIN-BYPASS-FIX-01: admin bypass concerns payment, not execution
+        # safety. A verified global admin may run an *implemented* function
+        # even when a commercial tariff is absent/invalid; disabled product,
+        # scope, target, vote, slot and executor checks still apply.
+        bypass = bool(context.viewer and context.viewer.has_global_bypass)
+        if bypass:
+            price_reasons = {UnavailableReason.PRICE_MISSING,
+                             UnavailableReason.INVALID_PRICE}
+            if set(reasons) <= price_reasons:
+                reasons = []
+            if price is None:
+                price = 0
 
         if reasons or price is None:
             price_kind = "unavailable"
@@ -916,12 +1017,12 @@ class ShopCatalog:
 
         options: list[AuthorizationSource] = []
         if not reasons and price is not None:
-            if price == 0:
+            if bypass:
+                options.append(AuthorizationSource.ADMIN_BYPASS)
+            elif price == 0:
                 options.append(AuthorizationSource.ZERO_PRICE)
             else:
                 options.append(AuthorizationSource.STARS)
-                if context.viewer and context.viewer.has_global_bypass:
-                    options.append(AuthorizationSource.ADMIN_BYPASS)
 
         scope_chat_id = context.chat_id if spec.scope is ProductScope.CHAT else None
         return Offer(
@@ -984,13 +1085,15 @@ class ShopCatalog:
         offer = self.evaluate(product_key, context,
                               duration_seconds=duration_seconds,
                               directives=directives)
+        viewer = context.viewer
+        bypass = bool(viewer and viewer.has_global_bypass)
         if (not offer.can_execute
-                or offer.price_state is not PriceState.CONFIGURED
+                or (offer.price_state is not PriceState.CONFIGURED
+                    and not bypass)
                 or offer.price_xtr is None):
             raise OfferUnavailable(offer.product.key.value, offer.reasons)
         price = int(offer.price_xtr)
-        viewer = context.viewer
-        if viewer and viewer.has_global_bypass:
+        if bypass:
             authorization = AuthorizationSource.ADMIN_BYPASS
         elif price == 0:
             authorization = AuthorizationSource.ZERO_PRICE
@@ -1024,24 +1127,43 @@ class ShopCatalog:
                 raise OfferUnavailable(offer.product.key.value,
                                        (UnavailableReason.TARGET_UNAVAILABLE,))
             terms["params"] = params
-        if offer.product.key is ProductKey.IMAGE_GENERATION:
-            # Prompt/источник фиксируются в immutable quote: заказ нельзя
-            # оплатить без реального запроса и нельзя подменить его после.
-            params = normalize_image_target(context.target,
-                                            chat_id=context.chat_id)
-            if params is None:
+        if offer.product.key in PAYLOAD_PASSTHROUGH_PRODUCTS:
+            payload = normalize_product_payload(
+                context.target, chat_id=context.chat_id)
+            if context.target and payload is None:
                 raise OfferUnavailable(offer.product.key.value,
                                        (UnavailableReason.TARGET_UNAVAILABLE,))
-            terms["prompt"] = params["prompt"]
-            if "reply_to_message_id" in params:
-                terms["reply_to_message_id"] = params["reply_to_message_id"]
-            if "origin_request_id" in params:
-                terms["origin_request_id"] = params["origin_request_id"]
-        if offer.product.key in (ProductKey.PERSONALITY, ProductKey.TASK):
-            freeform = normalize_freeform_target(context.target,
-                                                 chat_id=context.chat_id)
-            if freeform is not None:
-                terms["target"] = freeform
+            if payload is not None:
+                terms["payload"] = payload
+                if offer.product.key in (ProductKey.PERSONALITY,
+                                         ProductKey.TASK):
+                    # The approved personality/task executors read the frozen
+                    # ``terms["target"]``; the shared commercial payload is the
+                    # same object, so both contracts see one immutable truth.
+                    terms["target"] = payload
+        if offer.product.key is ProductKey.IMAGE_GENERATION:
+            # IMAGE-STARS-CREDITS-20261107: покупается ПАКЕТ генераций.
+            # Immutable snapshot размера пакета и цены; prompt к пакету не
+            # требуется и не хранится как команда. Если вызвавший передал
+            # origin_request_id/reply, они сохраняются только как контекст
+            # будущего запроса (не исполняются самим заказом).
+            terms["unit"] = "generation"
+            terms["pack_size"] = int(offer.effective.pack_size
+                                     or 1)
+            terms["pricing_key"] = "billing.image_pack_price_xtr"
+            params = normalize_image_target(context.target,
+                                            chat_id=context.chat_id)
+            if params is not None:
+                # Связь с исходным заблокированным запросом: после начисления
+                # пакета эффект продолжит ИМЕННО его, пользователь не
+                # перенабирает описание. Покупка из витрины (без prompt) эту
+                # связь не создаёт.
+                if params.get("prompt"):
+                    terms["resume_prompt"] = params["prompt"]
+                if "reply_to_message_id" in params:
+                    terms["reply_to_message_id"] = params["reply_to_message_id"]
+                if "origin_request_id" in params:
+                    terms["origin_request_id"] = params["origin_request_id"]
         return Quote(
             quote_id=quote_id or secrets.token_hex(12),
             revision=int(revision),

@@ -31,7 +31,13 @@ from fastapi.testclient import TestClient
 
 from handlers import shop as handlers_shop
 from services.permissions import Permissions
-from services.shop_catalog import MappingSettings, OfferContext, ShopCatalog, ViewerContext
+from services.shop_catalog import (
+    AuthorizationSource,
+    MappingSettings,
+    OfferContext,
+    ShopCatalog,
+    ViewerContext,
+)
 from services.shop_orders import (
     InMemoryOrderStore,
     OrderService,
@@ -236,23 +242,18 @@ def test_catalog_missing_price_is_not_zero_and_checkout_is_closed_without_provid
     assert set(products) == {"personality", "task", "moderation",
                              "personality_vote", "avatar", "image_generation"}
     task = products["task"]
-    assert task["price_state"] == "missing"
-    assert task["price_xtr"] is None
-    assert task["price_label"] == "Цена не задана"
-    assert task["availability"]["state"] == "not_configured"
-    assert task["availability"]["reasons"] == ["price_missing"]
-    # Release 2.58.294 union: the image-generation effect adds a sixth
-    # catalog product. It is listed honestly without a configured price
-    # (no factory starter tier), so checkout stays not_configured.
+    assert task["price_state"] == "configured"
+    assert task["price_xtr"] == 0
+    assert task["price_label"] == "Бесплатно"
+    assert task["availability"]["state"] == "available"
+    assert task["availability"]["reasons"] == []
+    # IMAGE-STARS-CREDITS + SHOP-PRICE-FREE-SEMANTICS-01: NULL price = free;
+    # package sells without prompt. requires_prompt is UI-lane surface.
     image = products["image_generation"]
-    assert image["price_state"] == "missing"
-    assert image["price_xtr"] is None
-    assert image["availability"]["state"] == "not_configured"
-    assert image["availability"]["reasons"] == ["price_missing"]
-    # F2: витрина обязана знать, что товару нужен prompt (target), иначе
-    # checkout корректно упирается в TARGET_UNAVAILABLE без поля ввода.
-    assert image["requires_target"] is True
-    assert image["requires_prompt"] is True
+    assert image["price_state"] == "configured"
+    assert image["price_xtr"] == 0
+    assert image["availability"]["state"] == "available"
+    assert image["requires_target"] is False
     personality = products["personality"]
     assert personality["price_state"] == "configured"
     assert [t["price_xtr"] for t in personality["tiers"]] == [10, 25, 50]
@@ -296,17 +297,21 @@ def test_paid_checkout_creates_existing_invoice_and_reports_awaiting_payment(har
     assert "/paysupport " in order["support"]["command"]
 
 
-def test_missing_price_product_is_not_configured_and_creates_no_order(harness):
+def test_missing_price_product_is_free_and_creates_free_order(harness):
+    # SHOP-PRICE-FREE-SEMANTICS-01: NULL price is free, not an unavailable
+    # product. The order still goes through the real authorized_unpaid path.
     before = len(harness.harness.service.orders.store.list_by_user(USER_ID))
     resp = harness.post("/api/shop/checkout", headers=headers(USER_ID),
                         json={"product_key": "task"})
     assert resp.status_code == 200
     body = resp.json()
-    assert body["status"] == "not_configured"
-    assert body["reason"] == "price_missing"
-    assert "не задана" in body["message"]
+    assert body["status"] == "authorized_unpaid", body
     after = len(harness.harness.service.orders.store.list_by_user(USER_ID))
-    assert after == before
+    assert after == before + 1
+    order = harness.harness.service.orders.store.get(body["order_id"])
+    assert order.quote.authorization_source is AuthorizationSource.ZERO_PRICE
+    assert order.quote.actual_price_xtr == 0
+    assert harness.harness.bot.invoices == []
 
 
 def test_target_scoped_product_requires_explicit_target(harness):
@@ -488,7 +493,8 @@ def test_admin_view_is_global_admin_only(harness):
     assert "Stars" in body["note"]
     assert "admin bypass" in body["note"]
     products = {p["key"]: p for p in body["products"]}
-    assert products["task"]["price_state"] == "missing"
+    assert products["task"]["price_state"] == "configured"
+    assert products["task"]["price_xtr"] == 0
     assert products["personality"]["tiers"][1]["price_xtr"] == 25
 
 
@@ -594,30 +600,22 @@ def _client_for(monkeypatch, h: _Harness) -> TestClient:
     return TestClient(h.app())
 
 
-def test_image_generation_requires_prompt_and_reaches_invoice(monkeypatch):
+def test_image_package_checkout_without_prompt_and_resume_link(monkeypatch):
     h = _Harness(catalog=_image_catalog(price=10))
     with _client_for(monkeypatch, h) as client:
-        # Пустой target: сервер обязан вернуть prompt-требование, а не счёт.
+        # Пакет покупается без prompt: сервер выставляет счёт.
         resp = client.post("/api/shop/checkout", headers=headers(USER_ID),
                            json={"product_key": "image_generation"})
         assert resp.status_code == 200, resp.text
         body = resp.json()
-        assert body["status"] == "target_required", body
-        assert body["reason"] == "prompt_required"
-        assert h.bot.invoices == []
+        assert body["status"] == "invoice_created", body
+        assert body["amount_xtr"] == 10
+        order = h.service.orders.store.get(body["order_id"])
+        assert order is not None and order.quote is not None
+        assert order.quote.terms["pack_size"] == 3
+        assert "resume_prompt" not in order.quote.terms
 
-        # Слишком короткий/пустой prompt — отказ до оплаты.
-        resp = client.post(
-            "/api/shop/checkout", headers=headers(USER_ID),
-            json={"product_key": "image_generation",
-                  "target": {"prompt": "  ab  "}})
-        assert resp.status_code == 200, resp.text
-        body = resp.json()
-        assert body["status"] == "target_invalid", body
-        assert body["reason"] == "prompt_invalid"
-        assert h.bot.invoices == []
-
-        # Валидный prompt: серверный счёт, prompt заморожен в quote.
+        # Покупка из заблокированного запроса сохраняет связь с ним.
         resp = client.post(
             "/api/shop/checkout", headers=headers(USER_ID),
             json={"product_key": "image_generation",
@@ -625,11 +623,9 @@ def test_image_generation_requires_prompt_and_reaches_invoice(monkeypatch):
         assert resp.status_code == 200, resp.text
         body = resp.json()
         assert body["status"] == "invoice_created", body
-        assert body["amount_xtr"] == 10
         order = h.service.orders.store.get(body["order_id"])
         assert order is not None and order.quote is not None
-        assert order.quote.terms["prompt"] == "a cat in space"
-        assert h.bot.invoices[-1]["prices"][0].amount == 10
+        assert order.quote.terms["resume_prompt"] == "a cat in space"
 
 
 def test_image_generation_secret_missing_leaves_no_order_rows(monkeypatch):

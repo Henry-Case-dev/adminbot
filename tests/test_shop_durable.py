@@ -987,14 +987,17 @@ def test_shop_params_registered_without_fake_defaults():
     assert price is not None and price.type == "int"
     assert tiers is not None and tiers.type == "json"
     assert enabled is not None and enabled.type == "bool"
-    # Отсутствие ключа у товара без стартовой лестницы — не 0: каталог не
-    # подставляет цену. У personality/avatar есть заводские тарифы §16.
+    # SHOP-PRICE-FREE-SEMANTICS-01: отсутствие цены = бесплатно (0), не
+    # выдуманная ненулевая цена и не неявная заводская лестница.
     catalog = ShopCatalog(settings=MappingSettings({}))
-    assert catalog.effective(ProductKey.TASK).price_state.value == "missing"
-    assert catalog.effective(ProductKey.TASK).enabled is True
-    starter = catalog.effective(ProductKey.PERSONALITY)
-    assert starter.price_state.value == "configured"
-    assert starter.has_tiers is True
+    task = catalog.effective(ProductKey.TASK)
+    assert task.price_state.value == "configured"
+    assert task.price_xtr == 0
+    assert task.enabled is True
+    personality = catalog.effective(ProductKey.PERSONALITY)
+    assert personality.price_state.value == "configured"
+    assert personality.price_xtr == 0
+    assert personality.has_tiers is False
 
 
 def test_payload_secret_fails_closed_and_never_leaks(tmp_path, monkeypatch):

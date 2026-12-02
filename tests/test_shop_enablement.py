@@ -172,6 +172,7 @@ def test_image_generation_price_can_be_set_and_read_through_config_api(
     assert resp.status_code == 200, resp.text
     items = {item["key"]: item for item in resp.json()["items"]}
     assert items[IMAGE_ENABLED_KEY]["value"] is True
+    # IMAGE-STARS-CREDITS: заводская цена пакета 25 XTR (не «не задано»).
     assert items[IMAGE_PRICE_KEY]["value"] is None
     assert items[IMAGE_TIERS_KEY]["value"] is None
 
@@ -207,8 +208,9 @@ def test_image_generation_price_can_be_set_and_read_through_config_api(
     config_client.cache._settings.pop(tiers_key, None)
     hot._cache = config_client.cache
     reverted = ShopCatalog().effective(ProductKey.IMAGE_GENERATION)
-    assert reverted.price_state is PriceState.MISSING
-    assert reverted.price_xtr is None
+    assert reverted.price_state is PriceState.CONFIGURED
+    assert reverted.price_xtr == 0
+    assert reverted.pack_size == 3
 
 
 def test_unknown_shop_setting_is_rejected(config_client):

@@ -46,6 +46,7 @@ import tempfile
 import time
 import uuid
 from dataclasses import dataclass, field
+from typing import Any
 from urllib.parse import quote, urlencode, urlsplit
 
 import httpx
@@ -541,7 +542,35 @@ async def image_denial_details(result, chat_id: int | None, *,
     if len(lines) > 1:
         lines.append("Раньше, чем закончатся оба ограничения, генерация "
                      "будет недоступна.")
+    reason = str(getattr(result, "reason", "") or "")
+    if reason in ("budget", "quota_exhausted"):
+        offer = image_credit_offer_note()
+        if offer:
+            lines.append(offer)
     return "\n".join(lines)
+
+
+def image_credit_offer_note() -> str:
+    """IMAGE-STARS-CREDITS: честное предложение пакета при исчерпании.
+
+    Сумма/размер — серверные; при отключённой продаже или невалидной цене
+    предложение не показывается (не обещаем неработающую оплату).
+    """
+    try:
+        from services import image_credits
+        if not image_credits.stars_enabled():
+            return ""
+        state, price = image_credits.pack_price_state()
+        if state == "invalid":
+            return ""
+        pack = image_credits.pack_size()
+        if state == "missing" or price == 0:
+            return (f"Ещё {pack} генераций можно получить бесплатно: "
+                    "/shop buy image_generation")
+        return (f"Ещё {pack} генераций — {price} ★: "
+                "/shop buy image_generation")
+    except Exception:       # pragma: no cover — подсказка не рвёт отказ
+        return ""
 
 
 def image_context_memory_enabled() -> bool:
@@ -888,6 +917,7 @@ _REASON_CLASS_BY_REASON = {
     "timeout": "timeout",
     "network": "network",
     "budget": "budget",
+    "quota_exhausted": "budget",
     "bad_json": "bad_json",
     "bad_b64": "bad_json",
     "no_url": "bad_response",
@@ -2102,6 +2132,82 @@ async def _reserve_or_consume(chat_id: int | None, *, source: str,
     return "reserve", idem_key, "ok"
 
 
+async def _reserve_user_entitlement(db, chat_id: int | None, user_id: int, *,
+                                    source: str,
+                                    message_id: int | None,
+                                    correlation_id: str | None
+                                    ) -> tuple[str, str, str, str]:
+    """IMAGE-STARS-CREDITS-20261107: free/paid резерв + shared budget.
+
+    Возвращает ``(action, idem_key, reason, entitlement_id)`` с той же
+    семантикой, что ``_reserve_or_consume``. Per-user free quota и paid
+    credits живут в durable ``image_credits``; shared провайдерский потолок
+    остаётся в ``worker_budget`` (журналируется как per-user тип, чтобы не
+    расходовать общий per-chat счётчик).
+    """
+    mode, mode_reason = await image_reserve_mode(chat_id)
+    if mode == "legacy":
+        return "legacy", "", mode_reason, ""
+    try:
+        from services import image_credits
+        from services import worker_budget
+        idem_key = build_image_idem_key(
+            chat_id, message_id=message_id, source=source,
+            correlation_id=correlation_id)
+        day = worker_budget.image_day(chat_id) if chat_id is not None \
+            else worker_budget.image_day(None)
+        entitlement = await image_credits.reserve_credit(
+            db, chat_id=int(chat_id or 0), user_id=int(user_id),
+            idem_key=idem_key, day=day,
+            free_limit=image_credits.free_daily_limit())
+    except Exception:
+        logger.warning("[image] entitlement reserve failed — legacy | "
+                       "chat=%s", chat_id)
+        return "legacy", "", "entitlement_unavailable", ""
+    action = str(entitlement.get("action") or "")
+    if action == "deny":
+        return ("deny", idem_key,
+                str(entitlement.get("reason") or "budget"), "")
+    if action == "already":
+        status = str(entitlement.get("status") or "")
+        if status in ("reserved", "committed"):
+            return "already_ok", idem_key, "already", ""
+        return ("deny", idem_key,
+                str(entitlement.get("reason") or "budget"), "")
+    entitlement_id = str(entitlement.get("reservation_id") or "")
+    if not entitlement_id:
+        return "deny", idem_key, "budget", ""
+    try:
+        from services import image_credits
+        from services import worker_budget
+        budget = await worker_budget.reserve_image(
+            None, chat_id=chat_id, idem_key=idem_key, source=source,
+            message_id=message_id,
+            consumption_type=worker_budget.CONSUMPTION_USER_PER_USER)
+    except Exception:
+        from services import image_credits
+        await image_credits.release_credit(
+            db, entitlement_id, error_code="budget_failopen")
+        return "legacy", "", "failopen", ""
+    if budget.reason == "already":
+        from services import image_credits
+        await image_credits.release_credit(
+            db, entitlement_id, error_code="budget_replay")
+        return "already_ok", idem_key, "already", ""
+    if budget.reason == "failopen" or not budget.status:
+        # PG недоступен: техническая shared-квота не учтена, но персональное
+        # право уже durable — генерацию не блокируем (паритет fail-open).
+        return "reserve", idem_key, "ok", entitlement_id
+    if not budget.ok:
+        from services import image_credits
+        await image_credits.release_credit(
+            db, entitlement_id, error_code=str(budget.reason)[:64])
+        reason = (SHARED_BUDGET_REASON if budget.reason == "limit_global"
+                  else "budget")
+        return "deny", idem_key, reason, ""
+    return "reserve", idem_key, "ok", entitlement_id
+
+
 # ── MCA-17 (`image.generate`): deliver-исход §17.1 (REUSE mca-13) ───────────
 # MEDIA_JOB_* (services/media_execution.py) — телеметрия durable-джоб ДРУГОГО
 # пути (worker/транскрипт); здесь не дублируется. Событие — терминал
@@ -2111,6 +2217,7 @@ _IMAGE_REASON_TO_CODE = {
     "empty_prompt": "validation_failed",
     "too_large": "too_many_bytes",
     "budget": "financial_limit_reached",
+    "quota_exhausted": "financial_limit_reached",
     # CFG-02C (§02C.4): shared (технический) потолок — тоже финансовый/
     # capacity-класс, но с отдельной честной причиной (не «квота чата»).
     "shared_budget": "financial_limit_reached",
@@ -2145,10 +2252,34 @@ def _emit_image(outcome: str, *, level: str = "INFO", **fields):
 async def _commit_or_release(idem_key: str, chat_id: int, *,
                              generation_failed: bool,
                              error_code: str = "generation_failed",
-                             delivery_failed: bool = False) -> None:
+                             delivery_failed: bool = False,
+                             entitlement_id: str = "",
+                             entitlement_db=None) -> None:
     """A5 (D7): outcome-связка резерва с исходом генерации
     (commit при успехе / release при сбое; delivery_failed — отдельный флаг).
-    Fail-open: ошибка PG не роняет чат."""
+    Fail-open: ошибка PG не роняет чат.
+
+    IMAGE-STARS-CREDITS: персональный free/paid резерв освобождается при
+    неудаче генерации И при подтверждённой недоставке; списание — только
+    после подтверждённой отправки.
+    """
+    if not idem_key and not entitlement_id:
+        return
+    if entitlement_id:
+        try:
+            from services import image_credits
+            settle_db = entitlement_db if entitlement_db is not None \
+                else _ENTITLEMENT_DB
+            if generation_failed or delivery_failed:
+                await image_credits.release_credit(
+                    settle_db, entitlement_id,
+                    error_code=str(error_code or "delivery_failed")[:64])
+            else:
+                await image_credits.commit_credit(
+                    settle_db, entitlement_id)
+        except Exception:
+            logger.warning("[image] entitlement settle failed — fail-open | "
+                           "chat=%s", chat_id)
     if not idem_key:
         return
     try:
@@ -2191,6 +2322,26 @@ _ARTIFACT_KEEP_DEFAULT = 500
 #: подписи (обратная совместимость контракта не ломается).
 _ARTIFACT_DB: contextvars.ContextVar = contextvars.ContextVar(
     "image_artifact_db", default=None)
+
+#: IMAGE-STARS-CREDITS-20261107: optional runtime DatabaseService для
+#: кредитного ledger. Явный ``db`` вызова приоритетен; этот global — только
+#: fallback для путей без db. None → legacy per-chat квота (fail-open паритет;
+#: платный кредит «из памяти процесса» не выдаётся).
+_ENTITLEMENT_DB: Any = None
+
+
+def set_entitlement_db(db) -> None:
+    """Внедрить durable БД кредитного ledger (bot bootstrap/тесты)."""
+    global _ENTITLEMENT_DB
+    _ENTITLEMENT_DB = db
+
+
+def get_entitlement_db():
+    return _ENTITLEMENT_DB
+
+
+def _entitlement_db(db):
+    return db if db is not None else _ENTITLEMENT_DB
 
 
 @contextlib.contextmanager
@@ -2260,6 +2411,9 @@ class ArtifactProduction:
     correlation_id: str | None = None
     started_at: float = 0.0
     deliverable: bool = False
+    #: IMAGE-STARS-CREDITS-20261107: durable id free/paid резерва; commit
+    #: только после подтверждённой доставки, release при неудаче.
+    entitlement_id: str = ""
 
 
 def artifact_dir() -> pathlib.Path:
@@ -2508,9 +2662,20 @@ async def produce_artifact(bot, chat_id: int, prompt: str, *,
                                     retry_after_seconds=freq.remaining_seconds),
             chat_id=chat_id, source=source, correlation_id=correlation_id,
             started_at=started)
-    action, idem_key, reason = await _reserve_or_consume(
-        chat_id, source=source, message_id=reply_to_message_id,
-        correlation_id=correlation_id)
+    entitlement_db = _entitlement_db(db)
+    entitlement_id = ""
+    if (user_id is not None and chat_id is not None
+            and entitlement_db is not None):
+        # IMAGE-STARS-CREDITS-20261107: персональный free/paid резерв.
+        action, idem_key, reason, entitlement_id = \
+            await _reserve_user_entitlement(
+                entitlement_db, chat_id, int(user_id), source=source,
+                message_id=reply_to_message_id,
+                correlation_id=correlation_id)
+    else:
+        action, idem_key, reason = await _reserve_or_consume(
+            chat_id, source=source, message_id=reply_to_message_id,
+            correlation_id=correlation_id)
     if action == "deny":
         _emit_image("skipped", reason_code=_image_reason_code(reason),
                     chat_id=chat_id)
@@ -2529,9 +2694,10 @@ async def produce_artifact(bot, chat_id: int, prompt: str, *,
         charged = await image_freq_consume(chat_id, user_id, limits=freq.limits)
         if not charged.allowed:
             if action == "reserve":
-                await _commit_or_release(idem_key, chat_id,
-                                         generation_failed=True,
-                                         error_code=FREQ_REASON)
+                await _commit_or_release(
+                    idem_key, chat_id, generation_failed=True,
+                    error_code=FREQ_REASON, entitlement_id=entitlement_id,
+                    entitlement_db=entitlement_db)
             _emit_image("skipped", reason_code="cooldown", chat_id=chat_id)
             return ArtifactProduction(
                 result=GenerationResult(
@@ -2550,7 +2716,8 @@ async def produce_artifact(bot, chat_id: int, prompt: str, *,
     if not result.ok:
         await _commit_or_release(
             idem_key, chat_id, generation_failed=True,
-            error_code=str(result.reason or "generation_failed")[:64])
+            error_code=str(result.reason or "generation_failed")[:64],
+            entitlement_id=entitlement_id, entitlement_db=entitlement_db)
         _emit_image("failed", reason_code=_image_reason_code(result.reason),
                     chat_id=chat_id,
                     duration_ms=int((time.monotonic() - started) * 1000))
@@ -2569,7 +2736,7 @@ async def produce_artifact(bot, chat_id: int, prompt: str, *,
     return ArtifactProduction(
         result=result, artifact=artifact, chat_id=chat_id, idem_key=idem_key,
         source=source, correlation_id=correlation_id, started_at=started,
-        deliverable=True)
+        deliverable=True, entitlement_id=entitlement_id)
 
 
 async def deliver_artifact(bot, production: ArtifactProduction, *,
@@ -2604,7 +2771,9 @@ async def deliver_artifact(bot, production: ArtifactProduction, *,
     if bot is None:
         await _commit_or_release(production.idem_key, chat_id,
                                  generation_failed=False,
-                                 delivery_failed=True)
+                                 delivery_failed=True,
+                                 entitlement_id=production.entitlement_id,
+                                 entitlement_db=_entitlement_db(db))
         _emit_image("failed", reason_code="delivery_unknown", chat_id=chat_id,
                     duration_ms=int((time.monotonic() - started) * 1000))
         return GenerationResult(ok=False, reason="no_bot",
@@ -2632,7 +2801,9 @@ async def deliver_artifact(bot, production: ArtifactProduction, *,
                        chat_id, type(exc).__name__)
         await _commit_or_release(production.idem_key, chat_id,
                                  generation_failed=False,
-                                 delivery_failed=True)
+                                 delivery_failed=True,
+                                 entitlement_id=production.entitlement_id,
+                                 entitlement_db=_entitlement_db(db))
         _emit_image("failed", reason_code="delivery_unknown", chat_id=chat_id,
                     duration_ms=int((time.monotonic() - started) * 1000))
         return GenerationResult(ok=False, reason="send_failed",
@@ -2640,7 +2811,9 @@ async def deliver_artifact(bot, production: ArtifactProduction, *,
                                 media_artifact=artifact)
     # Подтверждённая отправка → ровно один commit (расход уже состоялся).
     await _commit_or_release(production.idem_key, chat_id,
-                             generation_failed=False, delivery_failed=False)
+                             generation_failed=False, delivery_failed=False,
+                             entitlement_id=production.entitlement_id,
+                             entitlement_db=_entitlement_db(db))
     receipt_id = None
     if artifact is not None and message_id is not None:
         try:

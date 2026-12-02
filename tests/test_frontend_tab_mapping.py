@@ -209,7 +209,7 @@ class TestTabMappingAudit:
         assert len(pc._TAB_BY_GROUP) == 121
         assert len(GROUPS) == 123
         # EPIC-SHOP-01: +16 (15 shop.products.* + 1 SHOP_PAYLOAD_SECRET).
-        assert len(pc.REGISTRY) == 695
+        assert len(pc.REGISTRY) == pc.EXPECTED_REGISTRY_SIZE
 
 
 class TestModuleTabs:

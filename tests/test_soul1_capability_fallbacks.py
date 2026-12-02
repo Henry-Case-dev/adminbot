@@ -466,7 +466,8 @@ async def test_budget_lifecycle_once_per_intent(monkeypatch):
 
     async def spy_commit(idem_key, chat_id, *, generation_failed,
                          error_code="generation_failed",
-                         delivery_failed=False):
+                         delivery_failed=False,
+                         entitlement_id="", entitlement_db=None):
         events.append(("commit" if not generation_failed else "release",
                        bool(delivery_failed)))
 

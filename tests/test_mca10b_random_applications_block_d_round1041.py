@@ -270,7 +270,7 @@ def test_blockE_catalog_random_uses_keys():
     # снята) → 581/119/117/22.
     # QND-NONDET (10.11.2026): +32 REGISTRY / +2 GROUPS / +2 mapped (группы
     # limits_qnd|limits_qnd_nostalgia на существующих вкладках), TAB_RULES 22.
-    assert len(pc.REGISTRY) == 695
+    assert len(pc.REGISTRY) == pc.EXPECTED_REGISTRY_SIZE
     assert len(pc.GROUPS) == 123
     assert len(pc._TAB_BY_GROUP) == 121
     assert len(pc.TAB_RULES) == 23
@@ -323,7 +323,7 @@ def test_blockE_f8_check_green_and_baselines():
     assert "695" in res.stdout
     fx = json.loads((ROOT / "tests/fixtures/round1025/f8_baseline.json")
                     .read_text(encoding="utf-8"))
-    assert fx["counts"]["REGISTRY"] == 695
+    assert fx["counts"]["REGISTRY"] == pc.EXPECTED_REGISTRY_SIZE
     assert fx["counts"]["GROUPS"] == 123
     assert fx["counts"]["TAB_BY_GROUP"] == 121
     assert fx["counts"]["TAB_RULES"] == 23
@@ -336,7 +336,7 @@ def test_blockE_f8_check_green_and_baselines():
     assert fx["counts"]["delta"] == 294
     cb = json.loads((ROOT / "tests/fixtures/round1025/catalog_baseline.json")
                     .read_text(encoding="utf-8"))
-    assert len(cb["registry_keys"]) == 695
+    assert len(cb["registry_keys"]) == pc.EXPECTED_REGISTRY_SIZE
     for key in ("memory.random_uses_belief_review",
                 "memory.random_uses_ui_visualization"):
         assert key in cb["registry_keys"]

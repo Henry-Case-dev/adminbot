@@ -29,11 +29,13 @@ from typing import Any, Mapping, Protocol
 from services import shop_catalog
 from services.shop_catalog import (
     OfferContext,
+    PAYLOAD_PASSTHROUGH_PRODUCTS,
     ProductKey,
     SlotKind,
     TARGET_SCOPED_PRODUCTS,
     ViewerContext,
     normalize_image_target,
+    normalize_product_payload,
     normalize_target_params,
 )
 
@@ -202,6 +204,11 @@ class ShopContextProvider:
             # существующий image_generation, каталог текст не обрезает.
             params = normalize_image_target(target, chat_id=chat_id)
             return params, params is not None
+        if product_key in PAYLOAD_PASSTHROUGH_PRODUCTS:
+            # B3: описание/MediaRef не обрезаются 256-символьным лимитом
+            # чувствительных grant-params; payload сохраняется целиком.
+            params = normalize_product_payload(target, chat_id=chat_id)
+            return params, True
         params = normalize_target_params(target, chat_id=chat_id)
         if product_key in TARGET_SCOPED_PRODUCTS:
             # Sensitive grant kinds требуют непустой типизированный target;
@@ -267,6 +274,8 @@ class ShopContextProvider:
                             params["reply_to_message_id"] = int(reply)
                 else:
                     raw = quote.terms.get("params")
+                    if not isinstance(raw, Mapping):
+                        raw = quote.terms.get("payload")
                     if isinstance(raw, Mapping):
                         params = dict(raw)
         origin_chat = order.origin_chat_id

@@ -166,7 +166,7 @@ class TestFrozenInvariants:
         # union (15 shop.products.* + SHOP_PAYLOAD_SECRET) → 692; +3
         # shop.products.image_generation.* → 695; GROUPS/табы in-place
         # (123/121/23). FIXTURE переснят тем же reissue.
-        assert len(pc.REGISTRY) == FIXTURE["counts"]["REGISTRY"] == 695
+        assert len(pc.REGISTRY) == FIXTURE["counts"]["REGISTRY"] == pc.EXPECTED_REGISTRY_SIZE
         assert len(pc.GROUPS) == FIXTURE["counts"]["GROUPS"] == 123
         assert len(pc._TAB_BY_GROUP) == \
             FIXTURE["counts"]["TAB_BY_GROUP"] == 121
@@ -218,7 +218,7 @@ class TestRegistry:
         # SOUL-1 mobile-prompts (2026-10-16): +1 (L1 Planner) → 572.
         # P0-FACTCHECK §6.3 (FC-06C): −2 (TEMPORAL_FRESHNESS_*) → 586.
         # EVOL-031 (30.10.2026): −5 (Exact Match Cache / direct_dedup) → 581.
-        assert len(rows) == 695
+        assert len(rows) == pc.EXPECTED_REGISTRY_SIZE
         assert [r["internal_key"] for r in rows] == sorted(_registry_keys())
         assert all(v != "" for r in rows for v in r.values())
         assert len(rows[0]) == len(gen.TSV_COLUMNS) == 23
@@ -243,7 +243,8 @@ class TestRegistry:
         # FIXTURE-дельта переснята PIN-SWEEP-695 (было 267 → 294): к дельте
         # добавились 16 EPIC-SHOP-01 + 3 shop-enablement + 8 social/service
         # ключей; ни один снятый ключ в дельту не входил (inventory 10.14).
-        assert len(delta) == 294
+        # IMAGE-STARS-CREDITS v56: +5 ключей пакета/квоты → delta 299.
+        assert len(delta) == 299
         new_rows = {r["internal_key"] for r in _read_registry_rows()
                     if r["status"] == "new"}
         assert new_rows == delta
@@ -341,8 +342,9 @@ class TestRegistry:
         # (+11 PG-only порогов/бюджетов уроков).
         # PIN-SWEEP-695 (02.12.2026): reissue под 695/294 (shop union +16,
         # shop enablement +3, social/service +8; TSV/screen-map/meta
-        # переэмитированы генератором, --check OK 695 == REGISTRY).
-        assert "695" in meta and "411" in meta and "294" in meta
+        # переэмитированы генератором).
+        # IMAGE-STARS-CREDITS v56: reissue под 700/299 (+5 ключей).
+        assert "700" in meta and "411" in meta and "299" in meta
         from config.settings import APP_VERSION
         assert APP_VERSION in meta
 
@@ -362,7 +364,7 @@ class TestScreenMap:
         # SOUL-1 mobile-prompts (2026-10-16): санкционированная Δ +1 → 572.
         # P0-FACTCHECK §6.3 (FC-06C): санкционированная Δ −2 → 586.
         # EVOL-031 (30.10.2026): санкционированная Δ −5 → 581.
-        assert len(keys) == 695
+        assert len(keys) == pc.EXPECTED_REGISTRY_SIZE
 
     def test_no_empty_new_screen(self):
         text = (ROOT / "plans/docs/screen-map-round1025.md").read_text(encoding="utf-8")
