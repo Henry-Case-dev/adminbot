@@ -272,7 +272,7 @@ base-red. Новых падений нет.
 
 - Новые/обновлённые (store+v55 guard, intent, lifecycle с
   recovery/delivery/guard, intake с concurrency/price/cleanup, effects с
-  pending, handlers): **82 passed**.
+  pending, handlers): **83 passed**.
 - Регрессия (shop core/enablement/web/durable/image/ui/union, database,
   action_runtime ×6, action_grants, action_control): **520 passed, 1 failed** —
   тот же pre-existing base-red `assert 55 == 52` в
@@ -285,8 +285,10 @@ base-red. Новых падений нет.
 - Product commits: `1a0f8cd9ee79a1073ede72851f37df96d795c6ae`
   (`fix(shop): vote delivery after action, restart recovery, confirm claim`)
   + `3a9e4aa90bb50d8228e495b309e1bf99d4de69ac`
-  (`fix(shop): handle claim progression during stale-confirm reset`);
-  final product head `3a9e4aa90bb50d8228e495b309e1bf99d4de69ac`.
+  (`fix(shop): handle claim progression during stale-confirm reset`)
+  + `d014033e42b8c1e294afed548bc6ad3acf8a3adf`
+  (`fix(shop): settle expired role with undelivered order`);
+  final product head `d014033e42b8c1e294afed548bc6ad3acf8a3adf`.
 - Evidence (этот файл) — отдельный docs-коммит поверх product.
 - Live Telegram (реальный send_poll/stopPoll/restrict/ban/delete, реальные
   Stars) не выполнялся: проверено fake-ботом + реальными SQLite/orders/grants/
