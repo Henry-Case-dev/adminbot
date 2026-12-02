@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T08:30:00Z",
+  "updated": "2026-12-04T08:45:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -17859,6 +17859,20 @@
         "rollback": "git checkout -B release/2.58.295 8649885242bb0c14ace74ef5bb09c499a94a9d35 && systemctl restart admin_bot (code-only; no DB change)",
         "notes": "No DB backup was made deliberately: the release writes no schema/data and an 8 GB copy would violate P0-PROD-DISK-01. Real Stars purchase not executed (no secret, no owner price) — expected fail-closed, not an untested risk.",
         "result": "Production runs 2.58.295: shop settings/price surface enabled by default, source-first evidence policy shipped, registry 695, schema 53, settings/env untouched. The internal payload secret is now provisioned; paid checkout is technically open but no unfinished product can be sold (price/executor fail-closed) and all shop tables are empty."
+      },
+      "deployed": {
+        "prod_commit": "47d399e2257c8e152bd80a901960d116de2223a0",
+        "product_commit": "47d399e2257c8e152bd80a901960d116de2223a0",
+        "version": "2.58.295",
+        "health": "local and public https://admin-bot.duckdns.org /healthz 200 with version 2.58.295; /api/status bot.version=2.58.295, state=polling",
+        "unit": "active/running, NRestarts=0, PID 2880684; later restarted for secret provisioning with MainPID 2889784, NRestarts=0",
+        "schema": "user_version stays 53; schema_migrations one 53/shop_durable_v53 row; 5 shop tables / 10 indexes; no v54 row; restart journal migrations start/complete user_version=53 pending=[] total 0.0s",
+        "shop_wiring": "registry 695 via admin config; shop.products.image_generation.enabled=true, price/tiers null; SHOP_PAYLOAD_SECRET was absent at deploy and provisioned 2026-12-04 05:41 UTC (43 chars, .env 600, not exposed); catalog checkout open/paid=true but unfinished products closed by executor or price; all five shop tables 0 rows; 5 shop + 3 action-control routes in OpenAPI",
+        "journal": "new PID 213 lines: ERROR 0, CRITICAL 0, Traceback 0, ImportError 0, client-closed 0, HTTP 500 0, migration v54 0; baseline old PID 187 ERROR/1 CRITICAL/31 Traceback; secret restart 172 lines, 0 errors/tracebacks/ImportError/500",
+        "disk": "39G/99G free before and after (59%); disk audit 19.8 GiB (db_backup 7.1, deploy_backup 12.7 count=2 keep=2); cleanup --apply deleted=0 bytes_freed=0",
+        "settings": "bot_settings 566 rows, md5 f7859316ed6c316a9b4e05eef171d7a7, max(updated_at) 2026-12-02 03:24:31+00 unchanged pre/post; .env unchanged except the added secret, 600",
+        "live_shop": "live /shop in «Тестовая» at 18:09 returned a technical text list (internal ids personality/task/moderation/personality_vote/avatar/image_generation, \"цена не настроена\", \"исполнитель недоступен\", \"/shop buy <товар> [часы] [user_id=…]\") — confirmed UX defect, native panel and price semantics are being replaced. Source-reader live check passed: EVIDENCE_POLICY_DECIDED required_caps=source_code, TOOL_CALL_START read_source_code, read_source_verified selected, output 2181 delivered, coverage 1.0, no L1_CAPABILITY_REJECTED.",
+        "result": "Production 2.58.295 is healthy with schema 53, registry 695, source-first evidence policy live and the internal payload secret provisioned. Shop paid checkout is technically open but no unfinished product can be sold (missing executor/price); the live /shop UX is still the old technical text list and is being replaced. The shop functional epic is not complete."
       }
     },
     "release_2_58_296": {
