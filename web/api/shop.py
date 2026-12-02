@@ -218,6 +218,11 @@ def _map_web_payload(target: Any) -> Any:
         mapped["text"] = mapped["request"]
     if "avatar_name" in mapped and "description" not in mapped:
         mapped["description"] = mapped["avatar_name"]
+    if ("avatar_name" in mapped and "file_id" not in mapped
+            and "asset_id" not in mapped and "media_ref" not in mapped):
+        # Legacy web avatar field carried the Telegram/server-side image id;
+        # the merged avatar executor needs a real media reference.
+        mapped["file_id"] = mapped["avatar_name"]
     return mapped
 
 
@@ -902,8 +907,9 @@ async def _create_order_quote(
                 _map_web_payload(target), chat_id=chat_id)
             if normalized_target is None:
                 return None, "payload_invalid", None
-            if chat_id is not None and "chat_id" not in normalized_target:
-                normalized_target["chat_id"] = int(chat_id)
+            # The real provider decides the order scope (GLOBAL products such
+            # as avatar have no chat scope); bind the payload chat only after
+            # the provider context is known, below.
         elif spec.key is ProductKey.IMAGE_GENERATION:
             # Prompt — свободный текст, а не 256-символьный typed param:
             # не обрезаем его искусственной квотой; сервер проверяет только
@@ -943,6 +949,13 @@ async def _create_order_quote(
         # добавляем типизированные params для grants. Флаг target_available
         # провайдера НЕ подменяем: если он говорит «цель недоступна», продажа
         # отклоняется до оплаты (image_generation проверяет сам prompt).
+        if spec.key.value in _PAYLOAD_PRODUCTS:
+            if context.chat_id is not None:
+                normalized_target["chat_id"] = int(context.chat_id)
+            else:
+                # GLOBAL lane: the payload belongs to the origin chat, but the
+                # checked order scope has no chat id, so no claim is frozen.
+                normalized_target.pop("chat_id", None)
         context = replace(context, target=normalized_target)
 
     try:

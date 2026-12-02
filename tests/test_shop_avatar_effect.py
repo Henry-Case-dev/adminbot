@@ -387,7 +387,7 @@ async def test_migration_creates_avatar_tables_and_is_idempotent(tmp_path):
         names = [r[0] for r in await cursor.fetchall()]
         assert names == ["shop_avatar_events", "shop_avatar_sessions"]
         # Repeat step: additive no-op, no data loss.
-        await service._migrate_shop_avatar_v56()
+        await service._migrate_shop_avatar_v57()
         store = SQLiteAvatarStore(path)
         store.ensure_schema()
         with sqlite3.connect(path) as conn:

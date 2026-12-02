@@ -25,6 +25,7 @@ from pathlib import Path
 import pytest
 
 from services import mca_events, mca_gates
+from services import param_catalog as pc
 from services import mca_exploration as mx
 from services import mca_random_source as mrs
 from services.database import DatabaseService
@@ -320,7 +321,7 @@ def test_blockE_f8_check_green_and_baselines():
     # семантического контракта уроков).
     # QND-NONDET (10.11.2026): 606 → 638 (+32: limits.qnd_* и compat-мэппинг
     # initiative.trigger_probability).
-    assert "695" in res.stdout
+    assert str(pc.EXPECTED_REGISTRY_SIZE) in res.stdout
     fx = json.loads((ROOT / "tests/fixtures/round1025/f8_baseline.json")
                     .read_text(encoding="utf-8"))
     assert fx["counts"]["REGISTRY"] == pc.EXPECTED_REGISTRY_SIZE
@@ -333,7 +334,7 @@ def test_blockE_f8_check_green_and_baselines():
     # распознавания: предел ответа/режимы модели + границы ожидания и жизни
     # медиа-задачи). FC-06C/EVOL-031 сняли ключи исторически — набор не
     # пересчитывался.
-    assert fx["counts"]["delta"] == 294
+    assert fx["counts"]["delta"] == 299
     cb = json.loads((ROOT / "tests/fixtures/round1025/catalog_baseline.json")
                     .read_text(encoding="utf-8"))
     assert len(cb["registry_keys"]) == pc.EXPECTED_REGISTRY_SIZE

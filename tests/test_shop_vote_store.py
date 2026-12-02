@@ -210,24 +210,29 @@ def test_checkout_session_is_bound_to_user_and_chat(tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_v55_without_v54_directives_fails_closed(tmp_path, monkeypatch):
-    """Сборка, применившая v55 без v54, не должна молча пропустить v54."""
-    import sys
-    import types
+async def test_v55_without_v54_directives_fails_closed(tmp_path):
+    """Сборка, применившая v55 без v54, не должна молча пропустить v54.
 
-    import services.database as database_module
-
+    Assembly 2.58.297: the guard reads the real owner constant
+    (``ACTION_DIRECTIVES_TABLE``), so the database is built to the real bad
+    state — v55 marker without the v54 directives table.
+    """
     path = str(tmp_path / "v55-no-v54.db")
     db = DatabaseService(path)
     await db.initialize()
     await db.close()
 
-    stub = types.ModuleType("services.managed_directives")
-    stub.DIRECTIVES_TABLE = "managed_directives"
-    monkeypatch.setitem(sys.modules, "services.managed_directives", stub)
-    monkeypatch.setattr(
-        database_module.DatabaseService, "_directives_module_available",
-        staticmethod(lambda: True))
+    raw = sqlite3.connect(path)
+    try:
+        raw.execute("DROP TABLE IF EXISTS action_directive_audit")
+        raw.execute("DROP TABLE IF EXISTS action_directive_events")
+        raw.execute("DROP TABLE IF EXISTS action_directive_steps")
+        raw.execute("DROP TABLE IF EXISTS action_directives")
+        raw.execute("PRAGMA user_version = 55")
+        raw.commit()
+    finally:
+        raw.close()
+
     reopened = DatabaseService(path)
     try:
         with pytest.raises(RuntimeError, match="v54"):
@@ -238,7 +243,7 @@ async def test_v55_without_v54_directives_fails_closed(tmp_path, monkeypatch):
     # Когда таблица v54 существует, старт проходит (guard не мешает).
     raw = sqlite3.connect(path)
     try:
-        raw.execute("CREATE TABLE IF NOT EXISTS managed_directives (id TEXT)")
+        raw.execute("CREATE TABLE IF NOT EXISTS action_directives (id TEXT)")
         raw.commit()
     finally:
         raw.close()

@@ -42,8 +42,8 @@ logger = logging.getLogger(__name__)
 
 #: Migration step version.  The release assembler renumbers this step so it
 #: runs after the personality/directive candidates (v54/v55).  The DDL itself
-#: is additive and version-independent.
-AVATAR_SCHEMA_VERSION = 56
+#: Assembled release 2.58.297: standalone v56 was renumbered to v57.
+AVATAR_SCHEMA_VERSION = 57
 
 SHOP_AVATAR_SESSIONS_TABLE = "shop_avatar_sessions"
 SHOP_AVATAR_EVENTS_TABLE = "shop_avatar_events"

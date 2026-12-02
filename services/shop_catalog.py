@@ -728,13 +728,13 @@ def normalize_product_payload(target: Any, *, chat_id: int | None) -> dict | Non
         return None
     result: dict[str, Any] = {}
     # Свободный текст: первый непустой алиас фиксируется как ``text``.
+    # Avatar carries only a server-side media reference; personality/task
+    # require text and are checked explicitly by the caller.
     for key in ("text", "source_text", "core_text", "description", "prompt"):
         value = target.get(key)
         if isinstance(value, str) and value.strip():
             result["text"] = value
             break
-    if "text" not in result:
-        return None
     for key in ("file_id", "asset_id", "mime_type"):
         value = target.get(key)
         if value is None:
@@ -759,6 +759,19 @@ def normalize_product_payload(target: Any, *, chat_id: int | None) -> dict | Non
             result["media_ref"] = dict(media_ref.as_dict())
         else:
             return None
+    # Avatar source provenance (kept verbatim so the executor's restart/
+    # restore audit sees the real origin and message, not a default).
+    origin = target.get("origin")
+    if origin is not None:
+        if not isinstance(origin, str) or not origin.strip():
+            return None
+        result["origin"] = origin.strip()
+    message_id = target.get("message_id")
+    if message_id is not None:
+        if isinstance(message_id, bool) or not isinstance(message_id, int) \
+                or message_id <= 0:
+            return None
+        result["message_id"] = int(message_id)
     # A typed execution plan is accepted as produced by the existing
     # LLM/action runtime; the durable directive engine validates its shape.
     for key in ("plan", "steps", "trigger", "limits", "targets",
@@ -988,10 +1001,15 @@ class ShopCatalog:
             # authorize an arbitrary target. Sell only when the typed target
             # is present; otherwise explicitly unavailable.
             reasons.append(UnavailableReason.TARGET_UNAVAILABLE)
-        if (spec.key in PAYLOAD_PASSTHROUGH_PRODUCTS and context.target
-                and normalize_product_payload(
-                    context.target, chat_id=context.chat_id) is None):
-            reasons.append(UnavailableReason.TARGET_UNAVAILABLE)
+        if spec.key in PAYLOAD_PASSTHROUGH_PRODUCTS and context.target:
+            payload = normalize_product_payload(
+                context.target, chat_id=context.chat_id)
+            # personality/task are text-driven; avatar is media-reference
+            # driven and legitimately has no text.
+            if payload is None or (
+                    spec.key in (ProductKey.PERSONALITY, ProductKey.TASK)
+                    and not str(payload.get("text") or "").strip()):
+                reasons.append(UnavailableReason.TARGET_UNAVAILABLE)
         if not context.executor_available:
             reasons.append(UnavailableReason.EXECUTOR_UNAVAILABLE)
 
@@ -1130,7 +1148,11 @@ class ShopCatalog:
         if offer.product.key in PAYLOAD_PASSTHROUGH_PRODUCTS:
             payload = normalize_product_payload(
                 context.target, chat_id=context.chat_id)
-            if context.target and payload is None:
+            if context.target and (
+                    payload is None
+                    or (offer.product.key in (ProductKey.PERSONALITY,
+                                              ProductKey.TASK)
+                        and not str(payload.get("text") or "").strip())):
                 raise OfferUnavailable(offer.product.key.value,
                                        (UnavailableReason.TARGET_UNAVAILABLE,))
             if payload is not None:

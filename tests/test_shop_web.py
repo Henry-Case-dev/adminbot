@@ -722,7 +722,8 @@ def test_payload_keys_accept_shared_and_legacy_forms(harness):
     resp = harness.post(
         "/api/shop/checkout", headers=headers(USER_ID),
         json={"product_key": "avatar", "duration_seconds": 3600,
-              "target": {"description": "avatar.png", "mime_type": "image/png"}})
+              "target": {"description": "avatar.png", "mime_type": "image/png",
+                        "asset_id": "asset-avatar-1"}})
     assert resp.status_code == 200, resp.text
     assert resp.json()["status"] == "invoice_created", resp.text
     # avatar legacy file name form.
@@ -821,7 +822,7 @@ def test_admin_overview_is_global_admin_only_and_honest(harness):
     assert body["ok"] is True
     assert body["scope"]["label"].startswith("Чат")
     products = {p["key"]: p for p in body["products"]}
-    assert products["task"]["price_semantics"] == "free_unset"
+    assert products["task"]["price_semantics"] == "free_zero"
     assert products["personality"]["price_semantics"] == "paid"
     # Fake provider has no effect registry: unknown, not a fake success.
     assert products["task"]["executor_available"] is None

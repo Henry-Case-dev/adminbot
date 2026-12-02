@@ -103,7 +103,7 @@ def test_grep_audit_counts_are_stable():
     # SMART-EXECUTION-RELIABILITY-01 (S13–S16, H и вспомогательные модули):
     # фактических файлов под аудитом 323 (пин 312 честно падал на ветке,
     # см. §5 docs/prompt-versioning-contract.md).
-    assert files == 352, (
+    assert files == 364, (
         f"файлов под аудитом {files}: обновите §5 контракта и этот пин")
     assert files < pr._AUDIT_TREE_MAX_FILES, (
         "потолок _AUDIT_TREE_MAX_FILES срезает обход — «294 файла» тогда "
@@ -131,16 +131,16 @@ def test_grep_audit_counts_are_stable():
     # в allowlist с причиной) и `FACTCHECK_SUBJECT_SYSTEM_PROMPT` (S13,
     # зарегистрирован блоком `factcheck.subject`): 76 → 78 кандидатов,
     # после allowlist 75 → 76, вне реестра 0. Файлов под аудитом 312 → 323.
-    # SHOP-EXEC (2.58.297): +4 service modules (shop_*) and +1 declared
-    # candidate (SHOP_TASK_PLAN_SYSTEM_PROMPT, closed by block shop.task_plan);
-    # the file/candidate pins below are moved to the actual candidate tree
-    # (352/82/80). The old 323/78/76 pin was already red on the 2.58.296 base.
-    assert len(every) == 82, (
+    # SHOP-EXEC (2.58.297) assembly: shop modules from all four candidates
+    # plus two declared prompts (SHOP_TASK_PLAN_SYSTEM_PROMPT and
+    # shop_moderation_intent._SYSTEM_PROMPT); measured on the assembled tree:
+    # 364 files / 83 candidates / 81 closed / 2 allowlist / 0 outside.
+    assert len(every) == 83, (
         f"кандидатов {len(every)}: обновите §5 контракта и этот пин")
     assert len(every) - len(after_allowlist) == 2, (
         "кандидатов в allowlist "
         f"{len(every) - len(after_allowlist)}: обновите §5 и этот пин")
-    assert len(after_allowlist) == 80, (
+    assert len(after_allowlist) == 81, (
         f"закрыто code_source {len(after_allowlist)}: обновите §5 и этот пин")
     assert outside == [], (
         "кандидаты вне реестра: " + repr(outside))

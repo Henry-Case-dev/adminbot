@@ -3415,7 +3415,11 @@ class DatabaseService:
             from services import managed_directives
         except Exception:      # pragma: no cover — module present but broken
             return
-        table = str(getattr(managed_directives, "DIRECTIVES_TABLE", "") or "")
+        # The v54 owner module names its table ``ACTION_DIRECTIVES_TABLE``;
+        # keep the legacy alias only for older standalone stubs.
+        table = str(
+            getattr(managed_directives, "ACTION_DIRECTIVES_TABLE", "")
+            or getattr(managed_directives, "DIRECTIVES_TABLE", "") or "")
         if not table:
             return
         cursor = await self.db.execute(

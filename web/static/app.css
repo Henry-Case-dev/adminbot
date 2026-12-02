@@ -10477,7 +10477,7 @@ body > .sticky-save[data-save-panel] {
 .shop-table__actions { display:flex; flex-direction:column; gap:4px; align-items:flex-end; }
 .shop-filters { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px; }
 .shop-filters .field { flex:1 1 140px; min-width:0; }
-.shop-details { margin:-4px 0 4px; padding:10px 12px; border:1px solid var(--surface-border); border-top:0; border-radius:0 0 10px 10px; background:rgba(9,13,23,.3); font-size:11.5px; display:flex; flex-direction:column; gap:4px; }
+.shop-details { margin:0 0 4px; padding:10px 12px; border:1px solid var(--surface-border); border-top:0; border-radius:0 0 10px 10px; background:rgba(9,13,23,.3); font-size:11.5px; display:flex; flex-direction:column; gap:4px; }
 .shop-details > div { display:flex; gap:8px; justify-content:space-between; flex-wrap:wrap; }
 .shop-details span { color:var(--text-2); }
 .shop-details code { font-size:10.5px; color:var(--text-3); word-break:break-all; }

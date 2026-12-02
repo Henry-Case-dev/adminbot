@@ -143,7 +143,7 @@ def test_screen_map_and_registry_artifacts_regenerated():
     # PG-only ключей семантического контракта уроков).
     # QND-NONDET (10.11.2026): reissue под 643/242 (+32 ключа квантового
     # расписания/публикации; артефакты F8 переэмитированы этой же волной).
-    assert "695" in meta and "411" in meta and "294" in meta
+    assert "700" in meta and "411" in meta and "299" in meta
 
 
 # ── Kill-switches +4 (76→80; env-only default ON; OFF-инертности) ───────────

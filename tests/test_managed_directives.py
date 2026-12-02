@@ -119,7 +119,11 @@ async def test_migration_adds_directives_schema_v54(tmp_path):
     try:
         cursor = await service.db.execute("PRAGMA user_version")
         row = await cursor.fetchone()
-        assert int(row[0]) == md.DIRECTIVES_SCHEMA_VERSION
+        # Assembly 2.58.297: v54 is followed by v55/v56/v57; the directives
+        # step itself is still applied exactly once at its own version.
+        head = max(step.version for step in DatabaseService.migration_steps())
+        assert int(row[0]) == head
+        assert md.DIRECTIVES_SCHEMA_VERSION == 54
         cursor = await service.db.execute(
             "SELECT name FROM sqlite_master WHERE type='table'")
         names = {str(r["name"]) for r in await cursor.fetchall()}
