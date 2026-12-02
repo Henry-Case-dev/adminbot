@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T17:55:00Z",
+  "updated": "2026-12-04T18:10:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -18065,7 +18065,7 @@
       "migration_order": "v54 live -> v55 moderation -> v56 credits -> v57 avatar"
     },
     "release_2_58_297": {
-      "status": "REVIEW",
+      "status": "APPROVED_FOR_DEPLOY",
       "base": "3d0c0fce0bd2ccd2ea75c552893cfbe74577769f",
       "base_version": "2.58.296 (v54 live)",
       "candidates": {
@@ -18080,13 +18080,16 @@
       "version": "2.58.297 in the existing bump set; reverse substitution",
       "registry": "700 with regenerated fixtures (commercial)",
       "assignment": {
-        "role": "Reviewer",
-        "session": "ses_dc9bf9774ffeDRCgpswDo4QQmo",
-        "state": "in_progress",
-        "scope": "independent review of ce28a2943/tree 46edcbd2: exact candidate, conflict resolutions, migration order/idempotence, version/registry, behavioral spot-checks, tests vs base, rollback"
+        "role": "DevOps",
+        "session": "PENDING",
+        "state": "pending",
+        "scope": "deploy ce28a2943/tree 46edcbd2; version 2.58.297; schema v54->v55->v56->v57; pre-migration backup/retention; registry 700; health/identity; journal/routes; settings/env unchanged; no real charges; disk audit/cleanup; rollback stance after v57"
       },
       "review": {
-        "verdict": "PENDING"
+        "verdict": "APPROVED_FOR_DEPLOY",
+        "commit": "0c71bf462",
+        "artifact": "plans/reports/release-2.58.297-review.md",
+        "result": "Exact candidate ce28a2943/tree 46edcbd2, base 3d0c0fce0 ancestor, 128 files +24661/-1054, no reports in product, evidence only 92983c61b. Migrations independent: fresh->57 no dup; prod-like v54 with directive/marker data -> 55/56/57 once, data preserved, second initialize no-op; v52->57; v55 without v54 fail-closed RuntimeError; v57 additive. Conflicts verified: v54->v55 shop_votes_v55->v56 image_credits_v56->v57 shop_avatar_v57, v52/v53 untouched, guard ACTION_DIRECTIVES_TABLE; commercial price authority; both normalizers and terms payload/target; one service/worker/queue/registry, 6 effects; routers panel->shop->votes->avatar; prompts shop.task_plan/shop.moderation.intent pins, EVOL-018 364/83/81/2/0 outside; version 2.58.297; registry 700 CHECK OK. Behavior: avatar payload file_id/asset_id/media_ref; personality/task frozen target + activation term; vote durable PUBLISHING/restart/confirm/quorum strict yes>no; credits idempotent grant/atomic reserve/commit/release/refund freeze; panel sp:bal ledger; web NULL/0/tiers free no invoice. Tests: shop 466 (release 8), prompts/EVOL 24, routes/registry 29, node SHOP-UI-OK; changed tests 48F/2147P vs base 49F/1888P, 1 fixed, 0 new; compileall/diff clean. UI Playwright 390/768/1280 + independent Browser Use 390, no overflow/pageerror. Non-blocking: N-01 web balance credits_available=false; N-02 NULL/0 package price allows unlimited free packages (owner NULL=free decision); N-03 web admin legacy image price key vs canonical billing key; N-04 worker starts before vote effects (safe today, fragile)."
       },
       "delivery": {
         "state": "PENDING"
