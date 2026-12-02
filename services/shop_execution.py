@@ -53,6 +53,9 @@ SHOP_EXECUTE_TIMEOUT_SECONDS = 30.0
 SHOP_EXECUTE_STALE_SECONDS = 60
 SHOP_EXECUTE_RECOVERY_SECONDS = 30.0
 SHOP_EXECUTE_SWEEP_SECONDS = 300.0
+#: IMAGE-STARS-CREDITS: зависший free/paid резерв старше порога освобождается
+#: штатной maintenance-сверкой (не второй планировщик).
+IMAGE_CREDIT_STALE_SECONDS = 900
 CHECKPOINT_EFFECT_STARTED = "effect_started"
 CHECKPOINT_EFFECT_DONE = "effect_done"
 #: Ссылка на доставленный артефакт в терминальном cursor'е: recovery берёт из
@@ -291,6 +294,7 @@ class ShopOrderExecuteWorker:
         self._grants = grants
         self._effects = effects
         self._jobs = TaskJobStore(db)
+        self._db = db
         self._poll_seconds = max(0.05, float(poll_seconds))
         self._batch = max(1, int(batch))
         self._timeout = max(0.1, float(timeout_seconds))
@@ -384,7 +388,16 @@ class ShopOrderExecuteWorker:
         """Bounded periodic recovery + sweep (вызывается loop'ом и тестами)."""
         adopted = await self.recover()
         swept = await self.sweep_executing()
-        return {"adopted": adopted, "swept": swept}
+        credits_released = 0
+        try:
+            from services import image_credits
+            credits_released = await image_credits.reconcile_stale_reservations(
+                self._db, older_than_seconds=IMAGE_CREDIT_STALE_SECONDS)
+        except Exception:      # noqa: BLE001 — maintenance не должен падать
+            logger.warning("[shop] image credit reconciliation failed",
+                           exc_info=True)
+        return {"adopted": adopted, "swept": swept,
+                "credits_released": credits_released}
 
     async def recover(self) -> list[str]:
         """Requeue own ``running`` jobs left by a previous process.

@@ -926,6 +926,41 @@ async def test_long_payload_survives_start_purchase(tmp_path):
         await db.close()
 
 
+@pytest.mark.asyncio
+async def test_worker_maintenance_releases_stale_credit_reservations(tmp_path):
+    from tests.test_shop_image_effect import FakeGrants
+
+    db = await _db(tmp_path)
+    store = SQLiteShopStore(str(tmp_path / "credits.db"))
+    catalog = ShopCatalog(settings=MappingSettings({}))
+    orders = OrderService(store, catalog)
+    try:
+        day = worker_budget.image_day(CHAT)
+        reserved = await image_credits.reserve_credit(
+            db, chat_id=CHAT, user_id=USER, idem_key="stale-maintenance",
+            day=day, free_limit=1)
+        assert reserved["action"] == "reserve"
+        old = (datetime.now(timezone.utc) - __import__("datetime").timedelta(
+            hours=2)).isoformat()
+        await db.db.execute(
+            f"UPDATE {image_credits.RESERVATIONS_TABLE} SET created_at=? "
+            "WHERE reservation_id=?",
+            (old, reserved["reservation_id"]))
+        await db.db.commit()
+        worker = ShopOrderExecuteWorker(
+            store=store, orders=orders, grants=FakeGrants(),
+            effects=ShopEffectRegistry(), db=db, poll_seconds=0.01,
+            batch=1, timeout_seconds=2, stale_seconds=1, now_fn=lambda: NOW)
+        outcome = await worker.maintain()
+        assert outcome["credits_released"] == 1
+        balance = await image_credits.balance(
+            db, chat_id=CHAT, user_id=USER, day=day)
+        assert balance["free_remaining"] == 1
+    finally:
+        store.close()
+        await db.close()
+
+
 def test_existing_nonzero_prices_are_unchanged():
     # Saved owner values are preserved exactly; they are not factory defaults.
     catalog = ShopCatalog(settings=MappingSettings({
