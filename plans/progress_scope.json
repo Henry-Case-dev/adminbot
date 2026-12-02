@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T17:45:00Z",
+  "updated": "2026-12-04T17:55:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -18065,7 +18065,7 @@
       "migration_order": "v54 live -> v55 moderation -> v56 credits -> v57 avatar"
     },
     "release_2_58_297": {
-      "status": "ASSEMBLY",
+      "status": "REVIEW",
       "base": "3d0c0fce0bd2ccd2ea75c552893cfbe74577769f",
       "base_version": "2.58.296 (v54 live)",
       "candidates": {
@@ -18080,10 +18080,10 @@
       "version": "2.58.297 in the existing bump set; reverse substitution",
       "registry": "700 with regenerated fixtures (commercial)",
       "assignment": {
-        "role": "Builder",
-        "session": "ses_dc9f07bbdffeoe3ajS0yfd9HpI",
-        "scope": "assemble the approved candidates into 2.58.297, resolve conflicts by content, prove migration order/idempotence, run combined tests vs base, produce assembly evidence; no push/deploy",
-        "state": "in_progress"
+        "role": "Reviewer",
+        "session": "ses_dc9bf9774ffeDRCgpswDo4QQmo",
+        "state": "in_progress",
+        "scope": "independent review of ce28a2943/tree 46edcbd2: exact candidate, conflict resolutions, migration order/idempotence, version/registry, behavioral spot-checks, tests vs base, rollback"
       },
       "review": {
         "verdict": "PENDING"
@@ -18091,7 +18091,19 @@
       "delivery": {
         "state": "PENDING"
       },
-      "notes": "Conflict rules: shop_catalog from commercial; database v55/v56/v57 ordered after v54; panel re-merges corrected candidates and takes moderation vote modules; web merges moderation API; prompt fingerprints re-pinned on combined tree; shop_grants activation anchor shared with avatar; AVATAR target passthrough required."
+      "notes": "Conflict rules: shop_catalog from commercial; database v55/v56/v57 ordered after v54; panel re-merges corrected candidates and takes moderation vote modules; web merges moderation API; prompt fingerprints re-pinned on combined tree; shop_grants activation anchor shared with avatar; AVATAR target passthrough required.",
+      "candidate": "ce28a2943058b982208b01a119ac5d89459bd7bb",
+      "tree": "46edcbd2fed24ba6ab6f15dbfb170455db3448c2",
+      "assembly_evidence": "92983c61b",
+      "assembly": {
+        "files": 128,
+        "diff": "+24661/-1054",
+        "conflicts": "database v54->v55 votes->v56 credits->v57 avatar, v52/v53/v54 untouched, avatar step shop_avatar_v57, guard uses ACTION_DIRECTIVES_TABLE; shop_catalog commercial authoritative, moderation price hunk dropped, both normalizers combined, personality/task terms[target]; one worker/queue/registry, 6 effects; routers panel->shop->votes->avatar; web + moderation API/refund/intake; prompts shop.task_plan + shop.moderation.intent, fingerprints 627eb2221061, EVOL-018 364/83/81/2/0; version 2.58.297 5 files/9; registry 700.",
+        "migrations": "fresh -> 57; v54 -> 55/56/57 once with v54 tables/data preserved; v52 -> 53/54/55/56/57; second initialize no-op; v55 5 tables/10 indexes, v56 3/2, v57 2/3; test_shop_release_258297.py 8 passed.",
+        "tests": "shop 466; DB/grants/directives/prompts/EVOL 199/1 known soul1 base-red; routes/registry 29; node SHOP-UI-OK; full changed-test comparison 48 failed/2200 passed vs base 49 failed (1 fixed, 0 new); compileall/diff-check OK.",
+        "rollback": "code-only before v57; after v57 forward-fix or DB restore + code revert; v57 additive and old code ignores it.",
+        "limitations": "no push/deploy/production smoke; web /api/shop/balance remains credits_available=false while Telegram panel reads the ledger (follow-up)."
+      }
     }
   }
 }
