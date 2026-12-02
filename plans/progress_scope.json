@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T14:30:00Z",
+  "updated": "2026-12-04T14:45:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9699,7 +9699,7 @@
     {
       "id": "SHOP-EXEC-MODERATION-VOTE-01",
       "title": "Исполнители moderation и personality_vote: нативные опросы и исполнение",
-      "status": "BUILDING",
+      "status": "REVIEWING",
       "priority": "P0",
       "queue_position": 65,
       "blocked_by": [],
@@ -9708,17 +9708,17 @@
       "acceptance": "Real end-to-end scenario in the test chat: order -> grant -> preview -> native poll -> votes -> deadline/acceptance -> concrete moderation action or personality change; cancellation and emergency stop block execution; restart does not duplicate a poll or action; tests and honest failure states.",
       "assigned_to": "Builder",
       "assignment": "ses_dca58ad8dffeg55Mu7fUqe96XM",
-      "execution_state": "corrective_resumed",
+      "execution_state": "re_review_dispatched",
       "builder_status": "COMPLETED",
-      "candidate_commit": "6959796ad75ff0194ac72d51bc065d8b1499dce5",
-      "candidate_tree": "fda2877739bb80df9f7587870c39f079a4037eb3",
+      "candidate_commit": "36b0b19817dde1f8700f0d28ad8d5d65919c4727",
+      "candidate_tree": "a9a096fee40d5a175f8b1554f5ba8cf0192031ef",
       "worktree": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\worktrees\\c742e4de9e92c489\\epic-living-personality-87cdd6f210cf-e9097db2",
-      "builder_result": "New services/shop_votes.py (v55 store/DDL), shop_moderation_intent.py (LLM intent + capability registry + target/rights validation + execution), shop_vote_lifecycle.py (publish/votes/tally/execute/cancel/stop/roles/cleanup/worker), shop_moderation_intake.py (durable session/preview/confirm/edit/cancel), shop_vote_effects.py (two real effects via existing registry), handlers/shop_votes.py (command/free text/inline/poll/poll_answer/delete-new-messages rule), web/api/shop_votes.py (/api/shop/describe|confirm|cancel|session/{id}); bot.py marked registration + bounded loop + graceful stop; handlers/shop.py semantic path; web/api/shop.py manual form -> semantic_intake_required; shop_catalog price missing = free; database v55 (5 tables + 10 indexes, v52/v53 untouched, fail-closed v54-before-v55 guard). Semantic free text -> LLM registered capability, no phrase tables/regex; target only from reply (real Telegram object); clarify missing params; preview action/@username/term/price/conditions; no order/invoice before confirm; native poll (За/Против, non-anonymous, quorum/majority/duration, initiator-only cancel); result/execution after stopPoll/closed; personality via bot_persona.save_persona with CAS restore; public statuses; per-user (user,chat) isolation; paid payer mismatch rejected. Free price path without invoice/Stars/secret; saved non-zero unchanged. Tests: 58 new passed, branch regression 480 passed, base 248/1 pre-existing, no new failures; compileall/routes OK. Limitations: no live Telegram send_poll/restrict/ban/unban/delete or Stars; Mini App moderation lacks reply context (needs server-verified candidate list or chat transition); js shop_ui still has \"Цена не задана\" branch; FACTORY_STARTER_TIERS not touched (commercial candidate removes); PRICE_MISSING kept in enum only.",
-      "review_state": "changes_requested",
+      "builder_result": "Corrective commits: 1a0f8cd9e (vote delivery after action, restart recovery, confirm claim), 3a9e4aa90 (claim progression during stale-confirm reset), d014033e4 (settle expired role with undelivered order), plus evidence. Delta from 6959796ad: bot.py 10, shop_execution.py 54, shop_moderation_intake.py 77, shop_vote_effects.py 12, shop_vote_lifecycle.py 331, shop_votes.py 79, tests +~700, web/api/shop.py 32. Worktree clean. B1/B2/B3 fixes implemented; re-review pending.",
+      "review_state": "re_review",
       "reviewer_role": "Reviewer",
       "reviewer_assignment": "ses_dca8205e4ffeZEHyIJS2xoX7an",
-      "review_candidate": "6959796ad75ff0194ac72d51bc065d8b1499dce5",
-      "review_scope": "exact candidate/tree, base 47d399e2; semantic free-form moderation (LLM intent, no phrase tables/regex, reply-based target, missing-param clarification), preview, native poll lifecycle/quorum/majority/duration/initiator-only cancel, result/execution after confirmed Telegram outcome, personality vote separate with persona CAS, per-user isolation, free price path without invoice/secret/Stars, v55 additive after v53 with v54-before-v55 guard, web API additions, tests vs base; flag the shop_catalog overlap with the commercial candidate 582e958f5a and the web/app.py overlap with the UI lane; no real Telegram mutations in this task",
+      "review_candidate": "36b0b19817dde1f8700f0d28ad8d5d65919c4727",
+      "review_scope": "B1 delivery after actual action/statuses/attention; B2 finalizing/approved recovery; B3 pre-claim/idempotency concurrent confirm; no regression; tests vs base; assembly notes (drop shop_catalog hunk, take commercial b8aeda00e, v55 pins/guard)",
       "integration_overlap": "services/shop_catalog.py is also changed by the commercial candidate 582e958f5a (authoritative price semantics); web/app.py and web/api/shop.py are also in the UI lane. Assembly must take the commercial price semantics + moderation non-catalog delta and merge the web API without duplicate flows.",
       "review_verdict": "NEEDS_FIXES",
       "review_artifact": "plans/reports/shop-exec-moderation-vote-review-r1.md",
@@ -9768,9 +9768,9 @@
       "acceptance": "Paid/unpaid order creates a durable directive that actually executes on schedule; free semantic input compiles without hardcoded templates; temporary personality is bounded and reverts; emergency stop blocks further steps; restart resumes without duplication; live test-chat scenario.",
       "execution_state": "implementation_resumed",
       "assigned_to": "Builder",
-      "assignment": "ses_dca587253ffeU1BaFtJmn5NKnv",
+      "assignment": "ses_dca406236ffe5faHCN1gGO3JEb",
       "base": "3d0c0fce0 (2.58.296, v54 live)",
-      "note_resume": "Existing worktree has uncommitted personality/task work and new files; new session must preserve and finish."
+      "note_resume": "Worktree has substantial uncommitted work; new session must make a WIP commit first, then finish."
     },
     {
       "id": "SHOP-EXEC-AVATAR-01",
