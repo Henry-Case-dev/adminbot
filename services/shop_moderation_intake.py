@@ -1,0 +1,802 @@
+"""EPIC-LIVING-PERSONALITY §7.1-§7.3 — семантический checkout модерации.
+
+Пользователь описывает действие обычными словами («Заткнуть Лёху на день»,
+«Удаляй каждое третье сообщение Алины два часа», «Удали это»), а не выбирает
+технический тип действия и не вводит Telegram user/message id.
+
+Поток:
+
+1. ``describe`` — LLM определяет намерение, адресность и параметры; сервер
+   разрешает личность только по реальному Telegram-объекту (reply на
+   сообщение участника), проверяет членство/защиту/права бота и считает
+   фактическую цену. Уточняются только реально недостающие параметры.
+2. ``preview`` — человекочитаемый предпросмотр: действие, участник, срок,
+   цена, условия и правила голосования. Платёж НЕ создаётся.
+3. ``confirm`` — только после этого создаётся заказ/счёт на аутентифицированного
+   покупателя; ``cancel``/``edit`` доступны только владельцу сеанса.
+
+Сеанс durable (v55 ``shop_checkout_sessions``) и привязан к паре
+``(user_id, chat_id)``; клиентские id/цены/область не принимаются.
+"""
+from __future__ import annotations
+
+import logging
+import uuid
+from dataclasses import dataclass, field
+from typing import Any, Mapping
+
+from services import shop_moderation_intent as moderation
+from services import shop_votes as votes
+from services.shop_catalog import (
+    ProductKey,
+    UnavailableReason,
+)
+from services.shop_orders import OrderStatus
+
+logger = logging.getLogger(__name__)
+
+INTAKE_PRODUCTS = frozenset({ProductKey.MODERATION, ProductKey.PERSONALITY_VOTE})
+
+#: Окно атомарного pre-claim подтверждения: пока оно активно, второй
+#: конкурентный confirm не создаёт второй заказ/счёт.
+PURCHASE_CLAIM_SECONDS = 120
+
+#: Пользовательские тексты (§11/§22): без технических reason codes.
+STATUS_PREVIEW = "preview"
+STATUS_CLARIFICATION = "clarification"
+STATUS_UNAVAILABLE = "unavailable"
+STATUS_ERROR = "error"
+STATUS_NOT_OWNER = "not_owner"
+STATUS_EXPIRED = "expired"
+STATUS_PURCHASED = "purchased"
+STATUS_CANCELLED = "cancelled"
+
+_REASON_TEXT: dict[str, str] = {
+    "target_required": (
+        "Ответьте на сообщение участника, к которому относится действие, "
+        "и повторите просьбу."),
+    "reply_required": (
+        "Для удаления сообщения ответьте на то сообщение, которое нужно "
+        "удалить, и повторите просьбу."),
+    "target_mismatch": (
+        "Вы ответили на сообщение другого участника. Ответьте на сообщение "
+        "того, о ком просите."),
+    "target_protected": (
+        "Владельца чата, администраторов и бота нельзя выбирать целью."),
+    "target_self": "Нельзя применить действие к самому себе.",
+    "target_not_member": "Этот участник сейчас не в чате.",
+    "duration_required": (
+        "На какой срок? Например: «на день» или «на 2 часа»."),
+    "duration_too_short": "Слишком короткий срок. Минимум — 1 минута.",
+    "duration_too_long": "Слишком длинный срок. Максимум — 7 дней.",
+    "capability_required": (
+        "Опишите, что именно сделать с участником: ограничить, исключить, "
+        "запретить вход или удалять сообщения."),
+    "cadence_invalid": "Шаг удаления должен быть целым числом от 1.",
+    "unsupported_capability": "Такое действие сейчас не продаётся.",
+    "llm_unavailable": (
+        "Не удалось разобрать просьбу. Опишите действие чуть иначе."),
+    "proposal_empty": "Опишите действие словами.",
+    "proposal_missing": "Опишите предлагаемую личность словами.",
+    "chat_required": "Этот товар работает только в групповом чате.",
+    "chat_not_group": "Этот товар работает только в групповом чате.",
+    "chat_not_supergroup": (
+        "В этом типе чата временные ограничения недоступны."),
+    "bot_cannot_restrict": (
+        "У бота нет права ограничивать участников в этом чате."),
+    "bot_cannot_delete": "У бота нет права удалять сообщения в этом чате.",
+    "bot_rights_unavailable": (
+        "Не удалось проверить права бота в этом чате. Попробуйте позже."),
+    "bot_unavailable": "Не удалось проверить права бота. Попробуйте позже.",
+    "chat_unavailable": "Чат сейчас недоступен.",
+    "target_unavailable": "Не удалось проверить участника. Попробуйте позже.",
+}
+
+_UNAVAILABLE_TEXT: dict[str, str] = {
+    UnavailableReason.MODULE_DISABLED.value: "Магазин временно недоступен.",
+    UnavailableReason.PRODUCT_DISABLED.value: "Этот товар сейчас выключен.",
+    UnavailableReason.PRICE_MISSING.value: "Цена не задана.",
+    UnavailableReason.INVALID_PRICE.value: "Цена настроена некорректно.",
+    UnavailableReason.INVALID_SCOPE.value: "Нужен групповой чат.",
+    UnavailableReason.INVALID_DURATION.value: "Этот срок недоступен.",
+    UnavailableReason.INVALID_TIER.value: (
+        "Этот срок не входит в доступные тарифы."),
+    UnavailableReason.NOT_PERMITTED.value: "Нет прав на этот товар.",
+    UnavailableReason.SLOT_OCCUPIED.value: (
+        "В этом чате уже идёт другое коллективное голосование."),
+    UnavailableReason.TARGET_UNAVAILABLE.value: (
+        "Не удалось подтвердить участника или действие."),
+    UnavailableReason.EXECUTOR_UNAVAILABLE.value: (
+        "Услуга временно недоступна."),
+    UnavailableReason.VOTE_UNAVAILABLE.value: (
+        "Голосование сейчас недоступно в этом чате."),
+}
+
+_ACTION_TEXT: dict[str, str] = {
+    moderation.CAP_MUTE: "ограничить отправку сообщений",
+    moderation.CAP_KICK: "исключить из чата с возможностью вернуться",
+    moderation.CAP_BAN: "запретить вход в чат",
+    moderation.CAP_DELETE_MESSAGE: "удалить сообщение",
+    moderation.CAP_DELETE_NEW: "удалять новые сообщения",
+}
+
+
+@dataclass(frozen=True)
+class IntakeOutcome:
+    status: str
+    session_id: str = ""
+    text: str = ""
+    question: str = ""
+    missing: tuple[str, ...] = ()
+    preview: Mapping[str, Any] = field(default_factory=dict)
+    order_id: str = ""
+    invoice_sent: bool = False
+    free_authorized: bool = False
+    revision: int = 0
+    reason: str = ""
+
+
+def _human(seconds: int | None) -> str:
+    value = int(seconds or 0)
+    if value and value % 86400 == 0:
+        return f"{value // 86400} ч (сут.)"
+    if value and value % 3600 == 0:
+        return f"{value // 3600} ч"
+    if value and value % 60 == 0:
+        return f"{value // 60} мин"
+    return f"{value} с"
+
+
+def _price_text(offer) -> str:
+    try:
+        price = int(offer.price_xtr or 0)
+    except (TypeError, ValueError):
+        price = 0
+    return "Бесплатно" if price <= 0 else f"{price} ★"
+
+
+class ShopModerationIntake:
+    """Durable семантический сеанс покупки модерации/решения конфы."""
+
+    def __init__(self, *, store: votes.ShopVoteStore, service, llm=None,
+                 now_fn=None) -> None:
+        self._store = store
+        self._service = service
+        self._llm = llm
+        self._now = now_fn or votes.now_ts
+
+    # ── helpers ────────────────────────────────────────────────────────
+    @property
+    def _catalog(self):
+        return self._service.catalog
+
+    def _policy(self) -> votes.VotePolicy:
+        return votes.vote_policy()
+
+    async def _offer(self, *, product_key: str, user_id: int, chat_id: int,
+                     duration_seconds: int | None, target: Mapping | None):
+        provider = getattr(self._service, "context_provider", None)
+        if provider is None:
+            return None, "context_provider_missing"
+        try:
+            context = provider.context_for_offer(
+                product_key, user_id=int(user_id), chat_id=int(chat_id),
+                duration_seconds=duration_seconds, target=target)
+            if hasattr(context, "__await__"):
+                context = await context
+        except Exception:      # noqa: BLE001 — нет контекста = нет цены
+            logger.warning("[shop-intake] offer context failed | product=%s",
+                           product_key, exc_info=True)
+            return None, "context_unavailable"
+        try:
+            offer = self._catalog.evaluate(
+                product_key, context, duration_seconds=duration_seconds)
+        except Exception:      # noqa: BLE001
+            logger.warning("[shop-intake] offer evaluation failed | product=%s",
+                           product_key, exc_info=True)
+            return None, "offer_invalid"
+        if not offer.can_purchase:
+            reason = (offer.reasons[0].value if offer.reasons else
+                      "executor_unavailable")
+            return None, reason
+        return offer, ""
+
+    def _target_params(self, *, product_key: str, session_id: str,
+                       intent: moderation.IntentDraft | None,
+                       proposal_text: str, chat_id: int) -> dict:
+        if product_key == ProductKey.MODERATION.value and intent is not None:
+            params = intent.as_params()
+        else:
+            params = {"proposal": str(proposal_text or "")[:256]}
+        # Полный текст предложения хранится в durable-сеансе; в замороженный
+        # quote идёт короткая ссылка, чтобы не обрезать пользовательский текст.
+        params["proposal_ref"] = session_id
+        params["chat_id"] = int(chat_id)
+        return params
+
+    # ── describe / preview ─────────────────────────────────────────────
+    async def describe(self, *, user_id: int, chat_id: int,
+                       product_key: str, text: str,
+                       reply: moderation.ReplyTarget | None = None,
+                       session_id: str = "") -> IntakeOutcome:
+        try:
+            product = ProductKey(str(product_key))
+        except ValueError:
+            return IntakeOutcome(STATUS_ERROR, reason="unknown_product")
+        if product not in INTAKE_PRODUCTS:
+            return IntakeOutcome(STATUS_ERROR, reason="unknown_product")
+        if int(chat_id) >= 0:
+            return IntakeOutcome(
+                STATUS_ERROR, reason="chat_required",
+                text=_REASON_TEXT["chat_required"])
+        body = " ".join(str(text or "").split())
+        if not body:
+            return IntakeOutcome(
+                STATUS_CLARIFICATION, reason="proposal_empty",
+                question=_REASON_TEXT["proposal_empty"],
+                missing=("proposal",))
+        session = self._load_session(session_id, user_id=user_id,
+                                     chat_id=chat_id)
+        if session is not None and session.state == votes.SESSION_PURCHASED:
+            return IntakeOutcome(STATUS_PURCHASED, session_id=session.session_id,
+                                 order_id=session.order_id)
+        if session is not None and session.state == votes.SESSION_PURCHASING:
+            # Подтверждение уже выполняется: не сбрасывать claim в preview
+            # параллельным описанием (иначе возможен второй заказ).
+            return IntakeOutcome(
+                STATUS_PURCHASED if session.order_id else STATUS_ERROR,
+                session_id=session.session_id,
+                order_id=session.order_id,
+                text=("Заказ уже создан." if session.order_id
+                      else "Подтверждение уже обрабатывается."))
+        if session is None:
+            session_id = uuid.uuid4().hex
+        else:
+            session_id = session.session_id
+        proposal_text = (f"{session.proposal_text}. {body}".strip()
+                         if session is not None and session.proposal_text
+                         and body != session.proposal_text else body)
+        if product is ProductKey.PERSONALITY_VOTE:
+            return await self._describe_personality(
+                user_id=user_id, chat_id=chat_id, session_id=session_id,
+                proposal_text=proposal_text, product=product,
+                existing=session)
+        return await self._describe_moderation(
+            user_id=user_id, chat_id=chat_id, session_id=session_id,
+            proposal_text=proposal_text, product=product, reply=reply,
+            existing=session)
+
+    async def _describe_moderation(self, *, user_id: int, chat_id: int,
+                                   session_id: str, proposal_text: str,
+                                   product: ProductKey,
+                                   reply: moderation.ReplyTarget | None,
+                                   existing) -> IntakeOutcome:
+        spec = self._catalog.get_spec(product)
+        try:
+            parsed = await moderation.parse_intent(
+                self._llm, proposal_text,
+                reply_author=({"name": reply.name,
+                               "username": reply.username}
+                              if reply is not None else None),
+                buyer_is_reply_author=bool(
+                    reply is not None and reply.user_id == int(user_id)))
+        except moderation.IntentError as exc:
+            text = _REASON_TEXT.get(exc.reason_code, "Опишите действие иначе.")
+            return await self._clarify(
+                session_id=session_id, user_id=user_id, chat_id=chat_id,
+                product=product, proposal_text=proposal_text,
+                question=text, missing=(exc.reason_code,))
+        if parsed.needs_clarification and not parsed.capability:
+            return await self._clarify(
+                session_id=session_id, user_id=user_id, chat_id=chat_id,
+                product=product, proposal_text=proposal_text,
+                question=parsed.question or _REASON_TEXT["capability_required"],
+                missing=("capability",))
+        intent, reason, missing = moderation.build_intent(
+            parsed, reply=reply, buyer_user_id=int(user_id),
+            fallback_seconds=None,
+            max_seconds=int(spec.max_duration_seconds),
+            proposal_text=proposal_text)
+        if intent is None:
+            question = parsed.question if parsed.needs_clarification else ""
+            if reason in ("missing_parameters", "duration_required"):
+                question = question or self._missing_question(missing)
+            if not question:
+                question = _REASON_TEXT.get(reason, "Уточните действие.")
+            return await self._clarify(
+                session_id=session_id, user_id=user_id, chat_id=chat_id,
+                product=product, proposal_text=proposal_text,
+                question=question, missing=missing or (reason,))
+        needs_restrict, needs_delete = moderation.capability_needs(
+            intent.capability)
+        facts = await moderation.verify_target(
+            getattr(self._service, "bot", None) or _NullBot(),
+            chat_id=int(chat_id), user_id=intent.target_user_id,
+            needs_restrict=needs_restrict, needs_delete=needs_delete,
+            buyer_user_id=int(user_id))
+        if not facts.ok:
+            return await self._clarify(
+                session_id=session_id, user_id=user_id, chat_id=chat_id,
+                product=product, proposal_text=proposal_text,
+                question=_REASON_TEXT.get(facts.reason,
+                                          "Не удалось подтвердить участника."),
+                missing=(facts.reason,))
+        if facts.username and not intent.target_username:
+            intent = moderation.IntentDraft(
+                capability=intent.capability,
+                target_user_id=intent.target_user_id,
+                target_label=intent.target_label or facts.name,
+                target_username=facts.username,
+                target_message_id=intent.target_message_id,
+                duration_seconds=intent.duration_seconds,
+                cadence=intent.cadence, reason=intent.reason,
+                proposal_text=intent.proposal_text,
+                revision=intent.revision)
+        return await self._preview(
+            session_id=session_id, user_id=user_id, chat_id=chat_id,
+            product=product, proposal_text=proposal_text,
+            duration_seconds=intent.duration_seconds, intent=intent)
+
+    async def _describe_personality(self, *, user_id: int, chat_id: int,
+                                    session_id: str, proposal_text: str,
+                                    product: ProductKey,
+                                    existing) -> IntakeOutcome:
+        if len(proposal_text) < 3:
+            return await self._clarify(
+                session_id=session_id, user_id=user_id, chat_id=chat_id,
+                product=product, proposal_text=proposal_text,
+                question=_REASON_TEXT["proposal_missing"],
+                missing=("proposal",))
+        spec = self._catalog.get_spec(product)
+        duration = int(spec.default_duration_seconds or 86400)
+        return await self._preview(
+            session_id=session_id, user_id=user_id, chat_id=chat_id,
+            product=product, proposal_text=proposal_text,
+            duration_seconds=duration, intent=None)
+
+    def _missing_question(self, missing: tuple[str, ...]) -> str:
+        if "duration" in missing:
+            return _REASON_TEXT["duration_required"]
+        if "target" in missing:
+            return _REASON_TEXT["target_required"]
+        if "capability" in missing:
+            return _REASON_TEXT["capability_required"]
+        return "Уточните действие."
+
+    async def _clarify(self, *, session_id: str, user_id: int, chat_id: int,
+                       product: ProductKey, proposal_text: str,
+                       question: str, missing: tuple[str, ...]
+                       ) -> IntakeOutcome:
+        now = self._now()
+        session = votes.CheckoutSession(
+            session_id=session_id, user_id=int(user_id),
+            chat_id=int(chat_id), product_key=product.value,
+            state=votes.SESSION_COLLECTING,
+            proposal_text=proposal_text,
+            missing=tuple(str(item) for item in missing),
+            question=question, expires_at=now + self._policy().session_ttl_seconds,
+            created_at=now, updated_at=now)
+        if self._store.session(session_id) is None:
+            self._store.create_session(session)
+        else:
+            self._store.update_session(
+                session_id, state=votes.SESSION_COLLECTING,
+                proposal_text=proposal_text, question=question,
+                missing=missing,
+                expires_at=now + self._policy().session_ttl_seconds)
+        return IntakeOutcome(STATUS_CLARIFICATION, session_id=session_id,
+                             question=question, missing=missing,
+                             text=question)
+
+    async def _preview(self, *, session_id: str, user_id: int, chat_id: int,
+                       product: ProductKey, proposal_text: str,
+                       duration_seconds: int | None,
+                       intent: moderation.IntentDraft | None) -> IntakeOutcome:
+        params = self._target_params(
+            product_key=product.value, session_id=session_id, intent=intent,
+            proposal_text=proposal_text, chat_id=int(chat_id))
+        offer, reason = await self._offer(
+            product_key=product.value, user_id=int(user_id),
+            chat_id=int(chat_id), duration_seconds=duration_seconds,
+            target=params)
+        if offer is None:
+            text = _UNAVAILABLE_TEXT.get(reason, "Услуга временно недоступна.")
+            return IntakeOutcome(STATUS_UNAVAILABLE, session_id=session_id,
+                                 text=text, reason=reason)
+        policy = self._policy()
+        price_text = _price_text(offer)
+        lines = []
+        if intent is not None:
+            who = moderation.target_label(intent)
+            action = _ACTION_TEXT.get(intent.capability, "модерационное действие")
+            lines.extend([
+                "Предложение на голосование",
+                f"Действие: {action}.",
+                f"Участник: {who}.",
+            ])
+            if intent.duration_seconds:
+                lines.append(f"Срок: {_human(intent.duration_seconds)}.")
+            if intent.capability == moderation.CAP_DELETE_NEW:
+                every = ("каждое" if intent.cadence <= 1
+                         else f"каждое {intent.cadence}-е")
+                lines.append(f"Удалять: {every} новое сообщение.")
+        else:
+            lines.extend([
+                "Предложение новой личности",
+                f"Личность: {proposal_text}",
+                "Область: этот чат.",
+                f"Срок роли: {_human(duration_seconds)}.",
+            ])
+        lines.extend([
+            f"Стоимость: {price_text}.",
+            "Условия: действие будет выполнено только при положительном "
+            "результате голосования.",
+        ])
+        if intent is not None:
+            lines.append("При отклонении предложения применяется возврат "
+                         "оплаты.")
+        else:
+            lines.append("Если голосование не пройдёт, оплата не "
+                         "возвращается.")
+        lines.append(
+            f"Голосование открытое, кворум {int(policy.quorum)} "
+            f"действительных голоса, строгое большинство «За», "
+            f"длительность {_human(policy.poll_seconds)}.")
+        text = "\n".join(lines)
+        preview = {
+            "action": (_ACTION_TEXT.get(intent.capability, "")
+                       if intent is not None else "новая личность"),
+            "target": (moderation.target_label(intent)
+                       if intent is not None else "этот чат"),
+            "duration_seconds": duration_seconds,
+            "price_xtr": int(offer.price_xtr or 0),
+            "price_text": price_text,
+            "conditions": text,
+            "buttons": [
+                {"id": "confirm", "label": "Подтвердить и оплатить"},
+                {"id": "edit", "label": "Изменить действие"},
+                {"id": "cancel", "label": "Отмена"},
+            ],
+            "intent": dict(intent.as_intent()) if intent is not None else {},
+            "quorum": int(policy.quorum),
+            "poll_seconds": int(policy.poll_seconds),
+        }
+        now = self._now()
+        stored_intent = dict(intent.as_intent()) if intent is not None else {}
+        stored_intent["params"] = params
+        if self._store.session(session_id) is None:
+            self._store.create_session(votes.CheckoutSession(
+                session_id=session_id, user_id=int(user_id),
+                chat_id=int(chat_id), product_key=product.value,
+                state=votes.SESSION_PREVIEW,
+                proposal_text=proposal_text, intent=stored_intent,
+                preview=preview, question="", order_id="",
+                expires_at=now + policy.session_ttl_seconds,
+                created_at=now, updated_at=now))
+        else:
+            self._store.update_session(
+                session_id, state=votes.SESSION_PREVIEW,
+                proposal_text=proposal_text, intent=stored_intent,
+                missing=(), preview=preview, question="",
+                expires_at=now + policy.session_ttl_seconds,
+                revision=(self._store.session(session_id).revision + 1
+                          if self._store.session(session_id) else 1))
+        return IntakeOutcome(STATUS_PREVIEW, session_id=session_id,
+                             text=text, preview=preview)
+
+    # ── confirm / cancel ───────────────────────────────────────────────
+    async def confirm(self, *, user_id: int, chat_id: int,
+                      session_id: str) -> IntakeOutcome:
+        session = self._load_session(session_id, user_id=user_id,
+                                     chat_id=chat_id)
+        if session is None:
+            return IntakeOutcome(STATUS_NOT_OWNER, session_id=session_id,
+                                 text="Сеанс не найден.")
+        if session.state == votes.SESSION_PURCHASED:
+            return IntakeOutcome(STATUS_PURCHASED, session_id=session_id,
+                                 order_id=session.order_id,
+                                 text="Заказ уже создан.")
+        if session.state == votes.SESSION_PURCHASING:
+            if session.order_id:
+                return IntakeOutcome(
+                    STATUS_PURCHASED, session_id=session_id,
+                    order_id=session.order_id,
+                    text="Заказ уже создан.")
+            if self._now() - int(session.updated_at) <= PURCHASE_CLAIM_SECONDS:
+                return IntakeOutcome(
+                    STATUS_ERROR, session_id=session_id,
+                    text="Подтверждение уже обрабатывается.")
+            # Зависший pre-claim (сбой между CAS и созданием заказа) можно
+            # безопасно вернуть в preview: заказ не создавался.
+            self._store.update_session(
+                session_id, state=votes.SESSION_PREVIEW,
+                expected_state=votes.SESSION_PURCHASING)
+            session = self._store.session(session_id) or session
+            if session.state == votes.SESSION_PURCHASED:
+                return IntakeOutcome(
+                    STATUS_PURCHASED, session_id=session_id,
+                    order_id=session.order_id, text="Заказ уже создан.")
+            if session.state == votes.SESSION_PURCHASING:
+                return IntakeOutcome(
+                    STATUS_ERROR, session_id=session_id,
+                    text="Подтверждение уже обрабатывается.")
+        if session.state != votes.SESSION_PREVIEW:
+            return IntakeOutcome(STATUS_ERROR, session_id=session_id,
+                                 text="Сначала опишите действие.")
+        if int(session.expires_at) <= self._now():
+            self._store.update_session(
+                session_id, state=votes.SESSION_EXPIRED,
+                expected_state=votes.SESSION_PREVIEW)
+            return IntakeOutcome(STATUS_EXPIRED, session_id=session_id,
+                                 text="Предложение устарело. Опишите действие "
+                                      "заново.")
+        stored = dict(session.intent or {})
+        params = stored.get("params")
+        if not isinstance(params, dict) or not params:
+            return IntakeOutcome(STATUS_ERROR, session_id=session_id,
+                                 text="Предложение повреждено. Опишите "
+                                      "действие заново.")
+        product = ProductKey(session.product_key)
+        spec = self._catalog.get_spec(product)
+        duration = stored.get("duration_seconds")
+        try:
+            duration = int(duration) if duration is not None else None
+        except (TypeError, ValueError):
+            duration = None
+        if product is ProductKey.PERSONALITY_VOTE and duration is None:
+            duration = int(spec.default_duration_seconds or 86400)
+        # Повторная проверка доступности/цены непосредственно перед оплатой.
+        offer, reason = await self._offer(
+            product_key=product.value, user_id=int(user_id),
+            chat_id=int(chat_id), duration_seconds=duration, target=params)
+        if offer is None:
+            return IntakeOutcome(
+                STATUS_UNAVAILABLE, session_id=session_id,
+                text=_UNAVAILABLE_TEXT.get(reason,
+                                           "Услуга временно недоступна."),
+                reason=reason)
+        preview_price = (session.preview or {}).get("price_xtr")
+        if preview_price is not None and int(offer.price_xtr or 0) != int(
+                preview_price):
+            # Цена изменилась между предпросмотром и подтверждением: не
+            # списывать другую сумму без нового предпросмотра.
+            return IntakeOutcome(
+                STATUS_UNAVAILABLE, session_id=session_id,
+                text="Цена изменилась. Обновите предпросмотр и подтвердите "
+                     "заново — звёзды не списаны.",
+                reason="price_changed")
+        # Атомарный pre-claim: только один конкурентный confirm создаёт заказ.
+        if not self._store.update_session(
+                session_id, state=votes.SESSION_PURCHASING,
+                expected_state=votes.SESSION_PREVIEW):
+            fresh = self._store.session(session_id)
+            if fresh is not None and fresh.state == votes.SESSION_PURCHASED:
+                return IntakeOutcome(
+                    STATUS_PURCHASED, session_id=session_id,
+                    order_id=fresh.order_id, text="Заказ уже создан.")
+            return IntakeOutcome(
+                STATUS_ERROR, session_id=session_id,
+                text="Подтверждение уже обрабатывается.")
+        try:
+            result = await self._service.start_purchase(
+                product, user_id=int(user_id), chat_id=int(chat_id),
+                duration_seconds=duration, target=params)
+        except Exception as exc:      # noqa: BLE001 — честный отказ без кодов
+            logger.info("[shop-intake] purchase rejected | product=%s | %s",
+                        product.value, exc.__class__.__name__)
+            self._store.update_session(
+                session_id, state=votes.SESSION_PREVIEW,
+                expected_state=votes.SESSION_PURCHASING)
+            return IntakeOutcome(
+                STATUS_UNAVAILABLE, session_id=session_id,
+                text="Не удалось создать покупку. Звёзды не списаны.",
+                reason=exc.__class__.__name__)
+        order = result.order
+        self._store.update_session(
+            session_id, state=votes.SESSION_PURCHASED,
+            order_id=order.order_id, expected_state=votes.SESSION_PURCHASING)
+        if result.requires_stars:
+            return IntakeOutcome(
+                STATUS_PURCHASED, session_id=session_id,
+                order_id=order.order_id, invoice_sent=True,
+                text="Ожидаю оплату. Счёт отправлен в чат.")
+        return IntakeOutcome(
+            STATUS_PURCHASED, session_id=session_id, order_id=order.order_id,
+            free_authorized=True,
+            text="Бесплатный запуск подтверждён. Публикую голосование.")
+
+    async def begin_edit(self, *, user_id: int, chat_id: int,
+                         session_id: str) -> IntakeOutcome | None:
+        """«Изменить действие»: тот же сеанс снова собирает описание."""
+        session = self._load_session(session_id, user_id=user_id,
+                                     chat_id=chat_id)
+        if session is None:
+            return None
+        if session.state != votes.SESSION_PREVIEW:
+            return IntakeOutcome(STATUS_ERROR, session_id=session_id,
+                                 text="Предложение уже нельзя изменить.")
+        if not self._store.update_session(
+                session_id, state=votes.SESSION_COLLECTING,
+                expected_state=votes.SESSION_PREVIEW):
+            return IntakeOutcome(STATUS_ERROR, session_id=session_id,
+                                 text="Не удалось изменить. Обновите экран.")
+        return IntakeOutcome(STATUS_CLARIFICATION, session_id=session_id,
+                             question="Опишите действие заново одним "
+                                      "сообщением.")
+
+    async def cancel(self, *, user_id: int, chat_id: int,
+                     session_id: str) -> IntakeOutcome:
+        session = self._load_session(session_id, user_id=user_id,
+                                     chat_id=chat_id)
+        if session is None:
+            return IntakeOutcome(STATUS_NOT_OWNER, session_id=session_id,
+                                 text="Сеанс не найден.")
+        if session.state == votes.SESSION_PURCHASED:
+            return IntakeOutcome(STATUS_PURCHASED, session_id=session_id,
+                                 order_id=session.order_id,
+                                 text="Заказ уже создан.")
+        if session.state == votes.SESSION_PURCHASING:
+            return IntakeOutcome(
+                STATUS_PURCHASED if session.order_id else STATUS_ERROR,
+                session_id=session_id, order_id=session.order_id,
+                text=("Заказ уже создан." if session.order_id
+                      else "Подтверждение уже обрабатывается."))
+        updated = self._store.update_session(
+            session_id, state=votes.SESSION_CANCELLED,
+            expected_state=session.state)
+        if not updated:
+            return IntakeOutcome(STATUS_ERROR, session_id=session_id,
+                                 text="Не удалось отменить. Обновите экран.")
+        return IntakeOutcome(STATUS_CANCELLED, session_id=session_id,
+                             text="Отменено. Звёзды не списаны.")
+
+    # ── restore (§23) ──────────────────────────────────────────────────
+    def session_view(self, *, user_id: int, chat_id: int,
+                     session_id: str) -> IntakeOutcome | None:
+        session = self._load_session(session_id, user_id=user_id,
+                                     chat_id=chat_id)
+        if session is None:
+            return None
+        if session.state == votes.SESSION_PURCHASED:
+            order = None
+            vote = None
+            try:
+                order = self._service.orders.store.get(session.order_id)
+                if order is not None and order.quote is not None:
+                    kind = (votes.KIND_PERSONALITY
+                            if session.product_key == "personality_vote"
+                            else votes.KIND_MODERATION)
+                    vote = self._store.find_by_order(
+                        order.order_id, order.quote.revision, kind)
+            except Exception:      # noqa: BLE001
+                order, vote = None, None
+            return IntakeOutcome(
+                STATUS_PURCHASED, session_id=session.session_id,
+                order_id=session.order_id,
+                text=_order_status_text(order, vote))
+        if session.state == votes.SESSION_CANCELLED:
+            return IntakeOutcome(STATUS_CANCELLED,
+                                 session_id=session.session_id,
+                                 text="Отменено.")
+        if session.state == votes.SESSION_PURCHASING:
+            return IntakeOutcome(
+                STATUS_PURCHASED if session.order_id else STATUS_ERROR,
+                session_id=session.session_id,
+                order_id=session.order_id,
+                text=("Заказ уже создан." if session.order_id
+                      else "Подтверждение обрабатывается."))
+        if session.state == votes.SESSION_EXPIRED or (
+                int(session.expires_at) <= self._now()):
+            return IntakeOutcome(STATUS_EXPIRED,
+                                 session_id=session.session_id,
+                                 text="Предложение устарело.")
+        return IntakeOutcome(
+            session.state, session_id=session.session_id,
+            text=str(session.preview.get("conditions")
+                     if session.state == votes.SESSION_PREVIEW
+                     else session.question),
+            question=session.question,
+            preview=dict(session.preview or {}),
+            missing=tuple(session.missing or ()))
+
+    async def continue_reply(self, *, chat_id: int, prompt_message_id: int,
+                             user_id: int, text: str,
+                             reply: moderation.ReplyTarget | None = None
+                             ) -> IntakeOutcome | None:
+        """Продолжить сеанс ответом на уточняющий вопрос бота."""
+        session = self._store.session_by_prompt(int(chat_id),
+                                                int(prompt_message_id))
+        if session is None:
+            return None
+        if int(session.user_id) != int(user_id):
+            return IntakeOutcome(STATUS_NOT_OWNER,
+                                 session_id=session.session_id,
+                                 text="Этот сеанс принадлежит другому "
+                                      "покупателю.")
+        return await self.describe(
+            user_id=int(user_id), chat_id=int(chat_id),
+            product_key=session.product_key, text=text, reply=reply,
+            session_id=session.session_id)
+
+    def set_prompt_message(self, session_id: str, message_id: int) -> None:
+        self._store.update_session(session_id,
+                                   prompt_message_id=int(message_id))
+
+    # ── internals ──────────────────────────────────────────────────────
+    def _load_session(self, session_id: str, *, user_id: int,
+                      chat_id: int):
+        if not session_id:
+            return None
+        session = self._store.session(str(session_id))
+        if session is None:
+            return None
+        if int(session.user_id) != int(user_id) \
+                or int(session.chat_id) != int(chat_id):
+            return None
+        return session
+
+
+def _order_status_text(order, vote=None) -> str:
+    if order is None:
+        return "Заказ создан."
+    financial = ""
+    state = getattr(order, "financial_state", None)
+    financial_value = str(getattr(state, "value", state or ""))
+    if financial_value == "refund_pending":
+        financial = " Возвращаю звёзды."
+    elif financial_value == "refunded":
+        financial = " Звёзды возвращены."
+    elif financial_value == "refund_attention":
+        financial = " Проверяю состояние платежа."
+    if vote is not None:
+        vote_state = str(getattr(vote, "state", "") or "")
+        if vote_state in (votes.VOTE_OPEN, votes.VOTE_FINALIZING):
+            return "Идёт голосование." + financial
+        if vote_state == votes.VOTE_APPROVED:
+            return "Голосование прошло, выполняю действие." + financial
+        if vote_state == votes.VOTE_EXECUTED:
+            if vote.kind == votes.KIND_PERSONALITY:
+                return "Голосование прошло. Новая личность применена."
+            return "Выполнено." + financial
+        if vote_state == votes.VOTE_REJECTED:
+            return "Голосование отклонено." + financial
+        if vote_state == votes.VOTE_FAILED:
+            return "Голосование прошло, но действие не выполнено." + financial
+        if vote_state == votes.VOTE_CANCELLED:
+            return "Отменено." + financial
+        if vote_state == votes.VOTE_EXPIRED:
+            return "Срок роли истёк."
+    status = order.status
+    if status in (OrderStatus.AWAITING_PAYMENT, OrderStatus.PAID):
+        return "Ожидаю оплату."
+    if status is OrderStatus.AUTHORIZED_UNPAID:
+        return "Бесплатный запуск подтверждён."
+    if status is OrderStatus.EXECUTING:
+        return "Идёт голосование."
+    if status is OrderStatus.DELIVERED:
+        return "Выполнено."
+    if status is OrderStatus.CANCELLED:
+        return "Отменено."
+    if status is OrderStatus.REFUNDED:
+        return "Звёзды возвращены."
+    if status is OrderStatus.FAILED:
+        return "Не получилось. Звёзды не списаны."
+    return "Проверяю состояние."
+
+
+class _NullBot:
+    """Заглушка для случая, когда сервис не передал bot (preview без прав)."""
+
+    async def get_chat(self, **_kwargs):
+        raise RuntimeError("bot_unavailable")
+
+    async def get_chat_member(self, **_kwargs):
+        raise RuntimeError("bot_unavailable")
+
+
+__all__ = [
+    "INTAKE_PRODUCTS", "IntakeOutcome", "ShopModerationIntake",
+    "STATUS_CANCELLED", "STATUS_CLARIFICATION", "STATUS_ERROR",
+    "STATUS_EXPIRED", "STATUS_NOT_OWNER", "STATUS_PREVIEW",
+    "STATUS_PURCHASED", "STATUS_UNAVAILABLE",
+]

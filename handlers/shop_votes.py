@@ -1,0 +1,273 @@
+"""EPIC-LIVING-PERSONALITY §7/§8.1 — Telegram-поверхность голосований.
+
+Здесь только транспорт: команда/свободный текст → ``ShopModerationIntake``,
+inline-кнопки предпросмотра, нативные ответы опроса и событийное правило
+удаления новых сообщений. Никакой второй авторизации: владение сеансом и
+предложением проверяет сервис, деньги и заказы — существующий магазин.
+
+Роутер регистрируется рядом с ``shop_router`` (после него), поэтому команда
+``/shop`` и остальные обработчики сохраняют приоритет; не-наши сообщения
+возвращают ``UNHANDLED`` и продолжают штатную пропагацию.
+"""
+from __future__ import annotations
+
+import logging
+from typing import Any
+
+from aiogram import F, Router, types
+from aiogram.dispatcher.event.bases import UNHANDLED
+
+from services import shop_moderation_intent as moderation
+from services import shop_votes as votes
+from services.shop_moderation_intake import (
+    STATUS_CANCELLED,
+    STATUS_CLARIFICATION,
+    STATUS_EXPIRED,
+    STATUS_NOT_OWNER,
+    STATUS_PREVIEW,
+    STATUS_PURCHASED,
+    STATUS_UNAVAILABLE,
+)
+
+logger = logging.getLogger(__name__)
+
+shop_votes_router = Router(name="shop_votes")
+
+_intake = None
+_lifecycle = None
+
+#: Выбор товара — это ярлык витрины, а не классификатор намерения.
+_PRODUCT_ALIASES: dict[str, str] = {
+    "moderation": "moderation",
+    "модерация": "moderation",
+    "модерацию": "moderation",
+    "personality_vote": "personality_vote",
+    "решение": "personality_vote",
+    "конфа": "personality_vote",
+    "голосование": "personality_vote",
+}
+
+
+def setup_shop_votes(*, intake=None, lifecycle=None) -> None:
+    global _intake, _lifecycle
+    _intake = intake
+    _lifecycle = lifecycle
+
+
+def get_shop_intake():
+    return _intake
+
+
+def get_shop_lifecycle():
+    return _lifecycle
+
+
+def _reply_target(message: types.Message) -> moderation.ReplyTarget | None:
+    reply = getattr(message, "reply_to_message", None)
+    if reply is None:
+        return None
+    user = getattr(reply, "from_user", None)
+    name = " ".join(filter(None, [
+        str(getattr(user, "first_name", "") or ""),
+        str(getattr(user, "last_name", "") or "")])).strip()
+    return moderation.ReplyTarget(
+        user_id=(int(user.id) if user is not None
+                 and getattr(user, "id", None) else None),
+        username=str(getattr(user, "username", "") or ""),
+        name=name, message_id=int(getattr(reply, "message_id", 0) or 0) or None,
+        is_bot=bool(getattr(user, "is_bot", False)))
+
+
+def _preview_keyboard(session_id: str):
+    return types.InlineKeyboardMarkup(inline_keyboard=[[
+        types.InlineKeyboardButton(
+            text="Подтвердить и оплатить",
+            callback_data=f"shopmod:ok:{session_id}")], [
+        types.InlineKeyboardButton(
+            text="Изменить действие",
+            callback_data=f"shopmod:edit:{session_id}")], [
+        types.InlineKeyboardButton(
+            text="Отмена",
+            callback_data=f"shopmod:no:{session_id}")]])
+
+
+async def handle_shop_command(message: types.Message,
+                              rest: list[str]) -> bool:
+    """``/shop buy moderation <свободный текст>`` — семантический checkout.
+
+    Возвращает True, если сообщение относится к модерации/решению конфы и уже
+    обработано здесь (ручной ввод id больше не поддерживается).
+    """
+    intake = _intake
+    if intake is None or not rest:
+        return False
+    product = _PRODUCT_ALIASES.get(str(rest[0]).strip().lower())
+    if product is None:
+        return False
+    text = " ".join(rest[1:]).strip()
+    actor = message.from_user
+    if actor is None:
+        await message.reply("Не удалось определить покупателя.")
+        return True
+    outcome = await intake.describe(
+        user_id=int(actor.id), chat_id=int(message.chat.id),
+        product_key=product, text=text, reply=_reply_target(message))
+    await _send_outcome(message, outcome)
+    return True
+
+
+async def _send_outcome(message: types.Message, outcome) -> None:
+    if outcome.status == STATUS_PREVIEW:
+        await message.reply(
+            outcome.text,
+            reply_markup=_preview_keyboard(outcome.session_id))
+        return
+    if outcome.status == STATUS_CLARIFICATION:
+        sent = await message.reply(outcome.question or outcome.text)
+        intake = _intake
+        if intake is not None and outcome.session_id:
+            intake.set_prompt_message(outcome.session_id,
+                                      int(sent.message_id))
+        return
+    if outcome.status in (STATUS_UNAVAILABLE, STATUS_EXPIRED,
+                          STATUS_NOT_OWNER):
+        await message.reply(outcome.text or "Сейчас недоступно.")
+        return
+    if outcome.status == STATUS_PURCHASED:
+        await message.reply(outcome.text or "Заказ создан.")
+        return
+    await message.reply("Опишите действие иначе.")
+
+
+@shop_votes_router.callback_query(F.data.startswith("shopmod:"))
+async def shopmod_callback(callback: types.CallbackQuery) -> None:
+    parts = str(callback.data or "").split(":")
+    if len(parts) != 3:
+        await callback.answer("Не удалось распознать действие.")
+        return
+    action, target_id = parts[1], parts[2]
+    actor = callback.from_user
+    chat_id = int(callback.message.chat.id) if callback.message else 0
+    intake = _intake
+    lifecycle = _lifecycle
+    if actor is None:
+        await callback.answer("Не удалось определить пользователя.")
+        return
+    if action == "cancel":
+        if lifecycle is None:
+            await callback.answer("Отмена сейчас недоступна.")
+            return
+        result = await lifecycle.cancel(target_id,
+                                        actor_user_id=int(actor.id))
+        if result.ok:
+            await callback.answer("Предложение отменено.")
+            await _strip_buttons(callback)
+        elif result.reason == "not_owner":
+            await callback.answer(
+                "Отменить может только покупатель, создавший предложение.",
+                show_alert=True)
+        else:
+            await callback.answer(
+                "Предложение уже нельзя отменить — оно завершено.",
+                show_alert=True)
+        return
+    if intake is None:
+        await callback.answer("Магазин временно недоступен.")
+        return
+    if action == "ok":
+        outcome = await intake.confirm(
+            user_id=int(actor.id), chat_id=chat_id, session_id=target_id)
+        await callback.answer(outcome.text[:180] or "Обрабатываю.")
+        if outcome.status in (STATUS_PURCHASED, STATUS_UNAVAILABLE,
+                              STATUS_EXPIRED, STATUS_NOT_OWNER):
+            await _strip_buttons(callback)
+        return
+    if action == "no":
+        outcome = await intake.cancel(
+            user_id=int(actor.id), chat_id=chat_id, session_id=target_id)
+        await callback.answer(outcome.text[:180] or "Отменено.")
+        if outcome.status in (STATUS_CANCELLED, STATUS_PURCHASED,
+                              STATUS_NOT_OWNER):
+            await _strip_buttons(callback)
+        return
+    if action == "edit":
+        outcome = await intake.begin_edit(
+            user_id=int(actor.id), chat_id=chat_id, session_id=target_id)
+        if outcome is None:
+            await callback.answer("Это предложение принадлежит другому "
+                                  "покупателю.", show_alert=True)
+            return
+        sent = await callback.message.reply(
+            "Опишите действие заново одним сообщением ответом на это.")
+        intake.set_prompt_message(target_id, int(sent.message_id))
+        await callback.answer("Опишите действие заново.")
+        return
+    await callback.answer("Неизвестное действие.")
+
+
+async def _strip_buttons(callback: types.CallbackQuery) -> None:
+    try:
+        await callback.message.edit_reply_markup(reply_markup=None)
+    except Exception:      # noqa: BLE001 — сообщение могло быть удалено
+        pass
+
+
+@shop_votes_router.poll_answer()
+async def shop_vote_answer(answer: types.PollAnswer) -> None:
+    lifecycle = _lifecycle
+    if lifecycle is None:
+        return
+    if getattr(answer, "voter_chat", None) is not None:
+        # Голос от имени чата/канала не даёт проверяемой user identity.
+        return
+    user = getattr(answer, "user", None)
+    if user is None or getattr(user, "id", None) is None:
+        return
+    lifecycle.record_ballot(
+        str(answer.poll_id), user_id=int(user.id),
+        option_ids=tuple(int(item) for item in (answer.option_ids or ())),
+        update_order=votes.now_ts())
+
+
+@shop_votes_router.poll()
+async def shop_vote_closed(poll: types.Poll) -> None:
+    """Достоверный closed update: сохранить итог до возможного stopPoll."""
+    lifecycle = _lifecycle
+    if lifecycle is None or not bool(getattr(poll, "is_closed", False)):
+        return
+    lifecycle.record_poll_closed(
+        str(getattr(poll, "id", "") or ""),
+        native_total=int(getattr(poll, "total_voter_count", 0) or 0))
+
+
+@shop_votes_router.message()
+async def shop_vote_message(message: types.Message) -> Any:
+    intake = _intake
+    lifecycle = _lifecycle
+    reply = getattr(message, "reply_to_message", None)
+    if (intake is not None and reply is not None and message.from_user
+            and message.text):
+        outcome = await intake.continue_reply(
+            chat_id=int(message.chat.id),
+            prompt_message_id=int(reply.message_id),
+            user_id=int(message.from_user.id), text=message.text,
+            reply=_reply_target(message))
+        if outcome is not None:
+            await _send_outcome(message, outcome)
+            return None
+    if (lifecycle is not None and message.from_user is not None
+            and int(message.chat.id) < 0):
+        try:
+            await lifecycle.handle_message(
+                chat_id=int(message.chat.id),
+                user_id=int(message.from_user.id),
+                message_id=int(message.message_id))
+        except Exception:      # noqa: BLE001 — правило не ломает обработку
+            logger.warning("[shop-vote] rule handling failed", exc_info=True)
+    return UNHANDLED
+
+
+__all__ = [
+    "get_shop_intake", "get_shop_lifecycle", "handle_shop_command",
+    "setup_shop_votes", "shop_votes_router",
+]

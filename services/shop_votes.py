@@ -1,0 +1,1000 @@
+"""EPIC-LIVING-PERSONALITY §7/§8.1 — durable native-vote store (schema v55).
+
+Один additive-блок v55 для двух связанных вещей:
+
+* нативные голосования магазина (модерация §7 и коллективная личность §8.1):
+  ``shop_votes`` (durable lifecycle одного опроса), ``shop_vote_ballots``
+  (проверяемые голоса по ``poll_id``/``user_id``), ``shop_vote_events``
+  (аудит решений и эффектов), ``shop_moderation_rules`` (длительные правила
+  «удалять каждое N-е новое сообщение»);
+* семантический checkout-сеанс (§7.2/§7.3): ``shop_checkout_sessions`` —
+  свободный текст → уточнения → предпросмотр → подтверждение. Сеанс
+  принадлежит одному покупателю и одному чату; id целей клиентом не
+  принимаются.
+
+Здесь нет Telegram API, LLM и исполнения эффектов: только durable-состояние,
+CAS-переходы и чтение. Соединение — собственное WAL-соединение к тому же
+SQLite-файлу, как у ``services.shop_store`` (без второго хранилища).
+"""
+from __future__ import annotations
+
+import contextlib
+import json
+import sqlite3
+import threading
+import time
+from dataclasses import dataclass, field
+from typing import Any, Iterable, Mapping
+
+from services import hot_config as hot
+
+SHOP_VOTES_SCHEMA_VERSION = 55
+SHOP_VOTES_MIGRATION_STEP_NAME = "shop_votes_v55"
+
+SHOP_VOTES_TABLE = "shop_votes"
+SHOP_VOTE_BALLOTS_TABLE = "shop_vote_ballots"
+SHOP_VOTE_EVENTS_TABLE = "shop_vote_events"
+SHOP_MODERATION_RULES_TABLE = "shop_moderation_rules"
+SHOP_CHECKOUT_SESSIONS_TABLE = "shop_checkout_sessions"
+
+# ── kinds / states ─────────────────────────────────────────────────────────
+KIND_MODERATION = "moderation"
+KIND_PERSONALITY = "personality_vote"
+VOTE_KINDS = frozenset({KIND_MODERATION, KIND_PERSONALITY})
+
+VOTE_PUBLISHING = "publishing"
+VOTE_OPEN = "open"
+VOTE_FINALIZING = "finalizing"
+VOTE_APPROVED = "approved"
+VOTE_EXECUTING = "executing"
+VOTE_REJECTED = "rejected"
+VOTE_EXECUTED = "executed"
+VOTE_CANCELLED = "cancelled"
+VOTE_FAILED = "failed"
+VOTE_EXPIRED = "expired"
+
+VOTE_STATES = frozenset({
+    VOTE_PUBLISHING, VOTE_OPEN, VOTE_FINALIZING, VOTE_APPROVED,
+    VOTE_EXECUTING, VOTE_REJECTED, VOTE_EXECUTED, VOTE_CANCELLED,
+    VOTE_FAILED, VOTE_EXPIRED,
+})
+#: Состояния, в которых публикация уже состоялась (idempotent replay).
+PUBLISHED_STATES = frozenset({
+    VOTE_OPEN, VOTE_FINALIZING, VOTE_APPROVED, VOTE_EXECUTING,
+    VOTE_REJECTED, VOTE_EXECUTED, VOTE_EXPIRED,
+})
+#: Состояния, из которых финализация ещё возможна.
+FINALIZABLE_STATES = frozenset({VOTE_OPEN})
+#: Терминальные состояния.
+TERMINAL_VOTE_STATES = frozenset({
+    VOTE_REJECTED, VOTE_EXECUTED, VOTE_CANCELLED, VOTE_FAILED, VOTE_EXPIRED,
+})
+
+RULE_ACTIVE = "active"
+RULE_COMPLETED = "completed"
+RULE_CANCELLED = "cancelled"
+RULE_FAILED = "failed"
+
+SESSION_COLLECTING = "collecting"
+SESSION_PREVIEW = "preview"
+#: Атомарный pre-claim подтверждения: только один конкурентный confirm
+#: создаёт заказ/счёт. Пустой ``order_id`` дольше окна — сбой, возврат в preview.
+SESSION_PURCHASING = "purchasing"
+SESSION_PURCHASED = "purchased"
+SESSION_CANCELLED = "cancelled"
+SESSION_EXPIRED = "expired"
+
+# ── политика опроса (рабочие стартовые значения §7.4) ──────────────────────
+#: Значения редактируемые (hot settings), но с явными заводскими дефолтами:
+#: пустая конфигурация не должна отключать готовый продукт.
+DEFAULT_POLL_SECONDS = 600           # 10 минут (§7.4)
+DEFAULT_QUORUM = 3                   # уникальных действительных голоса
+DEFAULT_SESSION_TTL_SECONDS = 900    # окно предпросмотра/подтверждения
+MIN_POLL_SECONDS = 5                 # нижняя граница native poll timer
+MAX_POLL_SECONDS = 2_628_000         # верхняя граница native poll timer
+#: Обычное удаление сообщения Telegram ограничено 48 часами; более длинный
+#: опрос честно помечается как «очистка недостижима», но не запрещается.
+MESSAGE_DELETE_WINDOW_SECONDS = 48 * 3600
+
+OPTION_YES = 0
+OPTION_NO = 1
+
+
+@dataclass(frozen=True)
+class VotePolicy:
+    poll_seconds: int = DEFAULT_POLL_SECONDS
+    quorum: int = DEFAULT_QUORUM
+    session_ttl_seconds: int = DEFAULT_SESSION_TTL_SECONDS
+
+    @property
+    def cleanup_guaranteed(self) -> bool:
+        return self.poll_seconds <= MESSAGE_DELETE_WINDOW_SECONDS
+
+
+def _policy_int(key: str, default: int, minimum: int, maximum: int) -> int:
+    raw = hot.get(key, default)
+    try:
+        value = int(raw)
+    except (TypeError, ValueError):
+        return default
+    if isinstance(raw, bool) or value < minimum or value > maximum:
+        return default
+    return value
+
+
+def vote_policy() -> VotePolicy:
+    """Текущая политика опроса; невалидная конфигурация → заводской дефолт."""
+    return VotePolicy(
+        poll_seconds=_policy_int("shop.votes.poll_seconds",
+                                 DEFAULT_POLL_SECONDS,
+                                 MIN_POLL_SECONDS, MAX_POLL_SECONDS),
+        quorum=_policy_int("shop.votes.quorum", DEFAULT_QUORUM, 1, 10_000),
+        session_ttl_seconds=_policy_int("shop.votes.session_ttl_seconds",
+                                        DEFAULT_SESSION_TTL_SECONDS, 60,
+                                        7 * 86400),
+    )
+
+
+def now_ts() -> int:
+    return int(time.time())
+
+
+def _iso(ts: int | None) -> str | None:
+    if ts is None:
+        return None
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(int(ts)))
+
+
+def _json(value: Any) -> str:
+    return json.dumps(value, ensure_ascii=False, sort_keys=True,
+                      separators=(",", ":"))
+
+
+def _loads(raw: Any, default: Any) -> Any:
+    if raw in (None, ""):
+        return default
+    try:
+        value = json.loads(raw)
+    except (TypeError, ValueError):
+        return default
+    return value
+
+
+# ── dataclasses ────────────────────────────────────────────────────────────
+@dataclass(frozen=True)
+class VoteRecord:
+    vote_id: str
+    kind: str
+    order_id: str
+    grant_id: str
+    chat_id: int
+    scope_key: str
+    buyer_user_id: int
+    revision: int
+    state: str
+    intent: Mapping[str, Any] = field(default_factory=dict)
+    question: str = ""
+    description: str = ""
+    proposal_text: str = ""
+    poll_id: str = ""
+    message_id: int | None = None
+    control_message_id: int | None = None
+    closes_at: int = 0
+    created_at: int = 0
+    updated_at: int = 0
+    result: Mapping[str, Any] = field(default_factory=dict)
+    execution_ref: str = ""
+    failure_reason: str = ""
+    baseline: Mapping[str, Any] = field(default_factory=dict)
+    role_until: int | None = None
+
+    @property
+    def terminal(self) -> bool:
+        return self.state in TERMINAL_VOTE_STATES
+
+    @property
+    def capability(self) -> str:
+        return str(self.intent.get("capability") or "")
+
+
+@dataclass(frozen=True)
+class Ballot:
+    vote_id: str
+    user_id: int
+    option_ids: tuple[int, ...]
+    update_order: int
+    updated_at: int
+
+    @property
+    def retracted(self) -> bool:
+        return not self.option_ids
+
+    @property
+    def choice(self) -> int | None:
+        if self.retracted:
+            return None
+        return int(self.option_ids[0])
+
+
+@dataclass(frozen=True)
+class ModerationRule:
+    rule_id: str
+    vote_id: str
+    order_id: str
+    grant_id: str
+    chat_id: int
+    target_user_id: int
+    cadence: int
+    state: str
+    activated_at: int
+    expires_at: int
+    seen_count: int = 0
+    matched_count: int = 0
+    last_message_id: int | None = None
+    failure_reason: str = ""
+
+
+@dataclass(frozen=True)
+class CheckoutSession:
+    session_id: str
+    user_id: int
+    chat_id: int
+    product_key: str
+    state: str
+    proposal_text: str = ""
+    intent: Mapping[str, Any] = field(default_factory=dict)
+    missing: tuple[str, ...] = ()
+    preview: Mapping[str, Any] = field(default_factory=dict)
+    question: str = ""
+    order_id: str = ""
+    prompt_message_id: int | None = None
+    expires_at: int = 0
+    created_at: int = 0
+    updated_at: int = 0
+    revision: int = 1
+
+
+# ── DDL (v55; additive only) ───────────────────────────────────────────────
+SHOP_VOTES_DDL = """
+CREATE TABLE IF NOT EXISTS shop_votes (
+    vote_id             TEXT PRIMARY KEY,
+    kind                TEXT NOT NULL,
+    order_id            TEXT NOT NULL,
+    grant_id            TEXT NOT NULL,
+    chat_id             INTEGER NOT NULL,
+    scope_key           TEXT NOT NULL,
+    buyer_user_id       INTEGER NOT NULL,
+    revision            INTEGER NOT NULL,
+    state               TEXT NOT NULL,
+    intent_json         TEXT NOT NULL DEFAULT '{}',
+    question            TEXT NOT NULL DEFAULT '',
+    description         TEXT NOT NULL DEFAULT '',
+    proposal_text       TEXT NOT NULL DEFAULT '',
+    poll_id             TEXT,
+    message_id          INTEGER,
+    control_message_id  INTEGER,
+    closes_at           INTEGER NOT NULL DEFAULT 0,
+    created_at          INTEGER NOT NULL,
+    updated_at          INTEGER NOT NULL,
+    result_json         TEXT NOT NULL DEFAULT '{}',
+    execution_ref       TEXT NOT NULL DEFAULT '',
+    failure_reason      TEXT NOT NULL DEFAULT '',
+    baseline_json       TEXT NOT NULL DEFAULT '{}',
+    role_until          INTEGER
+)
+"""
+
+SHOP_VOTE_BALLOTS_DDL = """
+CREATE TABLE IF NOT EXISTS shop_vote_ballots (
+    vote_id       TEXT NOT NULL,
+    user_id       INTEGER NOT NULL,
+    option_ids    TEXT NOT NULL DEFAULT '[]',
+    update_order  INTEGER NOT NULL DEFAULT 0,
+    updated_at    INTEGER NOT NULL,
+    PRIMARY KEY (vote_id, user_id)
+)
+"""
+
+SHOP_VOTE_EVENTS_DDL = """
+CREATE TABLE IF NOT EXISTS shop_vote_events (
+    event_id  INTEGER PRIMARY KEY AUTOINCREMENT,
+    vote_id   TEXT NOT NULL,
+    at        INTEGER NOT NULL,
+    actor     TEXT NOT NULL DEFAULT '',
+    action    TEXT NOT NULL,
+    detail    TEXT NOT NULL DEFAULT ''
+)
+"""
+
+SHOP_MODERATION_RULES_DDL = """
+CREATE TABLE IF NOT EXISTS shop_moderation_rules (
+    rule_id         TEXT PRIMARY KEY,
+    vote_id         TEXT NOT NULL UNIQUE,
+    order_id        TEXT NOT NULL,
+    grant_id        TEXT NOT NULL,
+    chat_id         INTEGER NOT NULL,
+    target_user_id  INTEGER NOT NULL,
+    cadence         INTEGER NOT NULL,
+    state           TEXT NOT NULL,
+    activated_at    INTEGER NOT NULL,
+    expires_at      INTEGER NOT NULL,
+    seen_count      INTEGER NOT NULL DEFAULT 0,
+    matched_count   INTEGER NOT NULL DEFAULT 0,
+    last_message_id INTEGER,
+    failure_reason  TEXT NOT NULL DEFAULT ''
+)
+"""
+
+SHOP_CHECKOUT_SESSIONS_DDL = """
+CREATE TABLE IF NOT EXISTS shop_checkout_sessions (
+    session_id    TEXT PRIMARY KEY,
+    user_id       INTEGER NOT NULL,
+    chat_id       INTEGER NOT NULL,
+    product_key   TEXT NOT NULL,
+    state         TEXT NOT NULL,
+    proposal_text TEXT NOT NULL DEFAULT '',
+    intent_json   TEXT NOT NULL DEFAULT '{}',
+    missing_json  TEXT NOT NULL DEFAULT '[]',
+    preview_json  TEXT NOT NULL DEFAULT '{}',
+    question      TEXT NOT NULL DEFAULT '',
+    order_id      TEXT NOT NULL DEFAULT '',
+    prompt_message_id INTEGER,
+    expires_at    INTEGER NOT NULL,
+    created_at    INTEGER NOT NULL,
+    updated_at    INTEGER NOT NULL,
+    revision      INTEGER NOT NULL DEFAULT 1
+)
+"""
+
+SHOP_VOTES_INDEX_DDL: tuple[str, ...] = (
+    "CREATE UNIQUE INDEX IF NOT EXISTS idx_shop_votes_order_revision "
+    "ON shop_votes(order_id, revision, kind)",
+    "CREATE UNIQUE INDEX IF NOT EXISTS idx_shop_votes_poll "
+    "ON shop_votes(poll_id) WHERE poll_id IS NOT NULL AND poll_id <> ''",
+    "CREATE INDEX IF NOT EXISTS idx_shop_votes_due "
+    "ON shop_votes(state, closes_at)",
+    "CREATE INDEX IF NOT EXISTS idx_shop_votes_chat "
+    "ON shop_votes(chat_id, created_at)",
+    "CREATE INDEX IF NOT EXISTS idx_shop_votes_role "
+    "ON shop_votes(kind, state, role_until)",
+    "CREATE INDEX IF NOT EXISTS idx_shop_vote_events_vote "
+    "ON shop_vote_events(vote_id, event_id)",
+    "CREATE INDEX IF NOT EXISTS idx_shop_moderation_rules_chat "
+    "ON shop_moderation_rules(chat_id, state, target_user_id)",
+    "CREATE INDEX IF NOT EXISTS idx_shop_moderation_rules_due "
+    "ON shop_moderation_rules(state, expires_at)",
+    "CREATE INDEX IF NOT EXISTS idx_shop_checkout_sessions_user "
+    "ON shop_checkout_sessions(user_id, chat_id, state)",
+    "CREATE INDEX IF NOT EXISTS idx_shop_checkout_sessions_due "
+    "ON shop_checkout_sessions(state, expires_at)",
+)
+
+SHOP_VOTES_DDL_ALL: tuple[str, ...] = (
+    SHOP_VOTES_DDL,
+    SHOP_VOTE_BALLOTS_DDL,
+    SHOP_VOTE_EVENTS_DDL,
+    SHOP_MODERATION_RULES_DDL,
+    SHOP_CHECKOUT_SESSIONS_DDL,
+) + SHOP_VOTES_INDEX_DDL
+
+
+def ensure_schema(conn: sqlite3.Connection) -> None:
+    """Идемпотентно создать v55-таблицы (миграция и тесты)."""
+    for statement in SHOP_VOTES_DDL_ALL:
+        conn.execute(statement)
+
+
+_VOTE_COLUMNS = (
+    "vote_id, kind, order_id, grant_id, chat_id, scope_key, buyer_user_id, "
+    "revision, state, intent_json, question, description, proposal_text, "
+    "poll_id, message_id, control_message_id, closes_at, created_at, "
+    "updated_at, result_json, execution_ref, failure_reason, baseline_json, "
+    "role_until"
+)
+
+
+def _vote_from_row(row: sqlite3.Row) -> VoteRecord:
+    return VoteRecord(
+        vote_id=str(row["vote_id"]),
+        kind=str(row["kind"]),
+        order_id=str(row["order_id"]),
+        grant_id=str(row["grant_id"]),
+        chat_id=int(row["chat_id"]),
+        scope_key=str(row["scope_key"]),
+        buyer_user_id=int(row["buyer_user_id"]),
+        revision=int(row["revision"]),
+        state=str(row["state"]),
+        intent=_loads(row["intent_json"], {}),
+        question=str(row["question"] or ""),
+        description=str(row["description"] or ""),
+        proposal_text=str(row["proposal_text"] or ""),
+        poll_id=str(row["poll_id"] or ""),
+        message_id=(int(row["message_id"])
+                    if row["message_id"] is not None else None),
+        control_message_id=(int(row["control_message_id"])
+                            if row["control_message_id"] is not None else None),
+        closes_at=int(row["closes_at"] or 0),
+        created_at=int(row["created_at"] or 0),
+        updated_at=int(row["updated_at"] or 0),
+        result=_loads(row["result_json"], {}),
+        execution_ref=str(row["execution_ref"] or ""),
+        failure_reason=str(row["failure_reason"] or ""),
+        baseline=_loads(row["baseline_json"], {}),
+        role_until=(int(row["role_until"])
+                    if row["role_until"] is not None else None),
+    )
+
+
+class ShopVoteStore:
+    """Durable store голосований, правил и checkout-сеансов."""
+
+    def __init__(self, db_path: str, *, timeout: float = 5.0,
+                 now_fn=None):
+        self._lock = threading.RLock()
+        self._tx_depth = 0
+        self._now = now_fn or now_ts
+        self._conn = sqlite3.connect(str(db_path), timeout=timeout,
+                                     check_same_thread=False)
+        self._conn.row_factory = sqlite3.Row
+        self._conn.execute("PRAGMA journal_mode=WAL")
+        self._conn.execute("PRAGMA synchronous=NORMAL")
+        self._conn.execute("PRAGMA busy_timeout=5000")
+        ensure_schema(self._conn)
+        self._conn.commit()
+
+    def close(self) -> None:
+        with self._lock:
+            self._conn.close()
+
+    @contextlib.contextmanager
+    def atomic(self):
+        with self._lock:
+            if self._tx_depth:
+                self._tx_depth += 1
+                try:
+                    yield self
+                finally:
+                    self._tx_depth -= 1
+                return
+            self._conn.execute("BEGIN IMMEDIATE")
+            self._tx_depth = 1
+            try:
+                yield self
+            except BaseException:
+                self._conn.rollback()
+                raise
+            else:
+                self._conn.commit()
+            finally:
+                self._tx_depth = 0
+
+    # ── votes ──────────────────────────────────────────────────────────
+    def create(self, vote: VoteRecord) -> bool:
+        """INSERT OR IGNORE по (order_id, revision, kind); True — создано."""
+        with self.atomic():
+            cursor = self._conn.execute(
+                f"INSERT OR IGNORE INTO {SHOP_VOTES_TABLE} ({_VOTE_COLUMNS}) "
+                "VALUES (" + ",".join("?" * 24) + ")",
+                (vote.vote_id, vote.kind, vote.order_id, vote.grant_id,
+                 int(vote.chat_id), vote.scope_key, int(vote.buyer_user_id),
+                 int(vote.revision), vote.state, _json(dict(vote.intent)),
+                 vote.question, vote.description, vote.proposal_text,
+                 vote.poll_id or None, vote.message_id,
+                 vote.control_message_id, int(vote.closes_at),
+                 int(vote.created_at), int(vote.updated_at),
+                 _json(dict(vote.result)), vote.execution_ref,
+                 vote.failure_reason, _json(dict(vote.baseline)),
+                 vote.role_until))
+            return int(cursor.rowcount or 0) > 0
+
+    def get(self, vote_id: str) -> VoteRecord | None:
+        with self._lock:
+            row = self._conn.execute(
+                f"SELECT {_VOTE_COLUMNS} FROM {SHOP_VOTES_TABLE} "
+                "WHERE vote_id=?", (str(vote_id),)).fetchone()
+        return _vote_from_row(row) if row is not None else None
+
+    def find_by_order(self, order_id: str, revision: int,
+                      kind: str) -> VoteRecord | None:
+        with self._lock:
+            row = self._conn.execute(
+                f"SELECT {_VOTE_COLUMNS} FROM {SHOP_VOTES_TABLE} "
+                "WHERE order_id=? AND revision=? AND kind=?",
+                (str(order_id), int(revision), str(kind))).fetchone()
+        return _vote_from_row(row) if row is not None else None
+
+    def find_by_poll(self, poll_id: str) -> VoteRecord | None:
+        if not poll_id:
+            return None
+        with self._lock:
+            row = self._conn.execute(
+                f"SELECT {_VOTE_COLUMNS} FROM {SHOP_VOTES_TABLE} "
+                "WHERE poll_id=?", (str(poll_id),)).fetchone()
+        return _vote_from_row(row) if row is not None else None
+
+    def mark_published(self, vote_id: str, *, poll_id: str, message_id: int,
+                       closes_at: int,
+                       control_message_id: int | None = None) -> bool:
+        """publishing → open (CAS): только победитель публикует poll."""
+        with self.atomic():
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_VOTES_TABLE} SET state=?, poll_id=?, "
+                "message_id=?, control_message_id=COALESCE(?, "
+                "control_message_id), closes_at=?, updated_at=? "
+                "WHERE vote_id=? AND state=?",
+                (VOTE_OPEN, str(poll_id), int(message_id),
+                 (int(control_message_id)
+                  if control_message_id is not None else None),
+                 int(closes_at), self._now(), str(vote_id), VOTE_PUBLISHING))
+            return int(cursor.rowcount or 0) > 0
+
+    def set_control_message(self, vote_id: str, message_id: int) -> bool:
+        with self.atomic():
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_VOTES_TABLE} SET control_message_id=?, "
+                "updated_at=? WHERE vote_id=?",
+                (int(message_id), self._now(), str(vote_id)))
+            return int(cursor.rowcount or 0) > 0
+
+    def record_poll_closed(self, vote_id: str, *, native_total: int) -> bool:
+        """Запомнить достоверный closed update нативного опроса.
+
+        ``open_period`` закрывает опрос на стороне Telegram; если к дедлайну
+        ``stopPoll`` уже не может вернуть Poll, сохранённый итог остаётся
+        единственным достоверным источником ``total_voter_count``.
+        """
+        with self.atomic():
+            row = self._conn.execute(
+                f"SELECT result_json FROM {SHOP_VOTES_TABLE} WHERE vote_id=?",
+                (str(vote_id),)).fetchone()
+            if row is None:
+                return False
+            result = _loads(row["result_json"], {})
+            if not isinstance(result, dict):
+                result = {}
+            result["closed"] = True
+            result["native_total"] = int(native_total)
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_VOTES_TABLE} SET result_json=?, updated_at=? "
+                "WHERE vote_id=?",
+                (_json(result), self._now(), str(vote_id)))
+            return int(cursor.rowcount or 0) > 0
+
+    def transition(self, vote_id: str, *, expected: Iterable[str],
+                   state: str, result: Mapping[str, Any] | None = None,
+                   failure_reason: str | None = None,
+                   execution_ref: str | None = None,
+                   baseline: Mapping[str, Any] | None = None,
+                   role_until: int | None = None) -> bool:
+        """CAS-переход; True — этот вызов и есть победитель."""
+        expected = tuple(str(item) for item in expected)
+        if not expected:
+            return False
+        placeholders = ",".join("?" * len(expected))
+        sets = ["state=?", "updated_at=?"]
+        params: list[Any] = [str(state), self._now()]
+        if result is not None:
+            sets.append("result_json=?")
+            params.append(_json(dict(result)))
+        if failure_reason is not None:
+            sets.append("failure_reason=?")
+            params.append(str(failure_reason)[:200])
+        if execution_ref is not None:
+            sets.append("execution_ref=?")
+            params.append(str(execution_ref)[:200])
+        if baseline is not None:
+            sets.append("baseline_json=?")
+            params.append(_json(dict(baseline)))
+        if role_until is not None:
+            sets.append("role_until=?")
+            params.append(int(role_until))
+        params.extend([str(vote_id), *expected])
+        with self.atomic():
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_VOTES_TABLE} SET {', '.join(sets)} "
+                f"WHERE vote_id=? AND state IN ({placeholders})", params)
+            return int(cursor.rowcount or 0) > 0
+
+    def due(self, now: int, *, limit: int = 20) -> list[VoteRecord]:
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT {_VOTE_COLUMNS} FROM {SHOP_VOTES_TABLE} "
+                "WHERE state=? AND closes_at>0 AND closes_at<=? "
+                "ORDER BY closes_at LIMIT ?",
+                (VOTE_OPEN, int(now), int(limit))).fetchall()
+        return [_vote_from_row(row) for row in rows]
+
+    def publishing_stale(self, now: int, *, limit: int = 20) -> list[VoteRecord]:
+        """Записи, застрявшие в publishing (публикация не подтверждена)."""
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT {_VOTE_COLUMNS} FROM {SHOP_VOTES_TABLE} "
+                "WHERE state=? AND created_at<=? ORDER BY created_at LIMIT ?",
+                (VOTE_PUBLISHING, int(now), int(limit))).fetchall()
+        return [_vote_from_row(row) for row in rows]
+
+    def _stale_by_state(self, state: str, older_than: int, *,
+                        limit: int) -> list[VoteRecord]:
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT {_VOTE_COLUMNS} FROM {SHOP_VOTES_TABLE} "
+                "WHERE state=? AND updated_at<=? ORDER BY updated_at LIMIT ?",
+                (str(state), int(older_than), int(limit))).fetchall()
+        return [_vote_from_row(row) for row in rows]
+
+    def stale_finalizing(self, older_than: int, *,
+                         limit: int = 20) -> list[VoteRecord]:
+        return self._stale_by_state(VOTE_FINALIZING, older_than, limit=limit)
+
+    def stale_approved(self, older_than: int, *,
+                       limit: int = 20) -> list[VoteRecord]:
+        return self._stale_by_state(VOTE_APPROVED, older_than, limit=limit)
+
+    def stale_executing(self, older_than: int, *,
+                        limit: int = 20) -> list[VoteRecord]:
+        return self._stale_by_state(VOTE_EXECUTING, older_than, limit=limit)
+
+    def roles_due(self, now: int, *, limit: int = 20) -> list[VoteRecord]:
+        """Исполненные роли личности с истёкшим сроком."""
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT {_VOTE_COLUMNS} FROM {SHOP_VOTES_TABLE} "
+                "WHERE kind=? AND state=? AND role_until IS NOT NULL "
+                "AND role_until<=? ORDER BY role_until LIMIT ?",
+                (KIND_PERSONALITY, VOTE_EXECUTED, int(now),
+                 int(limit))).fetchall()
+        return [_vote_from_row(row) for row in rows]
+
+    def open_for_scope(self, scope_key: str) -> list[VoteRecord]:
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT {_VOTE_COLUMNS} FROM {SHOP_VOTES_TABLE} "
+                "WHERE scope_key=? AND state IN (?,?,?)",
+                (str(scope_key), VOTE_PUBLISHING, VOTE_OPEN,
+                 VOTE_FINALIZING)).fetchall()
+        return [_vote_from_row(row) for row in rows]
+
+    def list_for_order(self, order_id: str) -> list[VoteRecord]:
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT {_VOTE_COLUMNS} FROM {SHOP_VOTES_TABLE} "
+                "WHERE order_id=? ORDER BY revision",
+                (str(order_id),)).fetchall()
+        return [_vote_from_row(row) for row in rows]
+
+    def open_for_scope_all(self, *, limit: int = 10) -> list[VoteRecord]:
+        """Открытые предложения по всем областям (для проверки stop)."""
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT {_VOTE_COLUMNS} FROM {SHOP_VOTES_TABLE} "
+                "WHERE state IN (?,?,?) ORDER BY created_at LIMIT ?",
+                (VOTE_PUBLISHING, VOTE_OPEN, VOTE_FINALIZING,
+                 int(limit))).fetchall()
+        return [_vote_from_row(row) for row in rows]
+
+    # ── ballots ────────────────────────────────────────────────────────
+    def record_ballot(self, vote_id: str, user_id: int,
+                      option_ids: Iterable[int], *,
+                      update_order: int = 0) -> bool:
+        """UPSERT голоса; поздний/повторный update не перетирает свежий."""
+        options = [int(item) for item in option_ids if int(item) in (0, 1)]
+        moment = self._now()
+        with self.atomic():
+            row = self._conn.execute(
+                f"SELECT update_order FROM {SHOP_VOTE_BALLOTS_TABLE} "
+                "WHERE vote_id=? AND user_id=?",
+                (str(vote_id), int(user_id))).fetchone()
+            if row is not None and int(row["update_order"]) > int(update_order):
+                return False
+            self._conn.execute(
+                f"INSERT INTO {SHOP_VOTE_BALLOTS_TABLE} "
+                "(vote_id, user_id, option_ids, update_order, updated_at) "
+                "VALUES (?,?,?,?,?) ON CONFLICT(vote_id, user_id) DO UPDATE "
+                "SET option_ids=excluded.option_ids, "
+                "update_order=excluded.update_order, "
+                "updated_at=excluded.updated_at",
+                (str(vote_id), int(user_id), _json(options),
+                 int(update_order), moment))
+            return True
+
+    def ballots(self, vote_id: str) -> list[Ballot]:
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT * FROM {SHOP_VOTE_BALLOTS_TABLE} WHERE vote_id=? "
+                "ORDER BY user_id", (str(vote_id),)).fetchall()
+        out: list[Ballot] = []
+        for row in rows:
+            options = _loads(row["option_ids"], [])
+            out.append(Ballot(
+                vote_id=str(row["vote_id"]), user_id=int(row["user_id"]),
+                option_ids=tuple(int(item) for item in options
+                                 if isinstance(item, int)),
+                update_order=int(row["update_order"] or 0),
+                updated_at=int(row["updated_at"] or 0)))
+        return out
+
+    # ── events (audit) ─────────────────────────────────────────────────
+    def record_event(self, vote_id: str, action: str, *,
+                     actor: str = "", detail: str = "") -> None:
+        with self.atomic():
+            self._conn.execute(
+                f"INSERT INTO {SHOP_VOTE_EVENTS_TABLE} "
+                "(vote_id, at, actor, action, detail) VALUES (?,?,?,?,?)",
+                (str(vote_id), self._now(), str(actor)[:64], str(action)[:64],
+                 str(detail)[:500]))
+
+    def events(self, vote_id: str) -> list[dict]:
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT * FROM {SHOP_VOTE_EVENTS_TABLE} WHERE vote_id=? "
+                "ORDER BY event_id", (str(vote_id),)).fetchall()
+        return [dict(row) for row in rows]
+
+    # ── moderation rules ───────────────────────────────────────────────
+    def create_rule(self, rule: ModerationRule) -> bool:
+        with self.atomic():
+            cursor = self._conn.execute(
+                f"INSERT OR IGNORE INTO {SHOP_MODERATION_RULES_TABLE} "
+                "(rule_id, vote_id, order_id, grant_id, chat_id, "
+                "target_user_id, cadence, state, activated_at, expires_at, "
+                "seen_count, matched_count, last_message_id, failure_reason) "
+                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (rule.rule_id, rule.vote_id, rule.order_id, rule.grant_id,
+                 int(rule.chat_id), int(rule.target_user_id),
+                 int(rule.cadence), rule.state, int(rule.activated_at),
+                 int(rule.expires_at), int(rule.seen_count),
+                 int(rule.matched_count), rule.last_message_id,
+                 rule.failure_reason))
+            return int(cursor.rowcount or 0) > 0
+
+    def rule(self, rule_id: str) -> ModerationRule | None:
+        with self._lock:
+            row = self._conn.execute(
+                f"SELECT * FROM {SHOP_MODERATION_RULES_TABLE} "
+                "WHERE rule_id=?", (str(rule_id),)).fetchone()
+        return self._rule_from_row(row) if row is not None else None
+
+    @staticmethod
+    def _rule_from_row(row: sqlite3.Row) -> ModerationRule:
+        return ModerationRule(
+            rule_id=str(row["rule_id"]), vote_id=str(row["vote_id"]),
+            order_id=str(row["order_id"]), grant_id=str(row["grant_id"]),
+            chat_id=int(row["chat_id"]),
+            target_user_id=int(row["target_user_id"]),
+            cadence=int(row["cadence"]), state=str(row["state"]),
+            activated_at=int(row["activated_at"]),
+            expires_at=int(row["expires_at"]),
+            seen_count=int(row["seen_count"] or 0),
+            matched_count=int(row["matched_count"] or 0),
+            last_message_id=(int(row["last_message_id"])
+                             if row["last_message_id"] is not None else None),
+            failure_reason=str(row["failure_reason"] or ""))
+
+    def active_rules(self, chat_id: int, target_user_id: int
+                     ) -> list[ModerationRule]:
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT * FROM {SHOP_MODERATION_RULES_TABLE} "
+                "WHERE chat_id=? AND target_user_id=? AND state=?",
+                (int(chat_id), int(target_user_id),
+                 RULE_ACTIVE)).fetchall()
+        return [self._rule_from_row(row) for row in rows]
+
+    def active_rules_for_chat(self, chat_id: int) -> list[ModerationRule]:
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT * FROM {SHOP_MODERATION_RULES_TABLE} "
+                "WHERE chat_id=? AND state=?", (int(chat_id),
+                                               RULE_ACTIVE)).fetchall()
+        return [self._rule_from_row(row) for row in rows]
+
+    def bump_rule(self, rule_id: str, *, matched: bool,
+                  last_message_id: int | None = None) -> bool:
+        with self.atomic():
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_MODERATION_RULES_TABLE} SET seen_count="
+                "seen_count+1, matched_count=matched_count+?, "
+                "last_message_id=COALESCE(?, last_message_id) "
+                "WHERE rule_id=? AND state=?",
+                (1 if matched else 0,
+                 int(last_message_id) if last_message_id is not None else None,
+                 str(rule_id), RULE_ACTIVE))
+            return int(cursor.rowcount or 0) > 0
+
+    def finish_rule(self, rule_id: str, *, state: str,
+                    failure_reason: str = "") -> bool:
+        with self.atomic():
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_MODERATION_RULES_TABLE} SET state=?, "
+                "failure_reason=? WHERE rule_id=? AND state=?",
+                (str(state), str(failure_reason)[:200], str(rule_id),
+                 RULE_ACTIVE))
+            return int(cursor.rowcount or 0) > 0
+
+    def rules_due(self, now: int, *, limit: int = 20) -> list[ModerationRule]:
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT * FROM {SHOP_MODERATION_RULES_TABLE} "
+                "WHERE state=? AND expires_at<=? ORDER BY expires_at LIMIT ?",
+                (RULE_ACTIVE, int(now), int(limit))).fetchall()
+        return [self._rule_from_row(row) for row in rows]
+
+    # ── checkout sessions ──────────────────────────────────────────────
+    def create_session(self, session: CheckoutSession) -> bool:
+        with self.atomic():
+            cursor = self._conn.execute(
+                f"INSERT OR IGNORE INTO {SHOP_CHECKOUT_SESSIONS_TABLE} "
+                "(session_id, user_id, chat_id, product_key, state, "
+                "proposal_text, intent_json, missing_json, preview_json, "
+                "question, order_id, prompt_message_id, expires_at, "
+                "created_at, updated_at, revision) "
+                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (session.session_id, int(session.user_id),
+                 int(session.chat_id), session.product_key, session.state,
+                 session.proposal_text, _json(dict(session.intent)),
+                 _json(list(session.missing)), _json(dict(session.preview)),
+                 session.question, session.order_id,
+                 session.prompt_message_id, int(session.expires_at),
+                 int(session.created_at), int(session.updated_at),
+                 int(session.revision)))
+            return int(cursor.rowcount or 0) > 0
+
+    def session(self, session_id: str) -> CheckoutSession | None:
+        with self._lock:
+            row = self._conn.execute(
+                f"SELECT * FROM {SHOP_CHECKOUT_SESSIONS_TABLE} "
+                "WHERE session_id=?", (str(session_id),)).fetchone()
+        return self._session_from_row(row) if row is not None else None
+
+    @staticmethod
+    def _session_from_row(row: sqlite3.Row) -> CheckoutSession:
+        missing = _loads(row["missing_json"], [])
+        return CheckoutSession(
+            session_id=str(row["session_id"]), user_id=int(row["user_id"]),
+            chat_id=int(row["chat_id"]), product_key=str(row["product_key"]),
+            state=str(row["state"]),
+            proposal_text=str(row["proposal_text"] or ""),
+            intent=_loads(row["intent_json"], {}),
+            missing=tuple(str(item) for item in missing
+                          if isinstance(item, str)),
+            preview=_loads(row["preview_json"], {}),
+            question=str(row["question"] or ""),
+            order_id=str(row["order_id"] or ""),
+            prompt_message_id=(int(row["prompt_message_id"])
+                               if row["prompt_message_id"] is not None
+                               else None),
+            expires_at=int(row["expires_at"] or 0),
+            created_at=int(row["created_at"] or 0),
+            updated_at=int(row["updated_at"] or 0),
+            revision=int(row["revision"] or 1))
+
+    def update_session(self, session_id: str, *, state: str | None = None,
+                       proposal_text: str | None = None,
+                       intent: Mapping[str, Any] | None = None,
+                       missing: Iterable[str] | None = None,
+                       preview: Mapping[str, Any] | None = None,
+                       question: str | None = None,
+                       order_id: str | None = None,
+                       prompt_message_id: int | None = None,
+                       expires_at: int | None = None,
+                       revision: int | None = None,
+                       expected_state: str | None = None) -> bool:
+        sets = ["updated_at=?"]
+        params: list[Any] = [self._now()]
+        if state is not None:
+            sets.append("state=?")
+            params.append(str(state))
+        if proposal_text is not None:
+            sets.append("proposal_text=?")
+            params.append(str(proposal_text))
+        if intent is not None:
+            sets.append("intent_json=?")
+            params.append(_json(dict(intent)))
+        if missing is not None:
+            sets.append("missing_json=?")
+            params.append(_json(list(missing)))
+        if preview is not None:
+            sets.append("preview_json=?")
+            params.append(_json(dict(preview)))
+        if question is not None:
+            sets.append("question=?")
+            params.append(str(question))
+        if order_id is not None:
+            sets.append("order_id=?")
+            params.append(str(order_id))
+        if prompt_message_id is not None:
+            sets.append("prompt_message_id=?")
+            params.append(int(prompt_message_id))
+        if expires_at is not None:
+            sets.append("expires_at=?")
+            params.append(int(expires_at))
+        if revision is not None:
+            sets.append("revision=?")
+            params.append(int(revision))
+        where = "session_id=?"
+        params.append(str(session_id))
+        if expected_state is not None:
+            where += " AND state=?"
+            params.append(str(expected_state))
+        with self.atomic():
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_CHECKOUT_SESSIONS_TABLE} SET "
+                f"{', '.join(sets)} WHERE {where}", params)
+            return int(cursor.rowcount or 0) > 0
+
+    def active_session(self, user_id: int, chat_id: int,
+                       product_key: str) -> CheckoutSession | None:
+        with self._lock:
+            row = self._conn.execute(
+                f"SELECT * FROM {SHOP_CHECKOUT_SESSIONS_TABLE} "
+                "WHERE user_id=? AND chat_id=? AND product_key=? "
+                "AND state IN (?,?,?) ORDER BY updated_at DESC LIMIT 1",
+                (int(user_id), int(chat_id), str(product_key),
+                 SESSION_COLLECTING, SESSION_PREVIEW,
+                 SESSION_PURCHASING)).fetchone()
+        return self._session_from_row(row) if row is not None else None
+
+    def expired_sessions(self, now: int, *, limit: int = 20
+                         ) -> list[CheckoutSession]:
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT * FROM {SHOP_CHECKOUT_SESSIONS_TABLE} "
+                "WHERE state IN (?,?) AND expires_at<=? LIMIT ?",
+                (SESSION_COLLECTING, SESSION_PREVIEW, int(now),
+                 int(limit))).fetchall()
+        return [self._session_from_row(row) for row in rows]
+
+    def session_by_prompt(self, chat_id: int,
+                          message_id: int) -> CheckoutSession | None:
+        """Сеанс, которому принадлежит заданный уточняющий вопрос бота."""
+        with self._lock:
+            row = self._conn.execute(
+                f"SELECT * FROM {SHOP_CHECKOUT_SESSIONS_TABLE} "
+                "WHERE chat_id=? AND prompt_message_id=? "
+                "AND state IN (?,?) ORDER BY updated_at DESC LIMIT 1",
+                (int(chat_id), int(message_id), SESSION_COLLECTING,
+                 SESSION_PREVIEW)).fetchone()
+        return self._session_from_row(row) if row is not None else None
+
+    def expire_sessions(self, now: int, *, limit: int = 50) -> int:
+        """Закрыть просроченные collecting/preview/purchasing (cleanup)."""
+        with self.atomic():
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_CHECKOUT_SESSIONS_TABLE} SET state=?, "
+                "updated_at=? WHERE session_id IN ("
+                f"SELECT session_id FROM {SHOP_CHECKOUT_SESSIONS_TABLE} "
+                "WHERE state IN (?,?,?) AND expires_at<=? LIMIT ?)",
+                (SESSION_EXPIRED, int(now), SESSION_COLLECTING,
+                 SESSION_PREVIEW, SESSION_PURCHASING, int(now), int(limit)))
+            return int(cursor.rowcount or 0)
+
+    def purge_sessions(self, older_than: int, *, limit: int = 100) -> int:
+        """Удалить закрытые/зависшие сеансы старше срока (без истории)."""
+        with self.atomic():
+            cursor = self._conn.execute(
+                f"DELETE FROM {SHOP_CHECKOUT_SESSIONS_TABLE} "
+                "WHERE session_id IN ("
+                f"SELECT session_id FROM {SHOP_CHECKOUT_SESSIONS_TABLE} "
+                "WHERE state IN (?,?,?,?,?) AND updated_at<=? LIMIT ?)",
+                (SESSION_PURCHASED, SESSION_CANCELLED, SESSION_EXPIRED,
+                 SESSION_COLLECTING, SESSION_PURCHASING, int(older_than),
+                 int(limit)))
+            return int(cursor.rowcount or 0)
+
+
+__all__ = [
+    "Ballot", "CheckoutSession", "FINALIZABLE_STATES", "KIND_MODERATION",
+    "KIND_PERSONALITY", "MAX_POLL_SECONDS", "MESSAGE_DELETE_WINDOW_SECONDS",
+    "MIN_POLL_SECONDS", "ModerationRule", "OPTION_NO", "OPTION_YES",
+    "PUBLISHED_STATES", "RULE_ACTIVE", "RULE_CANCELLED", "RULE_COMPLETED",
+    "RULE_FAILED", "SESSION_CANCELLED", "SESSION_COLLECTING", "SESSION_EXPIRED",
+    "SESSION_PREVIEW", "SESSION_PURCHASED", "SHOP_CHECKOUT_SESSIONS_TABLE",
+    "SHOP_MODERATION_RULES_TABLE", "SHOP_VOTES_DDL_ALL",
+    "SHOP_VOTES_INDEX_DDL", "SHOP_VOTES_MIGRATION_STEP_NAME",
+    "SHOP_VOTES_SCHEMA_VERSION", "SHOP_VOTES_TABLE", "SHOP_VOTE_BALLOTS_TABLE",
+    "SHOP_VOTE_EVENTS_TABLE", "ShopVoteStore", "TERMINAL_VOTE_STATES",
+    "VOTE_APPROVED", "VOTE_CANCELLED", "VOTE_EXECUTED", "VOTE_FAILED",
+    "VOTE_FINALIZING", "VOTE_KINDS", "VOTE_OPEN", "VOTE_PUBLISHING",
+    "VOTE_REJECTED", "VOTE_STATES", "VOTE_EXPIRED", "VotePolicy",
+    "VoteRecord", "ensure_schema", "now_ts", "vote_policy",
+]

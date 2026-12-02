@@ -314,28 +314,24 @@ def test_missing_price_product_is_free_and_creates_free_order(harness):
     assert harness.harness.bot.invoices == []
 
 
-def test_target_scoped_product_requires_explicit_target(harness):
-    resp = harness.post("/api/shop/checkout", headers=headers(USER_ID),
-                        json={"product_key": "moderation"})
-    assert resp.status_code == 200
-    assert resp.json()["status"] == "target_required"
-
-    resp = harness.post(
-        "/api/shop/checkout", headers=headers(USER_ID),
-        json={"product_key": "moderation",
-              "target": {"action": "mute", "target_user_id": 42}})
-    assert resp.status_code == 200, resp.text
-    body = resp.json()
-    assert body["status"] == "invoice_created", body
-    assert body["amount_xtr"] == 3
-    order = harness.harness.service.orders.store.get(body["order_id"])
-    params = order.quote.terms["params"]
-    assert params["action"] == "mute"
-    assert params["target_user_id"] == 42
-    assert params["chat_id"] == CHAT_ID
+def test_target_scoped_manual_form_is_replaced_by_semantic_intake(harness):
+    # §7.2: ручная форма с mute/kick/delete_message и числовыми id больше не
+    # принимается; заказ здесь не создаётся.
+    for payload in ({"product_key": "moderation"},
+                    {"product_key": "moderation",
+                     "target": {"action": "mute", "target_user_id": 42}}):
+        resp = harness.post("/api/shop/checkout", headers=headers(USER_ID),
+                            json=payload)
+        assert resp.status_code == 200, resp.text
+        body = resp.json()
+        assert body["status"] == "semantic_intake_required", body
+        assert "/api/shop/describe" in body["endpoints"]
+    assert harness.harness.service.orders.store.list_by_user(USER_ID) == []
 
 
 def test_provider_target_unavailable_blocks_sale_before_payment(monkeypatch):
+    # §7.2: модерация больше не продаётся через ручной /checkout — форма
+    # заменена семантическим вводом, который и проверяет доступность цели.
     def unavailable(order):
         return OfferContext(
             chat_id=order.chat_id,
@@ -354,14 +350,10 @@ def test_provider_target_unavailable_blocks_sale_before_payment(monkeypatch):
                   "target": {"action": "mute", "target_user_id": 42}})
     assert resp.status_code == 200
     body = resp.json()
-    assert body["status"] == "offer_unavailable"
-    assert "target_unavailable" in body.get("reasons", [])
+    assert body["status"] == "semantic_intake_required"
     assert h.bot.invoices == []
-    # неудачный provider/quote не оставляет мусорный draft: заказ отменён
-    orders = h.store.list_by_user(USER_ID)
-    assert orders, 'draft был создан до проверки provider'
-    assert all(o.status is OrderStatus.CANCELLED for o in orders), [
-        (o.order_id, o.status) for o in orders]
+    # Никакого заказа/счёта до семантического предпросмотра.
+    assert h.store.list_by_user(USER_ID) == []
 
 
 def test_checkout_without_provider_is_closed_and_never_invoices(monkeypatch):

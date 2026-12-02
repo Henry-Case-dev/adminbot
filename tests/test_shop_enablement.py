@@ -202,7 +202,8 @@ def test_image_generation_price_can_be_set_and_read_through_config_api(
     assert personality.has_tiers is True
     assert personality.tier_for(3600).price_xtr == 7
 
-    # Возврат к «не задано»: это MISSING/None, а не бесплатный 0.
+    # Возврат к «не задано»: это бесплатное использование (§price-semantics),
+    # а не недоступный товар и не изменение сохранённой ненулевой цены.
     config_client.cache._settings.pop(IMAGE_PRICE_KEY, None)
     config_client.cache._settings.pop(IMAGE_ENABLED_KEY, None)
     config_client.cache._settings.pop(tiers_key, None)

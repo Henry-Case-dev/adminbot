@@ -87,6 +87,12 @@ _STATUS_LABELS: dict[str, str] = {
     "delivered": "Выполнено",
     "failed": "Ошибка исполнения",
     "executing": "Выполняется",
+    "vote_open": "Идёт голосование",
+    "vote_rejected": "Голосование отклонено",
+    "vote_failed": "Ошибка исполнения",
+    "vote_cancelled": "Отменено",
+    "vote_executed": "Выполнено",
+    "vote_expired": "Срок роли истёк",
 }
 
 _STATUS_TONES: dict[str, str] = {
@@ -101,6 +107,12 @@ _STATUS_TONES: dict[str, str] = {
     "failed": "err",
     "cancelled": "muted",
     "executing": "info",
+    "vote_open": "info",
+    "vote_rejected": "warn",
+    "vote_failed": "err",
+    "vote_cancelled": "muted",
+    "vote_executed": "ok",
+    "vote_expired": "muted",
 }
 
 _CHECKOUT_CLOSED_MESSAGES: dict[str, str] = {
@@ -394,7 +406,48 @@ def _entry_kind(entry: Any) -> str:
     return getattr(kind, "value", str(kind))
 
 
+def _vote_display_status(order: Order) -> str:
+    """Статус голосования точнее generic-статуса executing/delivered."""
+    if order.product_key not in (ProductKey.MODERATION,
+                                 ProductKey.PERSONALITY_VOTE):
+        return ""
+    if order.status is OrderStatus.AWAITING_PAYMENT:
+        return ""
+    try:
+        from handlers.shop_votes import get_shop_lifecycle
+        lifecycle = get_shop_lifecycle()
+        if lifecycle is None:
+            return ""
+        return str(lifecycle.vote_status_for_order(order.order_id) or "")
+    except Exception:      # noqa: BLE001 — статус не должен ломать список
+        return ""
+
+
+def _refund_state(order: Order, entries: list[Any]) -> str:
+    """Refund state из финансового состояния/ledger, не из display_status."""
+    kinds = {_entry_kind(e) for e in entries}
+    refund_states = {getattr(e, "refund_state", None) for e in entries}
+    if (order.financial_state is FinancialState.REFUNDED
+            or "refund_confirmed" in kinds
+            or bool(order.refund is not None
+                    and order.refund.confirmed_at is not None)):
+        return "confirmed"
+    if (order.financial_state is FinancialState.REFUND_ATTENTION
+            or "refund_attention" in kinds
+            or "attention" in refund_states):
+        return "attention"
+    if (order.financial_state is FinancialState.REFUND_PENDING
+            or any(bool(getattr(e, "requires_refund", False))
+                   and getattr(e, "refund_state", None) == "pending"
+                   for e in entries)):
+        return "pending"
+    return "none"
+
+
 def _order_display_status(order: Order, entries: list[Any]) -> str:
+    vote_status = _vote_display_status(order)
+    if vote_status:
+        return vote_status
     kinds = {_entry_kind(e) for e in entries}
     refund_states = {getattr(e, "refund_state", None) for e in entries}
     confirmed = (
@@ -508,11 +561,7 @@ async def _order_payload(service: Any, order: Order,
         "created_at": _iso(order.created_at),
         "updated_at": _iso(order.updated_at),
         "refund": {
-            "state": ("confirmed"
-                      if status == "refund_confirmed"
-                      else ("attention" if status == "attention"
-                            else ("pending" if status == "refund_pending"
-                                  else "none"))),
+            "state": _refund_state(order, entries),
             "amount_xtr": (order.refund.amount_xtr
                            if order.refund is not None else None),
         },
@@ -745,6 +794,16 @@ async def shop_checkout(
     state = _checkout_state(service)
     admin_flag = _is_global_admin(request, user)
     admin_bypass = body.kind == "admin"
+    if body.product_key in {key.value for key in TARGET_SCOPED_PRODUCTS}:
+        # §7.2: ручная форма с mute/kick/delete_message и числовыми id
+        # заменена семантическим вводом; заказ здесь не создаётся.
+        return {
+            "status": "semantic_intake_required",
+            "message": ("Опишите действие словами — тип действия и числовые "
+                        "идентификаторы больше не нужны."),
+            "endpoints": ["/api/shop/describe", "/api/shop/confirm",
+                          "/api/shop/cancel"],
+        }
     if admin_bypass and not admin_flag:
         raise HTTPException(status_code=403,
                             detail="admin bypass доступен только глобальному админу")

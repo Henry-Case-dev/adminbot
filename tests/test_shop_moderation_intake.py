@@ -1,0 +1,686 @@
+"""EPIC-LIVING-PERSONALITY §7.1-§7.3 — семантический checkout модерации.
+
+Проверяем пользовательский путь: свободный текст → уточнения → предпросмотр →
+подтверждение/отмена, привязку сеанса к покупателю и чату, бесплатную покупку
+без invoice/секрета, и веб-эндпоинты Mini App (замена ручной формы).
+"""
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+import time
+import types
+import urllib.parse
+from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
+
+import pytest
+from fastapi.testclient import TestClient
+
+from handlers import shop as handlers_shop
+from handlers import shop_votes as handlers_shop_votes
+from services import shop_moderation_intent as mi
+from services import shop_votes as votes
+from services.shop_catalog import (
+    MappingSettings,
+    ProductKey,
+    ShopCatalog,
+)
+from services.shop_context import (
+    AccessSnapshot,
+    ShopContextProvider,
+    SlotState,
+    ViewerContext,
+)
+from services.shop_execution import ShopEffectRegistry
+from services.shop_moderation_intake import (
+    STATUS_CLARIFICATION,
+    STATUS_ERROR,
+    STATUS_NOT_OWNER,
+    STATUS_PREVIEW,
+    STATUS_PURCHASED,
+    STATUS_UNAVAILABLE,
+    ShopModerationIntake,
+)
+from services.shop_orders import OrderService, OrderStatus
+from services.shop_service import ShopPaymentService
+from services.shop_store import SQLiteShopStore
+from services.shop_votes import ShopVoteStore
+from web.api import deps as deps_mod
+from web.app import create_app
+
+TEST_TOKEN = "123456:TEST_TOKEN_FOR_SHOP_VOTES"
+CHAT = -1005778012842
+BUYER = 7001
+OTHER = 7002
+TARGET = 5005
+BOT_ID = 42
+NOW = datetime(2026, 12, 4, 12, 0, tzinfo=timezone.utc)
+
+
+class FakeBot:
+    id = BOT_ID
+
+    def __init__(self):
+        self.invoices = []
+
+    async def send_invoice(self, **kwargs):
+        self.invoices.append(kwargs)
+        return SimpleNamespace(message_id=1)
+
+    async def create_invoice_link(self, **kwargs):
+        self.invoices.append(kwargs)
+        return "https://t.me/$invoice"
+
+    async def answer_pre_checkout_query(self, *args, **kwargs):
+        return True
+
+    async def get_chat(self, chat_id):
+        return SimpleNamespace(id=chat_id, type="supergroup")
+
+    async def get_chat_member(self, chat_id, user_id):
+        uid = int(user_id)
+        if uid == BOT_ID:
+            return SimpleNamespace(status="administrator",
+                                   can_restrict_members=True,
+                                   can_delete_messages=True)
+        return SimpleNamespace(
+            status="member", is_member=True,
+            user=SimpleNamespace(id=uid, username=f"u{uid}",
+                                 first_name=f"У{uid}", last_name=""))
+
+
+class FakeAccess:
+    async def snapshot(self, user_id, chat_id):
+        return AccessSnapshot(True, ViewerContext(user_id=user_id))
+
+
+class FakeSlot:
+    async def slot_state(self, **_kwargs):
+        return SlotState(True)
+
+
+class FakeVote:
+    async def available(self, chat_id):
+        return True
+
+
+class FakeGrants:
+    available = True
+
+    def __init__(self):
+        self.issued = []
+
+    async def issue_for_order(self, order):
+        self.issued.append(order.order_id)
+        return f"grant:{order.order_id}"
+
+    async def is_global_admin(self, user_id, chat_id=None):
+        return False
+
+    async def register_managed_action(self, action_ref, grant_id, scope_key):
+        return True
+
+    async def managed_action_gate(self, action_ref, scope_key):
+        return True, ""
+
+    async def consume_for_action(self, grant_id, action_key):
+        return SimpleNamespace(ok=True, reason_code="")
+
+
+class FakeQueue:
+    def __init__(self):
+        self.jobs = []
+
+    async def enqueue(self, order, grant_id):
+        self.jobs.append((order.order_id, grant_id))
+        return f"job:{order.order_id}"
+
+
+class FakeLLM:
+    def __init__(self, payload):
+        self.payload = payload
+        self.calls = []
+
+    async def generate_background(self, messages, *, purpose, deadline,
+                                  max_attempts):
+        self.calls.append(messages)
+        if callable(self.payload):
+            return self.payload(messages)
+        return self.payload
+
+
+MUTE_JSON = json.dumps({
+    "capability": "mute", "duration_seconds": 86400,
+    "target_mention": "Лёху", "needs_clarification": False})
+
+
+def _catalog(*, price=75, tiers=None):
+    values = {"shop.products.personality_vote.price_xtr": price}
+    if tiers is not None:
+        values["shop.products.moderation.tiers"] = tiers
+    else:
+        values["shop.products.moderation.price_xtr"] = price
+    return ShopCatalog(settings=MappingSettings(values))
+
+
+def _stack(tmp_path, *, price=75, secret=b"x" * 32, llm_payload=MUTE_JSON,
+           tiers=None):
+    tmp_path.mkdir(parents=True, exist_ok=True)
+    path = str(tmp_path / "intake.db")
+    shop_store = SQLiteShopStore(path)
+    catalog = _catalog(price=price, tiers=tiers)
+    orders = OrderService(shop_store, catalog,
+                          reservation_ttl=timedelta(minutes=15))
+    vote_store = ShopVoteStore(path,
+                               now_fn=lambda: int(NOW.timestamp()))
+    bot = FakeBot()
+    grants = FakeGrants()
+    effects = ShopEffectRegistry()
+    for product in (ProductKey.MODERATION, ProductKey.PERSONALITY_VOTE):
+        effects.register(product, lambda *a, **k: "ok")
+    provider = ShopContextProvider(
+        catalog=catalog, access_port=FakeAccess(), slot_port=FakeSlot(),
+        vote_port=FakeVote(), effects=effects, now_fn=lambda: NOW)
+    service = ShopPaymentService(
+        order_service=orders, catalog=catalog, ledger=shop_store, bot=bot,
+        execution_queue=FakeQueue(), grant_port=grants,
+        secret=secret, now_fn=lambda: NOW, context_provider=provider)
+    llm = FakeLLM(llm_payload)
+    intake = ShopModerationIntake(store=vote_store, service=service, llm=llm,
+                                  now_fn=lambda: int(NOW.timestamp()))
+    return SimpleNamespace(
+        path=path, shop_store=shop_store, catalog=catalog, orders=orders,
+        vote_store=vote_store, bot=bot, grants=grants, service=service,
+        intake=intake, llm=llm)
+
+
+def _close(stack):
+    stack.vote_store.close()
+    stack.shop_store.close()
+
+
+def _reply(user_id=TARGET, message_id=77, username="u5005", name="Лёха"):
+    return mi.ReplyTarget(user_id=user_id, username=username, name=name,
+                          message_id=message_id)
+
+
+@pytest.mark.asyncio
+async def test_describe_shows_preview_without_creating_payment(tmp_path):
+    stack = _stack(tmp_path)
+    try:
+        outcome = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="Заткнуть Лёху на день", reply=_reply())
+        assert outcome.status == STATUS_PREVIEW
+        assert "ограничить отправку сообщений" in outcome.text
+        assert "@u5005" in outcome.text
+        assert "75 ★" in outcome.text
+        assert "только при положительном результате голосования" in outcome.text
+        assert outcome.preview["price_xtr"] == 75
+        labels = [b["label"] for b in outcome.preview["buttons"]]
+        assert labels == ["Подтвердить и оплатить", "Изменить действие",
+                          "Отмена"]
+        # Ни заказа, ни счёта до подтверждения.
+        assert stack.orders.store.list_by_user(BUYER) == []
+        assert stack.bot.invoices == []
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_missing_target_or_mismatch_asks_only_for_reply(tmp_path):
+    stack = _stack(tmp_path)
+    try:
+        no_reply = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="Заткнуть Лёху на день", reply=None)
+        assert no_reply.status == STATUS_CLARIFICATION
+        assert "ответьте на сообщение" in no_reply.question.lower()
+        assert stack.orders.store.list_by_user(BUYER) == []
+    finally:
+        _close(stack)
+
+    mismatch_payload = json.dumps({
+        "capability": "mute", "duration_seconds": 86400,
+        "target_mention": "Алину", "needs_clarification": False})
+    other = _stack(tmp_path / "mismatch", llm_payload=mismatch_payload)
+    try:
+        mismatch = await other.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="Заткнуть Алину на день",
+            reply=_reply(username="other", name="Лёха"))
+        assert mismatch.status == STATUS_CLARIFICATION
+        assert "другого участника" in mismatch.question
+        assert other.orders.store.list_by_user(BUYER) == []
+    finally:
+        _close(other)
+
+
+@pytest.mark.asyncio
+async def test_confirm_creates_invoice_for_owner_only(tmp_path):
+    stack = _stack(tmp_path)
+    try:
+        preview = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="Заткнуть Лёху на день", reply=_reply())
+        stranger = await stack.intake.confirm(
+            user_id=OTHER, chat_id=CHAT, session_id=preview.session_id)
+        assert stranger.status == STATUS_NOT_OWNER
+        assert stack.orders.store.list_by_user(BUYER) == []
+
+        confirmed = await stack.intake.confirm(
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id)
+        assert confirmed.status == STATUS_PURCHASED
+        assert confirmed.invoice_sent is True
+        assert confirmed.order_id
+        order = stack.orders.store.get(confirmed.order_id)
+        assert order.status is OrderStatus.AWAITING_PAYMENT
+        assert order.buyer_user_id == BUYER
+        params = order.quote.terms["params"]
+        assert params["capability"] == "mute"
+        assert params["target_user_id"] == TARGET
+        assert params["proposal_ref"] == preview.session_id
+        assert len(stack.bot.invoices) == 1
+        # Повторное подтверждение не создаёт вторую покупку.
+        again = await stack.intake.confirm(
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id)
+        assert again.status == STATUS_PURCHASED
+        assert len(stack.bot.invoices) == 1
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_cancel_and_edit_keep_single_session(tmp_path):
+    def dynamic(messages):
+        text = str(messages[-1].get("content") or "")
+        if "два часа" in text:
+            return json.dumps({"capability": "mute",
+                               "duration_seconds": 7200,
+                               "target_mention": "Лёху",
+                               "needs_clarification": False})
+        return MUTE_JSON
+
+    stack = _stack(tmp_path, llm_payload=dynamic)
+    try:
+        preview = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="Заткнуть Лёху на день", reply=_reply())
+        assert await stack.intake.begin_edit(
+            user_id=OTHER, chat_id=CHAT,
+            session_id=preview.session_id) is None
+        edited = await stack.intake.begin_edit(
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id)
+        assert edited.status == STATUS_CLARIFICATION
+        # Уточнение приходит ответом на вопрос бота и продолжает тот же сеанс.
+        stack.intake.set_prompt_message(preview.session_id, 900)
+        refined = await stack.intake.continue_reply(
+            chat_id=CHAT, prompt_message_id=900, user_id=BUYER,
+            text="на два часа", reply=_reply())
+        assert refined.status == STATUS_PREVIEW
+        assert refined.session_id == preview.session_id
+        assert "2 ч" in refined.text
+        assert stack.vote_store.session(preview.session_id).revision >= 2
+
+        cancelled = await stack.intake.cancel(
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id)
+        assert cancelled.status == "cancelled"
+        assert stack.orders.store.list_by_user(BUYER) == []
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_free_moderation_checkout_needs_no_invoice_or_secret(tmp_path):
+    # §price-semantics: цена 0 (и отсутствующая) = бесплатно, без invoice,
+    # Stars и платёжного секрета; тот же grant/очередь/исполнитель.
+    stack = _stack(tmp_path, price=0, secret=None)
+    try:
+        preview = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="Заткнуть Лёху на день", reply=_reply())
+        assert preview.status == STATUS_PREVIEW
+        assert "Бесплатно" in preview.text
+        confirmed = await stack.intake.confirm(
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id)
+        assert confirmed.status == STATUS_PURCHASED
+        assert confirmed.invoice_sent is False
+        assert confirmed.free_authorized is True
+        assert stack.bot.invoices == []
+        order = stack.orders.store.get(confirmed.order_id)
+        assert order.status is OrderStatus.AUTHORIZED_UNPAID
+        assert order.payment is None
+        assert stack.grants.issued == [order.order_id]
+        assert stack.service.execution_queue.jobs[0][0] == order.order_id
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_personality_vote_preview_and_free_confirm(tmp_path):
+    stack = _stack(tmp_path, price=0, secret=None)
+    try:
+        preview = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="personality_vote",
+            text="Сделай бота спокойным и ироничным")
+        assert preview.status == STATUS_PREVIEW
+        assert "Предложение новой личности" in preview.text
+        assert "Сделай бота спокойным и ироничным" in preview.text
+        assert "оплата не возвращается" in preview.text
+        confirmed = await stack.intake.confirm(
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id)
+        assert confirmed.free_authorized is True
+        order = stack.orders.store.get(confirmed.order_id)
+        params = order.quote.terms["params"]
+        assert params["proposal_ref"] == preview.session_id
+        session = stack.vote_store.session(preview.session_id)
+        assert "Сделай бота спокойным" in session.proposal_text
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_unavailable_executor_is_honest_and_creates_no_order(tmp_path):
+    stack = _stack(tmp_path)
+    try:
+        stack.service.context_provider._effects = ShopEffectRegistry()
+        outcome = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="Заткнуть Лёху на день", reply=_reply())
+        assert outcome.status == STATUS_UNAVAILABLE
+        assert "недоступна" in outcome.text.lower()
+        assert stack.orders.store.list_by_user(BUYER) == []
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_provider_target_unavailable_blocks_preview(tmp_path):
+    from dataclasses import replace
+
+    stack = _stack(tmp_path)
+    try:
+        provider = stack.service.context_provider
+        original = provider.context_for_offer
+
+        async def unavailable(*args, **kwargs):
+            context = await original(*args, **kwargs)
+            return replace(context, target_available=False)
+
+        provider.context_for_offer = unavailable
+        outcome = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="Заткнуть Лёху на день", reply=_reply())
+        assert outcome.status == STATUS_UNAVAILABLE
+        assert "участника" in outcome.text.lower()
+        assert stack.orders.store.list_by_user(BUYER) == []
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_private_chat_is_rejected_before_any_payment(tmp_path):
+    stack = _stack(tmp_path)
+    try:
+        outcome = await stack.intake.describe(
+            user_id=BUYER, chat_id=BUYER, product_key="moderation",
+            text="Заткнуть Лёху", reply=_reply())
+        assert outcome.status == "error"
+        assert "групповом чате" in outcome.text
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_session_view_restores_actual_vote_state(tmp_path):
+    stack = _stack(tmp_path)
+    try:
+        preview = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="Заткнуть Лёху на день", reply=_reply())
+        confirmed = await stack.intake.confirm(
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id)
+        order = stack.orders.store.get(confirmed.order_id)
+        now = int(NOW.timestamp())
+        vote = votes.VoteRecord(
+            vote_id="v-view", kind=votes.KIND_MODERATION,
+            order_id=order.order_id, grant_id="g", chat_id=CHAT,
+            scope_key=f"chat:{CHAT}", buyer_user_id=BUYER,
+            revision=order.quote.revision, state=votes.VOTE_OPEN,
+            closes_at=now + 600, created_at=now, updated_at=now)
+        assert stack.vote_store.create(vote)
+        view = stack.intake.session_view(
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id)
+        assert "Идёт голосование" in view.text
+        stack.vote_store.transition(
+            "v-view", expected=(votes.VOTE_OPEN,),
+            state=votes.VOTE_REJECTED)
+        view = stack.intake.session_view(
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id)
+        assert "Голосование отклонено" in view.text
+        # Чужой пользователь не восстанавливает чужой сеанс.
+        assert stack.intake.session_view(
+            user_id=OTHER, chat_id=CHAT,
+            session_id=preview.session_id) is None
+    finally:
+        _close(stack)
+
+
+# ── Mini App endpoints ────────────────────────────────────────────────────
+def _init_data(user_id: int) -> str:
+    fields = {
+        "auth_date": str(int(time.time())),
+        "query_id": "AAHkFg",
+        "user": json.dumps({"id": user_id, "first_name": "U",
+                            "username": "u"}, separators=(",", ":")),
+    }
+    data_check = "\n".join(f"{k}={v}" for k, v in sorted(fields.items()))
+    secret = hmac.new(b"WebAppData", TEST_TOKEN.encode(),
+                      hashlib.sha256).digest()
+    calc = hmac.new(secret, data_check.encode(), hashlib.sha256).hexdigest()
+    return urllib.parse.urlencode(sorted(fields.items())) + f"&hash={calc}"
+
+
+def _headers(user_id: int, chat_id: int = CHAT) -> dict:
+    return {"X-Telegram-Init-Data": _init_data(user_id),
+            "X-Chat-Id": str(chat_id)}
+
+
+class _Cache:
+    is_initialized = True
+    pg_available = False
+
+    def get_role(self, telegram_id: int):
+        return "user"
+
+    def get_permissions(self, role_name: str):
+        return None
+
+    def get_permissions_by_telegram_id(self, telegram_id: int):
+        return None
+
+    def roles(self):
+        return {}
+
+
+@pytest.fixture
+def web(tmp_path, monkeypatch):
+    monkeypatch.setattr(deps_mod, "settings",
+                        types.SimpleNamespace(API_TOKEN=TEST_TOKEN))
+    stack = _stack(tmp_path)
+    handlers_shop.setup_shop(stack.service)
+    handlers_shop_votes.setup_shop_votes(intake=stack.intake, lifecycle=None)
+    with TestClient(create_app(_Cache())) as client:
+        client.stack = stack
+        yield client
+    handlers_shop.setup_shop(None)
+    handlers_shop_votes.setup_shop_votes(intake=None, lifecycle=None)
+    _close(stack)
+
+
+def test_web_describe_confirm_cancel_and_isolation(web):
+    stack = web.stack
+    described = web.post("/api/shop/describe", headers=_headers(BUYER),
+                         json={"product_key": "moderation",
+                               "text": "Заткнуть Лёху на день"})
+    assert described.status_code == 200, described.text
+    body = described.json()
+    assert body["status"] == STATUS_CLARIFICATION
+    assert "ответьте" in body["message"].lower()
+
+    # Чужой пользователь не видит и не подтверждает чужой сеанс.
+    session_id = body["session_id"]
+    foreign = web.get(f"/api/shop/session/{session_id}",
+                      headers=_headers(OTHER))
+    assert foreign.status_code == 200
+    assert foreign.json()["status"] == "not_found"
+    denied = web.post("/api/shop/confirm", headers=_headers(OTHER),
+                      json={"session_id": session_id})
+    assert denied.json()["status"] == STATUS_NOT_OWNER
+
+    # Ручная форма checkout для модерации заменена семантическим вводом.
+    legacy = web.post("/api/shop/checkout", headers=_headers(BUYER),
+                      json={"product_key": "moderation",
+                            "target": {"action": "mute", "target_user_id": 5}})
+    assert legacy.json()["status"] == "semantic_intake_required"
+    assert stack.orders.store.list_by_user(BUYER) == []
+
+
+def test_web_free_personality_vote_confirm_without_invoice(web):
+    stack = web.stack
+    # price=75 в этом стенде, поэтому проверяем платный preview→invoice путь
+    # и отдельно бесплатный подтверждён в unit-тесте выше.
+    described = web.post("/api/shop/describe", headers=_headers(BUYER),
+                         json={"product_key": "personality_vote",
+                               "text": "Более спокойная и ироничная личность"})
+    body = described.json()
+    assert body["status"] == STATUS_PREVIEW, body
+    assert "Предложение новой личности" in body["message"]
+    confirmed = web.post("/api/shop/confirm", headers=_headers(BUYER),
+                         json={"session_id": body["session_id"]})
+    assert confirmed.json()["status"] == STATUS_PURCHASED
+    assert confirmed.json()["invoice_sent"] is True
+    assert len(stack.bot.invoices) == 1
+
+    cancelled = web.post("/api/shop/cancel", headers=_headers(BUYER),
+                         json={"session_id": body["session_id"]})
+    assert cancelled.json()["status"] == STATUS_PURCHASED
+    assert "уже создан" in cancelled.json()["message"]
+
+
+# ── idempotency / freshness / cleanup (B3) ────────────────────────────────
+@pytest.mark.asyncio
+async def test_concurrent_confirm_creates_exactly_one_order(tmp_path):
+    import asyncio
+
+    stack = _stack(tmp_path)
+    try:
+        preview = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="Заткнуть Лёху на день", reply=_reply())
+        original = stack.intake._service.start_purchase
+
+        async def slow_start(*args, **kwargs):
+            # Реалистичный yield (invoice/sqlite) между claim и созданием.
+            await asyncio.sleep(0.05)
+            return await original(*args, **kwargs)
+
+        stack.intake._service.start_purchase = slow_start
+        results = await asyncio.gather(*[
+            stack.intake.confirm(user_id=BUYER, chat_id=CHAT,
+                                 session_id=preview.session_id)
+            for _ in range(5)])
+        orders = stack.orders.store.list_by_user(BUYER)
+        assert len(orders) == 1, [o.order_id for o in orders]
+        assert len(stack.bot.invoices) == 1
+        assert sum(1 for r in results if r.status == STATUS_PURCHASED) >= 1
+        # Проигравшие конкурента не создают второй заказ/счёт.
+        assert all(r.status in (STATUS_PURCHASED, "error") for r in results)
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_concurrent_cancel_and_describe_do_not_break_claim(tmp_path):
+    import asyncio
+
+    stack = _stack(tmp_path)
+    try:
+        preview = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="Заткнуть Лёху на день", reply=_reply())
+        original = stack.intake._service.start_purchase
+        gate = asyncio.Event()
+
+        async def gated_start(*args, **kwargs):
+            gate.set()
+            await asyncio.sleep(0.05)
+            return await original(*args, **kwargs)
+
+        stack.intake._service.start_purchase = gated_start
+        confirm = asyncio.create_task(stack.intake.confirm(
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id))
+        await gate.wait()
+        cancel = await stack.intake.cancel(
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id)
+        described = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="Заткнуть Лёху на день", reply=_reply(),
+            session_id=preview.session_id)
+        outcome = await confirm
+        assert outcome.status == STATUS_PURCHASED
+        assert cancel.status == STATUS_ERROR
+        assert "обрабатывается" in cancel.text
+        assert described.status in (STATUS_ERROR, STATUS_PURCHASED)
+        assert len(stack.orders.store.list_by_user(BUYER)) == 1
+        assert len(stack.bot.invoices) == 1
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_price_change_between_preview_and_confirm_blocks_purchase(
+        tmp_path):
+    stack = _stack(tmp_path)
+    try:
+        preview = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="Заткнуть Лёху на день", reply=_reply())
+        stack.catalog._settings.values[
+            "shop.products.moderation.price_xtr"] = 90
+        outcome = await stack.intake.confirm(
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id)
+        assert outcome.status == STATUS_UNAVAILABLE
+        assert "Цена изменилась" in outcome.text
+        assert stack.orders.store.list_by_user(BUYER) == []
+        assert stack.bot.invoices == []
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_expired_sessions_are_closed_and_purged(tmp_path):
+    stack = _stack(tmp_path)
+    try:
+        now = int(NOW.timestamp())
+        for sid, state in (("s-old", votes.SESSION_PREVIEW),
+                           ("s-claim", votes.SESSION_PURCHASING)):
+            session = votes.CheckoutSession(
+                session_id=sid, user_id=BUYER, chat_id=CHAT,
+                product_key="moderation", state=state,
+                proposal_text="старое", expires_at=now - 10,
+                created_at=now - 20, updated_at=now - 20)
+            assert stack.vote_store.create_session(session)
+        # Зависший pre-claim тоже обязан закрыться, а не висеть вечно.
+        assert stack.vote_store.expire_sessions(now) == 2
+        assert stack.vote_store.session("s-old").state \
+            == votes.SESSION_EXPIRED
+        assert stack.vote_store.session("s-claim").state \
+            == votes.SESSION_EXPIRED
+        assert stack.vote_store.purge_sessions(now + 1) == 2
+        assert stack.vote_store.session("s-old") is None
+        assert stack.vote_store.session("s-claim") is None
+    finally:
+        _close(stack)

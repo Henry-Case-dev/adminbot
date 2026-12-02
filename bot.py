@@ -327,6 +327,9 @@ _shop_refund_task = None
 _shop_store_ref = None
 # EPIC-SHOP-01 — consumer очереди shop_order_execute (durable effects).
 _shop_execute_worker = None
+# EPIC-LIVING-PERSONALITY §7/§8.1 — durable native-vote lifecycle.
+_shop_vote_worker = None
+_shop_vote_store_ref = None
 
 
 SHOP_REFUND_INTERVAL_SECONDS = 300.0
@@ -368,6 +371,19 @@ async def _shop_worker_loop(store, orders, refund_api, service) -> None:
 
 async def _stop_shop_worker() -> None:
     global _shop_refund_task, _shop_store_ref, _shop_execute_worker
+    global _shop_vote_worker, _shop_vote_store_ref
+    vote_worker, _shop_vote_worker = _shop_vote_worker, None
+    if vote_worker is not None:
+        try:
+            await vote_worker.stop()
+        except Exception:      # noqa: BLE001 — shutdown не должен падать
+            logger.warning("[shop] vote lifecycle stop failed", exc_info=True)
+    vote_store, _shop_vote_store_ref = _shop_vote_store_ref, None
+    if vote_store is not None:
+        try:
+            vote_store.close()
+        except Exception:      # noqa: BLE001 — shutdown не должен падать
+            logger.warning("[shop] vote store close failed", exc_info=True)
     worker, _shop_execute_worker = _shop_execute_worker, None
     if worker is not None:
         try:
@@ -1190,11 +1206,60 @@ async def on_startup():
             _shop_service))
         # Execution consumer of the SAME task_jobs queue the payment flow
         # enqueues; no second scheduler.
+        _shop_vote_lifecycle = None
+
+        def _shop_pending_guard(order) -> bool:
+            lifecycle = _shop_vote_lifecycle
+            return bool(lifecycle is not None
+                        and lifecycle.has_pending_vote(order))
+
         _shop_execute_worker = _ShopExecuteWorker(
             store=_shop_store, orders=_shop_orders,
             grants=_shop_grant_port, effects=_shop_effects, db=db,
+            pending_guard=_shop_pending_guard,
             extra_maintainers=(_personality_effect.maintain,))
         _shop_execute_worker.start()
+        # ── EPIC-LIVING-PERSONALITY §7/§8.1 ────────────────────────────────
+        # Нативные голосования модерации и коллективной личности. Тот же
+        # реестр эффектов и та же очередь shop_order_execute; единственный
+        # дополнительный цикл только финализирует durable-строки v55.
+        from services.shop_votes import ShopVoteStore as _ShopVoteStore
+        from services.shop_vote_lifecycle import (
+            ActionGrantsVotePort as _ShopVoteGrants,
+            ShopVoteLifecycle as _ShopVoteLifecycle,
+            ShopVoteLifecycleWorker as _ShopVoteWorker,
+        )
+        from services.shop_moderation_intake import (
+            ShopModerationIntake as _ShopIntake,
+        )
+        from services.shop_vote_effects import (
+            build_moderation_handler as _build_moderation_effect,
+            build_personality_vote_handler as _build_personality_vote_effect,
+        )
+        from handlers.shop_votes import setup_shop_votes as _setup_shop_votes
+
+        _shop_vote_store = _ShopVoteStore(settings.DB_PATH)
+        _shop_vote_store_ref = _shop_vote_store
+        _shop_vote_lifecycle = _ShopVoteLifecycle(
+            store=_shop_vote_store, orders=_shop_orders, bot=bot,
+            grants=_ShopVoteGrants(db), db=db)
+        _shop_register(
+            _ShopProductKey.MODERATION,
+            _build_moderation_effect(
+                bot=bot, store=_shop_vote_store,
+                lifecycle=_shop_vote_lifecycle, llm=_llm_client))
+        _shop_register(
+            _ShopProductKey.PERSONALITY_VOTE,
+            _build_personality_vote_effect(
+                bot=bot, store=_shop_vote_store,
+                lifecycle=_shop_vote_lifecycle))
+        _setup_shop_votes(
+            intake=_ShopIntake(store=_shop_vote_store,
+                               service=_shop_service, llm=_llm_client),
+            lifecycle=_shop_vote_lifecycle)
+        _shop_vote_worker = _ShopVoteWorker(_shop_vote_lifecycle)
+        _shop_vote_worker.start()
+        # ── end §7/§8.1 ────────────────────────────────────────────────────
         if not any(_shop_effects.available(spec.key)
                    for spec in _shop_catalog.products):
             logger.warning("[shop] no effect handlers registered; paid "
@@ -1212,6 +1277,12 @@ async def on_startup():
     except Exception:
         logger.exception("[shop] native panel router unavailable")
     dp.include_router(shop_router)
+    # EPIC-LIVING-PERSONALITY §7/§8.1: свободный текст модерации, inline
+    # предпросмотр, ответы нативного опроса и правило удаления новых
+    # сообщений. Регистрируется ПОСЛЕ shop_router и возвращает UNHANDLED для
+    # не-наших сообщений — штатная пропагация не меняется.
+    from handlers.shop_votes import shop_votes_router as _shop_votes_router
+    dp.include_router(_shop_votes_router)
     dp.include_router(menu_router)
 
     # 0a. /debug_config (84.18, T-656) — скрытая диагностика RAM-кэша; DM-only,

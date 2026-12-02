@@ -9,9 +9,10 @@
     personality_vote, avatar;
   * типизированные метаданные: область chat/global, разрешённые директивы,
     границы срока;
-  * effective-настройки и цены читаются из config/hot settings. Цена ``0`` —
-    самостоятельное валидное значение («Бесплатно»), а отсутствие или
-    невалидность тарифа — это ``PRICE_MISSING``/``INVALID_PRICE``, а не 0;
+  * effective-настройки и цены читаются из config/hot settings. Цена ``0`` и
+    отсутствие цены — самостоятельное валидное значение («Бесплатно»),
+    невалидный тариф — ``INVALID_PRICE``, а не неявное изменение стоимости;
+    доступность товара управляется отдельной настройкой ``enabled``;
   * состояние «недоступно/неисполнимо» вычисляется ДО любой оплаты;
   * глобальный администратор с действующим продуктовым ACL получает
     бесплатный запуск (``ADMIN_BYPASS``), но не обходит доступность,
@@ -317,7 +318,6 @@ TARGET_SCOPED_PRODUCTS = frozenset({
     ProductKey.MODERATION,
     ProductKey.PERSONALITY_VOTE,
 })
-
 #: Products that cannot be sold without a target. Sensitive grant kinds need
 #: typed params; the image product is a *package* purchase and needs no prompt
 #: (the prompt belongs to the later generation request, not to the pack).
