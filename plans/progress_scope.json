@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T13:45:00Z",
+  "updated": "2026-12-04T14:00:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9786,15 +9786,15 @@
       "assignment": "ses_dcab63ce6ffek6emXAge6AYsPq",
       "execution_state": "corrective_dispatched",
       "builder_status": "COMPLETED",
-      "candidate_commit": "b145fe7682a0abcf3d11090eae06bf3b190ca8a8",
-      "candidate_tree": "30c0a1be061b9c4332394e7bdcae65fc400c72ca",
+      "candidate_commit": "f9d7a40e166a2c0a5c08c085d1a9e0a2e6e10bba",
+      "candidate_tree": "a6276fce1c8f2a11d60893e84322c18da47980dc",
       "worktree": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\worktrees\\c742e4de9e92c489\\epic-living-personality-87cdd6f210cf-591eaaad",
-      "builder_result": "F1: AvatarStore.list_in_progress + sweep recover applying/restoring after restart: baseline/no photo -> cancelled + slot released + worker fail/refund; known applied id matches profile -> applied with durable applied_at/expires_at; known id but profile differs -> restoring -> restored/restore_conflict; unknown target -> restore_attention + slot released, no blind apply; restoring idempotent; restore_attention/conflict release the single slot. F2: rollback note corrected (standalone v56 -> user_version 53; assembled v57 -> 56; order v54->v55->v56->v57). F3: checkout_preflight hook + avatar payload guard; no file_id/media_ref/asset_id -> TARGET_UNAVAILABLE before payment/invoice; bot wiring installs AvatarPurchaseService.preflight_order; session/baseline before invoice. F5 price_label(None)=free. F6 evidence corrected: only grants base-red; three action-runtime tests pass on both from worktree cwd. Tests: base/product 13-file 404/1; avatar 42; avatar+14 450/1; compileall/diff/import OK; migration steps [50,51,52,53,56]. No real Telegram profile mutation/Stars; F4 admin resolution remains admin-lane and releases slot.",
+      "builder_result": "F1a: _restore guards not applied_id and current_id != baseline_id -> restore_attention/unknown_profile, no set_photo; second-sweep test asserts status, last_error, zero set_photo, unchanged external profile. F1b: attention->restoring catches AvatarSessionConflict/AvatarSessionMissing/any exception incl. sqlite3.IntegrityError, logs and continues; SQLiteAvatarStore.update rolls back and raises conflict; _safe_restore per-row; new applied restores while old attention deferred; sweep does not raise and only one restore set_photo. F1 restart recovery, F2 rollback note, F3 preflight/no payment without image, F5 price_label(None)=free, F6 evidence retained; docs mojibake fixed. Tests: avatar 44, 452/1 (only grants base-red), 13-file base/product 404/1; compileall/diff/import OK; migration steps [50,51,52,53,56]. F4 admin lane; F3 integration: real catalog does not preserve AVATAR target, assembly passthrough needed.",
       "review_state": "re_review",
       "reviewer_role": "Reviewer",
       "reviewer_assignment": "ses_dca84a605ffephoi6aaV4Hvk5V",
-      "review_candidate": "b145fe7682a0abcf3d11090eae06bf3b190ca8a8",
-      "review_scope": "F1 applying/restoring recovery, slot release, no double apply; F2 rollback note; F3 preflight no payment without image/baseline; F5 price label; F6 evidence; tests 42/450/1; migration order; no real profile mutation; F4 admin lane",
+      "review_candidate": "f9d7a40e166a2c0a5c08c085d1a9e0a2e6e10bba",
+      "review_scope": "F1a no blind restore unknown; F1b slot-safe attention retry, IntegrityError caught, sweep continues, new applied restores; no regressions; tests 44/452/1; assembly v57; F4 admin lane",
       "review_verdict": "NEEDS_FIXES",
       "review_artifact": "plans/reports/shop-exec-avatar-review-r1.md",
       "review_evidence_commit": "28efe06c6",
