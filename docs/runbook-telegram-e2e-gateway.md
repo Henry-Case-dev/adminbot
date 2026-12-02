@@ -60,8 +60,8 @@ python3 -m venv /opt/adminbot-e2e/venv
 /opt/adminbot-e2e/venv/bin/pip install \
   -r /var/www/admin_bot/tools/telegram_e2e/requirements.txt
 
-# Только если нужны UI screenshots/navigation:
-/opt/adminbot-e2e/venv/bin/python -m playwright install chromium
+# Только если нужны UI screenshots/navigation (as root; installs OS deps):
+/opt/adminbot-e2e/venv/bin/python -m playwright install --with-deps chromium
 ```
 
 Ничего из этого не устанавливается в runtime venv Adminbot.
@@ -124,6 +124,12 @@ systemctl start adminbot-e2e-gateway
 `login` работает только в настоящем TTY, берёт process-lock и отказывается
 работать при запущенном сервисе. Он делает `disconnect`, никогда не
 `log_out`, не сбрасывает и не пересоздаёт профиль.
+
+Альтернатива повторному login: если на машине владельца уже есть
+авторизованная `lightnight.session`, DevOps может перенести **только этот
+файл** в `/var/lib/adminbot-e2e/lightnight.session` (0600,
+`adminbot-e2e:adminbot-e2e`) защищённым каналом, не печатая его содержимое.
+Browser-profile не переносить и не копировать в репозиторий.
 
 ## 7. Проверка после установки
 
