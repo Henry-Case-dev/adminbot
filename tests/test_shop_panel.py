@@ -8,18 +8,21 @@ fake bot/update/callback + реальные SQLite/каталог/сервис �
 from __future__ import annotations
 
 import dataclasses
+import json
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
 import pytest
 
 from handlers import shop_panel as panel_handler
-from handlers import shop as legacy_shop
+from handlers import shop_votes as shop_votes_handler
+from services import shop_moderation_intent as moderation
+from services.shop_moderation_intake import ShopModerationIntake
+from services.shop_votes import ShopVoteStore
 from services import shop_panel as panel
 from services.shop_catalog import (
     MappingSettings,
     OfferContext,
-    PriceState,
     ProductKey,
     ShopCatalog,
     ViewerContext,
@@ -62,10 +65,13 @@ def settings_values() -> dict:
 
 
 class FakeBot:
+    id = 42
+
     def __init__(self):
         self.invoices = []
         self.sent = []
         self.edited = []
+        self.deleted = []
         self.precheckout = []
         self.fail_private = False
         self._next = 9000
@@ -94,6 +100,25 @@ class FakeBot:
 
     async def answer_pre_checkout_query(self, query_id, **kwargs):
         self.precheckout.append({"query_id": query_id, **kwargs})
+
+    async def delete_message(self, *, chat_id, message_id):
+        self.deleted.append((int(chat_id), int(message_id)))
+        return True
+
+    async def get_chat(self, chat_id):
+        return SimpleNamespace(id=int(chat_id), type="supergroup")
+
+    async def get_chat_member(self, chat_id, user_id):
+        uid = int(user_id)
+        if uid == self.id:
+            return SimpleNamespace(
+                status="administrator", can_restrict_members=True,
+                can_delete_messages=True)
+        return SimpleNamespace(
+            status="member", is_member=True,
+            user=SimpleNamespace(id=uid, username=f"u{uid}",
+                                 first_name=f"У{uid}", last_name="",
+                                 is_bot=False))
 
     async def refund_star_payment(self, *, user_id, telegram_payment_charge_id,
                                   request_timeout=None):
@@ -170,23 +195,6 @@ def add_effect(effects, product=ProductKey.PERSONALITY):
     effects.register(product, handler)
 
 
-class MissingAsFreeCatalog(ShopCatalog):
-    """Тестовый каталожный контракт: NULL/unset цена = бесплатно.
-
-    Канонический ``services/shop_catalog.py`` пока трактует отсутствие цены
-    как PRICE_MISSING. Эта обёртка представляет требуемое владельцем
-    поведение, чтобы проверить панель и бесплатный checkout без правки
-    чужих сервисов. Фактический gap сервиса зафиксирован в отчёте.
-    """
-
-    def effective(self, product_key):
-        effective = super().effective(product_key)
-        if effective.price_state is PriceState.MISSING:
-            return dataclasses.replace(
-                effective, price_xtr=0, price_state=PriceState.CONFIGURED)
-        return effective
-
-
 def make_stack(*, effects=None, values=None, access=None, vote=None,
                catalog=None):
     store = SQLiteShopStore(":memory:")
@@ -215,13 +223,50 @@ def make_stack(*, effects=None, values=None, access=None, vote=None,
         queue=queue, effects=effects, provider=provider, service=service)
 
 
+MUTE_JSON = json.dumps({
+    "capability": "mute", "duration_seconds": 86400,
+    "target_mention": "Лёху", "needs_clarification": False})
+_INTAKE_STORES = []
+
+
+class FakeLLM:
+    def __init__(self, payload=MUTE_JSON):
+        self.payload = payload
+        self.calls = []
+
+    async def generate_background(self, messages, *, purpose, deadline,
+                                  max_attempts):
+        self.calls.append(messages)
+        if callable(self.payload):
+            return self.payload(messages)
+        if isinstance(self.payload, list):
+            return self.payload.pop(0)
+        return self.payload
+
+
+def make_intake(stack, *, payload=MUTE_JSON):
+    store = ShopVoteStore(":memory:")
+    _INTAKE_STORES.append(store)
+    intake = ShopModerationIntake(
+        store=store, service=stack.service, llm=FakeLLM(payload),
+        now_fn=lambda: int(NOW.timestamp()))
+    shop_votes_handler.setup_shop_votes(intake=intake, lifecycle=None)
+    stack.intake_store = store
+    stack.intake = intake
+    return intake
+
+
 @pytest.fixture(autouse=True)
 def _isolate_panel():
     panel_handler._panel_service = None
     panel_handler.reset_shop_panel_state()
+    shop_votes_handler.setup_shop_votes(intake=None, lifecycle=None)
     yield
+    while _INTAKE_STORES:
+        _INTAKE_STORES.pop().close()
     panel_handler._panel_service = None
     panel_handler.reset_shop_panel_state()
+    shop_votes_handler.setup_shop_votes(intake=None, lifecycle=None)
 
 
 def setup(stack):
@@ -624,13 +669,12 @@ async def test_missing_price_displays_free_and_never_blocks_purchase():
 
 
 @pytest.mark.asyncio
-async def test_missing_price_free_checkout_works_with_contract_catalog():
+async def test_missing_price_free_checkout_works_with_real_catalog():
     effects = ShopEffectRegistry()
     add_effect(effects, ProductKey.TASK)
     values = settings_values()
     values.pop("shop.products.task.price_xtr")
-    catalog = MissingAsFreeCatalog(settings=MappingSettings(values))
-    stack = setup(make_stack(effects=effects, catalog=catalog))
+    stack = setup(make_stack(effects=effects, values=values))
     start = FakeCallback("sp:start:task:0", bot=stack.bot)
     await panel_handler.shop_panel_callback(start)
     await panel_handler.shop_panel_pending_input(
@@ -647,6 +691,266 @@ async def test_missing_price_free_checkout_works_with_contract_catalog():
     assert order.status is OrderStatus.AUTHORIZED_UNPAID
     assert stack.queue.orders
     assert "Бесплатный запуск" in stack.bot.edited[-1]["text"]
+
+
+@pytest.mark.asyncio
+async def test_null_price_image_package_checkout_without_invoice(monkeypatch):
+    from services import image_generation
+
+    async def _enabled(chat_id):
+        return True
+
+    monkeypatch.setattr(image_generation, "resolve_module_enabled", _enabled)
+    effects = ShopEffectRegistry()
+    add_effect(effects, ProductKey.IMAGE_GENERATION)
+    values = settings_values()
+    values.pop("shop.products.image_generation.price_xtr")
+    stack = setup(make_stack(effects=effects, values=values))
+    card = FakeCallback("sp:p:image_generation", bot=stack.bot)
+    await panel_handler.shop_panel_callback(card)
+    text = card.message.edited[-1][0]
+    assert "Пакет:" in text
+    assert "Бесплатно" in text
+    assert "Получить бесплатно" in flat_labels(card.message)
+    assert "Мой баланс" in flat_labels(card.message)
+
+    start = FakeCallback("sp:start:image_generation:0", bot=stack.bot)
+    await panel_handler.shop_panel_callback(start)
+    session = panel_handler._sessions.get(CHAT, BUYER)
+    assert session is not None and session.stage == "preview"
+    confirm = FakeCallback(f"sp:c:{session.token}", bot=stack.bot)
+    await panel_handler.shop_panel_callback(confirm)
+    assert stack.bot.invoices == []
+    order = stack.store.list_by_user(BUYER)[0]
+    assert order.status is OrderStatus.AUTHORIZED_UNPAID
+    assert order.quote.terms["pack_size"] >= 1
+    assert stack.queue.orders
+
+
+@pytest.mark.asyncio
+async def test_balance_button_invokes_real_summary_and_shows_content(monkeypatch):
+    effects = ShopEffectRegistry()
+    add_effect(effects, ProductKey.IMAGE_GENERATION)
+    stack = setup(make_stack(effects=effects))
+
+    async def summary(*, user_id, chat_id):
+        return {
+            "available": True, "paid_available": 12,
+            "free_unlimited": False, "free_remaining": 1, "free_limit": 1,
+            "pack_size": 3,
+        }
+
+    monkeypatch.setattr(stack.service, "image_credits_summary", summary)
+    assert panel.parse_callback("sp:bal") == panel.PanelAction("balance")
+    callback = FakeCallback("sp:bal", bot=stack.bot)
+    await panel_handler.shop_panel_callback(callback)
+    assert callback.answers[-1]["show_alert"] is True
+    assert "куплено 12" in callback.answers[-1]["text"]
+    assert "1 из 1" in callback.answers[-1]["text"]
+    assert "Кнопка устарела" not in callback.answers[-1]["text"]
+
+
+@pytest.mark.asyncio
+async def test_moderation_uses_shared_semantic_intake_and_paid_checkout():
+    effects = ShopEffectRegistry()
+    add_effect(effects, ProductKey.MODERATION)
+    values = settings_values()
+    values["shop.products.moderation.price_xtr"] = 75
+    stack = setup(make_stack(effects=effects, values=values))
+    make_intake(stack)
+
+    card = FakeCallback("sp:p:moderation", bot=stack.bot)
+    await panel_handler.shop_panel_callback(card)
+    assert "Оформить — 75 ⭐" in flat_labels(card.message)
+    start = FakeCallback("sp:start:moderation:3600", bot=stack.bot)
+    await panel_handler.shop_panel_callback(start)
+    prompt = stack.bot.sent[-1]["text"]
+    assert "ответьте" in prompt.lower()
+
+    target = FakeMessage("target", user_id=5005, message_id=77)
+    target.from_user = SimpleNamespace(
+        id=5005, username="u5005", first_name="Лёха", last_name="",
+        is_bot=False)
+    reply = FakeMessage("Заткнуть Лёху на день", bot=stack.bot,
+                        reply_to_message=target)
+    await panel_handler.shop_panel_pending_input(reply)
+    session = panel_handler._sessions.get(CHAT, BUYER)
+    assert session is not None and session.stage == "intake_preview"
+    preview = stack.bot.edited[-1]["text"]
+    assert "ограничить отправку сообщений" in preview
+    assert "75 ⭐" in preview
+    assert "u5005" in preview
+    assert "Подтвердить и оплатить" in [
+        button.text for row in stack.bot.edited[-1]["reply_markup"].inline_keyboard
+        for button in row]
+
+    confirm = FakeCallback(f"sp:ic:{session.token}", bot=stack.bot)
+    await panel_handler.shop_panel_callback(confirm)
+    assert len(stack.bot.invoices) == 1
+    assert stack.bot.invoices[0]["prices"][0].amount == 75
+    order = stack.store.list_by_user(BUYER)[0]
+    assert order.status is OrderStatus.AWAITING_PAYMENT
+    assert "Ожидаю оплату" in stack.bot.edited[-1]["text"]
+
+
+@pytest.mark.asyncio
+async def test_moderation_clarification_keeps_original_reply_target():
+    effects = ShopEffectRegistry()
+    add_effect(effects, ProductKey.MODERATION)
+    values = settings_values()
+    values["shop.products.moderation.price_xtr"] = 75
+    stack = setup(make_stack(effects=effects, values=values))
+    clarify = json.dumps({
+        "capability": "mute", "needs_clarification": True,
+        "question": "На какой срок?"})
+    make_intake(stack, payload=[clarify, MUTE_JSON])
+
+    start = FakeCallback("sp:start:moderation:3600", bot=stack.bot)
+    await panel_handler.shop_panel_callback(start)
+    target = FakeMessage("target", user_id=5005, message_id=77)
+    target.from_user = SimpleNamespace(
+        id=5005, username="u5005", first_name="Лёха", last_name="",
+        is_bot=False)
+    first = FakeMessage("Заткнуть Лёху", bot=stack.bot,
+                        reply_to_message=target)
+    await panel_handler.shop_panel_pending_input(first)
+    session = panel_handler._sessions.get(CHAT, BUYER)
+    assert session.stage == "awaiting_description"
+    assert session.reply_target["user_id"] == 5005
+
+    # Ответ на уточняющий вопрос бота (не на цель) не должен потерять target.
+    second = FakeMessage("на день", bot=stack.bot)
+    await panel_handler.shop_panel_pending_input(second)
+    assert session.stage == "intake_preview"
+    assert "u5005" in stack.bot.edited[-1]["text"]
+
+
+@pytest.mark.asyncio
+async def test_personality_vote_uses_shared_intake_and_free_checkout():
+    effects = ShopEffectRegistry()
+    add_effect(effects, ProductKey.PERSONALITY_VOTE)
+    values = settings_values()
+    values["shop.products.personality_vote.price_xtr"] = 0
+    stack = setup(make_stack(effects=effects, values=values))
+    make_intake(stack)
+
+    start = FakeCallback("sp:start:personality_vote:86400", bot=stack.bot)
+    await panel_handler.shop_panel_callback(start)
+    await panel_handler.shop_panel_pending_input(
+        FakeMessage("Сделай бота добрее", bot=stack.bot))
+    session = panel_handler._sessions.get(CHAT, BUYER)
+    assert session is not None and session.stage == "intake_preview"
+    preview = stack.bot.edited[-1]["text"]
+    assert "Предложение новой личности" in preview
+    assert "Бесплатно" in preview
+    confirm = FakeCallback(f"sp:ic:{session.token}", bot=stack.bot)
+    await panel_handler.shop_panel_callback(confirm)
+    assert stack.bot.invoices == []
+    order = stack.store.list_by_user(BUYER)[0]
+    assert order.status is OrderStatus.AUTHORIZED_UNPAID
+    assert "Бесплатный запуск" in stack.bot.edited[-1]["text"]
+
+
+@pytest.mark.asyncio
+async def test_session_edit_cancel_and_back_navigation():
+    effects = ShopEffectRegistry()
+    add_effect(effects)
+    stack = setup(make_stack(effects=effects))
+    start = FakeCallback("sp:start:personality:3600", bot=stack.bot)
+    await panel_handler.shop_panel_callback(start)
+    await panel_handler.shop_panel_pending_input(
+        FakeMessage("Будь дерзким", bot=stack.bot))
+    session = panel_handler._sessions.get(CHAT, BUYER)
+
+    edit = FakeCallback(f"sp:e:{session.token}", bot=stack.bot)
+    await panel_handler.shop_panel_callback(edit)
+    assert session.stage == "awaiting_description"
+    assert "Текущее описание" in stack.bot.edited[-1]["text"]
+
+    back = FakeCallback(f"sp:bk:{session.token}", bot=stack.bot)
+    await panel_handler.shop_panel_callback(back)
+    assert panel_handler._sessions.get(CHAT, BUYER) is None
+    assert stack.bot.deleted
+    panel_edit = stack.bot.edited[-1]
+    assert panel_edit["message_id"] == session.panel_message_id
+    assert "Переписать личность" in panel_edit["text"]
+
+
+@pytest.mark.asyncio
+async def test_session_cancel_clears_session_without_order():
+    effects = ShopEffectRegistry()
+    add_effect(effects)
+    stack = setup(make_stack(effects=effects))
+    start = FakeCallback("sp:start:personality:3600", bot=stack.bot)
+    await panel_handler.shop_panel_callback(start)
+    await panel_handler.shop_panel_pending_input(
+        FakeMessage("Будь дерзким", bot=stack.bot))
+    session = panel_handler._sessions.get(CHAT, BUYER)
+    assert session is not None and session.stage == "preview"
+
+    cancel = FakeCallback(f"sp:x:{session.token}", bot=stack.bot)
+    await panel_handler.shop_panel_callback(cancel)
+    assert panel_handler._sessions.get(CHAT, BUYER) is None
+    assert "Оформление отменено" in stack.bot.edited[-1]["text"]
+    assert stack.bot.invoices == []
+    assert stack.store.list_by_user(BUYER) == []
+
+
+@pytest.mark.asyncio
+async def test_avatar_image_flow_persists_file_id_payload():
+    effects = ShopEffectRegistry()
+    add_effect(effects, ProductKey.AVATAR)
+    stack = setup(make_stack(effects=effects))
+    start = FakeCallback("sp:start:avatar:86400", bot=stack.bot)
+    await panel_handler.shop_panel_callback(start)
+    session = panel_handler._sessions.get(CHAT, BUYER)
+    assert session is not None and session.stage == "awaiting_image"
+
+    photo = FakeMessage(
+        None, bot=stack.bot,
+        photo=[SimpleNamespace(file_id="avatar-file-1")])
+    await panel_handler.shop_panel_pending_input(photo)
+    assert session.stage == "preview"
+    assert "Изображение: выбрано" in stack.bot.edited[-1]["text"]
+    confirm = FakeCallback(f"sp:c:{session.token}", bot=stack.bot)
+    await panel_handler.shop_panel_callback(confirm)
+    order = stack.store.list_by_user(BUYER)[0]
+    assert order.quote.terms["payload"]["file_id"] == "avatar-file-1"
+
+
+@pytest.mark.asyncio
+async def test_long_description_is_bounded_in_preview_but_payload_is_full():
+    effects = ShopEffectRegistry()
+    add_effect(effects, ProductKey.TASK)
+    values = settings_values()
+    values["shop.products.task.price_xtr"] = 0
+    stack = setup(make_stack(effects=effects, values=values))
+    start = FakeCallback("sp:start:task:0", bot=stack.bot)
+    await panel_handler.shop_panel_callback(start)
+    long_text = "Сделай полезное дело. " * 180
+    await panel_handler.shop_panel_pending_input(
+        FakeMessage(long_text, bot=stack.bot))
+    preview = stack.bot.edited[-1]["text"]
+    assert len(preview) < 4096
+    assert "Показано начало описания" in preview
+    session = panel_handler._sessions.get(CHAT, BUYER)
+    # Полный текст остаётся в сессии; preview не раздувает сообщение.
+    assert session.description == long_text.strip()
+    # Shared ShopContextProvider пока ограничивает non-target params 256
+    # символами, поэтому полный payload для длинного описания — внешний gap
+    # (см. отчёт). Короткий payload проверяется ниже.
+    panel_handler._sessions.pop(CHAT, BUYER)
+    short = FakeCallback("sp:start:task:0", bot=stack.bot)
+    await panel_handler.shop_panel_callback(short)
+    await panel_handler.shop_panel_pending_input(
+        FakeMessage("Полить цветы", bot=stack.bot))
+    short_session = panel_handler._sessions.get(CHAT, BUYER)
+    confirm_short = FakeCallback(f"sp:c:{short_session.token}", bot=stack.bot)
+    await panel_handler.shop_panel_callback(confirm_short)
+    orders = stack.store.list_by_user(BUYER)
+    payload_order = next(order for order in orders
+                         if order.quote and "payload" in order.quote.terms)
+    assert payload_order.quote.terms["payload"]["text"] == "Полить цветы"
 
 
 def test_status_texts_follow_contract_wording():

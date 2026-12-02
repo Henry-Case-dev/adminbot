@@ -27,8 +27,19 @@ from services.shop_orders import (
     RefundRequiredError,
 )
 from services.shop_service import PaymentConfigError, ShopPaymentService
+from services.shop_moderation_intake import (
+    STATUS_CLARIFICATION as INTAKE_CLARIFICATION,
+    STATUS_EXPIRED as INTAKE_EXPIRED,
+    STATUS_NOT_OWNER as INTAKE_NOT_OWNER,
+    STATUS_PREVIEW as INTAKE_PREVIEW,
+    STATUS_PURCHASED as INTAKE_PURCHASED,
+    STATUS_UNAVAILABLE as INTAKE_UNAVAILABLE,
+)
 
 logger = logging.getLogger(__name__)
+
+INTAKE_PRODUCTS = frozenset({ProductKey.MODERATION,
+                             ProductKey.PERSONALITY_VOTE})
 
 shop_panel_router = Router(name="shop_panel")
 _panel_service: ShopPaymentService | None = None
@@ -51,6 +62,36 @@ def get_shop_panel_service() -> ShopPaymentService | None:
 def reset_shop_panel_state() -> None:
     """Тестовый/сервисный сброс короткоживущих сессий."""
     _sessions.clear()
+
+
+def _get_intake():
+    """Общий semantic intake lane; панель не дублирует парсер/опрос."""
+    try:
+        from handlers.shop_votes import get_shop_intake
+        return get_shop_intake()
+    except Exception:      # noqa: BLE001 — lane отсутствует = честный отказ
+        return None
+
+
+def _reply_target(message: types.Message):
+    reply = getattr(message, "reply_to_message", None)
+    if reply is None:
+        return None
+    user = getattr(reply, "from_user", None)
+    name = " ".join(filter(None, [
+        str(getattr(user, "first_name", "") or ""),
+        str(getattr(user, "last_name", "") or "")])).strip()
+    try:
+        from services.shop_moderation_intent import ReplyTarget
+    except Exception:      # noqa: BLE001
+        return None
+    return ReplyTarget(
+        user_id=(int(user.id) if user is not None
+                 and getattr(user, "id", None) else None),
+        username=str(getattr(user, "username", "") or ""),
+        name=name,
+        message_id=int(getattr(reply, "message_id", 0) or 0) or None,
+        is_bot=bool(getattr(user, "is_bot", False)))
 
 
 # ---------------------------------------------------------------------------
@@ -145,6 +186,20 @@ async def shop_panel_callback(callback: types.CallbackQuery) -> None:
         elif action.kind == "cancel_session":
             await _handle_cancel_session(callback, user_id, chat_id,
                                          action.token)
+        elif action.kind == "back":
+            await _handle_back(callback, service, user_id, chat_id,
+                               action.token)
+        elif action.kind == "intake_confirm":
+            await _handle_intake_confirm(callback, service, user_id, chat_id,
+                                         action.token)
+        elif action.kind == "intake_edit":
+            await _handle_intake_edit(callback, service, user_id, chat_id,
+                                      action.token)
+        elif action.kind == "intake_cancel":
+            await _handle_intake_cancel(callback, user_id, chat_id,
+                                        action.token)
+        elif action.kind in ("balance", "bal"):
+            await _handle_balance(callback, service, user_id, chat_id)
         elif action.kind == "status":
             await _handle_status(callback, service, user_id, chat_id,
                                  action.order_id)
@@ -210,7 +265,7 @@ async def _handle_start(callback, service, user_id: int, chat_id: int,
         await _answer(callback, f"Услуга временно недоступна: {reason}.",
                       alert=True)
         return
-    offers = [offer for offer in view.offers if offer.price_xtr is not None]
+    offers = list(view.offers)
     if duration_seconds is None:
         chosen = next((offer for offer in offers if offer.can_purchase),
                       offers[0] if offers else None)
@@ -273,6 +328,9 @@ async def shop_panel_pending_input(message: types.Message) -> None:
         text = (getattr(message, "text", None) or "").strip()
         if not text:
             return
+        if session.product_key in INTAKE_PRODUCTS:
+            await _handle_intake_describe(message, session, text)
+            return
         session.description = text
         session.stage = "preview"
         await _render_session_preview(message, session, mention=False)
@@ -308,6 +366,217 @@ def _extract_image_file_id(message: types.Message) -> str | None:
 
 
 # ---------------------------------------------------------------------------
+# semantic intake (moderation / personality_vote)
+# ---------------------------------------------------------------------------
+def _session_reply_target(session: panel.PanelSession):
+    data = session.reply_target
+    if not data:
+        return None
+    try:
+        from services.shop_moderation_intent import ReplyTarget
+        return ReplyTarget(
+            user_id=data.get("user_id"), username=data.get("username", ""),
+            name=data.get("name", ""), message_id=data.get("message_id"),
+            is_bot=bool(data.get("is_bot", False)))
+    except Exception:      # noqa: BLE001
+        return None
+
+
+async def _handle_intake_describe(message, session: panel.PanelSession,
+                                  text: str) -> None:
+    intake = _get_intake()
+    if intake is None:
+        await _edit_session_message(
+            message, session,
+            panel.unavailable_session_view(session,
+                                           "сервис предложений недоступен"))
+        return
+    reply = _reply_target(message)
+    if reply is not None and not getattr(reply, "is_bot", False):
+        session.reply_target = {
+            "user_id": reply.user_id, "username": reply.username,
+            "name": reply.name, "message_id": reply.message_id,
+            "is_bot": bool(reply.is_bot),
+        }
+    elif session.reply_target is not None:
+        # Пользователь ответил на уточняющий вопрос бота, а не на цель:
+        # сохраняем исходный реальный reply target между уточнениями.
+        reply = _session_reply_target(session)
+    try:
+        outcome = await intake.describe(
+            user_id=session.user_id, chat_id=session.chat_id,
+            product_key=session.product_key.value, text=text,
+            reply=reply, session_id=session.intake_session_id or "")
+    except Exception:      # noqa: BLE001 — no stack trace to chat
+        logger.warning("[shop-panel] intake describe failed", exc_info=True)
+        await _edit_session_message(
+            message, session,
+            panel.unavailable_session_view(session,
+                                           "не удалось разобрать действие"))
+        return
+    if outcome.session_id:
+        session.intake_session_id = outcome.session_id
+    if outcome.status == INTAKE_PREVIEW:
+        session.stage = "intake_preview"
+    elif outcome.status == INTAKE_CLARIFICATION:
+        session.stage = "awaiting_description"
+    elif outcome.status == INTAKE_PURCHASED:
+        session.stage = "done"
+        session.order_id = outcome.order_id or None
+    else:
+        session.stage = "intake_error"
+    await _edit_session_message(message, session,
+                                panel.intake_view(session, outcome))
+
+
+async def _handle_intake_confirm(callback, service, user_id: int,
+                                 chat_id: int, token: str | None) -> None:
+    session = _sessions.by_token(token or "", chat_id, user_id)
+    if session is None:
+        await _answer(callback, "Оформление устарело. Откройте /shop заново.",
+                      alert=True)
+        return
+    if session.stage == "submitting":
+        await _answer(callback, "Уже оформляю заказ.")
+        return
+    intake = _get_intake()
+    if intake is None or not session.intake_session_id:
+        await _answer(callback, "Сервис предложений недоступен.", alert=True)
+        return
+    session.stage = "submitting"
+    try:
+        outcome = await intake.confirm(
+            user_id=user_id, chat_id=chat_id,
+            session_id=session.intake_session_id)
+    except Exception:      # noqa: BLE001
+        session.stage = "intake_preview"
+        logger.warning("[shop-panel] intake confirm failed", exc_info=True)
+        await _answer(callback, "Не удалось создать покупку. "
+                                "Звёзды не списаны.", alert=True)
+        return
+    if outcome.status == INTAKE_PURCHASED:
+        session.stage = "done"
+        session.order_id = outcome.order_id or None
+    elif outcome.status in (INTAKE_UNAVAILABLE, INTAKE_EXPIRED,
+                            INTAKE_NOT_OWNER):
+        session.stage = "intake_error"
+    else:
+        session.stage = "intake_preview"
+    await _edit_session_message(callback.bot, session,
+                                panel.intake_view(session, outcome))
+    await _answer(callback, outcome.text[:190] if outcome.text else None,
+                  alert=outcome.status != INTAKE_PURCHASED)
+
+
+async def _handle_intake_edit(callback, service, user_id: int, chat_id: int,
+                              token: str | None) -> None:
+    session = _sessions.by_token(token or "", chat_id, user_id)
+    if session is None:
+        await _answer(callback, "Оформление устарело. Откройте /shop заново.",
+                      alert=True)
+        return
+    intake = _get_intake()
+    if intake is None or not session.intake_session_id:
+        await _answer(callback, "Сервис предложений недоступен.", alert=True)
+        return
+    try:
+        outcome = await intake.begin_edit(
+            user_id=user_id, chat_id=chat_id,
+            session_id=session.intake_session_id)
+    except Exception:      # noqa: BLE001
+        outcome = None
+    if outcome is None or outcome.status != INTAKE_CLARIFICATION:
+        await _answer(callback, "Предложение уже нельзя изменить.", alert=True)
+        return
+    session.stage = "awaiting_description"
+    await _edit_session_message(callback.bot, session,
+                                panel.intake_view(session, outcome))
+    await _answer(callback)
+
+
+async def _handle_intake_cancel(callback, user_id: int, chat_id: int,
+                                token: str | None) -> None:
+    session = _sessions.by_token(token or "", chat_id, user_id)
+    if session is None:
+        await _answer(callback, "Оформление уже отменено.")
+        return
+    intake = _get_intake()
+    if intake is not None and session.intake_session_id:
+        try:
+            await intake.cancel(user_id=user_id, chat_id=chat_id,
+                                session_id=session.intake_session_id)
+        except Exception:      # noqa: BLE001
+            logger.info("[shop-panel] intake cancel failed", exc_info=True)
+    _sessions.pop(chat_id, user_id)
+    await _edit_session_message(callback.bot, session,
+                                panel.cancelled_session_view())
+    await _answer(callback)
+
+
+async def _handle_back(callback, service, user_id: int, chat_id: int,
+                       token: str | None) -> None:
+    session = _sessions.by_token(token or "", chat_id, user_id)
+    if session is None:
+        await _answer(callback, "Оформление устарело. Откройте /shop заново.",
+                      alert=True)
+        return
+    if session.product_key in INTAKE_PRODUCTS and session.intake_session_id:
+        intake = _get_intake()
+        if intake is not None:
+            try:
+                await intake.cancel(user_id=user_id, chat_id=chat_id,
+                                    session_id=session.intake_session_id)
+            except Exception:      # noqa: BLE001
+                logger.info("[shop-panel] intake back-cancel failed",
+                            exc_info=True)
+    _sessions.pop(chat_id, user_id)
+    # Вернуть общую панель на карточку товара, не оставляя personal-форму.
+    try:
+        views = await _load_views(service, user_id, chat_id)
+        view = next((item for item in views
+                     if item.product.key is session.product_key), None)
+        if view is not None and session.panel_message_id:
+            await callback.bot.edit_message_text(
+                chat_id=chat_id, message_id=session.panel_message_id,
+                text=panel.product_view(view).text, parse_mode="HTML",
+                reply_markup=_keyboard(panel.product_view(view)))
+    except Exception:      # noqa: BLE001
+        logger.info("[shop-panel] back panel refresh failed", exc_info=True)
+    # Удалить/погасить персональное сообщение.
+    try:
+        if session.session_message_id:
+            await callback.bot.delete_message(
+                chat_id=chat_id, message_id=session.session_message_id)
+    except Exception:      # noqa: BLE001
+        await _edit_session_message(callback.bot, session, panel.close_view())
+    await _answer(callback)
+
+
+async def _handle_balance(callback, service, user_id: int,
+                          chat_id: int) -> None:
+    summary = None
+    getter = getattr(service, "image_credits_summary", None)
+    if callable(getter):
+        try:
+            summary = await getter(user_id=user_id, chat_id=chat_id)
+        except Exception:      # noqa: BLE001
+            summary = None
+    if not summary or not summary.get("available"):
+        await _answer(callback, "Баланс генераций пока недоступен.",
+                      alert=True)
+        return
+    paid = int(summary.get("paid_available") or 0)
+    if summary.get("free_unlimited"):
+        free = "без ограничений"
+    else:
+        free = (f"{int(summary.get('free_remaining') or 0)} из "
+                f"{int(summary.get('free_limit') or 0)}")
+    await _answer(callback,
+                  f"Генерации: куплено {paid}. Бесплатных сегодня: {free}.",
+                  alert=True)
+
+
+# ---------------------------------------------------------------------------
 # session actions
 # ---------------------------------------------------------------------------
 async def _handle_confirm(callback, service, user_id: int, chat_id: int,
@@ -316,6 +585,10 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
     if session is None:
         await _answer(callback, "Оформление устарело. Откройте /shop заново.",
                       alert=True)
+        return
+    if session.product_key in INTAKE_PRODUCTS:
+        await _handle_intake_confirm(callback, service, user_id, chat_id,
+                                     token)
         return
     if session.stage == "submitting":
         await _answer(callback, "Уже оформляю заказ.")
@@ -348,8 +621,12 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
         await _answer(callback, error, alert=True)
         return
     if offer is None or view is None:
-        await _answer(callback, "Услуга временно недоступна. "
-                                "Звёзды не списаны.", alert=True)
+        if view is not None:
+            await _edit_session_message(callback.bot, session, view)
+            await _answer(callback, panel.alert_text(view.text), alert=True)
+        else:
+            await _answer(callback, "Услуга временно недоступна. "
+                                    "Звёзды не списаны.", alert=True)
         return
     session.stage = "submitting"
     session.duration_seconds = int(offer.duration_seconds)
@@ -388,6 +665,9 @@ async def _handle_edit(callback, service, user_id: int, chat_id: int,
         await _answer(callback, "Заказ уже оформлен. Откройте «Мои покупки».",
                       alert=True)
         return
+    if session.product_key in INTAKE_PRODUCTS:
+        await _handle_intake_edit(callback, service, user_id, chat_id, token)
+        return
     session.stage = ("awaiting_image"
                      if session.product_key is ProductKey.AVATAR
                      else "awaiting_description")
@@ -401,6 +681,9 @@ async def _handle_cancel_session(callback, user_id: int, chat_id: int,
     session = _sessions.by_token(token or "", chat_id, user_id)
     if session is None:
         await _answer(callback, "Оформление уже отменено.")
+        return
+    if session.product_key in INTAKE_PRODUCTS:
+        await _handle_intake_cancel(callback, user_id, chat_id, token)
         return
     _sessions.pop(chat_id, user_id)
     await _edit_session_message(callback.bot, session,
