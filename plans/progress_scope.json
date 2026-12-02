@@ -1,6 +1,6 @@
 {
   "schema": "openworkflow-progress-scope-v1",
-  "updated": "2026-12-04T10:00:00Z",
+  "updated": "2026-12-04T10:10:00Z",
   "tasks": [
     {
       "id": "HOTFIX-IBM-CRN-VALIDATION-01",
@@ -9767,7 +9767,7 @@
       "builder_result": "Real avatar purchase -> preview -> Stars/0/admin-free authorization -> existing grant/worker -> set_my_profile_photo; global slot with durable shop_avatar_sessions/shop_avatar_events and one-open-session partial unique index; sent/reply/context/shared-quote file_id/MediaRef sources; preview with global-scope warning; effect_produced checkpoint and profile reconciliation; failed update refunds, unknown outcome refund_attention/restore_attention, expiry restore, restore_conflict on external change; stale preview cleanup. Migration block marked v56 shop_avatar_v56 with 2 tables + indexes, additive after v53, no existing step edited; rollback drop tables + user_version=55. Tests: base 401/4 vs product 401/4 same base-red; new avatar 39 passed; avatar+14 suites 444/4 same base-red; compileall/routes OK. Limitations: no real profile mutation/Stars, no web UI, migration proven on fresh/simulated v53 only, generic catalog factory tiers still apply for other consumers (commercial candidate removes them), normalize_target_params nested media_ref limitation.",
       "review_state": "dispatched",
       "reviewer_role": "Reviewer",
-      "reviewer_assignment": "PENDING",
+      "reviewer_assignment": "ses_dca84a605ffephoi6aaV4Hvk5V",
       "review_candidate": "ef5f8f812e1ecd4486a3780849bb5205929521da",
       "review_scope": "exact candidate/tree, base 47d399e2; real executor through existing registry/worker/grants; image sources and MediaRef; preview/global-scope warning; durable idempotency/reconciliation; failure refund/attention; expiry restore and restore_conflict; no double apply; tests vs base; migration block additive after v53 and the duplicate v56 conflict with image credits v56 — assembly must renumber avatar to v57 after v54/v55/v56; no real Telegram profile mutation in tests"
     },
@@ -9832,7 +9832,7 @@
     {
       "id": "SHOP-NATIVE-PANEL-01",
       "title": "Нативная панель магазина в групповом Telegram-чате: /shop, inline-навигация, товары, покупки и статусы",
-      "status": "REVIEWING",
+      "status": "BUILDING",
       "priority": "P0",
       "queue_position": 72,
       "blocked_by": [],
@@ -9840,16 +9840,21 @@
       "scope": "Implement the primary user surface: a registered /shop command with a Russian menu description, group use including /shop@bot_username, and semantic opening by ordinary address. Publish a compact, visually clean message with inline buttons for temporary personality, universal directives, chat management, chat decision/vote, avatar change, image-generation packages, my purchases, active directives, back/close. Prices, tiers, availability and descriptions come from the canonical shop catalog; do not duplicate commercial logic in handlers. Show required parameters, terms and a clear description; prefer editing the panel message over spamming the chat. Provide understandable statuses for payment, execution, voting, cancellation, errors and refunds. The native panel must be a complete standalone checkout surface, not links to the web admin. Per-user checkout sessions must be bound to the real Telegram user id, chat id and order; other members cannot change/confirm/cancel someone else's order or use their invoice; callback authorization, order ownership, chat membership, offer freshness and payment authenticity are verified server-side. Do not reveal personal financial history in the public chat. Reuse the existing checkout, ledger, Action Grants and execution runtime; no second payment path. Follow SHOP-UI-UX-CONTRACT §4-§11, §22-§25, §28: exact compact panel and product cards, native Stars, human statuses, no technical ids, per-user isolation, edit-in-place navigation. Price semantics: NULL or 0 Stars is free; show \"Бесплатно\"/\"Получить\"/\"Запустить\"; availability is separate and must not be derived from price presence; never show \"Цена не задана — покупка невозможна\".",
       "assigned_to": "Builder",
       "assignment": "ses_dcab67e18ffe45swttJ5E3VSi3",
-      "execution_state": "review_dispatched",
+      "execution_state": "corrective_dispatched",
       "builder_status": "COMPLETED",
       "candidate_commit": "d56236923",
       "builder_result": "handlers/shop_panel.py + services/shop_panel.py + marked bot.py registration before legacy shop_router; old /shop text list replaced (no product keys, order ids, price-not-set); /shop in setMyCommands; 26 new tests, shop set 237 vs base 211, no new failures; compileall/routes OK; no service/catalog edits. Panel shows compact inline grid, catalog prices, NULL/0 free wording, admin free mode, per-user sessions, callback ownership, statuses; \"Открыть витрину\" omitted because no working Mini App URL. External gaps: canonical catalog NULL still PRICE_MISSING and factory starter tiers; quote does not preserve personality/task/avatar target/MediaRef; image credit balance API missing; no semantic open point; no buyer refund API.",
       "worktree": "C:\\Users\\main\\.config\\opencode\\WorkspaceData\\worktrees\\c742e4de9e92c489\\epic-living-personality-87cdd6f210cf-b57a2c17",
-      "review_state": "dispatched",
+      "review_state": "changes_requested",
       "reviewer_role": "Reviewer",
       "reviewer_assignment": "ses_dca90eb1bffepRc2pikP4DRSIV",
       "review_candidate": "d56236923",
-      "review_scope": "exact candidate/tree, base 47d399e2; panel structure vs SHOP-UI-UX-CONTRACT §4-§11/§22-§25; old handler replacement; per-user/callback ownership and membership/stale offer; no technical ids; NULL/0/>0 price display with fake catalog; admin free mode; statuses; tests; no service/catalog edits; external gaps correctly identified"
+      "review_scope": "exact candidate/tree, base 47d399e2; panel structure vs SHOP-UI-UX-CONTRACT §4-§11/§22-§25; old handler replacement; per-user/callback ownership and membership/stale offer; no technical ids; NULL/0/>0 price display with fake catalog; admin free mode; statuses; tests; no service/catalog edits; external gaps correctly identified",
+      "review_verdict": "NEEDS_FIXES",
+      "review_artifact": "plans/reports/shop-native-panel-review-r1.md",
+      "review_evidence_commit": "8d594b64e9ded0491d866b93568b1b82b8e0fec8",
+      "review_findings": "R1-P1 NULL price dead-end in _handle_start (price_xtr None dropped; test wrapper masked it); R1-P2 moderation/personality_vote preview calls list_offers without typed target so TARGET_UNAVAILABLE. Non-blocking: no Back in personal prompt/preview, long descriptions near 4096, missing moderation/vote checkout/session cancel-edit/avatar/real-catalog NULL tests.",
+      "review_result": "Candidate d56236923 / tree f93fd29a; 26 panel tests, shop 237 vs base 211, compileall/imports OK; grid/prices/edit/back/ownership/statuses confirmed; external gaps accurate. Blocking R1-P1/R1-P2, corrective on the same branch."
     },
     {
       "id": "SHOP-NATURAL-PURCHASE-01",
