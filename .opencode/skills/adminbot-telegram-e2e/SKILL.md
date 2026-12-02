@@ -1,6 +1,6 @@
 ---
 name: adminbot-telegram-e2e
-description: Permanent Telegram E2E runner for Adminbot's canonical test chat «Тестовая» — Telethon over MTProto plus a browser transport (CDP attach or durable authenticated Telegram Web profile); send/reply/click/wait/cleanup primitives, safety guard, declarative scenarios, auth diagnostics, read-only DB correlation.
+description: Permanent Telegram E2E gateway/runner for Adminbot's canonical test chat «Тестовая» — single-owner gateway over SSH (Telethon MTProto primary, durable Playwright profile secondary) with a TTL scenario lock, canonical-chat guard and structured JSON CLI; send/reply/click/vote/wait/cleanup, scenarios, auth diagnostics, read-only DB correlation.
 ---
 
 # Adminbot Telegram E2E
@@ -12,6 +12,42 @@ correlation with Adminbot's own durable records.
 
 This is permanent infrastructure, not a one-off script. Do not build a second
 dev harness or an always-on LLM tester.
+
+## Gateway: mandatory first path (04.12.2026)
+
+Any agent (including a subagent) uses the single-owner gateway before any
+other transport. It owns the persistent Telethon session and durable Playwright
+profile on the VPS, serializes operations, enforces the canonical-chat guard and
+a TTL scenario lock, and speaks one JSON request/response per shell command over
+the existing SSH deploy path:
+
+```powershell
+python -m tools.telegram_e2e.gateway_cli status
+python -m tools.telegram_e2e.gateway_cli auth-status
+python -m tools.telegram_e2e.gateway_cli diagnose
+python -m tools.telegram_e2e.gateway_cli send --text "hello"
+python -m tools.telegram_e2e.gateway_cli send --photo shot.png --caption "ui"
+python -m tools.telegram_e2e.gateway_cli wait --query "готово" --seconds 120
+python -m tools.telegram_e2e.gateway_cli cleanup --last 5
+```
+
+The embedded OpenCode tab is **only a top-level fallback**. The gateway never
+accepts a chat target (only `TEST_CHAT_ID`), never executes arbitrary code and
+never logs the API hash, session/profile path or login codes. A subagent must
+still run the browser check it has (`browse`/Playwright) — see "Delegation
+reality" for the precise tab-visibility limitation.
+
+Checkout/moderation flows spanning several commands take an exclusive scenario
+lock; another owner gets a precise `busy` or waits a bounded time:
+
+```powershell
+python -m tools.telegram_e2e.gateway_cli lock acquire --owner reviewer --ttl 180
+python -m tools.telegram_e2e.gateway_cli --scenario-token <token> send --text "..."
+python -m tools.telegram_e2e.gateway_cli lock release --token <token>
+```
+
+Install/runbook, one-time owner auth (TTY only), systemd unit and env template:
+`docs/runbook-telegram-e2e-gateway.md` and `tools/telegram_e2e/deploy/`.
 
 ## Transport order and roles
 
@@ -42,14 +78,20 @@ python -m tools.telegram_e2e diagnose
 `browser` and `telethon` never fall back silently. Only `auto` chooses; an
 explicit transport that cannot open fails with its own typed error.
 
-## Delegation reality: embedded tab is top-level only
+## Delegation reality: the embedded tab is top-level only
 
-Verified 03.12.2026:
+Verified/rechecked 04.12.2026:
 
-- **Subagent sessions do not receive the `browser` or `browse` MCP tools at
-  all** (unknown tool, empty catalog). A subagent cannot drive or even inspect
-  the OpenCode embedded browser tab. Do not change the global OpenCode harness
-  to work around this and do not invent a second browser harness.
+- A subagent session **does receive** browser MCP tooling (`browse`,
+  Playwright, browser-use). The limitation is narrower: those are **separate
+  sessions**. `browse.status()` is `connected=true` with `browse.tabs` empty
+  (`[]`), and the Playwright MCP uses its own pipe-bound profile. The owner's
+  authenticated OpenCode embedded tab is therefore **not exposed** to a
+  subagent. This is a tab-visibility limitation, not an absence of browser
+  tools.
+- A subagent must still run the browser check it has (or the gateway CLI). Do
+  not skip an available Playwright/browse probe and do not change the global
+  OpenCode harness to work around the tab visibility.
 - The authenticated embedded tab (title «Тестовая», URL
   `https://web.telegram.org/a/#-1005778012842`, composer present) belongs to the
   **top-level session**. Its existence is not proof that the durable profile is
@@ -57,16 +99,16 @@ Verified 03.12.2026:
 - Telegram's security notice *"Someone just got access to your messages!"* is
   **not a logout and not an auth failure**. The harness reports it as
   `security_notice`, never as `login_required` or `server_revoked`.
-- A subagent that finds no automated transport must report
-  `embedded_tab_top_level_only` and hand the live acceptance to the
-  Orchestrator; it must not fake a live send with a mock or declare the whole
-  Telegram channel broken.
-- Live acceptance is executed by the **Orchestrator** using the embedded tab;
+- An agent that finds no **usable** transport reports
+  `embedded_tab_top_level_only` and hands live acceptance to the gateway (or,
+  only when the gateway is unavailable, to the top-level session). It must not
+  fake a live send with a mock or declare the whole Telegram channel broken.
+- Live acceptance is executed through the **gateway** by the executing agent;
   an independent **Reviewer** verdict must be based on raw evidence (real
   message ids, JSON results, read-only DB rows), not on the executor's summary.
-- Use **one tab at a time exclusively** across sessions; never fight over the
-  owner's tab. Re-check the canonical chat (`TEST_CHAT_ID`/«Тестовая») before
-  every action, even when the tab was already authenticated.
+- Use **one scenario/tab at a time exclusively**; never fight over the owner's
+  tab. Re-check the canonical chat (`TEST_CHAT_ID`/«Тестовая») before every
+  action, even when the transport was already authenticated.
 
 
 
@@ -90,6 +132,11 @@ Run the harness with that interpreter, e.g.
 `& "$toolVenv\Scripts\python.exe" -m tools.telegram_e2e whoami`.
 Never install Telethon, Playwright, asyncpg or python-socks into the product
 `.venv`.
+
+For the **mandatory gateway path**, the local machine needs only Python and
+Paramiko (`gateway_cli`); Telethon/Playwright live in the isolated gateway venv
+on the VPS (`/opt/adminbot-e2e/venv`). See
+`docs/runbook-telegram-e2e-gateway.md`.
 
 Credentials reuse the project's existing names (never print them):
 
@@ -152,7 +199,7 @@ Rules for the profile:
 ```powershell
 python -m tools.telegram_e2e --transport browser browser-check
 python -m tools.telegram_e2e diagnose                 # MTProto + browser, read-only
-python -m tools.telegram_e2e diagnose --skip-browser  # subagent: no browser MCP
+python -m tools.telegram_e2e diagnose --skip-browser  # optional: MTProto only
 ```
 
 `browser-check` reports one of:

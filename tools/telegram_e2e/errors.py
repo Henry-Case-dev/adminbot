@@ -74,3 +74,39 @@ class BrowserChatMismatch(SafetyError):
 
 class BrowserUiError(TelegramE2EError):
     """The expected Telegram Web control was absent (fail-closed, no guessing)."""
+
+
+class ProtocolError(TelegramE2EError):
+    """A gateway request is malformed or references an unknown operation.
+
+    The message is safe to return to the caller: it names the offending field,
+    never a credential or a path.
+    """
+
+
+class GatewayBusy(TelegramE2EError):
+    """An exclusive scenario is already owned by another caller.
+
+    ``details`` carries the holder label and remaining TTL, never the lock
+    token of the current owner.
+    """
+
+    def __init__(self, message: str, details: dict | None = None):
+        super().__init__(message)
+        self.details = dict(details or {})
+
+
+class NetworkUnavailable(TelegramE2EError):
+    """The Telegram transport could not be reached within the retry bound."""
+
+
+class GatewayUnavailable(TelegramE2EError):
+    """The local command could not reach the gateway process at all."""
+
+
+class EmbeddedTabUnavailable(TelegramE2EError):
+    """A UI-only operation needs the gateway browser, which is unavailable.
+
+    The OpenCode embedded tab is usable only by the top-level session; a
+    subagent must not pretend it can drive it.
+    """

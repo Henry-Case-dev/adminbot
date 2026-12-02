@@ -1,0 +1,40 @@
+[Unit]
+Description=Adminbot Telegram E2E gateway (canonical chat only)
+Documentation=file:/var/www/admin_bot/docs/runbook-telegram-e2e-gateway.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=adminbot-e2e
+Group=adminbot-e2e
+WorkingDirectory=/var/www/admin_bot
+Environment=PYTHONPATH=/var/www/admin_bot
+Environment=PYTHONDONTWRITEBYTECODE=1
+EnvironmentFile=/etc/adminbot-e2e/gateway.env
+ExecStart=/opt/adminbot-e2e/venv/bin/python -m tools.telegram_e2e.gateway serve
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=20
+RuntimeDirectory=adminbot-e2e
+RuntimeDirectoryMode=0750
+StateDirectory=adminbot-e2e
+StateDirectoryMode=0700
+UMask=0077
+SyslogIdentifier=adminbot-e2e-gateway
+
+# The gateway is a local-only test service: one Unix socket, no public bind.
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+ReadWritePaths=/var/lib/adminbot-e2e /run/adminbot-e2e
+LimitNOFILE=4096
+
+[Install]
+WantedBy=multi-user.target
