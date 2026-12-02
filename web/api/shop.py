@@ -21,9 +21,11 @@ RBAC: все маршруты требуют подписанный Telegram ini
 from __future__ import annotations
 
 import inspect
+import json
 import logging
+from collections.abc import Mapping
 from dataclasses import replace
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
@@ -31,6 +33,8 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from handlers.shop import get_shop_service
+from services import action_grants as grants
+from services.param_catalog import CATEGORY_LIMITS
 from services.shop_catalog import (
     AuthorizationSource,
     OfferContext,
@@ -49,6 +53,7 @@ from services.shop_catalog import (
 from services.shop_orders import (
     FinancialState,
     Order,
+    OrderService,
     OrderStatus,
 )
 from web.api.deps import get_tma_user, requires_global_admin, user_is_global_admin
@@ -142,6 +147,121 @@ class CheckoutRequest(BaseModel):
 def _catalog_for(service: Any) -> ShopCatalog:
     catalog = getattr(service, "catalog", None) if service is not None else None
     return catalog if isinstance(catalog, ShopCatalog) else ShopCatalog()
+
+
+class _FreePriceSettings:
+    """Owner correction 2026-12-04: unset price means free.
+
+    The canonical catalog still reports ``price_missing`` (admin diagnostics
+    need to distinguish NULL from 0). The web checkout uses this read-only
+    wrapper so a free product can be quoted without an invoice. Saved
+    non-zero prices pass through unchanged.
+    """
+
+    def __init__(self, base: Any) -> None:
+        self._base = base
+
+    def get(self, key: str, default: Any = None) -> Any:
+        from services.shop_catalog import _MISSING
+        value = self._base.get(key, default)
+        missing = value is _MISSING or value is None or value == ""
+        if key.endswith(".price_xtr") and missing:
+            return 0
+        if key.endswith(".tiers") and missing:
+            return None
+        return value
+
+
+def _free_price_catalog(catalog: ShopCatalog) -> ShopCatalog | None:
+    base = getattr(catalog, "_settings", None)
+    if base is None:
+        return None
+    return ShopCatalog(settings=_FreePriceSettings(base))
+
+
+def _price_semantics(effective: Any) -> str:
+    if effective.price_state is PriceState.INVALID:
+        return "invalid"
+    if effective.price_state is PriceState.MISSING:
+        return "free_unset"
+    if effective.has_tiers:
+        return "paid" if any(int(t.price_xtr) > 0 for t in effective.tiers) \
+            else "free_zero"
+    if effective.price_xtr is None:
+        return "free_unset"
+    return "paid" if int(effective.price_xtr) > 0 else "free_zero"
+
+
+#: Products whose free-text/media input is stored as ``quote.terms["payload"]``
+#: by the corrected commercial catalog (candidate b8aeda00e). The web layer
+#: must send the shared payload keys, not its own legacy field names.
+_PAYLOAD_PRODUCTS = frozenset({"personality", "task", "avatar"})
+_PAYLOAD_KEYS = ("text", "description", "file_id", "asset_id", "media_ref",
+                 "mime_type")
+
+
+def _map_web_payload(target: Any) -> Any:
+    """Accept both web-legacy and shared commercial payload keys.
+
+    Legacy web fields: personality ``core_text``, task ``request``, avatar
+    ``avatar_name``. Shared keys: ``text``, ``description``, ``file_id``,
+    ``asset_id``, ``media_ref``, ``mime_type``. Keeping both is required for
+    the transition: the web bundle can run before the corrected commercial
+    catalog is merged.
+    """
+    if not isinstance(target, Mapping):
+        return target
+    mapped = dict(target)
+    if "core_text" in mapped and "text" not in mapped:
+        mapped["text"] = mapped["core_text"]
+    if "request" in mapped and "text" not in mapped:
+        mapped["text"] = mapped["request"]
+    if "avatar_name" in mapped and "description" not in mapped:
+        mapped["description"] = mapped["avatar_name"]
+    return mapped
+
+
+def _normalize_product_payload_compat(target: Any, *,
+                                      chat_id: int | None) -> dict | None:
+    """Use the shared normalizer when present, else a compatible fallback.
+
+    The commercial candidate ``b8aeda00e`` adds
+    ``services.shop_catalog.normalize_product_payload``. This branch may be
+    assembled before that candidate, so the web adapter keeps the same
+    contract locally: arbitrary-length non-empty text is preserved; only
+    primitive/media keys are accepted; a claimed ``chat_id`` must match.
+    """
+    try:
+        from services.shop_catalog import normalize_product_payload
+    except ImportError:
+        normalize_product_payload = None
+    if normalize_product_payload is not None:
+        return normalize_product_payload(target, chat_id=chat_id)
+    if not isinstance(target, Mapping) or not target:
+        return None
+    result: dict[str, Any] = {}
+    for key in _PAYLOAD_KEYS:
+        value = target.get(key)
+        if value is None:
+            continue
+        if not isinstance(value, str):
+            return None
+        text = value.strip()
+        if not text:
+            return None
+        result[key] = value if key in ("text", "description") else text
+    reply = target.get("reply_to_message_id")
+    if reply is not None:
+        if isinstance(reply, bool) or not isinstance(reply, int) or reply <= 0:
+            return None
+        result["reply_to_message_id"] = int(reply)
+    claimed_chat = target.get("chat_id")
+    if claimed_chat is not None:
+        if isinstance(claimed_chat, bool) or not isinstance(claimed_chat, int):
+            return None
+        if chat_id is None or int(claimed_chat) != int(chat_id):
+            return None
+    return result or None
 
 
 def _chat_id_or_none(raw: str | None) -> int | None:
@@ -263,8 +383,9 @@ def _checkout_state(service: Any) -> dict[str, Any]:
 
 
 def _price_label(effective) -> str:
+    # Owner correction 2026-12-04: unset/NULL price is free, not "cannot buy".
     if effective.price_state is PriceState.MISSING:
-        return "Цена не задана"
+        return "Бесплатно"
     if effective.price_state is PriceState.INVALID:
         return "Цена настроена некорректно"
     if effective.has_tiers:
@@ -273,21 +394,20 @@ def _price_label(effective) -> str:
         return "Бесплатно"
     if effective.price_xtr is not None:
         return f"{effective.price_xtr} ★"
-    return "Цена не задана"
+    return "Бесплатно"
 
 
 def _product_availability(effective, spec, chat_id: int | None) -> dict[str, Any]:
     reasons: list[str] = []
     if not effective.enabled:
         reasons.append(UnavailableReason.PRODUCT_DISABLED.value)
-    if effective.price_state is PriceState.MISSING:
-        reasons.append(UnavailableReason.PRICE_MISSING.value)
-    elif effective.price_state is PriceState.INVALID:
+    # Missing price is a valid free product (owner correction 2026-12-04).
+    # Only an invalid stored value is a configuration error.
+    if effective.price_state is PriceState.INVALID:
         reasons.append(UnavailableReason.INVALID_PRICE.value)
     if spec.scope is ProductScope.CHAT and chat_id is None:
         reasons.append(UnavailableReason.INVALID_SCOPE.value)
-    if UnavailableReason.PRICE_MISSING.value in reasons \
-            or UnavailableReason.INVALID_PRICE.value in reasons:
+    if UnavailableReason.INVALID_PRICE.value in reasons:
         state = "not_configured"
     elif reasons:
         state = "unavailable"
@@ -331,6 +451,7 @@ def _product_payload(effective, chat_id: int | None) -> dict[str, Any]:
                       if effective.price_state is PriceState.CONFIGURED
                       and not effective.has_tiers else None),
         "price_label": _price_label(effective),
+        "price_semantics": _price_semantics(effective),
         "has_tiers": bool(effective.has_tiers),
         "tiers": [
             {"duration_seconds": t.duration_seconds,
@@ -343,12 +464,125 @@ def _product_payload(effective, chat_id: int | None) -> dict[str, Any]:
     }
 
 
-def _catalog_payload(request: Request, user, chat_id: int | None) -> dict[str, Any]:
+def _executor_available(service: Any, product_key: str) -> bool | None:
+    """Real executor availability, or ``None`` when this process cannot tell.
+
+    The catalog is a read-only surface; it must not claim a product is
+    purchasable when no effect handler is registered. The process-wide
+    registry is authoritative for the real bot; a test/alternate provider
+    without the registry leaves the field unknown (``None``) instead of
+    inventing ``False``.
+    """
+    provider = getattr(service, "context_provider", None)
+    checker = getattr(provider, "_executor_available", None)
+    if callable(checker):
+        try:
+            return bool(checker(product_key))
+        except Exception:      # noqa: BLE001 — unknown, not a fake success
+            return None
+    return None
+
+
+def _raw_price_view(request: Request, spec: Any) -> dict[str, Any]:
+    """F3: raw saved price/tier state for the admin editor.
+
+    The corrected commercial ``effective()`` collapses NULL to CONFIGURED 0.
+    The admin surface must still distinguish "never set" from "explicit 0" so
+    a no-op save cannot write 0 over NULL. Raw config is the only source that
+    preserves that distinction.
+    """
+    cache = getattr(request.app.state, "cache", None)
+    sentinel = object()
+    raw_price = sentinel
+    raw_tiers = sentinel
+    # IMAGE-STARS-CREDITS-20261107 canonical package price. The commercial
+    # candidate stores it in billing.image_pack_price_xtr; legacy shop price
+    # remains a fallback for older configs.
+    price_keys = [spec.price_setting_key]
+    if getattr(spec, "key", None) is ProductKey.IMAGE_GENERATION \
+            or str(getattr(spec, "key", "")) == "image_generation":
+        price_keys.insert(0, "billing.image_pack_price_xtr")
+    if cache is not None and hasattr(cache, "get"):
+        try:
+            saw_explicit_null = False
+            for key in price_keys:
+                value = cache.get(key, sentinel)
+                if value is sentinel or value == "":
+                    continue
+                if value is None:
+                    saw_explicit_null = True
+                    continue
+                raw_price = value
+                break
+            if raw_price is sentinel and saw_explicit_null:
+                raw_price = None
+            raw_tiers = cache.get(spec.tiers_setting_key, sentinel)
+        except Exception:      # noqa: BLE001 — unavailable raw view, not 0
+            raw_price = sentinel
+            raw_tiers = sentinel
+    if raw_price is sentinel:
+        state = "unset"
+        raw_value = None
+    elif raw_price is None:
+        state = "null"
+        raw_value = None
+    elif isinstance(raw_price, bool):
+        state = "invalid"
+        raw_value = None
+    elif isinstance(raw_price, int):
+        state = "zero" if raw_price == 0 else "paid"
+        raw_value = int(raw_price)
+    elif isinstance(raw_price, str):
+        text = raw_price.strip()
+        if not text:
+            state = "unset"
+            raw_value = None
+        elif text.lstrip("+").isdigit():
+            parsed = int(text)
+            state = "zero" if parsed == 0 else "paid"
+            raw_value = parsed
+        else:
+            state = "invalid"
+            raw_value = None
+    else:
+        state = "invalid"
+        raw_value = None
+    tiers_present = (raw_tiers is not sentinel
+                     and raw_tiers not in (None, "", [], {}))
+    return {
+        "price_state_raw": state,
+        "price_xtr_raw": raw_value,
+        "tiers_raw_present": bool(tiers_present),
+    }
+
+
+def _enrich_product(payload: dict[str, Any], *,
+                    executor_available: bool | None) -> dict[str, Any]:
+    """Add honest readiness fields without changing the canonical price data."""
+    out = dict(payload)
+    out["executor_available"] = executor_available
+    availability = dict(out.get("availability") or {})
+    price_ok = out.get("price_state") == PriceState.CONFIGURED.value
+    service_ok = executor_available is not False
+    out["purchasable"] = bool(
+        price_ok and service_ok
+        and availability.get("state") == "available")
+    # Admin free run bypasses the commercial price, but never the executor.
+    out["admin_run_available"] = bool(service_ok)
+    return out
+
+
+async def _catalog_payload(request: Request, user,
+                           chat_id: int | None) -> dict[str, Any]:
     service = get_shop_service()
     catalog = _catalog_for(service)
     admin_flag = _is_global_admin(request, user)
-    products = [_product_payload(catalog.effective(spec.key), chat_id)
-                for spec in catalog.products]
+    products = []
+    for spec in catalog.products:
+        payload = _product_payload(catalog.effective(spec.key), chat_id)
+        products.append(_enrich_product(
+            payload,
+            executor_available=_executor_available(service, spec.key.value)))
     return {
         "ok": True,
         "currency": "XTR",
@@ -589,20 +823,22 @@ async def shop_catalog(
     x_chat_id: Annotated[str | None, Header()] = None,
 ) -> dict[str, Any]:
     """Витрина: реальные названия, описания, цены XTR, тарифы, доступность."""
-    return _catalog_payload(request, user, _chat_id_or_none(x_chat_id))
+    return await _catalog_payload(request, user, _chat_id_or_none(x_chat_id))
 
 
-def _cancel_draft(service: Any, draft: Order, reason: str) -> None:
+def _cancel_draft(service: Any, draft: Order, reason: str,
+                  *, orders: Any = None) -> None:
     """Не оставлять ``draft``-заказ, если provider/quote не состоялись.
 
     Денег на этом этапе ещё нет; отмена — штатный переход DRAFT→CANCELLED.
     Ошибку cleanup логируем, но не подменяем ею исходную причину отказа.
     """
     try:
-        current = service.orders.store.get(draft.order_id)
+        order_service = orders or service.orders
+        current = order_service.store.get(draft.order_id)
         if current is None or current.status is OrderStatus.CANCELLED:
             return
-        service.orders.cancel(
+        order_service.cancel(
             draft.order_id, expected_version=current.version,
             idempotency_key=f"web-cancel:{draft.order_id}:{reason}",
             reason=reason)
@@ -629,13 +865,25 @@ async def _create_order_quote(
     (pre-checkout повторяет те же факты слота/прав/цели/исполнителя).
     """
     catalog = service.catalog
+    orders = service.orders
     try:
         spec = catalog.get_spec(product_key)
     except ShopCatalogError:
         return None, "unknown_product", None
     effective = catalog.effective(spec.key)
     if effective.price_state is PriceState.MISSING:
-        return None, "price_missing", None
+        # Owner correction 2026-12-04: NULL/unset price means free. Quote
+        # through a read-only zero-price view so no invoice is ever created.
+        free_catalog = _free_price_catalog(catalog)
+        if free_catalog is None:
+            return None, "price_missing", None
+        catalog = free_catalog
+        effective = catalog.effective(spec.key)
+        orders = OrderService(
+            service.orders.store, catalog,
+            reservation_ttl=getattr(service.orders, "reservation_ttl", None)
+            or timedelta(minutes=15),
+            now_fn=getattr(service.orders, "_now_fn", None))
     if effective.price_state is PriceState.INVALID:
         return None, "invalid_price", None
     if spec.scope is ProductScope.CHAT and chat_id is None:
@@ -646,7 +894,17 @@ async def _create_order_quote(
         return None, "target_required", None
     normalized_target = None
     if target:
-        if spec.key is ProductKey.IMAGE_GENERATION:
+        if spec.key.value in _PAYLOAD_PRODUCTS:
+            # F1/F2: personality/task/avatar free text and media refs use the
+            # shared commercial payload contract, not the 256-char typed-grant
+            # params. Legacy web keys are mapped to the shared keys.
+            normalized_target = _normalize_product_payload_compat(
+                _map_web_payload(target), chat_id=chat_id)
+            if normalized_target is None:
+                return None, "payload_invalid", None
+            if chat_id is not None and "chat_id" not in normalized_target:
+                normalized_target["chat_id"] = int(chat_id)
+        elif spec.key is ProductKey.IMAGE_GENERATION:
             # Prompt — свободный текст, а не 256-символьный typed param:
             # не обрезаем его искусственной квотой; сервер проверяет только
             # непустоту/минимальную осмысленность (MIN_IMAGE_PROMPT_CHARS).
@@ -661,7 +919,7 @@ async def _create_order_quote(
                 normalized_target["chat_id"] = int(chat_id)
 
     try:
-        draft = service.orders.create_draft(
+        draft = orders.create_draft(
             buyer_user_id=user_id, product_key=spec.key, chat_id=chat_id)
     except Exception as exc:      # noqa: BLE001
         logger.info("[shop-web] draft rejected | %s", exc.__class__.__name__)
@@ -669,11 +927,11 @@ async def _create_order_quote(
 
     context = await _provider_context(service, draft)
     if context is None:
-        _cancel_draft(service, draft, "provider_unavailable")
+        _cancel_draft(service, draft, "provider_unavailable", orders=orders)
         return None, "context_provider_missing", None
     if spec.scope is ProductScope.CHAT and (
             context.chat_id is None or int(context.chat_id) != int(chat_id)):
-        _cancel_draft(service, draft, "scope_mismatch")
+        _cancel_draft(service, draft, "scope_mismatch", orders=orders)
         return None, "context_scope_mismatch", None
     context = replace(
         context,
@@ -688,20 +946,20 @@ async def _create_order_quote(
         context = replace(context, target=normalized_target)
 
     try:
-        quoted = service.orders.freeze_quote(
+        quoted = orders.freeze_quote(
             draft.order_id, context=context, expected_version=draft.version,
             idempotency_key=f"web-quote:{draft.order_id}",
             duration_seconds=duration_seconds)
     except Exception as exc:      # noqa: BLE001
         logger.info("[shop-web] quote rejected | %s | %s",
                     exc.__class__.__name__, str(exc)[:160])
-        _cancel_draft(service, draft, "quote_rejected")
+        _cancel_draft(service, draft, "quote_rejected", orders=orders)
         return None, "offer_unavailable", {
             "detail": exc.__class__.__name__,
             "reasons": [r.value for r in getattr(exc, "reasons", ())],
             "context": context,
         }
-    return quoted, None, {"context": context}
+    return quoted, None, {"context": context, "orders": orders}
 
 
 async def _checkout_response(service: Any, order: Order,
@@ -851,6 +1109,10 @@ async def shop_checkout(
     if error == "target_invalid":
         return {"status": "target_invalid",
                 "message": "Цель указана неверно или относится к другому чату."}
+    if error == "payload_invalid":
+        return {"status": "target_invalid", "reason": "payload_invalid",
+                "message": "Не удалось сохранить описание действия. "
+                           "Проверьте текст и повторите."}
     if error == "prompt_required":
         return {"status": "target_required", "reason": "prompt_required",
                 "message": "Опишите запрос для генерации изображения перед "
@@ -1007,6 +1269,463 @@ async def shop_admin(
                  "Запуск с admin bypass (kind=admin) Stars не списывает и не "
                  "попадает в выручку; он использует тот же fulfillment."),
     }
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# Compact Mini App / web storefront balance + admin management surface.
+# These routes are thin adapters over the same durable store, ledger, grants
+# and config cache. They never create a second payment path.
+# ═══════════════════════════════════════════════════════════════════════════
+
+class CatalogUpdateRequest(BaseModel):
+    enabled: bool | None = None
+    price_xtr: int | None = Field(default=None, ge=0, le=10_000_000)
+    tiers: list[dict[str, Any]] | None = None
+    reset: bool = False
+
+
+def _scope_key(chat_id: int | None) -> str:
+    return grants.scope_key_for(chat_id)
+
+
+def _scope_label(chat_id: int | None) -> str:
+    return "Весь бот" if chat_id is None else f"Чат {chat_id}"
+
+
+async def _control_state(scope_key: str) -> dict[str, Any]:
+    """Durable emergency-stop state; unknown store is not a fake "off"."""
+    try:
+        db = grants.get_control_db()
+    except grants.ControlDatabaseUnavailable:
+        return {"available": False, "stopped": None, "generation": None,
+                "note": "Состояние аварийной остановки недоступно: хранилище "
+                        "управления не подключено."}
+    try:
+        stopped = await grants.is_stopped(db, scope_key)
+        generation = await grants.control_generation(db, scope_key)
+    except Exception:      # noqa: BLE001 — unknown, not a fake success
+        return {"available": False, "stopped": None, "generation": None,
+                "note": "Не удалось прочитать состояние аварийной остановки."}
+    return {"available": True, "stopped": bool(stopped),
+            "generation": int(generation) if generation is not None else None,
+            "note": ""}
+
+
+def _row_value(row: Any, key: str, default: Any = None) -> Any:
+    try:
+        value = row[key]
+    except (KeyError, IndexError, TypeError):
+        value = getattr(row, key, default)
+    return default if value is None else value
+
+
+async def _admin_actions(chat_id: int | None) -> tuple[list[dict[str, Any]], str]:
+    """Active grants + queued/running managed actions from the durable store."""
+    try:
+        db = grants.get_control_db()
+    except grants.ControlDatabaseUnavailable:
+        return [], ("Активные действия недоступны: хранилище управления "
+                    "не подключено.")
+    conn = getattr(db, "db", db)
+    if not hasattr(conn, "execute"):
+        return [], "Активные действия недоступны: хранилище не читается."
+    actions: list[dict[str, Any]] = []
+    try:
+        if chat_id is None:
+            cur = await conn.execute(
+                "SELECT grant_id, kind, owner_user_id, chat_id, scope_key, "
+                "capabilities, source_kind, order_id, expires_at, issued_at, "
+                "state FROM action_grants WHERE state='active' "
+                "ORDER BY issued_at DESC LIMIT 50")
+        else:
+            cur = await conn.execute(
+                "SELECT grant_id, kind, owner_user_id, chat_id, scope_key, "
+                "capabilities, source_kind, order_id, expires_at, issued_at, "
+                "state FROM action_grants WHERE state='active' "
+                "AND (scope_key=? OR scope_key='global') "
+                "ORDER BY issued_at DESC LIMIT 50",
+                (_scope_key(chat_id),))
+        for row in await cur.fetchall():
+            caps = _row_value(row, "capabilities", "[]")
+            try:
+                caps_list = json.loads(caps) if isinstance(caps, str) else list(caps)
+            except (TypeError, ValueError):
+                caps_list = []
+            actions.append({
+                "id": str(_row_value(row, "grant_id", "")),
+                "kind": "grant",
+                "title": str(_row_value(row, "kind", "Действие")),
+                "capabilities": caps_list,
+                "owner_user_id": _row_value(row, "owner_user_id"),
+                "chat_id": _row_value(row, "chat_id"),
+                "scope_key": str(_row_value(row, "scope_key", "global")),
+                "source_kind": str(_row_value(row, "source_kind", "")),
+                "order_id": _row_value(row, "order_id"),
+                "started_at": _row_value(row, "issued_at"),
+                "ends_at": _row_value(row, "expires_at"),
+                "state": str(_row_value(row, "state", "active")),
+                "can_cancel": True,
+            })
+        if chat_id is None:
+            cur = await conn.execute(
+                "SELECT action_ref, grant_id, scope_key, state, created_at, "
+                "updated_at FROM action_managed_actions "
+                "WHERE state IN ('queued','running') "
+                "ORDER BY created_at DESC LIMIT 50")
+        else:
+            cur = await conn.execute(
+                "SELECT action_ref, grant_id, scope_key, state, created_at, "
+                "updated_at FROM action_managed_actions "
+                "WHERE state IN ('queued','running') "
+                "AND (scope_key=? OR scope_key='global') "
+                "ORDER BY created_at DESC LIMIT 50",
+                (_scope_key(chat_id),))
+        for row in await cur.fetchall():
+            actions.append({
+                "id": str(_row_value(row, "action_ref", "")),
+                "kind": "managed_action",
+                "title": "Управляемое действие",
+                "capabilities": [],
+                "owner_user_id": None,
+                "chat_id": None,
+                "scope_key": str(_row_value(row, "scope_key", "global")),
+                "source_kind": "",
+                "order_id": None,
+                "started_at": _row_value(row, "created_at"),
+                "ends_at": None,
+                "state": str(_row_value(row, "state", "queued")),
+                "can_cancel": False,
+            })
+    except Exception as exc:      # noqa: BLE001 — honest unavailable
+        logger.warning("[shop-web] admin actions read failed | %s",
+                       exc.__class__.__name__)
+        return [], "Не удалось прочитать активные действия."
+    return actions, ""
+
+
+def _finance_payload(service: Any) -> dict[str, Any]:
+    store = getattr(getattr(service, "orders", None), "store", None)
+    ledger = getattr(service, "ledger", None)
+    source = (ledger
+              if hasattr(ledger, "confirmed_refunds")
+              and hasattr(ledger, "outbox_entries") else store)
+    if source is None:
+        return {"available": False, "note": "Финансовый журнал недоступен."}
+    try:
+        balance = source.balance_xtr()
+        confirmed = list(source.confirmed_refunds())
+        outbox = list(source.outbox_entries())
+    except Exception as exc:      # noqa: BLE001 — honest unavailable
+        logger.warning("[shop-web] finance read failed | %s",
+                       exc.__class__.__name__)
+        return {"available": False, "note": "Финансовый журнал не читается."}
+    refunds_total = sum(int(getattr(e, "amount_xtr", 0) or 0)
+                        for e in confirmed)
+    pending = [e for e in outbox
+               if bool(getattr(e, "requires_refund", False))
+               or getattr(e, "refund_state", None) == "pending"]
+    pending_total = sum(int(getattr(e, "amount_xtr", 0) or 0)
+                        for e in pending)
+    net = int(balance)
+    gross = net + refunds_total
+    return {
+        "available": True,
+        "gross_xtr": gross,
+        "refunds_xtr": refunds_total,
+        "net_xtr": net,
+        "pending_refunds": len(pending),
+        "pending_refunds_xtr": pending_total,
+        "confirmed_refunds": len(confirmed),
+        "paid_orders": None,
+        "free_orders": None,
+        "admin_runs": None,
+        "source": "ledger",
+        "note": ("По данным финансового журнала приложения. Баланс Telegram "
+                 "может отличаться; количество всех заказов и бесплатных "
+                 "запусков требует отдельного admin-list API."),
+    }
+
+
+async def _admin_overview(request: Request, user,
+                          chat_id: int | None) -> dict[str, Any]:
+    service = get_shop_service()
+    catalog = _catalog_for(service)
+    checkout = _checkout_state(service)
+    products = []
+    for spec in catalog.products:
+        effective = catalog.effective(spec.key)
+        payload = _product_payload(effective, chat_id)
+        payload.update(_raw_price_view(request, spec))
+        executor = _executor_available(service, spec.key.value)
+        products.append(_enrich_product(
+            payload, executor_available=executor))
+    actions, actions_note = await _admin_actions(chat_id)
+    active_orders: list[dict[str, Any]] = []
+    orders_note = ""
+    store = getattr(getattr(service, "orders", None), "store", None)
+    if store is None:
+        orders_note = "Заказы недоступны: хранилище не подключено."
+    else:
+        try:
+            orders = list(store.active_slot_orders())
+        except Exception as exc:      # noqa: BLE001
+            logger.warning("[shop-web] admin orders read failed | %s",
+                           exc.__class__.__name__)
+            orders_note = "Не удалось прочитать активные заказы."
+        else:
+            for order in orders:
+                if chat_id is not None and order.chat_id not in (None, chat_id):
+                    continue
+                try:
+                    active_orders.append(await _order_payload(
+                        service, order, viewer_id=int(user.id),
+                        viewer_is_admin=True))
+                except _LedgerUnavailable:
+                    orders_note = ("Не удалось проверить статус возвратов — "
+                                   "часть заказов скрыта.")
+                    break
+            orders_note = orders_note or (
+                "Показаны активные и исполняемые заказы. Полный журнал всех "
+                "заказов требует отдельного admin-list API.")
+    finance = _finance_payload(service)
+    kpi = {
+        "revenue_xtr": finance.get("gross_xtr"),
+        "purchases": None,
+        "active_actions": len(actions) + len(active_orders),
+        "refunds_xtr": finance.get("refunds_xtr"),
+        "note": finance.get("note", ""),
+    }
+    emergency = {
+        "scope_key": _scope_key(chat_id),
+        "scope_label": _scope_label(chat_id),
+        "global": await _control_state(grants.SCOPE_GLOBAL),
+        "chat": (await _control_state(_scope_key(chat_id))
+                 if chat_id is not None else None),
+    }
+    settings = {
+        "checkout": checkout,
+        "payment_secret_configured": bool(
+            getattr(service, "payload_secret", None) is not None),
+        "context_provider_configured": bool(
+            getattr(service, "context_provider", None) is not None),
+        "scope_mode": "chat" if chat_id is not None else "global",
+        "scope_label": _scope_label(chat_id),
+        "native_panel": {
+            "available": None,
+            "note": ("Нативная панель работает в Telegram; веб-интерфейс "
+                     "пока не получает её состояние."),
+        },
+        "voting": {
+            "available": False,
+            "note": ("Параметры голосований появятся после подключения "
+                     "соответствующего раздела."),
+        },
+        "inheritance": {
+            "note": ("Цены и доступность товаров — глобальные настройки. "
+                     "Выбранный чат влияет на чатовые товары и активные "
+                     "действия."),
+        },
+        "executors": [
+            {"key": p["key"], "title": p["title"],
+             "available": p.get("executor_available")}
+            for p in products
+        ],
+    }
+    return {
+        "ok": True,
+        "currency": "XTR",
+        "chat_id": chat_id,
+        "scope": {"chat_id": chat_id, "label": _scope_label(chat_id)},
+        "checkout": checkout,
+        "products": products,
+        "orders": active_orders,
+        "orders_available": store is not None,
+        "orders_note": orders_note,
+        "actions": actions,
+        "actions_available": not actions_note,
+        "actions_note": actions_note,
+        "finance": finance,
+        "kpi": kpi,
+        "emergency": emergency,
+        "settings": settings,
+        "note": ("Обычная покупка списывает Stars как у любого пользователя. "
+                 "Административный запуск Stars не списывает и не попадает в "
+                 "выручку; он использует тот же контур исполнения."),
+    }
+
+
+@shop_router.get("/balance")
+async def shop_balance(
+    request: Request,
+    user: Annotated[Any, Depends(get_tma_user)],
+    x_chat_id: Annotated[str | None, Header()] = None,
+) -> dict[str, Any]:
+    """Compact generation balance block.
+
+    The package-credit ledger is not part of the current shop service. The
+    endpoint reports the real daily/free quota state and marks purchased
+    credits as unavailable instead of inventing a number.
+    """
+    chat_id = _chat_id_or_none(x_chat_id)
+    free_state: dict[str, Any] = {
+        "available": False, "status": "unknown", "note": ""}
+    try:
+        from services.capability_registry import image_quota_state
+        status, detail = await image_quota_state(chat_id)
+        free_state = {
+            "available": True,
+            "status": status or "available",
+            "detail": detail,
+            "note": "",
+        }
+    except Exception as exc:      # noqa: BLE001 — honest unknown
+        logger.warning("[shop-web] image quota read failed | %s",
+                       exc.__class__.__name__)
+        free_state = {
+            "available": False, "status": "unknown",
+            "note": "Бесплатные генерации временно не удалось проверить.",
+        }
+    return {
+        "ok": True,
+        "chat_id": chat_id,
+        "credits": None,
+        "credits_available": False,
+        "free": free_state,
+        "packages": None,
+        "note": ("Купленные пакеты генераций появятся после подключения "
+                 "учёта кредитов."),
+    }
+
+
+@shop_router.get("/admin/overview")
+async def shop_admin_overview(
+    request: Request,
+    user: Annotated[Any, Depends(requires_global_admin())],
+    x_chat_id: Annotated[str | None, Header()] = None,
+) -> dict[str, Any]:
+    """Admin surface data: catalog readiness, active orders/actions, ledger."""
+    return await _admin_overview(request, user, _chat_id_or_none(x_chat_id))
+
+
+def _validate_tiers(spec: Any, tiers: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    if not isinstance(tiers, list) or not tiers:
+        raise HTTPException(status_code=422, detail="Добавьте хотя бы один тариф.")
+    out: list[dict[str, Any]] = []
+    seen: set[int] = set()
+    for row in tiers:
+        if not isinstance(row, dict):
+            raise HTTPException(status_code=422, detail="Тариф должен быть объектом.")
+        duration = row.get("duration_seconds")
+        if isinstance(duration, str) and duration.strip().isdigit():
+            duration = int(duration.strip())
+        if isinstance(duration, bool) or not isinstance(duration, int):
+            raise HTTPException(status_code=422, detail="Укажите срок тарифа.")
+        if duration <= 0 or duration in seen:
+            raise HTTPException(status_code=422,
+                                detail="Срок тарифа должен быть уникальным и больше нуля.")
+        if (spec.min_duration_seconds and duration < spec.min_duration_seconds) \
+                or (spec.max_duration_seconds
+                    and duration > spec.max_duration_seconds):
+            raise HTTPException(
+                status_code=422,
+                detail="Срок тарифа выходит за допустимые границы товара.")
+        price = row.get("price_xtr")
+        if isinstance(price, bool) or not isinstance(price, int) or price < 0:
+            raise HTTPException(status_code=422,
+                                detail="Цена тарифа должна быть целым числом ≥ 0.")
+        label = str(row.get("label") or "").strip()
+        if len(label) > 64:
+            raise HTTPException(status_code=422,
+                                detail="Название тарифа слишком длинное.")
+        seen.add(duration)
+        out.append({"duration_seconds": duration,
+                    "price_xtr": int(price),
+                    "label": label})
+    return out
+
+
+@shop_router.post("/admin/catalog/{product_key}")
+async def shop_admin_catalog_update(
+    product_key: str,
+    body: CatalogUpdateRequest,
+    request: Request,
+    user: Annotated[Any, Depends(requires_global_admin())],
+) -> dict[str, Any]:
+    """Save one product's enabled/price/tiers through the existing config cache.
+
+    This is the single writer of the shop settings; it never computes prices
+    on the client and never writes a fake payment.
+    """
+    service = get_shop_service()
+    catalog = _catalog_for(service)
+    try:
+        spec = catalog.get_spec(product_key)
+    except (ShopCatalogError, ValueError):
+        raise HTTPException(status_code=404, detail="Товар не найден.")
+    cache = getattr(request.app.state, "cache", None)
+    if cache is None or not getattr(cache, "pg_available", False):
+        raise HTTPException(
+            status_code=503,
+            detail="Настройки магазина доступны только при подключённой базе.")
+    items: list[tuple[str, Any, str]] = []
+    if body.reset:
+        items = [
+            (spec.enabled_setting_key, True, CATEGORY_LIMITS),
+            (spec.price_setting_key, None, CATEGORY_LIMITS),
+            (spec.tiers_setting_key, None, CATEGORY_LIMITS),
+        ]
+    else:
+        if "enabled" in body.model_fields_set and body.enabled is not None:
+            items.append((spec.enabled_setting_key, bool(body.enabled),
+                          CATEGORY_LIMITS))
+        if "price_xtr" in body.model_fields_set:
+            items.append((spec.price_setting_key, body.price_xtr,
+                          CATEGORY_LIMITS))
+        if "tiers" in body.model_fields_set:
+            if body.tiers is None:
+                items.append((spec.tiers_setting_key, None, CATEGORY_LIMITS))
+            else:
+                items.append((spec.tiers_setting_key,
+                              _validate_tiers(spec, body.tiers),
+                              CATEGORY_LIMITS))
+    if not items:
+        raise HTTPException(status_code=422, detail="Нет изменений.")
+    try:
+        await cache.set_many(items)
+    except Exception as exc:      # noqa: BLE001
+        logger.warning("[shop-web] catalog write failed | product=%s | %s",
+                       product_key, exc.__class__.__name__)
+        raise HTTPException(
+            status_code=503,
+            detail="Не удалось сохранить настройки магазина.") from exc
+    effective = catalog.effective(spec.key)
+    payload = _product_payload(effective, _chat_id_or_none(None))
+    payload = _enrich_product(
+        payload, executor_available=_executor_available(
+            service, spec.key.value))
+    return {"ok": True, "product": payload, "note": "Настройки сохранены."}
+
+
+@shop_router.post("/admin/actions/{action_id}/cancel")
+async def shop_admin_cancel_action(
+    action_id: str,
+    request: Request,
+    user: Annotated[Any, Depends(requires_global_admin())],
+) -> dict[str, Any]:
+    """Cancel one active grant; managed actions are stopped via the stop API."""
+    try:
+        db = grants.get_control_db()
+    except grants.ControlDatabaseUnavailable:
+        raise HTTPException(
+            status_code=503,
+            detail="Хранилище активных действий не подключено.")
+    ok = await grants.revoke_grant(
+        db, action_id, reason="admin_cancel", actor_user_id=user.id)
+    if not ok:
+        raise HTTPException(
+            status_code=404,
+            detail="Действие не найдено или уже отменено.")
+    return {"ok": True, "action_id": action_id, "state": "cancelled"}
 
 
 __all__ = ["shop_router"]
