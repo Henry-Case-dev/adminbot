@@ -151,3 +151,49 @@ port), sign in manually in the visible window, verify with
 `identity.verified=true`, `expected_user_id=9191771888`, and use `check` only
 with the runner stopped. No live launch, sign-in or deploy was performed for
 this review.
+
+## r2 note — follow-up fixes for non-blocking observations 1 and 2
+
+Candidate: `5b785612e` (base `dbdbe722f`). Builder, not the reviewer.
+
+- **Uploads default (observation 1).** `GatewayClient._stage_local` no longer
+  raises when `ADMINBOT_E2E_UPLOADS` is unset: `_resolve_uploads` falls back to
+  the canonical `DEFAULT_UPLOADS_DIR` (`%LOCALAPPDATA%\AdminbotE2E\tmp\uploads`
+  on Windows). The explicit argument and the env variable still win. A typed
+  `GatewayUnavailable` is raised only when the resolved path is unusable
+  (exists but is not a directory, or the directory cannot be created).
+  `browser_gateway --uploads`/server-side staging is unchanged, so a runner
+  started with a custom uploads directory still requires the env override.
+- **`check` busy branch (observation 2).** `_runner_client` now prefers the
+  published `state/endpoint.json` while the runner lock is held, falling back
+  to the configured socket/TCP when nothing is published. With the port
+  fallback active, `browser_gateway check` reports the live runner's
+  `auth_status` instead of `runner_active`. It still only speaks IPC; no second
+  Chromium is launched and the single-runner lock is untouched.
+
+New tests (all in `tests/test_telegram_e2e_browser_gateway.py`):
+`test_stage_upload_defaults_to_canonical_uploads_dir`,
+`test_stage_upload_env_override_wins`,
+`test_stage_upload_invalid_uploads_path_is_typed`,
+`test_non_loopback_endpoint_env_is_a_typed_error`,
+`test_check_busy_branch_uses_published_endpoint_on_fallback` (asserts exit 5
+from a real auth response, not the old exit 6).
+
+Verification:
+
+```
+py -3 -m pytest tests/test_telegram_e2e_browser.py tests/test_telegram_e2e_gateway.py \
+  tests/test_telegram_e2e_runner.py tests/test_telegram_e2e_browser_gateway.py -q
+# 194 passed, 4 skipped
+
+py -3 -m compileall -q tools/telegram_e2e tests/test_telegram_e2e_browser_gateway.py
+# exit 0
+```
+
+Manual probe with `ADMINBOT_E2E_UPLOADS` unset:
+`gateway_cli --mode local --tcp 127.0.0.1:1 send --photo <temp png>` staged
+`...-photo-probe.png` into `%LOCALAPPDATA%\AdminbotE2E\tmp\uploads` (count
+0 → 1) and then failed only on the dead transport endpoint; the staged file was
+removed afterwards. No login, sign-in, deploy, or foreign-process action.
+
+Observations 3 and 4 from r1 remain optional/non-blocking and unchanged.
