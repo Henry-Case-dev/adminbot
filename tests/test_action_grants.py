@@ -925,3 +925,64 @@ async def test_cancel_managed_action_targets_one_live_action(raw_db):
     # Unknown is not a fake success.
     assert await grants.cancel_managed_action(
         raw_db, "missing-action", actor_user_id=1) is False
+
+
+@pytest.mark.asyncio
+async def test_managed_action_registration_is_idempotent_for_same_identity(
+        raw_db):
+    """VOTE-REC-01: a durable retry resumes the same action, not a failure.
+
+    A crash between registration and the effect must let recovery call
+    ``register_managed_action`` again. The existing row is exactly the state
+    the retry needs, so the same (ref, grant, scope) is an idempotent success;
+    a *different* grant or scope under the same ref is a real conflict and
+    stays fail-closed.
+    """
+    scope = "chat:%d" % CHAT
+    assert await grants.register_managed_action(
+        raw_db, action_ref="vote:v1:execute", grant_id="grant-1",
+        scope_key=scope) is True
+    # Identical retry (the crash-recovery path) reports success, one row.
+    assert await grants.register_managed_action(
+        raw_db, action_ref="vote:v1:execute", grant_id="grant-1",
+        scope_key=scope) is True
+    conn = raw_db.db
+    cursor = await conn.execute(
+        "SELECT COUNT(*) FROM action_managed_actions WHERE action_ref=?",
+        ("vote:v1:execute",))
+    assert (await cursor.fetchone())[0] == 1
+    ok, reason = await grants.managed_action_gate(
+        raw_db, "vote:v1:execute", scope_key=scope)
+    assert ok is True and reason == ""
+    # Hijacking the ref with a different grant or scope must not register.
+    assert await grants.register_managed_action(
+        raw_db, action_ref="vote:v1:execute", grant_id="grant-2",
+        scope_key=scope) is False
+    assert await grants.register_managed_action(
+        raw_db, action_ref="vote:v1:execute", grant_id="grant-1",
+        scope_key="chat:%d" % OTHER_CHAT) is False
+    # Empty grant id (per-action admin cancel case) is also identity-checked.
+    assert await grants.register_managed_action(
+        raw_db, action_ref="run-1", scope_key=scope) is True
+    assert await grants.register_managed_action(
+        raw_db, action_ref="run-1", grant_id="grant-1",
+        scope_key=scope) is False
+
+
+@pytest.mark.asyncio
+async def test_idempotent_registration_never_resurrects_a_cancelled_action(
+        raw_db):
+    """The executor gate, not registration, stays the authority on stop."""
+    scope = "chat:%d" % CHAT
+    assert await grants.register_managed_action(
+        raw_db, action_ref="vote:v2:execute", scope_key=scope) is True
+    assert await grants.cancel_managed_action(
+        raw_db, "vote:v2:execute", actor_user_id=1) is True
+    # Registration is satisfied by the durable row...
+    assert await grants.register_managed_action(
+        raw_db, action_ref="vote:v2:execute", scope_key=scope) is True
+    # ...but the stopped action still cannot run.
+    ok, reason = await grants.managed_action_gate(
+        raw_db, "vote:v2:execute", scope_key=scope)
+    assert ok is False
+    assert reason == grants.REASON_MANAGED_ACTION_CANCELLED

@@ -1281,18 +1281,42 @@ async def consume_for_action(db, grant_id, action_key, *,
     return ConsumeResult(True, "", False, count)
 
 
+async def _managed_action_identity(conn, ref: str) -> tuple[str, str] | None:
+    """Durable ``(grant_id, scope_key)`` bound to ``action_ref``, if any."""
+    cursor = await conn.execute(
+        "SELECT grant_id, scope_key FROM %s WHERE action_ref=?" % (
+            ACTION_MANAGED_ACTIONS_TABLE), (ref,))
+    row = await cursor.fetchone()
+    if row is None:
+        return None
+    keys = getattr(row, "keys", None)
+    return (str(row["grant_id"] if keys else row[0] or ""),
+            str(row["scope_key"] if keys else row[1] or ""))
+
+
 @_serialized_mutation
 async def register_managed_action(
         db, *, action_ref: str, grant_id: str = "",
         scope_key: str = SCOPE_GLOBAL, generation: int = 0,
         now: float | int | None = None) -> bool:
-    """Register a queued/running managed action for emergency cancellation."""
+    """Register a queued/running managed action for emergency cancellation.
+
+    Registration is idempotent for the same durable identity: retrying an
+    ``action_ref`` that is already bound to the same ``grant_id`` and
+    ``scope_key`` reports success instead of failure. That row *is* the state
+    the retry needs (a crash between registration and the effect must resume
+    the approved action), and the executor gate still re-reads the live row,
+    so an emergency-stopped row stays denied. A different grant or scope for
+    an existing ``action_ref`` is a real conflict and fails closed.
+    """
     conn = _conn_of(db)
     if conn is None:
         return False
     ref = _clean(action_ref)
     if not ref:
         return False
+    grant = _clean(grant_id)
+    scope = _normalize_scope_key(scope_key)
     ts = _now(now)
     try:
         cursor = await conn.execute(
@@ -1300,10 +1324,18 @@ async def register_managed_action(
             "state, generation, reason, created_at, updated_at) "
             "VALUES (?,?,?, 'queued', ?, '', ?, ?)" % (
                 ACTION_MANAGED_ACTIONS_TABLE),
-            (ref, _clean(grant_id), _normalize_scope_key(scope_key),
-             int(generation or 0), ts, ts))
+            (ref, grant, scope, int(generation or 0), ts, ts))
         await conn.commit()
-        return int(cursor.rowcount or 0) > 0
+        if int(cursor.rowcount or 0) > 0:
+            return True
+        existing = await _managed_action_identity(conn, ref)
+        if existing == (grant, scope):
+            logger.info("[action-grants] managed action already registered | "
+                        "action=%s", ref)
+            return True
+        logger.warning("[action-grants] managed action ref conflict — fail "
+                       "closed | action=%s", ref)
+        return False
     except Exception:
         logger.warning("[action-grants] managed action register failed | "
                        "action=%s", ref, exc_info=True)
