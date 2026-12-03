@@ -381,10 +381,10 @@ def classify_request(query) -> ResponsePlan:
 # словом» добавлено (§2.5 ТЗ). Никогда не бросает.
 
 _EXPLICIT_ONE_WORD_RE = re.compile(r"одним словом|в одно слово", re.IGNORECASE)
-#: OBS-2 (2.58.303 live): explicit "each item as its own message" instruction.
-#: Recognised only when the user names separate messages (never for a plain
-#: list request), so an ordinary answer is not split.  Closed, deterministic
-#: signal in the same family as ``explicit_form_override``.
+#: OBS-2 (2.58.303 live, r3): explicit "each item as its own message"
+#: instruction.  Recognition is clause/subordination-aware, not a global word
+#: scan: a separation term counts only when it is governed by a non-negated
+#: send/split request, and negated requests keep one message (fail closed).
 _SEPARATE_MESSAGES_RE = re.compile(
     r"(?:отдельн\w*|раздельн\w*|разными|по\s+отдельности)"
     r"[^.!?\n]{0,40}сообщени\w*"
@@ -392,31 +392,111 @@ _SEPARATE_MESSAGES_RE = re.compile(
     r"|\b(?:each|every)\b[^.!?\n]{0,60}\bseparate\b"
     r"|\bseparate\s+messages?\b",
     re.IGNORECASE)
-#: The separation term inside a candidate span; negation is checked against
-#: its own clause so "не одним сообщением, а каждым отдельно" stays positive
-#: (the contrast clause names the separate delivery).
 _SEPARATE_TERM_RE = re.compile(
     r"отдельн\w*|раздельн\w*|разными|по\s+отдельности|\bseparate\w*",
     re.IGNORECASE)
-_NEGATION_RE = re.compile(
-    r"(?:\bне\b|\bбез\b|\bнет\b|никак\w*|никаких\b|"
-    r"\bnot\b|\bno\b|\bwithout\b|\bnever\b|n't\b)",
+#: Intensifiers that may sit between a negation cue and the separation term
+#: without breaking the "direct negation" relation ("не совсем отдельными",
+#: "не по отдельности").  Content words/numerals are deliberately excluded so
+#: "без воды тремя отдельными" is not a direct negation.
+_NEGATION_ADVERBS = (
+    r"очень|совсем|уж|же|именно|прямо|всё|все|строго|исключительно|"
+    r"только|лишь|опять|снова|по|бы|ли|нибудь|really|actually|just|only|"
+    r"ever|always|necessarily")
+_DIRECT_NEGATION_RE = re.compile(
+    r"(?<![\wё])(?:не|без|нет|никак\w*|not\b|no\b|without\b|never\b|n't)\s+"
+    r"(?:(?:" + _NEGATION_ADVERBS + r")\s+){0,2}$",
     re.IGNORECASE)
-_CLAUSE_BREAK_RE = re.compile(r"[.!?;\n,]")
+#: Negated request predicate: desire/modal ("не хочу/не надо/не нужно") or a
+#: send/split verb ("не отправляй/не присылай"), including English.
+_NEGATED_PREDICATE_RE = re.compile(
+    r"(?<![\wё])(?:не|без|not\b|no\b|without\b|never\b|n't|"
+    r"do\s+not|don't|doesn't|didn't)\s+"
+    r"(?:(?:" + _NEGATION_ADVERBS + r")\s+){0,2}"
+    r"(?:хочу|хотел\w*|хочется|хотелось|надо|нужно|нужн\w*|прошу|просил\w*|"
+    r"требую|требова\w*|стоит|"
+    r"отправля\w*|отправь\w*|присыла\w*|пришли\w*|пришл\w*|дели\w*|"
+    r"разделя\w*|раздели\w*|разбива\w*|разбей\w*|пиши\w*|напиши\w*|"
+    r"сдела\w*|send\w*|split\w*|divide\w*|write\w*|make|want|need|ask)",
+    re.IGNORECASE)
+#: Positive imperative send/split request ("пришли/отправь/раздели/…").
+_IMPERATIVE_SEND_RE = re.compile(
+    r"(?<![\wё])(?:пришли|пришлите|отправь|отправьте|отправляй|отправляйте|"
+    r"присылай|присылайте|напиши|напишите|пиши|пишите|раздели|разделите|"
+    r"разделяй|разделяйте|дели|делите|разбей|разбейте|сделай|сделайте|"
+    r"дай|дайте|скинь|скиньте|send|split|divide|write|give|list)\b",
+    re.IGNORECASE)
+_SUBORDINATOR_RE = re.compile(r",\s*(?:чтобы|чтоб|что)\b", re.IGNORECASE)
+_ADVERSATIVE_RE = re.compile(r"(?<![\wё])(?:но|однако|зато)(?![\wё])",
+                             re.IGNORECASE)
+_SENTENCE_BREAK_RE = re.compile(r"[.!?;\n]")
+#: "не одним сообщением, а каждым отдельно": contrast clause that does ask
+#: for separate delivery.  Anchored at the separation term, so the negation
+#: applies to "one message", not to the contrast clause.
+_CONTRAST_RE = re.compile(
+    r"(?<![\wё])не\s+(?:одним|единым)\s+сообщением"
+    r"[^.!?\n]{0,30}(?<![\wё])а(?![\wё])[^.!?\n]{0,40}$",
+    re.IGNORECASE)
 
 
-def _separate_term_is_negated(text: str, position: int) -> bool:
-    """True when the separation term at ``position`` is negated in its clause.
+def _term_directly_negated(text: str, position: int) -> bool:
+    """A cue immediately before the term (adverbs only in between)."""
+    return bool(_DIRECT_NEGATION_RE.search(text[:int(position)]))
 
-    Only the local clause is inspected (punctuation/comma boundary), so an
-    earlier "не одним сообщением, а каждым отдельно" does not negate the
-    contrast clause that actually asks for separate delivery.
+
+def _term_in_contrast(text: str, position: int) -> bool:
+    window = text[max(0, int(position) - 120):int(position)]
+    return bool(_CONTRAST_RE.search(window))
+
+
+def _predicate_link_ok(between: str) -> bool:
+    """Whether a predicate before ``between`` governs the following term.
+
+    Same clause is accepted; a comma is accepted only when it opens a
+    subordinate ``чтобы/что`` clause and no adversative (``но/однако/зато``)
+    intervenes.  This keeps "не хочу, чтобы … отдельными" negative while
+    "не хочу есть, но пришли отдельными" does not inherit the negation.
     """
-    prefix = text[:int(position)]
-    clause_start = 0
-    for match in _CLAUSE_BREAK_RE.finditer(prefix):
-        clause_start = match.end()
-    return bool(_NEGATION_RE.search(prefix[clause_start:]))
+    if _SENTENCE_BREAK_RE.search(between):
+        return False
+    if "," not in between:
+        return True
+    sub = _SUBORDINATOR_RE.search(between)
+    if sub is None:
+        return False
+    return _ADVERSATIVE_RE.search(between[:sub.start()]) is None
+
+
+def _term_negated_by_predicate(text: str, position: int) -> bool:
+    window = text[max(0, int(position) - 200):int(position)]
+    for match in _NEGATED_PREDICATE_RE.finditer(window):
+        if _predicate_link_ok(window[match.end():]):
+            return True
+    return False
+
+
+def _term_has_positive_request(text: str, position: int) -> bool:
+    """A non-negated imperative send/split verb in the request context."""
+    window = text[max(0, int(position) - 160):int(position)]
+    for match in _IMPERATIVE_SEND_RE.finditer(window):
+        if _DIRECT_NEGATION_RE.search(window[:match.start()]):
+            continue
+        between = window[match.end():]
+        if len(_SENTENCE_BREAK_RE.findall(between)) > 1:
+            continue
+        return True
+    return False
+
+
+def _term_requests_separate(text: str, position: int) -> bool:
+    """Polarity for one separation term; ambiguity fails closed (single)."""
+    if _term_directly_negated(text, position):
+        return False
+    if _term_in_contrast(text, position):
+        return True
+    if _term_negated_by_predicate(text, position):
+        return False
+    return _term_has_positive_request(text, position)
 
 
 def explicit_separate_messages(query) -> bool:
@@ -424,12 +504,19 @@ def explicit_separate_messages(query) -> bool:
 
     A per-message request is a delivery instruction, not content: the direct
     reply path uses it to split one Writer answer into several messages (the
-    same bound and blank-line boundary as the directive delivery).  An
-    ordinary "list three facts" request is not such an instruction, and a
-    single-paragraph answer is never split by force.  Negated wording ("не
-    отправляй отдельными сообщениями", "без отдельных сообщений") is not a
-    request for separate messages; the contrast form "не одним сообщением, а
-    каждым отдельно" is.  Never throws.
+    same bound and blank-line boundary as the directive delivery).  Recognition
+    is object/subordination-aware:
+
+    * a direct cue before the term ("не отдельными", "без отдельных") is
+      negative;
+    * a negated send/split/desire predicate governs the term even across
+      ", чтобы/что" ("не хочу, чтобы … отдельными") and is negative;
+    * otherwise a positive imperative send/split verb must govern the term
+      ("пришли/отправь … отдельными"), so unrelated "без воды", "без лишних
+      слов", "не спеши" do not negate a genuine request;
+    * the contrast "не одним сообщением, а каждым отдельно" is positive;
+    * any remaining ambiguity stays single (fail closed).
+    Never throws.
     """
     try:
         text = _PEER_PREFIX_RE.sub("", str(query or "")).strip()
@@ -438,7 +525,7 @@ def explicit_separate_messages(query) -> bool:
         for candidate in _SEPARATE_MESSAGES_RE.finditer(text):
             for term in _SEPARATE_TERM_RE.finditer(
                     text, candidate.start(), candidate.end()):
-                if not _separate_term_is_negated(text, term.start()):
+                if _term_requests_separate(text, term.start()):
                     return True
         return False
     except Exception:      # pragma: no cover - parser не роняет запрос

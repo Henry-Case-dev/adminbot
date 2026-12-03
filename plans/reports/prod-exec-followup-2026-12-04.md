@@ -1,15 +1,48 @@
 # Production-exec follow-up 2.58.303 — DEF-1, OBS-1, OBS-2
 
-**Date:** 2026-12-04 (r2 corrective 2026-12-04)
+**Date:** 2026-12-04 (r2 corrective 2026-12-04; r3 detector corrective 2026-12-04)
 **Branch:** `fix/prod-exec-followup-2-58-303`
 **Worktree:** `WorkspaceData/worktrees/c742e4de9e92c489/prod-exec-followup-2026-12-04-15b516f81b1e-c40e7414`
 **Base:** `b0890864c` (`release-2-58-303` tip; product freeze `f25732a2f`, deployed 2.58.303)
-**Prior candidate:** `0f69c2246` (independent review `e88ecb7a7`: NEEDS_FIXES)
+**Prior candidates:** `0f69c2246` (review `e88ecb7a7`), `f9ae056fa`
+(re-review: clause-scoped negation still misfired)
 **Scope:** fix only the three reproduced live defects from
 `plans/features/epic-living-personality/evidence/product-acceptance-2.58.303.md`
 (commit `54c0e7953`). No schema change, no Stars, no live messages, no deploy.
 
-## r2 corrective (review findings)
+## r3 corrective (review findings)
+
+* **OBS-2 detector rewritten object/subordination-aware.** The clause-scoped
+  guard in `f9ae056fa` still failed both ways:
+  * false positives (split although the user rejected separate messages):
+    «Не хочу, чтобы ты отправлял отдельными сообщениями», «Не надо, чтобы это
+    было отдельными сообщениями», «Не нужно, чтобы ты делил на отдельные
+    сообщения», «Я не хочу, чтобы ответ приходил отдельными сообщениями» —
+    the negation sits in the main clause and governs the subordinate term;
+  * false negatives (single although the user asked for separate messages):
+    «Пришли без воды тремя отдельными сообщениями», «Без лишних слов пришли
+    тремя отдельными сообщениями», «Не спеши но пришли тремя отдельными
+    сообщениями» — an unrelated "без"/"не" suppressed a genuine request.
+
+  The detector now classifies each separation term by its governing request:
+  1. direct cue immediately before the term, only intensifier adverbs in
+     between («не отдельными», «без отдельных», «не по отдельности») →
+     negative;
+  2. negated desire/send predicate governing the term, including across
+     `, чтобы/что` and only when linked by that subordinator (no adversative
+     `но/однако/зато` in between) → negative («не хочу, чтобы …»); unrelated
+     «без воды / без лишних слов / не спеши» are not predicates and do not
+     negate;
+  3. otherwise a non-negated imperative send/split verb must govern the term
+     («пришли/отправь/напиши/раздели/сделай/дай …») → positive;
+  4. contrast «не одним сообщением, а каждым отдельно» → positive;
+  5. any remaining ambiguity → single (fail closed toward not splitting).
+
+  Added tests for all four false-positive phrases, all three false-negative
+  phrases, the existing nine negative phrases plus English, the contrast, and
+  ordinary «не/без» text unrelated to messages.
+
+## r2 corrective (loop gate; earlier detector superseded)
 
 1. **DEF-1 for `loop` steps was NOT fixed in r1; the previous report claim
    was false.** `_execute_loop` built `_GatedLoopRouter` without
@@ -21,13 +54,11 @@
    `claim_step` now uses the same `_run_expired(row, now=ts)` rule instead of a
    bare `expires+grace`, closing the reviewer's "grace without `is_missed`"
    residual.
-2. **OBS-2 matched negated wording.** `explicit_separate_messages` now checks
-   the separation term inside each candidate span against a local clause
-   negation guard (`не/без/нет/никак`, `not/no/without/never/n't`). Negated
-   requests keep one message; the contrast «не одним сообщением, а каждым
-   отдельно» stays positive because the separation term sits in the
-   un-negated contrast clause. Added negative tests for all reviewer phrasings
-   plus that contrast case.
+2. **OBS-2 clause-scoped negation guard (r2, superseded by r3).** That guard
+   checked only the local clause and therefore missed main-clause negation
+   governing a subordinate «чтобы» clause, and over-trusted unrelated
+   «без/не» in the same clause. The r3 object/subordination-aware detector
+   above replaces it.
 
 ## Changed seams
 
@@ -35,9 +66,9 @@
 |---|---|
 | `services/managed_directives.py` | DEF-1: `INTERVAL_EXPIRY_GRACE_SECONDS=300`, `_interval_expiry_grace()`, `_run_expired()`; runner/step/loop gates use the bounded grace and the claimed-run clock; `claim_step` uses `_run_expired`. |
 | `services/shop_execution.py` | OBS-1: `settle_directive()` keeps a multi-run order `executing` while the directive is active/paused; settles on terminal state. |
-| `services/response_extent.py` | OBS-2: deterministic `explicit_separate_messages(query)` with a local negation guard. |
+| `services/response_extent.py` | OBS-2: deterministic object/subordination-aware `explicit_separate_messages(query)`. |
 | `services/direct_chat_service.py` | OBS-2: `_separate_answer_parts()` + `_send_direct_answer(..., separate=)` sends each requested part through the existing delivery primitive. |
-| `tests/test_prod_exec_followup_2026_12_04.py` | New contract tests (33): deliver and loop boundaries, missed slots, OBS-1 lifecycle, OBS-2 positive/negated/cancel/fail/end-to-end. |
+| `tests/test_prod_exec_followup_2026_12_04.py` | New contract tests (45): deliver and loop boundaries, missed slots, OBS-1 lifecycle, OBS-2 positive/negated/subordinate/cancel/fail/end-to-end. |
 | `tests/test_shop_task_delivery_state.py` | Corrected the one obsolete multi-run assertion superseded by OBS-1 (same intent: delivery proof survives a revision bump, plus later term end must not refund). |
 
 ## DEF-1 — interval task loses its last occurrence
@@ -111,30 +142,35 @@ no plan duplication; sequential awaits preserve cancellation, a failed part
 stops the batch. Rich/lore/deep-research artifacts keep single-artifact
 delivery.
 
-**RED on `0f69c2246`.** Detector absent/`separate=` rejected; and the negated
-phrases «Не отправляй отдельными сообщениями, пришли одним», «Не нужно
-отдельными сообщениями — всё одним сообщением», «Без отдельных сообщений,
-пожалуйста», «Не присылай отдельно, всё одним сообщением», «Пришли тремя
-фактами, но не отдельными сообщениями», «Do not send each fact in a separate
-message» all returned **True** (false positive).
-**GREEN (r2).** All ten negative phrases → False; positives including «Не
-одним сообщением, а каждым отдельно» → True. Paragraphs/line lists → 3
-distinct sends with distinct ids; no request → one message; cancellation after
+**RED on `f9ae056fa` (r3 probes).** The rewritten guard was still wrong in both
+directions: the four subordinate-negation phrases («Не хочу, чтобы ты отправлял
+отдельными сообщениями», «Не надо, чтобы это было отдельными сообщениями», «Не
+нужно, чтобы ты делил на отдельные сообщения», «Я не хочу, чтобы ответ приходил
+отдельными сообщениями») returned **True** (false positives), while the three
+unrelated-negation requests («Пришли без воды тремя отдельными сообщениями»,
+«Без лишних слов пришли тремя отдельными сообщениями», «Не спеши но пришли
+тремя отдельными сообщениями») returned **False** (false negatives). All seven
+fail the new tests on that candidate.
+**GREEN (r3).** 16 negative detector cases → False (the prior 9, the four
+subordinate-negation phrases, «Не спеши…», «Не знаю…», «Без воды, только по
+делу»); 9 positive cases → True (including the three false-negative phrases and
+the contrast «Не одним сообщением, а каждым отдельно»). Paragraphs/line lists →
+3 distinct sends with distinct ids; no request → one message; cancellation after
 part 2 stops part 3; failed part stops the batch; real Direct turn via
 `tests/test_p0t_reply_target._run` → 3 real `send_message` texts.
 
-## Tests run (r2)
+## Tests run (r3)
 
-* New: `tests/test_prod_exec_followup_2026_12_04.py` — **33 passed**.
+* New: `tests/test_prod_exec_followup_2026_12_04.py` — **45 passed**.
 * Task/agentic 6 files (`managed_directives`, `schedule_calendar`,
   `prod_agentic_delivery`, `shop_task_delivery_state`,
-  `shop_agentic_execution`, new) — **169 passed**.
+  `shop_agentic_execution`, new) — **181 passed**.
 * Personality/task + Direct/prompt set (16 files: personality/task,
   direct-chat, p0 hc egress, mca23, asap7, p0t reply, evol reply consumers,
   bgs02, decision-making, p0 trigger, prompts core, expression isolation,
   image-edit derivation) — **633 passed**.
 * Loop boundary explicitly: deliver + loop, 4 boundary cases — **4 passed**
-  (also part of the 33).
+  (also part of the 44).
 * Broad `-k "shop or directive or schedule_calendar or action_grant"` —
   **787 passed, 4 failed**; the 4 are the same pre-existing
   `test_shop_durable` union + 3 `test_shop_union_grants` failures seen on the
@@ -143,9 +179,11 @@ part 2 stops part 3; failed part stops the batch; real Direct turn via
   `test_lore_compiler_round1020.py` (`FakeLLM.generate` lacks `role`) and 4
   `test_asap2_clar_contract.py`/`test_soul1_composer_parity_off.py`
   (ChatClock seconds / payload legend drift). On the candidate the same 9
-  fail; one extra `test_24_second_turn_sees_original_request_bot_question_answer`
-  is an order/timing flake around `FireAndForget`/`FakeDB` (passes on rerun;
-  not a deterministic regression).
+  fail; `test_24_second_turn_sees_original_request_bot_question_answer` is a
+  real pre-existing `Chat_Time_Context` minute-boundary test (two calls can
+  straddle `18:59`/`19:00`), it fails individually **5/5 on both base and
+  candidate** and passes in the full-file run on both — not a candidate
+  regression (the r2 report's "FireAndForget/FakeDB flake" cause was wrong).
 * `python -m compileall` on the four changed modules + new test — OK.
 * `git diff --check` — OK.
 
@@ -169,6 +207,11 @@ part 2 stops part 3; failed part stops the batch; real Direct turn via
   under the first id, matching `send_chunked_reply`.
 * **A single-paragraph answer** mixing several items in one line cannot be
   split without semantic guessing; it stays one message.
+* **Detector is deliberately conservative:** without a non-negated imperative
+  send/split request (or the explicit «не одним сообщением, а ... отдельно»
+  contrast) the request is treated as single. Unknown grammar or ambiguity
+  fails closed toward not splitting; this may miss an unusual positive
+  phrasing, but never splits a negated one.
 * Explicit separate-message requests combined with `rich`/`lore`/
   `deep_research` keep the single-artifact document path by design.
 * A behavior step (personality overlay) at the exact term end still uses its
