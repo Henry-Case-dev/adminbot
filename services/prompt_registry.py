@@ -217,7 +217,7 @@ FACTORY_REVISION_LABELS: dict[str, str] = {
     # LP-12-B (01.12.2026, §12.1): ревизия SC12 — правило 4 получает пять
     # смысловых приоритетов источников; прочие правила/секции/схема и тексты
     # владельца байт-в-байт. Прежние байты — PREV_DIRECT_L1_PLANNER_SC0.
-    "direct.base.l1_planner": "l1-planner-social-selection",
+    "direct.base.l1_planner": "l1-planner-delivery-shape",
     # Режимы вербализатора (легаси-совместимость)
     "verbilizer.mode.casual": "mode-r1023",
     "verbilizer.mode.serious": "mode-r1023",
@@ -443,8 +443,11 @@ FACTORY_REVISION_SEALS: dict[str, tuple[str, str]] = {
     # вместе с текстом в том же коммите.
     # LP-12-B (01.12.2026): правило 4 (SC12) — метка
     # l1-planner-social-selection, печать 8e6536a6226d.
-    "direct.base.l1_planner": ("l1-planner-social-selection",
-                               "8e6536a6226d"),
+    # LP-ARCH A (04.12.2026): форма доставки (два поля схемы + абзац) —
+    # метка l1-planner-delivery-shape, печать 6e4dab7eb3b5. Прежние байты —
+    # PREV_DIRECT_L1_PLANNER_SC12.
+    "direct.base.l1_planner": ("l1-planner-delivery-shape",
+                               "6e4dab7eb3b5"),
     "verbilizer.mode.casual": ("mode-r1023", "60feacddfea8"),
     "verbilizer.mode.serious": ("mode-r1023", "0ffb292caf70"),
     "verbilizer.mode.deep_research": ("mode-no-meta-lexical", "81721f7406a9"),
@@ -3158,7 +3161,7 @@ def factory_set_fingerprint() -> str:
 #: delivery and the server-clock ``clock.local``/``clock.utc`` refs were added
 #: to ``shop.task_plan`` (never web-search time, never a model-chosen zone) ->
 #: set pin recomputed; was ``7a7ba6baf76c``, now ``e55b2833e4bf``.
-FACTORY_SET_SHA256_12 = "e55b2833e4bf"
+FACTORY_SET_SHA256_12 = "0c93ad3edc18"
 
 
 

@@ -149,7 +149,12 @@ def test_l1_rules_positive_criteria_present():
     assert DIRECT_L1_PLANNER_SYSTEM_PROMPT == \
         cp.PREV_DIRECT_L1_PLANNER_SC0.replace(
             cp._DIRECT_L1_PLANNER_RULES_P0GM,
-            cp._DIRECT_L1_PLANNER_RULES_SC12)
+            cp._DIRECT_L1_PLANNER_RULES_SC12).replace(
+            ' "final_goal": ""}',
+            ' "final_goal": "",\n'
+            ' "delivery_shape": "single|multi",\n'
+            ' "reply_to_part": "first|each"}', 1) \
+        + cp._DIRECT_L1_DELIVERY_SHAPE
     assert '"action": "reply|react|silent"' in new_canon
 
 

@@ -242,7 +242,7 @@ def test_fingerprint_constant_matches_recomputed_registry():
     # clock and the fresh-data rule in shop.task_plan -> pin recomputed.
     # PROD-AGENTIC-DELIVERY-01 (2.58.302 live P1/P3): explicit separate-message
     # delivery + server-clock clock.local/clock.utc refs in shop.task_plan.
-    assert pr.FACTORY_SET_SHA256_12 == "e55b2833e4bf"
+    assert pr.FACTORY_SET_SHA256_12 == "0c93ad3edc18"
     # Пин — литерал сторожевой функции; вторая проверка сверяет его с
     # фактической печатью набора (неучтённая правка канона не пройдёт молча).
     assert pr.FACTORY_SET_SHA256_12 == pr.factory_set_fingerprint()

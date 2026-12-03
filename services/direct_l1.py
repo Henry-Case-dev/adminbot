@@ -93,6 +93,14 @@ EMOTIONAL_MIRRORING = ("none", "light", "medium", "strong")
 # (консервативный дефолт: отсутствие решения L1 НИКОГДА не включает reply).
 L1_DELIVERY_MODES = ("chat", "reply")
 
+# LP-ARCH A (04.12.2026): форма доставки — ЧИСЛО сообщений, а не канал
+# (`delivery_hint`). Единственный источник решения — план модели; отсутствие
+# поля/невалидное значение → "single" (fail-closed: одно сообщение).
+L1_DELIVERY_SHAPES = ("single", "multi")
+#: К какой части привязывается Telegram-reply: "first" совпадает с прежней
+#: семантикой `send_chunked_reply`, "each" — к каждой части.
+L1_REPLY_PARTS = ("first", "each")
+
 RESPONSE_ACT_MAX = 32      # §1.3: открытый словарь, ≤32
 TONE_MAX = 24              # §1.3: открытый словарь, ≤24
 CAPABILITIES_MAX = 8       # bounded список возможностей
@@ -577,6 +585,12 @@ class L1Plan:
     # потому что цель едет в плане через tool-фазу в Writer. Пусто = модель
     # цель не назвала (план валиден, выдуманной цели нет).
     final_goal: str = ""
+    # ── LP-ARCH A (04.12.2026): форма доставки (число сообщений). Два
+    # необязательных allowlisted-поля ТОГО ЖЕ L1-плана; нормализуются
+    # детерминированно (`_closed`). `delivery_shape` — не `delivery_hint`:
+    # первое про число сообщений, второе про канал.
+    delivery_shape: str = "single"          # single | multi
+    reply_to_part: str = "first"            # first | each
 
     def effective_extent(self) -> str:
         """Явная форма пользователя поверх semantic extent (§2.5)."""
@@ -866,6 +880,30 @@ def plan_delivery_is_semantic(plan) -> bool:
         return False
 
 
+def plan_delivery_is_multi(plan) -> bool:
+    """LP-ARCH A (04.12.2026): план требует несколько отдельных сообщений.
+
+    Читает ТОЛЬКО структурное поле ``delivery_shape`` и требует осмысленного
+    источника плана (``llm``/``repair``) — прецедент
+    :func:`plan_delivery_is_semantic`. Fallback/пустой план никогда не
+    включает разделение (детерминированное одно сообщение). Никакой лексики
+    и разбора текста запроса здесь нет: решение уже принято моделью.
+
+    Явное следствие для L1-отказа (LP-ARCH A.4, исправлено по review F2):
+    раньше лексический детектор работал на сыром запросе независимо от L1,
+    поэтому при недоступном планировщике просьба «пришли отдельными
+    сообщениями» всё равно делила ответ. Теперь при ``l1_plan is None`` или
+    ``source`` вне ("llm","repair") ответ уходит ОДНИМ сообщением. Это
+    осознанный fail-closed, а не байт-паритет с прежним поведением.
+    """
+    try:
+        if not plan_delivery_is_semantic(plan):
+            return False
+        return str(getattr(plan, "delivery_shape", "") or "") == "multi"
+    except Exception:      # pragma: no cover - защитная ветка
+        return False
+
+
 def normalize_l1_plan(data) -> L1Plan | None:
     """Нормализация L1 JSON → :class:`L1Plan` (§1.3).
 
@@ -984,6 +1022,13 @@ def normalize_l1_plan(data) -> L1Plan | None:
     plan.target_message_id = _optional_positive_int(
         data.get("target_message_id"))
     plan.target_user_id = _optional_positive_int(data.get("target_user_id"))
+    # ── LP-ARCH A (04.12.2026): форма доставки. Отсутствие/невалидное
+    # значение → безопасный дефолт ("single"/"first"): без явного решения
+    # модели ничего не разделяется.
+    plan.delivery_shape = _closed(data.get("delivery_shape"),
+                                  L1_DELIVERY_SHAPES, "single")
+    plan.reply_to_part = _closed(data.get("reply_to_part"),
+                                 L1_REPLY_PARTS, "first")
     target = data.get("clarification_target")
     if isinstance(target, str) and target.strip():
         plan.clarification_target = target.strip()[:CLARIFY_TARGET_MAX]
@@ -3270,6 +3315,16 @@ def build_l2_plan_block(plan: L1Plan | None, *, rejected=(),
                 f"цель хода: {goal} - ответ даёт именно это; найденный "
                 f"материал и результаты шагов служат входом, а не заменой "
                 f"этой цели")
+        # LP-ARCH A (04.12.2026): форма доставки из плана. Writer получает
+        # структурную инструкцию — ТОТ ЖЕ единственный контракт разбиения,
+        # что исполняет `_separate_answer_parts`: граница — пустая строка;
+        # ответ, состоящий только из непустых строк списка, идёт по строке.
+        if str(getattr(plan, "delivery_shape", "") or "") == "multi":
+            lines.append(
+                "форма доставки: несколько отдельных сообщений - раздели "
+                "части ответа пустой строкой; если ответ состоит только из "
+                "непустых строк списка, каждая строка станет отдельным "
+                "сообщением; каждая часть самостоятельная")
         tone = str(plan.tone or "inherit")
         if tone and tone != "inherit":
             lines.append(f"тон: {tone}")
@@ -3940,6 +3995,7 @@ __all__ = [
     "L1_DELIVERY_MODES", "EXECUTION_MODES", "normalize_l1_plan",
     "parse_l1_plan", "reply_binding_requested", "L1_PROFILE_SECTION",
     "plan_delivery_is_semantic",
+    "L1_DELIVERY_SHAPES", "L1_REPLY_PARTS", "plan_delivery_is_multi",
     "build_repair_messages", "confidence_bucket", "direct_l1_enabled",
     "l1_fallback_enabled", "l1_context_tokens", "l1_timeout_seconds",
     "l1_max_output_tokens", "l1_temperature", "resolve_l1_model",

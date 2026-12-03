@@ -17,8 +17,10 @@ the fix:
   later expires still settles as delivered (no refund/attention change).
 * OBS-2 - "each fact as a separate message" was honoured only on the
   directive path; the direct reply path joined everything into one message.
-  The direct path now splits an explicitly requested multi-message answer and
-  reuses the same delivery primitive per message.
+  LP-ARCH A (04.12.2026): the delivery shape is now a structured decision of
+  the validated L1 plan (`delivery_shape`), executed by the same primitive
+  per message; the lexical recogniser was removed. L1 outage/fallback
+  delivers one message (documented fail-closed change).
 
 Real stacks only (SQLite directive/shop stores, real runner, real direct
 deliver); fake LLM/Telegram transports stay fakes.
@@ -29,7 +31,6 @@ import pytest
 import pytest_asyncio
 
 from services import managed_directives as md
-from services import response_extent
 from services.database import DatabaseService
 from services.shop_catalog import ProductKey
 from services.shop_orders import OrderStatus
@@ -328,71 +329,25 @@ async def test_delivered_multi_run_task_expiring_later_is_not_refunded(
 
 
 # ---------------------------------------------------------------------------
-# OBS-2 - explicit "separate message" request on the direct reply path
+# OBS-2 / LP-ARCH A (04.12.2026) - multi-message Direct delivery
 # ---------------------------------------------------------------------------
-
-@pytest.mark.parametrize("query", [
-    "Пришли три факта о Нептуне. Каждый факт отдельным сообщением.",
-    "Отправь это тремя отдельными сообщениями.",
-    "Не одним сообщением, а каждое отдельно.",
-    "Не одним сообщением, а каждым отдельно.",
-    "Пришли без воды тремя отдельными сообщениями.",
-    "Без лишних слов пришли тремя отдельными сообщениями.",
-    "Не спеши но пришли тремя отдельными сообщениями.",
-    "Напиши каждый пункт отдельным сообщением.",
-    "Отправляй отдельными сообщениями.",
-    "Не одним сообщением, но каждым отдельно",
-    "Не одним сообщением, однако каждым отдельно",
-    "Не одним сообщением, зато каждым отдельно",
-    "Не одним сообщением, но отдельными",
-    "Не хочу, чтобы ты присылал отдельными сообщениями, но пришли отдельными",
-    "Не хочу, чтобы ты присылал отдельными сообщениями, однако пришли отдельными",
-    "Не хочу, чтобы ты присылал отдельными сообщениями, зато пришли отдельными",
-    "Пришли отдельными сообщениями, а не одним",
-    "Send each fact in a separate message.",
-])
-def test_explicit_separate_message_request_is_recognised(query):
-    assert response_extent.explicit_separate_messages(query) is True
-
-
-@pytest.mark.parametrize("query", [
-    "Пришли это одним сообщением.",
-    "Расскажи три факта о Нептуне.",
-    "Отправь сообщение в чат.",
-    "Не отправляй отдельными сообщениями, пришли одним.",
-    "Не нужно отдельными сообщениями — всё одним сообщением.",
-    "Без отдельных сообщений, пожалуйста.",
-    "Не присылай отдельно, всё одним сообщением.",
-    "Пришли тремя фактами, но не отдельными сообщениями.",
-    "Не хочу, чтобы ты отправлял отдельными сообщениями.",
-    "Не надо, чтобы это было отдельными сообщениями.",
-    "Не нужно, чтобы ты делил на отдельные сообщения.",
-    "Я не хочу, чтобы ответ приходил отдельными сообщениями.",
-    "Не спеши, просто расскажи.",
-    "Не знаю, что и сказать.",
-    "Без воды, только по делу.",
-    "Не одним сообщением, но одним",
-    "Не одним сообщением, но не надо отдельными",
-    "Не одним сообщением, но, пожалуйста, не надо отдельными",
-    "Не одним сообщением, но не надо отдельными сообщениями",
-    "Отправь это. А теперь про отдельные сообщения: не надо",
-    "Отправь это одним сообщением, а отдельными сообщениями не надо",
-    "Пришли одним сообщением. А отдельными сообщениями не надо",
-    'Он сказал: "не одним сообщением, но отдельными", но пришли одним',
-    "Do not send each fact in a separate message.",
-])
-def test_ordinary_request_is_not_treated_as_separate(query):
-    assert response_extent.explicit_separate_messages(query) is False
+# The delivery shape is a STRUCTURED decision of the validated L1 plan
+# (`delivery_shape`), not a lexical recogniser over the request text. The
+# executor primitive below is unchanged: blank-line boundaries plus the line
+# list fallback, hard cap MAX_DELIVER_MESSAGES. The planner/canon tells the
+# Writer exactly this contract. Multi is always plan-shaped; L1 outage and
+# fallback plans deliver one message (documented fail-closed change).
 
 
 class _DirectBot:
     """Telegram shell for ``_send_direct_answer``: records each real send."""
 
     def __init__(self):
-        self.sent: list[str] = []
+        self.sent: list[dict] = []
 
     async def send_message(self, chat_id, text, **kwargs):
-        self.sent.append(str(text))
+        self.sent.append({"chat_id": int(chat_id), "text": str(text),
+                          **dict(kwargs)})
         return _Sent(7000 + len(self.sent))
 
 
@@ -402,30 +357,32 @@ class _Sent:
 
 
 @pytest.mark.asyncio
-async def test_direct_answer_separates_paragraphs_when_explicitly_requested():
+async def test_direct_answer_separates_paragraphs_when_planned():
     from services import direct_chat_service as dcs
 
     bot = _DirectBot()
     last = await dcs.DirectChatService._send_direct_answer(
         bot, -1001234567890, "факт 1\n\nфакт 2\n\nфакт 3", None,
         separate=True)
-    assert bot.sent == ["факт 1", "факт 2", "факт 3"]
+    assert [item["text"] for item in bot.sent] == [
+        "факт 1", "факт 2", "факт 3"]
     assert last == 7001
 
 
 @pytest.mark.asyncio
-async def test_direct_answer_separates_line_items_when_explicitly_requested():
+async def test_direct_answer_separates_line_items_when_planned():
     from services import direct_chat_service as dcs
 
     bot = _DirectBot()
     await dcs.DirectChatService._send_direct_answer(
         bot, -1001234567890, "1. факт\n2. факт\n3. факт", None,
         separate=True)
-    assert bot.sent == ["1. факт", "2. факт", "3. факт"]
+    assert [item["text"] for item in bot.sent] == [
+        "1. факт", "2. факт", "3. факт"]
 
 
 @pytest.mark.asyncio
-async def test_direct_answer_without_request_stays_one_message():
+async def test_direct_answer_without_multi_plan_stays_one_message():
     from services import direct_chat_service as dcs
 
     bot = _DirectBot()
@@ -442,7 +399,8 @@ async def test_separate_batch_stops_on_cancellation():
 
     class CancellingBot(_DirectBot):
         async def send_message(self, chat_id, text, **kwargs):
-            self.sent.append(str(text))
+            self.sent.append({"chat_id": int(chat_id), "text": str(text),
+                              **dict(kwargs)})
             if len(self.sent) == 2:
                 raise asyncio.CancelledError()
             return _Sent(7000 + len(self.sent))
@@ -451,7 +409,7 @@ async def test_separate_batch_stops_on_cancellation():
     with pytest.raises(asyncio.CancelledError):
         await dcs.DirectChatService._send_direct_answer(
             bot, -1001234567890, "а\n\nб\n\nв", None, separate=True)
-    assert bot.sent == ["а", "б"]
+    assert [item["text"] for item in bot.sent] == ["а", "б"]
 
 
 @pytest.mark.asyncio
@@ -460,7 +418,8 @@ async def test_separate_batch_stops_after_a_failed_part():
 
     class FailingBot(_DirectBot):
         async def send_message(self, chat_id, text, **kwargs):
-            self.sent.append(str(text))
+            self.sent.append({"chat_id": int(chat_id), "text": str(text),
+                              **dict(kwargs)})
             if len(self.sent) == 2:
                 return None
             return _Sent(7000 + len(self.sent))
@@ -468,20 +427,20 @@ async def test_separate_batch_stops_after_a_failed_part():
     bot = FailingBot()
     first = await dcs.DirectChatService._send_direct_answer(
         bot, -1001234567890, "а\n\nб\n\nв", None, separate=True)
-    assert bot.sent == ["а", "б"]
+    assert [item["text"] for item in bot.sent] == ["а", "б"]
     assert first == 7001
 
 
 @pytest.mark.asyncio
-async def test_direct_turn_honours_explicit_separate_request_end_to_end(
+async def test_direct_turn_honours_planned_multi_delivery_end_to_end(
         tmp_path, monkeypatch):
-    """Real Direct turn: explicit request -> several real Telegram sends."""
+    """Real Direct turn: L1 plan says multi -> several real Telegram sends."""
     from tests.test_p0t_reply_target import _Bot, _plan, _run
 
     _svc, bot, _db, _msg = await _run(
         tmp_path, monkeypatch,
-        plan=_plan(),
-        text="Пришли три факта о Нептуне. Каждый факт отдельным сообщением.",
+        plan=_plan(delivery_shape="multi"),
+        text="Разложи Neptune по пунктам, каждый пункт отдельно.",
         answer="факт 1\n\nфакт 2\n\nфакт 3",
     )
     assert [item["text"] for item in bot.sent] == [

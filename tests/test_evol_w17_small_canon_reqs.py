@@ -154,9 +154,15 @@ def test_scenario25_canon_has_two_phase_contract():
         + cp._DIRECT_L1_FINAL_GOAL_P0GM
         + cp._DIRECT_L1_MEDIA_ACTIONS_P0GM).replace(
         cp._DIRECT_L1_PARTICIPATION_R3, cp._DIRECT_L1_PARTICIPATION_R4)
-    assert canon == cp.PREV_DIRECT_L1_PLANNER_SC0.replace(
-        cp._DIRECT_L1_PLANNER_RULES_P0GM,
-        cp._DIRECT_L1_PLANNER_RULES_SC12)
+    assert canon == (
+        cp.PREV_DIRECT_L1_PLANNER_SC0.replace(
+            cp._DIRECT_L1_PLANNER_RULES_P0GM,
+            cp._DIRECT_L1_PLANNER_RULES_SC12)
+        .replace(' "final_goal": ""}',
+                 ' "final_goal": "",\n'
+                 ' "delivery_shape": "single|multi",\n'
+                 ' "reply_to_part": "first|each"}', 1)
+        + cp._DIRECT_L1_DELIVERY_SHAPE)
     # Обе фазы названы, и у каждой свой маркер из СУЩЕСТВУЮЩИХ полей плана.
     assert "САММАРИ И ПРОВЕРКА" in canon
     assert "response_act=summarization" in canon
@@ -183,7 +189,7 @@ def test_scenario25_canon_has_two_phase_contract():
     label, seal = pr.FACTORY_REVISION_SEALS["direct.base.l1_planner"]
     # P0T-REPLY-01 (28.11.2026): метка ревизии — R4 (прежняя
     # l1-planner-final-goal осталась в слепке PREV_DIRECT_L1_PLANNER_P0GM).
-    assert label == "l1-planner-social-selection"
+    assert label == "l1-planner-delivery-shape"
     assert pr.FACTORY_REVISION_LABELS["direct.base.l1_planner"] == label
     assert pr.sha12(pr.factory_text("direct.base.l1_planner")) == seal
     assert pr.seal_integrity() == {}
@@ -327,15 +333,18 @@ def test_scenario25_migration_applies_only_to_deployed_bytes():
     # VMQ-MEM-TIME (§2): EVR5 → EVR6 (поле memory_scope);
     # P0-GOAL-MEDIA (25.11.2026): EVR6 → P0GM;
     # P0T-REPLY-01 (28.11.2026): P0GM → R4 (секция участия);
-    # LP-12-B: R4 → SC12 (правило 4); ступени W17/FC-VOICE не тронуты.
-    assert steps[0] == (cp.PREV_DIRECT_L1_PLANNER_SC0, active)
+    # LP-12-B: R4 → SC12 (правило 4); LP-ARCH A: SC12 → форма доставки;
+    # ступени W17/FC-VOICE не тронуты.
+    assert steps[0] == (cp.PREV_DIRECT_L1_PLANNER_SC12, active)
     assert steps[0][0] != active
     assert (cp.PREV_DIRECT_L1_PLANNER_SC0, active) in steps
     assert (cp.PREV_DIRECT_L1_PLANNER_P0GM, active) in steps
     assert (cp.PREV_DIRECT_L1_PLANNER_EVR6, active) in steps
     assert (cp.PREV_DIRECT_L1_PLANNER_EVR5, active) in steps
     rollback = pm.ROLLBACK_MIGRATIONS[L1_KEY]
-    assert (active, cp.PREV_DIRECT_L1_PLANNER_SC0) in rollback
+    assert (active, cp.PREV_DIRECT_L1_PLANNER_SC12) in rollback
+    assert (cp.PREV_DIRECT_L1_PLANNER_SC12,
+            cp.PREV_DIRECT_L1_PLANNER_SC0) in rollback
     assert (cp.PREV_DIRECT_L1_PLANNER_SC0,
             cp.PREV_DIRECT_L1_PLANNER_P0GM) in rollback
     assert (cp.PREV_DIRECT_L1_PLANNER_P0GM,

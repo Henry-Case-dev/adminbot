@@ -80,6 +80,7 @@ from services.chat_prompts import (
     PREV_DIRECT_L1_PLANNER_EVR6,
     PREV_DIRECT_L1_PLANNER_P0GM,
     PREV_DIRECT_L1_PLANNER_SC0,
+    PREV_DIRECT_L1_PLANNER_SC12,
     PREV_CHAT_W2_SYSTEM_PROMPT,
     CORE_REAL_EVENTS_PARAGRAPH,
     CORE_FREE_SPEECH_PARAGRAPH,
@@ -272,6 +273,13 @@ PROMPT_MIGRATIONS: dict[str, list[tuple[str, str]]] = {
     # ace6246bd360 (deploy-миграция 07:26) — на рестарте уедет на новый
     # канон этой ступенью.
     "prompts.direct_l1_planner_system_prompt": [
+        # LP-ARCH A (04.12.2026): байты прода 2.58.305 (ревизия SC12)
+        # ведут на ревизию с формой доставки — два необязательных поля той же
+        # схемы (`delivery_shape`/`reply_to_part`) и один
+        # абзац семантики; прочие правила/секции/схема и тексты владельца
+        # байт-в-байт. Только точное совпадение байт; кастом владельца
+        # ступень не трогает.
+        (PREV_DIRECT_L1_PLANNER_SC12, DIRECT_L1_PLANNER_SYSTEM_PROMPT),
         # LP-12-B (01.12.2026, §12.1): байты прода 2.58.283 (ревизия R4:
         # прежнее правило 4) ведут на ревизию SC12 — правило 4 получает пять
         # смысловых приоритетов источников. Только точное совпадение байт;
@@ -624,9 +632,14 @@ ROLLBACK_MIGRATIONS: dict[str, list[tuple[str, str]]] = {
     # в правиле 4 — на активные байты ред.5 (PREV_..._PA5W2 = канон W1);
     # стек прежних ступеней цел (ADR-1013-3).
     "prompts.direct_l1_planner_system_prompt": [
+        # верхняя ступень (LP-ARCH A, 04.12.2026): активный канон с формой
+        # доставки → байты прода 2.58.305 (ревизия SC12, без двух полей и
+        # абзаца формы доставки); ниже — прежняя цепочка.
+        (DIRECT_L1_PLANNER_SYSTEM_PROMPT,
+         PREV_DIRECT_L1_PLANNER_SC12),
         # верхняя ступень (LP-12-B): активный канон SC12 → байты прода
         # 2.58.283 (ревизия R4, прежнее правило 4); ниже — прежняя цепочка.
-        (DIRECT_L1_PLANNER_SYSTEM_PROMPT, PREV_DIRECT_L1_PLANNER_SC0),
+        (PREV_DIRECT_L1_PLANNER_SC12, PREV_DIRECT_L1_PLANNER_SC0),
         # верхняя ступень (P0T-REPLY-01): канон R4 → байты прода
         # 2.58.273 (ревизия P0GM: секция участия R3, т.е. доставка снова
         # ограничена инициативой); ниже — та же цепочка, что была в базе.
