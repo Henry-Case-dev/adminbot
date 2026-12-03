@@ -3,10 +3,108 @@
 **Base:** `55e67d1221a2dc86beb1d0e64d0569d496b5671e` (SHOP-AGENTIC-EXECUTION-01
 candidate merged onto production 2.58.299 v59; claims/replacements and the
 agentic directive runtime already present, not re-implemented).
-**Candidate:** `e8506ebb7d2845f4f4c6e8067f4ffc47d0ebfbfa`
-**Tree:** `fdab1f743168b51d1cb34eeb417ed2a870368bd5`
+**Candidate (R2):** `f24fd40a177efa48847ff0c948efad3f16fb2df6`
+**Tree (R2):** `5fb3357f31abd3b895f43722708d7332d6c099f1`
+**R1 candidate (historical):** `e8506ebb7d2845f4f4c6e8067f4ffc47d0ebfbfa`
 **Branch:** `shop-schedule-calendar-01` (isolated worktree, no push/deploy/SSH,
 no real Stars).
+
+## R2 — SCHED-R1-01 / SCHED-R1-02 correction
+
+**Reviewed R1:** `plans/features/epic-living-personality/evidence/review-calendar-r1.md`
+(commit `a9f87526`), verdict NEEDS_FIXES.
+
+### Root cause (SCHED-R1-01)
+
+`is_missed` defined a missed occurrence only as "the following scheduled slot
+has arrived". For a daily 09:00 `skip` directive the following slot is 24h
+later, so a slot claimed at 23:00 the same day (or 08:59 next day) was still
+"late but runnable" and the normal run path executed it. The skip policy had
+no lateness/relevance bound of its own; the reviewer's real-runner probe
+correctly reproduced the §9 violation ("missed morning alarm must not be
+published at night").
+
+### Grace rule and value
+
+- `services/schedule_calendar.SKIP_LATE_GRACE_SECONDS = 3600` (one hour).
+- Effective grace is `min(period, 3600)` (`lateness_grace_seconds`): daily,
+  weekly, monthly and yearly alarms get one hour; a short interval gets at
+  most its own period, so a 10-minute feed never receives a one-hour grace.
+- `is_beyond_grace` uses strict `>`: exactly at the boundary is still
+  runnable, one second later is skipped.
+- Scope: the window is the **skip** relevance rule only. `merge`, `run_late`
+  and `catch_up` keep their contract-defined missed-slot behaviour (one
+  merged run, one late run, or a full one-by-one catch-up); applying skip's
+  window to them would change their defined semantics. `at` keeps the plan's
+  own `expires_at` as its relevance bound (design §5.3). No per-product value
+  and no unbounded window were introduced.
+- Rationale: §9 names the morning-alarm case; one hour keeps the alarm in the
+  morning, is short relative to any calendar occurrence, and leaves a real
+  recovery margin for scheduler downtime. The period cap prevents a short
+  interval from getting a disproportionately long window.
+- A skipped slot is audited with the exact `scheduled_at`, `lateness_seconds`,
+  `beyond_grace`, `missed_count` and `policy`; `run_count` is unchanged and
+  the next future slot is scheduled.
+
+### Ordering (SCHED-R1-02)
+
+The misfire branch moved **after** the durable scope/emergency-stop check in
+`DirectiveRunner._run_claim_inner`. A stopped schedule now stops (`state =
+stopped`, `next_due_at = NULL`) and never advances; a paused schedule remains
+paused with its `next_due_at` unchanged. The on-time and missed paths now have
+the same lifecycle ordering.
+
+### RED / GREEN
+
+RED on the pre-fix candidate `72d5752e8` (real store, new tests copied into a
+temporary detached checkout): `test_skip_same_day_night_does_not_publish_a_morning_alarm`
+and `test_skip_grace_boundary_inside_is_allowed_outside_is_skipped` **failed**
+(the 23:00 run executed and the just-outside run did not skip).
+
+GREEN on `f24fd40a1`: both tests pass; the existing 22 schedule tests remain
+green (27 total). A 2h-interval grace test and two control-ordering tests were
+added. Temporary RED checkout was restored and removed without `--force`.
+
+### R2 test counts
+
+| Suite | Result |
+|---|---|
+| `tests/test_schedule_calendar.py` | **27 passed** (22 existing + 5 new) |
+| `tests/test_managed_directives.py` | **41 passed** |
+| `tests/test_shop_agentic_execution.py` | **30 passed** |
+| `tests/test_shop_personality_task_effects.py` | **49 passed** |
+| Combined schedule/managed/agentic/effects | **147 passed** |
+| Full shop set (27 files) | **664 passed, 4 failed** (same 4 base-identical IDs) |
+| Prompt set (7 files) | **153 passed, 1 skipped, 2 failed** (same 2 base-identical IDs) |
+| `compileall` / `git diff --check` | exit 0 / exit 0 |
+
+Base proof: detached `55e67d12` (temporary worktree, removed) reproduces the
+same six failure IDs: the four shop tests and the two prompt tests listed in
+R1. No new failure or flake.
+
+### Housekeeping
+
+- Removed the stale registered base worktree
+  `C:\Users\main\AppData\Local\Temp\opencode\base-calendar-55e67d12`
+  (verified clean, detached at `55e67d12`) with `git worktree remove`, no
+  `--force`.
+- `tests/test_evol018_prompt_audit.py` stale comments corrected from 366/72
+  to the actual **369 files / 84 candidates** (assertions unchanged;
+  `docs/prompt-versioning-contract.md` was already correct).
+
+### Still-open (honestly deferred, not claimed by R2)
+
+- **C2 tail:** the pre-purchase panel estimate line still needs the TASK
+  frozen-plan/preflight wiring; `estimate` is present in the task preview
+  payload, not yet rendered on the first preview card.
+- **§5.5:** `ProductKey.TASK.max_duration_seconds = 90*86400` and the
+  duplicated `shop_panel.parse_callback` guards remain; monthly/yearly terms
+  from calendar arithmetic are deferred to that cap-removal slice.
+- **Unbounded calendar/interval** ("until I cancel") remains refused by
+  `_bounded`; design §5.1/§5.2 intentionally scopes this slice to bounded
+  schedules. Do not claim full §8 completion until this is decided.
+- Live Telegram E2E, production deploy/restart and real rate limits were not
+  exercised; this is a decision/durable-state slice.
 
 ## Scope
 
@@ -34,7 +132,7 @@ no real Stars).
 | Planner may never choose the timezone; server injects the chat zone (§8) | `parse_plan(timezone=...)` overwrites `tz` for calendar/interval-weekdays, refuses without a valid chat zone, fills a missing daily/weekly/monthly `anchor_date` from the chat-local date; `compile_plan` injects the local wall clock; `build_llm_compiler` resolves via `chat_clock.resolve_chat_timezone` | `test_parse_plan_calendar_requires_and_overrides_the_chat_zone`, `test_parse_plan_interval_weekdays_needs_the_chat_zone`, `test_task_plan_prompt_pins_match_registry` |
 | No artificial caps (§19/§26) | no new message/step/token/time limits; direct O(1)/per-occurrence calendar math; `run_due(limit=20)` remains the existing batch bound; `max_runs`/`until`/`expires_at` only | monotonic/estimate tests; full agentic suite unchanged |
 
-## Test evidence (exact)
+## Test evidence (R1, historical; R2 counts above)
 
 Commands run from the isolated worktree.
 
