@@ -220,9 +220,10 @@ class TaskEffect:
     """Effect handler + cancellation for ``ProductKey.TASK``."""
 
     def __init__(self, *, db, compiler: Compiler | None = None,
-                 now_fn=None, order_reader=None):
+                 overrides=None, now_fn=None, order_reader=None):
         self._db = db
         self._compiler = compiler
+        self._overrides = overrides
         self._now = now_fn or (lambda: datetime.now(timezone.utc))
         # Re-read the durable order around plan compilation (up to 240 s) so a
         # panel cancellation cannot be outrun by a stale EXECUTING snapshot.
@@ -450,6 +451,30 @@ class TaskEffect:
                 revoked = False
         stopped = bool(cancelled or revoked
                        or directive.state in managed_directives.TERMINAL_STATES)
+        # A cancelled plan must not leave a behavior/loop overlay live.  The
+        # directive-id guard makes this a no-op for a newer session.  This is
+        # best-effort like the reviewed slice: the directive is already
+        # cancelled, so the overlay can no longer be re-applied and its own
+        # expiry/maintenance remains the backstop.
+        if self._overrides is not None and directive.chat_id is not None:
+            try:
+                cleared = await self._overrides.clear(
+                    int(directive.chat_id), order_id=directive.order_id or "",
+                    directive_id=directive.directive_id)
+                if not cleared:
+                    logger.warning("[shop-task] overlay clear returned false | "
+                                   "directive=%s", directive.directive_id)
+                if hasattr(self._overrides, "clear_for_user"):
+                    for user_id in await managed_directives.behavior_targets(
+                            self._db, directive.directive_id):
+                        await self._overrides.clear_for_user(
+                            int(directive.chat_id), int(user_id),
+                            order_id=directive.order_id or "",
+                            directive_id=directive.directive_id)
+            except Exception:      # noqa: BLE001 — best effort restore
+                logger.warning("[shop-task] overlay clear failed | "
+                               "directive=%s", directive.directive_id,
+                               exc_info=True)
         logger.info("[shop-task] cancel requested | order=%s | directive=%s "
                     "| cancelled=%s | grant_revoked=%s", order.order_id,
                     directive.directive_id, cancelled, revoked)
@@ -457,9 +482,10 @@ class TaskEffect:
 
 
 def build_task_effect(*, db, compiler: Compiler | None = None,
-                      now_fn=None, order_reader=None) -> TaskEffect:
-    return TaskEffect(db=db, compiler=compiler, now_fn=now_fn,
-                      order_reader=order_reader)
+                      overrides=None, now_fn=None,
+                      order_reader=None) -> TaskEffect:
+    return TaskEffect(db=db, compiler=compiler, overrides=overrides,
+                      now_fn=now_fn, order_reader=order_reader)
 
 
 _DEFAULT_EFFECT: TaskEffect | None = None

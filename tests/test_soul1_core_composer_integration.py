@@ -180,6 +180,46 @@ async def test_factory_core_reaches_real_l2_system_when_on(monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_participant_behavior_core_reaches_real_l2_for_that_speaker(
+        monkeypatch):
+    """Participant-scoped behavior selects the Core at the real L2 entrypoint.
+
+    Regression: the L2 writer previously referenced an undefined ``user_id``
+    name when the composer was ON, so a participant overlay could never reach
+    an answer. The speaker chosen by the turn must decide the overlay, and a
+    different speaker must not inherit it.
+    """
+    from services.shop_personality_session import (
+        build_override, personality_user_key,
+    )
+
+    chat_id = 12345
+    target = 777
+    doc = build_override(
+        order_id="o-user", directive_id="md1_user", core_text="ПИРАТ-СТИЛЬ",
+        expires_at=2 ** 40, revision=1, chat_id=chat_id)
+    Stub, D = build_service()
+    env = composer_on(monkeypatch)
+    env["chats"].overrides[chat_id] = {
+        personality_user_key(target): doc}
+
+    llm = StubLLM()
+    await D._l2_write_answer(
+        Stub(llm), chat_id, "привет", temperature=0.7,
+        character_block=CHARACTER_BLOCK, correlation_id="run-user",
+        speaker_user_id=target)
+    system = llm.captured[-1]["messages"][0]["content"]
+    assert "ПИРАТ-СТИЛЬ" in system
+
+    other = StubLLM()
+    await D._l2_write_answer(
+        Stub(other), chat_id, "привет", temperature=0.7,
+        character_block=CHARACTER_BLOCK, correlation_id="run-other",
+        speaker_user_id=target + 1)
+    assert "ПИРАТ-СТИЛЬ" not in other.captured[-1]["messages"][0]["content"]
+
+
+@pytest.mark.asyncio
 async def test_off_path_renders_no_core_and_writes_no_manifest():
     Stub, D = build_service()
     hot.set_config_cache(None)

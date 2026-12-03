@@ -221,6 +221,29 @@ REASON_DIRECTIVE_STEP_OUTCOME_UNKNOWN = "directive_step_outcome_unknown"
 REASON_DIRECTIVE_DELIVERY_UNAVAILABLE = "directive_delivery_unavailable"
 REASON_DIRECTIVE_EVENT_INVALID = "directive_event_invalid"
 REASON_DIRECTIVE_NO_DUE = "directive_no_due"
+#: Typed ``$ref`` binding (additive v54 grammar): the value is not available
+#: for this step, or the reference itself is malformed/forbidden.
+REASON_DIRECTIVE_REF_INVALID = "directive_ref_invalid"
+REASON_DIRECTIVE_REF_UNAVAILABLE = "directive_ref_unavailable"
+REASON_DIRECTIVE_REF_CHAT_MISMATCH = "directive_ref_chat_mismatch"
+#: ``behavior`` / ``loop`` step outcomes (honest machine codes).
+REASON_BEHAVIOR_UNAVAILABLE = "behavior_unavailable"
+REASON_BEHAVIOR_CHAT_REQUIRED = "behavior_chat_required"
+REASON_BEHAVIOR_EXPIRY_REQUIRED = "behavior_expiry_required"
+REASON_BEHAVIOR_EXPIRED = "behavior_expired"
+REASON_BEHAVIOR_CONFLICT = "effect_conflict"
+REASON_BEHAVIOR_STORE_UNAVAILABLE = "behavior_store_unavailable"
+REASON_BEHAVIOR_SCOPE_UNAVAILABLE = "behavior_scope_unavailable"
+REASON_BEHAVIOR_TARGET_DENIED = "behavior_target_denied"
+REASON_LOOP_UNAVAILABLE = "loop_unavailable"
+REASON_LOOP_TOOL_FORBIDDEN = "loop_tool_forbidden"
+REASON_LOOP_TOOLS_UNAVAILABLE = "loop_tools_unavailable"
+REASON_LOOP_GATE_UNAVAILABLE = "loop_gate_unavailable"
+REASON_LOOP_FAILED = "loop_failed"
+REASON_LOOP_EMPTY = "loop_empty"
+#: The loop produced its final text but the durable authority changed
+#: (cancel/stop/expiry/grant) before the final external send.
+REASON_LOOP_DELIVERY_BLOCKED = "loop_delivery_blocked"
 
 # ── helpers ───────────────────────────────────────────────────────────────
 _UNSET = object()
@@ -505,6 +528,29 @@ class DirectiveStepContext:
     action_key: str
     targets: dict
     source_text: str
+    #: The managed-action reference the runner registered for this step (the
+    #: same ref the durable gate uses). ``action_key`` is the idempotency key.
+    action_ref: str = ""
+    # ── additive typed-data projection (EPIC v0.6 §6 extension) ──────────
+    #: Event-trigger facts, projected ONLY from the already durable
+    #: ``action_directive_events`` integer columns. Never event text/media.
+    event: dict | None = None
+    #: Durable results of already completed earlier steps of this occurrence,
+    #: keyed by step index (``{index: result-mapping}``). Read from
+    #: ``action_directive_steps`` so it survives a restart between steps.
+    step_results: dict = dataclasses.field(default_factory=dict)
+    order_id: str = ""
+    #: The directive's own chat id (``None`` for a global directive); distinct
+    #: from ``chat_id`` (the effective execution chat) so ``$ref`` can prove
+    #: it never crosses chats.
+    directive_chat_id: int | None = None
+    expires_at: int | None = None
+    grant_generation: int = 0
+    #: The directive generation/revision this step was claimed under. The
+    #: loop proxy re-reads them before every inner dispatch so a cancel,
+    #: pause, edit or expiry committed mid-run stops the loop.
+    directive_generation: int = 0
+    directive_revision: int = 0
 
 
 def _directive_from_row(row) -> ManagedDirective | None:
@@ -572,11 +618,182 @@ def _row_to_directive(directive) -> ManagedDirective | None:
 # ── validation ────────────────────────────────────────────────────────────
 _STEP_ALLOWED_KEYS = frozenset({
     "action", "tool", "arguments", "text", "reply_to", "idempotent",
+    "mode", "expires_at", "goal", "tools", "target_user_id",
 })
-_STEP_ACTIONS = frozenset({"tool", "deliver", "noop"})
+_STEP_ACTIONS = frozenset({"tool", "deliver", "noop", "behavior", "loop"})
+
+#: Typed ``$ref`` grammar (whole value only, never interpolation/JSONPath).
+REF_KEY = "$ref"
+_REF_EVENT_FIELDS = frozenset({"chat_id", "user_id", "message_id"})
+_REF_DIRECTIVE_FIELDS = frozenset(
+    {"id", "chat_id", "order_id", "expires_at"})
+_REF_TARGET_FIELDS = frozenset(
+    {"reply_to_message_id", "addressed_user_id"})
+#: Fields each step kind really produces. A later step may reference only
+#: these, so a plan cannot promise data the executor never records.
+_REF_STEP_FIELDS: dict[str, frozenset[str]] = {
+    "deliver": frozenset({"message_id", "text", "ok"}),
+    "loop": frozenset({"message_id", "text", "ok"}),
+    "tool": frozenset({"message_id", "tool", "ok"}),
+    "behavior": frozenset({"ok"}),
+    "noop": frozenset({"ok"}),
+}
+_REF_PREFIXES = frozenset({"event", "directive", "targets", "steps"})
+#: Loop tools may never be taken from these capability auth classes. The
+#: classes are existing ``services.action_policy`` metadata, not a scenario
+#: table; ``read_source_code`` is excluded by its existing capability too.
+LOOP_FORBIDDEN_AUTH_CLASSES = frozenset({
+    "admin", "identity_change", "moderation", "external_send",
+})
+#: Existing tools never part of a purchased task loop: the source reader and
+#: the protected prompt readback (both expose internal/owner material).
+LOOP_FORBIDDEN_TOOLS = frozenset({"read_source_code", "prompt_readback"})
 
 
-def _validate_steps(steps) -> tuple[list[dict] | None, str]:
+def _event_projection(pending_event) -> dict | None:
+    """Only the three integer ids stored on ``action_directive_events``."""
+    if not isinstance(pending_event, Mapping):
+        return None
+    projected = {}
+    for key in ("chat_id", "user_id", "message_id"):
+        value = _int_or_none(pending_event.get(key))
+        if value is not None:
+            projected[key] = value
+    return projected or None
+
+
+def is_safe_loop_tool(tool_name) -> bool:
+    """True when a tool may run inside a purchased ``loop`` step.
+
+    Uses the existing capability metadata (``services.action_policy``) to
+    subtract admin / identity / moderation / external-send classes plus the
+    source-code reader. Unknown/unmapped tools keep the default capability
+    behaviour (they are not privileged by metadata).
+    """
+    name = str(tool_name or "").strip()
+    if not name or name in LOOP_FORBIDDEN_TOOLS:
+        return False
+    try:
+        from services import action_policy as _policy
+        auth_class = _policy.auth_class_of(_policy.capability_of(name))
+    except Exception:      # pragma: no cover - defensive import path
+        return False
+    return str(auth_class or "") not in LOOP_FORBIDDEN_AUTH_CLASSES
+
+
+def safe_loop_tool_names(schemas) -> tuple[str, ...]:
+    """Tool names from an announced schema list that a loop step may use."""
+    names: list[str] = []
+    for entry in schemas or ():
+        function = entry.get("function") if isinstance(entry, Mapping) \
+            else None
+        if not isinstance(function, Mapping):
+            continue
+        name = str(function.get("name") or "").strip()
+        if name and is_safe_loop_tool(name) and name not in names:
+            names.append(name)
+    return tuple(names)
+
+
+def _ref_source(value) -> str | None:
+    """Return the declared source of a ``$ref`` value.
+
+    A ref is a mapping whose ONLY key is ``$ref``. A mapping that also carries
+    other keys is a malformed ref (``"<invalid>"``); anything else is a plain
+    value (``None``). Strings are never interpreted, so no interpolation.
+    """
+    if not isinstance(value, Mapping):
+        return None
+    if REF_KEY not in value:
+        return None
+    if len(value) != 1:
+        return "<invalid>"
+    source = value.get(REF_KEY)
+    if not isinstance(source, str) or not source.strip():
+        return "<invalid>"
+    return source.strip()
+
+
+def _collect_ref_sources(value, out: list[str]) -> None:
+    source = _ref_source(value)
+    if source is not None:
+        out.append(source)
+        return
+    if isinstance(value, Mapping):
+        for item in value.values():
+            _collect_ref_sources(item, out)
+    elif isinstance(value, (list, tuple)):
+        for item in value:
+            _collect_ref_sources(item, out)
+
+
+def _step_ref_values(step: Mapping) -> list:
+    """Value slots of a step that may carry a typed ``$ref``."""
+    action = str(step.get("action") or "tool")
+    if action == "tool":
+        args = step.get("arguments")
+        return list(args.values()) if isinstance(args, Mapping) else []
+    if action == "deliver":
+        return [step.get("text"), step.get("reply_to")]
+    if action == "behavior":
+        return [step.get("text"), step.get("expires_at"),
+                step.get("target_user_id")]
+    return []
+
+
+def _validate_ref_source(source: str, *, steps: list[dict], current: int,
+                         trigger: Mapping | None) -> str:
+    if source == "<invalid>":
+        return REASON_DIRECTIVE_REF_INVALID
+    prefix, _, rest = source.partition(".")
+    if prefix not in _REF_PREFIXES or not rest:
+        return REASON_DIRECTIVE_REF_INVALID
+    if prefix == "event":
+        if rest not in _REF_EVENT_FIELDS:
+            return REASON_DIRECTIVE_REF_INVALID
+        # Event facts only exist on the event path; an at/interval directive
+        # must not compile a ref that can never resolve.
+        if not isinstance(trigger, Mapping) \
+                or str(trigger.get("kind") or "") != TRIGGER_EVENT:
+            return REASON_DIRECTIVE_REF_INVALID
+        return ""
+    if prefix == "directive":
+        return "" if rest in _REF_DIRECTIVE_FIELDS \
+            else REASON_DIRECTIVE_REF_INVALID
+    if prefix == "targets":
+        return "" if rest in _REF_TARGET_FIELDS \
+            else REASON_DIRECTIVE_REF_INVALID
+    # steps.<index>.<field>
+    index_text, _, field = rest.partition(".")
+    if not index_text.isdigit() or not field:
+        return REASON_DIRECTIVE_REF_INVALID
+    index = int(index_text)
+    if index < 0 or index >= current:
+        # Forward/self reference: the value does not exist when validated.
+        return REASON_DIRECTIVE_REF_INVALID
+    produced = _REF_STEP_FIELDS.get(
+        str(steps[index].get("action") or "tool"))
+    if produced is None or field not in produced:
+        return REASON_DIRECTIVE_REF_INVALID
+    return ""
+
+
+def _validate_step_refs(steps: list[dict],
+                        trigger: Mapping | None = None) -> str:
+    """Reject unknown sources, forward indices and never-produced fields."""
+    for index, step in enumerate(steps):
+        sources: list[str] = []
+        for value in _step_ref_values(step):
+            _collect_ref_sources(value, sources)
+        for source in sources:
+            reason = _validate_ref_source(
+                source, steps=steps, current=index, trigger=trigger)
+            if reason:
+                return reason
+    return ""
+
+
+def _validate_steps(steps, *, trigger=None) -> tuple[list[dict] | None, str]:
     if not isinstance(steps, (list, tuple)) or not steps:
         return None, REASON_DIRECTIVE_STEP_INVALID
     clean_steps: list[dict] = []
@@ -603,21 +820,107 @@ def _validate_steps(steps) -> tuple[list[dict] | None, str]:
             step["tool"] = tool[:128]
             step["arguments"] = dict(args or {})
         elif action == "deliver":
-            text = str(step.get("text") or "")
-            if not text.strip():
+            text = step.get("text")
+            if isinstance(text, Mapping) and _ref_source(text) is None:
                 return None, REASON_DIRECTIVE_STEP_INVALID
-            reply_to = _int_or_none(step.get("reply_to"))
-            if step.get("reply_to") is not None and reply_to is None:
+            if _ref_source(text) is None \
+                    and not str(text or "").strip():
                 return None, REASON_DIRECTIVE_STEP_INVALID
+            reply_to = step.get("reply_to")
+            if _ref_source(reply_to) is None:
+                reply_to = _int_or_none(reply_to)
+                if step.get("reply_to") is not None and reply_to is None:
+                    return None, REASON_DIRECTIVE_STEP_INVALID
+            else:
+                reply_to = dict(reply_to)
             step["action"] = "deliver"
-            step["text"] = text[:4000]
+            if isinstance(text, Mapping):
+                step["text"] = dict(text)
+            else:
+                step["text"] = str(text or "")[:4000]
             step.pop("reply_to", None)
             if reply_to is not None:
                 step["reply_to"] = reply_to
+        elif action == "behavior":
+            mode = str(step.get("mode") or "set").strip()
+            if mode not in ("set", "clear"):
+                return None, REASON_DIRECTIVE_STEP_INVALID
+            text = step.get("text")
+            if isinstance(text, Mapping) and _ref_source(text) is None:
+                return None, REASON_DIRECTIVE_STEP_INVALID
+            if mode == "set":
+                if _ref_source(text) is None \
+                        and not str(text or "").strip():
+                    return None, REASON_DIRECTIVE_STEP_INVALID
+            expires = step.get("expires_at")
+            if expires is not None and _ref_source(expires) is None:
+                expires = _int_or_none(expires)
+                if expires is None or expires < 1:
+                    return None, REASON_DIRECTIVE_STEP_INVALID
+            target_user_id = step.get("target_user_id")
+            if target_user_id is not None:
+                target_source = _ref_source(target_user_id)
+                if target_source is not None:
+                    if target_source not in (
+                            "targets.addressed_user_id", "event.user_id"):
+                        return None, REASON_DIRECTIVE_STEP_INVALID
+                    target_user_id = dict(target_user_id)
+                else:
+                    target_user_id = _int_or_none(target_user_id)
+                    if target_user_id is None or target_user_id == 0:
+                        return None, REASON_DIRECTIVE_STEP_INVALID
+            step["action"] = "behavior"
+            step["mode"] = mode
+            if isinstance(text, Mapping):
+                step["text"] = dict(text)
+            elif text is not None:
+                step["text"] = str(text)
+            else:
+                step.pop("text", None)
+            step.pop("expires_at", None)
+            if expires is not None:
+                step["expires_at"] = (dict(expires)
+                                      if isinstance(expires, Mapping)
+                                      else int(expires))
+            step.pop("target_user_id", None)
+            if target_user_id is not None:
+                step["target_user_id"] = target_user_id
+        elif action == "loop":
+            goal = step.get("goal")
+            if not isinstance(goal, str) or not goal.strip():
+                return None, REASON_DIRECTIVE_STEP_INVALID
+            tools = step.get("tools")
+            if not isinstance(tools, (list, tuple)) or not tools:
+                return None, REASON_DIRECTIVE_STEP_INVALID
+            clean_tools: list[str] = []
+            for name in tools:
+                clean = str(name or "").strip()
+                if not clean or not is_safe_loop_tool(clean):
+                    return None, REASON_DIRECTIVE_STEP_INVALID
+                if clean not in clean_tools:
+                    clean_tools.append(clean[:128])
+            step["action"] = "loop"
+            step["goal"] = goal
+            step["tools"] = clean_tools
         else:
             step = {"action": "noop"}
         clean_steps.append(step)
+    reason = _validate_step_refs(clean_steps, trigger)
+    if reason:
+        return None, reason
     return clean_steps, ""
+
+
+def _behavior_has_bound(steps, directive_expires_at: int | None) -> bool:
+    """A ``behavior: set`` step needs a real end (step or directive expiry)."""
+    for step in steps or ():
+        if str(step.get("action") or "") != "behavior":
+            continue
+        if str(step.get("mode") or "set") != "set":
+            continue
+        if step.get("expires_at") is None and directive_expires_at is None:
+            return False
+    return True
 
 
 def _validate_trigger(trigger) -> tuple[dict | None, str]:
@@ -911,12 +1214,12 @@ async def create_directive(
     source_kind = _clean(source_kind, 64)
     if source_kind not in SOURCE_KINDS:
         return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
-    clean_steps, step_reason = _validate_steps(steps)
-    if clean_steps is None:
-        return DirectiveResult(False, reason_code=step_reason)
     clean_trigger, trigger_reason = _validate_trigger(trigger)
     if clean_trigger is None:
         return DirectiveResult(False, reason_code=trigger_reason)
+    clean_steps, step_reason = _validate_steps(steps, trigger=clean_trigger)
+    if clean_steps is None:
+        return DirectiveResult(False, reason_code=step_reason)
     clean_limits, limits_reason = _validate_limits(limits)
     if clean_limits is None:
         return DirectiveResult(False, reason_code=limits_reason)
@@ -948,6 +1251,10 @@ async def create_directive(
     if starts is not None and expires is not None and starts >= expires:
         return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
     if not _bounded(clean_trigger, clean_limits, expires):
+        return DirectiveResult(False, reason_code=REASON_DIRECTIVE_UNBOUNDED)
+    if not _behavior_has_bound(clean_steps, expires):
+        # A behavior overlay mutates the chat's live personality; it must have
+        # a real end even when the trigger itself is one-shot.
         return DirectiveResult(False, reason_code=REASON_DIRECTIVE_UNBOUNDED)
     targets = targets or {}
     if not isinstance(targets, dict):
@@ -1080,13 +1387,6 @@ async def update_directive(
                 and int(expected_generation) != int(row.generation)):
             return DirectiveResult(False, directive=row,
                                    reason_code=REASON_DIRECTIVE_CAS_CONFLICT)
-        new_steps = row.steps if steps is None else None
-        if steps is not None:
-            clean_steps, reason = _validate_steps(steps)
-            if clean_steps is None:
-                return DirectiveResult(False, directive=row,
-                                       reason_code=reason)
-            new_steps = tuple(clean_steps)
         new_trigger = row.trigger if trigger is None else None
         if trigger is not None:
             clean_trigger, reason = _validate_trigger(trigger)
@@ -1094,6 +1394,13 @@ async def update_directive(
                 return DirectiveResult(False, directive=row,
                                        reason_code=reason)
             new_trigger = clean_trigger
+        new_steps = row.steps if steps is None else None
+        if steps is not None:
+            clean_steps, reason = _validate_steps(steps, trigger=new_trigger)
+            if clean_steps is None:
+                return DirectiveResult(False, directive=row,
+                                       reason_code=reason)
+            new_steps = tuple(clean_steps)
         # An edit never resets the completed-run counter. That counter is part
         # of the directive's term (how much of ``max_runs`` is already spent),
         # not of its editable public limits: a steps-only edit keeps the raw
@@ -1137,6 +1444,9 @@ async def update_directive(
             return DirectiveResult(False, directive=row,
                                    reason_code=REASON_DIRECTIVE_INVALID)
         if not _bounded(new_trigger, new_limits, new_expires):
+            return DirectiveResult(False, directive=row,
+                                   reason_code=REASON_DIRECTIVE_UNBOUNDED)
+        if not _behavior_has_bound(new_steps, new_expires):
             return DirectiveResult(False, directive=row,
                                    reason_code=REASON_DIRECTIVE_UNBOUNDED)
         new_revision = int(row.revision) + 1
@@ -1329,7 +1639,9 @@ async def expire_directive(db, directive_id, *, expected_generation=None,
 
 # ── queries ───────────────────────────────────────────────────────────────
 async def list_directives(db, *, scope_key=None, owner_user_id=None,
-                          states=None, limit: int = 200
+                          states=None, step_action: str | None = None,
+                          not_expired_before: int | None = None,
+                          limit: int = 200
                           ) -> list[ManagedDirective]:
     conn = _conn_of(db)
     if conn is None:
@@ -1346,6 +1658,14 @@ async def list_directives(db, *, scope_key=None, owner_user_id=None,
         values = tuple(str(state) for state in states)
         clauses.append("state IN (%s)" % ",".join("?" * len(values)))
         params.extend(values)
+    if step_action:
+        clauses.append("steps_json LIKE ?")
+        params.append('%"action":"' + _clean(step_action, 32) + '"%')
+    if not_expired_before is not None:
+        # Only directives whose term can still matter at that instant; an
+        # expired overlay is ignored by readers and needs no cleanup pass.
+        clauses.append("(expires_at IS NULL OR expires_at>?)")
+        params.append(int(not_expired_before))
     where = (" WHERE " + " AND ".join(clauses)) if clauses else ""
     params.append(max(1, int(limit)))
     cursor = await conn.execute(
@@ -1429,6 +1749,66 @@ async def get_step(db, directive_id, *, revision, occurrence,
         "result": _json_load(_row_get(row, "result_json", 7), {}),
         "updated_at": _row_get(row, "updated_at", 10),
     }
+
+
+async def _prior_step_results(db, directive_id, *, revision, occurrence,
+                              before_index: int) -> dict[int, dict]:
+    """Durable results of earlier completed steps of one occurrence.
+
+    ``$ref`` resolution must survive a restart between steps, so earlier
+    results are read from ``action_directive_steps`` instead of kept in
+    process memory.
+    """
+    conn = _conn_of(db)
+    if conn is None or int(before_index) <= 0:
+        return {}
+    try:
+        cursor = await conn.execute(
+            "SELECT step_index, result_json FROM %s WHERE directive_id=? "
+            "AND revision=? AND occurrence=? AND step_index<? AND state=?" % (
+                ACTION_DIRECTIVE_STEPS_TABLE),
+            (_clean(directive_id), int(revision), int(occurrence),
+             int(before_index), STEP_DONE))
+        out: dict[int, dict] = {}
+        for row in await cursor.fetchall():
+            index = _int_or_none(_row_get(row, "step_index", 0))
+            result = _json_load(_row_get(row, "result_json", 1), {})
+            if index is not None and isinstance(result, Mapping):
+                out[int(index)] = dict(result)
+        return out
+    except Exception:      # noqa: BLE001 — unresolved ref fails honestly
+        logger.warning("[managed-directives] prior step results read failed | "
+                       "directive=%s", directive_id, exc_info=True)
+        return {}
+
+
+async def behavior_targets(db, directive_id) -> tuple[int, ...]:
+    """Participant ids a directive's behavior steps actually targeted.
+
+    Read from durable step results (never from the live overlay), so a
+    cancellation/restore can clear the right per-speaker key even after a
+    restart and even when the target came from an event ref.
+    """
+    conn = _conn_of(db)
+    if conn is None:
+        return ()
+    try:
+        cursor = await conn.execute(
+            "SELECT result_json FROM %s WHERE directive_id=?" % (
+                ACTION_DIRECTIVE_STEPS_TABLE), (_clean(directive_id),))
+        targets: list[int] = []
+        for row in await cursor.fetchall():
+            result = _json_load(_row_get(row, "result_json", 0), {})
+            if not isinstance(result, Mapping):
+                continue
+            value = _int_or_none(result.get("target_user_id"))
+            if value is not None and value not in targets:
+                targets.append(value)
+        return tuple(targets)
+    except Exception:      # noqa: BLE001 — best-effort restore
+        logger.warning("[managed-directives] behavior targets read failed | "
+                       "directive=%s", directive_id, exc_info=True)
+        return ()
 
 
 async def _next_pending_event(db, directive_id, *, revision) -> dict | None:
@@ -2144,35 +2524,289 @@ def settlement_handler() -> Settlement | None:
 
 async def _default_executor(step, ctx) -> dict:
     if str(step.get("action") or "tool") == "noop":
-        return {"ok": True, "result": {"noop": True}}
+        return {"ok": True, "result": {"noop": True, "ok": True}}
     return {"ok": False, "reason": REASON_DIRECTIVE_EXECUTOR_UNAVAILABLE}
 
 
-def build_tool_executor(tool_router, bot, *, sender=None) -> Executor:
+class _RefError(Exception):
+    def __init__(self, reason: str):
+        super().__init__(reason)
+        self.reason = reason
+
+
+class _LoopBlocked(BaseException):
+    """Aborts the tool loop when a durable guard refuses the next dispatch.
+
+    Deliberately a ``BaseException``: ``tool_loop`` catches ``Exception`` for
+    a tool failure and would otherwise keep the loop running after an
+    emergency stop. No other code catches bare ``BaseException`` here.
+    """
+
+    def __init__(self, reason: str):
+        super().__init__(reason)
+        self.reason = reason
+
+
+def _message_id_of(sent) -> int | None:
+    """Real Telegram message id from a sender receipt (truthiness-compatible)."""
+    if sent is None or sent is False:
+        return None
+    if isinstance(sent, bool):
+        return None
+    if isinstance(sent, int):
+        return sent
+    for attr in ("message_id", "messageId"):
+        value = getattr(sent, attr, None)
+        if isinstance(value, int):
+            return value
+    if isinstance(sent, Mapping):
+        value = sent.get("message_id")
+        if isinstance(value, int):
+            return value
+    return None
+
+
+def _resolve_ref_source(source: str, ctx) -> object:
+    prefix, _, rest = source.partition(".")
+    if prefix == "event":
+        event = ctx.event or {}
+        if rest not in event:
+            raise _RefError(REASON_DIRECTIVE_REF_UNAVAILABLE)
+        value = event.get(rest)
+        if value is None:
+            raise _RefError(REASON_DIRECTIVE_REF_UNAVAILABLE)
+        number = _int_or_none(value)
+        if number is None:
+            raise _RefError(REASON_DIRECTIVE_REF_UNAVAILABLE)
+        if rest == "chat_id" and ctx.chat_id is not None \
+                and int(number) != int(ctx.chat_id):
+            raise _RefError(REASON_DIRECTIVE_REF_CHAT_MISMATCH)
+        return number
+    if prefix == "directive":
+        if rest == "id":
+            return ctx.directive_id
+        if rest == "chat_id":
+            if ctx.directive_chat_id is None:
+                raise _RefError(REASON_DIRECTIVE_REF_UNAVAILABLE)
+            if ctx.chat_id is not None \
+                    and int(ctx.directive_chat_id) != int(ctx.chat_id):
+                raise _RefError(REASON_DIRECTIVE_REF_CHAT_MISMATCH)
+            return int(ctx.directive_chat_id)
+        if rest == "order_id":
+            if not ctx.order_id:
+                raise _RefError(REASON_DIRECTIVE_REF_UNAVAILABLE)
+            return str(ctx.order_id)
+        if rest == "expires_at":
+            if ctx.expires_at is None:
+                raise _RefError(REASON_DIRECTIVE_REF_UNAVAILABLE)
+            return int(ctx.expires_at)
+        raise _RefError(REASON_DIRECTIVE_REF_INVALID)
+    if prefix == "targets":
+        value = (ctx.targets or {}).get(rest)
+        number = _int_or_none(value)
+        if number is None:
+            raise _RefError(REASON_DIRECTIVE_REF_UNAVAILABLE)
+        return number
+    if prefix == "steps":
+        index_text, _, field = rest.partition(".")
+        index = _int_or_none(index_text)
+        record = (ctx.step_results or {}).get(index)
+        if not isinstance(record, Mapping) or field not in record:
+            raise _RefError(REASON_DIRECTIVE_REF_UNAVAILABLE)
+        value = record.get(field)
+        if value is None:
+            raise _RefError(REASON_DIRECTIVE_REF_UNAVAILABLE)
+        if field in ("ok",):
+            return bool(value)
+        if field == "message_id":
+            number = _int_or_none(value)
+            if number is None:
+                raise _RefError(REASON_DIRECTIVE_REF_UNAVAILABLE)
+            return number
+        return value
+    raise _RefError(REASON_DIRECTIVE_REF_INVALID)
+
+
+def resolve_step_value(value, ctx):
+    """Resolve typed ``$ref`` values (whole value only, recursively)."""
+    source = _ref_source(value)
+    if source == "<invalid>":
+        raise _RefError(REASON_DIRECTIVE_REF_INVALID)
+    if source is not None:
+        return _resolve_ref_source(source, ctx)
+    if isinstance(value, Mapping):
+        return {key: resolve_step_value(item, ctx)
+                for key, item in value.items()}
+    if isinstance(value, list):
+        return [resolve_step_value(item, ctx) for item in value]
+    if isinstance(value, tuple):
+        return [resolve_step_value(item, ctx) for item in value]
+    return value
+
+
+def _resolved_str(value, ctx) -> str:
+    resolved = resolve_step_value(value, ctx)
+    if not isinstance(resolved, str) or not resolved.strip():
+        raise _RefError(REASON_DIRECTIVE_REF_INVALID)
+    return resolved
+
+
+def _resolved_int(value, ctx) -> int | None:
+    if value is None:
+        return None
+    resolved = resolve_step_value(value, ctx)
+    number = _int_or_none(resolved)
+    if number is None:
+        raise _RefError(REASON_DIRECTIVE_REF_INVALID)
+    return number
+
+
+class _GatedLoopRouter:
+    """Proxy over the existing ToolRouter for one ``loop`` step.
+
+    Every dispatch re-checks the durable guards the runner already uses
+    (scope stop, managed-action gate, grant generation) plus the directive
+    expiry. ``assert_live`` applies the same checks to the loop's final
+    delivery, which is an external effect too. It never authorizes anything
+    by itself.
+    """
+
+    def __init__(self, inner, *, db, action_ref: str, scope_key: str,
+                 grant_id: str, grant_generation: int,
+                 expires_at: int | None, directive_id: str = "",
+                 directive_generation: int = 0, directive_revision: int = 0,
+                 declared_tools=frozenset(), now_fn=None):
+        self._inner = inner
+        self._db = db
+        self._action_ref = action_ref
+        self._scope_key = scope_key
+        self._grant_id = grant_id
+        self._grant_generation = int(grant_generation or 0)
+        self._expires_at = expires_at
+        self._directive_id = directive_id
+        self._directive_generation = int(directive_generation or 0)
+        self._directive_revision = int(directive_revision or 0)
+        self._declared_tools = frozenset(
+            str(name) for name in (declared_tools or ()))
+        self._now = now_fn or time.time
+
+    async def _check_live(self) -> None:
+        """Raise ``_LoopBlocked`` unless the directive/grant is still live."""
+        if self._expires_at is not None \
+                and self._now() >= int(self._expires_at):
+            raise _LoopBlocked("expired")
+        if self._db is None:
+            raise _LoopBlocked(REASON_LOOP_GATE_UNAVAILABLE)
+        try:
+            current = await get_directive(self._db, self._directive_id)
+        except Exception:
+            raise _LoopBlocked(REASON_LOOP_GATE_UNAVAILABLE)
+        if current is None or current.state != STATE_ACTIVE \
+                or int(current.generation) != self._directive_generation \
+                or int(current.revision) != self._directive_revision:
+            # Cancel/pause/edit/stop committed while the loop was running.
+            raise _LoopBlocked("directive_changed")
+        if current.expires_at is not None \
+                and self._now() >= int(current.expires_at):
+            raise _LoopBlocked("expired")
+        try:
+            if await _grants.is_stopped(self._db, self._scope_key):
+                raise _LoopBlocked("emergency_stop")
+            gate_ok, reason = await _grants.managed_action_gate(
+                self._db, self._action_ref, scope_key=self._scope_key)
+        except _LoopBlocked:
+            raise
+        except Exception:
+            raise _LoopBlocked(REASON_LOOP_GATE_UNAVAILABLE)
+        if not gate_ok:
+            raise _LoopBlocked(str(reason or "emergency_stop"))
+        try:
+            grant_ok, reason = await _grants.check_generation(
+                self._db, self._grant_id, self._grant_generation,
+                now=self._now())
+        except Exception:
+            raise _LoopBlocked(REASON_LOOP_GATE_UNAVAILABLE)
+        if not grant_ok:
+            raise _LoopBlocked(str(reason or "grant_unavailable"))
+
+    async def assert_live(self) -> None:
+        """Pre-delivery gate for the loop's own final message.
+
+        The last LLM generation can outlive a cancel/stop; the final send is a
+        real external effect and must use the same durable checks as an inner
+        dispatch, not just the ones made before the generation started.
+        """
+        await self._check_live()
+
+    async def dispatch(self, name, arguments, ctx):
+        if str(name) not in self._declared_tools:
+            # The plan chose the tool surface; an injected/hallucinated call
+            # must not expand it. This is not an artificial step limit.
+            raise _LoopBlocked(REASON_LOOP_TOOL_FORBIDDEN)
+        await self._check_live()
+        return await self._inner.dispatch(name, arguments, ctx)
+
+
+def _loop_data_block(ctx) -> str:
+    """User-role data facts for a loop (ids/results only, never prompts)."""
+    lines: list[str] = []
+    if isinstance(ctx.event, Mapping) and ctx.event:
+        facts = []
+        for key in ("chat_id", "user_id", "message_id"):
+            value = _int_or_none(ctx.event.get(key))
+            if value is not None:
+                facts.append("%s=%s" % (key, value))
+        if facts:
+            lines.append("Событие: " + ", ".join(facts))
+    for index in sorted((ctx.step_results or {})):
+        record = ctx.step_results[index]
+        if not isinstance(record, Mapping):
+            continue
+        parts = []
+        if record.get("tool"):
+            parts.append(f"tool={record.get('tool')}")
+        if isinstance(record.get("output"), str) and record["output"]:
+            parts.append("output=" + record["output"])
+        if isinstance(record.get("text"), str) and record["text"]:
+            parts.append("text=" + record["text"])
+        number = _int_or_none(record.get("message_id"))
+        if number is not None:
+            parts.append(f"message_id={number}")
+        if "ok" in record:
+            parts.append(f"ok={bool(record.get('ok'))}")
+        if parts:
+            lines.append(f"Шаг {index}: " + "; ".join(parts))
+    return "\n".join(lines)
+
+
+def build_tool_executor(tool_router, bot, *, sender=None, db=None, llm=None,
+                        overrides=None, now_fn=None) -> Executor:
     """Build the production step executor over the existing ToolRouter.
 
     Tool steps dispatch through the same policy/grant hook as any other tool
     call (``authorization_ref`` is the directive grant). Delivery steps use
     the supplied server-side sender; the directive text is data, never a
-    system prompt.
+    system prompt. ``behavior`` uses the existing chat-params personality
+    overlay and ``loop`` the existing ``tool_loop.chat_with_tools``; both are
+    optional dependencies and fail honestly when not wired.
     """
 
     async def _execute(step, ctx) -> dict:
         action = str(step.get("action") or "tool")
         if action == "noop":
-            return {"ok": True, "result": {"noop": True}}
+            return {"ok": True, "result": {"noop": True, "ok": True}}
         if action == "deliver":
-            text = str(step.get("text") or "")
-            if not text.strip():
-                return {"ok": False,
-                        "reason": REASON_DIRECTIVE_STEP_INVALID}
+            try:
+                text = _resolved_str(step.get("text"), ctx)
+                reply_to = _resolved_int(step.get("reply_to"), ctx)
+            except _RefError as exc:
+                return {"ok": False, "reason": exc.reason}
             if sender is None:
                 return {"ok": False,
                         "reason": REASON_DIRECTIVE_DELIVERY_UNAVAILABLE}
             if ctx.chat_id is None:
                 return {"ok": False,
                         "reason": REASON_DIRECTIVE_DELIVERY_UNAVAILABLE}
-            reply_to = _int_or_none(step.get("reply_to"))
             if reply_to is None:
                 # The plan's confirmed reply target is the fallback; an
                 # addressed participant is not silently dropped.
@@ -2188,14 +2822,28 @@ def build_tool_executor(tool_router, bot, *, sender=None) -> Executor:
                 return {"ok": False, "reason": "delivery_failed"}
             if not sent:
                 return {"ok": False, "reason": "delivery_failed"}
-            return {"ok": True, "delivered": True,
-                    "result": {"delivered": True}}
+            message_id = _message_id_of(sent)
+            result = {"delivered": True, "message_id": message_id,
+                      "text": text, "ok": True}
+            return {"ok": True, "delivered": True, "result": result}
+        if action == "behavior":
+            return await _execute_behavior(
+                step, ctx, overrides=overrides, now_fn=now_fn)
+        if action == "loop":
+            return await _execute_loop(
+                step, ctx, tool_router=tool_router, bot=bot, llm=llm,
+                sender=sender, db=db, now_fn=now_fn)
         if action != "tool":
             return {"ok": False,
                     "reason": REASON_DIRECTIVE_STEP_INVALID}
         tool = str(step.get("tool") or "").strip()
         if not tool:
             return {"ok": False, "reason": REASON_DIRECTIVE_STEP_INVALID}
+        try:
+            arguments = resolve_step_value(
+                dict(step.get("arguments") or {}), ctx)
+        except _RefError as exc:
+            return {"ok": False, "reason": exc.reason}
         try:
             from services.tool_router import ToolContext
             # The directive's source text is the owner's real instruction; it
@@ -2207,7 +2855,7 @@ def build_tool_executor(tool_router, bot, *, sender=None) -> Executor:
                 user_id=ctx.owner_user_id,
                 authorization_ref=ctx.grant_id)
             output = await tool_router.dispatch(
-                tool, dict(step.get("arguments") or {}), tool_ctx)
+                tool, arguments, tool_ctx)
         except Exception:
             logger.warning(
                 "[managed-directives] tool step failed | directive=%s | "
@@ -2215,12 +2863,233 @@ def build_tool_executor(tool_router, bot, *, sender=None) -> Executor:
                 exc_info=True)
             return {"ok": False, "reason": "tool_error"}
         ok = not (isinstance(output, str) and output.startswith("ОШИБКА"))
+        message_id = None
+        receipt = getattr(tool_ctx, "action_delivery_receipt", None)
+        if isinstance(receipt, Mapping):
+            message_id = _int_or_none(receipt.get("tg_message_id"))
         return {"ok": ok,
                 "result": {"tool": tool,
-                           "output": (output or "")[:500]},
+                           "output": (output or "")[:500],
+                           "message_id": message_id,
+                           "ok": ok},
                 "reason": "" if ok else "tool_error"}
 
     return _execute
+
+
+async def _execute_behavior(step, ctx, *, overrides, now_fn=None) -> dict:
+    """Set/clear the existing chat- or participant-scoped personality overlay."""
+    if overrides is None:
+        return {"ok": False, "reason": REASON_BEHAVIOR_UNAVAILABLE}
+    if ctx.chat_id is None:
+        return {"ok": False, "reason": REASON_BEHAVIOR_CHAT_REQUIRED}
+    mode = str(step.get("mode") or "set")
+    chat_id = int(ctx.chat_id)
+    try:
+        target_user_id = _resolved_int(step.get("target_user_id"), ctx)
+    except _RefError as exc:
+        return {"ok": False, "reason": exc.reason}
+    if target_user_id is not None \
+            and target_user_id != _int_or_none(
+                (ctx.targets or {}).get("addressed_user_id")) \
+            and str(_ref_source(step.get("target_user_id")) or "") \
+            != "event.user_id":
+        # The participant must be the plan's addressed user (or the actual
+        # event author); an arbitrary id is a cross-participant escalation.
+        return {"ok": False, "reason": REASON_BEHAVIOR_TARGET_DENIED}
+    has_user_api = (hasattr(overrides, "get_for_user")
+                    and hasattr(overrides, "apply_for_user")
+                    and hasattr(overrides, "clear_for_user"))
+    if target_user_id is not None and not has_user_api:
+        # Never apply an addressed behavior to the whole chat.
+        return {"ok": False, "reason": REASON_BEHAVIOR_SCOPE_UNAVAILABLE}
+
+    async def _get():
+        if target_user_id is not None:
+            return await overrides.get_for_user(chat_id, target_user_id)
+        return await overrides.get(chat_id)
+
+    if mode == "clear":
+        try:
+            if target_user_id is not None:
+                await overrides.clear_for_user(
+                    chat_id, target_user_id, order_id=ctx.order_id or "",
+                    directive_id=ctx.directive_id)
+            else:
+                await overrides.clear(
+                    chat_id, order_id=ctx.order_id or "",
+                    directive_id=ctx.directive_id)
+        except Exception:
+            logger.warning(
+                "[managed-directives] behavior clear failed | directive=%s",
+                ctx.directive_id, exc_info=True)
+            return {"ok": False,
+                    "reason": REASON_BEHAVIOR_STORE_UNAVAILABLE}
+        return {"ok": True, "result": {"behavior": "clear",
+                                       "target_user_id": target_user_id,
+                                       "ok": True}}
+    try:
+        text = _resolved_str(step.get("text"), ctx)
+        step_expires = _resolved_int(step.get("expires_at"), ctx)
+    except _RefError as exc:
+        return {"ok": False, "reason": exc.reason}
+    bounds = [value for value in (step_expires, ctx.expires_at)
+              if value is not None]
+    if not bounds:
+        return {"ok": False, "reason": REASON_BEHAVIOR_EXPIRY_REQUIRED}
+    expires_at = min(int(value) for value in bounds)
+    now = (now_fn or time.time)()
+    if expires_at <= now:
+        return {"ok": False, "reason": REASON_BEHAVIOR_EXPIRED}
+    try:
+        from services.shop_personality_session import (
+            active_personality, build_override)
+        current = await _get()
+        active = active_personality(current, now=now)
+        if active is not None:
+            other = str(active.get("directive_id") or "")
+            other_order = str(active.get("order_id") or "")
+            ours = (other == ctx.directive_id) or (
+                not other and other_order
+                and other_order == str(ctx.order_id or ""))
+            if not ours:
+                # Never silently replace another active paid personality or
+                # behavior overlay in the same resolution scope.
+                return {"ok": False, "reason": REASON_BEHAVIOR_CONFLICT}
+        document = build_override(
+            order_id=ctx.order_id or "",
+            directive_id=ctx.directive_id,
+            core_text=text,
+            expires_at=expires_at,
+            revision=ctx.revision,
+            chat_id=chat_id)
+        document["source"] = "managed_directive_behavior"
+        if target_user_id is not None:
+            document["target_user_id"] = int(target_user_id)
+            applied = await overrides.apply_for_user(
+                chat_id, target_user_id, document)
+        else:
+            applied = await overrides.apply(chat_id, document)
+        if not applied:
+            return {"ok": False,
+                    "reason": REASON_BEHAVIOR_STORE_UNAVAILABLE}
+    except Exception:
+        logger.warning(
+            "[managed-directives] behavior set failed | directive=%s",
+            ctx.directive_id, exc_info=True)
+        return {"ok": False, "reason": REASON_BEHAVIOR_STORE_UNAVAILABLE}
+    return {"ok": True, "result": {"behavior": "set",
+                                   "expires_at": int(expires_at),
+                                   "target_user_id": target_user_id,
+                                   "ok": True}}
+
+
+async def _execute_loop(step, ctx, *, tool_router, bot, llm, sender,
+                        db=None, now_fn=None) -> dict:
+    """Run the existing tool loop under a gated proxy and deliver once."""
+    if llm is None or tool_router is None:
+        return {"ok": False, "reason": REASON_LOOP_UNAVAILABLE}
+    goal = str(step.get("goal") or "")
+    declared = [str(name) for name in step.get("tools") or ()]
+    if not goal.strip() or not declared:
+        return {"ok": False, "reason": REASON_DIRECTIVE_STEP_INVALID}
+    try:
+        from services import tool_schemas
+        image_on = False
+        try:
+            from services import image_generation
+            image_on = bool(await image_generation.resolve_module_enabled(
+                ctx.chat_id))
+        except Exception:
+            image_on = False
+        schemas = await tool_schemas.active_tools_for_chat(
+            ctx.chat_id, image_generation_enabled=image_on)
+    except Exception:
+        logger.warning("[managed-directives] loop tool catalogue failed | "
+                       "directive=%s", ctx.directive_id, exc_info=True)
+        return {"ok": False, "reason": REASON_LOOP_TOOLS_UNAVAILABLE}
+    announced = {}
+    safe_names = set(safe_loop_tool_names(schemas))
+    for entry in schemas or ():
+        function = entry.get("function") if isinstance(entry, Mapping) \
+            else None
+        if not isinstance(function, Mapping):
+            continue
+        name = str(function.get("name") or "")
+        if name:
+            announced[name] = entry
+    if any(name not in safe_names or name not in announced
+           for name in declared):
+        return {"ok": False, "reason": REASON_LOOP_TOOL_FORBIDDEN}
+    tools = [announced[name] for name in declared]
+    data = _loop_data_block(ctx)
+    content = goal if not data else (goal + "\n\nДанные:\n" + data)
+    messages = [{"role": "user", "content": content}]
+    try:
+        from services.tool_loop import chat_with_tools
+        from services.tool_router import ToolContext
+    except Exception:
+        return {"ok": False, "reason": REASON_LOOP_UNAVAILABLE}
+    loop_ctx = ToolContext(
+        ctx.chat_id, ctx.source_text, bot=bot, user_id=ctx.owner_user_id,
+        authorization_ref=ctx.grant_id,
+        reply_to_message_id=_int_or_none(
+            (ctx.targets or {}).get("reply_to_message_id")))
+    proxy = _GatedLoopRouter(
+        tool_router, db=db, action_ref=(ctx.action_ref or ctx.action_key),
+        scope_key=ctx.scope_key, grant_id=ctx.grant_id,
+        grant_generation=ctx.grant_generation, expires_at=ctx.expires_at,
+        directive_id=ctx.directive_id,
+        directive_generation=ctx.directive_generation,
+        directive_revision=ctx.directive_revision,
+        declared_tools=frozenset(declared), now_fn=now_fn)
+    try:
+        result = await chat_with_tools(
+            llm, messages, tools=tools, router=proxy, ctx=loop_ctx,
+            chat_id=ctx.chat_id, module="shop_task",
+            correlation_id=ctx.action_key)
+    except _LoopBlocked as exc:
+        return {"ok": False, "reason": exc.reason}
+    except Exception:
+        logger.warning("[managed-directives] loop failed | directive=%s | "
+                       "step=%s", ctx.directive_id, ctx.step_index,
+                       exc_info=True)
+        return {"ok": False, "reason": REASON_LOOP_FAILED}
+    text = str(result or "").strip()
+    if not text:
+        return {"ok": False, "reason": REASON_LOOP_EMPTY}
+    if sender is None or ctx.chat_id is None:
+        return {"ok": False,
+                "reason": REASON_DIRECTIVE_DELIVERY_UNAVAILABLE}
+    reply_to = _int_or_none((ctx.targets or {}).get("reply_to_message_id"))
+    if reply_to is None:
+        receipt = getattr(loop_ctx, "action_delivery_receipt", None)
+        if isinstance(receipt, Mapping):
+            reply_to = _int_or_none(receipt.get("tg_message_id"))
+    # The final text is a real external effect. The last LLM generation can
+    # outlive a cancel/stop, so re-check the same durable guards the router
+    # uses before the send; a stale generation never publishes.
+    try:
+        await proxy.assert_live()
+    except _LoopBlocked as exc:
+        logger.warning(
+            "[managed-directives] loop final delivery blocked | "
+            "directive=%s | step=%s | reason=%s", ctx.directive_id,
+            ctx.step_index, exc.reason)
+        return {"ok": False, "reason": REASON_LOOP_DELIVERY_BLOCKED}
+    try:
+        sent = await sender(int(ctx.chat_id), text, reply_to)
+    except Exception:
+        logger.warning("[managed-directives] loop delivery failed | "
+                       "directive=%s", ctx.directive_id, exc_info=True)
+        return {"ok": False, "reason": "delivery_failed"}
+    if not sent:
+        return {"ok": False, "reason": "delivery_failed"}
+    message_id = _message_id_of(sent)
+    return {"ok": True, "delivered": True,
+            "result": {"tool": "loop", "output": text[:500],
+                       "text": text, "message_id": message_id,
+                       "ok": True}}
 
 
 # ── runner ────────────────────────────────────────────────────────────────
@@ -2350,6 +3219,7 @@ class DirectiveRunner:
                                       reason_code="expired")
         effective_chat = directive.chat_id
         event_key = None
+        pending_event = None
         if directive.trigger.get("kind") == TRIGGER_EVENT:
             pending_event = await _next_pending_event(
                 self.db, directive_id, revision=directive.revision)
@@ -2609,8 +3479,19 @@ class DirectiveRunner:
                 scope_key=effective_scope, chat_id=effective_chat,
                 owner_user_id=directive.owner_user_id,
                 grant_id=directive.grant_id, action_key=action_key,
+                action_ref=action_ref,
                 targets=dict(directive.targets),
-                source_text=directive.source_text)
+                source_text=directive.source_text,
+                event=_event_projection(pending_event),
+                step_results=await _prior_step_results(
+                    self.db, directive_id, revision=directive.revision,
+                    occurrence=occurrence, before_index=step_index),
+                order_id=str(directive.order_id or ""),
+                directive_chat_id=directive.chat_id,
+                expires_at=directive.expires_at,
+                grant_generation=directive.grant_generation,
+                directive_generation=directive.generation,
+                directive_revision=directive.revision)
             try:
                 outcome = await self.executor(step, ctx)
                 if not isinstance(outcome, Mapping):
@@ -2887,6 +3768,17 @@ __all__ = [
     "REASON_DIRECTIVE_STEP_OUTCOME_UNKNOWN",
     "REASON_DIRECTIVE_DELIVERY_UNAVAILABLE", "REASON_DIRECTIVE_EVENT_INVALID",
     "REASON_DIRECTIVE_NO_DUE", "DirectiveStoreUnavailable",
+    "REASON_DIRECTIVE_REF_INVALID", "REASON_DIRECTIVE_REF_UNAVAILABLE",
+    "REASON_DIRECTIVE_REF_CHAT_MISMATCH", "REASON_BEHAVIOR_UNAVAILABLE",
+    "REASON_BEHAVIOR_CHAT_REQUIRED", "REASON_BEHAVIOR_EXPIRY_REQUIRED",
+    "REASON_BEHAVIOR_EXPIRED", "REASON_BEHAVIOR_CONFLICT",
+    "REASON_BEHAVIOR_STORE_UNAVAILABLE", "REASON_LOOP_UNAVAILABLE",
+    "REASON_BEHAVIOR_SCOPE_UNAVAILABLE", "REASON_BEHAVIOR_TARGET_DENIED",
+    "REASON_LOOP_TOOL_FORBIDDEN", "REASON_LOOP_TOOLS_UNAVAILABLE",
+    "REASON_LOOP_GATE_UNAVAILABLE", "REASON_LOOP_FAILED",
+    "REASON_LOOP_EMPTY", "REASON_LOOP_DELIVERY_BLOCKED", "REF_KEY", "LOOP_FORBIDDEN_AUTH_CLASSES",
+    "LOOP_FORBIDDEN_TOOLS", "is_safe_loop_tool", "safe_loop_tool_names",
+    "resolve_step_value",
     "ManagedDirective", "DirectiveResult", "DirectiveRunResult",
     "EventNotifyResult", "DirectiveStepContext", "init_schema",
     "get_directive", "create_directive", "update_directive",
@@ -2896,5 +3788,5 @@ __all__ = [
     "claim_due", "claim_step", "complete_step", "event_matches",
     "notify_event", "build_tool_executor", "DirectiveRunner",
     "start_scheduler", "stop_scheduler", "scheduler_running",
-    "recover_orphan_jobs", "prune_event_dedup",
+    "recover_orphan_jobs", "prune_event_dedup", "behavior_targets",
 ]

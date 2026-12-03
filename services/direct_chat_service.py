@@ -7029,6 +7029,7 @@ class DirectChatService:
                     await self._compose_speech_system(
                         chat_id=chat_id, writer="tool_phase",
                         run_id=correlation_id,
+                        speaker_user_id=(int(user_id) or None),
                         base_prompt=_system_prompt_base,
                         base_key="prompts.direct_chat_system_prompt",
                         base_default=CHAT_SYSTEM_PROMPT,
@@ -7921,6 +7922,7 @@ class DirectChatService:
                         chat_id, query, temperature=temperature,
                         primary_prepared=_delivery.get("primary"),
                         correlation_id=correlation_id,
+                        speaker_user_id=(int(user_id) or None),
                         character_block=character_block,
                         style_directives=style_directives,
                         numeric_contract=numeric_contract,
@@ -11113,6 +11115,7 @@ class DirectChatService:
                                      context_representation: str = "",
                                      speech_projection=None,
                                      self_correction=None,
+                                     speaker_user_id: int | None = None,
                                      ):
         """Собрать system речевого пути через ЕДИНЫЙ композер (SOUL-1 W2 §4).
 
@@ -11138,7 +11141,8 @@ class DirectChatService:
             context_text=context_text, user_parts=user_parts,
             context_representation=context_representation,
             speech_projection=speech_projection,
-            self_correction=self_correction)
+            self_correction=self_correction,
+            speaker_user_id=speaker_user_id)
 
     async def _l2_write_answer(self, *args, **kwargs):
         """Рантайм-сборка ответа бота (системный потребитель).
@@ -11175,7 +11179,8 @@ class DirectChatService:
             primary_prepared=None,
                                max_tokens=None, diag_out: dict | None = None,
                                history_assembly_block: str = "",
-                               speech=None
+                               speech=None,
+                               speaker_user_id: int | None = None,
                                ) -> tuple[str, str] | None:
         """ASAP 7 (F1, §1.2) + v6 D04 (§18C.4): L2 WRITER —
         Вербализатор-канал на ВСЕХ Direct-путях. Тот же prompt-канал/
@@ -11264,6 +11269,7 @@ class DirectChatService:
         if _c_on:
             verbalizer_system, _c_manifest = await self._compose_speech_system(
                 chat_id=chat_id, writer=writer, run_id=correlation_id,
+                speaker_user_id=speaker_user_id,
                 base_prompt=verbalizer_template,
                 base_key="prompts.direct_chat_verbalizer_system_prompt",
                 base_default=DIRECT_VERBALIZER_SYSTEM_PROMPT,

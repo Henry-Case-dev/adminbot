@@ -28,6 +28,14 @@ from typing import Any, Mapping
 #: ``prompts.*`` / ``character.*`` / ``style.*`` guarded namespaces.
 PERSONALITY_OVERRIDE_KEY = "shop.personality"
 
+#: Participant-scoped behaviour lives under its own override key so several
+#: speakers can have independent overlays without overwriting the chat one.
+PERSONALITY_USER_KEY_PREFIX = "shop.personality.user:"
+
+
+def personality_user_key(user_id: int) -> str:
+    return f"{PERSONALITY_USER_KEY_PREFIX}{int(user_id)}"
+
 #: Closed set of overlay status values.
 STATUS_ACTIVE = "active"
 STATUS_CLEARED = "cleared"
@@ -102,6 +110,8 @@ def build_override(*, order_id: str, directive_id: str, core_text: str,
 
 __all__ = [
     "PERSONALITY_OVERRIDE_KEY",
+    "PERSONALITY_USER_KEY_PREFIX",
+    "personality_user_key",
     "STATUS_ACTIVE",
     "STATUS_CLEARED",
     "active_personality",

@@ -189,9 +189,9 @@ def test_factory_fingerprint_and_labels_after_p0_changes():
     # расходился: 10efa51a8dae vs bd06a8a1a782).
     # SHOP-EXEC (2.58.297): зарегистрирован блок shop.task_plan
     # (SHOP_TASK_PLAN_SYSTEM_PROMPT) и shop.moderation.intent →
-    # FACTORY_SET 627eb2221061; SHOP-NATURAL-PURCHASE-01 →
-    # dd1012fccc71 (+shop.natural_purchase.intent).
-    assert pr.FACTORY_SET_SHA256_12 == "dd1012fccc71"
+    # FACTORY_SET 627eb2221061; SHOP-NATURAL-PURCHASE-01 → dd1012fccc71;
+    # SHOP-AGENTIC merged: expanded shop.task_plan -> pin recomputed.
+    assert pr.FACTORY_SET_SHA256_12 == "85b74669f5ab"
     # Пин — литерал (сторожевая функция): он обязан совпадать с фактической
     # печатью набора, иначе будущая неучтённая правка канона пройдёт молча.
     assert pr.FACTORY_SET_SHA256_12 == pr.factory_set_fingerprint()

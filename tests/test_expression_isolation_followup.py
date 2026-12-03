@@ -235,9 +235,10 @@ def test_fingerprint_constant_matches_recomputed_registry():
     # печать 8e6536a6226d) → 25c48d093c8e; прочие каноны байт-в-байт.
     # SHOP-EXEC (2.58.297): +shop.task_plan (SHOP_TASK_PLAN_SYSTEM_PROMPT)
     # → 96668e984f63, затем 627eb2221061 (2.58.297 assembly:
-    # +shop.moderation.intent); SHOP-NATURAL-PURCHASE-01 →
-    # dd1012fccc71 (+shop.natural_purchase.intent); прочие каноны байт-в-байт.
-    assert pr.FACTORY_SET_SHA256_12 == "dd1012fccc71"
+    # +shop.moderation.intent); SHOP-NATURAL-PURCHASE-01 → dd1012fccc71
+    # (+shop.natural_purchase.intent); SHOP-AGENTIC merged: expanded
+    # shop.task_plan (triggers, behavior/loop, $ref) -> pin recomputed.
+    assert pr.FACTORY_SET_SHA256_12 == "85b74669f5ab"
     # Пин — литерал сторожевой функции; вторая проверка сверяет его с
     # фактической печатью набора (неучтённая правка канона не пройдёт молча).
     assert pr.FACTORY_SET_SHA256_12 == pr.factory_set_fingerprint()

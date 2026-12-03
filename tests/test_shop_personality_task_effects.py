@@ -630,6 +630,40 @@ async def test_task_one_off_multi_step_delayed_and_addressed_execute(tmp_path):
 
 
 @pytest.mark.asyncio
+async def test_ten_step_sequence_is_generic_sender_receipts(tmp_path):
+    """A01 in-process: a ten-message plan is data, not a count handler.
+
+    The same real order/store/directive chain runs ten ``deliver`` steps; the
+    server never recognizes numerals or a scenario, it only iterates the
+    frozen plan. Each send returns a real receipt the later steps could ref.
+    """
+    stack = await Stack(tmp_path).init()
+    steps = [{"action": "deliver", "text": str(number)}
+             for number in range(1, 11)]
+    plan = _task_plan(
+        steps=steps, trigger={"kind": "at",
+                              "at": int(NOW.timestamp()) + 60})
+    order, grant, ref = await _make_task(stack, plan)
+    sent: list[tuple] = []
+
+    async def sender(chat_id, text, reply_to):
+        sent.append((int(chat_id), text, reply_to))
+        return 10_000 + len(sent)
+
+    executor = managed_directives.build_tool_executor(
+        None, None, sender=sender)
+    result = await managed_directives.DirectiveRunner(
+        stack.db, executor=executor, worker_id="ten").run_due(
+        now=NOW.timestamp() + 61)
+    assert result and result[0].steps_run == 10
+    assert [text for _chat, text, _reply in sent] == [
+        str(number) for number in range(1, 11)]
+    directive = await managed_directives.get_directive(
+        stack.db, _directive_id(ref))
+    assert directive is not None and directive.state == "completed"
+
+
+@pytest.mark.asyncio
 async def test_task_periodic_and_event_triggers_execute(tmp_path):
     stack = await Stack(tmp_path).init()
     periodic = _task_plan(

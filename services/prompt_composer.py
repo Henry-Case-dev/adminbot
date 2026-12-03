@@ -806,7 +806,8 @@ def _document_layers(raw_global: Any, raw_chat: Any) -> tuple[dict | None,
     return None, "default"
 
 
-async def resolve_core_ref(chat_id: int) -> CoreRef:
+async def resolve_core_ref(chat_id: int, *,
+                           speaker_user_id: int | None = None) -> CoreRef:
     """Снимок Personality Core на ход (§2.1). Никогда не бросает.
 
     Документ владельца — ``character.core`` (chat → global). Если документа
@@ -841,10 +842,19 @@ async def resolve_core_ref(chat_id: int) -> CoreRef:
             PERSONALITY_OVERRIDE_KEY,
             active_personality,
             core_text_of,
+            personality_user_key,
         )
-        raw_temporary = await _chat_override(
-            int(chat_id), PERSONALITY_OVERRIDE_KEY)
-        temporary = active_personality(raw_temporary)
+        temporary = None
+        if speaker_user_id is not None:
+            # A participant-scoped behavior applies only while answering that
+            # speaker; it never changes the chat-wide Core.
+            raw_user = await _chat_override(
+                int(chat_id), personality_user_key(speaker_user_id))
+            temporary = active_personality(raw_user)
+        if temporary is None:
+            raw_temporary = await _chat_override(
+                int(chat_id), PERSONALITY_OVERRIDE_KEY)
+            temporary = active_personality(raw_temporary)
         if temporary is not None:
             text = core_text_of(temporary)
             if text.strip():
@@ -1068,6 +1078,7 @@ async def _compose_speech_system_impl(*, chat_id: int, writer: str,
                                 context_representation: str = "",
                                 speech_projection=None,
                                 self_correction=None,
+                                speaker_user_id: int | None = None,
                                 ) -> tuple[str, PromptManifest | None]:
     """ЕДИНАЯ точка сборки речевого system для любого публичного Writer'а.
 
@@ -1101,7 +1112,8 @@ async def _compose_speech_system_impl(*, chat_id: int, writer: str,
     манифест рядом с ``user_parts``; на system-слои и размер промпта не влияет.
     """
     try:
-        snapshot = await turn_snapshot(chat_id, run_id)
+        snapshot = await turn_snapshot(
+            chat_id, run_id, speaker_user_id=speaker_user_id)
         source = base_source or await resolve_base_source(
             chat_id, base_key, base_default)
         _gates_now = gates or gates_from_config()
@@ -1386,14 +1398,18 @@ def identity_from_text(text: str, *, chat_id: int = 0,
     return pinned if pinned is not None else ref
 
 
-async def turn_snapshot(chat_id: int, run_id: str | None) -> TurnRefs:
+async def turn_snapshot(chat_id: int, run_id: str | None, *,
+                        speaker_user_id: int | None = None) -> TurnRefs:
     """Core/Policy хода: резолв + пин (SOUL-15.5). Никогда не бросает.
 
     Значения читаются ОДИН раз за ход: правка Core/Style Policy в середине
     хода не даёт «половину новых правил» ни в tool-phase, ни в L2 Writer.
+    ``speaker_user_id`` (аддитивно) выбирает participant-scoped Core для
+    ответа конкретному участнику; без него действует прежний chat-скоуп.
     """
     try:
-        core = await resolve_core_ref(chat_id)
+        core = await resolve_core_ref(
+            chat_id, speaker_user_id=speaker_user_id)
     except Exception:          # pragma: no cover — resolve уже fail-open
         core = CoreRef(skip_reason="core_read_error")
     try:
