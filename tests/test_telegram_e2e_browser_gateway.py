@@ -104,7 +104,15 @@ from tools.telegram_e2e.protocol import (
 )
 from tools.telegram_e2e.runner import MessageRecord
 from tools.telegram_e2e.safety import TEST_CHAT_ID, TEST_CHAT_TITLE
-from tools.telegram_e2e.telegram_web import TelegramWebPage
+from tools.telegram_e2e.telegram_web import (
+    ATTACH_BUTTON_SELECTORS,
+    CONFIRM_DIALOG_SELECTORS,
+    MEDIA_CAPTION_SELECTORS,
+    MEDIA_CONFIRM_SELECTORS,
+    MEDIA_EDITOR_SELECTORS,
+    MENU_ITEM_SELECTORS,
+    TelegramWebPage,
+)
 
 
 def _workspace_profile(name: str) -> Path:
@@ -1176,6 +1184,386 @@ async def test_telegram_web_vote_clicks_options_without_guessing():
 
 
 # ---------------------------------------------------------------------------
+# Bounded DOM waits (context menu, media editor, delete confirmation)
+# ---------------------------------------------------------------------------
+
+
+class _WaitNode:
+    def __init__(self, page: "_WaitsPage", *, kind: str, label: str = ""):
+        self.page = page
+        self.kind = kind
+        self.label = label
+
+    async def wait_for(self, **kwargs) -> None:
+        return None
+
+    async def is_visible(self) -> bool:
+        return True
+
+    async def inner_text(self) -> str:
+        return self.label
+
+    async def click(self, **kwargs) -> None:
+        if kwargs.get("button") == "right":
+            self.page.right_clicks += 1
+            if self.page.right_click_raises:
+                raise TimeoutError("overlay intercepts the right click")
+            self.page.menu_open = True
+            return
+        if self.kind == "attach":
+            self.page.attach_clicks += 1
+            self.page.menu_open = True
+        elif self.kind == "menu":
+            self.page.clicks.append(self.label)
+            self.page.confirm_open = True
+        elif self.kind == "confirm":
+            self.page.confirm_clicks += 1
+
+    async def fill(self, text: str) -> None:
+        self.page.captions.append(text)
+
+    async def set_input_files(self, paths) -> None:
+        self.page.uploads.append(tuple(str(path) for path in paths))
+        self.page.editor_open = True
+
+
+class _WaitLocator:
+    def __init__(self, page: "_WaitsPage", selector: str):
+        self.page = page
+        self.selector = selector
+
+    async def count(self) -> int:
+        page = self.page
+        if self.selector.startswith("[data-mid"):
+            return 1
+        if self.selector in MENU_ITEM_SELECTORS:
+            if self.selector == MENU_ITEM_SELECTORS[0]:
+                page.menu_polls += 1
+            if page.menu_open and page.menu_polls > page.menu_after:
+                return len(page.labels)
+            return 0
+        if "input[type=file]" in self.selector:
+            return 1
+        if self.selector in ATTACH_BUTTON_SELECTORS:
+            return 1 if self.page.attach_supported else 0
+        if self.selector in MEDIA_EDITOR_SELECTORS:
+            if self.selector == MEDIA_EDITOR_SELECTORS[0]:
+                page.editor_polls += 1
+            return 1 if page.editor_open and page.editor_polls > page.editor_after else 0
+        if self.selector in MEDIA_CAPTION_SELECTORS:
+            return 1 if page.caption_box else 0
+        if self.selector in MEDIA_CONFIRM_SELECTORS:
+            if self.selector == MEDIA_CONFIRM_SELECTORS[0]:
+                page.confirm_polls += 1
+            return 1 if page.editor_open and page.confirm_polls > page.confirm_after else 0
+        if self.selector in CONFIRM_DIALOG_SELECTORS:
+            if self.selector == CONFIRM_DIALOG_SELECTORS[0]:
+                page.dialog_polls += 1
+            return 1 if page.confirm_open and page.dialog_polls > page.confirm_after else 0
+        return 0
+
+    def nth(self, index: int) -> _WaitNode:
+        page = self.page
+        if self.selector.startswith("[data-mid"):
+            return _WaitNode(page, kind="message")
+        if self.selector in ATTACH_BUTTON_SELECTORS:
+            return _WaitNode(page, kind="attach")
+        if self.selector in MENU_ITEM_SELECTORS:
+            label = page.labels[index] if index < len(page.labels) else ""
+            return _WaitNode(page, kind="menu", label=label)
+        if self.selector in MEDIA_CONFIRM_SELECTORS:
+            return _WaitNode(page, kind="confirm")
+        if self.selector in CONFIRM_DIALOG_SELECTORS:
+            return _WaitNode(page, kind="confirm", label="Delete")
+        if self.selector in MEDIA_CAPTION_SELECTORS:
+            return _WaitNode(page, kind="caption")
+        return _WaitNode(page, kind="other")
+
+    @property
+    def first(self) -> _WaitNode:
+        if "input[type=file]" in self.selector:
+            return _WaitNode(self.page, kind="file")
+        return self.nth(0)
+
+
+class _WaitsPage:
+    """DOM fake where controls appear after a bounded number of polls."""
+
+    def __init__(
+        self,
+        *,
+        labels: tuple[str, ...] = ("Reply",),
+        menu_after: int = 0,
+        right_click_raises: bool = False,
+        editor_after: int = 0,
+        confirm_after: int = 0,
+        caption_box: bool = True,
+        attach_supported: bool = False,
+    ):
+        self.url = "https://web.telegram.org/a/"
+        self.labels = list(labels)
+        self.menu_after = menu_after
+        self.right_click_raises = right_click_raises
+        self.editor_after = editor_after
+        self.confirm_after = confirm_after
+        self.caption_box = caption_box
+        self.attach_supported = attach_supported
+        self.menu_open = False
+        self.editor_open = False
+        self.confirm_open = False
+        self.menu_polls = 0
+        self.editor_polls = 0
+        self.confirm_polls = 0
+        self.dialog_polls = 0
+        self.attach_clicks = 0
+        self.right_clicks = 0
+        self.clicks: list[str] = []
+        self.uploads: list[tuple[str, ...]] = []
+        self.captions: list[str] = []
+        self.confirm_clicks = 0
+
+    def locator(self, selector: str) -> _WaitLocator:
+        return _WaitLocator(self, selector)
+
+
+@pytest.mark.asyncio
+async def test_telegram_web_reply_waits_for_the_context_menu():
+    page = _WaitsPage(labels=("Reply\nCtrl+Down", "Edit"), menu_after=2)
+    adapter = TelegramWebPage(page, timeout_ms=2000)
+    await adapter.start_reply(10)
+
+    assert page.right_clicks == 1
+    # The shortcut suffix must not prevent the Reply item from being matched.
+    assert page.clicks == ["Reply\nCtrl+Down"]
+    assert "Edit" not in page.clicks
+    # The old one-shot lookup failed on the first frame; the bounded wait
+    # polled the menu until Telegram Web rendered it.
+    assert page.menu_polls >= 3
+
+
+@pytest.mark.asyncio
+async def test_telegram_web_reply_menu_timeout_is_typed_and_bounded():
+    page = _WaitsPage(labels=(), menu_after=0)
+    adapter = TelegramWebPage(page, timeout_ms=80)
+    started = time.monotonic()
+    with pytest.raises(BrowserUiError) as excinfo:
+        await adapter.start_reply(10)
+    elapsed = time.monotonic() - started
+
+    message = str(excinfo.value)
+    assert "context menu item not found: reply" in message
+    assert "waited 80 ms" in message
+    assert elapsed < 2.0
+
+
+@pytest.mark.asyncio
+async def test_telegram_web_blocked_right_click_is_a_ui_error_not_a_timeout():
+    page = _WaitsPage(right_click_raises=True)
+    adapter = TelegramWebPage(page, timeout_ms=80)
+    with pytest.raises(BrowserUiError) as excinfo:
+        await adapter.start_reply(10)
+    assert "context menu could not be opened" in str(excinfo.value)
+
+
+@pytest.mark.asyncio
+async def test_telegram_web_media_waits_for_editor_caption_and_send(tmp_path):
+    page = _WaitsPage(editor_after=1, confirm_after=1)
+    adapter = TelegramWebPage(page, timeout_ms=3000)
+    photo = tmp_path / "photo.jpg"
+    await adapter.send_files([photo], caption="подпись")
+
+    assert page.uploads == [(str(photo),)]
+    assert page.captions == ["подпись"]
+    assert page.confirm_clicks == 1
+    assert page.editor_polls >= 2
+    assert page.confirm_polls >= 2
+
+
+@pytest.mark.asyncio
+async def test_telegram_web_media_editor_timeout_is_typed(tmp_path):
+    page = _WaitsPage(editor_after=9999)
+    adapter = TelegramWebPage(page, timeout_ms=80)
+    with pytest.raises(BrowserUiError) as excinfo:
+        await adapter.send_files([tmp_path / "photo.jpg"], caption="x")
+    message = str(excinfo.value)
+    assert "media editor" in message
+    assert "waited 80 ms" in message
+    assert page.confirm_clicks == 0
+
+
+class _Chooser:
+    def __init__(self, page: "_ChooserPage"):
+        self.page = page
+
+    async def set_files(self, paths) -> None:
+        self.page.uploads.append(tuple(str(path) for path in paths))
+        self.page.editor_open = True
+
+
+class _ChooserContext:
+    def __init__(self, page: "_ChooserPage"):
+        self.page = page
+
+    async def __aenter__(self) -> "_ChooserContext":
+        return self
+
+    async def __aexit__(self, *exc_info) -> bool:
+        return False
+
+    @property
+    def value(self):
+        loop = asyncio.get_running_loop()
+        future = loop.create_future()
+        future.set_result(_Chooser(self.page))
+        return future
+
+
+class _ChooserPage(_WaitsPage):
+    """Playwright page double with the real attach-menu -> file-chooser path."""
+
+    def __init__(self):
+        super().__init__(
+            labels=("Photo or Video",),
+            menu_after=0,
+            editor_after=0,
+            confirm_after=0,
+            attach_supported=True,
+        )
+
+    def expect_file_chooser(self, timeout=None) -> _ChooserContext:
+        return _ChooserContext(self)
+
+
+@pytest.mark.asyncio
+async def test_telegram_web_photo_uses_attach_menu_and_file_chooser(tmp_path):
+    page = _ChooserPage()
+    adapter = TelegramWebPage(page, timeout_ms=2000)
+    photo = tmp_path / "photo.jpg"
+    await adapter.send_files([photo], caption="подпись")
+
+    assert page.attach_clicks == 1
+    assert page.uploads == [(str(photo),)]
+    assert page.captions == ["подпись"]
+    assert page.confirm_clicks == 1
+
+
+@pytest.mark.asyncio
+async def test_telegram_web_delete_uses_bounded_menu_and_confirmation():
+    page = _WaitsPage(labels=("Delete",), menu_after=2, confirm_after=2)
+    adapter = TelegramWebPage(page, timeout_ms=2000)
+    deleted = await adapter.delete_messages([10])
+    assert deleted == [10]
+    assert page.clicks == ["Delete"]
+    assert page.confirm_clicks == 1
+
+
+# ---------------------------------------------------------------------------
+# Chat-list screen must not masquerade as an empty chat
+# ---------------------------------------------------------------------------
+
+
+def _chat_list_with_header() -> PageState:
+    return PageState(
+        url="https://web.telegram.org/k/",
+        has_composer=False,
+        chat_title=TEST_CHAT_TITLE,
+        ui_variant="k",
+        profile_persistence=PERSISTED_PROFILE,
+        peer_id=None,
+    )
+
+
+class _RecoveringComposerAdapter(FakeAdapter):
+    def __init__(self, *, recover_after: int):
+        super().__init__(_chat_list_with_header(), _identity())
+        self.recover_after = recover_after
+        self.snapshots = 0
+
+    async def snapshot(self) -> PageState:
+        self.snapshots += 1
+        if self.snapshots > self.recover_after:
+            self.state = _authenticated_state()
+        return await super().snapshot()
+
+
+@pytest.mark.asyncio
+async def test_messages_refuses_a_chat_list_with_a_stale_header(
+    tmp_path, monkeypatch
+):
+    from tools.telegram_e2e import browser_gateway
+
+    monkeypatch.setattr(browser_gateway, "CHAT_SURFACE_TIMEOUT_MS", 40)
+    monkeypatch.setattr(browser_gateway, "CHAT_SURFACE_POLL_S", 0.005)
+    runtime, runner, _session = _runtime(
+        _workspace_profile("chat-list-header"),
+        tmp_path,
+        FakeAdapter(_chat_list_with_header(), _identity()),
+    )
+    try:
+        await runtime.start()
+        with pytest.raises(BrowserUiError) as excinfo:
+            await runtime.execute("messages", {"limit": 5})
+    finally:
+        await runtime.close()
+
+    assert "chat list" in str(excinfo.value)
+    assert not [call for call in runner.calls if call[0] == "get_messages"]
+
+
+@pytest.mark.asyncio
+async def test_messages_recovers_when_the_composer_appears(tmp_path, monkeypatch):
+    from tools.telegram_e2e import browser_gateway
+
+    monkeypatch.setattr(browser_gateway, "CHAT_SURFACE_TIMEOUT_MS", 500)
+    monkeypatch.setattr(browser_gateway, "CHAT_SURFACE_POLL_S", 0.005)
+    runtime, runner, _session = _runtime(
+        _workspace_profile("chat-list-recover"),
+        tmp_path,
+        _RecoveringComposerAdapter(recover_after=4),
+    )
+    try:
+        await runtime.start()
+        messages = await runtime.execute("messages", {"limit": 5})
+    finally:
+        await runtime.close()
+
+    assert messages[0]["message_id"] == 10
+    assert ("open",) in runner.calls
+    assert [call for call in runner.calls if call[0] == "get_messages"]
+
+
+class _ReloadRecoveringAdapter(FakeAdapter):
+    def __init__(self):
+        super().__init__(_chat_list_with_header(), _identity())
+        self.reloaded = False
+
+    async def reload(self) -> None:
+        self.reloaded = True
+        self.state = _authenticated_state()
+
+
+@pytest.mark.asyncio
+async def test_messages_reloads_a_stuck_hash_only_chat(tmp_path, monkeypatch):
+    from tools.telegram_e2e import browser_gateway
+
+    monkeypatch.setattr(browser_gateway, "CHAT_SURFACE_TIMEOUT_MS", 40)
+    monkeypatch.setattr(browser_gateway, "CHAT_SURFACE_POLL_S", 0.005)
+    adapter = _ReloadRecoveringAdapter()
+    runtime, runner, _session = _runtime(
+        _workspace_profile("chat-list-reload"), tmp_path, adapter
+    )
+    try:
+        await runtime.start()
+        messages = await runtime.execute("messages", {"limit": 5})
+    finally:
+        await runtime.close()
+
+    assert adapter.reloaded is True
+    assert messages[0]["message_id"] == 10
+    assert [call for call in runner.calls if call[0] == "get_messages"]
+
+
+# ---------------------------------------------------------------------------
 # Live smoke (owner's signed-in profile; no send)
 # ---------------------------------------------------------------------------
 
@@ -1608,6 +1996,43 @@ async def test_stale_published_endpoint_is_a_typed_error_not_a_hang(
 
     rc = await asyncio.to_thread(gateway_cli.main, ["--mode", "local", "status"])
     assert rc == 5
+
+
+@pytest.mark.asyncio
+async def test_serve_clears_a_stale_endpoint_left_by_a_killed_runner(
+    tmp_path, monkeypatch
+):
+    from tools.telegram_e2e import browser_gateway
+    from tools.telegram_e2e.endpoint import RunnerEndpoint, write_endpoint
+
+    endpoint_file = tmp_path / "state" / "endpoint.json"
+    write_endpoint(
+        RunnerEndpoint("127.0.0.1", _free_loopback_port(), 999999), endpoint_file
+    )
+    assert endpoint_file.exists()
+
+    def fail_publish(*args, **kwargs):
+        raise OSError("simulated full disk")
+
+    # Keep the stale file from being overwritten, so only the startup cleanup
+    # can remove it.  A fresh start must not leave a dead pid published.
+    monkeypatch.setattr(browser_gateway, "write_endpoint", fail_publish)
+    monkeypatch.setattr(browser_gateway, "BrowserRuntime", _ServeRuntime)
+    config = replace(
+        _config(_workspace_profile("serve-stale"), tmp_path),
+        tcp_port=0,
+        endpoint_file=endpoint_file,
+    )
+    task = asyncio.create_task(browser_gateway.serve(config))
+    try:
+        deadline = time.monotonic() + 3.0
+        while time.monotonic() < deadline and endpoint_file.exists():
+            await asyncio.sleep(0.01)
+        assert not endpoint_file.exists()
+        assert not task.done()
+    finally:
+        await _stop_serve_task(task)
+    assert not endpoint_file.exists()
 
 
 def test_endpoint_state_file_roundtrip_and_guards(tmp_path, monkeypatch):

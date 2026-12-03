@@ -193,6 +193,11 @@ MAX_UPLOAD_BYTES = 50 * 1024 * 1024
 # Bounded wait for the canonical chat after an attach/recovery navigation; a
 # fresh Telegram Web tab may legitimately spend a few seconds on the chat list.
 ATTACH_CHAT_TIMEOUT_MS = 10000
+# A chat can be "authenticated" while the center pane is still the chat list:
+# the header stays in the DOM and the hash may be empty.  Operations must wait
+# for a visible composer (the real chat surface) and then fail typed.
+CHAT_SURFACE_TIMEOUT_MS = 10000
+CHAT_SURFACE_POLL_S = 0.1
 
 # Canonical operation allowlist for the browser runner.  ``login`` and
 # ``navigate`` are retired: there is no generic navigation and no login flow.
@@ -309,6 +314,7 @@ class RuntimeProbe:
     chat_title: str | None = None
     page_url: str | None = None
     page_peer_id: int | None = None
+    has_composer: bool = False
 
     @property
     def authenticated(self) -> bool:
@@ -322,6 +328,7 @@ class RuntimeProbe:
             "chat_title": self.chat_title,
             "page_url": self.page_url,
             "page_peer_id": self.page_peer_id,
+            "has_composer": self.has_composer,
             "identity": self.identity.as_dict(),
             "failure": self.failure.as_dict() if self.failure else None,
         }
@@ -598,6 +605,7 @@ class BrowserRuntime:
             chat_title=state.chat_title,
             page_url=state.url,
             page_peer_id=state.peer_id,
+            has_composer=state.has_composer,
         )
 
     def _probe_failure(self, failure: BrowserFailure) -> RuntimeProbe:
@@ -692,15 +700,63 @@ class BrowserRuntime:
         return runner, probe
 
     async def _ensure_chat(self, probe: RuntimeProbe) -> None:
-        title = (probe.chat_title or "").strip().splitlines()
-        if title and title[0].strip() == TEST_CHAT_TITLE:
+        if self._chat_surface_ready(
+            title=probe.chat_title,
+            has_composer=probe.has_composer,
+        ):
             return
-        # A wrong/absent header means the durable window moved.  Only the
-        # canonical chat may be opened; the adapter enforces the URL guard.
+        # A wrong/absent chat surface means the durable window moved or is
+        # showing the chat list while the old header is still in the DOM.
+        # Only the canonical chat may be opened; the adapter enforces the URL
+        # guard.  Waiting for the composer keeps `messages` from returning a
+        # false empty list.
         runner = self._runner
         if runner is None:
             raise BrowserUnavailable("browser transport is not opened")
         await runner.open()
+        if await self._wait_for_composer_surface(runner):
+            return
+        # Web K can keep an empty center pane after a hash-only navigation even
+        # though the URL is canonical.  One explicit reload is the documented
+        # recovery (setting the hash and reloading) before failing typed.
+        reload_page = getattr(runner.page, "reload", None)
+        if callable(reload_page):
+            await reload_page()
+            if await self._wait_for_composer_surface(runner):
+                return
+        raise BrowserUiError(
+            "the canonical test chat is not open (the page is showing the "
+            "chat list); no history was read"
+        )
+
+    async def _wait_for_composer_surface(self, runner: Any) -> bool:
+        deadline = self.clock() + CHAT_SURFACE_TIMEOUT_MS / 1000.0
+        while True:
+            state = await runner.page.snapshot()
+            if self._chat_surface_ready(
+                title=state.chat_title,
+                has_composer=state.has_composer,
+            ):
+                return True
+            remaining = deadline - self.clock()
+            if remaining <= 0:
+                return False
+            await asyncio.sleep(min(CHAT_SURFACE_POLL_S, remaining))
+
+    def _chat_surface_ready(
+        self,
+        *,
+        title: str | None,
+        has_composer: bool,
+    ) -> bool:
+        lines = (title or "").strip().splitlines()
+        if not lines or lines[0].strip() != TEST_CHAT_TITLE:
+            return False
+        # The URL hash is set by navigation before the chat pane renders, so a
+        # matching peer id alone still produced an empty DOM read right after
+        # recovery.  A visible composer is the only positive proof that the
+        # center pane really shows the chat.
+        return bool(has_composer)
 
     # -- reporting ---------------------------------------------------------
 
@@ -1615,6 +1671,14 @@ async def serve(config: BrowserGatewayConfig) -> int:
         )
         return 1
 
+    endpoint_file = config.endpoint_file or endpoint_file_path()
+    # We hold the single-owner lock, so a publication found now belongs to a
+    # process that no longer owns the profile (a force-killed runner leaves it
+    # behind).  Remove it before binding: otherwise a fresh start or a CLI can
+    # chase a dead port until the new endpoint is written.
+    if clear_endpoint(endpoint_file):
+        logger.info("cleared a stale published runner endpoint")
+
     for directory in (
         E2E_HOME / CONFIG_SUBDIR,
         E2E_HOME / LOGS_SUBDIR,
@@ -1637,7 +1701,6 @@ async def serve(config: BrowserGatewayConfig) -> int:
         return 1
 
     service = BrowserGatewayService(config, runtime)
-    endpoint_file = config.endpoint_file or endpoint_file_path()
     server: asyncio.AbstractServer | None = None
     published: RunnerEndpoint | None = None
     port_fallback = False

@@ -627,6 +627,112 @@ async def test_browser_send_text_returns_observed_message():
     assert ("send_text", "привет") in page.calls
 
 
+class _SettlingPage(FakeWebPage):
+    """Outgoing bubble first appears with an optimistic id, then settles."""
+
+    def __init__(self):
+        super().__init__()
+        self.pending = False
+        self.reads_after_send = 0
+
+    async def send_text(self, text: str) -> None:
+        self.calls.append(("send_text", text))
+        self.messages.append({
+            "id": 388, "own": True, "text": text, "media": "text", "buttons": 0,
+        })
+        self.pending = True
+        self.reads_after_send = 0
+
+    async def get_dom_messages(self, limit: int = 50) -> list[dict]:
+        records = await super().get_dom_messages(limit)
+        if self.pending:
+            self.reads_after_send += 1
+            if self.reads_after_send >= 2:
+                for message in self.messages:
+                    if message["id"] == 388:
+                        message["id"] = 389
+                self.pending = False
+                records = await super().get_dom_messages(limit)
+        return records
+
+
+class _DuplicateOutPage(FakeWebPage):
+    """Two own bubbles carry the same text; only the newest one is the send."""
+
+    async def send_text(self, text: str) -> None:
+        self.messages.append({
+            "id": 388, "own": True, "text": text, "media": "text", "buttons": 0,
+        })
+        self.messages.append({
+            "id": 389, "own": True, "text": text, "media": "text", "buttons": 0,
+        })
+
+
+@pytest.mark.asyncio
+async def test_browser_album_waits_for_all_items_to_render(tmp_path):
+    class SlowAlbumPage(FakeWebPage):
+        def __init__(self):
+            super().__init__()
+            self.reads = 0
+            self.second_pending = False
+
+        async def send_files(self, paths, caption=None) -> None:
+            self.calls.append(
+                ("send_files", tuple(str(p) for p in paths), caption)
+            )
+            self._append(text=caption, own=True, media="media")
+            self.second_pending = True
+
+        async def get_dom_messages(self, limit: int = 50) -> list[dict]:
+            records = await super().get_dom_messages(limit)
+            if self.second_pending:
+                self.reads += 1
+                if self.reads >= 4:
+                    self.second_pending = False
+                    self._append(text=None, own=True, media="media")
+                    records = await super().get_dom_messages(limit)
+            return records
+
+    first = tmp_path / "a.jpg"
+    second = tmp_path / "b.jpg"
+    first.write_bytes(b"x")
+    second.write_bytes(b"x")
+    page = SlowAlbumPage()
+    runner = await _open_runner(page)
+
+    album = await runner.send_album([first, second], caption="album")
+    assert [record.message_id for record in album] == [501, 502]
+
+
+@pytest.mark.asyncio
+async def test_browser_send_correlates_the_settled_message_id():
+    page = _SettlingPage()
+    runner = await _open_runner(page)
+    record = await runner.send_text("hi")
+    assert record.message_id == 389
+    assert record.text == "hi"
+
+
+@pytest.mark.asyncio
+async def test_browser_send_prefers_the_newest_matching_bubble():
+    page = _DuplicateOutPage()
+    runner = await _open_runner(page)
+    record = await runner.send_text("hi")
+    assert record.message_id == 389
+
+
+@pytest.mark.asyncio
+async def test_browser_album_correlation_uses_the_earliest_new_item():
+    page = FakeWebPage()
+    runner = await _open_runner(page)
+    page.messages.extend([
+        {"id": 400, "own": True, "text": None, "media": "media", "buttons": 0},
+        {"id": 401, "own": True, "text": None, "media": "media", "buttons": 0},
+    ])
+    record = await runner._await_new_out(399, prefer="earliest")
+    assert record.message_id == 400
+
+
 @pytest.mark.asyncio
 async def test_browser_send_text_validates_payload_before_adapter():
     page = FakeWebPage()
@@ -842,6 +948,69 @@ def test_browser_screenshot_dir_inside_repo_is_never_written():
 
     asyncio.run(_open_runner_then_send(runner))
     assert page.screenshots == []
+
+
+class _ScreenshotPage:
+    """Minimal Playwright-page double for the adapter screenshot contract."""
+
+    url = "https://web.telegram.org/a/"
+
+    def __init__(self, *, write: bool = True, fail_full_page: bool = False):
+        self.write = write
+        self.fail_full_page = fail_full_page
+        self.calls: list[tuple[str, bool]] = []
+
+    async def screenshot(self, path=None, full_page=True, timeout=None,
+                         animations=None) -> None:
+        self.calls.append((str(path), bool(full_page)))
+        if full_page and self.fail_full_page:
+            raise TimeoutError("a hung overlay prevented the full-page capture")
+        if self.write:
+            target = Path(path)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(b"png")
+
+
+@pytest.mark.asyncio
+async def test_web_screenshot_writes_a_real_file(tmp_path):
+    page = _ScreenshotPage()
+    target = tmp_path / "shots" / "manual.png"
+    await TelegramWebPage(page).screenshot(target)
+
+    assert target.is_file() and target.stat().st_size > 0
+    assert page.calls[0][1] is True
+
+
+@pytest.mark.asyncio
+async def test_web_screenshot_without_a_file_is_a_typed_failure(tmp_path):
+    page = _ScreenshotPage(write=False)
+    with pytest.raises(BrowserUiError) as excinfo:
+        await TelegramWebPage(page).screenshot(tmp_path / "missing.png")
+    assert "screenshot was not written" in str(excinfo.value)
+
+
+@pytest.mark.asyncio
+async def test_web_screenshot_falls_back_to_the_viewport(tmp_path):
+    page = _ScreenshotPage(fail_full_page=True)
+    target = tmp_path / "fallback.png"
+    await TelegramWebPage(page).screenshot(target)
+
+    assert target.is_file()
+    assert [call[1] for call in page.calls] == [True, False]
+
+
+@pytest.mark.asyncio
+async def test_runner_does_not_report_a_screenshot_it_could_not_write(tmp_path):
+    class NoWritePage(FakeWebPage):
+        async def screenshot(self, path: Path) -> None:
+            self.screenshots.append(str(path))
+
+    page = NoWritePage(fail_send=True)
+    runner = await _open_runner(page, screenshot_dir=tmp_path)
+    path = await runner.capture_failure_screenshot("silent")
+
+    assert path is None
+    assert runner.last_screenshot is None
 
 
 async def _open_runner_then_send(runner: BrowserRunner) -> None:

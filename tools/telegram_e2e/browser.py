@@ -808,7 +808,17 @@ class BrowserRunner:
         """
         authentication = self.authentication
         if authentication is None or authentication.state != AUTHENTICATED:
-            return None
+            # Attach mode opens the chat through the adapter and never calls
+            # ``runner.open()``, so the cached report can be absent even though
+            # the page is a healthy signed-in chat.  Re-check the page rather
+            # than refusing the diagnostic screenshot.
+            try:
+                authentication = classify_auth(await self.page.snapshot())
+            except Exception:
+                return None
+            if authentication.state != AUTHENTICATED:
+                return None
+            self.authentication = authentication
         try:
             directory = self._screenshot_dir
             if is_inside_repository(directory):
@@ -821,6 +831,15 @@ class BrowserRunner:
             stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
             path = directory / f"{stamp}-{safe_label}.png"
             await self.page.screenshot(path)
+            try:
+                written = path.is_file() and path.stat().st_size > 0
+            except OSError:
+                written = False
+            if not written:
+                # A path alone is not proof; do not report a screenshot that
+                # does not exist on disk.
+                self.last_screenshot = None
+                return None
             self.last_screenshot = str(path)
             return self.last_screenshot
         except Exception:
@@ -885,20 +904,51 @@ class BrowserRunner:
         *,
         text: str | None = None,
         timeout: float = 15.0,
+        prefer: str = "latest",
+        settle_reads: int = 2,
     ) -> MessageRecord:
+        """Return the new outgoing message that belongs to this send.
+
+        Telegram Web first paints an optimistic bubble and can update its id a
+        moment later, so the first visible candidate is not trustworthy.  The
+        candidate id set must stay unchanged for ``settle_reads`` consecutive
+        polls; only then is the newest (or, for an album, the earliest) id
+        returned.  Reading the first frame used to return an id one below the
+        actual message.
+        """
+        if prefer not in {"latest", "earliest"}:
+            raise ValueError("prefer must be 'latest' or 'earliest'")
         deadline = self.clock() + timeout
         needle = text.casefold() if text else None
+        last_signature: tuple[int, ...] | None = None
+        stable_reads = 0
+        required = max(1, int(settle_reads))
         while True:
             records = await self.get_messages(limit=50)
-            for record in records:
-                if (record.message_id or 0) <= baseline:
-                    continue
-                if not self._is_own(record):
-                    continue
-                if needle is not None:
-                    if needle not in (record.text or "").casefold():
-                        continue
-                return record
+            candidates = [
+                record for record in records
+                if (record.message_id or 0) > baseline
+                and self._is_own(record)
+                and (
+                    needle is None
+                    or needle in (record.text or "").casefold()
+                )
+            ]
+            if candidates:
+                signature = tuple(
+                    sorted(record.message_id for record in candidates)
+                )
+                if signature == last_signature:
+                    stable_reads += 1
+                else:
+                    last_signature = signature
+                    stable_reads = 1
+                if stable_reads >= required:
+                    candidates.sort(key=lambda record: record.message_id or 0)
+                    return candidates[0] if prefer == "earliest" else candidates[-1]
+            else:
+                last_signature = None
+                stable_reads = 0
             if self.clock() >= deadline:
                 raise BrowserUiError(
                     "Telegram Web did not show the sent message; the send may "
@@ -971,7 +1021,11 @@ class BrowserRunner:
         if reply_to is not None:
             await self.page.start_reply(reply_to)
         await self.page.send_files(paths, caption=caption)
-        return await self._await_new_out(baseline)
+        # An album is returned as the contiguous group starting at its first
+        # item; a single photo is correlated with the newest own message.
+        return await self._await_new_out(
+            baseline, prefer="earliest" if len(paths) > 1 else "latest"
+        )
 
     async def send_album(
         self,
@@ -990,17 +1044,26 @@ class BrowserRunner:
         )
         # Return the contiguous own group that starts at the first new message
         # instead of every later message (a fast bot reply must not be counted
-        # as an album item).
-        records = await self.get_messages(limit=50)
+        # as an album item).  Album items can render one by one, so wait until
+        # the group reaches the expected size (bounded) rather than returning a
+        # partial album after the first frame.
+        expected = len(files)
+        deadline = self.clock() + 10.0
         group: list[MessageRecord] = []
-        for record in sorted(
-            records, key=lambda item: item.message_id or 0
-        ):
-            if (record.message_id or 0) < (first.message_id or 0):
-                continue
-            if not self._is_own(record):
+        while True:
+            records = await self.get_messages(limit=50)
+            group = []
+            for record in sorted(
+                records, key=lambda item: item.message_id or 0
+            ):
+                if (record.message_id or 0) < (first.message_id or 0):
+                    continue
+                if not self._is_own(record):
+                    break
+                group.append(record)
+            if len(group) >= expected or self.clock() >= deadline:
                 break
-            group.append(record)
+            await self.sleep(0.25)
         return group or [first]
 
     async def send_video(self, *args: Any, **kwargs: Any) -> MessageRecord:

@@ -83,6 +83,43 @@ MENU_ITEM_SELECTORS: tuple[str, ...] = (
     "[role='menuitem']",
 )
 
+# The media editor opens asynchronously after ``set_input_files`` and the send
+# button lives inside it.  These containers are the editor's positive evidence;
+# a missing one is a typed timeout, never an instant "button not found".
+MEDIA_EDITOR_SELECTORS: tuple[str, ...] = (
+    "[class*='popup-new-media']",
+    "[class*='media-editor']",
+    "[role='dialog']",
+    "[class*='popup']",
+)
+
+MEDIA_CAPTION_SELECTORS: tuple[str, ...] = (
+    "[class*='popup'] [contenteditable='true']",
+    "[role='dialog'] [contenteditable='true']",
+    ".media-editor [contenteditable='true']",
+)
+
+# Web K mounts the photo input behind its attach menu: setting the hidden
+# composer input directly fires no editor on the current build.  The attach
+# button opens a menu whose "Photo or Video" item raises a real file chooser.
+ATTACH_BUTTON_SELECTORS: tuple[str, ...] = (
+    "attach-menu-button",
+    "[aria-label='Attach']",
+    "[aria-label='Прикрепить']",
+    ".attach-file",
+    "[class*='attach-file']",
+)
+
+PHOTO_MENU_TEXT = re.compile(
+    r"^\s*(photo or video|photo|video|фото или видео|фото|видео)\s*$",
+    re.IGNORECASE,
+)
+
+# DOM-driven waits poll instead of one-shot lookups: Telegram Web renders its
+# context menu, media editor and delete dialog a few frames after the click.
+UI_POLL_INTERVAL_S = 0.1
+UI_CONTROL_TIMEOUT_MS = 5000
+
 CONFIRM_DIALOG_SELECTORS: tuple[str, ...] = (
     "[role='dialog'] button",
     "[class*='popup'] button",
@@ -133,10 +170,27 @@ MESSAGE_EXTRACTION_JS = """
     const id = Number(rawId);
     if (!Number.isFinite(id) || id <= 0) return null;
     const classes = node.classList ? Array.from(node.classList) : [];
-    const own = classes.includes('is-out')
+    let own = classes.includes('is-out')
       || classes.includes('own')
       || classes.includes('is-own')
       || classes.some((name) => name.toLowerCase() === 'own');
+    // A grouped album puts data-mid on the inner album item; the outgoing
+    // marker lives on its .bubble ancestor.  Walk up a few levels but stop at
+    // the message list so an unrelated container can never mark it own.
+    let ancestor = node;
+    if (!own && classes.includes('album-item')) {
+      for (let depth = 0; depth < 6 && !own && ancestor; depth += 1) {
+        ancestor = ancestor.parentElement;
+        if (!ancestor || !ancestor.classList) break;
+        const parentClasses = Array.from(ancestor.classList);
+        own = parentClasses.includes('is-out')
+          || parentClasses.includes('own')
+          || parentClasses.includes('is-own')
+          || parentClasses.some((name) => name.toLowerCase() === 'own');
+        if (parentClasses.includes('bubbles-group')
+            || parentClasses.includes('bubbles-inner')) break;
+      }
+    }
     const text = (node.innerText || '').trim().slice(0, 4000);
     const media = node.querySelector(
       'img.media-photo, .media-photo, video, .document, .audio, .voice'
@@ -154,6 +208,44 @@ STORAGE_PRESENT_JS = """
   try { return window.localStorage.length > 0; } catch (error) { return null; }
 }
 """
+
+
+def _menu_labels(text: str | None) -> list[str]:
+    """Return the clickable labels of a menu item, without icons/shortcuts.
+
+    Telegram Web K prefixes every context-menu item with an icon glyph (a
+    private-use character on its own line) and may render a keyboard shortcut
+    after a wide gap.  Matching only the first line therefore missed ``Reply``
+    even while the item was visible.
+    """
+    labels: list[str] = []
+    for line in str(text or "").splitlines():
+        candidate = re.split(r"\s{2,}|\t", line, maxsplit=1)[0].strip()
+        if not candidate:
+            continue
+        # Icon-only lines carry no alphanumeric characters; skip them.
+        if not any(char.isalnum() for char in candidate):
+            continue
+        labels.append(candidate)
+    return labels
+
+
+def _file_input_selectors(multiple: bool | None) -> tuple[str, ...]:
+    """Prefer the multi-file input for albums and the single one for a photo."""
+    preferred: list[str] = []
+    if multiple is True:
+        preferred = [
+            "input[type=file][multiple]",
+            ".attach-file input[type=file][multiple]",
+            "#column-center input[type=file][multiple]",
+        ]
+    elif multiple is False:
+        preferred = [
+            "input[type=file]:not([multiple])",
+            ".attach-file input[type=file]:not([multiple])",
+            "#column-center input[type=file]:not([multiple])",
+        ]
+    return tuple(preferred) + FILE_INPUT_SELECTORS
 
 
 def parse_dom_messages(raw: Iterable[Any]) -> list[dict[str, Any]]:
@@ -349,6 +441,23 @@ class TelegramWebPage:
                 return False
             await asyncio.sleep(0.25)
 
+    async def reload(self) -> None:
+        """Reload the current canonical chat page.
+
+        Web K can keep the chat list (or an empty center pane) after a
+        hash-only navigation even though the URL is already canonical; a real
+        reload is the documented recovery for that state.
+        """
+        try:
+            await self._page.reload(
+                wait_until="domcontentloaded", timeout=self._timeout_ms
+            )
+        except Exception as exc:
+            raise BrowserUnavailable(
+                "Telegram Web could not be reloaded "
+                f"({type(exc).__name__})"
+            ) from exc
+
     async def open_home(self) -> None:
         """Open the Telegram Web shell (used only to show the owner's sign-in).
 
@@ -383,13 +492,46 @@ class TelegramWebPage:
                     continue
         return None
 
-    async def _require_visible(self, selectors: Iterable[str], what: str) -> Any:
-        locator = await self._first_visible(selectors)
-        if locator is None:
-            raise BrowserUiError(
-                f"Telegram Web control not found: {what}"
-            )
-        return locator
+    async def _require_visible(
+        self,
+        selectors: Iterable[str],
+        what: str,
+        *,
+        timeout_ms: int | None = None,
+    ) -> Any:
+        """Wait (bounded) for one visible control, then fail with a typed error.
+
+        Telegram Web renders controls asynchronously.  A one-shot lookup turns a
+        normal paint delay into a bogus UI failure, so the default is a short
+        bounded wait instead of a single DOM snapshot.
+        """
+        if timeout_ms is None:
+            timeout_ms = min(self._timeout_ms, UI_CONTROL_TIMEOUT_MS)
+        return await self._wait_for_visible(
+            selectors, what=what, timeout_ms=timeout_ms
+        )
+
+    async def _wait_for_visible(
+        self,
+        selectors: Iterable[str],
+        *,
+        what: str,
+        timeout_ms: int,
+    ) -> Any:
+        timeout = max(1, int(timeout_ms))
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + timeout / 1000.0
+        while True:
+            locator = await self._first_visible(selectors)
+            if locator is not None:
+                return locator
+            remaining = deadline - loop.time()
+            if remaining <= 0:
+                break
+            await asyncio.sleep(min(UI_POLL_INTERVAL_S, remaining))
+        raise BrowserUiError(
+            f"Telegram Web control not found: {what} (waited {timeout} ms)"
+        )
 
     async def snapshot(self) -> PageState:
         url = getattr(self._page, "url", "") or ""
@@ -475,27 +617,47 @@ class TelegramWebPage:
         await composer.fill(text)
         await composer.press("Enter")
 
-    async def _file_input(self) -> Any:
-        for selector in FILE_INPUT_SELECTORS:
-            locator = self._page.locator(selector)
-            try:
-                if await locator.count() > 0:
-                    return locator.first
-            except Exception:
-                continue
-        raise BrowserUiError("Telegram Web file input not found")
+    async def _file_input(self, *, multiple: bool | None = None) -> Any:
+        selectors = _file_input_selectors(multiple)
+        timeout = max(1, int(self._timeout_ms))
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + timeout / 1000.0
+        while True:
+            for selector in selectors:
+                locator = self._page.locator(selector)
+                try:
+                    if await locator.count() > 0:
+                        return locator.first
+                except Exception:
+                    continue
+            remaining = deadline - loop.time()
+            if remaining <= 0:
+                break
+            await asyncio.sleep(min(UI_POLL_INTERVAL_S, remaining))
+        raise BrowserUiError(
+            "Telegram Web file input not found "
+            f"(waited {timeout} ms)"
+        )
 
     async def _confirm_media(self, caption: str | None) -> None:
+        timeout = max(1, int(self._timeout_ms))
+        # The editor must exist before a caption can be typed into it; requiring
+        # the send button first used to fail on the very first frame.
+        await self._wait_for_visible(
+            MEDIA_EDITOR_SELECTORS, what="media editor", timeout_ms=timeout
+        )
         if caption:
-            caption_box = await self._first_visible((
-                "[class*='popup'] [contenteditable='true']",
-                "[role='dialog'] [contenteditable='true']",
-                ".media-editor [contenteditable='true']",
-            ))
-            if caption_box is not None:
-                await caption_box.fill(caption)
-        confirm = await self._require_visible(
-            MEDIA_CONFIRM_SELECTORS, "media send button"
+            caption_box = await self._first_visible(MEDIA_CAPTION_SELECTORS)
+            if caption_box is None:
+                caption_box = await self._wait_for_visible(
+                    MEDIA_CAPTION_SELECTORS,
+                    what="media caption field",
+                    timeout_ms=min(timeout, UI_CONTROL_TIMEOUT_MS),
+                )
+            await caption_box.fill(caption)
+        confirm = await self._wait_for_visible(
+            MEDIA_CONFIRM_SELECTORS, what="media send button",
+            timeout_ms=timeout,
         )
         await confirm.click()
 
@@ -508,9 +670,74 @@ class TelegramWebPage:
         resolved = [str(Path(path)) for path in paths]
         if not resolved:
             raise BrowserUiError("no file selected for Telegram Web upload")
-        upload = await self._file_input()
-        await upload.set_input_files(resolved)
+        if not await self._send_via_file_chooser(resolved):
+            # Adapter fake or a page without Playwright's file-chooser bridge:
+            # use the hidden input directly.  The live Web K path above is the
+            # one that actually opens the media editor.
+            upload = await self._file_input(multiple=len(resolved) > 1)
+            await upload.set_input_files(resolved)
         await self._confirm_media(caption)
+
+    async def _send_via_file_chooser(
+        self, resolved: Sequence[str]
+    ) -> bool:
+        """Open the attach menu and upload through the real file chooser.
+
+        Returns ``False`` when the page exposes no ``expect_file_chooser``
+        (unit-test fakes); a failure on a real page stays a typed UI error.
+        """
+        page = self._page
+        expect = getattr(page, "expect_file_chooser", None)
+        if expect is None:
+            return False
+        timeout = max(1, int(self._timeout_ms))
+        item = await self._find_menu_item(PHOTO_MENU_TEXT)
+        if item is None:
+            item = await self._open_attach_photo_menu(timeout)
+        try:
+            async with expect(timeout=timeout) as info:
+                await item.click(
+                    timeout=max(1, min(timeout, UI_CONTROL_TIMEOUT_MS))
+                )
+            chooser = await info.value
+            await chooser.set_files(list(resolved))
+        except BrowserUiError:
+            raise
+        except Exception as exc:
+            raise BrowserUiError(
+                "Telegram Web media file chooser did not open "
+                f"(waited {timeout} ms)"
+            ) from exc
+        return True
+
+    async def _open_attach_photo_menu(self, timeout: int) -> Any:
+        """Click Attach (at most twice) and wait for the photo menu item."""
+        for _attempt in range(2):
+            attach = await self._require_visible(
+                ATTACH_BUTTON_SELECTORS, "attach button", timeout_ms=timeout
+            )
+            try:
+                await attach.click(
+                    timeout=max(1, min(timeout, UI_CONTROL_TIMEOUT_MS))
+                )
+            except Exception as exc:
+                raise BrowserUiError(
+                    "Telegram Web attach button could not be clicked"
+                ) from exc
+            try:
+                return await self._menu_item(
+                    PHOTO_MENU_TEXT,
+                    "photo or video",
+                    timeout_ms=min(timeout, UI_CONTROL_TIMEOUT_MS),
+                )
+            except BrowserUiError:
+                # The attach click may have only closed a menu that was left
+                # open by a previous failure; one bounded retry is enough.
+                continue
+        raise BrowserUiError(
+            "Telegram Web attach menu has no photo item "
+            f"(waited {timeout} ms)"
+        )
 
     async def start_reply(self, message_id: int) -> None:
         node = self._page.locator(self._message_selector(message_id)).first
@@ -520,15 +747,55 @@ class TelegramWebPage:
             raise BrowserUiError(
                 f"message {message_id} is not visible for reply"
             ) from exc
-        await node.click(button="right")
+        try:
+            await node.click(
+                button="right",
+                timeout=max(1, min(self._timeout_ms, UI_CONTROL_TIMEOUT_MS)),
+            )
+        except Exception as exc:
+            raise BrowserUiError(
+                "Telegram Web context menu could not be opened for message "
+                f"{message_id}"
+            ) from exc
         item = await self._menu_item(REPLY_MENU_TEXT, "reply")
-        await item.click()
+        try:
+            await item.click(
+                timeout=max(1, min(self._timeout_ms, UI_CONTROL_TIMEOUT_MS))
+            )
+        except Exception as exc:
+            raise BrowserUiError(
+                "Telegram Web reply menu item could not be clicked"
+            ) from exc
 
     def _message_selector(self, message_id: int) -> str:
         value = int(message_id)
         return f'[data-mid="{value}"], [data-message-id="{value}"]'
 
-    async def _menu_item(self, pattern: re.Pattern[str], what: str) -> Any:
+    async def _menu_item(
+        self,
+        pattern: re.Pattern[str],
+        what: str,
+        *,
+        timeout_ms: int | None = None,
+    ) -> Any:
+        """Wait (bounded) for a context-menu item whose label matches."""
+        timeout = max(1, int(self._timeout_ms if timeout_ms is None else timeout_ms))
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + timeout / 1000.0
+        while True:
+            item = await self._find_menu_item(pattern)
+            if item is not None:
+                return item
+            remaining = deadline - loop.time()
+            if remaining <= 0:
+                break
+            await asyncio.sleep(min(UI_POLL_INTERVAL_S, remaining))
+        raise BrowserUiError(
+            "Telegram Web context menu item not found: "
+            f"{what} (waited {timeout} ms)"
+        )
+
+    async def _find_menu_item(self, pattern: re.Pattern[str]) -> Any:
         for selector in MENU_ITEM_SELECTORS:
             locator = self._page.locator(selector)
             try:
@@ -543,9 +810,10 @@ class TelegramWebPage:
                     text = (await candidate.inner_text()).strip()
                 except Exception:
                     continue
-                if pattern.match(text):
+                label = _menu_labels(text)
+                if any(pattern.match(item) for item in label):
                     return candidate
-        raise BrowserUiError(f"Telegram Web context menu item not found: {what}")
+        return None
 
     async def click_inline_button(self, message_id: int, index: int) -> None:
         node = self._page.locator(self._message_selector(message_id)).first
@@ -676,15 +944,48 @@ class TelegramWebPage:
                 raise BrowserUiError(
                     f"message {message_id} is not visible for deletion"
                 ) from exc
-            await node.click(button="right")
+            try:
+                await node.click(
+                    button="right",
+                    timeout=max(1, min(self._timeout_ms, UI_CONTROL_TIMEOUT_MS)),
+                )
+            except Exception as exc:
+                raise BrowserUiError(
+                    "Telegram Web context menu could not be opened for message "
+                    f"{message_id}"
+                ) from exc
             menu_item = await self._menu_item(DELETE_MENU_TEXT, "delete")
-            await menu_item.click()
+            try:
+                await menu_item.click(
+                    timeout=max(1, min(self._timeout_ms, UI_CONTROL_TIMEOUT_MS))
+                )
+            except Exception as exc:
+                raise BrowserUiError(
+                    "Telegram Web delete menu item could not be clicked"
+                ) from exc
             confirm = await self._confirm_dialog()
             await confirm.click()
             deleted.append(int(message_id))
         return deleted
 
-    async def _confirm_dialog(self) -> Any:
+    async def _confirm_dialog(self, *, timeout_ms: int | None = None) -> Any:
+        timeout = max(1, int(self._timeout_ms if timeout_ms is None else timeout_ms))
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + timeout / 1000.0
+        while True:
+            found = await self._find_confirm_dialog()
+            if found is not None:
+                return found
+            remaining = deadline - loop.time()
+            if remaining <= 0:
+                break
+            await asyncio.sleep(min(UI_POLL_INTERVAL_S, remaining))
+        raise BrowserUiError(
+            "Telegram Web delete confirmation not found "
+            f"(waited {timeout} ms)"
+        )
+
+    async def _find_confirm_dialog(self) -> Any:
         for selector in CONFIRM_DIALOG_SELECTORS:
             locator = self._page.locator(selector)
             try:
@@ -699,10 +1000,36 @@ class TelegramWebPage:
                     text = (await candidate.inner_text()).strip()
                 except Exception:
                     continue
-                if DELETE_CONFIRM_TEXT.match(text):
+                if any(
+                    DELETE_CONFIRM_TEXT.match(label)
+                    for label in _menu_labels(text)
+                ):
                     return candidate
-        raise BrowserUiError("Telegram Web delete confirmation not found")
+        return None
 
     async def screenshot(self, path: Path) -> None:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        await self._page.screenshot(path=str(path), full_page=True)
+        target = Path(path)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            await self._page.screenshot(
+                path=str(target),
+                full_page=True,
+                timeout=self._timeout_ms,
+                animations="disabled",
+            )
+        except Exception:
+            # A hung context menu can make a full-page capture time out; a
+            # viewport capture is still a useful diagnostic.  If this also
+            # fails the typed error below is raised by the caller.
+            await self._page.screenshot(
+                path=str(target),
+                full_page=False,
+                timeout=self._timeout_ms,
+                animations="disabled",
+            )
+        try:
+            written = target.is_file() and target.stat().st_size > 0
+        except OSError:
+            written = False
+        if not written:
+            raise BrowserUiError("Telegram Web screenshot was not written")
