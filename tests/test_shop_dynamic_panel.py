@@ -18,7 +18,12 @@ from handlers import shop_votes as shop_votes_handler
 from services import shop_auction as auction
 from services import shop_claims as claims
 from services import shop_panel as panel
-from services.shop_orders import FinancialState, OrderStatus, RefundRecord
+from services.shop_orders import (
+    ACTIVE_SESSION_CANCELLED_REASON,
+    FinancialState,
+    OrderStatus,
+    RefundRecord,
+)
 from services import shop_personality_effect as personality_effect_module
 from services import shop_task_effect as task_effect_module
 from services.shop_catalog import MappingSettings, ProductKey, ShopCatalog
@@ -311,6 +316,62 @@ async def test_buyer_stop_releases_claim_and_card_returns_to_free(
         assert "Стоимость перебития" not in text
         assert "Тарифы" in text
         assert order.order_id not in text
+    finally:
+        stack.store.close()
+        store.close()
+
+
+@pytest.mark.asyncio
+async def test_canonical_close_releases_claim_exactly_once(
+        tmp_path, monkeypatch):
+    """v59: canonical close releases the live claim once, idempotently.
+
+    A repeat close (retry/duplicate tap) must not release a second time and
+    must not touch the payment fact: the order stays delivered with no refund.
+    """
+    clock = Clock()
+    monkeypatch.setattr(panel_handler, "_now", lambda: clock.value)
+    store, catalog, port = _claim_stack(
+        tmp_path, clock=clock, values=_free_personality_values())
+    registry = ShopEffectRegistry()
+    add_effect(registry)
+    stack = setup(make_stack(store=store, catalog=catalog, claim_port=port,
+                             effects=registry, now_fn=lambda: clock.value))
+    personality_effect_module.set_default_effect(FakeEffect(live=True))
+    key = claims.personality_key(CHAT)
+    try:
+        order = await _deliver_personality(stack, BUYER)
+        live = store.claims_for_order(order.order_id)
+        assert len(live) == 1
+        assert live[0].state in (claims.ClaimState.HELD,
+                                 claims.ClaimState.PENDING)
+        revision = int(live[0].revision)
+
+        closed = stack.orders.cancel_active_session(
+            order.order_id, expected_version=order.version,
+            idempotency_key="close:once",
+            reason=ACTIVE_SESSION_CANCELLED_REASON, now=NOW)
+        released = store.claims_for_order(order.order_id)
+        assert len(released) == 1
+        assert released[0].state is claims.ClaimState.RELEASED
+        assert int(released[0].revision) == revision + 1
+        assert released[0].release_reason == ACTIVE_SESSION_CANCELLED_REASON
+        assert closed.status is OrderStatus.DELIVERED
+        assert closed.refund is None
+        assert closed.financial_state not in (
+            FinancialState.REFUND_PENDING, FinancialState.REFUNDED)
+
+        again = stack.orders.cancel_active_session(
+            order.order_id, expected_version=closed.version,
+            idempotency_key="close:repeat",
+            reason=ACTIVE_SESSION_CANCELLED_REASON, now=NOW)
+        rows = store.claims_for_order(order.order_id)
+        assert len(rows) == 1
+        assert rows[0].state is claims.ClaimState.RELEASED
+        assert int(rows[0].revision) == revision + 1  # no second release
+        assert again.refund is None
+        assert again.status is OrderStatus.DELIVERED
+        assert store.live_claims([key], now=int(clock.value.timestamp())) == ()
     finally:
         stack.store.close()
         store.close()
