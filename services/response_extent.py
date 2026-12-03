@@ -477,6 +477,45 @@ def _term_negated_by_predicate(text: str, position: int) -> bool:
     return False
 
 
+def _term_negated_after(text: str, end: int) -> bool:
+    """Post-term negation in the same clause/short window ("…: не надо")."""
+    window = text[int(end):min(len(text), int(end) + 80)]
+    cut = _SENTENCE_BREAK_RE.search(window)
+    if cut is not None:
+        window = window[:cut.start()]
+    return bool(_NEGATED_PREDICATE_RE.search(window))
+
+
+_FINAL_ONE_IMPERATIVE_RE = re.compile(
+    r"(?<![\wё])(?:пришли|пришлите|отправь|отправьте|присылай|присылайте|"
+    r"напиши|напишите|сделай|сделайте|дай|дайте)\b",
+    re.IGNORECASE)
+_ONE_WORD_RE = re.compile(r"(?<![\wё])одним(?![\wё])", re.IGNORECASE)
+
+
+def _final_one_message_request(text: str, end: int) -> bool:
+    """A later imperative asks for one message ("…, но пришли одним").
+
+    The user's final instruction wins over an earlier quoted/contrast phrase:
+    «Он сказал: "не одним сообщением, но отдельными", но пришли одним» stays
+    one message.  A negated "не одним" does not count as a one-message request.
+    """
+    window = text[int(end):min(len(text), int(end) + 100)]
+    cut = _SENTENCE_BREAK_RE.search(window)
+    if cut is not None:
+        window = window[:cut.start()]
+    for match in _FINAL_ONE_IMPERATIVE_RE.finditer(window):
+        rest = window[match.end():]
+        one = _ONE_WORD_RE.search(rest)
+        if one is None:
+            continue
+        before = rest[:one.start()].strip().lower()
+        if re.search(r"(?<![\wё])не$", before):
+            continue
+        return True
+    return False
+
+
 def _term_has_positive_request(text: str, position: int) -> bool:
     """A non-negated imperative send/split verb in the request context."""
     window = text[max(0, int(position) - 160):int(position)]
@@ -490,15 +529,24 @@ def _term_has_positive_request(text: str, position: int) -> bool:
     return False
 
 
-def _term_requests_separate(text: str, position: int) -> bool:
-    """Polarity for one separation term; ambiguity fails closed (single)."""
-    if _term_directly_negated(text, position):
+def _term_requests_separate(text: str, start: int, end: int) -> bool:
+    """Polarity for one separation term; ambiguity fails closed (single).
+
+    Negation is evaluated before contrast: a contrast clause that itself
+    negates the term («не одним сообщением, но не надо отдельными») is not a
+    request to split.  Post-term and final one-message instructions also win.
+    """
+    if _term_directly_negated(text, start):
         return False
-    if _term_in_contrast(text, position):
+    if _term_negated_by_predicate(text, start):
+        return False
+    if _term_negated_after(text, end):
+        return False
+    if _final_one_message_request(text, end):
+        return False
+    if _term_in_contrast(text, start):
         return True
-    if _term_negated_by_predicate(text, position):
-        return False
-    return _term_has_positive_request(text, position)
+    return _term_has_positive_request(text, start)
 
 
 def explicit_separate_messages(query) -> bool:
@@ -534,7 +582,8 @@ def explicit_separate_messages(query) -> bool:
                 else min(len(text), end + 120)
             for term in _SEPARATE_TERM_RE.finditer(
                     text, candidate.start(), end):
-                if _term_requests_separate(text, term.start()):
+                if _term_requests_separate(
+                        text, term.start(), term.end()):
                     return True
         return False
     except Exception:      # pragma: no cover - parser не роняет запрос
