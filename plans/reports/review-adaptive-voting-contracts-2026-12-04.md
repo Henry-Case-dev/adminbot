@@ -170,3 +170,119 @@ Grounding: `release-2-58-307` @ `0290fe3fe`; фактическая линия p
 ## Итог
 
 Контракт в текущем виде **не готов к запуску builders**: severity-модель не соответствует owner §5.3, серверная граница представленности зависит от модели, early completion недоказуем, immutable-эффект не защищён, rollback меняет условия открытых опросов, малые беседы и уведомления имеют функциональные пробелы, а приёмка §17 не оформлена. Исправить AVC-01–AVC-14 (AVC-09–14 — до старта builders; AVC-01–08, 12 — блокирующие) и повторно проверить точный кандидат.
+
+---
+
+# r2 verification (candidate `a79961fba`)
+
+Дата: 2026-12-04. Вердикт r2: **NEEDS_FIXES**.
+Проверен точный кандидат `plans/reports/adaptive-voting-contracts-2026-12-04.md` @ `a79961fba`; r1 review @ `2ab5e10aa`; owner source и `release-2-58-307` @ `0290fe3fe`. Продукт/тесты не менялись, коммит не создавался.
+
+## Статус находок r1
+
+| ID | r1 | r2 | Комментарий |
+|---|---|---|---|
+| AVC-01 | blocking | **closed** | 4 класса; `kick`, конечный `ban`, `delete_new`, `mute > 1h` — serious; бессрочный `ban`/личность — severe (§2.3). |
+| AVC-02 | blocking | **partial** | Арифметика `required=max(floor, ceil(eligible×share))` верна; 5 000 → serious 250, severe 500; 5 голосов не проходят. Но «неполный/неизвестный ростер» не сходится с V2: см. R2-01. |
+| AVC-03 | blocking | **partial** | Early выключен, validator/V7, `EARLY_COMPLETION_SUPPORTED=False`; но остаются `finalize_vote`, drain и self-close tally: R2-02/R2-03. |
+| AVC-04 | blocking | **partial** | UPDATE-trigger закрывает `policy_json/hash/intent_json/linkage`; но `DELETE`/`INSERT OR REPLACE`, `mark_published` hash-write и quote-check: R2-04. |
+| AVC-05 | blocking | **partial** | Gate и drain добавлены; drain не state-specific и может рано финализировать open: R2-03. |
+| AVC-06 | blocking | **partial** | 4-участника: serious required=5 > eligible=3; creator → owner_direct, обычный → unpublishable; обычный не получает unilateral. Неизвестный ростер — только `None`; partial roster не fails: R2-01. |
+| AVC-07 | blocking | **mostly closed** | Классовый минимум и outbox `pending/sending/sent/failed`; остаётся duplicate-window после send-before-mark и moderate-min в тихом чате: R2-05. |
+| AVC-08 | blocking | **partial** | Матрица §17.1–§17.6 полная по покрытию, но три oracle неверны/слабы: R2-01/R2-02. |
+| AVC-09 | required | **closed** | `ActiveVoteRef`/`active_votes` в профиле и planner input; V12. |
+| AVC-10 | required | **closed** | 15 исходов §14, `PROPOSAL_EXPIRED/ALREADY_RESTRICTED/ACTION_CONFLICT`, `existing_restriction_state`. |
+| AVC-11 | required | **closed** | `valid_count` admin-only membership-validated; `recorded_count` отдельно. Остаётся bounded-оговорка: R2-06. |
+| AVC-12 | blocking | **closed, с поправкой review** | См. R2-07: r2 прав, что 307 не содержит shape/lex; мой r1 вывод был частично неверен. Prepay rebase остаётся обязательным. |
+| AVC-13 | required | **closed** | Точные `declare_prompt` для `shop.vote_policy`/`shop.vote_proposal`, consumer/файл в карте, seals/audit. |
+| AVC-14 | required | **closed** | `early_completion_allowed=false` для всех классов; validator V7. |
+
+## Арифметика r2 (проверено)
+
+`required = max(floor, ceil(eligible × share_ppm / 1_000_000))`, `eligible = count_eligible_voters()`.
+
+| eligible | light | moderate 1 % | serious 5 % | severe 10 % |
+|---|---:|---:|---:|---:|
+| 50 | 2 | max(3,1)=3 | max(5,3)=5 | max(7,5)=7 |
+| 100 | 2 | 3 | 5 | 10 |
+| 1 000 | 2 | 10 | 50 | 100 |
+| 5 000 | 2 | 50 | 250 | **500** |
+| 10 000 | 2 | 100 | 500 | 1 000 |
+| 3 (4 участника) | 2 | 3 | **5 > 3 → small-chat** | **7 > 3 → small-chat** |
+
+5 000-чат, бессрочный бан 5 голосами: V1 требует 500 → отказ. 24h mute 3 голосами: serious требует 5 → отказ. 4-участника (owner+bot+2 humans, eligible 3): owner-creator → `owner_direct`; обычный → `unpublishable`; unilateral ordinary нет. Это закрывает арифметическую часть AVC-01/02/06.
+
+## Остаточные блокеры r2
+
+### R2-01. Partial roster / new chat не дают `electorate_unverified`, хотя §17.1 и §2.3 это обещают
+
+**Где:** r2 §2.1 (`eligible_voters = count_eligible_voters`, `confirmed_people` «только качество данных»), §2.3 («serious/severe при неизвестном составе — fail-closed»), V2 (`serious/severe требуют известного eligible; иначе electorate_unverified`), §17.1 (строки «неполный ростер» и «новая беседа без истории» → `serious/severe electorate_unverified`; «неполный ростер» → `confirmed_people < eligible`).
+
+**Факт:** `count_eligible_voters()` = `get_chat_member_count() - 1`. Он возвращает число и при неполном `users_meta`; `confirmed_people < eligible` — это не `eligible is None`. V2 не содержит проверки `data_quality`/`confirmed_people`; следовательно, в чате с известным member count, но неполным ростере, serious/severe **публикуются** (required 5/10 %), а не fail-closed. То же для «новой беседы без истории»: `data_quality=unknown`, `eligible` известен → V2 пропускает. Acceptance-строки §17.1 не могут пройти на реализации V1–V15; builder получает противоречие.
+
+**Влияние:** AVC-02 не закрыт в части «serious/severe refused when electorate is unverified»; §5.5/§7.4 (явно учитывать неполноту) не реализованы; §17.1 oracle ложный.
+
+**Исправление:** либо добавить в V1/V2 явный completeness-gate для serious/severe (`data_quality`/`confirmed_people/eligible` порог, owner-editable, с понятным `electorate_unverified`), либо убрать fail-closed из §17.1 и честно записать, что member count — достаточный electorate, а неполный ростер влияет только на уведомления. Один из двух вариантов должен быть зафиксирован до builders.
+
+### R2-02. `finalize_vote` и self-close обходят «early only at closes_at»; self-close test не RED против r1
+
+**Где:** r2 §4.2 (`EARLY_COMPLETION_SUPPORTED=False`, validator V7, «lifecycle никогда не закрывает досрочно»), §4.3 (`native_total mismatch → incomplete_ballots`), §17.4 (AVC-03 self-close: «tally по durable; no false approval/early»), §17.5 («раннее disabled → нет закрытия до closes_at»).
+
+**Факт:**
+- `ShopVoteLifecycle.finalize_vote(vote_id)` — публичный метод; в 307 он напрямую вызывает `_finalize` без проверки `now >= closes_at`. Production worker использует `finalize_due`, но simulation/tests и будущие admin/API-вызовы могут закрыть open-опрос досрочно. Контракт не требует guard.
+- Self-close: при `native_total=None` (`_stop_poll` self-closed) `_finish_finalizing` пропускает проверку native total и tally-ит durable бюллетени. Если `poll_answer` был пропущен (рестарт/сеть), локальный tally неполон, но может одобрить. R2 §4.3 говорит «mismatch → incomplete_ballots», но `None` — не mismatch; §4.2 proof говорит `native_total == recorded` до объявления, а §17.4 oracle разрешает tally. Это внутреннее противоречие.
+- Тест «self-close» в таком виде пройдёт и на r1 (r1 тоже tally-ил durable при None), то есть не является RED/GREEN-доказательством и не проверяет исправление.
+
+**Влияние:** остаётся путь досрочного/неполного закрытия и ложного approval; owner §10/§11.2/§14; AVC-03 не закрыт полностью.
+
+**Исправление:** (1) в `finalize_vote` для v60 добавить `if now < closes_at: return False` (или сделать метод test-only и не считать production-путём); (2) при `native_total is None` не объявлять approval — `incomplete_ballots`/`outcome_unknown`/attention, либо восстановить total из `poll` update; (3) self-close test должен проверять именно отказ/attention, а не tally-by-durable; иначе он не RED против r1.
+
+### R2-03. `votes drain --v60` — это путь досрочного закрытия; refund-семантика неполна
+
+**Где:** r2 §5.3 (drain: «финализировать по v60-policy либо отменить с refund (`PROPOSAL_EXPIRED`/`BUYER_CANCELLED`/`ADMIN_EMERGENCY_STOP`)»), §9.1 (rollback gate), §17.5 (rollback open v60 → gate/drain).
+
+**Факт:** «финализировать по v60-policy» для `state='open'` — это закрытие до `closes_at`, то есть early completion, которое r2 запретил; оно может одобрить частичную явку. `BUYER_CANCELLED` — сценарий покупателя, а drain — системная операция; `PROPOSAL_EXPIRED` — неверный reason для открытого опроса. Нет state-specific матрицы: `publishing` (poll не отправлен), `open` (нельзя early finalize), `finalizing` (доделать), `approved`/`executing` (execute/refund/attention). Gate `policy_hash<>''` пропускает повреждённую v60-строку с `policy_schema_version=60` и пустым hash; старый код после rollback посчитает её legacy.
+
+**Влияние:** rollback может рано закрыть/одобрить open v60 или оставить v60 вне gate; owner §9/§11.2/§14; AVC-05 не закрыт.
+
+**Исправление:** state-specific drain matrix: open/publishing → cancel + full refund with a **system** reason (new `ROLLBACK_DRAIN`/`ADMIN_EMERGENCY_STOP`), not buyer; finalizing → complete; approved/executing → execute if safe or refund/attention; no early finalize of open. Gate: `policy_schema_version >= 60 OR policy_json <> '' OR policy_hash <> ''`. Tests for each state.
+
+### R2-04. Immutability: UPDATE закрыт, но `DELETE`/`INSERT OR REPLACE` и quote-check не закрыты; `mark_published` hash-write противоречит trigger
+
+**Где:** r2 §2.5 (triggers; «policy/intent/linkage пишутся только INSERT»; `mark_published пересчитывает policy_hash ... сверяет с policy_id`; `load_verified_policy` сверяет hash), §5.1 DDL.
+
+**Факт:**
+- `shop_votes_policy_immutable` — `BEFORE UPDATE OF ...`; `DELETE` и `INSERT OR REPLACE` не защищены. Замена строки на новую policy с новым self-consistent hash не нарушит trigger; `load_verified_policy` проверит только hash, но не `policy_id` в `order.quote.terms["vote_policy_snapshot"]`, поэтому подмена эффекта после публикации остаётся возможной при recovery/DB-замене.
+- `mark_published` «пересчитывает policy_hash»; trigger `UPDATE OF policy_hash` при `OLD.policy_hash <> ''` даст `RAISE(ABORT)`. Если это запись, а не проверка, публикация всегда падает; §2.5 сам говорит «пишутся только INSERT». Нужно явно: `mark_published` только **читает/сверяет** hash, не пишет.
+
+**Влияние:** заявление «immutable» неполно; возможна подмена эффекта; неоднозначность hash-write ломает реализацию.
+
+**Исправление:** добавить `BEFORE DELETE`/`BEFORE INSERT OR REPLACE` (или `load_verified_policy` сравнивает `policy_id` с quote-снимком и `order_id`/`grant_id`); зафиксировать, что `mark_published` hash не пишет; тест DELETE/REPLACE и hash-write.
+
+### R2-05. Уведомления: duplicate-window после send-before-mark и moderate-min в тихом/новом чате
+
+**Где:** r2 §2.6 (outbox: `sending` stale reclaim; `possible_duplicate`; таблица min для moderate=`recently_active`; `require_minimum`), §2.7 (`shop.votes.notify.require_minimum` описан как «Не публиковать serious/severe без минимума»).
+
+**Факт:**
+- Если send успешен, но `state='sent'`/`sent_at` не записаны (crash), reclaim `sending` после `claim_stale_seconds` повторит массовое упоминание; `possible_duplicate` только логируется. Owner §7.5 требует «отсутствие повторных одинаковых массовых упоминаний».
+- `require_minimum` текст говорит только serious/severe, но таблица задаёт минимум для moderate (`recently_active`); в новом/тихом чате 0 получателей → `notification_unavailable` и moderate-опрос не публикуется. Owner §5.5/§7.1 «система должна работать при недостаточной статистике»; это скрытое ограничение, если не оговорено.
+
+**Влияние:** редкий дубль mass mention; moderate в тихом чате может быть заблокирован; AVC-07 не полностью закрыт.
+
+**Исправление:** выбрать at-most-once для массовых упоминаний (stale `sending` → `failed`/admin attention, без авто-повтора) либо явно принять duplicate-window у владельца; для moderate задать fallback (`none`/`known_members`) или ограничить `require_minimum` только serious/severe, с тестом нового/тихого чата.
+
+### R2-06. `valid_count` «bounded» без точной семантики (неблокирующее, но §16)
+
+`valid_count` должен быть точным либо явно `truncated`/paginated; «bounded по числу бюллетеней» без границы/условия может занизить «текущее количество действительных голосов» (owner §16). Указать точный предел, основание и поведение на границе; иначе это скрытый лимит.
+
+### R2-07. AVC-12: поправка к моему r1-выводу
+
+Мой r1-тезис «307 содержит shape/lex» **неверен**. Проверено: `release-2-58-307:services/direct_l1.py` не содержит `delivery_shape`/`reply_to_part`/`request_kind`; `release-2-58-307:services/response_extent.py` содержит `explicit_separate_messages`; shape/lex-ветки имеют merge-base `f892c0358` (2.58.305); `release-2-58-308` @ `9ac527699` — merge `8fcc95279` (307) + `ec0adb85d` (lex), то есть **308 базируется на 307 и содержит shape/lex**. Моя формулировка «308 305-based» была верна только для prepay-ветки (`feat/shop-prepay-clarify`, merge-base `ff9988199`), не для release-308. R2 §9.2 прав: prepay rebase на 307 до сборки 308; порядок 307 → rebase prepay → merge в 308 (shape/lex уже в 308) → дети. Пункт о необходимости rebase prepay остаётся.
+
+## Итог r2
+
+Закрыты: AVC-01, AVC-09, AVC-10, AVC-13, AVC-14; арифметика AVC-02; UPDATE-часть AVC-04; gate/часть AVC-05; 4-участниковый small-chat AVC-06; классовый минимум AVC-07; базовая матрица AVC-08; AVC-12 (с поправкой review).
+
+Остаются блокеры: **R2-01** (partial/new electorate vs V2/oracle), **R2-02** (`finalize_vote`/self-close), **R2-03** (drain early/refund), **R2-04** (DELETE/REPLACE/quote/hash-write), **R2-05** (duplicate-window/moderate-min), плюс **R2-06** (valid_count bounded, неблокирующее). До их исправления r2 не является acceptance-контрактом.
+
+Отдельно: `EARLY_COMPLETION_SUPPORTED=False` — **заявленное** сужение owner §11 (раннее завершение в v1 не поддерживается). Оно обосновано Bot API (закрытый электорат/revote/pre-close total) и допускается owner §11.2 «при необходимости дождаться штатного завершения», но §11.1 в v1 не поставлен; это нужно явно записать как deferred capability, а не как выполненное требование. Скрытым лимитом это не является, поскольку основание/область/поведение указаны.
