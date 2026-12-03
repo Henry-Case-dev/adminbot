@@ -202,3 +202,44 @@ the simulation branch, so there is no product-code conflict.
   compileall/diff-check clean; no schema/prompts/flags/Stars.
 
 **APPROVED_FOR_RELEASE_PREPARATION.**
+
+---
+
+## 9. Post-deploy live acceptance 2.58.304 (2026-12-04)
+
+**Deployed:** `85e0a1d68` / `2.58.304` (`release/2.58.304`, unit active),
+verified read-only over SSH.
+**Evidence:** `plans/features/epic-living-personality/evidence/vote-live-acceptance-2.58.304.md`.
+**Lane:** live only; quorum/tie/refund remain simulation-lane.
+
+**Verdict of the live lane: PASS for VOTE-SELFCLOSE-01 and for the vote
+change/retract surface.**
+
+* Real product poll `5228937848962424050` (message `218`, options За/Против,
+  non-anonymous, revote allowed, `open_period=600`) was created in «Тестовая»
+  from the panel + natural description; durable vote
+  `787ade6888944e0384393c07a584b7a3`.
+* Real `poll_answer` handling was observed through durable ballots: `[0]`
+  (1796313538) -> `[1]` (1796313565, change) -> `[]` (1796313590, retract) ->
+  `[0]` (1796313621), each with a newer `update_order`, and the rendered poll
+  matched each state.
+* At `closes_at` (`1796314112`) `stopPoll` returned `TelegramBadRequest`; the
+  lifecycle logged `poll self-closed; tallying recorded ballots` and recorded
+  `result_json={yes:1,no:0,recorded:1,closed_source:"self_closed",
+  native_total:null,stopped:false}`, `failure_reason=vote_not_passed`, and
+  announced «Голосование не прошло: 1 за, 0 против». The 2.58.303
+  `poll_unavailable` / «0 за, 0 против» defect is gone; the order was
+  `cancelled` with `moderation_vote_not_passed`, `zero_price`, no refund.
+* Cleanup: own messages `211,212,214,217` deleted and verified absent; poll
+  `218`/control `219` were deleted by the product on rejection.
+
+Non-blocking observation reproduced (same class as the earlier OBS-1, not a
+vote defect and not a 2.58.304 regression): a chat-only natural moderation
+request (message `212`, reply to `211`) got a fabricated «инструмент удаления
+… молчит» answer `213`, while the server log shows the natural-purchase
+detector LLM call timed out (`step=shop_natural_purchase`, 8 s budget). The
+product panel flow worked immediately afterwards.
+
+**Residual 7 of this review is now closed for the self-close/tally and
+change/retract paths.** Quorum approval/execution, tie and refunds still rest on
+the simulation lane; no extra accounts or synthetic votes were used.
