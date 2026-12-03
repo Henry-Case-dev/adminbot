@@ -30,6 +30,40 @@ state=SynSent local=192.168.0.3:56383 pid=8600 name=chrome-headless-shell
 state=SynSent local=192.168.0.3:56389 pid=8600 name=chrome-headless-shell
 ```
 
+## Follow-up after the owner's correction (same day)
+
+The owner reports that Chrome and Brave reach Telegram Web right now and that both are enabled in Red Shield's
+split-tunnel list. Additional measurements:
+
+| probe | result |
+| --- | --- |
+| installed Chrome `channel="chrome"`, isolated profile | `ERR_CONNECTION_TIMED_OUT` |
+| installed Chrome launched by PowerShell (allowed app), attached over CDP | `ERR_CONNECTION_TIMED_OUT` |
+| installed Chrome launched through `Shell.Application.ShellExecute` (Explorer broker) | `ERR_CONNECTION_TIMED_OUT` |
+| installed Chrome with `--enable-features=NetworkServiceInProcess`, `--no-sandbox`, `--disable-quic` | all `ERR_CONNECTION_TIMED_OUT` |
+| headed vs headless Chrome | both fail |
+| SYN of a freshly launched Chrome to `149.154.167.99` | `SynSent` from `192.168.0.3` (physical), never the tunnel |
+| `node.exe`, `curl.exe` (System32 and Git), PowerShell to the same IP | connected via `10.65.1.126` |
+| public IP via system curl, via `--interface 10.65.1.126`, via `--interface 192.168.0.3`, and inside Chrome | identical `95.167.156.218` |
+| Chrome profile of the owner: extensions with `proxy` permission | `Censor Tracker` 21.0.0/21.1.0 (`proxy`, `webRequestAuthProvider`) |
+
+Red Shield's log prints `split_tunnel (custom set), enumerate apps:` followed by Chrome, Brave, Edge, Telegram Desktop,
+Discord, Git and others; `enableRouteSplit` pushes 8664 CIDRs (Russian routes stay direct). Telegram Desktop and
+`curl`/`node` are observed inside the tunnel, so the tunnel itself is healthy; the freshly launched browser is not.
+
+The only measured difference between the owner's working browser and every agent-launched one is the owner's Chrome
+profile, which carries the Censor Tracker proxy extension. That extension proxies censored sites independently of the
+OS tunnel; an isolated test profile has no such extension and therefore relies entirely on the OS split tunnel, which
+currently places the browser outside the tunnel. This is an inference from measurements, not a claim about the owner's
+personal traffic.
+
+## Open question for a controlled test
+
+Whether the listed applications are the ones that **use** the VPN or the ones that **bypass** it cannot be settled from
+the settings file (two opaque keys) and contradicts the observed routing. A single reversible UI change (remove the
+test browser from the list, or add the exact runner executable to the VPN side) followed by the same SYN measurement
+answers it definitively without guessing.
+
 ## Conclusion
 
 The VPN client (Red Shield VPN 4.1.63, AmneziaWG tunnel `redlinks9vl5nws` 10.65.1.126 plus the Mullvad split-tunnel
