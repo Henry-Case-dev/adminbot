@@ -640,6 +640,39 @@ async def test_emergency_stop_does_not_advance_a_missed_skip(db):
 
 
 @pytest.mark.asyncio
+async def test_emergency_stop_wins_on_a_multi_day_missed_skip(db):
+    """SCHED-R2-01: a multi-day missed slot must still stop, never skip.
+
+    The pre-R2 ordering evaluated the skip branch before the durable stop
+    check. A same-day slot never produced a misfire there, so the original
+    ordering test passed on the broken code; a slot missed by more than one
+    period did fall through to ``misfire_skipped`` and advanced an
+    emergency-stopped schedule. This case is the true regression test.
+    """
+    grant = await _issue(db, now=CREATE_DAY)
+    directive = await _create(
+        db, grant, trigger=dict(DAILY, until=END, misfire="skip"),
+        steps=[{"action": "noop"}], now=CREATE_DAY, expires_at=END)
+    stop = await grants.engage_emergency_stop(
+        db, scope_key=grants.scope_key_for(CHAT), reason="test",
+        admin_verified=True, now=CREATE_DAY + 1)
+    assert stop.stopped
+    recorder = Recorder()
+    runner = md.DirectiveRunner(db, executor=recorder, worker_id="r1")
+    late = _ts(2026, 1, 8, 12, 0)  # two days after DAY1: following slots passed
+    result = await runner.run_once(now=late)
+    assert result.blocked is True
+    assert recorder.calls == []
+    final = await md.get_directive(db, directive.directive_id)
+    assert final.state == md.STATE_STOPPED
+    assert final.next_due_at is None
+    assert final.run_count == 0
+    audit = await _audit(db, directive.directive_id)
+    assert not [row for row in audit
+                if row["reason"] == "missed_slot_skipped"]
+
+
+@pytest.mark.asyncio
 async def test_pause_does_not_advance_a_missed_skip(db):
     grant = await _issue(db, now=CREATE_DAY)
     directive = await _create(
