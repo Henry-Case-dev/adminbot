@@ -1,27 +1,54 @@
 # LP-ARCH: контракты исполнения вместо лексики (решение, 04.12.2026)
 
 Статус: проектные решения. Кода не меняет.
-Линия прода: `release-2-58-305` @ `f892c0358` (`2.58.305`). Все ссылки ниже проверены в этом коммите (`git show f892c0358:<path>`).
+Линия прода: `release-2-58-305` @ `f892c0358` (`2.58.305`). Все утверждения ниже
+проверены в этом коммите (`git show f892c0358:<path>`), якоря — по именам
+символов, не по номерам строк.
 
-Директива владельца: смысл определяет модель, код владеет исполнением, авторизацией,
-валидацией, состоянием и доставкой. Лексическое определение намерения запрещено
-(AGENTS.md, «Семантика — модель, исполнение — код»).
+Директива владельца: смысл определяет модель, код владеет исполнением,
+авторизацией, валидацией, состоянием и доставкой. Лексическое определение
+намерения запрещено (AGENTS.md, «Семантика — модель, исполнение — код»).
 
-Проверенные точки входа:
+## r2 — что изменилось после независимого review
 
-| Что | Где |
+Review: `plans/reports/lp-arch-contracts-review-2026-12-04.md` (NEEDS_FIXES).
+r1-структура сохранена; исправлены контракты, а не формулировки.
+
+| ID | Что исправлено в r2 | Раздел |
+| --- | --- | --- |
+| F1 | media/artifact-предикат больше не опирается на `document` (он всегда не-None); введён `delivery_hint == "media"` + существующие `rich/lore/deep_research`, `delivery_hint` прокидывается в `_send_direct_answer` | A.2, A.3.6 |
+| F2 | outage L1 больше не называется байт-паритетом: явный запрос «отдельными сообщениями» получит **одно** сообщение; добавлен обязательный тест | A.4 |
+| F3 | «часть» определена честно: блок по пустой строке, а при их отсутствии — непустая строка (line list), cap 20; Writer-инструкция выровнена | A.3.1 |
+| F4 | убран clamp 0..5000 мс; интервал не обрезается; граница — остаток бюджета хода, при невписывании серия не режется, а план деградирует в `single` с наблюдаемым кодом | A.1, A.3.2 |
+| F5 | напоминание больше не маппится в `managed_service`; бесплатное напоминание — продуктовый пробел, блокирующий вопрос владельцу; `request_kind=ordinary` + честный ответ | B.2 |
+| F6 | moderation-эффект привязан к реальному гейту `shop_votes.KIND_MODERATION` + `action_grants.KIND_MODERATION`; `AUTH_MODERATION` в `action_policy` помечен как неиспользуемый capability-класс | B.4 |
+| F7 | P6 разбит: оркестрация `try_natural_purchase` выносится в `execute_service_request` без изменения поведения; pre-L1 pending-session и post-L1 new-request разделены; DI обновляется | B.5, D |
+| F8 | тесты магазина не удаляются: общие хелперы выносятся, поведенческие тесты переписываются на структурный вход | D |
+| F9 | `NATURAL_PRODUCTS` переезжает в `shop_catalog` в P1, до удаления классификатора; единственный источник валидации `service_id` | B.1, D |
+| F10 | `managed_service` исполняется только в адресованном Direct-ходе; initiative-план с этим полем ничего не запускает | B.5 |
+| F11 | после `execute_service_request` — короткое замыкание хода (`handled` → `return`), Writer не отвечает | B.5, C.6 |
+| F12 | при расхождении чисел не режем токены: ответ заменяется серверным превью (грамматика цела) | C.5 |
+| F13 | `turn_types.plan_schema="l1_plan_v2"` — версия turn-policy (общая для Direct/Initiative); поля L1 её не меняют → bump не нужен | D |
+| F14 | перед удалением лексики — ограниченная целевая проверка эмиссии `delivery_shape`/`request_kind` реальным L1, evidence прикладывается | D |
+
+## Проверенные точки входа
+
+| Что | Где (символ) |
 | --- | --- |
-| L1-план (структурное решение модели) | `services/direct_l1.py::L1Plan`, `normalize_l1_plan()` |
-| JSON-канон L1 | `services/chat_prompts.py::DIRECT_L1_PLANNER_SYSTEM_PROMPT` (схема ~стр. 689/759, активная ревизия SC12, стр. 1709-1746) |
-| Потребитель плана доставки | `services/direct_chat_service.py:8279-8297`, `_send_direct_answer()` :11894 |
-| Мультисообщение (директивы) | `services/managed_directives.py::_split_separate_messages` :3030, loop-deliver :3430-3458 |
-| Узкое горло отправки | `services/smartmodule_utils.py::send_chunked_reply` (reply только 1-й части) |
-| Запрет (лексика, под замену) | `services/response_extent.py:384-590` |
-| Магазин: NL-интент | `services/shop_natural_purchase.py::detect_purchase` :193, `parse_detection` :142 |
-| Магазин: типизированный план поручения | `services/shop_task_plan.py::SHOP_TASK_PLAN_SYSTEM_PROMPT` :49, `parse_plan` :276 |
-| Полномочия | `services/action_policy.py` (`AUTH_CLASS_REQUIREMENT`, `REQUIRE_GRANT`), `services/action_runtime.authorize_action` внутри `ToolRouter.dispatch` |
-| Бесплатное отложенное (future intent) | `services/direct_chat_service.py::_f6_create_future_intent` :21098 → `services/mca_intents` |
-| Реестр промптов | `services/prompt_registry.declare_prompt(...)`, `services/prompt_composer.compose_speech_system(...)` |
+| L1-план | `services/direct_l1.py::L1Plan`, `normalize_l1_plan`, `plan_delivery_is_semantic` |
+| JSON-канон L1 | `services/chat_prompts.py::DIRECT_L1_PLANNER_SYSTEM_PROMPT` (активная ревизия SC12) |
+| Потребитель доставки | `services/direct_chat_service.py::_send_direct_answer`, вызов из `_handle_*` рядом с `plan_delivery_is_semantic` |
+| Артефакт ответа | `services/response_document.py::document_from_answer` (всегда возвращает `ResponseDocument`) |
+| Мультисообщение (директивы) | `services/managed_directives.py::_split_separate_messages`, `_run_loop_delivery` (`step["separate"]`) |
+| Узкое горло отправки | `services/smartmodule_utils.py::send_chunked_reply` (reply только первой части) |
+| Магазин: оркестрация | `handlers/shop_panel.py::try_natural_purchase` (`_consume_pending_session`, `_resolve_natural_duration`, `_render_session_preview`) |
+| Магазин: NL-классификатор (под удаление) | `services/shop_natural_purchase.py::detect_purchase`, `parse_detection` |
+| Магазин: план поручения | `services/shop_task_plan.py::SHOP_TASK_PLAN_SYSTEM_PROMPT`, `parse_plan` |
+| Полномочия инструментов | `services/action_policy.py::AUTH_CLASS_REQUIREMENT`, `services/action_runtime.authorize_action` (в `ToolRouter.dispatch`) |
+| Полномочия модерации | `services/shop_votes.KIND_MODERATION`, `services/action_grants.KIND_MODERATION` |
+| Отложенный follow-up бота | `services/direct_chat_service.py::_f6_create_future_intent` → `services/mca_intents` |
+| Реестр промптов / сборка речи | `services/prompt_registry.declare_prompt`, `services/prompt_composer.compose_speech_system` |
+| Версия turn-policy | `services/turn_types.py::TurnPolicy.plan_schema = "l1_plan_v2"` |
 
 ---
 
@@ -29,93 +56,120 @@
 
 ### A.1. Поля и enum в существующей схеме плана
 
-Новые **необязательные** поля того же L1-плана (никакого второго плана, никакой
-второй схемы). Значения валидируются детерминированно в
-`direct_l1.normalize_l1_plan` через `_closed()`/`_optional_positive_int()`.
+Новые **необязательные** поля того же L1-плана. Никакого второго плана.
+Валидация — детерминированная в `normalize_l1_plan` (`_closed` /
+`_optional_positive_int`).
 
 ```jsonc
-"delivery_shape":  "single | multi",     // L1_DELIVERY_SHAPES, default "single"
-"part_interval_ms": 0,                   // int 0..5000, default 0
-"reply_to_part":   "first | each"        // L1_REPLY_PARTS, default "first"
+"delivery_shape":  "single | multi",   // L1_DELIVERY_SHAPES, default "single"
+"part_interval_ms": null,              // int > 0 или null; null = без паузы
+"reply_to_part":   "first | each"      // L1_REPLY_PARTS, default "first"
 ```
 
-* `delivery_shape` — единственный источник решения «одним сообщением / несколькими».
-  Отсутствие поля или невалидное значение → `"single"` (fail-closed).
-* `part_interval_ms` — пауза между частями. Границы: `0..5000` мс, clamp в
-  нормализаторе. Основание: физический лимит Telegram (flood/rate на чат) плюс
-  явная граница пользователя; это не квота на задачу, а пейсинг на физический
-  вызов. Значение `0` = последовательные отправки подряд, как сейчас.
-* `reply_to_part` — к какой части привязывается Telegram-reply. `"first"`
-  (default) совпадает с существующей семантикой `send_chunked_reply`
-  (`reply_id = reply_to_message_id if index == 0 else None`).
-* Привязка цели остаётся в **существующих** полях: `delivery` (`chat|reply`,
-  `L1_DELIVERY_MODES`) + `target_message_id`; валидация цели — существующая
-  `_validate_plan_target(self.db, chat_id, l1_plan, mode="reply")`. Модель по-прежнему
-  не выбирает id «напрямую»: id проверяется на принадлежность чату.
+* `delivery_shape` — единственный источник решения «одним сообщением /
+  несколькими». Отсутствие/мусор → `"single"` (fail-closed).
+* `part_interval_ms` — пауза **между частями одной серии**. Значение не
+  обрезается и не clamp-ится: это граница, названная пользователем.
+  *Основание границы серии* — не число в схеме, а бюджет хода: ход держит
+  per-chat permit и не может занимать его неограниченно. Поэтому интервал
+  валидируется в момент исполнения против **остатка бюджета текущего хода**
+  (конкретная переменная — существующий per-turn deadline/permit lifetime;
+  новая константа не вводится). Если `(частей-1) * interval` не вписывается —
+  интервал **не урезается**: серия не начинается, ответ уходит одним сообщением,
+  в наблюдаемость пишется `delivery_shape_unfit`. Планировщик обязан отправлять
+  такие просьбы в планируемый путь (durable-директивы), а не в multi одного хода.
+* `reply_to_part` — к какой части привязан Telegram-reply. `"first"` (default)
+  совпадает с семантикой `send_chunked_reply` (`reply_id` только для `index==0`);
+  `"each"` — только по явному решению модели.
+* Привязка цели остаётся в существующих полях: `delivery` (`chat|reply`,
+  `L1_DELIVERY_MODES`) + `target_message_id`, валидация —
+  `_validate_plan_target(self.db, chat_id, l1_plan, mode="reply")`.
 
 `delivery_shape` не дублирует `delivery_hint` (`plain|rich|media`): первое — про
-число сообщений, второе — про канал/артефакт.
+число сообщений, второе — про канал/артефакт (см. A.3.6).
 
 ### A.2. Кто и где потребляет
 
-* **Planner** — единственный источник: тот же вызов L1, тот же
-  `DIRECT_L1_PLANNER_SYSTEM_PROMPT`; в схему добавляется 3 строки, в правила —
-  один абзац («просьба отдать материал по частям / отдельными сообщениями =
-  `delivery_shape=multi`; просьба одним сообщением = `single`; не превращай
-  форматирование ответа в форму доставки»). Никаких списков фраз в канон не
-  добавляется.
-* **Direct** — `direct_chat_service:8297` вместо
-  `separate=_extent.explicit_separate_messages(query)` передаёт
-  `separate=plan_delivery_is_multi(l1_plan)` (новая тонкая функция в
-  `direct_l1`, читает только `delivery_shape` + `source in ("llm","repair")`,
-  по прецеденту `plan_delivery_is_semantic` :854).
-* **Writer** должен получить структурную инструкцию: при `delivery_shape=multi`
-  части разделяются пустой строкой (это уже контракт директив: `shop_task_plan`
-  правило 2 «`deliver` с массивом text … либо `loop` с `separate: true`»).
-  Форма ответа гарантируется промптом, а не разбором смысла в коде.
-* **Managed directives** — уже соответствуют: `step["separate"]` из
-  типизированного плана (`shop_task_plan.parse_plan`), `managed_directives:3434`.
-  Менять не нужно; только выровнять `part_interval_ms` в будущем, если появится
-  запрос владельца (сейчас пейсинг директив не задаётся пользователем).
+* **Planner** — тот же вызов L1 и тот же канон: новые строки схемы (A.1, B.1) +
+  два абзаца правил («просьба отдать материал по частям = `multi`; просьба одним
+  сообщением = `single`; длинный интервал между сообщениями — это расписание, а
+  не форма ответа»; категория/услуга — только из закрытого набора). Списков фраз
+  в канон не добавляется.
+* **Direct** — в точке вызова вместо
+  `separate=_extent.explicit_separate_messages(query)` передаётся результат
+  `direct_l1.plan_delivery_shape(l1_plan)`: тонкий аксессор, читающий только
+  `delivery_shape`/`part_interval_ms`/`reply_to_part` и требующий
+  `source in ("llm","repair")` (прецедент `plan_delivery_is_semantic`).
+* **_send_direct_answer** получает новые kwargs:
+  `delivery_hint: str = "plain"` (из `response_plan.delivery_hint`),
+  `part_interval_ms: int | None = None`, `reply_to_part: str = "first"`.
+  Параметр `separate: bool` остаётся (это уже результат плана).
+* **Writer** — структурная инструкция: при `multi` части разделяются пустой
+  строкой, допустим и «чистый список» по строке на пункт (A.3.1). Форма
+  гарантируется промптом, а не разбором смысла в коде.
+* **Managed directives** уже соответствуют: `step["separate"]` из
+  типизированного плана (`shop_task_plan.parse_plan`), `proxy.assert_live()`
+  перед каждой отправкой. Не меняются.
 
 ### A.3. Правила исполнения (`_send_direct_answer`)
 
-1. `parts = _separate_answer_parts(text)` вызывается **только** при
-   `separate=True` (это уже так). `_separate_answer_parts` остаётся
-   исполнительным примитивом (пустая строка — граница, cap
-   `managed_directives.MAX_DELIVER_MESSAGES = 20`), не детектором.
-2. Отправка — последовательные `await`; между частями `await asyncio.sleep(part_interval_ms/1000)`
-   (значение из плана, уже clamped). Отмена/таймаут хода прерывает серию — как
-   сейчас (`return` при `None`, тест `test_separate_batch_stops_on_cancellation`
-   остаётся валидным).
-3. Перед каждой частью — повторная проверка durable-гейтов хода (прецедент
-   `managed_directives:3444 proxy.assert_live()` до каждой отправки): отменённый/
-   истёкший ход не публикует остаток серии.
-4. `reply_to` передаётся только первой части при `reply_to_part="first"`
-   (исправление текущего поведения: сейчас один и тот же `reply_to` уходит в
-   каждую часть — `direct_chat_service:11948-11950`); при `"each"` — во все.
-5. Возврат — id первой доставленной части (сохраняется текущая семантика
-   `return first_id`), в ledger/`remember_bot_reply` пишется первая часть.
-6. Медиа/документ/rich/lore/deep-research: `delivery_shape` игнорируется,
-   доставка одна (текущий guard `not rich and not lore and not deep_research`,
-   `direct_chat_service:11943`; добавить `document`/`delivery_hint == "media"`).
-   Медиа — самостоятельный артефакт, текстовые части вокруг него не разделяются.
-7. Предел числа частей — не «квота», а физическая защита от флуда: cap
-   `MAX_DELIVER_MESSAGES=20` (существующая константа) + clamp интервала; при
-   превышении — предупреждение в лог и отправка первых N, как сейчас.
+1. **Что такое «часть» (единый контракт, F3).** `_separate_answer_parts`
+   вызывает `managed_directives._split_separate_messages` (граница — пустая
+   строка, `re.split(r"\n\s*\n")`, cap `MAX_DELIVER_MESSAGES = 20`). Если это
+   дало <2 частей, а ответ — чистый список (2..20 непустых строк), частью
+   становится каждая непустая строка. Это поведение **сохраняется и
+   документируется** как контракт: «часть = блок по пустой строке; если блоков
+   нет и ответ является списком строк — часть = строка, максимум 20». Writer-
+   инструкция обязана это повторять, иначе Writer и исполнитель расходятся.
+   Одно сообщение — всегда допустимый результат (когда частей <2).
+2. **Интервал (F4).** Между частями `await asyncio.sleep(part_interval_ms/1000)`,
+   значение — ровно из плана. Никакого clamp. Перед стартом серии проверяется
+   вписывание в остаток бюджета хода; не вписывается → один ответ целиком +
+   `delivery_shape_unfit` (без частичной серии и без тихого сокращения паузы).
+   Без интервала — последовательные отправки подряд, как сейчас; провайдерский
+   retry/backoff остаётся в `send_chunked_reply`.
+3. **Durable-гейт перед каждой частью** (прецедент `managed_directives`:
+   `proxy.assert_live()` до каждой отправки): отменённый/истёкший ход не
+   публикует остаток серии.
+4. **reply_to**: `"first"` — только первой части (исправляет текущее
+   дублирование: сейчас один и тот же `reply_to` уходит в каждую рекурсивную
+   отправку); `"each"` — во все.
+5. **Возврат** — id первой доставленной части; `remember_bot_reply`/ledger — по
+   первой части.
+6. **Media/artifact-предикат (F1).** Multi отключается только при реальном
+   не-текстовом артефакте:
+   `delivery_hint == "media"` **или** `rich`/`lore`/`deep_research`.
+   `document` предикатом быть не может: `response_document` вычисляется
+   безусловно (`document_from_answer(answer)` всегда возвращает объект), и
+   проверка `not document` сделала бы multi недостижимым. Для structured-HTML
+   ветки `document` остаётся контейнером текста, а не признаком медиа.
+   `delivery_hint` обязан быть прокинут (A.2), иначе предикат не работает.
+7. **Предел числа частей** — существующий `MAX_DELIVER_MESSAGES=20`
+   (анти-флуд), не новая квота; превышение логируется и серия режется по
+   существующему правилу.
 
-### A.4. Planner недоступен
+Проверки: plain `document` + `multi` → N отправок; `delivery_hint="media"` +
+`multi` → одна; line-list + `multi` → по строке; `multi` без пустых строк и без
+списка → одно сообщение.
 
-`l1_plan is None` (L1 выключен/ошибка/`fallback`) →
-`plan_delivery_is_multi(None) == False` → `separate=False` → **одно сообщение**;
-`_reply_target` остаётся `message.message_id` (байт-паритет, существующая ветка
-`direct_chat_service:8279-8288`). `response_extent`-fallback
-(`direct_l1.fallback_plan` :3500 → `classify_request` :344) новых полей не
-заполняет. Никакого фразового распознавания в fallback нет и не появляется.
+### A.4. Planner недоступен (F2 — изменение поведения, не паритет)
+
+`l1_plan is None` / `source="fallback"` → `plan_delivery_shape(...)` →
+`("single", None, "first")` → **одно сообщение**.
+
+Это **осознанное изменение** относительно r1-формулировки «байт-паритет»:
+сегодня лексический детектор работает независимо от L1, поэтому явная просьба
+«отправь отдельными сообщениями» при L1-outage всё равно делила ответ. После
+P4 такого пути нет, и пользователь получит одно сообщение. Паритет сохраняется
+только для reply-привязки (`l1_plan=None` → `_reply_target = message.message_id`).
+
+Обязательный тест: L1 `None`/`fallback` + явная просьба о частях → ровно одна
+отправка (`test_planner_outage_delivers_explicit_separate_request_as_single_message`).
+Это fail-closed и приемлемо: без модели форма не угадывается.
 
 ### A.5. Удаляемый/заменяемый список
 
-Удалить в `services/response_extent.py` (строки 384-590, весь блок целиком):
+Удалить в `services/response_extent.py` весь блок OBS-2:
 
 ```
 _SEPARATE_MESSAGES_RE, _SEPARATE_TERM_RE, _NEGATION_ADVERBS, _DIRECT_NEGATION_RE,
@@ -127,119 +181,147 @@ _ONE_WORD_RE, _final_one_message_request, _term_has_positive_request,
 _term_requests_separate, explicit_separate_messages
 ```
 
-Точки вызова (полный список по репозиторию на `f892c0358`):
+Точки вызова (полный список на `f892c0358`):
 
-| Файл | Строка | Действие |
+| Файл | Символ | Действие |
 | --- | --- | --- |
-| `services/direct_chat_service.py` | 8297 | заменить на `plan_delivery_is_multi(l1_plan)` |
-| `services/direct_chat_service.py` | 11903/11943 | параметр `separate` **остаётся** (это уже результат плана), меняется источник значения |
-| `services/direct_chat_service.py` | 2492 `_separate_answer_parts` | остаётся, но вызывается только по плану |
-| `tests/test_prod_exec_followup_2026_12_04.py` | 334-385 | удалить (тесты лексического распознавателя) |
+| `services/direct_chat_service.py` | вызов `_extent.explicit_separate_messages(query)` | заменить на `plan_delivery_shape(l1_plan)` |
+| `services/direct_chat_service.py` | `_send_direct_answer(..., separate=...)` | параметр остаётся; источник значения — план |
+| `services/direct_chat_service.py` | `_separate_answer_parts` | остаётся исполнительным примитивом (A.3.1) |
+| `tests/test_prod_exec_followup_2026_12_04.py` | тесты распознавателя | удалить (см. D) |
 
-`explicit_form_override`/`_EXPLICIT_SHORT_RE`/`_EXPLICIT_LONG_RE`/`classify_request`/
-`build_tool_plan` — тот же класс дефекта, но **вне этого контракта**: у L1 уже есть
-структурный эквивалент (`extent`, `form_override`, `capabilities_needed`,
-`execution_mode`). Их замена — отдельная задача на один коммит (после A), не
-расширение текущей.
+Соседний лексический механизм (честно, вне этого контракта):
+`response_extent.explicit_form_override` (`_EXPLICIT_SHORT_RE`/`_EXPLICIT_LONG_RE`)
+и `response_extent.build_tool_plan` (`_MULTI_READ_RE`/`_TOOL_HINT_RE`) — всё ещё
+лексика; их заменяют существующие структурные `extent`/`form_override`/
+`capabilities_needed`/`execution_mode` отдельной задачей. `classify_request`
+уже структурный (ветвлений по словам нет) — его не причислять к дефекту.
 
 ---
 
 ## B. Контракт категории продукта
 
-### B.1. Enum и поле
-
-Одно поле в том же L1-плане:
+### B.1. Enum и поля
 
 ```jsonc
 "request_kind": "ordinary | deferred_self | managed_service | admin_action | disallowed"
 ```
 
-Закрытый набор `L1_REQUEST_KINDS`; отсутствие/невалидное значение → `"ordinary"`
+Закрытый набор `L1_REQUEST_KINDS`; отсутствие/мусор → `"ordinary"`
 (обратная совместимость и fail-closed: без явного решения модели ничего
 управляемого не запускается).
 
-Служебные поля только для `managed_service` (аддитивные, валидируются
-детерминированно):
+Служебные поля только для `managed_service`:
 
 ```jsonc
-"service_id": "personality | task | moderation | image_generation",  // = shop_natural_purchase.NATURAL_PRODUCTS
+"service_id": "personality | task | moderation | image_generation",
 "service_params": {"description": "<до 4000 символов>", "duration_seconds": 3600}
 ```
 
-`service_id` — статический id из серверного реестра (`shop_catalog.ProductKey`,
-подмножество `shop_natural_purchase.NATURAL_PRODUCTS`); неизвестный id
-отбрасывается (`""`), и `request_kind` деградирует до `"ordinary"` с honest-ответом.
-`service_params` не содержит ни цены, ни order id, ни chat/user id — только
-свободный текст запроса и срок.
+**Источник истины для `service_id` (F9):** `services/shop_catalog.NATURAL_PRODUCTS`
+— новое подмножество `ProductKey`, переносится туда в P1, **до** удаления
+классификатора. `shop_natural_purchase.NATURAL_PRODUCTS` на время перехода —
+тонкий алиас; после P6d ссылок на него нет. Неизвестный id отбрасывается,
+`request_kind` деградирует до `ordinary` с честным ответом. В `service_params`
+нет цены, суммы, валюты, order id, grant, chat/user id — только свободный текст
+и срок.
 
-### B.2. Серверное отображение (кто чем владеет)
+### B.2. Серверное отображение
 
-| `request_kind` | Серверный путь | Авторизация/деньги |
+| `request_kind` | Серверный путь | Деньги/права |
 | --- | --- | --- |
-| `ordinary` | обычный ответ Direct (Writer), гейты инструментов как сейчас | нет платежа; эффекты — через `action_policy` |
-| `deferred_self` | `_f6_create_future_intent` → `mca_intents` (`origin=explicit_request`, `activation_condition=time_due`), kinds `follow_up|open_dispute` | бесплатно; лимит `mca_gates.intent_candidates_max()` (существующий) |
-| `managed_service` | `handlers/shop_panel.py::try_natural_purchase` → сессия панели → `shop_catalog`/`shop_orders` → подписанный executor | цена и доступность — только `shop_catalog`/панель; оплата — существующий `ShopPaymentService` |
-| `admin_action` | инструмент класса `AUTH_MODERATION`/`AUTH_IDENTITY_CHANGE`/`AUTH_EXTERNAL_SEND`/`AUTH_PAID_DIRECTIVE` | `action_policy.AUTH_CLASS_REQUIREMENT[...] = REQUIRE_GRANT`; без реального grant — honest-отказ, эффекта нет |
-| `disallowed` | ничего не исполняется | отказ в характере, без инструментов |
+| `ordinary` | обычный ответ Direct (Writer); инструменты — по существующим гейтам | нет платежа |
+| `deferred_self` | `_f6_create_future_intent` → `mca_intents` (`origin=explicit_request`, `activation_condition=time_due`); план может прислать только `follow_up\|open_dispute` (`direct_l1.FUTURE_INTENT_KINDS`), остальные kinds `mca_intents` плану недоступны | бесплатно; лимит `mca_gates.intent_candidates_max()` |
+| `managed_service` | `handlers/shop_panel.execute_service_request(plan, message)` → панель/каталог/оплата/подписанный исполнитель | цена/тариф — только `shop_catalog`; оплата — `ShopPaymentService` |
+| `admin_action` | только существующие эффекты: `managed_directive` (capability `paid_directive`) и модерация через `shop_votes`/`action_grants` | `REQUIRE_GRANT` (см. B.4) |
+| `disallowed` | ничего не исполняется | отказ в характере |
 
-Важное уточнение по честности: **бесплатного пользовательского «напомни в 15:00»
-сегодня нет**. `deferred_self` — это существующее бесплатное «бот сам вернётся к
-теме» (`mca_intents`). Просьба о пользовательском таймере/поручении — это
-`managed_service` (платный продукт `task`), и модель обязана выбрать
-`managed_service`, а не `deferred_self`. Придумывать новый бесплатный планировщик
-в рамках этого контракта запрещено.
+**Напоминания (F5).** Бесплатного пользовательского «напомни в 15:00» в продукте
+нет — это факт, а не выбор контракта. Решение:
 
-`admin_action` не создаёт новую авторизацию: классы и требование `grant` уже
-существуют (`action_policy.py`), решение принимается в
-`action_runtime.authorize_action` внутри `ToolRouter.dispatch`, права берутся
-только из доверенного `ToolContext`.
+* обычная личная просьба о напоминании → `request_kind="ordinary"` и **честный
+  ответ**, что бесплатного напоминания нет;
+* контракт **не** превращает напоминание в `managed_service` и не предлагает
+  платный `task` как замену: это продуктовое решение владельца, а не агентское.
+  Возможный бесплатный reminder-scope — отдельное решение владельца и отдельный
+  `request_kind`; до него такого члена enum нет;
+* `deferred_self` — только собственный follow-up бота, не пользовательский
+  таймер. Прежнее поведение `detect_purchase` («продолжительное/отложенное
+  поручение = покупка») не является прецедентом, который надо сохранять.
+
+Открытый продуктовый вопрос (блокирует только эту функцию, не остальной контракт):
+нужен ли бесплатный личный reminder и в каком объёме. Пока ответа нет —
+`ordinary` + честный отказ.
 
 ### B.3. Цена, доступность, права — не от модели
 
-Инвариант: **модель не возвращает цену, сумму, валюту, order id, grant, chat_id
-или user_id.** Их нет в схеме L1 вовсе (попытка — игнорируется нормализатором).
+Инвариант: модель не возвращает цену, сумму, валюту, order id, grant, chat_id,
+user_id; этих полей нет в схеме, попытка игнорируется нормализатором.
 Цена/тарифы/доступность читаются сервером (`shop_catalog.get_spec`/`effective`,
-`ShopPanelService`), списание — по `ctx`, а не по аргументам модели (как уже
-зафиксировано в `action_policy`). `service_params.duration_seconds` — только
-пожелание пользователя; сервер сводит его к реальному тарифу
-(`_resolve_natural_duration`) или задаёт один уточняющий вопрос.
+`ShopPanelService`), списание — по `ctx`, не по аргументам модели.
+`service_params.duration_seconds` — пожелание пользователя; сервер сводит его к
+реальному тарифу (`_resolve_natural_duration`) или задаёт один вопрос.
 
-### B.4. Защищённый эффект внутри составной обычной задачи
+### B.4. Защищённый эффект внутри составной задачи (реальные гейты, F6)
 
-`request_kind=ordinary` не является разрешением. Каждый вызов инструмента
-проходит `ToolRouter.dispatch` → `action_runtime.authorize_action` →
-`action_policy`. Поэтому составная задача «найди X, сравни Y и забань Z»:
+`request_kind=ordinary` не является разрешением. Реально существующие пути:
 
-* шаги чтения (поиск/память/файлы) выполняются по классам `REQUIRE_NONE`;
-* шаг модерации — класс `AUTH_MODERATION`, требование `REQUIRE_GRANT`; без
-  grant-записи вызов отклоняется, Writer получает honest-ограничение
-  (`REASON_*`, `CAPABILITY_LABELS`), весь ход не отменяется.
+1. **Инструменты через `ToolRouter.dispatch`** → `action_runtime.authorize_action`
+   → `action_policy.AUTH_CLASS_REQUIREMENT`. Сегодня grant-классы есть только у
+   `managed_directive` (`auth_class="paid_directive"` → `REQUIRE_GRANT`) и
+   `deep_diagnostics` (`admin` → `REQUIRE_EXISTING_GATE`). Композитный план,
+   включающий платную директиву, без grant-записи отклоняется на этом вызове.
+2. **Модерация — не инструмент `ToolRouter`.** `action_policy.AUTH_MODERATION`
+   объявлен в таблице классов, но **ни одна capability в
+   `capability_registry.CAPABILITY_METADATA` не имеет `auth_class="moderation"`**.
+   Эффект исполняется жизненным циклом голосования: `shop_votes.KIND_MODERATION`
+   → `shop_vote_lifecycle` → `action_grants.KIND_MODERATION`
+   (`SENSITIVE_SCOPE_KINDS`). План не может «добавить» голос или grant: их
+   создаёт сервис голосования по своим правилам.
+   Если в будущем появится инструмент модерации, он обязан нести
+   `auth_class="moderation"`; тогда `REQUIRE_GRANT` заработает автоматически.
+   Это условие на будущее, а не описание текущего пути.
+3. **`admin_action`** поэтому определён только над существующими эффектами
+   (`managed_directive`, модерация через голосование). «Забань Z» как прямой
+   инструмент сегодня не существует — нечего обходить.
 
-То есть гейт эффекта не зависит ни от плана, ни от классификации хода — даже
-ошибочная метка `ordinary` не открывает защищённый эффект. Это и есть требуемая
-fail-closed-свойство: решение о правах принимает сервер per-call, а не модель и
-не текст запроса.
+Инвариант сохраняется: ошибочная метка `ordinary` не открывает защищённый
+эффект, потому что решение принимает сервер per-call (grant/голос), а не план и
+не текст запроса. Составной план не может обойти гейт: он вызывает тот же
+сервис/grant-проверку, что и одиночный.
 
-### B.5. Где принимается решение и куда переезжает хук магазина
+### B.5. Где принимается решение, перенос хука и границы (F7, F10, F11)
 
-Сейчас `try_natural_purchase` вызывается **до** L1
-(`direct_chat_service:5990`, план строится позже ~:6779/:9255) и сам делает
-второй семантический вызов (`shop_natural_purchase.detect_purchase`). Это и есть
-дублирующий смысловой контур.
+Сегодня `try_natural_purchase` вызывается **до** L1 и внутри делает второй
+семантический вызов (`detect_purchase`), а также содержит всю оркестрацию:
+pending-session, `_natural_product`, `INTAKE_PRODUCTS`, `_resolve_natural_duration`,
+создание сессии, `_render_session_preview`/выбор срока. Второй смысловой контур —
+только `detect_purchase`; оркестрация — нет.
 
 Целевая схема:
 
-1. `_consume_pending_session` (продолжение уже открытой checkout-сессии)
-   остаётся на прежнем месте — это не классификация, а продолжение состояния.
-2. Новый запрос: L1 выдаёт `request_kind`/`service_id`; **после** плана (рядом с
-   существующей веткой разбора плана) при `request_kind == "managed_service"`
-   вызывается `shop_panel.execute_service_request(plan, message)`.
-3. `detect_purchase` и его промпт-блок `shop.natural_purchase.intent`
-   (`prompt_registry.py:2094-2102`) удаляются: семантическое решение уже принято
-   L1. `parse_detection`/`DetectedPurchase` тоже уходят (их роль занимает
-   нормализация плана).
-4. Исполнитель магазина (`panel`-сессия, тарифы, оплата, grant, эффект) не
-   меняется — меняется только источник намерения.
+1. **Extract, без изменения поведения:** тело `try_natural_purchase` делится на
+   `try_pending_session(bot, message, text)` (только `_consume_pending_session`)
+   и `execute_service_request(plan, message)` (всё остальное, принимает
+   структурные `service_id`/`service_params` вместо `DetectedPurchase`).
+   Обе функции живут в `handlers/shop_panel.py`; дублирования нет.
+2. **Pre-L1** остаётся только `try_pending_session` — это продолжение состояния,
+   а не классификация.
+3. **Post-L1** (в адресованном Direct-ходе, после плана): при
+   `request_kind == "managed_service"` вызывается `execute_service_request`.
+   Возврат `handled=True` → `_mark_turn_text_replied(chat_id)` + `return`
+   (F11): Writer не отвечает, двойного ответа нет.
+4. **Только Direct (F10).** Ветка исполнения находится в адресованном
+   Direct-ходе. `plan_initiative_decision` использует тот же `L1Plan`, но
+   исполнитель магазина там не вызывается: `managed_service` в
+   автономном/инициативном плане игнорируется и логируется
+   `service_request_ignored_autonomous`. Тест: initiative-план с
+   `managed_service` не создаёт сессию/заказ.
+5. `detect_purchase` и промпт-блок `shop.natural_purchase.intent` удаляются
+   только на P6d, после перевода тестов (D). `NATURAL_PRODUCTS` к этому моменту
+   уже живёт в `shop_catalog` (B.1).
+6. DI: `bot.py` передаёт в `DirectChatService` оба хука; имена/сигнатуры
+   обновляются вместе с прямыми тестами хука.
 
 ---
 
@@ -262,149 +344,167 @@ declare_prompt(
 
 Новый модуль `services/shop_service_reaction.py`. Промпт-блок — только «задание»
 (слой `channel_contract`); характер, Expression, Style Policy и базовая речь
-приходят существующим композером: `prompt_composer.compose_speech_system(
-chat_id=…, writer="shop_offer", base_prompt=<block text>, profile=PROFILE_SPEECH_PLAIN,
-include_speech_base=True, …)` — тот же путь, что у инициативы/мемов. Второго
-композера и ручной вклейки Core нет.
+приходят `prompt_composer.compose_speech_system(chat_id=…, writer="shop_offer",
+base_prompt=<block text>, profile=PROFILE_SPEECH_PLAIN, include_speech_base=True,
+…)` — тот же путь, что у инициативы/мемов. Второго композера и ручной вклейки
+Core нет.
 
-### C.2. Входная схема (user-слой, факты только из сервисов)
+### C.2. Входная схема (факты только из сервисов)
 
 ```jsonc
 {
   "request_text": "<исходная просьба пользователя>",
   "context": "<окно диалога: имена/реплики/медиа-маркеры, без промптов>",
   "service": {"id": "personality|task|moderation|image_generation",
-               "title": "<название из каталога>",
+               "title": "<из каталога>",
                "available": true,
                "duration_options": [{"seconds": 3600, "price_label": "<строка из каталога>"}],
                "entry": {"kind": "panel", "label": "<подпись кнопки из каталога>"}}
 }
 ```
 
-`price_label` — **готовая серверная строка**; модель не считает и не форматирует
-цены. Если `available=false`, во входе нет `duration_options`, а в задании —
-прямое требование честно сказать о недоступности.
+`price_label` — готовая серверная строка; модель не считает и не форматирует
+цены. При `available=false` блока `duration_options` нет, а задание требует
+честно сказать о недоступности.
 
 ### C.3. Выходной контракт
-
-JSON-ответ модели ровно один объект:
 
 ```jsonc
 {"reply": "<одна естественная реплика>"}
 ```
 
-* Один текстовый ответ, без markdown-разметки, без списка шаблонов, без
-  служебных меток; объём — по `extent` плана (обычно `compact`).
-* Платёжный вход (`entry`: кнопки/`callback_data`/сессия панели) **не** приходит
-  от модели: его собирает `handlers/shop_panel` из каталога и `PanelSession`.
-  Объект ответа = `{reply, entry|None}`, где `entry` заполняет код.
-* Детерминированная проверка (не семантика): каждое число в `reply` обязано
-  присутствовать в доверенном `price_label`/`duration_options`; иначе число
-  вырезается/ответ уходит без чисел, факт фиксируется в наблюдаемости. Ссылки,
-  id и суммы моделью не порождаются.
-* Никакого «каталога фраз» и шаблонных заготовок в промпте: одна задача + факты
-  + характер. Новая формулировка пользователя не требует правки кода.
+Один текстовый ответ, без markdown-разметки, без списков шаблонов, без
+служебных меток; объём — по `extent` плана (обычно `compact`). Платёжный вход
+(`entry`: кнопки/`callback_data`/сессия панели) **не** приходит от модели: его
+собирает `handlers/shop_panel` из каталога и `PanelSession`. Объект ответа =
+`{reply, entry|None}`, `entry` заполняет код.
 
-### C.4. Генерация недоступна
+### C.4. Нет каталога фраз
 
-Деградация без выдуманного текста: показывается существующее превью панели
-(`_render_session_preview`) без прозы; в наблюдаемость пишется
-`service_offer_prose_skipped` с причиной. Никаких «фраз на случай ошибки» и
-никакой подмены шаблоном.
+Одна задача + факты + характер. Новая формулировка пользователя не требует
+правки кода. Никаких шаблонных заготовок «на случай».
+
+### C.5. Числа (F12)
+
+Проверка — детерминированная сверка данных, не смысла: каждое число в `reply`
+обязано присутствовать в доверенных `price_label`/`duration_options`. При
+расхождении **не вырезаем токены** (это ломает речь): ответ модели не
+публикуется, вместо него уходит серверное превью панели (существующий
+`_render_session_preview`) и пишется `service_offer_numbers_mismatch`. Цена
+никогда не «исправляется» подписью модели.
+
+### C.6. Генерация недоступна
+
+Показывается существующее превью панели (`_render_session_preview`) без прозы;
+в наблюдаемость — `service_offer_prose_skipped` с причиной.
+Короткое замыкание (F11): и при наличии прозы, и при её отсутствии после
+обработки запроса ход завершается (`handled` → `return`), Writer не вызывается.
 
 ---
 
 ## D. Порядок миграции и совместимость
 
-Классификация изменений:
-
 | Фаза | Что | Тип | Совместимость |
 | --- | --- | --- | --- |
-| P1 | `L1Plan` + `normalize_l1_plan`: `delivery_shape`, `part_interval_ms`, `reply_to_part`, `request_kind`, `service_id`, `service_params`; enum-константы | аддитивная схема плана (JSON-канон L1, новая ревизия + `PREV_*`-снапшот) | старые планы валидны: отсутствие полей → `single`/`ordinary` |
-| P2 | канон L1: 3 строки в JSON + 1 абзац правил (доставка), 1 абзац (категория/услуга) | prompt-миграция (ADR-1013-3 ladder) | `prompt_migrations` + откат на `PREV_*` |
-| P3 | `_send_direct_answer`: интервал, `reply_to_part`, guard media/document; `separate` ← план | чистый рефакторинг поведения (новые поля дефолтны) | при пустом плане — прежний байт-паритет |
-| P4 | **удаление** лексического блока `response_extent:384-590` + строки 8297 | чистый рефакторинг (единственная точка вызова) | нет флага; fallback = одно сообщение |
-| P5 | Writer-инструкция «multi ⇒ части через пустую строку» (если её нет в текущем каноне Writer) | prompt-миграция | без неё multi деградирует в `single` (cap/`len(parts)>1`) |
-| P6 | `request_kind`/`service_id`: перенос хука магазина после плана, `execute_service_request`, удаление `detect_purchase` + реестровой записи `shop.natural_purchase.intent` | изменение read-path + удаление второго семантического контура | `/shop` и панель не меняются |
-| P7 | `services/shop_service_reaction.py` + `shop.service_offer` + подключение к панели | новый контракт | при недоступности LLM — превью без прозы |
+| P1 | `L1Plan` + `normalize_l1_plan`: `delivery_shape`, `part_interval_ms`, `reply_to_part`, `request_kind`, `service_id`, `service_params`; enum-константы; **перенос `NATURAL_PRODUCTS` в `shop_catalog`** | аддитивная схема (новая ревизия канона + `PREV_*`) | старые планы валидны: нет полей → `single`/`ordinary` |
+| P2 | канон L1: строки схемы для delivery-полей (`delivery_shape`/`part_interval_ms`/`reply_to_part`) и для `request_kind`/`service_id`/`service_params` + 2 абзаца правил (доставка, категория) | prompt-миграция (ADR-1013-3 ladder) | откат на `PREV_*` |
+| P3 | `_send_direct_answer`: `delivery_hint`-предикат, интервал, `reply_to_part`, `plan_delivery_shape` | рефакторинг поведения (дефолты прежние) | без плана — одно сообщение |
+| P3.5 | **целевая проверка перед удалением (F14):** 6-10 представительных запросов через реальный L1 (позитив multi, негатив/отрицание, «одним сообщением», список строк, media, outage) — зафиксировать `delivery_shape`/`request_kind` как evidence | evidence | без неё P4 не начинать |
+| P4 | **удаление** лексического блока `response_extent` + вызов | чистый рефакторинг | fallback = одно сообщение (A.4) |
+| P5 | Writer-инструкция «multi ⇒ части через пустую строку / список по строке» | prompt-миграция | без неё multi деградирует в `single` |
+| P6a | extract: `try_pending_session` + `execute_service_request` из `try_natural_purchase`, **без изменения поведения**; DI (`bot.py`) | рефакторинг | поведение то же, тесты зелёные |
+| P6b | post-L1 ветка `managed_service` + short-circuit + Direct-only guard | read-path | `request_kind` из P1 |
+| P6c | тесты магазина: вынести `RoutedLLM`/`_effects`/`detection_json` в `tests/shop_helpers.py`, поведенческие тесты переписать на `execute_service_request`/структурный план | тесты | покрытие сохраняется |
+| P6d | удалить `detect_purchase`/`parse_detection`/`DetectedPurchase`/`_SYSTEM_PROMPT` + блок `shop.natural_purchase.intent` | удаление второго контура | `service_id` уже из `shop_catalog` |
+| P7 | `shop_service_reaction` + `shop.service_offer` + подключение к панели | новый контракт | без LLM — превью без прозы |
 
-Почему без flag-day: единственный «выключатель» — наличие полей плана и
-дефолты (`single`/`ordinary`). P4 нельзя делать раньше P2+P3 (иначе пропадёт
-разделение сообщений вообще), но и держать лексику после P3 бессмысленно —
-поэтому P2/P3/P4 идут одним релизом. P6 зависит от P1 (нужен `request_kind`) и
-P2 (модель должна его заполнять); P5/P7 — независимы.
+Почему без flag-day: «выключатель» — дефолты полей. P4 нельзя раньше P2+P3
+(иначе форма пропадёт), но и держать лексику после P3 бессмысленно: P2/P3/P4 —
+один релиз, с evidence из P3.5. P6 идёт отдельными шагами, каждый со зелёными
+тестами; P6a не меняет поведение и не требует плана.
 
-Схемы БД/`plan_version` не нужны: поля аддитивны, состояние в БД не меняется.
-`prompt_registry`-ревизия и `prompt_migrations` — единственные «версии».
+Схемы БД не меняются. Версионирование — ревизия `prompt_registry` +
+`prompt_migrations`.
+
+**`plan_schema` (F13).** `turn_types.TurnPolicy.plan_schema = "l1_plan_v2"` —
+версия turn-policy, общая для Direct и Initiative (`test_ur_turn_engine`
+проверяет их равенство), а не версия набора полей L1. Аддитивные необязательные
+поля политику хода не меняют → bump не нужен, тест не трогаем. Если позже
+изменится сама политика хода — bump с обновлением теста.
 
 Тесты:
 
-* **Удалить/переписать**: `tests/test_prod_exec_followup_2026_12_04.py:334-385`
-  (распознаватель) — удалить; `:405-434` (примитив `separate=True`) — оставить
-  как тесты исполнителя; `:476` end-to-end — переписать на
-  `plan.delivery_shape="multi"` вместо текста запроса; `tests/test_shop_natural_purchase.py`
-  — удалить вместе с модулем; `tests/test_shop_release_258298.py` (импортирует
-  хелперы оттуда) — перевести на структурный запрос, сохранив проверки checkout/
-  grant/эффекта.
-* **Обязаны остаться**: `managed_directives`-тесты раздельной доставки и
-  interval-grant; `test_prod_agentic_delivery_258302.py::_split_separate_messages`;
-  `normalize_l1_plan`-тесты и канон/регистр-аудиты (`test_asap2_clar_contract`,
-  `test_evol018_prompt_audit` — обновить ожидаемые записи реестра, не ослабляя
-  проверку), `test_action_runtime_authorization`, `test_shop_moderation_intent`,
-  `test_shop_personality_task_effects`, `test_schedule_calendar`.
+* **Удалить:** только тесты лексического распознавателя в
+  `tests/test_prod_exec_followup_2026_12_04.py`.
+* **Переписать на план:** end-to-end «отдельные сообщения» (сейчас на тексте
+  запроса) → `plan.delivery_shape="multi"`; добавить outage-тест (A.4),
+  media-тест (A.3.6), line-list-тест (A.3.1), interval-unfit-тест (A.3.2).
+* **Не удалять, а переписать/переиспользовать (F8):**
+  `tests/test_shop_natural_purchase.py` покрывает order-on-confirm, free task,
+  admin bypass, image-pack invoice, moderation intake, pending session,
+  short-circuit/fall-through. Хелперы (`RoutedLLM`, `_effects`, `detection_json`)
+  нужны `test_shop_release_258298.py` — вынести в общий модуль, тесты перевести
+  на структурный вход. Удаление файла целиком запрещено.
+* **Обязаны остаться как есть:** `managed_directives` separate/interval-grant;
+  `test_prod_agentic_delivery_258302.py::_split_separate_messages`;
+  `_separate_answer_parts` executor-тесты; `test_action_runtime_authorization`;
+  `test_shop_moderation_intent`; `test_shop_personality_task_effects`;
+  `test_schedule_calendar`; канон/регистр-аудиты (`test_asap2_clar_contract`,
+  `test_evol018_prompt_audit` — обновить ожидаемые записи, не ослабляя).
 
 ---
 
-## E. Риски и как держится fail-closed
+## E. Риски и fail-closed
 
-1. **Амбiguous-запрос без лексики.** Дефолт `ordinary` + одно сообщение — ничего
-   управляемого и ничего платного не стартует. Если модель сомневается — у неё уже
-   есть `needs_clarification`/`clarification_target` (один вопрос, existing
-   consumer). Код вопрос не угадывает и фразы не матчит.
-2. **Ошибочная метка `managed_service`.** Показывается превью checkout; оплаты нет
-   до явного подтверждения (существующий panel-flow), цена — из каталога. Плюс
-   условие исполнения: `request_kind` учитывается только при `source in
-   ("llm","repair")` (прецедент `plan_delivery_is_semantic`) — fallback-план
-   никогда не запускает коммерцию.
-3. **Детерминированная валидация плана (не семантика).** Проверяется только
-   форма: `_closed()` по enum, `int`-диапазоны, длина `description`, membership
-   `service_id` в серверном реестре, отсутствие запрещённых полей (цена/order/
-   grant/chat id), `target_message_id` — только существующий id чата. Никаких
+1. **Неоднозначный запрос.** Дефолт `ordinary` + одно сообщение: ничего
+   управляемого и ничего платного не стартует; при сомнении модель использует
+   существующий `needs_clarification`. Код фразы не матчит.
+2. **Ошибочная метка `managed_service`.** Показывается превью checkout; оплаты
+   нет до подтверждения; цена — из каталога. Плюс условие исполнения
+   `source in ("llm","repair")` — fallback-план коммерцию не запускает.
+3. **Детерминированная валидация плана.** Только форма: enum, положительные
+   `int` без искусственных потолков (длина текста ограничена физическим лимитом
+   Telegram), длина `description`, membership `service_id`, отсутствие
+   запрещённых полей, `target_message_id` — существующий id чата. Никаких
    проверок «правильно ли модель поняла».
-4. **L1 outage.** Все поля отсутствуют → `single`/`ordinary`; покупка не
-   начинается, панель доступна командой `/shop`. Честная деградация, не подмена
-   эвристикой.
-5. **Риск «второго смыслового контура».** После P6 в обычном чате остаётся ровно
-   одно семантическое решение — L1; `shop_task_plan` и
-   `shop_moderation_intent` — это планы уже оплаченного/начатого заказа (другой
-   вход), их не трогаем. Reviewer должен проверить, что `detect_purchase`
-   нигде не вызывается и что новые ветки не содержат списков фраз.
-6. **Риск «тихого усечения».** Cap 20 частей и clamp интервала логируются; ответ
-   без частей (Writer не разбил) уходит одним сообщением — это наблюдаемый факт,
-   а не молчаливая потеря содержимого.
-7. **Риск «модель называет цену».** Единственная защита — детерминированная
-   сверка чисел с доверенным `price_label`; при расхождении текст уходит без
-   чисел, в наблюдаемость — код. Это проверка данных, не смысла.
-8. **Риск регрессии reply-привязки.** `reply_to_part="first"` меняет текущее
-   поведение multi-частей (сейчас reply у каждой); проверить, что
-   `_validate_plan_target` и `remember_bot_reply` работают на первой части, и
-   что «gone target»-fallback `_send_once` не ломает серию.
+4. **L1 outage.** Нет полей → `single`/`ordinary`; покупка не начинается,
+   панель доступна `/shop`. Явный запрос частей получает одно сообщение (A.4) —
+   это зафиксированное изменение, покрытое тестом.
+5. **Второй смысловой контур.** После P6d в обычном чате одно семантическое
+   решение — L1. `shop_task_plan`/`shop_moderation_intent` — планы уже начатого
+   заказа (другой вход), не трогаются.
+6. **Тихое усечение.** Cap 20 логируется; interval-unfit — наблюдаемый код, а не
+   подмена паузы; ответ без частей уходит одним сообщением.
+7. **Числа.** Единственная защита — сверка с доверенным `price_label`; при
+   расхождении публикуется серверное превью (C.5), без вырезания токенов.
+8. **reply-привязка.** `reply_to_part="first"` меняет текущее поведение
+   (сейчас reply у каждой части): проверить `_validate_plan_target`,
+   `remember_bot_reply` и «gone target»-fallback `_send_once`.
+9. **Незакрытый продуктовый пробел.** Бесплатное напоминание отсутствует;
+   контракт это не «решает» в пользу магазина (B.2). Вопрос владельцу
+   формулируется один раз; он не блокирует A/C/D.
 
 ---
 
-## Итог (одной строкой каждому)
+## Итог
 
-* **A.** `delivery_shape: single|multi` (+ `part_interval_ms`, `reply_to_part`) в
-  `L1Plan`/`normalize_l1_plan`; потребитель — `direct_chat_service:8297`;
-  `response_extent:384-590` удаляется целиком; L1 недоступен → одно сообщение.
+* **A.** `delivery_shape: single|multi` + `part_interval_ms` (без clamp, граница —
+  бюджет хода) + `reply_to_part` в `L1Plan`; предикат media — `delivery_hint`,
+  не `document`; части = блок по пустой строке или строка списка (cap 20);
+  лексический блок `response_extent` удаляется целиком; outage → одно сообщение
+  (изменение задокументировано и покрыто тестом).
 * **B.** `request_kind: ordinary|deferred_self|managed_service|admin_action|disallowed`
-  (+ `service_id`, `service_params`) в том же плане; цена/права/доступность — только
-  серверные; защищённый эффект ловится `action_policy` per-call.
-* **C.** `shop.service_offer` через `compose_speech_system`, вход — запрос+контекст+
-  характер+реальная услуга+реальная цена, выход — `{"reply"}` и серверный `entry`;
-  генерации нет → превью без прозы.
-* **D.** P1…P7: аддитивная схема → канон → исполнитель → удаление лексики →
-  Writer-инструкция → перенос хука магазина → промпт реакции; без флагов и
-  флаг-дня.
-* **E.** Fail-closed = дефолты плана + `action_policy` + детерминированная
-  проверка формы; никаких словарей, регулярок смысла и «фраз под тест».
+  (+ `service_id` из `shop_catalog.NATURAL_PRODUCTS`, `service_params`); цена и
+  права только серверные; модерация — через `shop_votes`/`action_grants`, а не
+  через несуществующий ToolRouter-класс; `managed_service` — только в Direct;
+  напоминания не монетизируются (B.2).
+* **C.** `shop.service_offer` через `compose_speech_system`; вход — запрос,
+  контекст, характер, реальная услуга, реальная цена; выход `{"reply"}` +
+  серверный `entry`; числа сверяются, при расхождении — серверное превью;
+  `handled` завершает ход (Writer молчит).
+* **D.** P1 → P3 → **P3.5 evidence** → P4 → P5 → P6a…P6d → P7; без флагов и
+  флаг-дня; тесты магазина переписываются, не удаляются; `plan_schema` не
+  бампается (это turn policy).
+* **E.** Fail-closed = дефолты плана + `source`-условие + реальные серверные
+  grant/голос-гейты + детерминированная проверка формы; никаких словарей и
+  регулярок смысла.
