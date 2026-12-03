@@ -22,7 +22,9 @@
 | Editable pre-confirmation | `9598e5aaa` (включает `fb8d7f49d`) | `dece05919` = **`08702aae0` + `9598e5aaa`** |
 | Version bump 2.58.307 | `92ff4192f` | — |
 | CRLF-hygiene тестовых пин-файлов | `a19ce6435` (только `tests/test_p0_prompts_core.py`, `tests/test_expression_isolation_followup.py`, содержимое диффа +5/−1) | — |
-| **Product freeze** | **`a19ce6435c98b688fc2e0e9b20f2a3054d2133ea`** | кандидат для деплоя |
+| Review 1 (independent) | `6ca4d5251` / `plans/reports/release-2.58.307-review.md` | нашёл REL-307-F1 (blocking, merge-specific) |
+| REL-307-F1 fix | `8fcc95279` (`fix(shop): plan validation must not reference the removed delivery cap`) | — |
+| **Product freeze** | **`8fcc95279c769c00c178419557255c1d13d8dc97`** | кандидат для деплоя |
 | Docs tip | этот отчёт (не деплоится) | — |
 
 Провенанс каждого кандидата:
@@ -105,13 +107,14 @@ task-planner — `targets.addressed_ref`/`needs`), поэтому два кон�
 
 **Вердикт: code-only release, schema v59, DDL 0, backup/restore не требуется. Owner settings не переписываются.**
 
-`tools/release_manifest.py --dry-run` в release-worktree (без записи): `deployed_sha=a19ce6435`,
+`tools/release_manifest.py --dry-run` в release-worktree (без записи): `deployed_sha=8fcc95279`,
 `version=2.58.307`, `effect=deploy`, `dirty_tracked=false`, `release_branch=release-2-58-307`.
 `previous_sha=null` ожидаемо: в чистом worktree нет `.deploy/release.json`; на production там `599fe77eb` / `2.58.306`.
 
 ## 5. Изменённые файлы
 
-`599fe77eb..HEAD`: **66 файлов, +9149 / −1390**. Ключевые: `services/managed_directives.py` (+893),
+`599fe77eb..HEAD`: **67 файлов, +8798 / −715** (после восстановления CRLF в двух пин-тестах;
+без CRLF-шума). Ключевые: `services/managed_directives.py` (+893),
 `services/shop_moderation_intake.py` (+982), `services/shop_task_plan.py` (+778),
 `services/addressee_resolution.py` (new 465), `services/shop_moderation_intent.py` (+427),
 `handlers/shop_panel.py` (+279), `services/shop_panel.py` (+279), action policy/runtime/registry,
@@ -144,24 +147,52 @@ shop live fixes, replan recovery, `tests/support/grant_clock.py`) и расши�
    а не fallback на reply). Ассерты сохранены/усилены, ни один тест не удалён и не ослаблен.
 6. **CRLF-шум**: два prompt-пин-теста были случайно нормализованы в LF; восстановлены CRLF
    (`a19ce6435`), дифф к базе снова +5/−1.
+7. **REL-307-F1 (после ревью `6ca4d5251`)**: `_step_schema_detail` (`services/shop_task_plan.py`)
+   читал `managed_directives.MAX_DELIVER_MESSAGES`, удалённый `a6d286637`; каждая ветка была
+   зелёной отдельно, merged релиз падал `AttributeError` на любом невалидном плане с
+   multi-message `deliver` → `task_compiler_failed` после оплаты. Сравнение с капом убрано
+   полностью (upstream валидатор не ограничивает длину), осталась только проверка пустой
+   последовательности; устаревший docstring «same hard cap» в `_separate_answer_parts`
+   исправлен. Аудит удалённых `a6d286637` символов: их два — `MAX_DELIVER_MESSAGES` (только
+   историческое упоминание в отчётах/тест-докстринге) и `_split_separate_messages`
+   (переиздан без капа; вызывающие совместимы).
 
 ## 7. Тесты (release worktree, venv проекта)
 
-### Targeted (candidate `a19ce6435`)
+### Targeted (candidate `8fcc95279`)
 
 | Набор | Результат |
 |---|---|
 | credits, duration, vote lifecycle, personality/task, addressee, moderation intent/intake, vote store, editable preview, votes handlers, panel, web (12 файлов) | **310 passed** |
 | replan, interval term, exec interval grant, full sequence, policy default-deny, union grants, durable, vote simulation, managed directives, schedule calendar, prod agentic delivery, task delivery state, shop agentic execution, action runtime ×2, action grants, diagnostic policy, smartmodule utils, prod exec followup (19 файлов) | **581 passed** |
+| REL-307-F1 focused: replan + full sequence + prod agentic delivery + managed directives + interval term + prod exec followup + task delivery state | **179 passed** |
+| REL-307-F1 adjacent: personality/task, shop agentic execution, policy, duration, editable preview, moderation intake, addressee, live fixes | **199 passed** |
 | prompt audit / pins / field audit / release manifest | **58 passed, 1 failed** (pre-existing `direct.base.synthesizer`, идентично на базе) |
 | `compileall` (services, handlers, web, config, bot.py, tools) | exit 0 |
 | `git diff --check 599fe77eb..HEAD` | exit 0 |
+
+### REL-307-F1 — RED/GREEN (merge-specific)
+
+Симптом (до фикса): `services/shop_task_plan.py:518` читал удалённый `managed_directives.MAX_DELIVER_MESSAGES`.
+
+- **RED** (фикс временно откатан, `git checkout -- services/shop_task_plan.py`, новые тесты уже есть):
+  `pytest tests/test_shop_replan_recovery_2026_12_04.py -k "removed_delivery_cap or repaired_not_dropped"`
+  → **2 failed**, оба `AttributeError: module 'services.managed_directives' has no attribute 'MAX_DELIVER_MESSAGES'`
+  в `services/shop_task_plan.py:518`.
+- **GREEN** (фикс на месте): те же 2 теста → **2 passed**; весь replan-файл → **15 passed**.
+- Контроль: тот же невалидный план **без** `deliver` даёт тот же `steps_invalid`/repairable detail (`steps[0]`),
+  т.е. поведение не изменилось; multi-message `deliver` больше не участвует в сравнении с капом.
+- E2E-контур: `invalid json → invalid multi-message plan → invalid multi-message plan` вызывает ровно
+  **3** вызова модели (план доходит до repair-контура), detail `steps[1] … tool` есть в repair-сообщении;
+  до фикса второй вызов бросал `AttributeError` (→ `task_compiler_failed` после оплаты без repair).
+- Аудит класса: `git grep MAX_DELIVER_MESSAGES` — только исторические тексты отчётов и тест-докстринг;
+  второй удалённый `a6d286637` символ `_split_separate_messages` переиздан без капа, вызывающие совместимы.
 
 ### Broad `-k "shop or vote or grant or managed_directive or schedule_calendar or delivery"`
 
 | Tree | Результат |
 |---|---|
-| Candidate `a19ce6435` | **1288 passed, 4 failed**, 24202 deselected (293.69 s) |
+| Candidate `8fcc95279` | **1290 passed, 4 failed**, 24202 deselected (226.75 s) |
 | Clean baseline `599fe77eb` (detached worktree) | **1173 passed, 8 failed**, 24158 deselected (217.85 s) |
 
 Падения candidate (все 4 — base-identical, воспроизведены поштучно на `599fe77eb`):
@@ -192,12 +223,12 @@ shop live fixes, replan recovery, `tests/support/grant_clock.py`) и расши�
 `grant_unavailable`), поэтому такие заказы нельзя оставлять «в полёте» через рестарт.
 Не ослаблять capability-проверку, не добавлять `managed_behavior` в старый грант, не создавать второй грант.
 
-1. Опубликовать ветку non-force: `git push origin release-2-58-307` (tip — freeze `a19ce6435`; docs-tip на продукт не влияет).
+1. Опубликовать ветку non-force: `git push origin release-2-58-307` (tip — freeze `8fcc95279`; docs-tip на продукт не влияет).
 2. На production-хосте (`/var/www/admin_bot`, SSH `root@192.255.209.205`):
-   `git fetch origin --prune` → `git checkout -B release/2.58.307 a19ce6435`.
-3. Проверить exact identity до старта: `git rev-parse HEAD` == `a19ce6435c98b688fc2e0e9b20f2a3054d2133ea`.
+   `git fetch origin --prune` → `git checkout -B release/2.58.307 8fcc95279`.
+3. Проверить exact identity до старта: `git rev-parse HEAD` == `8fcc95279c769c00c178419557255c1d13d8dc97`.
 4. Записать deploy-manifest **до рестарта**: `venv/bin/python tools/release_manifest.py`
-   (`effect=deploy`; tracked-дерево чистое). Проверить: `deployed_sha == a19ce6435`,
+   (`effect=deploy`; tracked-дерево чистое). Проверить: `deployed_sha == 8fcc95279`,
    `version == "2.58.307"`, `effect == "deploy"`, `previous_sha == 599fe77eb`,
    `previous_version == "2.58.306"`, `dirty_tracked == false`.
    Если `previous_sha` не `599fe77eb` — остановиться и разобрать, рестарт не выполнять.
@@ -207,8 +238,8 @@ shop live fixes, replan recovery, `tests/support/grant_clock.py`) и расши�
 ## 10. Post-deploy checks (обязательны, агентские)
 
 - **Identity:** `.deploy/release.json` / `ADMINBOT_DEPLOYED_SHA`: `verified_deployed`,
-  `deployed_sha == checkout_sha == a19ce6435`, `version_provenance={runtime 2.58.307, manifest 2.58.307, consistent=true}`,
-  `dirty=false`; `git rev-parse HEAD` == `a19ce6435`.
+  `deployed_sha == checkout_sha == 8fcc95279`, `version_provenance={runtime 2.58.307, manifest 2.58.307, consistent=true}`,
+  `dirty=false`; `git rev-parse HEAD` == `8fcc95279`.
 - **Version/health:** `APP_VERSION == "2.58.307"`; `/healthz` HTTP 200 `{"status":"ok","version":"2.58.307"}`;
   `/api/status` (signed initData) `bot.version=2.58.307`, `state=polling`; unit active, `NRestarts=0`.
 - **Schema:** `PRAGMA user_version=59`; в логе нет `migration v60+`; новых `pre_migration_*.db` — 0.
@@ -229,7 +260,7 @@ shop live fixes, replan recovery, `tests/support/grant_clock.py`) и расши�
 
 - **Rollback target:** `599fe77eb` / **2.58.306** (предыдущий доставленный freeze).
 - Последовательность: `git checkout 599fe77eb` → `venv/bin/python tools/release_manifest.py --effect rollback`
-  (манифест запишет `previous_sha=a19ce6435` из текущего `.deploy/release.json`) → проверить
+  (манифест запишет `previous_sha=8fcc95279` из текущего `.deploy/release.json`) → проверить
   (`deployed_sha == 599fe77eb`, `version == "2.58.306"`, `effect == "rollback"`) → `systemctl restart admin_bot`.
   Без перезаписи манифеста identity даст `sha_conflict`.
 - Схема та же (v59), миграций нет, restore БД не требуется.
@@ -261,6 +292,7 @@ shop live fixes, replan recovery, `tests/support/grant_clock.py`) и расши�
 Release 2.58.307 собран на production-линии `599fe77eb`: девять одобренных единиц влиты real-merge
 (все merge-родители в §1), версия `2.58.307` (5/9), пин `e7526810f638` и три печати пересчитаны один раз
 из фактического реестра, `seal_integrity()` пуст, schema v59 без DDL, `services/database.py` байт-идентичен.
-Targeted: 310 + 581 + 58/1 (pre-existing). Broad: candidate 1288/4 vs base 1173/8; все 4 падения candidate
-base-identical, 4 base-падения grant-тестов исправлены test-only `7d0789e98` (включён осознанно, см. §1).
-**Product freeze `a19ce6435`; деплой не выполнялся. Ждёт независимого ревью и авторизованного деплоя.**
+Targeted: 310 + 581 + 179 + 199 + 58/1 (pre-existing). Broad: candidate **1290/4** vs base **1173/8**;
+все 4 падения candidate base-identical, 4 base-падения grant-тестов исправлены test-only `7d0789e98`
+(включён осознанно, см. §1). REL-307-F1 из ревью `6ca4d5251` закрыт фиксом `8fcc95279` с RED/GREEN (§7).
+**Product freeze `8fcc95279`; деплой не выполнялся. Ждёт ре-ревью и авторизованного деплоя.**
