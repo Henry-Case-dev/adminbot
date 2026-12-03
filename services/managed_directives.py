@@ -48,7 +48,9 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Awaitable, Callable, Mapping
 
 from services import action_grants as _grants
+from services import action_policy as _policy
 from services import action_runtime as _ar
+from services import capability_registry as _caps
 from services import schedule_calendar as _calendar
 
 logger = logging.getLogger(__name__)
@@ -221,7 +223,17 @@ SOURCE_KINDS = frozenset({
 #: The only capability a directive grant needs. It is not a model-callable
 #: tool; it is the server-side authority for this runtime.
 MANAGED_DIRECTIVE_CAPABILITY = "managed_directive"
+#: A direct personality mutation (``behavior`` step) is a protected effect:
+#: the ordinary composite grant never covers it implicitly, the durable grant
+#: must name this capability explicitly as well.
+MANAGED_BEHAVIOR_CAPABILITY = _caps.MANAGED_BEHAVIOR_CAPABILITY
 GRANT_KIND = _grants.KIND_PAID_DIRECTIVE
+#: Direct step action → grant capability that must explicitly cover it. Tool
+#: steps are classified by ``action_policy`` instead (their own dispatch
+#: authorization applies); ``deliver`` stays part of the purchased directive.
+PROTECTED_STEP_CAPABILITIES: dict[str, str] = {
+    "behavior": MANAGED_BEHAVIOR_CAPABILITY,
+}
 
 # ── reason codes (machine codes; never user prose) ────────────────────────
 REASON_DIRECTIVE_NOT_FOUND = "directive_not_found"
@@ -237,6 +249,10 @@ REASON_DIRECTIVE_UNBOUNDED = "directive_unbounded"
 REASON_DIRECTIVE_IDEMPOTENCY_CONFLICT = "directive_idempotency_conflict"
 REASON_DIRECTIVE_STEP_BUSY = "directive_step_busy"
 REASON_DIRECTIVE_STEP_INVALID = "directive_step_invalid"
+#: POLICY-DEFAULT-DENY (2026-12-04 §10): a plan step is not classifiable, or a
+#: protected effect is not covered by its own authorization.
+REASON_DIRECTIVE_TOOL_UNCLASSIFIED = "directive_tool_unclassified"
+REASON_DIRECTIVE_EFFECT_UNAUTHORIZED = "directive_effect_unauthorized"
 REASON_DIRECTIVE_CHANGED = "directive_changed"
 REASON_DIRECTIVE_EXECUTOR_UNAVAILABLE = "directive_executor_unavailable"
 REASON_DIRECTIVE_STEP_OUTCOME_UNKNOWN = "directive_step_outcome_unknown"
@@ -725,18 +741,19 @@ def is_safe_loop_tool(tool_name) -> bool:
 
     Uses the existing capability metadata (``services.action_policy``) to
     subtract admin / identity / moderation / external-send classes plus the
-    source-code reader. Unknown/unmapped tools keep the default capability
-    behaviour (they are not privileged by metadata).
+    source-code reader. An unknown/unmapped tool is NOT "ordinary by
+    omission": it is refused until it is classified (fail-closed).
     """
     name = str(tool_name or "").strip()
     if not name or name in LOOP_FORBIDDEN_TOOLS:
         return False
     try:
-        from services import action_policy as _policy
-        auth_class = _policy.auth_class_of(_policy.capability_of(name))
+        classification = _policy.classify_tool(name)
     except Exception:      # pragma: no cover - defensive import path
         return False
-    return str(auth_class or "") not in LOOP_FORBIDDEN_AUTH_CLASSES
+    if not classification.known:
+        return False
+    return classification.auth_class not in LOOP_FORBIDDEN_AUTH_CLASSES
 
 
 def safe_loop_tool_names(schemas) -> tuple[str, ...]:
@@ -874,6 +891,16 @@ def _validate_steps(steps, *, trigger=None) -> tuple[list[dict] | None, str]:
             tool = str(step.get("tool") or "").strip()
             if not tool:
                 return None, REASON_DIRECTIVE_STEP_INVALID
+            # POLICY-DEFAULT-DENY (2026-12-04 §10): a composite plan may carry
+            # only tools the server can classify as ordinary. A protected
+            # (grant-class) tool cannot ride on the directive's single
+            # paid_directive grant; it needs its own dispatch authorization, so
+            # the plan is refused here instead of silently downgrading it.
+            classification = _policy.classify_tool(tool)
+            if not classification.known:
+                return None, REASON_DIRECTIVE_TOOL_UNCLASSIFIED
+            if classification.auth_class in _policy.GRANT_AUTH_CLASSES:
+                return None, REASON_DIRECTIVE_EFFECT_UNAUTHORIZED
             args = step.get("arguments")
             if args is not None and not isinstance(args, Mapping):
                 return None, REASON_DIRECTIVE_STEP_INVALID
@@ -992,6 +1019,35 @@ def _validate_steps(steps, *, trigger=None) -> tuple[list[dict] | None, str]:
     if reason:
         return None, reason
     return clean_steps, ""
+
+
+def _required_effect_capabilities(steps) -> frozenset[str]:
+    """Grant capabilities a plan must explicitly name for direct effects."""
+    required: set[str] = set()
+    for step in steps or ():
+        capability = PROTECTED_STEP_CAPABILITIES.get(
+            str(step.get("action") or ""))
+        if capability:
+            required.add(capability)
+    return frozenset(required)
+
+
+def _effect_grant_problem(grant, steps) -> str:
+    """``""`` when the grant explicitly covers every protected plan effect.
+
+    The composite grant is not a blanket authority: a direct personality
+    mutation needs its own capability id in the durable grant, and that
+    capability must belong to the grant's auth class.
+    """
+    required = _required_effect_capabilities(steps)
+    if not required:
+        return ""
+    if not required.issubset(set(getattr(grant, "capabilities", ()) or ())):
+        return REASON_DIRECTIVE_EFFECT_UNAUTHORIZED
+    for capability in required:
+        if _policy.auth_class_of(capability) != getattr(grant, "kind", ""):
+            return REASON_DIRECTIVE_GRANT_MISMATCH
+    return ""
 
 
 def _behavior_has_bound(steps, directive_expires_at: int | None) -> bool:
@@ -1568,6 +1624,9 @@ async def create_directive(
         grant_generation=grant_generation, now=ts)
     if grant is None:
         return DirectiveResult(False, reason_code=grant_reason)
+    effect_reason = _effect_grant_problem(grant, clean_steps)
+    if effect_reason:
+        return DirectiveResult(False, reason_code=effect_reason)
     scope_key = _normalize_scope_key(chat)
     try:
         stopped = await _grants.is_stopped(db, scope_key)
@@ -1728,6 +1787,15 @@ async def update_directive(
                 return DirectiveResult(False, directive=row,
                                        reason_code=reason)
             new_steps = tuple(clean_steps)
+            grant = await _grants.get_grant(db, row.grant_id)
+            if grant is None:
+                return DirectiveResult(
+                    False, directive=row,
+                    reason_code=REASON_DIRECTIVE_GRANT_INVALID)
+            effect_reason = _effect_grant_problem(grant, new_steps)
+            if effect_reason:
+                return DirectiveResult(False, directive=row,
+                                       reason_code=effect_reason)
         # An edit never resets the completed-run counter. That counter is part
         # of the directive's term (how much of ``max_runs`` is already spent),
         # not of its editable public limits: a steps-only edit keeps the raw
@@ -3641,6 +3709,17 @@ def build_tool_executor(tool_router, bot, *, sender=None, db=None, llm=None,
             return await _deliver_parts(
                 texts, ctx=ctx, sender=sender, reply_to=reply_to, gate=gate)
         if action == "behavior":
+            # POLICY-DEFAULT-DENY (2026-12-04 §10): re-check the durable
+            # grant's explicit effect capability before live personality
+            # mutation. Legacy rows created before this boundary are fenced
+            # here too, not only at creation time.
+            effect_reason = await _behavior_grant_problem(db, ctx)
+            if effect_reason:
+                logger.warning(
+                    "[managed-directives] behavior effect unauthorized | "
+                    "directive=%s | step=%s | reason=%s", ctx.directive_id,
+                    ctx.step_index, effect_reason)
+                return {"ok": False, "reason": effect_reason}
             return await _execute_behavior(
                 step, ctx, overrides=overrides, now_fn=now_fn)
         if action == "loop":
@@ -3689,6 +3768,14 @@ def build_tool_executor(tool_router, bot, *, sender=None, db=None, llm=None,
                 "reason": "" if ok else "tool_error"}
 
     return _execute
+
+
+async def _behavior_grant_problem(db, ctx) -> str:
+    """Durable grant must explicitly cover a live ``behavior`` effect."""
+    grant = await _grants.get_grant(db, getattr(ctx, "grant_id", ""))
+    if grant is None:
+        return REASON_DIRECTIVE_GRANT_INVALID
+    return _effect_grant_problem(grant, [{"action": "behavior"}])
 
 
 async def _execute_behavior(step, ctx, *, overrides, now_fn=None) -> dict:
@@ -4800,7 +4887,10 @@ __all__ = [
     "TRIGGER_EVENT", "TRIGGER_CALENDAR", "TRIGGER_KINDS",
     "SOURCE_OWNER", "SOURCE_ADMIN",
     "SOURCE_SHOP_ORDER", "SOURCE_SESSION", "SOURCE_INTENT", "SOURCE_SYSTEM",
-    "SOURCE_KINDS", "MANAGED_DIRECTIVE_CAPABILITY", "GRANT_KIND",
+    "SOURCE_KINDS", "MANAGED_DIRECTIVE_CAPABILITY",
+    "MANAGED_BEHAVIOR_CAPABILITY", "PROTECTED_STEP_CAPABILITIES", "GRANT_KIND",
+    "REASON_DIRECTIVE_TOOL_UNCLASSIFIED",
+    "REASON_DIRECTIVE_EFFECT_UNAUTHORIZED",
     "REASON_DIRECTIVE_NOT_FOUND", "REASON_DIRECTIVE_INVALID",
     "REASON_DIRECTIVE_STORE_UNAVAILABLE", "REASON_DIRECTIVE_CAS_CONFLICT",
     "REASON_DIRECTIVE_STATE_INVALID", "REASON_DIRECTIVE_SCOPE_DENIED",

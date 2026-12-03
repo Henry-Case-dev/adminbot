@@ -974,6 +974,12 @@ AUTH_ADMIN = "admin"
 #: managed directive. It is deliberately not a model-callable tool; the
 #: directive runner consumes the grant before a step.
 AUTH_PAID_DIRECTIVE = "paid_directive"
+#: Single capability id for a direct ``behavior`` (personality) step inside a
+#: managed directive. The product-layer ``shop_behavior`` directive maps to the
+#: same paid_directive class; the engine requires this explicit engine id. The
+#: canonical string lives here so shop issuance and the directive validator
+#: cannot drift (POLICY-DEFAULT-DENY F1).
+MANAGED_BEHAVIOR_CAPABILITY = "managed_behavior"
 AUTH_CLASSES = frozenset({
     AUTH_MEMORY_READ, AUTH_EXTERNAL_READ, AUTH_PAID_MEDIA, AUTH_ADMIN,
     # EPIC-LIVING-PERSONALITY v0.6: grant-классы требуют durable grant
@@ -1069,6 +1075,15 @@ CAPABILITY_METADATA: dict[str, dict] = {
     # it from model arguments. It exists so the real grant store can bind
     # owner/chat/revision before the directive runner touches a step.
     "managed_directive": {
+        "output_types": ("text",), "effect": EFFECT_CREATE,
+        "idempotent": False, "retryable": False,
+        "auth_class": AUTH_PAID_DIRECTIVE},
+    # POLICY-DEFAULT-DENY (2026-12-04 §10): a direct personality mutation in a
+    # managed plan is its own protected effect. The grant that authorizes the
+    # composite task (``managed_directive``) does not silently cover it; the
+    # durable grant must explicitly carry this capability as well. No canonical
+    # tool maps to it, so the model can never select it from arguments.
+    MANAGED_BEHAVIOR_CAPABILITY: {
         "output_types": ("text",), "effect": EFFECT_CREATE,
         "idempotent": False, "retryable": False,
         "auth_class": AUTH_PAID_DIRECTIVE},
@@ -1474,4 +1489,5 @@ __all__ = [
     "EFFECT_READ", "EFFECT_CREATE", "EFFECT_TRANSFORM", "EFFECT_DIAGNOSE",
     "EFFECT_DOWNLOAD", "AUTH_MEMORY_READ", "AUTH_EXTERNAL_READ",
     "AUTH_PAID_MEDIA", "AUTH_ADMIN", "AUTH_PAID_DIRECTIVE",
+    "MANAGED_BEHAVIOR_CAPABILITY",
 ]

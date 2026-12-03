@@ -10,9 +10,10 @@
   (таблица), а обычные пути аргументов остаются допустимыми;
 * envelope: legacy-набор не изменён, новые ключи только аддитивны, текущая
   эмиссия ``make_envelope`` байт-совместима (OFF/ON-паритет);
-* ``ToolRouter.dispatch`` с default-allow хуком возвращает тот же результат
-  для всех 19 канонических инструментов; deny-решение реально блокирует
-  handler (негативный случай);
+* ``ToolRouter.dispatch`` с policy-хуком возвращает тот же результат для всех
+  19 канонических инструментов (все они классифицированы); deny-решение
+  реально блокирует handler (негативный случай), а неизвестный инструмент
+  fail-closed;
 * метаданные capability отражают реальные состояния реестра для
   ``image_generation``/``image_edit``/``web_search``; ``ready`` не выводится
   из одного наличия ключа; неизвестная capability не получает выдуманных
@@ -29,6 +30,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from services import action_policy as policy
 from services import action_runtime as ar
 from services import capability_registry as caps
 from services import chat_params
@@ -384,7 +386,7 @@ def _hermetic_dispatch(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_dispatch_default_allow_is_byte_identical_for_all_canon_tools(
+async def test_dispatch_keeps_all_canon_tools_working(
         _hermetic_dispatch):
     calls: list[str] = []
     original = ar.authorize_action
@@ -433,6 +435,19 @@ async def test_dispatch_deny_decision_blocks_handler(_hermetic_dispatch):
     assert router.handled == []                 # handler не выполнен
 
 
+@pytest.mark.asyncio
+async def test_dispatch_policy_unavailable_denies(_hermetic_dispatch):
+    """A missing policy decision must not become an implicit allow."""
+    _hermetic_dispatch.setattr(
+        ar, "authorize_action", lambda ctx, name, arguments=None: None)
+    router = _SweepRouter()
+    output = await router.dispatch("generate_image", {"prompt": "кот"},
+                                   ToolContext(CHAT, "q"))
+    assert output.startswith("ОШИБКА generate_image: действие отклонено")
+    assert "policy_unavailable" in output
+    assert router.handled == []
+
+
 def test_authorize_action_ignores_forged_arguments():
     """AR-C5: forged-поля аргументов не меняют решение (права — только из ctx)."""
     ctx = ToolContext(CHAT, "q", user_id=5, run_id="run-1")
@@ -445,10 +460,11 @@ def test_authorize_action_ignores_forged_arguments():
     # AR-C5: класс действия — из capability-реестра, не из аргументов модели.
     assert direct.auth_class == caps.AUTH_PAID_MEDIA
     assert direct.as_dict()["allowed"] is True
-    # Инструмент без объявленной capability сохраняет AR-C1 default allow.
+    # POLICY-DEFAULT-DENY: an unclassified tool is fail-closed, not allow.
     unknown = ar.authorize_action(ctx, "execute_arbitrary_code")
-    assert unknown.allowed is True
-    assert unknown.policy == ar.AUTH_POLICY_DEFAULT_ALLOW
+    assert unknown.allowed is False
+    assert unknown.reason_code == policy.REASON_UNKNOWN_CAPABILITY
+    assert unknown.policy == policy.POLICY_DENY
 
 
 def test_tool_context_additive_trusted_fields_are_default_safe():

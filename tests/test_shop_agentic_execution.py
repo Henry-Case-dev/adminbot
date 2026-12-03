@@ -45,17 +45,24 @@ async def db(tmp_path):
         await service.close()
 
 
-async def _issue(db, *, chat=CHAT, owner=USER, now=NOW):
+async def _issue(db, *, chat=CHAT, owner=USER, now=NOW, behavior=False):
+    capabilities = (md.MANAGED_DIRECTIVE_CAPABILITY,)
+    if behavior:
+        capabilities += (md.MANAGED_BEHAVIOR_CAPABILITY,)
     result = await grants.issue_grant(
         db, kind=grants.KIND_PAID_DIRECTIVE, owner_user_id=owner,
-        chat_id=chat,
-        capabilities=(md.MANAGED_DIRECTIVE_CAPABILITY,),
+        chat_id=chat, capabilities=capabilities,
         scope={"params": {"directive": True}},
         source_kind=grants.SOURCE_MANUAL_ADMIN,
         order_id="order-" + uuid.uuid4().hex,
         ttl_seconds=3600, now=now)
     assert result.issued and result.grant is not None
     return result.grant
+
+
+async def _behavior_grant(db, **kwargs):
+    """A grant that explicitly names the protected personality effect."""
+    return await _issue(db, behavior=True, **kwargs)
 
 
 async def _create(db, grant, *, steps, trigger=None, chat=CHAT, owner=USER,
@@ -310,7 +317,7 @@ async def test_chat_id_ref_never_crosses_chat(tmp_path):
 
 @pytest.mark.asyncio
 async def test_behavior_set_is_idempotent_and_expires_by_reader(db):
-    grant = await _issue(db)
+    grant = await _behavior_grant(db)
     step = {"action": "behavior", "mode": "set", "text": "пират",
             "expires_at": NOW + 60}
     created = await _create(db, grant, steps=[step, dict(step)])
@@ -330,7 +337,7 @@ async def test_behavior_set_is_idempotent_and_expires_by_reader(db):
 
 @pytest.mark.asyncio
 async def test_behavior_set_then_clear_in_same_directive(db):
-    grant = await _issue(db)
+    grant = await _behavior_grant(db)
     created = await _create(
         db, grant,
         steps=[
@@ -351,7 +358,7 @@ async def test_behavior_set_then_clear_in_same_directive(db):
 
 @pytest.mark.asyncio
 async def test_behavior_conflict_with_another_active_overlay(db):
-    grant = await _issue(db)
+    grant = await _behavior_grant(db)
     store = MemoryOverrides()
     store.chat[CHAT] = {"status": "active", "enabled": True,
                         "directive_id": "md1_other", "order_id": "o-other",
@@ -377,7 +384,7 @@ async def test_terminal_behavior_overlay_cleaned_by_maintain(db):
 
     from services.shop_personality_effect import PersonalityEffect
 
-    grant = await _issue(db)
+    grant = await _behavior_grant(db)
     created = await _create(
         db, grant,
         steps=[{"action": "behavior", "mode": "set", "text": "стиль",
@@ -431,7 +438,7 @@ async def test_loop_consumed_step_is_not_replayed_after_restart(db):
 
 @pytest.mark.asyncio
 async def test_participant_behavior_never_applies_chat_wide(db):
-    grant = await _issue(db)
+    grant = await _behavior_grant(db)
     await _create(
         db, grant,
         steps=[{"action": "behavior", "mode": "set", "text": "латиница",
@@ -452,7 +459,7 @@ async def test_participant_behavior_never_applies_chat_wide(db):
 
 @pytest.mark.asyncio
 async def test_participant_behavior_fails_without_user_scope(db):
-    grant = await _issue(db)
+    grant = await _behavior_grant(db)
     await _create(
         db, grant,
         steps=[{"action": "behavior", "mode": "set", "text": "латиница",
@@ -573,7 +580,7 @@ async def test_every_n_event_runs_only_the_third_with_event_ref(db):
 
 @pytest.mark.asyncio
 async def test_two_participants_get_independent_behavior_overlays(db):
-    grant = await _issue(db)
+    grant = await _behavior_grant(db)
     store = MemoryOverrides()
     executor = md.build_tool_executor(
         FakeRouter(), None, sender=FakeSender(), db=db, overrides=store,
@@ -594,7 +601,7 @@ async def test_two_participants_get_independent_behavior_overlays(db):
 
     from services.shop_personality_effect import PersonalityEffect
 
-    grant = await _issue(db)
+    grant = await _behavior_grant(db)
     await _create(
         db, grant,
         steps=[{"action": "behavior", "mode": "set", "text": "стиль",
@@ -644,7 +651,7 @@ async def test_loop_cannot_call_a_tool_the_plan_did_not_declare(db):
 
 @pytest.mark.asyncio
 async def test_terminated_behavior_sweep_skips_expired_terms(db):
-    grant = await _issue(db)
+    grant = await _behavior_grant(db)
     live = await _create(
         db, grant,
         steps=[{"action": "behavior", "mode": "set", "text": "a",
@@ -673,7 +680,7 @@ async def test_cancelled_behavior_overlay_cleared_by_terminated_sweep(db):
 
     from services.shop_personality_effect import PersonalityEffect
 
-    grant = await _issue(db)
+    grant = await _behavior_grant(db)
     created = await _create(
         db, grant,
         steps=[{"action": "behavior", "mode": "set", "text": "стиль",
