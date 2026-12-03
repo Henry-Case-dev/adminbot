@@ -1155,6 +1155,10 @@ class OrderService:
         order = self._get(order_id)
         if active_session_cancelled(order) \
                 and str(order.failure_reason or "") == reason:
+            # A previous stop may have committed while its claim release
+            # failed; the retry must heal that state, not skip it.
+            self._release_claims_for_order(
+                order_id, reason=reason, now=self._now(now))
             return order
         self._check_expected(order, expected_version)
         if order.status is not OrderStatus.DELIVERED:
@@ -1165,7 +1169,7 @@ class OrderService:
                                      FinancialState.REFUNDED):
             raise RefundRequiredError(order_id)
         moment = self._now(now)
-        return self._commit(
+        closed = self._commit(
             order, OrderStatus.DELIVERED,
             expected_version=expected_version,
             idempotency_key=idempotency_key,
@@ -1173,6 +1177,43 @@ class OrderService:
             now=moment,
             changes={"failure_reason": reason},
         )
+        # Stopping the session ends the exclusive effect: release its live
+        # claims, otherwise the shop keeps showing the stopped service as
+        # occupied until the original term ends and a paid bid could displace
+        # an effect that is no longer running.  The CAS is idempotent and a
+        # failure keeps the safe claim-until-expiry behaviour.
+        self._release_claims_for_order(order_id, reason=reason, now=moment)
+        return closed
+
+    def _release_claims_for_order(self, order_id: str, *, reason: str,
+                                  now: datetime) -> None:
+        store = self.store
+        reader = getattr(store, "claims_for_order", None)
+        transition = getattr(store, "transition_claim", None)
+        if not callable(reader) or not callable(transition):
+            return
+        try:
+            claims = tuple(reader(order_id))
+        except Exception:      # noqa: BLE001 — panel/cancel stays available
+            logger.info("[shop-orders] claim lookup failed | order=%s",
+                        order_id, exc_info=True)
+            return
+        moment = int(now.timestamp())
+        for claim in claims:
+            state = str(getattr(getattr(claim, "state", ""), "value",
+                                getattr(claim, "state", "")))
+            if state not in ("held", "pending"):
+                continue
+            try:
+                transition(
+                    claim.resource_key, order_id,
+                    expected_revision=int(getattr(claim, "revision", 0) or 0),
+                    expected_state=state, new_state="released",
+                    release_reason=str(reason)[:120], now=moment)
+            except Exception:      # noqa: BLE001 — expiry still ends it
+                logger.info("[shop-orders] claim release skipped | order=%s | "
+                            "resource=%s", order_id,
+                            getattr(claim, "resource_key", "?"))
 
     def cancel(self, order_id: str, *, expected_version: int,
                idempotency_key: str, reason: str,

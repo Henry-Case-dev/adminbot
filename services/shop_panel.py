@@ -18,6 +18,7 @@
 from __future__ import annotations
 
 import html
+import logging
 import re
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
@@ -59,6 +60,18 @@ from services.shop_panel_store import (
     PanelSession,
     SessionStore,
 )
+from services.shop_votes import (
+    DECISION_OWNER_CONFIRMATION,
+    KIND_MODERATION as VOTE_KIND_MODERATION,
+    KIND_PERSONALITY as VOTE_KIND_PERSONALITY,
+    VOTE_APPROVED,
+    VOTE_EXECUTING,
+    VOTE_FINALIZING,
+    VOTE_PUBLISHING,
+    decision_mode_of,
+)
+
+logger = logging.getLogger(__name__)
 
 PANEL_CALLBACK_PREFIX = "sp"
 #: Kept as a public alias; the durable store owns the actual value.
@@ -208,6 +221,88 @@ class PanelAction:
     #: SHOP-AUCTION-01: the exact price shown on the confirm button.  A
     #: callback may only be honoured while live state still produces it.
     price_xtr: int | None = None
+    #: SHOP-DYNAMIC-PANEL-01: history page index (0-based).
+    page: int | None = None
+
+
+# ---------------------------------------------------------------------------
+# live-state read model (SHOP-DYNAMIC-PANEL-01)
+# ---------------------------------------------------------------------------
+#: Main panel shows a compact sample and keeps the count/«История» navigation;
+#: this is presentation only and never limits execution or purchase counts.
+RECENT_SAMPLE_LIMIT = 5
+HISTORY_PAGE_SIZE = 8
+#: ``Недавно завершено`` is a short "what just happened" line, not history.
+#: The full terminal set stays reachable through «История».
+RECENT_COMPLETION_WINDOW = timedelta(days=1)
+
+#: Products whose live claim decides the active holder (claim view), not the
+#: order term alone.  Mirrors the closed claim grammar; never a per-example list.
+SLOT_PANEL_PRODUCTS = frozenset({
+    ProductKey.PERSONALITY,
+    ProductKey.PERSONALITY_VOTE,
+    ProductKey.AVATAR,
+})
+
+#: Public history never exposes a personal generation pack purchase.
+PRIVATE_HISTORY_PRODUCTS = frozenset({ProductKey.IMAGE_GENERATION})
+
+#: Distinct public history status for a displaced (outbid/admin-seized)
+#: service.  Never rendered as "Выполнено".
+REPLACED_STATUS = "Заменена новой услугой"
+
+
+@dataclass(frozen=True)
+class ServiceEntry:
+    """One currently active service on the main panel."""
+
+    product_key: ProductKey
+    user_id: int | None = None
+    initiator: str = ""
+    detail: str = ""
+    scope: ProductScope | None = None
+    active_until: datetime | None = None
+
+
+@dataclass(frozen=True)
+class ProcessEntry:
+    """One order/vote that is being processed right now."""
+
+    product_key: ProductKey
+    status: str
+    user_id: int | None = None
+    initiator: str = ""
+    until: datetime | None = None
+    quorum: int | None = None
+    eligible_voters: int | None = None
+
+
+@dataclass(frozen=True)
+class CompletionEntry:
+    """One terminal order shown in «Недавно завершено» / «История»."""
+
+    product_key: ProductKey
+    status: str
+    user_id: int | None = None
+    initiator: str = ""
+    at: datetime | None = None
+
+
+@dataclass(frozen=True)
+class PanelLive:
+    """Typed live state assembled by the handler from durable stores."""
+
+    active: tuple[ServiceEntry, ...] = ()
+    in_process: tuple[ProcessEntry, ...] = ()
+    recent: tuple[CompletionEntry, ...] = ()
+    total_active: int = 0
+    total_in_process: int = 0
+    total_recent: int = 0
+
+    @property
+    def empty(self) -> bool:
+        return not (self.active or self.in_process or self.recent)
+
 
 
 def escape(value: object) -> str:
@@ -325,11 +420,76 @@ def _remaining_label(active_until: int | None, *,
     seconds = int((end - moment).total_seconds())
     if seconds <= 0:
         return ""
-    return duration_label(seconds)
+    return _compact_duration(seconds)
+
+
+def _compact_duration(seconds: int) -> str:
+    """«11 ч 42 мин» / «42 мин» / «2 дн» — a live remaining-time label."""
+    total_minutes = max(1, int(seconds) // 60)
+    days, rest = divmod(total_minutes, 1440)
+    hours, minutes = divmod(rest, 60)
+    if days:
+        return f"{days} дн {hours} ч" if hours else f"{days} дн"
+    if hours:
+        return f"{hours} ч {minutes} мин" if minutes else f"{hours} ч"
+    return f"{minutes} мин"
+
+
+def _relative_label(moment: datetime | None, *,
+                    now: datetime | None = None) -> str:
+    value = _as_utc(moment)
+    if value is None:
+        return ""
+    current = now or datetime.now(timezone.utc)
+    seconds = int((current - value).total_seconds())
+    if seconds < 60:
+        return "только что"
+    minutes = seconds // 60
+    if minutes < 60:
+        return f"{minutes} мин назад"
+    hours = minutes // 60
+    if hours < 24:
+        return f"{hours} ч назад"
+    days = hours // 24
+    return f"{days} дн назад"
+
+
+def _as_utc(value: datetime | None) -> datetime | None:
+    if value is None:
+        return None
+    return (value.replace(tzinfo=timezone.utc)
+            if value.tzinfo is None else value)
+
+
+def _initiator_name(user_id: int | None, names: Mapping[int, str] | None,
+                    viewer_user_id: int | None) -> str:
+    if user_id is None:
+        return ""
+    if viewer_user_id is not None and int(user_id) == int(viewer_user_id):
+        return "Вы"
+    name = (names or {}).get(int(user_id)) or ""
+    return str(name).strip() or "участник беседы"
+
+
+def _order_detail(order: Order) -> str:
+    """Short public description of an active personality (never a task text)."""
+    if order.product_key is not ProductKey.PERSONALITY:
+        return ""
+    quote = order.quote
+    terms = quote.terms if quote is not None else None
+    if not isinstance(terms, Mapping):
+        return ""
+    target = terms.get("target") or terms.get("payload")
+    if not isinstance(target, Mapping):
+        return ""
+    text = target.get("text") or target.get("personality") or ""
+    return short(text, 60) if str(text).strip() else ""
+
 
 
 def _conflict_lines(offer: Offer, *,
-                    now: datetime | None = None) -> list[str]:
+                    now: datetime | None = None,
+                    viewer_user_id: int | None = None) -> list[str]:
     """Current holder / bid / replacement price (SHOP-AUCTION-01 §16)."""
     conflict = getattr(offer, "conflict", None)
     if conflict is None:
@@ -343,8 +503,12 @@ def _conflict_lines(offer: Offer, *,
         return ["", escape(text)]
     if conflict.state.value != "exclusive":
         return []
-    holder = (f"участник {int(conflict.holder_user_id)}"
-              if conflict.holder_user_id is not None else "другой участник")
+    if (conflict.holder_user_id is not None and viewer_user_id is not None
+            and int(conflict.holder_user_id) == int(viewer_user_id)):
+        holder = "ты"
+    else:
+        holder = (str(conflict.holder_label or "").strip()
+                  or "другой участник")
     lines = ["", f"Сейчас действует: {escape(holder)}."]
     if conflict.value:
         dimension = conflict.value.get("dimension")
@@ -364,7 +528,8 @@ def _conflict_lines(offer: Offer, *,
         lines.append("Ты можешь заменить действующую услугу своей; прежнему "
                      "покупателю вернутся Stars.")
     else:
-        lines.append("Перебить её сейчас нельзя.")
+        lines.append("Перебить её сейчас нельзя: услуга не участвует "
+                     "в аукционе.")
     return lines
 
 
@@ -464,19 +629,455 @@ def action_possible(view: ShopProductOffer) -> bool:
 
 
 # ---------------------------------------------------------------------------
-# shared panel views
+# live-state read model (SHOP-DYNAMIC-PANEL-01)
 # ---------------------------------------------------------------------------
+def _vote_product(record: object) -> ProductKey | None:
+    kind = str(getattr(record, "kind", "") or "")
+    if kind == VOTE_KIND_MODERATION:
+        return ProductKey.MODERATION
+    if kind == VOTE_KIND_PERSONALITY:
+        return ProductKey.PERSONALITY_VOTE
+    return None
+
+
+def _vote_status_text(record: object) -> str:
+    state = str(getattr(record, "state", "") or "")
+    if state == VOTE_PUBLISHING:
+        return "публикуется"
+    if state == VOTE_FINALIZING:
+        return "завершается"
+    if state in (VOTE_APPROVED, VOTE_EXECUTING):
+        return "исполняется"
+    if decision_mode_of(getattr(record, "intent", None) or {}) \
+            == DECISION_OWNER_CONFIRMATION:
+        return "ожидает подтверждения владельца"
+    return "идёт голосование"
+
+
+def _vote_quorum(record: object) -> tuple[int | None, int | None]:
+    intent = getattr(record, "intent", None)
+    if not isinstance(intent, Mapping):
+        return None, None
+    quorum = intent.get("effective_quorum", intent.get("configured_quorum"))
+    eligible = intent.get("eligible_voters")
+    try:
+        quorum_value = int(quorum) if quorum is not None else None
+    except (TypeError, ValueError):
+        quorum_value = None
+    try:
+        eligible_value = int(eligible) if eligible is not None else None
+    except (TypeError, ValueError):
+        eligible_value = None
+    return quorum_value, eligible_value
+
+
+def _terminal_status(order: Order, *, now: datetime | None = None,
+                     live_order_ids: Iterable[str] = ()) -> bool:
+    if order.status in (OrderStatus.CANCELLED, OrderStatus.FAILED,
+                        OrderStatus.REFUNDED):
+        return True
+    if order.status is not OrderStatus.DELIVERED:
+        return False
+    if active_session_cancelled(order):
+        return True
+    if str(order.order_id) in {str(value) for value in live_order_ids}:
+        return False
+    if order.product_key in EFFECT_SESSION_PRODUCTS:
+        # Delivered effect session with no confirmed live directive/overlay is
+        # terminal now.  The original quote term is not evidence of a live
+        # effect (owner §6): a stopped/replaced effect must not linger as
+        # "Действует до …" until that term elapses.
+        return True
+    return not is_active(order, now=now)
+
+
+def _completion_status(order: Order, *, is_live: bool = False,
+                       now: datetime | None = None) -> str:
+    """Honest terminal label for delivered effect sessions.
+
+    A delivered personality/task whose confirmed effect is gone has actually
+    completed its run; it is never rendered as an ongoing "Действует до …"
+    service just because the purchased quote term is still in the future.
+
+    Financial/refund state keeps ``status_text`` priority: a delivered order
+    with ``REFUND_PENDING``/``REFUND_ATTENTION`` or ``REFUNDED`` must report the
+    refund, not "Выполнено" (the admin refund path keeps it DELIVERED while the
+    refund is pending).
+    """
+    if order.financial_state in (FinancialState.REFUND_ATTENTION,
+                                 FinancialState.REFUND_PENDING):
+        return status_text(order, now=now)
+    if (order.status is OrderStatus.REFUNDED
+            or order.financial_state is FinancialState.REFUNDED):
+        return "Звёзды возвращены"
+    if active_session_cancelled(order):
+        return "Отменено"
+    if order.status is OrderStatus.DELIVERED \
+            and order.product_key in EFFECT_SESSION_PRODUCTS and not is_live:
+        return "Выполнено"
+    return status_text(order, now=now)
+
+
+def _replaced_moment(value: datetime | None,
+                     order: Order) -> datetime | None:
+    """Replacement timestamp with the order's own update time as fallback."""
+    return _as_utc(value) or _as_utc(order.updated_at)
+
+
+def _is_recent(moment: datetime | None, *, now: datetime) -> bool:
+    value = _as_utc(moment)
+    return bool(value is not None
+                and now - value <= RECENT_COMPLETION_WINDOW)
+
+
+def live_state(orders: Sequence[Order], *,
+               live_order_ids: Iterable[str] = (),
+               votes: Sequence[object] = (),
+               names: Mapping[int, str] | None = None,
+               viewer_user_id: int | None = None,
+               slot_holders: Mapping[str, str] | None = None,
+               replaced_at: Mapping[str, datetime | None] | None = None,
+               now: datetime | None = None,
+               limit: int = 8,
+               recent_limit: int = RECENT_SAMPLE_LIMIT) -> PanelLive:
+    """Split durable orders/votes into active, in-process and recent views.
+
+    Pure and typed: it only reads order status/quote facts, the confirmed live
+    effect ids supplied by the caller, the replacement rows (old order id →
+    displacement moment), the vote lifecycle records and the current claim
+    holders from ``Offer.conflict``.  It never decides money, availability or
+    cancellation.
+    """
+    moment = _as_utc(now) or datetime.now(timezone.utc)
+    live_ids = {str(value) for value in (live_order_ids or ())}
+    holders = {str(key): str(value)
+               for key, value in (slot_holders or {}).items() if value}
+    replaced = {str(key): value
+                for key, value in (replaced_at or {}).items()}
+    vote_products = {_vote_product(record) for record in votes}
+    vote_order_ids = {str(getattr(record, "order_id", "") or "")
+                      for record in votes}
+
+    active_all: list[ServiceEntry] = []
+    process_all: list[ProcessEntry] = []
+    recent_all: list[CompletionEntry] = []
+
+    for order in orders:
+        key = order.product_key
+        order_id = str(order.order_id)
+        if key is ProductKey.IMAGE_GENERATION:
+            # A personal generation pack is never a chat-visible service.
+            continue
+        if order_id in replaced:
+            # A durable replacement row is the authoritative displacement
+            # signal, independent of whether the new holder's claim is still
+            # alive or the old quote term has already passed.
+            recent_all.append(CompletionEntry(
+                product_key=key,
+                status=REPLACED_STATUS,
+                user_id=order.buyer_user_id,
+                initiator=_initiator_name(
+                    order.buyer_user_id, names, viewer_user_id),
+                at=_replaced_moment(replaced[order_id], order)))
+            continue
+        if key in SLOT_PANEL_PRODUCTS:
+            holder = holders.get(key.value)
+            if holder and order_id != holder:
+                # Displaced by a newer holder: show it as completed history.
+                if order.status is OrderStatus.DELIVERED \
+                        or _terminal_status(order, now=moment):
+                    recent_all.append(CompletionEntry(
+                        product_key=key,
+                        status=REPLACED_STATUS,
+                        user_id=order.buyer_user_id,
+                        initiator=_initiator_name(
+                            order.buyer_user_id, names, viewer_user_id),
+                        at=_as_utc(order.updated_at)))
+                continue
+        if order.status is OrderStatus.DELIVERED:
+            if active_session_cancelled(order):
+                recent_all.append(CompletionEntry(
+                    product_key=key, status="Отменено",
+                    user_id=order.buyer_user_id,
+                    initiator=_initiator_name(
+                        order.buyer_user_id, names, viewer_user_id),
+                    at=_as_utc(order.updated_at)))
+                continue
+            if key in EFFECT_SESSION_PRODUCTS:
+                is_live = order.order_id in live_ids
+            else:
+                is_live = is_active(order, now=moment)
+            if is_live:
+                active_all.append(ServiceEntry(
+                    product_key=key,
+                    user_id=order.buyer_user_id,
+                    initiator=_initiator_name(
+                        order.buyer_user_id, names, viewer_user_id),
+                    detail=_order_detail(order),
+                    scope=getattr(
+                        shop_catalog.PRODUCT_SPECS.get(key), "scope", None),
+                    active_until=_active_until(order, now=moment)))
+            else:
+                recent_all.append(CompletionEntry(
+                    product_key=key,
+                    status=_completion_status(order, is_live=False,
+                                              now=moment),
+                    user_id=order.buyer_user_id,
+                    initiator=_initiator_name(
+                        order.buyer_user_id, names, viewer_user_id),
+                    at=_as_utc(order.updated_at)))
+            continue
+        if order.status in (OrderStatus.PAID, OrderStatus.AUTHORIZED_UNPAID,
+                           OrderStatus.EXECUTING):
+            if order.order_id in vote_order_ids and key in vote_products:
+                continue
+            process_all.append(ProcessEntry(
+                product_key=key, status=status_text(order, now=moment),
+                user_id=order.buyer_user_id,
+                initiator=_initiator_name(
+                    order.buyer_user_id, names, viewer_user_id),
+                until=_active_until(order, now=moment)))
+            continue
+        if order.status is OrderStatus.AWAITING_PAYMENT:
+            if viewer_user_id is not None \
+                    and int(order.buyer_user_id) == int(viewer_user_id):
+                process_all.append(ProcessEntry(
+                    product_key=key, status=status_text(order, now=moment),
+                    user_id=order.buyer_user_id,
+                    initiator="Вы"))
+            continue
+        if _terminal_status(order, now=moment, live_order_ids=live_ids):
+            recent_all.append(CompletionEntry(
+                product_key=key, status=status_text(order, now=moment),
+                user_id=order.buyer_user_id,
+                initiator=_initiator_name(
+                    order.buyer_user_id, names, viewer_user_id),
+                at=_as_utc(order.updated_at)))
+
+    process_votes: list[ProcessEntry] = []
+    for record in votes:
+        key = _vote_product(record)
+        if key is None:
+            continue
+        quorum, eligible = _vote_quorum(record)
+        closes_at = int(getattr(record, "closes_at", 0) or 0)
+        buyer = getattr(record, "buyer_user_id", None)
+        process_votes.append(ProcessEntry(
+            product_key=key, status=_vote_status_text(record),
+            user_id=int(buyer) if buyer is not None else None,
+            initiator=_initiator_name(
+                int(buyer) if buyer is not None else None,
+                names, viewer_user_id),
+            until=(datetime.fromtimestamp(closes_at, tz=timezone.utc)
+                   if closes_at > 0 else None),
+            quorum=quorum, eligible_voters=eligible))
+
+    active_all.sort(key=lambda entry: (
+        entry.active_until is None,
+        _as_utc(entry.active_until) or moment))
+    process_all.sort(key=lambda entry: (
+        entry.until is None, _as_utc(entry.until) or moment))
+    recent_all = [entry for entry in recent_all
+                  if _is_recent(entry.at, now=moment)]
+    recent_all.sort(key=lambda entry: _as_utc(entry.at) or moment,
+                    reverse=True)
+    in_process = [*process_votes, *process_all]
+    return PanelLive(
+        active=tuple(active_all[:max(0, int(limit))]),
+        in_process=tuple(in_process[:max(0, int(limit))]),
+        recent=tuple(recent_all[:max(0, int(recent_limit))]),
+        total_active=len(active_all),
+        total_in_process=len(in_process),
+        total_recent=len(recent_all))
+
+
+def history_entries(orders: Sequence[Order], *,
+                    live_order_ids: Iterable[str] = (),
+                    names: Mapping[int, str] | None = None,
+                    viewer_user_id: int | None = None,
+                    replaced_at: Mapping[str, datetime | None] | None = None,
+                    now: datetime | None = None) -> tuple[CompletionEntry, ...]:
+    """Public-safe terminal history (no prices, no task text, no prompts)."""
+    moment = _as_utc(now) or datetime.now(timezone.utc)
+    live_ids = {str(value) for value in (live_order_ids or ())}
+    replaced = {str(key): value
+                for key, value in (replaced_at or {}).items()}
+    entries: list[CompletionEntry] = []
+    for order in orders:
+        if order.product_key in PRIVATE_HISTORY_PRODUCTS:
+            continue
+        order_id = str(order.order_id)
+        if order_id in replaced:
+            entries.append(CompletionEntry(
+                product_key=order.product_key,
+                status=REPLACED_STATUS,
+                user_id=order.buyer_user_id,
+                initiator=_initiator_name(
+                    order.buyer_user_id, names, viewer_user_id),
+                at=_replaced_moment(replaced[order_id], order)))
+            continue
+        if not _terminal_status(order, now=moment,
+                                live_order_ids=live_ids):
+            continue
+        entries.append(CompletionEntry(
+            product_key=order.product_key,
+            status=_completion_status(order,
+                                      is_live=order_id in live_ids,
+                                      now=moment),
+            user_id=order.buyer_user_id,
+            initiator=_initiator_name(
+                order.buyer_user_id, names, viewer_user_id),
+            at=_as_utc(order.updated_at)))
+    entries.sort(key=lambda entry: _as_utc(entry.at) or moment, reverse=True)
+    return tuple(entries)
+
+
+def _active_line(entry: ServiceEntry, *, now: datetime) -> str:
+    emoji = product_emoji(entry.product_key)
+    label = product_label(entry.product_key)
+    title = f"{emoji} <b>{escape(label)}</b>"
+    if entry.detail:
+        title += f" — {escape(entry.detail)}"
+    facts: list[str] = []
+    if entry.initiator:
+        facts.append(escape(entry.initiator))
+    if entry.scope is ProductScope.GLOBAL:
+        facts.append("во всех чатах")
+    if entry.active_until is not None:
+        end = _format_moment(entry.active_until)
+        left = _remaining_label(int(entry.active_until.timestamp()), now=now)
+        if end:
+            facts.append(f"до {end}")
+        if left:
+            facts.append(f"осталось {left}")
+    return title + ("\n" + " · ".join(facts) if facts else "")
+
+
+def _process_line(entry: ProcessEntry, *, now: datetime) -> str:
+    emoji = product_emoji(entry.product_key)
+    label = product_label(entry.product_key)
+    title = f"{emoji} <b>{escape(label)}</b> — {escape(entry.status)}"
+    facts: list[str] = []
+    if entry.initiator:
+        facts.append(escape(entry.initiator))
+    if entry.quorum is not None:
+        if entry.eligible_voters is not None:
+            facts.append(f"кворум {entry.quorum} из {entry.eligible_voters}")
+        else:
+            facts.append(f"кворум {entry.quorum}")
+    if entry.until is not None:
+        left = _remaining_label(int(entry.until.timestamp()), now=now)
+        if left:
+            facts.append(f"осталось {left}")
+    return title + ("\n" + " · ".join(facts) if facts else "")
+
+
+def _completion_symbol(status: str) -> str:
+    text = str(status or "").lower()
+    if text.startswith("проверяю"):
+        return "…"
+    if text.startswith("отмен") or text.startswith("не получилось"):
+        return "✗"
+    if "возвращ" in text:
+        return "↩"
+    if "заменен" in text:
+        return "↺"
+    return "✓"
+
+
+def _completion_line(entry: CompletionEntry, *, now: datetime) -> str:
+    emoji = product_emoji(entry.product_key)
+    label = product_label(entry.product_key)
+    facts = [escape(entry.status)]
+    if entry.initiator:
+        facts.insert(0, escape(entry.initiator))
+    when = _relative_label(entry.at, now=now)
+    if when:
+        facts.append(when)
+    return (f"{_completion_symbol(entry.status)} {emoji} "
+            f"<b>{escape(label)}</b> — " + " · ".join(facts))
+
+
+def _product_state_lines(key: ProductKey, live: PanelLive | None, *,
+                         now: datetime) -> list[str]:
+    if live is None:
+        return []
+    active = next((entry for entry in live.active
+                   if entry.product_key is key), None)
+    if active is not None:
+        title = "Сейчас: активно"
+        if active.detail:
+            title += f" — {escape(active.detail)}"
+        facts: list[str] = []
+        if active.initiator:
+            facts.append(escape(active.initiator))
+        if active.scope is ProductScope.GLOBAL:
+            facts.append("во всех чатах")
+        if active.active_until is not None:
+            left = _remaining_label(int(active.active_until.timestamp()),
+                                   now=now)
+            if left:
+                facts.append(f"осталось {left}")
+        return [title + (" · " + " · ".join(facts) if facts else "")]
+    process = next((entry for entry in live.in_process
+                    if entry.product_key is key), None)
+    if process is not None:
+        facts = []
+        if process.initiator:
+            facts.append(escape(process.initiator))
+        if process.until is not None:
+            left = _remaining_label(int(process.until.timestamp()), now=now)
+            if left:
+                facts.append(f"осталось {left}")
+        return [f"Сейчас: {escape(process.status)}"
+                + (" · " + " · ".join(facts) if facts else "")]
+    recent = next((entry for entry in live.recent
+                   if entry.product_key is key), None)
+    if recent is not None:
+        when = _relative_label(recent.at, now=now)
+        tail = f" · {when}" if when else ""
+        return [f"Недавно завершено: {_completion_symbol(recent.status)} "
+                f"{escape(recent.status)}{tail}"]
+    return []
+
+
 def home_view(views: Sequence[ShopProductOffer], *,
-              showcase_url: str | None = None) -> PanelView:
+              showcase_url: str | None = None,
+              live: PanelLive | None = None,
+              now: datetime | None = None) -> PanelView:
     by_key = {view.product.key: view for view in views}
+    moment = _as_utc(now) or datetime.now(timezone.utc)
+    state = live or PanelLive()
     lines = [
         "🛒 <b>Магазин Adminbot</b>",
         "Покупки и поручения — прямо в этой беседе.",
         "",
     ]
-    for key in PRODUCT_ORDER:
-        lines.append(HOME_LINES[key])
-    lines.append("")
+    if state.active:
+        lines.append("⚡ <b>Сейчас активно</b>")
+        lines.extend(_active_line(entry, now=moment)
+                     for entry in state.active)
+        if state.total_active > len(state.active):
+            lines.append(f"…и ещё {state.total_active - len(state.active)}")
+        lines.append("")
+    if state.in_process:
+        lines.append("⏳ <b>В процессе</b>")
+        lines.extend(_process_line(entry, now=moment)
+                     for entry in state.in_process)
+        if state.total_in_process > len(state.in_process):
+            lines.append(
+                f"…и ещё {state.total_in_process - len(state.in_process)}")
+        lines.append("")
+    if not state.active and not state.in_process:
+        lines.append("Сейчас нет активных услуг.")
+        lines.append("")
+    if state.recent:
+        lines.append("<b>Недавно завершено</b>")
+        lines.extend(_completion_line(entry, now=moment)
+                     for entry in state.recent)
+        if state.total_recent > len(state.recent):
+            lines.append(f"…и ещё {state.total_recent - len(state.recent)}")
+        lines.append("")
     lines.append("<i>Цены, тарифы и доступность обновляются автоматически."
                  "</i>")
 
@@ -496,7 +1097,11 @@ def home_view(views: Sequence[ShopProductOffer], *,
         rows.append(tuple(product_row))
     rows.append((
         PanelButton("Мои покупки", f"{PANEL_CALLBACK_PREFIX}:mine"),
+        PanelButton("История", f"{PANEL_CALLBACK_PREFIX}:hist"),
+    ))
+    rows.append((
         PanelButton("Активные действия", f"{PANEL_CALLBACK_PREFIX}:active"),
+        PanelButton("Обновить", f"{PANEL_CALLBACK_PREFIX}:home"),
     ))
     if showcase_url:
         rows.append((PanelButton("Открыть витрину ↗", url=showcase_url),))
@@ -504,7 +1109,10 @@ def home_view(views: Sequence[ShopProductOffer], *,
     return PanelView("\n".join(lines), tuple(rows))
 
 
-def product_view(view: ShopProductOffer) -> PanelView:
+def product_view(view: ShopProductOffer, *,
+                 live: PanelLive | None = None,
+                 viewer_user_id: int | None = None,
+                 now: datetime | None = None) -> PanelView:
     spec = view.product
     emoji, label, description, requirement = PRODUCT_UI.get(
         spec.key, ("🛒", spec.title, spec.summary, ""))
@@ -512,6 +1120,13 @@ def product_view(view: ShopProductOffer) -> PanelView:
     reason = unavailable_reason(view)
     can_act = action_possible(view)
     hide_target = spec.key in SEMANTIC_PRODUCTS
+    moment = _as_utc(now) or datetime.now(timezone.utc)
+    holder_offer = next((offer for offer in view.offers
+                         if getattr(offer, "conflict", None) is not None), None)
+    conflict_lines = (
+        _conflict_lines(holder_offer, now=moment,
+                        viewer_user_id=viewer_user_id)
+        if holder_offer is not None else [])
 
     lines = [
         f"{emoji} <b>{escape(title)}</b>",
@@ -528,6 +1143,10 @@ def product_view(view: ShopProductOffer) -> PanelView:
         detail = f": {escape(reason)}" if reason else ""
         lines.append(f"Услуга временно недоступна{detail}.")
         lines.append("")
+    if not conflict_lines:
+        state_lines = _product_state_lines(spec.key, live, now=moment)
+        if state_lines:
+            lines += ["", *state_lines, ""]
 
     if view.offers:
         tariff_heading = (
@@ -548,10 +1167,9 @@ def product_view(view: ShopProductOffer) -> PanelView:
     # SHOP-AUCTION-01: show the live holder/price instead of a bare
     # "already occupied" refusal (owner §16).  Per-term replacement prices are
     # already in each tariff line; this block explains who holds it.
-    holder_offer = next((offer for offer in view.offers
-                         if getattr(offer, "conflict", None) is not None), None)
-    if holder_offer is not None:
-        lines += _conflict_lines(holder_offer)
+    if conflict_lines:
+        lines += conflict_lines
+
 
     if requirement:
         lines += ["", f"<b>Что нужно:</b> {escape(requirement)}"]
@@ -655,7 +1273,8 @@ def prompt_view(session: PanelSession) -> PanelView:
     ),))
 
 
-def preview_view(session: PanelSession, offer: Offer) -> PanelView:
+def preview_view(session: PanelSession, offer: Offer, *,
+                 viewer_user_id: int | None = None) -> PanelView:
     key = session.product_key
     emoji, label, _, _ = PRODUCT_UI.get(key, ("🛒", "Товар", "", ""))
     lines = [f"{emoji} <b>{escape(label)}</b>"]
@@ -736,7 +1355,7 @@ def preview_view(session: PanelSession, offer: Offer) -> PanelView:
     conflict = getattr(offer, "conflict", None)
     if conflict is not None and conflict.state.value == "exclusive" \
             and conflict.biddable:
-        lines += _conflict_lines(offer)
+        lines += _conflict_lines(offer, viewer_user_id=viewer_user_id)
         lines += [
             "Условия завершения предыдущей покупки: она прекращается после "
             "запуска новой услуги, прежнему покупателю оформляется полный "
@@ -906,7 +1525,8 @@ async def preview_for_session(
     if not offer.can_purchase:
         reason = _reasons_text(offer.reasons)
         return unavailable_session_view(session, reason or None), None, None
-    return preview_view(session, offer), offer, None
+    return preview_view(session, offer,
+                        viewer_user_id=session.user_id), offer, None
 
 
 # ---------------------------------------------------------------------------
@@ -1100,6 +1720,56 @@ def active_view(orders: Sequence[Order], *, now: datetime | None = None,
                 f"{PANEL_CALLBACK_PREFIX}:oc:{order.order_id}"),))
     if len(ordered) > limit:
         lines.append(f"…и ещё {len(ordered) - limit}")
+    return PanelView("\n".join(lines), tuple(rows))
+
+
+def history_page(entries: Sequence[CompletionEntry], page: int,
+                 *, page_size: int = HISTORY_PAGE_SIZE
+                 ) -> tuple[tuple[CompletionEntry, ...], int, int]:
+    """Return (page items, clamped page, total pages); navigation only."""
+    size = max(1, int(page_size))
+    total_pages = max(1, (len(entries) + size - 1) // size)
+    index = min(max(0, int(page)), total_pages - 1)
+    start = index * size
+    return tuple(entries[start:start + size]), index, total_pages
+
+
+def history_view(items: Sequence[CompletionEntry], *, page: int = 0,
+                 pages: int = 1, names: Mapping[int, str] | None = None,
+                 viewer_user_id: int | None = None,
+                 now: datetime | None = None) -> PanelView:
+    moment = _as_utc(now) or datetime.now(timezone.utc)
+    lines = ["📜 <b>История</b>"]
+    if not items:
+        lines.append("Завершённых действий пока нет.")
+    else:
+        for entry in items:
+            initiator = _initiator_name(
+                entry.user_id, names, viewer_user_id) or entry.initiator
+            label = product_label(entry.product_key)
+            when = _relative_label(entry.at, now=moment)
+            facts = [escape(initiator)] if initiator else []
+            facts.append(escape(entry.status))
+            if when:
+                facts.append(when)
+            lines.append(
+                f"{_completion_symbol(entry.status)} "
+                f"{product_emoji(entry.product_key)} "
+                f"<b>{escape(label)}</b> — " + " · ".join(facts))
+    rows: list[tuple[PanelButton, ...]] = []
+    nav: list[PanelButton] = []
+    if page > 0:
+        nav.append(PanelButton(
+            "← Предыдущая", f"{PANEL_CALLBACK_PREFIX}:hist:{page - 1}"))
+    if page + 1 < pages:
+        nav.append(PanelButton(
+            "Следующая →", f"{PANEL_CALLBACK_PREFIX}:hist:{page + 1}"))
+    if nav:
+        rows.append(tuple(nav))
+    rows.append((
+        PanelButton("← В магазин", f"{PANEL_CALLBACK_PREFIX}:home"),
+        PanelButton("Закрыть", f"{PANEL_CALLBACK_PREFIX}:close"),
+    ))
     return PanelView("\n".join(lines), tuple(rows))
 
 
@@ -1300,6 +1970,18 @@ def parse_callback(data: str | None) -> PanelAction | None:
     if kind in ("home", "close", "mine", "active", "bal"):
         return (PanelAction("balance" if kind == "bal" else kind)
                 if len(parts) == 2 else None)
+    if kind == "hist":
+        if len(parts) == 2:
+            return PanelAction("history", page=0)
+        if len(parts) != 3:
+            return None
+        try:
+            page = int(parts[2])
+        except (TypeError, ValueError):
+            return None
+        if page < 0:
+            return None
+        return PanelAction("history", page=page)
     if kind == "p" and len(parts) == 3:
         key = _parse_product(parts[2])
         return PanelAction("product", product_key=key) if key else None
@@ -1370,12 +2052,17 @@ def _parse_product(value: str) -> ProductKey | None:
 
 __all__ = [
     "EFFECT_SESSION_PRODUCTS",
+    "HISTORY_PAGE_SIZE",
     "PANEL_CALLBACK_PREFIX",
     "PRODUCT_ORDER",
     "PanelAction",
     "PanelButton",
+    "PanelLive",
     "PanelSession",
     "PanelView",
+    "CompletionEntry",
+    "ProcessEntry",
+    "ServiceEntry",
     "SessionStore",
     "active_orders",
     "active_view",
@@ -1389,11 +2076,15 @@ __all__ = [
     "duration_choice_view",
     "expired_view",
     "duration_label",
+    "history_entries",
+    "history_page",
+    "history_view",
     "home_view",
     "intake_view",
     "is_active",
     "is_bare_shop_command",
     "is_cancelled_session",
+    "live_state",
     "needs_description",
     "needs_image",
     "order_card_view",

@@ -505,6 +505,33 @@ class SQLiteShopStore(OrderStore, PaymentLedger):
             rows = self._conn.execute(sql, params).fetchall()
         return [self._order_from_row(row) for row in rows]
 
+    def list_by_chat(self, chat_id: int, *,
+                     statuses: Sequence[OrderStatus] | None = None
+                     ) -> list[Order]:
+        """Orders whose origin/effect chat is ``chat_id`` (panel live state).
+
+        Read-only; no new table or migration.  Both the effect chat and the
+        origin chat are matched so a panel opened in the chat where a purchase
+        was started sees the same durable order.
+        """
+        # Parenthesised: the optional status filter applies to both the
+        # effect-chat and origin-chat branches, not just the latter by SQL
+        # AND/OR precedence.
+        sql = (f"SELECT {_ORDER_COLUMNS} FROM {SHOP_ORDERS_TABLE} "
+               "WHERE (chat_id=? OR origin_chat_id=?)")
+        params: list[Any] = [int(chat_id), int(chat_id)]
+        if statuses is not None:
+            values = [s.value if isinstance(s, OrderStatus) else str(s)
+                      for s in statuses]
+            if not values:
+                return []
+            sql += " AND status IN (" + ",".join("?" * len(values)) + ")"
+            params.extend(values)
+        sql += " ORDER BY updated_at DESC, rowid DESC"
+        with self._lock:
+            rows = self._conn.execute(sql, params).fetchall()
+        return [self._order_from_row(row) for row in rows]
+
     def active_slot_orders(self) -> list[Order]:
         """Заказы, чей оплаченный срок может занимать продуктовый слот.
 

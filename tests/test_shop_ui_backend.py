@@ -450,7 +450,9 @@ async def test_shop_command_routes_to_native_panel():
     # Legacy /shop text list is replaced by the compact native panel. Prices
     # are checked in tests/test_shop_panel.py against the same catalog.
     assert "Магазин" in text
-    assert "Личность" in text
+    # The main view is live state; the product navigation lives in the
+    # keyboard (asserted below), not in a duplicated static text list.
+    assert "Сейчас нет активных услуг." in text
     assert "personality" not in text
     assert "цена не задана" not in text.lower()
     assert "Купить: /shop buy" not in text
@@ -459,6 +461,7 @@ async def test_shop_command_routes_to_native_panel():
     labels = [button.text for row in markup.inline_keyboard
               for button in row]
     assert "Мои покупки" in labels
+    assert "История" in labels
     assert "🧠 Личность" in labels
 
 

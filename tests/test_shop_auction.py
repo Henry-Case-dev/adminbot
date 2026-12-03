@@ -807,7 +807,9 @@ def test_panel_product_card_shows_holder_bid_and_replacement_price():
         catalog.effective(ProductKey.PERSONALITY), (offer,)))
     text = card.text
     assert "Сейчас действует" in text
-    assert f"участник {OTHER}" in text
+    # No technical/user id is ever rendered; the holder is human-readable.
+    assert "другой участник" in text
+    assert str(OTHER) not in text
     assert "Текущая ставка: 100 ⭐" in text
     assert "Стоимость перебития: 200 ⭐" in text
     # The confirm button carries the displayed price for re-validation.
