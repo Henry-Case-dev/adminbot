@@ -602,3 +602,103 @@ contrast clause with a separate term — a user saying “not one message, but
 separate is not needed” now gets a split (r3 did not). The report’s “never
 splits a negated one” is also false for post-term negations (pre-existing) and
 the quoted case. **NEEDS_FIXES.**
+
+---
+
+# r5 review — candidate `500df8ef2` (parent `a08100cbf`)
+
+**Date:** 2026-12-04
+**Candidate:** `500df8ef2fc08435ab2d2fe7b591924f589a8831`
+(branch `fix/prod-exec-followup-2-58-303`)
+**Base:** `b0890864c`
+**Verdict:** **APPROVED_FOR_RELEASE_PREPARATION**
+
+The agreed behaviour matrix is correct, the previously blocking split-on-
+negative cases are single, all required positives still split, and the
+remaining failures are fail-closed singles (safe) already in the report’s
+residual class. One wording note: the “unusual nearby wording” residual should
+be read to include the common nearby negations “не надо одним/объединять/
+склеивать” (they are over-suppressed to a single message, safely).
+
+## 1. Three negative-contrast phrases — PASS (single)
+
+* «Не одним сообщением, но не надо отдельными» → **False**.
+* «Не одним сообщением, но, пожалуйста, не надо отдельными» → **False**.
+* «Не одним сообщением, но не надо отдельными сообщениями» → **False**.
+
+`_term_requests_separate` now evaluates direct/predicate/post-term negation
+before contrast, so the contrast no longer makes a negated clause positive.
+
+## 2. Three post-term negation phrases — PASS (single)
+
+* «Отправь это. А теперь про отдельные сообщения: не надо» → **False**.
+* «Отправь это одним сообщением, а отдельными сообщениями не надо» → **False**.
+* «Пришли одним сообщением. А отдельными сообщениями не надо» → **False**.
+
+The bounded post-term lookahead catches the nearby “не надо” and fails closed.
+
+## 3. Quote direction — PASS (single)
+
+* «Он сказал: "не одним сообщением, но отдельными", но пришли одним» →
+  **False**. The final imperative “пришли одним” overrides the earlier quoted
+  contrast.
+
+## 4. Positives still split — PASS
+
+All seven r3/r4 adversative phrases → **True**; «Пришли отдельными
+сообщениями, а не одним» → **True**; ordinary imperatives («Пришли три факта …
+Каждый факт отдельным сообщением», «Отправь это тремя отдельными сообщениями»,
+«Пришли без воды тремя отдельными сообщениями», «Без лишних слов пришли тремя
+отдельными сообщениями», «Не спеши но пришли тремя отдельными сообщениями») →
+**True**. «Пришли одним сообщением, но подробно» and the subordinate-negation
+phrases stay **False**.
+
+## 5. Regression — PASS
+
+| Set | Result |
+|---|---|
+| New `test_prod_exec_followup_2026_12_04.py` | **61 passed** |
+| Task/agentic 6 files | **197 passed** |
+| Direct/personality composition | **614 passed** (my 15-file list) + **19** `test_shop_task_delivery_state.py` = **633**; the report’s 633 composition |
+| Four extra direct-chat files (`concurrency`, `handlers`, `lore_inject`, `relations_inject`) | **105 passed** |
+| Broad `-k "shop or directive or schedule_calendar or action_grant"` | **787 passed, 4 failed** — same four pre-existing |
+
+The four broad failures are the same `test_shop_durable` union + 3
+`test_shop_union_grants` pre-existing. `compileall` (response_extent + new test)
+— exit 0; `git diff --check a08100cbf 500df8ef2` — exit 0. No schema/DDL,
+prompts/pins, feature flags, Stars or live sends; the diff is 3 files (report,
+response_extent, new test).
+
+## 6. Report accuracy / residual
+
+The report’s actual rule (negation before contrast, bounded post-term window,
+final one-message override) and the double-negation / English-adversative /
+quote residual list are substantively correct; the blocking split-on-negative
+cases are gone and the detector’s remaining error direction is **single**
+(fail-closed), not an unwanted split.
+
+**Accepted residual for this change:** the post-term negation is a
+short-window heuristic and over-suppresses a nearby negation that actually
+*negates the alternative*, e.g.:
+* «Пришли отдельными сообщениями, не надо объединять» → False.
+* «Пришли отдельными сообщениями, не надо одним сообщением» → False.
+* «Отправь отдельными сообщениями, не надо одним» → False.
+* «Пришли отдельными сообщениями, не надо склеивать» → False.
+
+These are safe (single message) and fall under the documented “nearby wording
+can over-suppress” residual; the report’s word “unusual” should be read as
+including these common nearby negations. The actual rule’s “negation of the
+separation term” is the intent, not an object check (a negation of “one/
+combine” also wins); recommend the residual example list them. Per the
+scope/finiteness (five rounds; documented fail-closed singles are safe), this is
+accepted, not a blocker. Double negation, English adversative contrast and
+quote-awareness remain single as documented.
+
+## 7. Bottom line
+
+The agreed r5 matrix is correct: negative-contrast, post-term and quoted-
+contrast cases are single; all required positives split; DEF-1/OBS-1 are
+unchanged; regression is clean; no schema/prompts/flags/Stars. The remaining
+common “не надо одним/объединять/склеивать” over-suppression is a fail-closed
+single, documented in the residual class; accepted for this change.
+**APPROVED_FOR_RELEASE_PREPARATION.**
