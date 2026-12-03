@@ -82,6 +82,10 @@ SHOP_TASK_PLAN_SYSTEM_PROMPT = """Ты — планировщик поручен
 2. action: "tool" — один вызов инструмента; "deliver" — готовый текст в чат;
    "behavior" — временная смена характера; "loop" — исследование с инструментами
    до финального ответа (сам доставляет текст один раз).
+   Явное требование «каждый пункт/факт отдельным сообщением» выражай
+   структурно: "deliver" с массивом text (по одному элементу на сообщение)
+   либо "loop" с "separate": true (финальный текст делится по пустым строкам).
+   Не склеивай несколько отдельных сообщений в один текст.
 3. trigger.kind ровно из: at, interval, calendar, event.
    • at: один запуск в at.
    • interval: обязательны every и until (или max_runs). weekdays — необязательный
@@ -107,7 +111,11 @@ SHOP_TASK_PLAN_SYSTEM_PROMPT = """Ты — планировщик поручен
    без него стиль действует на весь чат. Для адресного стиля укажи
    targets.addressed_user_id и target_user_id: {{"$ref": "targets.addressed_user_id"}}.
 5. Время — unix-секунды UTC, настенное время calendar — в зоне чата.
-   Не ставь момент в прошлом.
+   Не ставь момент в прошлом. Текущее время/дату НЕ ищи веб-поиском и не бери
+   из внешних источников: для «пришли текущее время» используй deliver с
+   {{"$ref": "clock.local"}} (настенное время чата) или
+   {{"$ref": "clock.utc"}}. Часовой пояс всегда зона чата из контекста; не
+   подставляй свой пояс.
 6. misfire — что делать, если бот был недоступен и слот пропущен:
    run_late — один запуск после восстановления (важный разовый результат);
    merge — один запуск с числом пропусков (лента курсов/погоды);
@@ -128,6 +136,7 @@ SHOP_TASK_PLAN_SYSTEM_PROMPT = """Ты — планировщик поручен
 - event.chat_id | event.user_id | event.message_id (только event-триггер);
 - directive.id | directive.chat_id | directive.order_id | directive.expires_at;
 - targets.reply_to_message_id | targets.addressed_user_id;
+- clock.local | clock.utc (серверное время запуска: время чата / UTC);
 - steps.<номер>.message_id | steps.<номер>.text | steps.<номер>.tool |
   steps.<номер>.ok (только предыдущий шаг и только то, что он реально даёт:
   deliver/loop — message_id, text; tool — message_id, tool; поведение — ok).
@@ -304,6 +313,12 @@ def parse_plan(raw: Any, *, allowed_tools: Iterable[str] | set[str] | None,
                 trigger["anchor_date"] = datetime.fromtimestamp(
                     int(now), tz=zone).date().isoformat()
             trigger["tz"] = str(timezone).strip()
+        elif kind == managed_directives.TRIGGER_INTERVAL:
+            # A plain interval grid is anchored on the server clock; a zone is
+            # not used and must never be adopted from model/web-search output
+            # (live defect P3: a fabricated ``Asia/Yekaterinburg``).
+            trigger = dict(trigger)
+            trigger.pop("tz", None)
     allowed = {str(name) for name in (allowed_tools or ()) if str(name)}
     allowed = {name for name in allowed
                if managed_directives.is_safe_loop_tool(name)}
@@ -345,6 +360,16 @@ def parse_plan(raw: Any, *, allowed_tools: Iterable[str] | set[str] | None,
         at = int(clean_trigger["at"])
         if at <= int(now):
             return None
+        if expires_at is not None and int(expires_at) <= at:
+            # A one-off task bound that ends at/before its only occurrence
+            # would expire the directive at the exact instant it becomes due,
+            # so it could never run (live defect P2: "через 1-2 минуты" was
+            # silently cancelled). Keep a real bound after the occurrence
+            # instead of cancelling the accepted order.
+            logger.info("[shop-task-plan] at-plan bound collides with due "
+                        "time; extending it past the occurrence")
+            expires_at = at + int(
+                managed_directives.AT_TRIGGER_GRACE_SECONDS)
     if expires_at is not None and expires_at <= int(now):
         return None
     if starts_at is not None and expires_at is not None and starts_at >= expires_at:

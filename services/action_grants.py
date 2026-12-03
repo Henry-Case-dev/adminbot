@@ -1132,6 +1132,41 @@ async def check_generation(db, grant_id, generation, *,
 
 
 @_serialized_mutation
+async def extend_grant_expiry(db, grant_id, *, not_before,
+                              now: float | int | None = None) -> bool:
+    """Extend an ACTIVE grant's expiry to ``not_before`` (never shortens).
+
+    The shop task bridge issues the grant from the paid term before the typed
+    plan exists. A one-off scheduled occurrence can land exactly on that term
+    boundary, so the already-authorized capability would expire at the instant
+    the task becomes due (live defect P2). Extending only the expiry keeps the
+    grant valid for the whole *bounded* directive without changing its scope,
+    capabilities, owner, state or generation. A revoked/consumed/stopped or
+    already-expired grant is never resurrected (fail-closed).
+    """
+    conn = _conn_of(db)
+    if conn is None:
+        return False
+    grant_id = _clean(grant_id)
+    target = _int_or_none(not_before)
+    if not grant_id or target is None:
+        return False
+    ts = _now(now)
+    try:
+        cursor = await conn.execute(
+            "UPDATE %s SET expires_at=? WHERE grant_id=? AND state=? "
+            "AND expires_at IS NOT NULL AND expires_at > ? AND expires_at < ?"
+            % ACTION_GRANTS_TABLE,
+            (int(target), grant_id, STATE_ACTIVE, ts, int(target)))
+        await conn.commit()
+        return int(cursor.rowcount or 0) > 0
+    except Exception:
+        logger.warning("[action-grants] expiry extension failed | grant=%s",
+                       grant_id, exc_info=True)
+        return False
+
+
+@_serialized_mutation
 async def revoke_grant(db, grant_id, *, reason: str = "",
                        actor_user_id=None, bump_generation: bool = True,
                        now: float | int | None = None) -> bool:
@@ -1722,7 +1757,8 @@ __all__ = [
     "init_schema", "bind_dispatch_decision", "reset_dispatch_decision",
     "pending_dispatch_decision", "reset_local_state", "cancellation_event",
     "issue_grant", "issue_admin_free_grant", "verify_dispatch",
-    "check_generation", "revoke_grant", "consume_for_action", "get_grant",
+    "check_generation", "extend_grant_expiry", "revoke_grant",
+    "consume_for_action", "get_grant",
     "register_managed_action", "managed_action_cancelled",
     "mark_managed_action_running", "finish_managed_action",
     "cancel_managed_action",

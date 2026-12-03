@@ -38,8 +38,11 @@ import dataclasses
 import hashlib
 import json
 import logging
+import re
 import time
 import uuid
+import zoneinfo
+from datetime import datetime, timedelta, timezone
 from typing import Any, Awaitable, Callable, Mapping
 
 from services import action_grants as _grants
@@ -189,6 +192,11 @@ TRIGGER_EVENT = "event"
 TRIGGER_CALENDAR = "calendar"
 TRIGGER_KINDS = frozenset({
     TRIGGER_AT, TRIGGER_INTERVAL, TRIGGER_EVENT, TRIGGER_CALENDAR})
+#: A one-off ``at`` directive is bounded by its single occurrence; this is the
+#: execution window after that instant. It must be > 0 so the directive (and
+#: the authorizing grant) stays valid when the due slot and the paid-term
+#: boundary collide (live defect P2).
+AT_TRIGGER_GRACE_SECONDS = 300
 
 # ── source kinds ──────────────────────────────────────────────────────────
 SOURCE_OWNER = "owner"
@@ -563,6 +571,11 @@ class DirectiveStepContext:
     scheduled_at: int = 0
     missed_count: int = 0
     misfire: str = ""
+    #: Server-clock instant (unix seconds) of this claimed run. The
+    #: ``clock.*`` ``$ref`` reads it, so "current time" always comes from the
+    #: server clock (never from tool/search output) and is deterministic in
+    #: tests through the runner's injected ``now``.
+    now: int = 0
 
 
 def _directive_from_row(row) -> ManagedDirective | None:
@@ -630,8 +643,12 @@ def _row_to_directive(directive) -> ManagedDirective | None:
 # ── validation ────────────────────────────────────────────────────────────
 _STEP_ALLOWED_KEYS = frozenset({
     "action", "tool", "arguments", "text", "reply_to", "idempotent",
-    "mode", "expires_at", "goal", "tools", "target_user_id",
+    "mode", "expires_at", "goal", "tools", "target_user_id", "separate",
 })
+#: A single ``deliver`` step may carry a list of messages (the explicit
+#: "each item in a separate message" plan). The bound stops an unbounded batch
+#: from one step; it is a delivery-shape guard, not an instruction quota.
+MAX_DELIVER_MESSAGES = 20
 _STEP_ACTIONS = frozenset({"tool", "deliver", "noop", "behavior", "loop"})
 
 #: Typed ``$ref`` grammar (whole value only, never interpolation/JSONPath).
@@ -641,16 +658,19 @@ _REF_DIRECTIVE_FIELDS = frozenset(
     {"id", "chat_id", "order_id", "expires_at"})
 _REF_TARGET_FIELDS = frozenset(
     {"reply_to_message_id", "addressed_user_id"})
+#: Server clock refs: the authoritative time of the claimed run, formatted in
+#: the chat's own zone. The model/tool output can never supply these values.
+_REF_CLOCK_FIELDS = frozenset({"local", "utc"})
 #: Fields each step kind really produces. A later step may reference only
 #: these, so a plan cannot promise data the executor never records.
 _REF_STEP_FIELDS: dict[str, frozenset[str]] = {
-    "deliver": frozenset({"message_id", "text", "ok"}),
-    "loop": frozenset({"message_id", "text", "ok"}),
+    "deliver": frozenset({"message_id", "message_ids", "text", "ok"}),
+    "loop": frozenset({"message_id", "message_ids", "text", "ok"}),
     "tool": frozenset({"message_id", "tool", "ok"}),
     "behavior": frozenset({"ok"}),
     "noop": frozenset({"ok"}),
 }
-_REF_PREFIXES = frozenset({"event", "directive", "targets", "steps"})
+_REF_PREFIXES = frozenset({"event", "directive", "targets", "steps", "clock"})
 #: Loop tools may never be taken from these capability auth classes. The
 #: classes are existing ``services.action_policy`` metadata, not a scenario
 #: table; ``read_source_code`` is excluded by its existing capability too.
@@ -746,7 +766,10 @@ def _step_ref_values(step: Mapping) -> list:
         args = step.get("arguments")
         return list(args.values()) if isinstance(args, Mapping) else []
     if action == "deliver":
-        return [step.get("text"), step.get("reply_to")]
+        text = step.get("text")
+        if isinstance(text, (list, tuple)):
+            return list(text) + [step.get("reply_to")]
+        return [text, step.get("reply_to")]
     if action == "behavior":
         return [step.get("text"), step.get("expires_at"),
                 step.get("target_user_id")]
@@ -774,6 +797,9 @@ def _validate_ref_source(source: str, *, steps: list[dict], current: int,
             else REASON_DIRECTIVE_REF_INVALID
     if prefix == "targets":
         return "" if rest in _REF_TARGET_FIELDS \
+            else REASON_DIRECTIVE_REF_INVALID
+    if prefix == "clock":
+        return "" if rest in _REF_CLOCK_FIELDS \
             else REASON_DIRECTIVE_REF_INVALID
     # steps.<index>.<field>
     index_text, _, field = rest.partition(".")
@@ -833,11 +859,29 @@ def _validate_steps(steps, *, trigger=None) -> tuple[list[dict] | None, str]:
             step["arguments"] = dict(args or {})
         elif action == "deliver":
             text = step.get("text")
-            if isinstance(text, Mapping) and _ref_source(text) is None:
-                return None, REASON_DIRECTIVE_STEP_INVALID
-            if _ref_source(text) is None \
-                    and not str(text or "").strip():
-                return None, REASON_DIRECTIVE_STEP_INVALID
+            if isinstance(text, (list, tuple)):
+                if not text or len(text) > MAX_DELIVER_MESSAGES:
+                    return None, REASON_DIRECTIVE_STEP_INVALID
+                clean_texts: list = []
+                for item in text:
+                    if isinstance(item, Mapping):
+                        if _ref_source(item) is None:
+                            return None, REASON_DIRECTIVE_STEP_INVALID
+                        clean_texts.append(dict(item))
+                        continue
+                    item_str = str(item or "")
+                    if not item_str.strip():
+                        return None, REASON_DIRECTIVE_STEP_INVALID
+                    clean_texts.append(item_str[:4000])
+                text = clean_texts
+            elif isinstance(text, Mapping):
+                if _ref_source(text) is None:
+                    return None, REASON_DIRECTIVE_STEP_INVALID
+                text = dict(text)
+            else:
+                if not str(text or "").strip():
+                    return None, REASON_DIRECTIVE_STEP_INVALID
+                text = str(text or "")[:4000]
             reply_to = step.get("reply_to")
             if _ref_source(reply_to) is None:
                 reply_to = _int_or_none(reply_to)
@@ -846,10 +890,7 @@ def _validate_steps(steps, *, trigger=None) -> tuple[list[dict] | None, str]:
             else:
                 reply_to = dict(reply_to)
             step["action"] = "deliver"
-            if isinstance(text, Mapping):
-                step["text"] = dict(text)
-            else:
-                step["text"] = str(text or "")[:4000]
+            step["text"] = text
             step.pop("reply_to", None)
             if reply_to is not None:
                 step["reply_to"] = reply_to
@@ -914,6 +955,8 @@ def _validate_steps(steps, *, trigger=None) -> tuple[list[dict] | None, str]:
             step["action"] = "loop"
             step["goal"] = goal
             step["tools"] = clean_tools
+            if step.get("separate") is not None:
+                step["separate"] = bool(step.get("separate"))
         else:
             step = {"action": "noop"}
         clean_steps.append(step)
@@ -2722,6 +2765,39 @@ def _resolve_ref_source(source: str, ctx) -> object:
         if number is None:
             raise _RefError(REASON_DIRECTIVE_REF_UNAVAILABLE)
         return number
+    if prefix == "clock":
+        # Authoritative server time in the chat's resolved zone. This value is
+        # produced only here, from the claimed run's server instant — never
+        # from model or web-search output — so a plan can neither pick a
+        # timezone nor report a stale/cached "current time".
+        if rest not in _REF_CLOCK_FIELDS:
+            raise _RefError(REASON_DIRECTIVE_REF_INVALID)
+        moment = int(ctx.now or time.time())
+        iana = "UTC"
+        if rest == "local":
+            chat_id = (ctx.directive_chat_id
+                       if ctx.directive_chat_id is not None else ctx.chat_id)
+            try:
+                from services import chat_clock
+                resolved, _source, _cv = chat_clock.resolve_chat_timezone_sync(
+                    chat_id)
+                if resolved:
+                    iana = str(resolved)
+            except Exception:      # noqa: BLE001 — honest UTC degradation
+                iana = "UTC"
+        try:
+            zone = zoneinfo.ZoneInfo(iana)
+        except Exception:      # noqa: BLE001 — tzdata missing → UTC
+            zone = timezone.utc
+            iana = "UTC"
+        local = datetime.fromtimestamp(moment, tz=zone)
+        offset = local.utcoffset() or timedelta(0)
+        total = int(offset.total_seconds())
+        sign = "+" if total >= 0 else "-"
+        total = abs(total)
+        return "%s (%s, UTC%s%02d:%02d)" % (
+            local.strftime("%d.%m.%Y %H:%M"), iana, sign,
+            total // 3600, (total % 3600) // 60)
     if prefix == "steps":
         index_text, _, field = rest.partition(".")
         index = _int_or_none(index_text)
@@ -2912,10 +2988,20 @@ def build_tool_executor(tool_router, bot, *, sender=None, db=None, llm=None,
             return {"ok": True, "result": {"noop": True, "ok": True}}
         if action == "deliver":
             try:
-                text = _resolved_str(step.get("text"), ctx)
+                raw_text = resolve_step_value(step.get("text"), ctx)
                 reply_to = _resolved_int(step.get("reply_to"), ctx)
             except _RefError as exc:
                 return {"ok": False, "reason": exc.reason}
+            if isinstance(raw_text, (list, tuple)):
+                texts = [item for item in raw_text
+                         if isinstance(item, str) and item.strip()]
+                if len(texts) != len(raw_text) or not texts:
+                    return {"ok": False,
+                            "reason": REASON_DIRECTIVE_STEP_INVALID}
+            elif isinstance(raw_text, str) and raw_text.strip():
+                texts = [raw_text]
+            else:
+                return {"ok": False, "reason": REASON_DIRECTIVE_STEP_INVALID}
             if sender is None:
                 return {"ok": False,
                         "reason": REASON_DIRECTIVE_DELIVERY_UNAVAILABLE}
@@ -2927,19 +3013,36 @@ def build_tool_executor(tool_router, bot, *, sender=None, db=None, llm=None,
                 # addressed participant is not silently dropped.
                 reply_to = _int_or_none(
                     (ctx.targets or {}).get("reply_to_message_id"))
-            try:
-                sent = await sender(int(ctx.chat_id), text, reply_to)
-            except Exception:
-                logger.warning(
-                    "[managed-directives] delivery failed | directive=%s | "
-                    "step=%s", ctx.directive_id, ctx.step_index,
-                    exc_info=True)
-                return {"ok": False, "reason": "delivery_failed"}
-            if not sent:
-                return {"ok": False, "reason": "delivery_failed"}
-            message_id = _message_id_of(sent)
-            result = {"delivered": True, "message_id": message_id,
-                      "text": text, "ok": True}
+            sent_ids: list[int] = []
+            for message_text in texts:
+                try:
+                    sent = await sender(int(ctx.chat_id), message_text,
+                                        reply_to)
+                except Exception:
+                    logger.warning(
+                        "[managed-directives] delivery failed | directive=%s "
+                        "| step=%s", ctx.directive_id, ctx.step_index,
+                        exc_info=True)
+                    sent = None
+                if not sent:
+                    # Some of a multi-message batch may already be out: the
+                    # external effect is then unknown, never a clean failure.
+                    reason = ("delivery_unknown" if sent_ids
+                              else "delivery_failed")
+                    return {"ok": False, "reason": reason,
+                            "result": {"delivered_count": len(sent_ids),
+                                       "message_ids": list(sent_ids)}}
+                message_id = _message_id_of(sent)
+                if message_id is not None:
+                    sent_ids.append(message_id)
+            result = {
+                "delivered": True,
+                "message_id": sent_ids[-1] if sent_ids else None,
+                "message_ids": list(sent_ids),
+                "text": "\n\n".join(texts),
+                "ok": True,
+                "count": len(texts),
+            }
             return {"ok": True, "delivered": True, "result": result}
         if action == "behavior":
             return await _execute_behavior(
@@ -3181,30 +3284,50 @@ async def _execute_loop(step, ctx, *, tool_router, bot, llm, sender,
         receipt = getattr(loop_ctx, "action_delivery_receipt", None)
         if isinstance(receipt, Mapping):
             reply_to = _int_or_none(receipt.get("tg_message_id"))
+    # An explicit "each item in its own message" plan asks the loop to deliver
+    # its final answer as a batch separated by blank lines. This is an explicit
+    # plan flag, never an inference from the text.
+    texts = [text]
+    if bool(step.get("separate")):
+        parts = [part.strip() for part in re.split(r"\n\s*\n", text)]
+        parts = [part for part in parts if part]
+        if parts:
+            texts = parts
     # The final text is a real external effect. The last LLM generation can
     # outlive a cancel/stop, so re-check the same durable guards the router
-    # uses before the send; a stale generation never publishes.
-    try:
-        await proxy.assert_live()
-    except _LoopBlocked as exc:
-        logger.warning(
-            "[managed-directives] loop final delivery blocked | "
-            "directive=%s | step=%s | reason=%s", ctx.directive_id,
-            ctx.step_index, exc.reason)
-        return {"ok": False, "reason": REASON_LOOP_DELIVERY_BLOCKED}
-    try:
-        sent = await sender(int(ctx.chat_id), text, reply_to)
-    except Exception:
-        logger.warning("[managed-directives] loop delivery failed | "
-                       "directive=%s", ctx.directive_id, exc_info=True)
-        return {"ok": False, "reason": "delivery_failed"}
-    if not sent:
-        return {"ok": False, "reason": "delivery_failed"}
-    message_id = _message_id_of(sent)
+    # uses before every send; a stale generation never publishes.
+    sent_ids: list[int] = []
+    for message_text in texts:
+        try:
+            await proxy.assert_live()
+        except _LoopBlocked as exc:
+            logger.warning(
+                "[managed-directives] loop final delivery blocked | "
+                "directive=%s | step=%s | reason=%s", ctx.directive_id,
+                ctx.step_index, exc.reason)
+            return {"ok": False, "reason": REASON_LOOP_DELIVERY_BLOCKED,
+                    "result": {"delivered_count": len(sent_ids),
+                               "message_ids": list(sent_ids)}}
+        try:
+            sent = await sender(int(ctx.chat_id), message_text, reply_to)
+        except Exception:
+            logger.warning("[managed-directives] loop delivery failed | "
+                           "directive=%s", ctx.directive_id, exc_info=True)
+            sent = None
+        if not sent:
+            reason = "delivery_unknown" if sent_ids else "delivery_failed"
+            return {"ok": False, "reason": reason,
+                    "result": {"delivered_count": len(sent_ids),
+                               "message_ids": list(sent_ids)}}
+        message_id = _message_id_of(sent)
+        if message_id is not None:
+            sent_ids.append(message_id)
     return {"ok": True, "delivered": True,
             "result": {"tool": "loop", "output": text[:500],
-                       "text": text, "message_id": message_id,
-                       "ok": True}}
+                       "text": "\n\n".join(texts),
+                       "message_id": sent_ids[-1] if sent_ids else None,
+                       "message_ids": list(sent_ids),
+                       "count": len(texts), "ok": True}}
 
 
 # ── runner ────────────────────────────────────────────────────────────────
@@ -3738,7 +3861,8 @@ class DirectiveRunner:
                 directive_revision=directive.revision,
                 scheduled_at=int(_int_or_none(directive.next_due_at) or 0),
                 missed_count=int((misfire or {}).get("missed_count") or 0),
-                misfire=str((misfire or {}).get("policy") or ""))
+                misfire=str((misfire or {}).get("policy") or ""),
+                now=int(ts))
             try:
                 outcome = await self.executor(step, ctx)
                 if not isinstance(outcome, Mapping):
