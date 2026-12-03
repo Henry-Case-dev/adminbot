@@ -1,6 +1,6 @@
 [Unit]
-Description=Adminbot Telegram E2E gateway (canonical chat only)
-Documentation=file:/var/www/admin_bot/docs/runbook-telegram-e2e-gateway.md
+Description=RETIRED Adminbot Telegram E2E Telethon gateway (use browser_gateway)
+Documentation=file:/var/www/admin_bot/docs/runbook-telegram-e2e-browser-runner.md
 After=network-online.target
 Wants=network-online.target
 

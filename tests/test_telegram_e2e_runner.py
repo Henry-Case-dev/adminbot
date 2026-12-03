@@ -1,4 +1,4 @@
-"""Contract tests for the permanent Telegram E2E harness.
+﻿"""Contract tests for the permanent Telegram E2E harness.
 
 No network and no Telethon installation: the runner primitives are exercised
 against a fake client that records the calls Telethon would receive.
@@ -495,13 +495,13 @@ async def test_vote_poll_sends_poll_answer_bytes(monkeypatch):
 async def test_vote_poll_encodes_str_option_text(monkeypatch):
     _install_fake_telethon(monkeypatch)
     client = FakeClient()
-    client.messages = [_poll_message(6, ["да", "нет"])]
+    client.messages = [_poll_message(6, ["РґР°", "РЅРµС‚"])]
     runner = _runner(client)
 
     await runner.vote_poll(6, [1])
 
     request = _request_calls(client)[-1]["args"][0]
-    assert request.options == ["нет".encode("utf-8")]
+    assert request.options == ["РЅРµС‚".encode("utf-8")]
 
 
 @pytest.mark.asyncio
@@ -928,7 +928,7 @@ def test_cli_scenario_result_is_redacted(monkeypatch, capsys):
         ],
     })
 
-    rc = cli.main(["scenario", "--json", spec])
+    rc = cli.main(["--transport", "telethon", "scenario", "--json", spec])
     out, err = capsys.readouterr()
 
     assert rc == 0
@@ -950,7 +950,7 @@ def test_cli_scenario_failure_returns_nonzero(monkeypatch, capsys):
         ],
     })
 
-    rc = cli.main(["scenario", "--json", spec])
+    rc = cli.main(["--transport", "telethon", "scenario", "--json", spec])
     out, err = capsys.readouterr()
 
     assert rc != 0

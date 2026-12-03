@@ -713,9 +713,22 @@ async def test_screenshot_without_gateway_browser_is_embedded_tab_only(tmp_path)
 # ---------------------------------------------------------------------------
 
 
-def test_cli_dry_run_does_not_connect(monkeypatch, capsys):
+def test_legacy_telethon_login_entrypoints_are_removed():
+    import tools.telegram_e2e.gateway as gateway
     import tools.telegram_e2e.gateway_cli as cli
 
+    assert not hasattr(gateway, "interactive_login")
+    with pytest.raises(SystemExit):
+        gateway.main(["login"])
+    parser = cli._build_parser()
+    with pytest.raises(SystemExit):
+        parser.parse_args(["login"])
+    with pytest.raises(SystemExit):
+        parser.parse_args(["navigate"])
+
+
+def test_cli_dry_run_does_not_connect(monkeypatch, capsys):
+    import tools.telegram_e2e.gateway_cli as cli
     class Boom(GatewayService):  # pragma: no cover - must not be built
         def __init__(self, *args, **kwargs):
             raise AssertionError("dry-run must not create a client")

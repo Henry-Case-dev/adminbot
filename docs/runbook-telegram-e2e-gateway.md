@@ -1,4 +1,12 @@
-# Telegram E2E gateway — install/runbook
+# Telegram E2E gateway — RETIRED (historical runbook)
+
+> **Retired.** The VPS Telethon unit is disabled/inactive with no autostart or
+> timers, and the repository no longer exposes a Telethon login. The canonical
+> executor is the local durable Telegram Web runner: see
+> `docs/runbook-telegram-e2e-browser-runner.md`. This file is kept only as
+> historical context for the old gateway. Do not run `gateway login`, do not
+> probe or revive a Telethon session, and do not copy the quarantined session
+> files.
 
 Единый постоянный gateway для реальных Telegram E2E-проверок Adminbot в
 каноническом чате «Тестовая» (`TEST_CHAT_ID = -1005778012842`). Это
@@ -100,36 +108,23 @@ systemctl enable adminbot-e2e-gateway
 
 До первого запуска выполнить однократную авторизацию (§6).
 
-## 6. Однократная авторизация тестового аккаунта (владелец)
+## 6. Login is retired (owner action moved)
 
-Это единственное действие владельца; повторно требуется только при
-revocation. QR/код видны только в TTY владельца и никогда не передаются
-агенту, в prompt, лог или artifact.
+Do **not** run any old `gateway login`, QR, phone, 2FA or relogin helper: that
+path has been removed and the protocol `login` op returns
+`transport_retired`.
 
-```bash
-systemctl stop adminbot-e2e-gateway
+The owner signs in once through the local Telegram Web runner instead:
 
-# The service user has a nologin shell; run an explicit bash under sudo.
-# sudo preserves the controlling TTY, so the QR/code stays on this terminal.
-sudo -u adminbot-e2e -H bash -c '
-  set -a; . /etc/adminbot-e2e/gateway.env; set +a
-  cd /var/www/admin_bot
-  exec /opt/adminbot-e2e/venv/bin/python -m tools.telegram_e2e.gateway login --qr
-'
-# либо: ... gateway login --phone +<номер>
-
-systemctl start adminbot-e2e-gateway
+```powershell
+python -m tools.telegram_e2e.browser_gateway serve
+# owner signs in manually in the visible Chromium window
+python -m tools.telegram_e2e.browser_gateway check
 ```
 
-`login` работает только в настоящем TTY, берёт process-lock и отказывается
-работать при запущенном сервисе. Он делает `disconnect`, никогда не
-`log_out`, не сбрасывает и не пересоздаёт профиль.
-
-Альтернатива повторному login: если на машине владельца уже есть
-авторизованная `lightnight.session`, DevOps может перенести **только этот
-файл** в `/var/lib/adminbot-e2e/lightnight.session` (0600,
-`adminbot-e2e:adminbot-e2e`) защищённым каналом, не печатая его содержимое.
-Browser-profile не переносить и не копировать в репозиторий.
+Exact procedure: `docs/runbook-telegram-e2e-browser-runner.md`. Never paste a
+QR token or login code into an agent, prompt, log or artifact. The quarantined
+VPS session files stay untouched as historical evidence.
 
 ## 7. Проверка после установки
 
@@ -149,9 +144,9 @@ python -m tools.telegram_e2e.gateway_cli auth-status
 python -m tools.telegram_e2e.gateway_cli diagnose
 ```
 
-Ожидаемо: `status` показывает `telethon.authorized=true`,
-`canonical_chat.id=-1005778012842`, `session.present=true`;
-`auth-status.authorized=true`. Пути сессии/профиля и API hash не выводятся.
+Ожидаемо для текущего канонического runner: `auth-status` сообщает
+`transport=browser`, `telethon=retired`; `diagnose` рекомендует
+`browser_runner`. Пути профиля и API hash не выводятся.
 
 Клиент берёт SSH-параметры из env (`ADMINBOT_E2E_SSH_HOST/PORT/USER/PASSWORD/
 KEY`) или из `deploy_commands.txt`; значения не печатаются. Удалённые пути
@@ -168,14 +163,13 @@ KEY`) или из `deploy_commands.txt`; значения не печатают�
 gateway_cli status | auth-status | diagnose
 gateway_cli send --text "..." | --photo file.png --caption "..." | --album a.jpg b.jpg
 gateway_cli reply --message-id 123 --text "..."
-gateway_cli click --message-id 456 --index 0
+gateway_cli click --message-id 456 --text "Подтвердить"
 gateway_cli vote --message-id 789 --option 0 --option 2
 gateway_cli messages --limit 20 [--ids 1 2] [--search "..."]
 gateway_cli wait --query "готово" --seconds 120 --since-id 700
 gateway_cli delivery --message-id 700
 gateway_cli member --user-id 42
 gateway_cli screenshot --label after-moderation
-gateway_cli navigate
 gateway_cli scenario --file scenario.json
 gateway_cli cleanup --last 5 | --message-id 1 2
 gateway_cli artifacts-cleanup --older-than-hours 72

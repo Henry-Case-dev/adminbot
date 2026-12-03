@@ -24,7 +24,6 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-import getpass
 import importlib.util
 import json
 import logging
@@ -38,7 +37,7 @@ from pathlib import Path
 from typing import Any, Awaitable, Callable
 
 from config.test_environment import TEST_CHAT_ID, TEST_CHAT_TITLE
-from tools.telegram_e2e import browser_auth, diagnostics
+from tools.telegram_e2e import browser_auth
 from tools.telegram_e2e.adminbot_checks import (
     read_bot_outputs,
     read_media_assets,
@@ -53,7 +52,6 @@ from tools.telegram_e2e.browser import (
 )
 from tools.telegram_e2e.client import (
     UserInfo,
-    build_client,
     connect_client,
     resolve_session_path,
     safe_disconnect,
@@ -77,6 +75,7 @@ from tools.telegram_e2e.errors import (
     ScenarioError,
     SessionRevoked,
     TelethonUnavailable,
+    TransportRetired,
     TransportUnavailable,
     WaitTimeout,
 )
@@ -114,6 +113,7 @@ from tools.telegram_e2e.protocol import (
     SESSION_REVOKED,
     STATUS,
     TIMEOUT,
+    TRANSPORT_RETIRED,
     UI_AUTOMATION_ERROR,
     VOTE,
     WAIT,
@@ -450,6 +450,11 @@ def map_error(exc: BaseException, op: str | None = None) -> tuple[
     Messages are authored here or validated by the gateway; third-party
     exception text is not copied because it may contain a session path.
     """
+    if isinstance(exc, TransportRetired):
+        return TRANSPORT_RETIRED, str(exc), False, {
+            "reason": "telethon_retired",
+            "use": "browser_runner",
+        }
     if isinstance(exc, SafetyError):
         return SAFETY_ERROR, str(exc), False, None
     if isinstance(exc, ProtocolError):
@@ -813,11 +818,14 @@ class GatewayService:
         if op == STATUS:
             return self._status()
         if op == AUTH_STATUS:
-            return await self._auth_status()
+            return self._browser_auth_status()
         if op == LOGIN:
-            return await self._login_status()
+            raise TransportRetired(
+                "Telethon login is retired; use the local Telegram Web runner "
+                "(`python -m tools.telegram_e2e.browser_gateway serve`)"
+            )
         if op == DIAGNOSE:
-            return await self._diagnose()
+            return self._browser_diagnose()
         if op == SEND:
             return await self._dispatch_send(args, reply=False)
         if op == REPLY:
@@ -845,7 +853,10 @@ class GatewayService:
         if op == SCREENSHOT:
             return await self._dispatch_screenshot(args["label"])
         if op == NAVIGATE:
-            return await self._dispatch_navigate()
+            raise TransportRetired(
+                "generic navigation is retired; the browser runner returns to "
+                "the allowed test chat by itself"
+            )
         if op == SCENARIO:
             return await self._dispatch_scenario(args["spec"])
         if op == CLEANUP:
@@ -916,121 +927,37 @@ class GatewayService:
             "cdp_configured": cdp,
         }
 
-    async def _telethon_state(self) -> tuple[str, UserInfo | None]:
-        if self._runner is not None and self._me is not None:
-            return diagnostics.TELE_READY, self._me
-        if (
-            self._runner is None
-            and self.require_session_file
-            and not self._session_present()
-        ):
-            return diagnostics.TELE_SESSION_MISSING, None
-        try:
-            runner = await self._runner_or_raise()
-            return diagnostics.TELE_READY, await runner.whoami()
-        except SessionRevoked:
-            await self._invalidate_connection()
-            return diagnostics.TELE_REVOKED, None
-        except NotAuthorized:
-            await self._invalidate_connection()
-            return diagnostics.TELE_NOT_AUTHORIZED, None
-        except CredentialsMissing:
-            return diagnostics.TELE_CREDENTIALS_MISSING, None
-        except (TelethonUnavailable, TransportUnavailable, NetworkUnavailable,
-                OSError, asyncio.TimeoutError):
-            return diagnostics.TELE_UNAVAILABLE, None
-        except Exception:
-            return diagnostics.TELE_UNAVAILABLE, None
-
-    async def _auth_status(self) -> dict[str, Any]:
-        state, me = await self._telethon_state()
-        authorized = state == diagnostics.TELE_READY
-        known = {
-            diagnostics.TELE_READY: ("ready", "use the telethon transport"),
-            diagnostics.TELE_NOT_AUTHORIZED: (
-                "interactive_login_required",
-                "authorize the dedicated test account once in a TTY",
-            ),
-            diagnostics.TELE_SESSION_MISSING: (
-                "interactive_login_required",
-                "authorize the dedicated test account once in a TTY",
-            ),
-            diagnostics.TELE_REVOKED: (
-                "reauthorize_test_account",
-                "re-authorize the dedicated test account once in a TTY",
-            ),
-            diagnostics.TELE_CREDENTIALS_MISSING: (
-                "configure_telethon_credentials",
-                "configure TELEGRAM_API_ID/TELEGRAM_API_HASH for the gateway",
-            ),
-            diagnostics.TELE_UNAVAILABLE: (
-                "network_unavailable",
-                "the Telegram transport is not reachable now",
-            ),
-        }
-        next_action, note = known.get(
-            state, ("inspect", "check the gateway status")
-        )
-        return {
-            "authorized": authorized,
-            "state": state,
-            "transport": "telethon",
-            "user": me.as_dict() if me is not None else None,
-            "next_action": next_action,
-            "note": note,
-        }
-
-    async def _login_status(self) -> dict[str, Any]:
-        status = await self._auth_status()
-        if status["authorized"]:
-            return {
-                "authorized": True,
-                "interactive_required": False,
-                "state": status["state"],
-                "user": status["user"],
-            }
+    def _browser_auth_status(self) -> dict[str, Any]:
+        """Report the browser runner as the only transport; never probe MTProto."""
         return {
             "authorized": False,
-            "interactive_required": True,
-            "state": status["state"],
-            "next_action": status["next_action"],
+            "state": "browser_transport",
+            "transport": "browser",
+            "telethon": "retired",
+            "user": None,
+            "next_action": "use_browser_runner",
             "note": (
-                "Run `python -m tools.telegram_e2e.gateway login` in an "
-                "interactive TTY (owner only). QR codes and login codes must "
-                "stay on that terminal; never paste them into a prompt, log or "
-                "artifact. The gateway service must be stopped while logging in."
+                "Telethon login/session probing is retired. Start the local "
+                "Telegram Web runner and use "
+                "`python -m tools.telegram_e2e.browser_gateway check`."
             ),
         }
 
-    async def _diagnose(self) -> dict[str, Any]:
-        state, _ = await self._telethon_state()
-        browser = self._browser_status()
-        if not browser["playwright_available"]:
-            browser_state = diagnostics.BROWSER_UNAVAILABLE
-            browser_reason = ""
-        elif browser["cdp_configured"] or (
-            browser["profile_state"] == browser_auth.PERSISTED_PROFILE
-        ):
-            browser_state = diagnostics.BROWSER_NOT_CHECKED
-            browser_reason = ""
-        else:
-            # A fresh/missing persistent profile is not launched by a
-            # read-only diagnostic; that would create browser files.
-            browser_state = browser_auth.LOGIN_REQUIRED
-            browser_reason = "fresh_context_login_required"
-        diagnosis = diagnostics.plan_diagnosis(
-            telethon_state=state,
-            browser_state=browser_state,
-            browser_reason=browser_reason,
-        )
-        payload = diagnosis.as_dict()
-        payload["browser_checked"] = False
-        payload["note"] = (
-            "Read-only diagnosis: no session or profile is created, reset or "
-            "logged out. UI screenshots/navigation require an already "
-            "authenticated gateway browser profile."
-        )
-        return payload
+    def _browser_diagnose(self) -> dict[str, Any]:
+        return {
+            "recommended_transport": "browser_runner",
+            "transport": "browser",
+            "telethon_state": "retired",
+            "browser_state": self._browser_status().get("profile_state"),
+            "browser_checked": False,
+            "embedded_tab_top_level_only": False,
+            "next_action": "start_browser_runner",
+            "note": (
+                "The local browser runner owns the durable Telegram Web "
+                "profile. It is never reset or cleared; a login screen is not "
+                "a revocation and a network error is not a logout."
+            ),
+        }
 
     # -- Telegram primitives ----------------------------------------------
 
@@ -1352,25 +1279,7 @@ class GatewayService:
                 await session.close()
 
     async def _dispatch_navigate(self) -> dict[str, Any]:
-        session: BrowserSession | None = None
-        try:
-            runner, session = await self._browser_opener()
-            return {
-                "opened": True,
-                "chat_id": self.chat_id,
-                "chat_title": runner.chat_title,
-                "transport": "browser",
-                "authenticated": True,
-            }
-        except (BrowserUnavailable, BrowserLoginRequired,
-                BrowserSessionRevoked) as exc:
-            raise EmbeddedTabUnavailable(
-                "a UI-only navigation needs the gateway browser; it is "
-                "unavailable, and the OpenCode embedded tab is top-level only"
-            ) from exc
-        finally:
-            if session is not None:
-                await session.close()
+        raise TransportRetired("generic navigation is retired")
 
     # -- locks -------------------------------------------------------------
 
@@ -1482,76 +1391,11 @@ async def serve(config: GatewayConfig) -> int:
         stream=sys.stderr,
         format="%(asctime)s %(levelname)s %(name)s %(message)s",
     )
-    lock = ProcessLock(config.lock_path)
-    if not lock.acquire():
-        logger.error("another gateway process already owns %s", config.lock_path)
-        return 1
-
-    config.data_dir.mkdir(parents=True, exist_ok=True)
-    if os.name == "posix":
-        try:
-            config.data_dir.chmod(0o700)
-        except OSError:
-            pass
-
-    service = GatewayService(config)
-    await service.start()
-
-    server: asyncio.AbstractServer | None = None
-    try:
-        if config.socket_path is not None:
-            if not hasattr(asyncio, "start_unix_server"):
-                logger.error("Unix sockets are not supported on this platform")
-                return 1
-            config.socket_path.parent.mkdir(parents=True, exist_ok=True)
-            if os.name == "posix":
-                try:
-                    config.socket_path.parent.chmod(0o750)
-                except OSError:
-                    pass
-            try:
-                if config.socket_path.exists() or config.socket_path.is_symlink():
-                    config.socket_path.unlink()
-            except OSError:
-                pass
-            server = await asyncio.start_unix_server(
-                lambda r, w: _handle_client(service, config, r, w),
-                path=str(config.socket_path),
-                limit=MAX_LINE_BYTES,
-            )
-            if os.name == "posix":
-                try:
-                    os.chmod(config.socket_path, 0o660)
-                except OSError:
-                    pass
-        else:
-            server = await asyncio.start_server(
-                lambda r, w: _handle_client(service, config, r, w),
-                host=config.tcp_host,
-                port=config.tcp_port,
-                limit=MAX_LINE_BYTES,
-            )
-        logger.info(
-            "gateway listening endpoint=%s pid=%s", config.endpoint, os.getpid()
-        )
-        stop = asyncio.Event()
-        _install_signal_handlers(stop)
-        await stop.wait()
-        return 0
-    finally:
-        if server is not None:
-            server.close()
-            try:
-                await server.wait_closed()
-            except Exception:
-                pass
-        await service.stop()
-        if os.name == "posix" and config.socket_path is not None:
-            try:
-                config.socket_path.unlink()
-            except OSError:
-                pass
-        lock.release()
+    logger.error(
+        "the Telethon Telegram E2E gateway is retired; use "
+        "`python -m tools.telegram_e2e.browser_gateway serve`"
+    )
+    return 2
 
 
 async def _connect_gateway(config: GatewayConfig) -> tuple[
@@ -1623,113 +1467,27 @@ async def relay(config: GatewayConfig) -> int:
 
 
 # ---------------------------------------------------------------------------
-# One-time interactive login (owner action)
+# Telethon login is retired
 # ---------------------------------------------------------------------------
-
-
-async def interactive_login(
-    config: GatewayConfig, *, qr: bool = False, phone: str | None = None
-) -> int:
-    """Authorize the dedicated test account in a real TTY.
-
-    QR codes and login codes are printed only to the owner's terminal.  They
-    are never written to a log, artifact or prompt.
-    """
-    if not sys.stdin.isatty():
-        raise ProtocolError(
-            "interactive login requires a TTY; run it directly over SSH"
-        )
-    # ``/run/adminbot-e2e`` is a systemd RuntimeDirectory and disappears when
-    # the service stops.  Fall back to the durable data dir for the login lock
-    # so a non-root service user can still run the one-time authorization.
-    lock_path = config.lock_path
-    if not lock_path.parent.exists():
-        try:
-            config.data_dir.mkdir(parents=True, exist_ok=True)
-            lock_path = config.data_dir / "gateway.lock"
-        except OSError:
-            pass
-    lock = ProcessLock(lock_path)
-    if not lock.acquire():
-        raise GatewayBusy(
-            "the gateway service is running; stop it before interactive login"
-        )
-    client = None
-    try:
-        client = build_client()
-        await client.connect()
-        if await client.is_user_authorized():
-            me = await client.get_me()
-            print(
-                json.dumps(
-                    {
-                        "authorized": True,
-                        "already_authorized": True,
-                        "user_id": getattr(me, "id", None),
-                        "username": getattr(me, "username", None),
-                    },
-                    ensure_ascii=False,
-                )
-            )
-            return 0
-        if qr:
-            qr_login = await client.qr_login()
-            print(qr_login.url)
-            try:
-                await qr_login.wait()
-            except Exception as exc:
-                if type(exc).__name__ == "SessionPasswordNeededError":
-                    await client.sign_in(
-                        password=getpass.getpass("Telegram 2FA password: ")
-                    )
-                else:
-                    raise
-        else:
-            start_kwargs: dict[str, Any] = {
-                "password": lambda: getpass.getpass(
-                    "Telegram 2FA password: "
-                ),
-                "code_callback": lambda: input("Telegram login code: "),
-            }
-            if phone:
-                start_kwargs["phone"] = phone
-            await client.start(**start_kwargs)
-        authorized = await client.is_user_authorized()
-        me = await client.get_me() if authorized else None
-        print(
-            json.dumps(
-                {
-                    "authorized": bool(authorized),
-                    "user_id": getattr(me, "id", None),
-                    "username": getattr(me, "username", None),
-                },
-                ensure_ascii=False,
-            )
-        )
-        return 0 if authorized else 3
-    finally:
-        if client is not None:
-            # Never log out: this is the durable session.
-            try:
-                await client.disconnect()
-            except Exception:
-                pass
-        lock.release()
+#
+# The old ``interactive_login`` (QR/code/2FA) and the ``gateway login``
+# subcommand were removed.  There is no hidden flag that can revive them: the
+# protocol ``login`` op returns a typed ``transport_retired`` error and the
+# browser runner rejects it as a forbidden action.  The quarantined session
+# material on the VPS is historical evidence only and is never reused.
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="python -m tools.telegram_e2e.gateway",
-        description="Single-owner Telegram E2E gateway (adminbot «Тестовая»)",
+        description=(
+            "Single-owner Telegram E2E gateway (retired Telethon service; "
+            "use tools.telegram_e2e.browser_gateway for the canonical runner)"
+        ),
     )
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("serve", help="run the long-lived gateway")
     sub.add_parser("relay", help="forward one JSON request over stdin/stdout")
-    login = sub.add_parser(
-        "login", help="interactive QR/code login (owner, TTY only)"
-    )
-    login.add_argument("--qr", action="store_true", help="use QR login")
-    login.add_argument("--phone", default=None, help="phone number (TTY only)")
     args = parser.parse_args(argv)
 
     try:
@@ -1738,17 +1496,13 @@ def main(argv: list[str] | None = None) -> int:
             return asyncio.run(serve(config))
         if args.command == "relay":
             return asyncio.run(relay(config))
-        if args.command == "login":
-            return asyncio.run(
-                interactive_login(config, qr=args.qr, phone=args.phone)
-            )
     except (ProtocolError, GatewayBusy, SafetyError, ValueError) as exc:
         print(f"error: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 2
     except (OSError, GatewayUnavailable) as exc:
         print(f"error: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 5
-    except Exception as exc:  # login/transport failures without secrets
+    except Exception as exc:
         print(f"error: {type(exc).__name__}", file=sys.stderr)
         return 1
     return 0

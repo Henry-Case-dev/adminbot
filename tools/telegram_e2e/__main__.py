@@ -54,6 +54,7 @@ from tools.telegram_e2e.diagnostics import (
     TELE_CREDENTIALS_MISSING,
     TELE_NOT_AUTHORIZED,
     TELE_READY,
+    TELE_RETIRED,
     TELE_REVOKED,
     TELE_SESSION_MISSING,
     TELE_UNAVAILABLE,
@@ -64,13 +65,9 @@ from tools.telegram_e2e.diagnostics import (
 from tools.telegram_e2e.errors import (
     BrowserAuthError,
     BrowserUnavailable,
-    CredentialsMissing,
-    NotAuthorized,
     SafetyError,
     ScenarioError,
-    SessionRevoked,
     TelegramE2EError,
-    TelethonUnavailable,
 )
 from tools.telegram_e2e.runner import (
     TelegramRunner,
@@ -95,6 +92,7 @@ _BROWSER_EXIT_CODES = {
 _DIAGNOSE_EXIT_CODES = {
     USE_TELETHON: 0,
     USE_BROWSER: 0,
+    "start_browser_runner": 0,
     EMBEDDED_TAB_TOP_LEVEL_ONLY: 6,
     REAUTHORIZE_ACCOUNT: 4,
     FIX_CREDENTIALS: 2,
@@ -118,7 +116,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--max-flood-wait", type=float, default=60.0)
     parser.add_argument(
         "--transport", default="auto", choices=TRANSPORTS,
-        help="telethon, browser, or auto (telethon preferred when usable)",
+        help="browser (canonical) or auto; telethon is retired legacy",
     )
     parser.add_argument(
         "--cdp", default=None,
@@ -135,7 +133,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--telethon-probe-timeout", type=float,
         default=DEFAULT_PROBE_TIMEOUT,
-        help="bounded Telethon probe for --transport auto; <=0 disables it",
+        help="retired; Telethon is never probed by auto",
     )
 
     sub = parser.add_subparsers(dest="command", required=True)
@@ -249,15 +247,16 @@ def _transport_plan(args: argparse.Namespace) -> dict[str, Any]:
     """Describe the transport without opening anything (safe for --dry-run)."""
     requested = normalize_transport(getattr(args, "transport", None))
     plan: dict[str, Any] = {"requested": requested}
-    if requested in {"telethon", "auto"}:
-        plan["preferred"] = "telethon"
-    if requested in {"browser", "auto"}:
-        target = resolve_browser_target(
-            cdp=getattr(args, "cdp", None),
-            profile=getattr(args, "browser_profile", None),
-        )
-        plan["browser"] = target.as_dict()
-        plan["fallback"] = "browser"
+    if requested == "telethon":
+        plan["retired"] = "Telethon transport is retired"
+        return plan
+    target = resolve_browser_target(
+        cdp=getattr(args, "cdp", None),
+        profile=getattr(args, "browser_profile", None),
+    )
+    plan["browser"] = target.as_dict()
+    plan["primary"] = "browser"
+    plan["fallback"] = None
     return plan
 
 
@@ -442,39 +441,8 @@ def _telethon_session_present(base: Path) -> bool:
 
 
 async def _probe_telethon_state(args: argparse.Namespace) -> str:
-    """Read-only MTProto probe; never authorizes or creates a session."""
-    base = resolve_session_path(args.session)
-    if not _telethon_session_present(base):
-        return TELE_SESSION_MISSING
-    try:
-        probe = connect_client(session_path=args.session, proxy=args.proxy)
-        timeout = getattr(args, "telethon_probe_timeout", 0) or 0
-        if timeout and timeout > 0:
-            client = await asyncio.wait_for(probe, timeout)
-        else:
-            client = await probe
-    except asyncio.TimeoutError:
-        return TELE_UNAVAILABLE
-    except CredentialsMissing:
-        return TELE_CREDENTIALS_MISSING
-    except TelethonUnavailable:
-        return TELE_UNAVAILABLE
-    except SessionRevoked:
-        return TELE_REVOKED
-    except NotAuthorized:
-        return TELE_NOT_AUTHORIZED
-    except SafetyError:
-        raise
-    except (OSError, ValueError):
-        return TELE_UNAVAILABLE
-    except Exception:
-        # Third-party transport errors are reduced to a fixed state; their
-        # text can contain a session path and is never printed.
-        return TELE_UNAVAILABLE
-    try:
-        return TELE_READY
-    finally:
-        await safe_disconnect(client)
+    """Telethon is retired; never open or probe its session."""
+    return TELE_RETIRED
 
 
 async def _probe_browser_state(

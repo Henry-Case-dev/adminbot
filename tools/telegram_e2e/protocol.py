@@ -51,6 +51,7 @@ SCREENSHOT = "screenshot"
 NAVIGATE = "navigate"
 SCENARIO = "scenario"
 CLEANUP = "cleanup"
+UPLOAD = "upload"
 LOCK_ACQUIRE = "lock_acquire"
 LOCK_RELEASE = "lock_release"
 LOCK_STATUS = "lock_status"
@@ -59,7 +60,7 @@ ARTIFACTS_CLEANUP = "artifacts_cleanup"
 OPS: frozenset[str] = frozenset({
     STATUS, PING, AUTH_STATUS, LOGIN, DIAGNOSE,
     SEND, REPLY, CLICK, VOTE, MESSAGES, WAIT, DELIVERY, MEMBER_STATE,
-    SCREENSHOT, NAVIGATE, SCENARIO, CLEANUP,
+    SCREENSHOT, NAVIGATE, SCENARIO, CLEANUP, UPLOAD,
     LOCK_ACQUIRE, LOCK_RELEASE, LOCK_STATUS, ARTIFACTS_CLEANUP,
 })
 
@@ -92,11 +93,13 @@ BUSY = "busy"
 TIMEOUT = "timeout"
 RATE_LIMITED = "rate_limited"
 INTERNAL_ERROR = "internal_error"
+TRANSPORT_RETIRED = "transport_retired"
 
 ERROR_CODES: frozenset[str] = frozenset({
     NETWORK_UNAVAILABLE, NOT_AUTHORIZED, SESSION_REVOKED,
     EMBEDDED_TAB_UNAVAILABLE, UI_AUTOMATION_ERROR, ADMINBOT_ERROR,
     BAD_REQUEST, SAFETY_ERROR, BUSY, TIMEOUT, RATE_LIMITED, INTERNAL_ERROR,
+    TRANSPORT_RETIRED,
 })
 
 # Operators that may be supplied as a normalized argument.  No operation
@@ -378,6 +381,11 @@ def _validate_scenario(args: dict[str, Any]) -> dict[str, Any]:
     return {"spec": spec}
 
 
+def _validate_upload(args: dict[str, Any]) -> dict[str, Any]:
+    _reject_unknown(args, {"path"})
+    return {"path": _text(args.get("path"), "path", maximum=1024)}
+
+
 def _validate_cleanup(args: dict[str, Any]) -> dict[str, Any]:
     _reject_unknown(args, {"ids", "last"})
     has_ids = "ids" in args and args.get("ids") is not None
@@ -449,8 +457,8 @@ def validate_args(op: str, args: dict[str, Any] | None) -> dict[str, Any]:
     if op in {SEND, REPLY}:
         return _validate_send(payload, reply=(op == REPLY))
     if op == CLICK:
-        _reject_unknown(payload, {"message_id", "button_index"})
-        return {
+        _reject_unknown(payload, {"message_id", "button_index", "button_text"})
+        normalized: dict[str, Any] = {
             "message_id": _int(
                 payload.get("message_id"), "message_id", minimum=1
             ),
@@ -461,6 +469,12 @@ def validate_args(op: str, args: dict[str, Any] | None) -> dict[str, Any]:
                 maximum=1000,
             ),
         }
+        button_text = payload.get("button_text")
+        if button_text is not None:
+            normalized["button_text"] = _text(
+                button_text, "button_text", maximum=256
+            )
+        return normalized
     if op == VOTE:
         _reject_unknown(payload, {"message_id", "options"})
         options = payload.get("options")
@@ -492,6 +506,8 @@ def validate_args(op: str, args: dict[str, Any] | None) -> dict[str, Any]:
         return _validate_scenario(payload)
     if op == CLEANUP:
         return _validate_cleanup(payload)
+    if op == UPLOAD:
+        return _validate_upload(payload)
     if op == LOCK_ACQUIRE:
         return _validate_lock_acquire(payload)
     if op == LOCK_RELEASE:
@@ -643,7 +659,9 @@ __all__ = [
     "SAFETY_ERROR",
     "SESSION_REVOKED",
     "TIMEOUT",
+    "TRANSPORT_RETIRED",
     "UI_AUTOMATION_ERROR",
+    "UPLOAD",
     "decode_request_line",
     "decode_response",
     "encode_request",

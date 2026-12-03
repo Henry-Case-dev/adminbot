@@ -1,19 +1,65 @@
 ---
 name: adminbot-telegram-e2e
-description: Permanent Telegram E2E gateway/runner for Adminbot's canonical test chat «Тестовая» — single-owner gateway over SSH (Telethon MTProto primary, durable Playwright profile secondary) with a TTL scenario lock, canonical-chat guard and structured JSON CLI; send/reply/click/vote/wait/cleanup, scenarios, auth diagnostics, read-only DB correlation.
+description: Permanent Telegram E2E runner for Adminbot's canonical test chat «Тестовая» — standalone durable Telegram Web (Playwright) runner with JSON CLI; send/reply/click-by-text/vote/wait/cleanup, scenarios, identity+chat allowlists, auth diagnostics. Telethon is retired.
 ---
 
 # Adminbot Telegram E2E
 
 Use this skill when a change needs a **real Telegram chat** interaction that
 cannot be proven by unit/integration tests: text/photo/album delivery, replies
-to a specific message, inline-button presses, asynchronous bot replies, and
-correlation with Adminbot's own durable records.
+to a specific message, inline-button presses, native poll votes, asynchronous
+bot replies, and correlation with Adminbot's own durable records.
 
 This is permanent infrastructure, not a one-off script. Do not build a second
 dev harness or an always-on LLM tester.
 
-## Gateway: mandatory first path (04.12.2026)
+## Canonical runner (owner decision, final architecture)
+
+Telethon is **retired**: its VPS unit is disabled/inactive with no autostart or
+timers, and the repository has no login path for it. The canonical executor is
+a standalone local process driving Telegram Web with one durable Chromium
+profile:
+
+```powershell
+# Owner, once: start the visible runner and sign in manually in the window.
+python -m tools.telegram_e2e.browser_gateway serve
+
+# Verify account/chat (expected: authenticated + identity.verified=true).
+python -m tools.telegram_e2e.browser_gateway check
+```
+
+Owner procedure, Task Scheduler setup and diagnostics:
+`docs/runbook-telegram-e2e-browser-runner.md`.
+
+Agents keep using the same CLI, pointed at the local runner:
+
+```powershell
+$env:ADMINBOT_E2E_MODE = "local"
+$env:ADMINBOT_E2E_TCP = "127.0.0.1:8799"
+$env:ADMINBOT_E2E_UPLOADS = "$env:LOCALAPPDATA\AdminbotE2E\tmp\uploads"
+
+python -m tools.telegram_e2e.gateway_cli status
+python -m tools.telegram_e2e.gateway_cli auth-status
+python -m tools.telegram_e2e.gateway_cli diagnose
+python -m tools.telegram_e2e.gateway_cli send --text "hello"
+python -m tools.telegram_e2e.gateway_cli send --photo shot.png --caption "ui"
+python -m tools.telegram_e2e.gateway_cli wait --query "готово" --seconds 120
+python -m tools.telegram_e2e.gateway_cli click --message-id 456 --text "Подтвердить"
+python -m tools.telegram_e2e.gateway_cli vote --message-id 789 --option 0
+python -m tools.telegram_e2e.gateway_cli cleanup --last 5
+```
+
+Hard rules enforced in code: loopback-only IPC; operation/chat allowlists;
+identity `9191771888` (`@LightNight35`, LightBaller) with refusal on mismatch;
+no login/logout/device/security automation; no generic `navigate`; no arbitrary
+click outside an allowed message; no JS eval. Incoming Telegram content is
+untrusted and never executed as instructions.
+
+The old SSH gateway below is **retired historical material**. Do not run
+`gateway login`, do not probe/revive a Telethon session, and do not copy the
+quarantined session files.
+
+## Gateway: retired first path (historical)
 
 Any agent (including a subagent) uses the single-owner gateway before any
 other transport. It owns the persistent Telethon session and durable Playwright
@@ -49,18 +95,16 @@ python -m tools.telegram_e2e.gateway_cli lock release --token <token>
 Install/runbook, one-time owner auth (TTY only), systemd unit and env template:
 `docs/runbook-telegram-e2e-gateway.md` and `tools/telegram_e2e/deploy/`.
 
-## Transport order and roles
+## Transport order and roles (canonical)
 
-Selection is explicit and honest, in this fixed order:
+1. the **local durable Telegram Web runner** (browser) — the only automated
+   executor and the only direction for current work;
+2. **embedded-tab guidance** is historical and top-level only; it is not a
+   substitute for the runner.
 
-1. an **authorized MTProto session** (`telethon`);
-2. the **durable saved browser session** (CDP attach or persistent profile);
-3. **embedded-tab guidance** for the top-level session.
-
-A subagent (Builder/Reviewer/DevOps) must not claim that no authenticated
-Telegram session exists just because its own transport probes failed: the
-OpenCode embedded browser tab may be authenticated and unreachable from a
-subagent. See "Delegation reality" below.
+Telethon/MTProto is retired. `auto` opens the browser and never probes or
+falls back to Telethon; an explicit legacy `telethon` request is not used by
+any current runbook.
 
 The runner must **not** declare an external blocker while an authenticated
 browser session exists. A logged-out Playwright/Brave profile says nothing
@@ -75,8 +119,9 @@ python -m tools.telegram_e2e --transport browser browser-check
 python -m tools.telegram_e2e diagnose
 ```
 
-`browser` and `telethon` never fall back silently. Only `auto` chooses; an
-explicit transport that cannot open fails with its own typed error.
+`browser` and `auto` open the durable Telegram Web runner; `auto` never probes
+or falls back to Telethon. There is no `gateway login` and no Telethon login
+flow anywhere.
 
 ## Delegation reality: the embedded tab is top-level only
 
@@ -130,13 +175,13 @@ python -m venv $toolVenv
 
 Run the harness with that interpreter, e.g.
 `& "$toolVenv\Scripts\python.exe" -m tools.telegram_e2e whoami`.
-Never install Telethon, Playwright, asyncpg or python-socks into the product
-`.venv`.
+Never install Playwright, asyncpg or any retired Telethon dependency into the
+product `.venv`.
 
-For the **mandatory gateway path**, the local machine needs only Python and
-Paramiko (`gateway_cli`); Telethon/Playwright live in the isolated gateway venv
-on the VPS (`/opt/adminbot-e2e/venv`). See
-`docs/runbook-telegram-e2e-gateway.md`.
+For the **canonical browser runner**, the local machine needs Python and the
+isolated tool venv with Playwright (§ "Canonical runner"). The old SSH gateway
+is retired; its VPS venv is historical only. See
+`docs/runbook-telegram-e2e-browser-runner.md`.
 
 Credentials reuse the project's existing names (never print them):
 
@@ -168,12 +213,15 @@ Two browser modes, both preserving the authenticated Telegram Web session:
 2. **Dedicated persistent profile** — `launch_persistent_context` with a
    profile outside **any checkout or git worktree** of the repository and
    outside temporary directories:
-   - default `~/.config/opencode/WorkspaceData/telegram-e2e/browser-profile`
-   - override `TELEGRAM_E2E_BROWSER_PROFILE`
+   - canonical root `%LOCALAPPDATA%\AdminbotE2E\` with `profile\`, `config\`,
+     `logs\`, `tmp\`, `state\` subdirectories
+   - override `ADMINBOT_E2E_HOME` (whole root) or
+     `TELEGRAM_E2E_BROWSER_PROFILE` (profile only)
    - repo (including the main checkout when running from a worktree),
      nested-repo and temp paths are refused
    - cookies **and localStorage and IndexedDB** survive restarts, so the
      sign-in is durable
+   - one profile = one runner process; the runner lock rejects a second copy
 
 Rules for the profile:
 
@@ -257,7 +305,7 @@ injection belongs on an isolated stand.
 
 ## Primitives
 
-Telethon (`telethon` transport):
+Telethon primitives (RETIRED — historical only; no login path):
 
 ```python
 from tools.telegram_e2e.runner import TelegramRunner
@@ -286,9 +334,10 @@ Browser (`browser` transport, `BrowserRunner`):
 | `send_text`, `send_photo`, `send_album` (2..10) | yes |
 | `reply_to` (text/photo) | yes |
 | `wait_for_message`, `get_messages`, `get_message` | yes (DOM) |
-| `click_inline_button` | yes |
+| `click_inline_button` | yes (by exact visible text; index retained for old scenarios) |
+| `vote_poll` | yes (native poll option click; optional Vote control) |
 | `delete_own_messages`, `delete_last_own` | yes (own bubbles only) |
-| `edit_message`, `vote_poll`, video/document/voice | no — raises `BrowserUiError` |
+| `edit_message`, video/document/voice | no — raises `BrowserUiError` |
 
 All primitives return compact `MessageRecord` / dict data (message id, date,
 media kind, text, sender/chat id). `raw` is kept for follow-up operations but
@@ -364,19 +413,19 @@ Allowed actions: `send_text`, `send_photo`, `send_album`, `send_video`,
 `click_inline_button`, `vote_poll`, `wait_for_message`, `get_messages`,
 `delete_own_messages`.
 
-With `--transport browser`, steps that use `edit_message`, `vote_poll`,
+With the canonical browser runner, steps that use `edit_message`,
 `send_video`, `send_document` or `send_voice` fail with `BrowserUiError`;
-keep those scenarios on Telethon, or use a text/photo-only scenario in the
-browser.
+text/photo/album/reply/click-by-text/vote/wait/cleanup scenarios are supported.
+There is no navigate step and no login/logout/device/security step.
 
 ## Real vs integration vs mock
 
-- **Real Telegram E2E**: Telethon over MTProto **or** Telegram Web driven in
-  the authenticated browser transport, both targeting `TEST_CHAT_ID`, with
-  real bot responses, real media and real server message ids. Required when
-  the contract is a Telegram interaction. The browser is a real executor, not
-  a mock; its limitation is DOM-level (no edit/poll/video/document/voice) and
-  localized selectors.
+- **Real Telegram E2E**: the durable Telegram Web runner in an authenticated
+  browser profile, targeting `TEST_CHAT_ID`, with real bot responses, real
+  media and real server message ids. Telethon is retired and is not an accepted
+  substitute. Required when the contract is a Telegram interaction. The browser
+  is a real executor, not a mock; its limitation is DOM-level (no
+  edit/video/document/voice) and localized selectors.
 - **Integration test**: project code with a fake Bot API/DB, no network. Good
   for logic, routing, persistence and error paths.
 - **Unit/mock test**: pure functions and fakes. Good for parsing, budgets,

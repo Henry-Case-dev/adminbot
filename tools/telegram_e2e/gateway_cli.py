@@ -1,10 +1,9 @@
-"""Local CLI for the Telegram E2E gateway.
+"""Local CLI for the Telegram E2E runner.
 
-This is the mandatory first path for any agent that needs a real Telegram
-interaction.  It never contains Telegram logic: the gateway owns the session,
-the canonical-chat guard, serialization and the scenario lock.  The CLI only
-builds a validated request, stages uploads over SFTP when needed, and prints
-the structured response.
+Any agent uses this CLI.  It never contains Telegram logic: the runner owns the
+durable browser profile, the canonical-chat/identity guard, serialization and
+the scenario lock.  The CLI only builds a validated request, stages uploads,
+and prints the structured response.
 
 Examples::
 
@@ -13,7 +12,7 @@ Examples::
     python -m tools.telegram_e2e.gateway_cli send --text "hello"
     python -m tools.telegram_e2e.gateway_cli send --photo shot.png --caption "ui"
     python -m tools.telegram_e2e.gateway_cli reply --message-id 123 --text "ok"
-    python -m tools.telegram_e2e.gateway_cli click --message-id 456 --index 0
+    python -m tools.telegram_e2e.gateway_cli click --message-id 456 --text "OK"
     python -m tools.telegram_e2e.gateway_cli vote --message-id 789 --option 0
     python -m tools.telegram_e2e.gateway_cli wait --query "готово" --seconds 120
     python -m tools.telegram_e2e.gateway_cli cleanup --last 5
@@ -46,13 +45,11 @@ from tools.telegram_e2e.protocol import (
     DIAGNOSE,
     EMBEDDED_TAB_UNAVAILABLE,
     INTERNAL_ERROR,
-    LOGIN,
     LOCK_ACQUIRE,
     LOCK_RELEASE,
     LOCK_STATUS,
     MESSAGES,
     MEMBER_STATE,
-    NAVIGATE,
     NETWORK_UNAVAILABLE,
     NOT_AUTHORIZED,
     PING,
@@ -65,7 +62,9 @@ from tools.telegram_e2e.protocol import (
     SESSION_REVOKED,
     STATUS,
     TIMEOUT,
+    TRANSPORT_RETIRED,
     UI_AUTOMATION_ERROR,
+    UPLOAD,
     VOTE,
     WAIT,
     Response,
@@ -75,6 +74,7 @@ from tools.telegram_e2e.protocol import (
 EXIT_CODES = {
     BAD_REQUEST: 2,
     SAFETY_ERROR: 2,
+    TRANSPORT_RETIRED: 2,
     NOT_AUTHORIZED: 3,
     SESSION_REVOKED: 4,
     NETWORK_UNAVAILABLE: 5,
@@ -97,7 +97,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--mode", choices=("local", "ssh"), default=None,
-        help="local socket or SSH to the gateway (default: ADMINBOT_E2E_MODE or ssh)",
+        help="local browser runner (default) or retired SSH gateway",
     )
     parser.add_argument("--owner", default=None, help="human/agent label for logs and locks")
     parser.add_argument("--scenario-token", default=None)
@@ -114,9 +114,7 @@ def _build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("status")
     sub.add_parser("auth-status")
-    sub.add_parser("login")
     sub.add_parser("diagnose")
-    sub.add_parser("navigate")
 
     send = sub.add_parser("send")
     send_payload = send.add_mutually_exclusive_group(required=True)
@@ -142,6 +140,7 @@ def _build_parser() -> argparse.ArgumentParser:
     click = sub.add_parser("click")
     click.add_argument("--message-id", type=int, required=True)
     click.add_argument("--index", type=int, default=0)
+    click.add_argument("--text", default=None)
 
     vote = sub.add_parser("vote")
     vote.add_argument("--message-id", type=int, required=True)
@@ -169,6 +168,9 @@ def _build_parser() -> argparse.ArgumentParser:
 
     screenshot = sub.add_parser("screenshot")
     screenshot.add_argument("--label", default="manual")
+
+    upload = sub.add_parser("upload")
+    upload.add_argument("--file", required=True)
 
     scenario = sub.add_parser("scenario")
     scenario_group = scenario.add_mutually_exclusive_group(required=True)
@@ -230,14 +232,12 @@ def _media_kind(args: argparse.Namespace) -> str | None:
 def build_operation(args: argparse.Namespace) -> tuple[str, dict[str, Any]]:
     """Translate CLI arguments into one protocol operation (no network)."""
     command = args.command
-    if command in {"status", "ping", "auth-status", "login", "diagnose", "navigate"}:
+    if command in {"status", "ping", "auth-status", "diagnose"}:
         return {
             "status": STATUS,
             "ping": PING,
             "auth-status": AUTH_STATUS,
-            "login": LOGIN,
             "diagnose": DIAGNOSE,
-            "navigate": NAVIGATE,
         }[command], {}
     if command in {"send", "reply"}:
         kind = _media_kind(args)
@@ -265,10 +265,13 @@ def build_operation(args: argparse.Namespace) -> tuple[str, dict[str, Any]]:
             payload["reply_to"] = args.reply_to
         return SEND, payload
     if command == "click":
-        return CLICK, {
+        payload = {
             "message_id": args.message_id,
             "button_index": args.index,
         }
+        if args.text is not None:
+            payload["button_text"] = args.text
+        return CLICK, payload
     if command == "vote":
         if not args.option:
             raise ProtocolError("vote needs at least one --option")
@@ -306,6 +309,8 @@ def build_operation(args: argparse.Namespace) -> tuple[str, dict[str, Any]]:
         return MEMBER_STATE, {"user_id": args.user_id}
     if command == "screenshot":
         return SCREENSHOT, {"label": args.label}
+    if command == "upload":
+        return UPLOAD, {"path": _require_file(args.file)}
     if command == "scenario":
         return SCENARIO, {"spec": _load_spec(args)}
     if command == "cleanup":
@@ -402,6 +407,9 @@ def _effective_timeout(
 def _stage_payload(
     client: GatewayClient, op: str, payload: dict[str, Any]
 ) -> dict[str, Any]:
+    if op == UPLOAD:
+        payload["path"] = client.stage_upload(payload["path"])
+        return payload
     if op not in {SEND, REPLY}:
         return payload
     kind = payload.get("kind")

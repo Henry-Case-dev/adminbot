@@ -37,7 +37,7 @@ from tools.telegram_e2e.protocol import (
     parse_request,
 )
 
-DEFAULT_MODE = "ssh"
+DEFAULT_MODE = "local"
 DEFAULT_REMOTE_PYTHON = "/opt/adminbot-e2e/venv/bin/python"
 DEFAULT_REMOTE_DIR = "/var/www/admin_bot"
 DEFAULT_REMOTE_UPLOADS = "/var/lib/adminbot-e2e/uploads"
@@ -595,6 +595,7 @@ def transport_error_response(exc: BaseException) -> Response:
             "network_unavailable",
             str(exc),
             retryable=True,
+            details={"reason": "runner_unreachable"},
         )
     return error_response(
         None, None, "internal_error", "local gateway client error"

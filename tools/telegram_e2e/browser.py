@@ -41,7 +41,10 @@ from tools.telegram_e2e.browser_auth import (
     PageState,
     classify_auth,
 )
-from tools.telegram_e2e.client import DEFAULT_SESSION_DIR
+from tools.telegram_e2e.browser_identity import (
+    WebIdentity,
+    parse_identity_payload,
+)
 from tools.telegram_e2e.errors import (
     BrowserAuthError,
     BrowserChatMismatch,
@@ -70,10 +73,36 @@ from tools.telegram_e2e.telegram_web import (
 PROFILE_ENV = "TELEGRAM_E2E_BROWSER_PROFILE"
 CDP_ENV = "TELEGRAM_E2E_CDP"
 HEADLESS_ENV = "TELEGRAM_E2E_BROWSER_HEADLESS"
-DEFAULT_BROWSER_PROFILE_DIR = (
-    DEFAULT_SESSION_DIR / "browser-profile"
-)
-DEFAULT_SCREENSHOT_DIR = DEFAULT_SESSION_DIR / "screenshots"
+E2E_HOME_ENV = "ADMINBOT_E2E_HOME"
+
+
+def adminbot_e2e_home() -> Path:
+    """Canonical durable root outside repos, worktrees, Temp and the owner's
+    personal browser profile: ``%LOCALAPPDATA%\\AdminbotE2E`` on Windows and
+    ``$XDG_DATA_HOME/AdminbotE2E`` on POSIX.
+    """
+    explicit = os.getenv(E2E_HOME_ENV, "").strip()
+    if explicit:
+        return Path(explicit).expanduser().resolve()
+    if os.name == "nt":
+        base = os.getenv("LOCALAPPDATA")
+        root = Path(base) if base else Path.home() / "AppData" / "Local"
+    else:
+        base = os.getenv("XDG_DATA_HOME")
+        root = Path(base) if base else Path.home() / ".local" / "share"
+    return (root / "AdminbotE2E").resolve()
+
+
+E2E_HOME = adminbot_e2e_home()
+PROFILE_SUBDIR = "profile"
+CONFIG_SUBDIR = "config"
+LOGS_SUBDIR = "logs"
+TEMP_SUBDIR = "tmp"
+STATE_SUBDIR = "state"
+DEFAULT_BROWSER_PROFILE_DIR = E2E_HOME / PROFILE_SUBDIR
+DEFAULT_SCREENSHOT_DIR = E2E_HOME / TEMP_SUBDIR / "screenshots"
+DEFAULT_UPLOADS_DIR = E2E_HOME / TEMP_SUBDIR / "uploads"
+DEFAULT_RUNNER_LOCK = E2E_HOME / STATE_SUBDIR / "runner.lock"
 
 MODE_CDP = "cdp"
 MODE_PERSISTENT = "persistent"
@@ -339,7 +368,15 @@ class BrowserSession:
         )
         self._owned_context = True
         pages = list(getattr(self._context, "pages", []) or [])
-        self._page = pages[0] if pages else await self._context.new_page()
+        telegram_pages = [
+            page for page in pages
+            if "web.telegram.org" in (getattr(page, "url", "") or "")
+        ]
+        self._page = (
+            telegram_pages[0]
+            if telegram_pages
+            else (pages[0] if pages else await self._context.new_page())
+        )
 
     def _record_console(self, message: Any) -> None:
         try:
@@ -374,6 +411,19 @@ class BrowserSession:
         self._context = None
         self._browser = None
         self._playwright = None
+
+    def is_alive(self) -> bool:
+        """True when the Playwright page still looks open (no side effects)."""
+        page = self._page
+        if page is None:
+            return False
+        checker = getattr(page, "is_closed", None)
+        if callable(checker):
+            try:
+                return not bool(checker())
+            except Exception:
+                return True
+        return True
 
 
 def require_authenticated(report: BrowserAuthReport) -> None:
@@ -538,6 +588,17 @@ class BrowserRunner:
             authentication=self.authentication.state,
             reason=self.authentication.reason,
         )
+
+    async def read_identity(self) -> WebIdentity:
+        """Read the signed-in account identity from the page's own state."""
+        method = getattr(self.page, "read_identity", None)
+        if method is None:
+            return WebIdentity(None, None, "none")
+        try:
+            payload = await method()
+        except Exception:
+            return WebIdentity(None, None, "none")
+        return parse_identity_payload(payload)
 
     async def capture_failure_screenshot(self, label: str) -> str | None:
         """Best-effort screenshot outside the repository; never raises.
@@ -814,21 +875,54 @@ class BrowserRunner:
             "use the telethon transport"
         )
 
-    async def vote_poll(self, *args: Any, **kwargs: Any) -> dict[str, Any]:
-        raise BrowserUiError(
-            "poll voting is not implemented for the browser transport; use "
-            "the telethon transport"
+    async def vote_poll(
+        self,
+        message_id: int,
+        options: list[int] | tuple[int, ...],
+    ) -> dict[str, Any]:
+        """Vote in a poll by clicking its option bubbles in Telegram Web."""
+        if isinstance(options, bool) or not isinstance(options, (list, tuple)):
+            raise ScenarioError("poll options must be a list")
+        indexes = [int(value) for value in options]
+        if not 1 <= len(indexes) <= 10:
+            raise ScenarioError("poll needs 1..10 option indexes")
+        if any(value < 0 or value > 100 for value in indexes):
+            raise ScenarioError("poll option index is out of range")
+        if len(set(indexes)) != len(indexes):
+            raise ScenarioError("poll option indexes must be unique")
+        record = await self.get_message(message_id)
+        if record is None:
+            raise ScenarioError("message not found for poll voting")
+        method = getattr(self.page, "vote_poll", None)
+        if method is None:
+            raise BrowserUiError(
+                "poll voting is not supported by this browser adapter"
+            )
+        await self._preflight()
+        clicked = await self._guard(
+            "vote", method(int(message_id), list(indexes))
         )
+        return {
+            "message_id": int(message_id),
+            "options": list(clicked or indexes),
+            "voted": True,
+        }
 
     async def click_inline_button(
         self,
         message_id: int,
         button_index: int = 0,
+        button_text: str | None = None,
     ) -> dict[str, Any]:
         if isinstance(button_index, bool) or not isinstance(button_index, int):
             raise ScenarioError("button index must be a non-negative integer")
         if button_index < 0:
             raise ScenarioError("button index must be a non-negative integer")
+        if button_text is not None:
+            if not isinstance(button_text, str) or not button_text.strip():
+                raise ScenarioError("button text must be a non-empty string")
+            if len(button_text) > 256:
+                raise ScenarioError("button text is too long")
         record = await self.get_message(message_id)
         if record is None:
             raise ScenarioError("message not found for inline button click")
@@ -836,12 +930,28 @@ class BrowserRunner:
         total = int(raw.get("buttons") or 0)
         if total == 0:
             raise ScenarioError("message has no inline buttons")
-        if button_index >= total:
+        if button_text is None and button_index >= total:
             raise ScenarioError(
                 f"button index {button_index} is out of range: message has "
                 f"{total} button(s)"
             )
         await self._preflight()
+        if button_text is not None:
+            method = getattr(self.page, "click_inline_button_by_text", None)
+            if method is None:
+                raise BrowserUiError(
+                    "clicking an inline button by text is not supported by "
+                    "this adapter"
+                )
+            await self._guard(
+                "click-inline",
+                method(int(message_id), button_text.strip()),
+            )
+            return {
+                "message_id": int(message_id),
+                "button_text": button_text.strip(),
+                "clicked": True,
+            }
         await self._guard(
             "click-inline",
             self.page.click_inline_button(int(message_id), button_index),
@@ -947,6 +1057,7 @@ async def open_browser_runner(
     headless: bool | None = None,
     timeout_ms: int = 15000,
     screenshot_dir: str | os.PathLike[str] | None = None,
+    recheck_chat: bool | None = None,
 ) -> tuple[BrowserRunner, BrowserSession]:
     """Open the browser transport and verify the canonical chat."""
     assert_test_chat(chat_id)
@@ -958,8 +1069,14 @@ async def open_browser_runner(
             adapter,
             chat_id,
             screenshot_dir=screenshot_dir,
-            # In CDP mode the tab is the owner's: re-verify before mutating.
-            recheck_chat=(target.mode == MODE_CDP),
+            # In CDP mode the tab is the owner's; in the standalone runner the
+            # durable window is long-lived, so it also re-verifies every
+            # mutating action.
+            recheck_chat=(
+                (target.mode == MODE_CDP)
+                if recheck_chat is None
+                else bool(recheck_chat)
+            ),
         )
         await runner.open()
         return runner, session

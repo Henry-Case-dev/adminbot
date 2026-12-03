@@ -39,6 +39,7 @@ TELE_REVOKED = "revoked"
 TELE_UNAVAILABLE = "unavailable"
 TELE_CREDENTIALS_MISSING = "credentials_missing"
 TELE_NOT_CHECKED = "not_checked"
+TELE_RETIRED = "retired"
 
 # Browser probe states (``authenticated``/``login_required``/``server_revoked``/
 # ``security_notice``/``unknown`` come from :mod:`browser_auth`).
@@ -49,6 +50,7 @@ BROWSER_UNAVAILABLE = "unavailable"
 # Recommended transports / next actions.
 USE_TELETHON = "use_telethon"
 USE_BROWSER = "use_browser"
+START_BROWSER_RUNNER = "start_browser_runner"
 EMBEDDED_TAB_TOP_LEVEL_ONLY = "embedded_tab_top_level_only"
 REAUTHORIZE_ACCOUNT = "reauthorize_test_account"
 FIX_CREDENTIALS = "configure_telethon_credentials"
@@ -112,6 +114,50 @@ def plan_diagnosis(
     telethon_state = str(telethon_state)
     browser_state = str(browser_state)
     browser_reason = str(browser_reason or "")
+
+    if telethon_state == TELE_RETIRED:
+        if browser_state == BROWSER_READY:
+            return Diagnosis(
+                recommended_transport=USE_BROWSER,
+                next_action=browser_auth.NEXT_READY,
+                telethon_state=telethon_state,
+                browser_state=browser_state,
+                browser_reason=browser_reason,
+                embedded_tab_top_level_only=False,
+                security_notice=security_notice,
+                message=(
+                    "The durable Telegram Web runner is authenticated; use it. "
+                    "Telethon is retired and is never a fallback."
+                ),
+            )
+        if browser_state == browser_auth.SERVER_REVOKED:
+            return Diagnosis(
+                recommended_transport=REAUTHORIZE_ACCOUNT,
+                next_action=browser_auth.NEXT_REAUTHORIZE_ACCOUNT,
+                telethon_state=telethon_state,
+                browser_state=browser_state,
+                browser_reason=browser_reason,
+                embedded_tab_top_level_only=False,
+                security_notice=security_notice,
+                message=(
+                    "Telegram Web reported an explicit revoked session. Sign "
+                    "in manually once in the visible runner. Telethon is retired."
+                ),
+            )
+        return Diagnosis(
+            recommended_transport=START_BROWSER_RUNNER,
+            next_action=START_BROWSER_RUNNER,
+            telethon_state=telethon_state,
+            browser_state=browser_state,
+            browser_reason=browser_reason,
+            embedded_tab_top_level_only=False,
+            security_notice=security_notice,
+            message=(
+                "Start the local Telegram Web runner and sign in manually once "
+                "in its visible window. Telethon login is retired and is never "
+                "a fallback."
+            ),
+        )
 
     if telethon_state == TELE_READY:
         return Diagnosis(

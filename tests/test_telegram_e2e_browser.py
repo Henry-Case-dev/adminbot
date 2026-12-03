@@ -48,6 +48,7 @@ from tools.telegram_e2e.diagnostics import (
     TELE_CREDENTIALS_MISSING,
     TELE_NOT_AUTHORIZED,
     TELE_READY,
+    TELE_RETIRED,
     TELE_REVOKED,
     TELE_SESSION_MISSING,
     USE_BROWSER,
@@ -162,6 +163,10 @@ class FakeWebPage:
     async def click_inline_button(self, message_id: int, index: int) -> None:
         self.calls.append(("click_inline", message_id, index))
 
+    async def vote_poll(self, message_id: int, indexes) -> list[int]:
+        self.calls.append(("vote", message_id, tuple(indexes)))
+        return list(indexes)
+
     async def delete_messages(self, ids) -> list[int]:
         self.calls.append(("delete", tuple(ids)))
         wanted = set(ids)
@@ -196,15 +201,15 @@ async def _open_runner(page: FakeWebPage, **kwargs) -> BrowserRunner:
 
 
 def test_normalize_transport_defaults_and_rejects_unknown():
-    assert normalize_transport(None) == "auto"
-    assert normalize_transport("") == "auto"
+    assert normalize_transport(None) == "browser"
+    assert normalize_transport("") == "browser"
     assert normalize_transport("BROWSER") == "browser"
     with pytest.raises(ValueError):
         normalize_transport("carrier-pigeon")
 
 
 @pytest.mark.asyncio
-async def test_auto_prefers_working_telethon():
+async def test_auto_uses_browser_without_probing_telethon():
     calls: list[str] = []
 
     async def telethon():
@@ -218,110 +223,30 @@ async def test_auto_prefers_working_telethon():
     opened = await open_transport(
         "auto", open_telethon=telethon, open_browser=browser
     )
-    assert opened.name == "telethon"
-    assert opened.handle == "T"
-    assert opened.choice.reason == "telethon_available"
-    assert calls == ["telethon"]
-
-
-@pytest.mark.asyncio
-async def test_auto_falls_back_to_browser_with_bounded_probe():
-    async def telethon():
-        raise OSError("cannot open /secret/session/path")
-
-    async def browser():
-        return "B"
-
-    opened = await open_transport(
-        "auto", open_telethon=telethon, open_browser=browser
-    )
     assert opened.name == "browser"
     assert opened.handle == "B"
-    assert opened.choice.reason == "telethon_unavailable_browser_fallback"
-    assert opened.choice.telethon_error == "OSError"
-    # Third-party exception text could carry the session path; it is not
-    # copied into the decision.
-    assert "/secret/session/path" not in json.dumps(opened.choice.as_dict())
+    assert opened.choice.reason == "browser_primary_no_telethon_fallback"
+    assert calls == ["browser"]
 
 
 @pytest.mark.asyncio
-async def test_auto_times_out_telethon_then_uses_browser():
-    async def telethon():
-        await asyncio.sleep(0.2)
-        return "T"
+async def test_auto_browser_failure_is_typed_and_never_telethon():
+    async def telethon_must_not_run():
+        raise AssertionError("Telethon is retired and must not be a fallback")
 
     async def browser():
-        return "B"
-
-    opened = await open_transport(
-        "auto",
-        open_telethon=telethon,
-        open_browser=browser,
-        probe_timeout=0.01,
-    )
-    assert opened.name == "browser"
-    assert opened.choice.telethon_error == "timeout"
-
-
-@pytest.mark.asyncio
-async def test_auto_reports_both_failures_without_leaking_paths():
-    async def telethon():
-        raise OSError("/private/session-dir")
-
-    async def browser():
-        raise BrowserUnavailable("/private/profile-dir")
+        raise BrowserUnavailable("cannot open the durable profile")
 
     with pytest.raises(TransportUnavailable) as info:
         await open_transport(
-            "auto", open_telethon=telethon, open_browser=browser
+            "auto",
+            open_telethon=telethon_must_not_run,
+            open_browser=browser,
         )
     message = str(info.value)
-    assert "telethon=OSError" in message
     assert "browser=BrowserUnavailable" in message
-    assert "/private/session-dir" not in message
-    assert "/private/profile-dir" not in message
-
-
-@pytest.mark.asyncio
-async def test_auto_does_not_fall_back_on_configuration_errors():
-    async def browser_must_not_open():
-        raise AssertionError("a configuration error must not be masked")
-
-    async def credentials():
-        raise CredentialsMissing("TELEGRAM_API_HASH is not configured")
-
-    with pytest.raises(CredentialsMissing):
-        await open_transport(
-            "auto",
-            open_telethon=credentials,
-            open_browser=browser_must_not_open,
-        )
-
-    async def unsafe_session():
-        raise SafetyError("session inside a repository")
-
-    with pytest.raises(SafetyError):
-        await open_transport(
-            "auto",
-            open_telethon=unsafe_session,
-            open_browser=browser_must_not_open,
-        )
-
-
-@pytest.mark.asyncio
-async def test_auto_fallback_hint_names_embedded_tab_and_diagnose():
-    async def telethon():
-        raise OSError("down")
-
-    async def browser():
-        raise BrowserLoginRequired("durable profile shows a login screen")
-
-    with pytest.raises(TransportUnavailable) as info:
-        await open_transport("auto", open_telethon=telethon, open_browser=browser)
-    message = str(info.value)
-    assert "browser=BrowserLoginRequired" in message
-    assert "top-level" in message
-    assert "diagnose" in message
+    assert "Telethon is retired" in message
+    assert "profile" not in message or "durable" in message
 
 
 @pytest.mark.asyncio
@@ -352,6 +277,22 @@ async def test_explicit_transport_never_falls_back():
     assert opened.choice.reason == "explicit_browser"
 
 
+@pytest.mark.asyncio
+async def test_browser_login_hint_names_manual_sign_in_and_retired_telethon():
+    async def telethon():
+        raise OSError("down")
+
+    async def browser():
+        raise BrowserLoginRequired("durable profile shows a login screen")
+
+    with pytest.raises(TransportUnavailable) as info:
+        await open_transport("auto", open_telethon=telethon, open_browser=browser)
+    message = str(info.value)
+    assert "browser=BrowserLoginRequired" in message
+    assert "Sign in manually" in message
+    assert "Telethon is retired" in message
+
+
 # --------------------------------------------------------------------------
 # Profile path and CDP rules
 # --------------------------------------------------------------------------
@@ -362,7 +303,8 @@ def test_default_profile_is_durable_and_outside_repo(monkeypatch):
     resolved = resolve_browser_profile_dir()
     assert resolved == DEFAULT_BROWSER_PROFILE_DIR.resolve()
     assert not browser_mod._is_inside(resolved, repo_root())
-    assert resolved.name == "browser-profile"
+    assert resolved.name == "profile"
+    assert resolved.parent.name == "AdminbotE2E"
 
 
 def test_profile_env_override_is_used(monkeypatch):
@@ -740,7 +682,6 @@ async def test_browser_unsupported_primitives_fail_loudly():
     runner = await _open_runner(page)
     for call in (
         runner.edit_message(1, text="x"),
-        runner.vote_poll(1, [0]),
         runner.send_video("v.mp4"),
         runner.send_document("d.pdf"),
         runner.send_voice("v.ogg"),
@@ -748,6 +689,24 @@ async def test_browser_unsupported_primitives_fail_loudly():
         with pytest.raises(BrowserUiError):
             await call
     assert not [call for call in page.calls if call[0] == "send_files"]
+
+
+@pytest.mark.asyncio
+async def test_browser_vote_poll_delegates_and_validates():
+    page = FakeWebPage(messages=[
+        {"id": 20, "own": False, "text": "poll", "media": "text", "buttons": 0},
+    ])
+    runner = await _open_runner(page)
+    result = await runner.vote_poll(20, [0, 2])
+    assert result == {"message_id": 20, "options": [0, 2], "voted": True}
+    assert ("vote", 20, (0, 2)) in page.calls
+
+    with pytest.raises(ScenarioError):
+        await runner.vote_poll(20, [])
+    with pytest.raises(ScenarioError):
+        await runner.vote_poll(20, [1, 1])
+    with pytest.raises(ScenarioError):
+        await runner.vote_poll(999, [0])
 
 
 @pytest.mark.asyncio
@@ -1604,7 +1563,7 @@ def test_diagnose_telethon_probe_does_not_create_a_session(monkeypatch, tmp_path
     args = types.SimpleNamespace(
         session=None, proxy=None, telethon_probe_timeout=1
     )
-    assert asyncio.run(cli._probe_telethon_state(args)) == TELE_SESSION_MISSING
+    assert asyncio.run(cli._probe_telethon_state(args)) == TELE_RETIRED
     assert called["connect"] is False
     assert not base.exists()
 
