@@ -325,11 +325,38 @@ class TaskEffect:
         starts_at = _int_ts(plan.get("starts_at"))
         if starts_at is None:
             starts_at = _int_ts(target.get("starts_at"))
+        # P2: an ``at`` directive must stay valid past its own due instant.  A
+        # frozen/legacy plan may carry no bound (or a colliding one), so the
+        # execution window is applied here too, not only in the compiler.
+        if str(trigger.get("kind") or "") == managed_directives.TRIGGER_AT:
+            at = _int_ts(trigger.get("at"))
+            if at is not None:
+                floor = at + int(
+                    managed_directives.AT_TRIGGER_GRACE_SECONDS)
+                expires_at = floor if expires_at is None \
+                    else max(int(expires_at), floor)
         # Fencing after the (potentially 240 s) compiler: a panel cancel must
         # not leave a live directive behind.
         order = await self._fresh_order(order)
         if order.status is not OrderStatus.EXECUTING:
             raise ShopEffectFailed("order_not_executing")
+        # The paid-term grant is issued before the typed plan exists; keep it
+        # valid for the directive's whole (bounded) life. Only the expiry is
+        # extended — scope/capabilities/state/generation are untouched, and a
+        # revoked/expired grant is never resurrected.
+        if expires_at is not None:
+            try:
+                from services import action_grants as grants
+                if await grants.extend_grant_expiry(
+                        self._db, grant_id,
+                        not_before=int(expires_at),
+                        now=_now_ts(self._now())):
+                    logger.info("[shop-task] grant expiry extended to the "
+                                "directive bound | grant=%s | until=%s",
+                                grant_id, expires_at)
+            except Exception:      # noqa: BLE001 — creation still validates
+                logger.warning("[shop-task] grant expiry extension failed | "
+                               "grant=%s", grant_id, exc_info=True)
         quote = order.quote
         result = await managed_directives.create_directive(
             self._db,

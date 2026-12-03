@@ -240,7 +240,9 @@ def test_fingerprint_constant_matches_recomputed_registry():
     # shop.task_plan (triggers, behavior/loop, $ref) -> pin recomputed.
     # SHOP-SCHEDULE-CALENDAR-01: calendar/weekdays/misfire, the chat wall
     # clock and the fresh-data rule in shop.task_plan -> pin recomputed.
-    assert pr.FACTORY_SET_SHA256_12 == "7a7ba6baf76c"
+    # PROD-AGENTIC-DELIVERY-01 (2.58.302 live P1/P3): explicit separate-message
+    # delivery + server-clock clock.local/clock.utc refs in shop.task_plan.
+    assert pr.FACTORY_SET_SHA256_12 == "e55b2833e4bf"
     # Пин — литерал сторожевой функции; вторая проверка сверяет его с
     # фактической печатью набора (неучтённая правка канона не пройдёт молча).
     assert pr.FACTORY_SET_SHA256_12 == pr.factory_set_fingerprint()

@@ -1379,11 +1379,33 @@ async def on_startup():
                     new_order_id=replacement.new_order_id))
             return handled
 
+        async def _shop_task_failure_notifier(order, *, reason: str,
+                                              attention: bool) -> None:
+            """Buyer-visible notice: an accepted task failed without delivery.
+
+            P2 invariant: a task is never closed silently. The terminal order
+            transition already happened; this only reports it. No retry, no
+            second delivery path and no financial action happen here.
+            """
+            chat_id = getattr(order, "chat_id", None)
+            if chat_id is None:
+                return
+            try:
+                paid = getattr(order, "payment", None) is not None
+                text = ("Поручение не выполнено. Заказ закрыт" +
+                        ("; возврат звёзд оформляется." if paid
+                         else "; звёзды не списаны."))
+                await bot.send_message(int(chat_id), text)
+            except Exception:      # noqa: BLE001 — notice is best-effort
+                logger.warning("[shop] task failure notice failed | chat=%s",
+                               chat_id, exc_info=True)
+
         _shop_execute_worker = _ShopExecuteWorker(
             store=_shop_store, orders=_shop_orders,
             grants=_shop_grant_port, effects=_shop_effects, db=db,
             pending_guard=_shop_pending_guard,
             supersede_handler=_shop_supersede,
+            notifier=_shop_task_failure_notifier,
             extra_maintainers=(_personality_effect.maintain,))
         _shop_execute_worker.start()
         # A purchased task's plan is not its delivery. The directive runner

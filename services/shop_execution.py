@@ -341,6 +341,7 @@ class ShopOrderExecuteWorker:
                  pending_guard=None,
                  extra_maintainers: tuple | list = (),
                  supersede_handler=None,
+                 notifier=None,
                  now_fn=None) -> None:
         self._store = store
         self._orders = orders
@@ -349,6 +350,11 @@ class ShopOrderExecuteWorker:
         self._jobs = TaskJobStore(db)
         self._db = db
         self._supersede_handler = supersede_handler
+        #: Optional buyer-facing notice for a task that reached a terminal
+        #: directive state without delivering (live defect P2: an accepted
+        #: task must never be cancelled silently). It is not a second delivery
+        #: path: it only reports the honest failure to the order chat.
+        self._notifier = notifier
         self._poll_seconds = max(0.05, float(poll_seconds))
         self._batch = max(1, int(batch))
         self._timeout = max(0.1, float(timeout_seconds))
@@ -1336,6 +1342,13 @@ class ShopOrderExecuteWorker:
                              directives.REASON_DIRECTIVE_STEP_OUTCOME_UNKNOWN))
             await self._fail_order(order_id, reason,
                                    refund_attention=attention)
+            # A terminal EXPIRED/FAILED directive without delivery is the
+            # exact silent-cancel defect (P2). A user/admin cancel is already
+            # visible on the panel, so only genuine system failures notify.
+            if state in (directives.STATE_EXPIRED,
+                         directives.STATE_FAILED):
+                await self._notify_task_failure(
+                    order, reason=reason, attention=attention)
             logger.info("[shop] task directive terminal without delivery | "
                         "order=%s | directive=%s | state=%s",
                         order_id, directive.directive_id, state)
@@ -1368,6 +1381,15 @@ class ShopOrderExecuteWorker:
                     if was_directive:
                         await self._fail_order_safe(order.order_id,
                                                     "directive_missing")
+                        # An accepted task that lost its directive is closed
+                        # without a delivery; tell the buyer instead of a
+                        # silent cancel (only once the terminal write landed).
+                        fresh = self._store.get(order.order_id)
+                        if fresh is not None and fresh.status in (
+                                OrderStatus.FAILED, OrderStatus.CANCELLED):
+                            await self._notify_task_failure(
+                                fresh, reason="directive_missing",
+                                attention=fresh.status is OrderStatus.FAILED)
                         settled.append(order.order_id)
                     continue
                 outcome = await self.settle_directive(directive)
@@ -1696,6 +1718,25 @@ class ShopOrderExecuteWorker:
             pass
 
     # --- failure/refund -------------------------------------------------
+    async def _notify_task_failure(self, order: Order, *, reason: str,
+                                   attention: bool = False) -> None:
+        """Tell the buyer an accepted task failed instead of silently closing.
+
+        Best-effort and idempotent at the order level: the terminal transition
+        has already been committed, so a delivery failure here only loses the
+        notice (it never re-runs or refunds anything).
+        """
+        notifier = self._notifier
+        if notifier is None or order is None:
+            return
+        try:
+            await notifier(order, reason=str(reason or ""),
+                           attention=bool(attention))
+        except Exception:      # noqa: BLE001 — notice never breaks settlement
+            logger.warning("[shop] task failure notification failed | "
+                           "order=%s", getattr(order, "order_id", "-"),
+                           exc_info=True)
+
     async def _fail_order_attention_safe(self, order_id: str,
                                          reason: str) -> None:
         """Зафиксировать attention-исход, не роняя его в generic refund.

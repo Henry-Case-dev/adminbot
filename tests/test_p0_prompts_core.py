@@ -193,7 +193,9 @@ def test_factory_fingerprint_and_labels_after_p0_changes():
     # SHOP-AGENTIC merged: expanded shop.task_plan -> pin recomputed.
     # SHOP-SCHEDULE-CALENDAR-01: calendar/weekdays/misfire + chat wall clock
     # and fresh-data rule in shop.task_plan -> pin recomputed.
-    assert pr.FACTORY_SET_SHA256_12 == "7a7ba6baf76c"
+    # PROD-AGENTIC-DELIVERY-01 (2.58.302 live P1/P3): separate-message delivery
+    # and server-clock clock.local/clock.utc refs in shop.task_plan.
+    assert pr.FACTORY_SET_SHA256_12 == "e55b2833e4bf"
     # Пин — литерал (сторожевая функция): он обязан совпадать с фактической
     # печатью набора, иначе будущая неучтённая правка канона пройдёт молча.
     assert pr.FACTORY_SET_SHA256_12 == pr.factory_set_fingerprint()
