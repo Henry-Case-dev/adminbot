@@ -1,0 +1,247 @@
+# SHOP-AGENTIC-EXECUTION-01 — typed refs, participant behavior, gated loop
+
+**Status:** candidate for independent review. Not deployed, not pushed.
+**Branch:** `shop-agentic-execution`
+**Product candidate:** `b178d5c4c7e34e1079d4ed8e61c6b46206e06340`
+**Product tree:** `62bdb46b7ee21b076ed480bb1ad83f02c33c37f3`
+**Prior candidate recovered (unfrozen, no review/evidence):** `c58b0090b`
+**Base for comparison:** `a03c7de9e` (parent of `c58b0090b`, branch point with
+`release-2-58-298`; 2.58.298 code line). No migration added.
+**Contract:** `plans/owner_inputs/2026-12-04-action-runtime-capability-acceptance.md`
+§1–§28; `plans/features/epic-living-personality/design-auction-conflict-calendar.md`.
+
+This unit owns the execution grammar; calendar/misfire/estimate (separate
+`SHOP-SCHEDULE-CALENDAR-01`), auction/claims (v59 `shop_claims`, another
+builder) and DM delivery are explicitly out of this candidate.
+
+---
+
+## 1. Audit of the inherited candidate `c58b0090b`
+
+Implemented and retained (verified by reading and tests):
+
+* additive v54 plan grammar: `deliver`, `tool`, `behavior`, `loop`;
+* whole-value typed `$ref` (`event.*`, `directive.*`, `targets.*`,
+  `steps.<n>.<field>`) validated before any side effect;
+* event facts projected only from the durable event row's integer ids;
+* durable earlier-step results read from `action_directive_steps` so refs
+  survive a restart;
+* `behavior` on the existing `chat_params.overrides` overlay, chat and
+  participant scope, expiry-bound, conflict refusal;
+* `loop` on the existing `tool_loop.chat_with_tools` behind a durable gate
+  (scope stop, directive generation/revision, grant generation, managed-action
+  gate);
+* compiler prompt/grammar + prompt registry pins; bot wiring; participant
+  speaker passed through `DirectChatService`/`prompt_composer`.
+
+Defects found by this audit (fixed in `b178d5c4c`):
+
+1. **L2 writer referenced an undefined `user_id`.** `_l2_write_answer_impl`
+   used `speaker_user_id=(int(user_id) or None)` but had no such name. With
+   the unified composer ON, every real L2 answer raised `NameError`, so a
+   participant overlay could never reach a reply. This is why a real-entrypoint
+   regression test was needed; the inherited suite only exercised
+   `resolve_core_ref` directly.
+2. **Terminated-behavior maintenance query produced invalid SQL.**
+   `'%"action":"%s"%%' % value` raises `ValueError` for the `"` after `%`, so
+   the terminated sweep always failed silently and cancelled/expired/failed/
+   stopped participant overlays were never cleared by maintenance.
+3. **A loop could dispatch a tool the frozen plan did not declare.** The
+   declared list constrained the prompt but not the actual `dispatch`; an
+   injected/hallucinated tool name could expand the plan surface (still under
+   the grant/policy check, but outside the purchased plan). The gated router
+   now refuses undeclared names.
+
+Also added: `list_directives(not_expired_before=...)` so terminated sweeps stop
+revisiting directives whose term has already elapsed (readers ignore those
+overlays anyway).
+
+---
+
+## 2. Requirement → implementation → test mapping
+
+| Contract | Status in this candidate | Implementation | Evidence |
+|---|---|---|---|
+| §2 no hardcoded scenario | Implemented | generic step list; no numeral/count handler anywhere in the diff | `tests/test_shop_agentic_execution.py::test_ten_step_sequence_is_generic_sender_receipts` (real order → store → 10 sends); manual diff review |
+| §3 composition primitives | Partial by design | one-shot/sequence/at/interval/event/repetition/limit/state/cancel; **parallel and explicit branch are not added** (tool_loop is sequential and outside allowed files) | `test_task_one_off_multi_step_delayed_and_addressed_execute`; `test_ten_step_sequence...`; existing `test_managed_directives` restart/chain tests |
+| §4 capability truth | Implemented for this surface | `is_safe_loop_tool` / `safe_loop_tool_names` subtract admin/identity/moderation/external-send classes and source/prompt readback using existing `action_policy` metadata; compiler filters its surface | `test_compiler_tool_allowlist_uses_capability_metadata`; `test_compiler_rejects_privileged_tool_and_unknown_loop_tool` |
+| §5 paid vs normal chat | Wired-only (existing product rule) | behavior/loop only appear when a task plan uses them; no lexical trigger added | compiler tests; diff review |
+| §6 completion conditions | Partial | at / interval / event + `limits.max_runs` / `expires_at`; `behavior.set` requires an end | `test_behavior_set_is_idempotent_and_expires_by_reader`; `test_compiler_accepts_full_event_surface...`; existing `test_unbounded_interval_is_rejected` |
+| §7 long/intense + scale estimate | **Missing here** | separate `SHOP-SCHEDULE-CALENDAR-01`; no hidden cap added | not claimed |
+| §8 calendar time | **Missing here**; event surface expanded | at/interval/event only; no calendar kind, no grid re-anchor in this candidate | `test_every_n_event_runs_only_the_third_with_event_ref`; compiler trigger test |
+| §9 missed runs | Wired-only (base) | existing durable step/event/occurrence semantics; no single hard rule added | existing `test_managed_directives` dedup/restart tests |
+| §10 events | Implemented | `event` kinds + `user_id/chat_id/message_id/reply_to_bot/has_media/media_kind/text_contains/every_n`; integer event projection; transactional dedup | `test_photo_event_feeds_recognize_image_and_reply_refs`; `test_every_n_event_runs_only_the_third_with_event_ref` |
+| §11 addressed delivery | Partial | current chat + confirmed `reply_to` + addressed participant overlay; no DM channel | `test_missing_ref_fails_before_delivery_side_effect`; `test_participant_behavior_never_applies_chat_wide`; existing reply-target tests |
+| §12 periodic fresh data | Wired-only | interval plan + `loop` declares fetch tools; each occurrence re-executes the plan steps | existing `test_task_periodic_and_event_triggers_execute`; `test_history_image_edit_reply_through_generic_loop` |
+| §13 behavior change | Implemented | chat-params overlay, participant key, expiry, conflict, emergency/cancel cleanup, speaker-scoped Core | behavior tests in `test_shop_agentic_execution.py`; `test_participant_overlay_resolves_per_speaker`; `test_soul1_core_composer_integration.py::test_participant_behavior_core_reaches_real_l2_for_that_speaker` |
+| §14 real tool composition | Implemented for declared surface | `$ref` carries real ids/results; tool receipt `message_id`; loop returns text/message id to later steps | `test_tool_receipt_message_id_is_ref_for_later_step`; `test_history_image_edit_reply_through_generic_loop` |
+| §15 execution state / confirmation | Implemented | durable occurrence/revision step rows, durable prior results, durable participant targets; delivery receipt is the proof | `test_loop_final_text_delivered_once_and_not_after_restart`; `test_loop_consumed_step_is_not_replayed_after_restart`; existing order settlement tests |
+| §16 cancel/conflict/emergency | Implemented | loop gate re-checks before every inner dispatch; behavior conflict; maintenance clears cancelled/expired/stopped overlays; no burst | `test_loop_gated_proxy_stops_on_emergency_stop`; `test_loop_gated_proxy_stops_on_directive_cancel`; `test_cancelled_behavior_overlay_cleared_by_terminated_sweep`; `test_behavior_conflict_with_another_active_overlay` |
+| §17 live matrix | **Not run** | no Telegram live send in this unit | honest gap §4 below |
+| §18 robustness | Partial (in-process) | restart between steps, duplicate consume, cancel/emergency mid-run, event dedup | `test_loop_consumed_step_is_not_replayed_after_restart`; existing `test_managed_directives` crash/lease tests |
+| §19 platform limits | Not changed | no invented message/step/tool cap; delivery failure is honest | diff review |
+| §20 agent security | Implemented for new surfaces | declared-tool gate; per-dispatch grant/stop gate; participant target allow-list; `$ref` chat-mismatch refusal | `test_loop_cannot_call_a_tool_the_plan_did_not_declare`; `test_chat_id_ref_never_crosses_chat`; `test_participant_behavior_fails_without_user_scope` |
+| §21 independent unknown scenarios | Reviewer obligation | — | not executed here |
+| §22 live acceptance | **Not run** | no Telegram / production action | honest gap §4 |
+| §23 long-horizon without waiting | **Not run** | separate calendar slice | honest gap §4 |
+| §24 evidence per check | This document | — | — |
+| §25 defect repair loop | Three defects fixed in `b178d5c4c` and re-tested | see §1 | suite counts §3 |
+| §26 no artificial limits | Held | no new token/money/step/instruction quota; `every_n` is user schedule semantics; loop declared set is the plan's own tool surface | diff review |
+| §27 Definition of DONE | **Partial for the epic** | this slice closes its part; calendar/auction/DM/live remain | §4 |
+| §28 ordering | Held | no new epic/executor/scheduler/migration; existing components only | diff review |
+
+---
+
+## 3. Verification performed (exact commands/results)
+
+Environment: Windows, project `.venv` Python 3.12, worktree path. All runs use
+real stores/temp SQLite; only Telegram/LLM edges are fakes in focused tests.
+
+### 3.1 New/changed tests
+
+* `tests/test_shop_agentic_execution.py` — **27 tests**, all pass.
+* `tests/test_shop_personality_task_effects.py` — **36 tests** (35 + new
+  ten-step real-chain test), all pass.
+* `tests/test_soul1_core_composer_integration.py` — **9 tests** (8 + new real
+  L2 participant test), all pass.
+* Focused combined run:
+  `test_shop_agentic_execution + test_shop_personality_task_effects +
+  test_shop_task_delivery_state + test_managed_directives +
+  test_soul1_core_composer_integration` → **124 passed**.
+
+### 3.2 Full shop test set (candidate vs base)
+
+Selection: `tests/test_shop_*.py` (20 files) + `tests/test_managed_directives.py`.
+
+| Tree | Passed | Failed |
+|---|---|---|
+| candidate `b178d5c4c` | **542** | **4** |
+| base `a03c7de9e` | **514** | **4** |
+
+Delta = 28 new tests, zero new failures. The same four tests fail on both:
+
+1. `tests/test_shop_durable.py::test_shop_moderation_grant_union_with_real_action_grants`
+2. `tests/test_shop_union_grants.py::test_union_real_grants_issue_consume_and_execute`
+3. `tests/test_shop_union_grants.py::test_union_emergency_stop_blocks_effect_and_refunds`
+4. `tests/test_shop_union_grants.py::test_union_revoked_grant_blocks_effect_and_refunds`
+
+Base identity was proven in a temporary detached checkout at `a03c7de9e`
+(created with `git worktree add --detach`, run, `git status` clean, removed
+with `git worktree remove`; no base worktree remains).
+
+### 3.3 Prompt/composer surface (candidate vs base)
+
+Selection: `test_p0_prompts_core`, `test_expression_isolation_followup`,
+`test_soul1_core_composer_integration`, `test_soul1_composer_parity_off`,
+`test_soul1_composer_layers`, `test_soul1_direct_prompt_reads`,
+`test_direct_chat_prompts`, `test_prompt_baseline`, `test_prompt_field_audit`,
+`test_prompt_versioning_enforcement`, `test_soul1_registry_completeness`,
+`test_prompts_round1024`.
+
+| Tree | Passed | Failed |
+|---|---|---|
+| candidate | **188** | **5** |
+| base | **187** | **5** |
+
+Same five failures on both (pre-existing prompt-audit/parity/dump drift):
+
+* `test_soul1_composer_parity_off.py::test_p1_l2_writer_detailed_matches_recorded_dump`
+* `test_soul1_composer_parity_off.py::test_off_path_is_default_and_does_not_consult_composer`
+* `test_prompt_field_audit.py::test_every_editable_prompt_has_reachable_surface`
+* `test_prompt_field_audit.py::test_registry_snapshot_counts_are_stable`
+* `test_soul1_registry_completeness.py::test_registry_consumer_pointers_point_at_real_lines`
+
+Delta = 1 new test (the real-L2 participant regression).
+
+### 3.4 Broad direct-chat/L2 surface (candidate vs base)
+
+Two runs over 25 `test_ur_*`, `test_rlr_*`, `test_soul1_*`, `test_evol_*`,
+`test_bgs02`, `test_history_quality`, `test_mca23`, `test_p0_hc`,
+`test_speech_p0`, `test_ui_verbilizer`, `test_add_exp`,
+`test_initiative_speech_layers` files:
+
+* candidate: **363 passed / 5 failed**; base: **363 passed / 5 failed** —
+  identical IDs (`test_add_exp_expression::test_ui_renders_payload_not_raw_codes`
+  and 4 `test_initiative_speech_layers_chat_overrides` cases).
+* first half: candidate/base both **186 passed / 2 failed**
+  (`test_soul1_w5_observer_gates` stub missing `_writer_evidence_capacity`).
+* `tests/test_rlr_acceptance_rows.py::test_r0815_provider_fallback_same_stage_protected_blocks`
+  hangs on both trees under the Windows event loop (pytest timeout); base-identical,
+  excluded from the counts above.
+
+### 3.5 Static
+
+* `python -m compileall -q services bot.py tests/...` → rc 0.
+* `git diff --check` → clean (rc 0).
+
+---
+
+## 4. Honest unverified items
+
+1. **Live Telegram E2E** (§17/§22): not attempted in this unit. The real chat
+   «Тестовая» was not touched; no message was sent. In-process real-store tests
+   cannot prove server delivery, message ids from the Bot API, or live
+   rate-limit behaviour.
+2. **Production behaviour / effective flags**: nothing deployed. Whether the
+   unified composer is ON in production (the overlay reader) is not verified
+   here; if it is OFF, the existing legacy path does not render participant or
+   shop overlays (pre-existing architecture, not introduced by this candidate).
+3. **Calendar schedules, missed-run policy, interval grid anchoring, long-term
+   terms and scale estimate** (§7–§9, §23): explicitly a separate
+   `SHOP-SCHEDULE-CALENDAR-01` slice on the same scheduler; not in this
+   candidate.
+4. **DM / addressed external delivery** (§11 H01–H05): no new channel; only
+   current-chat delivery + reply target + participant style.
+5. **Parallel independent operations and explicit branch step** (§3): not
+   added; `tool_loop` remains sequential and is outside the allowed file set.
+6. **Auction/claims/replacement** (v59): not implemented here; when rebased onto
+   2.58.299 the existing `shop_service_claims`/`shop_replacements` primitives
+   must be used (no re-implementation, no migration in this candidate).
+7. **Real Stars**: no payment was made; free/admin paths only.
+
+---
+
+## 5. Non-blocking follow-ups
+
+* A `loop` step delivers its final text itself; a plan that puts a `loop`
+  before another `deliver` can send two messages. The compiler prompt states
+  the loop self-delivers, so this is a planner-prompt refinement, not a
+  runtime defect. No hidden suppression was added.
+* The terminated sweep still revisits unexpired, already-cleared directives
+  until their declared term ends (idempotent no-op, bounded by the term). A
+  processed marker is optional future work.
+* `not_expired_before` uses the directive term; a step-level expiry shorter
+  than the directive term may keep the row in the sweep until the directive
+  expires (readers already ignore the overlay).
+* `tool` steps created directly through `create_directive` are not filtered by
+  `is_safe_loop_tool` at validation; the compiler filters its own surface and
+  runtime policy/grant still authorizes each dispatch. This is existing
+  behaviour, unchanged.
+* No artificial instruction/step quota was introduced; `every_n`, tool lists
+  and `max_runs` remain user/plan terms.
+
+---
+
+## 6. Files changed by this candidate (relative to `c58b0090b` recovery)
+
+Product fix commit `b178d5c4c`:
+
+* `services/direct_chat_service.py` (+4/−2): optional `speaker_user_id` on the
+  real L2 writer; passes the turn speaker; removes the undefined-name bug.
+* `services/managed_directives.py` (+16/−3): declared-tool gate in the loop
+  proxy; `list_directives(not_expired_before=...)`; fixes the `LIKE` SQL.
+* `services/shop_personality_effect.py` (+2/−1): pass the current instant to
+  the terminated sweep.
+* `tests/test_shop_agentic_execution.py` (+82): declared-tool confinement,
+  terminated sweep filter, cancelled participant overlay cleanup.
+* `tests/test_shop_personality_task_effects.py` (+34): generic ten-step
+  sequence through the real order/store/directive chain.
+* `tests/test_soul1_core_composer_integration.py` (+40): real L2 participant
+  Core selection and non-leak to another speaker.
+
+Inherited candidate `c58b0090b` (unchanged by this audit): `bot.py`,
+`services/shop_task_plan.py`, `services/shop_task_effect.py`,
+`services/prompt_composer.py`, `services/prompt_registry.py`,
+`services/shop_personality_session.py`, `services/managed_directives.py`
+($ref/behavior/loop), `tests/test_shop_agentic_execution.py` base, plus two
+existing prompt-pin test comments.
