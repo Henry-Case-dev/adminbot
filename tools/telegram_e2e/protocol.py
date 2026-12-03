@@ -43,6 +43,7 @@ SEND = "send"
 REPLY = "reply"
 CLICK = "click"
 VOTE = "vote"
+RETRACT = "retract"
 MESSAGES = "messages"
 WAIT = "wait"
 DELIVERY = "delivery"
@@ -59,7 +60,7 @@ ARTIFACTS_CLEANUP = "artifacts_cleanup"
 
 OPS: frozenset[str] = frozenset({
     STATUS, PING, AUTH_STATUS, LOGIN, DIAGNOSE,
-    SEND, REPLY, CLICK, VOTE, MESSAGES, WAIT, DELIVERY, MEMBER_STATE,
+    SEND, REPLY, CLICK, VOTE, RETRACT, MESSAGES, WAIT, DELIVERY, MEMBER_STATE,
     SCREENSHOT, NAVIGATE, SCENARIO, CLEANUP, UPLOAD,
     LOCK_ACQUIRE, LOCK_RELEASE, LOCK_STATUS, ARTIFACTS_CLEANUP,
 })
@@ -67,12 +68,12 @@ OPS: frozenset[str] = frozenset({
 # Operations that change Telegram state.  They need the canonical-chat guard
 # and the exclusive scenario gate.  ``scenario`` is a multi-step mutating flow.
 MUTATING_OPS: frozenset[str] = frozenset({
-    SEND, REPLY, CLICK, VOTE, SCENARIO, CLEANUP,
+    SEND, REPLY, CLICK, VOTE, RETRACT, SCENARIO, CLEANUP,
 })
 
 # Mutating operations whose automatic retry after a reconnect is unsafe unless
 # the gateway verified the actual state.  ``send``/``reply`` are retried only
-# with a duplicate check; click/vote/scenario/cleanup are never retried.
+# with a duplicate check; click/vote/retract/scenario/cleanup are never retried.
 RETRY_VERIFIED_OPS: frozenset[str] = frozenset({SEND, REPLY})
 
 READ_ONLY_OPS: frozenset[str] = OPS - MUTATING_OPS - {
@@ -475,6 +476,13 @@ def validate_args(op: str, args: dict[str, Any] | None) -> dict[str, Any]:
                 button_text, "button_text", maximum=256
             )
         return normalized
+    if op == RETRACT:
+        _reject_unknown(payload, {"message_id"})
+        return {
+            "message_id": _int(
+                payload.get("message_id"), "message_id", minimum=1
+            ),
+        }
     if op == VOTE:
         _reject_unknown(payload, {"message_id", "options"})
         options = payload.get("options")

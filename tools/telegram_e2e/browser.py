@@ -1174,11 +1174,50 @@ class BrowserRunner:
             )
         result = outcome.as_dict()
         result["message_id"] = int(message_id)
-        result["voted"] = bool(result.get("verified"))
+        result["voted"] = bool(result.get("verified")) and not bool(
+            result.get("retracted")
+        )
+        result["changed"] = bool(result.get("changed"))
         if not result["voted"]:
             raise BrowserUiError(
                 "the poll vote was submitted but no registration is visible "
                 f"(evidence={result.get('evidence')}); not claiming a vote"
+            )
+        return result
+
+    async def retract_vote(self, message_id: int) -> dict[str, Any]:
+        """Remove the account's vote in a real poll and report verification."""
+        if int(message_id) <= 0:
+            raise ValueError("message id must be positive")
+        record = await self.get_message(message_id)
+        if record is None:
+            raise ScenarioError("message not found for poll retraction")
+        method = getattr(self.page, "retract_vote", None)
+        if method is None:
+            raise BrowserUiError(
+                "poll retraction is not supported by this browser adapter"
+            )
+        await self._preflight()
+        outcome = await self._guard(
+            "retract", method(int(message_id))
+        )
+        if not hasattr(outcome, "as_dict"):
+            raise BrowserUiError(
+                "the browser adapter returned no verified poll outcome; "
+                "not claiming a retraction"
+            )
+        result = outcome.as_dict()
+        result["message_id"] = int(message_id)
+        result["retracted"] = bool(result.get("retracted"))
+        if not result.get("verified"):
+            raise BrowserUiError(
+                "the poll retraction was requested but no change is visible "
+                f"(evidence={result.get('evidence')}); not claiming a retraction"
+            )
+        if not result["retracted"] and result.get("evidence") != "no_vote":
+            raise BrowserUiError(
+                "the browser adapter did not confirm a vote removal; "
+                "not claiming a retraction"
             )
         return result
 

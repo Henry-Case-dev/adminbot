@@ -196,6 +196,15 @@ class FakeWebPage:
             evidence="voter_avatar",
         )
 
+    async def retract_vote(self, message_id: int) -> "PollVoteOutcome":
+        self.calls.append(("retract", message_id))
+        return PollVoteOutcome(
+            selected=[],
+            verified=True,
+            evidence="chosen_checkbox",
+            retracted=True,
+        )
+
     async def delete_messages(self, ids) -> "DeleteOutcome":
         self.calls.append(("delete", tuple(ids)))
         wanted = set(ids)
@@ -823,7 +832,11 @@ async def test_browser_vote_poll_delegates_and_validates():
         "submitted": True,
         "verified": True,
         "voted": True,
+        "changed": False,
         "evidence": "voter_avatar",
+        "previous_options": [],
+        "retracted": False,
+        "revote_allowed": None,
     }
     assert ("vote", 20, (0, 2)) in page.calls
 
@@ -833,6 +846,52 @@ async def test_browser_vote_poll_delegates_and_validates():
         await runner.vote_poll(20, [1, 1])
     with pytest.raises(ScenarioError):
         await runner.vote_poll(999, [0])
+
+
+@pytest.mark.asyncio
+async def test_browser_retract_vote_delegates_and_reports_the_removal():
+    page = FakeWebPage(messages=[
+        {"id": 20, "own": False, "text": "poll", "media": "text", "buttons": 0},
+    ])
+    runner = await _open_runner(page)
+    result = await runner.retract_vote(20)
+    assert result == {
+        "message_id": 20,
+        "options": [],
+        "submitted": False,
+        "verified": True,
+        "retracted": True,
+        "evidence": "chosen_checkbox",
+        "previous_options": [],
+        "changed": False,
+        "revote_allowed": None,
+    }
+    assert ("retract", 20) in page.calls
+
+    with pytest.raises(ValueError):
+        await runner.retract_vote(0)
+    with pytest.raises(ScenarioError):
+        await runner.retract_vote(999)
+
+
+@pytest.mark.asyncio
+async def test_browser_retract_vote_refuses_to_claim_an_unverified_removal():
+    class UnverifiedRetractPage(FakeWebPage):
+        async def retract_vote(self, message_id):
+            self.calls.append(("retract", message_id))
+            return PollVoteOutcome(
+                selected=[],
+                verified=False,
+                evidence="none",
+            )
+
+    page = UnverifiedRetractPage(messages=[
+        {"id": 20, "own": False, "text": "poll", "media": "text", "buttons": 0},
+    ])
+    runner = await _open_runner(page)
+    with pytest.raises(BrowserUiError) as excinfo:
+        await runner.retract_vote(20)
+    assert "not claiming a retraction" in str(excinfo.value)
 
 
 @pytest.mark.asyncio

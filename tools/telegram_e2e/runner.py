@@ -505,6 +505,17 @@ class TelegramRunner:
                 )
         return encoded
 
+    async def retract_vote(self, message_id: int) -> dict[str, Any]:
+        """Retraction is only implemented by the Telegram Web browser runner.
+
+        The MTProto transport is retired (there is no login path); fail as a
+        typed bad request instead of an AttributeError if an old caller still
+        asks this gateway for a poll retraction.
+        """
+        raise ScenarioError(
+            "poll retraction requires the Telegram Web browser runner"
+        )
+
     async def vote_poll(
         self,
         message_id: int,
@@ -834,6 +845,7 @@ ACTIONS = frozenset({
     "edit_message",
     "click_inline_button",
     "vote_poll",
+    "retract_vote",
     "wait_for_message",
     "get_messages",
     "delete_own_messages",

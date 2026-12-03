@@ -315,6 +315,21 @@ def test_protocol_rejects_chat_targets_and_bad_send_args():
             "kind": "text", "text": "x", "reply_to": 0}})
 
 
+def test_protocol_validates_retract_args():
+    request = parse_request({"op": "retract", "args": {"message_id": 7}})
+    assert request.op == "retract"
+    assert request.args == {"message_id": 7}
+    with pytest.raises(Exception):
+        parse_request({"op": "retract", "args": {}})
+    with pytest.raises(Exception):
+        parse_request({
+            "op": "retract",
+            "args": {"message_id": 7, "options": [0]},
+        })
+    with pytest.raises(Exception):
+        parse_request({"op": "retract", "args": {"message_id": 0}})
+
+
 def test_protocol_request_roundtrip_keeps_envelope():
     request = parse_request({
         "op": "wait",
@@ -758,6 +773,11 @@ def test_cli_builds_operations():
     op, payload = cli.build_operation(args)
     assert op == "reply"
     assert payload == {"kind": "text", "text": "ok", "message_id": 5}
+
+    args = parser.parse_args(["retract", "--message-id", "7"])
+    op, payload = cli.build_operation(args)
+    assert op == "retract"
+    assert payload == {"message_id": 7}
 
     args = parser.parse_args(["lock", "acquire", "--ttl", "60"])
     op, payload = cli.build_operation(args)

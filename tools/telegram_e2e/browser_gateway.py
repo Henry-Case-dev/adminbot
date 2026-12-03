@@ -131,6 +131,7 @@ from tools.telegram_e2e.errors import (
     ForbiddenAction,
     ForbiddenNavigation,
     GatewayBusy,
+    PollRevoteNotAllowed,
     ProtocolError,
     SafetyError,
     ScenarioError,
@@ -164,6 +165,7 @@ from tools.telegram_e2e.protocol import (
     PING,
     PROTOCOL_VERSION,
     REPLY,
+    RETRACT,
     SAFETY_ERROR,
     SCENARIO,
     SCREENSHOT,
@@ -203,7 +205,7 @@ CHAT_SURFACE_POLL_S = 0.1
 # ``navigate`` are retired: there is no generic navigation and no login flow.
 ALLOWED_OPS: frozenset[str] = frozenset({
     STATUS, PING, AUTH_STATUS, DIAGNOSE,
-    SEND, REPLY, UPLOAD, CLICK, VOTE, MESSAGES, WAIT, DELIVERY,
+    SEND, REPLY, UPLOAD, CLICK, VOTE, RETRACT, MESSAGES, WAIT, DELIVERY,
     MEMBER_STATE, SCREENSHOT, SCENARIO, CLEANUP,
     LOCK_ACQUIRE, LOCK_RELEASE, LOCK_STATUS, ARTIFACTS_CLEANUP,
 })
@@ -894,6 +896,8 @@ class BrowserRuntime:
             return await self._click(args)
         if op == VOTE:
             return await self._vote(args)
+        if op == RETRACT:
+            return await self._retract(args)
         if op == SCENARIO:
             return await self._scenario(args)
         if op == CLEANUP:
@@ -1021,6 +1025,10 @@ class BrowserRuntime:
     async def _vote(self, args: dict[str, Any]) -> Any:
         runner, _ = await self._ensure_ready(require_identity=True)
         return await runner.vote_poll(args["message_id"], args["options"])
+
+    async def _retract(self, args: dict[str, Any]) -> Any:
+        runner, _ = await self._ensure_ready(require_identity=True)
+        return await runner.retract_vote(args["message_id"])
 
     async def _scenario(self, args: dict[str, Any]) -> Any:
         spec = args["spec"]
@@ -1308,6 +1316,13 @@ def map_error(exc: BaseException, op: str | None = None) -> tuple[
             "the browser did not respond in time; this is not a logout",
             True,
             {"reason": failure.reason, "detail": failure.detail},
+        )
+    if isinstance(exc, PollRevoteNotAllowed):
+        return (
+            UI_AUTOMATION_CODE,
+            str(exc),
+            False,
+            {"reason": exc.reason, "detail": exc.reason},
         )
     if isinstance(exc, BrowserUiError):
         return (

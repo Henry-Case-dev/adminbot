@@ -88,6 +88,7 @@ from tools.telegram_e2e.protocol import (
     PROTOCOL_VERSION,
     RATE_LIMITED,
     REPLY,
+    RETRACT,
     RETRY_VERIFIED_OPS,
     SAFETY_ERROR,
     SCENARIO,
@@ -825,6 +826,10 @@ class GatewayService:
                 lambda runner: runner.vote_poll(
                     args["message_id"], args["options"]
                 )
+            )
+        if op == RETRACT:
+            return await self._dispatch_nonretryable(
+                lambda runner: runner.retract_vote(args["message_id"])
             )
         if op == MESSAGES:
             return await self._dispatch_messages(args)

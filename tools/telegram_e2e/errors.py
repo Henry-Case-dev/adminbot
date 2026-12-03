@@ -126,6 +126,18 @@ class BrowserUiError(TelegramE2EError):
     """The expected Telegram Web control was absent (fail-closed, no guessing)."""
 
 
+class PollRevoteNotAllowed(BrowserUiError):
+    """The poll does not offer retracting or changing the current vote.
+
+    Telegram Web only renders ``Retract Vote`` in the poll context menu when
+    the poll allows revoting; a closed poll or a no-revote poll has no such
+    control.  The runner reports a typed refusal instead of clicking a
+    disabled option area and claiming a change.
+    """
+
+    reason = "revote_not_allowed"
+
+
 class BrowserProfileMissing(BrowserAuthError):
     """No durable browser profile exists yet; the one-time sign-in is not done.
 

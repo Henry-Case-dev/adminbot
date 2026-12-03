@@ -14,6 +14,7 @@ Examples::
     python -m tools.telegram_e2e.gateway_cli reply --message-id 123 --text "ok"
     python -m tools.telegram_e2e.gateway_cli click --message-id 456 --text "OK"
     python -m tools.telegram_e2e.gateway_cli vote --message-id 789 --option 0
+    python -m tools.telegram_e2e.gateway_cli retract --message-id 789
     python -m tools.telegram_e2e.gateway_cli wait --query "готово" --seconds 120
     python -m tools.telegram_e2e.gateway_cli cleanup --last 5
     python -m tools.telegram_e2e.gateway_cli lock acquire --ttl 180
@@ -57,6 +58,7 @@ from tools.telegram_e2e.protocol import (
     PING,
     RATE_LIMITED,
     REPLY,
+    RETRACT,
     SAFETY_ERROR,
     SCENARIO,
     SCREENSHOT,
@@ -154,6 +156,9 @@ def _build_parser() -> argparse.ArgumentParser:
     vote = sub.add_parser("vote")
     vote.add_argument("--message-id", type=int, required=True)
     vote.add_argument("--option", type=int, action="append", default=[])
+
+    retract = sub.add_parser("retract")
+    retract.add_argument("--message-id", type=int, required=True)
 
     messages = sub.add_parser("messages")
     messages.add_argument("--limit", type=int, default=20)
@@ -288,6 +293,8 @@ def build_operation(args: argparse.Namespace) -> tuple[str, dict[str, Any]]:
             "message_id": args.message_id,
             "options": args.option,
         }
+    if command == "retract":
+        return RETRACT, {"message_id": args.message_id}
     if command == "messages":
         payload: dict[str, Any] = {"limit": args.limit}
         if args.ids:

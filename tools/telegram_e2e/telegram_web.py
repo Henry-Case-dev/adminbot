@@ -26,7 +26,11 @@ from config.test_environment import (
 from tools.telegram_e2e.browser_auth import PROFILE_UNKNOWN, PageState
 from tools.telegram_e2e.browser_guards import assert_allowed_navigation
 from tools.telegram_e2e.browser_identity import IDENTITY_JS
-from tools.telegram_e2e.errors import BrowserUiError, BrowserUnavailable
+from tools.telegram_e2e.errors import (
+    BrowserUiError,
+    BrowserUnavailable,
+    PollRevoteNotAllowed,
+)
 
 WEB_ORIGIN = "https://web.telegram.org"
 
@@ -175,6 +179,24 @@ POLL_VOTER_SELECTORS: tuple[str, ...] = (
     "[class*='avatarGroup'] [data-peer-id]",
     "[class*='pollVoters'] [data-peer-id]",
 )
+
+# A poll the account already voted in renders result bars instead of a
+# clickable option area (``_pointerDisabled_``): the option is still in the
+# DOM, but clicking it is refused by the UI and cannot register a change.  The
+# supported control is the message context menu's ``Retract Vote`` item, which
+# Web K only offers when the poll allows revoting.  The chosen option itself is
+# marked with a ``chosenCheckbox``/``checked`` modifier.
+POLL_SELECTED_SELECTORS: tuple[str, ...] = (
+    "[class*='chosenCheckbox']",
+    "[class*='chosen']",
+)
+
+POLL_RETRACT_MENU_TEXT = re.compile(
+    r"^\s*(retract vote|отменить голос|отозвать голос)\s*$",
+    re.IGNORECASE,
+)
+
+POLL_MENU_TIMEOUT_MS = 2500
 
 # A bot callback answer with ``show_alert`` opens a one-button confirmation
 # popup that blocks the composer until it is acknowledged.  Only that exact
@@ -347,12 +369,21 @@ class DeleteOutcome:
 
 @dataclass
 class PollVoteOutcome:
-    """Result of selecting poll options, with the registration evidence."""
+    """Result of selecting, changing or retracting a poll vote.
+
+    ``selected`` is the option id set the DOM actually shows as chosen after
+    the operation.  ``previous`` is the state observed before it, so a caller
+    can tell a fresh vote from a change.  ``retracted`` marks a removal.
+    """
 
     selected: list[int] = field(default_factory=list)
     submitted: bool = False
     verified: bool = False
     evidence: str = "none"
+    previous: list[int] = field(default_factory=list)
+    changed: bool = False
+    retracted: bool = False
+    revote: bool | None = None
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -360,6 +391,10 @@ class PollVoteOutcome:
             "submitted": bool(self.submitted),
             "verified": bool(self.verified),
             "evidence": self.evidence,
+            "previous_options": list(self.previous),
+            "changed": bool(self.changed),
+            "retracted": bool(self.retracted),
+            "revote_allowed": self.revote,
         }
 
 
@@ -1091,14 +1126,19 @@ class TelegramWebPage:
     async def vote_poll(
         self, message_id: int, indexes: Sequence[int]
     ) -> PollVoteOutcome:
-        """Vote in a real Telegram Web poll and verify the vote registered.
+        """Vote in a real Telegram Web poll, changing an existing vote if needed.
 
-        Current Web K renders each option as ``[data-poll-option-idx="N"]``;
-        selecting options only marks them and the vote is sent by the footer
-        ``Vote`` control.  The old path clicked class-name guesses and never
-        submitted, so a live poll reported "has no poll option".  Registration
-        is proven by the voter avatar carrying the signed-in account id or by
-        an option gaining a count/percentage it did not have before.
+        Current Web K renders each option as ``[data-poll-option-idx="N"]`` and
+        sends a single-choice vote when the option area is clicked; a
+        multi-choice poll additionally renders a footer ``Vote`` control.
+
+        Once the account has voted, Web K replaces the clickable option area
+        with result bars (``_pointerDisabled_``), so clicking another option
+        cannot change the vote.  The supported control is the message context
+        menu's ``Retract Vote`` item, offered only when the poll allows
+        revoting; the runner retracts first and then votes the new option.
+        The result is verified from the rendered poll state (chosen option
+        marks, and the signed-in account's avatar for a visible-voters poll).
         """
         node = self._page.locator(self._message_selector(message_id)).first
         try:
@@ -1107,11 +1147,30 @@ class TelegramWebPage:
             raise BrowserUiError(
                 f"message {message_id} is not visible for poll voting"
             ) from exc
-        before: dict[int, str] = {}
-        selected: list[int] = []
+        own_id = await self._own_user_id()
         # A poll the account already voted in shows its avatar before this
         # call; that pre-existing mark cannot prove the new vote registered.
         voters_before = await self._poll_voter_ids(node)
+        previous = await self._poll_selected_indexes(node)
+        already_voted = bool(previous) or (
+            own_id is not None and own_id in voters_before
+        )
+        changed = False
+        if already_voted:
+            wanted = {int(value) for value in indexes}
+            if previous and wanted == set(previous):
+                return PollVoteOutcome(
+                    selected=sorted(previous),
+                    verified=True,
+                    evidence="already_voted",
+                    previous=sorted(previous),
+                )
+            await self._retract_existing_vote(node, own_id)
+            changed = True
+            # The retracted avatar/count must not be reused as evidence.
+            voters_before = set()
+        before: dict[int, str] = {}
+        selected: list[int] = []
         for index in indexes:
             option = await self._poll_option(node, message_id, int(index))
             before[int(index)] = await self._element_text(option)
@@ -1136,15 +1195,278 @@ class TelegramWebPage:
                 raise BrowserUiError(
                     "poll vote button could not be clicked"
                 ) from exc
-        verified, evidence = await self._await_vote_registered(
-            node, message_id, before, voters_before
+        verified, evidence = await self._await_poll_selection(
+            node, set(selected), own_id
         )
+        if not verified:
+            verified, evidence = await self._await_vote_registered(
+                node, message_id, before, voters_before
+            )
         return PollVoteOutcome(
             selected=selected,
             submitted=submitted or verified,
             verified=verified,
             evidence=evidence,
+            previous=sorted(previous),
+            changed=changed,
+            revote=True if changed else None,
         )
+
+    async def retract_vote(self, message_id: int) -> PollVoteOutcome:
+        """Remove the account's current vote through the poll context menu.
+
+        No current vote is an idempotent no-op (``evidence="no_vote"``).  A
+        poll that does not offer ``Retract Vote`` raises
+        :class:`PollRevoteNotAllowed` instead of pretending the vote was
+        removed; the removal itself is verified against the rendered poll.
+        """
+        node = self._page.locator(self._message_selector(message_id)).first
+        try:
+            await node.wait_for(state="visible", timeout=self._timeout_ms)
+        except Exception as exc:
+            raise BrowserUiError(
+                f"message {message_id} is not visible for poll retraction"
+            ) from exc
+        options = node.locator("[data-poll-option-idx]")
+        try:
+            has_options = await options.count() > 0
+        except Exception:
+            has_options = False
+        if not has_options:
+            raise BrowserUiError(
+                f"message {message_id} has no poll options to retract"
+            )
+        own_id = await self._own_user_id()
+        previous = await self._poll_selected_indexes(node)
+        voters = await self._poll_voter_ids(node)
+        if not previous and (own_id is None or own_id not in voters):
+            return PollVoteOutcome(verified=True, evidence="no_vote")
+        await self._retract_existing_vote(node, own_id)
+        return PollVoteOutcome(
+            selected=[],
+            verified=True,
+            evidence="chosen_checkbox" if previous else "voter_avatar",
+            previous=sorted(previous),
+            retracted=True,
+            revote=True,
+        )
+
+    async def _retract_existing_vote(
+        self, node: Any, own_id: int | None
+    ) -> None:
+        """Open the poll context menu, click ``Retract Vote`` and verify it."""
+        await self._open_poll_context_menu(node)
+        item, menu_seen = await self._poll_menu_item(
+            POLL_RETRACT_MENU_TEXT
+        )
+        if item is None:
+            if menu_seen:
+                await self._dismiss_context_menu()
+                raise PollRevoteNotAllowed(
+                    "the poll does not offer Retract Vote; changing or "
+                    "retracting this vote is not allowed"
+                )
+            raise BrowserUiError(
+                "message context menu could not be opened for poll retraction"
+            )
+        try:
+            await item.click(timeout=UI_CONTROL_TIMEOUT_MS)
+        except Exception as exc:
+            raise BrowserUiError(
+                "poll Retract Vote menu item could not be clicked"
+            ) from exc
+        if not await self._await_vote_retracted(node, own_id):
+            raise BrowserUiError(
+                "poll Retract Vote was clicked but the poll still shows a vote"
+            )
+
+    async def _open_poll_context_menu(self, node: Any) -> None:
+        """Open the message context menu; fall back to a DOM contextmenu event.
+
+        Telegram Web K's ``chat.contextMenu`` listens for the real contextmenu
+        event.  A Playwright right-click is the primary path; if the click is
+        refused by an overlay, dispatching the same event at the bubble header
+        is the deterministic equivalent (still handled by the app's menu).
+        """
+        target = node.locator(".message")
+        try:
+            if await target.count() == 0:
+                target = node
+            else:
+                target = target.first
+        except Exception:
+            target = node
+        timeout = max(1, min(self._timeout_ms, UI_CONTROL_TIMEOUT_MS))
+        try:
+            await target.click(
+                button="right",
+                position={"x": 40, "y": 24},
+                timeout=timeout,
+            )
+            return
+        except Exception:
+            pass
+        try:
+            await target.dispatch_event(
+                "contextmenu",
+                {
+                    "bubbles": True,
+                    "cancelable": True,
+                    "button": 2,
+                    "buttons": 2,
+                    "clientX": 40,
+                    "clientY": 24,
+                },
+            )
+        except Exception as exc:
+            raise BrowserUiError(
+                "message context menu could not be opened for poll retraction"
+            ) from exc
+
+    async def _poll_menu_item(
+        self, pattern: re.Pattern[str]
+    ) -> tuple[Any | None, bool]:
+        """Bounded wait for one poll menu item, reporting if a menu appeared."""
+        timeout = max(1, min(self._timeout_ms, POLL_MENU_TIMEOUT_MS))
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + timeout / 1000.0
+        menu_seen = False
+        while True:
+            item = await self._find_menu_item(pattern)
+            if item is not None:
+                return item, True
+            if not menu_seen:
+                menu_seen = await self._any_visible_menu_item()
+            remaining = deadline - loop.time()
+            if remaining <= 0:
+                return None, menu_seen
+            await asyncio.sleep(min(UI_POLL_INTERVAL_S, remaining))
+
+    async def _any_visible_menu_item(self) -> bool:
+        for selector in MENU_ITEM_SELECTORS:
+            locator = self._page.locator(selector)
+            try:
+                count = await locator.count()
+            except Exception:
+                continue
+            for index in range(min(count, 20)):
+                try:
+                    if await locator.nth(index).is_visible():
+                        return True
+                except Exception:
+                    continue
+        return False
+
+    async def _dismiss_context_menu(self) -> None:
+        keyboard = getattr(self._page, "keyboard", None)
+        if keyboard is None:
+            return
+        try:
+            await keyboard.press("Escape")
+            await asyncio.sleep(UI_POLL_INTERVAL_S)
+        except Exception:
+            return
+
+    async def _poll_selected_indexes(self, node: Any) -> set[int]:
+        """Return the option ids the poll DOM marks as chosen."""
+        for selector in POLL_SELECTED_SELECTORS:
+            options = node.locator("[data-poll-option-idx]")
+            try:
+                count = await options.count()
+            except Exception:
+                continue
+            chosen: set[int] = set()
+            for position in range(min(count, 30)):
+                option = options.nth(position)
+                try:
+                    raw = await option.get_attribute(
+                        "data-poll-option-idx"
+                    )
+                    index = int(str(raw))
+                    if index < 0:
+                        continue
+                    marks = option.locator(selector)
+                    if await marks.count() == 0:
+                        continue
+                    if not await marks.first.is_visible():
+                        continue
+                except (TypeError, ValueError):
+                    continue
+                except Exception:
+                    continue
+                chosen.add(index)
+            if chosen:
+                return chosen
+        return set()
+
+    async def _poll_own_option_ids(
+        self, node: Any, own_id: int
+    ) -> set[int]:
+        """Option ids whose voter avatars include the signed-in account."""
+        options = node.locator("[data-poll-option-idx]")
+        try:
+            count = await options.count()
+        except Exception:
+            return set()
+        marked: set[int] = set()
+        for position in range(min(count, 30)):
+            option = options.nth(position)
+            try:
+                raw = await option.get_attribute("data-poll-option-idx")
+                index = int(str(raw))
+                avatars = option.locator("[data-peer-id]")
+                total = await avatars.count()
+                for position in range(min(total, 30)):
+                    peer = await avatars.nth(position).get_attribute(
+                        "data-peer-id"
+                    )
+                    if int(str(peer)) == int(own_id):
+                        marked.add(index)
+                        break
+            except (TypeError, ValueError):
+                continue
+            except Exception:
+                continue
+        return marked
+
+    async def _await_poll_selection(
+        self, node: Any, wanted: set[int], own_id: int | None
+    ) -> tuple[bool, str]:
+        """Wait (bounded) until the rendered poll shows exactly ``wanted``."""
+        timeout = max(1, int(min(self._timeout_ms, DELETE_VERIFY_TIMEOUT_MS)))
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + timeout / 1000.0
+        while True:
+            if await self._poll_selected_indexes(node) == wanted:
+                return True, "chosen_checkbox"
+            if own_id is not None:
+                marked = await self._poll_own_option_ids(node, own_id)
+                if marked and marked == wanted:
+                    return True, "voter_avatar"
+            remaining = deadline - loop.time()
+            if remaining <= 0:
+                return False, "none"
+            await asyncio.sleep(min(UI_POLL_INTERVAL_S, remaining))
+
+    async def _await_vote_retracted(
+        self, node: Any, own_id: int | None
+    ) -> bool:
+        """Wait (bounded) until no chosen option and no own avatar remain."""
+        timeout = max(1, int(min(self._timeout_ms, DELETE_VERIFY_TIMEOUT_MS)))
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + timeout / 1000.0
+        while True:
+            chosen = await self._poll_selected_indexes(node)
+            own_marked = (
+                own_id is not None
+                and bool(await self._poll_own_option_ids(node, own_id))
+            )
+            if not chosen and not own_marked:
+                return True
+            remaining = deadline - loop.time()
+            if remaining <= 0:
+                return False
+            await asyncio.sleep(min(UI_POLL_INTERVAL_S, remaining))
 
     async def _poll_option(
         self, node: Any, message_id: int, index: int

@@ -225,6 +225,7 @@ python -m tools.telegram_e2e.gateway_cli --mode local send --photo shot.png --ca
 python -m tools.telegram_e2e.gateway_cli --mode local reply --message-id 123 --text "ok"
 python -m tools.telegram_e2e.gateway_cli --mode local click --message-id 456 --text "Подтвердить"
 python -m tools.telegram_e2e.gateway_cli --mode local vote --message-id 789 --option 0
+python -m tools.telegram_e2e.gateway_cli --mode local retract --message-id 789
 python -m tools.telegram_e2e.gateway_cli --mode local messages --limit 20
 python -m tools.telegram_e2e.gateway_cli --mode local wait --query "готово" --seconds 120
 python -m tools.telegram_e2e.gateway_cli --mode local scenario --file scenario.json
@@ -255,9 +256,20 @@ works from the chat list as well as from the open chat, and reported ids are
 the Bot API/server ids (Web K virtual `2**32 + id` mids are normalized).
 
 `vote` selects the real poll option (`[data-poll-option-idx]`), presses the
-poll's `Vote` control and verifies registration (voter avatar for the signed-in
-account or a newly shown option count). An unconfirmed registration is a typed
-`ui_automation_error`, not a success.
+poll's `Vote` control and verifies the rendered poll state (the chosen option
+mark, or the signed-in account's avatar for a visible-voters poll). An
+unconfirmed registration is a typed `ui_automation_error`, not a success.
+
+Once a vote exists Web K replaces the clickable option area with result bars, so
+another option cannot simply be clicked. For a poll that allows revoting the
+runner opens the message context menu, uses `Retract Vote`, submits the new
+option and verifies that the old option is unselected and the new one is
+chosen; the result reports `changed`, `previous_options` and the option ids
+actually recorded. A poll without revoting (or a closed poll) is refused with
+`ui_automation_error` details `reason=revote_not_allowed`; it never pretends the
+vote changed. `retract --message-id N` removes the current vote the same way and
+reports `retracted`; a poll with no current vote is an idempotent
+`evidence=no_vote` success.
 
 A bot callback answer with `show_alert` opens a one-button confirmation popup
 that blocks the composer. `click` dismisses exactly that popup (one `OK`/`ОК`
@@ -286,7 +298,7 @@ Code, not documentation, enforces:
   the gateway IPC and agents never receive a CDP endpoint or prompt; they keep
   using the same allowlisted `gateway_cli` operations;
 - operation allowlist: `status`, `auth_status`, `diagnose`, `send`, `reply`,
-  `click`, `vote`, `messages`, `wait`, `delivery`, `member_state`,
+  `click`, `vote`, `retract`, `messages`, `wait`, `delivery`, `member_state`,
   `screenshot`, `scenario`, `cleanup` (+ the lock/artifact maintenance ops);
 - `upload` is the staged-media path behind `send --photo/--album`; servers
   reject any file outside the runner uploads directory;
@@ -343,9 +355,9 @@ to "fix" it.
   a fallback browser.
 - Operations are serialized. Scenario ownership is a TTL lock; stale locks
   disappear with TTL/process death. There is no automatic retry of
-  `send`/`reply`/`click`/`vote`/`scenario`/`cleanup`; an unknown outcome must be
-  checked with `messages`/`delivery` before retrying, so a duplicate send or
-  purchase cannot be created silently.
+  `send`/`reply`/`click`/`vote`/`retract`/`scenario`/`cleanup`; an unknown
+  outcome must be checked with `messages`/`delivery` before retrying, so a
+  duplicate send or purchase cannot be created silently.
 
 ## 6. Telethon retirement
 

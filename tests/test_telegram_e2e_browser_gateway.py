@@ -86,6 +86,7 @@ from tools.telegram_e2e.errors import (
     BrowserUiError,
     BrowserUnavailable,
     ForbiddenAction,
+    PollRevoteNotAllowed,
     ForbiddenNavigation,
     GatewayUnavailable,
     SafetyError,
@@ -115,6 +116,7 @@ from tools.telegram_e2e.telegram_web import (
     MEDIA_CONFIRM_SELECTORS,
     MEDIA_EDITOR_SELECTORS,
     MENU_ITEM_SELECTORS,
+    POLL_SELECTED_SELECTORS,
     POLL_SUBMIT_SELECTORS,
     TelegramWebPage,
 )
@@ -278,6 +280,10 @@ class FakeRunner:
     async def vote_poll(self, message_id, options):
         self.calls.append(("vote", message_id, tuple(options)))
         return {"message_id": message_id, "options": list(options), "voted": True}
+
+    async def retract_vote(self, message_id):
+        self.calls.append(("retract", message_id))
+        return {"message_id": message_id, "retracted": True, "verified": True}
 
     async def delete_own_messages(self, ids, **kwargs):
         self.calls.append(("delete", tuple(ids)))
@@ -761,6 +767,9 @@ async def test_verified_identity_allows_primitives_and_scenario(tmp_path):
             "vote", {"message_id": 10, "options": [0]}
         )
         assert voted["voted"] is True
+        retracted = await runtime.execute("retract", {"message_id": 10})
+        assert retracted["retracted"] is True
+        assert ("retract", 10) in runner.calls
         waited = await runtime.execute("wait", {"timeout": 1, "limit": 5})
         assert waited["message_id"] == 11
         cleaned = await runtime.execute("cleanup", {"last": 2})
@@ -902,6 +911,7 @@ async def test_service_maps_supported_operations(tmp_path):
         ("upload", {"path": "uploads/a.png"}),
         ("click", {"message_id": 5, "button_index": 0}),
         ("vote", {"message_id": 5, "options": [0]}),
+        ("retract", {"message_id": 5}),
         ("scenario", {"spec": {"steps": [{"action": "send_text", "args": {"text": "s"}}]}}),
         ("cleanup", {"last": 2}),
         ("lock_status", {}),
@@ -943,6 +953,14 @@ async def test_service_maps_typed_failures_and_details(tmp_path):
     response = await _call(service, "send", {"kind": "text", "text": "x"})
     assert response.error["code"] == SESSION_REVOKED
     assert response.error["details"]["reason"] == "server_revoked"
+
+    runtime.raises["retract"] = PollRevoteNotAllowed(
+        "the poll does not offer Retract Vote"
+    )
+    response = await _call(service, "retract", {"message_id": 5})
+    assert response.ok is False
+    assert response.error["code"] == "ui_automation_error"
+    assert response.error["details"]["reason"] == "revote_not_allowed"
 
 
 def test_map_error_keeps_existing_codes_and_never_leaks_text():
@@ -1064,13 +1082,85 @@ class _EmptyCollection:
         return None
 
 
+class _PresentMarker:
+    def __init__(self, page: "VotePage", peer: str | None = None):
+        self.page = page
+        self.peer = peer
+
+    async def is_visible(self) -> bool:
+        return True
+
+    async def get_attribute(self, name: str):
+        if name == "data-peer-id" and self.peer is not None:
+            return str(self.page.identity["userId"])
+        return None
+
+
+class _PresentCollection:
+    def __init__(self, page: "VotePage", peer: str | None = None):
+        self.page = page
+        self.peer = peer
+
+    async def count(self) -> int:
+        return 1
+
+    def nth(self, index: int) -> _PresentMarker:
+        return _PresentMarker(self.page, self.peer)
+
+    @property
+    def first(self) -> _PresentMarker:
+        return _PresentMarker(self.page, self.peer)
+
+
+class _FakePollMenuItem:
+    def __init__(self, page: "VotePage"):
+        self.page = page
+
+    async def is_visible(self) -> bool:
+        return self.page.menu_open
+
+    async def text_content(self) -> str:
+        return "\ue9c7 Retract Vote" if self.page.revote_allowed else "\ue9f1 Pin"
+
+    async def inner_text(self) -> str:
+        label = "Retract Vote" if self.page.revote_allowed else "Pin"
+        return f"\ue9c7\n{label}"
+
+    async def click(self, **kwargs) -> None:
+        self.page.menu_open = False
+        if not self.page.revote_allowed:
+            return
+        self.page.retract_clicks += 1
+        self.page.selected = set()
+        self.page.submitted = False
+        self.page.prior_vote = False
+
+
+class _FakePollMenuItems:
+    def __init__(self, page: "VotePage"):
+        self.page = page
+
+    async def count(self) -> int:
+        return 1 if self.page.menu_open else 0
+
+    def nth(self, index: int) -> _FakePollMenuItem:
+        return _FakePollMenuItem(self.page)
+
+    @property
+    def first(self) -> _FakePollMenuItem:
+        return _FakePollMenuItem(self.page)
+
+
 class _PollClickable:
     def __init__(self, page: "PollPage", index: int):
         self.page = page
         self.index = index
 
     async def click(self, **kwargs) -> None:
-        self.page.selected = {self.index}
+        if self.page.multiple:
+            self.page.selected.add(self.index)
+        else:
+            self.page.selected = {self.index}
         self.page.option_clicks.append(self.index)
 
 
@@ -1116,10 +1206,26 @@ class FakePollOption:
     def locator(self, selector: str):
         if "clickableArea" in selector:
             return _PollClickableCollection(self.page, self.index)
+        chosen = (
+            self.page.register
+            and self.page.submitted
+            and self.index in self.page.selected
+        )
+        if selector in POLL_SELECTED_SELECTORS:
+            return _PresentCollection(self.page) if chosen else _EmptyCollection()
+        if "data-peer-id" in selector:
+            return (
+                _PresentCollection(self.page, peer="own")
+                if chosen
+                else _EmptyCollection()
+            )
         return _EmptyCollection()
 
     async def click(self, **kwargs) -> None:
-        self.page.selected = {self.index}
+        if self.page.multiple:
+            self.page.selected.add(self.index)
+        else:
+            self.page.selected = {self.index}
         self.page.option_clicks.append(self.index)
 
 
@@ -1209,6 +1315,19 @@ class FakeVoteNode:
             return _PollSubmit(self.page)
         return _PollVoters(self.page, selector)
 
+    async def click(self, **kwargs) -> None:
+        if kwargs.get("button") == "right":
+            self.page.menu_open = True
+            self.page.menu_opened += 1
+            return
+        raise AssertionError("only the context menu is opened on the bubble")
+
+    async def dispatch_event(self, event_type: str, init=None) -> None:
+        if event_type != "contextmenu":
+            raise AssertionError(f"unexpected event {event_type}")
+        self.page.menu_open = True
+        self.page.menu_opened += 1
+
 
 class VotePageLocator:
     def __init__(self, page: "VotePage", selector: str):
@@ -1220,14 +1339,29 @@ class VotePageLocator:
             '[data-message-id'
         ):
             return 1
+        if self.selector in MENU_ITEM_SELECTORS:
+            return 1 if self.page.menu_open else 0
         return 0
 
     @property
-    def first(self) -> FakeVoteNode:
+    def first(self):
+        if self.selector in MENU_ITEM_SELECTORS:
+            return _FakePollMenuItem(self.page)
         return FakeVoteNode(self.page)
 
     def nth(self, index: int):
+        if self.selector in MENU_ITEM_SELECTORS:
+            return _FakePollMenuItem(self.page)
         return FakeVoteNode(self.page)
+
+
+class _FakeKeyboard:
+    def __init__(self, page: "VotePage"):
+        self.page = page
+
+    async def press(self, key: str) -> None:
+        if key == "Escape":
+            self.page.menu_open = False
 
 
 class VotePage:
@@ -1246,6 +1380,12 @@ class VotePage:
         self.submitted = False
         self.register = True
         self.prior_vote = False
+        self.multiple = True
+        self.revote_allowed = True
+        self.menu_open = False
+        self.menu_opened = 0
+        self.retract_clicks = 0
+        self.keyboard = _FakeKeyboard(self)
         self.url = "https://web.telegram.org/k/#-5778012842"
 
     def locator(self, selector: str) -> VotePageLocator:
@@ -1517,7 +1657,8 @@ async def test_telegram_web_vote_clicks_options_without_guessing():
     assert outcome.selected == [0, 2]
     assert outcome.submitted is True
     assert outcome.verified is True
-    assert outcome.evidence == "voter_avatar"
+    assert outcome.evidence == "chosen_checkbox"
+    assert outcome.changed is False
     assert page.option_clicks == [0, 2]
     assert page.vote_clicks == 1
 
@@ -1543,7 +1684,8 @@ async def test_telegram_web_vote_reports_when_registration_is_not_visible():
 @pytest.mark.asyncio
 async def test_telegram_web_vote_does_not_trust_a_pre_existing_voter_mark():
     # The account already voted: its avatar is visible before this vote, so it
-    # cannot prove that the new submission registered.
+    # cannot prove that the new submission registered.  A change must retract
+    # the old vote first; the fake refuses to render the new registration.
     page = VotePage()
     page.prior_vote = True
     page.register = False
@@ -1551,6 +1693,109 @@ async def test_telegram_web_vote_does_not_trust_a_pre_existing_voter_mark():
     outcome = await adapter.vote_poll(10, [1])
     assert outcome.verified is False
     assert outcome.evidence == "none"
+    assert page.retract_clicks == 1
+    assert outcome.changed is True
+
+
+@pytest.mark.asyncio
+async def test_telegram_web_vote_changes_an_existing_vote_after_retract():
+    page = VotePage()
+    page.multiple = False
+    page.prior_vote = True
+    page.selected = {0}
+    page.submitted = True
+    adapter = TelegramWebPage(page, timeout_ms=400)
+    outcome = await adapter.vote_poll(10, [1])
+    assert page.retract_clicks == 1
+    assert page.menu_opened == 1
+    assert page.option_clicks == [1]
+    assert page.selected == {1}
+    assert outcome.previous == [0]
+    assert outcome.selected == [1]
+    assert outcome.changed is True
+    assert outcome.verified is True
+    assert outcome.evidence == "chosen_checkbox"
+
+
+@pytest.mark.asyncio
+async def test_telegram_web_vote_is_a_noop_when_the_same_option_is_requested():
+    page = VotePage()
+    page.prior_vote = True
+    page.selected = {1}
+    page.submitted = True
+    adapter = TelegramWebPage(page, timeout_ms=400)
+    outcome = await adapter.vote_poll(10, [1])
+    assert outcome.verified is True
+    assert outcome.evidence == "already_voted"
+    assert outcome.changed is False
+    assert page.menu_opened == 0
+    assert page.retract_clicks == 0
+    assert page.option_clicks == []
+
+
+@pytest.mark.asyncio
+async def test_telegram_web_vote_refuses_to_change_when_revoting_is_disabled():
+    page = VotePage()
+    page.prior_vote = True
+    page.revote_allowed = False
+    page.selected = {0}
+    page.submitted = True
+    adapter = TelegramWebPage(page, timeout_ms=200)
+    with pytest.raises(PollRevoteNotAllowed) as excinfo:
+        await adapter.vote_poll(10, [1])
+    assert "Retract Vote" in str(excinfo.value)
+    assert page.retract_clicks == 0
+    assert page.option_clicks == []
+    # The refusal must close the context menu it opened.
+    assert page.menu_open is False
+
+
+@pytest.mark.asyncio
+async def test_telegram_web_retract_removes_the_current_vote():
+    page = VotePage()
+    page.prior_vote = True
+    page.selected = {2}
+    page.submitted = True
+    adapter = TelegramWebPage(page, timeout_ms=400)
+    outcome = await adapter.retract_vote(10)
+    assert page.retract_clicks == 1
+    assert page.selected == set()
+    assert outcome.retracted is True
+    assert outcome.previous == [2]
+    assert outcome.verified is True
+
+
+@pytest.mark.asyncio
+async def test_telegram_web_retract_refuses_when_revoting_is_disabled():
+    page = VotePage()
+    page.prior_vote = True
+    page.revote_allowed = False
+    adapter = TelegramWebPage(page, timeout_ms=200)
+    with pytest.raises(PollRevoteNotAllowed):
+        await adapter.retract_vote(10)
+    assert page.retract_clicks == 0
+    assert page.menu_open is False
+
+
+@pytest.mark.asyncio
+async def test_telegram_web_retract_refuses_a_message_without_poll_options():
+    page = VotePage(labels=())
+    adapter = TelegramWebPage(page, timeout_ms=200)
+    with pytest.raises(BrowserUiError) as excinfo:
+        await adapter.retract_vote(10)
+    assert "no poll options" in str(excinfo.value)
+    assert page.menu_opened == 0
+
+
+@pytest.mark.asyncio
+async def test_telegram_web_retract_without_a_vote_is_an_idempotent_noop():
+    page = VotePage()
+    adapter = TelegramWebPage(page, timeout_ms=200)
+    outcome = await adapter.retract_vote(10)
+    assert outcome.verified is True
+    assert outcome.retracted is False
+    assert outcome.evidence == "no_vote"
+    assert page.menu_opened == 0
 
 
 # ---------------------------------------------------------------------------
