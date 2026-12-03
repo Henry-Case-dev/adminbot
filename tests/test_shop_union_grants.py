@@ -42,11 +42,24 @@ from services.shop_runtime import TaskJobExecutionQueue  # noqa: E402
 from services.shop_service import ShopPaymentService  # noqa: E402
 from services.shop_store import SQLiteShopStore  # noqa: E402
 from services.stars_payments import encode_invoice_payload  # noqa: E402
+from tests.support.grant_clock import grant_clock  # noqa: E402
 
 NOW = datetime(2026, 12, 2, 12, 0, tzinfo=timezone.utc)
 CHAT = -1005778012842
 BUYER = 7001
 SECRET = b"union-shop-secret-0123456789abcdef"
+
+
+@pytest.fixture(autouse=True)
+def _frozen_grant_clock():
+    """Pin the grants wall-clock seam to the calendar ``NOW`` used above.
+
+    The order/grant timestamps are fixed at ``NOW``; without this the real
+    clock (any date after ``NOW + duration``) would expire every grant before
+    it can be consumed.
+    """
+    with grant_clock(NOW):
+        yield
 
 
 class FakeBot:

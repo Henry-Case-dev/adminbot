@@ -1572,6 +1572,7 @@ async def test_shop_moderation_grant_union_with_real_action_grants(tmp_path):
         SENSITIVE_GRANT_AUTH_CLASSES,
         ActionGrantsPort,
     )
+    from tests.support.grant_clock import grant_clock
 
     assert SENSITIVE_GRANT_AUTH_CLASSES <= set(
         action_grants.SENSITIVE_SCOPE_KINDS)
@@ -1587,18 +1588,19 @@ async def test_shop_moderation_grant_union_with_real_action_grants(tmp_path):
         conn.row_factory = aiosqlite.Row
         await action_grants.init_schema(conn)
         port = ActionGrantsPort(conn)
-        grant_id = await port.issue_for_order(order)
-        assert grant_id
-        cursor = await conn.execute(
-            "SELECT kind, scope_json FROM action_grants WHERE grant_id=?",
-            (grant_id,))
-        row = await cursor.fetchone()
-        assert row["kind"] == "moderation"
-        assert json.loads(row["scope_json"])["params"] == target
+        with grant_clock(NOW):
+            grant_id = await port.issue_for_order(order)
+            assert grant_id
+            cursor = await conn.execute(
+                "SELECT kind, scope_json FROM action_grants WHERE grant_id=?",
+                (grant_id,))
+            row = await cursor.fetchone()
+            assert row["kind"] == "moderation"
+            assert json.loads(row["scope_json"])["params"] == target
 
-        # Same order without typed params is refused before any grant.
-        bad = replace(order, quote=replace(order.quote, terms={}))
-        assert await port.issue_for_order(bad) is None
+            # Same order without typed params is refused before any grant.
+            bad = replace(order, quote=replace(order.quote, terms={}))
+            assert await port.issue_for_order(bad) is None
     finally:
         if conn is not None:
             await conn.close()
