@@ -110,12 +110,13 @@ corrective), не регрессии:**
 1. Опубликовать ветку non-force: `git push origin release-2-58-303`.
 2. На production-хосте (`/var/www/admin_bot`, SSH `root@192.255.209.205`):
    `git fetch origin --prune` → `git checkout -B release/2.58.303 origin/release-2-58-303`
-   (один фактический набор команд; `git pull --ff-only` не используется).
-3. Проверить exact identity до старта: `git rev-parse HEAD` == `f25732a2f`.
+   (один фактический набор команд; tip `origin/release-2-58-303` = `3e8b65a8a`;
+   `git pull --ff-only` не используется).
+3. Проверить exact identity до старта: `git rev-parse HEAD` == `3e8b65a8a`.
 4. Записать канонический deploy-manifest: `venv/bin/python tools/release_manifest.py`
    (эффект `deploy` по умолчанию — тот же вызов, что в README; пишет
    `.deploy/release.json` для текущего checkout).
-5. Проверить `.deploy/release.json` **до рестарта**: `deployed_sha == f25732a2f`,
+5. Проверить `.deploy/release.json` **до рестарта**: `deployed_sha == 3e8b65a8a`,
    `version == "2.58.303"`, `effect == "deploy"`. **Без шага 4** `deploy_identity`
    вернёт `sha_conflict`/`mismatch` (в манифесте остался старый 2.58.302 против
    нового HEAD) или `local_unverified` (манифеста нет) — §8 identity-check
@@ -124,10 +125,17 @@ corrective), не регрессии:**
 7. Дождаться `active`, затем post-deploy checks (§8).
 8. Если проверки не прошли — rollback (§9), без ожидания.
 
+**Почему `3e8b65a8a`, а не `f25732a2f`:** разница между `f25732a2f` и
+`3e8b65a8a` — только `plans/reports/release-2.58.303-assembly.md`
+(docs-only REL-303-DEPLOY-01); `.py`, промпты и pins байт-идентичны
+(`git diff --stat f25732a2f..3e8b65a8a` = 1 docs-файл). Поэтому развёрнутое
+продуктовое поведение — approved corrective (`67b9c92a4` / merge `6080c1143`) —
+не меняется; identity-gate сравнивает с фактическим tip ветки `3e8b65a8a`.
+
 ## 8. Post-deploy checks (обязательны, агентские)
 
-- **Identity:** `.deploy/release.json`/`ADMINBOT_DEPLOYED_SHA` — verified, SHA ==
-  candidate; `git rev-parse HEAD` совпадает.
+- **Identity:** `.deploy/release.json`/`ADMINBOT_DEPLOYED_SHA` — verified,
+  `deployed_sha == 3e8b65a8a`; `git rev-parse HEAD` == `3e8b65a8a`.
 - **Version:** `APP_VERSION == "2.58.303"`; `/healthz` — HTTP 200
   `{"status":"ok","version":"2.58.303"}`; `/api/status` (signed initData) —
   `bot.version=2.58.303`, `state=polling`.
