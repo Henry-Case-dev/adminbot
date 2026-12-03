@@ -146,16 +146,18 @@ def test_grep_audit_counts_are_stable():
     # services/addressee_resolution.py (roster resolution, no prompt
     # constants) and changes the shop moderation instruction text only.
     # Editable pre-confirmation registers the field-correction instruction
-    # (`shop_moderation_intent._EDIT_SYSTEM_PROMPT`).  LP-ARCH A.5 adds the
-    # previous active rule-8 snapshot `_DIRECT_L1_PLANNER_RULES_SC13`:
-    # the assembled tree is 371 files / 85 candidates / 83 closed /
+    # (`shop_moderation_intent._EDIT_SYSTEM_PROMPT`); measured on 2.58.307:
+    # 370 files / 85 candidates / 83 closed / 2 allowlist / 0 outside.
+    # LP-ARCH A.5 adds one more `DIRECT_L1_PLANNER_SYSTEM_PROMPT` reassignment
+    # (SC13 = previous active bytes with the explicit answer-form rule), so the
+    # assembled 2.58.308 tree is 370 files / 86 candidates / 84 closed /
     # 2 allowlist / 0 outside.
-    assert len(every) == 85, (
+    assert len(every) == 86, (
         f"кандидатов {len(every)}: обновите §5 контракта и этот пин")
     assert len(every) - len(after_allowlist) == 2, (
         "кандидатов в allowlist "
         f"{len(every) - len(after_allowlist)}: обновите §5 и этот пин")
-    assert len(after_allowlist) == 83, (
+    assert len(after_allowlist) == 84, (
         f"закрыто code_source {len(after_allowlist)}: обновите §5 и этот пин")
     assert outside == [], (
         "кандидаты вне реестра: " + repr(outside))

@@ -48,7 +48,7 @@ CAPABILITY_TOOLS: dict[str, tuple[str, ...]] = {
     "social_sources": ("search_social_sources",),
     # ADD-TR.3 п.4 (слайс ADTR-TOOLS, 19.10.2026): health/checkup — реальный
     # инструмент get_bot_health (тот же путь, что канонический «чекап» 0g;
-    # имя capability «health» уже принято в response_extent.CAPABILITY_TOOLS).
+    # имя capability «health» уже принято в этом реестре CAPABILITY_TOOLS).
     # Без этой строки L1-планировщик не видел capability и свободное «бот,
     # как состояние сервера?» до инструмента не доходило (resolved = ∅).
     "health": ("get_bot_health",),

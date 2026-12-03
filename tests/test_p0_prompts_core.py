@@ -199,8 +199,9 @@ def test_factory_fingerprint_and_labels_after_p0_changes():
     # `needs` clarification and $ref to any earlier step; ADDRESSEE-
     # RESOLUTION-01 adds the roster refs to shop.moderation.intent; LP-ARCH A/A.5
     # (04.12.2026): direct.base.l1_planner — форма доставки + явная форма
-    # ответа (печать 1d3fac099fb2) -> set pin recomputed on the merged registry.
-    assert pr.FACTORY_SET_SHA256_12 == "e7526810f638"
+    # ответа (печать 1d3fac099fb2) -> set pin recomputed once on the merged
+    # 2.58.308 registry: 2ab692443855.
+    assert pr.FACTORY_SET_SHA256_12 == "2ab692443855"
     # Пин — литерал (сторожевая функция): он обязан совпадать с фактической
     # печатью набора, иначе будущая неучтённая правка канона пройдёт молча.
     assert pr.FACTORY_SET_SHA256_12 == pr.factory_set_fingerprint()

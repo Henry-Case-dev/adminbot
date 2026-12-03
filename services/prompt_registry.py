@@ -3197,11 +3197,15 @@ def factory_set_fingerprint() -> str:
 #: ADDRESSEE-RESOLUTION-01 changes the ``shop.moderation.intent`` text
 #: (roster refs / explicit target fields) -> ``869f70e2396d``.
 #: EDITABLE-PRECONFIRM (2026-12-04) registers ``shop.moderation.edit_intent``
-#: (one-field correction of a shown proposal) -> ``e7526810f638``.
-#: LP-ARCH A + A.5 (2026-12-04): ``direct.base.l1_planner`` gains the explicit
-#: answer-form sentence (one-word/short/long) as a new SC13 revision snapshot,
-#: while shipping the plan-derived delivery shape -> recomputed below.
-FACTORY_SET_SHA256_12 = "e7526810f638"
+#: (one-field correction of a shown proposal) -> ``e7526810f638`` on the
+#: 2.58.307 merged registry (not hand-edited).
+#: 2.58.308 assembly (LP-ARCH A + A.5, 2026-12-04): ``direct.base.l1_planner``
+#: gains the explicit answer-form sentence (one-word/short/long) as a new SC13
+#: revision snapshot, while the plan-derived delivery shape ships in the same
+#: canon. The set pin is recomputed once on the merged 2.58.308 registry:
+#: ``factory_set_fingerprint()`` -> ``2ab692443855``; every other canon stays
+#: byte-identical to 2.58.307.
+FACTORY_SET_SHA256_12 = "2ab692443855"
 
 
 
