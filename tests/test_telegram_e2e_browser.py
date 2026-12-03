@@ -80,7 +80,15 @@ from tools.telegram_e2e.attach import (
     validate_attach_cdp,
 )
 from tools.telegram_e2e.runner import MessageRecord
-from tools.telegram_e2e.safety import TEST_CHAT_ID, TEST_CHAT_TITLE
+from config.test_environment import (
+    TEST_CHAT_RAW_PEER_ID,
+    TEST_CHAT_WEB_PEER_ID,
+)
+from tools.telegram_e2e.safety import (
+    TEST_CHAT_ID,
+    TEST_CHAT_TITLE,
+    assert_test_chat,
+)
 from tools.telegram_e2e.telegram_web import (
     TelegramWebPage,
     chat_url,
@@ -861,11 +869,57 @@ def test_parse_dom_messages_dedupes_nested_nodes_and_drops_bad_ids():
 
 
 def test_chat_url_and_variant_detection():
-    assert chat_url(TEST_CHAT_ID) == f"https://web.telegram.org/a/#{TEST_CHAT_ID}"
-    assert chat_url(TEST_CHAT_ID, "k").startswith("https://web.telegram.org/k/#")
+    assert TEST_CHAT_ID == -1005778012842
+    assert TEST_CHAT_RAW_PEER_ID == 5778012842
+    assert TEST_CHAT_WEB_PEER_ID == -5778012842
+    # The Bot API supergroup id is not a valid Telegram Web deep link.
+    assert chat_url(TEST_CHAT_ID) == "https://web.telegram.org/a/#-5778012842"
+    assert chat_url(TEST_CHAT_ID, "k") == "https://web.telegram.org/k/#-5778012842"
+    assert f"#{TEST_CHAT_ID}" not in chat_url(TEST_CHAT_ID)
+    # The Bot API id itself is unchanged and still what safety/API calls use.
+    assert assert_test_chat(TEST_CHAT_ID) == TEST_CHAT_ID
     assert variant_from_url("https://web.telegram.org/k/#-100") == "k"
     assert variant_from_url("https://web.telegram.org/a/#-100") == "a"
     assert variant_from_url("https://example.com/a/") == "unknown"
+
+
+def test_web_peer_mapping_is_explicit_and_only_for_the_test_chat():
+    from tools.telegram_e2e.telegram_web import web_peer_id
+
+    assert web_peer_id(TEST_CHAT_ID) == TEST_CHAT_WEB_PEER_ID == -5778012842
+    # Other numeric ids are passed through unchanged; no arithmetic in handlers.
+    assert web_peer_id(-1001234567890) == -1001234567890
+    assert web_peer_id(1234567890) == 1234567890
+
+
+@pytest.mark.asyncio
+async def test_open_chat_navigates_to_the_web_peer_deep_link():
+    page = FakeDomPage(login_form=False, url="https://web.telegram.org/k/")
+    adapter = TelegramWebPage(page, variant="k")
+    await adapter.open_chat(TEST_CHAT_ID)
+    assert page.goto_calls[-1] == "https://web.telegram.org/k/#-5778012842"
+    assert "#-1005778012842" not in page.goto_calls[-1]
+
+
+@pytest.mark.asyncio
+async def test_wait_for_chat_surface_success_by_composer_and_title():
+    composer = FakeDomPage(login_form=False)
+    composer.counts["#editable-message-text"] = 1
+    assert await TelegramWebPage(composer).wait_for_chat_surface(50) is True
+
+    titled = FakeDomPage(login_form=False)
+    titled.counts[".ChatInfo .peer-title"] = 1
+    titled.texts[".ChatInfo .peer-title"] = TEST_CHAT_TITLE
+    assert await TelegramWebPage(titled).wait_for_chat_surface(50) is True
+
+
+@pytest.mark.asyncio
+async def test_wait_for_chat_surface_timeout_and_login_are_false():
+    chat_list = FakeDomPage(login_form=False)
+    assert await TelegramWebPage(chat_list).wait_for_chat_surface(50) is False
+    login = FakeDomPage(login_form=True)
+    # A login screen returns immediately: waiting cannot open a chat there.
+    assert await TelegramWebPage(login).wait_for_chat_surface(5000) is False
 
 
 def test_safe_page_url_drops_query_and_fragment_tokens():

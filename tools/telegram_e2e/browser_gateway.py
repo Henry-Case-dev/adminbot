@@ -190,6 +190,9 @@ DEFAULT_UPLOADS = DEFAULT_UPLOADS_DIR
 DEFAULT_SCREENSHOTS = DEFAULT_SCREENSHOT_DIR
 DEFAULT_LOCK_PATH = DEFAULT_RUNNER_LOCK
 MAX_UPLOAD_BYTES = 50 * 1024 * 1024
+# Bounded wait for the canonical chat after an attach/recovery navigation; a
+# fresh Telegram Web tab may legitimately spend a few seconds on the chat list.
+ATTACH_CHAT_TIMEOUT_MS = 10000
 
 # Canonical operation allowlist for the browser runner.  ``login`` and
 # ``navigate`` are retired: there is no generic navigation and no login flow.
@@ -454,12 +457,34 @@ class BrowserRuntime:
                 recheck_chat=True,
             )
             # Same canonical-chat navigation as the launch path, but on the
-            # owner-started tab.  The URL/dialog guards still apply.
+            # owner-started tab and with an explicit bounded wait: a fresh
+            # ``/k/`` tab can stay on the chat list after a hash-only open.
             await adapter.open_chat(TEST_CHAT_ID)
+            await self._wait_for_chat_surface(adapter)
         except BaseException:
             await session.close()
             raise
         return runner, session
+
+    async def _wait_for_chat_surface(self, adapter: Any) -> None:
+        """Wait for the canonical chat after an attach navigation (bounded).
+
+        ``TelegramWebPage.wait_for_chat_surface`` returns ``False`` on timeout
+        or a login screen; the caller then classifies the page and reports the
+        typed state instead of guessing.
+        """
+        waiter = getattr(adapter, "wait_for_chat_surface", None)
+        if callable(waiter):
+            await waiter(timeout_ms=ATTACH_CHAT_TIMEOUT_MS)
+
+    async def _open_canonical_chat_once(self) -> PageState:
+        """Open the canonical web deep link on the attached page and wait."""
+        runner = self._runner
+        assert runner is not None
+        adapter = runner.page
+        await adapter.open_chat(self.chat_id)
+        await self._wait_for_chat_surface(adapter)
+        return await adapter.snapshot()
 
     async def ensure_session(self) -> None:
         if (
@@ -519,6 +544,35 @@ class BrowserRuntime:
                 return self._probe_failure(failure)
 
         report = classify_auth(state)
+        if report.state == browser_auth.UNKNOWN and self._runner is not None:
+            # A fresh attach can land on the Telegram Web chat list: the hash
+            # navigation is same-document and the client may not open the chat
+            # by itself.  Actively open the mapped deep link once and wait,
+            # then re-classify.  This is what makes auth-status recover after a
+            # closed tab/browser restart without a manual click.
+            try:
+                state = await self._open_canonical_chat_once()
+            except (BrowserUnavailable, BrowserTransportUnavailable) as exc:
+                failure = _transport_failure(exc, phase="navigate")
+                self.last_failure = failure.as_dict()
+                logger.warning(
+                    "canonical chat could not be opened (%s/%s); not a logout",
+                    failure.reason,
+                    type(exc).__name__,
+                )
+                return self._probe_failure(failure)
+            except Exception as exc:
+                if not is_transport_exception(exc):
+                    raise
+                failure = _transport_failure(exc, phase="navigate")
+                self.last_failure = failure.as_dict()
+                logger.warning(
+                    "canonical chat open failed (%s/%s); not a logout",
+                    failure.reason,
+                    type(exc).__name__,
+                )
+                return self._probe_failure(failure)
+            report = classify_auth(state)
         identity = await self._runner.read_identity()  # type: ignore[union-attr]
         verdict = compare_identity(identity)
         failure = classify_auth_failure(

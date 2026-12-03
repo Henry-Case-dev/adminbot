@@ -80,8 +80,11 @@ Rules:
   `foreign_origin`; both name the prepared shortcut as `next_action`. The
   runner never launches a fallback browser, opens/closes tabs or creates a
   context.
-- Page recovery re-lists CDP targets: reopening the shortcut recovers the
-  runner; with no Telegram tab the runner stays up and reports the typed state.
+- Page recovery re-lists CDP targets and actively opens the mapped web deep link
+  again with a bounded wait for the chat surface (composer/canonical title). A
+  chat-list page is retried, not a terminal `dom_changed`; reopening the
+  shortcut recovers to `authenticated`/`composer_visible` without a manual
+  click. With no Telegram tab the runner stays up and reports the typed state.
 - Use the prepared shortcut with the durable profile, never the owner's personal
   Chrome profile. The fixed DevTools port (9222) is a loopback-only trade-off:
   it is unauthenticated by design and must never be bound to a network
@@ -178,7 +181,7 @@ Verified/rechecked 04.12.2026:
   not skip an available Playwright/browse probe and do not change the global
   OpenCode harness to work around the tab visibility.
 - The authenticated embedded tab (title «Тестовая», URL
-  `https://web.telegram.org/a/#-1005778012842`, composer present) belongs to the
+  `https://web.telegram.org/a/#-5778012842`, composer present) belongs to the
   **top-level session**. Its existence is not proof that the durable profile is
   logged out.
 - Telegram's security notice *"Someone just got access to your messages!"* is
@@ -325,14 +328,17 @@ Playwright/Brave run, and must not call it a logout.
 The only allowed destination is:
 
 ```python
-from config.test_environment import TEST_CHAT_ID
+from config.test_environment import TEST_CHAT_ID, TEST_CHAT_WEB_PEER_ID
 ```
 
 `assert_test_chat()` runs before any external action and rejects foreign ids,
-the raw MTProto peer id and usernames. The browser transport additionally
-opens the chat by `TEST_CHAT_ID` and verifies the visible chat title equals
-`TEST_CHAT_TITLE`; a mismatch raises `BrowserChatMismatch` before any send,
-click or delete. Do not hardcode the raw peer id in handlers. Do not send to
+the raw MTProto peer id and usernames. `TEST_CHAT_ID` is the Bot API/allowlist
+id. Telegram Web deep links use the explicit
+`TEST_CHAT_WEB_PEER_ID = -5778012842` mapping in the same registry:
+`chat_url()` maps it; do not derive it by arithmetic and do not hardcode the
+raw id in handlers. The browser transport opens the mapped link and verifies
+the visible chat title equals `TEST_CHAT_TITLE`; a mismatch raises
+`BrowserChatMismatch` before any send, click or delete. Do not send to
 owner chats or any other chat. Do not use production Adminbot admin rights,
 production bypasses or real Stars without separate permission. Financial
 scenarios belong in the official Telegram test environment; destructive fault

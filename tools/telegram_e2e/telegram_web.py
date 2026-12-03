@@ -11,11 +11,17 @@ tests; only :class:`TelegramWebPage` touches Playwright.
 """
 from __future__ import annotations
 
+import asyncio
 import re
 from pathlib import Path
 from typing import Any, Iterable, Sequence
 from urllib.parse import urlsplit
 
+from config.test_environment import (
+    TEST_CHAT_ID,
+    TEST_CHAT_TITLE,
+    TEST_CHAT_WEB_PEER_ID,
+)
 from tools.telegram_e2e.browser_auth import PROFILE_UNKNOWN, PageState
 from tools.telegram_e2e.browser_guards import assert_allowed_navigation
 from tools.telegram_e2e.browser_identity import IDENTITY_JS
@@ -189,10 +195,24 @@ def parse_dom_messages(raw: Iterable[Any]) -> list[dict[str, Any]]:
     return result
 
 
+def web_peer_id(chat_id: int) -> int:
+    """Map a Bot API chat id to the peer id used in Telegram Web deep links.
+
+    Supergroups do not use the Bot API ``-100...`` id in the web hash: the
+    canonical test chat is opened by ``#-<raw peer id>``.  The mapping is
+    explicit in ``config/test_environment.py``; this function never derives it
+    by arithmetic and leaves other ids unchanged.
+    """
+    value = int(chat_id)
+    if value == int(TEST_CHAT_ID):
+        return int(TEST_CHAT_WEB_PEER_ID)
+    return value
+
+
 def chat_url(chat_id: int, variant: str = "a") -> str:
     """Build the canonical deep link for a chat id on Telegram Web."""
     normalized = "k" if str(variant).lower() == "k" else "a"
-    return f"{WEB_ORIGIN}/{normalized}/#{int(chat_id)}"
+    return f"{WEB_ORIGIN}/{normalized}/#{web_peer_id(chat_id)}"
 
 
 def variant_from_url(url: str | None) -> str:
@@ -269,6 +289,33 @@ class TelegramWebPage:
                 f"({type(exc).__name__}); check the network path or attach the "
                 "already-authenticated browser over CDP"
             ) from exc
+
+    async def wait_for_chat_surface(self, timeout_ms: int | None = None) -> bool:
+        """Wait until the opened chat shows its composer or canonical title.
+
+        A freshly opened ``/k/`` tab can sit on the chat list after a hash-only
+        navigation.  ``False`` on timeout is not an auth failure: the caller
+        re-classifies the page and may retry.  A real login/QR screen returns
+        immediately because waiting cannot open a chat there.
+        """
+        timeout = max(
+            0, int(self._timeout_ms if timeout_ms is None else timeout_ms)
+        )
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + timeout / 1000.0
+        while True:
+            if await self._first_visible(COMPOSER_SELECTORS) is not None:
+                return True
+            title = await self._chat_title()
+            if title and title.strip().splitlines()[0].strip() == TEST_CHAT_TITLE:
+                return True
+            if await self._first_visible(QR_SELECTORS) is not None:
+                return False
+            if await self._first_visible(LOGIN_FORM_SELECTORS) is not None:
+                return False
+            if loop.time() >= deadline:
+                return False
+            await asyncio.sleep(0.25)
 
     async def open_home(self) -> None:
         """Open the Telegram Web shell (used only to show the owner's sign-in).

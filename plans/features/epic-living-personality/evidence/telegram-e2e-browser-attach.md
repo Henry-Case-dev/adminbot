@@ -298,3 +298,136 @@ The four skips are unchanged and environmental: two linked-worktree tests (main
 checkout is not a linked worktree), the opt-in live browser smoke, and the
 real-Telethon vote test (Telethon retired/not installed). No live browser or
 durable-profile action was performed for this r2 fix.
+
+## r3 — live A–H deep-link defect (fixed)
+
+The live A–H matrix (`telegram-e2e-live-ah.md`, commit `5290db2c9`) found that a
+cold attach/recovery stayed on the Telegram Web chat list and reported
+`dom_changed` until the canonical chat was opened by hand. Root cause:
+`chat_url()` used the Bot API supergroup id (`#-1005778012842`), but Telegram Web
+opens «Тестовая» only with the raw peer id (`#-5778012842`); attach also
+returned before waiting for the chat/composer.
+
+### Mapping
+
+`config/test_environment.py` now has the single explicit web mapping:
+
+```python
+TEST_CHAT_WEB_PEER_ID: int = -TEST_CHAT_RAW_PEER_ID   # -5778012842
+```
+
+`telegram_web.web_peer_id(chat_id)` maps only the canonical test chat; every
+other numeric id passes through unchanged. `chat_url()` uses it. `TEST_CHAT_ID`
+(`-1005778012842`) remains the Bot API/allowlist id, and `assert_test_chat()`
+still rejects the raw peer id as an API target. No handler subtracts
+`1000000000000`.
+
+### Attach and recovery
+
+- `_open_attach()` opens the mapped deep link and calls
+  `TelegramWebPage.wait_for_chat_surface()` with the bounded
+  `ATTACH_CHAT_TIMEOUT_MS = 10000`: success on a visible composer or the exact
+  `TEST_CHAT_TITLE`; a real login/QR screen returns immediately.
+- On an `unknown` page (the chat-list case), `BrowserRuntime.probe()` opens the
+  mapped link once more and waits again before classifying. `dom_changed` is
+  only reported after those bounded attempts, never immediately for a chat
+  list. This is the path used by `auth-status`, `status` and `_ensure_ready`.
+- Guards, identity comparison, locks, profile rules, `mode`/`cdp`/`page_url`/
+  `launch` reporting and the error taxonomy are unchanged. No send/sign-in/
+  profile operation was added.
+
+### Tests
+
+```
+.venv\Scripts\python.exe -m pytest tests -k telegram_e2e -q -rs
+247 passed, 4 skipped, 15833 deselected
+```
+
+New coverage: `chat_url(TEST_CHAT_ID)`/`open_chat` navigate to
+`#-5778012842` while `TEST_CHAT_ID` stays the Bot API id; the explicit mapping
+does not alter other ids; attach opens the mapped link and recovers from a fake
+chat-list page; bounded timeout produces typed `dom_changed` (not a crash or
+endless retry); `wait_for_chat_surface` succeeds on composer/title and returns
+false on timeout/login.
+
+RED/GREEN: reverting only the mapping made
+`test_chat_url_and_variant_detection` and
+`test_open_chat_navigates_to_the_web_peer_deep_link` fail (URL showed
+`#-1005778012842`); restoring passed. Disabling only the probe retry made
+`test_attach_opens_mapped_chat_and_recovers_from_chat_list` fail
+(`state=unknown`); restoring passed. Temporary backups were removed.
+
+### Live transcript (attach mode, authenticated durable profile)
+
+Initial attach (`mode=attach`, `cdp=http://127.0.0.1:9222`, `launch=null`), page
+`https://web.telegram.org/k/#-5778012842`:
+
+```json
+{"authorized": true, "page_authenticated": true,
+ "state": "authenticated", "reason": "composer_visible",
+ "mode": "attach", "page_url": "https://web.telegram.org/k/",
+ "identity": {"verified": true, "source": "user_auth",
+              "expected_user_id": 9191771888, "user_id_matches": true},
+ "failure": null, "next_action": "ready"}
+```
+
+**Closed tab.** Closed target `670248246B9F9AEAAE07C682D54549C1`; runner PID
+`11864` stayed alive. `status` (421 ms):
+
+```json
+{"state": "transport_unavailable", "reason": "browser_not_running",
+ "page_url": null, "launch": null,
+ "last_failure": {"reason": "browser_not_running",
+   "detail": "BrowserAttachError",
+   "next_action": "start_the_prepared_adminbot_e2e_chrome_shortcut"}}
+```
+
+Reopened the prepared shortcut; the **same runner PID** recovered on its own:
+
+```json
+{"authorized": true, "page_authenticated": true,
+ "state": "authenticated", "reason": "composer_visible",
+ "page_url": "https://web.telegram.org/k/", "duration_ms": 10369,
+ "identity": {"verified": true, "user_id_matches": true},
+ "failure": null, "next_action": "ready"}
+```
+
+**Full browser restart.** Stopped only the durable-profile Chrome processes
+(`39492` main and its children); CDP went down while runner PID `11864` stayed
+alive. `status` (417 ms) reported `transport_unavailable` /
+`browser_not_running` with the same shortcut `next_action`. Relaunched the
+prepared shortcut; the first `auth-status` (10.5 s bounded wait) returned:
+
+```json
+{"authorized": true, "page_authenticated": true,
+ "state": "authenticated", "reason": "composer_visible",
+ "page_url": "https://web.telegram.org/k/",
+ "identity": {"verified": true, "source": "user_auth",
+              "expected_user_id": 9191771888, "user_id_matches": true},
+ "failure": null, "next_action": "ready"}
+```
+
+The recovered tab was at
+`https://web.telegram.org/k/#-5778012842`, proving the mapped deep link was
+used. No manual click was needed.
+
+`profile\Default\Network\Cookies` stayed `20480` bytes / `2026-12-03 19:45:18`;
+the durable profile was not cleared or replaced. No message was sent, no QR was
+scanned, no account setting was changed and the personal Chrome profile was not
+used.
+
+### r3 checks
+
+```
+.venv\Scripts\python.exe -m pytest tests -k telegram_e2e -q -rs
+247 passed, 4 skipped, 15833 deselected
+.venv\Scripts\python.exe -m compileall -q tools/telegram_e2e config   # rc 0
+git diff --check                                                      # rc 0
+```
+
+Residual risk: the wait is intentionally bounded at 10 s per attempt; a very
+slow Telegram Web load can make the first post-restart `auth-status` take up to
+two bounded attempts (about 20 s) before it reports a typed failure. The
+explicit web mapping covers the canonical test chat only; other
+`ADMINBOT_E2E_ALLOWED_CHAT_IDS` supergroups still pass through unchanged, which
+is outside this defect's scope.

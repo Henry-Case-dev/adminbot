@@ -161,6 +161,41 @@ class FakeSession:
         self.closed = True
 
 
+class RecoveringAdapter(FakeAdapter):
+    """Attach page that starts on the chat list and opens after N open_chat calls."""
+
+    def __init__(
+        self,
+        *,
+        recovered_state: PageState,
+        identity: dict | None = None,
+        recover_on: int = 2,
+    ):
+        super().__init__(
+            PageState(
+                url="https://web.telegram.org/k/",
+                has_composer=False,
+                chat_title=None,
+                ui_variant="k",
+                profile_persistence=PERSISTED_PROFILE,
+            ),
+            identity,
+        )
+        self.recovered_state = recovered_state
+        self.recover_on = recover_on
+        self.open_calls: list[int] = []
+        self.wait_calls: list[int | None] = []
+
+    async def open_chat(self, chat_id: int) -> None:
+        self.open_calls.append(chat_id)
+        if len(self.open_calls) >= self.recover_on:
+            self.state = self.recovered_state
+
+    async def wait_for_chat_surface(self, timeout_ms: int | None = None) -> bool:
+        self.wait_calls.append(timeout_ms)
+        return self.state is self.recovered_state
+
+
 class FakeRunner:
     def __init__(self, adapter: FakeAdapter):
         self.page = adapter
@@ -1819,6 +1854,70 @@ async def test_attach_operations_keep_identity_and_chat_guards(
     assert created_runners[0].kwargs["recheck_chat"] is True
     # Same canonical chat and mutating-action recheck as launch mode.
     assert created_runners[0].calls[0] == ("get_messages", 5, None, None)
+
+
+@pytest.mark.asyncio
+async def test_attach_opens_mapped_chat_and_recovers_from_chat_list(
+    tmp_path, monkeypatch
+):
+    from tools.telegram_e2e import browser_gateway
+
+    adapter = RecoveringAdapter(
+        recovered_state=_authenticated_state(),
+        identity=_identity(),
+        recover_on=2,
+    )
+    stub, _created = _attach_session_stub(adapter)
+    monkeypatch.setattr(browser_gateway, "BrowserSession", stub)
+    config = _attach_config(_workspace_profile("attach-chat-list"), tmp_path)
+    runtime = BrowserRuntime(config)
+    try:
+        await runtime.start()
+        # Attach opened the canonical chat but the fake page was still on the
+        # chat list; probe must try the mapped deep link again before giving up.
+        probe = await runtime.probe()
+        auth = await runtime.auth_status()
+    finally:
+        await runtime.close()
+
+    assert probe.state == AUTHENTICATED
+    assert probe.failure is None
+    assert auth["authorized"] is True
+    assert adapter.open_calls == [TEST_CHAT_ID, TEST_CHAT_ID]
+    assert adapter.wait_calls == [
+        browser_gateway.ATTACH_CHAT_TIMEOUT_MS,
+        browser_gateway.ATTACH_CHAT_TIMEOUT_MS,
+    ]
+
+
+@pytest.mark.asyncio
+async def test_attach_chat_list_timeout_is_typed_dom_changed(
+    tmp_path, monkeypatch
+):
+    from tools.telegram_e2e import browser_gateway
+
+    adapter = RecoveringAdapter(
+        recovered_state=_authenticated_state(),
+        identity=_identity(),
+        recover_on=99,
+    )
+    stub, _created = _attach_session_stub(adapter)
+    monkeypatch.setattr(browser_gateway, "BrowserSession", stub)
+    config = _attach_config(_workspace_profile("attach-chat-timeout"), tmp_path)
+    runtime = BrowserRuntime(config)
+    try:
+        await runtime.start()
+        probe = await runtime.probe()
+    finally:
+        await runtime.close()
+
+    assert probe.state == browser_auth.UNKNOWN
+    assert probe.failure is not None
+    assert probe.failure.reason == "dom_changed"
+    assert probe.failure.next_action == browser_auth.NEXT_INSPECT
+    # Two bounded attempts (attach + probe), not an endless retry.
+    assert len(adapter.open_calls) == 2
+    assert len(adapter.wait_calls) == 2
 
 
 @pytest.mark.parametrize(

@@ -8,10 +8,15 @@ talk to it through the existing `gateway_cli` JSON surface.
 Canonical environment:
 
 - group «Тестовая», Bot API chat id `-1005778012842`
-- web URL `https://web.telegram.org/a/#-1005778012842`
+- web URL `https://web.telegram.org/a/#-5778012842`
 - active account: **LightBaller**, `@LightNight35`, user id `9191771888`, DC4
 - passive participants (never used as voters/senders): LightNight
   `9190579388`, LightWorker `9051401257`
+
+Telegram Web deep links use the raw peer id
+(`config/test_environment.py::TEST_CHAT_WEB_PEER_ID = -5778012842`), **not**
+the Bot API supergroup id. `TEST_CHAT_ID` stays the Bot API/allowlist id; the
+web mapping is explicit and must never be derived by arithmetic in handlers.
 
 The runner refuses any other account and any other chat.
 
@@ -160,12 +165,16 @@ with a typed `browser_not_running` / `foreign_origin` failure whose
 and the selected `page_url`. In attach mode `launch` is `null` because no
 browser binary is used.
 
-Recovery semantics in attach mode: if the page closes, the next runtime probe
-re-lists the CDP targets. When a Telegram Web tab is present again (reopen the
-shortcut), the runner re-attaches automatically; when none is present it
-reports the typed state and the runner stays up. It never opens or closes the
-owner's tabs, never creates a context and never launches a browser as a
-fallback.
+Recovery semantics in attach mode: the runner actively opens the mapped web deep
+link (`#-5778012842`) and waits, bounded, for the canonical chat surface. If the
+page is still on the Telegram Web chat list (for example after a closed tab or a
+full browser restart), the next probe retries the mapped deep link and waits
+again before reporting `dom_changed`. A login/QR screen is not retried. When a
+Telegram Web tab is present again (reopen the shortcut), the runner re-attaches
+and reaches `authenticated`/`composer_visible` without a manual click; when no
+page is present it reports the typed state and the runner stays up. It never
+opens or closes the owner's tabs, never creates a context and never launches a
+browser as a fallback.
 
 **Fixed-port trade-off:** Chrome must bind its DevTools endpoint on loopback
 (`--remote-debugging-port=9222`). That port is unauthenticated by design, so it
@@ -306,10 +315,13 @@ to "fix" it.
 - In `launch` mode, on a closed/crashed page the runtime reopens the profile
   once and reloads the canonical chat; after every scenario it returns to the
   allowed test chat.
-- In `attach` mode, a closed page is recovered by re-listing the CDP targets and
-  selecting a new Telegram Web tab when one appears. If none appears the state
-  is the typed `browser_not_running`/`foreign_origin`; the runner stays up and
-  never launches a fallback browser.
+- In `attach` mode, the runner actively opens the mapped web deep link and
+  waits (bounded) for the canonical chat. A closed page is recovered by
+  re-listing the CDP targets and selecting a new Telegram Web tab when one
+  appears; a chat-list page retries the mapped deep link before any terminal
+  `dom_changed`. If none appears the state is the typed
+  `browser_not_running`/`foreign_origin`; the runner stays up and never launches
+  a fallback browser.
 - Operations are serialized. Scenario ownership is a TTL lock; stale locks
   disappear with TTL/process death. There is no automatic retry of
   `send`/`reply`/`click`/`vote`/`scenario`/`cleanup`; an unknown outcome must be
