@@ -1228,6 +1228,45 @@ def _interval_expiry_grace(directive: ManagedDirective) -> int:
     return max(0, min(int(period), INTERVAL_EXPIRY_GRACE_SECONDS))
 
 
+def _scheduled_authorization_floor(
+        trigger: Mapping, limits: Mapping, *,
+        first_due: int | None) -> int | None:
+    """Latest instant an interval directive's grant must stay valid.
+
+    A bounded interval plan ("every P, N times") authorizes exactly ``N``
+    grid occurrences. The grid is anchored at directive creation, so a
+    directive materialized after the paid term was frozen can have its last
+    occurrence later than ``expires_at`` (live DEF-1: ``quote.duration_seconds
+    = N x P`` measured from activation, grid anchored ~10 s later). The
+    runner already admits that last occurrence through
+    :func:`_interval_expiry_grace`; the authorizing grant must cover the same
+    window, otherwise the step fails ``grant_expired`` and the paid task loses
+    its final run.
+
+    The floor is derived only from the schedule itself -- first grid slot,
+    ``max_runs`` and ``until`` -- plus the same bounded grace the runner uses.
+    It is never an arbitrary TTL, and it is only applied while the grant is
+    still active (``extend_grant_expiry`` never resurrects an expired one).
+    Interval schedules without a run budget keep the existing term-based
+    authorization, so no unrelated grant is broadened.
+    """
+    if not isinstance(trigger, Mapping) \
+            or trigger.get("kind") != TRIGGER_INTERVAL or first_due is None:
+        return None
+    period = _calendar.schedule_period_seconds(trigger) or 0
+    if int(period) <= 0:
+        return None
+    max_runs = _int_or_none((limits or {}).get("max_runs"))
+    if max_runs is None:
+        return None
+    last_slot = int(first_due) + (int(max_runs) - 1) * int(period)
+    until = _int_or_none(trigger.get("until"))
+    if until is not None:
+        last_slot = min(last_slot, int(until))
+    grace = max(0, min(int(period), INTERVAL_EXPIRY_GRACE_SECONDS))
+    return int(last_slot) + int(grace)
+
+
 def _run_expired(directive: ManagedDirective, *, now: int) -> bool:
     """True when this claimed occurrence may no longer run.
 
@@ -1475,6 +1514,12 @@ async def create_directive(
         # weekday grid or an anchor beyond ``until``) is refused honestly at
         # creation instead of staying active forever without firing.
         return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
+    # The grant was issued from the paid term before this typed plan existed;
+    # its expiry can therefore precede the directive's own last grid slot by
+    # the checkout->plan lag. Keep the authorization valid for exactly the
+    # schedule's last occurrence plus the runner's bounded grace.
+    authorization_floor = _scheduled_authorization_floor(
+        clean_trigger, clean_limits, first_due=next_due)
 
     async def op(conn):
         cursor = await conn.execute(
@@ -1533,6 +1578,24 @@ async def create_directive(
         return DirectiveResult(
             False, directive=directive,
             reason_code=REASON_DIRECTIVE_IDEMPOTENCY_CONFLICT)
+    if authorization_floor is not None and grant.expires_at is not None \
+            and int(grant.expires_at) < int(authorization_floor):
+        # Extend only while the grant is active and unexpired; a revoked,
+        # consumed or already expired grant is never resurrected (the guarded
+        # update fails and the last run then fails closed as before).
+        try:
+            if await _grants.extend_grant_expiry(
+                    db, grant.grant_id,
+                    not_before=int(authorization_floor), now=ts):
+                logger.info(
+                    "[managed-directives] grant expiry extended to the "
+                    "last scheduled run | directive=%s | grant=%s | until=%s",
+                    directive_id, grant.grant_id, authorization_floor)
+        except Exception:      # noqa: BLE001 — creation still succeeded
+            logger.warning(
+                "[managed-directives] grant expiry extension failed | "
+                "directive=%s | grant=%s", directive_id, grant.grant_id,
+                exc_info=True)
     if not created:
         return DirectiveResult(True, directive=directive, created=False)
     _emit("planned", directive)
