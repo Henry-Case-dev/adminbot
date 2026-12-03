@@ -515,10 +515,11 @@ def _step_schema_detail(steps: Any) -> str:
         elif action == "deliver":
             text = step.get("text")
             if isinstance(text, (list, tuple)):
-                if not text or len(text) > managed_directives.MAX_DELIVER_MESSAGES:
-                    return (f"steps[{index}].text должен содержать 1.."
-                            f"{managed_directives.MAX_DELIVER_MESSAGES} "
-                            "непустых сообщений.")
+                # Delivery is uncapped by design (full-sequence delivery): the
+                # schema only rejects an empty sequence, never a length.
+                if not text:
+                    return (f"steps[{index}].text должен содержать непустые "
+                            "сообщения.")
             elif isinstance(text, Mapping):
                 if "$ref" not in text:
                     return f"steps[{index}].text-объект должен быть {{$ref}}."

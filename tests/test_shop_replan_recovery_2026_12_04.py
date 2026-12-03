@@ -496,3 +496,60 @@ def test_validation_is_not_loosened():
         {"steps": [{"action": "deliver", "text": "поздно"}],
          "trigger": {"kind": "at", "at": 1}},
         allowed_tools=allowed, now=NOW_TS) is None
+
+
+# ---------------------------------------------------------------------------
+# 11. Merge regression REL-307-F1: the detail never references the removed
+#     delivery cap, so a repairable plan stays repairable
+# ---------------------------------------------------------------------------
+def test_step_detail_never_references_the_removed_delivery_cap():
+    """``validate_plan`` must not raise for an invalid multi-message plan.
+
+    The detail used to read ``managed_directives.MAX_DELIVER_MESSAGES`` (the
+    cap removed by full-sequence delivery), so a repairable plan raised
+    ``AttributeError`` and became ``task_compiler_failed`` after payment.
+    """
+    allowed = {"execute_web_search"}
+    bad_steps = [{"action": "deliver", "text": ["a", "b"]},
+                 {"action": "tool"}]
+    plan = {"steps": bad_steps, "trigger": {"kind": "at", "at": NOW_TS + 60},
+            "limits": {"max_runs": 1}}
+    outcome = planner.validate_plan(plan, allowed_tools=allowed, now=NOW_TS)
+    assert outcome.plan is None
+    assert outcome.reason == planner.REASON_STEPS_INVALID
+    assert outcome.repairable is True
+    assert "steps[1]" in outcome.detail and "tool" in outcome.detail
+
+    # Control: the same defect without a deliver sequence behaves identically.
+    control = {"steps": [{"action": "tool"}],
+               "trigger": {"kind": "at", "at": NOW_TS + 60},
+               "limits": {"max_runs": 1}}
+    other = planner.validate_plan(control, allowed_tools=allowed, now=NOW_TS)
+    assert other.plan is None
+    assert other.reason == planner.REASON_STEPS_INVALID
+    assert other.repairable is True
+    assert "steps[0]" in other.detail and "tool" in other.detail
+
+
+@pytest.mark.asyncio
+async def test_multi_message_invalid_plan_is_repaired_not_dropped(tmp_path):
+    """The compiler sends the step detail back instead of failing at once."""
+    stack = await Stack(tmp_path).init()
+    order, _grant = await stack.order(
+        ProductKey.TASK, target={"text": "два сообщения"}, duration=0)
+    bad = _plan(steps=[{"action": "deliver", "text": ["a", "b"]},
+                       {"action": "tool"}])
+    llm = SequencedLLM(["{not json", bad, bad])
+    try:
+        outcome = await planner.compile_plan_outcome(
+            llm=llm, order=order, text="два сообщения", tools=TOOLS,
+            now=NOW_TS)
+    finally:
+        await stack.db.close()
+        stack.store.close()
+    assert not outcome.ok
+    # The invalid multi-message plan was a repairable defect: it reached the
+    # repair contour (one more call) and its detail named the offending step.
+    assert len(llm.calls) == 3
+    repair_text = _last_user_message(llm.calls[2][0])
+    assert "steps[1]" in repair_text and "tool" in repair_text

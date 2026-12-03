@@ -2492,8 +2492,8 @@ def _delivered_payload(payload: str) -> str:
 def _separate_answer_parts(text) -> list[str]:
     """Parts of a Writer answer explicitly requested as separate messages.
 
-    Reuses the directive delivery splitter (same blank-line boundary and the
-    same hard cap), so both paths share one presentation rule instead of a
+    Reuses the directive delivery splitter (same blank-line boundary, no cap
+    and no truncation), so both paths share one presentation rule instead of a
     second grammar. When the answer is a line list (numbered/bulleted facts)
     without blank-line paragraphs, the non-empty lines become the parts. A
     single paragraph is never split on guesses.
