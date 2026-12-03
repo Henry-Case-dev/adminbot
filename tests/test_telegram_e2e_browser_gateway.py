@@ -20,6 +20,7 @@ from pathlib import Path
 import pytest
 
 from tools.telegram_e2e import browser_auth
+from config.test_environment import TEST_CHAT_WEB_PEER_ID
 from tools.telegram_e2e.browser import (
     DEFAULT_BROWSER_PROFILE_DIR,
     E2E_HOME,
@@ -285,6 +286,7 @@ def _authenticated_state(title: str = TEST_CHAT_TITLE) -> PageState:
         ui_variant="a",
         storage_present=True,
         profile_persistence=PERSISTED_PROFILE,
+        peer_id=TEST_CHAT_WEB_PEER_ID,
     )
 
 
@@ -1809,13 +1811,17 @@ async def test_attach_runtime_never_launches_and_reports_mode_cdp_page(
     assert status["browser"]["mode"] == MODE_ATTACH
     assert status["browser"]["cdp"] == "http://127.0.0.1:9222"
     assert status["browser"]["page_url"] == "https://web.telegram.org/a/"
+    assert status["browser"]["page_peer_id"] == TEST_CHAT_WEB_PEER_ID
     assert status["browser"]["launch"] is None
     assert auth["mode"] == MODE_ATTACH
     assert auth["page_url"] == "https://web.telegram.org/a/"
+    assert auth["page_peer_id"] == TEST_CHAT_WEB_PEER_ID
     assert auth["launch"] is None
     assert diagnose["mode"] == MODE_ATTACH
+    assert diagnose["page_peer_id"] == TEST_CHAT_WEB_PEER_ID
     assert report["mode"] == MODE_ATTACH
     assert report["page_url"] == "https://web.telegram.org/a/"
+    assert report["page_peer_id"] == TEST_CHAT_WEB_PEER_ID
     # The attached page is the owner's: close disconnects, never closes it.
     assert adapter.raise_on_snapshot is None
 
@@ -1882,7 +1888,9 @@ async def test_attach_opens_mapped_chat_and_recovers_from_chat_list(
 
     assert probe.state == AUTHENTICATED
     assert probe.failure is None
+    assert probe.page_peer_id == TEST_CHAT_WEB_PEER_ID
     assert auth["authorized"] is True
+    assert auth["page_peer_id"] == TEST_CHAT_WEB_PEER_ID
     assert adapter.open_calls == [TEST_CHAT_ID, TEST_CHAT_ID]
     assert adapter.wait_calls == [
         browser_gateway.ATTACH_CHAT_TIMEOUT_MS,
@@ -1993,10 +2001,12 @@ def test_startup_payload_attach_reports_mode_cdp_and_page(tmp_path):
         endpoint_published=True,
         identity_payload=None,
         page_url="https://web.telegram.org/k/",
+        page_peer_id=TEST_CHAT_WEB_PEER_ID,
     )
     assert payload["mode"] == MODE_ATTACH
     assert payload["cdp"] == "http://127.0.0.1:9333"
     assert payload["page_url"] == "https://web.telegram.org/k/"
+    assert payload["page_peer_id"] == TEST_CHAT_WEB_PEER_ID
     assert payload["launch"] is None
 
 

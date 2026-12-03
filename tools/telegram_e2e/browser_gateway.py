@@ -308,6 +308,7 @@ class RuntimeProbe:
     failure: BrowserFailure | None
     chat_title: str | None = None
     page_url: str | None = None
+    page_peer_id: int | None = None
 
     @property
     def authenticated(self) -> bool:
@@ -320,6 +321,7 @@ class RuntimeProbe:
             "profile_persistence": self.profile_persistence,
             "chat_title": self.chat_title,
             "page_url": self.page_url,
+            "page_peer_id": self.page_peer_id,
             "identity": self.identity.as_dict(),
             "failure": self.failure.as_dict() if self.failure else None,
         }
@@ -595,6 +597,7 @@ class BrowserRuntime:
             failure=failure,
             chat_title=state.chat_title,
             page_url=state.url,
+            page_peer_id=state.peer_id,
         )
 
     def _probe_failure(self, failure: BrowserFailure) -> RuntimeProbe:
@@ -737,6 +740,9 @@ class BrowserRuntime:
                 "mode": self.config.mode,
                 "cdp": self.config.cdp_url,
                 "page_url": probe.page_url if probe is not None else None,
+                "page_peer_id": (
+                    probe.page_peer_id if probe is not None else None
+                ),
                 "state": state,
                 "reason": reason,
                 "profile_persistence": persistence,
@@ -765,6 +771,7 @@ class BrowserRuntime:
             "mode": self.config.mode,
             "cdp": self.config.cdp_url,
             "page_url": probe.page_url,
+            "page_peer_id": probe.page_peer_id,
             "launch": (
                 self.config.launch.as_dict()
                 if self.config.mode == MODE_LAUNCH
@@ -1553,6 +1560,7 @@ def _startup_payload(
     endpoint_published: bool,
     identity_payload: dict[str, Any] | None,
     page_url: str | None = None,
+    page_peer_id: int | None = None,
 ) -> dict[str, Any]:
     """The one-line JSON a starting runner prints, including its launch mode.
 
@@ -1572,6 +1580,7 @@ def _startup_payload(
         "mode": config.mode,
         "cdp": config.cdp_url,
         "page_url": page_url,
+        "page_peer_id": page_peer_id,
         "endpoint": endpoint,
         "port_fallback": port_fallback,
         "endpoint_published": endpoint_published,
@@ -1673,11 +1682,13 @@ async def serve(config: BrowserGatewayConfig) -> int:
                 )
         identity_payload: dict[str, Any] | None = None
         page_url: str | None = None
+        page_peer_id: int | None = None
         if runtime._runner is not None:
             try:
                 probe = await runtime.probe()
                 identity_payload = probe.identity.as_dict()
                 page_url = probe.page_url
+                page_peer_id = probe.page_peer_id
             except Exception:
                 identity_payload = None
         startup = _startup_payload(
@@ -1688,6 +1699,7 @@ async def serve(config: BrowserGatewayConfig) -> int:
             endpoint_published=endpoint_published,
             identity_payload=identity_payload,
             page_url=page_url,
+            page_peer_id=page_peer_id,
         )
         print(json.dumps(startup, ensure_ascii=False), flush=True)
         logger.info(

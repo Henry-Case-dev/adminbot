@@ -89,8 +89,9 @@ Rules:
   Chrome profile. The fixed DevTools port (9222) is a loopback-only trade-off:
   it is unauthenticated by design and must never be bound to a network
   interface.
-- `status`/`auth-status`/`diagnose`/startup JSON report `mode`, `cdp` and the
-  attached `page_url`; in attach mode `launch` is `null`.
+- `status`/`auth-status`/`diagnose`/startup JSON report `mode`, `cdp`, the
+  sanitized `page_url` and numeric `page_peer_id` (null unless the real page
+  hash is exactly a numeric peer id); in attach mode `launch` is `null`.
 
 ### Browser binary: channel / executable
 

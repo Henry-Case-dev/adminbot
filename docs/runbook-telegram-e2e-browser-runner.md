@@ -161,9 +161,10 @@ no retry loop. The attached page must already be
 with a typed `browser_not_running` / `foreign_origin` failure whose
 `next_action` names the shortcut.
 
-`status`, `auth-status`, `diagnose` and the startup JSON surface `mode`, `cdp`
-and the selected `page_url`. In attach mode `launch` is `null` because no
-browser binary is used.
+`status`, `auth-status`, `diagnose` and the startup JSON surface `mode`, `cdp`,
+the sanitized `page_url` and the numeric `page_peer_id` (`null` unless the real
+page hash is exactly a numeric Telegram Web peer id). In attach mode `launch` is
+`null` because no browser binary is used.
 
 Recovery semantics in attach mode: the runner actively opens the mapped web deep
 link (`#-5778012842`) and waits, bounded, for the canonical chat surface. If the

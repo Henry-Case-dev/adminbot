@@ -104,6 +104,9 @@ class PageState:
     console_lines: tuple[str, ...] = ()
     storage_present: bool | None = None
     profile_persistence: str = PROFILE_UNKNOWN
+    # Numeric Telegram Web peer id parsed from a valid ``#<digits>`` fragment.
+    # Other fragment/query content is never copied here.
+    peer_id: int | None = None
 
 
 @dataclass(frozen=True)

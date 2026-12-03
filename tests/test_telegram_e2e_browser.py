@@ -95,6 +95,7 @@ from tools.telegram_e2e.telegram_web import (
     parse_dom_messages,
     safe_page_url,
     variant_from_url,
+    web_peer_id_from_url,
 )
 from tools.telegram_e2e.transport import normalize_transport, open_transport
 
@@ -920,6 +921,49 @@ async def test_wait_for_chat_surface_timeout_and_login_are_false():
     login = FakeDomPage(login_form=True)
     # A login screen returns immediately: waiting cannot open a chat there.
     assert await TelegramWebPage(login).wait_for_chat_surface(5000) is False
+
+
+def test_web_peer_id_from_url_exposes_only_numeric_fragments():
+    assert web_peer_id_from_url(
+        "https://web.telegram.org/k/#-5778012842"
+    ) == -5778012842
+    assert web_peer_id_from_url(
+        "https://web.telegram.org/a/#-1005778012842"
+    ) == -1005778012842
+    # No fragment, non-numeric fragment, token/query or foreign origin: null.
+    assert web_peer_id_from_url("https://web.telegram.org/k/") is None
+    assert web_peer_id_from_url(
+        "https://web.telegram.org/k/#access_token=secret"
+    ) is None
+    assert web_peer_id_from_url(
+        "https://web.telegram.org/k/#?token=secret"
+    ) is None
+    assert web_peer_id_from_url(
+        "https://web.telegram.org/k/?token=secret#-5778012842"
+    ) is None
+    assert web_peer_id_from_url("https://example.com/k/#-5778012842") is None
+    assert web_peer_id_from_url("https://web.telegram.org/k/#-0") is None
+
+
+@pytest.mark.asyncio
+async def test_snapshot_sanitizes_url_and_exposes_only_numeric_peer_id():
+    page = FakeDomPage(
+        login_form=False,
+        url="https://web.telegram.org/k/#-5778012842",
+    )
+    page.counts["#editable-message-text"] = 1
+    state = await TelegramWebPage(page).snapshot()
+    assert state.url == "https://web.telegram.org/k/"
+    assert "#" not in state.url
+    assert state.peer_id == -5778012842
+
+    token_page = FakeDomPage(
+        login_form=False,
+        url="https://web.telegram.org/k/#access_token=secret",
+    )
+    token_state = await TelegramWebPage(token_page).snapshot()
+    assert token_state.url == "https://web.telegram.org/k/"
+    assert token_state.peer_id is None
 
 
 def test_safe_page_url_drops_query_and_fragment_tokens():

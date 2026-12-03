@@ -431,3 +431,78 @@ two bounded attempts (about 20 s) before it reports a typed failure. The
 explicit web mapping covers the canonical test chat only; other
 `ADMINBOT_E2E_ALLOWED_CHAT_IDS` supergroups still pass through unchanged, which
 is outside this defect's scope.
+
+## r4 — report the mapped peer id (review `f2e2cbe3`)
+
+The independent live review found one reporting gap: the navigation and recovery
+were correct, but `page_url` is intentionally sanitized (`safe_page_url` strips
+query and fragment), so `status`/`auth-status`/startup could not confirm the
+mapped `#-5778012842` hash.
+
+### Fix
+
+- `page_url` stays sanitized: `https://web.telegram.org/k/`, no fragment/query.
+- `PageState` now carries `peer_id`, computed from the **real** page URL by
+  `web_peer_id_from_url()`. It returns a value only for an exact numeric
+  fragment on `https://web.telegram.org/a|k` with no query; otherwise `None`.
+  Token/text fragments, query strings, `#-0` and foreign origins are null.
+- `page_peer_id` is emitted in startup JSON, `status.browser`,
+  `auth-status`, `diagnose` (via the probe payload) and `probe_report`. All
+  existing fields (`mode`, `cdp`, `page_url`, `launch`) are unchanged.
+- No fragment content other than the numeric peer id is copied into a report.
+
+### Tests / RED-GREEN
+
+```
+.venv\Scripts\python.exe -m pytest tests -k telegram_e2e -q -rs
+249 passed, 4 skipped, 15833 deselected
+```
+
+New tests cover: numeric fragment → value (`-5778012842`), token/query →
+`None`, no fragment → `None`, foreign origin → `None`, `#-0` → `None`, the
+snapshot keeping `page_url` sanitized while exposing the numeric peer id, and
+attach/startup/status/auth-status/recovery asserting
+`page_peer_id == -5778012842`.
+
+### Live check (attach, same authenticated Chrome)
+
+Startup:
+
+```json
+{"mode": "attach", "cdp": "http://127.0.0.1:9222",
+ "page_url": "https://web.telegram.org/k/",
+ "page_peer_id": -5778012842, "launch": null,
+ "identity": {"verified": true, "user_id_matches": true}}
+```
+
+`status.browser` and `auth-status` both included:
+
+```json
+"page_url": "https://web.telegram.org/k/",
+"page_peer_id": -5778012842,
+"state": "authenticated", "reason": "composer_visible",
+"authorized": true, "failure": null, "next_action": "ready"
+```
+
+Closed the Telegram Web target; `status` reported `page_peer_id: null` with the
+typed `browser_not_running`/shortcut next action. Reopened the prepared
+shortcut; the same runner recovered on its own:
+
+```json
+"authorized": true, "state": "authenticated",
+"reason": "composer_visible",
+"page_url": "https://web.telegram.org/k/",
+"page_peer_id": -5778012842,
+"duration_ms": 10367
+```
+
+The raw CDP target was `https://web.telegram.org/k/#-5778012842`. Both this live
+recovery and the previous review's C/D recoveries took ~10.5 s, i.e. exactly the
+10 s `wait_for_chat_surface` bound; the immediately following
+`probe()` mapped-link retry recovered at once, with no `dom_changed` and no
+third attempt. The bound is left at 10 s because no real failure path was
+observed; the retry is the intended second bounded attempt.
+
+Cookies remained `20480` bytes / `2026-12-03 19:45:18`; no message, QR,
+profile/clear, VPN or system change. Runner stopped, endpoint and logs removed;
+durable Chrome left running.

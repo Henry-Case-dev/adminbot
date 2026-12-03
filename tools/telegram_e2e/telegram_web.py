@@ -209,6 +209,38 @@ def web_peer_id(chat_id: int) -> int:
     return value
 
 
+def web_peer_id_from_url(url: str | None) -> int | None:
+    """Return the numeric peer id of a Telegram Web page, else ``None``.
+
+    Only an exact numeric fragment (an optional minus plus digits) on a
+    ``web.telegram.org/a|k`` URL is exposed.  Tokens, query strings, textual
+    fragments and any other page content never reach the report.
+    """
+    if not url:
+        return None
+    try:
+        parts = urlsplit(str(url).strip())
+    except ValueError:
+        return None
+    if (parts.scheme or "").lower() != "https":
+        return None
+    if (parts.hostname or "").lower() != "web.telegram.org":
+        return None
+    if parts.username or parts.password or parts.port:
+        return None
+    if (parts.path or "/").rstrip("/") not in {"/a", "/k"}:
+        return None
+    if parts.query:
+        return None
+    fragment = (parts.fragment or "").lstrip("#")
+    negative = fragment.startswith("-")
+    digits = fragment[1:] if negative else fragment
+    if not digits or not digits.isdigit():
+        return None
+    value = -int(digits) if negative else int(digits)
+    return value or None
+
+
 def chat_url(chat_id: int, variant: str = "a") -> str:
     """Build the canonical deep link for a chat id on Telegram Web."""
     normalized = "k" if str(variant).lower() == "k" else "a"
@@ -396,6 +428,7 @@ class TelegramWebPage:
             console_lines=tuple(self._console_lines),
             storage_present=storage_present,
             profile_persistence=self._profile_persistence,
+            peer_id=web_peer_id_from_url(url),
         )
 
     async def _chat_title(self) -> str | None:
