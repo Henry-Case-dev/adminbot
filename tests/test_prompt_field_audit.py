@@ -300,14 +300,17 @@ def test_registry_snapshot_counts_are_stable():
     # `factcheck.subject` (+1 печать/метка/`pg_key`) и §G — блок
     # `direct.tool_finalize` уже учтён предыдущей полосой; оба идут одной
     # релизной линией, поэтому пин и §2 контракта обновлены вместе.
-    assert len(blocks) == 117, (
+    # Editable pre-confirmation: +shop.moderation.edit_intent (with text,
+    # seal and label) -> 118/117/117/108; pg blocks unchanged (40), so
+    # code-only blocks 77 -> 78.
+    assert len(blocks) == 118, (
         f"блоков {len(blocks)}: обновите §2 контракта и этот пин")
-    assert len(with_text) == 116, len(with_text)
-    assert len(pr.FACTORY_REVISION_SEALS) == 116
-    assert len(pr.FACTORY_REVISION_LABELS) == 107, (
+    assert len(with_text) == 117, len(with_text)
+    assert len(pr.FACTORY_REVISION_SEALS) == 117
+    assert len(pr.FACTORY_REVISION_LABELS) == 108, (
         len(pr.FACTORY_REVISION_LABELS))
     assert len(_pg_blocks()) == 40
-    assert len([b for b in blocks if not b.pg_key]) == 77
+    assert len([b for b in blocks if not b.pg_key]) == 78
 
 
 # ═══════════════════════════════════════════════════════════════════════════

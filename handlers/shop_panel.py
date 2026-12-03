@@ -31,6 +31,7 @@ from services.shop_orders import (
 )
 from services.shop_service import PaymentConfigError, ShopPaymentService
 from services.shop_moderation_intake import (
+    STATUS_CANCELLED as INTAKE_CANCELLED,
     STATUS_CLARIFICATION as INTAKE_CLARIFICATION,
     STATUS_EXPIRED as INTAKE_EXPIRED,
     STATUS_NOT_OWNER as INTAKE_NOT_OWNER,
@@ -958,7 +959,8 @@ async def _handle_intake_describe(message, session: panel.PanelSession,
         outcome = await intake.describe(
             user_id=session.user_id, chat_id=session.chat_id,
             product_key=session.product_key.value, text=text,
-            reply=reply, session_id=session.intake_session_id or "")
+            reply=reply, session_id=session.intake_session_id or "",
+            duration_seconds=session.duration_seconds)
     except Exception:      # noqa: BLE001 — no stack trace to chat
         logger.warning("[shop-panel] intake describe failed", exc_info=True)
         await _edit_session_message(
@@ -1026,14 +1028,11 @@ async def _handle_intake_confirm(callback, service, user_id: int,
             and outcome.reason == "preview_changed"):
         # The user confirmed an outdated card: show the current server preview
         # instead of charging, and require a fresh confirmation.
-        fresh = intake.session_view(
+        fresh = await intake.refresh_preview(
             user_id=user_id, chat_id=chat_id,
             session_id=session.intake_session_id)
-        if fresh is not None and fresh.status == INTAKE_PREVIEW:
-            session.stage = "intake_preview"
-            _sessions.save(session)
-            await _edit_session_message(callback.bot, session,
-                                        panel.intake_view(session, fresh))
+        if fresh is not None:
+            await _apply_intake_edit(callback, session, fresh)
             await _answer(callback, outcome.text or "Условия изменились.",
                           alert=True)
             return
@@ -1242,6 +1241,8 @@ async def _apply_intake_edit(target, session: panel.PanelSession,
     elif status == INTAKE_PURCHASED:
         session.stage = "done"
         session.order_id = getattr(outcome, "order_id", None) or None
+    elif status == INTAKE_CANCELLED:
+        session.stage = "cancelled"
     else:
         session.stage = "intake_error"
     _sessions.save(session)

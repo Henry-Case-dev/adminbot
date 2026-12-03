@@ -985,7 +985,8 @@ class ShopVoteStore:
                        prompt_message_id: int | None = None,
                        expires_at: int | None = None,
                        revision: int | None = None,
-                       expected_state: str | None = None) -> bool:
+                       expected_state: str | None = None,
+                       expected_revision: int | None = None) -> bool:
         sets = ["updated_at=?"]
         params: list[Any] = [self._now()]
         if state is not None:
@@ -1023,6 +1024,9 @@ class ShopVoteStore:
         if expected_state is not None:
             where += " AND state=?"
             params.append(str(expected_state))
+        if expected_revision is not None:
+            where += " AND revision=?"
+            params.append(int(expected_revision))
         with self.atomic():
             cursor = self._conn.execute(
                 f"UPDATE {SHOP_CHECKOUT_SESSIONS_TABLE} SET "

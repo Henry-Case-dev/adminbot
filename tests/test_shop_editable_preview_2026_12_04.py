@@ -33,16 +33,17 @@ MODERATION_TIERS = [
 ]
 
 
-def _effects() -> ShopEffectRegistry:
+def _effects(products=(ProductKey.MODERATION,)) -> ShopEffectRegistry:
     effects = ShopEffectRegistry()
-    add_effect(effects, ProductKey.MODERATION)
+    for product in products:
+        add_effect(effects, product)
     return effects
 
 
-def _stack(values=None):
+def _stack(values=None, products=(ProductKey.MODERATION,)):
     values = values or settings_values()
     values["shop.products.moderation.tiers"] = list(MODERATION_TIERS)
-    stack = make_stack(effects=_effects(), values=values)
+    stack = make_stack(effects=_effects(products), values=values)
     panel_handler.setup_shop_panel(stack.service)
     panel_handler.reset_shop_panel_state()
     return stack
@@ -347,6 +348,64 @@ async def test_other_participant_cannot_drive_someone_elses_edit():
     assert foreign.answers[-1]["show_alert"] is True
     assert "другого участника" in foreign.answers[-1]["text"]
     assert session.stage == "intake_preview"
+
+
+@pytest.mark.asyncio
+async def test_preview_changed_reoffers_fresh_card_not_the_stale_one():
+    stack = _stack()
+    make_intake(stack, payload=_mute_json())
+    from tests.test_shop_panel import FakeCallback, FakeMessage
+    start = FakeCallback("sp:start:moderation:3600", bot=stack.bot)
+    await panel_handler.shop_panel_callback(start)
+    reply = FakeMessage("Заткнуть Лёху на час", bot=stack.bot,
+                        reply_to_message=_target_message())
+    await panel_handler.shop_panel_pending_input(reply)
+    panel_session = panel_handler._sessions.get(CHAT, BUYER)
+    intake_session = stack.intake._store.session(
+        panel_session.intake_session_id)
+    stale_fp = "deadbeef1234"
+    stale_preview = dict(intake_session.preview)
+    stale_preview["fingerprint"] = stale_fp
+    stack.intake._store.update_session(
+        intake_session.session_id, preview=stale_preview,
+        revision=intake_session.revision + 1,
+        expected_revision=intake_session.revision)
+
+    stale = FakeCallback(f"sp:ic:{panel_session.token}:{stale_fp}",
+                         bot=stack.bot)
+    await panel_handler.shop_panel_callback(stale)
+    assert stale.answers[-1]["show_alert"] is True
+    assert "изменились" in stale.answers[-1]["text"].lower()
+    fresh_confirm = _confirm_data(stack.bot)
+    assert fresh_confirm != f"sp:ic:{panel_session.token}:{stale_fp}"
+    assert "ограничить отправку сообщений" in stack.bot.edited[-1]["text"]
+
+    confirm = FakeCallback(fresh_confirm, bot=stack.bot)
+    await panel_handler.shop_panel_callback(confirm)
+    assert len(stack.bot.invoices) == 1
+    assert len(stack.store.list_by_user(BUYER)) == 1
+
+
+@pytest.mark.asyncio
+async def test_personality_vote_card_uses_selected_term_and_offers_edit():
+    values = settings_values()
+    values.pop("shop.products.personality_vote.price_xtr", None)
+    values["shop.products.personality_vote.tiers"] = [
+        {"duration_seconds": 3600, "price_xtr": 50, "label": "1 час"},
+        {"duration_seconds": 604800, "price_xtr": 300, "label": "7 дней"},
+    ]
+    stack = _stack(values, products=(ProductKey.MODERATION,
+                                     ProductKey.PERSONALITY_VOTE))
+    make_intake(stack, payload=_mute_json())
+    from tests.test_shop_panel import FakeCallback, FakeMessage
+    start = FakeCallback("sp:start:personality_vote:604800", bot=stack.bot)
+    await panel_handler.shop_panel_callback(start)
+    await panel_handler.shop_panel_pending_input(
+        FakeMessage("Сделай бота пиратом", bot=stack.bot))
+    latest = stack.bot.edited[-1]
+    assert "7 дн" in latest["text"] or "7 ч" in latest["text"]
+    assert "300 ⭐" in latest["text"]
+    assert "Изменить срок" in _labels(stack.bot)
 
 
 def test_editable_callback_formats_are_parsed_strictly():

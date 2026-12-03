@@ -172,6 +172,7 @@ EDIT_FIELDS: dict[ProductKey, tuple[tuple[str, str], ...]] = {
     ),
     ProductKey.PERSONALITY_VOTE: (
         (EDIT_FIELD_PROPOSAL, "Изменить предложение"),
+        (EDIT_FIELD_DURATION, "Изменить срок"),
     ),
 }
 
@@ -275,7 +276,8 @@ class ShopModerationIntake:
     async def describe(self, *, user_id: int, chat_id: int,
                        product_key: str, text: str,
                        reply: moderation.ReplyTarget | None = None,
-                       session_id: str = "") -> IntakeOutcome:
+                       session_id: str = "",
+                       duration_seconds: int | None = None) -> IntakeOutcome:
         try:
             product = ProductKey(str(product_key))
         except ValueError:
@@ -313,21 +315,30 @@ class ShopModerationIntake:
         proposal_text = (f"{session.proposal_text}. {body}".strip()
                          if session is not None and session.proposal_text
                          and body != session.proposal_text else body)
+        expected_state = session.state if session is not None else None
+        expected_revision = (int(session.revision)
+                             if session is not None else None)
         if product is ProductKey.PERSONALITY_VOTE:
             return await self._describe_personality(
                 user_id=user_id, chat_id=chat_id, session_id=session_id,
                 proposal_text=proposal_text, product=product,
-                existing=session)
+                existing=session, duration_seconds=duration_seconds,
+                expected_state=expected_state,
+                expected_revision=expected_revision)
         return await self._describe_moderation(
             user_id=user_id, chat_id=chat_id, session_id=session_id,
             proposal_text=proposal_text, product=product, reply=reply,
-            existing=session)
+            existing=session, expected_state=expected_state,
+            expected_revision=expected_revision)
 
     async def _describe_moderation(self, *, user_id: int, chat_id: int,
                                    session_id: str, proposal_text: str,
                                    product: ProductKey,
                                    reply: moderation.ReplyTarget | None,
-                                   existing) -> IntakeOutcome:
+                                   existing,
+                                   expected_state: str | None = None,
+                                   expected_revision: int | None = None
+                                   ) -> IntakeOutcome:
         spec = self._catalog.get_spec(product)
         try:
             parsed = await moderation.parse_intent(
@@ -342,13 +353,16 @@ class ShopModerationIntake:
             return await self._clarify(
                 session_id=session_id, user_id=user_id, chat_id=chat_id,
                 product=product, proposal_text=proposal_text,
-                question=text, missing=(exc.reason_code,))
+                question=text, missing=(exc.reason_code,),
+                expected_state=expected_state,
+                expected_revision=expected_revision)
         if parsed.needs_clarification and not parsed.capability:
             return await self._clarify(
                 session_id=session_id, user_id=user_id, chat_id=chat_id,
                 product=product, proposal_text=proposal_text,
                 question=parsed.question or _REASON_TEXT["capability_required"],
-                missing=("capability",))
+                missing=("capability",), expected_state=expected_state,
+                expected_revision=expected_revision)
         intent, reason, missing = moderation.build_intent(
             parsed, reply=reply, buyer_user_id=int(user_id),
             fallback_seconds=None,
@@ -363,15 +377,21 @@ class ShopModerationIntake:
             return await self._clarify(
                 session_id=session_id, user_id=user_id, chat_id=chat_id,
                 product=product, proposal_text=proposal_text,
-                question=question, missing=missing or (reason,))
+                question=question, missing=missing or (reason,),
+                expected_state=expected_state,
+                expected_revision=expected_revision)
         return await self._finalize_moderation(
             session_id=session_id, user_id=user_id, chat_id=chat_id,
-            product=product, proposal_text=proposal_text, intent=intent)
+            product=product, proposal_text=proposal_text, intent=intent,
+            expected_state=expected_state,
+            expected_revision=expected_revision)
 
     async def _finalize_moderation(self, *, session_id: str, user_id: int,
                                    chat_id: int, product: ProductKey,
                                    proposal_text: str,
-                                   intent: moderation.IntentDraft
+                                   intent: moderation.IntentDraft,
+                                   expected_state: str | None = None,
+                                   expected_revision: int | None = None
                                    ) -> IntakeOutcome:
         """Re-verify the typed target through the one resolver seam, then
         price the same intent. Both the first description and every later
@@ -391,7 +411,8 @@ class ShopModerationIntake:
                 product=product, proposal_text=proposal_text,
                 question=_REASON_TEXT.get(facts.reason,
                                           "Не удалось подтвердить участника."),
-                missing=(facts.reason,))
+                missing=(facts.reason,), expected_state=expected_state,
+                expected_revision=expected_revision)
         if facts.username and not intent.target_username:
             intent = moderation.IntentDraft(
                 capability=intent.capability,
@@ -409,7 +430,8 @@ class ShopModerationIntake:
             session_id=session_id, user_id=user_id, chat_id=chat_id,
             product=product, proposal_text=proposal_text,
             duration_seconds=intent.duration_seconds, intent=intent,
-            decision=decision)
+            decision=decision, expected_state=expected_state,
+            expected_revision=expected_revision)
 
     async def _decision_facts(self, *, chat_id: int, user_id: int):
         bot = getattr(self._service, "bot", None)
@@ -426,21 +448,35 @@ class ShopModerationIntake:
     async def _describe_personality(self, *, user_id: int, chat_id: int,
                                     session_id: str, proposal_text: str,
                                     product: ProductKey,
-                                    existing) -> IntakeOutcome:
+                                    existing,
+                                    duration_seconds: int | None = None,
+                                    expected_state: str | None = None,
+                                    expected_revision: int | None = None
+                                    ) -> IntakeOutcome:
         if len(proposal_text) < 3:
             return await self._clarify(
                 session_id=session_id, user_id=user_id, chat_id=chat_id,
                 product=product, proposal_text=proposal_text,
                 question=_REASON_TEXT["proposal_missing"],
-                missing=("proposal",))
+                missing=("proposal",), expected_state=expected_state,
+                expected_revision=expected_revision)
         spec = self._catalog.get_spec(product)
-        duration = int(spec.default_duration_seconds or 86400)
+        if duration_seconds is None and existing is not None:
+            stored = dict(getattr(existing, "intent", {}) or {})
+            duration_seconds = stored.get("duration_seconds")
+        try:
+            duration = int(duration_seconds) if duration_seconds is not None \
+                else int(spec.default_duration_seconds or 86400)
+        except (TypeError, ValueError):
+            duration = int(spec.default_duration_seconds or 86400)
         decision = await self._decision_facts(
             chat_id=chat_id, user_id=user_id)
         return await self._preview(
             session_id=session_id, user_id=user_id, chat_id=chat_id,
             product=product, proposal_text=proposal_text,
-            duration_seconds=duration, intent=None, decision=decision)
+            duration_seconds=duration, intent=None, decision=decision,
+            expected_state=expected_state,
+            expected_revision=expected_revision)
 
     def _missing_question(self, missing: tuple[str, ...]) -> str:
         parts: list[str] = []
@@ -452,10 +488,36 @@ class ShopModerationIntake:
             parts.append(_REASON_TEXT["capability_required"])
         return " ".join(parts) or "Уточните действие."
 
+    def _late_state(self, session, session_id: str) -> IntakeOutcome:
+        """Result after another writer won the CAS (no overwrite happened)."""
+        if session is None:
+            return IntakeOutcome(STATUS_ERROR, session_id=session_id,
+                                 text="Сеанс не найден. Откройте /shop заново.",
+                                 reason="missing")
+        if session.state == votes.SESSION_PURCHASED:
+            return IntakeOutcome(STATUS_PURCHASED, session_id=session_id,
+                                 order_id=session.order_id,
+                                 text="Заказ уже создан.")
+        if session.state == votes.SESSION_CANCELLED:
+            return IntakeOutcome(STATUS_CANCELLED, session_id=session_id,
+                                 text="Оформление отменено.")
+        if session.state == votes.SESSION_EXPIRED:
+            return IntakeOutcome(STATUS_EXPIRED, session_id=session_id,
+                                 text="Предложение устарело. Опишите действие "
+                                      "заново.")
+        if session.state == votes.SESSION_PURCHASING:
+            return IntakeOutcome(STATUS_ERROR, session_id=session_id,
+                                 text="Подтверждение уже обрабатывается.")
+        return IntakeOutcome(STATUS_ERROR, session_id=session_id,
+                             text="Предложение изменилось. Обновите карточку.",
+                             reason="state_changed")
+
     async def _clarify(self, *, session_id: str, user_id: int, chat_id: int,
                        product: ProductKey, proposal_text: str,
                        question: str, missing: tuple[str, ...],
-                       intent: Mapping[str, Any] | None = None
+                       intent: Mapping[str, Any] | None = None,
+                       expected_state: str | None = None,
+                       expected_revision: int | None = None
                        ) -> IntakeOutcome:
         now = self._now()
         stored_intent = dict(intent or {})
@@ -467,14 +529,28 @@ class ShopModerationIntake:
             missing=tuple(str(item) for item in missing),
             question=question, expires_at=now + self._policy().session_ttl_seconds,
             created_at=now, updated_at=now)
-        if self._store.session(session_id) is None:
-            self._store.create_session(session)
+        current = self._store.session(session_id)
+        if current is None:
+            if not self._store.create_session(session):
+                return self._late_state(self._store.session(session_id),
+                                        session_id)
         else:
-            self._store.update_session(
+            expected = (expected_state if expected_state is not None
+                        else current.state)
+            expected_rev = (int(expected_revision)
+                            if expected_revision is not None
+                            else int(current.revision))
+            updated = self._store.update_session(
                 session_id, state=votes.SESSION_COLLECTING,
                 proposal_text=proposal_text, intent=stored_intent,
                 question=question, missing=missing,
-                expires_at=now + self._policy().session_ttl_seconds)
+                expires_at=now + self._policy().session_ttl_seconds,
+                revision=expected_rev + 1,
+                expected_state=expected,
+                expected_revision=expected_rev)
+            if not updated:
+                return self._late_state(self._store.session(session_id),
+                                        session_id)
         return IntakeOutcome(STATUS_CLARIFICATION, session_id=session_id,
                              question=question, missing=missing,
                              text=question)
@@ -483,7 +559,17 @@ class ShopModerationIntake:
                        product: ProductKey, proposal_text: str,
                        duration_seconds: int | None,
                        intent: moderation.IntentDraft | None,
-                       decision=None) -> IntakeOutcome:
+                       decision=None,
+                       expected_state: str | None = None,
+                       expected_revision: int | None = None
+                       ) -> IntakeOutcome:
+        current = self._store.session(session_id)
+        if (current is not None and expected_state is not None
+                and current.state != expected_state):
+            return self._late_state(current, session_id)
+        if (current is not None and expected_revision is not None
+                and int(current.revision) != int(expected_revision)):
+            return self._late_state(current, session_id)
         params = self._target_params(
             product_key=product.value, session_id=session_id, intent=intent,
             proposal_text=proposal_text, chat_id=int(chat_id))
@@ -498,11 +584,21 @@ class ShopModerationIntake:
             # keeping the session recoverable for a later re-preview.
             stored = self._store.session(session_id)
             if stored is not None and stored.state == votes.SESSION_PREVIEW:
-                self._store.update_session(
+                expected_rev = (int(expected_revision)
+                                if expected_revision is not None
+                                else int(stored.revision))
+                updated = self._store.update_session(
                     session_id,
                     preview={"fingerprint": "", "conditions": text,
                              "unavailable": str(reason), "price_xtr": None},
-                    expected_state=votes.SESSION_PREVIEW)
+                    revision=expected_rev + 1,
+                    expected_state=votes.SESSION_PREVIEW,
+                    expected_revision=expected_rev)
+                if not updated:
+                    return self._late_state(
+                        self._store.session(session_id), session_id)
+            elif stored is not None:
+                return self._late_state(stored, session_id)
             return IntakeOutcome(STATUS_UNAVAILABLE, session_id=session_id,
                                  text=text, reason=reason)
         policy = self._policy()
@@ -632,9 +728,12 @@ class ShopModerationIntake:
         }
         now = self._now()
         stored_intent = dict(intent.as_intent()) if intent is not None else {}
+        if duration_seconds is not None:
+            stored_intent["duration_seconds"] = int(duration_seconds)
         stored_intent["params"] = params
-        if self._store.session(session_id) is None:
-            self._store.create_session(votes.CheckoutSession(
+        current = self._store.session(session_id)
+        if current is None:
+            created = self._store.create_session(votes.CheckoutSession(
                 session_id=session_id, user_id=int(user_id),
                 chat_id=int(chat_id), product_key=product.value,
                 state=votes.SESSION_PREVIEW,
@@ -642,16 +741,83 @@ class ShopModerationIntake:
                 preview=preview, question="", order_id="",
                 expires_at=now + policy.session_ttl_seconds,
                 created_at=now, updated_at=now))
+            if not created:
+                return self._late_state(self._store.session(session_id),
+                                        session_id)
         else:
-            self._store.update_session(
+            expected = (expected_state if expected_state is not None
+                        else current.state)
+            expected_rev = (int(expected_revision)
+                            if expected_revision is not None
+                            else int(current.revision))
+            updated = self._store.update_session(
                 session_id, state=votes.SESSION_PREVIEW,
                 proposal_text=proposal_text, intent=stored_intent,
                 missing=(), preview=preview, question="",
                 expires_at=now + policy.session_ttl_seconds,
-                revision=(self._store.session(session_id).revision + 1
-                          if self._store.session(session_id) else 1))
+                revision=expected_rev + 1,
+                expected_state=expected,
+                expected_revision=expected_rev)
+            if not updated:
+                return self._late_state(self._store.session(session_id),
+                                        session_id)
         return IntakeOutcome(STATUS_PREVIEW, session_id=session_id,
                              text=text, preview=preview)
+
+    async def refresh_preview(self, *, user_id: int, chat_id: int,
+                              session_id: str) -> IntakeOutcome:
+        """Recompute the shown proposal from its typed intent, without an LLM.
+
+        Used when a live price/conflict/term change invalidated the clicked
+        card: the user must see the current server offer and a fresh
+        fingerprint, not the stale stored text.
+        """
+        session = self._load_session(session_id, user_id=user_id,
+                                     chat_id=chat_id)
+        if session is None:
+            return IntakeOutcome(STATUS_NOT_OWNER, session_id=session_id,
+                                 text="Сеанс не найден.")
+        if session.state not in (votes.SESSION_PREVIEW,
+                                 votes.SESSION_COLLECTING):
+            return self._late_state(session, session_id)
+        if int(session.expires_at) <= self._now():
+            return IntakeOutcome(STATUS_EXPIRED, session_id=session_id,
+                                 text="Предложение устарело. Опишите действие "
+                                      "заново.")
+        product = ProductKey(session.product_key)
+        if product not in INTAKE_PRODUCTS:
+            return IntakeOutcome(STATUS_ERROR, session_id=session_id,
+                                 text="Это предложение нельзя обновить.")
+        stored = dict(session.intent or {})
+        if product is ProductKey.PERSONALITY_VOTE:
+            spec = self._catalog.get_spec(product)
+            duration = stored.get("duration_seconds")
+            try:
+                duration = (int(duration) if duration is not None
+                            else int(spec.default_duration_seconds or 86400))
+            except (TypeError, ValueError):
+                duration = int(spec.default_duration_seconds or 86400)
+            return await self._describe_personality(
+                user_id=user_id, chat_id=chat_id, session_id=session_id,
+                proposal_text=session.proposal_text, product=product,
+                existing=session, duration_seconds=duration,
+                expected_state=session.state,
+                        expected_revision=session.revision)
+        try:
+            intent = moderation.validate_frozen_intent(stored)
+        except moderation.IntentError as exc:
+            return await self._clarify(
+                session_id=session_id, user_id=user_id, chat_id=chat_id,
+                product=product, proposal_text=session.proposal_text,
+                question=_REASON_TEXT.get(exc.reason_code,
+                                          "Опишите действие заново."),
+                missing=(exc.reason_code,), expected_state=session.state,
+                        expected_revision=session.revision)
+        return await self._finalize_moderation(
+            session_id=session_id, user_id=user_id, chat_id=chat_id,
+            product=product, proposal_text=session.proposal_text,
+            intent=intent, expected_state=session.state,
+                        expected_revision=session.revision)
 
     async def _duration_options(self, *, product: ProductKey, user_id: int,
                                 chat_id: int, target: Mapping[str, Any],
@@ -774,19 +940,62 @@ class ShopModerationIntake:
             return IntakeOutcome(STATUS_ERROR, session_id=session_id,
                                  text="Это поле нельзя изменить.")
         if product is ProductKey.PERSONALITY_VOTE:
-            if field != EDIT_FIELD_PROPOSAL:
+            stored_vote = dict(session.intent or {})
+            current_vote_duration = stored_vote.get("duration_seconds")
+            if field == EDIT_FIELD_PROPOSAL:
+                proposal = " ".join(str(text or "").split())
+                if len(proposal) < 3:
+                    return await self._clarify(
+                        session_id=session_id, user_id=user_id,
+                        chat_id=chat_id, product=product,
+                        proposal_text=session.proposal_text,
+                        question=_REASON_TEXT["proposal_missing"],
+                        missing=("proposal",),
+                        expected_state=session.state,
+                        expected_revision=session.revision)
+                return await self._describe_personality(
+                    user_id=user_id, chat_id=chat_id, session_id=session_id,
+                    proposal_text=proposal, product=product, existing=session,
+                    duration_seconds=current_vote_duration,
+                    expected_state=session.state,
+                        expected_revision=session.revision)
+            if field != EDIT_FIELD_DURATION:
                 return IntakeOutcome(STATUS_ERROR, session_id=session_id,
                                      text="Это поле нельзя изменить.")
-            proposal = " ".join(str(text or "").split())
-            if len(proposal) < 3:
-                return await self._clarify(
-                    session_id=session_id, user_id=user_id, chat_id=chat_id,
-                    product=product, proposal_text=session.proposal_text,
-                    question=_REASON_TEXT["proposal_missing"],
-                    missing=("proposal",))
+            if duration_seconds is not None:
+                new_vote_duration = int(duration_seconds)
+            else:
+                try:
+                    parsed_duration = await moderation.parse_edit_intent(
+                        self._llm, text, field=field,
+                        current={"duration_seconds": current_vote_duration,
+                                 "product": product.value})
+                except moderation.IntentError as exc:
+                    return await self._clarify(
+                        session_id=session_id, user_id=user_id,
+                        chat_id=chat_id, product=product,
+                        proposal_text=session.proposal_text,
+                        question=_REASON_TEXT.get(exc.reason_code,
+                                                  "Уточните срок."),
+                        missing=(exc.reason_code,),
+                        expected_state=session.state,
+                        expected_revision=session.revision)
+                if not parsed_duration.duration_seconds:
+                    return await self._clarify(
+                        session_id=session_id, user_id=user_id,
+                        chat_id=chat_id, product=product,
+                        proposal_text=session.proposal_text,
+                        question=_REASON_TEXT["duration_required"],
+                        missing=("duration",),
+                        expected_state=session.state,
+                        expected_revision=session.revision)
+                new_vote_duration = int(parsed_duration.duration_seconds)
             return await self._describe_personality(
                 user_id=user_id, chat_id=chat_id, session_id=session_id,
-                proposal_text=proposal, product=product, existing=session)
+                proposal_text=session.proposal_text, product=product,
+                existing=session, duration_seconds=new_vote_duration,
+                expected_state=session.state,
+                        expected_revision=session.revision)
 
         stored = dict(session.intent or {})
         params = dict(stored.get("params") or {})
@@ -825,7 +1034,8 @@ class ShopModerationIntake:
                     session_id=session_id, user_id=user_id, chat_id=chat_id,
                     product=product, proposal_text=session.proposal_text,
                     question=_REASON_TEXT["target_required"],
-                    missing=("target",))
+                    missing=("target",), expected_state=session.state,
+                        expected_revision=session.revision)
             if str(text or "").strip():
                 try:
                     parsed_edit = await moderation.parse_edit_intent(
@@ -843,7 +1053,9 @@ class ShopModerationIntake:
                         proposal_text=session.proposal_text,
                         question=_REASON_TEXT.get(exc.reason_code,
                                                   "Уточните адресата."),
-                        missing=(exc.reason_code,))
+                        missing=(exc.reason_code,),
+                        expected_state=session.state,
+                        expected_revision=session.revision)
                 target_mention = parsed_edit.target_mention
             current_reply = reply
         elif field == EDIT_FIELD_DURATION:
@@ -860,14 +1072,18 @@ class ShopModerationIntake:
                         proposal_text=session.proposal_text,
                         question=_REASON_TEXT.get(exc.reason_code,
                                                   "Уточните срок."),
-                        missing=(exc.reason_code,))
+                        missing=(exc.reason_code,),
+                        expected_state=session.state,
+                        expected_revision=session.revision)
                 if not parsed_edit.duration_seconds:
                     return await self._clarify(
                         session_id=session_id, user_id=user_id,
                         chat_id=chat_id, product=product,
                         proposal_text=session.proposal_text,
                         question=_REASON_TEXT["duration_required"],
-                        missing=("duration",))
+                        missing=("duration",),
+                        expected_state=session.state,
+                        expected_revision=session.revision)
                 new_duration = int(parsed_edit.duration_seconds)
         elif field == EDIT_FIELD_ACTION:
             if capability is not None:
@@ -887,14 +1103,18 @@ class ShopModerationIntake:
                         proposal_text=session.proposal_text,
                         question=_REASON_TEXT.get(exc.reason_code,
                                                   "Уточните действие."),
-                        missing=(exc.reason_code,))
+                        missing=(exc.reason_code,),
+                        expected_state=session.state,
+                        expected_revision=session.revision)
                 if not parsed_edit.capability:
                     return await self._clarify(
                         session_id=session_id, user_id=user_id,
                         chat_id=chat_id, product=product,
                         proposal_text=session.proposal_text,
                         question=_REASON_TEXT["capability_required"],
-                        missing=("capability",))
+                        missing=("capability",),
+                        expected_state=session.state,
+                        expected_revision=session.revision)
                 new_cap = parsed_edit.capability
                 if (new_duration is None
                         and moderation.MODERATION_CAPABILITIES[
@@ -956,10 +1176,13 @@ class ShopModerationIntake:
                 session_id=session_id, user_id=user_id, chat_id=chat_id,
                 product=product, proposal_text=session.proposal_text,
                 question=question, missing=missing or (reason,),
-                intent=pending)
+                intent=pending, expected_state=session.state,
+                        expected_revision=session.revision)
         return await self._finalize_moderation(
             session_id=session_id, user_id=user_id, chat_id=chat_id,
-            product=product, proposal_text=session.proposal_text, intent=intent)
+            product=product, proposal_text=session.proposal_text,
+            intent=intent, expected_state=session.state,
+                        expected_revision=session.revision)
 
     # ── confirm / cancel ───────────────────────────────────────────────
     async def confirm(self, *, user_id: int, chat_id: int,
@@ -1001,6 +1224,7 @@ class ShopModerationIntake:
         if session.state != votes.SESSION_PREVIEW:
             return IntakeOutcome(STATUS_ERROR, session_id=session_id,
                                  text="Сначала опишите действие.")
+        session_revision = int(session.revision)
         if int(session.expires_at) <= self._now():
             self._store.update_session(
                 session_id, state=votes.SESSION_EXPIRED,
@@ -1033,7 +1257,20 @@ class ShopModerationIntake:
                 text=_UNAVAILABLE_TEXT.get(reason,
                                            "Услуга временно недоступна."),
                 reason=reason)
-        preview_price = (session.preview or {}).get("price_xtr")
+        # The edit/describe path may have replaced the preview while this
+        # confirm was pricing it. Only the exact revision that was read may
+        # become an order; otherwise show the fresh card, never charge twice.
+        fresh = self._store.session(session_id)
+        if fresh is None or fresh.state != votes.SESSION_PREVIEW:
+            return self._late_state(fresh, session_id)
+        if int(fresh.revision) != session_revision:
+            return IntakeOutcome(
+                STATUS_UNAVAILABLE, session_id=session_id,
+                text="Условия предложения изменились. Проверьте обновлённую "
+                     "карточку и подтвердите ещё раз — звёзды не списаны.",
+                reason="preview_changed")
+        preview_source = fresh.preview or {}
+        preview_price = preview_source.get("price_xtr")
         if preview_price is not None and int(offer.price_xtr or 0) != int(
                 preview_price):
             # Цена изменилась между предпросмотром и подтверждением: не
@@ -1048,7 +1285,7 @@ class ShopModerationIntake:
             # showed (addressee/action/term/price/conflict holder). An edit
             # updates the session and fingerprint, so replaying the old card
             # cannot confirm an unseen proposal.
-            stored_fp = str((session.preview or {}).get("fingerprint") or "")
+            stored_fp = str(preview_source.get("fingerprint") or "")
             current_fp = preview_fingerprint(
                 product=product, proposal_text=session.proposal_text,
                 params=params, duration_seconds=duration, offer=offer)
@@ -1064,12 +1301,21 @@ class ShopModerationIntake:
         # Атомарный pre-claim: только один конкурентный confirm создаёт заказ.
         if not self._store.update_session(
                 session_id, state=votes.SESSION_PURCHASING,
-                expected_state=votes.SESSION_PREVIEW):
+                expected_state=votes.SESSION_PREVIEW,
+                expected_revision=session_revision):
             fresh = self._store.session(session_id)
             if fresh is not None and fresh.state == votes.SESSION_PURCHASED:
                 return IntakeOutcome(
                     STATUS_PURCHASED, session_id=session_id,
                     order_id=fresh.order_id, text="Заказ уже создан.")
+            if (fresh is not None and fresh.state == votes.SESSION_PREVIEW
+                    and int(fresh.revision) != session_revision):
+                return IntakeOutcome(
+                    STATUS_UNAVAILABLE, session_id=session_id,
+                    text="Условия предложения изменились. Проверьте "
+                         "обновлённую карточку и подтвердите ещё раз — "
+                         "звёзды не списаны.",
+                    reason="preview_changed")
             return IntakeOutcome(
                 STATUS_ERROR, session_id=session_id,
                 text="Подтверждение уже обрабатывается.")
@@ -1147,7 +1393,8 @@ class ShopModerationIntake:
                       else "Подтверждение уже обрабатывается."))
         updated = self._store.update_session(
             session_id, state=votes.SESSION_CANCELLED,
-            expected_state=session.state)
+            expected_state=session.state,
+                        expected_revision=session.revision)
         if not updated:
             return IntakeOutcome(STATUS_ERROR, session_id=session_id,
                                  text="Не удалось отменить. Обновите экран.")

@@ -6,6 +6,7 @@
 """
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import hmac
 import json
@@ -156,8 +157,10 @@ MUTE_JSON = json.dumps({
     "target_mention": "Лёху", "needs_clarification": False})
 
 
-def _catalog(*, price=75, tiers=None):
+def _catalog(*, price=75, tiers=None, vote_tiers=None):
     values = {"shop.products.personality_vote.price_xtr": price}
+    if vote_tiers is not None:
+        values["shop.products.personality_vote.tiers"] = vote_tiers
     if tiers is not None:
         values["shop.products.moderation.tiers"] = tiers
     else:
@@ -166,11 +169,11 @@ def _catalog(*, price=75, tiers=None):
 
 
 def _stack(tmp_path, *, price=75, secret=b"x" * 32, llm_payload=MUTE_JSON,
-           tiers=None):
+           tiers=None, vote_tiers=None):
     tmp_path.mkdir(parents=True, exist_ok=True)
     path = str(tmp_path / "intake.db")
     shop_store = SQLiteShopStore(path)
-    catalog = _catalog(price=price, tiers=tiers)
+    catalog = _catalog(price=price, tiers=tiers, vote_tiers=vote_tiers)
     orders = OrderService(shop_store, catalog,
                           reservation_ttl=timedelta(minutes=15))
     vote_store = ShopVoteStore(path,
@@ -885,6 +888,144 @@ async def test_cancel_after_edit_creates_no_order_or_charge(tmp_path):
         assert cancelled.status == "cancelled"
         assert stack.orders.store.list_by_user(BUYER) == []
         assert stack.bot.invoices == []
+    finally:
+        _close(stack)
+
+
+def _gate_edit_offer(stack, duration):
+    entered = asyncio.Event()
+    release = asyncio.Event()
+    original = stack.intake._offer
+
+    async def gated(**kwargs):
+        if (kwargs.get("duration_seconds") == duration
+                and not entered.is_set()):
+            entered.set()
+            await release.wait()
+        return await original(**kwargs)
+
+    stack.intake._offer = gated
+    return entered, release
+
+
+@pytest.mark.asyncio
+async def test_edit_vs_confirm_cas_prevents_second_order(tmp_path):
+    stack = _stack(tmp_path)
+    try:
+        preview = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="Заткнуть Лёху на день", reply=_reply())
+        entered, release = _gate_edit_offer(stack, 7200)
+        edit = asyncio.create_task(stack.intake.edit_field(
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
+            field="duration", duration_seconds=7200))
+        await asyncio.wait_for(entered.wait(), timeout=2)
+        confirmed = await stack.intake.confirm(
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
+            expected_fingerprint=preview.preview["fingerprint"])
+        assert confirmed.status == STATUS_PURCHASED
+        assert len(stack.orders.store.list_by_user(BUYER)) == 1
+        assert len(stack.bot.invoices) == 1
+        release.set()
+        late = await asyncio.wait_for(edit, timeout=2)
+        # The in-flight edit lost the CAS and must not reopen the purchase.
+        assert late.status in (STATUS_PURCHASED, STATUS_ERROR)
+        assert stack.vote_store.session(preview.session_id).state \
+            == votes.SESSION_PURCHASED
+        assert len(stack.orders.store.list_by_user(BUYER)) == 1
+        assert len(stack.bot.invoices) == 1
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_edit_vs_cancel_cas_keeps_the_draft_cancelled(tmp_path):
+    stack = _stack(tmp_path)
+    try:
+        preview = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="Заткнуть Лёху на день", reply=_reply())
+        entered, release = _gate_edit_offer(stack, 7200)
+        edit = asyncio.create_task(stack.intake.edit_field(
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
+            field="duration", duration_seconds=7200))
+        await asyncio.wait_for(entered.wait(), timeout=2)
+        cancelled = await stack.intake.cancel(
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id)
+        assert cancelled.status == "cancelled"
+        release.set()
+        late = await asyncio.wait_for(edit, timeout=2)
+        assert late.status == "cancelled"
+        assert stack.vote_store.session(preview.session_id).state \
+            == votes.SESSION_CANCELLED
+        assert stack.orders.store.list_by_user(BUYER) == []
+        assert stack.bot.invoices == []
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_refresh_preview_reoffers_current_price_and_fingerprint(
+        tmp_path):
+    stack = _stack(tmp_path)
+    try:
+        preview = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="Заткнуть Лёху на день", reply=_reply())
+        stack.catalog._settings.values[
+            "shop.products.moderation.price_xtr"] = 90
+        refreshed = await stack.intake.refresh_preview(
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id)
+        assert refreshed.status == STATUS_PREVIEW
+        assert refreshed.preview["price_xtr"] == 90
+        assert refreshed.preview["fingerprint"] \
+            != preview.preview["fingerprint"]
+        assert "90 ★" in refreshed.text
+        stale = await stack.intake.confirm(
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
+            expected_fingerprint=preview.preview["fingerprint"])
+        assert stale.status == STATUS_UNAVAILABLE
+        assert stack.orders.store.list_by_user(BUYER) == []
+        fresh = await stack.intake.confirm(
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
+            expected_fingerprint=refreshed.preview["fingerprint"])
+        assert fresh.status == STATUS_PURCHASED
+        assert stack.bot.invoices[0]["prices"][0].amount == 90
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_personality_vote_uses_selected_tier_and_can_edit_term(
+        tmp_path):
+    stack = _stack(tmp_path, vote_tiers=[_tier(3600, 50),
+                                         _tier(604800, 300)])
+    try:
+        preview = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="personality_vote",
+            text="Сделай бота пиратом", duration_seconds=604800)
+        assert preview.status == STATUS_PREVIEW
+        assert "7 дн" in preview.text or "7 ч" in preview.text
+        assert "300 ★" in preview.text
+        field_ids = [item["id"] for item in preview.preview["fields"]]
+        assert "duration" in field_ids
+        edited = await stack.intake.edit_field(
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
+            field="duration", duration_seconds=3600)
+        assert edited.status == STATUS_PREVIEW
+        assert "1 ч" in edited.text
+        assert "50 ★" in edited.text
+        stale = await stack.intake.confirm(
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
+            expected_fingerprint=preview.preview["fingerprint"])
+        assert stale.status == STATUS_UNAVAILABLE
+        fresh = await stack.intake.confirm(
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
+            expected_fingerprint=edited.preview["fingerprint"])
+        assert fresh.status == STATUS_PURCHASED
+        assert stack.bot.invoices[0]["prices"][0].amount == 50
+        order = stack.orders.store.get(fresh.order_id)
+        assert order.quote.duration_seconds == 3600
     finally:
         _close(stack)
 

@@ -78,13 +78,17 @@ def _reply_target(message: types.Message) -> moderation.ReplyTarget | None:
         is_bot=bool(getattr(user, "is_bot", False)))
 
 
-def _preview_keyboard(session_id: str, *, decision_mode: str = ""):
+def _preview_keyboard(session_id: str, *, decision_mode: str = "",
+                      fingerprint: str = ""):
     owner_mode = decision_mode == votes.DECISION_OWNER_CONFIRMATION
+    confirm = f"shopmod:ok:{session_id}"
+    if fingerprint:
+        confirm = f"{confirm}:{fingerprint}"
     return types.InlineKeyboardMarkup(inline_keyboard=[[
         types.InlineKeyboardButton(
             text=("Подтвердить действие" if owner_mode
                   else "Подтвердить и оплатить"),
-            callback_data=f"shopmod:ok:{session_id}")], [
+            callback_data=confirm)], [
         types.InlineKeyboardButton(
             text=("Изменить" if owner_mode else "Изменить действие"),
             callback_data=f"shopmod:edit:{session_id}")], [
@@ -95,10 +99,15 @@ def _preview_keyboard(session_id: str, *, decision_mode: str = ""):
 
 async def handle_shop_command(message: types.Message,
                               rest: list[str]) -> bool:
-    """``/shop buy moderation <свободный текст>`` — семантический checkout.
+    """``/shop buy moderation <свободный текст>`` — legacy compatibility entry.
 
     Возвращает True, если сообщение относится к модерации/решению конфы и уже
     обработано здесь (ручной ввод id больше не поддерживается).
+
+    The owner §6 editable card (per-field editing, in-place update) is the
+    native panel path in ``handlers.shop_panel``. This hidden command keeps its
+    whole-description flow but its confirm now carries the same material
+    fingerprint, so a stale legacy card cannot confirm changed conditions.
     """
     intake = _intake
     if intake is None or not rest:
@@ -125,7 +134,9 @@ async def _send_outcome(message: types.Message, outcome) -> None:
         await message.reply(
             outcome.text,
             reply_markup=_preview_keyboard(
-                outcome.session_id, decision_mode=decision_mode))
+                outcome.session_id, decision_mode=decision_mode,
+                fingerprint=str((outcome.preview or {}).get("fingerprint")
+                                or "")))
         return
     if outcome.status == STATUS_CLARIFICATION:
         sent = await message.reply(outcome.question or outcome.text)
@@ -147,10 +158,11 @@ async def _send_outcome(message: types.Message, outcome) -> None:
 @shop_votes_router.callback_query(F.data.startswith("shopmod:"))
 async def shopmod_callback(callback: types.CallbackQuery) -> None:
     parts = str(callback.data or "").split(":")
-    if len(parts) != 3:
+    if len(parts) not in (3, 4):
         await callback.answer("Не удалось распознать действие.")
         return
     action, target_id = parts[1], parts[2]
+    fingerprint = parts[3] if len(parts) == 4 else ""
     actor = callback.from_user
     chat_id = int(callback.message.chat.id) if callback.message else 0
     intake = _intake
@@ -217,7 +229,8 @@ async def shopmod_callback(callback: types.CallbackQuery) -> None:
         return
     if action == "ok":
         outcome = await intake.confirm(
-            user_id=int(actor.id), chat_id=chat_id, session_id=target_id)
+            user_id=int(actor.id), chat_id=chat_id, session_id=target_id,
+            expected_fingerprint=fingerprint)
         await callback.answer(outcome.text[:180] or "Обрабатываю.")
         if outcome.status in (STATUS_PURCHASED, STATUS_UNAVAILABLE,
                               STATUS_EXPIRED, STATUS_NOT_OWNER):
