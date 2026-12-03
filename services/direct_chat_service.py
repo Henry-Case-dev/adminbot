@@ -2489,6 +2489,27 @@ def _delivered_payload(payload: str) -> str:
         return str(payload or "")
 
 
+def _separate_answer_parts(text) -> list[str]:
+    """Parts of a Writer answer explicitly requested as separate messages.
+
+    Reuses the directive delivery splitter (same blank-line boundary and the
+    same hard cap), so both paths share one presentation rule instead of a
+    second grammar. When the answer is a line list (numbered/bulleted facts)
+    without blank-line paragraphs, the non-empty lines become the parts. A
+    single paragraph is never split on guesses.
+    """
+    from services import managed_directives as _md
+
+    raw = str(text or "")
+    parts = _md._split_separate_messages(raw)
+    if len(parts) < 2:
+        lines = [line.strip() for line in raw.splitlines()]
+        lines = [line for line in lines if line]
+        if 2 <= len(lines) <= int(_md.MAX_DELIVER_MESSAGES):
+            parts = lines
+    return parts if len(parts) > 1 else []
+
+
 async def _send_traced(bot, chat_id: int, text: str, reply_to, *,
                        correlation_id, op_name: str, channel: str = "plain",
                        reason: str = ""):
@@ -8272,7 +8293,8 @@ class DirectChatService:
                 rich=_rich_wanted,
                 document=response_document,
                 style_outcome=_style_outcome,
-                correlation_id=correlation_id)
+                correlation_id=correlation_id,
+                separate=_extent.explicit_separate_messages(query))
             if sent_id is not None:
                 self._mark_turn_text_replied(chat_id)  # F6: ответ доставлен
                 # §3.5: отложенный запрос закрывается ТОЛЬКО после доставки
@@ -11877,7 +11899,8 @@ class DirectChatService:
                                   rich: bool = False,
                                   document=None,
                                   style_outcome=None,
-                                  correlation_id: str | None = None):
+                                  correlation_id: str | None = None,
+                                  separate: bool = False):
         """Доставка ответа DirectChat (раунд 10.20, T-1892, О5/ADR-1020-6 п.3).
 
         Обычный путь — байт-в-байт `parse_mode=None`. Под-путь safe-HTML
@@ -11911,6 +11934,28 @@ class DirectChatService:
         doc = document if document is not None else \
             _rd.document_from_answer(answer)
         text = doc.plain_text()
+        # OBS-2 (2.58.303 live): an explicit "each item in its own message"
+        # request is honoured on the direct path too. The same delivery
+        # primitive below is called once per part (no directive, no second
+        # send path); rich/lore/deep-research documents keep their existing
+        # single-artifact delivery. Sequential awaits preserve the normal
+        # cancellation semantics: a cancelled turn stops before the next part.
+        if separate and not rich and not lore and not deep_research:
+            parts = _separate_answer_parts(text)
+            if len(parts) > 1:
+                first_id = None
+                for part in parts:
+                    part_id = await DirectChatService._send_direct_answer(
+                        bot, chat_id, part, reply_to,
+                        style_outcome=None, correlation_id=correlation_id)
+                    if part_id is None:
+                        # A failed part stops the batch: the remaining
+                        # fragments would arrive out of order and without the
+                        # context of the missing one.
+                        return first_id
+                    if first_id is None:
+                        first_id = part_id
+                return first_id
         if rich:
             try:
                 _rich_payload = strip_lore_html(doc.rich_text())

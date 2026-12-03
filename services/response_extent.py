@@ -381,6 +381,35 @@ def classify_request(query) -> ResponsePlan:
 # словом» добавлено (§2.5 ТЗ). Никогда не бросает.
 
 _EXPLICIT_ONE_WORD_RE = re.compile(r"одним словом|в одно слово", re.IGNORECASE)
+#: OBS-2 (2.58.303 live): explicit "each item as its own message" instruction.
+#: Recognised only when the user names separate messages (never for a plain
+#: list request), so an ordinary answer is not split.  Closed, deterministic
+#: signal in the same family as ``explicit_form_override``.
+_SEPARATE_MESSAGES_RE = re.compile(
+    r"(?:отдельн\w*|раздельн\w*|разными|по\s+отдельности)"
+    r"[^.!?\n]{0,40}сообщени\w*"
+    r"|сообщени\w*[^.!?\n]{0,40}(?:отдельн\w*|раздельн\w*)"
+    r"|\b(?:each|every)\b[^.!?\n]{0,60}\bseparate\b"
+    r"|\bseparate\s+messages?\b",
+    re.IGNORECASE)
+
+
+def explicit_separate_messages(query) -> bool:
+    """True when the user explicitly asked for separate messages.
+
+    A per-message request is a delivery instruction, not content: the direct
+    reply path uses it to split one Writer answer into several messages (the
+    same bound and blank-line boundary as the directive delivery).  An
+    ordinary "list three facts" request is not such an instruction, and a
+    single-paragraph answer is never split by force.  Never throws.
+    """
+    try:
+        text = _PEER_PREFIX_RE.sub("", str(query or "")).strip()
+        if not text:
+            return False
+        return bool(_SEPARATE_MESSAGES_RE.search(text))
+    except Exception:      # pragma: no cover - parser не роняет запрос
+        return False
 
 
 def explicit_form_override(query) -> str:
