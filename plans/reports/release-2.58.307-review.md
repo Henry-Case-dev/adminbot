@@ -93,6 +93,54 @@ Because of REL-307-F1 the freeze is **not approved for deployment** as-is. It is
 
 ## 9. Evidence index
 
-- Worktrees: release `.../RELEASE-2-58-307-d78c383a9cd6-f67a8f44` (now at `4a22928a4`, code = freeze), base `.../RELEASE-2-58-307-BASE-96b7090e2b45-952f3ba9` (detached `599fe77eb`). Read-only; no worktrees created or removed.
+- Worktrees: release `.../RELEASE-2-58-307-d78c383a9cd6-f67a8f44` (now at `0290fe3fe`, code = freeze `8fcc95279`), base `.../RELEASE-2-58-307-BASE-96b7090e2b45-952f3ba9` (detached `599fe77eb`). Read-only; no worktrees created or removed.
 - Commands of record: `git rev-list --count 599fe77eb..a19ce6435` = 24; `git diff --ignore-cr-at-eol dece05919 a19ce6435` empty; `git rev-parse a19ce6435:services/database.py` = base blob; `python -m compileall`; `git diff --check`; pytest selections in §5; direct `validate_plan` probe in §6.
 - No deploy, no settings change, no production access. Reviewer probes were in-memory only; no temp artifacts left in the repo.
+
+---
+
+# R2 verdict — REL-307-F1 fix on `8fcc95279`
+
+- **Verdict: APPROVED_FOR_RELEASE_PREPARATION.**
+- **Product freeze:** `8fcc95279c769c00c178419557255c1d13d8dc97` (parent `4a22928a4`, docs; previous freeze `a19ce6435`).
+- **Docs tip (not deployed):** `0290fe3fe` = freeze + updated assembly report.
+- **Base:** `599fe77eb`. No deploy performed. Rollback target unchanged: `599fe77eb`.
+- Scope: bounded re-review of the fix only; the release-wide scope, CRLF, version, schema, seals and broad counts were re-used where the tree is unchanged.
+
+## R2-1. Fix actually removes the dead reference and reintroduces no cap
+
+- `services/shop_task_plan.py:515-523`: the `deliver` list branch now only rejects an empty sequence; no length comparison remains. A 500-element `deliver` list validates and is kept verbatim (independently probed).
+- `git grep MAX_DELIVER_MESSAGES 8fcc95279` finds only historical report text and two test docstrings — no runtime reference.
+- Symbol sweep over everything removed by `a6d286637`: only `MAX_DELIVER_MESSAGES` and two old tests were deleted; `_split_separate_messages` still exists (signature without a limit; called by `direct_chat_service` and `managed_directives` only). No stale reference to any removed symbol remains.
+
+## R2-2. Reproducer, control and repair contour
+
+- Former reproducer now returns `PlanValidation(reason='steps_invalid', detail='steps[1] с action=tool требует непустой tool.', repairable=True)`; the no-`deliver` control returns the same shape for `steps[0]`.
+- The new compiler test proves the repair contour: three bounded calls, the offending-step detail is present in the third request, and the outcome is a non-ok plan (no immediate `task_compiler_failed`).
+
+## R2-3. Regression tests are real
+
+- RED in a scratch copy of the freeze (`git archive` outside the repo; the two-line fix reverted only there): both new tests fail with `AttributeError: module 'services.managed_directives' has no attribute 'MAX_DELIVER_MESSAGES'` at `services/shop_task_plan.py:518`.
+- GREEN on the freeze: both tests pass (6.1 s). Scratch copy removed afterwards; reviewed tree untouched.
+
+## R2-4. Docstring and blast radius
+
+- `services/direct_chat_service.py:2492-2499` now says "same blank-line boundary, no cap and no truncation"; no longer misleading.
+- Fix commit `8fcc95279` touches exactly three files: `services/shop_task_plan.py` (defensive detail path), `services/direct_chat_service.py` (docstring), `tests/test_shop_replan_recovery_2026_12_04.py` (two regression tests). Since `a19ce6435`, no other product/test file changed except the docs report.
+- The freeze still contains exactly the nine approved merges (`git log --merges 599fe77eb..8fcc95279` = 9); version is still 5 files / 9 occurrences; `services/database.py`, `services/prompt_registry.py`, `config/settings.py` and the param-registry meta are unchanged since `a19ce6435`; `compileall` and `git diff --check 599fe77eb 8fcc95279` are clean.
+
+## R2-5. Counts measured on the freeze
+
+| Selection | Result |
+|---|---|
+| Seven `*_2026_12_04` files (now including the two new replan tests) | **129 passed** |
+| `test_shop_replan_recovery_2026_12_04.py` new tests only | 2 passed (RED 2 failed with the fix reverted in a scratch copy) |
+| Broad `-k "shop or vote or grant or managed_directive or schedule_calendar or delivery"` | **1290 passed / 4 failed** (252 s) |
+| Same selection at base `599fe77eb` (prior run) | 1173 passed / 8 failed |
+
+The four freeze failures are exactly the four base-identical ones already recorded: `initiative_delivery_telemetry` ×2 and `ur_f_inspector_step1` ×2. The four base grant/union failures remain fixed by the test-only clock pin `7d0789e98`; no new failure.
+
+## R2 conclusion
+
+REL-307-F1 is closed with an independent reproducer, RED→GREEN proof and no behavioural change outside the invalid-plan detail path. The earlier deploy preconditions and the mandatory post-deploy editable-preview live check remain in force; rollback stays `599fe77eb`. State: approved for controlled deployment preparation (deploy still not performed).
+
