@@ -84,6 +84,7 @@ from tools.telegram_e2e.paths import (
 from tools.telegram_e2e.runner import MessageRecord
 from tools.telegram_e2e.safety import TEST_CHAT_ID, TEST_CHAT_TITLE, assert_test_chat
 from tools.telegram_e2e.telegram_web import (
+    DeleteOutcome,
     TelegramWebPage,
     parse_dom_messages,
     variant_from_url,
@@ -682,9 +683,10 @@ def _require_file(value: str | Path) -> str:
 class BrowserRunner:
     """Telegram Web executor with the same primitives as ``TelegramRunner``.
 
-    Text, photo, album (2..10), reply, inline buttons, waiting, reading and
-    deleting own messages are supported.  Editing messages and voting in polls
-    are not implemented for the browser transport and raise
+    Text, photo, album (2..10), reply, inline buttons, waiting, reading,
+    deleting own messages and voting in real polls are supported.  Deleting is
+    verified against the DOM (one stale-UI reload) and a poll vote is only
+    reported when its registration is visible.  Editing messages raises
     :class:`BrowserUiError` instead of pretending success.
     """
 
@@ -1143,7 +1145,7 @@ class BrowserRunner:
         message_id: int,
         options: list[int] | tuple[int, ...],
     ) -> dict[str, Any]:
-        """Vote in a poll by clicking its option bubbles in Telegram Web."""
+        """Vote in a real poll message and report verified registration."""
         if isinstance(options, bool) or not isinstance(options, (list, tuple)):
             raise ScenarioError("poll options must be a list")
         indexes = [int(value) for value in options]
@@ -1162,14 +1164,23 @@ class BrowserRunner:
                 "poll voting is not supported by this browser adapter"
             )
         await self._preflight()
-        clicked = await self._guard(
+        outcome = await self._guard(
             "vote", method(int(message_id), list(indexes))
         )
-        return {
-            "message_id": int(message_id),
-            "options": list(clicked or indexes),
-            "voted": True,
-        }
+        if not hasattr(outcome, "as_dict"):
+            raise BrowserUiError(
+                "the browser adapter returned no verified poll outcome; "
+                "not claiming a vote"
+            )
+        result = outcome.as_dict()
+        result["message_id"] = int(message_id)
+        result["voted"] = bool(result.get("verified"))
+        if not result["voted"]:
+            raise BrowserUiError(
+                "the poll vote was submitted but no registration is visible "
+                f"(evidence={result.get('evidence')}); not claiming a vote"
+            )
+        return result
 
     async def click_inline_button(
         self,
@@ -1268,24 +1279,21 @@ class BrowserRunner:
         message_ids: list[int] | tuple[int, ...],
         *,
         revoke: bool = True,
-    ) -> list[int]:
+    ) -> DeleteOutcome:
         """Delete own messages through the Telegram Web context menu.
 
         ``revoke`` is accepted for interface parity with Telethon.  Telegram
         Web decides "for everyone"/"for me" in its own confirmation dialog, so
         the flag cannot be enforced from here; deletion is always limited to
-        outgoing bubbles.
+        outgoing bubbles.  The returned outcome is verified against the live
+        DOM (with one reload if the UI is stale); nothing is reported deleted
+        while its bubble is still present.
         """
         ids = [int(message_id) for message_id in message_ids]
         if not ids:
-            return []
+            return DeleteOutcome()
         await self._preflight()
-        records = await self.get_messages(ids=ids, limit=0)
-        by_id = {
-            record.message_id: record
-            for record in records
-            if record.message_id is not None
-        }
+        by_id = await self._resolve_own_records(ids)
         foreign = [
             message_id for message_id in ids
             if message_id in by_id and not self._is_own(by_id[message_id])
@@ -1295,20 +1303,62 @@ class BrowserRunner:
                 "refusing to delete messages not sent by the test account"
             )
         to_delete = [message_id for message_id in ids if message_id in by_id]
+        missing = [message_id for message_id in ids if message_id not in by_id]
         if not to_delete:
-            return []
-        await self._guard("delete", self.page.delete_messages(to_delete))
-        return to_delete
+            # Nothing was in the loaded window; this is the honest outcome, not
+            # a successful deletion.
+            return DeleteOutcome(unknown=missing)
+        outcome = await self._guard(
+            "delete", self.page.delete_messages(to_delete)
+        )
+        if missing:
+            # Never silently drop a requested id: a message list that is still
+            # rendering, or one that is already gone, is reported as unknown.
+            outcome.unknown = list(dict.fromkeys(
+                list(outcome.unknown) + missing
+            ))
+        return outcome
 
-    async def delete_last_own(self, limit: int = 20) -> list[int]:
+    async def _resolve_own_records(
+        self, ids: Sequence[int], *, timeout: float = 5.0
+    ) -> dict[int, MessageRecord]:
+        """Read requested ids, retrying briefly while the list renders.
+
+        Right after recovering from the chat list the center pane can be open
+        before its message list has rendered; a single read then misses an
+        explicitly requested id.  A short bounded re-read keeps cleanup from
+        silently skipping it.
+        """
+        wanted = [int(value) for value in ids]
+        deadline = self.clock() + max(0.0, timeout)
+        while True:
+            records = await self.get_messages(ids=wanted, limit=0)
+            by_id = {
+                record.message_id: record
+                for record in records
+                if record.message_id is not None
+            }
+            if all(value in by_id for value in wanted):
+                return by_id
+            if self.clock() >= deadline:
+                return by_id
+            await self.sleep(0.2)
+
+    async def own_message_ids(self, limit: int = 20) -> list[int]:
+        """Resolve the ids of own messages currently in the loaded window."""
         if limit <= 0:
             raise ValueError("limit must be > 0")
         records = await self.get_messages(limit=limit)
-        ids = [
+        return [
             record.message_id
             for record in records
             if record.message_id is not None and self._is_own(record)
         ]
+
+    async def delete_last_own(self, limit: int = 20) -> DeleteOutcome:
+        ids = await self.own_message_ids(limit=limit)
+        if not ids:
+            return DeleteOutcome()
         return await self.delete_own_messages(ids)
 
 

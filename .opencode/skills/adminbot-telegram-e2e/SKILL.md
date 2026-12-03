@@ -377,8 +377,8 @@ Browser (`browser` transport, `BrowserRunner`):
 | `reply_to` (text/photo) | yes |
 | `wait_for_message`, `get_messages`, `get_message` | yes (DOM) |
 | `click_inline_button` | yes (by exact visible text; index retained for old scenarios) |
-| `vote_poll` | yes (native poll option click; optional Vote control) |
-| `delete_own_messages`, `delete_last_own` | yes (own bubbles only) |
+| `vote_poll` | yes (real option + Vote control, registered vote verified) |
+| `delete_own_messages`, `delete_last_own` | yes (own bubbles only; returns verified `DeleteOutcome`) |
 | `edit_message`, video/document/voice | no — raises `BrowserUiError` |
 
 All primitives return compact `MessageRecord` / dict data (message id, date,
@@ -388,6 +388,12 @@ payloads. `delete_own_messages` refuses to delete messages not sent by the
 test account. In the browser transport `sender_id` is `None` because Telegram
 Web does not expose the account id in the DOM; own messages are identified by
 the outgoing bubble flag, and deletion of a foreign bubble is refused.
+
+Browser message ids are normalized from Web K virtual mids (`2**32 + id`), so
+they match the Bot API/server id space used by the product database and message
+links. Deletion reports only bubbles proven absent (bounded DOM polling, one
+reload when the UI is stale); a still-visible bubble is `not_deleted`, never
+"deleted".
 
 A missing DOM control is a loud `BrowserUiError`, never a guess; the harness
 captures a screenshot outside the repository on failure.

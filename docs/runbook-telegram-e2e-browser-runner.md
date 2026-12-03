@@ -247,6 +247,24 @@ the runner uses a non-default uploads directory.
 use `--text` (exact visible label) so it cannot click an unrelated control.
 There is **no** `navigate` command and no `login` command any more.
 
+`cleanup` returns the verified truth, not the click: `deleted` (bubble absent
+from the DOM after bounded polling, with one automatic reload if the UI was
+stale), `not_deleted` (still visible — never claimed as removed) and `unknown`
+(not present in the loaded history). Ids are resolved explicitly, so cleanup
+works from the chat list as well as from the open chat, and reported ids are
+the Bot API/server ids (Web K virtual `2**32 + id` mids are normalized).
+
+`vote` selects the real poll option (`[data-poll-option-idx]`), presses the
+poll's `Vote` control and verifies registration (voter avatar for the signed-in
+account or a newly shown option count). An unconfirmed registration is a typed
+`ui_automation_error`, not a success.
+
+A bot callback answer with `show_alert` opens a one-button confirmation popup
+that blocks the composer. `click` dismisses exactly that popup (one `OK`/`ОК`
+button) after the click, and `send` re-checks before typing and retries once
+after dismissing; other dialogs (delete confirmation, media editor) are never
+auto-clicked.
+
 For a multi-command flow, use the existing scenario lock:
 
 ```powershell

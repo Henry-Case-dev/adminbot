@@ -90,8 +90,12 @@ from tools.telegram_e2e.safety import (
     assert_test_chat,
 )
 from tools.telegram_e2e.telegram_web import (
+    MESSAGE_ID_OFFSET,
+    DeleteOutcome,
+    PollVoteOutcome,
     TelegramWebPage,
     chat_url,
+    normalize_message_mid,
     parse_dom_messages,
     safe_page_url,
     variant_from_url,
@@ -183,15 +187,20 @@ class FakeWebPage:
     async def click_inline_button(self, message_id: int, index: int) -> None:
         self.calls.append(("click_inline", message_id, index))
 
-    async def vote_poll(self, message_id: int, indexes) -> list[int]:
+    async def vote_poll(self, message_id: int, indexes) -> "PollVoteOutcome":
         self.calls.append(("vote", message_id, tuple(indexes)))
-        return list(indexes)
+        return PollVoteOutcome(
+            selected=list(indexes),
+            submitted=True,
+            verified=True,
+            evidence="voter_avatar",
+        )
 
-    async def delete_messages(self, ids) -> list[int]:
+    async def delete_messages(self, ids) -> "DeleteOutcome":
         self.calls.append(("delete", tuple(ids)))
         wanted = set(ids)
         self.messages = [m for m in self.messages if m["id"] not in wanted]
-        return list(ids)
+        return DeleteOutcome(deleted=list(ids))
 
     async def screenshot(self, path: Path) -> None:
         self.screenshots.append(str(path))
@@ -808,7 +817,14 @@ async def test_browser_vote_poll_delegates_and_validates():
     ])
     runner = await _open_runner(page)
     result = await runner.vote_poll(20, [0, 2])
-    assert result == {"message_id": 20, "options": [0, 2], "voted": True}
+    assert result == {
+        "message_id": 20,
+        "options": [0, 2],
+        "submitted": True,
+        "verified": True,
+        "voted": True,
+        "evidence": "voter_avatar",
+    }
     assert ("vote", 20, (0, 2)) in page.calls
 
     with pytest.raises(ScenarioError):
@@ -817,6 +833,27 @@ async def test_browser_vote_poll_delegates_and_validates():
         await runner.vote_poll(20, [1, 1])
     with pytest.raises(ScenarioError):
         await runner.vote_poll(999, [0])
+
+
+@pytest.mark.asyncio
+async def test_browser_vote_poll_refuses_to_claim_an_unverified_vote():
+    class UnverifiedPollPage(FakeWebPage):
+        async def vote_poll(self, message_id, indexes):
+            self.calls.append(("vote", message_id, tuple(indexes)))
+            return PollVoteOutcome(
+                selected=list(indexes),
+                submitted=True,
+                verified=False,
+                evidence="none",
+            )
+
+    page = UnverifiedPollPage(messages=[
+        {"id": 20, "own": False, "text": "poll", "media": "text", "buttons": 0},
+    ])
+    runner = await _open_runner(page)
+    with pytest.raises(BrowserUiError) as excinfo:
+        await runner.vote_poll(20, [0])
+    assert "not claiming a vote" in str(excinfo.value)
 
 
 @pytest.mark.asyncio
@@ -874,9 +911,100 @@ async def test_browser_delete_refuses_foreign_messages():
         await runner.delete_own_messages([1, 2])
     assert not [call for call in page.calls if call[0] == "delete"]
 
-    deleted = await runner.delete_own_messages([1])
-    assert deleted == [1]
+    outcome = await runner.delete_own_messages([1])
+    assert outcome.deleted == [1]
+    assert outcome.remaining == []
     assert ("delete", (1,)) in page.calls
+
+
+@pytest.mark.asyncio
+async def test_browser_delete_reports_ids_that_never_left_the_window():
+    page = FakeWebPage(messages=[])
+    runner = await _open_runner(page)
+    outcome = await runner.delete_own_messages([42])
+    assert outcome.deleted == []
+    assert outcome.unknown == [42]
+    assert not [call for call in page.calls if call[0] == "delete"]
+
+
+@pytest.mark.asyncio
+async def test_browser_delete_rereads_a_still_rendering_message_list():
+    class SlowListPage(FakeWebPage):
+        def __init__(self, **kwargs):
+            super().__init__(**kwargs)
+            self.reads = 0
+
+        async def get_dom_messages(self, limit: int = 50) -> list[dict]:
+            self.reads += 1
+            items = list(self.messages)
+            if self.reads == 1:
+                # The center pane opened before the list finished rendering.
+                items = [item for item in items if item["id"] != 184]
+            return items[-limit:] if limit and limit > 0 else items
+
+    page = SlowListPage(messages=[
+        {"id": 184, "own": True, "text": "poll", "media": "text", "buttons": 0},
+        {"id": 185, "own": True, "text": "text", "media": "text", "buttons": 0},
+    ])
+    runner = await _open_runner(page)
+    outcome = await runner.delete_own_messages([184, 185])
+    assert outcome.deleted == [184, 185]
+    assert outcome.unknown == []
+    assert ("delete", (184, 185)) in page.calls
+
+
+@pytest.mark.asyncio
+async def test_browser_delete_reports_an_id_missing_from_the_loaded_window():
+    page = FakeWebPage(messages=[
+        {"id": 185, "own": True, "text": "text", "media": "text", "buttons": 0},
+    ])
+    clock = FakeClock()
+
+    async def sleep(seconds: float) -> None:
+        clock.advance(seconds)
+
+    runner = await _open_runner(page, clock=clock, sleep=sleep)
+    outcome = await runner.delete_own_messages([184, 185])
+    assert outcome.deleted == [185]
+    assert outcome.unknown == [184]
+    assert ("delete", (185,)) in page.calls
+
+
+@pytest.mark.asyncio
+async def test_browser_delete_reports_a_stale_bubble_as_not_deleted():
+    class StaleDeletePage(FakeWebPage):
+        async def delete_messages(self, ids):
+            self.calls.append(("delete", tuple(ids)))
+            # The click was accepted but the bubble is still visible.
+            return DeleteOutcome(deleted=[], remaining=list(ids))
+
+    page = StaleDeletePage(messages=[
+        {"id": 7, "own": True, "text": "mine", "media": "text", "buttons": 0},
+    ])
+    runner = await _open_runner(page)
+    outcome = await runner.delete_own_messages([7])
+    assert outcome.deleted == []
+    assert outcome.remaining == [7]
+
+
+def test_dom_message_ids_are_normalized_from_web_k_virtual_mids():
+    # Web K encodes outgoing mids as 2**32 + server id; the harness must
+    # report the Bot API/server id that the product database and message links
+    # use, otherwise cleanup/vote cannot address the same message.
+    assert normalize_message_mid(MESSAGE_ID_OFFSET + 7469) == 7469
+    assert normalize_message_mid("7469") == 7469
+    assert normalize_message_mid(MESSAGE_ID_OFFSET) is None
+    assert normalize_message_mid(2 * MESSAGE_ID_OFFSET + 5) is None
+    assert normalize_message_mid(-1) is None
+    assert normalize_message_mid("abc") is None
+
+    records = parse_dom_messages([
+        {"id": MESSAGE_ID_OFFSET + 7469, "own": True, "text": "a"},
+        {"id": 7469, "own": True, "text": "duplicate"},
+        {"id": 2 * MESSAGE_ID_OFFSET + 1, "own": False, "text": "ephemeral"},
+    ])
+    assert [record["id"] for record in records] == [7469]
+    assert records[0]["text"] == "a"
 
 
 @pytest.mark.asyncio

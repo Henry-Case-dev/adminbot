@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import json
 import os
+import re
 import shutil
 import socket
 import time
@@ -105,12 +106,16 @@ from tools.telegram_e2e.protocol import (
 from tools.telegram_e2e.runner import MessageRecord
 from tools.telegram_e2e.safety import TEST_CHAT_ID, TEST_CHAT_TITLE
 from tools.telegram_e2e.telegram_web import (
+    ALERT_POPUP_SELECTOR,
     ATTACH_BUTTON_SELECTORS,
+    COMPOSER_SELECTORS,
     CONFIRM_DIALOG_SELECTORS,
+    DeleteOutcome,
     MEDIA_CAPTION_SELECTORS,
     MEDIA_CONFIRM_SELECTORS,
     MEDIA_EDITOR_SELECTORS,
     MENU_ITEM_SELECTORS,
+    POLL_SUBMIT_SELECTORS,
     TelegramWebPage,
 )
 
@@ -276,11 +281,15 @@ class FakeRunner:
 
     async def delete_own_messages(self, ids, **kwargs):
         self.calls.append(("delete", tuple(ids)))
-        return list(ids)
+        return DeleteOutcome(deleted=list(ids))
+
+    async def own_message_ids(self, limit=20):
+        self.calls.append(("own_message_ids", limit))
+        return [1]
 
     async def delete_last_own(self, limit=20):
         self.calls.append(("delete_last", limit))
-        return [1]
+        return DeleteOutcome(deleted=[1])
 
     async def capture_failure_screenshot(self, label):
         return "/outside/repo/shot.png"
@@ -755,7 +764,13 @@ async def test_verified_identity_allows_primitives_and_scenario(tmp_path):
         waited = await runtime.execute("wait", {"timeout": 1, "limit": 5})
         assert waited["message_id"] == 11
         cleaned = await runtime.execute("cleanup", {"last": 2})
-        assert cleaned == {"deleted": [1]}
+        assert cleaned == {
+            "deleted": [1],
+            "not_deleted": [],
+            "unknown": [],
+            "reloaded": False,
+        }
+        assert ("own_message_ids", 2) in runner.calls
         scenario = await runtime.execute(
             "scenario",
             {"spec": {"steps": [{"action": "send_text", "args": {"text": "s"}}]}},
@@ -1033,40 +1048,166 @@ async def test_service_scenario_lock_blocks_other_owner(tmp_path):
 
 
 # ---------------------------------------------------------------------------
-# DOM adapter: poll voting (no real browser)
+# DOM adapter: poll voting against the real Web K poll structure
 # ---------------------------------------------------------------------------
 
 
-class FakeOption:
-    def __init__(self, owner: "FakeOptions", index: int):
-        self.owner = owner
+class _EmptyCollection:
+    async def count(self) -> int:
+        return 0
+
+    def nth(self, index: int):
+        return None
+
+    @property
+    def first(self):
+        return None
+
+
+class _PollClickable:
+    def __init__(self, page: "PollPage", index: int):
+        self.page = page
         self.index = index
 
-    async def click(self) -> None:
-        self.owner.clicks.append(self.index)
+    async def click(self, **kwargs) -> None:
+        self.page.selected = {self.index}
+        self.page.option_clicks.append(self.index)
 
 
-class FakeOptions:
-    def __init__(self, count: int):
-        self.count_value = count
-        self.clicks: list[int] = []
+class _PollClickableCollection:
+    def __init__(self, page: "PollPage", index: int):
+        self.page = page
+        self.index = index
 
     async def count(self) -> int:
-        return self.count_value
+        return 1
 
-    def nth(self, index: int) -> FakeOption:
-        return FakeOption(self, index)
+    @property
+    def first(self) -> _PollClickable:
+        return _PollClickable(self.page, self.index)
+
+
+class FakePollOption:
+    def __init__(self, page: "PollPage", index: int, label: str):
+        self.page = page
+        self.index = index
+        self.label = label
+
+    async def is_visible(self) -> bool:
+        return True
+
+    async def get_attribute(self, name: str):
+        if name == "data-poll-option-idx":
+            return str(self.index)
+        return None
+
+    async def text_content(self) -> str:
+        suffix = (
+            " 1"
+            if self.page.register and self.page.submitted
+            and self.index in self.page.selected
+            else ""
+        )
+        return f"{self.label}{suffix}"
+
+    async def inner_text(self) -> str:
+        return await self.text_content()
+
+    def locator(self, selector: str):
+        if "clickableArea" in selector:
+            return _PollClickableCollection(self.page, self.index)
+        return _EmptyCollection()
+
+    async def click(self, **kwargs) -> None:
+        self.page.selected = {self.index}
+        self.page.option_clicks.append(self.index)
+
+
+class _PollOptions:
+    def __init__(self, page: "PollPage", labels: tuple[str, ...]):
+        self.page = page
+        self.labels = labels
+
+    async def count(self) -> int:
+        return len(self.labels)
+
+    def nth(self, index: int) -> FakePollOption:
+        return FakePollOption(self.page, index, self.labels[index])
+
+
+class _PollSubmitButton:
+    def __init__(self, page: "PollPage"):
+        self.page = page
+
+    async def is_visible(self) -> bool:
+        return True
+
+    async def text_content(self) -> str:
+        return "Vote"
+
+    async def inner_text(self) -> str:
+        return "Vote"
+
+    async def click(self, **kwargs) -> None:
+        self.page.vote_clicks += 1
+        self.page.submitted = True
+
+
+class _PollSubmit:
+    def __init__(self, page: "PollPage"):
+        self.page = page
+
+    async def count(self) -> int:
+        return 1 if self.page.selected else 0
+
+    def nth(self, index: int) -> _PollSubmitButton:
+        return _PollSubmitButton(self.page)
+
+    @property
+    def first(self) -> _PollSubmitButton:
+        return _PollSubmitButton(self.page)
+
+
+class _PollVoter:
+    def __init__(self, page: "PollPage"):
+        self.page = page
+
+    async def get_attribute(self, name: str):
+        if name == "data-peer-id":
+            return str(self.page.identity["userId"])
+        return None
+
+
+class _PollVoters:
+    def __init__(self, page: "PollPage", selector: str):
+        self.page = page
+        self.selector = selector
+
+    async def count(self) -> int:
+        if "avatarGroup" not in self.selector:
+            return 0
+        marked = self.page.prior_vote or (
+            self.page.register and self.page.submitted
+        )
+        return 1 if marked else 0
+
+    def nth(self, index: int) -> _PollVoter:
+        return _PollVoter(self.page)
 
 
 class FakeVoteNode:
-    def __init__(self):
-        self.options = FakeOptions(3)
+    def __init__(self, page: "PollPage"):
+        self.page = page
 
     async def wait_for(self, **kwargs) -> None:
         return None
 
-    def locator(self, selector: str) -> FakeOptions:
-        return self.options
+    def locator(self, selector: str):
+        if selector == "[data-poll-option-idx]":
+            return _PollOptions(self.page, self.page.labels)
+        if selector in POLL_SUBMIT_SELECTORS:
+            return _PollSubmit(self.page)
+        return _PollVoters(self.page, selector)
 
 
 class VotePageLocator:
@@ -1075,23 +1216,43 @@ class VotePageLocator:
         self.selector = selector
 
     async def count(self) -> int:
-        return 1 if self.selector.startswith("[data-mid") else 0
+        if self.selector.startswith("[data-mid") or self.selector.startswith(
+            '[data-message-id'
+        ):
+            return 1
+        return 0
 
     @property
     def first(self) -> FakeVoteNode:
-        return self.page.node
+        return FakeVoteNode(self.page)
 
     def nth(self, index: int):
-        return self.page.node
+        return FakeVoteNode(self.page)
 
 
 class VotePage:
-    def __init__(self):
-        self.node = FakeVoteNode()
-        self.url = "https://web.telegram.org/a/"
+    """Fake matching the live Web K poll DOM captured on 2026-12-04."""
+
+    def __init__(self, labels: tuple[str, ...] = ("ДА-3030", "НЕТ-3030", "МОЖЕТ")):
+        self.labels = labels
+        self.identity = {
+            "userId": 9191771888,
+            "username": "LightNight35",
+            "source": "user_auth",
+        }
+        self.option_clicks: list[int] = []
+        self.vote_clicks = 0
+        self.selected: set[int] = set()
+        self.submitted = False
+        self.register = True
+        self.prior_vote = False
+        self.url = "https://web.telegram.org/k/#-5778012842"
 
     def locator(self, selector: str) -> VotePageLocator:
         return VotePageLocator(self, selector)
+
+    async def evaluate(self, script: str):
+        return self.identity
 
 
 @pytest.mark.asyncio
@@ -1170,17 +1331,226 @@ async def test_telegram_web_click_by_text_clicks_exact_label_only():
     assert duplicate.clicked == []
 
 
+class _AlertButton:
+    def __init__(self, page: "_AlertPage", label: str):
+        self.page = page
+        self.label = label
+
+    async def text_content(self) -> str:
+        return self.label
+
+    async def inner_text(self) -> str:
+        return self.label
+
+    async def click(self, **kwargs) -> None:
+        self.page.clicked.append(self.label)
+        self.page.alert_visible = False
+
+
+class _AlertButtons:
+    def __init__(self, page: "_AlertPage"):
+        self.page = page
+
+    async def count(self) -> int:
+        return len(self.page.buttons) if self.page.alert_visible else 0
+
+    def nth(self, index: int) -> _AlertButton:
+        return _AlertButton(self.page, self.page.buttons[index])
+
+    @property
+    def first(self) -> _AlertButton:
+        return _AlertButton(self.page, self.page.buttons[0])
+
+
+class _AlertContainer:
+    def __init__(self, page: "_AlertPage"):
+        self.page = page
+
+    async def is_visible(self) -> bool:
+        return self.page.alert_visible
+
+    def locator(self, selector: str) -> _AlertButtons:
+        return _AlertButtons(self.page)
+
+
+class _AlertContainers:
+    def __init__(self, page: "_AlertPage"):
+        self.page = page
+
+    async def count(self) -> int:
+        return 1 if self.page.alert_visible else 0
+
+    def nth(self, index: int) -> _AlertContainer:
+        return _AlertContainer(self.page)
+
+
+class _AlertPage:
+    """Fake of the one-button ``show_alert`` confirmation popup."""
+
+    def __init__(self, buttons: tuple[str, ...] = ("OK",)):
+        self.buttons = buttons
+        self.clicked: list[str] = []
+        self.alert_visible = True
+        self.url = "https://web.telegram.org/k/#-5778012842"
+
+    def locator(self, selector: str):
+        if selector == ALERT_POPUP_SELECTOR:
+            return _AlertContainers(self)
+        class Empty:
+            async def count(self) -> int:
+                return 0
+        return Empty()
+
+
+@pytest.mark.asyncio
+async def test_telegram_web_dismisses_only_a_one_button_ok_alert():
+    ok = _AlertPage(buttons=("OK",))
+    adapter = TelegramWebPage(ok, timeout_ms=200)
+    assert await adapter.dismiss_alert_popup(timeout_ms=200) is True
+    assert ok.clicked == ["OK"]
+    assert ok.alert_visible is False
+
+    confirm = _AlertPage(buttons=("Delete", "Cancel"))
+    adapter = TelegramWebPage(confirm, timeout_ms=200)
+    assert await adapter.dismiss_alert_popup(timeout_ms=120) is False
+    assert confirm.clicked == []
+
+    unrelated = _AlertPage(buttons=("Закрыть",))
+    adapter = TelegramWebPage(unrelated, timeout_ms=200)
+    assert await adapter.dismiss_alert_popup(timeout_ms=120) is False
+    assert unrelated.clicked == []
+
+
+class _Composer:
+    def __init__(self, page: "_ComposerPage"):
+        self.page = page
+
+    async def is_visible(self) -> bool:
+        return True
+
+    async def click(self, **kwargs) -> None:
+        self.page.composer_clicks += 1
+        if (
+            self.page.block_first_click
+            and self.page.composer_clicks == 1
+        ):
+            raise TimeoutError("alert popup intercepts pointer events")
+
+    async def fill(self, text: str) -> None:
+        self.page.typed.append(text)
+
+    async def press(self, key: str) -> None:
+        self.page.pressed.append(key)
+
+
+class _ComposerLocator:
+    def __init__(self, page: "_ComposerPage"):
+        self.page = page
+
+    async def count(self) -> int:
+        return 1
+
+    def nth(self, index: int) -> _Composer:
+        return _Composer(self.page)
+
+    @property
+    def first(self) -> _Composer:
+        return _Composer(self.page)
+
+
+class _ComposerPage:
+    def __init__(self, *, block_first_click: bool):
+        self.block_first_click = block_first_click
+        self.composer_clicks = 0
+        self.typed: list[str] = []
+        self.pressed: list[str] = []
+        self.url = "https://web.telegram.org/k/#-5778012842"
+
+    def locator(self, selector: str):
+        if selector in COMPOSER_SELECTORS:
+            return _ComposerLocator(self)
+        class Empty:
+            async def count(self) -> int:
+                return 0
+        return Empty()
+
+
+@pytest.mark.asyncio
+async def test_telegram_web_send_retries_once_after_dismissing_an_alert():
+    page = _ComposerPage(block_first_click=True)
+    adapter = TelegramWebPage(page, timeout_ms=500)
+    dismissals: list[bool] = []
+
+    async def dismiss(*, timeout_ms: int = 1500) -> bool:
+        dismissals.append(True)
+        return True
+
+    adapter.dismiss_alert_popup = dismiss
+    await adapter.send_text("привет")
+    assert page.typed == ["привет"]
+    assert page.pressed == ["Enter"]
+    # The proactive dismiss plus the one retry after the blocked click.
+    assert len(dismissals) == 2
+    assert page.composer_clicks == 2
+
+
+@pytest.mark.asyncio
+async def test_telegram_web_send_does_not_type_when_the_composer_stays_blocked():
+    page = _ComposerPage(block_first_click=True)
+    adapter = TelegramWebPage(page, timeout_ms=500)
+
+    async def dismiss(*, timeout_ms: int = 1500) -> bool:
+        return False
+
+    adapter.dismiss_alert_popup = dismiss
+    with pytest.raises(TimeoutError):
+        await adapter.send_text("привет")
+    assert page.typed == []
+    assert page.composer_clicks == 1
+
+
 @pytest.mark.asyncio
 async def test_telegram_web_vote_clicks_options_without_guessing():
     page = VotePage()
-    adapter = TelegramWebPage(page, timeout_ms=1)
-    assert await adapter.vote_poll(10, [0, 2]) == [0, 2]
-    assert page.node.options.clicks == [0, 2]
+    adapter = TelegramWebPage(page, timeout_ms=400)
+    outcome = await adapter.vote_poll(10, [0, 2])
+    assert outcome.selected == [0, 2]
+    assert outcome.submitted is True
+    assert outcome.verified is True
+    assert outcome.evidence == "voter_avatar"
+    assert page.option_clicks == [0, 2]
+    assert page.vote_clicks == 1
 
-    missing = FakeOptions(1)
-    page.node.options = missing
+    page = VotePage(labels=("ДА-3030", "НЕТ-3030"))
+    adapter = TelegramWebPage(page, timeout_ms=400)
     with pytest.raises(BrowserUiError):
         await adapter.vote_poll(10, [2])
+    assert page.vote_clicks == 0
+
+
+@pytest.mark.asyncio
+async def test_telegram_web_vote_reports_when_registration_is_not_visible():
+    page = VotePage()
+    page.register = False
+    adapter = TelegramWebPage(page, timeout_ms=200)
+    outcome = await adapter.vote_poll(10, [0])
+    assert outcome.verified is False
+    assert outcome.evidence == "none"
+    assert outcome.submitted is True
+    assert page.vote_clicks == 1
+
+
+@pytest.mark.asyncio
+async def test_telegram_web_vote_does_not_trust_a_pre_existing_voter_mark():
+    # The account already voted: its avatar is visible before this vote, so it
+    # cannot prove that the new submission registered.
+    page = VotePage()
+    page.prior_vote = True
+    page.register = False
+    adapter = TelegramWebPage(page, timeout_ms=200)
+    outcome = await adapter.vote_poll(10, [1])
+    assert outcome.verified is False
+    assert outcome.evidence == "none"
 
 
 # ---------------------------------------------------------------------------
@@ -1189,10 +1559,13 @@ async def test_telegram_web_vote_clicks_options_without_guessing():
 
 
 class _WaitNode:
-    def __init__(self, page: "_WaitsPage", *, kind: str, label: str = ""):
+    def __init__(
+        self, page: "_WaitsPage", *, kind: str, label: str = "", message_id: int = 0
+    ):
         self.page = page
         self.kind = kind
         self.label = label
+        self.message_id = message_id
 
     async def wait_for(self, **kwargs) -> None:
         return None
@@ -1203,11 +1576,16 @@ class _WaitNode:
     async def inner_text(self) -> str:
         return self.label
 
+    async def text_content(self) -> str:
+        return self.label
+
     async def click(self, **kwargs) -> None:
         if kwargs.get("button") == "right":
             self.page.right_clicks += 1
             if self.page.right_click_raises:
                 raise TimeoutError("overlay intercepts the right click")
+            if self.kind == "message":
+                self.page.current_delete_id = self.message_id
             self.page.menu_open = True
             return
         if self.kind == "attach":
@@ -1218,6 +1596,18 @@ class _WaitNode:
             self.page.confirm_open = True
         elif self.kind == "confirm":
             self.page.confirm_clicks += 1
+            self.page.confirm_open = False
+            message_id = self.page.current_delete_id
+            known = any(
+                int(item["id"]) == int(message_id)
+                for item in self.page.messages
+            )
+            if self.page.delete_never_removes or not known:
+                return
+            if self.page.stale_after_delete:
+                self.page.pending_removals.add(message_id)
+            else:
+                self.page.remove_message(message_id)
 
     async def fill(self, text: str) -> None:
         self.page.captions.append(text)
@@ -1265,7 +1655,9 @@ class _WaitLocator:
     def nth(self, index: int) -> _WaitNode:
         page = self.page
         if self.selector.startswith("[data-mid"):
-            return _WaitNode(page, kind="message")
+            match = re.search(r'data-mid="(\d+)"', self.selector)
+            message_id = int(match.group(1)) if match else 0
+            return _WaitNode(page, kind="message", message_id=message_id)
         if self.selector in ATTACH_BUTTON_SELECTORS:
             return _WaitNode(page, kind="attach")
         if self.selector in MENU_ITEM_SELECTORS:
@@ -1299,6 +1691,9 @@ class _WaitsPage:
         confirm_after: int = 0,
         caption_box: bool = True,
         attach_supported: bool = False,
+        messages: list[dict] | None = None,
+        stale_after_delete: bool = False,
+        delete_never_removes: bool = False,
     ):
         self.url = "https://web.telegram.org/a/"
         self.labels = list(labels)
@@ -1321,6 +1716,34 @@ class _WaitsPage:
         self.uploads: list[tuple[str, ...]] = []
         self.captions: list[str] = []
         self.confirm_clicks = 0
+        self.messages = list(messages or [])
+        self.stale_after_delete = stale_after_delete
+        self.delete_never_removes = delete_never_removes
+        self.current_delete_id = 0
+        self.pending_removals: set[int] = set()
+        self.reloads = 0
+
+    def remove_message(self, message_id: int) -> None:
+        self.messages = [
+            item for item in self.messages if int(item["id"]) != int(message_id)
+        ]
+
+    async def evaluate(self, script: str):
+        if "user_auth" in script:
+            return {
+                "userId": 9191771888,
+                "username": "LightNight35",
+                "source": "user_auth",
+            }
+        if "data-mid" in script:
+            return [dict(item) for item in self.messages]
+        return None
+
+    async def reload(self) -> None:
+        self.reloads += 1
+        for message_id in sorted(self.pending_removals):
+            self.remove_message(message_id)
+        self.pending_removals.clear()
 
     def locator(self, selector: str) -> _WaitLocator:
         return _WaitLocator(self, selector)
@@ -1448,13 +1871,58 @@ async def test_telegram_web_photo_uses_attach_menu_and_file_chooser(tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_telegram_web_delete_uses_bounded_menu_and_confirmation():
-    page = _WaitsPage(labels=("Delete",), menu_after=2, confirm_after=2)
+async def test_telegram_web_delete_uses_bounded_menu_and_confirmation(monkeypatch):
+    from tools.telegram_e2e import telegram_web
+
+    monkeypatch.setattr(telegram_web, "DELETE_VERIFY_TIMEOUT_MS", 80)
+    page = _WaitsPage(
+        labels=("Delete",), menu_after=2, confirm_after=2,
+        messages=[{"id": 10, "own": True, "text": "mine"}],
+    )
     adapter = TelegramWebPage(page, timeout_ms=2000)
-    deleted = await adapter.delete_messages([10])
-    assert deleted == [10]
+    outcome = await adapter.delete_messages([10])
+    assert outcome.deleted == [10]
+    assert outcome.remaining == []
+    assert outcome.reloaded is False
     assert page.clicks == ["Delete"]
     assert page.confirm_clicks == 1
+
+
+@pytest.mark.asyncio
+async def test_telegram_web_delete_verifies_a_stale_bubble_after_one_reload(monkeypatch):
+    from tools.telegram_e2e import telegram_web
+
+    monkeypatch.setattr(telegram_web, "DELETE_VERIFY_TIMEOUT_MS", 80)
+    page = _WaitsPage(
+        labels=("Delete",),
+        messages=[{"id": 10, "own": True, "text": "mine"}],
+        stale_after_delete=True,
+    )
+    adapter = TelegramWebPage(page, timeout_ms=2000)
+    outcome = await adapter.delete_messages([10])
+    assert outcome.deleted == [10]
+    assert outcome.remaining == []
+    assert outcome.reloaded is True
+    assert page.reloads == 1
+    # The report only claims removal after the reload proved it.
+    assert page.messages == []
+
+
+@pytest.mark.asyncio
+async def test_telegram_web_delete_never_claims_a_bubble_that_stays(monkeypatch):
+    from tools.telegram_e2e import telegram_web
+
+    monkeypatch.setattr(telegram_web, "DELETE_VERIFY_TIMEOUT_MS", 80)
+    page = _WaitsPage(
+        labels=("Delete",),
+        messages=[{"id": 10, "own": True, "text": "mine"}],
+        delete_never_removes=True,
+    )
+    adapter = TelegramWebPage(page, timeout_ms=2000)
+    outcome = await adapter.delete_messages([10])
+    assert outcome.deleted == []
+    assert outcome.remaining == [10]
+    assert page.reloads == 1
 
 
 # ---------------------------------------------------------------------------

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import asyncio
 import re
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Iterable, Sequence
 from urllib.parse import urlsplit
@@ -32,6 +33,18 @@ WEB_ORIGIN = "https://web.telegram.org"
 # Message bubbles carry a numeric id: WebK uses ``data-mid``, WebA
 # ``data-message-id``.  Querying both keeps one extraction path.
 MESSAGE_NODE_SELECTOR = "[data-mid], [data-message-id]"
+
+# Telegram Web K encodes outgoing messages with a virtual mid:
+# ``mid = MESSAGE_ID_OFFSET + server_message_id``.  ``getServerMessageId.ts``
+# in the Web K bundle converts it back with ``mid % 2**32``; ids in
+# ``[2*offset, 3*offset)`` are ephemeral and map to 0.  The DOM attribute is
+# therefore not the Bot API id until it is normalized; without that step a
+# runner-reported id disagrees with the product database, message links and
+# the real poll/moderation ids, and selectors built from a previously
+# reported id stop matching after a Web K update.
+MESSAGE_ID_OFFSET = 2 ** 32
+EPHEMERAL_MESSAGE_ID_OFFSET = 2 * MESSAGE_ID_OFFSET
+EPHEMERAL_MESSAGE_ID_LIMIT = 3 * MESSAGE_ID_OFFSET
 
 COMPOSER_SELECTORS: tuple[str, ...] = (
     "#editable-message-text",
@@ -138,18 +151,50 @@ INLINE_BUTTON_SELECTORS: tuple[str, ...] = (
 )
 
 POLL_OPTION_SELECTORS: tuple[str, ...] = (
+    # Current Web K renders every real option with this stable data attribute;
+    # the previous class-name guesses never matched a live poll.
+    "[data-poll-option-idx]",
     "[class*='PollOption']",
     "[class*='poll-option']",
-    "[class*='Poll'] [class*='option']",
-    "[class*='poll'] [class*='option']",
+    "[class*='pollOption']",
 )
 
-POLL_SUBMIT_TEXT = re.compile(r"^\s*(vote|голосовать|проголосовать)\s*$", re.IGNORECASE)
+POLL_SUBMIT_TEXT = re.compile(
+    r"^\s*(vote|голосовать|проголосовать|submit|отправить)\s*$",
+    re.IGNORECASE,
+)
 
-POLL_SUBMIT_TEXT_SELECTORS: tuple[str, ...] = (
+POLL_SUBMIT_SELECTORS: tuple[str, ...] = (
+    "[class*='footerButton']",
+    "[class*='poll-message-content'] button",
     "[class*='Poll'] button",
     "[class*='poll'] button",
 )
+
+POLL_VOTER_SELECTORS: tuple[str, ...] = (
+    "[class*='avatarGroup'] [data-peer-id]",
+    "[class*='pollVoters'] [data-peer-id]",
+)
+
+# A bot callback answer with ``show_alert`` opens a one-button confirmation
+# popup that blocks the composer until it is acknowledged.  Only that exact
+# shape is dismissed: the delete confirmation has two buttons and the media
+# editor is not a confirmation popup, so neither is ever auto-clicked.
+ALERT_POPUP_SELECTOR = ".popup-confirmation"
+ALERT_BUTTON_SELECTORS: tuple[str, ...] = (
+    ".popup-buttons button",
+    "button.popup-button",
+)
+ALERT_OK_TEXT = re.compile(
+    r"^\s*(ok|ок|okay|хорошо|понятно)\s*$",
+    re.IGNORECASE,
+)
+ALERT_DISMISS_TIMEOUT_MS = 1500
+
+# Deletion is only reported once the bubble is really gone from the loaded
+# history.  Telegram Web keeps a stale bubble after the server accepted the
+# delete; one bounded reload separates "UI is late" from "still there".
+DELETE_VERIFY_TIMEOUT_MS = 4000
 
 REPLY_MENU_TEXT = re.compile(r"^\s*(reply|ответить|ответ)\s*$", re.IGNORECASE)
 DELETE_MENU_TEXT = re.compile(r"^\s*(delete|удалить)\s*$", re.IGNORECASE)
@@ -248,23 +293,91 @@ def _file_input_selectors(multiple: bool | None) -> tuple[str, ...]:
     return tuple(preferred) + FILE_INPUT_SELECTORS
 
 
+def normalize_message_mid(raw: Any) -> int | None:
+    """Return the Bot API message id behind a Web K/Web A DOM message id.
+
+    Telegram Web K virtualizes outgoing mids as ``2**32 + server_id`` and uses
+    another range for ephemeral messages.  Normalizing here keeps a single
+    id space across reads, cleanup, replies, polls and the product database;
+    an ephemeral mid has no server id and is dropped instead of being guessed.
+    """
+    try:
+        value = int(raw)
+    except (TypeError, ValueError):
+        return None
+    if value <= 0:
+        return None
+    if EPHEMERAL_MESSAGE_ID_OFFSET <= value < EPHEMERAL_MESSAGE_ID_LIMIT:
+        return None
+    if value >= MESSAGE_ID_OFFSET:
+        value %= MESSAGE_ID_OFFSET
+    return value or None
+
+
+def message_mid_variants(message_id: int | str) -> tuple[int, ...]:
+    """Return the DOM attribute values that can carry ``message_id``.
+
+    Accepts either the normalized id or a raw virtual mid and yields both
+    spellings so a selector works before and after Web K changes its encoding.
+    """
+    value = normalize_message_mid(message_id)
+    if value is None:
+        return ()
+    variants = {value, value + MESSAGE_ID_OFFSET}
+    return tuple(sorted(variants))
+
+
+@dataclass
+class DeleteOutcome:
+    """True result of a delete batch, verified against the live DOM."""
+
+    deleted: list[int] = field(default_factory=list)
+    remaining: list[int] = field(default_factory=list)
+    unknown: list[int] = field(default_factory=list)
+    reloaded: bool = False
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "deleted": list(self.deleted),
+            "not_deleted": list(self.remaining),
+            "unknown": list(self.unknown),
+            "reloaded": bool(self.reloaded),
+        }
+
+
+@dataclass
+class PollVoteOutcome:
+    """Result of selecting poll options, with the registration evidence."""
+
+    selected: list[int] = field(default_factory=list)
+    submitted: bool = False
+    verified: bool = False
+    evidence: str = "none"
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "options": list(self.selected),
+            "submitted": bool(self.submitted),
+            "verified": bool(self.verified),
+            "evidence": self.evidence,
+        }
+
+
 def parse_dom_messages(raw: Iterable[Any]) -> list[dict[str, Any]]:
     """Normalize raw DOM extraction into compact, de-duplicated records.
 
     Telegram nests wrappers that also carry a message id; the first occurrence
-    (outermost node, document order) wins.  Invalid or non-positive ids are
-    dropped rather than coerced.
+    (outermost node, document order) wins.  Invalid, ephemeral or non-positive
+    ids are dropped rather than coerced.  Web K virtual mids are reduced to
+    their server id so the reported id matches the Bot API/product id space.
     """
     seen: set[int] = set()
     result: list[dict[str, Any]] = []
     for item in raw or ():
         if not isinstance(item, dict):
             continue
-        try:
-            message_id = int(item.get("id"))
-        except (TypeError, ValueError):
-            continue
-        if message_id <= 0 or message_id in seen:
+        message_id = normalize_message_mid(item.get("id"))
+        if message_id is None or message_id in seen:
             continue
         seen.add(message_id)
         text = item.get("text")
@@ -612,10 +725,99 @@ class TelegramWebPage:
         return await self._require_visible(COMPOSER_SELECTORS, "message composer")
 
     async def send_text(self, text: str) -> None:
+        # A bot callback alert (``show_alert``) stays open over the composer
+        # after an inline-button click; dismissing it is bounded and a no-op
+        # when no such popup exists.
+        await self.dismiss_alert_popup()
         composer = await self._composer()
-        await composer.click()
+        try:
+            await composer.click(timeout=UI_CONTROL_TIMEOUT_MS)
+        except Exception:
+            if not await self.dismiss_alert_popup():
+                raise
+            composer = await self._composer()
+            await composer.click(timeout=UI_CONTROL_TIMEOUT_MS)
         await composer.fill(text)
         await composer.press("Enter")
+
+    async def dismiss_alert_popup(
+        self, *, timeout_ms: int = ALERT_DISMISS_TIMEOUT_MS
+    ) -> bool:
+        """Dismiss a one-button Telegram alert popup, bounded and typed.
+
+        The callback-answer alert renders as ``.popup-confirmation`` with one
+        ``OK`` button and intercepts every pointer event, which made the next
+        ``send`` time out with a network error.  Anything that is not exactly
+        that shape (delete confirmation, media editor, poll editor) is left
+        untouched: clicking an unrelated button is worse than the alert.
+        """
+        timeout = max(1, int(timeout_ms))
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + timeout / 1000.0
+        dismissed = False
+        while True:
+            button = await self._alert_ok_button()
+            if button is not None:
+                try:
+                    await button.click(timeout=UI_CONTROL_TIMEOUT_MS)
+                except Exception:
+                    return dismissed
+                dismissed = True
+                # A second stacked alert is possible; the deadline bounds it.
+                continue
+            if dismissed:
+                return True
+            remaining = deadline - loop.time()
+            if remaining <= 0:
+                return False
+            await asyncio.sleep(min(UI_POLL_INTERVAL_S, remaining))
+
+    async def _alert_ok_button(self) -> Any:
+        containers = self._page.locator(ALERT_POPUP_SELECTOR)
+        try:
+            count = await containers.count()
+        except Exception:
+            return None
+        for index in range(min(count, 5)):
+            container = containers.nth(index)
+            try:
+                if not await container.is_visible():
+                    continue
+            except Exception:
+                continue
+            for selector in ALERT_BUTTON_SELECTORS:
+                buttons = container.locator(selector)
+                try:
+                    button_count = await buttons.count()
+                except Exception:
+                    continue
+                if button_count != 1:
+                    continue
+                button = buttons.first
+                try:
+                    label = await self._element_text(button)
+                except Exception:
+                    continue
+                if ALERT_OK_TEXT.match(label):
+                    return button
+        return None
+
+    @staticmethod
+    async def _element_text(locator: Any) -> str:
+        """Read a label without trusting ``inner_text`` on popup containers."""
+        for reader in ("text_content", "inner_text"):
+            method = getattr(locator, reader, None)
+            if method is None:
+                continue
+            try:
+                value = await method()
+            except Exception:
+                continue
+            if isinstance(value, str):
+                text = re.sub(r"\s+", " ", value).strip()
+                if text:
+                    return text
+        return ""
 
     async def _file_input(self, *, multiple: bool | None = None) -> Any:
         selectors = _file_input_selectors(multiple)
@@ -768,8 +970,11 @@ class TelegramWebPage:
             ) from exc
 
     def _message_selector(self, message_id: int) -> str:
-        value = int(message_id)
-        return f'[data-mid="{value}"], [data-message-id="{value}"]'
+        variants = message_mid_variants(message_id) or (int(message_id),)
+        return ", ".join(
+            f'[data-mid="{value}"], [data-message-id="{value}"]'
+            for value in variants
+        )
 
     async def _menu_item(
         self,
@@ -837,6 +1042,7 @@ class TelegramWebPage:
                 f"message {message_id} has no inline button at index {index}"
             )
         await buttons.nth(index).click()
+        await self.dismiss_alert_popup()
 
     async def click_inline_button_by_text(
         self, message_id: int, text: str
@@ -876,6 +1082,7 @@ class TelegramWebPage:
                     f"more than one inline button matches {wanted!r}"
                 )
             await matches[0].click()
+            await self.dismiss_alert_popup()
             return
         raise BrowserUiError(
             f"no inline button with the exact label {wanted!r}"
@@ -883,13 +1090,15 @@ class TelegramWebPage:
 
     async def vote_poll(
         self, message_id: int, indexes: Sequence[int]
-    ) -> list[int]:
-        """Click poll option bubbles in a message, in the requested order.
+    ) -> PollVoteOutcome:
+        """Vote in a real Telegram Web poll and verify the vote registered.
 
-        Telegram Web submits single-choice polls on the option click; a
-        multi-choice poll exposes a separate "Vote" control that is clicked
-        when present.  Missing options raise ``BrowserUiError`` instead of
-        guessing or clicking an unrelated control.
+        Current Web K renders each option as ``[data-poll-option-idx="N"]``;
+        selecting options only marks them and the vote is sent by the footer
+        ``Vote`` control.  The old path clicked class-name guesses and never
+        submitted, so a live poll reported "has no poll option".  Registration
+        is proven by the voter avatar carrying the signed-in account id or by
+        an option gaining a count/percentage it did not have before.
         """
         node = self._page.locator(self._message_selector(message_id)).first
         try:
@@ -898,62 +1107,228 @@ class TelegramWebPage:
             raise BrowserUiError(
                 f"message {message_id} is not visible for poll voting"
             ) from exc
-        clicked: list[int] = []
+        before: dict[int, str] = {}
+        selected: list[int] = []
+        # A poll the account already voted in shows its avatar before this
+        # call; that pre-existing mark cannot prove the new vote registered.
+        voters_before = await self._poll_voter_ids(node)
         for index in indexes:
-            option = None
-            for selector in POLL_OPTION_SELECTORS:
-                candidate = node.locator(selector)
-                try:
-                    count = await candidate.count()
-                except Exception:
-                    continue
-                if count > index:
-                    option = candidate.nth(index)
-                    break
-            if option is None:
-                raise BrowserUiError(
-                    f"message {message_id} has no poll option at index {index}"
-                )
+            option = await self._poll_option(node, message_id, int(index))
+            before[int(index)] = await self._element_text(option)
+            target = option.locator("[class*='clickableArea']")
             try:
-                await option.click()
+                clickable = (
+                    target.first if await target.count() > 0 else option
+                )
+                await clickable.click(timeout=UI_CONTROL_TIMEOUT_MS)
             except Exception as exc:
                 raise BrowserUiError(
                     f"poll option {index} could not be clicked"
                 ) from exc
-            clicked.append(int(index))
-        submit = await self._first_visible(POLL_SUBMIT_TEXT_SELECTORS)
+            selected.append(int(index))
+        submit = await self._poll_submit(node)
+        submitted = False
         if submit is not None:
             try:
-                text = (await submit.inner_text()).strip()
-            except Exception:
-                text = ""
-            if POLL_SUBMIT_TEXT.match(text):
-                try:
-                    await submit.click()
-                except Exception as exc:
-                    raise BrowserUiError("poll vote button could not be clicked") from exc
-        return clicked
-
-    async def delete_messages(self, message_ids: Sequence[int]) -> list[int]:
-        deleted: list[int] = []
-        for message_id in message_ids:
-            node = self._page.locator(self._message_selector(message_id)).first
-            try:
-                await node.wait_for(state="visible", timeout=self._timeout_ms)
+                await submit.click(timeout=UI_CONTROL_TIMEOUT_MS)
+                submitted = True
             except Exception as exc:
                 raise BrowserUiError(
-                    f"message {message_id} is not visible for deletion"
+                    "poll vote button could not be clicked"
                 ) from exc
+        verified, evidence = await self._await_vote_registered(
+            node, message_id, before, voters_before
+        )
+        return PollVoteOutcome(
+            selected=selected,
+            submitted=submitted or verified,
+            verified=verified,
+            evidence=evidence,
+        )
+
+    async def _poll_option(
+        self, node: Any, message_id: int, index: int
+    ) -> Any:
+        for selector in POLL_OPTION_SELECTORS:
+            candidates = node.locator(selector)
+            try:
+                count = await candidates.count()
+            except Exception:
+                continue
+            for position in range(min(count, 30)):
+                candidate = candidates.nth(position)
+                try:
+                    if selector == POLL_OPTION_SELECTORS[0]:
+                        raw = await candidate.get_attribute(
+                            "data-poll-option-idx"
+                        )
+                        if str(raw) != str(index):
+                            continue
+                    elif position != index:
+                        continue
+                    if not await candidate.is_visible():
+                        continue
+                except Exception:
+                    continue
+                return candidate
+        raise BrowserUiError(
+            f"message {message_id} has no poll option at index {index}"
+        )
+
+    async def _poll_submit(self, node: Any, *, timeout_ms: int | None = None) -> Any:
+        """Wait (bounded) for the poll's Vote control, else return ``None``.
+
+        An older single-choice build submits on the option click and has no
+        separate control; that state is verified by the outcome polling.
+        """
+        timeout = max(
+            1,
+            int(
+                min(self._timeout_ms, UI_CONTROL_TIMEOUT_MS)
+                if timeout_ms is None
+                else timeout_ms
+            ),
+        )
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + timeout / 1000.0
+        while True:
+            for selector in POLL_SUBMIT_SELECTORS:
+                candidates = node.locator(selector)
+                try:
+                    count = await candidates.count()
+                except Exception:
+                    continue
+                for position in range(min(count, 5)):
+                    candidate = candidates.nth(position)
+                    try:
+                        if not await candidate.is_visible():
+                            continue
+                        label = await self._element_text(candidate)
+                    except Exception:
+                        continue
+                    if POLL_SUBMIT_TEXT.match(label):
+                        return candidate
+            remaining = deadline - loop.time()
+            if remaining <= 0:
+                return None
+            await asyncio.sleep(min(UI_POLL_INTERVAL_S, remaining))
+
+    async def _await_vote_registered(
+        self,
+        node: Any,
+        message_id: int,
+        before: dict[int, str],
+        voters_before: set[int] | None = None,
+    ) -> tuple[bool, str]:
+        own_id = await self._own_user_id()
+        prior = voters_before or set()
+        already_marked = own_id is not None and own_id in prior
+        timeout = max(1, int(self._timeout_ms))
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + min(timeout, DELETE_VERIFY_TIMEOUT_MS) / 1000.0
+        while True:
+            if (
+                own_id is not None
+                and not already_marked
+                and own_id in await self._poll_voter_ids(node)
+            ):
+                return True, "voter_avatar"
+            for index, previous in before.items():
+                try:
+                    option = await self._poll_option(node, message_id, index)
+                    current = await self._element_text(option)
+                except BrowserUiError:
+                    continue
+                if self._grew_a_count(previous, current):
+                    return True, "option_count"
+            remaining = deadline - loop.time()
+            if remaining <= 0:
+                return False, "none"
+            await asyncio.sleep(min(UI_POLL_INTERVAL_S, remaining))
+
+    @staticmethod
+    def _grew_a_count(before: str, after: str) -> bool:
+        """True when the option now shows a number it did not show before."""
+        if not after or after == before:
+            return False
+        suffix = after[len(before):] if before and after.startswith(before) else after
+        return bool(re.search(r"\d", suffix))
+
+    async def _poll_voter_ids(self, node: Any) -> set[int]:
+        voters: set[int] = set()
+        for selector in POLL_VOTER_SELECTORS:
+            candidates = node.locator(selector)
+            try:
+                count = await candidates.count()
+            except Exception:
+                continue
+            for position in range(min(count, 20)):
+                candidate = candidates.nth(position)
+                try:
+                    raw = await candidate.get_attribute("data-peer-id")
+                    value = int(str(raw))
+                except (TypeError, ValueError):
+                    continue
+                if value > 0:
+                    voters.add(value)
+        return voters
+
+    async def _own_user_id(self) -> int | None:
+        try:
+            payload = await self.read_identity()
+        except Exception:
+            return None
+        if not isinstance(payload, dict):
+            return None
+        try:
+            value = int(payload.get("userId"))
+        except (TypeError, ValueError):
+            return None
+        return value if value > 0 else None
+
+    async def delete_messages(
+        self, message_ids: Sequence[int]
+    ) -> DeleteOutcome:
+        """Delete outgoing messages and report what is actually gone.
+
+        Each id is located explicitly (scrolled into view first), the delete
+        confirmation is clicked, and the resulting bubble presence is polled.
+        A stale DOM is reloaded once.  An id that cannot be located in the
+        loaded history is reported as ``unknown``, never as deleted: claiming
+        a removal that is still visible was the original defect.
+        """
+        requested = [int(message_id) for message_id in message_ids]
+        outcome = DeleteOutcome()
+        if not requested:
+            return outcome
+        touched: list[int] = []
+        for message_id in requested:
+            try:
+                node = await self._locate_message(message_id)
+            except BrowserUiError:
+                outcome.unknown.append(message_id)
+                continue
             try:
                 await node.click(
                     button="right",
                     timeout=max(1, min(self._timeout_ms, UI_CONTROL_TIMEOUT_MS)),
                 )
             except Exception as exc:
-                raise BrowserUiError(
-                    "Telegram Web context menu could not be opened for message "
-                    f"{message_id}"
-                ) from exc
+                # The node can be attached but off the scrollable viewport;
+                # bringing it into view once recovers the original failure.
+                try:
+                    await self._scroll_to_message(node)
+                    await node.click(
+                        button="right",
+                        timeout=max(
+                            1, min(self._timeout_ms, UI_CONTROL_TIMEOUT_MS)
+                        ),
+                    )
+                except Exception:
+                    raise BrowserUiError(
+                        "Telegram Web context menu could not be opened for "
+                        f"message {message_id}"
+                    ) from exc
             menu_item = await self._menu_item(DELETE_MENU_TEXT, "delete")
             try:
                 await menu_item.click(
@@ -964,9 +1339,99 @@ class TelegramWebPage:
                     "Telegram Web delete menu item could not be clicked"
                 ) from exc
             confirm = await self._confirm_dialog()
-            await confirm.click()
-            deleted.append(int(message_id))
-        return deleted
+            try:
+                await confirm.click(timeout=UI_CONTROL_TIMEOUT_MS)
+            except Exception as exc:
+                raise BrowserUiError(
+                    f"Telegram Web delete confirmation for {message_id} "
+                    "could not be clicked"
+                ) from exc
+            touched.append(message_id)
+            await self._wait_confirm_dialog_closed()
+        deleted, remaining = await self._verify_absent(touched)
+        if remaining:
+            reloaded = await self._reload_once()
+            outcome.reloaded = reloaded
+            if reloaded:
+                deleted, remaining = await self._verify_absent(touched)
+        outcome.deleted = deleted
+        outcome.remaining = remaining
+        return outcome
+
+    async def _locate_message(self, message_id: int) -> Any:
+        node = self._page.locator(self._message_selector(message_id)).first
+        locate_timeout = max(1, min(self._timeout_ms, UI_CONTROL_TIMEOUT_MS))
+        try:
+            await node.wait_for(state="attached", timeout=locate_timeout)
+        except Exception as exc:
+            raise BrowserUiError(
+                f"message {message_id} is not in the loaded Telegram Web history"
+            ) from exc
+        await self._scroll_to_message(node)
+        try:
+            await node.wait_for(state="visible", timeout=self._timeout_ms)
+        except Exception as exc:
+            raise BrowserUiError(
+                f"message {message_id} is not visible for deletion"
+            ) from exc
+        return node
+
+    async def _scroll_to_message(self, node: Any) -> None:
+        scroller = getattr(node, "scroll_into_view_if_needed", None)
+        if scroller is None:
+            return
+        try:
+            await scroller(timeout=UI_CONTROL_TIMEOUT_MS)
+        except Exception:
+            # A virtualized list may refuse the scroll while it is moving; the
+            # following visibility wait/click remains the real gate.
+            return
+
+    async def _wait_confirm_dialog_closed(self, timeout_ms: int = 2000) -> None:
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + max(1, timeout_ms) / 1000.0
+        while True:
+            if await self._find_confirm_dialog() is None:
+                return
+            remaining = deadline - loop.time()
+            if remaining <= 0:
+                return
+            await asyncio.sleep(min(UI_POLL_INTERVAL_S, remaining))
+
+    async def _present_ids(self, ids: Iterable[int]) -> set[int]:
+        wanted = {int(value) for value in ids}
+        if not wanted:
+            return set()
+        records = await self.get_dom_messages(limit=0)
+        return {record["id"] for record in records} & wanted
+
+    async def _verify_absent(
+        self, ids: Sequence[int]
+    ) -> tuple[list[int], list[int]]:
+        ordered = list(dict.fromkeys(int(value) for value in ids))
+        if not ordered:
+            return [], []
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + DELETE_VERIFY_TIMEOUT_MS / 1000.0
+        present = await self._present_ids(ordered)
+        while present:
+            remaining = deadline - loop.time()
+            if remaining <= 0:
+                break
+            await asyncio.sleep(min(UI_POLL_INTERVAL_S, remaining))
+            present = await self._present_ids(ordered)
+        deleted = [value for value in ordered if value not in present]
+        return deleted, sorted(present)
+
+    async def _reload_once(self) -> bool:
+        reloader = getattr(self._page, "reload", None)
+        if not callable(reloader):
+            return False
+        try:
+            await reloader()
+        except Exception:
+            return False
+        return True
 
     async def _confirm_dialog(self, *, timeout_ms: int | None = None) -> Any:
         timeout = max(1, int(self._timeout_ms if timeout_ms is None else timeout_ms))

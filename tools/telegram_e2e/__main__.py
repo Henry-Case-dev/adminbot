@@ -336,10 +336,10 @@ async def _dispatch(args: argparse.Namespace, runner: BrowserRunner) -> Any:
         return record.as_dict()
     if args.command == "cleanup":
         if args.message_id:
-            deleted = await runner.delete_own_messages(args.message_id)
+            outcome = await runner.delete_own_messages(args.message_id)
         else:
-            deleted = await runner.delete_last_own(args.last)
-        return {"deleted": deleted}
+            outcome = await runner.delete_last_own(args.last)
+        return outcome.as_dict()
     if args.command == "scenario":
         spec = _load_spec(args)
         return (await run_scenario_spec(runner, spec)).as_dict()
