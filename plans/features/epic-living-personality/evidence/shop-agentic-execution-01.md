@@ -1,14 +1,18 @@
 # SHOP-AGENTIC-EXECUTION-01 — typed refs, participant behavior, gated loop
 
-**Status:** candidate for bounded re-review (R2 corrective applied). Not
-deployed, not pushed.
+**Status:** merged candidate for bounded re-review (R3 rebase onto production
+2.58.299). Not deployed, not pushed.
 **Branch:** `shop-agentic-execution`
-**Product candidate:** `09e89cfeb89d0db787775c3755c2f23a31ecef26`
-**Product tree:** `32f5c7da2fa9dd911655e312f5296cfed4d2138b`
+**Product candidate (merge):** `ef89e01a4690c0ffc4f616fc41870a8ac33d1750`
+**Product tree:** `58bf76c2af75d9aa11c3c47c3e0de27a95a280ed`
+**Merge base target:** `4f1917d19ab6642a36e0efd78a183b4a9603ec99`
+(production 2.58.299, tree `167f9b3f`, schema v59)
+**R2 approved candidate:** `abec8ed404e2a9bcc05d0f2836f9934fabcafe75`
+(review `ab6653a55`, APPROVED_FOR_RELEASE_PREPARATION)
 **Predecessor candidate (R1):** `f118e959b024b64e24fc84d33408a2c984da195a`
 **Prior candidate recovered (unfrozen, no review/evidence):** `c58b0090b`
-**Base for comparison:** `a03c7de9e` (parent of `c58b0090b`, branch point with
-`release-2-58-298`; 2.58.298 code line). No migration added.
+**Original base for comparison:** `a03c7de9e` (2.58.298 line). No migration
+added by this slice.
 **Contract:** `plans/owner_inputs/2026-12-04-action-runtime-capability-acceptance.md`
 §1–§28; `plans/features/epic-living-personality/design-auction-conflict-calendar.md`.
 
@@ -113,8 +117,8 @@ real stores/temp SQLite; only Telegram/LLM edges are fakes in focused tests.
 
 ### 3.2 Full shop test set (R1 candidate vs base)
 
-> R1 snapshot below; the R2 corrective re-ran the same set — see §7.3
-> (`545 passed / 4 failed`, base `514 / 4`).
+> R1 snapshot below; R2 re-ran it (`545 / 4`, base `514 / 4`) and R3 merged
+> 2.58.299 re-ran it (`678 / 4`, base `647 / 4`) — see §8.3.
 
 Selection: `tests/test_shop_*.py` (20 files) + `tests/test_managed_directives.py`.
 
@@ -136,7 +140,8 @@ with `git worktree remove`; no base worktree remains).
 
 ### 3.3 Prompt/composer surface (R1 candidate vs base)
 
-> R1 snapshot; R2 re-ran it unchanged — see §7.3 (`188 / 5`, base `187 / 5`).
+> R1 snapshot; R2 re-ran it (`188 / 5`, base `187 / 5`) and R3 merged
+> 2.58.299 re-ran it (`189 / 4`, base `188 / 4`) — see §8.3.
 
 Selection: `test_p0_prompts_core`, `test_expression_isolation_followup`,
 `test_soul1_core_composer_integration`, `test_soul1_composer_parity_off`,
@@ -320,11 +325,11 @@ GREEN on `09e89cfeb`:
   are exactly the same as on the candidate (pre-existing; see §3.2/§3.3).
 * `compileall` rc 0; `git diff --check` rc 0.
 
-### 7.4 Deferred and required next step — rebase onto 2.58.299
+### 7.4 Deferred at R2 — rebase onto 2.58.299 (completed in §8)
 
-**Not done here.** The candidate remains on the 2.58.298 line
-(`a03c7de9e`); production is 2.58.299 with v59. A rebase is the next required
-release-preparation step and must be its own reviewed change:
+**Completed in §8.** At R2 the candidate remained on the 2.58.298 line
+(`a03c7de9e`); production is 2.58.299 with v59. The merge in §8 performed the
+rebase as a reviewed change with these requirements:
 
 1. keep v59 `shop_service_claims`/`shop_replacements` and use those existing
    primitives — do not re-implement claiming;
@@ -352,3 +357,119 @@ Product commit `09e89cfeb` (tree `32f5c7da2`): 2 files, +127/−7.
 pre-send gate, `REASON_LOOP_DELIVERY_BLOCKED`, `__all__`.
 `tests/test_shop_agentic_execution.py` (+91): cancel/stop race regressions and
 the clean-run control. Everything else in the R1 candidate is unchanged.
+
+---
+
+## 8. R3 — rebase/merge onto production 2.58.299 (schema v59)
+
+**Merge commit:** `ef89e01a4690c0ffc4f616fc41870a8ac33d1750` (tree
+`58bf76c2af75d9aa11c3c47c3e0de27a95a280ed`), merge of
+`4f1917d19ab6642a36e0efd78a183b4a9603ec99` (production 2.58.299, tree
+`167f9b3f`) into the approved R2 branch at `ab6653a55`. History is preserved;
+no rebase/force.
+
+### 8.1 Conflicts resolved semantically
+
+1. `services/managed_directives.py`
+   Kept the agentic `_prior_step_results` / `behavior_targets` /
+   `list_directives(not_expired_before=...)`; accepted 2.58.299's removal of
+   `has_completed_step` and kept its replacement facts `delivery_confirmed`,
+   `outcome_unknown`, `list_by_order` and the `complete_step` occurrence
+   delivery/unknown persistence. The agentic pre-send gate and `$ref` code are
+   unchanged.
+2. `services/shop_task_effect.py`
+   Combined the reviewed `overrides` seam (behavior/loop overlay cleanup on
+   cancel) with 2.58.299 `order_reader`, `_fresh_order`, pre/pre-checkpoint/
+   post-create fences, retry + durable grant revocation, and `actor_source`.
+   Overlay clearing stays best-effort exactly as reviewed; it never replaces
+   the 2.58.299 "stopped" decision or blocks a panel cancel on a chat-params
+   outage. Both factories now accept `overrides` and `order_reader`.
+3. `bot.py`
+   Passed both `overrides=_directive_overrides` and
+   `order_reader=_shop_orders.store.get`; kept 2.58.299 claims/auction/panel,
+   natural-purchase, `supersede_handler`, cancellation seam registration and
+   the reviewed sender message-id/`build_tool_executor(db/llm/overrides)`
+   wiring.
+4. `services/prompt_registry.py` and the two pin tests
+   `tests/test_expression_isolation_followup.py::test_fingerprint_constant_matches_recomputed_registry`
+   and `tests/test_p0_prompts_core.py::test_factory_fingerprint_and_labels_after_p0_changes`
+   The merged tree contains both 2.58.299 `shop.natural_purchase.intent` and
+   the expanded agentic `shop.task_plan`. Recomputed
+   `FACTORY_SET_SHA256_12 = 85b74669f5ab` from
+   `pr.factory_set_fingerprint()` and updated the two pins to that literal;
+   the double check (`factory_set_fingerprint()`) is unchanged, not weakened.
+   `shop.task_plan` seal stays `759580ba1a86` (`shop-task-plan-02`); natural
+   purchase seal stays `73485d58f344`.
+5. Auto-merged and verified:
+   `services/shop_personality_effect.py` keeps 2.58.299 `supersede_replaced`,
+   `session_live`, order fencing and cancel semantics, plus the reviewed
+   participant `get/apply/clear_for_user`, behavior/terminated maintenance
+   sweep.
+   `services/direct_chat_service.py` keeps 2.58.299 natural-purchase detection
+   and the reviewed `speaker_user_id` L2/tool-phase plumbing.
+   `services/shop_task_plan.py`, `services/prompt_composer.py`,
+   `services/shop_personality_session.py` are unchanged by 2.58.299 and carry
+   the reviewed grammar/participant code.
+   `tests/test_shop_personality_task_effects.py` auto-merged both suites
+   (2.58.299 additions + the reviewed ten-step real-chain test), all green.
+
+### 8.2 v59 integration points
+
+No claim/replacement code was re-implemented or added by this slice. Execution
+still runs inside the 2.58.299 claim-checked path: `ShopOrderExecuteWorker`
+verifies a live held claim immediately before the effect handler; claim
+insert/release/transition and replacement reconciliation stay in
+`services/shop_store.py` / `services/shop_execution.py` / `services/shop_auction.py`
+(CAS + partial unique index). The agentic directives are created inside that
+already-authorized effect; `PersonalityEffect.supersede_replaced` handles
+displaced personality effects; `TaskEffect` keeps the frozen `terms["plan"]`
+path and order fencing. No migration was added; schema remains v59.
+
+### 8.3 Counts on the merged SHA
+
+| Run | Result |
+|---|---|
+| `tests/test_shop_agentic_execution.py` | **30 passed** |
+| `tests/test_shop_personality_task_effects.py` | **49 passed** (2.58.299 suite plus the reviewed ten-step real-chain test) |
+| `tests/test_soul1_core_composer_integration.py` | **9 passed** |
+| focused (agentic + personality_task + task_delivery_state + managed_directives + soul1_composer) | **148 passed** |
+| full shop set (26 `test_shop_*.py` + `test_managed_directives.py`) | **678 passed / 4 failed** |
+| claim/replacement/panel real-store paths (`test_shop_claims_conflict`, `test_shop_auction`, `test_shop_panel`, `test_shop_panel_lifecycle_58`) | **93 passed** |
+| prompt set (12 files) | **189 passed / 4 failed** |
+| base `4f1917d19` detached shop set | **647 passed / 4 failed** |
+| base `4f1917d19` detached prompt set | **188 passed / 4 failed** |
+
+The 4 remaining shop failures are the same IDs on base and candidate
+(`test_shop_durable::test_shop_moderation_grant_union_with_real_action_grants`
+and 3 × `test_shop_union_grants`); the 4 prompt failures are also identical
+(2 × `test_soul1_composer_parity_off`, `test_prompt_field_audit::test_every_editable_prompt_has_reachable_surface`,
+`test_soul1_registry_completeness::test_registry_consumer_pointers_point_at_real_lines`).
+The detached `4f1917d19` checkout was removed; worktree list has no base
+checkout. `compileall` rc 0; `git diff --check` clean (working tree and
+`4f1917d19..HEAD`).
+
+### 8.4 Reviewed behaviours preserved (R2 regressions still green)
+
+- loop declared-tool gate: `test_loop_cannot_call_a_tool_the_plan_did_not_declare`;
+- final-delivery `assert_live()`: cancel and emergency-stop races send nothing
+  (`test_loop_cancel_during_final_generation_sends_nothing`,
+  `test_loop_emergency_stop_during_final_generation_sends_nothing`) and a clean
+  run sends once;
+- honest terminal states: cancelled reason / failed `loop_delivery_blocked`;
+- L2 participant overlay: `test_participant_behavior_core_reaches_real_l2_for_that_speaker`;
+- terminated-sweep cleanup: `test_cancelled_behavior_overlay_cleared_by_terminated_sweep`;
+- `$ref` resolution, delivery proof (`_delivery_confirmed` from 2.58.299), grant
+  gate and no new instruction quotas: agentic suite green.
+
+### 8.5 Still unverified / next steps
+
+- **No live Telegram E2E** and no production deploy; real Bot API delivery,
+  live auction/claim takeover and message ids remain unverified here.
+- The v59 claim/replacement tests are in-process real-store tests, not a live
+  two-actor auction in «Тестовая».
+- No task plan in this slice emits `claims` (the compiler does not), so a
+  task-with-exclusive-claim replacement path is not exercised; personality
+  replacement/supersede is covered by 2.58.299 tests.
+- Release preparation (bounded re-review, deploy, postdeploy effective-state)
+  is still required; this merge is not a deployment.
+- No push, no SSH, no real Stars.
