@@ -59,6 +59,11 @@ from services.shop_orders import (
     OrderStatus,
     RefundNotAllowed,
 )
+from services.shop_task_plan import (
+    CONTENT_QUESTION,
+    PlanClarificationRequired,
+    TaskPlanUnavailable,
+)
 from web.api.deps import get_tma_user, requires_global_admin, user_is_global_admin
 
 logger = logging.getLogger(__name__)
@@ -977,6 +982,101 @@ def _cancel_draft(service: Any, draft: Order, reason: str,
                     draft.order_id, exc.__class__.__name__)
 
 
+def _clarification_response(parameter: str, question: str | None) -> dict[str, Any]:
+    """Typed pre-payment question for a web TASK checkout (no order/invoice)."""
+    prompt = str(question or "").strip() or CONTENT_QUESTION
+    return {
+        "status": "clarification_required",
+        "parameter": str(parameter or "other"),
+        "question": prompt,
+        "message": (
+            f"Уточните поручение: {prompt} Звёзды не списывались. "
+            "Добавьте ответ к описанию и повторите покупку или уточните "
+            "в чате."),
+    }
+
+
+def _plan_unavailable(reason: str, message: str | None = None) -> dict[str, Any]:
+    return {
+        "status": "plan_unavailable",
+        "reason": str(reason or "task_plan_unavailable"),
+        "message": message or (
+            "Не удалось собрать поручение. Звёзды не списывались; "
+            "измените описание и повторите."),
+    }
+
+
+async def _prepare_task_plan(
+    service: Any,
+    *,
+    product_key: str,
+    target: dict[str, Any] | None,
+    chat_id: int | None,
+    user_id: int,
+    duration_seconds: int | None,
+) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
+    """Compile a web TASK plan before any draft/quote/invoice.
+
+    ``(plan, None)`` freezes a real plan; ``(None, response)`` is a typed
+    question or an honest refusal and no order exists. Non-task products are
+    untouched. A web TASK checkout never proceeds on an unplanned payload:
+    without the shared planner it closes with a chat instruction instead of
+    charging and relying on the post-payment refund net.
+    """
+    try:
+        spec = service.catalog.get_spec(product_key)
+    except Exception:      # noqa: BLE001 — unknown_product is handled below
+        return None, None
+    if spec.key is not ProductKey.TASK:
+        return None, None
+    if spec.scope is ProductScope.CHAT and chat_id is None:
+        # Let _create_order_quote return the existing chat_required response;
+        # no model call and no order are needed.
+        return None, None
+    normalized = _normalize_product_payload_compat(
+        _map_web_payload(target), chat_id=chat_id)
+    if normalized is None:
+        if not target:
+            return None, _clarification_response("content", CONTENT_QUESTION)
+        # A malformed payload keeps the existing payload_invalid response.
+        return None, None
+    text = str(normalized.get("text") or normalized.get("description")
+               or "").strip()
+    if not text:
+        return None, _clarification_response("content", CONTENT_QUESTION)
+
+    compile_plan = getattr(service, "compile_task_plan", None)
+    planner_available = getattr(service, "task_planner_available", None)
+    if not callable(compile_plan) or not callable(planner_available) \
+            or not planner_available():
+        return None, _plan_unavailable(
+            "planner_unavailable",
+            "Собрать поручение в Mini App пока нельзя: уточните параметры "
+            "в чате. Звёзды не списывались.")
+    compile_duration = duration_seconds
+    if compile_duration is None:
+        try:
+            compile_duration = int(spec.default_duration_seconds)
+        except (TypeError, ValueError):
+            compile_duration = None
+    try:
+        plan = await compile_plan(
+            chat_id=chat_id, text=text,
+            duration_seconds=compile_duration, buyer_user_id=user_id)
+    except PlanClarificationRequired as exc:
+        return None, _clarification_response(exc.parameter, exc.question)
+    except TaskPlanUnavailable as exc:
+        logger.info("[shop-web] task plan unavailable | reason=%s", exc.reason)
+        return None, _plan_unavailable("task_plan_unavailable")
+    except Exception as exc:      # noqa: BLE001 — no stack trace to the client
+        logger.warning("[shop-web] task plan compile failed | %s",
+                       exc.__class__.__name__)
+        return None, _plan_unavailable("task_plan_unavailable")
+    if not isinstance(plan, Mapping) or not plan:
+        return None, _plan_unavailable("task_plan_unavailable")
+    return dict(plan), None
+
+
 async def _create_order_quote(
     service: Any,
     *,
@@ -987,6 +1087,7 @@ async def _create_order_quote(
     target: dict[str, Any] | None,
     admin_bypass: bool,
     admin_flag: bool,
+    task_plan: dict[str, Any] | None = None,
 ) -> tuple[Order | None, str | None, dict[str, Any] | None]:
     """Создать draft + замороженный quote.
 
@@ -1032,6 +1133,10 @@ async def _create_order_quote(
                 _map_web_payload(target), chat_id=chat_id)
             if normalized_target is None:
                 return None, "payload_invalid", None
+            if task_plan is not None and spec.key is ProductKey.TASK:
+                # Server-compiled plan: freeze it into the same payload/target
+                # the paid TaskEffect reads, so execution never recompiles.
+                normalized_target["plan"] = dict(task_plan)
             # The real provider decides the order scope (GLOBAL products such
             # as avatar have no chat scope); bind the payload chat only after
             # the provider context is known, below.
@@ -1219,6 +1324,18 @@ async def shop_checkout(
                 "message": _CHECKOUT_CLOSED_MESSAGES["secret_missing"]}
 
     chat_id = _chat_id_or_none(x_chat_id)
+    task_plan, plan_error = await _prepare_task_plan(
+        service,
+        product_key=body.product_key,
+        target=body.target,
+        chat_id=chat_id,
+        user_id=int(user.id),
+        duration_seconds=body.duration_seconds,
+    )
+    if plan_error is not None:
+        # A missing parameter or an unplannable task never reaches a draft,
+        # quote or invoice: the client asks/retries or is sent to the chat.
+        return plan_error
     order, error, extra = await _create_order_quote(
         service,
         product_key=body.product_key,
@@ -1228,6 +1345,7 @@ async def shop_checkout(
         target=body.target,
         admin_bypass=admin_bypass,
         admin_flag=admin_flag,
+        task_plan=task_plan,
     )
     if error == "context_provider_missing":
         return {"status": "closed", "reason": "context_provider_missing",

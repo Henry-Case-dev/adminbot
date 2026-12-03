@@ -190,6 +190,37 @@ def _provider(order):
     )
 
 
+#: Deterministic valid task plan for web pre-payment compile tests.
+WEB_TASK_PLAN = {
+    "steps": [{"action": "deliver", "text": "готово"}],
+    "trigger": {"kind": "at", "at": 4102444800},
+    "limits": {"max_runs": 1},
+}
+
+
+class _TaskPlannerStub:
+    """Controlled planner output for the web TASK pre-payment seam."""
+
+    def __init__(self, answers):
+        self.answers = list(answers)
+        self.calls: list[dict] = []
+
+    async def __call__(self, *, order, text):
+        self.calls.append({
+            "chat_id": getattr(order, "chat_id", None),
+            "buyer_user_id": getattr(order, "buyer_user_id", None),
+            "duration_seconds": getattr(
+                getattr(order, "quote", None), "duration_seconds", None),
+            "text": str(text or ""),
+        })
+        if not self.answers:
+            raise AssertionError("web task planner called more than scripted")
+        item = self.answers.pop(0)
+        if isinstance(item, BaseException):
+            raise item
+        return item
+
+
 def _image_catalog(*, price: int = 10, enabled: bool = True) -> ShopCatalog:
     values = {
         "shop.products.personality.price_xtr": 100,
@@ -318,9 +349,13 @@ def test_paid_checkout_creates_existing_invoice_and_reports_awaiting_payment(har
 def test_missing_price_product_is_free_and_creates_free_order(harness):
     # SHOP-PRICE-FREE-SEMANTICS-01: NULL price is free, not an unavailable
     # product. The order still goes through the real authorized_unpaid path.
+    # PREPAY-F1: a web TASK now needs a server-compiled plan before the quote;
+    # the free-price semantics are unchanged, the plan is simply frozen too.
+    harness.harness.service.set_task_planner(_TaskPlannerStub([WEB_TASK_PLAN]))
     before = len(harness.harness.service.orders.store.list_by_user(USER_ID))
     resp = harness.post("/api/shop/checkout", headers=headers(USER_ID),
-                        json={"product_key": "task"})
+                        json={"product_key": "task",
+                              "target": {"text": "Считай до десяти"}})
     assert resp.status_code == 200
     body = resp.json()
     assert body["status"] == "authorized_unpaid", body
@@ -329,6 +364,7 @@ def test_missing_price_product_is_free_and_creates_free_order(harness):
     order = harness.harness.service.orders.store.get(body["order_id"])
     assert order.quote.authorization_source is AuthorizationSource.ZERO_PRICE
     assert order.quote.actual_price_xtr == 0
+    assert order.quote.terms["target"]["plan"] == WEB_TASK_PLAN
     assert harness.harness.bot.invoices == []
 
 
@@ -720,11 +756,15 @@ def test_personality_long_payload_257_and_1700_is_not_rejected(harness):
 def test_payload_keys_accept_shared_and_legacy_forms(harness):
     """F2: web legacy and commercial shared payload keys both work."""
     # task is free in the test catalog; socket must not return target_invalid.
+    harness.harness.service.set_task_planner(_TaskPlannerStub([WEB_TASK_PLAN]))
     resp = harness.post(
         "/api/shop/checkout", headers=headers(USER_ID),
         json={"product_key": "task", "target": {"request": "напомни о встрече"}})
     assert resp.status_code == 200, resp.text
-    assert resp.json()["status"] == "authorized_unpaid", resp.text
+    body = resp.json()
+    assert body["status"] == "authorized_unpaid", resp.text
+    order = harness.harness.service.orders.store.get(body["order_id"])
+    assert order.quote.terms["target"]["plan"] == WEB_TASK_PLAN
     # avatar shared media/description form.
     resp = harness.post(
         "/api/shop/checkout", headers=headers(USER_ID),
@@ -806,9 +846,11 @@ def test_admin_overview_canonical_image_billing_price(monkeypatch):
 
 def test_admin_bypass_missing_price_is_free_admin_run(harness):
     """Owner correction §5: missing price must not block admin free run."""
+    harness.harness.service.set_task_planner(_TaskPlannerStub([WEB_TASK_PLAN]))
     resp = harness.post(
         "/api/shop/checkout", headers=headers(ADMIN_ID),
-        json={"product_key": "task", "kind": "admin"})
+        json={"product_key": "task", "kind": "admin",
+              "target": {"text": "Считай до десяти"}})
     assert resp.status_code == 200, resp.text
     body = resp.json()
     assert body["status"] == "authorized_unpaid", body
@@ -818,6 +860,7 @@ def test_admin_bypass_missing_price_is_free_admin_run(harness):
     assert harness.harness.bot.invoices == []
     orders = harness.harness.service.orders.store.list_by_user(ADMIN_ID)
     assert orders and orders[-1].quote.authorization_source.value == "admin_bypass"
+    assert orders[-1].quote.terms["target"]["plan"] == WEB_TASK_PLAN
 
 
 def test_admin_overview_is_global_admin_only_and_honest(harness):
@@ -942,12 +985,14 @@ def _admin_client(monkeypatch, h: _Harness, cache=None) -> TestClient:
 
 def test_admin_orders_journal_filters_and_detail(monkeypatch):
     h = _Harness()
+    h.service.set_task_planner(_TaskPlannerStub([WEB_TASK_PLAN]))
     with _admin_client(monkeypatch, h) as client:
         client.post("/api/shop/checkout", headers=headers(USER_ID),
                     json={"product_key": "personality",
                           "duration_seconds": 3600})
         client.post("/api/shop/checkout", headers=headers(USER_ID),
-                    json={"product_key": "task"})
+                    json={"product_key": "task",
+                          "target": {"text": "Считай до десяти"}})
         resp = client.get("/api/shop/admin/orders", headers=headers(ADMIN_ID))
         assert resp.status_code == 200, resp.text
         body = resp.json()
@@ -1016,6 +1061,7 @@ def test_admin_orders_unavailable_is_honest(monkeypatch):
 
 def test_admin_refund_queues_existing_outbox_and_is_idempotent(monkeypatch):
     h = _Harness()
+    h.service.set_task_planner(_TaskPlannerStub([WEB_TASK_PLAN]))
     with _admin_client(monkeypatch, h) as client:
         resp = client.post("/api/shop/checkout", headers=headers(USER_ID),
                            json={"product_key": "personality",
@@ -1056,7 +1102,9 @@ def test_admin_refund_queues_existing_outbox_and_is_idempotent(monkeypatch):
 
         # A free order has no Stars charge to return.
         free = client.post("/api/shop/checkout", headers=headers(USER_ID),
-                           json={"product_key": "task"}).json()
+                           json={"product_key": "task",
+                                 "target": {"text": "Считай до десяти"}}).json()
+        assert free["status"] == "authorized_unpaid", free
         resp = client.post(
             f"/api/shop/admin/orders/{free['order_id']}/refund",
             headers=headers(ADMIN_ID))

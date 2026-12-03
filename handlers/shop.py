@@ -181,7 +181,8 @@ async def shop_command(message: types.Message) -> None:
         from handlers.shop_panel import open_task_clarification
         data = target if isinstance(target, dict) else {}
         text = ""
-        for key in ("text", "source_text", "description", "prompt"):
+        for key in ("text", "source_text", "core_text", "description",
+                    "request", "prompt"):
             value = data.get(key)
             if isinstance(value, str) and value.strip():
                 text = value.strip()
