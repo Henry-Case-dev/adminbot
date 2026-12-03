@@ -110,11 +110,19 @@ corrective), не регрессии:**
 1. Опубликовать ветку non-force: `git push origin release-2-58-303`.
 2. На production-хосте (`/var/www/admin_bot`, SSH `root@192.255.209.205`):
    `git fetch origin --prune` → `git checkout -B release/2.58.303 origin/release-2-58-303`
-   (эквивалент `git pull --ff-only` на трекинг-ветке).
-3. Проверить exact identity до старта: `git rev-parse HEAD` == freeze candidate.
-4. `systemctl restart admin_bot` (единственный штатный рестарт).
-5. Дождаться `active`, затем post-deploy checks (§8).
-6. Если проверки не прошли — rollback (§9), без ожидания.
+   (один фактический набор команд; `git pull --ff-only` не используется).
+3. Проверить exact identity до старта: `git rev-parse HEAD` == `f25732a2f`.
+4. Записать канонический deploy-manifest: `venv/bin/python tools/release_manifest.py`
+   (эффект `deploy` по умолчанию — тот же вызов, что в README; пишет
+   `.deploy/release.json` для текущего checkout).
+5. Проверить `.deploy/release.json` **до рестарта**: `deployed_sha == f25732a2f`,
+   `version == "2.58.303"`, `effect == "deploy"`. **Без шага 4** `deploy_identity`
+   вернёт `sha_conflict`/`mismatch` (в манифесте остался старый 2.58.302 против
+   нового HEAD) или `local_unverified` (манифеста нет) — §8 identity-check
+   пройти не сможет.
+6. `systemctl restart admin_bot` (единственный штатный рестарт).
+7. Дождаться `active`, затем post-deploy checks (§8).
+8. Если проверки не прошли — rollback (§9), без ожидания.
 
 ## 8. Post-deploy checks (обязательны, агентские)
 
@@ -129,27 +137,45 @@ corrective), не регрессии:**
   `migration v60+`; migration step list тот же.
 - **Settings/registry:** per-chat настройки, overrides, prompt-реестр читаются;
   `factory_set_fingerprint() == e55b2833e4bf`; effective prompts без сброса.
-- **Journal:** нет новых ERROR-классов, связанных с corrective; shop/directive
-  события пишутся.
+- **Journal:** `journalctl -u admin_bot --since "<deploy start ISO>" --no-pager`
+  (например `--since "2026-12-03 21:00"`); нет новых ERROR-классов, связанных
+  с corrective; shop/directive события пишутся. Известные pre-existing классы
+  2.58.302 — restart-индуцированные `worker_lost` INCIDENT и антишумовые
+  anticliche fetch-ERROR — не считать регрессией, если класс/частота те же;
+  новый класс или заметный рост частоты — разбирать.
 - **Disk:** `python manage.py disk audit` и `python manage.py disk cleanup --apply`
   (deploy-пул keep=2); свободное место в норме.
 - **Pending/orphans:** нет зависших `task_jobs`/`action_directives` без владельца;
   `worker_lost`/attempt counters без аномалий.
-- **Functional smoke (read-only):** `/info` + shop panel доступны; отложенный
-  `at`-заказ (новый) реально доставляется; `clock.local` в interval-плане —
-  серверное время в поясе чата; multi-message plan доставляет N сообщений.
+- **Smoke (deploy-time, ТОЛЬКО read-only):** `/healthz` 200, `/api/status`
+  (version/state), `/info` и `/shop`-панель читаются, registry/pins читаются,
+  БД — read-only счётчики. В deploy-гейте НЕТ write-действий.
+- **Functional acceptance (отдельный live-step, НЕ deploy-gate):** только в
+  каноническом тестовом чате `config/test_environment.py::TEST_CHAT_ID`
+  («Тестовая»); создаёт записи (at-order, multi-message, interval `clock.local`)
+  и требует cleanup своих тестовых сообщений/заказов/директив
+  (`tools/telegram_e2e` delete + admin cancel). Рабочие/личные чаты не трогаются.
 
 ## 9. Code-only rollback
 
-- **Rollback target:** `a1d2f2bf7` (2.58.302 product freeze) — checkout + restart.
-  Схема та же (v59), миграций нет, backup/restore не требуется.
+- **Rollback target:** `a1d2f2bf7` (2.58.302 product freeze).
+- **Sequence (согласовано с §7):** checkout `a1d2f2bf7` →
+  `venv/bin/python tools/release_manifest.py --effect rollback` →
+  проверить `.deploy/release.json` (`deployed_sha == a1d2f2bf7`,
+  `version == "2.58.302"`, `effect == "rollback"`) → `systemctl restart admin_bot`.
+  Без перезаписи манифеста identity после rollback даст `sha_conflict`
+  (манифест 2.58.303 против checkout 2.58.302). Схема та же (v59), миграций
+  нет, backup/restore не требуется.
 - **Caveat (review R3):** директивы, созданные под 2.58.303-синтаксисом
   (список `deliver.text`, `clock.*`, `loop.separate`), старым кодом не исполнятся;
   продлённые `expires_at` грантов останутся в БД. Перед rollback:
   отменить/дождаться такие активные директивы (admin cancel API / `cancel_directive`),
-  затем checkout+restart. Это не меняет schema и не требует restore.
-- Branch-level revert (если нужен): `git revert -m 1 6080c1143` (merge) + bump-revert;
-  деплой предыдущего product freeze `a1d2f2bf7` эквивалентен и проще.
+  затем checkout → manifest(`--effect rollback`) → restart. Это не меняет schema
+  и не требует restore.
+- Branch-level revert (альтернатива): `git revert -m 1 6080c1143` (merge) +
+  bump-revert, затем тот же `venv/bin/python tools/release_manifest.py`
+  (`--effect rollback`) перед restart; деплой product freeze `a1d2f2bf7`
+  эквивалентен и проще.
 
 ## 10. Итог
 
