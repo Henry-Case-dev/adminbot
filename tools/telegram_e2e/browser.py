@@ -1,6 +1,14 @@
 """Browser transport for the permanent Telegram E2E harness.
 
-Two ways to reach the already-authenticated Telegram Web session:
+Three ways to reach the already-authenticated Telegram Web session:
+
+``attach``
+    Use an already-running Chrome that was started **outside** the gateway
+    (the prepared ``Adminbot E2E Chrome.lnk`` shortcut or a Task Scheduler
+    job), so the browser inherits the interactive user's VPN/tunnelling
+    profile.  The gateway connects to a loopback-only CDP endpoint
+    (``ADMINBOT_E2E_CDP``), selects the existing Telegram Web ``/a`` or ``/k``
+    page and never launches a browser, opens a tab or drives a foreign origin.
 
 ``cdp``
     Attach to a running Chromium-family browser over
@@ -14,7 +22,7 @@ Two ways to reach the already-authenticated Telegram Web session:
     temporary directories.  Cookies, localStorage and IndexedDB survive
     restarts.  The profile is never cleared, reset or deleted.
 
-Both modes keep the canonical-chat guard: every runner is constructed through
+All modes keep the canonical-chat guard: every runner is constructed through
 ``assert_test_chat`` and verifies the open chat title before acting.
 
 This module imports Playwright lazily; the product runtime and the ordinary
@@ -32,6 +40,15 @@ from pathlib import Path
 from typing import Any, Awaitable, Callable, Sequence
 
 from tools.telegram_e2e import browser_auth
+from tools.telegram_e2e.attach import (
+    BROWSER_NOT_RUNNING,
+    FOREIGN_ORIGIN,
+    MODE_ATTACH,
+    NEXT_START_SHORTCUT,
+    SHORTCUT_HINT,
+    is_telegram_web_surface,
+    validate_attach_cdp,
+)
 from tools.telegram_e2e.browser_auth import (
     AUTHENTICATED,
     LOGIN_REQUIRED,
@@ -46,6 +63,7 @@ from tools.telegram_e2e.browser_identity import (
     parse_identity_payload,
 )
 from tools.telegram_e2e.errors import (
+    BrowserAttachError,
     BrowserAuthError,
     BrowserChatMismatch,
     BrowserLaunchConfigError,
@@ -107,6 +125,10 @@ DEFAULT_RUNNER_LOCK = E2E_HOME / STATE_SUBDIR / "runner.lock"
 
 MODE_CDP = "cdp"
 MODE_PERSISTENT = "persistent"
+# ``MODE_ATTACH`` is imported from :mod:`tools.telegram_e2e.attach`: it is also
+# CDP, but stricter.  The page must already be a Telegram Web tab, a new
+# tab/context is never created, and a missing browser is a typed
+# ``browser_not_running`` instead of a fallback launch.
 
 CHANNEL_ENV = "ADMINBOT_E2E_BROWSER_CHANNEL"
 EXECUTABLE_ENV = "ADMINBOT_E2E_BROWSER_EXECUTABLE"
@@ -368,15 +390,22 @@ class BrowserSession:
         headless: bool | None = None,
         playwright_factory: Callable[[], Any] | None = None,
     ):
-        if target.mode == MODE_CDP and not target.cdp_url:
+        if target.mode in {MODE_CDP, MODE_ATTACH} and not target.cdp_url:
             raise ValueError("CDP target requires an endpoint URL")
         if target.mode == MODE_PERSISTENT and target.profile_dir is None:
             raise ValueError("persistent target requires a profile directory")
+        if target.mode == MODE_ATTACH:
+            # Defence in depth: the gateway validates this at startup too, so a
+            # hand-built target cannot point CDP at a non-loopback host.
+            validate_attach_cdp(target.cdp_url)
         self.target = target
         # Validated before Playwright starts: an unknown channel/missing
         # executable is a typed startup error, never a silent fallback.
         self.launch = validate_launch(target.launch)
         self.timeout_ms = int(timeout_ms)
+        # An unreachable attach endpoint must fail fast, not sit in a long
+        # Playwright connect timeout.
+        self.connect_timeout_ms = min(self.timeout_ms, 5000)
         self.headless = _headless_default() if headless is None else bool(headless)
         self._factory = playwright_factory
         self._playwright: Any = None
@@ -414,10 +443,13 @@ class BrowserSession:
                 "requirements.txt in the isolated tool venv"
             ) from exc
         try:
-            if self.target.mode == MODE_CDP:
+            if self.target.mode in {MODE_CDP, MODE_ATTACH}:
                 await self._attach_cdp()
             else:
                 await self._launch_persistent()
+        except BrowserAttachError:
+            await self.close()
+            raise
         except BrowserUnavailable:
             await self.close()
             raise
@@ -443,10 +475,32 @@ class BrowserSession:
 
     async def _attach_cdp(self) -> None:
         assert self._playwright is not None
-        self._browser = await self._playwright.chromium.connect_over_cdp(
-            self.target.cdp_url
-        )
+        strict = self.target.mode == MODE_ATTACH
+        try:
+            if strict:
+                self._browser = await self._playwright.chromium.connect_over_cdp(
+                    self.target.cdp_url,
+                    timeout=self.connect_timeout_ms,
+                )
+            else:
+                self._browser = await self._playwright.chromium.connect_over_cdp(
+                    self.target.cdp_url
+                )
+        except Exception as exc:
+            if strict:
+                raise BrowserAttachError(
+                    "no loopback CDP endpoint is reachable; no browser was "
+                    f"launched ({SHORTCUT_HINT})",
+                    reason=BROWSER_NOT_RUNNING,
+                    next_action=NEXT_START_SHORTCUT,
+                ) from exc
+            raise
+
         contexts = list(self._browser.contexts)
+        if strict:
+            await self._select_attached_page(contexts)
+            return
+
         if not contexts:
             raise BrowserUnavailable(
                 "the CDP browser exposes no existing context; refusing to "
@@ -468,6 +522,36 @@ class BrowserSession:
         else:
             self._page = await self._context.new_page()
             self._owned_page = True
+
+    async def _select_attached_page(self, contexts: list[Any]) -> None:
+        """Select an existing Telegram Web tab; never open one or navigate away.
+
+        The CDP browser belongs to the owner and is launched by the prepared
+        shortcut.  A page that is not ``https://web.telegram.org/a|k`` is a
+        typed refusal because the runner must not drive an unrelated tab.
+        """
+        pages: list[tuple[Any, Any]] = []
+        for context in contexts:
+            for page in list(getattr(context, "pages", []) or []):
+                pages.append((context, page))
+        for context, page in pages:
+            if is_telegram_web_surface(getattr(page, "url", "") or ""):
+                self._context = context
+                self._page = page
+                return
+        if pages:
+            raise BrowserAttachError(
+                "the CDP endpoint exposes no Telegram Web tab, only a foreign "
+                f"origin; refusing to drive it ({SHORTCUT_HINT})",
+                reason=FOREIGN_ORIGIN,
+                next_action=NEXT_START_SHORTCUT,
+            )
+        raise BrowserAttachError(
+            "the CDP endpoint exposes no page; open Telegram Web with the "
+            f"prepared shortcut and retry ({SHORTCUT_HINT})",
+            reason=BROWSER_NOT_RUNNING,
+            next_action=NEXT_START_SHORTCUT,
+        )
 
     async def _launch_persistent(self) -> None:
         assert self._playwright is not None
@@ -1185,11 +1269,11 @@ async def open_browser_runner(
             adapter,
             chat_id,
             screenshot_dir=screenshot_dir,
-            # In CDP mode the tab is the owner's; in the standalone runner the
-            # durable window is long-lived, so it also re-verifies every
-            # mutating action.
+            # In CDP/attach mode the tab is shared with the owner; in the
+            # standalone runner the durable window is long-lived, so it also
+            # re-verifies every mutating action.
             recheck_chat=(
-                (target.mode == MODE_CDP)
+                (target.mode in {MODE_CDP, MODE_ATTACH})
                 if recheck_chat is None
                 else bool(recheck_chat)
             ),

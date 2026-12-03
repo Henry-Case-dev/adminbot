@@ -53,6 +53,42 @@ endpoint must be used. `ADMINBOT_E2E_UPLOADS` is only needed for media staging
 with a non-default uploads directory. A stale published endpoint fails fast
 with `network_unavailable` / `endpoint_stale`, not a hang.
 
+### Browser lifecycle: launch vs attach
+
+`ADMINBOT_E2E_BROWSER_MODE=launch` (default) keeps the old behaviour: the
+gateway starts the durable profile itself. `ADMINBOT_E2E_BROWSER_MODE=attach`
+starts **no browser**: Chrome is started separately with the prepared Explorer
+shortcut / Task Scheduler job (so it inherits the interactive user's VPN
+tunnelling, not the agent process tree's), and the gateway attaches over the
+loopback CDP endpoint `ADMINBOT_E2E_CDP` (default `http://127.0.0.1:9222`).
+
+```powershell
+Start-Process "$env:LOCALAPPDATA\AdminbotE2E\config\Adminbot E2E Chrome.lnk"
+$env:ADMINBOT_E2E_BROWSER_MODE = "attach"
+& "$toolVenv\Scripts\python.exe" -m tools.telegram_e2e.browser_gateway serve
+python -m tools.telegram_e2e.gateway_cli --mode local status
+python -m tools.telegram_e2e.gateway_cli --mode local auth-status
+```
+
+Rules:
+
+- `ADMINBOT_E2E_CDP` is validated loopback-only; a non-loopback host is a typed
+  `BrowserAttachConfigError` at startup. Never expose or proxy CDP; agents keep
+  using only the allowlisted `gateway_cli` IPC.
+- The attached page must already be `https://web.telegram.org/k/` or `/a/`.
+  A missing endpoint is typed `browser_not_running`; a foreign tab is typed
+  `foreign_origin`; both name the prepared shortcut as `next_action`. The
+  runner never launches a fallback browser, opens/closes tabs or creates a
+  context.
+- Page recovery re-lists CDP targets: reopening the shortcut recovers the
+  runner; with no Telegram tab the runner stays up and reports the typed state.
+- Use the prepared shortcut with the durable profile, never the owner's personal
+  Chrome profile. The fixed DevTools port (9222) is a loopback-only trade-off:
+  it is unauthenticated by design and must never be bound to a network
+  interface.
+- `status`/`auth-status`/`diagnose`/startup JSON report `mode`, `cdp` and the
+  attached `page_url`; in attach mode `launch` is `null`.
+
 ### Browser binary: channel / executable
 
 `ADMINBOT_E2E_BROWSER_CHANNEL=none|chrome|msedge` selects Playwright's
@@ -194,14 +230,18 @@ copy or commit it.
 
 ## Browser transport
 
-Two browser modes, both preserving the authenticated Telegram Web session:
+Three browser modes, all preserving the authenticated Telegram Web session:
 
-1. **Attach over CDP** — `TELEGRAM_E2E_CDP` or `--cdp`, for example
+1. **Attach lifecycle** — `ADMINBOT_E2E_BROWSER_MODE=attach` with a Chrome that
+   was started by the prepared shortcut (see above). The gateway connects only
+   to a loopback CDP endpoint, selects the existing Telegram Web page and never
+   launches a browser.
+2. **Attach over CDP (`cdp`)** — `TELEGRAM_E2E_CDP` or `--cdp`, for example
    `http://127.0.0.1:9222`. Playwright connects to the running browser and
    reuses its existing context. It never creates a fresh context (that loses
    cookies) and never closes the user's browser; closing the harness only
    disconnects.
-2. **Dedicated persistent profile** — `launch_persistent_context` with a
+3. **Dedicated persistent profile (`persistent`)** — `launch_persistent_context` with a
    profile outside **any checkout or git worktree** of the repository and
    outside temporary directories:
    - canonical root `%LOCALAPPDATA%\AdminbotE2E\` with `profile\`, `config\`,

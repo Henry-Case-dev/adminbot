@@ -1,11 +1,25 @@
 """Standalone durable Telegram Web runner for the Telegram E2E harness.
 
 The runner is the owner-side replacement for the Telethon-first gateway.  It
-launches a **persistent** Chromium profile (never a temporary context), keeps
-it alive for the lifetime of the process, and exposes the *existing* gateway
+opens a **persistent** Chromium profile (never a temporary context), keeps it
+alive for the lifetime of the process, and exposes the *existing* gateway
 protocol over a loopback socket.  Agents keep using the same project CLI::
 
     python -m tools.telegram_e2e.gateway_cli --mode local status
+
+Lifecycle modes (``ADMINBOT_E2E_BROWSER_MODE``):
+
+``launch`` (default)
+    The runner starts the durable profile itself.
+
+``attach``
+    The runner starts **no browser**.  A prepared Explorer shortcut / Task
+    Scheduler job starts Chrome with the durable profile and a loopback
+    DevTools port; the runner connects over CDP (``ADMINBOT_E2E_CDP``) and uses
+    the existing Telegram Web tab.  This keeps the browser outside the agent
+    process tree, whose VPN tunnelling may differ.  A missing browser or a
+    foreign tab is a typed ``browser_not_running``/``foreign_origin`` failure
+    naming the shortcut; there is no fallback launch.
 
 The runner intentionally has no login automation: the owner signs in once in
 the visible Chromium window.  The process never reads login codes, never
@@ -35,6 +49,16 @@ from typing import Any, Awaitable, Callable
 
 from config.test_environment import TEST_CHAT_ID, TEST_CHAT_TITLE
 from tools.telegram_e2e import browser_auth
+from tools.telegram_e2e.attach import (
+    BROWSER_NOT_RUNNING,
+    DEFAULT_ATTACH_CDP,
+    FOREIGN_ORIGIN,
+    MODE_ATTACH,
+    MODE_LAUNCH,
+    NEXT_START_SHORTCUT,
+    resolve_browser_mode,
+    validate_attach_cdp,
+)
 from tools.telegram_e2e.adminbot_checks import (
     read_bot_outputs,
     read_media_assets,
@@ -92,6 +116,8 @@ from tools.telegram_e2e.endpoint import (
     write_endpoint,
 )
 from tools.telegram_e2e.errors import (
+    BrowserAttachConfigError,
+    BrowserAttachError,
     BrowserIdentityMismatch,
     BrowserIdentityUnverified,
     BrowserLaunchConfigError,
@@ -196,6 +222,8 @@ class BrowserGatewayConfig:
     scenario_ttl: float = 300.0
     log_level: str = "INFO"
     launch: BrowserLaunch = field(default_factory=BrowserLaunch)
+    mode: str = MODE_LAUNCH
+    cdp_url: str | None = None
 
     @property
     def endpoint(self) -> str:
@@ -209,6 +237,10 @@ def _parse_tcp(raw: str) -> tuple[str, int]:
 
 
 def resolve_config(args: argparse.Namespace) -> BrowserGatewayConfig:
+    mode = resolve_browser_mode()
+    # The CDP endpoint is validated only in attach mode; in launch mode the
+    # variable is ignored so a stale value cannot change the lifecycle.
+    cdp_url = validate_attach_cdp() if mode == MODE_ATTACH else None
     profile = resolve_browser_profile_dir(
         getattr(args, "profile", None)
         or os.getenv("TELEGRAM_E2E_BROWSER_PROFILE")
@@ -248,9 +280,14 @@ def resolve_config(args: argparse.Namespace) -> BrowserGatewayConfig:
         endpoint_file=endpoint_file_path(),
         headless=bool(getattr(args, "headless", False)),
         log_level=str(getattr(args, "log_level", "INFO") or "INFO").upper(),
-        # Fail fast on an unknown channel or a missing executable: an
-        # explicit choice never silently falls back to the bundled build.
-        launch=resolve_launch_options(),
+        # Attach mode never launches, so an old channel/executable variable is
+        # irrelevant and is not validated; launch mode keeps failing fast on an
+        # unknown channel or a missing executable.
+        launch=(
+            resolve_launch_options() if mode == MODE_LAUNCH else BrowserLaunch()
+        ),
+        mode=mode,
+        cdp_url=cdp_url,
     )
 
 
@@ -267,6 +304,7 @@ class RuntimeProbe:
     identity: IdentityVerdict
     failure: BrowserFailure | None
     chat_title: str | None = None
+    page_url: str | None = None
 
     @property
     def authenticated(self) -> bool:
@@ -278,6 +316,7 @@ class RuntimeProbe:
             "reason": self.reason,
             "profile_persistence": self.profile_persistence,
             "chat_title": self.chat_title,
+            "page_url": self.page_url,
             "identity": self.identity.as_dict(),
             "failure": self.failure.as_dict() if self.failure else None,
         }
@@ -290,6 +329,16 @@ def _empty_identity() -> IdentityVerdict:
 def _transport_failure(
     exc: BaseException, *, phase: str = "snapshot"
 ) -> BrowserFailure:
+    if isinstance(exc, BrowserAttachError):
+        # The attach failure already carries a stable reason and the prepared
+        # shortcut next action; do not flatten it into transient_network.
+        return BrowserFailure(
+            reason=exc.reason,
+            detail=type(exc).__name__,
+            state=TRANSPORT_UNAVAILABLE,
+            profile_persistence="unknown",
+            next_action=exc.next_action,
+        )
     return classify_transport_exception(
         exc, phase=phase, playwright_available=_playwright_available()
     )
@@ -309,7 +358,11 @@ class BrowserRuntime:
         self.chat_id = assert_allowed_chat(TEST_CHAT_ID)
         self.profile_dir = resolve_browser_profile_dir(config.profile_dir)
         self.clock = clock
-        self._factory = runner_factory or self._open_persistent
+        self._factory = runner_factory or (
+            self._open_attach
+            if config.mode == MODE_ATTACH
+            else self._open_persistent
+        )
         self._runner: BrowserRunner | None = None
         self._session: BrowserSession | None = None
         self._profile_was_persisted = False
@@ -335,8 +388,10 @@ class BrowserRuntime:
             )
 
     async def _open(self) -> None:
-        # Captured before the launch: launching writes browser files, so a
-        # post-launch read could never distinguish a fresh context.
+        # Captured before opening: a launch writes browser files, so a
+        # post-launch read could never distinguish a fresh context.  In attach
+        # mode this is read-only and only informs profile_missing vs
+        # not_signed_in if the attached page shows a login screen.
         self._profile_was_persisted = (
             profile_persistence(self.profile_dir)
             == browser_auth.PERSISTED_PROFILE
@@ -370,6 +425,36 @@ class BrowserRuntime:
                 screenshot_dir=self.config.screenshots_dir,
                 recheck_chat=True,
             )
+            await adapter.open_chat(TEST_CHAT_ID)
+        except BaseException:
+            await session.close()
+            raise
+        return runner, session
+
+    async def _open_attach(self) -> tuple[BrowserRunner, BrowserSession]:
+        """Attach to the already-running Chrome; never start a browser.
+
+        The page must already be a Telegram Web tab.  A missing endpoint or a
+        foreign tab raises :class:`BrowserAttachError`; there is deliberately
+        no fallback to ``launch_persistent_context`` in this mode.
+        """
+        cdp_url = self.config.cdp_url or DEFAULT_ATTACH_CDP
+        target = BrowserTarget(
+            mode=MODE_ATTACH,
+            cdp_url=cdp_url,
+            profile_dir=self.profile_dir,
+        )
+        session = BrowserSession(target, headless=self.config.headless)
+        try:
+            adapter = await session.open()
+            runner = BrowserRunner(
+                adapter,
+                TEST_CHAT_ID,
+                screenshot_dir=self.config.screenshots_dir,
+                recheck_chat=True,
+            )
+            # Same canonical-chat navigation as the launch path, but on the
+            # owner-started tab.  The URL/dialog guards still apply.
             await adapter.open_chat(TEST_CHAT_ID)
         except BaseException:
             await session.close()
@@ -455,6 +540,7 @@ class BrowserRuntime:
             identity=verdict,
             failure=failure,
             chat_title=state.chat_title,
+            page_url=state.url,
         )
 
     def _probe_failure(self, failure: BrowserFailure) -> RuntimeProbe:
@@ -504,6 +590,13 @@ class BrowserRuntime:
             raise BrowserTransportUnavailable(
                 "the browser transport is unavailable; this is not a logout "
                 "and no profile/session was changed"
+            )
+        if failure.reason in {BROWSER_NOT_RUNNING, FOREIGN_ORIGIN}:
+            raise BrowserAttachError(
+                "the attached Telegram Web browser is not usable; start the "
+                "prepared Chrome shortcut and retry (no browser was launched)",
+                reason=failure.reason,
+                next_action=failure.next_action or NEXT_START_SHORTCUT,
             )
         if failure.reason == SECURITY_NOTICE:
             raise BrowserUiError(
@@ -587,12 +680,19 @@ class BrowserRuntime:
                 "uptime_s": round(self.clock() - self._started_at, 1),
             },
             "browser": {
+                "mode": self.config.mode,
+                "cdp": self.config.cdp_url,
+                "page_url": probe.page_url if probe is not None else None,
                 "state": state,
                 "reason": reason,
                 "profile_persistence": persistence,
                 "profile_present": self.profile_dir.exists(),
                 "playwright_available": _playwright_available(),
-                "launch": self.config.launch.as_dict(),
+                "launch": (
+                    self.config.launch.as_dict()
+                    if self.config.mode == MODE_LAUNCH
+                    else None
+                ),
                 "identity": identity.as_dict(),
                 "last_failure": last_failure,
             },
@@ -608,6 +708,9 @@ class BrowserRuntime:
             "state": probe.state,
             "reason": probe.reason,
             "transport": "browser",
+            "mode": self.config.mode,
+            "cdp": self.config.cdp_url,
+            "page_url": probe.page_url,
             "profile_persistence": probe.profile_persistence,
             "profile_present": self.profile_dir.exists(),
             "identity": probe.identity.as_dict(),
@@ -622,9 +725,15 @@ class BrowserRuntime:
     async def probe_report(self) -> dict[str, Any]:
         probe = await self.probe()
         payload = probe.as_dict()
+        payload["mode"] = self.config.mode
+        payload["cdp"] = self.config.cdp_url
         payload["profile_present"] = self.profile_dir.exists()
         payload["playwright_available"] = _playwright_available()
-        payload["launch"] = self.config.launch.as_dict()
+        payload["launch"] = (
+            self.config.launch.as_dict()
+            if self.config.mode == MODE_LAUNCH
+            else None
+        )
         return payload
 
     # -- operation dispatch ------------------------------------------------
@@ -676,13 +785,22 @@ class BrowserRuntime:
         payload = probe.as_dict()
         payload.update({
             "transport": "browser",
+            "mode": self.config.mode,
+            "cdp": self.config.cdp_url,
             "profile_present": self.profile_dir.exists(),
             "playwright_available": _playwright_available(),
-            "launch": self.config.launch.as_dict(),
+            "launch": (
+                self.config.launch.as_dict()
+                if self.config.mode == MODE_LAUNCH
+                else None
+            ),
             "note": (
                 "The browser runner never resets, clears or deletes the durable "
                 "profile; a login screen is not proof of server-side "
-                "revocation, and a network error is never a logout."
+                "revocation, and a network error is never a logout. In attach "
+                "mode the browser is started outside the gateway by the "
+                "prepared shortcut; the runner only connects to a loopback CDP "
+                "endpoint and never launches a fallback browser."
             ),
         })
         return payload
@@ -1024,6 +1142,17 @@ def map_error(exc: BaseException, op: str | None = None) -> tuple[
             False,
             _safety_details(SERVER_REVOKED),
         )
+    if isinstance(exc, BrowserAttachError):
+        return (
+            NETWORK_UNAVAILABLE,
+            "the attached browser is not usable; start the prepared Chrome "
+            "shortcut and retry (this is not a logout)",
+            True,
+            {
+                "reason": exc.reason,
+                "next_action": exc.next_action,
+            },
+        )
     if isinstance(exc, SafetyError):
         return SAFETY_ERROR, str(exc), False, None
     if isinstance(exc, ProtocolError):
@@ -1364,23 +1493,37 @@ def _startup_payload(
     port_fallback: bool,
     endpoint_published: bool,
     identity_payload: dict[str, Any] | None,
+    page_url: str | None = None,
 ) -> dict[str, Any]:
     """The one-line JSON a starting runner prints, including its launch mode.
 
     ``launch`` reports the effective channel/executable so the live state is
-    observable; it holds no credentials and no profile path.
+    observable; it holds no credentials and no profile path.  ``mode``/``cdp``
+    say whether the browser was launched or attached, and ``page_url`` is the
+    selected Telegram Web page (query/fragment already stripped).
     """
+    startup_state = runtime._cached_state()[0]
+    if startup_state == "not_checked" and getattr(runtime, "last_failure", None):
+        # Attach failed before a runner existed: report the same honest
+        # transport state as status instead of pretending "not checked".
+        startup_state = TRANSPORT_UNAVAILABLE
     return {
         "ok": True,
         "runner": "browser",
+        "mode": config.mode,
+        "cdp": config.cdp_url,
+        "page_url": page_url,
         "endpoint": endpoint,
         "port_fallback": port_fallback,
         "endpoint_published": endpoint_published,
         "profile_persistence": (
             "persisted" if runtime._profile_was_persisted else "fresh"
         ),
-        "launch": config.launch.as_dict(),
-        "state": runtime._cached_state()[0],
+        "launch": (
+            config.launch.as_dict() if config.mode == MODE_LAUNCH else None
+        ),
+        "state": startup_state,
+        "last_failure": getattr(runtime, "last_failure", None),
         "identity": identity_payload,
         "hint": (
             "Owner: sign in manually once in the visible browser window. "
@@ -1470,9 +1613,12 @@ async def serve(config: BrowserGatewayConfig) -> int:
                     port,
                 )
         identity_payload: dict[str, Any] | None = None
+        page_url: str | None = None
         if runtime._runner is not None:
             try:
-                identity_payload = (await runtime.probe()).identity.as_dict()
+                probe = await runtime.probe()
+                identity_payload = probe.identity.as_dict()
+                page_url = probe.page_url
             except Exception:
                 identity_payload = None
         startup = _startup_payload(
@@ -1482,6 +1628,7 @@ async def serve(config: BrowserGatewayConfig) -> int:
             port_fallback=port_fallback,
             endpoint_published=endpoint_published,
             identity_payload=identity_payload,
+            page_url=page_url,
         )
         print(json.dumps(startup, ensure_ascii=False), flush=True)
         logger.info(
@@ -1656,6 +1803,7 @@ def main(argv: list[str] | None = None) -> int:
     except (
         ProtocolError,
         SafetyError,
+        BrowserAttachConfigError,
         BrowserLaunchConfigError,
         ValueError,
     ) as exc:

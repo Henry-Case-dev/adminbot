@@ -70,6 +70,42 @@ class BrowserLaunchConfigError(TelegramE2EError):
         self.reason = reason
 
 
+class BrowserAttachConfigError(TelegramE2EError):
+    """The attach-mode configuration is unusable.
+
+    Raised before any connection so a non-loopback CDP endpoint or an unknown
+    lifecycle mode cannot silently fall back to launching a browser.
+    ``reason`` is a fixed code (``invalid_browser_mode``,
+    ``non_loopback_cdp``, ``invalid_cdp_endpoint``).
+    """
+
+    def __init__(self, message: str, *, reason: str = "invalid_attach_config"):
+        super().__init__(message)
+        self.reason = reason
+
+
+class BrowserAttachError(BrowserUnavailable):
+    """The already-running browser cannot be attached to or used.
+
+    ``reason`` is ``browser_not_running`` (no loopback CDP listener or no
+    Telegram Web page) or ``foreign_origin`` (the endpoint exposes only pages
+    outside ``https://web.telegram.org/a|k``).  ``next_action`` names the
+    prepared shortcut so the operator/agent knows what to do; neither value
+    contains a credential or a profile path.
+    """
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        reason: str = "browser_not_running",
+        next_action: str | None = None,
+    ):
+        super().__init__(message)
+        self.reason = reason
+        self.next_action = next_action or "start_the_prepared_adminbot_e2e_chrome_shortcut"
+
+
 class BrowserAuthError(TelegramE2EError):
     """The Telegram Web page is not usable by an authorized account."""
 

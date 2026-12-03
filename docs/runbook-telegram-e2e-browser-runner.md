@@ -30,18 +30,23 @@ through an agent, prompt, log or evidence file.
    & "$toolVenv\Scripts\python.exe" -m playwright install chromium
    ```
 
-2. Start the runner in a normal terminal. A visible browser window (the
-   bundled Playwright Chromium unless a channel/executable is configured, see
-   below) opens at the canonical chat URL (or at Telegram Web's normal login
-   screen):
+2. Start the runner in a normal terminal. In the default `launch` mode a
+   visible browser window (the bundled Playwright Chromium unless a
+   channel/executable is configured, see below) opens at the canonical chat URL
+   (or at Telegram Web's normal login screen):
 
    ```powershell
    & "$toolVenv\Scripts\python.exe" -m tools.telegram_e2e.browser_gateway serve
    ```
 
-   That is the whole command. The runner prefers loopback `127.0.0.1:8799`;
-   if that port is already held by an unrelated process it binds a free
-   loopback port instead and publishes the actual endpoint to
+   On this host use `attach` mode instead (see "Browser lifecycle" below): the
+   Chrome window is started first by the prepared Explorer shortcut, and the
+   runner only attaches to it. That keeps the browser outside the agent process
+   tree, whose VPN tunnelling may differ.
+
+   In either mode the runner prefers loopback `127.0.0.1:8799`; if that port is
+   already held by an unrelated process it binds a free loopback port instead
+   and publishes the actual endpoint to
    `%LOCALAPPDATA%\AdminbotE2E\state\endpoint.json`. Do not free ports, do not
    set `ADMINBOT_E2E_TCP`, and do not start a second copy.
 
@@ -93,6 +98,82 @@ Override only for an isolated stand with `ADMINBOT_E2E_HOME`. Never place the
 profile in a checkout/worktree, in Temp, or inside the owner's personal
 browser profile. **Never reset, clear or delete the profile**: it is the only
 durable sign-in.
+
+### Browser lifecycle: `launch` vs `attach`
+
+`ADMINBOT_E2E_BROWSER_MODE` selects who starts the browser:
+
+| Mode | Behaviour |
+| --- | --- |
+| `launch` (default) | The gateway starts the durable profile with Playwright (`launch_persistent_context`). Current behaviour, unchanged. |
+| `attach` | The gateway starts **no browser**. Chrome is started separately with the durable profile and a loopback DevTools port; the gateway connects with `connect_over_cdp` and drives the existing Telegram Web tab. |
+
+Why attach exists: a browser started by the agent process tree can inherit that
+process's VPN/tunnelling behaviour. On this host the same Chrome executable and
+the same durable profile load Telegram Web when started by `explorer.exe`
+(connections from the tunnel) and time out when started by Python/PowerShell.
+The browser lifecycle is therefore separated from the gateway lifecycle.
+
+Prepared mechanism (already installed):
+
+```
+%LOCALAPPDATA%\AdminbotE2E\config\Adminbot E2E Chrome.lnk
+```
+
+The shortcut starts installed Chrome exactly as:
+
+```
+chrome.exe --user-data-dir=%LOCALAPPDATA%\AdminbotE2E\profile
+           --remote-debugging-port=9222
+           --no-first-run --no-default-browser-check --profile-directory=Default
+           https://web.telegram.org/k/
+```
+
+Use only this shortcut (or an equivalent Task Scheduler job in the interactive
+user session). Do not launch the durable profile from PowerShell/Python for
+attach mode, and never use the owner's personal Chrome profile.
+
+Attach commands:
+
+```powershell
+# 1. Start Chrome outside the agent tree (double-click the shortcut or:)
+Start-Process "$env:LOCALAPPDATA\AdminbotE2E\config\Adminbot E2E Chrome.lnk"
+# 2. Start the gateway; it attaches and never launches a browser:
+$env:ADMINBOT_E2E_BROWSER_MODE = "attach"
+# optional, loopback only: $env:ADMINBOT_E2E_CDP = "http://127.0.0.1:9222"
+& "$toolVenv\Scripts\python.exe" -m tools.telegram_e2e.browser_gateway serve
+# 3. Same agent CLI as before:
+python -m tools.telegram_e2e.gateway_cli --mode local status
+python -m tools.telegram_e2e.gateway_cli --mode local auth-status
+```
+
+`ADMINBOT_E2E_CDP` defaults to `http://127.0.0.1:9222` and is validated as
+**loopback-only** (`127.0.0.1`, `::1`, `localhost`). A non-loopback host,
+credentials, query/fragment or non-root path is a typed
+`BrowserAttachConfigError` at startup (exit 2); there is no fallback launch and
+no retry loop. The attached page must already be
+`https://web.telegram.org/k/` or `/a/`; the gateway refuses any foreign origin
+with a typed `browser_not_running` / `foreign_origin` failure whose
+`next_action` names the shortcut.
+
+`status`, `auth-status`, `diagnose` and the startup JSON surface `mode`, `cdp`
+and the selected `page_url`. In attach mode `launch` is `null` because no
+browser binary is used.
+
+Recovery semantics in attach mode: if the page closes, the next runtime probe
+re-lists the CDP targets. When a Telegram Web tab is present again (reopen the
+shortcut), the runner re-attaches automatically; when none is present it
+reports the typed state and the runner stays up. It never opens or closes the
+owner's tabs, never creates a context and never launches a browser as a
+fallback.
+
+**Fixed-port trade-off:** Chrome must bind its DevTools endpoint on loopback
+(`--remote-debugging-port=9222`). That port is unauthenticated by design, so it
+must never be exposed beyond `127.0.0.1` and must not be proxied or tunnelled.
+Agents still use only the allowlisted `gateway_cli` IPC; CDP itself is never
+published through the gateway endpoint or handed to agents. If port 9222 is
+busy, stop the extra Chrome or set a different loopback
+`ADMINBOT_E2E_CDP`; do not expose it on a network interface.
 
 ### Browser binary: bundled Chromium or installed Chrome/Edge
 
@@ -168,10 +249,14 @@ python -m tools.telegram_e2e.gateway_cli lock release --token <token>
 
 Code, not documentation, enforces:
 
-- loopback-only TCP or a local socket; no public bind, no Chromium
-  remote-debugging port for agents, no arbitrary CDP in the runner; the
+- loopback-only TCP or a local socket; no public bind and no arbitrary CDP in
+  the runner (attach mode uses only the validated loopback endpoint below); the
   published `state\endpoint.json` contains only a loopback host, port, pid and
   timestamp (owner-only permissions where the OS supports them);
+- attach mode validates `ADMINBOT_E2E_CDP` as a loopback-only DevTools root and
+  refuses a non-loopback host before connecting. CDP is never proxied through
+  the gateway IPC and agents never receive a CDP endpoint or prompt; they keep
+  using the same allowlisted `gateway_cli` operations;
 - operation allowlist: `status`, `auth_status`, `diagnose`, `send`, `reply`,
   `click`, `vote`, `messages`, `wait`, `delivery`, `member_state`,
   `screenshot`, `scenario`, `cleanup` (+ the lock/artifact maintenance ops);
@@ -197,6 +282,8 @@ Code, not documentation, enforces:
 |---|---|
 | `runner_stopped` / `runner_unreachable` | no local process/listener; start the runner |
 | `endpoint_stale` | the published runner endpoint has no listener (runner stopped or crashed); start the runner again |
+| `browser_not_running` | attach mode: no loopback CDP listener or no Telegram Web page; start the prepared shortcut (no browser is launched by the runner) |
+| `foreign_origin` | attach mode: the CDP endpoint exposes only tabs outside `web.telegram.org/a\|k`; open Telegram Web with the prepared shortcut |
 | `chromium_missing` | Playwright/Chromium - or the configured channel/executable - is not installed |
 | `page_closed` | renderer/page closed; the runner reopens once |
 | `web_loading` | navigation still loading; transient |
@@ -216,8 +303,13 @@ to "fix" it.
 ## 5. Recovery and concurrency
 
 - One profile = one runner process; the lock rejects a second instance.
-- On a closed/crashed page the runtime reopens the profile once and reloads the
-  canonical chat; after every scenario it returns to the allowed test chat.
+- In `launch` mode, on a closed/crashed page the runtime reopens the profile
+  once and reloads the canonical chat; after every scenario it returns to the
+  allowed test chat.
+- In `attach` mode, a closed page is recovered by re-listing the CDP targets and
+  selecting a new Telegram Web tab when one appears. If none appears the state
+  is the typed `browser_not_running`/`foreign_origin`; the runner stays up and
+  never launches a fallback browser.
 - Operations are serialized. Scenario ownership is a TTL lock; stale locks
   disappear with TTL/process death. There is no automatic retry of
   `send`/`reply`/`click`/`vote`/`scenario`/`cleanup`; an unknown outcome must be

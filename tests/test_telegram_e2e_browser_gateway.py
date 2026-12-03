@@ -33,6 +33,12 @@ from tools.telegram_e2e.browser_auth import (
     SERVER_REVOKED,
     PageState,
 )
+from tools.telegram_e2e.attach import (
+    BROWSER_NOT_RUNNING,
+    FOREIGN_ORIGIN,
+    MODE_ATTACH,
+    NEXT_START_SHORTCUT,
+)
 from tools.telegram_e2e.browser_gateway import (
     BrowserGatewayConfig,
     BrowserGatewayService,
@@ -67,6 +73,8 @@ from tools.telegram_e2e.browser_identity import (
     require_verified,
 )
 from tools.telegram_e2e.errors import (
+    BrowserAttachConfigError,
+    BrowserAttachError,
     BrowserIdentityMismatch,
     BrowserIdentityUnverified,
     BrowserNotSignedIn,
@@ -1701,3 +1709,315 @@ async def test_check_busy_branch_uses_published_endpoint_on_fallback(
     assert rc == 5
     assert payload.get("ok") is True
     assert payload.get("result", {}).get("state") == "transport_unavailable"
+# ---------------------------------------------------------------------------
+# Attach mode: the browser lifecycle is separate from the gateway
+# ---------------------------------------------------------------------------
+
+
+def _attach_config(profile: Path, tmp_path: Path, cdp: str = "http://127.0.0.1:9222") -> BrowserGatewayConfig:
+    return replace(
+        _config(profile, tmp_path),
+        mode=MODE_ATTACH,
+        cdp_url=cdp,
+    )
+
+
+def _attach_session_stub(adapter: FakeAdapter, *, failure: BaseException | None = None):
+    created: dict[str, object] = {}
+
+    class StubSession:
+        def __init__(self, target, **kwargs):
+            created["target"] = target
+            self.target = target
+            self.closed = False
+
+        async def open(self):
+            if failure is not None:
+                raise failure
+            return adapter
+
+        def is_alive(self) -> bool:
+            return not self.closed
+
+        async def close(self) -> None:
+            self.closed = True
+
+    return StubSession, created
+
+
+@pytest.mark.asyncio
+async def test_attach_runtime_never_launches_and_reports_mode_cdp_page(
+    tmp_path, monkeypatch
+):
+    from tools.telegram_e2e import browser_gateway
+
+    adapter = FakeAdapter(_authenticated_state(), _identity())
+    stub, created = _attach_session_stub(adapter)
+    monkeypatch.setattr(browser_gateway, "BrowserSession", stub)
+    config = _attach_config(_workspace_profile("attach-status"), tmp_path)
+    runtime = BrowserRuntime(config)
+    try:
+        await runtime.start()
+        status = await runtime.status()
+        auth = await runtime.auth_status()
+        diagnose = await runtime._diagnose()
+        report = await runtime.probe_report()
+    finally:
+        await runtime.close()
+
+    target = created["target"]
+    assert target.mode == MODE_ATTACH
+    assert target.cdp_url == "http://127.0.0.1:9222"
+    assert status["browser"]["mode"] == MODE_ATTACH
+    assert status["browser"]["cdp"] == "http://127.0.0.1:9222"
+    assert status["browser"]["page_url"] == "https://web.telegram.org/a/"
+    assert status["browser"]["launch"] is None
+    assert auth["mode"] == MODE_ATTACH
+    assert auth["page_url"] == "https://web.telegram.org/a/"
+    assert diagnose["mode"] == MODE_ATTACH
+    assert report["mode"] == MODE_ATTACH
+    assert report["page_url"] == "https://web.telegram.org/a/"
+    # The attached page is the owner's: close disconnects, never closes it.
+    assert adapter.raise_on_snapshot is None
+
+
+@pytest.mark.asyncio
+async def test_attach_operations_keep_identity_and_chat_guards(
+    tmp_path, monkeypatch
+):
+    from tools.telegram_e2e import browser_gateway
+
+    adapter = FakeAdapter(_authenticated_state(), _identity())
+    stub, _created = _attach_session_stub(adapter)
+    created_runners: list = []
+
+    def runner_factory(adapter, chat_id, **kwargs):
+        runner = FakeRunner(adapter)
+        runner.kwargs = kwargs
+        created_runners.append(runner)
+        return runner
+
+    monkeypatch.setattr(browser_gateway, "BrowserSession", stub)
+    monkeypatch.setattr(browser_gateway, "BrowserRunner", runner_factory)
+    config = _attach_config(_workspace_profile("attach-ops"), tmp_path)
+    runtime = BrowserRuntime(config)
+    try:
+        await runtime.start()
+        messages = await runtime.execute("messages", {"limit": 5})
+        sent = await runtime.execute(
+            "send", {"kind": "text", "text": "hello"}
+        )
+    finally:
+        await runtime.close()
+
+    assert messages[0]["message_id"] == 10
+    assert sent["message_id"] == 101
+    assert created_runners[0].kwargs["recheck_chat"] is True
+    # Same canonical chat and mutating-action recheck as launch mode.
+    assert created_runners[0].calls[0] == ("get_messages", 5, None, None)
+
+
+@pytest.mark.parametrize(
+    "reason",
+    [BROWSER_NOT_RUNNING, FOREIGN_ORIGIN],
+)
+@pytest.mark.asyncio
+async def test_attach_failure_stays_up_with_typed_reason(
+    tmp_path, monkeypatch, reason
+):
+    from tools.telegram_e2e import browser_gateway
+
+    adapter = FakeAdapter(_authenticated_state(), _identity())
+    failure = BrowserAttachError(
+        "attach unavailable",
+        reason=reason,
+        next_action=NEXT_START_SHORTCUT,
+    )
+    stub, _ = _attach_session_stub(adapter, failure=failure)
+    monkeypatch.setattr(browser_gateway, "BrowserSession", stub)
+    config = _attach_config(_workspace_profile(f"attach-{reason}"), tmp_path)
+    runtime = BrowserRuntime(config)
+    try:
+        # Startup must not crash or fall back to launching a browser.
+        await runtime.start()
+        probe = await runtime.probe()
+        status = await runtime.status()
+        auth = await runtime.auth_status()
+        diagnose = await runtime._diagnose()
+        startup = browser_gateway._startup_payload(
+            config,
+            runtime,
+            endpoint="tcp:127.0.0.1:8799",
+            port_fallback=False,
+            endpoint_published=True,
+            identity_payload=None,
+        )
+        with pytest.raises(BrowserAttachError) as info:
+            await runtime.execute("messages", {})
+    finally:
+        await runtime.close()
+
+    assert probe.state == TRANSPORT_UNAVAILABLE
+    assert probe.failure is not None
+    assert probe.failure.reason == reason
+    assert probe.failure.next_action == NEXT_START_SHORTCUT
+    assert status["browser"]["state"] == TRANSPORT_UNAVAILABLE
+    assert status["browser"]["last_failure"]["reason"] == reason
+    assert auth["authorized"] is False
+    assert auth["next_action"] == NEXT_START_SHORTCUT
+    assert diagnose["failure"]["next_action"] == NEXT_START_SHORTCUT
+    assert startup["state"] == TRANSPORT_UNAVAILABLE
+    assert startup["last_failure"]["reason"] == reason
+    assert info.value.reason == reason
+    code, _message, retryable, details = map_error(info.value, "messages")
+    assert code == NETWORK_UNAVAILABLE
+    assert retryable is True
+    assert details == {"reason": reason, "next_action": NEXT_START_SHORTCUT}
+
+
+def test_startup_payload_attach_reports_mode_cdp_and_page(tmp_path):
+    from tools.telegram_e2e import browser_gateway
+
+    config = _attach_config(
+        _workspace_profile("attach-startup"), tmp_path, "http://127.0.0.1:9333"
+    )
+    runtime = _ServeRuntime(config)
+    payload = browser_gateway._startup_payload(
+        config,
+        runtime,
+        endpoint="tcp:127.0.0.1:8799",
+        port_fallback=False,
+        endpoint_published=True,
+        identity_payload=None,
+        page_url="https://web.telegram.org/k/",
+    )
+    assert payload["mode"] == MODE_ATTACH
+    assert payload["cdp"] == "http://127.0.0.1:9333"
+    assert payload["page_url"] == "https://web.telegram.org/k/"
+    assert payload["launch"] is None
+
+
+def test_resolve_config_attach_mode_uses_loopback_cdp(monkeypatch):
+    from tools.telegram_e2e import browser_gateway
+
+    monkeypatch.setenv(
+        "TELEGRAM_E2E_BROWSER_PROFILE",
+        str(_workspace_profile("resolve-attach")),
+    )
+    monkeypatch.setenv("ADMINBOT_E2E_BROWSER_MODE", "attach")
+    monkeypatch.setenv("ADMINBOT_E2E_CDP", "http://127.0.0.1:9333")
+    monkeypatch.delenv("ADMINBOT_E2E_TCP", raising=False)
+    monkeypatch.delenv("ADMINBOT_E2E_SOCKET", raising=False)
+    args = browser_gateway._build_parser().parse_args(["serve"])
+    config = resolve_config(args)
+    assert config.mode == MODE_ATTACH
+    assert config.cdp_url == "http://127.0.0.1:9333"
+    # A launch binary is irrelevant in attach mode.
+    assert config.launch.channel is None
+    assert config.launch.executable is None
+
+
+@pytest.mark.parametrize(
+    "env,value,reason",
+    [
+        ("ADMINBOT_E2E_BROWSER_MODE", "sideways", "invalid_browser_mode"),
+        ("ADMINBOT_E2E_CDP", "http://10.0.0.5:9222", "non_loopback_cdp"),
+        ("ADMINBOT_E2E_CDP", "http://192.168.0.3:9222", "non_loopback_cdp"),
+    ],
+)
+def test_attach_config_is_typed_and_fails_before_connect(
+    tmp_path, monkeypatch, capsys, env, value, reason
+):
+    from tools.telegram_e2e import browser_gateway
+
+    monkeypatch.setenv(
+        "TELEGRAM_E2E_BROWSER_PROFILE",
+        str(_workspace_profile(f"bad-attach-{reason}")),
+    )
+    monkeypatch.setenv("ADMINBOT_E2E_BROWSER_MODE", "attach")
+    monkeypatch.setenv("ADMINBOT_E2E_CDP", "http://127.0.0.1:9222")
+    monkeypatch.setenv(env, value)
+    monkeypatch.setenv(
+        "ADMINBOT_E2E_ENDPOINT_FILE", str(tmp_path / "endpoint.json")
+    )
+    monkeypatch.delenv("ADMINBOT_E2E_TCP", raising=False)
+    monkeypatch.delenv("ADMINBOT_E2E_SOCKET", raising=False)
+
+    def boom(*args, **kwargs):
+        raise AssertionError("invalid attach config must not connect or launch")
+
+    monkeypatch.setattr(browser_gateway, "BrowserRuntime", boom)
+    rc = browser_gateway.main(["check"])
+    captured = capsys.readouterr()
+    assert rc == 2
+    assert "BrowserAttachConfigError" in captured.err
+    # The raw endpoint is never echoed in the error text.
+    assert value not in captured.err
+    assert not (tmp_path / "endpoint.json").exists()
+
+
+def test_attach_check_uses_attach_runtime_without_launch(tmp_path, monkeypatch):
+    from tools.telegram_e2e import browser_gateway
+
+    adapter = FakeAdapter(_login_state(persisted=True))
+    stub, created = _attach_session_stub(adapter)
+    monkeypatch.setattr(browser_gateway, "BrowserSession", stub)
+    config = _attach_config(_workspace_profile("attach-check"), tmp_path)
+    rc = browser_gateway._run_check(config)
+    assert rc == 3  # login_required: the profile is not signed in
+    assert created["target"].mode == MODE_ATTACH
+    assert created["target"].cdp_url == "http://127.0.0.1:9222"
+
+
+@pytest.mark.asyncio
+async def test_attach_page_closed_recovers_after_new_telegram_tab(
+    tmp_path, monkeypatch
+):
+    from tools.telegram_e2e import browser_gateway
+
+    sessions: list = []
+
+    class StubSession:
+        def __init__(self, target, **kwargs):
+            assert target.mode == MODE_ATTACH
+            self.target = target
+            self.closed = False
+            self.alive = True
+            sessions.append(self)
+
+        async def open(self):
+            # The second attach sees the reopened Telegram Web tab; the first
+            # one had already closed its page.
+            self.adapter = FakeAdapter(
+                _authenticated_state() if len(sessions) > 1 else _login_state(
+                    persisted=True
+                ),
+                _identity(),
+            )
+            return self.adapter
+
+        def is_alive(self) -> bool:
+            return self.alive and not self.closed
+
+        async def close(self) -> None:
+            self.closed = True
+
+    monkeypatch.setattr(browser_gateway, "BrowserSession", StubSession)
+    config = _attach_config(_workspace_profile("attach-recover"), tmp_path)
+    runtime = BrowserRuntime(config)
+    try:
+        await runtime.start()
+        assert len(sessions) == 1
+        # The owner's tab closed.  ensure_session must re-attach (re-list CDP
+        # targets) instead of crashing or launching a browser.
+        sessions[0].alive = False
+        probe = await runtime.probe()
+        status = await runtime.status()
+        recovered_closed = sessions[1].closed
+    finally:
+        await runtime.close()
+
+    assert len(sessions) == 2
+    assert recovered_closed is False
+    assert probe.state == AUTHENTICATED
+    assert status["browser"]["page_url"] == "https://web.telegram.org/a/"

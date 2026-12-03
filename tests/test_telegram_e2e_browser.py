@@ -57,6 +57,8 @@ from tools.telegram_e2e.diagnostics import (
 )
 from tools.telegram_e2e.client import DEFAULT_SESSION_DIR, repo_root
 from tools.telegram_e2e.errors import (
+    BrowserAttachConfigError,
+    BrowserAttachError,
     BrowserChatMismatch,
     BrowserLaunchConfigError,
     BrowserLoginRequired,
@@ -68,6 +70,13 @@ from tools.telegram_e2e.errors import (
     ScenarioError,
     TransportUnavailable,
     WaitTimeout,
+)
+from tools.telegram_e2e.attach import (
+    BROWSER_NOT_RUNNING,
+    FOREIGN_ORIGIN,
+    MODE_ATTACH,
+    is_telegram_web_surface,
+    validate_attach_cdp,
 )
 from tools.telegram_e2e.runner import MessageRecord
 from tools.telegram_e2e.safety import TEST_CHAT_ID, TEST_CHAT_TITLE
@@ -1060,6 +1069,179 @@ async def test_launch_failure_maps_to_typed_browser_error(tmp_path):
         await session.open()
     assert "OSError" in str(info.value)
     assert "/secret/profile/path" not in str(info.value)
+
+
+# --------------------------------------------------------------------------
+# Attach mode: use the already-running Chrome, never launch a second one
+# --------------------------------------------------------------------------
+
+
+class AttachPage(FakePage):
+    def __init__(self, url: str = "", *, closed: bool = False):
+        super().__init__(url)
+        self._closed = closed
+
+    def is_closed(self) -> bool:
+        return self._closed
+
+
+class AttachChromium:
+    def __init__(self, browser=None, *, connect_error: BaseException | None = None):
+        self._browser = browser
+        self._connect_error = connect_error
+        self.connect_calls: list[dict] = []
+        self.launch_calls: list[dict] = []
+
+    async def connect_over_cdp(self, url: str, **kwargs):
+        self.connect_calls.append({"url": url, **kwargs})
+        if self._connect_error is not None:
+            raise self._connect_error
+        return self._browser
+
+    async def launch_persistent_context(self, **kwargs):
+        self.launch_calls.append(kwargs)
+        raise AssertionError("attach mode must never launch a browser")
+
+
+class AttachPlaywright(FakePlaywright):
+    pass
+
+
+def _attach_session(
+    chromium: AttachChromium,
+    *,
+    cdp: str = "http://127.0.0.1:9222",
+) -> BrowserSession:
+    return BrowserSession(
+        BrowserTarget(mode=MODE_ATTACH, cdp_url=cdp),
+        playwright_factory=_factory(AttachPlaywright(chromium)),
+    )
+
+
+@pytest.mark.parametrize(
+    "url,expected",
+    [
+        ("https://web.telegram.org/k/", True),
+        ("https://web.telegram.org/a/", True),
+        (f"https://web.telegram.org/a/#{TEST_CHAT_ID}", True),
+        ("https://web.telegram.org/k/#-1005778012842", True),
+        ("http://web.telegram.org/k/", False),
+        ("https://web.telegram.org/k/settings", False),
+        ("https://web.telegram.org/k/#/settings", False),
+        ("https://core.telegram.org/bots", False),
+        ("https://example.com/", False),
+        ("about:blank", False),
+    ],
+)
+def test_attach_surface_is_only_telegram_web_chat(url, expected):
+    assert is_telegram_web_surface(url) is expected
+
+
+def test_attach_cdp_endpoint_is_loopback_only():
+    assert validate_attach_cdp("http://127.0.0.1:9222") == "http://127.0.0.1:9222"
+    assert validate_attach_cdp("http://localhost:9333") == "http://localhost:9333"
+    for bad in (
+        "http://10.0.0.5:9222",
+        "http://192.168.0.3:9222",
+        "https://example.com:9222",
+        "http://user:pass@127.0.0.1:9222",
+        "http://127.0.0.1:9222/json",
+        "http://127.0.0.1:9222/?x=1",
+        "not-a-url",
+    ):
+        with pytest.raises(BrowserAttachConfigError):
+            validate_attach_cdp(bad)
+
+
+@pytest.mark.asyncio
+async def test_attach_selects_telegram_page_and_never_launches():
+    foreign = AttachPage("https://core.telegram.org/bots")
+    telegram = AttachPage("https://web.telegram.org/k/")
+    chromium = AttachChromium(
+        browser=FakeBrowser([FakeContext([foreign, telegram])])
+    )
+    session = _attach_session(chromium)
+    adapter = await session.open()
+    assert adapter.page is telegram
+    assert chromium.connect_calls == [
+        {"url": "http://127.0.0.1:9222", "timeout": 5000}
+    ]
+    assert chromium.launch_calls == []
+    await session.close()
+    # The owner's page is never closed; only our connection stops.
+    assert telegram.closed is False
+    assert foreign.closed is False
+
+
+@pytest.mark.asyncio
+async def test_attach_refuses_foreign_origin_without_creating_a_tab():
+    context = FakeContext([AttachPage("https://core.telegram.org/bots")])
+    chromium = AttachChromium(browser=FakeBrowser([context]))
+    session = _attach_session(chromium)
+    with pytest.raises(BrowserAttachError) as info:
+        await session.open()
+    assert info.value.reason == FOREIGN_ORIGIN
+    assert info.value.next_action
+    assert context.new_page_calls == 0
+    assert chromium.launch_calls == []
+
+
+@pytest.mark.asyncio
+async def test_attach_with_no_page_is_browser_not_running():
+    chromium = AttachChromium(browser=FakeBrowser([FakeContext([])]))
+    session = _attach_session(chromium)
+    with pytest.raises(BrowserAttachError) as info:
+        await session.open()
+    assert info.value.reason == BROWSER_NOT_RUNNING
+    assert chromium.launch_calls == []
+
+
+@pytest.mark.asyncio
+async def test_attach_unreachable_endpoint_is_typed_and_never_launches():
+    chromium = AttachChromium(connect_error=ConnectionRefusedError("closed"))
+    session = _attach_session(chromium)
+    with pytest.raises(BrowserAttachError) as info:
+        await session.open()
+    assert info.value.reason == BROWSER_NOT_RUNNING
+    assert info.value.next_action
+    assert chromium.launch_calls == []
+    # A bounded connect timeout, not Playwright's long default.
+    assert chromium.connect_calls[0]["timeout"] == 5000
+
+
+@pytest.mark.asyncio
+async def test_attach_page_closed_recovery_relists_cdp_targets():
+    first = AttachPage("https://web.telegram.org/k/")
+    context = FakeContext([first])
+    browser = FakeBrowser([context])
+    chromium = AttachChromium(browser=browser)
+    session = _attach_session(chromium)
+    adapter = await session.open()
+    assert adapter.page is first
+    first._closed = True
+    assert session.is_alive() is False
+    await session.close()
+
+    # The owner reopened Telegram Web with the prepared shortcut: the same CDP
+    # endpoint now lists a new tab.  Reconnect must re-list targets and pick it.
+    reopened = AttachPage("https://web.telegram.org/k/")
+    browser.contexts = [FakeContext([reopened])]
+    adapter = await session.open()
+    assert adapter.page is reopened
+    assert len(chromium.connect_calls) == 2
+    assert chromium.launch_calls == []
+    await session.close()
+    assert reopened.closed is False
+
+
+def test_attach_target_rejects_non_loopback_before_playwright():
+    with pytest.raises(BrowserAttachConfigError):
+        BrowserSession(
+            BrowserTarget(
+                mode=MODE_ATTACH,
+                cdp_url="http://10.0.0.5:9222",
+            )
+        )
 
 
 # --------------------------------------------------------------------------
