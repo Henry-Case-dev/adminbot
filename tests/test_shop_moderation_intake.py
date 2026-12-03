@@ -62,8 +62,10 @@ NOW = datetime(2026, 12, 4, 12, 0, tzinfo=timezone.utc)
 class FakeBot:
     id = BOT_ID
 
-    def __init__(self):
+    def __init__(self, *, statuses=None, usernames=None):
         self.invoices = []
+        self.statuses = dict(statuses or {})
+        self.usernames = dict(usernames or {})
 
     async def send_invoice(self, **kwargs):
         self.invoices.append(kwargs)
@@ -85,10 +87,12 @@ class FakeBot:
             return SimpleNamespace(status="administrator",
                                    can_restrict_members=True,
                                    can_delete_messages=True)
+        status = self.statuses.get(uid, "member")
         return SimpleNamespace(
-            status="member", is_member=True,
-            user=SimpleNamespace(id=uid, username=f"u{uid}",
-                                 first_name=f"У{uid}", last_name=""))
+            status=status, is_member=status != "left",
+            user=SimpleNamespace(
+                id=uid, username=self.usernames.get(uid, f"u{uid}"),
+                first_name=f"У{uid}", last_name=""))
 
 
 class FakeAccess:
@@ -153,7 +157,8 @@ class FakeLLM:
 
 MUTE_JSON = json.dumps({
     "capability": "mute", "duration_seconds": 86400,
-    "target_mention": "Лёху", "needs_clarification": False})
+    "target_ref": "reply", "target_mention": "Лёху",
+    "needs_clarification": False})
 
 
 def _catalog(*, price=75, tiers=None):
@@ -166,7 +171,7 @@ def _catalog(*, price=75, tiers=None):
 
 
 def _stack(tmp_path, *, price=75, secret=b"x" * 32, llm_payload=MUTE_JSON,
-           tiers=None):
+           tiers=None, bot=None, db=None, aliases=None):
     tmp_path.mkdir(parents=True, exist_ok=True)
     path = str(tmp_path / "intake.db")
     shop_store = SQLiteShopStore(path)
@@ -175,7 +180,7 @@ def _stack(tmp_path, *, price=75, secret=b"x" * 32, llm_payload=MUTE_JSON,
                           reservation_ttl=timedelta(minutes=15))
     vote_store = ShopVoteStore(path,
                                now_fn=lambda: int(NOW.timestamp()))
-    bot = FakeBot()
+    bot = bot or FakeBot()
     grants = FakeGrants()
     effects = ShopEffectRegistry()
     for product in (ProductKey.MODERATION, ProductKey.PERSONALITY_VOTE):
@@ -189,7 +194,8 @@ def _stack(tmp_path, *, price=75, secret=b"x" * 32, llm_payload=MUTE_JSON,
         secret=secret, now_fn=lambda: NOW, context_provider=provider)
     llm = FakeLLM(llm_payload)
     intake = ShopModerationIntake(store=vote_store, service=service, llm=llm,
-                                  now_fn=lambda: int(NOW.timestamp()))
+                                  now_fn=lambda: int(NOW.timestamp()),
+                                  db=db, aliases=aliases)
     return SimpleNamespace(
         path=path, shop_store=shop_store, catalog=catalog, orders=orders,
         vote_store=vote_store, bot=bot, grants=grants, service=service,
@@ -237,7 +243,9 @@ async def test_missing_target_or_mismatch_asks_only_for_reply(tmp_path):
             user_id=BUYER, chat_id=CHAT, product_key="moderation",
             text="Заткнуть Лёху на день", reply=None)
         assert no_reply.status == STATUS_CLARIFICATION
-        assert "ответьте на сообщение" in no_reply.question.lower()
+        # No source is mandatory: the bot asks whom, offering @username or reply.
+        assert "назовите" in no_reply.question.lower()
+        assert "@username" in no_reply.question
         assert stack.orders.store.list_by_user(BUYER) == []
     finally:
         _close(stack)
@@ -252,7 +260,8 @@ async def test_missing_target_or_mismatch_asks_only_for_reply(tmp_path):
             text="Заткнуть Алину на день",
             reply=_reply(username="other", name="Лёха"))
         assert mismatch.status == STATUS_CLARIFICATION
-        assert "другого участника" in mismatch.question
+        # An unknown explicit name is not silently replaced by the reply.
+        assert "не нашёл" in mismatch.question.lower()
         assert other.orders.store.list_by_user(BUYER) == []
     finally:
         _close(other)
@@ -296,10 +305,11 @@ async def test_confirm_creates_invoice_for_owner_only(tmp_path):
 async def test_cancel_and_edit_keep_single_session(tmp_path):
     def dynamic(messages):
         text = str(messages[-1].get("content") or "")
-        if "два часа" in text:
+        user_text = text.rsplit("Просьба пользователя:", 1)[-1]
+        if "два часа" in user_text:
             return json.dumps({"capability": "mute",
                                "duration_seconds": 7200,
-                               "target_mention": "Лёху",
+                               "target_ref": "reply",
                                "needs_clarification": False})
         return MUTE_JSON
 
@@ -470,6 +480,236 @@ async def test_session_view_restores_actual_vote_state(tmp_path):
         _close(stack)
 
 
+# ── addressee resolution without reply/alias preconditions ────────────────
+class FakeParticipantsDb:
+    def __init__(self, participants):
+        self.participants = list(participants)
+
+    async def get_active_participants(self, chat_id, since_ts, cap):
+        return list(self.participants)
+
+
+def _ref_payload(ref, *, duration=86400):
+    return json.dumps({"capability": "mute", "duration_seconds": duration,
+                       "target_ref": ref, "needs_clarification": False})
+
+
+@pytest.mark.asyncio
+async def test_alias_resolves_target_without_reply(tmp_path):
+    stack = _stack(
+        tmp_path, llm_payload=_ref_payload("p1"),
+        aliases={str(TARGET): "Лёха"})
+    try:
+        outcome = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="Заткнуть Лёху на день", reply=None)
+        assert outcome.status == STATUS_PREVIEW
+        assert outcome.preview["intent"]["target_user_id"] == TARGET
+        assert stack.orders.store.list_by_user(BUYER) == []
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_history_name_resolves_target_when_no_aliases(tmp_path):
+    db = FakeParticipantsDb([
+        {"user_id": TARGET, "author_name": "Лёха", "cnt": 4}])
+    stack = _stack(tmp_path, llm_payload=_ref_payload("p1"), db=db)
+    try:
+        outcome = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="Заткнуть Лёху на день", reply=None)
+        assert outcome.status == STATUS_PREVIEW
+        assert outcome.preview["intent"]["target_user_id"] == TARGET
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_explicit_username_resolves_via_live_member(tmp_path):
+    db = FakeParticipantsDb([
+        {"user_id": TARGET, "author_name": "Лёха", "cnt": 4}])
+    payload = json.dumps({"capability": "mute", "duration_seconds": 86400,
+                          "target_username": "leha",
+                          "needs_clarification": False})
+    stack = _stack(tmp_path, llm_payload=payload, db=db,
+                   bot=FakeBot(usernames={TARGET: "leha"}))
+    try:
+        outcome = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="Заткнуть @leha на день", reply=None)
+        assert outcome.status == STATUS_PREVIEW
+        assert outcome.preview["intent"]["target_user_id"] == TARGET
+        assert outcome.preview["intent"]["target_username"] == "leha"
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_short_unknown_ref_does_not_fall_back_through_intake(tmp_path):
+    db = FakeParticipantsDb([
+        {"user_id": TARGET, "author_name": "Лёха", "cnt": 4},
+        {"user_id": 5006, "author_name": "Борис", "cnt": 3},
+    ])
+
+    def dynamic(messages):
+        text = str(messages[-1].get("content") or "")
+        user_text = text.rsplit("Просьба пользователя:", 1)[-1]
+        return _ref_payload("p7" if "семёрка" in user_text else "p1")
+
+    stack = _stack(tmp_path, llm_payload=dynamic, db=db)
+    try:
+        first = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="Заткнуть Лёху на день", reply=None)
+        assert first.status == STATUS_PREVIEW
+        assert first.preview["intent"]["target_user_id"] == TARGET
+
+        # A hallucinated short ref must ask, not reuse the previous target.
+        poisoned = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="нет, семёрка, на день", reply=None,
+            session_id=first.session_id)
+        assert poisoned.status == STATUS_CLARIFICATION
+        assert "не нашёл" in poisoned.question.lower()
+        assert stack.orders.store.list_by_user(BUYER) == []
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_cadence_overflow_is_rejected_before_payment(tmp_path):
+    payload = json.dumps({
+        "capability": "delete_new_messages", "duration_seconds": 3600,
+        "cadence": 2 ** 63, "target_ref": "reply",
+        "needs_clarification": False})
+    stack = _stack(tmp_path, llm_payload=payload)
+    try:
+        outcome = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="удаляй каждое N-е сообщение Лёхи час", reply=_reply())
+        assert outcome.status == STATUS_CLARIFICATION
+        assert "шаг" in outcome.question.lower()
+        assert stack.orders.store.list_by_user(BUYER) == []
+        assert stack.bot.invoices == []
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_model_wrong_target_can_be_corrected_by_user(tmp_path):
+    other = 5006
+    db = FakeParticipantsDb([
+        {"user_id": TARGET, "author_name": "Лёха", "cnt": 4},
+        {"user_id": other, "author_name": "Борис", "cnt": 3},
+    ])
+
+    def dynamic(messages):
+        text = str(messages[-1].get("content") or "")
+        user_text = text.rsplit("Просьба пользователя:", 1)[-1]
+        return _ref_payload("p2" if "Борис" in user_text else "p1")
+
+    stack = _stack(tmp_path, llm_payload=dynamic, db=db)
+    try:
+        first = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="Заткнуть Лёху на день", reply=None)
+        assert first.preview["intent"]["target_user_id"] == TARGET
+
+        corrected = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="Нет, Бориса на день", reply=None,
+            session_id=first.session_id)
+        assert corrected.status == STATUS_PREVIEW
+        assert corrected.preview["intent"]["target_user_id"] == other
+
+        confirmed = await stack.intake.confirm(
+            user_id=BUYER, chat_id=CHAT, session_id=corrected.session_id)
+        order = stack.orders.store.get(confirmed.order_id)
+        assert order.quote.terms["params"]["target_user_id"] == other
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_protected_corrected_target_never_creates_order(tmp_path):
+    admin = 5006
+    db = FakeParticipantsDb([
+        {"user_id": TARGET, "author_name": "Лёха", "cnt": 4},
+        {"user_id": admin, "author_name": "Борис", "cnt": 3},
+    ])
+
+    def dynamic(messages):
+        text = str(messages[-1].get("content") or "")
+        user_text = text.rsplit("Просьба пользователя:", 1)[-1]
+        return _ref_payload("p2" if "Борис" in user_text else "p1")
+
+    stack = _stack(tmp_path, llm_payload=dynamic, db=db,
+                   bot=FakeBot(statuses={admin: "administrator"}))
+    try:
+        first = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="Заткнуть Лёху на день", reply=None)
+        assert first.status == STATUS_PREVIEW
+        blocked = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="Нет, Бориса на день", reply=None,
+            session_id=first.session_id)
+        assert blocked.status == STATUS_CLARIFICATION
+        assert "нельзя" in blocked.question.lower()
+        assert stack.orders.store.list_by_user(BUYER) == []
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_established_target_is_not_reasked_for_duration(tmp_path):
+    db = FakeParticipantsDb([
+        {"user_id": TARGET, "author_name": "Лёха", "cnt": 4}])
+    calls = {"count": 0}
+
+    def dynamic(messages):
+        calls["count"] += 1
+        if calls["count"] == 1:
+            return json.dumps({"capability": "mute", "target_ref": "p1"})
+        return json.dumps({"capability": "mute", "duration_seconds": 86400})
+
+    stack = _stack(tmp_path, llm_payload=dynamic, db=db)
+    try:
+        first = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="Заткнуть Лёху", reply=None)
+        assert first.status == STATUS_CLARIFICATION
+        assert "срок" in first.question.lower()
+
+        refined = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="на день", reply=None, session_id=first.session_id)
+        assert refined.status == STATUS_PREVIEW
+        assert refined.preview["intent"]["target_user_id"] == TARGET
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_confirm_revalidates_target_membership(tmp_path):
+    bot = FakeBot()
+    stack = _stack(tmp_path, bot=bot)
+    try:
+        preview = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="Заткнуть Лёху на день", reply=_reply())
+        assert preview.status == STATUS_PREVIEW
+        bot.statuses[TARGET] = "left"
+        outcome = await stack.intake.confirm(
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id)
+        assert outcome.status == STATUS_CLARIFICATION
+        assert "не в чате" in outcome.question.lower()
+        assert stack.orders.store.list_by_user(BUYER) == []
+    finally:
+        _close(stack)
+
+
 # ── Mini App endpoints ────────────────────────────────────────────────────
 def _init_data(user_id: int) -> str:
     fields = {
@@ -530,7 +770,7 @@ def test_web_describe_confirm_cancel_and_isolation(web):
     assert described.status_code == 200, described.text
     body = described.json()
     assert body["status"] == STATUS_CLARIFICATION
-    assert "ответьте" in body["message"].lower()
+    assert "назовите" in body["message"].lower()
 
     # Чужой пользователь не видит и не подтверждает чужой сеанс.
     session_id = body["session_id"]
@@ -691,9 +931,12 @@ async def test_expired_sessions_are_closed_and_purged(tmp_path):
 # ── duration refusal texts reflect the live configured range ───────────────
 
 def _mute_payload(seconds: int) -> str:
+    # The mention must identify a real candidate: ADDRESSEE-RESOLUTION-01 asks
+    # (target_unresolved) for an unresolved display name instead of falling
+    # back to the reply author, and this test is about the duration refusal.
     return json.dumps({
         "capability": "mute", "duration_seconds": int(seconds),
-        "target_mention": "Лёху", "needs_clarification": False})
+        "target_mention": "Лёха", "needs_clarification": False})
 
 
 @pytest.mark.asyncio

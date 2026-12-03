@@ -7,9 +7,11 @@
 Поток:
 
 1. ``describe`` — LLM определяет намерение, адресность и параметры; сервер
-   разрешает личность только по реальному Telegram-объекту (reply на
-   сообщение участника), проверяет членство/защиту/права бота и считает
-   фактическую цену. Уточняются только реально недостающие параметры.
+   разрешает личность по реальным источникам (reply, @username, display name,
+   история участников, алиасы чата, проверенная ссылка на сообщение) через
+   ``services.addressee_resolution``, проверяет членство/защиту/права бота и
+   считает фактическую цену. Ни reply, ни алиас не обязательны; уточняются
+   только реально недостающие параметры, уже установленная цель сохраняется.
 2. ``preview`` — человекочитаемый предпросмотр: действие, участник, срок,
    цена, условия и правила голосования. Платёж НЕ создаётся.
 3. ``confirm`` — только после этого создаётся заказ/счёт на аутентифицированного
@@ -25,6 +27,7 @@ import uuid
 from dataclasses import dataclass, field
 from typing import Any, Mapping
 
+from services import addressee_resolution as addressees
 from services import shop_moderation_intent as moderation
 from services import shop_votes as votes
 from services.shop_catalog import (
@@ -53,14 +56,17 @@ STATUS_CANCELLED = "cancelled"
 
 _REASON_TEXT: dict[str, str] = {
     "target_required": (
-        "Ответьте на сообщение участника, к которому относится действие, "
-        "и повторите просьбу."),
-    "reply_required": (
-        "Для удаления сообщения ответьте на то сообщение, которое нужно "
-        "удалить, и повторите просьбу."),
-    "target_mismatch": (
-        "Вы ответили на сообщение другого участника. Ответьте на сообщение "
-        "того, о ком просите."),
+        "Кого именно? Назовите @username участника или ответьте на его "
+        "сообщение."),
+    "message_required": (
+        "Какое сообщение удалить? Ответьте на него или пришлите ссылку t.me "
+        "на сообщение этого чата."),
+    "target_unresolved": (
+        "Не нашёл такого участника в этом чате. Назовите его @username или "
+        "ответьте на его сообщение."),
+    "target_ambiguous": (
+        "Под это имя подходят несколько участников. Уточните @username или "
+        "ответьте на сообщение нужного участника."),
     "target_protected": (
         "Владельца чата, администраторов и бота нельзя выбирать целью."),
     "target_self": "Нельзя применить действие к самому себе.",
@@ -77,6 +83,7 @@ _REASON_TEXT: dict[str, str] = {
         "Опишите, что именно сделать с участником: ограничить, исключить, "
         "запретить вход или удалять сообщения."),
     "cadence_invalid": "Шаг удаления должен быть целым числом от 1.",
+    "cadence_too_large": "Слишком большой шаг удаления. Укажите шаг поменьше.",
     "unsupported_capability": "Такое действие сейчас не продаётся.",
     "llm_unavailable": (
         "Не удалось разобрать просьбу. Опишите действие чуть иначе."),
@@ -176,6 +183,20 @@ def duration_bounds_text(spec, code: str) -> str:
     return _REASON_TEXT.get(code, "Опишите действие иначе.")
 
 
+def _alias_records(raw) -> dict[str, str]:
+    """Normalize ``{user_id: name}``; non-numeric keys are not identities."""
+    out: dict[str, str] = {}
+    for uid, name in dict(raw or {}).items():
+        try:
+            key = str(int(uid))
+        except (TypeError, ValueError):
+            continue
+        text = str(name or "").strip()
+        if text:
+            out[key] = text
+    return out
+
+
 def _price_text(offer) -> str:
     try:
         price = int(offer.price_xtr or 0)
@@ -187,12 +208,21 @@ def _price_text(offer) -> str:
 class ShopModerationIntake:
     """Durable семантический сеанс покупки модерации/решения конфы."""
 
+    #: Learned usernames are cached briefly: Telegram username is not stored
+    #: in the chat DB, so it is read from live members only when the user names
+    #: an @username that is not already known.  The TTL keeps a rename visible
+    #: without re-reading every member on every message.
+    MEMBER_CACHE_SECONDS = 300
+
     def __init__(self, *, store: votes.ShopVoteStore, service, llm=None,
-                 now_fn=None) -> None:
+                 now_fn=None, db=None, aliases=None) -> None:
         self._store = store
         self._service = service
         self._llm = llm
         self._now = now_fn or votes.now_ts
+        self._db = db
+        self._aliases = aliases
+        self._member_cache: dict[tuple[int, int], tuple[int, Any]] = {}
 
     # ── helpers ────────────────────────────────────────────────────────
     @property
@@ -242,6 +272,65 @@ class ShopModerationIntake:
         params["proposal_ref"] = session_id
         params["chat_id"] = int(chat_id)
         return params
+
+    # ── addressee sources (reuse existing member/alias data) ───────────
+    async def _alias_map(self, chat_id: int) -> dict[str, str]:
+        """Alias map from the existing ``AliasResolver`` owner (no copy).
+
+        The per-chat resolver (global + chat override) is the canonical layer;
+        the injected ``AliasResolver``/``LiveAliasView`` is the fallback when
+        the config cache is not available (e.g. isolated tests).
+        """
+        try:
+            from services.summary_aliases import build_alias_resolver
+            resolver = await build_alias_resolver(int(chat_id))
+            built = _alias_records(resolver.aliases)
+            if built:
+                return built
+        except Exception:      # noqa: BLE001 — no aliases is not an error
+            logger.info("[shop-intake] alias layer unavailable | chat=%s",
+                        chat_id, exc_info=True)
+        mapping: Mapping | None = None
+        source = self._aliases
+        if isinstance(source, Mapping):
+            mapping = source
+        elif source is not None:
+            try:
+                mapping = source.aliases
+            except Exception:      # noqa: BLE001
+                mapping = None
+        return _alias_records(mapping)
+
+    async def _lookup_member(self, chat_id: int, user_id: int):
+        key = (int(chat_id), int(user_id))
+        cached = self._member_cache.get(key)
+        now = int(self._now())
+        if cached is not None and now - cached[0] <= self.MEMBER_CACHE_SECONDS:
+            return cached[1]
+        bot = getattr(self._service, "bot", None)
+        getter = getattr(bot, "get_chat_member", None)
+        if not callable(getter):
+            return None
+        try:
+            member = await getter(chat_id=int(chat_id), user_id=int(user_id))
+        except Exception:      # noqa: BLE001 — one member unavailable
+            return None
+        self._member_cache[key] = (now, member)
+        return member
+
+    async def _roster(self, *, chat_id: int,
+                      reply: moderation.ReplyTarget | None, text: str):
+        return await addressees.build_roster(
+            chat_id=int(chat_id), db=self._db,
+            bot=getattr(self._service, "bot", None), reply=reply, text=text,
+            aliases=await self._alias_map(chat_id), now_ts=int(self._now()))
+
+    @staticmethod
+    def _stored_addressee(session) -> moderation.ReplyTarget | None:
+        intent = getattr(session, "intent", None)
+        if not isinstance(intent, Mapping):
+            return None
+        return moderation.ReplyTarget.from_mapping(intent.get("addressee"))
 
     # ── describe / preview ─────────────────────────────────────────────
     async def describe(self, *, user_id: int, chat_id: int,
@@ -301,6 +390,9 @@ class ShopModerationIntake:
                                    reply: moderation.ReplyTarget | None,
                                    existing) -> IntakeOutcome:
         spec = self._catalog.get_spec(product)
+        established = self._stored_addressee(existing)
+        roster = await self._roster(
+            chat_id=chat_id, reply=reply, text=proposal_text)
         try:
             parsed = await moderation.parse_intent(
                 self._llm, proposal_text,
@@ -308,24 +400,38 @@ class ShopModerationIntake:
                                "username": reply.username}
                               if reply is not None else None),
                 buyer_is_reply_author=bool(
-                    reply is not None and reply.user_id == int(user_id)))
+                    reply is not None and reply.user_id == int(user_id)),
+                roster=roster,
+                lookup_member=lambda uid: self._lookup_member(chat_id, uid))
         except moderation.IntentError as exc:
             text = duration_bounds_text(spec, exc.reason_code)
             return await self._clarify(
                 session_id=session_id, user_id=user_id, chat_id=chat_id,
                 product=product, proposal_text=proposal_text,
-                question=text, missing=(exc.reason_code,))
+                question=text, missing=(exc.reason_code,),
+                established=established)
         if parsed.needs_clarification and not parsed.capability:
             return await self._clarify(
                 session_id=session_id, user_id=user_id, chat_id=chat_id,
                 product=product, proposal_text=proposal_text,
                 question=parsed.question or _REASON_TEXT["capability_required"],
-                missing=("capability",))
+                missing=("capability",), established=established)
+        # Resolve once so a target established before a clarification is kept
+        # (no re-asking), while every new message can still change it.
+        resolved, target_reason = moderation.resolve_target(
+            parsed, reply=reply, buyer_user_id=int(user_id), roster=roster,
+            established=established)
+        # Keep a target across a clarification only when it is still valid or
+        # when just the message reference is missing.  A failed new name must
+        # not silently fall back to the previously established participant.
+        keep = (resolved if not target_reason
+                or target_reason == "message_required" else None)
         intent, reason, missing = moderation.build_intent(
             parsed, reply=reply, buyer_user_id=int(user_id),
             fallback_seconds=None,
             max_seconds=int(spec.max_duration_seconds or 0),
-            proposal_text=proposal_text)
+            proposal_text=proposal_text, roster=roster,
+            established=established)
         if intent is None:
             question = parsed.question if parsed.needs_clarification else ""
             if reason in ("missing_parameters", "duration_required"):
@@ -335,7 +441,8 @@ class ShopModerationIntake:
             return await self._clarify(
                 session_id=session_id, user_id=user_id, chat_id=chat_id,
                 product=product, proposal_text=proposal_text,
-                question=question, missing=missing or (reason,))
+                question=question, missing=missing or (reason,),
+                established=keep)
         if (intent.duration_seconds is not None
                 and intent.duration_seconds < spec.min_duration_seconds):
             # build_intent still knows Telegram's absolute 30 s floor, while
@@ -345,7 +452,7 @@ class ShopModerationIntake:
                 session_id=session_id, user_id=user_id, chat_id=chat_id,
                 product=product, proposal_text=proposal_text,
                 question=duration_bounds_text(spec, "duration_too_short"),
-                missing=("duration",))
+                missing=("duration",), established=keep)
         needs_restrict, needs_delete = moderation.capability_needs(
             intent.capability)
         facts = await moderation.verify_target(
@@ -421,14 +528,19 @@ class ShopModerationIntake:
 
     async def _clarify(self, *, session_id: str, user_id: int, chat_id: int,
                        product: ProductKey, proposal_text: str,
-                       question: str, missing: tuple[str, ...]
+                       question: str, missing: tuple[str, ...],
+                       established: moderation.ReplyTarget | None = None
                        ) -> IntakeOutcome:
         now = self._now()
+        stored_intent = ({"addressee": established.as_mapping()}
+                         if established is not None
+                         and (established.user_id is not None
+                              or established.message_id is not None) else {})
         session = votes.CheckoutSession(
             session_id=session_id, user_id=int(user_id),
             chat_id=int(chat_id), product_key=product.value,
             state=votes.SESSION_COLLECTING,
-            proposal_text=proposal_text,
+            proposal_text=proposal_text, intent=stored_intent,
             missing=tuple(str(item) for item in missing),
             question=question, expires_at=now + self._policy().session_ttl_seconds,
             created_at=now, updated_at=now)
@@ -438,7 +550,7 @@ class ShopModerationIntake:
             self._store.update_session(
                 session_id, state=votes.SESSION_COLLECTING,
                 proposal_text=proposal_text, question=question,
-                missing=missing,
+                missing=missing, intent=stored_intent,
                 expires_at=now + self._policy().session_ttl_seconds)
         return IntakeOutcome(STATUS_CLARIFICATION, session_id=session_id,
                              question=question, missing=missing,
@@ -572,6 +684,14 @@ class ShopModerationIntake:
         now = self._now()
         stored_intent = dict(intent.as_intent()) if intent is not None else {}
         stored_intent["params"] = params
+        if intent is not None and (intent.target_user_id is not None
+                                   or intent.target_message_id is not None):
+            stored_intent["addressee"] = moderation.ReplyTarget(
+                user_id=intent.target_user_id,
+                username=intent.target_username,
+                name=intent.target_label,
+                message_id=intent.target_message_id,
+            ).as_mapping()
         if self._store.session(session_id) is None:
             self._store.create_session(votes.CheckoutSession(
                 session_id=session_id, user_id=int(user_id),
@@ -678,6 +798,30 @@ class ShopModerationIntake:
                 text=_UNAVAILABLE_TEXT.get(reason,
                                            "Услуга временно недоступна."),
                 reason=reason)
+        if product is ProductKey.MODERATION:
+            # The target was verified at preview; verify again right before
+            # payment so a member who left or changed rights cannot be hit.
+            try:
+                frozen = moderation.validate_frozen_intent(stored)
+            except moderation.IntentError:
+                return IntakeOutcome(
+                    STATUS_ERROR, session_id=session_id,
+                    text="Предложение повреждено. Опишите действие заново.")
+            needs_restrict, needs_delete = moderation.capability_needs(
+                frozen.capability)
+            facts = await moderation.verify_target(
+                getattr(self._service, "bot", None) or _NullBot(),
+                chat_id=int(chat_id), user_id=frozen.target_user_id,
+                needs_restrict=needs_restrict, needs_delete=needs_delete,
+                buyer_user_id=int(user_id))
+            if not facts.ok:
+                return IntakeOutcome(
+                    STATUS_CLARIFICATION, session_id=session_id,
+                    text=_REASON_TEXT.get(facts.reason,
+                                          "Не удалось подтвердить участника."),
+                    question=_REASON_TEXT.get(
+                        facts.reason, "Не удалось подтвердить участника."),
+                    missing=(facts.reason,))
         preview_price = (session.preview or {}).get("price_xtr")
         if preview_price is not None and int(offer.price_xtr or 0) != int(
                 preview_price):

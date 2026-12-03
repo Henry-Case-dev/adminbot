@@ -416,7 +416,9 @@ FACTORY_REVISION_LABELS: dict[str, str] = {
     # типизированный needs для недостающего параметра, $ref на любой
     # предыдущий шаг (message_ids).
     "shop.task_plan": "shop-task-plan-05",
-    "shop.moderation.intent": "shop-moderation-intent-01",
+    # ADDRESSEE-RESOLUTION-01 (2026-12-04): реестр участников и точное
+    # разрешение адресата вместо reply-only.
+    "shop.moderation.intent": "shop-moderation-intent-02",
     # SHOP-NATURAL-PURCHASE-01: semantic detection of a purchase intent in
     # ordinary dialogue (no price/order authority).
     "shop.natural_purchase.intent": "shop-natural-purchase-intent-01",
@@ -606,8 +608,10 @@ FACTORY_REVISION_SEALS: dict[str, tuple[str, str]] = {
     # SHOP-EXEC (2.58.297): shop task-plan compiler instruction.
     # SHOP-REPLAN-RECOVERY-01: addressee ref seam + typed needs + any prior
     # step result (message_ids) → label/seal bumped together.
+    # ADDRESSEE-RESOLUTION-01: roster refs / explicit target fields in the
+    # moderation intent → its own label/seal pair.
     "shop.task_plan": ("shop-task-plan-05", "02654a5d4149"),
-    "shop.moderation.intent": ("shop-moderation-intent-01", "2867769c038b"),
+    "shop.moderation.intent": ("shop-moderation-intent-02", "183dbd4b7540"),
     "shop.natural_purchase.intent": ("shop-natural-purchase-intent-01",
                                      "73485d58f344"),
 }
@@ -3162,11 +3166,16 @@ def factory_set_fingerprint() -> str:
 #: PROD-AGENTIC-DELIVERY-01 (2.58.302 live P1/P3): explicit separate-message
 #: delivery and the server-clock ``clock.local``/``clock.utc`` refs were added
 #: to ``shop.task_plan`` (never web-search time, never a model-chosen zone) ->
-#: set pin recomputed; was ``7a7ba6baf76c``, now ``e55b2833e4bf``.
+#: set pin recomputed; was ``7a7ba6baf76c``, then ``e55b2833e4bf``.
 #: SHOP-REPLAN-RECOVERY-01 (2026-12-04): ``shop.task_plan`` teaches the shared
 #: addressee-ref seam, the typed ``needs`` clarification and ``$ref`` to any
 #: earlier step (incl. ``message_ids``) -> ``3dd4884aa1f9``.
-FACTORY_SET_SHA256_12 = "3dd4884aa1f9"
+#: ADDRESSEE-RESOLUTION-01 changes the ``shop.moderation.intent`` text
+#: (roster refs / explicit target fields) -> ``869f70e2396d``.
+#: 2.58.307 assembly merges both prompt revisions; the set pin and both
+#: seals below are recomputed on the merged registry (no hand-edited hash):
+#: ``factory_set_fingerprint()`` -> ``64dfc3d57bb9``.
+FACTORY_SET_SHA256_12 = "64dfc3d57bb9"
 
 
 

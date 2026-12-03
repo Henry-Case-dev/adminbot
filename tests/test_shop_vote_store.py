@@ -254,3 +254,23 @@ async def test_v55_without_v54_directives_fails_closed(tmp_path):
             step.version for step in DatabaseService.migration_steps())
     finally:
         await ok.close()
+
+def test_moderation_rule_cadence_at_sqlite_limit_roundtrips(tmp_path):
+    # SQLite INTEGER is signed 64-bit; the accepted maximum must persist and
+    # read back exactly, so the pre-payment bound matches the storage reality.
+    path = str(tmp_path / "rules.db")
+    conn = sqlite3.connect(path)
+    shop_votes.ensure_schema(conn)
+    conn.close()
+    store = shop_votes.ShopVoteStore(path)
+    try:
+        limit = 2 ** 63 - 1
+        rule = shop_votes.ModerationRule(
+            rule_id="r-max", vote_id="v-max", order_id="o-max",
+            grant_id="g-max", chat_id=CHAT, target_user_id=5005,
+            cadence=limit, state=shop_votes.RULE_ACTIVE,
+            activated_at=1, expires_at=2)
+        assert store.create_rule(rule) is True
+        assert store.rule("r-max").cadence == limit
+    finally:
+        store.close()
