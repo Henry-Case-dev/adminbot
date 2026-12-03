@@ -1454,7 +1454,8 @@ async def on_startup():
                 lifecycle=_shop_vote_lifecycle))
         _setup_shop_votes(
             intake=_ShopIntake(store=_shop_vote_store,
-                               service=_shop_service, llm=_llm_client),
+                               service=_shop_service, llm=_llm_client,
+                               db=db, aliases=aliases),
             lifecycle=_shop_vote_lifecycle)
         _shop_vote_worker = _ShopVoteWorker(_shop_vote_lifecycle)
         _shop_vote_worker.start()

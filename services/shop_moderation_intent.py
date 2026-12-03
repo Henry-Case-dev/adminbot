@@ -9,11 +9,13 @@
    или списка ключевых слов здесь нет. Набор возможностей — это
    ``MODERATION_CAPABILITIES``: добавление нового инструмента расширяет выбор
    модели, а не словарь.
-2. **Идентичность и права — только сервер.** Модель может назвать цель словами,
-   но не является источником ``user_id``/``message_id``. Цель берётся из
-   реального Telegram-объекта (reply на сообщение участника), проверяется
-   членство, защита (бот/владелец/администратор/сам покупатель) и фактические
-   права бота.
+2. **Идентичность и права — только сервер.** Модель может назвать цель словами
+   и выбрать ``ref`` из реального списка кандидатов; она не является
+   источником ``user_id``/``message_id``. Кандидаты собираются из reply,
+   истории участников, Telegram username, display name, алиасов чата и
+   проверенных ссылок на сообщения (``services.addressee_resolution``), а
+   затем проверяются членство, защита (бот/владелец/администратор/сам
+   покупатель) и фактические права бота.
 3. **Исполнение одобренной возможности.** ``execute_capability`` выполняет
    ровно утверждённое действие узким Telegram-вызовом и возвращает честный
    исход; длительное правило удаления новых сообщений создаётся durable-строкой
@@ -27,9 +29,10 @@ from __future__ import annotations
 import json
 import logging
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Mapping, Sequence
 
+from services import addressee_resolution as addressees
 from services import shop_votes as votes
 
 logger = logging.getLogger(__name__)
@@ -95,8 +98,9 @@ MODERATION_CAPABILITIES: dict[str, ModerationCapability] = {
     CAP_DELETE_MESSAGE: ModerationCapability(
         key=CAP_DELETE_MESSAGE,
         title="Удалить одно сообщение",
-        description=("Удалить конкретное сообщение, на которое отвечает "
-                     "покупатель. Требует reply на это сообщение."),
+        description=("Удалить конкретное сообщение. Нужна ссылка на него: "
+                     "reply на сообщение или ссылка t.me на сообщение этого "
+                     "чата."),
         needs_target_user=False,
         needs_reply_message=True,
     ),
@@ -110,14 +114,6 @@ MODERATION_CAPABILITIES: dict[str, ModerationCapability] = {
         allows_cadence=True,
     ),
 }
-
-#: Плейсхолдеры, которыми пользуются люди, указывая на автора reply.
-_DEICTIC_TARGETS = frozenset({
-    "это", "этот", "эта", "этого", "этой", "его", "её", "ее", "ему", "ей",
-    "этим", "этом", "тут", "здесь", "вот", "этот человек", "этот участник",
-    "выше", "наверху",
-})
-
 
 class IntentError(ValueError):
     """Намерение не может быть построено; ``reason_code`` — машинный код."""
@@ -181,10 +177,20 @@ _SYSTEM_PROMPT = (
     "Ты разбираешь просьбу о модерации чата. Верни СТРОГО один JSON-объект "
     "без пояснений и без markdown. Поля: capability (одна из перечисленных "
     "возможностей), duration_seconds (целое число секунд или null), cadence "
-    "(целое N>=1 или null), target_mention (слова, которыми пользователь "
-    "назвал участника, или null), reason (короткая причина по правилам чата "
-    "или null), needs_clarification (true/false), question (один короткий "
-    "вопрос, если не хватает обязательного параметра, иначе null). "
+    "(целое N>=1 или null), target_ref (ref одного кандидата из списка в "
+    "контексте: reply, pN или mN; или null), target_username (точный "
+    "@username из текста без @ или null), target_mention (слова, которыми "
+    "пользователь назвал участника, или null), reason (короткая причина по "
+    "правилам чата или null), needs_clarification (true/false), question "
+    "(один короткий вопрос, если не хватает обязательного параметра, иначе "
+    "null). "
+    "Кто именно имеется в виду, определяй по всему контексту и списку "
+    "кандидатов: ответ на сообщение, @username, имя, имя в чате, алиас или "
+    "упомянутый ранее участник. Если пользователь ответил на сообщение "
+    "участника и имеет в виду его — target_ref=\"reply\". Если он явно "
+    "назвал другого — выбери ref этого кандидата: явное имя важнее reply. "
+    "Если подходящих кандидатов несколько или нужного нет в списке — "
+    "needs_clarification=true и один короткий вопрос; не выдумывай ref. "
     "Не придумывай capability, не придумывай идентификаторы, не добавляй "
     "полей. Если просьба не про модерацию — needs_clarification=true и "
     "question с просьбой уточнить. Срок понимай буквально: «день»=86400, "
@@ -198,7 +204,8 @@ def _catalogue_text() -> str:
 
 
 def _context_block(*, chat_title: str, reply_author: Mapping | None,
-                   buyer_is_reply_author: bool) -> str:
+                   buyer_is_reply_author: bool,
+                   candidates_block: str = "") -> str:
     lines = [f"Чат: {chat_title or 'без названия'}."]
     if reply_author:
         lines.append(
@@ -209,6 +216,8 @@ def _context_block(*, chat_title: str, reply_author: Mapping | None,
             f"это сам покупатель={buyer_is_reply_author}.")
     else:
         lines.append("Пользователь НЕ ответил на сообщение участника.")
+    if candidates_block:
+        lines.append(candidates_block)
     lines.append("Доступные возможности: " + _catalogue_text())
     return "\n".join(lines)
 
@@ -249,6 +258,8 @@ class ParsedIntent:
     capability: str = ""
     duration_seconds: int | None = None
     cadence: int | None = None
+    target_ref: str = ""
+    target_username: str = ""
     target_mention: str = ""
     reason: str = ""
     needs_clarification: bool = False
@@ -265,10 +276,15 @@ def parse_llm_intent(raw: str) -> ParsedIntent:
     question = _clean_text(data.get("question"), 300)
     if needs and not capability and not question:
         raise IntentError("parse_invalid")
+    username = _clean_text(data.get("target_username"), 64).lstrip("@")
+    if username and not addressees.USERNAME_RE.match(username):
+        username = ""
     return ParsedIntent(
         capability=capability,
         duration_seconds=_positive_int(data.get("duration_seconds")),
         cadence=_positive_int(data.get("cadence")),
+        target_ref=_clean_text(data.get("target_ref"), 32),
+        target_username=username,
         target_mention=_clean_text(data.get("target_mention"), 128),
         reason=_clean_text(data.get("reason"), 200),
         needs_clarification=needs,
@@ -276,9 +292,41 @@ def parse_llm_intent(raw: str) -> ParsedIntent:
     )
 
 
+async def _materialize_target(parsed: ParsedIntent, *, roster,
+                              lookup_member=None) -> ParsedIntent:
+    """Map an explicit @username to a verified roster ref when possible.
+
+    The model may name a username that is not in the prompt roster (usernames
+    are not stored in the DB).  Resolve it against live members and keep it as
+    a structured explicit name otherwise; ``resolve_target`` will ask instead
+    of guessing.
+    """
+    if roster is None:
+        return parsed
+    username = str(parsed.target_username or "").strip().lstrip("@")
+    ref = str(parsed.target_ref or "").strip()
+    if not username and ref.startswith("@"):
+        username = ref[1:]
+    if (not username and ref and ref != "reply"
+            and roster.get(ref) is None
+            and addressees.USERNAME_RE.match(ref)):
+        # Tolerate the model putting a bare @username into target_ref.
+        username = ref
+    if not username:
+        return parsed
+    candidate, ambiguous = await addressees.resolve_username(
+        username, roster=roster, lookup_member=lookup_member)
+    if candidate is not None:
+        return replace(parsed, target_ref=candidate.ref, target_username="")
+    if ambiguous:
+        return replace(parsed, target_ref="", target_username=username)
+    return replace(parsed, target_ref="", target_username=username)
+
+
 async def parse_intent(llm, text: str, *, chat_title: str = "",
                        reply_author: Mapping | None = None,
-                       buyer_is_reply_author: bool = False) -> ParsedIntent:
+                       buyer_is_reply_author: bool = False,
+                       roster=None, lookup_member=None) -> ParsedIntent:
     """LLM-разбор свободного текста. Сбой модели — ``llm_unavailable``."""
     body = str(text or "").strip()
     if not body:
@@ -288,8 +336,11 @@ async def parse_intent(llm, text: str, *, chat_title: str = "",
     messages = [
         {"role": "system", "content": _SYSTEM_PROMPT},
         {"role": "user", "content":
-            _context_block(chat_title=chat_title, reply_author=reply_author,
-                           buyer_is_reply_author=buyer_is_reply_author)
+            _context_block(
+                chat_title=chat_title, reply_author=reply_author,
+                buyer_is_reply_author=buyer_is_reply_author,
+                candidates_block=(roster.prompt_block()
+                                  if roster is not None else ""))
             + "\nПросьба пользователя: " + body},
     ]
     try:
@@ -299,68 +350,214 @@ async def parse_intent(llm, text: str, *, chat_title: str = "",
     except Exception:      # noqa: BLE001 — модель недоступна = честный отказ
         logger.warning("[shop-moderation] intent LLM failed", exc_info=True)
         raise IntentError("llm_unavailable")
-    return parse_llm_intent(raw)
+    return await _materialize_target(
+        parse_llm_intent(raw), roster=roster, lookup_member=lookup_member)
 
 
 # ── target resolution ──────────────────────────────────────────────────────
 @dataclass(frozen=True)
 class ReplyTarget:
-    """Реальный Telegram-объект reply, единственный источник identity."""
+    """A real Telegram target resolved from chat data.
+
+    ``ref`` names the roster handle the model chose; ``source`` records the
+    real source ("ответ", "история", "алиас", "ссылка").  ``user_id`` and
+    ``message_id`` always come from Telegram/DB data, never from model text.
+    """
 
     user_id: int | None = None
     username: str = ""
     name: str = ""
     message_id: int | None = None
     is_bot: bool = False
+    ref: str = ""
+    source: str = ""
+
+    def as_mapping(self) -> dict:
+        return {
+            "user_id": self.user_id, "username": self.username,
+            "name": self.name, "message_id": self.message_id,
+            "is_bot": bool(self.is_bot), "ref": self.ref,
+            "source": self.source,
+        }
+
+    @classmethod
+    def from_mapping(cls, data: Mapping | None) -> "ReplyTarget | None":
+        if not isinstance(data, Mapping):
+            return None
+        user_id = data.get("user_id")
+        message_id = data.get("message_id")
+        try:
+            user_id = int(user_id) if user_id is not None else None
+        except (TypeError, ValueError):
+            user_id = None
+        try:
+            message_id = int(message_id) if message_id is not None else None
+        except (TypeError, ValueError):
+            message_id = None
+        if user_id is None and message_id is None:
+            return None
+        return cls(
+            user_id=user_id, username=str(data.get("username") or ""),
+            name=str(data.get("name") or ""), message_id=message_id,
+            is_bot=bool(data.get("is_bot", False)),
+            ref=str(data.get("ref") or ""), source=str(data.get("source") or ""))
 
 
-def _mention_matches_reply(mention: str, reply: ReplyTarget) -> bool:
-    token = str(mention or "").strip().lower().lstrip("@")
-    if not token or token in _DEICTIC_TARGETS:
-        return True
-    candidates = {
-        str(reply.username or "").strip().lower(),
-        str(reply.name or "").strip().lower(),
-        str(reply.name or "").strip().split(" ")[0].lower(),
-    }
-    candidates.discard("")
-    if token in candidates:
-        return True
-    # «Лёху» → «Лёха»: сравниваем усечённые основы, не угадывая по созвучию.
-    for candidate in candidates:
-        if len(token) >= 3 and (candidate.startswith(token[:3])
-                                or token.startswith(candidate[:3])):
-            return True
-    return False
+def _target_from_candidate(candidate: addressees.AddresseeCandidate) -> ReplyTarget:
+    return ReplyTarget(
+        user_id=candidate.user_id, username=candidate.username,
+        name=candidate.name, message_id=candidate.message_id,
+        is_bot=candidate.is_bot, ref=candidate.ref,
+        source=(candidate.sources[0] if candidate.sources else ""))
+
+
+def _target_from_reply(reply: ReplyTarget) -> ReplyTarget:
+    return ReplyTarget(
+        user_id=reply.user_id, username=reply.username, name=reply.name,
+        message_id=reply.message_id, is_bot=reply.is_bot,
+        ref=reply.ref or "reply", source=reply.source or "ответ")
+
+
+def _same_target(left: ReplyTarget, right: ReplyTarget) -> bool:
+    return (left.user_id, left.message_id) == (right.user_id, right.message_id)
+
+
+def _dedupe_targets(items: Sequence[ReplyTarget], *, needs_user: bool,
+                    needs_message: bool) -> list[ReplyTarget]:
+    """Collapse duplicates by the identity the requested capability uses."""
+    merged: dict[tuple, ReplyTarget] = {}
+    for item in items:
+        if needs_user and item.user_id is None:
+            continue
+        if needs_message and not needs_user and item.message_id is None:
+            continue
+        if needs_user:
+            key: tuple = ("u", item.user_id)
+        elif needs_message:
+            key = ("m", item.message_id)
+        else:
+            key = ("u", item.user_id, "m", item.message_id)
+        existing = merged.get(key)
+        if existing is None:
+            merged[key] = item
+            continue
+        # Same identity from two sources: keep one row but do not lose the
+        # message reference when the same participant is also a link target.
+        merged[key] = ReplyTarget(
+            user_id=existing.user_id or item.user_id,
+            username=existing.username or item.username,
+            name=existing.name or item.name,
+            message_id=existing.message_id or item.message_id,
+            is_bot=existing.is_bot or item.is_bot,
+            ref=existing.ref or item.ref,
+            source=existing.source or item.source)
+    return list(merged.values())
+
+
+def _explicit_target(parsed: ParsedIntent, *, roster, reply: ReplyTarget | None,
+                     needs_user: bool = False, needs_message: bool = False
+                     ) -> tuple[ReplyTarget | None, str]:
+    """Resolve the model's structured/explicit target without guessing.
+
+    ``target_ref`` is a roster handle chosen by the model.  ``target_username``
+    and ``target_mention`` are exact identity keys.  A resolvable explicit name
+    wins over a reply reference; conflicting explicit candidates are clarified.
+    """
+    ref = str(parsed.target_ref or "").strip()
+    username = str(parsed.target_username or "").strip().lstrip("@")
+    mention = str(parsed.target_mention or "").strip()
+
+    ref_target: ReplyTarget | None = None
+    if ref:
+        if ref == "reply" and reply is not None:
+            ref_target = _target_from_reply(reply)
+        elif roster is not None:
+            candidate = roster.get(ref)
+            if candidate is not None:
+                ref_target = _target_from_candidate(candidate)
+            elif ref.startswith("@"):
+                username = username or ref[1:]
+            elif ref != "reply" and addressees.USERNAME_RE.match(ref):
+                username = username or ref
+
+    named: list[ReplyTarget] = []
+    for value, matcher in ((username, "username"), (mention, "exact")):
+        if not value:
+            continue
+        if roster is not None:
+            matches = (roster.find_username(value) if matcher == "username"
+                       else roster.find_exact(value))
+            named.extend(_target_from_candidate(item) for item in matches)
+        elif reply is not None:
+            keys = {str(reply.username or "").lstrip("@").casefold()}
+            if matcher == "exact":
+                keys.add(str(reply.name or "").casefold())
+            if value.casefold() in keys:
+                named.append(_target_from_reply(reply))
+
+    unique_named = _dedupe_targets(
+        named, needs_user=needs_user, needs_message=needs_message)
+    if len(unique_named) > 1:
+        return None, "target_ambiguous"
+    named_target = unique_named[0] if unique_named else None
+
+    if ref_target is not None:
+        if named_target is not None and not _same_target(named_target, ref_target):
+            # Explicit name (username/display name) wins over a reply ref.
+            return named_target, ""
+        return ref_target, ""
+    if named_target is not None:
+        return named_target, ""
+    if username or mention:
+        # A name was given but does not identify a real candidate.
+        return None, "target_unresolved"
+    return None, ""
 
 
 def resolve_target(parsed: ParsedIntent, *, reply: ReplyTarget | None,
-                   buyer_user_id: int) -> tuple[ReplyTarget, str]:
-    """Вернуть цель из reply или причину уточнения.
+                   buyer_user_id: int, roster=None,
+                   established: ReplyTarget | None = None
+                   ) -> tuple[ReplyTarget, str]:
+    """Resolve the real target from roster/reply/established, or ask.
 
-    Идентичность никогда не выводится из текста: если покупатель не ответил
-    на сообщение участника (или назвал другого человека), сервер просит reply,
-    а не угадывает по имени.
+    No source is mandatory: a reply, an explicit @username, a display name, a
+    chat alias, a previously known participant or a verified message link can
+    identify the target.  Without a usable reference the server asks instead
+    of guessing.
     """
     capability = MODERATION_CAPABILITIES.get(parsed.capability)
-    if capability is not None and capability.needs_reply_message:
-        if reply is None or reply.message_id is None:
-            return ReplyTarget(), "reply_required"
+    needs_user = bool(capability is not None and capability.needs_target_user)
+    needs_message = bool(capability is not None
+                         and capability.needs_reply_message)
+    explicit, reason = _explicit_target(
+        parsed, roster=roster, reply=reply,
+        needs_user=needs_user, needs_message=needs_message)
+    if reason:
+        return ReplyTarget(), reason
+    if explicit is not None:
+        target = explicit
+    elif reply is not None and not (reply.is_bot and established is not None):
+        target = _target_from_reply(reply)
+    elif established is not None:
+        target = established
+    elif reply is not None:
+        target = _target_from_reply(reply)
+    else:
+        target = ReplyTarget()
+
     if capability is not None and capability.needs_target_user:
-        if reply is None or reply.user_id is None:
+        if target.user_id is None:
             return ReplyTarget(), "target_required"
-        if reply.is_bot:
+        if target.is_bot:
             return ReplyTarget(), "target_protected"
-        if int(reply.user_id) == int(buyer_user_id):
+        if int(target.user_id) == int(buyer_user_id):
             return ReplyTarget(), "target_self"
-        if not _mention_matches_reply(parsed.target_mention, reply):
-            return ReplyTarget(), "target_mismatch"
     if capability is not None and capability.needs_reply_message:
-        if reply is None or reply.message_id is None:
-            return ReplyTarget(), "reply_required"
-        if reply.is_bot:
+        if target.message_id is None:
+            return ReplyTarget(), "message_required"
+        if target.is_bot:
             return ReplyTarget(), "target_protected"
-    return reply or ReplyTarget(), ""
+    return target, ""
 
 
 def capability_duration(parsed: ParsedIntent, *, fallback_seconds: int | None,
@@ -382,7 +579,9 @@ def capability_duration(parsed: ParsedIntent, *, fallback_seconds: int | None,
 
 def build_intent(parsed: ParsedIntent, *, reply: ReplyTarget | None,
                  buyer_user_id: int, fallback_seconds: int | None,
-                 max_seconds: int, proposal_text: str) -> tuple[
+                 max_seconds: int, proposal_text: str, roster=None,
+                 established: ReplyTarget | None = None,
+                 target: ReplyTarget | None = None) -> tuple[
                      IntentDraft | None, str, tuple[str, ...]]:
     """Серверная сборка намерения: (intent, reason, missing)."""
     if not parsed.capability:
@@ -390,9 +589,13 @@ def build_intent(parsed: ParsedIntent, *, reply: ReplyTarget | None,
         return None, "capability_required", missing
     capability = MODERATION_CAPABILITIES[parsed.capability]
     missing: list[str] = []
-    target, target_reason = resolve_target(
-        parsed, reply=reply, buyer_user_id=buyer_user_id)
-    if target_reason in ("target_required", "reply_required"):
+    if target is None:
+        target, target_reason = resolve_target(
+            parsed, reply=reply, buyer_user_id=buyer_user_id, roster=roster,
+            established=established)
+    else:
+        target_reason = ""
+    if target_reason in ("target_required", "message_required"):
         missing.append("target")
     elif target_reason:
         return None, target_reason, ()
@@ -404,8 +607,12 @@ def build_intent(parsed: ParsedIntent, *, reply: ReplyTarget | None,
         return None, duration_reason, ()
     cadence = 1
     if capability.allows_cadence:
-        cadence = int(parsed.cadence or 1)
-        if cadence < 1 or cadence > 1000:
+        raw_cadence = parsed.cadence
+        cadence = 1 if raw_cadence is None else int(raw_cadence)
+        # Cadence is a positive step counter, not a quota: every N-th message
+        # is a valid request for any N >= 1 (the stored rule only does modulo
+        # arithmetic).  No arbitrary upper bound is imposed.
+        if cadence < 1:
             return None, "cadence_invalid", ()
     message_id = target.message_id if capability.needs_reply_message else None
     if capability.needs_reply_message and message_id is None:
@@ -675,6 +882,9 @@ async def verify_target(bot, *, chat_id: int, user_id: int | None,
     name = " ".join(filter(None, [
         str(getattr(user, "first_name", "") or ""),
         str(getattr(user, "last_name", "") or "")])).strip()
+    if bool(getattr(user, "is_bot", False)):
+        return TargetFacts(False, "target_protected", status=status,
+                           username=username, name=name, chat_type=chat_type)
     if status in ("creator", "administrator"):
         return TargetFacts(False, "target_protected", status=status,
                            username=username, name=name, chat_type=chat_type)
@@ -942,17 +1152,18 @@ def validate_frozen_intent(intent: Mapping[str, Any]) -> IntentDraft:
     user_id = _opt_int("target_user_id")
     message_id = _opt_int("message_id")
     duration = _opt_int("duration_seconds")
-    cadence = _opt_int("cadence") or 1
+    cadence_raw = _opt_int("cadence")
+    cadence = 1 if cadence_raw is None else cadence_raw
     if spec.needs_target_user and user_id is None:
         raise IntentError("target_required")
     if spec.needs_reply_message and message_id is None:
-        raise IntentError("reply_required")
+        raise IntentError("message_required")
     if spec.needs_duration and (duration is None
                                 or duration < MIN_RESTRICTION_SECONDS):
         raise IntentError("duration_required")
     if duration is not None and duration > MAX_RESTRICTION_SECONDS:
         raise IntentError("duration_too_long")
-    if spec.allows_cadence and not (1 <= cadence <= 1000):
+    if spec.allows_cadence and cadence < 1:
         raise IntentError("cadence_invalid")
     return IntentDraft(
         capability=capability, target_user_id=user_id,

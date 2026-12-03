@@ -413,7 +413,7 @@ FACTORY_REVISION_LABELS: dict[str, str] = {
     # SHOP-EXEC (2.58.297): постоянная системная инструкция планировщика
     # купленного поручения (free text → typed v54 plan).
     "shop.task_plan": "shop-task-plan-04",
-    "shop.moderation.intent": "shop-moderation-intent-01",
+    "shop.moderation.intent": "shop-moderation-intent-02",
     # SHOP-NATURAL-PURCHASE-01: semantic detection of a purchase intent in
     # ordinary dialogue (no price/order authority).
     "shop.natural_purchase.intent": "shop-natural-purchase-intent-01",
@@ -602,7 +602,7 @@ FACTORY_REVISION_SEALS: dict[str, tuple[str, str]] = {
     "direct.tool_finalize": ("tool-finalize-g1", "8edac2662468"),
     # SHOP-EXEC (2.58.297): shop task-plan compiler instruction.
     "shop.task_plan": ("shop-task-plan-04", "fdb020f0d8d8"),
-    "shop.moderation.intent": ("shop-moderation-intent-01", "2867769c038b"),
+    "shop.moderation.intent": ("shop-moderation-intent-02", "183dbd4b7540"),
     "shop.natural_purchase.intent": ("shop-natural-purchase-intent-01",
                                      "73485d58f344"),
 }
@@ -3157,8 +3157,10 @@ def factory_set_fingerprint() -> str:
 #: PROD-AGENTIC-DELIVERY-01 (2.58.302 live P1/P3): explicit separate-message
 #: delivery and the server-clock ``clock.local``/``clock.utc`` refs were added
 #: to ``shop.task_plan`` (never web-search time, never a model-chosen zone) ->
-#: set pin recomputed; was ``7a7ba6baf76c``, now ``e55b2833e4bf``.
-FACTORY_SET_SHA256_12 = "e55b2833e4bf"
+#: set pin recomputed; was ``7a7ba6baf76c``, then ``e55b2833e4bf``.
+#: ADDRESSEE-RESOLUTION-01 changes the ``shop.moderation.intent`` text
+#: (roster refs / explicit target fields) -> ``869f70e2396d``.
+FACTORY_SET_SHA256_12 = "869f70e2396d"
 
 
 

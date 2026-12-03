@@ -251,7 +251,10 @@ prompt-констант нет), а SHOP-AUCTION-01 — `services/shop_auction.p
 (аукционная цена/замены, prompt-констант нет) — итог дерева 368 файлов /
 84 кандидата / 82 закрыто. SHOP-SCHEDULE-CALENDAR-01 добавил
 `services/schedule_calendar.py` (чистая календарная математика, prompt-констант
-нет) — итог дерева 369 файлов / 84 кандидата / 82 закрыто. Базовые 312 файлов /
+нет), а ADDRESSEE-RESOLUTION-01 — `services/addressee_resolution.py` (разбор
+адресата по реальным источникам, prompt-констант нет; изменён только текст
+`shop.moderation.intent`) — итог дерева 370 файлов / 84 кандидата / 82 закрыто.
+Базовые 312 файлов /
 76 кандидатов относились к линии до
 SELF-DIAG-01 и SMART-EXECUTION-RELIABILITY-01; §G добавил один
 зарегистрированный кандидат (`services.tool_loop.TOOL_FINALIZE_PROMPT`, блок

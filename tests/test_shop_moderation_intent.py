@@ -32,12 +32,14 @@ class FakeBot:
     id = 42
 
     def __init__(self, *, chat_type="supergroup", bot_rights=None,
-                 member_status="member", is_member=True):
+                 member_status="member", is_member=True,
+                 member_is_bot=False):
         self.chat_type = chat_type
         self.bot_rights = bot_rights or {"can_restrict_members": True,
                                          "can_delete_messages": True}
         self.member_status = member_status
         self.is_member = is_member
+        self.member_is_bot = member_is_bot
         self.calls = []
 
     async def get_chat(self, chat_id):
@@ -54,7 +56,8 @@ class FakeBot:
         return SimpleNamespace(
             status=self.member_status, is_member=self.is_member,
             user=SimpleNamespace(id=int(user_id), username="target",
-                                 first_name="Лёха", last_name=""))
+                                 first_name="Лёха", last_name="",
+                                 is_bot=self.member_is_bot))
 
     async def restrict_chat_member(self, **kwargs):
         self.calls.append(("restrict", kwargs))
@@ -107,9 +110,11 @@ def _reply(user_id=TARGET, message_id=77, username="target", name="Лёха"):
                           message_id=message_id)
 
 
-def test_build_intent_uses_reply_identity_and_duration():
+def test_build_intent_uses_model_ref_over_inflected_mention():
+    # The model resolved the reply candidate; an inflected mention must not
+    # force the server into name matching.
     parsed = mi.ParsedIntent(capability=mi.CAP_MUTE, duration_seconds=86400,
-                             target_mention="Лёху")
+                             target_ref="reply", target_mention="Лёху")
     intent, reason, missing = mi.build_intent(
         parsed, reply=_reply(), buyer_user_id=BUYER, fallback_seconds=None,
         max_seconds=7 * 86400, proposal_text="заткнуть Лёху на день")
@@ -122,17 +127,24 @@ def test_build_intent_uses_reply_identity_and_duration():
     assert params["chat_id"] if "chat_id" in params else True
 
 
-def test_build_intent_without_reply_requires_reply_not_guess():
+def test_build_intent_without_any_target_asks_and_never_guesses():
     parsed = mi.ParsedIntent(capability=mi.CAP_MUTE, duration_seconds=86400,
                              target_mention="Лёху")
-    intent, reason, missing = mi.build_intent(
+    intent, reason, _ = mi.build_intent(
         parsed, reply=None, buyer_user_id=BUYER, fallback_seconds=None,
         max_seconds=7 * 86400, proposal_text="заткнуть Лёху на день")
+    assert intent is None
+    assert reason == "target_unresolved"
+
+    parsed = mi.ParsedIntent(capability=mi.CAP_MUTE, duration_seconds=86400)
+    intent, reason, missing = mi.build_intent(
+        parsed, reply=None, buyer_user_id=BUYER, fallback_seconds=None,
+        max_seconds=7 * 86400, proposal_text="заткнуть кого-то на день")
     assert intent is None
     assert "target" in missing
 
 
-def test_build_intent_rejects_mismatched_reply_target():
+def test_build_intent_explicit_name_is_not_replaced_by_reply():
     parsed = mi.ParsedIntent(capability=mi.CAP_MUTE, duration_seconds=86400,
                              target_mention="Алину")
     intent, reason, _ = mi.build_intent(
@@ -140,7 +152,7 @@ def test_build_intent_rejects_mismatched_reply_target():
         buyer_user_id=BUYER, fallback_seconds=None, max_seconds=7 * 86400,
         proposal_text="заткнуть Алину")
     assert intent is None
-    assert reason == "target_mismatch"
+    assert reason == "target_unresolved"
 
 
 def test_build_intent_never_targets_self_or_bot():
@@ -228,6 +240,13 @@ async def test_verify_target_checks_rights_membership_and_protection():
         needs_restrict=True, needs_delete=False, buyer_user_id=BUYER)
     assert not group.ok and group.reason == "chat_not_supergroup"
 
+    # A name-resolved bot member is protected even without administrator
+    # status (roster candidates do not carry an is_bot flag).
+    bot_member = await mi.verify_target(
+        FakeBot(member_is_bot=True), chat_id=CHAT, user_id=TARGET,
+        needs_restrict=True, needs_delete=False, buyer_user_id=BUYER)
+    assert not bot_member.ok and bot_member.reason == "target_protected"
+
 
 # ── execution ─────────────────────────────────────────────────────────────
 @pytest.mark.asyncio
@@ -290,3 +309,34 @@ def test_validate_frozen_intent_rejects_widened_scope():
         "capability": mi.CAP_MUTE, "target_user_id": TARGET,
         "duration_seconds": 3600})
     assert ok.target_user_id == TARGET
+
+
+# ── cadence boundary (no arbitrary upper bound) ───────────────────────────
+def _delete_new(cadence):
+    return mi.ParsedIntent(capability=mi.CAP_DELETE_NEW,
+                           duration_seconds=3600, cadence=cadence)
+
+
+def test_cadence_accepts_every_positive_step():
+    for cadence in (1, 2, 999, 1000, 1001, 5000, 1_000_000):
+        intent, reason, _ = mi.build_intent(
+            _delete_new(cadence), reply=_reply(), buyer_user_id=BUYER,
+            fallback_seconds=None, max_seconds=7 * 86400,
+            proposal_text=f"удаляй каждое {cadence}-е сообщение")
+        assert reason == "", (cadence, reason)
+        assert intent.cadence == cadence
+        frozen = mi.validate_frozen_intent(intent.as_params())
+        assert frozen.cadence == cadence
+
+
+def test_cadence_rejects_non_positive_step():
+    for cadence in (0, -1):
+        intent, reason, _ = mi.build_intent(
+            _delete_new(cadence), reply=_reply(), buyer_user_id=BUYER,
+            fallback_seconds=None, max_seconds=7 * 86400,
+            proposal_text="удаляй сообщения")
+        assert intent is None and reason == "cadence_invalid"
+    with pytest.raises(mi.IntentError):
+        mi.validate_frozen_intent({
+            "capability": mi.CAP_DELETE_NEW, "target_user_id": TARGET,
+            "duration_seconds": 3600, "cadence": 0})

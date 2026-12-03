@@ -1,0 +1,451 @@
+"""Shared addressee resolution for chat actions.
+
+The language model decides *who* the user means; this module owns execution:
+which real Telegram user/message is that, and does the reference belong to the
+target chat.
+
+Candidates are built only from existing sources:
+
+* the message the user replied to;
+* recent chat participants (``smart_messages`` aggregate, the same source as
+  the Direct ``UserResolutionMap``);
+* configured aliases (``services.summary_aliases.AliasResolver``);
+* an explicit ``@username`` from the current text, verified against live chat
+  members (Telegram usernames are not stored in the chat DB);
+* verified Telegram message links (``t.me/c/<peer>/<id>`` or a public group
+  link whose username matches the chat) resolved through the chat-scoped
+  ``smart_messages`` record.
+
+Nothing here guesses a person by name similarity: exact identity keys
+(username, display name, alias) are compared case-insensitively, and the model
+receives stable ``ref`` handles to choose from.  A model-invented id is never
+accepted: the model returns a ref, and the ref must exist in the roster built
+from real chat data.  Membership/protection/rights are still checked by
+``shop_moderation_intent.verify_target``.
+"""
+from __future__ import annotations
+
+import logging
+import re
+import time
+from dataclasses import dataclass, field
+from typing import Any, Awaitable, Callable, Mapping
+
+logger = logging.getLogger(__name__)
+
+#: Telegram username syntax (formal protocol token, not a semantic hint).
+USERNAME_RE = re.compile(r"^[A-Za-z0-9_]{4,32}$")
+
+#: Telegram message links: private-supergroup ``/c/<peer>/<id>`` or
+#: public ``/<username>/<id>``.  Forum/topic links carry an extra topic id
+#: (``.../<topic>/<id>``); the final number is always the message id.
+MESSAGE_LINK_RE = re.compile(
+    r"(?:https?://)?t\.me/"
+    r"(?:(?:c/(?P<peer>\d+))|(?P<public>[A-Za-z0-9_]{4,64}))/"
+    r"(?:(?P<topic>\d+)/)?(?P<message_id>\d+)",
+    re.IGNORECASE,
+)
+
+_SUPERGROUP_PREFIX = 1_000_000_000_000
+
+
+def _as_int(value: Any) -> int | None:
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        return None
+    return number or None
+
+
+def _text(value: Any) -> str:
+    return " ".join(str(value or "").split())
+
+
+def _row_get(row: Any, key: str) -> Any:
+    try:
+        return row[key]
+    except (KeyError, IndexError, TypeError):
+        return getattr(row, key, None)
+
+
+@dataclass(frozen=True)
+class AddresseeCandidate:
+    """One resolvable target from real chat data."""
+
+    ref: str
+    user_id: int | None = None
+    message_id: int | None = None
+    name: str = ""
+    username: str = ""
+    is_bot: bool = False
+    aliases: tuple[str, ...] = ()
+    sources: tuple[str, ...] = ()
+
+    @property
+    def label(self) -> str:
+        if self.username:
+            return "@" + self.username
+        if self.name:
+            return self.name
+        if self.user_id is not None:
+            return f"участник #{int(self.user_id)}"
+        if self.message_id is not None:
+            return f"сообщение #{int(self.message_id)}"
+        return self.ref
+
+
+@dataclass(frozen=True)
+class AddresseeRoster:
+    """Immutable candidate set for one chat/request."""
+
+    candidates: tuple[AddresseeCandidate, ...] = ()
+    _by_ref: Mapping[str, AddresseeCandidate] = field(
+        default_factory=dict, repr=False, compare=False)
+
+    def __post_init__(self) -> None:
+        by_ref = {item.ref: item for item in self.candidates}
+        object.__setattr__(self, "_by_ref", by_ref)
+
+    @property
+    def by_ref(self) -> Mapping[str, AddresseeCandidate]:
+        return self._by_ref
+
+    def get(self, ref: str) -> AddresseeCandidate | None:
+        return self._by_ref.get(str(ref or "").strip())
+
+    def persons(self) -> tuple[AddresseeCandidate, ...]:
+        return tuple(item for item in self.candidates
+                     if item.user_id is not None)
+
+    def find_username(self, username: str) -> tuple[AddresseeCandidate, ...]:
+        token = _text(username).lstrip("@").casefold()
+        if not token:
+            return ()
+        return tuple(item for item in self.candidates
+                     if item.username and item.username.casefold() == token)
+
+    def find_exact(self, value: str) -> tuple[AddresseeCandidate, ...]:
+        """Exact identity-key match (username/display name/alias).
+
+        Deterministic lookup of real member attributes, not similarity: an
+        inflected or partial form does not match.  The model chooses a ref for
+        those cases.
+        """
+        token = _text(value).lstrip("@").casefold()
+        if not token:
+            return ()
+        found: list[AddresseeCandidate] = []
+        for item in self.candidates:
+            keys = {item.username.casefold()} if item.username else set()
+            if item.name:
+                keys.add(item.name.casefold())
+            keys.update(alias.casefold() for alias in item.aliases)
+            if token in keys:
+                found.append(item)
+        return tuple(found)
+
+    def prompt_block(self) -> str:
+        if not self.candidates:
+            return ("В этом чате не удалось собрать известных участников. "
+                    "Если пользователь назвал человека, верни его точный "
+                    "@username в target_username; иначе needs_clarification.")
+        lines = ["Кандидаты в этом чате (ref — значение для target_ref):"]
+        for item in self.candidates:
+            bits = [item.label]
+            if item.aliases:
+                bits.append("алиас: " + ", ".join(item.aliases))
+            if item.message_id is not None and item.ref.startswith("m"):
+                bits.append(f"сообщение #{int(item.message_id)}")
+            if item.sources:
+                bits.append("источник: " + ", ".join(item.sources))
+            lines.append(f"- {item.ref}: " + "; ".join(bits))
+        return "\n".join(lines)
+
+
+def _participant_window(now_ts: int) -> tuple[int, int]:
+    """(since_ts, cap) from the existing chat-map settings (no new limit)."""
+    hours = 24
+    cap = 150
+    try:
+        from services import hot_config as hot
+        from config.settings import settings
+
+        hours = int(hot.get(
+            "limits.chat_map_participants_hours",
+            getattr(settings, "CHAT_MAP_PARTICIPANTS_HOURS", 24)) or 24)
+        cap = int(hot.get(
+            "limits.chat_map_participants_cap",
+            getattr(settings, "CHAT_MAP_PARTICIPANTS_CAP", 150)) or 150)
+    except Exception:      # noqa: BLE001 — unavailable config = documented defaults
+        hours, cap = 24, 150
+    hours = max(1, hours)
+    cap = max(1, cap)
+    return int(now_ts) - hours * 3600, cap
+
+
+def _merge_person(store: dict[int, dict], user_id: int, *,
+                  name: str = "", username: str = "", alias: str = "",
+                  source: str = "", is_bot: bool | None = None) -> None:
+    entry = store.setdefault(int(user_id), {
+        "user_id": int(user_id), "name": "", "username": "", "aliases": [],
+        "sources": [], "is_bot": False})
+    if name and not entry["name"]:
+        entry["name"] = _text(name)
+    if username and not entry["username"]:
+        entry["username"] = _text(username).lstrip("@")
+    if alias and alias.casefold() not in {
+            item.casefold() for item in entry["aliases"]}:
+        entry["aliases"].append(_text(alias))
+    if source and source not in entry["sources"]:
+        entry["sources"].append(source)
+    if is_bot is not None:
+        entry["is_bot"] = bool(is_bot)
+
+
+async def _chat_public_username(bot, chat_id: int, cache: dict) -> str:
+    if chat_id in cache:
+        return cache[chat_id]
+    value = ""
+    getter = getattr(bot, "get_chat", None) if bot is not None else None
+    if callable(getter):
+        try:
+            chat = await getter(chat_id=int(chat_id))
+            value = _text(getattr(chat, "username", "")).lstrip("@")
+        except Exception:      # noqa: BLE001 — unverifiable link is ignored
+            logger.warning("[addressee] get_chat failed for link check | "
+                           "chat=%s", chat_id, exc_info=True)
+    cache[chat_id] = value
+    return value
+
+
+def _link_is_for_chat(*, peer: str, public: str, chat_id: int,
+                      chat_username: str) -> bool:
+    if peer:
+        if int(chat_id) >= 0:
+            return False
+        # Telegram private-supergroup links use the internal peer id without
+        # the -100 prefix.  This is link-format parsing, not guesswork.
+        expected = abs(int(chat_id)) - _SUPERGROUP_PREFIX
+        return expected > 0 and str(expected) == str(peer)
+    if public:
+        return bool(chat_username) and public.casefold() == chat_username.casefold()
+    return False
+
+
+async def _message_link_candidates(*, text: str, chat_id: int, db, bot,
+                                   cache: dict) -> list[dict]:
+    if db is None:
+        return []
+    getter = getattr(db, "get_smart_message_by_tg_id", None)
+    if not callable(getter):
+        return []
+    out: list[dict] = []
+    seen: set[int] = set()
+    public = ""
+    for match in MESSAGE_LINK_RE.finditer(str(text or "")):
+        message_id = _as_int(match.group("message_id"))
+        if message_id is None or message_id in seen:
+            continue
+        peer = match.group("peer") or ""
+        public_link = match.group("public") or ""
+        if public_link:
+            public = await _chat_public_username(bot, int(chat_id), cache)
+        if not _link_is_for_chat(peer=peer, public=public_link,
+                                 chat_id=int(chat_id), chat_username=public):
+            continue
+        try:
+            row = await getter(int(chat_id), int(message_id))
+        except Exception:      # noqa: BLE001 — unverifiable message is ignored
+            logger.warning("[addressee] message link lookup failed | chat=%s",
+                           chat_id, exc_info=True)
+            continue
+        if row is None:
+            continue
+        seen.add(int(message_id))
+        # A message link identifies a message, not a participant: forwarded
+        # messages may carry the original author's id, which is not the member
+        # to moderate in this chat.  Only the display name is kept for context.
+        out.append({
+            "message_id": int(message_id),
+            "name": _text(_row_get(row, "author_name")),
+        })
+    return out
+
+
+async def build_roster(*, chat_id: int, db=None, bot=None, reply=None,
+                       aliases: Mapping[str, str] | None = None,
+                       text: str = "", known_users: Mapping | None = None,
+                       now_ts: int | None = None) -> AddresseeRoster:
+    """Build the candidate set from real chat data.
+
+    ``reply`` is a ``ReplyTarget``-like object (user_id/username/name/
+    message_id/is_bot).  ``aliases`` is the existing ``AliasResolver`` map
+    ``{user_id: name}``.  ``known_users`` may carry live turn data
+    ``{user_id: {...}}`` (usernames are not stored in the DB historically).
+    """
+    now = int(now_ts if now_ts is not None else time.time())
+    since, cap = _participant_window(now)
+    persons: dict[int, dict] = {}
+    messages: list[dict] = []
+
+    reply_user_id = _as_int(getattr(reply, "user_id", None))
+    reply_message_id = _as_int(getattr(reply, "message_id", None))
+    reply_is_bot = bool(getattr(reply, "is_bot", False))
+    if reply_user_id is not None:
+        _merge_person(
+            persons, reply_user_id,
+            name=_text(getattr(reply, "name", "")),
+            username=_text(getattr(reply, "username", "")).lstrip("@"),
+            source="ответ", is_bot=reply_is_bot)
+
+    if db is not None:
+        getter = getattr(db, "get_active_participants", None)
+        if callable(getter):
+            try:
+                rows = await getter(int(chat_id), since, cap)
+            except Exception:      # noqa: BLE001 — history unavailable
+                logger.warning("[addressee] active participants failed | "
+                               "chat=%s", chat_id, exc_info=True)
+                rows = []
+            for row in rows or ():
+                uid = _as_int(_row_get(row, "user_id"))
+                if uid is None:
+                    continue
+                _merge_person(persons, uid,
+                              name=_text(_row_get(row, "author_name")),
+                              source="история")
+
+    for uid_raw, alias in (aliases or {}).items():
+        uid = _as_int(uid_raw)
+        if uid is None:
+            continue
+        _merge_person(persons, uid, alias=_text(alias), source="алиас")
+
+    for uid_raw, data in (known_users or {}).items():
+        uid = _as_int(uid_raw)
+        if uid is None:
+            continue
+        if isinstance(data, Mapping):
+            first = _text(data.get("first_name"))
+            last = _text(data.get("last_name"))
+            name = _text(data.get("name")) or " ".join(filter(None, [first, last]))
+            username = data.get("username") or ""
+            is_bot = data.get("is_bot")
+        else:
+            first = _text(getattr(data, "first_name", ""))
+            last = _text(getattr(data, "last_name", ""))
+            name = " ".join(filter(None, [first, last]))
+            username = getattr(data, "username", "") or ""
+            is_bot = getattr(data, "is_bot", None)
+        _merge_person(persons, uid, name=name, username=_text(username),
+                      source="ход", is_bot=is_bot)
+
+    cache: dict = {}
+    for item in await _message_link_candidates(
+            text=text, chat_id=int(chat_id), db=db, bot=bot, cache=cache):
+        messages.append(item)
+
+    candidates: list[AddresseeCandidate] = []
+    used_refs: set[str] = set()
+
+    if reply_user_id is not None:
+        entry = persons.get(reply_user_id) or {}
+        candidates.append(AddresseeCandidate(
+            ref="reply", user_id=reply_user_id,
+            message_id=reply_message_id,
+            name=_text(entry.get("name")),
+            username=_text(entry.get("username")),
+            is_bot=reply_is_bot,
+            aliases=tuple(entry.get("aliases") or ()),
+            sources=tuple(entry.get("sources") or ("ответ",))))
+        used_refs.add("reply")
+
+    if reply_user_id is None and reply_message_id is not None:
+        candidates.append(AddresseeCandidate(
+            ref="reply", message_id=reply_message_id,
+            is_bot=reply_is_bot, sources=("ответ",)))
+        used_refs.add("reply")
+
+    seen_message_ids = {reply_message_id} if reply_message_id else set()
+    for item in messages:
+        mid = int(item["message_id"])
+        if mid in seen_message_ids:
+            continue
+        seen_message_ids.add(mid)
+        candidates.append(AddresseeCandidate(
+            ref=f"m{mid}", message_id=mid,
+            name=_text(item.get("name")), sources=("ссылка",)))
+        used_refs.add(f"m{mid}")
+
+    index = 0
+    for uid, entry in persons.items():
+        if uid == reply_user_id:
+            continue
+        index += 1
+        ref = f"p{index}"
+        while ref in used_refs:
+            index += 1
+            ref = f"p{index}"
+        used_refs.add(ref)
+        candidates.append(AddresseeCandidate(
+            ref=ref, user_id=uid,
+            name=_text(entry.get("name")),
+            username=_text(entry.get("username")),
+            is_bot=bool(entry.get("is_bot")),
+            aliases=tuple(entry.get("aliases") or ()),
+            sources=tuple(entry.get("sources") or ())))
+
+    return AddresseeRoster(tuple(candidates))
+
+
+async def resolve_username(username: str, *, roster: AddresseeRoster,
+                           lookup_member: Callable[[int], Awaitable[Any]] | None
+                           = None) -> tuple[AddresseeCandidate | None, bool]:
+    """Resolve ``@username`` against known usernames and live members.
+
+    Returns ``(candidate, ambiguous)``.  ``lookup_member(uid)`` must return a
+    real chat member (username/name) or ``None``; it is the only way to learn
+    usernames that were never stored, and every result is still verified for
+    membership by ``verify_target`` afterwards.
+    """
+    token = _text(username).lstrip("@")
+    if not token or not USERNAME_RE.match(token):
+        return None, False
+    matches = roster.find_username(token)
+    if len(matches) == 1:
+        return matches[0], False
+    if len(matches) > 1:
+        return None, True
+    if not callable(lookup_member):
+        return None, False
+    for candidate in roster.persons():
+        if candidate.username or candidate.user_id is None:
+            continue
+        if candidate.is_bot:
+            continue
+        try:
+            member = await lookup_member(int(candidate.user_id))
+        except Exception:      # noqa: BLE001 — one member unavailable
+            continue
+        if member is None:
+            continue
+        # ``get_chat_member`` returns a ChatMember; some callers pass the user.
+        user = getattr(member, "user", None)
+        member_username = _text(
+            getattr(member, "username", "")
+            or getattr(user, "username", "")).lstrip("@")
+        if member_username and member_username.casefold() == token.casefold():
+            return AddresseeCandidate(
+                ref=candidate.ref, user_id=candidate.user_id,
+                message_id=candidate.message_id, name=candidate.name,
+                username=member_username, is_bot=False,
+                aliases=candidate.aliases, sources=candidate.sources), False
+    return None, False
+
+
+__all__ = [
+    "AddresseeCandidate", "AddresseeRoster", "MESSAGE_LINK_RE",
+    "USERNAME_RE", "build_roster", "resolve_username",
+]
