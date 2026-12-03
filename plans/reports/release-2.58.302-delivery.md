@@ -82,16 +82,20 @@ cc4ede79 a1d2f2bf7` = 17 файлов (10 calendar-slice + 5 version + 2 pin), `
 
 ## 7. Journal нового boot (PID 3272536)
 
-- Всего 223 строки; **Traceback 0, ImportError 0, CRITICAL 0, HTTP 500 0**;
-  после 03:56:00 — 0 ERROR/CRITICAL.
-- ERROR **2** — обе строки `services.mca_events` `mca_event=INCIDENT |
-  reason_code=incident_opened | stage=takeover`: watchdog зафиксировал `worker_lost` для
-  двух initiative-задач, выполнявшихся в момент рестарта (`initiative.event`,
-  `initiative.observe`). Это **известный pre-existing класс** (в 6 ч до деплоя — 2 таких же
-  INCIDENT + WATCHDOG_TAKEOVER), прямое следствие остановки процесса; не traceback.
-  Восстановление: `53ea4354…` завершилась на attempt 2 (`completed`);
-  `162a0a3d…` — `interrupted / checkpoint_missing`, `max_attempts=1` (по дизайну не
-  перезапускается). Пользовательские данные не затронуты.
+- К 03:59 UTC: 484 строки; **Traceback 0, ImportError 0, CRITICAL 0, HTTP 500 0**.
+- ERROR **4**, два известных класса, оба есть в 6-часовом baseline до деплоя:
+  1. **2 строки** `services.mca_events` `mca_event=INCIDENT | reason_code=incident_opened |
+     stage=takeover` (03:55:17): watchdog зафиксировал `worker_lost` для двух
+     initiative-задач, выполнявшихся в момент рестарта (`initiative.event`,
+     `initiative.observe`) — прямое следствие остановки процесса, не traceback.
+     Восстановление: `53ea4354…` завершилась на attempt 2 (`completed`);
+     `162a0a3d…` — `interrupted / checkpoint_missing`, `max_attempts=1` (по дизайну не
+     перезапускается). Пользовательские данные не затронуты.
+  2. **2 строки** `services.anticliche_worker` (03:59:17): `pipeline_step ... step=fetch
+     status=error reason=sources_unavailable` и `step=refresh status=fetch_error
+     reason=wikipedia` — штатный внешний сбой Wikipedia/источников, тот же класс, что
+     8 таких строк в baseline; к релизу не относится.
+- Других ERROR/CRITICAL, импорт-ошибок новых модулей (`schedule_calendar`) и 500 нет.
 - Startup-строки чистые: migrations pending=[], managed-directives scheduler, shop ready,
   star reconciliation.
 
@@ -143,8 +147,9 @@ cc4ede79 a1d2f2bf7` = 17 файлов (10 calendar-slice + 5 version + 2 pin), `
 
 ## 11. Отклонения и границы
 
-- 2 restart-индуцированных `worker_lost` INCIDENT (см. §7) — pre-existing класс, не дефект
-  релиза; один job не перезапускается по `max_attempts=1`.
+- 2 restart-индуцированных `worker_lost` INCIDENT и 2 антишумовых anticliche fetch-ERROR
+  (см. §7) — pre-existing классы, не дефекты релиза; один job не перезапускается по
+  `max_attempts=1`.
 - В рабочем дереве остались чужие untracked `.cache/` и
   `pre_migration_20261201_214957.db-journal` — не тронуты.
 - Живой Telegram E2E для calendar-математики не выполнялся: ревью REL-302 прямо указывает,
