@@ -247,6 +247,10 @@ SLOT_PANEL_PRODUCTS = frozenset({
 #: Public history never exposes a personal generation pack purchase.
 PRIVATE_HISTORY_PRODUCTS = frozenset({ProductKey.IMAGE_GENERATION})
 
+#: Distinct public history status for a displaced (outbid/admin-seized)
+#: service.  Never rendered as "Выполнено".
+REPLACED_STATUS = "Заменена новой услугой"
+
 
 @dataclass(frozen=True)
 class ServiceEntry:
@@ -676,9 +680,37 @@ def _terminal_status(order: Order, *, now: datetime | None = None,
         return False
     if active_session_cancelled(order):
         return True
-    if order.order_id in {str(value) for value in live_order_ids}:
+    if str(order.order_id) in {str(value) for value in live_order_ids}:
         return False
+    if order.product_key in EFFECT_SESSION_PRODUCTS:
+        # Delivered effect session with no confirmed live directive/overlay is
+        # terminal now.  The original quote term is not evidence of a live
+        # effect (owner §6): a stopped/replaced effect must not linger as
+        # "Действует до …" until that term elapses.
+        return True
     return not is_active(order, now=now)
+
+
+def _completion_status(order: Order, *, is_live: bool = False,
+                       now: datetime | None = None) -> str:
+    """Honest terminal label for delivered effect sessions.
+
+    A delivered personality/task whose confirmed effect is gone has actually
+    completed its run; it is never rendered as an ongoing "Действует до …"
+    service just because the purchased quote term is still in the future.
+    """
+    if active_session_cancelled(order):
+        return "Отменено"
+    if order.status is OrderStatus.DELIVERED \
+            and order.product_key in EFFECT_SESSION_PRODUCTS and not is_live:
+        return "Выполнено"
+    return status_text(order, now=now)
+
+
+def _replaced_moment(value: datetime | None,
+                     order: Order) -> datetime | None:
+    """Replacement timestamp with the order's own update time as fallback."""
+    return _as_utc(value) or _as_utc(order.updated_at)
 
 
 def _is_recent(moment: datetime | None, *, now: datetime) -> bool:
@@ -693,20 +725,24 @@ def live_state(orders: Sequence[Order], *,
                names: Mapping[int, str] | None = None,
                viewer_user_id: int | None = None,
                slot_holders: Mapping[str, str] | None = None,
+               replaced_at: Mapping[str, datetime | None] | None = None,
                now: datetime | None = None,
                limit: int = 8,
                recent_limit: int = RECENT_SAMPLE_LIMIT) -> PanelLive:
     """Split durable orders/votes into active, in-process and recent views.
 
     Pure and typed: it only reads order status/quote facts, the confirmed live
-    effect ids supplied by the caller, the vote lifecycle records and the
-    current claim holders from ``Offer.conflict``.  It never decides money,
-    availability or cancellation.
+    effect ids supplied by the caller, the replacement rows (old order id →
+    displacement moment), the vote lifecycle records and the current claim
+    holders from ``Offer.conflict``.  It never decides money, availability or
+    cancellation.
     """
     moment = _as_utc(now) or datetime.now(timezone.utc)
     live_ids = {str(value) for value in (live_order_ids or ())}
     holders = {str(key): str(value)
                for key, value in (slot_holders or {}).items() if value}
+    replaced = {str(key): value
+                for key, value in (replaced_at or {}).items()}
     vote_products = {_vote_product(record) for record in votes}
     vote_order_ids = {str(getattr(record, "order_id", "") or "")
                       for record in votes}
@@ -717,18 +753,31 @@ def live_state(orders: Sequence[Order], *,
 
     for order in orders:
         key = order.product_key
+        order_id = str(order.order_id)
         if key is ProductKey.IMAGE_GENERATION:
             # A personal generation pack is never a chat-visible service.
             continue
+        if order_id in replaced:
+            # A durable replacement row is the authoritative displacement
+            # signal, independent of whether the new holder's claim is still
+            # alive or the old quote term has already passed.
+            recent_all.append(CompletionEntry(
+                product_key=key,
+                status=REPLACED_STATUS,
+                user_id=order.buyer_user_id,
+                initiator=_initiator_name(
+                    order.buyer_user_id, names, viewer_user_id),
+                at=_replaced_moment(replaced[order_id], order)))
+            continue
         if key in SLOT_PANEL_PRODUCTS:
             holder = holders.get(key.value)
-            if holder and order.order_id != holder:
+            if holder and order_id != holder:
                 # Displaced by a newer holder: show it as completed history.
                 if order.status is OrderStatus.DELIVERED \
                         or _terminal_status(order, now=moment):
                     recent_all.append(CompletionEntry(
                         product_key=key,
-                        status="Заменена новой услугой",
+                        status=REPLACED_STATUS,
                         user_id=order.buyer_user_id,
                         initiator=_initiator_name(
                             order.buyer_user_id, names, viewer_user_id),
@@ -759,7 +808,9 @@ def live_state(orders: Sequence[Order], *,
                     active_until=_active_until(order, now=moment)))
             else:
                 recent_all.append(CompletionEntry(
-                    product_key=key, status=status_text(order, now=moment),
+                    product_key=key,
+                    status=_completion_status(order, is_live=False,
+                                              now=moment),
                     user_id=order.buyer_user_id,
                     initiator=_initiator_name(
                         order.buyer_user_id, names, viewer_user_id),
@@ -833,20 +884,35 @@ def history_entries(orders: Sequence[Order], *,
                     live_order_ids: Iterable[str] = (),
                     names: Mapping[int, str] | None = None,
                     viewer_user_id: int | None = None,
+                    replaced_at: Mapping[str, datetime | None] | None = None,
                     now: datetime | None = None) -> tuple[CompletionEntry, ...]:
     """Public-safe terminal history (no prices, no task text, no prompts)."""
     moment = _as_utc(now) or datetime.now(timezone.utc)
     live_ids = {str(value) for value in (live_order_ids or ())}
+    replaced = {str(key): value
+                for key, value in (replaced_at or {}).items()}
     entries: list[CompletionEntry] = []
     for order in orders:
         if order.product_key in PRIVATE_HISTORY_PRODUCTS:
+            continue
+        order_id = str(order.order_id)
+        if order_id in replaced:
+            entries.append(CompletionEntry(
+                product_key=order.product_key,
+                status=REPLACED_STATUS,
+                user_id=order.buyer_user_id,
+                initiator=_initiator_name(
+                    order.buyer_user_id, names, viewer_user_id),
+                at=_replaced_moment(replaced[order_id], order)))
             continue
         if not _terminal_status(order, now=moment,
                                 live_order_ids=live_ids):
             continue
         entries.append(CompletionEntry(
             product_key=order.product_key,
-            status=status_text(order, now=moment),
+            status=_completion_status(order,
+                                      is_live=order_id in live_ids,
+                                      now=moment),
             user_id=order.buyer_user_id,
             initiator=_initiator_name(
                 order.buyer_user_id, names, viewer_user_id),

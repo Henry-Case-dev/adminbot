@@ -514,8 +514,11 @@ class SQLiteShopStore(OrderStore, PaymentLedger):
         origin chat are matched so a panel opened in the chat where a purchase
         was started sees the same durable order.
         """
+        # Parenthesised: the optional status filter applies to both the
+        # effect-chat and origin-chat branches, not just the latter by SQL
+        # AND/OR precedence.
         sql = (f"SELECT {_ORDER_COLUMNS} FROM {SHOP_ORDERS_TABLE} "
-               "WHERE chat_id=? OR origin_chat_id=?")
+               "WHERE (chat_id=? OR origin_chat_id=?)")
         params: list[Any] = [int(chat_id), int(chat_id)]
         if statuses is not None:
             values = [s.value if isinstance(s, OrderStatus) else str(s)

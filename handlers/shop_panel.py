@@ -296,6 +296,58 @@ def _slot_holders(views) -> dict[str, str]:
     return holders
 
 
+#: Replacement states that mean the old service really was displaced.  A
+#: failed swap is restored/failed and must not be shown as replaced.
+_REPLACED_STATES = frozenset({"swapped", "applied"})
+
+
+def _epoch_moment(value) -> datetime | None:
+    try:
+        seconds = int(value)
+    except (TypeError, ValueError):
+        return None
+    if seconds <= 0:
+        return None
+    return datetime.fromtimestamp(seconds, tz=timezone.utc)
+
+
+def _replaced_orders(service, orders) -> dict[str, datetime]:
+    """Old order id → confirmed displacement moment (durable replacement rows).
+
+    This is the authoritative replacement signal for history: a replaced
+    service must appear there immediately and never later become "Выполнено".
+    """
+    store = getattr(getattr(service, "orders", None), "store", None)
+    reader = getattr(store, "replacements_for_replaced", None)
+    if not callable(reader):
+        return {}
+    replaced: dict[str, datetime] = {}
+    for order in orders:
+        order_id = str(getattr(order, "order_id", "") or "")
+        if not order_id:
+            continue
+        try:
+            records = tuple(reader(order_id))
+        except Exception:      # noqa: BLE001 — history stays readable
+            logger.info("[shop-panel] replacement read failed", exc_info=True)
+            continue
+        moments: list[datetime] = []
+        for record in records:
+            if str(getattr(record, "state", "")) not in _REPLACED_STATES:
+                continue
+            moment = _epoch_moment(getattr(record, "created_at", None))
+            if moment is None:
+                moment = getattr(order, "updated_at", None)
+            if moment is None:
+                continue
+            if moment.tzinfo is None:
+                moment = moment.replace(tzinfo=timezone.utc)
+            moments.append(moment)
+        if moments:
+            replaced[order_id] = min(moments)
+    return replaced
+
+
 async def _member_names(bot, chat_id: int,
                         user_ids) -> dict[int, str]:
     """Human initiator labels; a failed lookup never becomes a numeric id."""
@@ -321,23 +373,31 @@ async def _member_names(bot, chat_id: int,
 
 
 async def _load_live(service, views, bot, user_id: int,
-                     chat_id: int) -> panel.PanelLive:
+                     chat_id: int, *, full: bool = False) -> panel.PanelLive:
+    """Assemble live state.
+
+    ``full`` lifts the presentation sample cap for a single product card: the
+    card must never inherit a wrong state from the truncated main-panel sample.
+    """
     orders = _chat_orders(service, chat_id)
     live_ids = await _live_effect_ids(orders)
     votes = _open_votes(chat_id)
     holders = _slot_holders(views)
+    replaced = _replaced_orders(service, orders)
     moment = _now()
-    state = panel.live_state(
-        orders, live_order_ids=live_ids, votes=votes,
-        slot_holders=holders, viewer_user_id=user_id, now=moment)
+    sample = max(1, len(orders)) if full else 8
+    recent_sample = (max(1, len(orders)) if full
+                     else panel.RECENT_SAMPLE_LIMIT)
+    kwargs = dict(
+        live_order_ids=live_ids, votes=votes, slot_holders=holders,
+        replaced_at=replaced, viewer_user_id=user_id, now=moment,
+        limit=sample, recent_limit=recent_sample)
+    state = panel.live_state(orders, **kwargs)
     user_ids = {entry.user_id for entry in
                 (*state.active, *state.in_process, *state.recent)}
     names = await _member_names(bot, chat_id, user_ids)
     if names:
-        state = panel.live_state(
-            orders, live_order_ids=live_ids, votes=votes,
-            slot_holders=holders, names=names, viewer_user_id=user_id,
-            now=moment)
+        state = panel.live_state(orders, names=names, **kwargs)
     return state
 
 
@@ -512,7 +572,7 @@ async def _handle_product(callback, service, user_id: int, chat_id: int,
                       alert=True)
         return
     live = await _load_live(service, views, _bot_of(callback), user_id,
-                            chat_id)
+                            chat_id, full=True)
     await _edit_message(callback.message, panel.product_view(
         view, live=live, viewer_user_id=user_id, now=_now()))
     await _answer(callback)
@@ -522,8 +582,10 @@ async def _handle_history(callback, service, user_id: int, chat_id: int,
                           page: int | None = None) -> None:
     orders = _chat_orders(service, chat_id)
     live_ids = await _live_effect_ids(orders)
+    replaced = _replaced_orders(service, orders)
     moment = _now()
     entries = panel.history_entries(orders, live_order_ids=live_ids,
+                                    replaced_at=replaced,
                                     viewer_user_id=user_id, now=moment)
     items, index, pages = panel.history_page(entries, page or 0)
     names = await _member_names(_bot_of(callback), chat_id,
@@ -1026,7 +1088,7 @@ async def _handle_back(callback, service, user_id: int, chat_id: int,
                      if item.product.key is session.product_key), None)
         if view is not None and session.panel_message_id:
             live = await _load_live(service, views, _bot_of(callback),
-                                    user_id, chat_id)
+                                    user_id, chat_id, full=True)
             card = panel.product_view(view, live=live,
                                       viewer_user_id=user_id, now=_now())
             await callback.bot.edit_message_text(

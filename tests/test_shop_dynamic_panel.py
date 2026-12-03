@@ -15,8 +15,10 @@ import pytest
 
 from handlers import shop_panel as panel_handler
 from handlers import shop_votes as shop_votes_handler
+from services import shop_auction as auction
 from services import shop_claims as claims
 from services import shop_panel as panel
+from services.shop_orders import OrderStatus
 from services import shop_personality_effect as personality_effect_module
 from services import shop_task_effect as task_effect_module
 from services.shop_catalog import MappingSettings, ProductKey, ShopCatalog
@@ -347,6 +349,224 @@ async def _deliver_personality_short(stack):
         order.order_id, expected_version=order.version,
         idempotency_key=f"short-deliver:{order.order_id}",
         execution_ref=f"directive:{order.order_id}", now=NOW)
+
+
+def _replacement_record(*, old_order_id: str, new_order_id: str,
+                        state: str = auction.STATE_APPLIED,
+                        created_at: int | None = None) -> auction.Replacement:
+    moment = int(NOW.timestamp()) if created_at is None else int(created_at)
+    return auction.Replacement(
+        replacement_id=auction.replacement_id_for(
+            new_order_id, claims.personality_key(CHAT)),
+        resource_key=claims.personality_key(CHAT),
+        kind=auction.KIND_REPLACE, new_order_id=new_order_id,
+        new_user_id=BUYER, new_bid_xtr=200,
+        replaced_order_id=old_order_id, replaced_user_id=OTHER,
+        replaced_bid_xtr=100, replaced_revision=1,
+        state=state, snapshot={"holder_order_id": old_order_id},
+        created_at=moment, updated_at=moment)
+
+
+def _insert_replacement_chain(store, *, old_order_id: str,
+                              new_order_id: str) -> None:
+    """Real claim rows: old released, new holder live, replacement recorded."""
+    key = claims.personality_key(CHAT)
+    for claim in store.claims_for_order(old_order_id):
+        if claim.state in (claims.ClaimState.HELD, claims.ClaimState.PENDING):
+            store.release_claim(
+                key, old_order_id, expected_revision=claim.revision,
+                reason="outbid", now=int(NOW.timestamp()))
+    store.insert_claim(held_claim(
+        resource=key, order_id=new_order_id, user_id=BUYER, bid_xtr=200,
+        active_until=int(NOW.timestamp()) + 30 * 86400))
+    store.insert_replacement(_replacement_record(
+        old_order_id=old_order_id, new_order_id=new_order_id))
+
+
+@pytest.mark.asyncio
+async def test_replaced_service_in_history_immediately_and_after_term(
+        tmp_path, monkeypatch):
+    """R1-F1: a replaced service is history at once, never later «Выполнено»."""
+    clock = Clock()
+    monkeypatch.setattr(panel_handler, "_now", lambda: clock.value)
+    store, catalog, port = _claim_stack(
+        tmp_path, clock=clock, values=_free_personality_values())
+    registry = ShopEffectRegistry()
+    add_effect(registry)
+    stack = setup(make_stack(store=store, catalog=catalog, claim_port=port,
+                             effects=registry, now_fn=lambda: clock.value))
+    personality_effect_module.set_default_effect(FakeEffect(live=False))
+    try:
+        old = await _deliver_personality(stack, OTHER)
+        _insert_replacement_chain(store, old_order_id=old.order_id,
+                                  new_order_id="new-holder-order")
+
+        home = FakeMessage("/shop", bot=stack.bot)
+        await panel_handler.open_shop_panel(home)
+        home_text = home.answers[-1][0]
+        assert "Заменена новой услугой" in home_text
+        assert "Выполнено" not in home_text
+
+        history = FakeCallback("sp:hist", bot=stack.bot)
+        await panel_handler.shop_panel_callback(history)
+        text = history.message.edited[-1][0]
+        assert "Заменена новой услугой" in text
+        assert "Выполнено" not in text
+        assert "Завершённых действий пока нет." not in text
+        assert old.order_id not in text
+
+        # The quote term passes: the displaced order must stay «Заменена»,
+        # never turn into «Выполнено» from the elapsed duration alone.
+        clock.value = NOW + timedelta(days=31)
+        later = FakeCallback("sp:hist", bot=stack.bot)
+        await panel_handler.shop_panel_callback(later)
+        later_text = later.message.edited[-1][0]
+        assert "Заменена новой услугой" in later_text
+        assert "Выполнено" not in later_text
+    finally:
+        stack.store.close()
+        store.close()
+
+
+@pytest.mark.asyncio
+async def test_delivered_effect_without_live_effect_is_terminal_before_term(
+        monkeypatch):
+    """R1-F1 same root: no live effect means terminal now, not «Действует до»."""
+    clock = Clock()
+    monkeypatch.setattr(panel_handler, "_now", lambda: clock.value)
+    registry = ShopEffectRegistry()
+    add_effect(registry, ProductKey.PERSONALITY)
+    values = _free_personality_values(days=30)
+    values["shop.products.personality.tiers"] = [
+        {"duration_seconds": 3600, "price_xtr": 0, "label": "1 час"}]
+    stack = setup(make_stack(effects=registry, values=values,
+                             now_fn=lambda: clock.value))
+    personality_effect_module.set_default_effect(FakeEffect(live=False))
+    try:
+        order = await _deliver_personality_short(stack)
+        # The one-hour quote term is still running at NOW.
+        home = FakeMessage("/shop", bot=stack.bot)
+        await panel_handler.open_shop_panel(home)
+        home_text = home.answers[-1][0]
+        assert "<b>Недавно завершено</b>" in home_text
+        assert "Выполнено" in home_text
+        assert "Действует до" not in home_text
+
+        history = FakeCallback("sp:hist", bot=stack.bot)
+        await panel_handler.shop_panel_callback(history)
+        text = history.message.edited[-1][0]
+        assert "Выполнено" in text
+        assert "Завершённых действий пока нет." not in text
+        assert order.order_id not in text
+    finally:
+        stack.store.close()
+
+
+@pytest.mark.asyncio
+async def test_history_keeps_stopped_effect_cancelled_not_completed(
+        monkeypatch):
+    """A buyer-stopped delivered effect stays «Отменено»; no false «Выполнено»."""
+    clock = Clock()
+    monkeypatch.setattr(panel_handler, "_now", lambda: clock.value)
+    registry = ShopEffectRegistry()
+    add_effect(registry, ProductKey.PERSONALITY)
+    values = _free_personality_values()
+    values["shop.products.personality.tiers"] = [
+        {"duration_seconds": 3600, "price_xtr": 0, "label": "1 час"}]
+    stack = setup(make_stack(effects=registry, values=values,
+                             now_fn=lambda: clock.value))
+    try:
+        order = await _deliver_personality_short(stack)
+        stopped = stack.orders.cancel_active_session(
+            order.order_id, expected_version=order.version,
+            idempotency_key="stop-history", now=NOW)
+        assert panel.is_cancelled_session(stopped)
+
+        history = FakeCallback("sp:hist", bot=stack.bot)
+        await panel_handler.shop_panel_callback(history)
+        text = history.message.edited[-1][0]
+        assert "Отменено" in text
+        assert "Выполнено" not in text
+    finally:
+        stack.store.close()
+
+
+@pytest.mark.asyncio
+async def test_list_by_chat_status_filter_applies_to_both_branches():
+    """R1-N3: statuses must filter the origin branch too, not just one side."""
+    registry = ShopEffectRegistry()
+    add_effect(registry)
+    add_effect(registry, ProductKey.AVATAR)
+    stack = setup(make_stack(effects=registry))
+    try:
+        chat_order = (await stack.service.start_purchase(
+            ProductKey.PERSONALITY, user_id=BUYER, chat_id=CHAT,
+            duration_seconds=3600,
+            target={"chat_id": CHAT, "text": "Пират"})).order
+        global_order = (await stack.service.start_purchase(
+            ProductKey.AVATAR, user_id=BUYER, chat_id=CHAT,
+            duration_seconds=3600,
+            target={"file_id": "photo-1", "origin": "sent"})).order
+        awaiting = stack.store.list_by_chat(
+            CHAT, statuses=[OrderStatus.AWAITING_PAYMENT])
+        assert {order.order_id for order in awaiting} == {
+            chat_order.order_id, global_order.order_id}
+        # A chat-scoped non-matching order previously leaked through the
+        # unparenthesised OR branch; the status filter must apply to both.
+        assert stack.store.list_by_chat(
+            CHAT, statuses=[OrderStatus.DELIVERED]) == []
+    finally:
+        stack.store.close()
+
+
+async def _deliver_task(stack, user_id: int, *, duration_seconds: int = 3600):
+    result = await stack.service.start_purchase(
+        ProductKey.TASK, user_id=user_id, chat_id=CHAT,
+        duration_seconds=duration_seconds,
+        target={"chat_id": CHAT, "action": "Отправь готово"})
+    order = stack.orders.start_execution(
+        result.order.order_id, expected_version=result.order.version,
+        idempotency_key=f"task-live-exec:{result.order.order_id}", now=NOW)
+    return stack.orders.mark_delivered(
+        order.order_id, expected_version=order.version,
+        idempotency_key=f"task-live-deliver:{order.order_id}",
+        execution_ref=f"directive:{order.order_id}", now=NOW)
+
+
+@pytest.mark.asyncio
+async def test_product_card_state_is_not_limited_by_main_panel_sample(
+        monkeypatch):
+    """R1-N1: a card reads its own authoritative state, not the 8-item sample."""
+    clock = Clock()
+    monkeypatch.setattr(panel_handler, "_now", lambda: clock.value)
+    registry = ShopEffectRegistry()
+    add_effect(registry, ProductKey.PERSONALITY)
+    add_effect(registry, ProductKey.TASK)
+    values = _free_personality_values()
+    values["shop.products.task.price_xtr"] = 0
+    stack = setup(make_stack(effects=registry, values=values,
+                             now_fn=lambda: clock.value))
+    personality_effect_module.set_default_effect(FakeEffect(live=True))
+    task_effect_module.set_default_effect(FakeEffect(live=True))
+    try:
+        for _ in range(8):
+            await _deliver_task(stack, BUYER)
+        await _deliver_personality(stack, OTHER)
+
+        home = FakeMessage("/shop", bot=stack.bot)
+        await panel_handler.open_shop_panel(home)
+        home_text = home.answers[-1][0]
+        # Nine active services, main panel shows eight by design.
+        assert "⚡ <b>Сейчас активно</b>" in home_text
+        assert "…и ещё 1" in home_text
+        assert "🧠 <b>Личность</b>" not in home_text
+
+        card = FakeCallback("sp:p:personality", bot=stack.bot)
+        await panel_handler.shop_panel_callback(card)
+        card_text = card.message.edited[-1][0]
+        assert "Сейчас: активно" in card_text
+    finally:
+        stack.store.close()
 
 
 @pytest.mark.asyncio
