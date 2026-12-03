@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import errno
 import json
 import logging
 import os
@@ -78,6 +79,14 @@ from tools.telegram_e2e.browser_identity import (
     WebIdentity,
     compare_identity,
     require_verified,
+)
+from tools.telegram_e2e.endpoint import (
+    LOOPBACK_HOSTS,
+    RunnerEndpoint,
+    clear_endpoint,
+    endpoint_file_path,
+    parse_tcp_endpoint,
+    write_endpoint,
 )
 from tools.telegram_e2e.errors import (
     BrowserIdentityMismatch,
@@ -151,7 +160,6 @@ DEFAULT_UPLOADS = DEFAULT_UPLOADS_DIR
 DEFAULT_SCREENSHOTS = DEFAULT_SCREENSHOT_DIR
 DEFAULT_LOCK_PATH = DEFAULT_RUNNER_LOCK
 MAX_UPLOAD_BYTES = 50 * 1024 * 1024
-LOOPBACK_HOSTS = frozenset({"127.0.0.1", "::1", "localhost"})
 
 # Canonical operation allowlist for the browser runner.  ``login`` and
 # ``navigate`` are retired: there is no generic navigation and no login flow.
@@ -178,6 +186,7 @@ class BrowserGatewayConfig:
     socket_path: Path | None = None
     tcp_host: str | None = None
     tcp_port: int | None = None
+    endpoint_file: Path | None = None
     headless: bool = False
     handshake_timeout: float = 30.0
     scenario_ttl: float = 300.0
@@ -191,20 +200,7 @@ class BrowserGatewayConfig:
 
 
 def _parse_tcp(raw: str) -> tuple[str, int]:
-    text = str(raw).strip()
-    if ":" not in text:
-        raise ValueError("TCP endpoint must be host:port")
-    host, port_text = text.rsplit(":", 1)
-    host = host.strip("[]")
-    if host not in LOOPBACK_HOSTS:
-        raise ValueError("the runner may bind only to a loopback address")
-    try:
-        port = int(port_text)
-    except ValueError as exc:
-        raise ValueError("TCP port must be an integer") from exc
-    if not 0 <= port <= 65535:
-        raise ValueError("TCP port is out of range")
-    return host, port
+    return parse_tcp_endpoint(raw)
 
 
 def resolve_config(args: argparse.Namespace) -> BrowserGatewayConfig:
@@ -244,6 +240,7 @@ def resolve_config(args: argparse.Namespace) -> BrowserGatewayConfig:
         socket_path=socket_path,
         tcp_host=tcp_host,
         tcp_port=tcp_port,
+        endpoint_file=endpoint_file_path(),
         headless=bool(getattr(args, "headless", False)),
         log_level=str(getattr(args, "log_level", "INFO") or "INFO").upper(),
     )
@@ -1286,6 +1283,66 @@ def _install_signal_handlers(stop: asyncio.Event) -> None:
             pass
 
 
+def _is_address_in_use(exc: OSError) -> bool:
+    if exc.errno in {errno.EADDRINUSE, 10048}:
+        return True
+    return getattr(exc, "winerror", None) == 10048
+
+
+async def _start_tcp_server(
+    service: BrowserGatewayService, config: BrowserGatewayConfig
+) -> tuple[asyncio.AbstractServer, bool]:
+    """Bind the configured loopback port, else a free one.
+
+    A port held by an unrelated local process is not an error: the runner
+    selects a free ephemeral loopback port and publishes it, so the owner never
+    has to free a port or juggle environment variables.
+    """
+
+    def handler(
+        reader: asyncio.StreamReader, writer: asyncio.StreamWriter
+    ) -> Awaitable[None]:
+        return _handle_client(service, config, reader, writer)
+
+    try:
+        server = await asyncio.start_server(
+            handler,
+            host=config.tcp_host,
+            port=config.tcp_port,
+            limit=MAX_LINE_BYTES,
+        )
+        return server, False
+    except OSError as exc:
+        if not config.tcp_port or not _is_address_in_use(exc):
+            raise
+        logger.warning(
+            "loopback port %s:%s is already in use; binding a free loopback "
+            "port instead",
+            config.tcp_host,
+            config.tcp_port,
+        )
+    server = await asyncio.start_server(
+        handler,
+        host=config.tcp_host,
+        port=0,
+        limit=MAX_LINE_BYTES,
+    )
+    return server, True
+
+
+def _bound_tcp_address(
+    server: asyncio.AbstractServer, config: BrowserGatewayConfig
+) -> tuple[str, int]:
+    host = config.tcp_host or "127.0.0.1"
+    port = int(config.tcp_port or 0)
+    if server.sockets:
+        sockname = server.sockets[0].getsockname()
+        if sockname:
+            host = str(sockname[0] or host)
+            port = int(sockname[1])
+    return host, port
+
+
 async def serve(config: BrowserGatewayConfig) -> int:
     logging.basicConfig(
         level=getattr(logging, config.log_level, logging.INFO),
@@ -1321,7 +1378,11 @@ async def serve(config: BrowserGatewayConfig) -> int:
         return 1
 
     service = BrowserGatewayService(config, runtime)
+    endpoint_file = config.endpoint_file or endpoint_file_path()
     server: asyncio.AbstractServer | None = None
+    published: RunnerEndpoint | None = None
+    port_fallback = False
+    endpoint_published = False
     try:
         if config.socket_path is not None:
             if not hasattr(asyncio, "start_unix_server"):
@@ -1343,19 +1404,23 @@ async def serve(config: BrowserGatewayConfig) -> int:
                     os.chmod(config.socket_path, 0o660)
                 except OSError:
                     pass
+            endpoint = config.endpoint
         else:
-            server = await asyncio.start_server(
-                lambda r, w: _handle_client(service, config, r, w),
-                host=config.tcp_host,
-                port=config.tcp_port,
-                limit=MAX_LINE_BYTES,
-            )
-        endpoint = config.endpoint
-        hint_endpoint = f"{config.tcp_host}:{config.tcp_port}"
-        if config.tcp_port == 0 and server.sockets:
-            port = server.sockets[0].getsockname()[1]
-            endpoint = f"tcp:{config.tcp_host}:{port}"
-            hint_endpoint = f"{config.tcp_host}:{port}"
+            server, port_fallback = await _start_tcp_server(service, config)
+            host, port = _bound_tcp_address(server, config)
+            published = RunnerEndpoint(host, port, os.getpid())
+            endpoint = published.label
+            try:
+                write_endpoint(published, endpoint_file)
+                endpoint_published = True
+            except OSError as exc:
+                logger.warning(
+                    "could not publish the runner endpoint (%s); agents must "
+                    "pass --tcp %s:%s explicitly",
+                    type(exc).__name__,
+                    host,
+                    port,
+                )
         identity_payload: dict[str, Any] | None = None
         if runtime._runner is not None:
             try:
@@ -1366,6 +1431,8 @@ async def serve(config: BrowserGatewayConfig) -> int:
             "ok": True,
             "runner": "browser",
             "endpoint": endpoint,
+            "port_fallback": port_fallback,
+            "endpoint_published": endpoint_published,
             "profile_persistence": (
                 "persisted" if runtime._profile_was_persisted else "fresh"
             ),
@@ -1373,16 +1440,17 @@ async def serve(config: BrowserGatewayConfig) -> int:
             "identity": identity_payload,
             "hint": (
                 "Owner: sign in manually once in the visible Chromium window. "
-                "Agents: set ADMINBOT_E2E_MODE=local and "
-                f"ADMINBOT_E2E_TCP={hint_endpoint} "
-                "then use `python -m tools.telegram_e2e.gateway_cli ...`."
+                "Agents: use `python -m tools.telegram_e2e.gateway_cli "
+                "--mode local ...`; the runner publishes its loopback endpoint "
+                "and the CLI discovers it (no port juggling)."
             ),
         }
         print(json.dumps(startup, ensure_ascii=False), flush=True)
         logger.info(
-            "browser runner listening endpoint=%s pid=%s",
+            "browser runner listening endpoint=%s pid=%s port_fallback=%s",
             endpoint,
             os.getpid(),
+            port_fallback,
         )
         stop = asyncio.Event()
         _install_signal_handlers(stop)
@@ -1396,6 +1464,8 @@ async def serve(config: BrowserGatewayConfig) -> int:
             except Exception:
                 pass
         await runtime.close()
+        if published is not None:
+            clear_endpoint(endpoint_file, endpoint=published)
         if os.name == "posix" and config.socket_path is not None:
             try:
                 config.socket_path.unlink()
@@ -1429,7 +1499,10 @@ def _build_parser() -> argparse.ArgumentParser:
     common(serve_parser)
     serve_parser.add_argument(
         "--tcp", default=None,
-        help="loopback host:port (default 127.0.0.1:8799 or ADMINBOT_E2E_TCP)",
+        help=(
+            "preferred loopback host:port (default 127.0.0.1:8799 or "
+            "ADMINBOT_E2E_TCP); a busy port falls back to a free loopback port"
+        ),
     )
     serve_parser.add_argument(
         "--socket", default=None, help="Unix socket path instead of TCP"

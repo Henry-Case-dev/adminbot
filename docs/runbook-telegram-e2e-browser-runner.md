@@ -37,6 +37,12 @@ through an agent, prompt, log or evidence file.
    & "$toolVenv\Scripts\python.exe" -m tools.telegram_e2e.browser_gateway serve
    ```
 
+   That is the whole command. The runner prefers loopback `127.0.0.1:8799`;
+   if that port is already held by an unrelated process it binds a free
+   loopback port instead and publishes the actual endpoint to
+   `%LOCALAPPDATA%\AdminbotE2E\state\endpoint.json`. Do not free ports, do not
+   set `ADMINBOT_E2E_TCP`, and do not start a second copy.
+
 3. In that visible window the owner signs in to Telegram Web **manually**,
    exactly as a human would. The runner does not click login/QR controls, does
    not read codes, and does not manage devices. After sign-in it loads the
@@ -49,7 +55,8 @@ through an agent, prompt, log or evidence file.
    python -m tools.telegram_e2e.gateway_cli --mode local auth-status
    ```
 
-   Require `authorized=true`, `identity.verified=true`,
+   No environment variables or port arguments are needed: the CLI reads the
+   published endpoint. Require `authorized=true`, `identity.verified=true`,
    `expected_user_id=9191771888`, and the canonical chat. Use
    `browser_gateway check` only when no runner process is running; it refuses
    to launch a second Chromium while the runner lock is held.
@@ -77,6 +84,7 @@ Profile root (canonical):
   tmp\uploads\    staged media
   tmp\screenshots\ failure screenshots
   state\runner.lock
+  state\endpoint.json   published loopback endpoint of the live runner
 ```
 
 Override only for an isolated stand with `ADMINBOT_E2E_HOME`. Never place the
@@ -86,27 +94,37 @@ durable sign-in.
 
 ## 2. How agents invoke it
 
-The runner listens only on loopback (`127.0.0.1:8799` by default) and speaks
-the existing one-JSON-line protocol. Agents keep using the project CLI:
+The runner listens only on loopback and publishes its actual endpoint
+(`host`, `port`, `pid`) to `%LOCALAPPDATA%\AdminbotE2E\state\endpoint.json`
+when it starts. The CLI reads that file automatically, so the normal commands
+need no port configuration:
 
 ```powershell
-$env:ADMINBOT_E2E_MODE = "local"
-$env:ADMINBOT_E2E_TCP = "127.0.0.1:8799"
-$env:ADMINBOT_E2E_UPLOADS = "$env:LOCALAPPDATA\AdminbotE2E\tmp\uploads"
-
-python -m tools.telegram_e2e.gateway_cli status
-python -m tools.telegram_e2e.gateway_cli auth-status
-python -m tools.telegram_e2e.gateway_cli diagnose
-python -m tools.telegram_e2e.gateway_cli send --text "hello"
-python -m tools.telegram_e2e.gateway_cli send --photo shot.png --caption "ui"
-python -m tools.telegram_e2e.gateway_cli reply --message-id 123 --text "ok"
-python -m tools.telegram_e2e.gateway_cli click --message-id 456 --text "Подтвердить"
-python -m tools.telegram_e2e.gateway_cli vote --message-id 789 --option 0
-python -m tools.telegram_e2e.gateway_cli messages --limit 20
-python -m tools.telegram_e2e.gateway_cli wait --query "готово" --seconds 120
-python -m tools.telegram_e2e.gateway_cli scenario --file scenario.json
-python -m tools.telegram_e2e.gateway_cli cleanup --last 5
+python -m tools.telegram_e2e.gateway_cli --mode local status
+python -m tools.telegram_e2e.gateway_cli --mode local auth-status
+python -m tools.telegram_e2e.gateway_cli --mode local diagnose
+python -m tools.telegram_e2e.gateway_cli --mode local send --text "hello"
+python -m tools.telegram_e2e.gateway_cli --mode local send --photo shot.png --caption "ui"
+python -m tools.telegram_e2e.gateway_cli --mode local reply --message-id 123 --text "ok"
+python -m tools.telegram_e2e.gateway_cli --mode local click --message-id 456 --text "Подтвердить"
+python -m tools.telegram_e2e.gateway_cli --mode local vote --message-id 789 --option 0
+python -m tools.telegram_e2e.gateway_cli --mode local messages --limit 20
+python -m tools.telegram_e2e.gateway_cli --mode local wait --query "готово" --seconds 120
+python -m tools.telegram_e2e.gateway_cli --mode local scenario --file scenario.json
+python -m tools.telegram_e2e.gateway_cli --mode local cleanup --last 5
 ```
+
+Endpoint precedence (first match wins):
+
+1. `--tcp host:port` on the CLI (explicit override);
+2. `ADMINBOT_E2E_TCP` (legacy environment override);
+3. the endpoint published by the running runner;
+4. the platform default (`127.0.0.1:8799`).
+
+If the published endpoint has no listener, the CLI returns the typed
+`network_unavailable` / `endpoint_stale` error immediately instead of hanging;
+start the runner again. `ADMINBOT_E2E_UPLOADS` is only needed for media when
+the runner uses a non-default uploads directory.
 
 `click --index N` remains accepted for old scenarios, but a new workflow should
 use `--text` (exact visible label) so it cannot click an unrelated control.
@@ -125,7 +143,9 @@ python -m tools.telegram_e2e.gateway_cli lock release --token <token>
 Code, not documentation, enforces:
 
 - loopback-only TCP or a local socket; no public bind, no Chromium
-  remote-debugging port for agents, no arbitrary CDP in the runner;
+  remote-debugging port for agents, no arbitrary CDP in the runner; the
+  published `state\endpoint.json` contains only a loopback host, port, pid and
+  timestamp (owner-only permissions where the OS supports them);
 - operation allowlist: `status`, `auth_status`, `diagnose`, `send`, `reply`,
   `click`, `vote`, `messages`, `wait`, `delivery`, `member_state`,
   `screenshot`, `scenario`, `cleanup` (+ the lock/artifact maintenance ops);
@@ -150,6 +170,7 @@ Code, not documentation, enforces:
 | Reason | Meaning |
 |---|---|
 | `runner_stopped` / `runner_unreachable` | no local process/listener; start the runner |
+| `endpoint_stale` | the published runner endpoint has no listener (runner stopped or crashed); start the runner again |
 | `chromium_missing` | Playwright/Chromium not installed |
 | `page_closed` | renderer/page closed; the runner reopens once |
 | `web_loading` | navigation still loading; transient |

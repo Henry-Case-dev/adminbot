@@ -147,7 +147,16 @@ class NetworkUnavailable(TelegramE2EError):
 
 
 class GatewayUnavailable(TelegramE2EError):
-    """The local command could not reach the gateway process at all."""
+    """The local command could not reach the gateway process at all.
+
+    ``reason`` is a fixed code (never a credential or path): ``endpoint_stale``
+    means the published runner endpoint has no listener, while the default is
+    ``runner_unreachable``.
+    """
+
+    def __init__(self, message: str, *, reason: str = "runner_unreachable"):
+        super().__init__(message)
+        self.reason = reason
 
 
 class EmbeddedTabUnavailable(TelegramE2EError):

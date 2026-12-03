@@ -33,23 +33,25 @@ python -m tools.telegram_e2e.gateway_cli --mode local auth-status
 Owner procedure, Task Scheduler setup and diagnostics:
 `docs/runbook-telegram-e2e-browser-runner.md`.
 
-Agents keep using the same CLI, pointed at the local runner:
+Agents keep using the same CLI, pointed at the local runner. The runner
+publishes its actual loopback endpoint, so no port juggling is needed:
 
 ```powershell
-$env:ADMINBOT_E2E_MODE = "local"
-$env:ADMINBOT_E2E_TCP = "127.0.0.1:8799"
-$env:ADMINBOT_E2E_UPLOADS = "$env:LOCALAPPDATA\AdminbotE2E\tmp\uploads"
-
-python -m tools.telegram_e2e.gateway_cli status
-python -m tools.telegram_e2e.gateway_cli auth-status
-python -m tools.telegram_e2e.gateway_cli diagnose
-python -m tools.telegram_e2e.gateway_cli send --text "hello"
-python -m tools.telegram_e2e.gateway_cli send --photo shot.png --caption "ui"
-python -m tools.telegram_e2e.gateway_cli wait --query "готово" --seconds 120
-python -m tools.telegram_e2e.gateway_cli click --message-id 456 --text "Подтвердить"
-python -m tools.telegram_e2e.gateway_cli vote --message-id 789 --option 0
-python -m tools.telegram_e2e.gateway_cli cleanup --last 5
+python -m tools.telegram_e2e.gateway_cli --mode local status
+python -m tools.telegram_e2e.gateway_cli --mode local auth-status
+python -m tools.telegram_e2e.gateway_cli --mode local diagnose
+python -m tools.telegram_e2e.gateway_cli --mode local send --text "hello"
+python -m tools.telegram_e2e.gateway_cli --mode local send --photo shot.png --caption "ui"
+python -m tools.telegram_e2e.gateway_cli --mode local wait --query "готово" --seconds 120
+python -m tools.telegram_e2e.gateway_cli --mode local click --message-id 456 --text "Подтвердить"
+python -m tools.telegram_e2e.gateway_cli --mode local vote --message-id 789 --option 0
+python -m tools.telegram_e2e.gateway_cli --mode local cleanup --last 5
 ```
+
+`--tcp host:port` (or `ADMINBOT_E2E_TCP`) overrides discovery when a specific
+endpoint must be used. `ADMINBOT_E2E_UPLOADS` is only needed for media staging
+with a non-default uploads directory. A stale published endpoint fails fast
+with `network_unavailable` / `endpoint_stale`, not a hang.
 
 Hard rules enforced in code: loopback-only IPC; operation/chat allowlists;
 identity `9191771888` (`@LightNight35`, LightBaller) with refusal on mismatch;

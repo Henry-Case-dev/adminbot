@@ -27,6 +27,7 @@ import os
 from pathlib import Path
 from typing import Any
 
+from tools.telegram_e2e.endpoint import parse_tcp_endpoint
 from tools.telegram_e2e.errors import (
     GatewayUnavailable,
     ProtocolError,
@@ -109,6 +110,13 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--timeout", type=float, default=None,
         help="transport/request timeout; auto-sized for wait/scenario",
+    )
+    parser.add_argument(
+        "--tcp", default=None,
+        help=(
+            "explicit runner loopback host:port; overrides the endpoint the "
+            "runner publishes (default: discover it automatically)"
+        ),
     )
     parser.add_argument("--dry-run", action="store_true")
 
@@ -450,9 +458,19 @@ def main(argv: list[str] | None = None) -> int:
             )
             return 0
         effective_timeout = _effective_timeout(args, op, payload)
-        client = GatewayClient(
-            mode=args.mode, timeout=effective_timeout, owner=args.owner
-        )
+        client_kwargs: dict[str, Any] = {
+            "mode": args.mode,
+            "timeout": effective_timeout,
+            "owner": args.owner,
+        }
+        if getattr(args, "tcp", None):
+            try:
+                tcp_host, tcp_port = parse_tcp_endpoint(args.tcp)
+            except ValueError as exc:
+                raise ProtocolError(str(exc)) from exc
+            client_kwargs["tcp_host"] = tcp_host
+            client_kwargs["tcp_port"] = tcp_port
+        client = GatewayClient(**client_kwargs)
         try:
             payload = _stage_payload(client, op, payload)
             response = client.request(

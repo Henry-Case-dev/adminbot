@@ -16,6 +16,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+from tools.telegram_e2e.endpoint import parse_tcp_endpoint, read_endpoint
 from tools.telegram_e2e.errors import (
     GatewayUnavailable,
     ProtocolError,
@@ -36,19 +37,38 @@ DEFAULT_TCP = ("127.0.0.1", 8799)
 MAX_UPLOAD_BYTES = 50 * 1024 * 1024
 
 
-def _resolve_local_endpoint() -> tuple[Path | None, str | None, int | None]:
+def _resolve_local_endpoint_detail(
+) -> tuple[Path | None, str | None, int | None, str]:
+    """Resolve the local runner endpoint and where it came from.
+
+    Precedence: explicit env override, then the endpoint published by the
+    running ``browser_gateway serve``, then the platform default.  The runner
+    may have fallen back to another loopback port when the default was busy,
+    so the published file is authoritative over the hardcoded default.
+    """
     tcp = os.getenv("ADMINBOT_E2E_TCP", "").strip()
     if tcp:
-        host, _, port_text = tcp.rpartition(":")
-        if host and port_text.isdigit():
-            return None, host.strip("[]"), int(port_text)
-        raise GatewayUnavailable("ADMINBOT_E2E_TCP must be host:port")
+        try:
+            host, port = parse_tcp_endpoint(tcp)
+        except ValueError as exc:
+            raise GatewayUnavailable(
+                "ADMINBOT_E2E_TCP must be host:port"
+            ) from exc
+        return None, host, port, "env"
     socket = os.getenv("ADMINBOT_E2E_SOCKET", "").strip()
     if socket:
-        return Path(socket).expanduser(), None, None
+        return Path(socket).expanduser(), None, None, "env"
+    published = read_endpoint()
+    if published is not None:
+        return None, published.host, published.port, "state"
     if os.name == "posix":
-        return Path(DEFAULT_SOCKET), None, None
-    return None, DEFAULT_TCP[0], DEFAULT_TCP[1]
+        return Path(DEFAULT_SOCKET), None, None, "default"
+    return None, DEFAULT_TCP[0], DEFAULT_TCP[1], "default"
+
+
+def _resolve_local_endpoint() -> tuple[Path | None, str | None, int | None]:
+    socket_path, host, port, _source = _resolve_local_endpoint_detail()
+    return socket_path, host, port
 
 
 class GatewayClient:
@@ -91,14 +111,19 @@ class GatewayClient:
             self._socket_path = Path(local_socket).expanduser()
             self._tcp_host = None
             self._tcp_port = None
+            self._endpoint_source = "explicit"
         elif tcp_host is not None and tcp_port is not None:
             self._socket_path = None
             self._tcp_host = str(tcp_host)
             self._tcp_port = int(tcp_port)
+            self._endpoint_source = "explicit"
         else:
-            self._socket_path, self._tcp_host, self._tcp_port = (
-                _resolve_local_endpoint()
-            )
+            (
+                self._socket_path,
+                self._tcp_host,
+                self._tcp_port,
+                self._endpoint_source,
+            ) = _resolve_local_endpoint_detail()
 
     # -- public API --------------------------------------------------------
 
@@ -173,6 +198,12 @@ class GatewayClient:
                     self._tcp_host, self._tcp_port, limit=MAX_LINE_BYTES
                 )
         except (OSError, ConnectionError) as exc:
+            if self._endpoint_source == "state":
+                raise GatewayUnavailable(
+                    "the runner endpoint published by `browser_gateway serve` "
+                    "has no listener; start the runner again",
+                    reason="endpoint_stale",
+                ) from exc
             raise GatewayUnavailable(
                 "the gateway is not reachable at its local endpoint"
             ) from exc
@@ -249,7 +280,9 @@ def transport_error_response(exc: BaseException) -> Response:
             "network_unavailable",
             str(exc),
             retryable=True,
-            details={"reason": "runner_unreachable"},
+            details={
+                "reason": getattr(exc, "reason", "runner_unreachable")
+            },
         )
     return error_response(
         None, None, "internal_error", "local gateway client error"

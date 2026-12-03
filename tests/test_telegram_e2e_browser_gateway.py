@@ -1,4 +1,4 @@
-﻿"""Contract tests for the standalone durable Telegram Web runner.
+"""Contract tests for the standalone durable Telegram Web runner.
 
 No Telegram account, no network and no Playwright: the protocol service, the
 runtime guards, identity comparison, failure taxonomy and profile rules are
@@ -11,7 +11,10 @@ import asyncio
 import json
 import os
 import shutil
+import socket
+import time
 import uuid
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -1225,12 +1228,262 @@ def test_check_returns_runner_active_when_ipc_does_not_answer(
 
 def test_resolve_config_defaults_to_loopback_and_durable_profile(monkeypatch):
     from tools.telegram_e2e import browser_gateway
+    from tools.telegram_e2e.endpoint import DEFAULT_ENDPOINT_FILE
 
     monkeypatch.delenv("ADMINBOT_E2E_TCP", raising=False)
     monkeypatch.delenv("TELEGRAM_E2E_BROWSER_PROFILE", raising=False)
+    monkeypatch.delenv("ADMINBOT_E2E_ENDPOINT_FILE", raising=False)
     parser = browser_gateway._build_parser()
     args = parser.parse_args(["serve"])
     config = resolve_config(args)
     assert config.tcp_host == "127.0.0.1"
     assert config.tcp_port == 8799
+    assert config.endpoint_file == DEFAULT_ENDPOINT_FILE
     assert config.profile_dir == DEFAULT_BROWSER_PROFILE_DIR.resolve()
+
+
+# ---------------------------------------------------------------------------
+# Busy-port fallback and published-endpoint discovery
+# ---------------------------------------------------------------------------
+
+
+class _ServeRuntime:
+    """Minimal runtime stub: serve() must never launch a real Chromium here."""
+
+    _runner = None
+    _profile_was_persisted = False
+
+    def __init__(self, config):
+        self.config = config
+        self.closed = False
+
+    async def start(self) -> None:
+        return None
+
+    async def probe(self):
+        raise AssertionError("probe must not run without a real browser")
+
+    async def close(self) -> None:
+        self.closed = True
+
+    def _cached_state(self):
+        return "not_checked", "", "unknown"
+
+    def prune_artifacts(self, hours):
+        return {"removed_files": 0, "older_than_hours": hours}
+
+    async def execute(self, op, args):
+        if op == "ping":
+            return {"pong": True}
+        return {"ok": True}
+
+
+def _free_loopback_port() -> int:
+    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        sock.bind(("127.0.0.1", 0))
+        return int(sock.getsockname()[1])
+    finally:
+        sock.close()
+
+
+async def _wait_for_published_endpoint(path: Path, timeout: float = 10.0):
+    from tools.telegram_e2e.endpoint import read_endpoint
+
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        published = read_endpoint(path)
+        if published is not None:
+            return published
+        await asyncio.sleep(0.02)
+    raise AssertionError("the runner did not publish its endpoint")
+
+
+async def _stop_serve_task(task: asyncio.Task) -> None:
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+
+
+@pytest.mark.asyncio
+async def test_serve_binds_free_port_when_requested_port_is_busy(
+    tmp_path, monkeypatch
+):
+    from tools.telegram_e2e import browser_gateway
+    from tools.telegram_e2e.protocol import decode_response, encode_request
+
+    blocker = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    blocker.bind(("127.0.0.1", 0))
+    blocker.listen(1)
+    busy_port = int(blocker.getsockname()[1])
+    endpoint_file = tmp_path / "state" / "endpoint.json"
+    config = replace(
+        _config(_workspace_profile("serve-busy"), tmp_path),
+        tcp_port=busy_port,
+        endpoint_file=endpoint_file,
+    )
+    monkeypatch.setattr(browser_gateway, "BrowserRuntime", _ServeRuntime)
+    task = asyncio.create_task(browser_gateway.serve(config))
+    try:
+        published = await _wait_for_published_endpoint(endpoint_file)
+        assert published.port != busy_port
+        assert 0 < published.port <= 65535
+        assert published.host == "127.0.0.1"
+        assert published.pid == os.getpid()
+        if os.name == "posix":
+            assert endpoint_file.stat().st_mode & 0o077 == 0
+
+        reader, writer = await asyncio.open_connection(
+            published.host, published.port
+        )
+        try:
+            writer.write(
+                encode_request(
+                    parse_request({"op": "ping", "args": {}})
+                )
+            )
+            await writer.drain()
+            response = decode_response(
+                await asyncio.wait_for(reader.readline(), 5)
+            )
+        finally:
+            writer.close()
+            await writer.wait_closed()
+        assert response.ok is True
+        assert response.result == {"pong": True}
+    finally:
+        await _stop_serve_task(task)
+        blocker.close()
+    assert not endpoint_file.exists()
+
+
+@pytest.mark.asyncio
+async def test_cli_discovers_published_endpoint_without_tcp(
+    tmp_path, monkeypatch
+):
+    from tools.telegram_e2e import browser_gateway, gateway_cli
+
+    endpoint_file = tmp_path / "state" / "endpoint.json"
+    config = replace(
+        _config(_workspace_profile("serve-discover"), tmp_path),
+        tcp_port=0,
+        endpoint_file=endpoint_file,
+    )
+    monkeypatch.setattr(browser_gateway, "BrowserRuntime", _ServeRuntime)
+    for name in ("ADMINBOT_E2E_TCP", "ADMINBOT_E2E_SOCKET", "ADMINBOT_E2E_MODE"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("ADMINBOT_E2E_ENDPOINT_FILE", str(endpoint_file))
+    task = asyncio.create_task(browser_gateway.serve(config))
+    try:
+        published = await _wait_for_published_endpoint(endpoint_file)
+        assert published.port > 0
+        rc = await asyncio.to_thread(
+            gateway_cli.main, ["--mode", "local", "status"]
+        )
+        assert rc == 0
+    finally:
+        await _stop_serve_task(task)
+
+
+@pytest.mark.asyncio
+async def test_explicit_tcp_overrides_published_endpoint(
+    tmp_path, monkeypatch
+):
+    from tools.telegram_e2e import browser_gateway, gateway_cli
+    from tools.telegram_e2e.endpoint import RunnerEndpoint, write_endpoint
+
+    runtime = _ServeRuntime(None)
+    config = _config(_workspace_profile("explicit-tcp"), tmp_path)
+    service = BrowserGatewayService(config, runtime)
+
+    async def handler(reader, writer):
+        await _handle_client(service, config, reader, writer)
+
+    server = await asyncio.start_server(handler, "127.0.0.1", 0)
+    live_port = int(server.sockets[0].getsockname()[1])
+    endpoint_file = tmp_path / "state" / "endpoint.json"
+    write_endpoint(
+        RunnerEndpoint("127.0.0.1", _free_loopback_port()), endpoint_file
+    )
+    monkeypatch.setenv("ADMINBOT_E2E_ENDPOINT_FILE", str(endpoint_file))
+    monkeypatch.delenv("ADMINBOT_E2E_TCP", raising=False)
+    monkeypatch.delenv("ADMINBOT_E2E_SOCKET", raising=False)
+    try:
+        rc = await asyncio.to_thread(
+            gateway_cli.main,
+            ["--mode", "local", "--tcp", f"127.0.0.1:{live_port}", "status"],
+        )
+    finally:
+        server.close()
+        await server.wait_closed()
+    assert rc == 0
+
+
+@pytest.mark.asyncio
+async def test_stale_published_endpoint_is_a_typed_error_not_a_hang(
+    tmp_path, monkeypatch
+):
+    from tools.telegram_e2e import gateway_cli
+    from tools.telegram_e2e.endpoint import RunnerEndpoint, write_endpoint
+    from tools.telegram_e2e.errors import GatewayUnavailable
+    from tools.telegram_e2e.gateway_client import GatewayClient
+    from tools.telegram_e2e.protocol import PING
+
+    endpoint_file = tmp_path / "state" / "endpoint.json"
+    write_endpoint(
+        RunnerEndpoint("127.0.0.1", _free_loopback_port()), endpoint_file
+    )
+    monkeypatch.setenv("ADMINBOT_E2E_ENDPOINT_FILE", str(endpoint_file))
+    for name in ("ADMINBOT_E2E_TCP", "ADMINBOT_E2E_SOCKET", "ADMINBOT_E2E_MODE"):
+        monkeypatch.delenv(name, raising=False)
+
+    client = GatewayClient(mode="local", timeout=5.0)
+    with pytest.raises(GatewayUnavailable) as excinfo:
+        await asyncio.wait_for(
+            asyncio.to_thread(client.request, PING, {}), timeout=10
+        )
+    assert getattr(excinfo.value, "reason", None) == "endpoint_stale"
+
+    rc = await asyncio.to_thread(gateway_cli.main, ["--mode", "local", "status"])
+    assert rc == 5
+
+
+def test_endpoint_state_file_roundtrip_and_guards(tmp_path, monkeypatch):
+    from tools.telegram_e2e.endpoint import (
+        RunnerEndpoint,
+        clear_endpoint,
+        endpoint_file_path,
+        read_endpoint,
+        write_endpoint,
+    )
+
+    monkeypatch.setenv("ADMINBOT_E2E_ENDPOINT_FILE", str(tmp_path / "e.json"))
+    assert endpoint_file_path() == tmp_path / "e.json"
+
+    path = tmp_path / "endpoint.json"
+    assert read_endpoint(path) is None
+    assert write_endpoint(RunnerEndpoint("127.0.0.1", 4711, 99), path) == path
+    assert read_endpoint(path) == RunnerEndpoint("127.0.0.1", 4711, 99)
+
+    path.write_text("{not json", encoding="utf-8")
+    assert read_endpoint(path) is None
+    path.write_text(
+        json.dumps({"host": "10.0.0.5", "port": 1234}), encoding="utf-8"
+    )
+    assert read_endpoint(path) is None
+    path.write_text(
+        json.dumps({"host": "127.0.0.1", "port": 0}), encoding="utf-8"
+    )
+    assert read_endpoint(path) is None
+
+    write_endpoint(RunnerEndpoint("127.0.0.1", 4711), path)
+    assert (
+        clear_endpoint(path, endpoint=RunnerEndpoint("127.0.0.1", 4712))
+        is False
+    )
+    assert read_endpoint(path) is not None
+    assert (
+        clear_endpoint(path, endpoint=RunnerEndpoint("127.0.0.1", 4711))
+        is True
+    )
+    assert read_endpoint(path) is None
