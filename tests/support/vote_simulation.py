@@ -69,6 +69,10 @@ from services.shop_vote_lifecycle import (
 )
 from services.shop_votes import ShopVoteStore
 from services.shop_runtime import TaskJobExecutionQueue
+from tests.support.grant_clock import (
+    install_grant_clock as _install_grant_clock,
+    restore_grant_clock as _restore_grant_clock,
+)
 
 BOT_ID = 42
 BOT_TOKEN = f"{BOT_ID}:VOTE-SIMULATION-TOKEN"
@@ -446,24 +450,6 @@ async def _create_grants_schema(path: str) -> None:
         conn.commit()
     finally:
         conn.close()
-
-
-def _install_grant_clock(clock: dict[str, int]) -> None:
-    """Make ``action_grants`` read the simulated epoch, never the wall clock."""
-    if not hasattr(action_grants, "_sim_clock_original"):
-        action_grants._sim_clock_original = action_grants._now
-
-    def _sim_now(now: float | int | None = None) -> int:
-        return int(now) if now is not None else int(clock["now"])
-
-    action_grants._now = _sim_now
-
-
-def _restore_grant_clock() -> None:
-    original = getattr(action_grants, "_sim_clock_original", None)
-    if original is not None:
-        action_grants._now = original
-        delattr(action_grants, "_sim_clock_original")
 
 
 async def build_stack(tmp_path, *, price: int = 0, member_count: int = 6,
