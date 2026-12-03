@@ -425,7 +425,8 @@ async def open_shop_panel(message: types.Message) -> None:
     live = await _load_live(service, views, getattr(message, "bot", None),
                             int(user.id), int(chat.id))
     view = panel.home_view(views, showcase_url=_showcase_url(),
-                           live=live, now=_now())
+                           live=live, now=_now(),
+                           bot_name=await _character_name(message))
     try:
         await message.answer(view.text, parse_mode="HTML",
                              reply_markup=_keyboard(view))
@@ -554,7 +555,8 @@ async def _handle_home(callback, service, user_id: int, chat_id: int) -> None:
     live = await _load_live(service, views, _bot_of(callback), user_id,
                             chat_id)
     view = panel.home_view(views, showcase_url=_showcase_url(),
-                           live=live, now=_now())
+                           live=live, now=_now(),
+                           bot_name=await _character_name(callback))
     await _edit_message(callback.message, view)
     await _answer(callback)
 
@@ -1827,6 +1829,37 @@ def _bot_of(target):
         message = getattr(target, "message", None)
         bot = getattr(message, "bot", None)
     return bot
+
+
+async def _character_name(target) -> str | None:
+    """Имя характера из существующего источника — профиля бота.
+
+    Панель не хранит собственный бренд и не хардкодит имя персонажа:
+    используется публичное имя Telegram-профиля (``Bot.me().first_name``,
+    «Базовичок»). При недоступности источника заголовок остаётся нейтральным
+    «Магазин», а не техническим «Adminbot».
+    """
+    bot = _bot_of(target)
+    if bot is None:
+        return None
+    me = getattr(bot, "_me", None)
+    if me is None:
+        getter = getattr(bot, "me", None)
+        if callable(getter):
+            try:
+                me = getter()
+                if hasattr(me, "__await__"):
+                    me = await me
+            except Exception:      # noqa: BLE001 — имя не критично
+                logger.info("[shop-panel] character name unavailable")
+                return None
+        else:
+            me = getter
+    for attr in ("first_name", "full_name"):
+        value = getattr(me, attr, None)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return None
 
 
 async def _send_session_message(callback, session: panel.PanelSession,

@@ -1041,15 +1041,43 @@ def _product_state_lines(key: ProductKey, live: PanelLive | None, *,
     return []
 
 
+def _possessive_name(name: str) -> str | None:
+    """Best-effort possessive form for the shop title.
+
+    The product keeps one canonical character source: the bot's Telegram
+    profile name (``Bot.me().first_name``). A dedicated genitive/possessive
+    field does not exist; only the safe Russian pattern -ок/-ёк → -ка is
+    declined (Базовичок → Базовичка). Everything else keeps the nominative
+    name after a dash instead of inventing a broken word form.
+    """
+    cleaned = str(name or "").strip()
+    lowered = cleaned.lower()
+    if len(cleaned) > 2 and (lowered.endswith("ок") or lowered.endswith("ёк")):
+        return cleaned[:-2] + "ка"
+    return None
+
+
+def shop_title(bot_name: str | None) -> str:
+    """Заголовок магазина из имени характера, без захардкоженного бренда."""
+    cleaned = str(bot_name or "").strip()
+    if not cleaned:
+        return "🛒 <b>Магазин</b>"
+    possessive = _possessive_name(cleaned)
+    if possessive is not None:
+        return f"🛒 <b>Магазин {escape(possessive)}</b>"
+    return f"🛒 <b>Магазин</b> — {escape(cleaned)}"
+
+
 def home_view(views: Sequence[ShopProductOffer], *,
               showcase_url: str | None = None,
               live: PanelLive | None = None,
-              now: datetime | None = None) -> PanelView:
+              now: datetime | None = None,
+              bot_name: str | None = None) -> PanelView:
     by_key = {view.product.key: view for view in views}
     moment = _as_utc(now) or datetime.now(timezone.utc)
     state = live or PanelLive()
     lines = [
-        "🛒 <b>Магазин Adminbot</b>",
+        shop_title(bot_name),
         "Покупки и поручения — прямо в этой беседе.",
         "",
     ]
@@ -1343,7 +1371,11 @@ def preview_view(session: PanelSession, offer: Offer, *,
             "до указанного момента.",
         ]
     elif free:
-        lines += ["", "Оплата не требуется."]
+        lines += [
+            "",
+            "Бесплатно: звёзды не списываются. Остановить действие можно в "
+            "«Активных действиях».",
+        ]
     else:
         lines += [
             "",
@@ -2100,6 +2132,7 @@ __all__ = [
     "purchase_view",
     "purchases_text",
     "session_target",
+    "shop_title",
     "status_text",
     "stoppable_session",
     "superseded_view",

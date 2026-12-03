@@ -69,6 +69,7 @@ def settings_values() -> dict:
 
 class FakeBot:
     id = 42
+    character_name = "Базовичок"
 
     def __init__(self):
         self.invoices = []
@@ -78,6 +79,11 @@ class FakeBot:
         self.precheckout = []
         self.fail_private = False
         self._next = 9000
+
+    async def me(self):
+        return SimpleNamespace(
+            id=self.id, username="permsoc_bot",
+            first_name=self.character_name, full_name=self.character_name)
 
     def _message_id(self) -> int:
         self._next += 1
@@ -394,7 +400,8 @@ async def test_home_panel_output_replaces_legacy_technical_list():
     message = FakeMessage("/shop", bot=stack.bot)
     await panel_handler.open_shop_panel(message)
     text = message.answers[-1][0]
-    assert text.startswith("🛒 <b>Магазин Adminbot</b>")
+    assert text.startswith("🛒 <b>Магазин Базовичка</b>")
+    assert "Adminbot" not in text
     # Empty live state is one compact line, not six static catalog sections.
     assert "Сейчас нет активных услуг." in text
     assert "Сейчас активно" not in text
@@ -406,6 +413,46 @@ async def test_home_panel_output_replaces_legacy_technical_list():
     assert "sp:p:personality" in flat_data(message)
     assert "sp:p:task" in flat_data(message)
     assert "sp:hist" in flat_data(message)
+
+
+def test_shop_header_uses_character_name_source():
+    assert panel.shop_title("Базовичок") == "🛒 <b>Магазин Базовичка</b>"
+    assert "Adminbot" not in panel.shop_title("Базовичок")
+    assert panel.shop_title(None) == "🛒 <b>Магазин</b>"
+    # Неизвестная форма не склоняется наугад: имя остаётся честной подписью.
+    assert panel.shop_title("Иван").startswith("🛒 <b>Магазин</b>")
+    assert "Иван" in panel.shop_title("Иван")
+
+
+@pytest.mark.asyncio
+async def test_free_personality_preview_has_no_stars_copy():
+    effects = ShopEffectRegistry()
+    add_effect(effects)
+    stack = setup(make_stack(effects=effects,
+                             values=_free_personality_values()))
+    start = FakeCallback("sp:start:personality:2592000", bot=stack.bot)
+    await panel_handler.shop_panel_callback(start)
+    await panel_handler.shop_panel_pending_input(
+        FakeMessage("Будь пиратом", bot=stack.bot))
+    preview = stack.bot.edited[-1]["text"]
+    assert "Оплата звёздами" not in preview
+    assert "⭐" not in preview
+    assert "Бесплатно" in preview
+    assert "звёзды не списываются" in preview
+
+
+@pytest.mark.asyncio
+async def test_paid_personality_preview_keeps_stars_copy():
+    effects = ShopEffectRegistry()
+    add_effect(effects)
+    stack = setup(make_stack(effects=effects))
+    start = FakeCallback("sp:start:personality:3600", bot=stack.bot)
+    await panel_handler.shop_panel_callback(start)
+    await panel_handler.shop_panel_pending_input(
+        FakeMessage("Будь пиратом", bot=stack.bot))
+    preview = stack.bot.edited[-1]["text"]
+    assert "Оплата звёздами Telegram" in preview
+    assert "10 ⭐" in preview
 
 
 @pytest.mark.asyncio
