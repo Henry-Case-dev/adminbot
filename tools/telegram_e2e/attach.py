@@ -83,7 +83,15 @@ def validate_attach_cdp(raw: str | None = None) -> str:
             f"{DEFAULT_ATTACH_CDP}",
             reason=INVALID_CDP_ENDPOINT,
         )
-    parts = urlsplit(text)
+    try:
+        parts = urlsplit(text)
+    except ValueError as exc:
+        # A malformed IPv6 literal (for example ``http://[::1:9222``) raises a
+        # raw ValueError inside urllib; it must stay a typed startup error.
+        raise BrowserAttachConfigError(
+            "ADMINBOT_E2E_CDP is not a valid URL",
+            reason=INVALID_CDP_ENDPOINT,
+        ) from exc
     scheme = (parts.scheme or "").lower()
     if scheme not in ALLOWED_CDP_SCHEMES:
         raise BrowserAttachConfigError(
@@ -116,6 +124,24 @@ def validate_attach_cdp(raw: str | None = None) -> str:
     if (parts.path or "/") not in {"", "/"}:
         raise BrowserAttachConfigError(
             "ADMINBOT_E2E_CDP must point at the DevTools root",
+            reason=INVALID_CDP_ENDPOINT,
+        )
+    try:
+        port = parts.port
+    except ValueError as exc:
+        raise BrowserAttachConfigError(
+            "ADMINBOT_E2E_CDP must include a numeric port in 1..65535",
+            reason=INVALID_CDP_ENDPOINT,
+        ) from exc
+    if port is None:
+        raise BrowserAttachConfigError(
+            "ADMINBOT_E2E_CDP must include an explicit port such as "
+            f"{DEFAULT_ATTACH_CDP}",
+            reason=INVALID_CDP_ENDPOINT,
+        )
+    if not 1 <= port <= 65535:
+        raise BrowserAttachConfigError(
+            "ADMINBOT_E2E_CDP port must be in 1..65535",
             reason=INVALID_CDP_ENDPOINT,
         )
     return text

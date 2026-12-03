@@ -1346,14 +1346,17 @@ async def test_status_and_diagnose_report_launch_without_profile_paths(
     try:
         await runtime.start()
         status = await runtime.status()
+        auth = await runtime.auth_status()
         diagnose = await runtime._diagnose()
     finally:
         await runtime.close()
         shutil.rmtree(profile, ignore_errors=True)
     expected = {"channel": "msedge", "executable": None}
     assert status["browser"]["launch"] == expected
+    assert auth["launch"] == expected
     assert diagnose["launch"] == expected
     assert str(profile) not in json.dumps(status)
+    assert str(profile) not in json.dumps(auth)
 
 
 # ---------------------------------------------------------------------------
@@ -1774,6 +1777,7 @@ async def test_attach_runtime_never_launches_and_reports_mode_cdp_page(
     assert status["browser"]["launch"] is None
     assert auth["mode"] == MODE_ATTACH
     assert auth["page_url"] == "https://web.telegram.org/a/"
+    assert auth["launch"] is None
     assert diagnose["mode"] == MODE_ATTACH
     assert report["mode"] == MODE_ATTACH
     assert report["page_url"] == "https://web.telegram.org/a/"
@@ -1923,6 +1927,7 @@ def test_resolve_config_attach_mode_uses_loopback_cdp(monkeypatch):
         ("ADMINBOT_E2E_BROWSER_MODE", "sideways", "invalid_browser_mode"),
         ("ADMINBOT_E2E_CDP", "http://10.0.0.5:9222", "non_loopback_cdp"),
         ("ADMINBOT_E2E_CDP", "http://192.168.0.3:9222", "non_loopback_cdp"),
+        ("ADMINBOT_E2E_CDP", "http://127.0.0.1:notaport", "invalid_cdp_endpoint"),
     ],
 )
 def test_attach_config_is_typed_and_fails_before_connect(

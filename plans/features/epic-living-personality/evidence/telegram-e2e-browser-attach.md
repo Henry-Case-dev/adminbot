@@ -227,3 +227,74 @@ by the owner in the visible browser (no QR/code ever passes through an agent).
 After that, the existing identity (`9191771888`) and canonical-chat checks can
 be verified through `auth-status`; no new engineering work is implied by this
 step.
+
+## r2 — fixes for independent review `a65edaf0`
+
+The independent review of `b10da22d7` (`review-e2e-attach-r1.md`) raised two
+blocking findings. The r2 candidate is the commit containing this note; its
+parent is `a65edaf0` (review evidence only, no code). No live browser, CDP
+endpoint or durable profile was touched while making or testing these fixes;
+all verification below used fakes/unit tests only.
+
+### B1 — CDP endpoint validation (fixed)
+
+`validate_attach_cdp` now:
+
+- wraps `urlsplit` in `try/except ValueError` and raises
+  `BrowserAttachConfigError(reason="invalid_cdp_endpoint")` for a malformed URL
+  (including malformed IPv6 such as `http://[::1:9222`);
+- requires an explicit numeric `parts.port` in `1..65535`: `notaport`, `99999`,
+  `0`, `:`, and a missing port are all typed config errors;
+- keeps rejecting non-loopback hosts (`non_loopback_cdp`), non-http(s)/ws(s)
+  schemes, credentials, query/fragment and non-root paths.
+
+The check runs both in `resolve_config` (attach mode) and in the direct
+`BrowserSession(BrowserTarget(mode=attach, cdp_url=...))` constructor, before
+any Playwright import/connection/launch.
+
+Coverage: `test_attach_bad_cdp_port_or_url_is_typed` is parameterized over
+`http://127.0.0.1:notaport`, `:99999`, `:0`, `http://127.0.0.1:`,
+`http://127.0.0.1`, `http://[::1:9222`; each asserts both the pure validator and
+the direct session constructor raise the typed reason. Valid controls
+`http://127.0.0.1:9222`, `http://localhost:9333`, `http://[::1]:9222` remain
+accepted. `test_attach_config_is_typed_and_fails_before_connect` also covers
+`http://127.0.0.1:notaport` through `resolve_config`/`main(check)`.
+
+### B2 — `auth_status` launch field (fixed)
+
+`auth_status` now emits the same conditional field as `status`, `diagnose` and
+startup:
+
+```python
+"launch": self.config.launch.as_dict() if self.config.mode == MODE_LAUNCH else None
+```
+
+`gateway_cli auth-status` and `browser_gateway check` (AUTH_STATUS) inherit it.
+Tests assert `auth["launch"] is None` in attach mode and the effective launch
+object (`{"channel": "msedge", "executable": None}`) in launch mode; the
+launch-mode test also asserts no profile path leaks into the auth report.
+
+### RED/GREEN evidence
+
+- B1: temporarily removing the `urlsplit` wrap and port validation made
+  `test_attach_bad_cdp_port_or_url_is_typed` fail **6/6** (raw `ValueError` for
+  malformed IPv6; the other five were accepted). Restoring the file (SHA256
+  verified against a temporary backup) made it **6 passed**.
+- B2: temporarily removing the `auth_status` launch block made
+  `test_attach_runtime_never_launches_and_reports_mode_cdp_page` and
+  `test_status_and_diagnose_report_launch_without_profile_paths` fail with
+  `KeyError: 'launch'`. Restoring the file made both **passed**.
+
+### r2 checks
+
+```
+.venv\Scripts\python.exe -m pytest tests -k telegram_e2e -q -rs
+241 passed, 4 skipped, 15833 deselected
+.venv\Scripts\python.exe -m compileall -q tools/telegram_e2e   # rc 0
+git diff --check                                               # rc 0
+```
+
+The four skips are unchanged and environmental: two linked-worktree tests (main
+checkout is not a linked worktree), the opt-in live browser smoke, and the
+real-Telethon vote test (Telethon retired/not installed). No live browser or
+durable-profile action was performed for this r2 fix.

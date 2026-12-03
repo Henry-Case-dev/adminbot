@@ -74,6 +74,7 @@ from tools.telegram_e2e.errors import (
 from tools.telegram_e2e.attach import (
     BROWSER_NOT_RUNNING,
     FOREIGN_ORIGIN,
+    INVALID_CDP_ENDPOINT,
     MODE_ATTACH,
     is_telegram_web_surface,
     validate_attach_cdp,
@@ -1140,6 +1141,7 @@ def test_attach_surface_is_only_telegram_web_chat(url, expected):
 def test_attach_cdp_endpoint_is_loopback_only():
     assert validate_attach_cdp("http://127.0.0.1:9222") == "http://127.0.0.1:9222"
     assert validate_attach_cdp("http://localhost:9333") == "http://localhost:9333"
+    assert validate_attach_cdp("http://[::1]:9222") == "http://[::1]:9222"
     for bad in (
         "http://10.0.0.5:9222",
         "http://192.168.0.3:9222",
@@ -1151,6 +1153,29 @@ def test_attach_cdp_endpoint_is_loopback_only():
     ):
         with pytest.raises(BrowserAttachConfigError):
             validate_attach_cdp(bad)
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        "http://127.0.0.1:notaport",
+        "http://127.0.0.1:99999",
+        "http://127.0.0.1:0",
+        "http://127.0.0.1:",
+        "http://127.0.0.1",
+        "http://[::1:9222",
+    ],
+)
+def test_attach_bad_cdp_port_or_url_is_typed(bad):
+    """Every malformed port/URL is a typed startup error, not a raw ValueError."""
+    with pytest.raises(BrowserAttachConfigError) as info:
+        validate_attach_cdp(bad)
+    assert info.value.reason == INVALID_CDP_ENDPOINT
+    # The same invariant holds for a directly constructed target: no
+    # Playwright import/connection happens before the config check.
+    with pytest.raises(BrowserAttachConfigError) as direct:
+        BrowserSession(BrowserTarget(mode=MODE_ATTACH, cdp_url=bad))
+    assert direct.value.reason == INVALID_CDP_ENDPOINT
 
 
 @pytest.mark.asyncio

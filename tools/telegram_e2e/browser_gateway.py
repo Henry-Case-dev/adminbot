@@ -711,6 +711,11 @@ class BrowserRuntime:
             "mode": self.config.mode,
             "cdp": self.config.cdp_url,
             "page_url": probe.page_url,
+            "launch": (
+                self.config.launch.as_dict()
+                if self.config.mode == MODE_LAUNCH
+                else None
+            ),
             "profile_persistence": probe.profile_persistence,
             "profile_present": self.profile_dir.exists(),
             "identity": probe.identity.as_dict(),
