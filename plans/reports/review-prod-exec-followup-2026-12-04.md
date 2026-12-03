@@ -217,3 +217,136 @@ release as-is:** fix the `_execute_loop` grace/claimed-run clock (DEF-1 loop) an
 the OBS-2 negation guard, add the two missing tests, then re-run the same sets.
 
 **Verdict: NEEDS_FIXES.**
+
+---
+
+# r2 review — candidate `f9ae056fa` (parent `0f69c2246`)
+
+**Date:** 2026-12-04
+**Candidate:** `f9ae056fade250c95a9d6963fb3c046e0d49c22a`
+(branch `fix/prod-exec-followup-2-58-303`)
+**Base:** `b0890864ce39b95e58d45a460f0922b5cfcd4ddb`
+**Verdict:** **NEEDS_FIXES** — DEF-1 loop is fixed; the OBS-2 negation guard
+still misfires on the “elsewhere” cases; one report claim about the extra
+timing test is inaccurate.
+
+## 1. DEF-1 loop gate — PASS
+
+* `_execute_loop` now passes `expires_grace_seconds=ctx.expires_grace_seconds`
+  and uses the claimed-run instant (`ctx.now`, else `now_fn`) for the loop
+  proxy; `claim_step` now uses `_run_expired(row, now=ts)` (same rule as the
+  runner, including `is_missed`), not a bare `expires+grace`.
+* My original probe (real runner/executor/storage, interval every=60,
+  max_runs=3, expires=last slot, loop step): **3/3** `ТИК`, directive
+  `completed`, `run_count=3`; a genuinely missed slot (tick at the following
+  slot `+240`) — **0 sends**, `expired`.
+* Additional probes: restart mid-interval (runner1 at +60, runner2 at
+  +120/+180) — 3/3, completed; double tick at +180 twice — 3/3, no fourth
+  execution; short period every=5 — 3/3, completed. No ordering/duplication
+  seen at the boundary.
+* New deliver+loop boundary tests are green (part of the 33); `at` unchanged.
+
+## 2. OBS-1 — PASS (unchanged)
+
+`settle_directive` still keeps a multi-run order `EXECUTING` while
+`active`/`paused`, settles `DELIVERED` on completion, keeps one-shot `at`
+immediate, and keeps a delivered-then-expired task `DELIVERED` without
+refund/attention. The relevant tests are green; no code change in r2.
+
+## 3. OBS-2 negation guard — PARTIAL (BLOCKING)
+
+**Tested cases pass.** The ten negative phrasings (including “Do not send each
+fact in a separate message.”) all return False; the contrast “Не одним
+сообщением, а каждым отдельно.” and the positive phrasings return True;
+different-clause positive text (“Не забудь, пришли … отдельными сообщениями.”,
+“Без шуток, пришли … отдельными сообщениями.”) returns True.
+
+**But the clause-scoped guard still misfires on “elsewhere” cases** (my probe
+on the candidate):
+
+```
+TRUE  | Не хочу, чтобы ты отправлял отдельными сообщениями.
+TRUE  | Не надо, чтобы это было отдельными сообщениями.
+TRUE  | Не нужно, чтобы ты делил на отдельные сообщения.
+TRUE  | Я не хочу, чтобы ответ приходил отдельными сообщениями.
+false | Пришли без воды тремя отдельными сообщениями.
+false | Без лишних слов пришли тремя отдельными сообщениями.
+false | Не спеши но пришли тремя отдельными сообщениями.
+```
+
+* The first four are **false positives**: the negation is in the main clause and
+  governs the subordinate clause; the comma/clause break makes the guard treat
+  it as “elsewhere”, so the direct path splits although the user says they do
+  not want separate messages.
+* The last three are **false negatives**: an unrelated “без”/“не” in the same
+  clause (“без воды”, “без лишних слов”, “не спеши”) suppresses a genuine
+  separate request; the user gets one message.
+* This is exactly the user’s “does not misfire on ordinary text containing
+  ‘не’/‘без’ elsewhere” check. The new test suite has no cross-clause negative
+  or same-clause unrelated-negation case.
+
+**Fix:** make the negation check aware of the object/subordination rather than
+any negation in the clause (e.g., a short proximity window tied to
+`отдельн/раздельн/сообщени`, and a main-clause negation governing a
+`чтобы/что` subordinate), and add tests for both groups above.
+
+## 4. Regression — PASS (no new failures)
+
+| Set | Candidate |
+|---|---|
+| New `test_prod_exec_followup_2026_12_04.py` | **33 passed** |
+| Task/agentic 6 files | **169 passed** |
+| Personality/task + direct/prompt 16-file set | **644 passed** (report says 633; set composition) |
+| Broad `-k "shop or directive or schedule_calendar or action_grant"` | **787 passed, 4 failed** — same four pre-existing |
+| `test_lore_compiler_round1020.py` + `test_asap2_clar_contract.py` + `test_soul1_composer_parity_off.py` | **9 failed, 55 passed** — identical on base |
+| `test_asap2_clar_contract.py` full file | 2 failed, 22 passed (same 2 pre-existing) |
+
+* The 5 lore + 4 composer/extent failures are identical on the untouched base
+  `b0890864c` (9 failed/55 passed both).
+* `test_24_second_turn_sees_original_request_bot_question_answer` is a
+  **pre-existing time-dependent test**, not a candidate regression: the L1
+  payload includes the real `Chat_Time_Context`; when the two calls straddle a
+  minute (observed `18:59` vs `19:00`), `text2 != text`. It fails individually
+  **5/5 on both the base and the candidate**, and passes in the full-file run
+  on both. The report’s “order/timing flake around FireAndForget/FakeDB
+  (passes on rerun)” is inaccurate in cause and behavior; the conclusion “not
+  a deterministic regression” is correct.
+* `compileall` (managed_directives, response_extent, new test) — exit 0;
+  `git diff --check` — exit 0. No schema/DDL, prompts/pins, flags, Stars or
+  live sends. The diff is 4 files (report, two modules, new test).
+
+## 5. Report accuracy
+
+Corrected and matching the code: post-term grace can run a slot at/after
+`expires_at` (the `expiry_delta=-1` case is by design; unbounded `max_runs` can
+see an extra occurrence); weekday intervals can stay `active`/`EXECUTING`
+until the next weekday slot (not “one period”); 1-of-N paid multi-run settles
+`DELIVERED` without partial refund/attention; line-fallback over-split,
+`style_outcome=None`, ledger-under-first-id caveats.
+
+Remaining inaccuracies:
+* The extra timing test cause/behavior (above): it is the real
+  `Chat_Time_Context` minute boundary, not `FireAndForget`/`FakeDB`; it does not
+  “pass on rerun” in individual runs; it is pre-existing on the base.
+* “All ten negative phrases” — the test file has 9 negative params; more
+  importantly, the claim is incomplete for the cross-clause/next-object cases
+  in §3.
+
+## 6. Deployment safety / rollback
+
+Code-only on v59; no schema/DDL; rollback = redeploy `b0890864c`, no data
+migration. In-flight: the DEF-1 loop fix and the negation guard are runtime
+behavior only; existing interval directives gain the same boundary grace as
+deliver; on rollback the old behavior returns. No new data shapes. Residual
+behavior beyond the three defects: post-term grace (bounded
+`min(period,300)s`), weekday active/EXECUTING window, paid 1-of-N no partial
+refund, line-fallback over-split.
+
+## 7. Bottom line
+
+DEF-1 is now fixed for both deliver and loop (3/3 at the boundary, 0 for a
+missed slot, restart/double-tick/short-period clean). OBS-1 is unchanged and
+correct. Regression and schema/scope are clean. The OBS-2 negation guard still
+false-positives on cross-clause negative requests and false-negatives on
+same-clause unrelated negations; that is the second r1 blocking finding not
+fully closed. **NEEDS_FIXES.**
