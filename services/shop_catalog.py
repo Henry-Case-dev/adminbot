@@ -8,7 +8,8 @@
   * один каталог на пять товаров (§3.1): personality, task, moderation,
     personality_vote, avatar;
   * типизированные метаданные: область chat/global, разрешённые директивы,
-    границы срока;
+    реальные границы срока (только платформенные; у товаров без такого
+    предела нет выдуманного максимума, а платная сетка задаётся владельцем);
   * effective-настройки и цены читаются из config/hot settings. Цена ``0`` и
     отсутствие цены — самостоятельное валидное значение («Бесплатно»),
     невалидный тариф — ``INVALID_PRICE``, а не неявное изменение стоимости;
@@ -87,9 +88,11 @@ class UnknownProduct(ShopCatalogError):
 
 class InvalidDuration(ShopCatalogError):
     def __init__(self, product_key: str, duration_seconds: Any, minimum: int,
-                 maximum: int):
+                 maximum: int | None):
+        bound = (f"{minimum}..{maximum}" if maximum is not None
+                 else f">= {minimum}")
         super().__init__(
-            f"duration {duration_seconds!r} outside {minimum}..{maximum} "
+            f"duration {duration_seconds!r} outside {bound} "
             f"for {product_key}")
         self.product_key = product_key
         self.duration_seconds = duration_seconds
@@ -222,7 +225,10 @@ class ProductSpec:
     slot: SlotKind
     allowed_directives: tuple[Directive, ...]
     min_duration_seconds: int
-    max_duration_seconds: int
+    #: ``None`` = no product-invented ceiling. A real, documented platform
+    #: limit stays explicit (moderation = Telegram's 366-day restriction
+    #: window); a priced term grid is enforced by ``EffectiveProduct.tiers``.
+    max_duration_seconds: int | None
     default_duration_seconds: int
     requires_vote: bool = False
     global_action: bool = False
@@ -240,8 +246,13 @@ class ProductSpec:
         return f"shop.products.{self.key.value}.tiers"
 
 
-# Границы срока — часть продуктового контракта, а не экономии: интеграция
-# может расширить их настройками, не создавая скрытых квот исполнения.
+# Границы срока — не продуктовая квота. Верхний предел остаётся только там,
+# где он реально существует: документированное окно Telegram ``until_date``
+# (30 с … 366 суток) для модерации. У остальных товаров собственного потолка
+# нет: исполнитель хранит срок как unix-время и штатно завершает эффект по
+# ``expires_at``, поэтому 45 дней или 400 дней не урезаются. Платная сетка
+# сроков задаётся владельцем через ``shop.products.<key>.tiers`` и по-прежнему
+# требует точного тарифа; примеры ниже — только документация.
 PRODUCT_SPECS: dict[ProductKey, ProductSpec] = {
     ProductKey.PERSONALITY: ProductSpec(
         key=ProductKey.PERSONALITY,
@@ -251,7 +262,7 @@ PRODUCT_SPECS: dict[ProductKey, ProductSpec] = {
         slot=SlotKind.CHAT,
         allowed_directives=(Directive.CORE_OVERRIDE, Directive.BEHAVIOR),
         min_duration_seconds=3600,
-        max_duration_seconds=30 * 86400,
+        max_duration_seconds=None,
         default_duration_seconds=86400,
     ),
     ProductKey.TASK: ProductSpec(
@@ -262,7 +273,7 @@ PRODUCT_SPECS: dict[ProductKey, ProductSpec] = {
         slot=SlotKind.NONE,
         allowed_directives=(Directive.TASK_ACTION,),
         min_duration_seconds=0,
-        max_duration_seconds=90 * 86400,
+        max_duration_seconds=None,
         default_duration_seconds=0,
     ),
     ProductKey.MODERATION: ProductSpec(
@@ -272,8 +283,11 @@ PRODUCT_SPECS: dict[ProductKey, ProductSpec] = {
         scope=ProductScope.CHAT,
         slot=SlotKind.NONE,
         allowed_directives=(Directive.MODERATION_ACTION,),
-        min_duration_seconds=60,
-        max_duration_seconds=7 * 86400,
+        # Telegram превращает until_date < 30 с или > 366 суток в бессрочное
+        # ограничение, поэтому этот диапазон — реальное платформенное окно,
+        # а не выбранный разработчиком максимум.
+        min_duration_seconds=30,
+        max_duration_seconds=366 * 86400,
         default_duration_seconds=3600,
         requires_vote=True,
     ),
@@ -285,7 +299,7 @@ PRODUCT_SPECS: dict[ProductKey, ProductSpec] = {
         slot=SlotKind.CHAT,
         allowed_directives=(Directive.VOTE_PUBLISH,),
         min_duration_seconds=3600,
-        max_duration_seconds=7 * 86400,
+        max_duration_seconds=None,
         default_duration_seconds=86400,
         requires_vote=True,
     ),
@@ -297,7 +311,7 @@ PRODUCT_SPECS: dict[ProductKey, ProductSpec] = {
         slot=SlotKind.GLOBAL,
         allowed_directives=(Directive.AVATAR_REPLACE,),
         min_duration_seconds=3600,
-        max_duration_seconds=30 * 86400,
+        max_duration_seconds=None,
         default_duration_seconds=86400,
         global_action=True,
     ),
@@ -824,8 +838,11 @@ def _validate_duration(spec: ProductSpec, duration_seconds: Any) -> int:
     if isinstance(duration_seconds, bool) or not isinstance(duration_seconds, int):
         raise InvalidDuration(spec.key.value, duration_seconds,
                               spec.min_duration_seconds, spec.max_duration_seconds)
-    if not (spec.min_duration_seconds <= duration_seconds
-            <= spec.max_duration_seconds):
+    if duration_seconds < spec.min_duration_seconds:
+        raise InvalidDuration(spec.key.value, duration_seconds,
+                              spec.min_duration_seconds, spec.max_duration_seconds)
+    if (spec.max_duration_seconds is not None
+            and duration_seconds > spec.max_duration_seconds):
         raise InvalidDuration(spec.key.value, duration_seconds,
                               spec.min_duration_seconds, spec.max_duration_seconds)
     return duration_seconds

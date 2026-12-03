@@ -821,7 +821,13 @@ def _natural_product(value: str) -> ProductKey | None:
 
 def _resolve_natural_duration(service, product: ProductKey,
                               raw_seconds: int | None) -> int | None:
-    """Срок из просьбы; ``None`` только когда нужен выбор реального тарифа."""
+    """Срок из просьбы; ``None`` только когда нужен выбор реального тарифа.
+
+    Важно: свободный срок пользователя не подрезается до ближайшей границы.
+    Если срок недопустим, каталог честно откажет при предпросмотре, а не
+    заменит «45 дней» на «30 дней» молча. ``None`` остаётся только для
+    товаров с реальной платной сеткой ``tiers``: там нельзя угадывать тариф.
+    """
     if product is ProductKey.IMAGE_GENERATION:
         return 0
     spec = service.catalog.get_spec(product)
@@ -833,12 +839,7 @@ def _resolve_natural_duration(service, product: ProductKey,
         return int(raw_seconds) if int(raw_seconds) in tier_seconds else None
     if raw_seconds is None:
         return int(spec.default_duration_seconds or 0)
-    value = int(raw_seconds)
-    if spec.min_duration_seconds and value < spec.min_duration_seconds:
-        value = int(spec.min_duration_seconds)
-    if spec.max_duration_seconds and value > spec.max_duration_seconds:
-        value = int(spec.max_duration_seconds)
-    return value
+    return int(raw_seconds)
 
 
 async def _send_duration_choice(target, session: panel.PanelSession) -> bool:

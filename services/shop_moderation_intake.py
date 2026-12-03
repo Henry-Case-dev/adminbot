@@ -295,7 +295,7 @@ class ShopModerationIntake:
         intent, reason, missing = moderation.build_intent(
             parsed, reply=reply, buyer_user_id=int(user_id),
             fallback_seconds=None,
-            max_seconds=int(spec.max_duration_seconds),
+            max_seconds=int(spec.max_duration_seconds or 0),
             proposal_text=proposal_text)
         if intent is None:
             question = parsed.question if parsed.needs_clarification else ""
