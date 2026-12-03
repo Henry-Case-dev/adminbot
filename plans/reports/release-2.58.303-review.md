@@ -201,3 +201,111 @@ producer'а (effect=deploy) после checkout/identity и до restart; в §8
 - Deploy-процедура — **NEEDS_FIXES** из-за отсутствующего
   `tools/release_manifest.py` шага; после добавления (docs-only) release готов
   к deploy.
+
+---
+
+# r2 docs-only re-check — candidate `3e8b65a8a` (parent `f25732a2f`)
+
+**Дата:** 2026-12-03
+**Кандидат r2:** `3e8b65a8a54b357931144f77bf7de421face73da`
+(branch `release-2-58-303`, parent `f25732a2f`)
+**Вердикт r2:** **NEEDS_FIXES** — один блокирующий docs-gap: checkout-цель §7
+не совпадает с SHA-ассертом после docs-коммита.
+
+## 1. Docs-only — PASS
+
+`git diff --stat f25732a2f..3e8b65a8a` — ровно один файл:
+`plans/reports/release-2.58.303-assembly.md` (+41/-15). Ничего под `.py`,
+prompts/pins, migrations, config, `.env` нет. `git diff --name-status` — только
+`M` этого файла. Продуктовый `.py`-diff идентичен до/после docs-коммита
+(см. §7 ниже).
+
+## 2. Manifest step / assertions — ЧАСТИЧНО; блокирует SHA-цель (REL-303-DEPLOY-02)
+
+§7 теперь содержит шаг 4 `venv/bin/python tools/release_manifest.py`
+(effect `deploy` default; пишет `.deploy/release.json`) и шаг 5 с ассертами
+`deployed_sha == f25732a2f`, `version == "2.58.303"`, `effect == "deploy"`.
+Сам шаг и объяснение failure modes (`sha_conflict`/`mismatch` при старом
+манифесте, `local_unverified` без манифеста) корректны и закрывают
+REL-303-DEPLOY-01 **при условии, что checkout действительно `f25732a2f`**.
+
+**Но checkout-цель не `f25732a2f`:**
+
+* §7 шаг 2: `git fetch origin --prune` → `git checkout -B release/2.58.303
+  origin/release-2-58-303`.
+* Локальная ветка `release-2-58-303` сейчас на **`3e8b65a8a`**
+  (`git branch -vv`, `git show-ref`); remote `origin/release-2-58-303`
+  ещё не существует (`git ls-remote --heads origin release-2-58-303` пусто).
+* §7 шаг 1 `git push origin release-2-58-303` опубликует tip **`3e8b65a8a`**;
+  шаг 2 получит **`3e8b65a8a`**, а шаг 3 проверяет `git rev-parse HEAD ==
+  f25732a2f` → **провал identity-гейта**. Шаг 4 запишет манифест с
+  `deployed_sha = 3e8b65a8a`; шаг 5 ассертит `== f25732a2f` → **провал**.
+* То есть `sha_conflict`/`local_unverified` не устранены как написано:
+  deploy, следующий §7 буквально, не проходит собственный identity-check.
+  Продуктовый код `f25732a2f` и `3e8b65a8a` идентичен (docs-only), поэтому
+  проблема чисто в согласовании target/ассертов, но это блокирующий docs-gap.
+
+**Fix (docs-only):** выбрать один target и согласовать все шаги:
+
+* **Option A (соответствует вашему `f25732a2f`):** §7 шаг 2 — явный
+  `git checkout -B release/2.58.303 f25732a2f` (product freeze; docs-коммит
+  `3e8b65a8a` остаётся review-артефактом, не деплоится), шаги 3/5/§8
+  оставить на `f25732a2f`. Требует, чтобы deploy не следовал tip
+  `origin/release-2-58-303` (иначе снова `3e8b65a8a`).
+* **Option B (деплой tip ветки):** §7 шаг 2 оставить
+  `origin/release-2-58-303` (= `3e8b65a8a`), а шаги 3/5/§8 переписать на
+  `3e8b65a8a`. Продуктовый `.py` байт-идентичен `f25732a2f` (docs-only diff),
+  поэтому это безопасно и даёт checkout с исправленным assembly.
+
+Рекомендую Option B (деплой фактического tip `3e8b65a8a`) или Option A с
+явным `f25732a2f`; главное — убрать противоречие «checkout `3e8b65a8a` /
+assert `f25732a2f`».
+
+## 3. Один command set checkout — PASS (по форме), но см. §2
+
+§7 больше не содержит второго «эквивалента git pull --ff-only»; остался один
+набор `git fetch` + `git checkout -B`. Противоречие с SHA-ассертом осталось
+(см. §2), это и есть блокирующий пункт.
+
+## 4. Journal — PASS
+
+§8: `journalctl -u admin_bot --since "<deploy start ISO>" --no-pager`
+(пример `--since "2026-12-03 21:00"`). Названы известные pre-existing классы
+2.58.302: restart-индуцированные `worker_lost` INCIDENT и антишумовые
+anticliche fetch-ERROR; новый класс/заметный рост частоты — разбирать.
+
+## 5. Smoke read-only + functional acceptance — PASS
+
+§8 deploy-smoke теперь строго read-only (`/healthz`, `/api/status`, `/info`,
+`/shop`-панель, registry/pins, read-only счётчики БД; «в deploy-гейте НЕТ
+write-действий»). Functional acceptance вынесен отдельным live-step только в
+каноническом `config/test_environment.py::TEST_CHAT_ID` («Тестовая»), с
+созданием at-order/multi-message/interval `clock.local` и cleanup
+(`tools/telegram_e2e` delete + admin cancel); рабочие/личные чаты не трогаются.
+
+## 6. Rollback — PASS
+
+§9 зеркалит forward: checkout `a1d2f2bf7` → `venv/bin/python
+tools/release_manifest.py --effect rollback` → проверить `.deploy/release.json`
+(`deployed_sha == a1d2f2bf7`, `version == "2.58.302"`, `effect == "rollback"`)
+→ `systemctl restart admin_bot`. R3-caveat (2.58.303-синтаксис директив,
+продлённые `expires_at` грантов, отмена перед checkout) сохранён. Branch-level
+revert `git revert -m 1 6080c1143` + bump-revert + тот же `--effect rollback`
+описан как альтернатива.
+
+## 7. Product content unchanged — PASS
+
+* `git diff --stat f25732a2f..3e8b65a8a -- '*.py'` — **пусто** (docs-коммит
+  не добавляет `.py`).
+* `git diff a1d2f2bf7..f25732a2f -- '*.py'` hash ==
+  `git diff a1d2f2bf7..3e8b65a8a -- '*.py'` hash
+  (`27cecfe284221b8feb8c1e5baef26e51b77425d3`) — 14 `.py` файлов:
+  corrective + version bump, без иных изменений.
+* `git diff --check a1d2f2bf7 3e8b65a8a` — exit 0.
+
+## 8. Итог r2
+
+MERGE/версия/pins/schema/тесты/rollback/journal/smoke — в порядке; product
+content не изменён. Блокирует только несогласованная checkout-цель §7:
+`origin/release-2-58-303` = `3e8b65a8a`, а assert'ы — `f25732a2f`. После
+согласования (Option A или B) release готов к deploy. **NEEDS_FIXES.**
