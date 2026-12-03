@@ -282,12 +282,11 @@ class GatewayClient:
     # -- public API --------------------------------------------------------
 
     def describe(self) -> dict[str, Any]:
-        data: dict[str, Any] = {"mode": self.mode, "timeout": self.timeout}
-        if self.mode == "ssh":
-            data["ssh"] = self._settings().describe()
-        else:
-            data["endpoint"] = self._endpoint_label()
-        return data
+        return {
+            "mode": self.mode,
+            "timeout": self.timeout,
+            "endpoint": self._endpoint_label(),
+        }
 
     def request(
         self,
@@ -312,33 +311,23 @@ class GatewayClient:
         )
         envelope = encode_request(request)
         effective_timeout = max(1.0, float(timeout or self.timeout))
-        if self.mode == "local":
-            raw = self._local_roundtrip(envelope, effective_timeout)
-        else:
-            raw = self._ssh_roundtrip(envelope, effective_timeout)
+        raw = self._local_roundtrip(envelope, effective_timeout)
         return decode_response(raw)
 
     def stage_upload(
         self, local_path: str | os.PathLike[str], *, timeout: float | None = None
     ) -> str:
-        """Copy a local file to the gateway uploads dir and return its path."""
+        """Copy a local file to the shared uploads dir and return its path."""
         path = Path(local_path).expanduser()
         if not path.is_file():
             raise ProtocolError(f"file does not exist: {path.name}")
         size = path.stat().st_size
         if size > MAX_UPLOAD_BYTES:
             raise ProtocolError("upload is too large")
-        if self.mode == "local":
-            return self._stage_local(path)
-        return self._stage_ssh(path, timeout=timeout)
+        return self._stage_local(path)
 
     def close(self) -> None:
-        if self._ssh_client is not None:
-            try:
-                self._ssh_client.close()
-            except Exception:
-                pass
-            self._ssh_client = None
+        return None
 
     # -- local transport ---------------------------------------------------
 
@@ -404,171 +393,6 @@ class GatewayClient:
         return str(target.resolve())
 
     # -- SSH transport -----------------------------------------------------
-
-    def _settings(self) -> SshSettings:
-        if self._ssh is None:
-            self._ssh = load_ssh_settings()
-        return self._ssh
-
-    def _ensure_ssh(self) -> Any:
-        client = self._ssh_client
-        if client is not None:
-            transport = client.get_transport()
-            if transport is not None and transport.is_active():
-                return client
-            self.close()
-        try:
-            import paramiko
-        except ImportError as exc:  # pragma: no cover - local env dependent
-            raise GatewayUnavailable(
-                "Paramiko is required for the SSH client path; install it in "
-                "the local tool environment"
-            ) from exc
-        settings = self._settings()
-        ssh = paramiko.SSHClient()
-        if settings.known_hosts:
-            ssh.load_host_keys(settings.known_hosts)
-        else:
-            ssh.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-        try:
-            ssh.connect(
-                settings.host,
-                port=settings.port,
-                username=settings.user,
-                password=settings.password,
-                key_filename=settings.key_filename,
-                timeout=self.timeout,
-                banner_timeout=self.timeout,
-                auth_timeout=self.timeout,
-                allow_agent=True,
-                look_for_keys=settings.key_filename is None,
-            )
-        except Exception as exc:
-            try:
-                ssh.close()
-            except Exception:
-                pass
-            # Never include the exception text: it can contain host/user.
-            raise GatewayUnavailable(
-                "could not open the SSH channel to the gateway host"
-            ) from exc
-        self._ssh_client = ssh
-        return ssh
-
-    def _relay_command(self) -> str:
-        settings = self._settings()
-        env_prefix = ""
-        for name in ("ADMINBOT_E2E_SOCKET", "ADMINBOT_E2E_TCP"):
-            value = os.getenv(name)
-            if value:
-                env_prefix += f"{name}={shlex.quote(value)} "
-        return (
-            f"cd {shlex.quote(settings.remote_dir)} && "
-            f"{env_prefix}"
-            f"PYTHONPATH={shlex.quote(settings.remote_dir)} "
-            f"{shlex.quote(settings.remote_python)} "
-            "-m tools.telegram_e2e.gateway relay"
-        )
-
-    def _ssh_roundtrip(self, envelope: bytes, timeout: float) -> bytes:
-        with self._lock:
-            return self._ssh_roundtrip_locked(envelope, timeout)
-
-    def _ssh_roundtrip_locked(
-        self, envelope: bytes, timeout: float
-    ) -> bytes:
-        ssh = self._ensure_ssh()
-        try:
-            stdin, stdout, stderr = ssh.exec_command(
-                self._relay_command(), timeout=timeout
-            )
-            stdin.write(envelope)
-            stdin.flush()
-            try:
-                stdin.channel.shutdown_write()
-            except Exception:
-                pass
-            channel = stdout.channel
-            channel.settimeout(timeout)
-            buffer = b""
-            while b"\n" not in buffer:
-                chunk = channel.recv(65536)
-                if not chunk:
-                    break
-                buffer += chunk
-                if len(buffer) > 4 * 1024 * 1024:
-                    break
-        except Exception as exc:
-            self.close()
-            raise GatewayUnavailable(
-                "the SSH relay to the gateway failed"
-            ) from exc
-        if not buffer.strip():
-            self.close()
-            raise GatewayUnavailable(
-                "the gateway relay returned no response"
-            )
-        return buffer
-
-    def _stage_ssh(self, path: Path, *, timeout: float | None) -> str:
-        with self._lock:
-            return self._stage_ssh_locked(path, timeout=timeout)
-
-    def _stage_ssh_locked(self, path: Path, *, timeout: float | None) -> str:
-        settings = self._settings()
-        ssh = self._ensure_ssh()
-        effective_timeout = max(1.0, float(timeout or self.timeout))
-        remote_dir = settings.remote_uploads
-        target = f"{remote_dir.rstrip('/')}/{_safe_filename(path.name)}"
-        try:
-            sftp = ssh.open_sftp()
-        except Exception as exc:
-            raise GatewayUnavailable("SFTP is not available on the gateway") from exc
-        try:
-            sftp.get_channel().settimeout(effective_timeout)
-            try:
-                sftp.stat(remote_dir)
-            except OSError:
-                # Parent must already exist (created by the systemd unit).
-                sftp.mkdir(remote_dir)
-            sftp.put(str(path), target)
-            try:
-                sftp.chmod(target, 0o600)
-            except OSError:
-                pass
-        except Exception as exc:
-            raise GatewayUnavailable(
-                "the upload could not be staged on the gateway host"
-            ) from exc
-        finally:
-            try:
-                sftp.close()
-            except Exception:
-                pass
-
-        # The gateway runs as its own service user; hand the staged file over
-        # so it can read it.  The deploy SSH user is expected to be root or a
-        # member/owner of the gateway data dir.
-        command = (
-            f"chown {shlex.quote(settings.remote_owner)}:"
-            f"{shlex.quote(settings.remote_owner)} {shlex.quote(target)} && "
-            f"chmod 0600 {shlex.quote(target)}"
-        )
-        try:
-            stdin, stdout, _ = ssh.exec_command(command, timeout=effective_timeout)
-            stdin.close()
-            if stdout.channel.recv_exit_status() != 0:
-                raise GatewayUnavailable(
-                    "the upload could not be handed to the gateway user"
-                )
-        except GatewayUnavailable:
-            raise
-        except Exception as exc:
-            raise GatewayUnavailable(
-                "the upload ownership handoff failed"
-            ) from exc
-        return target
-
 
 def _safe_filename(name: str) -> str:
     stem = re.sub(r"[^A-Za-z0-9._-]+", "_", str(name))[:80].strip("._")

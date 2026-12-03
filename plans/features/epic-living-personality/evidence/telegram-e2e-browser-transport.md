@@ -212,7 +212,9 @@ send succeeded.
 ## 10. r2 corrective pass (review-e2e-browser-r1)
 
 Candidate r1 `138ac4a1c` was reviewed at `1eed0c68` and returned
-NEEDS_FIXES. r2 addresses every finding:
+NEEDS_FIXES. r2 candidate: final commit of
+`feat/e2e-browser-transport` (exact hash in the handoff); addresses every
+finding:
 
 | Finding | RED (r1) | GREEN (r2) |
 |---|---|---|

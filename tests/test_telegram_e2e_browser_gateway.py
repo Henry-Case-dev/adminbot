@@ -836,6 +836,9 @@ def test_missing_chromium_executable_is_not_profile_corrupted():
         exc, phase="launch", playwright_available=True
     )
     assert failure.reason == "chromium_missing"
+    code, message, retryable, details = map_error(exc)
+    assert code == NETWORK_UNAVAILABLE
+    assert details["reason"] == "chromium_missing"
 
 
 @pytest.mark.asyncio
