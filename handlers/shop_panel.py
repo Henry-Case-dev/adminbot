@@ -30,6 +30,7 @@ from services.shop_orders import (
     RefundRequiredError,
 )
 from services.shop_service import PaymentConfigError, ShopPaymentService
+from services.shop_task_plan import PlanClarificationRequired
 from services.shop_moderation_intake import (
     STATUS_CANCELLED as INTAKE_CANCELLED,
     STATUS_CLARIFICATION as INTAKE_CLARIFICATION,
@@ -144,13 +145,14 @@ def _has_pending_session(message: types.Message) -> bool:
     if session is None:
         return False
     if session.stage not in ("awaiting_description", "awaiting_image",
-                             *_EDIT_STAGES):
+                             *_EDIT_STAGES, "awaiting_clarification"):
         return False
     text = getattr(message, "text", None)
     if isinstance(text, str) and text.startswith("/"):
         return False
     if session.stage == "awaiting_description" \
-            or session.stage in _EDIT_STAGES:
+            or session.stage in _EDIT_STAGES \
+            or session.stage == "awaiting_clarification":
         return bool(isinstance(text, str) and text.strip())
     return _extract_image_file_id(message) is not None
 
@@ -710,6 +712,11 @@ async def shop_panel_pending_input(message: types.Message) -> None:
         if text:
             await _handle_intake_edit_text(message, session, text)
         return
+    if session.stage == "awaiting_clarification":
+        text = (getattr(message, "text", None) or "").strip()
+        if text:
+            await _consume_pending_session(message, session, text)
+        return
     if session.stage == "awaiting_description":
         text = (getattr(message, "text", None) or "").strip()
         if not text:
@@ -898,6 +905,11 @@ async def _send_duration_choice(target, session: panel.PanelSession) -> bool:
 async def _consume_pending_session(message, session: panel.PanelSession,
                                    text: str) -> bool:
     """Ответ на уже заданный вопрос сессии (в т.ч. reply на сообщение бота)."""
+    if session.stage == "awaiting_clarification":
+        body = str(text or "").strip()
+        if not body or session.product_key is not ProductKey.TASK:
+            return False
+        return await _recompile_clarified_task(message, session, body)
     if session.stage == "awaiting_description":
         body = str(text or "").strip()
         if not body:
@@ -922,6 +934,114 @@ async def _consume_pending_session(message, session: panel.PanelSession,
             return False
         return True
     return False
+
+
+def _merge_clarification(description: str, answer: str) -> str:
+    """Keep the whole proposal and append the user's answer for re-planning."""
+    base = str(description or "").strip()
+    extra = str(answer or "").strip()
+    if not base:
+        return extra
+    if not extra:
+        return base
+    return f"{base}\n\nУточнение: {extra}"
+
+
+async def _clarification_offer(service, session: panel.PanelSession):
+    """Current real offer for the question card; never invented."""
+    try:
+        _view, offer, _error = await panel.preview_for_session(service, session)
+        return offer
+    except Exception:      # noqa: BLE001 — card still asks without a price
+        logger.info("[shop-panel] clarification offer unavailable",
+                    exc_info=True)
+        return None
+
+
+async def _ask_task_clarification(target, session: panel.PanelSession,
+                                  offer, exc: PlanClarificationRequired) -> None:
+    """Persist the question state and render exactly the missing parameter."""
+    session.stage = "awaiting_clarification"
+    _sessions.save(session)
+    await _edit_session_message(
+        target, session,
+        panel.clarification_view(session, offer, exc.question))
+
+
+async def _recompile_clarified_task(target, session: panel.PanelSession,
+                                    answer: str) -> bool:
+    """Apply the answer and re-run the *same* planner before any charge.
+
+    A still-missing parameter is asked again; a complete plan returns to the
+    normal preview where the buyer explicitly confirms. The answer never
+    creates an order by itself.
+    """
+    service = get_shop_panel_service()
+    session.description = _merge_clarification(session.description, answer)
+    planner = getattr(service, "task_planner_available", None)
+    if service is None or not callable(planner) or not planner():
+        session.stage = "preview"
+        _sessions.save(session)
+        return await _render_session_preview(target, session, mention=False)
+    try:
+        await service.compile_task_plan(
+            chat_id=session.chat_id, text=session.description,
+            duration_seconds=session.duration_seconds,
+            buyer_user_id=session.user_id)
+    except PlanClarificationRequired as exc:
+        offer = await _clarification_offer(service, session)
+        await _ask_task_clarification(target, session, offer, exc)
+        return True
+    except Exception:      # noqa: BLE001 — honest retry, never a silent plan
+        logger.warning("[shop-panel] clarification recompile failed",
+                       exc_info=True)
+        session.stage = "preview"
+        _sessions.save(session)
+        view, _offer, _error = await panel.preview_for_session(service, session)
+        if view is None:
+            view = panel.unavailable_session_view(
+                session, "не удалось проверить поручение")
+        else:
+            view = panel.with_notice(
+                view, "Не удалось проверить поручение. Звёзды не списаны; "
+                      "попробуйте подтвердить ещё раз.")
+        await _edit_session_message(target, session, view)
+        return True
+    session.stage = "preview"
+    _sessions.save(session)
+    if not await _render_session_preview(target, session, mention=False):
+        session.stage = "awaiting_clarification"
+        _sessions.save(session)
+        return False
+    return True
+
+
+async def open_task_clarification(target, *, text: str,
+                                  duration_seconds: int | None,
+                                  question: str) -> bool:
+    """Open a durable panel question for a non-panel checkout path.
+
+    The legacy ``/shop buy`` command still calls ``start_purchase`` directly;
+    when the pre-payment planner asks for a parameter, it resumes in the same
+    durable panel session instead of replying with a dead-end error.
+    """
+    service = get_shop_panel_service()
+    user = getattr(target, "from_user", None)
+    chat = getattr(target, "chat", None)
+    if service is None or user is None or chat is None:
+        return False
+    session = _sessions.create(
+        chat_id=int(chat.id), user_id=int(user.id),
+        product_key=ProductKey.TASK,
+        duration_seconds=(int(duration_seconds)
+                          if duration_seconds is not None else 0),
+        stage="awaiting_clarification",
+        panel_message_id=getattr(target, "message_id", None))
+    session.description = str(text or "").strip()
+    _sessions.save(session)
+    offer = await _clarification_offer(service, session)
+    view = panel.clarification_view(session, offer, question)
+    return await _send_session_message(target, session, view, mention=False)
 
 
 # ---------------------------------------------------------------------------
@@ -1382,6 +1502,11 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
     if session.stage == "awaiting_description":
         await _answer(callback, "Сначала опишите действие обычным сообщением.")
         return
+    if session.stage == "awaiting_clarification":
+        await _answer(callback,
+                      "Сначала ответьте на уточняющий вопрос обычным "
+                      "сообщением. Звёзды не списаны.")
+        return
     if session.stage == "expired":
         await _show_expired(callback, session)
         return
@@ -1435,6 +1560,35 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
                       "подтвердите ещё раз. Звёзды не списаны.",
                       alert=True)
         return
+    # SHOP-PREPAY-CLARIFY-01: compile the real plan *before* claiming the
+    # draft. A question or an impossible plan therefore never enters the
+    # claimed section and never creates an order; the exact plan is passed to
+    # start_purchase so the claimed section does not wait on the model and a
+    # re-entry cannot re-plan a different task.
+    task_plan = None
+    if session.product_key is ProductKey.TASK \
+            and service.task_planner_available():
+        try:
+            task_plan = await service.compile_task_plan(
+                chat_id=chat_id, text=session.description,
+                duration_seconds=int(offer.duration_seconds),
+                buyer_user_id=user_id)
+        except PlanClarificationRequired as exc:
+            await _ask_task_clarification(callback.bot, session, offer, exc)
+            await _answer(callback,
+                          "Нужно уточнить одну деталь. Ответьте обычным "
+                          "сообщением — звёзды не списаны.")
+            return
+        except Exception as exc:      # noqa: BLE001 — honest pre-claim refusal
+            message = panel.checkout_error_text(exc)
+            retry_view, _, _ = await panel.preview_for_session(service, session)
+            if retry_view is not None:
+                retry_view = panel.with_notice(retry_view, message)
+            else:
+                retry_view = panel.unavailable_session_view(session, message)
+            await _edit_session_message(callback.bot, session, retry_view)
+            await _answer(callback, message, alert=True)
+            return
     # CAS on the durable draft: only one confirm may create an order.
     if not _sessions.claim_confirm(session.token):
         fresh = _sessions.by_token(session.token, chat_id, user_id)
@@ -1453,7 +1607,19 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
             target=panel.session_target(session),
             expected_conflict=(offer.conflict
                                if price_xtr is not None else None),
-            expected_price_xtr=price_xtr)
+            expected_price_xtr=price_xtr,
+            task_plan=task_plan)
+    except PlanClarificationRequired as exc:
+        # The real planner asked for exactly one user-known parameter before
+        # any draft/quote/invoice existed. Keep the proposal, ask in the same
+        # card, and commit nothing.
+        _sessions.release_claim(session.token)
+        fresh = _sessions.by_token(session.token, chat_id, user_id) or session
+        await _ask_task_clarification(callback.bot, fresh, offer, exc)
+        await _answer(callback,
+                      "Нужно уточнить одну деталь. Ответьте обычным "
+                      "сообщением — звёзды не списаны.")
+        return
     except Exception as exc:      # noqa: BLE001 — no stack trace to chat
         _sessions.release_claim(session.token)
         session.stage = "preview"
@@ -2241,6 +2407,7 @@ __all__ = [
     "PanelUnavailable",
     "get_shop_panel_service",
     "open_shop_panel",
+    "open_task_clarification",
     "reset_shop_panel_state",
     "setup_shop_panel",
     "shop_panel_router",

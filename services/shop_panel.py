@@ -47,6 +47,7 @@ from services.shop_service import (
     ShopPaymentService,
     ShopProductOffer,
 )
+from services.shop_task_plan import TaskPlanUnavailable
 from services.shop_moderation_intake import (
     STATUS_CANCELLED as INTAKE_CANCELLED,
     STATUS_CLARIFICATION as INTAKE_CLARIFICATION,
@@ -1343,7 +1344,9 @@ def prompt_view(session: PanelSession) -> PanelView:
 
 
 def preview_view(session: PanelSession, offer: Offer, *,
-                 viewer_user_id: int | None = None) -> PanelView:
+                 viewer_user_id: int | None = None,
+                 notice: str | None = None,
+                 allow_confirm: bool = True) -> PanelView:
     key = session.product_key
     emoji, label, _, _ = PRODUCT_UI.get(key, ("🛒", "Товар", "", ""))
     lines = [f"{emoji} <b>{escape(label)}</b>"]
@@ -1442,15 +1445,58 @@ def preview_view(session: PanelSession, offer: Offer, *,
     shown_price = int(amount) if amount is not None else -1
     confirm_data = (f"{PANEL_CALLBACK_PREFIX}:c:{session.token}:"
                     f"{shown_price}:{confirmation_fingerprint(session, offer)}")
+    if notice:
+        lines += ["", f"❓ {escape(notice)}"]
+    back = (
+        PanelButton("← Назад", f"{PANEL_CALLBACK_PREFIX}:bk:{session.token}"),
+        PanelButton("Изменить", f"{PANEL_CALLBACK_PREFIX}:e:{session.token}"),
+        PanelButton("Отмена", f"{PANEL_CALLBACK_PREFIX}:x:{session.token}"),
+    )
+    if not allow_confirm:
+        # A missing parameter is a question, not a charge: no confirm button
+        # is shown until the recompiled plan is ready.
+        return PanelView("\n".join(lines), (back,))
     rows = (
         (PanelButton(confirm, confirm_data),),
-        (
-            PanelButton("← Назад", f"{PANEL_CALLBACK_PREFIX}:bk:{session.token}"),
-            PanelButton("Изменить", f"{PANEL_CALLBACK_PREFIX}:e:{session.token}"),
-            PanelButton("Отмена", f"{PANEL_CALLBACK_PREFIX}:x:{session.token}"),
-        ),
+        back,
     )
     return PanelView("\n".join(lines), rows)
+
+
+def clarification_view(session: PanelSession, offer: Offer | None,
+                       question: str | None) -> PanelView:
+    """Ask exactly the parameter the planner named, keeping the proposal.
+
+    The same card shows the product, the user's own text, the real price/term
+    when the catalog can evaluate it, and the model's question. It carries no
+    confirm button: money is only committed after an answer recompiles.
+    """
+    prompt = (question or "").strip() or (
+        "Уточните, пожалуйста, недостающую деталь поручения.")
+    if offer is not None:
+        view = preview_view(session, offer,
+                            viewer_user_id=session.user_id,
+                            notice=prompt, allow_confirm=False)
+        text = (f"{view.text}\n\nОтветьте обычным сообщением — я пересоберу "
+                "поручение и покажу подтверждение. Звёзды пока не списаны.")
+        return PanelView(text, view.rows)
+    emoji, label, _, _ = PRODUCT_UI.get(session.product_key,
+                                        ("🛒", "Товар", "", ""))
+    excerpt = display_excerpt(session.description)
+    lines = [f"{emoji} <b>{escape(label)}</b>"]
+    if excerpt:
+        lines.append(f"Поручение: {escape(excerpt)}")
+    lines += [
+        "",
+        f"❓ {escape(prompt)}",
+        "",
+        "Ответьте обычным сообщением — я пересоберу поручение и покажу "
+        "подтверждение. Звёзды пока не списаны.",
+    ]
+    return PanelView("\n".join(lines), ((
+        PanelButton("← Назад", f"{PANEL_CALLBACK_PREFIX}:bk:{session.token}"),
+        PanelButton("Отмена", f"{PANEL_CALLBACK_PREFIX}:x:{session.token}"),
+    ),))
 
 
 def duration_choice_view(session: PanelSession,
@@ -2126,6 +2172,9 @@ def checkout_error_text(exc: Exception) -> str:
                 "снова. Звёзды не списаны.")
     if isinstance(exc, PaymentConfigError):
         return "Платёжная система не настроена. Звёзды не списаны."
+    if isinstance(exc, TaskPlanUnavailable):
+        return ("Не удалось собрать поручение по описанию. Звёзды не "
+                "списаны; измените формулировку и попробуйте снова.")
     if isinstance(exc, AdminRequired):
         return "Бесплатный запуск администратора недоступен."
     if isinstance(exc, NoInvoiceRequired):

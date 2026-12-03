@@ -127,6 +127,29 @@ def _avatar_quote_payload_present(order) -> bool:
     return _avatar_payload_present(terms)
 
 
+#: Same free-text aliases ``shop_catalog.normalize_product_payload`` accepts.
+_TASK_TEXT_KEYS = ("text", "source_text", "core_text", "description", "prompt")
+
+
+def _task_text(target: MappingABC) -> str:
+    for key in _TASK_TEXT_KEYS:
+        value = target.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return ""
+
+
+def _task_plan_present(target: MappingABC) -> bool:
+    """A flattened plan or a nested one is already compiled; do not re-plan."""
+    plan = target.get("plan")
+    if isinstance(plan, MappingABC) \
+            and isinstance(plan.get("trigger"), MappingABC) \
+            and plan.get("steps"):
+        return True
+    return isinstance(target.get("trigger"), MappingABC) \
+        and bool(target.get("steps"))
+
+
 class NoInvoiceRequired(PaymentError):
     """Free/admin authorization не создаёт Stars-invoice."""
 
@@ -222,7 +245,7 @@ class ShopPaymentService:
                  execution_queue: ExecutionQueuePort, grant_port: GrantPort,
                  secret: str | bytes | None = None, now_fn=None,
                  context_provider=None, image_credits_db=None,
-                 checkout_preflight=None):
+                 checkout_preflight=None, task_planner=None):
         self.orders = order_service
         self.catalog = catalog
         self.ledger = ledger
@@ -230,6 +253,11 @@ class ShopPaymentService:
         self.execution_queue = execution_queue
         self.grants = grant_port
         self._checkout_preflight = checkout_preflight
+        # SHOP-PREPAY-CLARIFY-01: the *same* plan compiler the paid task
+        # effect uses, called before an order exists. It lets the panel ask
+        # for a genuinely missing parameter and re-run the real planner without
+        # charging first; the frozen plan is then reused after payment.
+        self._task_planner = task_planner
         # Optional real availability provider (slot/permission/vote/target/
         # executor). Wired by the UI/session slice; without it the service
         # still re-validates order/payload/price but cannot see runtime
@@ -301,6 +329,91 @@ class ShopPaymentService:
         if callable(current):
             current = (current,)
         self._checkout_preflight = tuple(current) + (hook,)
+
+    # --- SHOP-PREPAY-CLARIFY-01: pre-payment plan compile ----------------
+    def set_task_planner(self, planner) -> None:
+        """Install the same compiler the task effect uses (shared seat)."""
+        self._task_planner = planner
+
+    def task_planner_available(self) -> bool:
+        return self._task_planner is not None
+
+    async def compile_task_plan(
+            self, *, chat_id: int | None, text: str,
+            duration_seconds: int | None = None,
+            buyer_user_id: int | None = None) -> dict:
+        """Compile the typed plan before any order/invoice exists.
+
+        It is the exact planner seam the paid effect uses; a missing user
+        parameter is raised as ``PlanClarificationRequired`` and an honest
+        planner failure as ``TaskPlanUnavailable``. Nothing is created here.
+        """
+        from services.shop_task_plan import (
+            TaskPlanRequest,
+            TaskPlanUnavailable,
+        )
+
+        planner = self._task_planner
+        if planner is None:
+            raise PaymentConfigError("task planner unavailable")
+        request = TaskPlanRequest(
+            chat_id=(int(chat_id) if chat_id is not None else None),
+            buyer_user_id=(int(buyer_user_id)
+                           if buyer_user_id is not None else None),
+            duration_seconds=duration_seconds)
+        try:
+            plan = await planner(order=request, text=text)
+        except Exception as exc:      # noqa: BLE001 — typed outcomes pass on
+            from services.shop_task_plan import PlanClarificationRequired
+            if isinstance(exc, PlanClarificationRequired):
+                raise
+            logger.warning("[shop] pre-payment plan compile failed | chat=%s",
+                           chat_id, exc_info=True)
+            raise TaskPlanUnavailable(type(exc).__name__) from exc
+        if not isinstance(plan, MappingABC) or not plan:
+            raise TaskPlanUnavailable("task_plan_unavailable")
+        return dict(plan)
+
+    async def _task_target(self, product_key: ProductKey | str, *,
+                           target, chat_id: int | None, user_id: int,
+                           duration_seconds: int | None,
+                           precompiled=None):
+        """Freeze a pre-payment plan into the checkout target for a task.
+
+        Without a configured planner the historical flow is kept unchanged
+        (the paid effect still compiles/fails closed). With one, a missing
+        parameter never reaches draft/quote/invoice: it asks first. A caller
+        that already compiled before claiming the panel draft passes that
+        exact plan here, so the claimed section never waits on the model.
+        """
+        from services.shop_task_plan import (
+            CONTENT_QUESTION,
+            PlanClarification,
+            PlanClarificationRequired,
+            TaskPlanUnavailable,
+        )
+
+        if product_key is not ProductKey.TASK:
+            return target
+        current = dict(target) if isinstance(target, MappingABC) else {}
+        if _task_plan_present(current):
+            return current
+        if precompiled is not None:
+            if not isinstance(precompiled, MappingABC) or not precompiled:
+                raise TaskPlanUnavailable("task_plan_unavailable")
+            current["plan"] = dict(precompiled)
+            return current
+        if self._task_planner is None:
+            return target
+        text = _task_text(current)
+        if not text:
+            raise PlanClarificationRequired(
+                PlanClarification("content", CONTENT_QUESTION))
+        plan = await self.compile_task_plan(
+            chat_id=chat_id, text=text, duration_seconds=duration_seconds,
+            buyer_user_id=user_id)
+        current["plan"] = plan
+        return current
 
     def _require_avatar_payload(self, order, context=None) -> None:
         """Avatar checkout must carry an image reference before payment."""
@@ -590,6 +703,7 @@ class ShopPaymentService:
                              target=None,
                              expected_conflict=None,
                              expected_price_xtr: int | None = None,
+                             task_plan=None,
                              now: datetime | None = None) -> PurchaseResult:
         """Явный checkout из чата: quote -> invoice или authorized_unpaid.
 
@@ -602,13 +716,19 @@ class ShopPaymentService:
         """
         spec = self.catalog.get_spec(product_key)
         self._require_execution_available()
+        if spec.scope is ProductScope.CHAT and chat_id is None:
+            raise shop_catalog.OfferUnavailable(
+                spec.key.value, (shop_catalog.UnavailableReason.INVALID_SCOPE,))
+        # SHOP-PREPAY-CLARIFY-01: a purchased task's typed plan is compiled
+        # before any draft/quote/invoice. A missing user parameter is asked in
+        # the panel; only a real plan is frozen into the quote.
+        target = await self._task_target(
+            spec.key, target=target, chat_id=chat_id, user_id=user_id,
+            duration_seconds=duration_seconds, precompiled=task_plan)
         moment = self._now(now)
         context = await self._context_for_product(
             spec.key, user_id=user_id, chat_id=chat_id,
             duration_seconds=duration_seconds, target=target)
-        if spec.scope is ProductScope.CHAT and chat_id is None:
-            raise shop_catalog.OfferUnavailable(
-                spec.key.value, (shop_catalog.UnavailableReason.INVALID_SCOPE,))
         offer = self.catalog.evaluate(
             spec.key, context, duration_seconds=duration_seconds)
         self._assert_expected_bid(spec.key, offer, expected_conflict,

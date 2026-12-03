@@ -51,6 +51,7 @@ import logging
 import zoneinfo
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from types import SimpleNamespace
 from typing import Any, Awaitable, Callable, Iterable, Mapping, Protocol
 
 from services import managed_directives
@@ -91,6 +92,30 @@ CLARIFICATION_PARAMETERS = frozenset({
 ADDRESSEE_QUESTION = (
     "Уточните, к кому именно относится поручение: в этом чате я не нашёл "
     "такого участника.")
+
+#: Neutral server question when there is no task text at all (nothing to plan).
+CONTENT_QUESTION = (
+    "Опишите, пожалуйста, что именно нужно сделать: без описания я не могу "
+    "собрать поручение.")
+
+#: Request-shaped stand-in used when a plan is compiled *before* an order
+#: exists (panel preview/confirm). It carries only the server-known facts the
+#: existing compiler reads (chat, buyer, paid term); it is not an Order and
+#: grants no authority. The frozen plan still goes through the real
+#: ``create_directive`` validation after payment.
+@dataclass(frozen=True)
+class TaskPlanRequest:
+    chat_id: int | None = None
+    buyer_user_id: int | None = None
+    duration_seconds: int | None = None
+    order_id: str = "prepay"
+
+    @property
+    def quote(self):
+        if self.duration_seconds is None:
+            return None
+        return SimpleNamespace(duration_seconds=int(self.duration_seconds))
+
 
 #: Server-built roster seam (``services.addressee_resolution`` shape): the
 #: model receives opaque refs, code maps a ref to a real participant. Only a
@@ -165,6 +190,18 @@ class PlanClarificationRequired(Exception):
     @property
     def question(self) -> str:
         return self.clarification.question
+
+
+class TaskPlanUnavailable(Exception):
+    """The existing planner could not produce a valid plan before payment.
+
+    This is the pre-payment counterpart of the post-payment
+    ``task_compiler_failed`` outcome: nothing is charged, nothing is created.
+    """
+
+    def __init__(self, reason: str = ""):
+        super().__init__(reason or COMPILER_UNAVAILABLE)
+        self.reason = reason or COMPILER_UNAVAILABLE
 
 
 SHOP_TASK_PLAN_SYSTEM_PROMPT = """Ты — планировщик поручений, купленных в магазине Adminbot.
@@ -398,6 +435,11 @@ def _plan_expiry(order, expires_at: int | None, now: int) -> int | None:
     v0.6 §2.2/§4.1 п.7: the paid term starts at confirmed activation (the
     moment the effect materializes), not at the frozen quote.  The quote term
     is used as the duration only.
+
+    A pre-payment compile (``TaskPlanRequest``) carries the chosen paid term
+    as the same duration; the gap to activation is bounded by the order
+    reservation/payment window, so a missing explicit bound still cannot
+    outlive the paid term.
     """
     quote = getattr(order, "quote", None)
     if quote is None or not getattr(quote, "duration_seconds", None):
@@ -1067,6 +1109,7 @@ __all__ = [
     "ADDRESSEE_QUESTION",
     "CLARIFICATION_PARAMETERS",
     "COMPILER_UNAVAILABLE",
+    "CONTENT_QUESTION",
     "Compiler",
     "PlanClarification",
     "PlanClarificationRequired",
@@ -1087,6 +1130,8 @@ __all__ = [
     "REASON_TOOL_NOT_ANNOUNCED",
     "REASON_TRIGGER_INVALID",
     "REASON_UNBOUNDED",
+    "TaskPlanRequest",
+    "TaskPlanUnavailable",
     "build_llm_compiler",
     "compile_plan",
     "compile_plan_outcome",
