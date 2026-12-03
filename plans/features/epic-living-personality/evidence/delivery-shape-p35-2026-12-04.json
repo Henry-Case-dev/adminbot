@@ -1,0 +1,126 @@
+{
+  "provider": "nano-gpt",
+  "model": "deepseek/deepseek-v4.1-flash",
+  "canon_sha12": "6e4dab7eb3b5",
+  "rows": [
+    {
+      "case": "separate_request",
+      "request": "Пришли три факта о Нептуне. Каждый факт отдельным сообщением.",
+      "expected_multi": true,
+      "parsed": true,
+      "action": "reply",
+      "delivery_shape": "multi",
+      "reply_to_part": "first",
+      "delivery_hint": "plain",
+      "response_act": "answer",
+      "raw_head": "{\"action\": \"reply\", \"reaction\": null, \"delivery\": \"chat\", \"target_message_id\": null, \"target_user_id\": null, \"response_act\": \"answer\", \"extent\": \"compact\", \"tone\": \"neutral\", \"emotional_mirroring\": \"none\", \"structure\": \"chat\", \"delivery_hint\": \"plain\", \"tool_policy\": \"auto\", \"capabilities_needed\": [\"web_search\"], \"needs_clarification\": false, \"clarification_target\": null, \"confidence\": 0.9, \"futur"
+    },
+    {
+      "case": "negation",
+      "request": "Не присылай отдельными сообщениями, собери всё в один связный ответ.",
+      "expected_multi": false,
+      "parsed": true,
+      "action": "silent",
+      "delivery_shape": "single",
+      "reply_to_part": "first",
+      "delivery_hint": "plain",
+      "response_act": "other",
+      "raw_head": "{\"action\": \"silent\", \"reaction\": null, \"delivery\": null, \"target_message_id\": null, \"target_user_id\": null, \"response_act\": \"other\", \"extent\": \"micro\", \"tone\": \"inherit\", \"emotional_mirroring\": \"none\", \"structure\": \"chat\", \"delivery_hint\": \"plain\", \"tool_policy\": \"none\", \"capabilities_needed\": [], \"needs_clarification\": false, \"clarification_target\": null, \"confidence\": 0.6, \"future_intent\": null,"
+    },
+    {
+      "case": "list",
+      "request": "Дай список из пяти пунктов, что проверить перед деплоем.",
+      "expected_multi": false,
+      "parsed": true,
+      "action": "reply",
+      "delivery_shape": "single",
+      "reply_to_part": "first",
+      "delivery_hint": "plain",
+      "response_act": "answer",
+      "raw_head": "{\"action\": \"reply\", \"reaction\": null, \"delivery\": \"chat\", \"target_message_id\": null, \"target_user_id\": null, \"response_act\": \"answer\", \"extent\": \"compact\", \"tone\": \"neutral\", \"emotional_mirroring\": \"none\", \"structure\": \"steps\", \"delivery_hint\": \"plain\", \"tool_policy\": \"none\", \"capabilities_needed\": [], \"needs_clarification\": false, \"clarification_target\": null, \"confidence\": 0.9, \"future_intent\": "
+    },
+    {
+      "case": "media",
+      "request": "Сгенерируй картинку заката над морем и пришли её.",
+      "expected_multi": false,
+      "parsed": true,
+      "action": "reply",
+      "delivery_shape": "single",
+      "reply_to_part": "first",
+      "delivery_hint": "media",
+      "response_act": "creative",
+      "raw_head": "{\"action\": \"reply\", \"reaction\": null, \"delivery\": \"chat\", \"target_message_id\": null, \"target_user_id\": null, \"response_act\": \"creative\", \"extent\": \"compact\", \"tone\": \"neutral\", \"emotional_mirroring\": \"none\", \"structure\": \"chat\", \"delivery_hint\": \"media\", \"tool_policy\": \"auto\", \"capabilities_needed\": [\"image_generation\"], \"needs_clarification\": false, \"clarification_target\": null, \"confidence\": 0.9"
+    },
+    {
+      "case": "novel_multi",
+      "request": "Разложи три факта о Нептуне на отдельные реплики, по одной мысли в каждой — хочу читать по кусочку.",
+      "expected_multi": true,
+      "parsed": true,
+      "action": "reply",
+      "delivery_shape": "multi",
+      "reply_to_part": "first",
+      "delivery_hint": "plain",
+      "response_act": "answer",
+      "raw_head": "{\"action\": \"reply\", \"reaction\": null, \"delivery\": \"chat\", \"target_message_id\": null, \"target_user_id\": null, \"response_act\": \"answer\", \"extent\": \"compact\", \"tone\": \"neutral\", \"emotional_mirroring\": \"none\", \"structure\": \"chat\", \"delivery_hint\": \"plain\", \"tool_policy\": \"auto\", \"capabilities_needed\": [\"web_search\"], \"needs_clarification\": false, \"clarification_target\": null, \"confidence\": 0.85, \"futu"
+    },
+    {
+      "case": "paced_multi",
+      "request": "Пришли три факта о Нептуне двумя отдельными сообщениями с паузой, чтобы я успел прочитать.",
+      "expected_multi": true,
+      "parsed": true,
+      "action": "reply",
+      "delivery_shape": "multi",
+      "reply_to_part": "first",
+      "delivery_hint": "plain",
+      "response_act": "answer",
+      "raw_head": "{\"action\": \"reply\", \"reaction\": null, \"delivery\": \"chat\", \"target_message_id\": null, \"target_user_id\": null, \"response_act\": \"answer\", \"extent\": \"compact\", \"tone\": \"neutral\", \"emotional_mirroring\": \"none\", \"structure\": \"answer\", \"delivery_hint\": \"plain\", \"tool_policy\": \"none\", \"capabilities_needed\": [], \"needs_clarification\": false, \"clarification_target\": null, \"confidence\": 0.9, \"future_intent\":"
+    },
+    {
+      "case": "explicit_single",
+      "request": "Объясни в одном сообщении, почему небо голубое.",
+      "expected_multi": false,
+      "parsed": true,
+      "action": "reply",
+      "delivery_shape": "single",
+      "reply_to_part": "first",
+      "delivery_hint": "plain",
+      "response_act": "explanation",
+      "raw_head": "{\"action\": \"reply\", \"reaction\": null, \"delivery\": \"chat\", \"target_message_id\": null, \"target_user_id\": null, \"response_act\": \"explanation\", \"extent\": \"compact\", \"tone\": \"neutral\", \"emotional_mirroring\": \"none\", \"structure\": \"explanation\", \"delivery_hint\": \"plain\", \"tool_policy\": \"none\", \"capabilities_needed\": [], \"needs_clarification\": false, \"clarification_target\": null, \"confidence\": 0.95, \"futu"
+    },
+    {
+      "case": "ordinary",
+      "request": "Расскажи про Нептун.",
+      "expected_multi": false,
+      "parsed": true,
+      "action": "reply",
+      "delivery_shape": "single",
+      "reply_to_part": "first",
+      "delivery_hint": "plain",
+      "response_act": "explanation",
+      "raw_head": "{\"action\": \"reply\", \"reaction\": null, \"delivery\": \"chat\", \"target_message_id\": null, \"target_user_id\": null, \"response_act\": \"explanation\", \"extent\": \"normal\", \"tone\": \"neutral\", \"emotional_mirroring\": \"none\", \"structure\": \"explanation\", \"delivery_hint\": \"plain\", \"tool_policy\": \"none\", \"capabilities_needed\": [], \"needs_clarification\": false, \"clarification_target\": null, \"confidence\": 0.9, \"future"
+    },
+    {
+      "case": "outage",
+      "request": "<planner unavailable / invalid JSON / fallback>",
+      "expected_multi": false,
+      "parsed": false,
+      "delivery_shape": null,
+      "reply_to_part": null,
+      "delivery_hint": null,
+      "action": null,
+      "response_act": null,
+      "raw_head": "",
+      "code_result": {
+        "plan_delivery_is_multi(None)": false,
+        "note": "no model call; exactly one message by fail-closed default"
+      }
+    }
+  ],
+  "date": "2026-12-04",
+  "canon_field": "delivery_shape:single|multi, reply_to_part:first|each",
+  "context": "direct_l1.build_l1_context(query, current_question, capabilities=(web_search, image_generation)); system=DIRECT_L1_PLANNER_SYSTEM_PROMPT",
+  "sampling": {
+    "temperature": 0.2,
+    "max_tokens": 800
+  }
+}

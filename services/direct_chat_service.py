@@ -2517,9 +2517,12 @@ async def _direct_delivery_live_gate(chat_id) -> bool:
     A multi-message batch is several real external effects; a stop/disable
     committed between parts must stop the remainder. This reuses the exact
     module/chat gate that admitted the turn (``chat_params`` GLOBAL default →
-    explicit chat override, plus the emergency axis) instead of inventing a
-    second control plane. Fail-closed: an unavailable gate returns False and
-    the remaining parts are not published.
+    explicit chat override). It is the admission gate, not a wider one: the
+    emergency axis is resolved only on the ``module_id`` path, so it is not
+    claimed here. The resolver uses the normal cached chat-params read (same
+    TTL as admission), so a cross-process stop can lag like any gate change.
+    Fail-closed: an unavailable gate returns False and the remaining parts are
+    not published.
     """
     try:
         from services import feature_gates as _fg
@@ -8312,10 +8315,9 @@ class DirectChatService:
             # осознанная смена: прежний лексический fallback при отказе L1
             # всё равно делил ответ, см. `plan_delivery_is_multi`).
             _delivery_separate = _l1.plan_delivery_is_multi(l1_plan)
-            _delivery_media = bool(
-                response_plan is not None
-                and str(getattr(response_plan, "delivery_hint", "")
-                        or "") == "media")
+            # Один предикат с rich/media-ветками: `response_extent` helper
+            # (не второй inline-вариант; intent-логики здесь нет).
+            _delivery_media = _extent.is_media_delivery(response_plan)
             sent_id = await self._send_direct_answer(
                 bot, chat_id, answer, _reply_target,
                 lore=bool(getattr(tool_ctx, "lore_compiled", False)),

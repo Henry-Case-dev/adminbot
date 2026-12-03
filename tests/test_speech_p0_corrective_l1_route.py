@@ -203,7 +203,9 @@ def test_l1_prev_p0cs2_is_previous_active_bytes():
     # P0T-REPLY-01: прежние активные байты R4 (SC0) — 64a80fb8c4ff.
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_EVR6) == "619290834387"
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_P0GM) == "ce6931304b24"
-    assert _sha12(cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) == "8e6536a6226d"
+    # LP-ARCH A (04.12.2026): активные байты — SC12 + форма доставки.
+    assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC12) == "8e6536a6226d"
+    assert _sha12(cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) == "6e4dab7eb3b5"
     # усиление не отменило прежние ветки
     assert "response_act=research" in prev2
     # ступень вперёд и цель отката указывают на новый слепок
@@ -234,48 +236,52 @@ def test_l1_prev_p0cs2_is_previous_active_bytes():
     assert pm.ROLLBACK_MIGRATIONS[
         "prompts.direct_l1_planner_system_prompt"][0] == (
             cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT,
-            cp.PREV_DIRECT_L1_PLANNER_SC0)
+            cp.PREV_DIRECT_L1_PLANNER_SC12)
     assert pm.ROLLBACK_MIGRATIONS[
         "prompts.direct_l1_planner_system_prompt"][1] == (
+            cp.PREV_DIRECT_L1_PLANNER_SC12,
+            cp.PREV_DIRECT_L1_PLANNER_SC0)
+    assert pm.ROLLBACK_MIGRATIONS[
+        "prompts.direct_l1_planner_system_prompt"][2] == (
             cp.PREV_DIRECT_L1_PLANNER_SC0,
             cp.PREV_DIRECT_L1_PLANNER_P0GM)
     assert pm.ROLLBACK_MIGRATIONS[
-        "prompts.direct_l1_planner_system_prompt"][2] == (
+        "prompts.direct_l1_planner_system_prompt"][3] == (
             cp.PREV_DIRECT_L1_PLANNER_P0GM,
             cp.PREV_DIRECT_L1_PLANNER_EVR6)
     assert pm.ROLLBACK_MIGRATIONS[
-        "prompts.direct_l1_planner_system_prompt"][3] == (
+        "prompts.direct_l1_planner_system_prompt"][4] == (
             cp.PREV_DIRECT_L1_PLANNER_EVR6,
             cp.PREV_DIRECT_L1_PLANNER_EVR5)
     assert pm.ROLLBACK_MIGRATIONS[
-        "prompts.direct_l1_planner_system_prompt"][4] == (
+        "prompts.direct_l1_planner_system_prompt"][5] == (
             cp.PREV_DIRECT_L1_PLANNER_EVR5,
             cp.PREV_DIRECT_L1_PLANNER_EVR4)
     assert pm.ROLLBACK_MIGRATIONS[
-        "prompts.direct_l1_planner_system_prompt"][5] == (
+        "prompts.direct_l1_planner_system_prompt"][6] == (
             cp.PREV_DIRECT_L1_PLANNER_EVR4,
             cp.PREV_DIRECT_L1_PLANNER_EVR3)
     assert pm.ROLLBACK_MIGRATIONS[
-        "prompts.direct_l1_planner_system_prompt"][6] == (
+        "prompts.direct_l1_planner_system_prompt"][7] == (
             cp.PREV_DIRECT_L1_PLANNER_EVR3,
             cp.PREV_DIRECT_L1_PLANNER_EVR2)
     assert pm.ROLLBACK_MIGRATIONS[
-        "prompts.direct_l1_planner_system_prompt"][7] == (
+        "prompts.direct_l1_planner_system_prompt"][8] == (
             cp.PREV_DIRECT_L1_PLANNER_EVR2,
             cp.PREV_DIRECT_L1_PLANNER_EVR1)
     assert pm.ROLLBACK_MIGRATIONS[
-        "prompts.direct_l1_planner_system_prompt"][8] == (
+        "prompts.direct_l1_planner_system_prompt"][9] == (
             cp.PREV_DIRECT_L1_PLANNER_EVR1,
             cp.PREV_DIRECT_L1_PLANNER_EVR0)
     assert pm.ROLLBACK_MIGRATIONS[
-        "prompts.direct_l1_planner_system_prompt"][9] == (
+        "prompts.direct_l1_planner_system_prompt"][10] == (
             cp.PREV_DIRECT_L1_PLANNER_EVR0, prev6)
     assert pm.ROLLBACK_MIGRATIONS[
-        "prompts.direct_l1_planner_system_prompt"][10] == (prev6, prev5)
+        "prompts.direct_l1_planner_system_prompt"][11] == (prev6, prev5)
     assert pm.ROLLBACK_MIGRATIONS[
-        "prompts.direct_l1_planner_system_prompt"][11] == (prev5, prev4)
+        "prompts.direct_l1_planner_system_prompt"][12] == (prev5, prev4)
     assert pm.ROLLBACK_MIGRATIONS[
-        "prompts.direct_l1_planner_system_prompt"][12] == (prev4, prev3)
+        "prompts.direct_l1_planner_system_prompt"][13] == (prev4, prev3)
 
 
 # ── 3. Payload: research 1×1, answer 0×0, без дублей ────────────────────────

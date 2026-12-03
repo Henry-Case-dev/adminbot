@@ -297,9 +297,15 @@ def test_l1_canon_persona_and_rules_bytes_preserved():
     assert cp.PREV_DIRECT_L1_PLANNER_P0GM == p0gm
     assert cp.PREV_DIRECT_L1_PLANNER_SC0 == p0gm.replace(
         cp._DIRECT_L1_PARTICIPATION_R3, cp._DIRECT_L1_PARTICIPATION_R4)
-    assert canon == cp.PREV_DIRECT_L1_PLANNER_SC0.replace(
-        cp._DIRECT_L1_PLANNER_RULES_P0GM,
-        cp._DIRECT_L1_PLANNER_RULES_SC12)
+    assert canon == (
+        cp.PREV_DIRECT_L1_PLANNER_SC0.replace(
+            cp._DIRECT_L1_PLANNER_RULES_P0GM,
+            cp._DIRECT_L1_PLANNER_RULES_SC12)
+        .replace(' "final_goal": ""}',
+                 ' "final_goal": "",\n'
+                 ' "delivery_shape": "single|multi",\n'
+                 ' "reply_to_part": "first|each"}', 1)
+        + cp._DIRECT_L1_DELIVERY_SHAPE)
     assert canon.count(cp._DIRECT_L1_INTENT_UPDATE_PA5) == 1
     assert canon.count(cp._DIRECT_L1_CLARIFICATION_CONTRACT) == 1
     assert canon.count(cp._DIRECT_L1_CONTINUATION_R3B) == 1
@@ -363,7 +369,9 @@ def test_pa5w1_snapshot_is_exact_previous_active_bytes():
     # байты R4 (SC0) — 64a80fb8c4ff (P0GM + замена секции участия).
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_EVR6) == "619290834387"
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_P0GM) == "ce6931304b24"
-    assert _sha12(cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) == "8e6536a6226d"
+    # LP-ARCH A (04.12.2026): активные байты — SC12 + форма доставки.
+    assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC12) == "8e6536a6226d"
+    assert _sha12(cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) == "6e4dab7eb3b5"
     assert "ИЗМЕНЕНИЕ ЗАДАЧИ И ВОЗРАЖЕНИЯ" not in prev
 
 
@@ -374,36 +382,38 @@ def test_pa5w1_migration_step_and_rollback_head():
     assert steps[cp.PREV_DIRECT_L1_PLANNER_PA5W2] == \
         cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT
     rollback = pm.ROLLBACK_MIGRATIONS[L1_KEY]
-    # LP-12-B: верхняя ступень снимает ТОЛЬКО правило 4 SC12 → байты прода
-    # 2.58.283 (SC0); далее P0T/GOAL-MEDIA/… → 2.58.113.
+    # LP-ARCH A (04.12.2026): верхняя ступень снимает ТОЛЬКО форму доставки
+    # → байты 2.58.305 (SC12); далее SC12→SC0→P0GM→…→2.58.113.
     assert rollback[0] == (cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT,
+                           cp.PREV_DIRECT_L1_PLANNER_SC12)
+    assert rollback[1] == (cp.PREV_DIRECT_L1_PLANNER_SC12,
                            cp.PREV_DIRECT_L1_PLANNER_SC0)
-    assert rollback[1] == (cp.PREV_DIRECT_L1_PLANNER_SC0,
+    assert rollback[2] == (cp.PREV_DIRECT_L1_PLANNER_SC0,
                            cp.PREV_DIRECT_L1_PLANNER_P0GM)
-    assert rollback[2] == (cp.PREV_DIRECT_L1_PLANNER_P0GM,
+    assert rollback[3] == (cp.PREV_DIRECT_L1_PLANNER_P0GM,
                            cp.PREV_DIRECT_L1_PLANNER_EVR6)
-    assert rollback[3] == (cp.PREV_DIRECT_L1_PLANNER_EVR6,
+    assert rollback[4] == (cp.PREV_DIRECT_L1_PLANNER_EVR6,
                            cp.PREV_DIRECT_L1_PLANNER_EVR5)
-    assert rollback[4] == (cp.PREV_DIRECT_L1_PLANNER_EVR5,
+    assert rollback[5] == (cp.PREV_DIRECT_L1_PLANNER_EVR5,
                            cp.PREV_DIRECT_L1_PLANNER_EVR4)
-    assert rollback[5] == (cp.PREV_DIRECT_L1_PLANNER_EVR4,
+    assert rollback[6] == (cp.PREV_DIRECT_L1_PLANNER_EVR4,
                            cp.PREV_DIRECT_L1_PLANNER_EVR3)
-    assert rollback[6] == (cp.PREV_DIRECT_L1_PLANNER_EVR3,
+    assert rollback[7] == (cp.PREV_DIRECT_L1_PLANNER_EVR3,
                            cp.PREV_DIRECT_L1_PLANNER_EVR2)
-    assert rollback[7] == (cp.PREV_DIRECT_L1_PLANNER_EVR2,
+    assert rollback[8] == (cp.PREV_DIRECT_L1_PLANNER_EVR2,
                            cp.PREV_DIRECT_L1_PLANNER_EVR1)
-    assert rollback[8] == (cp.PREV_DIRECT_L1_PLANNER_EVR1,
+    assert rollback[9] == (cp.PREV_DIRECT_L1_PLANNER_EVR1,
                            cp.PREV_DIRECT_L1_PLANNER_EVR0)
-    assert rollback[9] == (cp.PREV_DIRECT_L1_PLANNER_EVR0,
-                           cp.PREV_DIRECT_L1_PLANNER_PA5W2)
-    assert rollback[10] == (cp.PREV_DIRECT_L1_PLANNER_PA5W2,
+    assert rollback[10] == (cp.PREV_DIRECT_L1_PLANNER_EVR0,
+                            cp.PREV_DIRECT_L1_PLANNER_PA5W2)
+    assert rollback[11] == (cp.PREV_DIRECT_L1_PLANNER_PA5W2,
                             cp.PREV_DIRECT_L1_PLANNER_PA5W1)
-    assert rollback[11] == (cp.PREV_DIRECT_L1_PLANNER_PA5W1,
+    assert rollback[12] == (cp.PREV_DIRECT_L1_PLANNER_PA5W1,
                             cp.PREV_DIRECT_L1_PLANNER_P0CINTR2)
     from services import prompt_registry as pr
     assert pr.is_known_canon(cp.PREV_DIRECT_L1_PLANNER_PA5W1)
     assert pr.is_known_canon(cp.PREV_DIRECT_L1_PLANNER_PA5W2)
-    assert "l1-planner-social-selection" in pr.factory_revision(
+    assert "l1-planner-delivery-shape" in pr.factory_revision(
         "direct.base.l1_planner")
     assert pr.factory_set_fingerprint() == pr.FACTORY_SET_SHA256_12
 
