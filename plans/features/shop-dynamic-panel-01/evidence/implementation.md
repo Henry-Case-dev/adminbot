@@ -8,7 +8,7 @@ production/SSH access, no real Stars.
 - Worktree: `C:\Users\main\.config\opencode\WorkspaceData\worktrees\c742e4de9e92c489\SHOP-DYNAMIC-PANEL-01-e82f6f03cf64-ee830631`
 - Branch: `shop-dynamic-panel-01`
 - Base: `fd0e8465a` (2.58.299 candidate: task delivery, panel drafts v58, adaptive votes, admin control, natural purchase, v59 claims/auction, panel cancel)
-- Product commit: `10c615de5b1c872f739f92029c33facabf305969` (tree `7487ef837fd2472a741288bf9920cce7cb02ce35`; corrective r2 below supersedes the R1-reviewed product `4c065dcbfa3227eea0d455d9e7d418df053f6ec7`)
+- Product commit: `c9c3d4d551db5e857b7edb9674471e2515dacdec` (tree `e8a95731d171a5990e652368f21d213d101df8db`; corrective r3 below supersedes the R2-reviewed product `10c615de5b1c872f739f92029c33facabf305969`, which superseded the R1-reviewed `4c065dcbfa3227eea0d455d9e7d418df053f6ec7`)
 - Evidence commit: the commit that adds this file (see branch tip; product code is unchanged by it)
 - Owner source: `plans/owner_inputs/2026-12-04-dynamic-shop-lifecycle-auction.md` §2–§7, §21
 - Design: `plans/features/epic-living-personality/design-auction-conflict-calendar.md` (`097ca8bb3`), read-only from the owner checkout (not copied into the candidate)
@@ -207,3 +207,56 @@ from `sp:hist` while its term ran and later appeared as «Выполнено».
   `test_shop_union_grants.py::test_union_revoked_grant_blocks_effect_and_refunds`.
 - `py -3 -m compileall -q services handlers` — OK.
 - `git diff --check` — OK.
+
+## Corrective r3 — R2-F1 refund label regression
+
+Product commit: `c9c3d4d551db5e857b7edb9674471e2515dacdec`
+(tree `e8a95731d171a5990e652368f21d213d101df8db`).
+Delta vs the R2-reviewed candidate `ffa7bfa5` is exactly two files:
+`services/shop_panel.py` and `tests/test_shop_dynamic_panel.py`. Everything
+from r1/r2 otherwise stands.
+
+**R2-F1 root cause.** `_completion_status` checked the delivered-effect
+shortcut (`DELIVERED` personality/task with no confirmed live effect →
+`Выполнено`) before asking `status_text`. `record_refund_pending` explicitly
+allows `OrderStatus.DELIVERED` and the admin `request_refund` path keeps the
+order `DELIVERED` with `financial_state=REFUND_PENDING` until the worker
+confirms, so the panel replaced a valid `Возвращаю звёзды` with `Выполнено` in
+both `/shop` «Недавно завершено» and `sp:hist`.
+
+**Before:** delivered personality, `REFUND_PENDING` → `/shop` and `sp:hist`
+both `Выполнено`; `status_text(order)` was already `Возвращаю звёзды`.
+
+**After:** `_completion_status` keeps `status_text` financial/refund priority
+before the effect shortcut:
+
+- `REFUND_ATTENTION`/`REFUND_PENDING` → `status_text` →
+  `Возвращаю звёзды` (or `Проверяю состояние платежа` for attention);
+- `REFUNDED` (status or financial state) → `Звёзды возвращены`;
+- buyer-stopped delivered effect → `Отменено`;
+- genuinely completed delivered effect with no live effect → `Выполнено`;
+- replaced orders still take `REPLACED_STATUS` earlier and never
+  `Выполнено`.
+
+No claim-release, auction/conflict, migration, settings, prompt/media/key,
+web-route, JS or unrelated copy change. R1-N2 (global avatar bought in another
+chat absent from this chat's main list/history) remains recorded backlog, not
+claimed fixed.
+
+**RED/GREEN and counts.**
+
+- New real-store test `test_refund_pending_delivered_effect_keeps_refund_label`:
+  paid personality, real payment/execution/delivery, `record_refund_pending` →
+  both surfaces `Возвращаю звёзды`, never `Выполнено`; after `mark_refunded` →
+  `Звёзды возвращены`, never `Выполнено`.
+- RED without the fix (product helper reverted via `git stash`): the new test
+  fails (1 failed). GREEN with it: `tests/test_shop_dynamic_panel.py` **13
+  passed** (12 prior + 1 new).
+- Full shop set (26 files): **619 passed, 4 failed**. The four are the same
+  pre-existing `grant_unavailable` failures, re-verified base-identical on a
+  detached `fd0e8465a` temporary worktree (removed afterwards):
+  `test_shop_durable.py::test_shop_moderation_grant_union_with_real_action_grants`,
+  `test_shop_union_grants.py::test_union_real_grants_issue_consume_and_execute`,
+  `test_shop_union_grants.py::test_union_emergency_stop_blocks_effect_and_refunds`,
+  `test_shop_union_grants.py::test_union_revoked_grant_blocks_effect_and_refunds`.
+- `py -3 -m compileall -q services handlers` — OK; `git diff --check` — OK.
