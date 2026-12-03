@@ -23,6 +23,7 @@ from __future__ import annotations
 import asyncio
 import datetime
 import json
+import uuid
 import zoneinfo
 
 import pytest
@@ -60,7 +61,7 @@ async def _issue(db, *, chat=CHAT, owner=USER, now=None):
         capabilities=(md.MANAGED_DIRECTIVE_CAPABILITY,),
         scope={"params": {"directive": True}},
         source_kind=grants.SOURCE_MANUAL_ADMIN,
-        order_id="order-calendar-" + str(abs(hash((chat, now)))),
+        order_id="order-calendar-" + uuid.uuid4().hex,
         ttl_seconds=10 ** 9, now=now)
     assert result.issued and result.grant is not None
     return result.grant
@@ -243,6 +244,7 @@ DAY2 = _ts(2026, 1, 7, 9, 0)
 DAY3 = _ts(2026, 1, 8, 9, 0)
 DAY4 = _ts(2026, 1, 9, 9, 0)
 CREATE = _ts(2026, 1, 5, 10, 0)
+CREATE_DAY = _ts(2026, 1, 6, 8, 0)
 END = _ts(2026, 1, 20, 10, 0)
 DAILY = {"kind": "calendar", "freq": "daily", "tz": "UTC",
          "at": "09:00", "anchor_date": "2026-01-05"}
@@ -356,6 +358,96 @@ async def test_misfire_skip_runs_nothing_and_records_the_miss(db):
     # The next future slot runs normally, once.
     assert (await runner.run_once(now=DAY4)).steps_run == 1
     assert [c[0] for c in recorder.calls] == [0]
+
+
+@pytest.mark.asyncio
+async def test_skip_same_day_night_does_not_publish_a_morning_alarm(db):
+    """SCHED-R1-01: 09:00 skip must not run at 23:00 the same day."""
+    grant = await _issue(db, now=CREATE_DAY)
+    directive = await _create(
+        db, grant, trigger=dict(DAILY, until=END, misfire="skip"),
+        steps=[{"action": "deliver", "text": "доброе утро"}],
+        now=CREATE_DAY, expires_at=END)
+    assert directive.next_due_at == DAY1
+    recorder = Recorder()
+    runner = md.DirectiveRunner(db, executor=recorder, worker_id="r1")
+
+    night = _ts(2026, 1, 6, 23, 0)
+    result = await runner.run_once(now=night)
+    assert result.ok and result.reason_code == "misfire_skipped"
+    assert result.steps_run == 0
+    assert recorder.calls == []
+    after = await md.get_directive(db, directive.directive_id)
+    assert after.state == md.STATE_ACTIVE
+    assert after.next_due_at == DAY2
+    audit = await _audit(db, directive.directive_id)
+    skipped = [row for row in audit if row["reason"] == "missed_slot_skipped"]
+    assert len(skipped) == 1
+    detail = skipped[0]["detail"]
+    assert detail["scheduled_at"] == DAY1
+    assert detail["lateness_seconds"] == 14 * 3600
+    assert detail["beyond_grace"] is True
+    assert detail["missed_count"] == 1
+
+
+@pytest.mark.asyncio
+async def test_skip_grace_boundary_inside_is_allowed_outside_is_skipped(db):
+    grant = await _issue(db, now=CREATE_DAY)
+    inside = await _create(
+        db, grant, trigger=dict(DAILY, until=END, misfire="skip"),
+        steps=[{"action": "noop"}], now=CREATE_DAY, expires_at=END)
+    recorder = Recorder()
+    runner = md.DirectiveRunner(db, executor=recorder, worker_id="r1")
+    # Exactly at the one-hour boundary is still the same morning slot.
+    assert (await runner.run_once(now=DAY1 + 3600)).steps_run == 1
+    assert len(recorder.calls) == 1
+    assert (await md.get_directive(db, inside.directive_id)).run_count == 1
+
+    grant2 = await _issue(db, now=CREATE_DAY)
+    outside = await _create(
+        db, grant2, trigger=dict(DAILY, until=END, misfire="skip"),
+        steps=[{"action": "noop"}], now=CREATE_DAY, expires_at=END)
+    recorder2 = Recorder()
+    runner2 = md.DirectiveRunner(db, executor=recorder2, worker_id="r2")
+    result = await runner2.run_once(now=DAY1 + 3601)
+    assert result.reason_code == "misfire_skipped"
+    assert recorder2.calls == []
+    after = await md.get_directive(db, outside.directive_id)
+    assert after.next_due_at == DAY2
+    audit = await _audit(db, outside.directive_id)
+    skipped = [row for row in audit if row["reason"] == "missed_slot_skipped"]
+    assert skipped and skipped[0]["detail"]["lateness_seconds"] == 3601
+    assert skipped[0]["detail"]["beyond_grace"] is True
+
+
+@pytest.mark.asyncio
+async def test_skip_grace_is_capped_by_the_occurrence_period(db):
+    """A 2h interval gets a 1h skip grace, not a whole period or more."""
+    now = 1_700_000_000
+    slot = now + 7200
+    grant = await _issue(db, now=now)
+    inside = await _create(
+        db, grant,
+        trigger={"kind": "interval", "every": 7200, "misfire": "skip"},
+        steps=[{"action": "noop"}], now=now, expires_at=now + 12 * 3600)
+    recorder = Recorder()
+    runner = md.DirectiveRunner(db, executor=recorder, worker_id="r1")
+    # 30 minutes late, the following 2h slot has not arrived -> allowed.
+    assert (await runner.run_once(now=slot + 1800)).steps_run == 1
+    assert len(recorder.calls) == 1
+
+    grant2 = await _issue(db, now=now)
+    beyond = await _create(
+        db, grant2,
+        trigger={"kind": "interval", "every": 7200, "misfire": "skip"},
+        steps=[{"action": "noop"}], now=now, expires_at=now + 12 * 3600)
+    recorder2 = Recorder()
+    runner2 = md.DirectiveRunner(db, executor=recorder2, worker_id="r2")
+    result = await runner2.run_once(now=slot + 3601)
+    assert result.reason_code == "misfire_skipped"
+    assert recorder2.calls == []
+    assert (await md.get_directive(db, beyond.directive_id)).next_due_at \
+        == slot + 7200
 
 
 @pytest.mark.asyncio
@@ -521,6 +613,52 @@ async def test_emergency_stop_prevents_a_pending_scheduled_run(db):
     assert recorder.calls == []
     final = await md.get_directive(db, directive.directive_id)
     assert final.state == md.STATE_STOPPED
+
+
+@pytest.mark.asyncio
+async def test_emergency_stop_does_not_advance_a_missed_skip(db):
+    """SCHED-R1-02: the stop check runs before the skip branch."""
+    grant = await _issue(db, now=CREATE_DAY)
+    directive = await _create(
+        db, grant, trigger=dict(DAILY, until=END, misfire="skip"),
+        steps=[{"action": "noop"}], now=CREATE_DAY, expires_at=END)
+    stop = await grants.engage_emergency_stop(
+        db, scope_key=grants.scope_key_for(CHAT), reason="test",
+        admin_verified=True, now=CREATE_DAY + 1)
+    assert stop.stopped
+    recorder = Recorder()
+    runner = md.DirectiveRunner(db, executor=recorder, worker_id="r1")
+    result = await runner.run_once(now=_ts(2026, 1, 6, 23, 0))
+    assert result.blocked is True
+    assert recorder.calls == []
+    final = await md.get_directive(db, directive.directive_id)
+    assert final.state == md.STATE_STOPPED
+    assert final.next_due_at is None
+    audit = await _audit(db, directive.directive_id)
+    assert not [row for row in audit
+                if row["reason"] == "missed_slot_skipped"]
+
+
+@pytest.mark.asyncio
+async def test_pause_does_not_advance_a_missed_skip(db):
+    grant = await _issue(db, now=CREATE_DAY)
+    directive = await _create(
+        db, grant, trigger=dict(DAILY, until=END, misfire="skip"),
+        steps=[{"action": "noop"}], now=CREATE_DAY, expires_at=END)
+    paused = await md.pause_directive(
+        db, directive.directive_id,
+        expected_generation=directive.generation, now=CREATE_DAY + 1)
+    assert paused.ok and paused.directive.state == md.STATE_PAUSED
+    assert paused.directive.next_due_at == DAY1
+    recorder = Recorder()
+    runner = md.DirectiveRunner(db, executor=recorder, worker_id="r1")
+    assert (await runner.run_once(now=_ts(2026, 1, 6, 23, 0))).reason_code \
+        == md.REASON_DIRECTIVE_NO_DUE
+    final = await md.get_directive(db, directive.directive_id)
+    assert final.state == md.STATE_PAUSED
+    assert final.next_due_at == DAY1
+    assert final.run_count == 0
+    assert recorder.calls == []
 
 
 @pytest.mark.asyncio

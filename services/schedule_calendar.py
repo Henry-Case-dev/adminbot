@@ -59,6 +59,15 @@ DEFAULT_MISFIRE = {
     "calendar": MISFIRE_SKIP,        # alarms: no late-morning alarm at night
 }
 
+#: Relevance bound for the ``skip`` policy (SCHED-R1-01). A skipped slot may
+#: still run inside this window, but never later: the canonical §9 example is
+#: a morning alarm that must not be published at night. One hour is short
+#: relative to a daily occurrence, keeps the alarm in the morning, and for
+#: short intervals the window is further capped by the occurrence period
+#: (``min(period, 1h)``), so a 10-minute feed never gets a one-hour grace.
+#: ``at`` keeps its own plan ``expires_at`` as the relevance bound.
+SKIP_LATE_GRACE_SECONDS = 3600
+
 # ── validation helpers ───────────────────────────────────────────────────
 def valid_timezone(name) -> bool:
     text = str(name or "").strip()
@@ -432,6 +441,51 @@ def is_missed(trigger: Mapping, *, now: int, next_due_at: int,
     return following is not None and int(now) >= int(following)
 
 
+def schedule_period_seconds(trigger: Mapping) -> int | None:
+    """Nominal period of one occurrence (lower bound for monthly/yearly)."""
+    kind = str(trigger.get("kind") or "")
+    if kind == "interval":
+        return _interval_every(trigger)
+    if kind == "calendar":
+        freq = str(trigger.get("freq") or "")
+        if freq == FREQ_DAILY:
+            return 86400
+        if freq == FREQ_WEEKLY:
+            return 7 * 86400
+        if freq == FREQ_MONTHLY:
+            return 28 * 86400
+        if freq == FREQ_YEARLY:
+            return 365 * 86400
+    return None
+
+
+def lateness_grace_seconds(trigger: Mapping) -> int | None:
+    """Bounded same-day relevance window for ``skip`` (never for ``at``).
+
+    ``min(period, SKIP_LATE_GRACE_SECONDS)``: a daily/weekly/monthly/yearly
+    alarm gets one hour; a short interval gets at most its own period. This
+    is a relevance rule, not a run cap: merge/run_late/catch_up keep their
+    own contract-defined missed-slot behaviour.
+    """
+    period = schedule_period_seconds(trigger)
+    if period is None:
+        return None
+    return max(1, min(int(period), SKIP_LATE_GRACE_SECONDS))
+
+
+def lateness_seconds(*, now: int, scheduled_at: int) -> int:
+    return max(0, int(now) - int(scheduled_at))
+
+
+def is_beyond_grace(trigger: Mapping, *, now: int,
+                    scheduled_at: int) -> bool:
+    """True when a slot is older than the bounded ``skip`` grace window."""
+    grace = lateness_grace_seconds(trigger)
+    if grace is None:
+        return False
+    return int(now) - int(scheduled_at) > int(grace)
+
+
 def count_missed(trigger: Mapping, *, now: int, next_due_at: int,
                  anchor: int | None = None) -> int:
     """Scheduled occurrences in ``[next_due_at, now]`` (inclusive)."""
@@ -625,5 +679,6 @@ __all__ = [
     "normalize_weekdays", "validate_calendar_trigger", "next_occurrence",
     "first_occurrence", "first_interval_slot", "next_interval_slot",
     "misfire_policy", "next_slot_after", "is_missed", "count_missed",
-    "next_future_slot", "describe_trigger", "estimate_runs",
+    "schedule_period_seconds", "lateness_grace_seconds", "lateness_seconds",
+    "is_beyond_grace", "next_future_slot", "describe_trigger", "estimate_runs",
 ]

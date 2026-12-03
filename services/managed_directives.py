@@ -3270,7 +3270,12 @@ class DirectiveRunner:
 
         ``at`` is never "missed" (§5.3): a one-off result stays relevant until
         its own ``expires_at``. Interval/calendar occurrences are missed once
-        the *following* scheduled slot has arrived.
+        the *following* scheduled slot has arrived. The ``skip`` policy also
+        has a bounded relevance window (SCHED-R1-01): a slot older than
+        ``min(period, 1h)`` is skipped even before the following slot, so a
+        morning alarm never runs at night. ``merge``/``run_late``/``catch_up``
+        keep their contract-defined behaviour (one merged/late run or a full
+        one-by-one catch-up); the window only decides irrelevance for skip.
         """
         trigger = directive.trigger
         if trigger.get("kind") not in (TRIGGER_INTERVAL, TRIGGER_CALENDAR):
@@ -3279,14 +3284,23 @@ class DirectiveRunner:
         if slot is None:
             return None
         anchor = _schedule_anchor(directive)
-        if not _calendar.is_missed(
-                trigger, now=now, next_due_at=int(slot), anchor=anchor):
-            return None
         policy = _calendar.misfire_policy(trigger)
-        missed = _calendar.count_missed(
+        missed = _calendar.is_missed(
             trigger, now=now, next_due_at=int(slot), anchor=anchor)
-        return {"policy": policy, "missed_count": int(missed),
-                "scheduled_at": int(slot)}
+        beyond_grace = _calendar.is_beyond_grace(
+            trigger, now=now, scheduled_at=int(slot))
+        if policy == _calendar.MISFIRE_SKIP:
+            if not (missed or beyond_grace):
+                return None
+        elif not missed:
+            return None
+        missed_count = _calendar.count_missed(
+            trigger, now=now, next_due_at=int(slot), anchor=anchor)
+        return {"policy": policy, "missed_count": int(missed_count),
+                "scheduled_at": int(slot),
+                "lateness_seconds": _calendar.lateness_seconds(
+                    now=now, scheduled_at=int(slot)),
+                "beyond_grace": bool(beyond_grace)}
 
     async def _skip_misfire(self, directive: ManagedDirective, *,
                             misfire: Mapping, now: int
@@ -3317,6 +3331,10 @@ class DirectiveRunner:
                 state=new_state, reason="missed_slot_skipped",
                 detail={"scheduled_at": int(misfire["scheduled_at"]),
                         "missed_count": int(misfire["missed_count"]),
+                        "lateness_seconds": int(
+                            misfire.get("lateness_seconds") or 0),
+                        "beyond_grace": bool(
+                            misfire.get("beyond_grace")),
                         "policy": "skip", "next_due_at": next_due}, ts=now)
             return True
 
@@ -3350,6 +3368,10 @@ class DirectiveRunner:
                 state=directive.state, reason=reason,
                 detail={"scheduled_at": int(misfire["scheduled_at"]),
                         "missed_count": int(misfire["missed_count"]),
+                        "lateness_seconds": int(
+                            misfire.get("lateness_seconds") or 0),
+                        "beyond_grace": bool(
+                            misfire.get("beyond_grace")),
                         "policy": policy}, ts=now)
 
         try:
@@ -3427,16 +3449,6 @@ class DirectiveRunner:
             return DirectiveRunResult(False, directive_id=directive_id,
                                       state=STATE_EXPIRED,
                                       reason_code="expired")
-        # SHOP-SCHEDULE-CALENDAR-01 §9: decide the missed-run policy before
-        # any step starts. ``skip`` settles here (no step rows, run_count
-        # unchanged); merge/late/catch-up run once with durable audit + ctx.
-        misfire = await self._scheduled_misfire(directive, now=ts)
-        if misfire is not None \
-                and misfire["policy"] == _calendar.MISFIRE_SKIP:
-            return await self._skip_misfire(directive, misfire=misfire,
-                                            now=ts)
-        if misfire is not None:
-            await self._audit_misfire(directive, misfire=misfire, now=ts)
         effective_chat = directive.chat_id
         event_key = None
         pending_event = None
@@ -3482,6 +3494,18 @@ class DirectiveRunner:
                                       state=STATE_STOPPED,
                                       reason_code="emergency_stop",
                                       blocked=True)
+        # SHOP-SCHEDULE-CALENDAR-01 §9 (R2): decide the missed/skip policy
+        # only after the durable stop check, so an emergency stop (or a
+        # chat-local stop) always wins and a stopped schedule is never
+        # advanced. ``skip`` settles here (no step rows, run_count
+        # unchanged); merge/late/catch-up run once with durable audit + ctx.
+        misfire = await self._scheduled_misfire(directive, now=ts)
+        if misfire is not None \
+                and misfire["policy"] == _calendar.MISFIRE_SKIP:
+            return await self._skip_misfire(directive, misfire=misfire,
+                                            now=ts)
+        if misfire is not None:
+            await self._audit_misfire(directive, misfire=misfire, now=ts)
         _emit("started", directive, state=STATE_ACTIVE)
         steps_run = 0
         occurrence = int(directive.run_count)

@@ -88,9 +88,9 @@ def test_grep_audit_counts_are_stable():
     падает этот тест и заставляет обновить §5 в том же коммите.
 
     Как считаем: ``audit_unregistered_prompt_constants`` с пустым реестром и
-    пустым allowlist даёт всех кандидатов (72); с реальным allowlist —
-    остальных (71), значит 1 кандидат в allowlist; на реальном реестре —
-    0 нарушений, значит остальные 71 закрыты ``code_source``.
+    пустым allowlist даёт всех кандидатов (84); с реальным allowlist —
+    остальных (82), значит 2 кандидата в allowlist; на реальном реестре —
+    0 нарушений, значит остальные 82 закрыты ``code_source``.
     """
     files = sum(len(list((ROOT / sub).glob("*.py")))
                 for sub in pr._AUDIT_SCAN_MODULES)
@@ -141,6 +141,9 @@ def test_grep_audit_counts_are_stable():
     # SHOP-INTERFACE-LIFECYCLE-01 (SQL only, no prompt constants): the
     # assembled tree measures 366 files / 84 candidates / 82 closed / 2
     # allowlist / 0 outside.
+    # SHOP-SCHEDULE-CALENDAR-01 adds services/schedule_calendar.py (pure
+    # calendar math, no prompt constants); the actual tree is now
+    # 369 files / 84 candidates / 82 closed / 2 allowlist / 0 outside.
     assert len(every) == 84, (
         f"кандидатов {len(every)}: обновите §5 контракта и этот пин")
     assert len(every) - len(after_allowlist) == 2, (
