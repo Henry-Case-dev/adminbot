@@ -686,3 +686,44 @@ async def test_expired_sessions_are_closed_and_purged(tmp_path):
         assert stack.vote_store.session("s-claim") is None
     finally:
         _close(stack)
+
+
+# ── duration refusal texts reflect the live configured range ───────────────
+
+def _mute_payload(seconds: int) -> str:
+    return json.dumps({
+        "capability": "mute", "duration_seconds": int(seconds),
+        "target_mention": "Лёху", "needs_clarification": False})
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("seconds", [20, 30])
+async def test_short_duration_refusal_states_configured_minimum(
+        tmp_path, seconds):
+    stack = _stack(tmp_path, llm_payload=_mute_payload(seconds))
+    try:
+        outcome = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="Заткнуть Лёху ненадолго", reply=_reply())
+        assert outcome.status == STATUS_CLARIFICATION
+        # Catalog minimum is 60 s (safe 30 s margin above Telegram's floor).
+        assert "1 мин" in outcome.question
+        assert "7 дней" not in outcome.question
+        assert stack.orders.store.list_by_user(BUYER) == []
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_long_duration_refusal_states_platform_maximum(tmp_path):
+    stack = _stack(tmp_path, llm_payload=_mute_payload(400 * 86400))
+    try:
+        outcome = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="Заткнуть Лёху на 400 дней", reply=_reply())
+        assert outcome.status == STATUS_CLARIFICATION
+        assert "366 дн" in outcome.question
+        assert "7 дней" not in outcome.question
+        assert stack.orders.store.list_by_user(BUYER) == []
+    finally:
+        _close(stack)

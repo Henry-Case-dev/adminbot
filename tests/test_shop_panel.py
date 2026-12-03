@@ -1485,14 +1485,42 @@ async def test_back_and_close_edit_or_delete_without_message_spam():
 @pytest.mark.asyncio
 async def test_invalid_callback_data_is_rejected_without_side_effects():
     stack = setup(make_stack(effects=ShopEffectRegistry()))
-    for data in ("sp:hack", "sp:p:unknown", "sp:start:personality:999999999",
-                 "sp:c:zzzz", "sp:st:../../etc"):
+    # A valid product with a large duration is no longer a *parse* failure:
+    # its term is validated against live offers downstream (R-SHOP-DUR-03).
+    # Genuinely malformed callbacks must still be rejected here.
+    for data in ("sp:hack", "sp:p:unknown", "sp:start:personality:-1",
+                 "sp:start:unknown:3600", "sp:c:zzzz", "sp:st:../../etc"):
         callback = FakeCallback(data, bot=stack.bot)
         await panel_handler.shop_panel_callback(callback)
         assert callback.answers[-1]["show_alert"] is True
         assert "устарела" in callback.answers[-1]["text"]
     assert stack.bot.invoices == []
     assert stack.store.list_by_user(BUYER) == []
+
+
+@pytest.mark.asyncio
+async def test_owner_tier_above_90_days_is_selectable():
+    """No duplicated 90-day cap may hide a real owner tariff."""
+    values = settings_values()
+    values["shop.products.personality.tiers"] = [
+        {"duration_seconds": 91 * 86400, "price_xtr": 120,
+         "label": "91 день"}]
+    effects = ShopEffectRegistry()
+    add_effect(effects, ProductKey.PERSONALITY)
+    stack = setup(make_stack(effects=effects, values=values))
+
+    views = await stack.service.list_offers(user_id=BUYER, chat_id=CHAT)
+    personality = next(item for item in views
+                       if item.product.key is ProductKey.PERSONALITY)
+    offer = next(item for item in personality.offers
+                 if item.duration_seconds == 91 * 86400)
+    assert offer.can_purchase is True
+    assert offer.price_xtr == 120
+
+    # The button callback the panel renders for that tier must parse.
+    action = panel.parse_callback(f"sp:nd:deadbeef:{91 * 86400}")
+    assert action is not None and action.kind == "duration"
+    assert action.duration_seconds == 91 * 86400
 
 
 @pytest.mark.asyncio

@@ -21,7 +21,7 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 from handlers.shop import get_shop_service
 from services import shop_panel as panel
 from services import shop_natural_purchase as natural
-from services.shop_catalog import ProductKey
+from services.shop_catalog import ProductKey, duration_is_representable
 from services.shop_orders import (
     ACTIVE_SESSION_CANCELLED_REASON,
     IllegalTransition,
@@ -765,6 +765,12 @@ async def try_natural_purchase(bot, message, text: str) -> bool:
     product = _natural_product(detected.product_key)
     if product is None:
         return False
+    if (detected.duration_seconds is not None
+            and not duration_is_representable(detected.duration_seconds)):
+        # Never persist an unrepresentable term in the SQLite panel draft just
+        # to fail later at grant/order time. This is a storage/format guard.
+        await _reply(message, "Такой срок слишком велик. Назовите реальный срок.")
+        return True
     if product in INTAKE_PRODUCTS:
         # Same durable intake and same panel callbacks as /shop: the
         # moderation executor stays the single execution path.

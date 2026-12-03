@@ -30,7 +30,10 @@ from typing import Any, Awaitable, Callable, Mapping, Protocol, Sequence
 
 from services import shop_votes as votes
 from services import shop_moderation_intent as moderation
-from services.shop_catalog import ProductKey
+from services.shop_catalog import (
+    MODERATION_MIN_DURATION_SECONDS,
+    ProductKey,
+)
 from services.shop_orders import (
     Order,
     OrderStatus,
@@ -1011,7 +1014,19 @@ class ShopVoteLifecycle:
                              MODERATION_TARGET_UNAVAILABLE,
                              reason="moderation_target_unavailable")
             return False
-        until_ts = _duration_until(vote.intent, now)
+        # Compute the paid term from the *send* moment, not from the time the
+        # finalization started: ``verify_target`` above performs network calls.
+        # A stale ``now`` could already put a 60 s term inside Telegram's
+        # "less than 30 s => permanent" window.
+        send_now = self._now()
+        until_ts = _duration_until(vote.intent, send_now)
+        if (until_ts is not None
+                and until_ts - send_now < MODERATION_MIN_DURATION_SECONDS):
+            # A legacy/frozen intent below the safe minimum must never be sent:
+            # Telegram would turn it into a permanent restriction. Fail closed
+            # and refund instead of applying a different term.
+            await self._fail_execution(vote, "duration_too_short", result)
+            return False
         outcome = await moderation.execute_capability(
             self._bot, chat_id=int(vote.chat_id), intent=vote.intent,
             until_ts=until_ts)
@@ -1026,8 +1041,8 @@ class ShopVoteLifecycle:
                 chat_id=int(vote.chat_id),
                 target_user_id=int(intent.target_user_id or 0),
                 cadence=int(intent.cadence or 1), state=RULE_ACTIVE,
-                activated_at=int(now),
-                expires_at=int(until_ts or now))
+                activated_at=int(send_now),
+                expires_at=int(until_ts or send_now))
             if not self._store.create_rule(rule):
                 await self._fail_execution(vote, "rule_store_failed", result)
                 return False

@@ -371,6 +371,81 @@ async def test_positive_vote_executes_mute_and_cleans_poll(tmp_path):
 
 
 @pytest.mark.asyncio
+async def test_legacy_30s_mute_fails_closed_instead_of_permanent(tmp_path):
+    """A frozen 30 s intent must never reach Telegram as a timed restriction.
+
+    Telegram turns ``until_date`` less than 30 s away into a permanent one.
+    The catalog minimum is 60 s, but a legacy/frozen 30 s intent can still
+    exist; execution fails closed and refunds instead of banning forever.
+    """
+    stack = _stack(tmp_path)
+    try:
+        # The quote itself is valid (60 s); only the frozen intent is legacy.
+        order, result = await _publish(
+            stack, duration=60, intent=_intent(duration=30))
+        _cast(stack, "poll1", [(11, votes.OPTION_YES),
+                               (12, votes.OPTION_YES),
+                               (13, votes.OPTION_YES)])
+        CLOCK["now"] += 601
+        await stack.lifecycle.finalize_due()
+        row = stack.store.get(result.vote_id)
+        assert row.state == votes.VOTE_FAILED
+        assert row.failure_reason == "duration_too_short"
+        assert stack.bot.restricted == []
+        assert stack.shop_store.outbox_entries()[0].requires_refund is True
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_sixty_second_minimum_executes_with_full_term(tmp_path):
+    stack = _stack(tmp_path)
+    try:
+        order, result = await _publish(
+            stack, duration=60, intent=_intent(duration=60))
+        _cast(stack, "poll1", [(11, votes.OPTION_YES),
+                               (12, votes.OPTION_YES),
+                               (13, votes.OPTION_YES)])
+        CLOCK["now"] += 601
+        await stack.lifecycle.finalize_due()
+        assert stack.store.get(result.vote_id).state == votes.VOTE_EXECUTED
+        assert stack.bot.restricted[0]["until_date"] == CLOCK["now"] + 60
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_until_date_is_computed_after_verification_latency(tmp_path):
+    stack = _stack(tmp_path)
+    try:
+        order, result = await _publish(
+            stack, duration=60, intent=_intent(duration=60))
+        _cast(stack, "poll1", [(11, votes.OPTION_YES),
+                               (12, votes.OPTION_YES),
+                               (13, votes.OPTION_YES)])
+        CLOCK["now"] += 601
+        original = stack.bot.get_chat_member
+        advanced = {"done": False}
+
+        async def delayed_get_member(chat_id, user_id):
+            # Delay only the *target* re-check inside _apply_moderation, i.e.
+            # after finalization has captured its start time.
+            if int(user_id) == TARGET and not advanced["done"]:
+                advanced["done"] = True
+                CLOCK["now"] += 45      # verification/network latency
+            return await original(chat_id, user_id)
+
+        stack.bot.get_chat_member = delayed_get_member
+        await stack.lifecycle.finalize_due()
+        assert stack.store.get(result.vote_id).state == votes.VOTE_EXECUTED
+        # The term must be anchored to the send moment, not the earlier
+        # finalization start; otherwise only 15 s would remain at the call.
+        assert stack.bot.restricted[0]["until_date"] == CLOCK["now"] + 60
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
 async def test_negative_vote_refunds_paid_moderation_and_never_executes(tmp_path):
     stack = _stack(tmp_path)
     try:

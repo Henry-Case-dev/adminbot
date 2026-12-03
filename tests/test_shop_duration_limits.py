@@ -20,7 +20,10 @@ import pytest
 
 from handlers.shop_panel import _resolve_natural_duration
 from services import shop_moderation_intent as moderation
+from services import shop_panel as panel
+from services import shop_vote_effects as vote_effects
 from services.shop_catalog import (
+    InvalidDuration,
     MappingSettings,
     OfferContext,
     ProductKey,
@@ -125,9 +128,16 @@ def test_moderation_keeps_telegram_platform_window():
                       target=_moderation_target())
     assert UnavailableReason.INVALID_DURATION in too_long.reasons
 
-    too_short = _offer(catalog, ProductKey.MODERATION, 29,
-                       target=_moderation_target())
-    assert UnavailableReason.INVALID_DURATION in too_short.reasons
+    # 30 s is inside Telegram's permanent-restriction band once the call is
+    # sent; 60 s leaves a real 30 s margin. The minimum is 60 s, not 30 s.
+    boundary_min = _offer(catalog, ProductKey.MODERATION, 60,
+                          target=_moderation_target())
+    assert UnavailableReason.INVALID_DURATION not in boundary_min.reasons
+
+    for unsafe in (29, 30, 59):
+        too_short = _offer(catalog, ProductKey.MODERATION, unsafe,
+                           target=_moderation_target())
+        assert UnavailableReason.INVALID_DURATION in too_short.reasons, unsafe
 
 
 def test_moderation_intake_reports_platform_boundary_honestly():
@@ -175,6 +185,15 @@ def test_owner_can_now_save_a_tier_past_the_old_personality_cap():
     assert saved[0]["duration_seconds"] == 45 * DAY
 
 
+def test_owner_tier_must_be_storable_and_renderable():
+    spec = _catalog().get_spec(ProductKey.PERSONALITY)
+    with pytest.raises(Exception) as exc:
+        _validate_tiers(
+            spec, [{"duration_seconds": 10 ** 19, "price_xtr": 10,
+                    "label": "абсурд"}])
+    assert getattr(exc.value, "status_code", None) == 422
+
+
 def test_owner_tier_outside_platform_window_is_still_rejected():
     spec = _catalog().get_spec(ProductKey.MODERATION)
     with pytest.raises(Exception) as exc:
@@ -182,6 +201,50 @@ def test_owner_tier_outside_platform_window_is_still_rejected():
             spec, [{"duration_seconds": 400 * DAY, "price_xtr": 90,
                     "label": "400 дней"}])
     assert getattr(exc.value, "status_code", None) == 422
+
+
+# ── duplicate panel caps and representability ─────────────────────────────
+
+def test_panel_callback_accepts_owner_tier_above_old_90_day_cap():
+    choose = panel.parse_callback(f"sp:nd:deadbeef:{91 * DAY}")
+    assert choose is not None and choose.kind == "duration"
+    assert choose.duration_seconds == 91 * DAY
+
+    start = panel.parse_callback(f"sp:start:personality:{91 * DAY}")
+    assert start is not None and start.kind == "start"
+    assert start.duration_seconds == 91 * DAY
+
+    # Shape checks stay; only the invented 90-day cap is gone.
+    assert panel.parse_callback("sp:nd:deadbeef:0") is None
+    assert panel.parse_callback("sp:start:personality:-1") is None
+
+
+def test_unrepresentable_duration_rejected_before_quote():
+    catalog = _catalog()
+    for absurd in (10 ** 19, 10 ** 20, 2 ** 63):
+        with pytest.raises(InvalidDuration):
+            catalog.validate_duration(ProductKey.PERSONALITY, absurd)
+    # A genuinely long but representable term still passes the technical guard.
+    assert catalog.validate_duration(ProductKey.PERSONALITY, 400 * DAY) == (
+        400 * DAY)
+    assert catalog.validate_duration(ProductKey.TASK, 400 * DAY) == 400 * DAY
+
+
+@pytest.mark.asyncio
+async def test_legacy_moderation_fallback_uses_platform_max(monkeypatch):
+    """Capability-less legacy orders must not keep the old 7-day fallback."""
+    async def fake_parse(llm, text, **kwargs):
+        return moderation.ParsedIntent(capability=moderation.CAP_MUTE)
+
+    monkeypatch.setattr(moderation, "parse_intent", fake_parse)
+    quote = SimpleNamespace(
+        duration_seconds=100 * DAY,
+        terms={"params": {"proposal": "мут", "target_user_id": 555}})
+    order = SimpleNamespace(buyer_user_id=777, quote=quote)
+
+    intent = await vote_effects._intent_for_order(
+        order, store=None, llm=None, bot=None)
+    assert intent.duration_seconds == 100 * DAY
 
 
 # ── downstream execution accepts the longer term ──────────────────────────

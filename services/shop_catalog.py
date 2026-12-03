@@ -33,6 +33,7 @@ import hashlib
 import json
 import logging
 import secrets
+import time
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from enum import Enum
@@ -74,6 +75,38 @@ SHOP_SETTING_KEYS: tuple[str, ...] = (
 )
 
 _MISSING = object()
+
+#: Telegram ``restrictChatMember`` treats ``until_date`` less than 30 seconds
+#: from the send moment as a *permanent* restriction. The catalog minimum is
+#: 60 s, leaving a 30 s margin for integer truncation and delivery before the
+#: platform threshold is crossed. The upper end is the documented 366-day
+#: window; anything longer is also treated as permanent by Telegram.
+MODERATION_MIN_DURATION_SECONDS = 60
+MODERATION_MAX_DURATION_SECONDS = 366 * 86400
+
+#: Real representability bound, not a product quota: ``expires_at`` is stored
+#: as a signed 64-bit SQLite INTEGER and status rendering uses ``datetime``,
+#: which cannot represent instants after year 9999. Rejecting a term that
+#: cannot be stored or rendered prevents a charged order from crashing in
+#: ``action_grants`` after payment.
+MAX_REPRESENTABLE_EPOCH_SECONDS = int(
+    datetime(9999, 12, 31, 23, 59, 59, tzinfo=timezone.utc).timestamp())
+
+
+def duration_is_representable(duration_seconds: Any, *,
+                              now: float | None = None) -> bool:
+    """True when ``now + duration`` fits storage and datetime rendering.
+
+    The year-9999 epoch is far below ``2**63 - 1``, so this one check covers
+    both the SQLite INTEGER and the Python ``datetime`` limits. It is a
+    technical guard, not an invented product maximum.
+    """
+    if isinstance(duration_seconds, bool) or not isinstance(duration_seconds, int):
+        return False
+    if duration_seconds < 0:
+        return False
+    current = int(now if now is not None else time.time())
+    return current + duration_seconds <= MAX_REPRESENTABLE_EPOCH_SECONDS
 
 
 class ShopCatalogError(Exception):
@@ -285,9 +318,10 @@ PRODUCT_SPECS: dict[ProductKey, ProductSpec] = {
         allowed_directives=(Directive.MODERATION_ACTION,),
         # Telegram превращает until_date < 30 с или > 366 суток в бессрочное
         # ограничение, поэтому этот диапазон — реальное платформенное окно,
-        # а не выбранный разработчиком максимум.
-        min_duration_seconds=30,
-        max_duration_seconds=366 * 86400,
+        # а не выбранный разработчиком максимум. Минимум 60 с даёт 30-секундный
+        # запас до порога платформы на момент отправки вызова.
+        min_duration_seconds=MODERATION_MIN_DURATION_SECONDS,
+        max_duration_seconds=MODERATION_MAX_DURATION_SECONDS,
         default_duration_seconds=3600,
         requires_vote=True,
     ),
@@ -845,6 +879,11 @@ def _validate_duration(spec: ProductSpec, duration_seconds: Any) -> int:
             and duration_seconds > spec.max_duration_seconds):
         raise InvalidDuration(spec.key.value, duration_seconds,
                               spec.min_duration_seconds, spec.max_duration_seconds)
+    if not duration_is_representable(duration_seconds):
+        # A 10**19-second term would pass ``build_quote`` and only explode in
+        # SQLite ``action_grants`` after payment. Reject it before any charge.
+        raise InvalidDuration(spec.key.value, duration_seconds,
+                              spec.min_duration_seconds, spec.max_duration_seconds)
     return duration_seconds
 
 
@@ -867,6 +906,15 @@ class ShopCatalog:
             return self._specs[key]
         except KeyError as exc:
             raise UnknownProduct(key.value) from exc
+
+    def validate_duration(self, product_key: ProductKey | str,
+                          duration_seconds: Any) -> int:
+        """The single validated duration entry point for callers/UI.
+
+        Raises :class:`InvalidDuration` for a bad type, product bound or an
+        unrepresentable (post-year-9999 / SQLite-overflow) term.
+        """
+        return _validate_duration(self.get_spec(product_key), duration_seconds)
 
     def setting(self, key: str, default: Any = None) -> Any:
         """Read one raw declared setting (auction keys, read-only)."""

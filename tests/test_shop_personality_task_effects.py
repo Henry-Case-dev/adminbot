@@ -28,8 +28,10 @@ from services.database import DatabaseService
 from services.shop_catalog import (
     MappingSettings,
     OfferContext,
+    OfferUnavailable,
     ProductKey,
     ShopCatalog,
+    UnavailableReason,
     ViewerContext,
 )
 from services.shop_grants import ActionGrantsPort
@@ -351,6 +353,25 @@ async def test_personality_term_starts_at_activation_not_quote_freeze(
     assert expected - int(NOW.timestamp()) == 3600 + 600
     # And the previous (quote-anchored) value would have been 600 s short.
     assert expected != int(NOW.timestamp()) + 3600
+
+
+@pytest.mark.asyncio
+async def test_absurd_duration_is_rejected_before_any_payment(tmp_path):
+    """A 10**19-second term must fail at quote, never reach SQLite grants."""
+    stack = await Stack(tmp_path).init()
+    with pytest.raises(OfferUnavailable) as exc:
+        await stack.order(ProductKey.PERSONALITY, target={"text": "x"},
+                          duration=10 ** 19)
+    assert UnavailableReason.INVALID_DURATION in exc.value.reasons
+    # No directive/order execution was queued; the failure happened before it.
+    assert stack.queue.orders == []
+
+    # Control: a real long term still passes the same real order path.
+    order, grant = await stack.order(
+        ProductKey.PERSONALITY, target={"text": "x"}, duration=45 * 86400)
+    assert order.quote is not None
+    assert order.quote.duration_seconds == 45 * 86400
+    assert grant
 
 
 @pytest.mark.asyncio

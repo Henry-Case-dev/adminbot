@@ -2027,7 +2027,10 @@ def parse_callback(data: str | None) -> PanelAction | None:
                 duration = int(parts[3])
             except (TypeError, ValueError):
                 return None
-            if duration < 0 or duration > 90 * 86400:
+            # No duplicated term cap here: the handler re-checks the duration
+            # against the live catalog offers; a >90-day owner tier must remain
+            # selectable. Only a malformed negative value is rejected.
+            if duration < 0:
                 return None
         return PanelAction("start", product_key=key,
                            duration_seconds=duration)
@@ -2061,7 +2064,10 @@ def parse_callback(data: str | None) -> PanelAction | None:
             duration = int(raw_duration)
         except (TypeError, ValueError):
             return None
-        if duration <= 0 or duration > 90 * 86400:
+        # The target product is not in this callback; the handler validates the
+        # selected term against the session's real catalog offers. Keep only
+        # the positive-integer shape here, without the old 90-day cap.
+        if duration <= 0:
             return None
         return PanelAction("duration", token=token,
                            duration_seconds=duration)
