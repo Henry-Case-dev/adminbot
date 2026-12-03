@@ -146,10 +146,19 @@ def test_l1_rules_positive_criteria_present():
     assert cp.PREV_DIRECT_L1_PLANNER_P0GM == p0gm_canon
     assert cp.PREV_DIRECT_L1_PLANNER_SC0 == p0gm_canon.replace(
         cp._DIRECT_L1_PARTICIPATION_R3, cp._DIRECT_L1_PARTICIPATION_R4)
-    assert DIRECT_L1_PLANNER_SYSTEM_PROMPT == \
+    assert cp.PREV_DIRECT_L1_PLANNER_SC13 == \
         cp.PREV_DIRECT_L1_PLANNER_SC0.replace(
             cp._DIRECT_L1_PLANNER_RULES_P0GM,
-            cp._DIRECT_L1_PLANNER_RULES_SC12)
+            cp._DIRECT_L1_PLANNER_RULES_SC12).replace(
+            ' "final_goal": ""}',
+            ' "final_goal": "",\n'
+            ' "delivery_shape": "single|multi",\n'
+            ' "reply_to_part": "first|each"}', 1) \
+        + cp._DIRECT_L1_DELIVERY_SHAPE
+    assert DIRECT_L1_PLANNER_SYSTEM_PROMPT == \
+        cp.PREV_DIRECT_L1_PLANNER_SC13.replace(
+            cp._DIRECT_L1_PLANNER_RULES_SC12,
+            cp._DIRECT_L1_PLANNER_RULES_SC13)
     assert '"action": "reply|react|silent"' in new_canon
 
 

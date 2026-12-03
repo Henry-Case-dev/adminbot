@@ -9,16 +9,18 @@ MCA-23 §4: ``task_kind`` / ``extent`` / ``structure`` / ``delivery`` /
 вопрос может требовать двух предложений, простой фанфик - длинного ответа.
 
 Semantic-классификация задачи (task_kind/extent/structure) - работа L1
-Planner (services/direct_l1). Явная форма длины от пользователя (§2.5/§12)
-применяется детерминированно ПОВЕРХ L1-плана (``explicit_form_override`` +
-``L1Plan.apply_form_override``).
+Planner (services/direct_l1). Явная форма длины/формата от пользователя
+понимается той же моделью и приезжает в структурном поле ``extent`` плана;
+словарных детекторов формы в коде нет.
 
 REQ-DELTA-02-NO-WORD-HARDCODE: 0-LLM классификатор ``classify_request`` -
 только semantic-neutral fallback (legacy ``DIRECT_L1_ENABLED=false`` и
 L1-outage ``direct_l1.fallback_plan``). Ветвлений по словам запроса
 («проанализируй», «почему», «скачай», …) в нём нет; остаются только
 структурные сигналы самого сообщения: пустой текст и короткий вопрос
-(<=3 слов, заканчивается на «?» -> micro fast path §8).
+(<=3 слов, заканчивается на «?» -> micro fast path §8). Триггеров формы,
+формата и «мульти-чтения» по фразам здесь нет: их решение - структурные
+поля плана L1.
 
 Здесь же - канон Direct extent-блоков для Вербализатора (§11: unconditional
 «Коротко: одно-два предложения» заменён extent-блоком) и детерминированный
@@ -78,38 +80,7 @@ RICH_MIN_ANSWER_CHARS = 400
 # Env-дефолт max_output_tokens для longform-планов (§Model slots).
 DEFAULT_LONGFORM_MAX_OUTPUT_TOKENS = 4096
 
-# ── MCA-23 фаза 2 (§17/§39): multi-tool план ───────────────────────────────
-# Потолки developer-level (§39). Числа код-константы; исполнение —
-# services/tool_loop (поверх существующего цикла, НЕ второй агент).
-# SMART-EXECUTION-RELIABILITY-01 (owner 2026-11-14 §B1): прежние
-# ``PLAN_MAX_STEPS = 6`` / ``PLAN_MAX_REPLANS = 2`` удалены — нормализованный
-# план больше не обрезается по числу шагов, а re-plan не выполнялся вовсе
-# (мёртвая конфигурация). Число шагов ограничивает сам план и явная
-# операторская политика при effective ``flags.budgets_enabled=true``.
-# SXR-C2-01/C3-02 (SMART-EXECUTION-RELIABILITY-01 C2/C3): заводского потолка
-# ссылок нет. Явная политика оператора — env `DIRECT_TOOL_PLAN_MAX_FETCH_STEPS`;
-# `0` = план строится по всем ссылкам запроса (семантический отбор запроса
-# сохранён: нужны 2+ ссылки И маркер сравнения). Константа — справочное
-# заводское значение политики, реальный резолв в ``_fetch_steps_policy``.
-PLAN_MAX_FETCH_STEPS = 0
-
-# §14: предпочтительные capability names → реальные tools. Шаги с именем,
-# отсутствующим в runtime-наборе (анонсированном LLM), не исполняются (§38).
-CAPABILITY_TOOLS = {
-    "memory_search": "query_chat_memory",
-    "lore_search": "dig_into_lore",
-    "web_search": "execute_web_search",
-    "article_fetch": "fetch_article",
-    "video_transcript": "transcribe_video",
-    "video_summary": "summarize_video",
-    "media_download": "download_media",
-    "image_generation": "generate_image",
-    # ASAP5 §20 (edit-route): существующий submit_edit-маршрут (Direct Chat).
-    "image_edit": "edit_image",
-    "factcheck": "fact_check",
-    "user_context": "get_user_context",
-    "health": "get_bot_health",
-}
+# ── MCA-23 (W3): ResponsePlan ────────────────────────────────────────────────
 
 
 @dataclass(frozen=True)
@@ -182,18 +153,6 @@ def rich_delivery_enabled() -> bool:
     try:
         from config.settings import settings
         return bool(getattr(settings, "DIRECT_RICH_DELIVERY_ENABLED", True))
-    except Exception:      # pragma: no cover - защитная ветка
-        return True
-
-
-def tool_plan_enabled() -> bool:
-    """Kill-switch ``DIRECT_TOOL_PLAN_ENABLED`` (env, default ON; фаза 2).
-
-    OFF → мульти-шаговый DAG-план не строится вовсе (запросы идут прежним
-    model-driven путём цикла; байт-паритет). Резолв per-call, не бросает."""
-    try:
-        from config.settings import settings
-        return bool(getattr(settings, "DIRECT_TOOL_PLAN_ENABLED", True))
     except Exception:      # pragma: no cover - защитная ветка
         return True
 
@@ -308,35 +267,15 @@ def plan_from_response_mode(mode: str) -> ResponsePlan | None:
     return MODE_ALIAS_PLANS.get(candidate)
 
 
-# ── §12/§2.5: детерминированные структурные сигналы и явная форма (0 LLM) ────
+# ── §12: детерминированные структурные сигналы (0 LLM) ──────────────────────
 # REQ-DELTA-02-NO-WORD-HARDCODE: словесные триггеры категорий задачи
 # (_EXPLAIN/_COMPARE/_RESEARCH/_CREATIVE/_MEDIA/_SUMMARY/... ) удалены из
-# fallback-классификатора. Остались: peer-префикс (нормализация адресата,
-# не роутинг), структурный счёт слов, ЯВНЫЕ формы длины пользователя
-# (§2.5 ``explicit_form_override`` - применяется поверх L1-плана в primary
-# path) и маркеры мульти-чтения §17 для ``build_tool_plan``.
+# fallback-классификатора. Остались только peer-префикс (нормализация
+# адресата, не роутинг) и структурный счёт слов. Решения формы/формата и
+# «мульти-чтения» приходят структурными полями плана L1, а не словами.
 
 _PEER_PREFIX_RE = re.compile(
     r"^(?:(?:бот(?:ина|яра|ик)?|@[\w_]+)[,:]?\s+)+", re.IGNORECASE)
-
-_EXPLICIT_LONG_RE = re.compile(
-    r"подробн|детальн|разв[её]рнут|развернут|распиши|полный разбор|"
-    r"по полочкам|исчерпывающ|максимально полно|вс[её] в деталях|напиши статью|"
-    r"сделай статью", re.IGNORECASE)
-_EXPLICIT_SHORT_RE = re.compile(
-    r"коротко|короче|кратко|вкратце|в двух словах|пару слов|"
-    r"пару предложений|одним предложением|одной фразой|одним словом|"
-    r"только вывод|tl;?dr", re.IGNORECASE)
-_TOOL_HINT_RE = re.compile(
-    r"посмотри в интернете|поищи|погугли|прочитай ссылку|найди в интернете|"
-    r"проверь в сети|проверь в интернете|свежие данные|актуальные новости",
-    re.IGNORECASE)
-# Фаза 2 (§17): явные мульти-данные запросы — сравнение/совместное чтение
-# нескольких ссылок. ОДНА ссылка/без ссылок → план не строится (обычный путь).
-_MULTI_READ_RE = re.compile(
-    r"сравни|сравнение|что лучше|отличи|разниц|vs\.?\s|прочитай|изучи|"
-    r"перескажи|выжимк|саммари|обе ссылки|что в (?:этих|обеих)", re.IGNORECASE)
-_URL_STRIP_RE = re.compile(r"https?://\S+")
 
 _WORD_SPLIT_RE = re.compile(r"\s+")
 
@@ -355,13 +294,12 @@ def classify_request(query) -> ResponsePlan:
     * короткий вопрос (<=3 слов, заканчивается на «?») -> micro/
       direct_answer (§8 fast path: без плана такой вопрос остаётся micro).
 
-    Semantic-классификацию задачи делает L1 Planner (services/direct_l1);
-    явная форма длины пользователя доезжает через ``explicit_form_override``
-    поверх L1-плана (§2.5) и в fallback-outage-пути не теряется
-    (``direct_chat`` применяет его к ``fallback_plan``). Legacy
-    (``DIRECT_L1_ENABLED=false``) и L1-outage получают нейтральный план:
-    Writer/Вербализатор работают на канон-дефолтах. R17: текст запроса
-    не логируется."""
+    Semantic-классификацию задачи и явной формы делает L1 Planner
+    (services/direct_l1): структурные поля ``extent``/``structure``/
+    ``capabilities_needed``/``execution_mode``; словарных override поверх
+    плана больше нет. Legacy (``DIRECT_L1_ENABLED=false``) и L1-outage
+    получают нейтральный план: Writer/Вербализатор работают на
+    канон-дефолтах. R17: текст запроса не логируется."""
     text = str(query or "").strip()
     if not text:
         return ResponsePlan(source="default")
@@ -372,245 +310,6 @@ def classify_request(query) -> ResponsePlan:
                             structure="answer", delivery_hint="plain",
                             tool_policy="auto", source="default")
     return ResponsePlan(source="default")
-
-
-# ── ASAP 7 (§1.8/§2.5): explicit-form parser — deterministic override ────────
-# Явная форма пользователя применяется ПОСЛЕ L1 поверх semantic extent.
-# Закрытый результат — токены L1_EXTENTS (services/direct_l1): одна из форм
-# или "" (нет явной формы). Regex-семейства существующие (§12); «одним
-# словом» добавлено (§2.5 ТЗ). Никогда не бросает.
-
-_EXPLICIT_ONE_WORD_RE = re.compile(r"одним словом|в одно слово", re.IGNORECASE)
-#: OBS-2 (2.58.303 live, r3): explicit "each item as its own message"
-#: instruction.  Recognition is clause/subordination-aware, not a global word
-#: scan: a separation term counts only when it is governed by a non-negated
-#: send/split request, and negated requests keep one message (fail closed).
-_SEPARATE_MESSAGES_RE = re.compile(
-    r"(?:отдельн\w*|раздельн\w*|разными|по\s+отдельности)"
-    r"[^.!?\n]{0,40}сообщени\w*"
-    r"|сообщени\w*[^.!?\n]{0,40}(?:отдельн\w*|раздельн\w*)"
-    r"|\b(?:each|every)\b[^.!?\n]{0,60}\bseparate\b"
-    r"|\bseparate\s+messages?\b",
-    re.IGNORECASE)
-_SEPARATE_TERM_RE = re.compile(
-    r"отдельн\w*|раздельн\w*|разными|по\s+отдельности|\bseparate\w*",
-    re.IGNORECASE)
-#: Intensifiers that may sit between a negation cue and the separation term
-#: without breaking the "direct negation" relation ("не совсем отдельными",
-#: "не по отдельности").  Content words/numerals are deliberately excluded so
-#: "без воды тремя отдельными" is not a direct negation.
-_NEGATION_ADVERBS = (
-    r"очень|совсем|уж|же|именно|прямо|всё|все|строго|исключительно|"
-    r"только|лишь|опять|снова|по|бы|ли|нибудь|really|actually|just|only|"
-    r"ever|always|necessarily")
-_DIRECT_NEGATION_RE = re.compile(
-    r"(?<![\wё])(?:не|без|нет|никак\w*|not\b|no\b|without\b|never\b|n't)\s+"
-    r"(?:(?:" + _NEGATION_ADVERBS + r")\s+){0,2}$",
-    re.IGNORECASE)
-#: Negated request predicate: desire/modal ("не хочу/не надо/не нужно") or a
-#: send/split verb ("не отправляй/не присылай"), including English.
-_NEGATED_PREDICATE_RE = re.compile(
-    r"(?<![\wё])(?:не|без|not\b|no\b|without\b|never\b|n't|"
-    r"do\s+not|don't|doesn't|didn't)\s+"
-    r"(?:(?:" + _NEGATION_ADVERBS + r")\s+){0,2}"
-    r"(?:хочу|хотел\w*|хочется|хотелось|надо|нужно|нужн\w*|прошу|просил\w*|"
-    r"требую|требова\w*|стоит|"
-    r"отправля\w*|отправь\w*|присыла\w*|пришли\w*|пришл\w*|дели\w*|"
-    r"разделя\w*|раздели\w*|разбива\w*|разбей\w*|пиши\w*|напиши\w*|"
-    r"сдела\w*|send\w*|split\w*|divide\w*|write\w*|make|want|need|ask)",
-    re.IGNORECASE)
-#: Positive imperative send/split request ("пришли/отправь/раздели/…").
-_IMPERATIVE_SEND_RE = re.compile(
-    r"(?<![\wё])(?:пришли|пришлите|отправь|отправьте|отправляй|отправляйте|"
-    r"присылай|присылайте|напиши|напишите|пиши|пишите|раздели|разделите|"
-    r"разделяй|разделяйте|дели|делите|разбей|разбейте|сделай|сделайте|"
-    r"дай|дайте|скинь|скиньте|send|split|divide|write|give|list)\b",
-    re.IGNORECASE)
-_SUBORDINATOR_RE = re.compile(r",\s*(?:чтобы|чтоб|что)\b", re.IGNORECASE)
-_ADVERSATIVE_RE = re.compile(r"(?<![\wё])(?:но|однако|зато)(?![\wё])",
-                             re.IGNORECASE)
-_SENTENCE_BREAK_RE = re.compile(r"[.!?;\n]")
-#: "не одним сообщением, а каждым отдельно": contrast clause that does ask
-#: for separate delivery.  Anchored at the separation term, so the negation
-#: applies to "one message", not to the contrast clause.
-_CONTRAST_RE = re.compile(
-    r"(?<![\wё])не\s+(?:одним|единым)\s+сообщением"
-    r"[^.!?\n]{0,30}(?<![\wё])(?:а|но|однако|зато)(?![\wё])"
-    r"[^.!?\n]{0,40}$",
-    re.IGNORECASE)
-
-
-def _term_directly_negated(text: str, position: int) -> bool:
-    """A cue immediately before the term (adverbs only in between)."""
-    return bool(_DIRECT_NEGATION_RE.search(text[:int(position)]))
-
-
-def _term_in_contrast(text: str, position: int) -> bool:
-    window = text[max(0, int(position) - 120):int(position)]
-    return bool(_CONTRAST_RE.search(window))
-
-
-def _predicate_link_ok(between: str) -> bool:
-    """Whether a predicate before ``between`` governs the following term.
-
-    Same clause is accepted; a comma is accepted only when it opens a
-    subordinate ``чтобы/что`` clause and no adversative (``но/однако/зато``)
-    appears anywhere between the predicate and the term.  An adversative means
-    the following clause is a positive contrast, not the object of the
-    negation: "не хочу, чтобы … , но пришли отдельными" stays a request.
-    """
-    if _SENTENCE_BREAK_RE.search(between):
-        return False
-    if "," not in between:
-        return True
-    sub = _SUBORDINATOR_RE.search(between)
-    if sub is None:
-        return False
-    return _ADVERSATIVE_RE.search(between) is None
-
-
-def _term_negated_by_predicate(text: str, position: int) -> bool:
-    window = text[max(0, int(position) - 200):int(position)]
-    for match in _NEGATED_PREDICATE_RE.finditer(window):
-        if _predicate_link_ok(window[match.end():]):
-            return True
-    return False
-
-
-def _term_negated_after(text: str, end: int) -> bool:
-    """Post-term negation in the same clause/short window ("…: не надо")."""
-    window = text[int(end):min(len(text), int(end) + 80)]
-    cut = _SENTENCE_BREAK_RE.search(window)
-    if cut is not None:
-        window = window[:cut.start()]
-    return bool(_NEGATED_PREDICATE_RE.search(window))
-
-
-_FINAL_ONE_IMPERATIVE_RE = re.compile(
-    r"(?<![\wё])(?:пришли|пришлите|отправь|отправьте|присылай|присылайте|"
-    r"напиши|напишите|сделай|сделайте|дай|дайте)\b",
-    re.IGNORECASE)
-_ONE_WORD_RE = re.compile(r"(?<![\wё])одним(?![\wё])", re.IGNORECASE)
-
-
-def _final_one_message_request(text: str, end: int) -> bool:
-    """A later imperative asks for one message ("…, но пришли одним").
-
-    The user's final instruction wins over an earlier quoted/contrast phrase:
-    «Он сказал: "не одним сообщением, но отдельными", но пришли одним» stays
-    one message.  A negated "не одним" does not count as a one-message request.
-    """
-    window = text[int(end):min(len(text), int(end) + 100)]
-    cut = _SENTENCE_BREAK_RE.search(window)
-    if cut is not None:
-        window = window[:cut.start()]
-    for match in _FINAL_ONE_IMPERATIVE_RE.finditer(window):
-        rest = window[match.end():]
-        one = _ONE_WORD_RE.search(rest)
-        if one is None:
-            continue
-        before = rest[:one.start()].strip().lower()
-        if re.search(r"(?<![\wё])не$", before):
-            continue
-        return True
-    return False
-
-
-def _term_has_positive_request(text: str, position: int) -> bool:
-    """A non-negated imperative send/split verb in the request context."""
-    window = text[max(0, int(position) - 160):int(position)]
-    for match in _IMPERATIVE_SEND_RE.finditer(window):
-        if _DIRECT_NEGATION_RE.search(window[:match.start()]):
-            continue
-        between = window[match.end():]
-        if len(_SENTENCE_BREAK_RE.findall(between)) > 1:
-            continue
-        return True
-    return False
-
-
-def _term_requests_separate(text: str, start: int, end: int) -> bool:
-    """Polarity for one separation term; ambiguity fails closed (single).
-
-    Negation is evaluated before contrast: a contrast clause that itself
-    negates the term («не одним сообщением, но не надо отдельными») is not a
-    request to split.  Post-term and final one-message instructions also win.
-    """
-    if _term_directly_negated(text, start):
-        return False
-    if _term_negated_by_predicate(text, start):
-        return False
-    if _term_negated_after(text, end):
-        return False
-    if _final_one_message_request(text, end):
-        return False
-    if _term_in_contrast(text, start):
-        return True
-    return _term_has_positive_request(text, start)
-
-
-def explicit_separate_messages(query) -> bool:
-    """True when the user explicitly asked for separate messages.
-
-    A per-message request is a delivery instruction, not content: the direct
-    reply path uses it to split one Writer answer into several messages (the
-    same bound and blank-line boundary as the directive delivery).  Recognition
-    is object/subordination-aware:
-
-    * a direct cue before the term ("не отдельными", "без отдельных") is
-      negative;
-    * a negated send/split/desire predicate governs the term even across
-      ", чтобы/что" ("не хочу, чтобы … отдельными") and is negative;
-    * otherwise a positive imperative send/split verb must govern the term
-      ("пришли/отправь … отдельными"), so unrelated "без воды", "без лишних
-      слов", "не спеши" do not negate a genuine request;
-    * the contrast "не одним сообщением, а каждым отдельно" is positive;
-    * any remaining ambiguity stays single (fail closed).
-    Never throws.
-    """
-    try:
-        text = _PEER_PREFIX_RE.sub("", str(query or "")).strip()
-        if not text:
-            return False
-        for candidate in _SEPARATE_MESSAGES_RE.finditer(text):
-            # Extend to the end of the sentence: a contrast clause may repeat
-            # "отдельными" without repeating "сообщениями" ("…, но пришли
-            # отдельными"), and the governing request lives in that clause.
-            end = candidate.end()
-            sentence_end = _SENTENCE_BREAK_RE.search(text, end)
-            end = sentence_end.start() if sentence_end is not None \
-                else min(len(text), end + 120)
-            for term in _SEPARATE_TERM_RE.finditer(
-                    text, candidate.start(), end):
-                if _term_requests_separate(
-                        text, term.start(), term.end()):
-                    return True
-        return False
-    except Exception:      # pragma: no cover - parser не роняет запрос
-        return False
-
-
-def explicit_form_override(query) -> str:
-    """Явная инструкция формы (§2.5): ``one_word`` | ``longform`` |
-    ``compact`` | ``""``. Приоритет: one_word > longform > compact
-    (как в classify_request §12: явная длинная сильнее явной короткой).
-    Никогда не бросает."""
-    try:
-        text = str(query or "").strip()
-        if not text:
-            return ""
-        low = _PEER_PREFIX_RE.sub("", text).strip().lower()
-        if not low:
-            return ""
-        if _EXPLICIT_ONE_WORD_RE.search(low):
-            return "one_word"
-        if _EXPLICIT_LONG_RE.search(low):
-            return "longform"
-        if _EXPLICIT_SHORT_RE.search(low):
-            return "compact"
-        return ""
-    except Exception:      # pragma: no cover - parser не роняет запрос
-        return ""
 
 
 # ── §11: extent-блоки Вербализатора / системного промпта ────────────────────
@@ -850,7 +549,7 @@ def resolve_extent_priority(*, explicit_form: str = "", l1_extent: str = "auto",
 
     ``comic_strategy`` — совет L2 (SOUL-05), а не расширение объёма: он НИКОГДА
     не перекрывает явное ограничение длины пользователя и не меняет extent.
-    Возвращает ``(effective_extent, source)``; никогда не бросает."""
+    Возвращает ``(extent, source)``; никогда не бросает."""
     explicit = str(explicit_form or "").strip().lower()
     if explicit in EXTENTS:
         return explicit, "explicit"
@@ -923,112 +622,6 @@ def check_extent(text, plan, *, explicit_form: str = "", ignore_ranges=(),
                            words=words, reason="micro_extent_exceeded",
                            detail={"words": count})
     return ExtentCheck(extent=extent, status="pass", text=source, words=words)
-
-
-# ── MCA-23 фаза 2 (§17): детерминированный multi-tool план (0 LLM) ──────────
-
-def resolve_tool_name(name) -> str:
-    """§14: capability name → реальный tool; реальное имя — как есть.
-    Неизвестные строки проходят как есть — валидацию по runtime-набору
-    (неизвестный tool не исполняется, §38) делает нормализация плана
-    в tool_loop.normalize_tool_plan. Никогда не бросает."""
-    candidate = str(name or "").strip()
-    if not candidate:
-        return ""
-    return CAPABILITY_TOOLS.get(candidate, candidate)
-
-
-def _fetch_steps_policy() -> int:
-    """Явная политика оператора по числу fetch-шагов; ``0`` = потолка нет.
-
-    SXR-C2-01: заводского потолка 3 больше нет. Политика применяется лишь
-    если env реально задана; мусор/ноль/минус = все ссылки запроса получают
-    шаг (семантический отбор запроса сохранён, продолжение не теряется).
-    """
-    import os as _os
-    raw = _os.environ.get("DIRECT_TOOL_PLAN_MAX_FETCH_STEPS")
-    if raw is None:
-        return 0
-    try:
-        value = int(str(raw).strip())
-    except (TypeError, ValueError):
-        return 0
-    return value if value > 0 else 0
-
-
-def build_tool_plan(query, *, available_tools=None,
-                    max_fetch_steps: int | None = None) -> list[dict]:
-    """План инструментов для ЯВНЫХ мульти-данных запросов (§17, 0 LLM).
-
-    ASAP 7 (§1.4/§1.8 demote): дет. fast-path ТОЛЬКО для объективного факта
-    «2+ URL + явное сравнение»; primary источник мульти-тул — capability-
-    подсет L1 (services/direct_capabilities). В L1-ветке вызывается с
-    ``available_tools`` = resolved-подсет.
-
-    Активация — только при (а) маркере совместного чтения/сравнения и
-    (б) ≥2 уникальных http(s)-ссылках в запросе. Шаги:
-
-    .. code-block:: python
-        {"step_id": str, "tool": str, "arguments": dict,
-         "depends_on": [step_id...], "failure_policy": "required|optional"}
-
-    Контракт: инструменты — ТОЛЬКО имена из runtime-набора (``available_tools``
-    — имена анонсированных LLM схем; шаг с неизвестным именем выбрасывается,
-    §38); <2 исполняемых шага → ``[]`` (обычный model-driven путь, байт-
-    паритет). failure_policy fetch-шагов = ``optional`` (§19: partial failure
-    сохраняет успешные результаты), явный web-hint → optional web-шаг (§E).
-    SXR-C2-01: при ``max_fetch_steps=None``/``0`` шаг получает КАЖДАЯ ссылка
-    запроса — первая порция не выдаётся за исчерпывающую, продолжение не
-    отбрасывается; положительное значение остаётся явной политикой вызова.
-    R17: текст запроса не логируется. Никогда не бросает.
-    """
-    try:
-        text = str(query or "").strip()
-        if not text or not tool_plan_enabled():
-            return []
-        stripped = _PEER_PREFIX_RE.sub("", text).strip() or text
-        low = stripped.lower()
-        if not _MULTI_READ_RE.search(low):
-            return []
-        from services.smartmodule_urls import extract_urls
-        urls: list[str] = []
-        for url in extract_urls(stripped):
-            if url not in urls:
-                urls.append(url)
-        policy = (max_fetch_steps if max_fetch_steps is not None
-                  else _fetch_steps_policy())
-        if len(urls) < 2:
-            return []
-        if policy > 0 and len(urls) > policy:
-            return []
-        steps: list[dict] = []
-        for index, url in enumerate(urls, 1):
-            steps.append({
-                "step_id": f"fetch_{index}",
-                "tool": "fetch_article",
-                "arguments": {"url": url},
-                "depends_on": [],
-                "failure_policy": "optional",
-            })
-        if _TOOL_HINT_RE.search(low):
-            # §E: опциональная проверка интернета поверх сравнения ссылок.
-            search_query = _URL_STRIP_RE.sub(" ", stripped)
-            search_query = re.sub(r"\s{2,}", " ", search_query).strip(" ,;-")
-            if search_query:
-                steps.append({
-                    "step_id": "web_1",
-                    "tool": "execute_web_search",
-                    "arguments": {"query": search_query},
-                    "depends_on": [],
-                    "failure_policy": "optional",
-                })
-        # §38: шаги с именем вне runtime-набора не исполняются.
-        if available_tools is not None:
-            allowed = {str(t or "") for t in available_tools}
-            steps = [s for s in steps if s["tool"] in allowed]
-        return steps if len(steps) >= 2 else []
-    except Exception:      # pragma: no cover - план не роняет запрос
-        return []
 
 
 # ── MCA-23 фаза 2 (§20): clarification — один конкретный вопрос ─────────────

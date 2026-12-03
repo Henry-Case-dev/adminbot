@@ -685,8 +685,6 @@ class Settings:
     # по паттерну SYSTEM2_DIRECT_ENABLED (:562).
     DIRECT_RESPONSE_PLAN_ENABLED: ClassVar[bool] = _env_bool(
         "DIRECT_RESPONSE_PLAN_ENABLED", True)
-    DIRECT_TOOL_PLAN_ENABLED: ClassVar[bool] = _env_bool(
-        "DIRECT_TOOL_PLAN_ENABLED", True)
     DIRECT_RICH_DELIVERY_ENABLED: ClassVar[bool] = _env_bool(
         "DIRECT_RICH_DELIVERY_ENABLED", True)
     DIRECT_LONGFORM_MAX_OUTPUT_TOKENS: ClassVar[int] = _env_int_min(

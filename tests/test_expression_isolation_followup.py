@@ -244,7 +244,8 @@ def test_fingerprint_constant_matches_recomputed_registry():
     # delivery + server-clock clock.local/clock.utc refs in shop.task_plan.
     # SHOP-REPLAN-RECOVERY-01 (2026-12-04): shared addressee ref seam, typed
     # `needs` clarification and $ref to any earlier step; ADDRESSEE-
-    # RESOLUTION-01 adds the roster refs to shop.moderation.intent ->
+    # RESOLUTION-01 adds the roster refs to shop.moderation.intent; LP-ARCH A/A.5
+    # adds the explicit answer-form sentence to direct.base.l1_planner ->
     # set pin recomputed on the merged registry.
     assert pr.FACTORY_SET_SHA256_12 == "e7526810f638"
     # Пин — литерал сторожевой функции; вторая проверка сверяет его с

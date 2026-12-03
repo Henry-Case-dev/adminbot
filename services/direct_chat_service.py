@@ -797,7 +797,7 @@ def _l1_usage_plan_meta(plan, meta: dict, *, fallback_flag: str,
     out = {
         "action": str(p.action or "reply"),
         "response_act": str(p.response_act or "other"),
-        "extent": str(p.effective_extent() or "auto"),
+        "extent": str(getattr(p, "extent", "") or "auto"),
         "tone": str(p.tone or "inherit"),
         "bucket": str(p.confidence_bucket or "low"),
         "capabilities": [str(c) for c in (p.capabilities_needed or ())],
@@ -2490,13 +2490,14 @@ def _delivered_payload(payload: str) -> str:
 
 
 def _separate_answer_parts(text) -> list[str]:
-    """Parts of a Writer answer explicitly requested as separate messages.
+    """Parts of a Writer answer planned as separate messages.
 
     Reuses the directive delivery splitter (same blank-line boundary, no cap
     and no truncation), so both paths share one presentation rule instead of a
     second grammar. When the answer is a line list (numbered/bulleted facts)
     without blank-line paragraphs, the non-empty lines become the parts. A
-    single paragraph is never split on guesses.
+    single paragraph is never split on guesses. This is an execution
+    primitive: it is called only when the validated plan says "multi".
     """
     from services import managed_directives as _md
 
@@ -2508,6 +2509,28 @@ def _separate_answer_parts(text) -> list[str]:
         if len(lines) >= 2:
             parts = lines
     return parts if len(parts) > 1 else []
+
+
+async def _direct_delivery_live_gate(chat_id) -> bool:
+    """Durable per-part gate for a multi-message Direct delivery.
+
+    A multi-message batch is several real external effects; a stop/disable
+    committed between parts must stop the remainder. This reuses the exact
+    module/chat gate that admitted the turn (``chat_params`` GLOBAL default →
+    explicit chat override). It is the admission gate, not a wider one: the
+    emergency axis is resolved only on the ``module_id`` path, so it is not
+    claimed here. The resolver uses the normal cached chat-params read (same
+    TTL as admission), so a cross-process stop can lag like any gate change.
+    Fail-closed: an unavailable gate returns False and the remaining parts are
+    not published.
+    """
+    try:
+        from services import feature_gates as _fg
+        return bool(await _fg.module_enabled(
+            chat_id, key="flags.direct_chat_botword_enabled",
+            default=settings.DIRECT_CHAT_BOTWORD_ENABLED))
+    except Exception:
+        return False
 
 
 async def _send_traced(bot, chat_id: int, text: str, reply_to, *,
@@ -6963,11 +6986,8 @@ class DirectChatService:
             extent_block = ""
             if direct_l1_on and l1_plan is not None:
                 # ── ASAP 7 (F1, §1.8): semantic план от L1; явная форма
-                # пользователя — дет. override ПОСЛЕ L1 поверх semantic
-                # extent (§2.5). classify_request в primary path не
-                # вызывается (demote §1.8); legacy/fallback — ветка ниже.
-                l1_plan.apply_form_override(
-                    _extent.explicit_form_override(query))
+                # пользователя уже учтена моделью в структурном поле
+                # ``extent`` (словарного override поверх плана нет).
                 response_plan = l1_plan.to_response_plan()
             elif _extent.response_plan_enabled():
                 try:
@@ -7450,28 +7470,12 @@ class DirectChatService:
                             _fb_adapter = _fb_factory(
                                 time_line, extra_reserve=_tools_tokens,
                                 binding=_fb_binding)
-                        # ── MCA-23 фаза 2 (§17): bounded multi-tool DAG ──
-                        # Детерминированный план (0 LLM) ТОЛЬКО для явных
-                        # мульти-данных запросов (напр. «сравни две ссылки»):
-                        # <2 исполняемых шага → None (обычный model-driven
-                        # путь цикла, байт-паритет). Шаги — только имена из
-                        # runtime-набора анонсированных схем (§38).
-                        _tool_plan = None
-                        if (response_plan is not None
-                                and response_plan.tool_policy != "none"
-                                and _extent.tool_plan_enabled()):
-                            try:
-                                _announced = {
-                                    t["function"]["name"] for t in
-                                    await active_tools_for_chat(
-                                        chat_id, bool(lore_enabled),
-                                        bool(image_enabled))}
-                                _tool_plan = _extent.build_tool_plan(
-                                    query, available_tools=_announced)
-                            except Exception:  # план не роняет запрос
-                                _tool_plan = None
-                            if not _tool_plan:
-                                _tool_plan = None
+                        # ── MCA-23 фаза 2 (§17): multi-tool DAG ──
+                        # В legacy-пути (L1 OFF) отдельного детерминированного
+                        # плана по фразам запроса нет: инструменты выбирает
+                        # модель в обычном tool-цикле. Структурный план
+                        # (capabilities_needed/execution_mode) исполняет
+                        # L1-ветка выше (`_l1_tool_phase`).
                         # SXR-C3-02 / UR-19.2: выход tool-цикла — физически
                         # допустимый max_output фактической модели, а не
                         # семантический longform-4096. Неизвестный ресурс →
@@ -7500,7 +7504,10 @@ class DirectChatService:
                             correlation_id=correlation_id,
                             fallback_payload_adapter=_fb_adapter,
                             max_output_tokens=_tool_out_tokens,
-                            tool_plan=_tool_plan, **_tool_loop_kwargs)
+                            # Явный структурный DAG в legacy-пути не строится;
+                            # None сохраняет прежний model-driven режим и
+                            # контракт вызова (guard test_action_runtime_plan).
+                            tool_plan=None, **_tool_loop_kwargs)
                         # UR-F шаг 1: receipt финального ответообразующего
                         # вызова (body после primary/fallback); continuation
                         # второго снимка не создаёт.
@@ -8224,7 +8231,6 @@ class DirectChatService:
             _style_outcome = await _style_policy.apply_style_policy(
                 answer, chat_id=chat_id, plan=response_plan,
                 context="regular",
-                explicit_form=str(getattr(l1_plan, "form_override", "") or ""),
                 emit_events=False, stage="direct_pre_send",
                 # UR-F шаг 1 (UR-20.8): событие `style_policy` привязывается к
                 # трассе хода (`trace_id`) и несёт сработавшие правила.
@@ -8286,6 +8292,15 @@ class DirectChatService:
                         logger.info(
                             "[direct] reply target unavailable — plain send | "
                             "chat=%s | code=%s", chat_id, _binding_code)
+            # LP-ARCH A (04.12.2026): форма доставки — структурное решение
+            # модели в том же L1-плане (`delivery_shape`), а не разбор текста
+            # запроса. L1 недоступен/fallback → одно сообщение (fail-closed,
+            # осознанная смена: прежний лексический fallback при отказе L1
+            # всё равно делил ответ, см. `plan_delivery_is_multi`).
+            _delivery_separate = _l1.plan_delivery_is_multi(l1_plan)
+            # Один предикат с rich/media-ветками: `response_extent` helper
+            # (не второй inline-вариант; intent-логики здесь нет).
+            _delivery_media = _extent.is_media_delivery(response_plan)
             sent_id = await self._send_direct_answer(
                 bot, chat_id, answer, _reply_target,
                 lore=bool(getattr(tool_ctx, "lore_compiled", False)),
@@ -8294,7 +8309,12 @@ class DirectChatService:
                 document=response_document,
                 style_outcome=_style_outcome,
                 correlation_id=correlation_id,
-                separate=_extent.explicit_separate_messages(query))
+                separate=_delivery_separate,
+                reply_to_part=str(
+                    getattr(l1_plan, "reply_to_part", "first") or "first"),
+                live_gate=(_direct_delivery_live_gate if _delivery_separate
+                           else None),
+                media=_delivery_media)
             if sent_id is not None:
                 self._mark_turn_text_replied(chat_id)  # F6: ответ доставлен
                 # §3.5: отложенный запрос закрывается ТОЛЬКО после доставки
@@ -11900,7 +11920,10 @@ class DirectChatService:
                                   document=None,
                                   style_outcome=None,
                                   correlation_id: str | None = None,
-                                  separate: bool = False):
+                                  separate: bool = False,
+                                  reply_to_part: str = "first",
+                                  live_gate=None,
+                                  media: bool = False):
         """Доставка ответа DirectChat (раунд 10.20, T-1892, О5/ADR-1020-6 п.3).
 
         Обычный путь — байт-в-байт `parse_mode=None`. Под-путь safe-HTML
@@ -11930,23 +11953,57 @@ class DirectChatService:
         ``rich_text()``, все plain-ветки — ``plain_text()`` (для документа
         из финального текста это байт-в-байт `answer`); Rich fail → Plain
         ТОГО ЖЕ документа без регенерации. None → артефакт собирается из
-        `answer` на месте (паритет)."""
+        `answer` на месте (паритет).
+
+        LP-ARCH A (04.12.2026): ``separate`` — результат VALIDATED плана L1
+        (`direct_l1.plan_delivery_is_multi`), не разбор текста. ``media`` —
+        реальный не-текстовый артефакт хода (`delivery_hint == "media"`);
+        только он, rich/lore/deep-research отменяют разделение. `document`
+        здесь — всегда существующий ResponseDocument обычного текста и
+        НИКОГДА не блокирует multi (review F1). ``reply_to_part`` = "first"
+        (default) отдаёт reply только первой части, "each" — каждой. Части
+        идут подряд без искусственной паузы: пейсинг — существующий
+        send/retry путь, отдельного интервала в плане нет."""
         doc = document if document is not None else \
             _rd.document_from_answer(answer)
         text = doc.plain_text()
-        # OBS-2 (2.58.303 live): an explicit "each item in its own message"
-        # request is honoured on the direct path too. The same delivery
-        # primitive below is called once per part (no directive, no second
-        # send path); rich/lore/deep-research documents keep their existing
-        # single-artifact delivery. Sequential awaits preserve the normal
+        # LP-ARCH A.3: the validated plan asked for several real messages.
+        # The same delivery primitive below is called once per part (no
+        # directive, no second send path). Media/rich/lore/deep-research keep
+        # their single-artifact delivery. Sequential awaits preserve normal
         # cancellation semantics: a cancelled turn stops before the next part.
-        if separate and not rich and not lore and not deep_research:
+        if (separate and not rich and not lore and not deep_research
+                and not media):
             parts = _separate_answer_parts(text)
             if len(parts) > 1:
                 first_id = None
-                for part in parts:
+                for index, part in enumerate(parts):
+                    if index:
+                        # A batch is several real external effects: re-check
+                        # the durable turn gate before every further send
+                        # (precedent `managed_directives.proxy.assert_live`).
+                        # A stop/disable committed between parts must not
+                        # publish the remainder. Fail-closed on gate errors.
+                        if live_gate is not None:
+                            try:
+                                live = bool(await live_gate(chat_id))
+                            except Exception:
+                                logger.warning(
+                                    "[direct] multi-part live gate failed — "
+                                    "останавливаю серию | chat=%s",
+                                    chat_id, exc_info=True)
+                                return first_id
+                            if not live:
+                                logger.info(
+                                    "[direct] multi-part delivery stopped by "
+                                    "durable gate | chat=%s | sent=%d",
+                                    chat_id, index)
+                                return first_id
+                    part_reply_to = (reply_to if (index == 0
+                                                  or reply_to_part == "each")
+                                     else None)
                     part_id = await DirectChatService._send_direct_answer(
-                        bot, chat_id, part, reply_to,
+                        bot, chat_id, part, part_reply_to,
                         style_outcome=None, correlation_id=correlation_id)
                     if part_id is None:
                         # A failed part stops the batch: the remaining

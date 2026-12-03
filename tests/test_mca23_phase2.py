@@ -104,92 +104,11 @@ def _plan_steps_in_payload(llm):
     return [m.get("content") for m in first if m.get("role") == "user"][-1]
 
 
-# ── §17: детерминированный план (0 LLM) ──────────────────────────────────────
-
-class TestBuildToolPlan:
-    def test_two_link_comparison_builds_fetch_steps(self):
-        plan = rext.build_tool_plan(
-            "сравни https://a.example/x и https://b.example/y",
-            available_tools={"fetch_article", "execute_web_search"})
-        assert [s["tool"] for s in plan] == ["fetch_article", "fetch_article"]
-        assert plan[0]["step_id"] == "fetch_1"
-        assert plan[1]["step_id"] == "fetch_2"
-        assert plan[0]["arguments"] == {"url": "https://a.example/x"}
-        assert plan[1]["arguments"] == {"url": "https://b.example/y"}
-        assert all(s["depends_on"] == [] for s in plan)
-        assert all(s["failure_policy"] == "optional" for s in plan)
-
-    def test_golden_e_web_hint_adds_optional_web_step(self):
-        plan = rext.build_tool_plan(
-            "сравни https://a.example/x и https://b.example/y "
-            "и проверь в интернете что изменилось",
-            available_tools={"fetch_article", "execute_web_search"})
-        assert len(plan) == 3
-        assert plan[2]["step_id"] == "web_1"
-        assert plan[2]["tool"] == "execute_web_search"
-        assert plan[2]["failure_policy"] == "optional"
-        assert "https://" not in plan[2]["arguments"]["query"]
-
-    def test_single_url_no_plan(self):
-        assert rext.build_tool_plan(
-            "прочитай https://a.example/x",
-            available_tools={"fetch_article"}) == []
-
-    def test_no_marker_no_plan(self):
-        assert rext.build_tool_plan(
-            "посмотри https://a.example/x и https://b.example/y",
-            available_tools={"fetch_article"}) == []
-
-    def test_many_urls_all_get_steps(self):
-        """SXR-C2-01: заводского потолка 3 ссылки нет — каждая получает шаг.
-
-        Прежний тест фиксировал обратное («4 ссылки → плана нет») и тем самым
-        закреплял искусственный обрыв достаточного набора evidence.
-        """
-        urls = " ".join(f"https://u{i}.example/" for i in range(4))
-        plan = rext.build_tool_plan(
-            f"сравни {urls}", available_tools={"fetch_article"})
-        assert [s["arguments"]["url"] for s in plan] == [
-            f"https://u{i}.example/" for i in range(4)]
-        # Явная политика вызова остаётся доступной.
-        assert rext.build_tool_plan(
-            f"сравни {urls}", available_tools={"fetch_article"},
-            max_fetch_steps=3) == []
-
-    def test_unknown_tools_dropped_no_plan(self):
-        """§38: шаги с именами вне runtime-набора не исполняются."""
-        assert rext.build_tool_plan(
-            "сравни https://a.example/x и https://b.example/y",
-            available_tools={"execute_web_search"}) == []
-
-    def test_kill_switch_off(self, monkeypatch):
-        from config import settings as settings_mod
-        monkeypatch.setattr(type(settings_mod.settings),
-                            "DIRECT_TOOL_PLAN_ENABLED", False, raising=False)
-        assert rext.tool_plan_enabled() is False
-        assert rext.build_tool_plan(
-            "сравни https://a.example/x и https://b.example/y") == []
-
-    def test_never_raises_on_garbage(self):
-        assert rext.build_tool_plan(None) == []
-        assert rext.build_tool_plan(12345) == []
-
-
-class TestCapabilityMap:
-    def test_preferred_capability_names(self):
-        assert rext.resolve_tool_name("article_fetch") == "fetch_article"
-        assert rext.resolve_tool_name("web_search") == "execute_web_search"
-        assert rext.resolve_tool_name("media_download") == "download_media"
-
-    def test_real_name_passthrough_and_downstream_validation(self):
-        assert rext.resolve_tool_name("fetch_article") == "fetch_article"
-        # неизвестные строки проходят как есть — их отбрасывает
-        # normalize_tool_plan по runtime-набору (§38)
-        assert rext.resolve_tool_name("wat") == "wat"
-        assert normalize_tool_plan(
-            [{"step_id": "a", "tool": "wat", "arguments": {}}],
-            announced={"fetch_article"}) == []
-        assert rext.resolve_tool_name(None) == ""
+# ── §17: детерминированный план формы удалён (owner directive §3) ──────────
+# Триггеры «2+ ссылки + сравнение» и «проверь в интернете» были словарными.
+# Решение о мульти-данных теперь приходит из структурного плана L1
+# (capabilities_needed/execution_mode); исполнение DAG — ниже, в
+# ``normalize_tool_plan``/``chat_with_tools(tool_plan=...)``.
 
 
 # ── §17/§38: нормализация и топология ────────────────────────────────────────

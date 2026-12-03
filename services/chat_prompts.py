@@ -1741,9 +1741,49 @@ DIRECT_L1_PLANNER_SYSTEM_PROMPT = (
 # байт; тексты владельца не затронуты.
 PREV_DIRECT_L1_PLANNER_SC0 = DIRECT_L1_PLANNER_SYSTEM_PROMPT
 
-DIRECT_L1_PLANNER_SYSTEM_PROMPT = (
+# ── LP-ARCH A (04.12.2026): форма доставки ──────────────────────────────────
+# Два необязательных поля ТОЙ ЖЕ схемы L1 (число сообщений, к чему привязан
+# reply) + один абзац семантики. Решения принимает модель; сервер
+# детерминированно нормализует (`direct_l1.normalize_l1_plan`) и исполняет.
+# Никаких списков фраз и словарей «слово → форма» в канон не добавляется.
+# Прежние байты (SC12, правило 4) заморожены ниже — ступень prompt_migrations
+# и цель отката (ADR-1013-3).
+_DIRECT_L1_DELIVERY_SHAPE = """
+
+ФОРМА ДОСТАВКИ (delivery_shape / reply_to_part)
+delivery_shape - сколько отдельных сообщений ты просишь на этот ответ: "single" - одно сообщение (обычный вариант), "multi" - несколько отдельных. Выбирай "multi", когда человек по смыслу просит отдать материал по частям или отдельными сообщениями; когда он просит прислать всё одним сообщением - "single". Обычное оформление ответа (абзацы, списки, заголовки) - это не форма доставки, она остаётся "single".
+reply_to_part - к какой части привязать Telegram-reply, когда доставка reply выбрана: "first" - только к первой (обычный вариант), "each" - к каждой.
+При "multi" разделяй части ответа пустой строкой; если ответ состоит только из непустых строк списка, каждая строка станет отдельным сообщением. Делай каждую часть самостоятельной."""
+
+PREV_DIRECT_L1_PLANNER_SC12 = (
     PREV_DIRECT_L1_PLANNER_SC0.replace(
         _DIRECT_L1_PLANNER_RULES_P0GM, _DIRECT_L1_PLANNER_RULES_SC12))
+
+DIRECT_L1_PLANNER_SYSTEM_PROMPT = (
+    PREV_DIRECT_L1_PLANNER_SC12
+    .replace(' "final_goal": ""}',
+             ' "final_goal": "",\n'
+             ' "delivery_shape": "single|multi",\n'
+             ' "reply_to_part": "first|each"}', 1)
+    + _DIRECT_L1_DELIVERY_SHAPE)
+
+# ── LEXR-1 (04.12.2026): explicit form in the canon ─────────────────────────
+# Owner directive §3 / LP-ARCH A.5: the lexical form detector is removed, so
+# the canon itself must name the explicit compact/one-word form. ONE bounded
+# semantic sentence inside rule 8 (no phrase list, no new field). ADR-1013-3
+# ladder: PREV_DIRECT_L1_PLANNER_SC13 is the previous active byte revision.
+PREV_DIRECT_L1_PLANNER_SC13 = DIRECT_L1_PLANNER_SYSTEM_PROMPT
+_DIRECT_L1_RULE8_FORM_OLD = (
+    "normal; явная просьба подробного разбора - detailed; полного отчёта -\n"
+    "   detailed или longform со structure=report.")
+_DIRECT_L1_RULE8_FORM_NEW = (
+    "normal; явная просьба короткого ответа - compact или micro, ровно\n"
+    "   одного слова - one_word; явная просьба подробного разбора - detailed;\n"
+    "   полного отчёта - detailed или longform со structure=report.")
+_DIRECT_L1_PLANNER_RULES_SC13 = _DIRECT_L1_PLANNER_RULES_SC12.replace(
+    _DIRECT_L1_RULE8_FORM_OLD, _DIRECT_L1_RULE8_FORM_NEW)
+DIRECT_L1_PLANNER_SYSTEM_PROMPT = PREV_DIRECT_L1_PLANNER_SC13.replace(
+    _DIRECT_L1_PLANNER_RULES_SC12, _DIRECT_L1_PLANNER_RULES_SC13)
 
 # ── SELF-DIAG-01 corrective (13.11.2026, owner input §1/§3/§4) ───────────────
 # Функциональное дополнение к L1 (НЕ переписывает канон/личность; базовые

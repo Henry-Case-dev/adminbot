@@ -255,8 +255,9 @@ prompt-констант нет), а SHOP-AUCTION-01 — `services/shop_auction.p
 адресата по реальным источникам, prompt-констант нет; изменён только текст
 `shop.moderation.intent`); Editable pre-confirmation добавил
 `shop_moderation_intent._EDIT_SYSTEM_PROMPT` (зарегистрирован блоком
-`shop.moderation.edit_intent`) — итог дерева 371 файл / 85 кандидатов /
-83 закрыто. Базовые 312 файлов /
+`shop.moderation.edit_intent`); LP-ARCH A.5 добавил ревизионный снимок
+`_DIRECT_L1_PLANNER_RULES_SC13` (предыдущий active-канон правила 8) — итог
+дерева 371 файл / 85 кандидатов / 83 закрыто. Базовые 312 файлов /
 76 кандидатов относились к линии до
 SELF-DIAG-01 и SMART-EXECUTION-RELIABILITY-01; §G добавил один
 зарегистрированный кандидат (`services.tool_loop.TOOL_FINALIZE_PROMPT`, блок
