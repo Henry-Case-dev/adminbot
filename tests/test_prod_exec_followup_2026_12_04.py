@@ -32,7 +32,7 @@ from services import managed_directives as md
 from services import response_extent
 from services.database import DatabaseService
 from services.shop_catalog import ProductKey
-from services.shop_orders import OrderStatus
+from services.shop_orders import FinancialState, OrderStatus
 from services.shop_task_effect import TaskEffect
 from tests.test_shop_agentic_execution import (
     NOW as AGENT_NOW,
@@ -297,8 +297,16 @@ async def test_one_shot_task_still_settles_delivered_immediately(tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_delivered_multi_run_task_expiring_later_is_not_refunded(
+async def test_multi_run_task_expiring_before_all_runs_is_not_delivered(
         tmp_path):
+    """A requested run that never happened must not settle as clean delivery.
+
+    Supersedes the old OBS-1 expectation that a later expiry of a partially
+    executed multi-run task was reported as ``delivered``. The performed run
+    still never becomes a refund (a free task has no refund), but the order
+    now settles with the honest shortfall outcome instead of claiming the
+    whole task completed.
+    """
     stack = await Stack(tmp_path).init()
     order, grant, queue, _effects, worker = await _multi_run_order(stack)
     executor = RecordingExecutor()
@@ -314,13 +322,20 @@ async def test_delivered_multi_run_task_expiring_later_is_not_refunded(
         assert live.status is OrderStatus.EXECUTING
         directive = await md.get_directive(stack.db, _directive_id(
             live.execution_ref))
+        assert md.requested_run_shortfall(
+            await md.get_directive(stack.db, directive.directive_id)) is False
         await md.expire_directive(stack.db, directive.directive_id,
                                   reason="test_term_end", now=NOW_TS + 62)
         await worker.settle_task_orders()
         settled = stack.store.get(order.order_id)
-        assert settled.status is OrderStatus.DELIVERED, (
-            "уже доставленный запуск не превращается в возврат из-за "
-            "последующего истечения срока")
+        assert settled.status is OrderStatus.CANCELLED, (
+            "1 of 2 requested runs must not be reported as delivered")
+        assert settled.failure_reason == "execution_task_runs_incomplete"
+        assert settled.financial_state is not FinancialState.STARS_PAID
+        assert settled.refund is None
+        # Idempotent: no second settlement and no re-execution.
+        assert await worker.settle_task_orders() == []
+        assert len(executor.calls) == 1
     finally:
         worker.close()
         await stack.db.close()

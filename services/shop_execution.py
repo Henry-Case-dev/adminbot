@@ -1321,6 +1321,21 @@ class ShopOrderExecuteWorker:
         # settles delivered below (no refund for a performed action).
         live = state in (directives.STATE_ACTIVE, directives.STATE_PAUSED)
         if ran and not live:
+            if directives.requested_run_shortfall(directive):
+                # The task promised a bounded number of interval runs but its
+                # directive ended before all of them (the term ended or a hard
+                # failure stopped it). A clean ``delivered`` would hide the
+                # shortfall. A performed action must never auto-refund, so this
+                # reuses the existing failure + refund-attention path: the
+                # buyer is told honestly and payment is reviewed manually.
+                reason = "task_runs_incomplete"
+                await self._fail_order(order_id, reason, refund_attention=True)
+                await self._notify_task_failure(
+                    order, reason=reason, attention=True)
+                logger.info("[shop] task runs incomplete | order=%s | "
+                            "directive=%s | state=%s", order_id,
+                            directive.directive_id, state)
+                return "failed"
             ref = f"{self._DIRECTIVE_REF_PREFIX}{directive.directive_id}"
             if await self._confirm_delivery(order_id, execution_ref=ref):
                 logger.info("[shop] task delivered after execution | "

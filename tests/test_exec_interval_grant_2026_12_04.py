@@ -118,10 +118,14 @@ async def test_interval_task_delivers_exactly_all_scheduled_runs(tmp_path):
     try:
         # Real grid: one occurrence per period, anchored at creation.
         last_slot = creation_ts + RUNS * PERIOD
+        activation_term = ACTIVATION_TS + PERIOD * RUNS
         assert directive.created_at == creation_ts
-        assert directive.expires_at == ACTIVATION_TS + PERIOD * RUNS
         assert directive.next_due_at == creation_ts + PERIOD
-        assert last_slot > directive.expires_at, (
+        # The directive term must cover its own last scheduled slot, even when
+        # the activation-based quote term would end earlier (live N=2 defect).
+        assert directive.expires_at == last_slot, (
+            "the directive term must not end before the last requested run")
+        assert last_slot > activation_term, (
             "the live defect shape requires the anchored last slot to land "
             "after the activation-based term")
 
