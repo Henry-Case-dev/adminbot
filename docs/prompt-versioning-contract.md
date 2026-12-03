@@ -249,7 +249,10 @@ Grep-аудит `audit_unregistered_prompt_constants(root)` (эвристика 
 SHOP-CONFLICT-MODEL-01 — `services/shop_claims.py` (claim/conflict model,
 prompt-констант нет), а SHOP-AUCTION-01 — `services/shop_auction.py`
 (аукционная цена/замены, prompt-констант нет) — итог дерева 368 файлов /
-84 кандидата / 82 закрыто. Базовые 312 файлов / 76 кандидатов относились к линии до
+84 кандидата / 82 закрыто. SHOP-SCHEDULE-CALENDAR-01 добавил
+`services/schedule_calendar.py` (чистая календарная математика, prompt-констант
+нет) — итог дерева 369 файлов / 84 кандидата / 82 закрыто. Базовые 312 файлов /
+76 кандидатов относились к линии до
 SELF-DIAG-01 и SMART-EXECUTION-RELIABILITY-01; §G добавил один
 зарегистрированный кандидат (`services.tool_loop.TOOL_FINALIZE_PROMPT`, блок
 `direct.tool_finalize`), а параллельные срезы кандидата добавили

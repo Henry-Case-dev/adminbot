@@ -44,6 +44,7 @@ from typing import Any, Awaitable, Callable, Mapping
 
 from services import action_grants as _grants
 from services import action_runtime as _ar
+from services import schedule_calendar as _calendar
 
 logger = logging.getLogger(__name__)
 
@@ -183,7 +184,11 @@ STEP_TERMINAL = frozenset({
 TRIGGER_AT = "at"
 TRIGGER_INTERVAL = "interval"
 TRIGGER_EVENT = "event"
-TRIGGER_KINDS = frozenset({TRIGGER_AT, TRIGGER_INTERVAL, TRIGGER_EVENT})
+#: SHOP-SCHEDULE-CALENDAR-01: calendar recurrence is an additive trigger kind
+#: (no DDL; the shape lives in the existing ``trigger_json`` blob).
+TRIGGER_CALENDAR = "calendar"
+TRIGGER_KINDS = frozenset({
+    TRIGGER_AT, TRIGGER_INTERVAL, TRIGGER_EVENT, TRIGGER_CALENDAR})
 
 # ── source kinds ──────────────────────────────────────────────────────────
 SOURCE_OWNER = "owner"
@@ -551,6 +556,13 @@ class DirectiveStepContext:
     #: pause, edit or expiry committed mid-run stops the loop.
     directive_generation: int = 0
     directive_revision: int = 0
+    #: SHOP-SCHEDULE-CALENDAR-01 projection: the scheduled slot this
+    #: occurrence covers, how many missed slots it merges and the misfire
+    #: policy that produced it. On-time runs carry ``missed_count == 0`` and
+    #: an empty ``misfire``.
+    scheduled_at: int = 0
+    missed_count: int = 0
+    misfire: str = ""
 
 
 def _directive_from_row(row) -> ManagedDirective | None:
@@ -945,6 +957,33 @@ def _validate_trigger(trigger) -> tuple[dict | None, str]:
             return None, REASON_DIRECTIVE_INVALID
         if until is not None:
             clean["until"] = until
+        # §8 "каждые два часа по будням": the durable grid stays interval, but
+        # the local weekday filter needs the resolved chat zone (never chosen
+        # by the model). Validation is centralized in the pure calendar module.
+        if trigger.get("weekdays") is not None:
+            weekdays = _calendar.normalize_weekdays(trigger.get("weekdays"))
+            if weekdays is None:
+                return None, REASON_DIRECTIVE_INVALID
+            tz = _clean(trigger.get("tz"), 64)
+            if not _calendar.valid_timezone(tz):
+                return None, REASON_DIRECTIVE_INVALID
+            clean["weekdays"] = weekdays
+            clean["tz"] = tz
+        elif trigger.get("tz") is not None:
+            tz = _clean(trigger.get("tz"), 64)
+            if not _calendar.valid_timezone(tz):
+                return None, REASON_DIRECTIVE_INVALID
+            clean["tz"] = tz
+        if trigger.get("misfire") is not None:
+            misfire = _clean(trigger.get("misfire"), 32).lower()
+            if misfire not in _calendar.MISFIRE_MODES:
+                return None, REASON_DIRECTIVE_INVALID
+            clean["misfire"] = misfire
+    elif kind == TRIGGER_CALENDAR:
+        clean_calendar, _reason = _calendar.validate_calendar_trigger(trigger)
+        if clean_calendar is None:
+            return None, REASON_DIRECTIVE_INVALID
+        clean.update(clean_calendar)
     else:
         event = trigger.get("event") or "*"
         if isinstance(event, (list, tuple, set, frozenset)):
@@ -1009,23 +1048,43 @@ def _bounded(trigger: dict, limits: dict, expires_at: int | None) -> bool:
         return True
     if expires_at is not None or limits.get("max_runs"):
         return True
-    if kind == TRIGGER_INTERVAL and trigger.get("until") is not None:
+    if kind in (TRIGGER_INTERVAL, TRIGGER_CALENDAR) \
+            and trigger.get("until") is not None:
         return True
     return False
 
 
 def _initial_next_due(trigger: dict, *, starts_at: int | None,
-                      now: int) -> int | None:
+                      now: int, created_at: int | None = None
+                      ) -> int | None:
+    """First due slot for a freshly created/resumed directive.
+
+    Interval schedules are grid-anchored to ``starts_at`` or the durable
+    ``created_at`` (never to the current tick), so a restart or pause/resume
+    cannot shift a permanent schedule. Calendar occurrences come straight
+    from the pure calendar module (local wall clock in the frozen zone).
+    """
     kind = trigger.get("kind")
     if kind == TRIGGER_AT:
         due = int(trigger["at"])
-    elif kind == TRIGGER_INTERVAL:
-        due = now + int(trigger["every"])
-    else:
-        return None
-    if starts_at is not None:
-        due = max(due, int(starts_at))
-    return due
+        if starts_at is not None:
+            due = max(due, int(starts_at))
+        return due
+    if kind == TRIGGER_INTERVAL:
+        anchor = int(starts_at) if starts_at is not None else int(
+            created_at if created_at is not None else now)
+        if starts_at is not None and int(starts_at) > int(now):
+            not_before = int(starts_at)
+        else:
+            not_before = int(now) + 1
+        return _calendar.first_interval_slot(
+            trigger, not_before=not_before, anchor=anchor)
+    if kind == TRIGGER_CALENDAR:
+        not_before = int(now)
+        if starts_at is not None:
+            not_before = max(not_before, int(starts_at))
+        return _calendar.first_occurrence(trigger, not_before=not_before)
+    return None
 
 
 _RUNS_COMPLETED_KEY = "_runs_completed"
@@ -1093,6 +1152,11 @@ def outcome_unknown(directive: ManagedDirective) -> bool:
     return bool(_raw_limits(directive).get(_OUTCOME_UNKNOWN_KEY))
 
 
+def _schedule_anchor(directive: ManagedDirective) -> int:
+    """Durable grid anchor: explicit start, else the row's creation time."""
+    return int(directive.starts_at or directive.created_at)
+
+
 def _next_due_after_run(directive: ManagedDirective, *, now: int,
                         completed_runs: int) -> tuple[str, int | None]:
     """Return ``(state, next_due_at)`` for the run that just completed.
@@ -1100,6 +1164,12 @@ def _next_due_after_run(directive: ManagedDirective, *, now: int,
     ``completed_runs`` is passed in already incremented exactly once, so the
     ``max_runs`` budget is never double-counted and never consumed by a
     dropped occurrence.
+
+    Interval schedules use the durable grid anchor (``starts_at`` or
+    ``created_at``), never ``now + every``: a restart or a slow run must not
+    drift a permanent schedule. ``catch_up`` advances one missed slot per
+    tick; every other policy jumps to the next future slot (the skipped slots
+    are audited by the caller, never silently dropped).
     """
     limits = directive.limits
     max_runs = _int_or_none(limits.get("max_runs"))
@@ -1111,11 +1181,28 @@ def _next_due_after_run(directive: ManagedDirective, *, now: int,
         return STATE_ACTIVE, None
     if kind == TRIGGER_AT:
         return STATE_COMPLETED, None
+    anchor = directive.starts_at or directive.created_at
+    policy = _calendar.misfire_policy(trigger)
+    slot = _int_or_none(directive.next_due_at)
     if kind == TRIGGER_INTERVAL:
-        every = int(trigger["every"])
         until = _int_or_none(trigger.get("until"))
-        next_due = now + every
+        if policy == _calendar.MISFIRE_CATCH_UP and slot is not None:
+            next_due = _calendar.next_interval_slot(
+                trigger, after=int(slot), anchor=anchor)
+        else:
+            next_due = _calendar.next_interval_slot(
+                trigger, after=int(now), anchor=anchor)
+        if next_due is None:
+            return STATE_COMPLETED, None
         if until is not None and next_due > until:
+            return STATE_COMPLETED, None
+        return STATE_ACTIVE, next_due
+    if kind == TRIGGER_CALENDAR:
+        if policy == _calendar.MISFIRE_CATCH_UP and slot is not None:
+            next_due = _calendar.next_occurrence(trigger, int(slot))
+        else:
+            next_due = _calendar.next_occurrence(trigger, int(now))
+        if next_due is None:
             return STATE_COMPLETED, None
         return STATE_ACTIVE, next_due
     return STATE_COMPLETED, None
@@ -1238,11 +1325,12 @@ async def create_directive(
     expires = _int_or_none(expires_at)
     if expires_at is not None and expires is None:
         return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
-    if clean_trigger.get("kind") == TRIGGER_INTERVAL:
+    if clean_trigger.get("kind") in (TRIGGER_INTERVAL, TRIGGER_CALENDAR):
         until = _int_or_none(clean_trigger.get("until"))
         if expires is None and until is not None:
             expires = until
-        if expires is None:
+        if clean_trigger.get("kind") == TRIGGER_INTERVAL \
+                and expires is None:
             expires = ts + int(clean_trigger["every"]) * int(
                 clean_limits.get("max_runs") or 1) \
                 if clean_limits.get("max_runs") else None
@@ -1285,7 +1373,14 @@ async def create_directive(
         targets_json=targets_json, expires_at=expires,
         grant_id=grant.grant_id)
     directive_id = "md1_" + uuid.uuid4().hex
-    next_due = _initial_next_due(clean_trigger, starts_at=starts, now=ts)
+    next_due = _initial_next_due(clean_trigger, starts_at=starts, now=ts,
+                                 created_at=ts)
+    if clean_trigger.get("kind") in (TRIGGER_INTERVAL, TRIGGER_CALENDAR) \
+            and next_due is None:
+        # A permanent schedule with no computable occurrence (impossible
+        # weekday grid or an anchor beyond ``until``) is refused honestly at
+        # creation instead of staying active forever without firing.
+        return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
 
     async def op(conn):
         cursor = await conn.execute(
@@ -1459,7 +1554,16 @@ async def update_directive(
                             and runs_completed >= int(max_runs))
         new_state = STATE_COMPLETED if budget_exhausted else row.state
         next_due = None if budget_exhausted else _initial_next_due(
-            new_trigger, starts_at=row.starts_at, now=ts)
+            new_trigger, starts_at=row.starts_at, now=ts,
+            created_at=row.created_at)
+        if not budget_exhausted \
+                and new_trigger.get("kind") in (TRIGGER_INTERVAL,
+                                                TRIGGER_CALENDAR) \
+                and next_due is None:
+            # The edited schedule has no further occurrence within its own
+            # bounds; settle it instead of leaving an active/paused row that
+            # can never fire (same honesty as an exhausted run budget).
+            new_state = STATE_COMPLETED
         cursor = await conn.execute(
             "UPDATE %s SET revision=?, generation=?, steps_json=?, "
             "trigger_json=?, limits_json=?, targets_json=?, source_text=?, "
@@ -1537,11 +1641,19 @@ async def _transition(
                     False, directive=row,
                     reason_code=REASON_DIRECTIVE_SCOPE_STOPPED)
         next_due = row.next_due_at
+        target_state = to_state
         if to_state == STATE_ACTIVE:
             next_due = _initial_next_due(
-                row.trigger, starts_at=row.starts_at, now=ts)
+                row.trigger, starts_at=row.starts_at, now=ts,
+                created_at=row.created_at)
             if row.trigger.get("kind") == TRIGGER_EVENT:
                 next_due = None
+            elif row.trigger.get("kind") in (TRIGGER_INTERVAL,
+                                             TRIGGER_CALENDAR) \
+                    and next_due is None:
+                # No future occurrence remains inside the term: resume is an
+                # honest completion, never an active row that can never fire.
+                target_state = STATE_COMPLETED
         elif to_state in (STATE_PAUSED, STATE_STOPPED):
             next_due = row.next_due_at
         else:
@@ -1551,29 +1663,30 @@ async def _transition(
             "next_due_at=?, lease_owner='', lease_until=NULL, "
             "updated_at=? WHERE directive_id=? AND generation=? AND state=?"
             % ACTION_DIRECTIVES_TABLE,
-            (to_state, _clean(reason, 128), next_due, ts, directive_id,
+            (target_state, _clean(reason, 128), next_due, ts, directive_id,
              row.generation, row.state))
         if int(cursor.rowcount or 0) != 1:
             return DirectiveResult(False, directive=row,
                                    reason_code=REASON_DIRECTIVE_CAS_CONFLICT)
-        if to_state in TERMINAL_STATES or to_state == STATE_STOPPED:
+        if target_state in TERMINAL_STATES or target_state == STATE_STOPPED:
             await _skip_steps_from(
                 conn, row, occurrence=row.run_count, start_index=0,
-                reason=_clean(reason, 128) or to_state, ts=ts)
-        if to_state in TERMINAL_STATES or to_state in (
+                reason=_clean(reason, 128) or target_state, ts=ts)
+        if target_state in TERMINAL_STATES or target_state in (
                 STATE_STOPPED, STATE_PAUSED):
             await _drop_pending_events(
                 conn, directive_id, revision=row.revision, ts=ts)
             await conn.execute(
                 "UPDATE %s SET event_pending=0 WHERE directive_id=?" % (
                     ACTION_DIRECTIVES_TABLE), (directive_id,))
-        if to_state in TERMINAL_STATES:
+        if target_state in TERMINAL_STATES:
             await conn.execute(
                 "DELETE FROM %s WHERE directive_id=?" % (
                     ACTION_DIRECTIVE_EVENTS_TABLE), (directive_id,))
         await _audit(
             conn, directive_id=directive_id, revision=row.revision,
-            action=audit_action or to_state, state=to_state, reason=reason,
+            action=audit_action or target_state, state=target_state,
+            reason=reason,
             actor_user_id=actor_user_id, actor_source=actor_source,
             detail={"from": row.state}, ts=ts)
 
@@ -1590,7 +1703,9 @@ async def _transition(
         return result_or_loader
     directive = await result_or_loader()
     if event:
-        _emit(event, directive, state=to_state, reason=reason)
+        _emit(event, directive,
+              state=directive.state if directive is not None else to_state,
+              reason=reason)
     return DirectiveResult(True, directive=directive)
 
 
@@ -3149,6 +3264,101 @@ class DirectiveRunner:
             lease_seconds=self.lease_seconds, limit=1)
         return claims[0] if claims else None
 
+    async def _scheduled_misfire(self, directive: ManagedDirective, *,
+                                 now: int) -> dict | None:
+        """Missed-occurrence facts for a scheduled (non-event) trigger.
+
+        ``at`` is never "missed" (§5.3): a one-off result stays relevant until
+        its own ``expires_at``. Interval/calendar occurrences are missed once
+        the *following* scheduled slot has arrived.
+        """
+        trigger = directive.trigger
+        if trigger.get("kind") not in (TRIGGER_INTERVAL, TRIGGER_CALENDAR):
+            return None
+        slot = _int_or_none(directive.next_due_at)
+        if slot is None:
+            return None
+        anchor = _schedule_anchor(directive)
+        if not _calendar.is_missed(
+                trigger, now=now, next_due_at=int(slot), anchor=anchor):
+            return None
+        policy = _calendar.misfire_policy(trigger)
+        missed = _calendar.count_missed(
+            trigger, now=now, next_due_at=int(slot), anchor=anchor)
+        return {"policy": policy, "missed_count": int(missed),
+                "scheduled_at": int(slot)}
+
+    async def _skip_misfire(self, directive: ManagedDirective, *,
+                            misfire: Mapping, now: int
+                            ) -> DirectiveRunResult:
+        """``skip`` policy: no run, one honest audit, next future slot.
+
+        ``run_count`` is unchanged (no occurrence executed), the lease is
+        released in the same transaction, and the generation bump invalidates
+        any stale claim.
+        """
+        next_due = _calendar.next_future_slot(
+            directive.trigger, now=now, anchor=_schedule_anchor(directive))
+        new_state = STATE_COMPLETED if next_due is None else STATE_ACTIVE
+
+        async def op(conn):
+            cursor = await conn.execute(
+                "UPDATE %s SET state=?, next_due_at=?, "
+                "generation=generation+1, lease_owner='', lease_until=NULL, "
+                "updated_at=? WHERE directive_id=? AND generation=? "
+                "AND state=? AND lease_owner=?" % ACTION_DIRECTIVES_TABLE,
+                (new_state, next_due, now, directive.directive_id,
+                 int(directive.generation), STATE_ACTIVE, self.worker_id))
+            if int(cursor.rowcount or 0) != 1:
+                return False
+            await _audit(
+                conn, directive_id=directive.directive_id,
+                revision=directive.revision, action="misfire",
+                state=new_state, reason="missed_slot_skipped",
+                detail={"scheduled_at": int(misfire["scheduled_at"]),
+                        "missed_count": int(misfire["missed_count"]),
+                        "policy": "skip", "next_due_at": next_due}, ts=now)
+            return True
+
+        try:
+            applied = await _write(self.db, op,
+                                   op_name="directive_misfire_skip")
+        except DirectiveStoreUnavailable:
+            applied = False
+        if not applied:
+            await _release_lease(self.db, directive.directive_id,
+                                 worker_id=self.worker_id, now=now)
+            return DirectiveRunResult(
+                False, directive_id=directive.directive_id,
+                reason_code=REASON_DIRECTIVE_CAS_CONFLICT, blocked=True)
+        _emit("misfire", directive, state=new_state,
+              reason="missed_slot_skipped")
+        return DirectiveRunResult(
+            True, directive_id=directive.directive_id, state=new_state,
+            steps_run=0, reason_code="misfire_skipped")
+
+    async def _audit_misfire(self, directive: ManagedDirective, *,
+                             misfire: Mapping, now: int) -> None:
+        """Record a merged/late/catch-up occurrence (never a silent drop)."""
+        policy = str(misfire["policy"])
+        reason = "misfire_" + policy
+
+        async def op(conn):
+            await _audit(
+                conn, directive_id=directive.directive_id,
+                revision=directive.revision, action="misfire",
+                state=directive.state, reason=reason,
+                detail={"scheduled_at": int(misfire["scheduled_at"]),
+                        "missed_count": int(misfire["missed_count"]),
+                        "policy": policy}, ts=now)
+
+        try:
+            await _write(self.db, op, op_name="directive_misfire_audit")
+        except DirectiveStoreUnavailable:
+            logger.warning(
+                "[managed-directives] misfire audit unavailable | "
+                "directive=%s | policy=%s", directive.directive_id, policy)
+
     async def run_once(self, *, now=None) -> DirectiveRunResult:
         ts = _now(now)
         claim = await self._claim_next(ts)
@@ -3217,6 +3427,16 @@ class DirectiveRunner:
             return DirectiveRunResult(False, directive_id=directive_id,
                                       state=STATE_EXPIRED,
                                       reason_code="expired")
+        # SHOP-SCHEDULE-CALENDAR-01 §9: decide the missed-run policy before
+        # any step starts. ``skip`` settles here (no step rows, run_count
+        # unchanged); merge/late/catch-up run once with durable audit + ctx.
+        misfire = await self._scheduled_misfire(directive, now=ts)
+        if misfire is not None \
+                and misfire["policy"] == _calendar.MISFIRE_SKIP:
+            return await self._skip_misfire(directive, misfire=misfire,
+                                            now=ts)
+        if misfire is not None:
+            await self._audit_misfire(directive, misfire=misfire, now=ts)
         effective_chat = directive.chat_id
         event_key = None
         pending_event = None
@@ -3491,7 +3711,10 @@ class DirectiveRunner:
                 expires_at=directive.expires_at,
                 grant_generation=directive.grant_generation,
                 directive_generation=directive.generation,
-                directive_revision=directive.revision)
+                directive_revision=directive.revision,
+                scheduled_at=int(_int_or_none(directive.next_due_at) or 0),
+                missed_count=int((misfire or {}).get("missed_count") or 0),
+                misfire=str((misfire or {}).get("policy") or ""))
             try:
                 outcome = await self.executor(step, ctx)
                 if not isinstance(outcome, Mapping):
@@ -3754,7 +3977,8 @@ __all__ = [
     "TERMINAL_STATES", "LIVE_STATES", "STEP_PENDING", "STEP_RUNNING",
     "STEP_DONE", "STEP_FAILED", "STEP_SKIPPED", "STEP_UNKNOWN",
     "STEP_STATES", "STEP_TERMINAL", "TRIGGER_AT", "TRIGGER_INTERVAL",
-    "TRIGGER_EVENT", "TRIGGER_KINDS", "SOURCE_OWNER", "SOURCE_ADMIN",
+    "TRIGGER_EVENT", "TRIGGER_CALENDAR", "TRIGGER_KINDS",
+    "SOURCE_OWNER", "SOURCE_ADMIN",
     "SOURCE_SHOP_ORDER", "SOURCE_SESSION", "SOURCE_INTENT", "SOURCE_SYSTEM",
     "SOURCE_KINDS", "MANAGED_DIRECTIVE_CAPABILITY", "GRANT_KIND",
     "REASON_DIRECTIVE_NOT_FOUND", "REASON_DIRECTIVE_INVALID",
