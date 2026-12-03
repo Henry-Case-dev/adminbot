@@ -1248,11 +1248,14 @@ async def on_startup():
 
         _personality_effect = _build_personality_effect(
             db=db, pg=_shop_pg, order_reader=_shop_orders.store.get)
+        # One planner seat: the paid effect and the pre-payment panel ask
+        # compile through the exact same compiler/prompt/tool catalogue.
+        _task_compiler = _build_task_compiler(
+            _llm_client, tools_provider=_shop_task_tools,
+            roster_provider=_shop_task_roster)
         _task_effect = _build_task_effect(
             db=db,
-            compiler=_build_task_compiler(
-                _llm_client, tools_provider=_shop_task_tools,
-                roster_provider=_shop_task_roster),
+            compiler=_task_compiler,
             overrides=_directive_overrides,
             order_reader=_shop_orders.store.get)
         _set_personality_effect(_personality_effect)
@@ -1328,6 +1331,9 @@ async def on_startup():
             execution_queue=_ShopQueue(db, _shop_grant_port),
             grant_port=_shop_grant_port,
             context_provider=_shop_context,
+            # SHOP-PREPAY-CLARIFY-01: compile a task plan (and ask for a
+            # missing user parameter) before any draft/quote/invoice.
+            task_planner=_task_compiler,
             # SHOP-NATIVE-PANEL: real personal image-credit balance surface.
             image_credits_db=db,
         )

@@ -72,8 +72,8 @@ SHOP_PANEL_DRAFTS_DDL = (
 #: Stages that can still be confirmed/edited.  ``done``/``cancelled`` are
 #: terminal for the current checkout but stay in the table as evidence.
 ACTIVE_STAGES = frozenset({
-    "awaiting_description", "awaiting_image", "preview",
-    "intake_preview", "intake_error", "submitting",
+    "awaiting_description", "awaiting_image", "awaiting_clarification",
+    "preview", "intake_preview", "intake_error", "submitting",
 })
 RECOVERABLE_STAGES = ACTIVE_STAGES | {"expired"}
 TERMINAL_STAGES = frozenset({"done", "cancelled"})
@@ -394,7 +394,8 @@ class SQLitePanelDraftStore(SessionStore):
             f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} "
             "SET stage = 'expired', revision = revision + 1, updated_at = ? "
             "WHERE stage IN ('awaiting_description', 'awaiting_image', "
-            "'awaiting_duration', 'preview', 'intake_preview', "
+            "'awaiting_clarification', 'awaiting_duration', 'preview', "
+            "'intake_preview', "
             "'intake_error') "
             "AND superseded = 0 AND expires_at > 0 AND expires_at <= ?",
             (_epoch(moment), _epoch(moment)))

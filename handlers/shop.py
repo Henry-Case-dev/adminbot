@@ -35,6 +35,10 @@ from services.shop_service import (
     PurchaseResult,
     ShopPaymentService,
 )
+from services.shop_task_plan import (
+    PlanClarificationRequired,
+    TaskPlanUnavailable,
+)
 from services.stars_payments import PaymentConfigError
 
 logger = logging.getLogger(__name__)
@@ -169,6 +173,32 @@ async def shop_command(message: types.Message) -> None:
         return
     except NoInvoiceRequired:
         await _reply(message, "Для этого товара счёт не требуется.")
+        return
+    except PlanClarificationRequired as exc:
+        # SHOP-PREPAY-CLARIFY-01: the pre-payment planner needs a user-known
+        # parameter. Resume in the same durable panel card; nothing is
+        # charged and no order exists yet.
+        from handlers.shop_panel import open_task_clarification
+        data = target if isinstance(target, dict) else {}
+        text = ""
+        for key in ("text", "source_text", "description", "prompt"):
+            value = data.get(key)
+            if isinstance(value, str) and value.strip():
+                text = value.strip()
+                break
+        opened = await open_task_clarification(
+            message, text=text,
+            duration_seconds=(hours * 3600 if hours else 0),
+            question=exc.question)
+        if not opened:
+            await _reply(
+                message, exc.question or
+                "Уточните, пожалуйста, недостающую деталь поручения. "
+                "Звёзды не списаны.")
+        return
+    except TaskPlanUnavailable:
+        await _reply(message, "Не удалось собрать поручение по описанию. "
+                              "Звёзды не списаны; измените формулировку.")
         return
     except Exception as exc:      # noqa: BLE001 — no stack trace to chat
         logger.info("[shop] checkout rejected | product=%s | reason=%s",
