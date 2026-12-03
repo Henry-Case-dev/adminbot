@@ -1,10 +1,12 @@
 # Tool-only dependencies for the permanent Telegram E2E harness.
 # Do NOT add these to the product runtime requirements.txt.
-telethon>=1.36,<2
-# Required by Telethon for SOCKS5/SOCKS4 proxies (ADMINBOT_TELEGRAM_PROXY).
-python-socks[asyncio]>=2.4
+#
+# Telethon and its proxy helper are RETIRED: the canonical executor is the
+# durable Telegram Web runner (Playwright). Explicit legacy Telethon imports
+# fail with a typed TelethonUnavailable error; no login path exists.
+#
 # Optional read-only correlation helper for the PG worker_budget table.
 asyncpg>=0.29,<1
-# Browser transport (CDP attach / persistent authenticated Telegram Web
-# profile). Tool-only: never installed into the product venv.
+# Browser transport: durable authenticated Telegram Web profile. Tool-only:
+# never installed into the product venv.
 playwright>=1.40,<2

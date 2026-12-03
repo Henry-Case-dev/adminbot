@@ -74,3 +74,85 @@ class BrowserChatMismatch(SafetyError):
 
 class BrowserUiError(TelegramE2EError):
     """The expected Telegram Web control was absent (fail-closed, no guessing)."""
+
+
+class BrowserProfileMissing(BrowserAuthError):
+    """No durable browser profile exists yet; the one-time sign-in is not done.
+
+    This is deliberately distinct from :class:`BrowserNotSignedIn`: a fresh
+    empty context is not a logged-out account, and it is never evidence of a
+    server-side revocation.
+    """
+
+
+class BrowserNotSignedIn(BrowserAuthError):
+    """The durable profile exists but Telegram Web shows a login screen."""
+
+
+class BrowserTransportUnavailable(TelegramE2EError):
+    """Playwright/browser/navigation is unavailable; this is not a logout."""
+
+
+class BrowserIdentityMismatch(SafetyError):
+    """The signed-in Telegram Web account is not the canonical test account.
+
+    Only fixed reason codes and booleans are attached; the actual account id
+    and username are never copied into the error message.
+    """
+
+
+class BrowserIdentityUnverified(BrowserAuthError):
+    """The account identity could not be verified; sending is refused."""
+
+
+class ForbiddenAction(SafetyError):
+    """A scenario step would automate login/logout/device/security actions."""
+
+
+class ForbiddenNavigation(SafetyError):
+    """A navigation target is not the canonical Telegram Web chat."""
+
+
+class ProtocolError(TelegramE2EError):
+    """A gateway request is malformed or references an unknown operation.
+
+    The message is safe to return to the caller: it names the offending field,
+    never a credential or a path.
+    """
+
+
+class TransportRetired(TelegramE2EError):
+    """A retired transport/login capability was requested.
+
+    Telethon login is retired permanently in favour of the local Telegram Web
+    runner.  The error is typed so a future agent cannot mistake it for a
+    transient auth failure.
+    """
+
+
+class GatewayBusy(TelegramE2EError):
+    """An exclusive scenario is already owned by another caller.
+
+    ``details`` carries the holder label and remaining TTL, never the lock
+    token of the current owner.
+    """
+
+    def __init__(self, message: str, details: dict | None = None):
+        super().__init__(message)
+        self.details = dict(details or {})
+
+
+class NetworkUnavailable(TelegramE2EError):
+    """The Telegram transport could not be reached within the retry bound."""
+
+
+class GatewayUnavailable(TelegramE2EError):
+    """The local command could not reach the gateway process at all."""
+
+
+class EmbeddedTabUnavailable(TelegramE2EError):
+    """A UI-only operation needs the gateway browser, which is unavailable.
+
+    The OpenCode embedded tab is usable only by the top-level session; a
+    subagent must not pretend it can drive it.
+    """

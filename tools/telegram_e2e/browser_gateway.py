@@ -1,0 +1,1547 @@
+"""Standalone durable Telegram Web runner for the Telegram E2E harness.
+
+The runner is the owner-side replacement for the Telethon-first gateway.  It
+launches a **persistent** Chromium profile (never a temporary context), keeps
+it alive for the lifetime of the process, and exposes the *existing* gateway
+protocol over a loopback socket.  Agents keep using the same project CLI::
+
+    python -m tools.telegram_e2e.gateway_cli --mode local status
+
+The runner intentionally has no login automation: the owner signs in once in
+the visible Chromium window.  The process never reads login codes, never
+manages devices/sessions, never logs out and cannot navigate to account,
+security or device pages (see :mod:`tools.telegram_e2e.browser_guards`).
+
+Every mutating operation is refused unless the signed-in account identity
+matches the canonical test account (:mod:`tools.telegram_e2e.browser_identity`).
+Failure semantics are explicit: ``not_signed_in``, ``profile_missing`` and
+``transport_unavailable`` are distinct, and a network error is never reported
+as a logout.
+"""
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import logging
+import os
+import signal
+import sys
+import time
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Awaitable, Callable
+
+from config.test_environment import TEST_CHAT_ID, TEST_CHAT_TITLE
+from tools.telegram_e2e import browser_auth
+from tools.telegram_e2e.adminbot_checks import (
+    read_bot_outputs,
+    read_media_assets,
+)
+from tools.telegram_e2e.browser import (
+    MODE_PERSISTENT,
+    CONFIG_SUBDIR,
+    DEFAULT_RUNNER_LOCK,
+    DEFAULT_SCREENSHOT_DIR,
+    DEFAULT_UPLOADS_DIR,
+    E2E_HOME,
+    LOGS_SUBDIR,
+    STATE_SUBDIR,
+    TEMP_SUBDIR,
+    BrowserRunner,
+    BrowserSession,
+    BrowserTarget,
+    profile_persistence,
+    resolve_browser_profile_dir,
+)
+from tools.telegram_e2e.browser_auth import PageState, classify_auth
+from tools.telegram_e2e.browser_guards import (
+    BrowserFailure,
+    CHROMIUM_MISSING,
+    DOM_CHANGED,
+    NOT_SIGNED_IN,
+    PROFILE_MISSING,
+    SECURITY_NOTICE,
+    SERVER_REVOKED,
+    TRANSPORT_UNAVAILABLE,
+    UI_AUTOMATION_ERROR,
+    UNKNOWN_STATE,
+    WRONG_ACCOUNT,
+    assert_allowed_chat,
+    assert_scenario_allowed,
+    classify_auth_failure,
+    classify_transport_exception,
+    is_transport_exception,
+)
+from tools.telegram_e2e.browser_identity import (
+    IdentityVerdict,
+    WebIdentity,
+    compare_identity,
+    require_verified,
+)
+from tools.telegram_e2e.errors import (
+    BrowserIdentityMismatch,
+    BrowserIdentityUnverified,
+    BrowserNotSignedIn,
+    BrowserProfileMissing,
+    BrowserSessionRevoked,
+    BrowserTransportUnavailable,
+    BrowserUiError,
+    BrowserUnavailable,
+    ChecksUnavailable,
+    ForbiddenAction,
+    ForbiddenNavigation,
+    GatewayBusy,
+    ProtocolError,
+    SafetyError,
+    ScenarioError,
+    TransportRetired,
+    WaitTimeout,
+)
+from tools.telegram_e2e.gateway import ProcessLock, ScenarioLock
+from tools.telegram_e2e.gateway_client import GatewayClient
+from tools.telegram_e2e.protocol import (
+    ADMINBOT_ERROR,
+    ARTIFACTS_CLEANUP,
+    AUTH_STATUS,
+    BAD_REQUEST,
+    BUSY,
+    CLEANUP,
+    CLICK,
+    DELIVERY,
+    DIAGNOSE,
+    INTERNAL_ERROR,
+    LOGIN,
+    LOCK_ACQUIRE,
+    LOCK_RELEASE,
+    LOCK_STATUS,
+    MAX_LINE_BYTES,
+    MESSAGES,
+    MEMBER_STATE,
+    MUTATING_OPS,
+    NAVIGATE,
+    NETWORK_UNAVAILABLE,
+    NOT_AUTHORIZED,
+    PING,
+    PROTOCOL_VERSION,
+    REPLY,
+    SAFETY_ERROR,
+    SCENARIO,
+    SCREENSHOT,
+    SEND,
+    SESSION_REVOKED,
+    STATUS,
+    TIMEOUT,
+    TRANSPORT_RETIRED,
+    UI_AUTOMATION_ERROR as UI_AUTOMATION_CODE,
+    UPLOAD,
+    VOTE,
+    WAIT,
+    Request,
+    Response,
+    decode_request_line,
+    error_response,
+)
+from tools.telegram_e2e.runner import MessageRecord, run_scenario_spec
+
+logger = logging.getLogger("tools.telegram_e2e.browser_gateway")
+
+DEFAULT_TCP = ("127.0.0.1", 8799)
+DEFAULT_UPLOADS = DEFAULT_UPLOADS_DIR
+DEFAULT_SCREENSHOTS = DEFAULT_SCREENSHOT_DIR
+DEFAULT_LOCK_PATH = DEFAULT_RUNNER_LOCK
+MAX_UPLOAD_BYTES = 50 * 1024 * 1024
+LOOPBACK_HOSTS = frozenset({"127.0.0.1", "::1", "localhost"})
+
+# Canonical operation allowlist for the browser runner.  ``login`` and
+# ``navigate`` are retired: there is no generic navigation and no login flow.
+ALLOWED_OPS: frozenset[str] = frozenset({
+    STATUS, PING, AUTH_STATUS, DIAGNOSE,
+    SEND, REPLY, UPLOAD, CLICK, VOTE, MESSAGES, WAIT, DELIVERY,
+    MEMBER_STATE, SCREENSHOT, SCENARIO, CLEANUP,
+    LOCK_ACQUIRE, LOCK_RELEASE, LOCK_STATUS, ARTIFACTS_CLEANUP,
+})
+RETIRED_OPS: frozenset[str] = frozenset({LOGIN, NAVIGATE})
+
+
+# ---------------------------------------------------------------------------
+# Configuration
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class BrowserGatewayConfig:
+    profile_dir: Path
+    uploads_dir: Path
+    screenshots_dir: Path
+    lock_path: Path
+    socket_path: Path | None = None
+    tcp_host: str | None = None
+    tcp_port: int | None = None
+    headless: bool = False
+    handshake_timeout: float = 30.0
+    scenario_ttl: float = 300.0
+    log_level: str = "INFO"
+
+    @property
+    def endpoint(self) -> str:
+        if self.socket_path is not None:
+            return "unix-socket"
+        return f"tcp:{self.tcp_host}:{self.tcp_port}"
+
+
+def _parse_tcp(raw: str) -> tuple[str, int]:
+    text = str(raw).strip()
+    if ":" not in text:
+        raise ValueError("TCP endpoint must be host:port")
+    host, port_text = text.rsplit(":", 1)
+    host = host.strip("[]")
+    if host not in LOOPBACK_HOSTS:
+        raise ValueError("the runner may bind only to a loopback address")
+    try:
+        port = int(port_text)
+    except ValueError as exc:
+        raise ValueError("TCP port must be an integer") from exc
+    if not 0 <= port <= 65535:
+        raise ValueError("TCP port is out of range")
+    return host, port
+
+
+def resolve_config(args: argparse.Namespace) -> BrowserGatewayConfig:
+    profile = resolve_browser_profile_dir(
+        getattr(args, "profile", None)
+        or os.getenv("TELEGRAM_E2E_BROWSER_PROFILE")
+    )
+
+    socket_raw = (getattr(args, "socket", None) or "").strip()
+    tcp_raw = (getattr(args, "tcp", None) or "").strip()
+    if not tcp_raw:
+        tcp_raw = os.getenv("ADMINBOT_E2E_TCP", "").strip()
+    socket_path: Path | None = None
+    tcp_host: str | None = None
+    tcp_port: int | None = None
+    if socket_raw:
+        socket_path = Path(socket_raw).expanduser().resolve()
+    else:
+        if tcp_raw:
+            tcp_host, tcp_port = _parse_tcp(tcp_raw)
+        else:
+            tcp_host, tcp_port = DEFAULT_TCP
+
+    uploads = getattr(args, "uploads", None) or os.getenv(
+        "ADMINBOT_E2E_UPLOADS"
+    )
+    uploads_dir = (
+        Path(uploads).expanduser().resolve()
+        if uploads
+        else DEFAULT_UPLOADS
+    )
+    return BrowserGatewayConfig(
+        profile_dir=profile,
+        uploads_dir=uploads_dir,
+        screenshots_dir=DEFAULT_SCREENSHOTS,
+        lock_path=DEFAULT_LOCK_PATH,
+        socket_path=socket_path,
+        tcp_host=tcp_host,
+        tcp_port=tcp_port,
+        headless=bool(getattr(args, "headless", False)),
+        log_level=str(getattr(args, "log_level", "INFO") or "INFO").upper(),
+    )
+
+
+# ---------------------------------------------------------------------------
+# Runtime probe
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class RuntimeProbe:
+    state: str
+    reason: str
+    profile_persistence: str
+    identity: IdentityVerdict
+    failure: BrowserFailure | None
+    chat_title: str | None = None
+
+    @property
+    def authenticated(self) -> bool:
+        return self.failure is None and self.state == browser_auth.AUTHENTICATED
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "state": self.state,
+            "reason": self.reason,
+            "profile_persistence": self.profile_persistence,
+            "chat_title": self.chat_title,
+            "identity": self.identity.as_dict(),
+            "failure": self.failure.as_dict() if self.failure else None,
+        }
+
+
+def _empty_identity() -> IdentityVerdict:
+    return compare_identity(WebIdentity(None, None, "none"))
+
+
+def _transport_failure(
+    exc: BaseException, *, phase: str = "snapshot"
+) -> BrowserFailure:
+    return classify_transport_exception(
+        exc, phase=phase, playwright_available=_playwright_available()
+    )
+
+
+class BrowserRuntime:
+    """Owns the durable Playwright profile and executes browser primitives."""
+
+    def __init__(
+        self,
+        config: BrowserGatewayConfig,
+        *,
+        runner_factory: Callable[[], Awaitable[tuple[Any, Any]]] | None = None,
+        clock: Callable[[], float] = time.monotonic,
+    ):
+        self.config = config
+        self.chat_id = assert_allowed_chat(TEST_CHAT_ID)
+        self.profile_dir = resolve_browser_profile_dir(config.profile_dir)
+        self.clock = clock
+        self._factory = runner_factory or self._open_persistent
+        self._runner: BrowserRunner | None = None
+        self._session: BrowserSession | None = None
+        self._profile_was_persisted = False
+        self._started_at = clock()
+        self.last_failure: dict[str, Any] | None = None
+
+    # -- lifecycle ---------------------------------------------------------
+
+    async def start(self) -> None:
+        try:
+            await self._open()
+        except Exception as exc:  # noqa: BLE001 - reported, never swallowed
+            if not (
+                isinstance(exc, (BrowserUnavailable, BrowserTransportUnavailable))
+                or is_transport_exception(exc)
+            ):
+                raise
+            self.last_failure = _transport_failure(exc, phase="launch").as_dict()
+            logger.warning(
+                "browser could not be opened (%s); the runner stays up and "
+                "reports transport_unavailable",
+                type(exc).__name__,
+            )
+
+    async def _open(self) -> None:
+        # Captured before the launch: launching writes browser files, so a
+        # post-launch read could never distinguish a fresh context.
+        self._profile_was_persisted = (
+            profile_persistence(self.profile_dir)
+            == browser_auth.PERSISTED_PROFILE
+        )
+        runner, session = await self._factory()
+        self._runner = runner
+        self._session = session
+        self.last_failure = None
+
+    async def _open_persistent(self) -> tuple[BrowserRunner, BrowserSession]:
+        """Launch the durable profile and open the canonical chat URL.
+
+        Authentication is not required here: if the profile is not signed in,
+        Telegram Web shows its normal login screen and the owner signs in
+        manually in this visible window.  The runner never clicks a login/QR
+        control and never reads a code.
+        """
+        target = BrowserTarget(
+            mode=MODE_PERSISTENT, profile_dir=self.profile_dir
+        )
+        session = BrowserSession(
+            target, headless=self.config.headless
+        )
+        try:
+            adapter = await session.open()
+            runner = BrowserRunner(
+                adapter,
+                TEST_CHAT_ID,
+                screenshot_dir=self.config.screenshots_dir,
+                recheck_chat=True,
+            )
+            await adapter.open_chat(TEST_CHAT_ID)
+        except BaseException:
+            await session.close()
+            raise
+        return runner, session
+
+    async def ensure_session(self) -> None:
+        if (
+            self._runner is not None
+            and self._session is not None
+            and self._session.is_alive()
+        ):
+            return
+        await self.close()
+        await self._open()
+
+    async def close(self) -> None:
+        session = self._session
+        self._session = None
+        self._runner = None
+        if session is not None:
+            try:
+                await session.close()
+            except Exception:
+                pass
+
+    # -- state -------------------------------------------------------------
+
+    async def probe(self) -> RuntimeProbe:
+        phase = "launch" if self._runner is None else "snapshot"
+        try:
+            await self.ensure_session()
+            assert self._runner is not None
+            state = await self._runner.page.snapshot()
+        except (BrowserUnavailable, BrowserTransportUnavailable) as exc:
+            recovered = await self._recover_once(phase)
+            if recovered is not None:
+                state = recovered
+            else:
+                failure = _transport_failure(exc, phase=phase)
+                self.last_failure = failure.as_dict()
+                logger.warning(
+                    "browser transport is unavailable (%s/%s); not a logout",
+                    failure.reason,
+                    type(exc).__name__,
+                )
+                return self._probe_failure(failure)
+        except Exception as exc:
+            if not is_transport_exception(exc):
+                raise
+            recovered = await self._recover_once(phase)
+            if recovered is not None:
+                state = recovered
+            else:
+                failure = _transport_failure(exc, phase=phase)
+                self.last_failure = failure.as_dict()
+                logger.warning(
+                    "browser transport error (%s/%s); not a logout",
+                    failure.reason,
+                    type(exc).__name__,
+                )
+                return self._probe_failure(failure)
+
+        report = classify_auth(state)
+        identity = await self._runner.read_identity()  # type: ignore[union-attr]
+        verdict = compare_identity(identity)
+        failure = classify_auth_failure(
+            report, profile_was_persisted=self._profile_was_persisted
+        )
+        if failure is not None and failure.reason == UNKNOWN_STATE:
+            failure = BrowserFailure(
+                reason=DOM_CHANGED,
+                detail=report.reason,
+                state=report.state,
+                profile_persistence=report.profile_persistence,
+                next_action=browser_auth.NEXT_INSPECT,
+            )
+        self.last_failure = failure.as_dict() if failure else None
+        return RuntimeProbe(
+            state=report.state,
+            reason=report.reason,
+            profile_persistence=report.profile_persistence,
+            identity=verdict,
+            failure=failure,
+            chat_title=state.chat_title,
+        )
+
+    def _probe_failure(self, failure: BrowserFailure) -> RuntimeProbe:
+        return RuntimeProbe(
+            state=TRANSPORT_UNAVAILABLE,
+            reason=failure.reason,
+            profile_persistence="unknown",
+            identity=_empty_identity(),
+            failure=failure,
+        )
+
+    async def _recover_once(self, phase: str) -> PageState | None:
+        """Reopen a closed/crashed page/profile once before declaring failure."""
+        try:
+            await self.close()
+            await self._open()
+            assert self._runner is not None
+            return await self._runner.page.snapshot()
+        except Exception as exc:
+            if not (
+                isinstance(exc, (BrowserUnavailable, BrowserTransportUnavailable))
+                or is_transport_exception(exc)
+            ):
+                raise
+            return None
+
+    def _raise_probe_failure(self, probe: RuntimeProbe) -> None:
+        failure = probe.failure
+        if failure is None:
+            return
+        if failure.reason == PROFILE_MISSING:
+            raise BrowserProfileMissing(
+                "no durable browser profile sign-in yet; run the visible "
+                "runner once and sign in manually"
+            )
+        if failure.reason == NOT_SIGNED_IN:
+            if failure.detail == SERVER_REVOKED:
+                raise BrowserSessionRevoked(
+                    "Telegram Web reported an explicit revoked/unregistered "
+                    "session; sign in again manually in the visible window"
+                )
+            raise BrowserNotSignedIn(
+                "the durable profile exists but Telegram Web shows a login "
+                "screen; sign in manually in the visible window"
+            )
+        if failure.reason == TRANSPORT_UNAVAILABLE:
+            raise BrowserTransportUnavailable(
+                "the browser transport is unavailable; this is not a logout "
+                "and no profile/session was changed"
+            )
+        if failure.reason == SECURITY_NOTICE:
+            raise BrowserUiError(
+                "Telegram Web shows a security notice, which is not a logout; "
+                "dismiss it and verify the composer"
+            )
+        if failure.reason == DOM_CHANGED:
+            raise BrowserUiError(
+                "Telegram Web DOM is not recognizable; the account/profile was "
+                "not reset"
+            )
+        if failure.reason in {
+            CHROMIUM_MISSING,
+            "page_closed",
+            "web_loading",
+            "transient_network",
+            "profile_corrupted",
+        }:
+            raise BrowserTransportUnavailable(
+                "the browser transport is temporarily unavailable; this is "
+                "not a logout and the profile is never cleared automatically"
+            )
+        raise BrowserUiError("Telegram Web is not recognizable as a chat")
+
+    async def _ensure_ready(
+        self, *, require_identity: bool
+    ) -> tuple[BrowserRunner, RuntimeProbe]:
+        probe = await self.probe()
+        if probe.failure is not None:
+            self._raise_probe_failure(probe)
+        if require_identity:
+            require_verified(probe.identity)
+        runner = self._runner
+        assert runner is not None
+        await self._ensure_chat(probe)
+        return runner, probe
+
+    async def _ensure_chat(self, probe: RuntimeProbe) -> None:
+        title = (probe.chat_title or "").strip().splitlines()
+        if title and title[0].strip() == TEST_CHAT_TITLE:
+            return
+        # A wrong/absent header means the durable window moved.  Only the
+        # canonical chat may be opened; the adapter enforces the URL guard.
+        runner = self._runner
+        if runner is None:
+            raise BrowserUnavailable("browser transport is not opened")
+        await runner.open()
+
+    # -- reporting ---------------------------------------------------------
+
+    def _cached_state(self) -> tuple[str, str, str]:
+        runner = self._runner
+        report = runner.authentication if runner is not None else None
+        if report is None:
+            return "not_checked", "", "unknown"
+        return report.state, report.reason, report.profile_persistence
+
+    async def status(self) -> dict[str, Any]:
+        probe: RuntimeProbe | None = None
+        try:
+            probe = await self.probe()
+        except Exception:
+            probe = None
+        if probe is not None:
+            state = probe.state
+            reason = probe.reason
+            persistence = probe.profile_persistence
+            identity = probe.identity
+            last_failure = (
+                probe.failure.as_dict() if probe.failure else None
+            )
+        else:
+            state, reason, persistence = self._cached_state()
+            identity = _empty_identity()
+            last_failure = self.last_failure
+        return {
+            "runner": {
+                "pid": os.getpid(),
+                "protocol": PROTOCOL_VERSION,
+                "transport": "browser",
+                "uptime_s": round(self.clock() - self._started_at, 1),
+            },
+            "browser": {
+                "state": state,
+                "reason": reason,
+                "profile_persistence": persistence,
+                "profile_present": self.profile_dir.exists(),
+                "playwright_available": _playwright_available(),
+                "identity": identity.as_dict(),
+                "last_failure": last_failure,
+            },
+            "canonical_chat": {"id": self.chat_id, "title": TEST_CHAT_TITLE},
+        }
+
+    async def auth_status(self) -> dict[str, Any]:
+        probe = await self.probe()
+        page_authenticated = probe.authenticated
+        return {
+            "authorized": bool(page_authenticated and probe.identity.verified),
+            "page_authenticated": page_authenticated,
+            "state": probe.state,
+            "reason": probe.reason,
+            "transport": "browser",
+            "profile_persistence": probe.profile_persistence,
+            "profile_present": self.profile_dir.exists(),
+            "identity": probe.identity.as_dict(),
+            "failure": probe.failure.as_dict() if probe.failure else None,
+            "next_action": (
+                probe.failure.next_action
+                if probe.failure
+                else browser_auth.NEXT_READY
+            ),
+        }
+
+    async def probe_report(self) -> dict[str, Any]:
+        probe = await self.probe()
+        payload = probe.as_dict()
+        payload["profile_present"] = self.profile_dir.exists()
+        payload["playwright_available"] = _playwright_available()
+        return payload
+
+    # -- operation dispatch ------------------------------------------------
+
+    async def execute(self, op: str, args: dict[str, Any]) -> Any:
+        if op not in ALLOWED_OPS:
+            if op in RETIRED_OPS:
+                raise TransportRetired(
+                    f"operation {op!r} is retired; the runner has no login flow "
+                    "and no generic navigation"
+                )
+            raise ProtocolError(f"op {op!r} is not allowed")
+        if op in {PING, STATUS}:
+            return {"pong": True} if op == PING else await self.status()
+        if op == AUTH_STATUS:
+            return await self.auth_status()
+        if op == DIAGNOSE:
+            return await self._diagnose()
+        if op == MESSAGES:
+            return await self._messages(args)
+        if op == WAIT:
+            return await self._wait(args)
+        if op == DELIVERY:
+            return await self._delivery(args)
+        if op == MEMBER_STATE:
+            raise BrowserUiError(
+                "member permissions are not available through Telegram Web"
+            )
+        if op == SEND:
+            return await self._send(args, reply=False)
+        if op == REPLY:
+            return await self._send(args, reply=True)
+        if op == UPLOAD:
+            return self._upload(args)
+        if op == CLICK:
+            return await self._click(args)
+        if op == VOTE:
+            return await self._vote(args)
+        if op == SCENARIO:
+            return await self._scenario(args)
+        if op == CLEANUP:
+            return await self._cleanup(args)
+        if op == SCREENSHOT:
+            return await self._screenshot(args)
+        raise ProtocolError(f"op {op!r} is not implemented by the browser runner")
+
+    async def _diagnose(self) -> dict[str, Any]:
+        probe = await self.probe()
+        payload = probe.as_dict()
+        payload.update({
+            "transport": "browser",
+            "profile_present": self.profile_dir.exists(),
+            "playwright_available": _playwright_available(),
+            "note": (
+                "The browser runner never resets, clears or deletes the durable "
+                "profile; a login screen is not proof of server-side "
+                "revocation, and a network error is never a logout."
+            ),
+        })
+        return payload
+
+    async def _messages(self, args: dict[str, Any]) -> Any:
+        runner, _ = await self._ensure_ready(require_identity=False)
+        records = await runner.get_messages(
+            limit=args.get("limit"),
+            ids=args.get("ids"),
+            search=args.get("search"),
+        )
+        return self._records(records)
+
+    async def _wait(self, args: dict[str, Any]) -> Any:
+        runner, _ = await self._ensure_ready(require_identity=False)
+        record = await runner.wait_for_message(
+            query=args.get("query"),
+            timeout=args["timeout"],
+            limit=args["limit"],
+            since_id=args.get("since_id"),
+            from_self=args.get("from_self"),
+        )
+        return record.as_dict()
+
+    async def _send(self, args: dict[str, Any], *, reply: bool) -> Any:
+        runner, _ = await self._ensure_ready(require_identity=True)
+        kind = args["kind"]
+        if kind not in {"text", "photo", "album"}:
+            raise BrowserUiError(
+                f"the browser runner does not send {kind}; use text, photo or "
+                "album"
+            )
+        if args.get("parse_mode") is not None:
+            raise BrowserUiError("parse_mode is not supported by Telegram Web")
+        if args.get("link_preview") is not None:
+            raise BrowserUiError("link_preview is not supported by Telegram Web")
+        caption = args.get("caption")
+        message_id = args.get("message_id") if reply else args.get("reply_to")
+        if reply and kind == "album":
+            raise ProtocolError("replies do not support albums")
+
+        uploads: list[str] = []
+        if kind == "album":
+            try:
+                paths = [
+                    self._resolve_upload(path) for path in args["paths"]
+                ]
+                uploads.extend(paths)
+                result = await runner.send_album(
+                    paths, caption=caption, reply_to=message_id
+                )
+            finally:
+                for path in uploads:
+                    self._drop_upload(path)
+            return self._records(result)
+        if kind == "photo":
+            path = self._resolve_upload(args["path"])
+            uploads.append(path)
+            try:
+                if reply:
+                    result = await runner.reply_to(
+                        message_id, photo=path, caption=caption
+                    )
+                else:
+                    result = await runner.send_photo(
+                        path, caption=caption, reply_to=message_id
+                    )
+            finally:
+                for upload in uploads:
+                    self._drop_upload(upload)
+            return self._record(result)
+        if reply:
+            return self._record(
+                await runner.reply_to(message_id, text=args["text"])
+            )
+        return self._record(
+            await runner.send_text(args["text"], reply_to=message_id)
+        )
+
+    def _upload(self, args: dict[str, Any]) -> dict[str, Any]:
+        path = self._resolve_upload(args["path"])
+        try:
+            size = Path(path).stat().st_size
+        except OSError as exc:
+            raise ProtocolError("staged upload is not readable") from exc
+        return {"path": path, "size": size, "staged": True}
+
+    async def _click(self, args: dict[str, Any]) -> Any:
+        runner, _ = await self._ensure_ready(require_identity=True)
+        return await runner.click_inline_button(
+            args["message_id"],
+            args["button_index"],
+            button_text=args.get("button_text"),
+        )
+
+    async def _vote(self, args: dict[str, Any]) -> Any:
+        runner, _ = await self._ensure_ready(require_identity=True)
+        return await runner.vote_poll(args["message_id"], args["options"])
+
+    async def _scenario(self, args: dict[str, Any]) -> Any:
+        spec = args["spec"]
+        # Guard before auth so a forbidden capability is a typed safety error,
+        # not a generic not_signed_in/diagnostic failure.
+        assert_scenario_allowed(spec)
+        runner, _ = await self._ensure_ready(require_identity=True)
+        try:
+            result = (await run_scenario_spec(runner, spec)).as_dict()
+        finally:
+            returned = await self._return_to_chat(runner)
+        result["returned_to_chat"] = returned
+        if not returned:
+            result["ok"] = False
+            result["return_error"] = "could not return to the allowed test chat"
+        return result
+
+    async def _return_to_chat(self, runner: BrowserRunner) -> bool:
+        try:
+            state = await runner.page.snapshot()
+            title = (state.chat_title or "").strip().splitlines()
+            if title and title[0].strip() == TEST_CHAT_TITLE:
+                return True
+        except Exception:
+            pass
+        try:
+            await runner.open()
+            return True
+        except Exception:
+            return False
+
+    async def _cleanup(self, args: dict[str, Any]) -> Any:
+        runner, _ = await self._ensure_ready(require_identity=True)
+        if "ids" in args:
+            deleted = await runner.delete_own_messages(args["ids"])
+        else:
+            deleted = await runner.delete_last_own(args["last"])
+        return {"deleted": list(deleted)}
+
+    async def _screenshot(self, args: dict[str, Any]) -> Any:
+        runner, _ = await self._ensure_ready(require_identity=False)
+        path = await runner.capture_failure_screenshot(args["label"])
+        if not path:
+            raise BrowserUiError("screenshot could not be written")
+        return {
+            "path": path,
+            "chat_title": runner.chat_title,
+            "transport": "browser",
+            "authenticated": True,
+        }
+
+    async def _delivery(self, args: dict[str, Any]) -> dict[str, Any]:
+        def read() -> dict[str, Any]:
+            return {
+                "chat_id": self.chat_id,
+                "bot_outputs": self._bot_outputs(args),
+                "media_assets": self._media_assets(args),
+            }
+
+        return await asyncio.to_thread(read)
+
+    @staticmethod
+    def _bot_outputs(args: dict[str, Any]) -> list[dict[str, Any]]:
+        return read_bot_outputs(
+            db_path=os.getenv("ADMINBOT_E2E_DB_PATH") or None,
+            chat_id=TEST_CHAT_ID,
+            tg_message_id=args.get("message_id"),
+            correlation_id=args.get("correlation_id"),
+            limit=args["limit"],
+        )
+
+    @staticmethod
+    def _media_assets(args: dict[str, Any]) -> list[dict[str, Any]]:
+        return read_media_assets(
+            db_path=os.getenv("ADMINBOT_E2E_DB_PATH") or None,
+            chat_id=TEST_CHAT_ID,
+            tg_message_id=args.get("message_id"),
+            limit=args["limit"],
+        )
+
+    # -- helpers -----------------------------------------------------------
+
+    @staticmethod
+    def _record(value: Any) -> Any:
+        if isinstance(value, MessageRecord):
+            return value.as_dict()
+        return value
+
+    @classmethod
+    def _records(cls, values: Any) -> Any:
+        if isinstance(values, (list, tuple)):
+            return [cls._record(value) for value in values]
+        return cls._record(values)
+
+    def _resolve_upload(self, raw: str) -> str:
+        path = Path(raw).expanduser()
+        try:
+            resolved = path.resolve()
+        except OSError as exc:
+            raise ProtocolError("upload path is not usable") from exc
+        uploads = self.config.uploads_dir.resolve()
+        if not _is_relative_to(resolved, uploads):
+            raise SafetyError(
+                "media must be staged under the runner uploads directory"
+            )
+        if not resolved.is_file():
+            raise ProtocolError("staged upload does not exist")
+        try:
+            size = resolved.stat().st_size
+        except OSError as exc:
+            raise ProtocolError("staged upload is not readable") from exc
+        if size > MAX_UPLOAD_BYTES:
+            raise ProtocolError("staged upload is too large")
+        return str(resolved)
+
+    def _drop_upload(self, raw: str) -> None:
+        try:
+            path = Path(raw).resolve()
+        except OSError:
+            return
+        if not _is_relative_to(path, self.config.uploads_dir.resolve()):
+            return
+        try:
+            if path.is_file() and not path.is_symlink():
+                path.unlink()
+        except OSError:
+            pass
+
+    def prune_artifacts(self, older_than_hours: int) -> dict[str, Any]:
+        cutoff = time.time() - max(1, int(older_than_hours)) * 3600
+        removed_files = 0
+        removed_bytes = 0
+        for directory in (self.config.uploads_dir, self.config.screenshots_dir):
+            if not directory.is_dir():
+                continue
+            for entry in directory.iterdir():
+                try:
+                    if entry.is_symlink() or not entry.is_file():
+                        continue
+                    stat = entry.stat()
+                except OSError:
+                    continue
+                if stat.st_mtime >= cutoff:
+                    continue
+                try:
+                    entry.unlink()
+                except OSError:
+                    continue
+                removed_files += 1
+                removed_bytes += int(stat.st_size)
+        return {
+            "removed_files": removed_files,
+            "removed_bytes": removed_bytes,
+            "older_than_hours": older_than_hours,
+        }
+
+
+def _playwright_available() -> bool:
+    try:
+        import importlib.util
+
+        return importlib.util.find_spec("playwright") is not None
+    except Exception:
+        return False
+
+
+def _is_relative_to(path: Path, root: Path) -> bool:
+    try:
+        path.relative_to(root)
+        return True
+    except ValueError:
+        return False
+
+
+# ---------------------------------------------------------------------------
+# Error mapping
+# ---------------------------------------------------------------------------
+
+
+def _safety_details(reason: str) -> dict[str, Any]:
+    return {"reason": reason}
+
+
+def map_error(exc: BaseException, op: str | None = None) -> tuple[
+    str, str, bool, dict[str, Any] | None
+]:
+    """Map an exception to the existing protocol failure taxonomy.
+
+    The protocol codes are unchanged (the CLI keeps its exit codes); the
+    browser-specific ``not_signed_in``/``profile_missing``/
+    ``transport_unavailable``/identity reasons are carried in ``details``.
+    """
+    if isinstance(exc, TransportRetired):
+        return (
+            TRANSPORT_RETIRED,
+            str(exc),
+            False,
+            {"reason": "telethon_retired", "use": "browser_runner"},
+        )
+    if isinstance(exc, ForbiddenAction):
+        return SAFETY_ERROR, str(exc), False, _safety_details("forbidden_action")
+    if isinstance(exc, ForbiddenNavigation):
+        return (
+            SAFETY_ERROR,
+            str(exc),
+            False,
+            _safety_details("forbidden_navigation"),
+        )
+    if isinstance(exc, BrowserIdentityMismatch):
+        return (
+            SAFETY_ERROR,
+            str(exc),
+            False,
+            _safety_details(WRONG_ACCOUNT),
+        )
+    if isinstance(exc, BrowserIdentityUnverified):
+        return (
+            NOT_AUTHORIZED,
+            str(exc),
+            False,
+            _safety_details("identity_unverified"),
+        )
+    if isinstance(exc, BrowserProfileMissing):
+        return (
+            NOT_AUTHORIZED,
+            str(exc),
+            False,
+            _safety_details(PROFILE_MISSING),
+        )
+    if isinstance(exc, BrowserNotSignedIn):
+        return (
+            NOT_AUTHORIZED,
+            str(exc),
+            False,
+            _safety_details(NOT_SIGNED_IN),
+        )
+    if isinstance(exc, BrowserSessionRevoked):
+        return (
+            SESSION_REVOKED,
+            str(exc),
+            False,
+            _safety_details(SERVER_REVOKED),
+        )
+    if isinstance(exc, SafetyError):
+        return SAFETY_ERROR, str(exc), False, None
+    if isinstance(exc, ProtocolError):
+        return BAD_REQUEST, str(exc), False, None
+    if isinstance(exc, GatewayBusy):
+        return BUSY, str(exc), True, getattr(exc, "details", None)
+    if isinstance(exc, BrowserTransportUnavailable):
+        return (
+            NETWORK_UNAVAILABLE,
+            "the browser transport is unavailable; this is not a logout",
+            True,
+            _safety_details(TRANSPORT_UNAVAILABLE),
+        )
+    if isinstance(exc, BrowserUnavailable):
+        return (
+            NETWORK_UNAVAILABLE,
+            "the browser could not be opened; this is not a logout",
+            True,
+            _safety_details(TRANSPORT_UNAVAILABLE),
+        )
+    if isinstance(exc, (asyncio.TimeoutError, TimeoutError)):
+        failure = classify_transport_exception(
+            exc, phase="snapshot", playwright_available=_playwright_available()
+        )
+        return (
+            NETWORK_UNAVAILABLE,
+            "the browser did not respond in time; this is not a logout",
+            True,
+            {"reason": failure.reason, "detail": failure.detail},
+        )
+    if isinstance(exc, BrowserUiError):
+        return (
+            UI_AUTOMATION_CODE,
+            str(exc),
+            False,
+            _safety_details(UI_AUTOMATION_ERROR),
+        )
+    if isinstance(exc, WaitTimeout):
+        return TIMEOUT, str(exc), True, None
+    if isinstance(exc, ScenarioError):
+        return BAD_REQUEST, str(exc), False, None
+    if isinstance(exc, ChecksUnavailable):
+        return ADMINBOT_ERROR, str(exc), False, None
+    if isinstance(exc, ValueError):
+        return BAD_REQUEST, str(exc), False, None
+    if is_transport_exception(exc):
+        failure = classify_transport_exception(
+            exc, phase="snapshot", playwright_available=_playwright_available()
+        )
+        return (
+            NETWORK_UNAVAILABLE,
+            "browser transport error; this is not a logout",
+            True,
+            {"reason": failure.reason, "detail": failure.detail},
+        )
+    return INTERNAL_ERROR, "internal browser runner error", False, None
+
+
+# ---------------------------------------------------------------------------
+# Service
+# ---------------------------------------------------------------------------
+
+
+class BrowserGatewayService:
+    """Serialized protocol dispatcher around one durable browser runtime."""
+
+    def __init__(
+        self,
+        config: BrowserGatewayConfig,
+        runtime: BrowserRuntime,
+        *,
+        clock: Callable[[], float] = time.monotonic,
+        sleep: Callable[[float], Awaitable[Any]] = asyncio.sleep,
+    ):
+        self.config = config
+        self.runtime = runtime
+        self.chat_id = assert_allowed_chat(TEST_CHAT_ID)
+        self.clock = clock
+        self.sleep = sleep
+        self._op_lock = asyncio.Lock()
+        self._scenario = ScenarioLock(clock=clock)
+        self._started_at = clock()
+        self._active_ops = 0
+        self._last_error: str | None = None
+
+    async def dispatch_line(self, line: bytes | str) -> Response:
+        try:
+            request = decode_request_line(line)
+        except ProtocolError as exc:
+            return error_response(None, None, BAD_REQUEST, str(exc))
+        return await self.dispatch_async(request)
+
+    async def dispatch_async(self, request: Request) -> Response:
+        started = time.perf_counter()
+        try:
+            result = await self._dispatch_async(request)
+        except Exception as exc:  # noqa: BLE001 - classified below
+            code, message, retryable, details = map_error(exc, request.op)
+            self._last_error = code
+            logger.warning(
+                "op failed op=%s request_id=%s code=%s error=%s",
+                request.op,
+                request.request_id,
+                code,
+                type(exc).__name__,
+            )
+            return error_response(
+                request.op,
+                request.request_id,
+                code,
+                message,
+                retryable=retryable,
+                details=details,
+                duration_ms=int((time.perf_counter() - started) * 1000),
+            )
+        return Response(
+            ok=True,
+            op=request.op,
+            request_id=request.request_id,
+            result=result,
+            duration_ms=int((time.perf_counter() - started) * 1000),
+        )
+
+    async def _dispatch_async(self, request: Request) -> Any:
+        op = request.op
+        if op in MUTATING_OPS:
+            assert_allowed_chat(self.chat_id)
+            await self._wait_for_scenario_slot(request)
+        elif op == LOCK_ACQUIRE:
+            await self._wait_for_lock_free(request)
+
+        async with self._op_lock:
+            self._active_ops += 1
+            ephemeral: str | None = None
+            try:
+                if op in MUTATING_OPS:
+                    ephemeral = self._enter_scenario(request)
+                return await self._dispatch_op(request)
+            finally:
+                if ephemeral is not None:
+                    self._scenario.release(ephemeral)
+                self._active_ops -= 1
+
+    async def _dispatch_op(self, request: Request) -> Any:
+        op = request.op
+        args = request.args
+        if op in {LOCK_STATUS}:
+            return self._scenario.status()
+        if op == LOCK_ACQUIRE:
+            return self._lock_acquire(args, request)
+        if op == LOCK_RELEASE:
+            return self._lock_release(args)
+        if op == ARTIFACTS_CLEANUP:
+            return await asyncio.to_thread(
+                self.runtime.prune_artifacts, args["older_than_hours"]
+            )
+        return await self.runtime.execute(op, args)
+
+    # -- scenario gate (same semantics as the gateway) ---------------------
+
+    async def _wait_for_scenario_slot(self, request: Request) -> None:
+        deadline = self.clock() + request.wait_seconds
+        while True:
+            self._scenario.expire()
+            if self._scenario.owns(request.scenario_token):
+                return
+            if not self._scenario.held:
+                return
+            if self.clock() >= deadline:
+                raise GatewayBusy(
+                    "the canonical chat is owned by another scenario",
+                    self._scenario.status(),
+                )
+            remaining = max(0.0, deadline - self.clock())
+            await self.sleep(min(0.1, remaining))
+
+    async def _wait_for_lock_free(self, request: Request) -> None:
+        deadline = self.clock() + request.wait_seconds
+        while True:
+            self._scenario.expire()
+            if not self._scenario.held:
+                return
+            if self.clock() >= deadline:
+                raise GatewayBusy(
+                    "a scenario lock is already held", self._scenario.status()
+                )
+            remaining = max(0.0, deadline - self.clock())
+            await self.sleep(min(0.1, remaining))
+
+    def _enter_scenario(self, request: Request) -> str | None:
+        self._scenario.expire()
+        if self._scenario.held and not self._scenario.owns(
+            request.scenario_token
+        ):
+            raise GatewayBusy(
+                "the canonical chat is owned by another scenario",
+                self._scenario.status(),
+            )
+        if request.op == SCENARIO and not self._scenario.held:
+            owner = request.owner or f"scenario:{request.request_id}"
+            return self._scenario.acquire(owner, self.config.scenario_ttl)
+        return None
+
+    def _lock_acquire(
+        self, args: dict[str, Any], request: Request
+    ) -> dict[str, Any]:
+        owner = args.get("owner") or request.owner or "anonymous"
+        token = self._scenario.acquire(owner, args["ttl"])
+        return {"token": token, "owner": owner, "expires_in": args["ttl"]}
+
+    def _lock_release(self, args: dict[str, Any]) -> dict[str, Any]:
+        if not self._scenario.release(args["token"]):
+            raise ProtocolError("unknown or expired scenario lock token")
+        return {"released": True}
+
+
+# ---------------------------------------------------------------------------
+# Server
+# ---------------------------------------------------------------------------
+
+
+async def _handle_client(
+    service: BrowserGatewayService,
+    config: BrowserGatewayConfig,
+    reader: asyncio.StreamReader,
+    writer: asyncio.StreamWriter,
+) -> None:
+    try:
+        try:
+            line = await asyncio.wait_for(
+                reader.readline(), config.handshake_timeout
+            )
+        except (asyncio.TimeoutError, ConnectionError, ValueError):
+            return
+        if not line:
+            return
+        if len(line) > MAX_LINE_BYTES:
+            response = error_response(
+                None, None, BAD_REQUEST, "request line is too large"
+            )
+        else:
+            response = await service.dispatch_line(line)
+        writer.write(response.encode())
+        await writer.drain()
+        logger.info(
+            "request op=%s ok=%s duration_ms=%s",
+            response.op,
+            response.ok,
+            response.duration_ms,
+        )
+    except Exception:
+        logger.exception("connection handler failed")
+    finally:
+        try:
+            writer.close()
+            await writer.wait_closed()
+        except Exception:
+            pass
+
+
+def _install_signal_handlers(stop: asyncio.Event) -> None:
+    loop = asyncio.get_running_loop()
+    for name in ("SIGTERM", "SIGINT"):
+        sig = getattr(signal, name, None)
+        if sig is None:
+            continue
+        try:
+            loop.add_signal_handler(sig, stop.set)
+        except (NotImplementedError, RuntimeError):
+            pass
+
+
+async def serve(config: BrowserGatewayConfig) -> int:
+    logging.basicConfig(
+        level=getattr(logging, config.log_level, logging.INFO),
+        stream=sys.stderr,
+        format="%(asctime)s %(levelname)s %(name)s %(message)s",
+    )
+    lock = ProcessLock(config.lock_path)
+    if not lock.acquire():
+        logger.error(
+            "another browser runner already owns %s", config.lock_path
+        )
+        return 1
+
+    for directory in (
+        E2E_HOME / CONFIG_SUBDIR,
+        E2E_HOME / LOGS_SUBDIR,
+        E2E_HOME / TEMP_SUBDIR,
+        E2E_HOME / STATE_SUBDIR,
+        config.uploads_dir,
+        config.screenshots_dir,
+    ):
+        try:
+            directory.mkdir(parents=True, exist_ok=True)
+        except OSError:
+            pass
+
+    runtime = BrowserRuntime(config)
+    try:
+        await runtime.start()
+    except Exception as exc:  # noqa: BLE001 - fail closed with a typed reason
+        logger.error("browser runtime could not start (%s)", type(exc).__name__)
+        lock.release()
+        return 1
+
+    service = BrowserGatewayService(config, runtime)
+    server: asyncio.AbstractServer | None = None
+    try:
+        if config.socket_path is not None:
+            if not hasattr(asyncio, "start_unix_server"):
+                logger.error("Unix sockets are not supported on this platform")
+                return 1
+            config.socket_path.parent.mkdir(parents=True, exist_ok=True)
+            try:
+                if config.socket_path.exists() or config.socket_path.is_symlink():
+                    config.socket_path.unlink()
+            except OSError:
+                pass
+            server = await asyncio.start_unix_server(
+                lambda r, w: _handle_client(service, config, r, w),
+                path=str(config.socket_path),
+                limit=MAX_LINE_BYTES,
+            )
+            if os.name == "posix":
+                try:
+                    os.chmod(config.socket_path, 0o660)
+                except OSError:
+                    pass
+        else:
+            server = await asyncio.start_server(
+                lambda r, w: _handle_client(service, config, r, w),
+                host=config.tcp_host,
+                port=config.tcp_port,
+                limit=MAX_LINE_BYTES,
+            )
+        endpoint = config.endpoint
+        hint_endpoint = f"{config.tcp_host}:{config.tcp_port}"
+        if config.tcp_port == 0 and server.sockets:
+            port = server.sockets[0].getsockname()[1]
+            endpoint = f"tcp:{config.tcp_host}:{port}"
+            hint_endpoint = f"{config.tcp_host}:{port}"
+        identity_payload: dict[str, Any] | None = None
+        if runtime._runner is not None:
+            try:
+                identity_payload = (await runtime.probe()).identity.as_dict()
+            except Exception:
+                identity_payload = None
+        startup = {
+            "ok": True,
+            "runner": "browser",
+            "endpoint": endpoint,
+            "profile_persistence": (
+                "persisted" if runtime._profile_was_persisted else "fresh"
+            ),
+            "state": runtime._cached_state()[0],
+            "identity": identity_payload,
+            "hint": (
+                "Owner: sign in manually once in the visible Chromium window. "
+                "Agents: set ADMINBOT_E2E_MODE=local and "
+                f"ADMINBOT_E2E_TCP={hint_endpoint} "
+                "then use `python -m tools.telegram_e2e.gateway_cli ...`."
+            ),
+        }
+        print(json.dumps(startup, ensure_ascii=False), flush=True)
+        logger.info(
+            "browser runner listening endpoint=%s pid=%s",
+            endpoint,
+            os.getpid(),
+        )
+        stop = asyncio.Event()
+        _install_signal_handlers(stop)
+        await stop.wait()
+        return 0
+    finally:
+        if server is not None:
+            server.close()
+            try:
+                await server.wait_closed()
+            except Exception:
+                pass
+        await runtime.close()
+        if os.name == "posix" and config.socket_path is not None:
+            try:
+                config.socket_path.unlink()
+            except OSError:
+                pass
+        lock.release()
+
+
+# ---------------------------------------------------------------------------
+# CLI
+# ---------------------------------------------------------------------------
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="python -m tools.telegram_e2e.browser_gateway",
+        description=(
+            "Standalone durable Telegram Web runner for Adminbot «Тестовая»"
+        ),
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    def common(target: argparse.ArgumentParser) -> None:
+        target.add_argument("--profile", default=None)
+        target.add_argument("--headless", action="store_true")
+        target.add_argument("--log-level", default="INFO")
+
+    serve_parser = sub.add_parser(
+        "serve", help="run the long-lived visible browser runner"
+    )
+    common(serve_parser)
+    serve_parser.add_argument(
+        "--tcp", default=None,
+        help="loopback host:port (default 127.0.0.1:8799 or ADMINBOT_E2E_TCP)",
+    )
+    serve_parser.add_argument(
+        "--socket", default=None, help="Unix socket path instead of TCP"
+    )
+    serve_parser.add_argument("--uploads", default=None)
+
+    check = sub.add_parser(
+        "check", help="open the profile once and report auth + identity"
+    )
+    common(check)
+    check.add_argument("--uploads", default=None)
+    return parser
+
+
+def _runner_client(config: BrowserGatewayConfig) -> GatewayClient:
+    if config.socket_path is not None:
+        return GatewayClient(
+            mode="local",
+            local_socket=config.socket_path,
+            timeout=10.0,
+        )
+    return GatewayClient(
+        mode="local",
+        tcp_host=config.tcp_host,
+        tcp_port=config.tcp_port,
+        timeout=10.0,
+    )
+
+
+def _exit_for_status(result: dict[str, Any]) -> int:
+    identity = result.get("identity") or {}
+    if result.get("authorized") and identity.get("verified"):
+        return 0
+    if result.get("authorized") or result.get("page_authenticated"):
+        return 2
+    state = result.get("state")
+    if state == browser_auth.SERVER_REVOKED:
+        return 4
+    if state in {PROFILE_MISSING, NOT_SIGNED_IN, browser_auth.LOGIN_REQUIRED}:
+        return 3
+    if state == TRANSPORT_UNAVAILABLE:
+        return 5
+    return 5
+
+
+def _run_check(config: BrowserGatewayConfig) -> int:
+    lock = ProcessLock(config.lock_path)
+    if not lock.acquire():
+        # Never launch a second Chromium on a profile owned by a live runner.
+        try:
+            client = _runner_client(config)
+            try:
+                response = client.request(AUTH_STATUS, {})
+            finally:
+                client.close()
+        except Exception as exc:
+            payload = {
+                "ok": False,
+                "error": {
+                    "code": BUSY,
+                    "message": (
+                        "a runner already owns the profile and its local IPC "
+                        "did not answer; use `gateway_cli --mode local "
+                        "auth-status`"
+                    ),
+                    "details": {"reason": "runner_active"},
+                },
+                "exception": type(exc).__name__,
+            }
+            print(json.dumps(payload, ensure_ascii=False, indent=2))
+            return 6
+        payload = response.as_dict()
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+        if not response.ok:
+            return 3 if (response.error or {}).get("code") == NOT_AUTHORIZED else 5
+        return _exit_for_status(response.result or {})
+
+    async def run() -> int:
+        runtime = BrowserRuntime(config)
+        try:
+            await runtime.start()
+            report = await runtime.probe_report()
+        finally:
+            await runtime.close()
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+        return _exit_for_status(report)
+
+    try:
+        return asyncio.run(run())
+    finally:
+        lock.release()
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = _build_parser()
+    args = parser.parse_args(argv)
+    try:
+        config = resolve_config(args)
+        if args.command == "serve":
+            return asyncio.run(serve(config))
+        if args.command == "check":
+            return _run_check(config)
+    except (ProtocolError, SafetyError, ValueError) as exc:
+        print(f"error: {type(exc).__name__}: {exc}", file=sys.stderr)
+        return 2
+    except KeyboardInterrupt:
+        return 0
+    except OSError as exc:
+        print(f"error: {type(exc).__name__}", file=sys.stderr)
+        return 5
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

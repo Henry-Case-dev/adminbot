@@ -21,6 +21,7 @@ from tools.telegram_e2e.errors import (
     SafetyError,
     SessionRevoked,
     TelethonUnavailable,
+    TransportRetired,
 )
 from tools.telegram_e2e.paths import is_inside_repository, repo_root
 
@@ -191,18 +192,14 @@ def build_client(
     proxy: Any = None,
     connection: Any = None,
 ):
-    """Construct a Telethon ``TelegramClient`` without connecting."""
-    telethon = _import_telethon()
-    path = resolve_session_path(session_path)
-    _ensure_session_parent(path)
-    numeric_id, secret_hash = load_api_credentials(api_id, api_hash)
-    kwargs: dict[str, Any] = {}
-    resolved_proxy = proxy if proxy is not None else proxy_from_env()
-    if resolved_proxy:
-        kwargs["proxy"] = resolved_proxy
-    if connection is not None:
-        kwargs["connection"] = connection
-    return telethon.TelegramClient(str(path), numeric_id, secret_hash, **kwargs)
+    """Historical compatibility shim: MTProto construction is retired.
+
+    No Telegram client is ever created.  Keeping the name lets old imports fail
+    with a typed error instead of silently opening a session.
+    """
+    raise TransportRetired(
+        "Telethon/MTProto is retired; use the Telegram Web browser runner"
+    )
 
 
 def is_session_revoked(exc: BaseException) -> bool:
@@ -279,46 +276,6 @@ async def safe_disconnect(client: Any) -> None:
         await client.disconnect()
     except Exception:
         pass
-
-
-async def connect_client(
-    session_path: str | os.PathLike[str] | None = None,
-    *,
-    api_id: int | str | None = None,
-    api_hash: str | None = None,
-    proxy: Any = None,
-    connection: Any = None,
-):
-    """Build, connect and verify an authorized Telethon client."""
-    client = build_client(
-        session_path,
-        api_id=api_id,
-        api_hash=api_hash,
-        proxy=proxy,
-        connection=connection,
-    )
-    try:
-        await client.connect()
-        if not await client.is_user_authorized():
-            raise NotAuthorized(
-                "the Telethon session is not authorized as a user; "
-                "authorize the dedicated test account first"
-            )
-        return client
-    except Exception as exc:
-        await safe_disconnect(client)
-        if isinstance(exc, (NotAuthorized, SessionRevoked)):
-            raise
-        if is_session_revoked(exc):
-            raise SessionRevoked(
-                "the Telegram E2E session is revoked or no longer authorized"
-            ) from exc
-        raise
-    except BaseException:
-        # ``asyncio.wait_for`` cancels the bounded ``auto`` probe; the
-        # half-open client must still be disconnected.
-        await safe_disconnect(client)
-        raise
 
 
 async def whoami(client: Any) -> UserInfo:

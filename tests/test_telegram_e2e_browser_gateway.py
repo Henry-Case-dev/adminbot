@@ -1,0 +1,1236 @@
+﻿"""Contract tests for the standalone durable Telegram Web runner.
+
+No Telegram account, no network and no Playwright: the protocol service, the
+runtime guards, identity comparison, failure taxonomy and profile rules are
+exercised through fakes.  A live smoke path exists behind
+``TELEGRAM_E2E_BROWSER_SMOKE=1`` and is skipped by default.
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+import os
+import shutil
+import uuid
+from pathlib import Path
+
+import pytest
+
+from tools.telegram_e2e import browser_auth
+from tools.telegram_e2e.browser import (
+    DEFAULT_BROWSER_PROFILE_DIR,
+    E2E_HOME,
+)
+from tools.telegram_e2e.browser_auth import (
+    AUTHENTICATED,
+    FRESH_CONTEXT,
+    LOGIN_REQUIRED,
+    PERSISTED_PROFILE,
+    SERVER_REVOKED,
+    PageState,
+)
+from tools.telegram_e2e.browser_gateway import (
+    BrowserGatewayConfig,
+    BrowserGatewayService,
+    BrowserRuntime,
+    _handle_client,
+    map_error,
+    resolve_config,
+)
+from tools.telegram_e2e.browser_guards import (
+    NOT_SIGNED_IN,
+    PROFILE_MISSING,
+    SECURITY_NOTICE,
+    TRANSPORT_UNAVAILABLE,
+    assert_action_allowed,
+    assert_allowed_chat,
+    assert_allowed_navigation,
+    assert_scenario_allowed,
+    allowed_chat_ids,
+    classify_auth_failure,
+    classify_transport_exception,
+    is_transport_exception,
+)
+from tools.telegram_e2e.browser_identity import (
+    EXPECTED_USER_ID,
+    EXPECTED_USERNAME,
+    MISMATCH,
+    UNVERIFIED,
+    VERIFIED,
+    WebIdentity,
+    compare_identity,
+    parse_identity_payload,
+    require_verified,
+)
+from tools.telegram_e2e.errors import (
+    BrowserIdentityMismatch,
+    BrowserIdentityUnverified,
+    BrowserNotSignedIn,
+    BrowserProfileMissing,
+    BrowserSessionRevoked,
+    BrowserTransportUnavailable,
+    BrowserUiError,
+    BrowserUnavailable,
+    ForbiddenAction,
+    ForbiddenNavigation,
+    SafetyError,
+    ScenarioError,
+    TransportRetired,
+)
+from tools.telegram_e2e.protocol import (
+    NOT_AUTHORIZED,
+    SAFETY_ERROR,
+    SESSION_REVOKED,
+    NETWORK_UNAVAILABLE,
+    Request,
+    Response,
+    decode_response,
+    encode_request,
+    parse_request,
+)
+from tools.telegram_e2e.runner import MessageRecord
+from tools.telegram_e2e.safety import TEST_CHAT_ID, TEST_CHAT_TITLE
+from tools.telegram_e2e.telegram_web import TelegramWebPage
+
+
+def _workspace_profile(name: str) -> Path:
+    # Must be outside the repository and outside temp to satisfy the guard.
+    return DEFAULT_BROWSER_PROFILE_DIR.parent / f"test-browser-runner-{name}-{uuid.uuid4().hex}"
+
+
+def _config(profile: Path, tmp_path: Path) -> BrowserGatewayConfig:
+    return BrowserGatewayConfig(
+        profile_dir=profile,
+        uploads_dir=tmp_path / "uploads",
+        screenshots_dir=tmp_path / "screenshots",
+        lock_path=tmp_path / "runner.lock",
+        tcp_host="127.0.0.1",
+        tcp_port=0,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Fakes
+# ---------------------------------------------------------------------------
+
+
+class FakeAdapter:
+    def __init__(self, state: PageState, identity: dict | None = None):
+        self.state = state
+        self.identity = identity if identity is not None else {}
+        self.open_chat_calls: list[int] = []
+        self.raise_on_snapshot: BaseException | None = None
+        self.snapshot_failures = 0
+
+    async def snapshot(self) -> PageState:
+        if self.snapshot_failures > 0:
+            self.snapshot_failures -= 1
+            raise TimeoutError("page closed")
+        if self.raise_on_snapshot is not None:
+            raise self.raise_on_snapshot
+        return self.state
+
+    async def read_identity(self) -> dict:
+        return self.identity
+
+    async def open_chat(self, chat_id: int) -> None:
+        self.open_chat_calls.append(chat_id)
+
+
+class FakeSession:
+    def __init__(self):
+        self.closed = False
+
+    def is_alive(self) -> bool:
+        return not self.closed
+
+    async def close(self) -> None:
+        self.closed = True
+
+
+class FakeRunner:
+    def __init__(self, adapter: FakeAdapter):
+        self.page = adapter
+        self.authentication = None
+        self.chat_title = None
+        self.calls: list[tuple] = []
+        self.fail_open: BaseException | None = None
+        self.messages: list[dict] = []
+
+    async def open(self):
+        self.calls.append(("open",))
+        if self.fail_open is not None:
+            raise self.fail_open
+        report = browser_auth.classify_auth(await self.page.snapshot())
+        if report.state != AUTHENTICATED:
+            from tools.telegram_e2e.errors import BrowserLoginRequired
+
+            raise BrowserLoginRequired("not signed in")
+        self.authentication = report
+        title = (await self.page.snapshot()).chat_title
+        self.chat_title = title.strip().splitlines()[0] if title else None
+        return self
+
+    async def read_identity(self):
+        return parse_identity_payload(await self.page.read_identity())
+
+    async def send_text(self, text, *, reply_to=None, **kwargs):
+        self.calls.append(("send_text", text, reply_to))
+        record = MessageRecord(101, None, "text", text, None, TEST_CHAT_ID)
+        return record
+
+    async def send_photo(self, path, *, caption=None, reply_to=None, **kwargs):
+        self.calls.append(("send_photo", str(path), caption, reply_to))
+        return MessageRecord(102, None, "photo", caption, None, TEST_CHAT_ID)
+
+    async def send_album(self, paths, *, caption=None, reply_to=None):
+        self.calls.append(("send_album", tuple(str(p) for p in paths), caption))
+        return [
+            MessageRecord(103, None, "photo", caption, None, TEST_CHAT_ID)
+            for _ in paths
+        ]
+
+    async def reply_to(self, message_id, *, text=None, photo=None, caption=None, **kwargs):
+        self.calls.append(("reply_to", message_id, text, photo))
+        return MessageRecord(104, None, "text", text, None, TEST_CHAT_ID)
+
+    async def get_messages(self, *, limit=50, ids=None, search=None):
+        self.calls.append(("get_messages", limit, ids, search))
+        return [
+            MessageRecord(10, None, "text", "answer", None, TEST_CHAT_ID)
+        ]
+
+    async def wait_for_message(self, **kwargs):
+        self.calls.append(("wait_for_message", kwargs))
+        return MessageRecord(11, None, "text", "answer", None, TEST_CHAT_ID)
+
+    async def click_inline_button(self, message_id, button_index=0, button_text=None):
+        self.calls.append(("click", message_id, button_index, button_text))
+        return {
+            "message_id": message_id,
+            "button_index": button_index,
+            "button_text": button_text,
+            "clicked": True,
+        }
+
+    async def vote_poll(self, message_id, options):
+        self.calls.append(("vote", message_id, tuple(options)))
+        return {"message_id": message_id, "options": list(options), "voted": True}
+
+    async def delete_own_messages(self, ids, **kwargs):
+        self.calls.append(("delete", tuple(ids)))
+        return list(ids)
+
+    async def delete_last_own(self, limit=20):
+        self.calls.append(("delete_last", limit))
+        return [1]
+
+    async def capture_failure_screenshot(self, label):
+        return "/outside/repo/shot.png"
+
+
+def _authenticated_state(title: str = TEST_CHAT_TITLE) -> PageState:
+    return PageState(
+        url="https://web.telegram.org/a/",
+        has_composer=True,
+        chat_title=title,
+        ui_variant="a",
+        storage_present=True,
+        profile_persistence=PERSISTED_PROFILE,
+    )
+
+
+def _login_state(*, persisted: bool) -> PageState:
+    return PageState(
+        url="https://web.telegram.org/a/",
+        has_qr=True,
+        profile_persistence=PERSISTED_PROFILE if persisted else FRESH_CONTEXT,
+        storage_present=persisted,
+    )
+
+
+def _identity(user_id: int = EXPECTED_USER_ID, username: str = EXPECTED_USERNAME) -> dict:
+    return {
+        "userId": user_id,
+        "username": username,
+        "source": "tt-global-state",
+    }
+
+
+def _runtime(
+    profile: Path,
+    tmp_path: Path,
+    adapter: FakeAdapter,
+    *,
+    session: FakeSession | None = None,
+) -> tuple[BrowserRuntime, FakeRunner, FakeSession]:
+    runner = FakeRunner(adapter)
+    live_session = session or FakeSession()
+
+    async def factory():
+        return runner, live_session
+
+    runtime = BrowserRuntime(
+        _config(profile, tmp_path), runner_factory=factory
+    )
+    return runtime, runner, live_session
+
+
+# ---------------------------------------------------------------------------
+# Navigation / action guards
+# ---------------------------------------------------------------------------
+
+
+def test_navigation_allows_only_canonical_telegram_web_chat():
+    assert assert_allowed_navigation("") == ""
+    assert assert_allowed_navigation("about:blank") == "about:blank"
+    assert assert_allowed_navigation(
+        f"https://web.telegram.org/a/#{TEST_CHAT_ID}"
+    )
+    assert assert_allowed_navigation("https://web.telegram.org/k/")
+
+    for bad in (
+        "https://web.telegram.org/a/#/settings",
+        "https://web.telegram.org/a/settings",
+        "https://web.telegram.org/a/#/login",
+        "https://web.telegram.org/z/",
+        "https://example.com/a/",
+        "http://web.telegram.org/a/",
+        "https://web.telegram.org/a/?token=secret",
+        "https://web.telegram.org/a/#?tgaddr=secret",
+        "https://user:pass@web.telegram.org/a/",
+    ):
+        with pytest.raises(ForbiddenNavigation):
+            assert_allowed_navigation(bad)
+
+
+def test_scenario_guard_rejects_login_logout_and_administration():
+    assert_scenario_allowed({
+        "steps": [
+            {"action": "send_text", "args": {"text": "hello"}},
+            {"action": "wait_for_message", "args": {"timeout": 5}},
+        ]
+    })
+    for action in ("login", "logout", "sign_in", "qr_login", "device_management",
+                   "security_settings", "navigate"):
+        with pytest.raises(ForbiddenAction):
+            assert_scenario_allowed({"steps": [{"action": action, "args": {}}]})
+    with pytest.raises(ForbiddenAction):
+        assert_scenario_allowed({
+            "steps": [{"action": "send_text", "args": {"text": "hi", "url": "x"}}]
+        })
+    with pytest.raises(ForbiddenAction):
+        assert_action_allowed("send_text", {"phone": "123"})
+    with pytest.raises(ScenarioError):
+        assert_scenario_allowed({"steps": []})
+    with pytest.raises(ScenarioError):
+        assert_scenario_allowed({
+            "steps": [{
+                "action": "click_inline_button",
+                "args": {"message_id": "$m.message_id", "button_text": "$m.text"},
+            }]
+        })
+
+
+def test_failure_taxonomy_distinguishes_profile_missing_and_not_signed_in():
+    fresh = classify_auth_failure(
+        browser_auth.classify_auth(_login_state(persisted=False)),
+        profile_was_persisted=False,
+    )
+    assert fresh is not None
+    assert fresh.reason == PROFILE_MISSING
+
+    persisted = classify_auth_failure(
+        browser_auth.classify_auth(_login_state(persisted=True)),
+        profile_was_persisted=True,
+    )
+    assert persisted is not None
+    assert persisted.reason == NOT_SIGNED_IN
+    assert persisted.detail == "persisted_profile_login_required"
+
+    revoked = classify_auth_failure(
+        browser_auth.BrowserAuthReport(
+            state=SERVER_REVOKED,
+            reason="explicit_auth_key_unregistered",
+            ui_variant="a",
+            profile_persistence=PERSISTED_PROFILE,
+            storage_present=True,
+            chat_title_present=False,
+            next_action="reauthorize_test_account",
+        ),
+        profile_was_persisted=True,
+    )
+    assert revoked is not None
+    assert revoked.reason == NOT_SIGNED_IN
+    assert revoked.detail == SERVER_REVOKED
+
+
+def test_network_exception_is_transport_not_logout():
+    assert is_transport_exception(TimeoutError("timed out"))
+    assert is_transport_exception(asyncio.TimeoutError())
+    assert is_transport_exception(OSError("connection reset"))
+    assert not is_transport_exception(ValueError("bad request"))
+
+
+# ---------------------------------------------------------------------------
+# Identity
+# ---------------------------------------------------------------------------
+
+
+def test_identity_parser_reads_web_k_and_web_a_shapes():
+    assert parse_identity_payload(_identity()).user_id == EXPECTED_USER_ID
+    nested = parse_identity_payload({
+        "userId": EXPECTED_USER_ID,
+        "username": "LightNight34",
+        "source": "tt-global-state",
+    })
+    assert nested.user_id == EXPECTED_USER_ID
+
+    assert parse_identity_payload(None).user_id is None
+    assert parse_identity_payload({"userId": -1}).user_id is None
+    assert parse_identity_payload({"userId": True}).user_id is None
+    assert parse_identity_payload({"username": "  @LightNight34  "}).username == (
+        "LightNight34"
+    )
+    assert parse_identity_payload({"username": "bad name"}).username is None
+
+
+def test_identity_comparison_verified_mismatch_and_unverified():
+    verified = compare_identity(
+        WebIdentity(EXPECTED_USER_ID, EXPECTED_USERNAME, "tt-global-state")
+    )
+    assert verified.verified is True
+    assert verified.reason == VERIFIED
+    require_verified(verified)
+
+    mismatch = compare_identity(
+        WebIdentity(111, EXPECTED_USERNAME, "tt-global-state")
+    )
+    assert mismatch.reason == MISMATCH
+    with pytest.raises(BrowserIdentityMismatch):
+        require_verified(mismatch)
+
+    # The passive LightWorker account (9051401257) must never be accepted as
+    # the active voter/sender.
+    passive = compare_identity(
+        WebIdentity(9051401257, "LightWorker", "tt-global-state")
+    )
+    assert passive.reason == MISMATCH
+    with pytest.raises(BrowserIdentityMismatch):
+        require_verified(passive)
+
+    contradictory = compare_identity(
+        WebIdentity(EXPECTED_USER_ID, "SomeoneElse", "tt-global-state")
+    )
+    assert contradictory.reason == MISMATCH
+
+    username_only = compare_identity(
+        WebIdentity(None, EXPECTED_USERNAME, "tt-global-state")
+    )
+    assert username_only.reason != VERIFIED
+    with pytest.raises(BrowserIdentityUnverified):
+        require_verified(username_only)
+
+    unverified = compare_identity(WebIdentity(None, None, "none"))
+    assert unverified.reason == UNVERIFIED
+    with pytest.raises(BrowserIdentityUnverified):
+        require_verified(unverified)
+
+
+def test_chat_allowlist_only_canonical_and_configured_test_dialogs(monkeypatch):
+    monkeypatch.delenv("ADMINBOT_E2E_ALLOWED_CHAT_IDS", raising=False)
+    assert assert_allowed_chat(TEST_CHAT_ID) == TEST_CHAT_ID
+    assert allowed_chat_ids() == frozenset({TEST_CHAT_ID})
+    for bad in (TEST_CHAT_ID + 1, 123, 0, "not-a-chat"):
+        with pytest.raises(SafetyError):
+            assert_allowed_chat(bad)
+    with pytest.raises(SafetyError):
+        assert_allowed_chat(5778012842)  # raw MTProto peer id
+
+    monkeypatch.setenv(
+        "ADMINBOT_E2E_ALLOWED_CHAT_IDS", f"{TEST_CHAT_ID + 5},5778012842,bad"
+    )
+    assert assert_allowed_chat(TEST_CHAT_ID + 5) == TEST_CHAT_ID + 5
+    with pytest.raises(SafetyError):
+        assert_allowed_chat(5778012842)  # still rejected even if configured
+
+
+def test_transport_cause_classification_is_precise():
+    class TargetClosedError(Exception):
+        pass
+
+    closed = classify_transport_exception(
+        TargetClosedError(), phase="snapshot", playwright_available=True
+    )
+    assert closed.reason == "page_closed"
+    loading = classify_transport_exception(
+        TimeoutError(), phase="navigate", playwright_available=True
+    )
+    assert loading.reason == "web_loading"
+    missing = classify_transport_exception(
+        TimeoutError(), phase="launch", playwright_available=False
+    )
+    assert missing.reason == "chromium_missing"
+    corrupted = classify_transport_exception(
+        RuntimeError("launch"), phase="launch", playwright_available=True
+    )
+    assert corrupted.reason == "profile_corrupted"
+
+
+def test_identity_report_never_copies_actual_id_or_username():
+    payload = json.dumps(
+        compare_identity(
+            WebIdentity(111, "OtherUser", "tt-global-state")
+        ).as_dict()
+    )
+    assert "111" not in payload
+    assert "OtherUser" not in payload
+    assert str(EXPECTED_USER_ID) in payload
+
+
+# ---------------------------------------------------------------------------
+# Runtime: profile, auth and identity enforcement
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_fresh_profile_reports_profile_missing_without_sending(tmp_path):
+    profile = _workspace_profile("fresh")
+    runtime, runner, _ = _runtime(
+        profile, tmp_path, FakeAdapter(_login_state(persisted=False))
+    )
+    try:
+        await runtime.start()
+        with pytest.raises(BrowserProfileMissing):
+            await runtime.execute("send", {"kind": "text", "text": "hi"})
+        assert not [call for call in runner.calls if call[0] == "send_text"]
+    finally:
+        await runtime.close()
+        shutil.rmtree(profile, ignore_errors=True)
+
+
+@pytest.mark.asyncio
+async def test_persisted_profile_logged_out_is_not_signed_in(tmp_path):
+    profile = _workspace_profile("logged-out")
+    (profile / "Default").mkdir(parents=True, exist_ok=True)
+    runtime, runner, _ = _runtime(
+        profile, tmp_path, FakeAdapter(_login_state(persisted=True))
+    )
+    try:
+        await runtime.start()
+        with pytest.raises(BrowserNotSignedIn):
+            await runtime.execute("send", {"kind": "text", "text": "hi"})
+        assert not [call for call in runner.calls if call[0] == "send_text"]
+    finally:
+        await runtime.close()
+        shutil.rmtree(profile, ignore_errors=True)
+
+
+@pytest.mark.asyncio
+async def test_network_error_is_transport_unavailable_not_logout(tmp_path):
+    profile = _workspace_profile("network")
+    (profile / "Default").mkdir(parents=True, exist_ok=True)
+    adapter = FakeAdapter(_authenticated_state())
+    adapter.raise_on_snapshot = TimeoutError("navigation timed out")
+    runtime, _, _ = _runtime(profile, tmp_path, adapter)
+    try:
+        await runtime.start()
+        probe = await runtime.probe()
+        assert probe.state == TRANSPORT_UNAVAILABLE
+        with pytest.raises(BrowserTransportUnavailable):
+            await runtime.execute("send", {"kind": "text", "text": "hi"})
+        with pytest.raises(BrowserTransportUnavailable):
+            await runtime.execute("messages", {"limit": 5})
+    finally:
+        await runtime.close()
+        shutil.rmtree(profile, ignore_errors=True)
+
+
+@pytest.mark.asyncio
+async def test_runtime_start_missing_chromium_through_wrapped_error(
+    tmp_path, monkeypatch
+):
+    from tools.telegram_e2e import browser_gateway
+
+    class PlaywrightError(RuntimeError):
+        pass
+
+    PlaywrightError.__module__ = "playwright._impl._errors"
+    cause = PlaywrightError(
+        "Executable doesn't exist at C:\\secret\\chromium; run playwright install"
+    )
+    wrapper = BrowserUnavailable(
+        "the browser could not be opened (Error)"
+    )
+    wrapper.__cause__ = cause
+
+    class FakeSession:
+        async def open(self):
+            raise wrapper
+
+        async def close(self):
+            return None
+
+    monkeypatch.setattr(
+        browser_gateway, "BrowserSession", lambda *a, **k: FakeSession()
+    )
+    profile = _workspace_profile("wrapped-chromium")
+    profile.mkdir(parents=True, exist_ok=True)
+    runtime = BrowserRuntime(_config(profile, tmp_path))
+    try:
+        await runtime.start()
+        assert runtime.last_failure is not None
+        assert runtime.last_failure["reason"] == "chromium_missing"
+    finally:
+        await runtime.close()
+        shutil.rmtree(profile, ignore_errors=True)
+
+
+@pytest.mark.asyncio
+async def test_runtime_start_genuine_profile_corruption_stays_corrupted(
+    tmp_path, monkeypatch
+):
+    from tools.telegram_e2e import browser_gateway
+
+    cause = RuntimeError("profile is locked or corrupt")
+    wrapper = BrowserUnavailable(
+        "the browser could not be opened (RuntimeError)"
+    )
+    wrapper.__cause__ = cause
+
+    class FakeSession:
+        async def open(self):
+            raise wrapper
+
+        async def close(self):
+            return None
+
+    monkeypatch.setattr(
+        browser_gateway, "BrowserSession", lambda *a, **k: FakeSession()
+    )
+    profile = _workspace_profile("wrapped-corrupt")
+    profile.mkdir(parents=True, exist_ok=True)
+    runtime = BrowserRuntime(_config(profile, tmp_path))
+    try:
+        await runtime.start()
+        assert runtime.last_failure is not None
+        assert runtime.last_failure["reason"] == "profile_corrupted"
+    finally:
+        await runtime.close()
+        shutil.rmtree(profile, ignore_errors=True)
+
+
+@pytest.mark.asyncio
+async def test_page_closed_is_recovered_once_before_failing(tmp_path):
+    profile = _workspace_profile("recover")
+    (profile / "Default").mkdir(parents=True, exist_ok=True)
+    adapter = FakeAdapter(_authenticated_state(), _identity())
+    adapter.snapshot_failures = 1
+    runtime, _, _ = _runtime(profile, tmp_path, adapter)
+    try:
+        await runtime.start()
+        probe = await runtime.probe()
+        assert probe.state == AUTHENTICATED
+        assert probe.failure is None
+    finally:
+        await runtime.close()
+        shutil.rmtree(profile, ignore_errors=True)
+
+
+@pytest.mark.asyncio
+async def test_identity_mismatch_refuses_send_before_adapter_call(tmp_path):
+    profile = _workspace_profile("mismatch")
+    (profile / "Default").mkdir(parents=True, exist_ok=True)
+    adapter = FakeAdapter(_authenticated_state(), _identity(user_id=111))
+    runtime, runner, _ = _runtime(profile, tmp_path, adapter)
+    try:
+        await runtime.start()
+        with pytest.raises(BrowserIdentityMismatch):
+            await runtime.execute("send", {"kind": "text", "text": "hi"})
+        assert not [call for call in runner.calls if call[0] == "send_text"]
+        status = await runtime.auth_status()
+        assert status["page_authenticated"] is True
+        assert status["authorized"] is False
+        assert status["identity"]["verified"] is False
+    finally:
+        await runtime.close()
+        shutil.rmtree(profile, ignore_errors=True)
+
+
+@pytest.mark.asyncio
+async def test_identity_unverified_refuses_send(tmp_path):
+    profile = _workspace_profile("unverified")
+    (profile / "Default").mkdir(parents=True, exist_ok=True)
+    adapter = FakeAdapter(_authenticated_state(), {})
+    runtime, runner, _ = _runtime(profile, tmp_path, adapter)
+    try:
+        await runtime.start()
+        with pytest.raises(BrowserIdentityUnverified):
+            await runtime.execute("send", {"kind": "text", "text": "hi"})
+        assert not [call for call in runner.calls if call[0] == "send_text"]
+    finally:
+        await runtime.close()
+        shutil.rmtree(profile, ignore_errors=True)
+
+
+@pytest.mark.asyncio
+async def test_verified_identity_allows_primitives_and_scenario(tmp_path):
+    profile = _workspace_profile("verified")
+    (profile / "Default").mkdir(parents=True, exist_ok=True)
+    adapter = FakeAdapter(_authenticated_state(), _identity())
+    runtime, runner, _ = _runtime(profile, tmp_path, adapter)
+    try:
+        await runtime.start()
+        sent = await runtime.execute("send", {"kind": "text", "text": "hi"})
+        assert sent["message_id"] == 101
+        messages = await runtime.execute("messages", {"limit": 5})
+        assert messages[0]["message_id"] == 10
+        clicked = await runtime.execute(
+            "click", {"message_id": 10, "button_index": 0, "button_text": "OK"}
+        )
+        assert clicked["clicked"] is True
+        assert clicked["button_text"] == "OK"
+        voted = await runtime.execute(
+            "vote", {"message_id": 10, "options": [0]}
+        )
+        assert voted["voted"] is True
+        waited = await runtime.execute("wait", {"timeout": 1, "limit": 5})
+        assert waited["message_id"] == 11
+        cleaned = await runtime.execute("cleanup", {"last": 2})
+        assert cleaned == {"deleted": [1]}
+        scenario = await runtime.execute(
+            "scenario",
+            {"spec": {"steps": [{"action": "send_text", "args": {"text": "s"}}]}},
+        )
+        assert scenario["ok"] is True
+    finally:
+        await runtime.close()
+        shutil.rmtree(profile, ignore_errors=True)
+
+
+@pytest.mark.asyncio
+async def test_scenario_forbidden_action_rejected_before_auth(tmp_path):
+    profile = _workspace_profile("forbidden")
+    runtime, runner, _ = _runtime(
+        profile, tmp_path, FakeAdapter(_login_state(persisted=False))
+    )
+    try:
+        await runtime.start()
+        with pytest.raises(ForbiddenAction):
+            await runtime.execute(
+                "scenario", {"spec": {"steps": [{"action": "login"}]}}
+            )
+        assert not runner.calls
+    finally:
+        await runtime.close()
+        shutil.rmtree(profile, ignore_errors=True)
+
+
+@pytest.mark.asyncio
+async def test_login_and_navigate_operations_are_retired(tmp_path):
+    profile = _workspace_profile("retired-ops")
+    (profile / "Default").mkdir(parents=True, exist_ok=True)
+    runtime, _, _ = _runtime(
+        profile, tmp_path, FakeAdapter(_authenticated_state(), _identity())
+    )
+    try:
+        await runtime.start()
+        for op in ("login", "navigate"):
+            with pytest.raises(TransportRetired):
+                await runtime.execute(op, {})
+    finally:
+        await runtime.close()
+        shutil.rmtree(profile, ignore_errors=True)
+
+
+@pytest.mark.asyncio
+async def test_service_reports_transport_retired(tmp_path):
+    runtime = FakeRuntime()
+    runtime.raises["login"] = TransportRetired("Telethon retired")
+    service = _service(runtime, tmp_path)
+    response = await _call(service, "login", {})
+    assert response.ok is False
+    assert response.error["code"] == "transport_retired"
+    assert response.error["details"]["reason"] == "telethon_retired"
+
+
+@pytest.mark.asyncio
+async def test_member_state_is_explicitly_unsupported(tmp_path):
+    profile = _workspace_profile("member")
+    (profile / "Default").mkdir(parents=True, exist_ok=True)
+    runtime, _, _ = _runtime(
+        profile, tmp_path, FakeAdapter(_authenticated_state(), _identity())
+    )
+    try:
+        await runtime.start()
+        with pytest.raises(BrowserUiError):
+            await runtime.execute("member_state", {"user_id": 1})
+    finally:
+        await runtime.close()
+        shutil.rmtree(profile, ignore_errors=True)
+
+
+def test_runtime_refuses_profile_inside_repository(tmp_path):
+    inside = Path(__file__).resolve().parents[1] / "browser-profile-test"
+    with pytest.raises(SafetyError):
+        BrowserRuntime(_config(inside, tmp_path))
+    with pytest.raises(SafetyError):
+        BrowserRuntime(_config(Path(os.getenv("TEMP", "")), tmp_path))
+
+
+# ---------------------------------------------------------------------------
+# Service: protocol mapping and error taxonomy
+# ---------------------------------------------------------------------------
+
+
+class FakeRuntime:
+    def __init__(self):
+        self.calls: list[tuple[str, dict]] = []
+        self.raises: dict[str, BaseException] = {}
+
+    async def execute(self, op, args):
+        self.calls.append((op, args))
+        error = self.raises.get(op)
+        if error is not None:
+            raise error
+        return {"op": op, "args": args}
+
+    def prune_artifacts(self, hours):
+        return {"removed_files": 0, "older_than_hours": hours}
+
+
+def _service(runtime: FakeRuntime, tmp_path: Path) -> BrowserGatewayService:
+    return BrowserGatewayService(_config(_workspace_profile("svc"), tmp_path), runtime)
+
+
+async def _call(service, op, args=None, **kwargs):
+    request = parse_request({
+        "op": op,
+        "args": args or {},
+        "owner": kwargs.get("owner"),
+        "scenario_token": kwargs.get("scenario_token"),
+        "wait_seconds": kwargs.get("wait_seconds", 0),
+    })
+    return await service.dispatch_async(request)
+
+
+@pytest.mark.asyncio
+async def test_service_maps_supported_operations(tmp_path):
+    runtime = FakeRuntime()
+    service = _service(runtime, tmp_path)
+    cases = [
+        ("status", {}),
+        ("ping", {}),
+        ("auth_status", {}),
+        ("messages", {"limit": 5}),
+        ("wait", {"timeout": 1}),
+        ("send", {"kind": "text", "text": "hi"}),
+        ("reply", {"kind": "text", "text": "hi", "message_id": 5}),
+        ("upload", {"path": "uploads/a.png"}),
+        ("click", {"message_id": 5, "button_index": 0}),
+        ("vote", {"message_id": 5, "options": [0]}),
+        ("scenario", {"spec": {"steps": [{"action": "send_text", "args": {"text": "s"}}]}}),
+        ("cleanup", {"last": 2}),
+        ("lock_status", {}),
+        ("artifacts_cleanup", {"older_than_hours": 1}),
+    ]
+    for op, args in cases:
+        response = await _call(service, op, args)
+        assert response.ok is True, (op, response.error)
+    assert ("send", {"kind": "text", "text": "hi"}) in runtime.calls
+
+
+@pytest.mark.asyncio
+async def test_service_maps_typed_failures_and_details(tmp_path):
+    runtime = FakeRuntime()
+    service = _service(runtime, tmp_path)
+
+    runtime.raises["send"] = BrowserNotSignedIn("login screen")
+    response = await _call(service, "send", {"kind": "text", "text": "x"})
+    assert response.ok is False
+    assert response.error["code"] == NOT_AUTHORIZED
+    assert response.error["details"]["reason"] == NOT_SIGNED_IN
+
+    runtime.raises["send"] = BrowserProfileMissing("no profile")
+    response = await _call(service, "send", {"kind": "text", "text": "x"})
+    assert response.error["code"] == NOT_AUTHORIZED
+    assert response.error["details"]["reason"] == PROFILE_MISSING
+
+    runtime.raises["send"] = BrowserTransportUnavailable("browser down")
+    response = await _call(service, "send", {"kind": "text", "text": "x"})
+    assert response.error["code"] == NETWORK_UNAVAILABLE
+    assert response.error["details"]["reason"] == TRANSPORT_UNAVAILABLE
+
+    runtime.raises["send"] = BrowserIdentityMismatch("wrong account")
+    response = await _call(service, "send", {"kind": "text", "text": "x"})
+    assert response.error["code"] == SAFETY_ERROR
+    assert response.error["details"]["reason"] == "wrong_account"
+
+    runtime.raises["send"] = BrowserSessionRevoked("revoked")
+    response = await _call(service, "send", {"kind": "text", "text": "x"})
+    assert response.error["code"] == SESSION_REVOKED
+    assert response.error["details"]["reason"] == "server_revoked"
+
+
+def test_map_error_keeps_existing_codes_and_never_leaks_text():
+    code, message, retryable, details = map_error(
+        BrowserTransportUnavailable("profile path /secret may be here")
+    )
+    assert code == NETWORK_UNAVAILABLE
+    assert retryable is True
+    assert details["reason"] == TRANSPORT_UNAVAILABLE
+    assert "/secret" not in message
+
+
+def test_map_error_classifies_playwright_timeout_and_oserror():
+    class PlaywrightTimeout(TimeoutError):
+        pass
+
+    PlaywrightTimeout.__module__ = "playwright._impl._errors"
+    code, message, retryable, details = map_error(
+        PlaywrightTimeout("primitive timed out")
+    )
+    assert code == NETWORK_UNAVAILABLE
+    assert retryable is True
+    assert details["reason"] in {"transient_network", "web_loading"}
+
+    code, message, retryable, details = map_error(OSError("connection reset"))
+    assert code == NETWORK_UNAVAILABLE
+    assert details["reason"] == "transient_network"
+
+
+def test_missing_chromium_executable_is_not_profile_corrupted():
+    class PlaywrightError(RuntimeError):
+        pass
+
+    PlaywrightError.__module__ = "playwright._impl._errors"
+    exc = PlaywrightError(
+        "Executable doesn't exist at C:\\secret\\chromium; run playwright install"
+    )
+    failure = classify_transport_exception(
+        exc, phase="launch", playwright_available=True
+    )
+    assert failure.reason == "chromium_missing"
+    code, message, retryable, details = map_error(exc)
+    assert code == NETWORK_UNAVAILABLE
+    assert details["reason"] == "chromium_missing"
+
+
+@pytest.mark.asyncio
+async def test_service_framing_roundtrip_and_bad_request(tmp_path):
+    runtime = FakeRuntime()
+    service = _service(runtime, tmp_path)
+    config = service.config
+
+    async def handler(reader, writer):
+        await _handle_client(service, config, reader, writer)
+
+    server = await asyncio.start_server(handler, "127.0.0.1", 0)
+    port = server.sockets[0].getsockname()[1]
+    writer = None
+    try:
+        reader, writer = await asyncio.open_connection("127.0.0.1", port)
+        request = parse_request(
+            {"op": "send", "args": {"kind": "text", "text": "wire"}}
+        )
+        writer.write(encode_request(request))
+        await writer.drain()
+        response = decode_response(await asyncio.wait_for(reader.readline(), 5))
+        assert response.ok is True
+
+        reader, writer = await asyncio.open_connection("127.0.0.1", port)
+        writer.write(b"{not json}\n")
+        await writer.drain()
+        broken = decode_response(await asyncio.wait_for(reader.readline(), 5))
+        assert broken.ok is False
+        assert broken.error["code"] == "bad_request"
+    finally:
+        if writer is not None:
+            writer.close()
+            await writer.wait_closed()
+        server.close()
+        await server.wait_closed()
+
+
+@pytest.mark.asyncio
+async def test_service_scenario_lock_blocks_other_owner(tmp_path):
+    runtime = FakeRuntime()
+    service = _service(runtime, tmp_path)
+    acquired = await _call(service, "lock_acquire", {"owner": "a", "ttl": 60})
+    assert acquired.ok is True
+    token = acquired.result["token"]
+    blocked = await _call(
+        service, "send", {"kind": "text", "text": "x"}, owner="b"
+    )
+    assert blocked.ok is False
+    assert blocked.error["code"] == "busy"
+    allowed = await _call(
+        service,
+        "send",
+        {"kind": "text", "text": "x"},
+        owner="a",
+        scenario_token=token,
+    )
+    assert allowed.ok is True
+
+
+# ---------------------------------------------------------------------------
+# DOM adapter: poll voting (no real browser)
+# ---------------------------------------------------------------------------
+
+
+class FakeOption:
+    def __init__(self, owner: "FakeOptions", index: int):
+        self.owner = owner
+        self.index = index
+
+    async def click(self) -> None:
+        self.owner.clicks.append(self.index)
+
+
+class FakeOptions:
+    def __init__(self, count: int):
+        self.count_value = count
+        self.clicks: list[int] = []
+
+    async def count(self) -> int:
+        return self.count_value
+
+    def nth(self, index: int) -> FakeOption:
+        return FakeOption(self, index)
+
+
+class FakeVoteNode:
+    def __init__(self):
+        self.options = FakeOptions(3)
+
+    async def wait_for(self, **kwargs) -> None:
+        return None
+
+    def locator(self, selector: str) -> FakeOptions:
+        return self.options
+
+
+class VotePageLocator:
+    def __init__(self, page: "VotePage", selector: str):
+        self.page = page
+        self.selector = selector
+
+    async def count(self) -> int:
+        return 1 if self.selector.startswith("[data-mid") else 0
+
+    @property
+    def first(self) -> FakeVoteNode:
+        return self.page.node
+
+    def nth(self, index: int):
+        return self.page.node
+
+
+class VotePage:
+    def __init__(self):
+        self.node = FakeVoteNode()
+        self.url = "https://web.telegram.org/a/"
+
+    def locator(self, selector: str) -> VotePageLocator:
+        return VotePageLocator(self, selector)
+
+
+@pytest.mark.asyncio
+async def test_telegram_web_click_by_text_clicks_exact_label_only():
+    class Button:
+        def __init__(self, page, label):
+            self.page = page
+            self.label = label
+
+        async def is_visible(self):
+            return True
+
+        async def inner_text(self):
+            return self.label
+
+        async def click(self):
+            self.page.clicked.append(self.label)
+
+    class Buttons:
+        def __init__(self, page, labels):
+            self.page = page
+            self.labels = list(labels)
+
+        async def count(self):
+            return len(self.labels)
+
+        def nth(self, index):
+            return Button(self.page, self.labels[index])
+
+    class Node:
+        def __init__(self, page):
+            self.page = page
+
+        async def wait_for(self, **kwargs):
+            return None
+
+        def locator(self, selector):
+            return Buttons(self.page, self.page.labels)
+
+    class Page:
+        def __init__(self, labels):
+            self.labels = labels
+            self.clicked = []
+            self.url = "https://web.telegram.org/a/"
+
+        def locator(self, selector):
+            class Locator:
+                def __init__(self, page, selector):
+                    self.page = page
+                    self.selector = selector
+
+                async def count(self):
+                    return 1 if self.selector.startswith("[data-mid") else 0
+
+                @property
+                def first(self):
+                    return Node(self.page)
+
+                def nth(self, index):
+                    return Node(self.page)
+
+            return Locator(self, selector)
+
+    page = Page(["OK", "Cancel"])
+    adapter = TelegramWebPage(page, timeout_ms=1)
+    await adapter.click_inline_button_by_text(10, "OK")
+    assert page.clicked == ["OK"]
+
+    with pytest.raises(BrowserUiError):
+        await adapter.click_inline_button_by_text(10, "Nope")
+
+    duplicate = Page(["OK", "OK"])
+    adapter = TelegramWebPage(duplicate, timeout_ms=1)
+    with pytest.raises(BrowserUiError):
+        await adapter.click_inline_button_by_text(10, "OK")
+    assert duplicate.clicked == []
+
+
+@pytest.mark.asyncio
+async def test_telegram_web_vote_clicks_options_without_guessing():
+    page = VotePage()
+    adapter = TelegramWebPage(page, timeout_ms=1)
+    assert await adapter.vote_poll(10, [0, 2]) == [0, 2]
+    assert page.node.options.clicks == [0, 2]
+
+    missing = FakeOptions(1)
+    page.node.options = missing
+    with pytest.raises(BrowserUiError):
+        await adapter.vote_poll(10, [2])
+
+
+# ---------------------------------------------------------------------------
+# Live smoke (owner's signed-in profile; no send)
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.skipif(
+    os.getenv("TELEGRAM_E2E_BROWSER_SMOKE") != "1",
+    reason="live browser smoke is opt-in via TELEGRAM_E2E_BROWSER_SMOKE=1",
+)
+def test_live_browser_smoke_reports_auth_and_identity(tmp_path):
+    from tools.telegram_e2e.browser_gateway import _run_check
+
+    profile = Path(
+        os.getenv("TELEGRAM_E2E_BROWSER_PROFILE", "")
+        or DEFAULT_BROWSER_PROFILE_DIR
+    )
+    config = BrowserGatewayConfig(
+        profile_dir=profile,
+        uploads_dir=tmp_path / "uploads",
+        screenshots_dir=tmp_path / "screenshots",
+        lock_path=tmp_path / "lock",
+        tcp_host="127.0.0.1",
+        tcp_port=0,
+    )
+    assert _run_check(config) in {0, 2, 3, 4, 5}
+
+
+# ---------------------------------------------------------------------------
+# CLI config: loopback-only and durable profile
+# ---------------------------------------------------------------------------
+
+
+def test_check_queries_running_runner_instead_of_second_browser(
+    tmp_path, monkeypatch
+):
+    from tools.telegram_e2e import browser_gateway
+
+    config = _config(_workspace_profile("check-busy"), tmp_path)
+    lock = browser_gateway.ProcessLock(config.lock_path)
+    assert lock.acquire() is True
+
+    class FakeClient:
+        def request(self, op, args):
+            return Response(
+                ok=True,
+                op=op,
+                request_id="r",
+                result={
+                    "authorized": True,
+                    "state": "authenticated",
+                    "identity": {"verified": True},
+                },
+            )
+
+        def close(self):
+            return None
+
+    def boom(*args, **kwargs):
+        raise AssertionError("check must not launch a second Chromium")
+
+    monkeypatch.setattr(browser_gateway, "_runner_client", lambda c: FakeClient())
+    monkeypatch.setattr(browser_gateway, "BrowserRuntime", boom)
+    try:
+        assert browser_gateway._run_check(config) == 0
+    finally:
+        lock.release()
+
+
+def test_check_returns_runner_active_when_ipc_does_not_answer(
+    tmp_path, monkeypatch, capsys
+):
+    from tools.telegram_e2e import browser_gateway
+
+    config = _config(_workspace_profile("check-busy-dead"), tmp_path)
+    lock = browser_gateway.ProcessLock(config.lock_path)
+    assert lock.acquire() is True
+
+    class DeadClient:
+        def request(self, op, args):
+            raise OSError("no listener")
+
+        def close(self):
+            return None
+
+    monkeypatch.setattr(
+        browser_gateway, "_runner_client", lambda c: DeadClient()
+    )
+    monkeypatch.setattr(browser_gateway, "BrowserRuntime", lambda *a: None)
+    try:
+        rc = browser_gateway._run_check(config)
+    finally:
+        lock.release()
+    assert rc == 6
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["error"]["code"] == "busy"
+    assert payload["error"]["details"]["reason"] == "runner_active"
+
+
+def test_resolve_config_defaults_to_loopback_and_durable_profile(monkeypatch):
+    from tools.telegram_e2e import browser_gateway
+
+    monkeypatch.delenv("ADMINBOT_E2E_TCP", raising=False)
+    monkeypatch.delenv("TELEGRAM_E2E_BROWSER_PROFILE", raising=False)
+    parser = browser_gateway._build_parser()
+    args = parser.parse_args(["serve"])
+    config = resolve_config(args)
+    assert config.tcp_host == "127.0.0.1"
+    assert config.tcp_port == 8799
+    assert config.profile_dir == DEFAULT_BROWSER_PROFILE_DIR.resolve()

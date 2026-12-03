@@ -124,6 +124,9 @@ def temp_roots() -> tuple[Path, ...]:
         value = os.getenv(name)
         if value:
             roots.append(Path(value))
+    if os.name == "nt":
+        system_root = os.getenv("SystemRoot") or r"C:\Windows"
+        roots.extend([Path(system_root) / "Temp", Path(r"C:\Windows\Temp")])
     if os.name == "posix":
         roots.extend([Path("/tmp"), Path("/var/tmp")])
     unique: list[Path] = []

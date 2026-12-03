@@ -19,6 +19,7 @@ from types import SimpleNamespace
 import pytest
 
 from tools.telegram_e2e import client as client_mod
+from tools.telegram_e2e.browser import DEFAULT_BROWSER_PROFILE_DIR
 from tools.telegram_e2e.adminbot_checks import (
     read_bot_outputs,
     read_media_assets,
@@ -26,8 +27,6 @@ from tools.telegram_e2e.adminbot_checks import (
     worker_budget_sql,
 )
 from tools.telegram_e2e.client import (
-    build_client,
-    connect_client,
     repo_root,
     resolve_session_path,
     retry_flood_wait,
@@ -722,71 +721,13 @@ def test_telethon_missing_error_is_actionable(monkeypatch):
     assert "requirements.txt" in str(info.value)
 
 
-def test_build_client_uses_session_and_env_credentials(monkeypatch, tmp_path):
-    fake = types.ModuleType("telethon")
+def test_telethon_client_construction_is_retired():
+    from tools.telegram_e2e.client import build_client
+    from tools.telegram_e2e.errors import TransportRetired
 
-    class FakeTelegramClient:
-        def __init__(self, *args, **kwargs):
-            self.args = args
-            self.kwargs = kwargs
-
-    fake.TelegramClient = FakeTelegramClient
-    monkeypatch.setitem(sys.modules, "telethon", fake)
-    monkeypatch.setenv("TELEGRAM_API_ID", "12345")
-    monkeypatch.setenv("TELEGRAM_API_HASH", "hash-value")
-    session = tmp_path / "lightnight"
-
-    built = build_client(session)
-
-    assert built.args[0] == str(session.resolve())
-    assert built.args[1:] == (12345, "hash-value")
-    assert "hash-value" not in repr(built.kwargs)
-
-
-@pytest.mark.asyncio
-async def test_connect_client_checks_authorization_and_revocation(
-    monkeypatch, tmp_path
-):
-    fake = types.ModuleType("telethon")
-    state = {"authorized": True, "revoked": None, "instances": []}
-
-    class FakeTelegramClient:
-        def __init__(self, *args, **kwargs):
-            self.connected = False
-            self.disconnected = False
-            state["instances"].append(self)
-
-        async def connect(self):
-            self.connected = True
-
-        async def disconnect(self):
-            self.disconnected = True
-
-        async def is_user_authorized(self):
-            if state["revoked"] is not None:
-                raise state["revoked"]
-            return state["authorized"]
-
-    fake.TelegramClient = FakeTelegramClient
-    monkeypatch.setitem(sys.modules, "telethon", fake)
-    monkeypatch.setenv("TELEGRAM_API_ID", "12345")
-    monkeypatch.setenv("TELEGRAM_API_HASH", "hash-value")
-    monkeypatch.setenv("ADMINBOT_TELEGRAM_SESSION", str(tmp_path / "session"))
-
-    connected = await connect_client()
-    assert connected.connected is True
-    assert connected.disconnected is False
-
-    state["authorized"] = False
-    with pytest.raises(NotAuthorized):
-        await connect_client()
-    assert state["instances"][-1].disconnected is True
-
-    state["authorized"] = True
-    state["revoked"] = AuthKeyUnregisteredError()
-    with pytest.raises(SessionRevoked):
-        await connect_client()
-    assert state["instances"][-1].disconnected is True
+    with pytest.raises(TransportRetired):
+        build_client("any-session")
+    assert not hasattr(client_mod, "connect_client")
 
 
 def test_session_path_must_stay_outside_repo(monkeypatch, tmp_path):
@@ -878,18 +819,14 @@ async def test_scenario_rejects_unknown_action_and_stops_on_error():
 def test_cli_dry_run_validates_without_connecting_or_leaking(monkeypatch, capsys, tmp_path):
     import tools.telegram_e2e.__main__ as cli
 
-    monkeypatch.setenv("TELEGRAM_API_HASH", "super-secret-hash")
-    monkeypatch.setenv("ADMINBOT_TELEGRAM_SESSION", str(tmp_path / "session"))
+    async def boom(*args, **kwargs):
+        raise AssertionError("dry-run must not open a transport")
 
-    def boom(*args, **kwargs):
-        raise AssertionError("dry-run must not connect")
-
-    monkeypatch.setattr(cli, "connect_client", boom)
+    monkeypatch.setattr(cli, "_open_browser", boom)
     rc = cli.main(["--dry-run", "send", "--text", "hello"])
     out, err = capsys.readouterr()
     assert rc == 0
     assert "hello" in out
-    assert "super-secret-hash" not in out + err
     assert str(tmp_path) not in out + err
 
     rc = cli.main(["--dry-run", "--chat-id", "123", "send", "--text", "x"])
@@ -898,51 +835,45 @@ def test_cli_dry_run_validates_without_connecting_or_leaking(monkeypatch, capsys
     assert "SafetyError" in err
 
 
-async def _async_noop(*args, **kwargs):
-    return None
+class _FakeBrowserSession:
+    async def close(self):
+        return None
 
 
-def _fake_connect(client: FakeClient):
-    async def connect_client(*args, **kwargs):
-        return client
-
-    return connect_client
-
-
-def test_cli_scenario_result_is_redacted(monkeypatch, capsys):
+async def _fake_open_browser(args):
     import tools.telegram_e2e.__main__ as cli
 
-    client = FakeClient()
-    monkeypatch.setenv("TELEGRAM_API_HASH", "scenario-secret-hash")
-    monkeypatch.setenv("TELEGRAM_API_ID", "9876543210")
-    monkeypatch.setattr(cli, "connect_client", _fake_connect(client))
-    monkeypatch.setattr(cli, "safe_disconnect", _async_noop)
+    runner = TelegramRunner(FakeClient(), TEST_CHAT_ID)
+    return cli._BrowserHandle(runner=runner, session=_FakeBrowserSession())
+
+
+def test_cli_scenario_result_is_not_leaking_profile(monkeypatch, capsys):
+    import tools.telegram_e2e.__main__ as cli
+
+    monkeypatch.setattr(cli, "_open_browser", _fake_open_browser)
+    monkeypatch.setenv(
+        "TELEGRAM_E2E_BROWSER_PROFILE",
+        str(DEFAULT_BROWSER_PROFILE_DIR / "secret-profile"),
+    )
     spec = json.dumps({
         "name": "redact",
         "steps": [
-            {
-                "name": "echo",
-                "action": "send_text",
-                "args": {"text": "scenario-secret-hash 9876543210"},
-            }
+            {"name": "echo", "action": "send_text", "args": {"text": "hello"}}
         ],
     })
 
-    rc = cli.main(["scenario", "--json", spec])
+    rc = cli.main(["--transport", "browser", "scenario", "--json", spec])
     out, err = capsys.readouterr()
 
     assert rc == 0
-    assert "scenario-secret-hash" not in out + err
-    assert "9876543210" not in out + err
-    assert "<redacted>" in out
+    assert "hello" in out
+    assert "secret-profile" not in out + err
 
 
 def test_cli_scenario_failure_returns_nonzero(monkeypatch, capsys):
     import tools.telegram_e2e.__main__ as cli
 
-    client = FakeClient()
-    monkeypatch.setattr(cli, "connect_client", _fake_connect(client))
-    monkeypatch.setattr(cli, "safe_disconnect", _async_noop)
+    monkeypatch.setattr(cli, "_open_browser", _fake_open_browser)
     spec = json.dumps({
         "name": "fails",
         "steps": [
@@ -950,7 +881,7 @@ def test_cli_scenario_failure_returns_nonzero(monkeypatch, capsys):
         ],
     })
 
-    rc = cli.main(["scenario", "--json", spec])
+    rc = cli.main(["--transport", "browser", "scenario", "--json", spec])
     out, err = capsys.readouterr()
 
     assert rc != 0
@@ -958,29 +889,17 @@ def test_cli_scenario_failure_returns_nonzero(monkeypatch, capsys):
     assert "ValueError" in out
 
 
-def test_redact_hides_api_and_proxy_credentials(monkeypatch, tmp_path):
+def test_redact_hides_browser_profile_and_cdp(monkeypatch):
     import tools.telegram_e2e.__main__ as cli
 
-    monkeypatch.setenv("TELEGRAM_API_HASH", "hash-secret")
-    monkeypatch.setenv("TELEGRAM_API_ID", "4242424242")
+    profile = DEFAULT_BROWSER_PROFILE_DIR / "redact-profile"
+    monkeypatch.setenv("TELEGRAM_E2E_BROWSER_PROFILE", str(profile))
     monkeypatch.setenv(
-        "ADMINBOT_TELEGRAM_PROXY",
-        "socks5://proxyuser:proxypass@host:1080",
+        "TELEGRAM_E2E_CDP", "http://cdpuser:cdppass@127.0.0.1:9222"
     )
-    monkeypatch.setenv("ADMINBOT_TELEGRAM_SESSION", str(tmp_path / "session"))
-
-    text = (
-        "hash-secret 4242424242 socks5://proxyuser:proxypass@host:1080 "
-        "proxyuser proxypass"
-    )
+    text = f"{profile} http://cdpuser:cdppass@127.0.0.1:9222"
     redacted = cli._redact(text)
-
-    for secret in (
-        "hash-secret",
-        "4242424242",
-        "proxypass",
-        "proxyuser",
-    ):
+    for secret in (str(profile), "cdpuser", "cdppass", "9222"):
         assert secret not in redacted
     assert "<redacted>" in redacted
 

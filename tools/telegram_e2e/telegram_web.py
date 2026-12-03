@@ -17,6 +17,8 @@ from typing import Any, Iterable, Sequence
 from urllib.parse import urlsplit
 
 from tools.telegram_e2e.browser_auth import PROFILE_UNKNOWN, PageState
+from tools.telegram_e2e.browser_guards import assert_allowed_navigation
+from tools.telegram_e2e.browser_identity import IDENTITY_JS
 from tools.telegram_e2e.errors import BrowserUiError, BrowserUnavailable
 
 WEB_ORIGIN = "https://web.telegram.org"
@@ -90,6 +92,20 @@ INLINE_BUTTON_SELECTORS: tuple[str, ...] = (
     "[class*='reply-markup'] button",
     "[class*='InlineButtons'] button",
     ".inline-buttons button",
+)
+
+POLL_OPTION_SELECTORS: tuple[str, ...] = (
+    "[class*='PollOption']",
+    "[class*='poll-option']",
+    "[class*='Poll'] [class*='option']",
+    "[class*='poll'] [class*='option']",
+)
+
+POLL_SUBMIT_TEXT = re.compile(r"^\s*(vote|голосовать|проголосовать)\s*$", re.IGNORECASE)
+
+POLL_SUBMIT_TEXT_SELECTORS: tuple[str, ...] = (
+    "[class*='Poll'] button",
+    "[class*='poll'] button",
 )
 
 REPLY_MENU_TEXT = re.compile(r"^\s*(reply|ответить|ответ)\s*$", re.IGNORECASE)
@@ -241,6 +257,9 @@ class TelegramWebPage:
 
     async def open_chat(self, chat_id: int) -> None:
         url = chat_url(chat_id, self.variant)
+        # Defence in depth: the URL builder is local, but a future change must
+        # not be able to navigate the durable profile to a login/settings page.
+        assert_allowed_navigation(url)
         try:
             await self._page.goto(url, wait_until="domcontentloaded",
                                   timeout=self._timeout_ms)
@@ -249,6 +268,24 @@ class TelegramWebPage:
                 "Telegram Web navigation failed or timed out in this browser "
                 f"({type(exc).__name__}); check the network path or attach the "
                 "already-authenticated browser over CDP"
+            ) from exc
+
+    async def open_home(self) -> None:
+        """Open the Telegram Web shell (used only to show the owner's sign-in).
+
+        This is the bare ``/a/`` or ``/k/`` surface: no account, security,
+        device, login or settings route is ever requested by the runner.
+        """
+        url = f"{WEB_ORIGIN}/{self.variant}/"
+        assert_allowed_navigation(url)
+        try:
+            await self._page.goto(url, wait_until="domcontentloaded",
+                                  timeout=self._timeout_ms)
+        except Exception as exc:
+            raise BrowserUnavailable(
+                "Telegram Web could not be opened in the durable profile "
+                f"({type(exc).__name__}); this is a transport failure, not a "
+                "logout"
             ) from exc
 
     async def _first_visible(self, selectors: Iterable[str]) -> Any:
@@ -324,6 +361,19 @@ class TelegramWebPage:
             return None
         return text or None
 
+    async def read_identity(self) -> dict[str, Any] | None:
+        """Read the signed-in account id/username from Telegram Web state.
+
+        Only the two account containers are inspected; the probe returns three
+        scalar fields.  Cookies, tokens, login codes and message data are never
+        read.  A page without the containers returns ``None`` (unverified).
+        """
+        try:
+            raw = await self._page.evaluate(IDENTITY_JS)
+        except Exception:
+            return None
+        return raw if isinstance(raw, dict) else None
+
     async def get_dom_messages(self, limit: int = 50) -> list[dict[str, Any]]:
         try:
             raw = await self._page.evaluate(MESSAGE_EXTRACTION_JS)
@@ -394,7 +444,7 @@ class TelegramWebPage:
         item = await self._menu_item(REPLY_MENU_TEXT, "reply")
         await item.click()
 
-    async def _message_selector(self, message_id: int) -> str:
+    def _message_selector(self, message_id: int) -> str:
         value = int(message_id)
         return f'[data-mid="{value}"], [data-message-id="{value}"]'
 
@@ -439,6 +489,102 @@ class TelegramWebPage:
                 f"message {message_id} has no inline button at index {index}"
             )
         await buttons.nth(index).click()
+
+    async def click_inline_button_by_text(
+        self, message_id: int, text: str
+    ) -> None:
+        """Click exactly one visible inline button whose label matches ``text``."""
+        node = self._page.locator(self._message_selector(message_id)).first
+        try:
+            await node.wait_for(state="visible", timeout=self._timeout_ms)
+        except Exception as exc:
+            raise BrowserUiError(
+                f"message {message_id} is not visible for an inline button"
+            ) from exc
+        wanted = text.strip()
+        for selector in INLINE_BUTTON_SELECTORS:
+            candidate = node.locator(selector)
+            try:
+                count = await candidate.count()
+            except Exception:
+                continue
+            if count == 0:
+                continue
+            matches: list[Any] = []
+            for index in range(min(count, 20)):
+                button = candidate.nth(index)
+                try:
+                    if not await button.is_visible():
+                        continue
+                    label = (await button.inner_text()).strip()
+                except Exception:
+                    continue
+                if label == wanted:
+                    matches.append(button)
+            if not matches:
+                continue
+            if len(matches) > 1:
+                raise BrowserUiError(
+                    f"more than one inline button matches {wanted!r}"
+                )
+            await matches[0].click()
+            return
+        raise BrowserUiError(
+            f"no inline button with the exact label {wanted!r}"
+        )
+
+    async def vote_poll(
+        self, message_id: int, indexes: Sequence[int]
+    ) -> list[int]:
+        """Click poll option bubbles in a message, in the requested order.
+
+        Telegram Web submits single-choice polls on the option click; a
+        multi-choice poll exposes a separate "Vote" control that is clicked
+        when present.  Missing options raise ``BrowserUiError`` instead of
+        guessing or clicking an unrelated control.
+        """
+        node = self._page.locator(self._message_selector(message_id)).first
+        try:
+            await node.wait_for(state="visible", timeout=self._timeout_ms)
+        except Exception as exc:
+            raise BrowserUiError(
+                f"message {message_id} is not visible for poll voting"
+            ) from exc
+        clicked: list[int] = []
+        for index in indexes:
+            option = None
+            for selector in POLL_OPTION_SELECTORS:
+                candidate = node.locator(selector)
+                try:
+                    count = await candidate.count()
+                except Exception:
+                    continue
+                if count > index:
+                    option = candidate.nth(index)
+                    break
+            if option is None:
+                raise BrowserUiError(
+                    f"message {message_id} has no poll option at index {index}"
+                )
+            try:
+                await option.click()
+            except Exception as exc:
+                raise BrowserUiError(
+                    f"poll option {index} could not be clicked"
+                ) from exc
+            clicked.append(int(index))
+        submit = await self._first_visible(POLL_SUBMIT_TEXT_SELECTORS)
+        if submit is not None:
+            try:
+                text = (await submit.inner_text()).strip()
+            except Exception:
+                text = ""
+            if POLL_SUBMIT_TEXT.match(text):
+                try:
+                    await submit.click()
+                except Exception as exc:
+                    raise BrowserUiError("poll vote button could not be clicked") from exc
+        return clicked
 
     async def delete_messages(self, message_ids: Sequence[int]) -> list[int]:
         deleted: list[int] = []

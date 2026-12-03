@@ -18,6 +18,7 @@ from tools.telegram_e2e.browser import (
 from tools.telegram_e2e.browser_auth import (
     AUTHENTICATED,
     LOGIN_REQUIRED,
+    SECURITY_NOTICE,
     SERVER_REVOKED,
     BrowserAuthReport,
     PageState,
@@ -25,12 +26,15 @@ from tools.telegram_e2e.browser_auth import (
 )
 from tools.telegram_e2e.client import (
     UserInfo,
-    build_client,
-    connect_client,
     load_api_credentials,
     resolve_session_path,
     retry_flood_wait,
-    whoami,
+)
+from tools.telegram_e2e.diagnostics import (
+    EMBEDDED_TAB_GUIDANCE,
+    EMBEDDED_TAB_TOP_LEVEL_ONLY,
+    Diagnosis,
+    plan_diagnosis,
 )
 from tools.telegram_e2e.errors import (
     BrowserAuthError,
@@ -85,11 +89,15 @@ __all__ = [
     "ChecksUnavailable",
     "CredentialsMissing",
     "DEFAULT_TRANSPORT",
+    "Diagnosis",
+    "EMBEDDED_TAB_GUIDANCE",
+    "EMBEDDED_TAB_TOP_LEVEL_ONLY",
     "FloodWaitExceeded",
     "LOGIN_REQUIRED",
     "MessageRecord",
     "NotAuthorized",
     "PageState",
+    "SECURITY_NOTICE",
     "SERVER_REVOKED",
     "SafetyError",
     "Scenario",
@@ -108,14 +116,13 @@ __all__ = [
     "UserInfo",
     "WaitTimeout",
     "assert_test_chat",
-    "build_client",
     "check_browser_auth",
     "classify_auth",
-    "connect_client",
     "load_api_credentials",
     "normalize_transport",
     "open_browser_runner",
     "open_transport",
+    "plan_diagnosis",
     "profile_persistence",
     "require_authenticated",
     "resolve_browser_profile_dir",
@@ -123,5 +130,4 @@ __all__ = [
     "resolve_session_path",
     "retry_flood_wait",
     "run_scenario_spec",
-    "whoami",
 ]
