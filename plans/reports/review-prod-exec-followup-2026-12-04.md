@@ -476,3 +476,129 @@ review — is still misclassified as negative, and the report’s “no adversat
 between” claim is inaccurate; that is a blocking detector/report finding. The
 double-negation and English-contrast misses are conservative residuals to
 document. **NEEDS_FIXES.**
+
+---
+
+# r4 review — candidate `a08100cbf` (parent `1ca601c02`)
+
+**Date:** 2026-12-04
+**Candidate:** `a08100cbf406d9313772128ed71f6e2a7c58f1e9`
+(branch `fix/prod-exec-followup-2-58-303`)
+**Base:** `b0890864c`
+**Verdict:** **NEEDS_FIXES** — the seven r3 contrast phrases now split, but the
+widened contrast accepts a **negative** contrast clause and over-splits; the
+report’s “never splits a negated one” is false for post-term negations.
+
+## 1. The seven r3 phrases — PASS
+
+All seven return **True** (split):
+* «Не одним сообщением, но каждым отдельно»
+* «Не одним сообщением, однако каждым отдельно»
+* «Не одним сообщением, зато каждым отдельно»
+* «Не одним сообщением, но отдельными»
+* «Не хочу, чтобы ты присылал отдельными сообщениями, но пришли отдельными»
+* «…, однако пришли отдельными»
+* «…, зато пришли отдельными»
+
+Negative contrast «Не одним сообщением, но одним» returns **False** (single).
+
+## 2. Over-split probes — one blocking r4 regression, one pre-existing/report gap, one documented quote residual
+
+**BLOCKING (r4 regression): negative contrast with a separate term is treated
+as positive.** `_CONTRAST_RE` now accepts «но/однако/зато», and
+`_term_in_contrast` is evaluated before `_term_negated_by_predicate`; a
+contrast clause that itself negates the term is still returned as positive:
+
+* «Не одним сообщением, но не надо отдельными» → **True** (expected False;
+  `1ca601c02` returned False).
+* «Не одним сообщением, но, пожалуйста, не надо отдельными» → **True**
+  (expected False; r3 returned False).
+* «Не одним сообщением, но не надо отдельными сообщениями» → **True**
+  (expected False).
+
+The report’s r4 “negative contrast «Не одним сообщением, но одним» → False”
+only covers the no-separate-term case. Fix: evaluate the direct/predicate
+negation before the contrast, or reject the contrast when its clause negates
+the term; add the separate-term negative contrast to tests.
+
+**Pre-existing over-split / false coverage claim (post-term negation):**
+* «Отправь это. А теперь про отдельные сообщения: не надо» → **True**.
+* «Отправь это одним сообщением, а отдельными сообщениями не надо» → **True**.
+* «Пришли одним сообщением. А отдельными сообщениями не надо» → **True**.
+
+The user is saying “not needed”; the detector splits because an earlier
+imperative («Отправь/Пришли») is within the positive window and the negation
+after the term is not inspected. The r3 detector also split these (not a new
+r4 regression), but the report’s “never splits a negated one” is false for
+them. Either handle a post-term negation in the same sentence/clause or state
+the limitation honestly; check #5 (“no false coverage claim”) requires it.
+
+**Quote residual (documented, direction not covered):**
+* «Он сказал: "не одним сообщением, но отдельными", но пришли одним» →
+  **True** (the user’s own final request is one message). The r4 change makes
+  this split where r3 did not; the report’s quote-awareness residual covers
+  “no quote-awareness” generically, but its example is the inverse (a quoted
+  negative inside a positive request). Update the residual example; not a
+  separate block beyond the quote limitation.
+
+**Passes:**
+* «Расскажи историю. Пришли отдельными сообщениями» → True;
+  «Пришли три факта. Потом отправь отдельными сообщениями» → True
+  (the later sentence is the actual request).
+* «Пришли одним сообщением, но подробно» → False.
+* «Не хочу, чтобы ты присылал отдельными сообщениями, но подробно» → False;
+  «…, но пришли одним» → False.
+* «Не одним сообщением, но и не двумя — пришли как хочешь» → False (no clear
+  separate request; no `отдельн/раздельн` term).
+* «Пришли отдельными сообщениями. Потом расскажи анекдот» → True;
+  «Отправь это. Потом пришли отдельными сообщениями» → True.
+
+## 3. DEF-1 / OBS-1 — unchanged
+
+The r4 diff touches only `services/response_extent.py`, the new test file and
+the report; `services/managed_directives.py` and `services/shop_execution.py`
+are unchanged from `1ca601c02`. The r2/r3 loop probe (3/3 at the boundary, 0
+for a missed slot, restart/double-tick/short-period) stands; the 53-test suite
+(in the 189 agentic run) includes the loop boundary and OBS-1 lifecycle cases.
+The report now states the actual DEF-1 rule, the suite count **53**, and the
+double-negation / English-contrast / quote residuals — but the residual list
+is incomplete for the negative-contrast and post-term-negation over-splits
+above, and “never splits a negated one” is false.
+
+## 4. Regression — PASS
+
+| Set | Candidate |
+|---|---|
+| New `test_prod_exec_followup_2026_12_04.py` + task/agentic 6 files | **189 passed** (53 new) |
+| Personality/task + direct/prompt 16-file set | **644 passed** (report says 633; set composition) |
+| Broad `-k "shop or directive or schedule_calendar or action_grant"` | **787 passed, 4 failed** — same four pre-existing |
+
+The four broad failures are the same `test_shop_durable` union + three
+`test_shop_union_grants` (`grant_unavailable`/`enqueued=False`) pre-existing
+failures. `compileall` (response_extent + new test) — exit 0; `git diff
+--check 1ca601c02 a08100cbf` — exit 0. No schema/DDL, prompts/pins, feature
+flags, Stars or live sends; the diff is 3 files (report, response_extent, new
+test).
+
+## 5. Report accuracy / coverage
+
+The r4 report’s “GREEN: all seven → True; negative contrast «но одним» →
+False” is accurate for the tested cases, but “never splits a negated one” is
+false for the negative-contrast (new) and post-term-negation (pre-existing)
+cases above. “53” is correct; the “633” direct/personality count is a set
+composition (my 644-file set passes). The residual list should add:
+* negative contrast with a separate term («но не надо отдельными») is
+  currently over-split (r4 regression);
+* a negation after the term/clause is not inspected, so an earlier imperative
+  can still split a “not needed” request;
+* the quote-awareness residual covers the quoted-contrast-in-a-one-message-
+  request direction as well.
+
+## 6. Bottom line
+
+The seven r3 contrast phrases are fixed and the negative “но одним” case is
+single. But the widened contrast creates a real over-split for a negative
+contrast clause with a separate term — a user saying “not one message, but
+separate is not needed” now gets a split (r3 did not). The report’s “never
+splits a negated one” is also false for post-term negations (pre-existing) and
+the quoted case. **NEEDS_FIXES.**
