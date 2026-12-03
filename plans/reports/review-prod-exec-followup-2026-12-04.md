@@ -702,3 +702,144 @@ unchanged; regression is clean; no schema/prompts/flags/Stars. The remaining
 common “не надо одним/объединять/склеивать” over-suppression is a fail-closed
 single, documented in the residual class; accepted for this change.
 **APPROVED_FOR_RELEASE_PREPARATION.**
+
+---
+
+# r6 review — candidate `172ef4c44` (branch `fix/exec-interval-grant-2026-12-04`)
+
+**Date:** 2026-12-04
+**Candidate:** `172ef4c442b0d8f5b4c6dd6746f981c96fbe5f08`
+**Base:** `f892c0358` (2.58.305 delivery)
+**Worktree:** `...WorkspaceData/worktrees/c742e4de9e92c489/EXEC-INTERVAL-GRANT-01-2026-12-f0232229a320-91c7c222`
+**Live evidence:** `plans/features/epic-living-personality/evidence/action-runtime-2.58.305.md`
+(order `1dd26ef1…`, directive `md1_fe7e6f99…`, every=60, max_runs=3, third slot
+`created+180` > grant expiry `activation+180`).
+**Verdict: APPROVED_FOR_RELEASE_PREPARATION.**
+
+Diff is exactly 2 files / +316 lines: `services/managed_directives.py` +63 and
+the new `tests/test_exec_interval_grant_2026_12_04.py` +253. No DDL, prompts,
+flags, Stars, or unrelated modules.
+
+## 1. Invariant verified (live shape)
+
+`_scheduled_authorization_floor(trigger, limits, first_due)` returns
+`min(first_due + (max_runs-1)*period, trigger.until) + min(period, 300)` only for
+an `interval` trigger with an integer `max_runs`; otherwise `None`. In
+`create_directive` it is applied through `extend_grant_expiry` only when the
+resolved grant is still `active`/unexpired and `grant.expires_at < floor`.
+
+Against the real runner:
+* `_initial_next_due` anchors the grid at `starts_at` or `created_at` and returns
+  the first slot at/after `now+1`; `first_due` is the real first grid slot, so
+  the formula uses the actual anchor (a past `starts_at` is aligned, a future one
+  is honoured).
+* `_next_due_after_run` advances by `next_interval_slot`; the `max_runs`-th
+  on-time slot is exactly `first_due+(max_runs-1)*period`; `until` completes the
+  directive before a slot after it.
+* `_run_expired` admits the last interval slot through
+  `min(period, 300)` after `expires_at` only while the next slot has not arrived.
+
+Live arithmetic: `first_due = created+60`, last slot `created+180`, floor
+`created+240`; the grant originally expired at `activation+180 = created+170`,
+so the extension (`+240`) now covers the last admitted slot. This matches the
+live evidence exactly.
+
+## 2. Fail-closed properties (probes, candidate code)
+
+| Case | Result |
+|---|---|
+| Revoked grant + interval create | `ok=False reason=grant_revoked`; state stays `revoked`, expiry unchanged — not resurrected |
+| Consumed grant + interval create | `ok=False reason=grant_consumed`; state stays `consumed` |
+| Non-interval `at` create | `ok=True`; grant expiry unchanged (no extension) |
+| Interval `max_runs=2`, long term | 2 calls, `completed`, `run_count=2`; no third effect |
+| Interval with `until` earlier than max-run span | 1 call, `completed`, no post-`until` run |
+| `update_directive` `max_runs` 3→5 | grant expiry unchanged; later runs would fail closed |
+
+The guarded SQL in `action_grants.extend_grant_expiry` (`state='active' AND
+expires_at > now AND expires_at < target`) prevents a revoked/consumed/expired
+grant from being extended even under a create race. Extension failure is caught;
+creation still succeeds with the old behaviour.
+
+## 3. RED / GREEN
+
+* **RED:** in a temp copy of the candidate with `services/managed_directives.py`
+  reverted to `f892c0358` (tests unchanged): `1 failed, 2 passed`; the failing
+  test is the live shape, third run lost (`assert 2 == 3`, exactly DEF-1).
+* **GREEN:** candidate worktree: `3 passed`; the order settles `DELIVERED` only
+  after all 3 runs, the terminal step row is `done`, and the stored grant
+  `expires_at >= last_slot`.
+
+The test uses the real `Stack.order` (draft → freeze → checkout → zero-price
+authorize → grant → start_execution), a 10 s creation lag, the real
+`TaskEffect` → `create_directive`, the real `DirectiveRunner` and the real
+shop settlement — not a bare directive or a fake grant.
+
+## 4. Regression (same worktree, clean base archive `f892c0358`)
+
+| Set | Candidate | Base |
+|---|---|---|
+| `test_prod_exec_followup_2026_12_04.py` (61-case exec suite) | **61 passed** | **61 passed** |
+| managed_directives + schedule_calendar + prod_agentic + task_delivery_state + shop_agentic (5 files) | **136 passed** | **136 passed** |
+| same 5 files + new interval-grant file | **139 passed** | n/a (file is new) |
+| `test_agentic_ai_round1020` + `test_agentic_events_round1026` + `test_shop_personality_task_effects` + `test_shop_task_delivery_state` | **165 passed** | — |
+| Broad `-k "shop or directive or schedule_calendar or action_grant"` | **791 passed, 4 failed** | **791 passed, 4 failed** |
+
+The 4 broad failures are identical on both trees and are the known pre-existing
+union-grant/durable set: `test_shop_durable::test_shop_moderation_grant_union_with_real_action_grants`
+and `test_shop_union_grants::{test_union_real_grants_issue_consume_and_execute,
+test_union_emergency_stop_blocks_effect_and_refunds,
+test_union_revoked_grant_blocks_effect_and_refunds}`. (The new file’s test names
+do not match the broad `-k`, so it was run explicitly; that is why the broad
+selected count is unchanged.) `py_compile`/`compileall` exit 0;
+`git diff --check f892c0358..172ef4c44` exit 0; worktree clean.
+
+## 5. Over-authorization, loop grace, `expire_sessions`
+
+* The extension changes only `expires_at`; scope, capabilities, owner, state,
+  generation, `max_uses` are untouched. It cannot create a run: `max_runs` is
+  enforced by `_next_due_after_run`, `until` completes the directive, and a
+  failed step with `stop_on_failure` ends it. The `max_runs=2` probe produced
+  exactly 2 effects even with a 30-day grant.
+* Loop gate: `_GatedLoopRouter` receives `ctx.expires_grace_seconds` and uses the
+  claimed-run instant (`ctx.now`); the grant floor (`last_slot+grace`) is never
+  stricter than the loop’s `expires_at+grace` admission in the DEF-1 shape.
+* `expire_sessions` is the shop vote checkout-session cleanup only; it does not
+  touch `paid_directive` grants or directives. No interaction found.
+
+## 6. Residuals (non-blocking, pre-existing/outside the live shape)
+
+1. **R6-OBS-1 — weekday-filtered grids:** the floor formula treats the grid as
+   consecutive `period` steps. With `weekdays=[0]`, a probe showed the real third
+   allowed slot is 14 days after the first while the formula’s span is 2 days.
+   In the DEF-1/default/shop-term shapes `floor >= expires_at+grace`, so every
+   run the runner admits is still covered (a 30-day weekly-grid probe ran 3/3
+   because the original grant already covered it). A caller-supplied term ending
+   more than `grace` after the last nominal slot is the residual: a late/merged
+   last run admitted inside the post-term grace can still fail `grant_expired`
+   (probe: `every=3600`, `max_runs=2`, `expires=+8000`, second run at `+8100` →
+   `grant_expired`). This is a pre-existing runner/grant window, not a
+   regression, and is fail-closed.
+2. **R6-OBS-2 — crash window:** `create_directive` commits the directive before
+   the best-effort `extend_grant_expiry`; a process crash in that gap leaves the
+   old expiry, and an idempotent re-create returns the existing directive without
+   re-extending. Narrow window; normal path is covered.
+3. **R6-OBS-3 — post-create edits:** raising `max_runs` via `update_directive`
+   does not extend the grant; later runs fail closed. Deliberate (an edit cannot
+   silently broaden paid authorization).
+4. This is local independent review; no live Telegram E2E was performed here.
+   Post-deploy proof should read the effective grant `expires_at` on a live N=3
+   shop task whose last slot is after the term (expected `created+240`, not
+   `activation+180`) and confirm 3/3 deliveries.
+
+## 7. Bottom line
+
+The live DEF-1 shape is reproduced and fixed at the grant layer without
+resurrecting revoked/consumed/expired grants, without touching non-interval or
+unbounded requests, and without adding a run beyond `max_runs`/`until`. The new
+tests fail RED on the base service change and pass GREEN, and the broad/targeted
+regression sets show only the four known pre-existing failures. The formula is
+exact for the fixed-period on-time grid that produced the live defect; the
+weekday/late-run and crash-window residuals above are pre-existing and
+documented, not blockers for this corrective.
+
+**APPROVED_FOR_RELEASE_PREPARATION.**
