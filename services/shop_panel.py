@@ -17,7 +17,9 @@
 """
 from __future__ import annotations
 
+import hashlib
 import html
+import json
 import logging
 import re
 from dataclasses import dataclass
@@ -223,6 +225,12 @@ class PanelAction:
     price_xtr: int | None = None
     #: SHOP-DYNAMIC-PANEL-01: history page index (0-based).
     page: int | None = None
+    #: Editable-preconfirmation: which formal field the user chose to edit.
+    field: str | None = None
+    #: Formal moderation capability id chosen in the action editor.
+    capability: str | None = None
+    #: Material-state fingerprint shown on the card that was clicked.
+    fingerprint: str | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -1278,6 +1286,39 @@ def session_target(session: PanelSession) -> dict:
     return target
 
 
+def confirmation_fingerprint(session: PanelSession, offer: Offer) -> str:
+    """Fingerprint of the exact preview the buyer is confirming.
+
+    Includes the typed target/description, the real tariff term, the server
+    price, the catalog pricing revision and the live conflict holder/bid.
+    Editing any of them changes the fingerprint, so an old card cannot confirm
+    the updated proposal at an unshown price or against another addressee.
+    """
+    conflict = getattr(offer, "conflict", None)
+    payload = {
+        "product": session.product_key.value,
+        "target": session_target(session),
+        "offer_duration": int(getattr(offer, "duration_seconds", 0) or 0),
+        "price_xtr": (int(offer.price_xtr)
+                      if getattr(offer, "price_xtr", None) is not None
+                      else None),
+        "scope": str(getattr(getattr(offer, "scope", None), "value",
+                             getattr(offer, "scope", "")) or ""),
+        "pricing_revision": str(
+            getattr(getattr(offer, "effective", None), "revision", "") or ""),
+        "conflict": {
+            "state": str(getattr(getattr(conflict, "state", None), "value",
+                                 getattr(conflict, "state", "")) or ""),
+            "revision": int(getattr(conflict, "revision", 0) or 0),
+            "holder": str(getattr(conflict, "holder_order_id", "") or ""),
+            "bid": int(getattr(conflict, "current_bid_xtr", 0) or 0),
+        },
+    }
+    raw = json.dumps(payload, sort_keys=True, default=str,
+                     ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:12]
+
+
 def prompt_view(session: PanelSession) -> PanelView:
     emoji, label, _, requirement = PRODUCT_UI.get(
         session.product_key, ("🛒", "Товар", "", ""))
@@ -1395,11 +1436,12 @@ def preview_view(session: PanelSession, offer: Offer, *,
         ]
 
     confirm = confirm_cta_label(key, amount)
-    confirm_data = f"{PANEL_CALLBACK_PREFIX}:c:{session.token}"
-    if amount is not None:
-        # The clicked price is serialized so a changed bid is re-confirmed,
-        # never silently charged.
-        confirm_data = f"{confirm_data}:{int(amount)}"
+    # Serialize both the clicked price and the material fingerprint. A changed
+    # bid/term/addressee/description updates the same card and invalidates the
+    # old button instead of silently charging unseen conditions.
+    shown_price = int(amount) if amount is not None else -1
+    confirm_data = (f"{PANEL_CALLBACK_PREFIX}:c:{session.token}:"
+                    f"{shown_price}:{confirmation_fingerprint(session, offer)}")
     rows = (
         (PanelButton(confirm, confirm_data),),
         (
@@ -1471,18 +1513,33 @@ def intake_view(session: PanelSession, outcome: IntakeOutcome) -> PanelView:
         else:
             confirm = ("Получить бесплатно" if price <= 0
                        else "Подтвердить и оплатить")
-        return PanelView(text, (
-            (PanelButton(confirm,
-                         f"{PANEL_CALLBACK_PREFIX}:ic:{session.token}"),),
-            (
-                PanelButton("← Назад",
-                            f"{PANEL_CALLBACK_PREFIX}:bk:{session.token}"),
-                PanelButton("Изменить" if owner_mode else "Изменить действие",
-                            f"{PANEL_CALLBACK_PREFIX}:ie:{session.token}"),
-                PanelButton("Отмена",
-                            f"{PANEL_CALLBACK_PREFIX}:ix:{session.token}"),
-            ),
+        preview = outcome.preview or {}
+        fingerprint = str(preview.get("fingerprint") or "")
+        confirm_data = f"{PANEL_CALLBACK_PREFIX}:ic:{session.token}"
+        if fingerprint:
+            confirm_data = f"{confirm_data}:{fingerprint}"
+        rows: list[tuple[PanelButton, ...]] = [
+            (PanelButton(confirm, confirm_data),)
+        ]
+        fields = [item for item in (preview.get("fields") or ())
+                  if isinstance(item, Mapping) and item.get("id")]
+        row: list[PanelButton] = []
+        for item in fields:
+            row.append(PanelButton(
+                str(item.get("label") or "Изменить"),
+                f"{PANEL_CALLBACK_PREFIX}:if:{session.token}:{item['id']}"))
+            if len(row) == 2:
+                rows.append(tuple(row))
+                row = []
+        if row:
+            rows.append(tuple(row))
+        rows.append((
+            PanelButton("← Назад",
+                        f"{PANEL_CALLBACK_PREFIX}:bk:{session.token}"),
+            PanelButton("Отмена",
+                        f"{PANEL_CALLBACK_PREFIX}:ix:{session.token}"),
         ))
+        return PanelView(text, tuple(rows))
     if status == INTAKE_CLARIFICATION:
         return PanelView(text, ((
             PanelButton("← Назад", f"{PANEL_CALLBACK_PREFIX}:bk:{session.token}"),
@@ -1506,6 +1563,111 @@ def intake_view(session: PanelSession, outcome: IntakeOutcome) -> PanelView:
         ),))
     return PanelView(text, ((
         PanelButton("← Назад", f"{PANEL_CALLBACK_PREFIX}:bk:{session.token}"),
+        PanelButton("Отмена", f"{PANEL_CALLBACK_PREFIX}:ix:{session.token}"),
+    ),))
+
+
+def intake_fields_view(session: PanelSession,
+                       outcome: IntakeOutcome) -> PanelView:
+    """Choose which field of the shown proposal to edit.
+
+    The card is the same personal checkout message, edited in place: no second
+    preview, no second order draft.
+    """
+    preview = outcome.preview or {}
+    fields = [item for item in (preview.get("fields") or ())
+              if isinstance(item, Mapping) and item.get("id")]
+    text = (outcome.text or "Проверьте предложение.")
+    if fields:
+        text += "\n\nЧто изменить?"
+    rows: list[tuple[PanelButton, ...]] = []
+    row: list[PanelButton] = []
+    for item in fields:
+        row.append(PanelButton(
+            str(item.get("label") or "Изменить"),
+            f"{PANEL_CALLBACK_PREFIX}:if:{session.token}:{item['id']}"))
+        if len(row) == 2:
+            rows.append(tuple(row))
+            row = []
+    if row:
+        rows.append(tuple(row))
+    rows.append((
+        PanelButton("← Назад", f"{PANEL_CALLBACK_PREFIX}:r:{session.token}"),
+        PanelButton("Отмена", f"{PANEL_CALLBACK_PREFIX}:ix:{session.token}"),
+    ))
+    return PanelView(text, tuple(rows))
+
+
+def intake_duration_view(session: PanelSession,
+                         outcome: IntakeOutcome) -> PanelView:
+    """Real catalog terms only; each button re-prices on the server."""
+    preview = outcome.preview or {}
+    options = [item for item in (preview.get("duration_options") or ())
+               if isinstance(item, Mapping) and item.get("seconds")]
+    text = (outcome.text or "Выберите срок.")
+    if options:
+        text += "\n\nВыберите новый срок:"
+    rows: list[tuple[PanelButton, ...]] = []
+    row: list[PanelButton] = []
+    for item in options:
+        seconds = int(item.get("seconds") or 0)
+        if seconds <= 0:
+            continue
+        price = str(item.get("price_text") or "")
+        row.append(PanelButton(
+            f"{duration_label(seconds)} — {price}",
+            f"{PANEL_CALLBACK_PREFIX}:ifd:{session.token}:{seconds}"))
+        if len(row) == 2:
+            rows.append(tuple(row))
+            row = []
+    if row:
+        rows.append(tuple(row))
+    rows.append((
+        PanelButton("← Назад", f"{PANEL_CALLBACK_PREFIX}:ie:{session.token}"),
+        PanelButton("Отмена", f"{PANEL_CALLBACK_PREFIX}:ix:{session.token}"),
+    ))
+    return PanelView(text, tuple(rows))
+
+
+def intake_action_view(session: PanelSession,
+                       outcome: IntakeOutcome) -> PanelView:
+    """Formal moderation capability ids from the existing registry."""
+    preview = outcome.preview or {}
+    options = [item for item in (preview.get("action_options") or ())
+               if isinstance(item, Mapping) and item.get("id")]
+    text = (outcome.text or "Выберите действие.")
+    if options:
+        text += "\n\nВыберите новое действие:"
+    rows: list[tuple[PanelButton, ...]] = []
+    row: list[PanelButton] = []
+    for item in options:
+        row.append(PanelButton(
+            str(item.get("label") or item["id"]),
+            f"{PANEL_CALLBACK_PREFIX}:ifa:{session.token}:{item['id']}"))
+        if len(row) == 2:
+            rows.append(tuple(row))
+            row = []
+    if row:
+        rows.append(tuple(row))
+    rows.append((
+        PanelButton("← Назад", f"{PANEL_CALLBACK_PREFIX}:ie:{session.token}"),
+        PanelButton("Отмена", f"{PANEL_CALLBACK_PREFIX}:ix:{session.token}"),
+    ))
+    return PanelView(text, tuple(rows))
+
+
+def intake_edit_prompt_view(session: PanelSession, field: str) -> PanelView:
+    prompts = {
+        "target": ("Ответьте на сообщение участника, к которому теперь "
+                   "относится действие, и напишите, что изменить."),
+        "duration": "На какой новый срок? Напишите обычными словами.",
+        "action": ("Опишите новое действие обычными словами — я проверю "
+                   "остальные параметры."),
+        "proposal": "Опишите новое предложение одним сообщением.",
+    }
+    text = prompts.get(str(field), "Опишите изменение одним сообщением.")
+    return PanelView(text, ((
+        PanelButton("← Назад", f"{PANEL_CALLBACK_PREFIX}:ie:{session.token}"),
         PanelButton("Отмена", f"{PANEL_CALLBACK_PREFIX}:ix:{session.token}"),
     ),))
 
@@ -2034,26 +2196,70 @@ def parse_callback(data: str | None) -> PanelAction | None:
                 return None
         return PanelAction("start", product_key=key,
                            duration_seconds=duration)
-    if kind in ("c", "e", "x", "bk", "ic", "ie", "ix", "r", "rf") \
-            and len(parts) in (3, 4):
+    if kind == "c" and len(parts) in (3, 4, 5):
         token = parts[2]
         if not re.fullmatch(r"[0-9a-f]{8,32}", token):
             return None
         price = None
-        if len(parts) == 4:
-            if kind != "c":
-                return None
+        fingerprint = None
+        if len(parts) >= 4:
             try:
-                price = int(parts[3])
+                raw_price = int(parts[3])
             except (TypeError, ValueError):
                 return None
-            if price < 0:
+            if raw_price < -1:
+                return None
+            price = None if raw_price == -1 else raw_price
+        if len(parts) == 5:
+            fingerprint = parts[4]
+            if not re.fullmatch(r"[0-9a-f]{8,32}", fingerprint):
+                return None
+        return PanelAction("confirm", token=token, price_xtr=price,
+                           fingerprint=fingerprint)
+    if kind in ("e", "x", "bk", "ic", "ie", "ix", "r", "rf") \
+            and len(parts) in (3, 4):
+        token = parts[2]
+        if not re.fullmatch(r"[0-9a-f]{8,32}", token):
+            return None
+        fingerprint = None
+        if len(parts) == 4:
+            if kind != "ic":
+                return None
+            fingerprint = parts[3]
+            if not re.fullmatch(r"[0-9a-f]{8,32}", fingerprint):
                 return None
         return PanelAction({
-            "c": "confirm", "e": "edit", "x": "cancel_session",
+            "e": "edit", "x": "cancel_session",
             "bk": "back", "ic": "intake_confirm", "ie": "intake_edit",
             "ix": "intake_cancel", "r": "resume", "rf": "refresh",
-        }[kind], token=token, price_xtr=price)
+        }[kind], token=token, fingerprint=fingerprint)
+    if kind == "if" and len(parts) == 4:
+        token, field = parts[2], parts[3]
+        if not re.fullmatch(r"[0-9a-f]{8,32}", token):
+            return None
+        if field not in ("target", "duration", "action", "proposal"):
+            return None
+        return PanelAction("intake_edit_field", token=token, field=field)
+    if kind == "ifd" and len(parts) == 4:
+        token, raw_duration = parts[2], parts[3]
+        if not re.fullmatch(r"[0-9a-f]{8,32}", token):
+            return None
+        try:
+            seconds = int(raw_duration)
+        except (TypeError, ValueError):
+            return None
+        if seconds <= 0 or seconds > 90 * 86400:
+            return None
+        return PanelAction("intake_edit_duration", token=token,
+                           duration_seconds=seconds)
+    if kind == "ifa" and len(parts) == 4:
+        token, capability = parts[2], parts[3]
+        if not re.fullmatch(r"[0-9a-f]{8,32}", token):
+            return None
+        if not re.fullmatch(r"[a-z_]{1,32}", capability):
+            return None
+        return PanelAction("intake_edit_action", token=token,
+                           capability=capability)
     if kind == "nd" and len(parts) == 4:
         # SHOP-NATURAL-PURCHASE-01: срок выбран для уже распознанной просьбы;
         # описание сохраняется в той же персональной сессии.
@@ -2109,6 +2315,7 @@ __all__ = [
     "checkout_error_text",
     "close_view",
     "confirm_cta_label",
+    "confirmation_fingerprint",
     "cta_label",
     "cancelled_session_view",
     "duration_choice_view",
@@ -2118,6 +2325,10 @@ __all__ = [
     "history_page",
     "history_view",
     "home_view",
+    "intake_action_view",
+    "intake_duration_view",
+    "intake_edit_prompt_view",
+    "intake_fields_view",
     "intake_view",
     "is_active",
     "is_bare_shop_command",

@@ -199,7 +199,7 @@ def test_factory_fingerprint_and_labels_after_p0_changes():
     # `needs` clarification and $ref to any earlier step; ADDRESSEE-
     # RESOLUTION-01 adds the roster refs to shop.moderation.intent ->
     # set pin recomputed on the merged registry.
-    assert pr.FACTORY_SET_SHA256_12 == "64dfc3d57bb9"
+    assert pr.FACTORY_SET_SHA256_12 == "e7526810f638"
     # Пин — литерал (сторожевая функция): он обязан совпадать с фактической
     # печатью набора, иначе будущая неучтённая правка канона пройдёт молча.
     assert pr.FACTORY_SET_SHA256_12 == pr.factory_set_fingerprint()

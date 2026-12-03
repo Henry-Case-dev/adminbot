@@ -419,6 +419,8 @@ FACTORY_REVISION_LABELS: dict[str, str] = {
     # ADDRESSEE-RESOLUTION-01 (2026-12-04): реестр участников и точное
     # разрешение адресата вместо reply-only.
     "shop.moderation.intent": "shop-moderation-intent-02",
+    # Editable pre-confirmation: one-field correction of the shown proposal.
+    "shop.moderation.edit_intent": "shop-moderation-edit-intent-01",
     # SHOP-NATURAL-PURCHASE-01: semantic detection of a purchase intent in
     # ordinary dialogue (no price/order authority).
     "shop.natural_purchase.intent": "shop-natural-purchase-intent-01",
@@ -610,8 +612,11 @@ FACTORY_REVISION_SEALS: dict[str, tuple[str, str]] = {
     # step result (message_ids) → label/seal bumped together.
     # ADDRESSEE-RESOLUTION-01: roster refs / explicit target fields in the
     # moderation intent → its own label/seal pair.
+    # EDITABLE-PRECONFIRM: one-field correction prompt → its own pair.
     "shop.task_plan": ("shop-task-plan-05", "02654a5d4149"),
     "shop.moderation.intent": ("shop-moderation-intent-02", "183dbd4b7540"),
+    "shop.moderation.edit_intent": ("shop-moderation-edit-intent-01",
+                                    "a6e3755a7738"),
     "shop.natural_purchase.intent": ("shop-natural-purchase-intent-01",
                                      "73485d58f344"),
 }
@@ -2097,6 +2102,19 @@ _CODE_BLOCKS: tuple[PromptBlockSpec, ...] = (
         consumers=("shop_moderation_intent.py:describe",),
         composition_point="shop/moderation_intent",
         migration="factory", owner_lane="W-SHOP-01", speech=False),
+    # Editable pre-confirmation: the same semantic planner receives the shown
+    # proposal plus the correction of exactly one field. It cannot invent ids,
+    # prices or authority; the server re-validates and re-prices afterwards.
+    declare_prompt(
+        block_id="shop.moderation.edit_intent",
+        purpose="Разбор естественного исправления одного поля уже "
+                "показанного предложения модерации с сохранением остальных "
+                "параметров.",
+        family="shop", scope="code",
+        code_source="services.shop_moderation_intent._EDIT_SYSTEM_PROMPT",
+        consumers=("shop_moderation_intent.py:parse_edit_intent",),
+        composition_point="shop/moderation_edit_intent",
+        migration="factory", owner_lane="W-SHOP-01", speech=False),
     # SHOP-NATURAL-PURCHASE-01: ordinary-dialogue purchase intent detection.
     # Only classifies the approved product and free-text parameters; prices,
     # orders, grants and execution stay in the existing shop service.
@@ -3173,9 +3191,13 @@ def factory_set_fingerprint() -> str:
 #: ADDRESSEE-RESOLUTION-01 changes the ``shop.moderation.intent`` text
 #: (roster refs / explicit target fields) -> ``869f70e2396d``.
 #: 2.58.307 assembly merges both prompt revisions; the set pin and both
-#: seals below are recomputed on the merged registry (no hand-edited hash):
-#: ``factory_set_fingerprint()`` -> ``64dfc3d57bb9``.
-FACTORY_SET_SHA256_12 = "64dfc3d57bb9"
+#: seals below are recomputed on the merged registry (no hand-edited hash).
+#: EDITABLE-PRECONFIRM (2026-12-04) registers ``shop.moderation.edit_intent``
+#: (one-field correction of a shown proposal). 2.58.307 assembly recomputes
+#: the set pin once on the merged registry (no hand-edited hash):
+#: ``factory_set_fingerprint()`` -> ``e7526810f638``; all other canons stay
+#: byte-identical.
+FACTORY_SET_SHA256_12 = "e7526810f638"
 
 
 

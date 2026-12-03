@@ -197,6 +197,17 @@ async def test_confirm_cancel_edit_callbacks_go_through_intake():
 
 
 @pytest.mark.asyncio
+async def test_legacy_confirm_passes_material_fingerprint():
+    intake = StubIntake(_outcome("purchased", session_id="s3",
+                                 order_id="o1", text="Ожидаю оплату."))
+    hv.setup_shop_votes(intake=intake, lifecycle=None)
+    callback = FakeCallback("shopmod:ok:s3:deadbeef1234")
+    await hv.shopmod_callback(callback)
+    assert intake.calls[0][0] == "confirm"
+    assert intake.calls[0][1]["expected_fingerprint"] == "deadbeef1234"
+
+
+@pytest.mark.asyncio
 async def test_poll_answer_and_closed_update_are_durable():
     lifecycle = StubLifecycle()
     hv.setup_shop_votes(intake=None, lifecycle=lifecycle)

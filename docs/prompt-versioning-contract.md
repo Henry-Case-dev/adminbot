@@ -65,8 +65,8 @@
   `FACTORY_SET_SHA256_12`.
 
 Фактическое состояние реестра на этом кандидате (сверено кодом, не «на глаз»):
-117 блоков, 116 с заводским текстом и печатью, 107 меток, 40 блоков с `pg_key`
-(38 ключей: `character.core` — документ из двух блоков-полей), 77 code-only блока
+118 блоков, 117 с заводским текстом и печатью, 108 меток, 40 блоков с `pg_key`
+(38 ключей: `character.core` — документ из двух блоков-полей), 78 code-only блока
 без `pg_key`.
 
 Отдельная миграция «по имени ключа» запрещена: заводская ревизия новой
@@ -253,8 +253,10 @@ prompt-констант нет), а SHOP-AUCTION-01 — `services/shop_auction.p
 `services/schedule_calendar.py` (чистая календарная математика, prompt-констант
 нет), а ADDRESSEE-RESOLUTION-01 — `services/addressee_resolution.py` (разбор
 адресата по реальным источникам, prompt-констант нет; изменён только текст
-`shop.moderation.intent`) — итог дерева 370 файлов / 84 кандидата / 82 закрыто.
-Базовые 312 файлов /
+`shop.moderation.intent`); Editable pre-confirmation добавил
+`shop_moderation_intent._EDIT_SYSTEM_PROMPT` (зарегистрирован блоком
+`shop.moderation.edit_intent`) — итог дерева 371 файл / 85 кандидатов /
+83 закрыто. Базовые 312 файлов /
 76 кандидатов относились к линии до
 SELF-DIAG-01 и SMART-EXECUTION-RELIABILITY-01; §G добавил один
 зарегистрированный кандидат (`services.tool_loop.TOOL_FINALIZE_PROMPT`, блок
