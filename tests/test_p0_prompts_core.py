@@ -191,7 +191,9 @@ def test_factory_fingerprint_and_labels_after_p0_changes():
     # (SHOP_TASK_PLAN_SYSTEM_PROMPT) и shop.moderation.intent →
     # FACTORY_SET 627eb2221061; SHOP-NATURAL-PURCHASE-01 → dd1012fccc71;
     # SHOP-AGENTIC merged: expanded shop.task_plan -> pin recomputed.
-    assert pr.FACTORY_SET_SHA256_12 == "85b74669f5ab"
+    # SHOP-SCHEDULE-CALENDAR-01: calendar/weekdays/misfire + chat wall clock
+    # and fresh-data rule in shop.task_plan -> pin recomputed.
+    assert pr.FACTORY_SET_SHA256_12 == "7a7ba6baf76c"
     # Пин — литерал (сторожевая функция): он обязан совпадать с фактической
     # печатью набора, иначе будущая неучтённая правка канона пройдёт молча.
     assert pr.FACTORY_SET_SHA256_12 == pr.factory_set_fingerprint()
