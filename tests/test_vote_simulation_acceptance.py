@@ -753,3 +753,164 @@ async def test_conflicting_managed_action_ref_still_fails_closed(
         assert stack.session.restricted == []
     finally:
         await stack.close()
+
+
+# ---------------------------------------------------------------------------
+# VOTE-GRANT-TTL-01 — grant authorization must outlive the poll
+# ---------------------------------------------------------------------------
+
+@pytest.mark.asyncio
+async def test_grant_covers_a_poll_as_long_as_the_paid_term(
+        tmp_path, monkeypatch):
+    _set_policy(monkeypatch, quorum=3, poll_seconds=600)
+    stack = await build_stack(tmp_path, price=75, member_count=6,
+                              members=_members(11, 12, 13, 14))
+    try:
+        order, vote = await _open_moderation(stack, price=75, duration=600)
+        await stack.cast(vote.vote_id, 11, votes.OPTION_YES)
+        await stack.cast(vote.vote_id, 12, votes.OPTION_YES)
+        await stack.cast(vote.vote_id, 13, votes.OPTION_YES)
+        grant_id = await grant_id_for_order(stack, order.order_id)
+        conn = getattr(stack.db, "db", stack.db)
+        cursor = await conn.execute(
+            "SELECT expires_at FROM action_grants WHERE grant_id=?",
+            (grant_id,))
+        expires_at = int((await cursor.fetchone())[0])
+        assert expires_at >= int(vote.closes_at) + \
+            votes.VOTE_GRANT_MARGIN_SECONDS
+        # The poll runs its whole window; execution happens right after it.
+        stack.advance(601)
+        await stack.run_vote_worker()
+        row = stack.vote_store.get(vote.vote_id)
+        assert row.state == votes.VOTE_EXECUTED, (
+            f"paid action expired with its own poll: state={row.state} "
+            f"reason={row.failure_reason!r}")
+        assert [r["user_id"] for r in stack.session.restricted] \
+            == [DEFAULT_TARGET]
+        assert stack.shop_store.get(order.order_id).status \
+            is OrderStatus.DELIVERED
+        assert outbox_refunds(stack) == []
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_expired_grant_still_fails_closed_with_one_refund(
+        tmp_path, monkeypatch):
+    """A genuinely expired grant is not resurrected: one refund, no effect.
+
+    The bot is unavailable past the whole bounded authorization horizon, so
+    the grant really is expired at execution. The vote still fails closed,
+    the expired grant stays expired, and retries never refund twice.
+    """
+    _set_policy(monkeypatch, quorum=3, poll_seconds=600)
+    stack = await build_stack(tmp_path, price=75, member_count=6,
+                              members=_members(11, 12, 13, 14))
+    try:
+        order, vote = await _open_moderation(stack, price=75, duration=600)
+        await stack.cast(vote.vote_id, 11, votes.OPTION_YES)
+        await stack.cast(vote.vote_id, 12, votes.OPTION_YES)
+        await stack.cast(vote.vote_id, 13, votes.OPTION_YES)
+        grant_id = await grant_id_for_order(stack, order.order_id)
+        conn = getattr(stack.db, "db", stack.db)
+        cursor = await conn.execute(
+            "SELECT expires_at FROM action_grants WHERE grant_id=?",
+            (grant_id,))
+        expires_at = int((await cursor.fetchone())[0])
+        # Move past the grant expiry (and therefore past the poll close) while
+        # the process was effectively down.
+        stack.advance(max(601, expires_at - int(stack.clock["now"]) + 1))
+        await stack.run_vote_worker()
+        row = stack.vote_store.get(vote.vote_id)
+        assert row.state == votes.VOTE_FAILED
+        assert row.failure_reason == "grant:grant_expired"
+        assert stack.session.restricted == []
+        assert len(outbox_refunds(stack)) == 1
+        cursor = await conn.execute(
+            "SELECT state FROM action_grants WHERE grant_id=?", (grant_id,))
+        assert (await cursor.fetchone())["state"] == "expired"
+        # No resurrection and no second refund on retries.
+        await stack.run_vote_worker()
+        stack.lifecycle.reconcile_orders()
+        cursor = await conn.execute(
+            "SELECT state FROM action_grants WHERE grant_id=?", (grant_id,))
+        assert (await cursor.fetchone())["state"] == "expired"
+        assert len(outbox_refunds(stack)) == 1
+        assert stack.session.restricted == []
+    finally:
+        await stack.close()
+
+
+# ---------------------------------------------------------------------------
+# VOTE-SELFCLOSE-01 — the poll closing by its own timer must still be tallied
+# ---------------------------------------------------------------------------
+
+@pytest.mark.asyncio
+async def test_self_closed_poll_tallies_recorded_ballots(
+        tmp_path, monkeypatch):
+    """An auto-closed poll is finalized from its durable ballots.
+
+    ``open_period`` makes Telegram close the poll exactly at ``closes_at``;
+    the lifecycle's own ``stop_poll`` then raises (the live 2.58.303
+    behaviour). With a quorum already recorded the paid action must execute,
+    not be rejected as ``poll_unavailable``.
+    """
+    _set_policy(monkeypatch, quorum=3, poll_seconds=600)
+    stack = await build_stack(tmp_path, price=75, member_count=6,
+                              members=_members(11, 12, 13, 14))
+    try:
+        order, vote = await _open_moderation(stack, price=75)
+        await stack.cast(vote.vote_id, 11, votes.OPTION_YES)
+        await stack.cast(vote.vote_id, 12, votes.OPTION_YES)
+        await stack.cast(vote.vote_id, 13, votes.OPTION_YES)
+        # The poll reaches its own timer; stopping an already-closed poll is
+        # rejected by Telegram and no closed update is stored.
+        stack.session.stop_poll_raises = True
+        stack.advance(601)
+        await stack.run_vote_worker()
+        row = stack.vote_store.get(vote.vote_id)
+        assert row.state == votes.VOTE_EXECUTED, (
+            f"self-closed poll lost its ballots: state={row.state} "
+            f"reason={row.failure_reason!r} result={dict(row.result or {})}")
+        assert row.result["yes"] == 3 and row.result["no"] == 0
+        assert row.result["stopped"] is False
+        assert [r["user_id"] for r in stack.session.restricted] \
+            == [DEFAULT_TARGET]
+        assert stack.shop_store.get(order.order_id).status \
+            is OrderStatus.DELIVERED
+        assert outbox_refunds(stack) == []
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_self_closed_poll_without_quorum_reports_real_tally(
+        tmp_path, monkeypatch):
+    """The live shape: one real ballot must never be announced as 0/0.
+
+    The poll self-closes, ``stop_poll`` fails, one yes is recorded. The vote
+    is rejected for the real tally (no quorum), not for an unavailable poll,
+    and the announcement carries the recorded numbers.
+    """
+    _set_policy(monkeypatch, quorum=3, poll_seconds=600)
+    stack = await build_stack(tmp_path, price=0, member_count=6,
+                              members=_members(11, 12, 13, 14))
+    try:
+        order, vote = await _open_moderation(stack, price=0)
+        await stack.cast(vote.vote_id, 11, votes.OPTION_YES)
+        stack.session.stop_poll_raises = True
+        stack.advance(601)
+        await stack.run_vote_worker()
+        row = stack.vote_store.get(vote.vote_id)
+        assert row.state == votes.VOTE_REJECTED
+        assert row.failure_reason == "vote_not_passed"
+        assert row.result["yes"] == 1 and row.result["no"] == 0
+        assert row.result["recorded"] == 1
+        texts = [str(m.get("text") or "") for m in stack.session.messages]
+        assert any("Голосование не прошло: 1 за, 0 против" in text
+                   for text in texts), texts
+        assert stack.session.restricted == []
+        assert stack.shop_store.get(order.order_id).status \
+            is OrderStatus.CANCELLED
+    finally:
+        await stack.close()

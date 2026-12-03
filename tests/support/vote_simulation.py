@@ -12,8 +12,10 @@ The harness simulates *inputs and the outside world* only:
   string are supplied by the scenario (the same shape the buyer UI freezes).
 
 No production module is modified or monkeypatched by this harness except
-per-scenario policy values and a durable persona store seam (the production
-``BotPersonaPort`` would write the shared application DB).
+per-scenario policy values, a durable persona store seam (the production
+``BotPersonaPort`` would write the shared application DB) and a controllable
+clock for ``services.action_grants``: every store/lifecycle/worker/grant in the
+simulation reads the same simulated epoch, so wall-clock waits are never real.
 """
 from __future__ import annotations
 
@@ -418,6 +420,7 @@ class VoteSimStack:
 
     async def close(self) -> None:
         setup_shop_votes(intake=None, lifecycle=None)
+        _restore_grant_clock()
         try:
             self.vote_store.close()
         except Exception:
@@ -443,6 +446,24 @@ async def _create_grants_schema(path: str) -> None:
         conn.commit()
     finally:
         conn.close()
+
+
+def _install_grant_clock(clock: dict[str, int]) -> None:
+    """Make ``action_grants`` read the simulated epoch, never the wall clock."""
+    if not hasattr(action_grants, "_sim_clock_original"):
+        action_grants._sim_clock_original = action_grants._now
+
+    def _sim_now(now: float | int | None = None) -> int:
+        return int(now) if now is not None else int(clock["now"])
+
+    action_grants._now = _sim_now
+
+
+def _restore_grant_clock() -> None:
+    original = getattr(action_grants, "_sim_clock_original", None)
+    if original is not None:
+        action_grants._now = original
+        delattr(action_grants, "_sim_clock_original")
 
 
 async def build_stack(tmp_path, *, price: int = 0, member_count: int = 6,
@@ -478,6 +499,7 @@ async def build_stack(tmp_path, *, price: int = 0, member_count: int = 6,
     db = DatabaseService(path)
     await db.initialize()
     await action_grants.init_schema(db)
+    _install_grant_clock(clock)
     shop_store = SQLiteShopStore(path)
     catalog = ShopCatalog(settings=MappingSettings({
         "shop.products.moderation.price_xtr": int(price),

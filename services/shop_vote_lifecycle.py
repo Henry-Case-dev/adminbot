@@ -708,20 +708,28 @@ class ShopVoteLifecycle:
                 result={"decision_mode": DECISION_OWNER_CONFIRMATION,
                         "confirmed": False})
             return True
-        reason, poll = await self._stop_poll(fresh)
-        result: dict[str, Any] = {"stopped": poll is not None,
+        reason, poll, stopped = await self._stop_poll(fresh)
+        result: dict[str, Any] = {"stopped": bool(stopped),
                                   "reason": reason}
+        if poll is not None:
+            result["closed_source"] = (
+                "self_closed" if getattr(poll, "self_closed", False)
+                else ("closed_update" if not stopped else "stop_poll"))
         if reason:
             await self._reject(fresh, reason=reason, result=result)
             return True
-        native_total = int(getattr(poll, "total_voter_count", 0) or 0)
+        native_total = getattr(poll, "total_voter_count", None)
         ballots = self._store.ballots(fresh.vote_id)
         counted = [b for b in ballots if not b.retracted]
-        result["native_total"] = native_total
+        result["native_total"] = (int(native_total)
+                                  if native_total is not None else None)
         result["recorded"] = len(counted)
-        if native_total != len(counted):
+        if native_total is not None and int(native_total) != len(counted):
             # Пропущенные poll_answer (рестарт/сбой) нельзя восстановить по
-            # агрегатам: идентичность голосующих недоказуема.
+            # агрегатам: идентичность голосующих недоказуема. Проверка
+            # применима только к достоверно известному native total;
+            # самозакрывшийся опрос без snapshot tally-ится по durable
+            # бюллетеням.
             await self._reject(fresh, reason="incomplete_ballots",
                                result=result)
             return True
@@ -741,9 +749,23 @@ class ShopVoteLifecycle:
         await self._execute_approved(fresh, result)
         return True
 
-    async def _stop_poll(self, vote: VoteRecord) -> tuple[str, Any | None]:
+    async def _stop_poll(self, vote: VoteRecord
+                         ) -> tuple[str, Any | None, bool]:
+        """Resolve the final poll state.
+
+        Returns ``(reason, poll, stopped)``. A non-empty ``reason`` is an
+        honest failure; ``poll`` carries the final state when it is known
+        (``total_voter_count`` is ``None`` for a poll that closed by its own
+        timer and whose update has not been stored yet); ``stopped`` tells
+        whether this call actually stopped the poll.
+
+        At ``closes_at`` the poll was created with ``open_period``, so
+        Telegram has closed it by contract: ``stopPoll`` rejecting an
+        already-closed poll is the normal self-close path, not the loss of
+        the poll. The durable ballots remain the authoritative record.
+        """
         if not vote.message_id:
-            return "poll_unavailable", None
+            return "poll_unavailable", None, False
         try:
             poll = await self._bot.stop_poll(
                 chat_id=int(vote.chat_id), message_id=int(vote.message_id))
@@ -755,15 +777,26 @@ class ShopVoteLifecycle:
                 # update сохранён, stopPoll больше не нужен.
                 logger.info("[shop-vote] poll already closed | vote=%s",
                             vote.vote_id)
+                snapshot_total = int(snapshot.get("native_total", 0))
                 return "", SimpleNamespace(
-                    is_closed=True,
-                    total_voter_count=int(snapshot.get("native_total", 0)))
+                    is_closed=True, total_voter_count=snapshot_total), False
+            closes_at = int(getattr(fresh, "closes_at", 0) or 0)
+            if closes_at > 0 and int(self._now()) >= closes_at:
+                # Poll closed by its own timer; only our copy of the final
+                # total is missing. Tally the recorded ballots instead of
+                # inventing a poll failure (live defect VOTE-SELFCLOSE-01).
+                logger.info("[shop-vote] poll self-closed; tallying recorded "
+                            "ballots | vote=%s | error=%s",
+                            vote.vote_id, exc.__class__.__name__)
+                return "", SimpleNamespace(
+                    is_closed=True, total_voter_count=None,
+                    self_closed=True), False
             logger.warning("[shop-vote] stop_poll failed | vote=%s | "
                            "error=%s", vote.vote_id, exc.__class__.__name__)
-            return "poll_unavailable", None
+            return "poll_unavailable", None, False
         if not bool(getattr(poll, "is_closed", True)):
-            return "poll_not_closed", None
-        return "", poll
+            return "poll_not_closed", None, False
+        return "", poll, True
 
     def record_poll_closed(self, poll_id: str, *, native_total: int) -> bool:
         """Достоверный ``poll`` update с ``is_closed`` от Telegram."""
@@ -850,6 +883,11 @@ class ShopVoteLifecycle:
         order = _order_of(self._orders, vote.order_id)
         yes = int(result.get("yes", 0) or 0)
         no = int(result.get("no", 0) or 0)
+        # Only a real tally may be announced as numbers. When the outcome
+        # could not be determined (poll state unknown, incomplete ballots,
+        # unverifiable membership) recorded ballots must never be reported as
+        # "0 за, 0 против" (live defect VOTE-SELFCLOSE-01 wording).
+        tallied = "approved" in result
         if order is not None:
             free = order.payment is None
             owner_mode = (self._decision_mode(vote)
@@ -872,9 +910,14 @@ class ShopVoteLifecycle:
                     tail = ("Действие не выполнено. Оплата не списывалась."
                             if free else
                             "Действие не выполнено. Оплата возвращается.")
-                    await self._announce(
-                        vote, f"Голосование не прошло: {yes} за, "
-                              f"{no} против. {tail}")
+                    if tallied:
+                        await self._announce(
+                            vote, f"Голосование не прошло: {yes} за, "
+                                  f"{no} против. {tail}")
+                    else:
+                        await self._announce(
+                            vote, "Не удалось достоверно определить итог "
+                                  f"голосования. {tail}")
             else:
                 # §8.1: проигрыш корректно опубликованного голосования по
                 # личности сам по себе не возвращается.
@@ -893,11 +936,18 @@ class ShopVoteLifecycle:
                             "возвращается по условиям товара.")
                     await self._announce(vote, f"{lead} {tail}")
                 else:
-                    await self._announce(
-                        vote, f"Голосование не прошло: {yes} за, "
-                              f"{no} против. Новая личность не применяется; "
-                              + ("оплата не списывалась." if free else
-                                 "оплата не возвращается по условиям товара."))
+                    tail = ("оплата не списывалась." if free else
+                            "оплата не возвращается по условиям товара.")
+                    if tallied:
+                        await self._announce(
+                            vote, f"Голосование не прошло: {yes} за, "
+                                  f"{no} против. Новая личность не "
+                                  f"применяется; {tail}")
+                    else:
+                        await self._announce(
+                            vote, "Не удалось достоверно определить итог "
+                                  f"голосования. Новая личность не "
+                                  f"применяется; {tail}")
 
     async def _execute_approved(self, vote: VoteRecord,
                                 result: Mapping[str, Any]) -> bool:
