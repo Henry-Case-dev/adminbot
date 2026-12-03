@@ -2361,7 +2361,17 @@ class ToolRouter:
                     _grants.reset_dispatch_decision(grant_token)
                 except Exception:      # pragma: no cover - защитная ветка
                     pass
-        if decision is not None and not decision.allowed:
+        if decision is None:
+            # POLICY-DEFAULT-DENY: an unavailable policy seam must not become
+            # an implicit allow. This branch is unreachable while
+            # ``authorize_action`` catches internally, but a future failure
+            # here must still fail closed.
+            reason = getattr(_action_runtime, "REASON_POLICY_UNAVAILABLE",
+                             "policy_unavailable")
+            logger.warning("[tools] action policy unavailable — deny | "
+                           "tool=%s", name)
+            return (f"ОШИБКА {name}: действие отклонено ({reason})")
+        if not decision.allowed:
             logger.warning("[tools] action denied | tool=%s | reason=%s",
                            name, decision.reason_code or "denied")
         # AR-C6: per-call policy decision (allow/deny/class/reason) —

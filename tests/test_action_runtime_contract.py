@@ -435,6 +435,19 @@ async def test_dispatch_deny_decision_blocks_handler(_hermetic_dispatch):
     assert router.handled == []                 # handler не выполнен
 
 
+@pytest.mark.asyncio
+async def test_dispatch_policy_unavailable_denies(_hermetic_dispatch):
+    """A missing policy decision must not become an implicit allow."""
+    _hermetic_dispatch.setattr(
+        ar, "authorize_action", lambda ctx, name, arguments=None: None)
+    router = _SweepRouter()
+    output = await router.dispatch("generate_image", {"prompt": "кот"},
+                                   ToolContext(CHAT, "q"))
+    assert output.startswith("ОШИБКА generate_image: действие отклонено")
+    assert "policy_unavailable" in output
+    assert router.handled == []
+
+
 def test_authorize_action_ignores_forged_arguments():
     """AR-C5: forged-поля аргументов не меняют решение (права — только из ctx)."""
     ctx = ToolContext(CHAT, "q", user_id=5, run_id="run-1")

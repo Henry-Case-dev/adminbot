@@ -48,6 +48,7 @@ from typing import Any, Awaitable, Callable, Mapping
 from services import action_grants as _grants
 from services import action_policy as _policy
 from services import action_runtime as _ar
+from services import capability_registry as _caps
 from services import schedule_calendar as _calendar
 
 logger = logging.getLogger(__name__)
@@ -223,7 +224,7 @@ MANAGED_DIRECTIVE_CAPABILITY = "managed_directive"
 #: A direct personality mutation (``behavior`` step) is a protected effect:
 #: the ordinary composite grant never covers it implicitly, the durable grant
 #: must name this capability explicitly as well.
-MANAGED_BEHAVIOR_CAPABILITY = "managed_behavior"
+MANAGED_BEHAVIOR_CAPABILITY = _caps.MANAGED_BEHAVIOR_CAPABILITY
 GRANT_KIND = _grants.KIND_PAID_DIRECTIVE
 #: Direct step action → grant capability that must explicitly cover it. Tool
 #: steps are classified by ``action_policy`` instead (their own dispatch

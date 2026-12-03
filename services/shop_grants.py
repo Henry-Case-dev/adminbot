@@ -129,6 +129,16 @@ def _capabilities_for(order) -> tuple[str, ...]:
     if quote.product_key in (shop_catalog.ProductKey.PERSONALITY,
                              shop_catalog.ProductKey.TASK):
         capabilities.append("managed_directive")
+    # POLICY-DEFAULT-DENY F1: both products may carry a direct ``behavior``
+    # step — PERSONALITY through its BEHAVIOR directive, TASK because the task
+    # planner explicitly offers ``behavior``. The engine requires the explicit
+    # ``managed_behavior`` authority, and the grant is issued before the typed
+    # plan exists, so it must cover the effect up front. ``shop_behavior``
+    # remains the product-layer directive name for the same paid_directive
+    # class; this is the single engine id used by ``create_directive``.
+    if quote.product_key in (shop_catalog.ProductKey.PERSONALITY,
+                             shop_catalog.ProductKey.TASK):
+        capabilities.append(caps.MANAGED_BEHAVIOR_CAPABILITY)
     return tuple(sorted(set(capabilities)))
 
 
