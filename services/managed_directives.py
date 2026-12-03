@@ -241,6 +241,9 @@ REASON_LOOP_TOOLS_UNAVAILABLE = "loop_tools_unavailable"
 REASON_LOOP_GATE_UNAVAILABLE = "loop_gate_unavailable"
 REASON_LOOP_FAILED = "loop_failed"
 REASON_LOOP_EMPTY = "loop_empty"
+#: The loop produced its final text but the durable authority changed
+#: (cancel/stop/expiry/grant) before the final external send.
+REASON_LOOP_DELIVERY_BLOCKED = "loop_delivery_blocked"
 
 # ── helpers ───────────────────────────────────────────────────────────────
 _UNSET = object()
@@ -2616,7 +2619,9 @@ class _GatedLoopRouter:
 
     Every dispatch re-checks the durable guards the runner already uses
     (scope stop, managed-action gate, grant generation) plus the directive
-    expiry. It never authorizes anything by itself.
+    expiry. ``assert_live`` applies the same checks to the loop's final
+    delivery, which is an external effect too. It never authorizes anything
+    by itself.
     """
 
     def __init__(self, inner, *, db, action_ref: str, scope_key: str,
@@ -2638,11 +2643,8 @@ class _GatedLoopRouter:
             str(name) for name in (declared_tools or ()))
         self._now = now_fn or time.time
 
-    async def dispatch(self, name, arguments, ctx):
-        if str(name) not in self._declared_tools:
-            # The plan chose the tool surface; an injected/hallucinated call
-            # must not expand it. This is not an artificial step limit.
-            raise _LoopBlocked(REASON_LOOP_TOOL_FORBIDDEN)
+    async def _check_live(self) -> None:
+        """Raise ``_LoopBlocked`` unless the directive/grant is still live."""
         if self._expires_at is not None \
                 and self._now() >= int(self._expires_at):
             raise _LoopBlocked("expired")
@@ -2679,6 +2681,22 @@ class _GatedLoopRouter:
             raise _LoopBlocked(REASON_LOOP_GATE_UNAVAILABLE)
         if not grant_ok:
             raise _LoopBlocked(str(reason or "grant_unavailable"))
+
+    async def assert_live(self) -> None:
+        """Pre-delivery gate for the loop's own final message.
+
+        The last LLM generation can outlive a cancel/stop; the final send is a
+        real external effect and must use the same durable checks as an inner
+        dispatch, not just the ones made before the generation started.
+        """
+        await self._check_live()
+
+    async def dispatch(self, name, arguments, ctx):
+        if str(name) not in self._declared_tools:
+            # The plan chose the tool surface; an injected/hallucinated call
+            # must not expand it. This is not an artificial step limit.
+            raise _LoopBlocked(REASON_LOOP_TOOL_FORBIDDEN)
+        await self._check_live()
         return await self._inner.dispatch(name, arguments, ctx)
 
 
@@ -3001,6 +3019,17 @@ async def _execute_loop(step, ctx, *, tool_router, bot, llm, sender,
         receipt = getattr(loop_ctx, "action_delivery_receipt", None)
         if isinstance(receipt, Mapping):
             reply_to = _int_or_none(receipt.get("tg_message_id"))
+    # The final text is a real external effect. The last LLM generation can
+    # outlive a cancel/stop, so re-check the same durable guards the router
+    # uses before the send; a stale generation never publishes.
+    try:
+        await proxy.assert_live()
+    except _LoopBlocked as exc:
+        logger.warning(
+            "[managed-directives] loop final delivery blocked | "
+            "directive=%s | step=%s | reason=%s", ctx.directive_id,
+            ctx.step_index, exc.reason)
+        return {"ok": False, "reason": REASON_LOOP_DELIVERY_BLOCKED}
     try:
         sent = await sender(int(ctx.chat_id), text, reply_to)
     except Exception:
@@ -3700,7 +3729,7 @@ __all__ = [
     "REASON_BEHAVIOR_SCOPE_UNAVAILABLE", "REASON_BEHAVIOR_TARGET_DENIED",
     "REASON_LOOP_TOOL_FORBIDDEN", "REASON_LOOP_TOOLS_UNAVAILABLE",
     "REASON_LOOP_GATE_UNAVAILABLE", "REASON_LOOP_FAILED",
-    "REASON_LOOP_EMPTY", "REF_KEY", "LOOP_FORBIDDEN_AUTH_CLASSES",
+    "REASON_LOOP_EMPTY", "REASON_LOOP_DELIVERY_BLOCKED", "REF_KEY", "LOOP_FORBIDDEN_AUTH_CLASSES",
     "LOOP_FORBIDDEN_TOOLS", "is_safe_loop_tool", "safe_loop_tool_names",
     "resolve_step_value",
     "ManagedDirective", "DirectiveResult", "DirectiveRunResult",

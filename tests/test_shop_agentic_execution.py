@@ -756,6 +756,97 @@ async def test_loop_final_text_delivered_once_and_not_after_restart(db):
     assert len(sender.sent) == 1
 
 
+class RacingLLM:
+    """Perform a durable mutation inside the final generation, then answer."""
+
+    def __init__(self, race):
+        self._race = race
+        self.chat_calls = 0
+
+    async def generate_chat(self, messages, **kwargs):
+        self.chat_calls += 1
+        await self._race()
+        return LLMChatResult(content="ФИНАЛ", tool_calls=None,
+                             finish_reason="stop")
+
+    async def generate(self, messages, **kwargs):
+        return "x"
+
+
+@pytest.mark.asyncio
+async def test_loop_cancel_during_final_generation_sends_nothing(db):
+    """F1: a cancel committed while the final text is generated must win."""
+    grant = await _issue(db)
+    created = await _create(
+        db, grant,
+        steps=[{"action": "loop", "goal": "ответь",
+                "tools": ["execute_web_search"]}])
+    sender = FakeSender()
+
+    async def cancel_inside_generation():
+        result = await md.cancel_directive(
+            db, created.directive.directive_id, reason="test_cancel",
+            now=NOW)
+        assert result.ok
+
+    llm = RacingLLM(cancel_inside_generation)
+    executor = md.build_tool_executor(
+        FakeRouter(), None, sender=sender, db=db, llm=llm,
+        overrides=MemoryOverrides(), now_fn=lambda: NOW)
+    await md.DirectiveRunner(
+        db, executor=executor, worker_id="r1").run_once(now=NOW)
+    assert sender.sent == []
+    final = await md.get_directive(db, created.directive.directive_id)
+    assert final.state == md.STATE_CANCELLED
+    assert final.reason == "test_cancel"
+
+
+@pytest.mark.asyncio
+async def test_loop_emergency_stop_during_final_generation_sends_nothing(db):
+    """F1: an emergency stop committed during the final generation wins."""
+    grant = await _issue(db)
+    created = await _create(
+        db, grant,
+        steps=[{"action": "loop", "goal": "ответь",
+                "tools": ["execute_web_search"]}])
+    sender = FakeSender()
+
+    async def stop_inside_generation():
+        await grants.engage_emergency_stop(
+            db, scope_key=grants.scope_key_for(CHAT), admin_verified=True,
+            now=NOW)
+
+    llm = RacingLLM(stop_inside_generation)
+    executor = md.build_tool_executor(
+        FakeRouter(), None, sender=sender, db=db, llm=llm,
+        overrides=MemoryOverrides(), now_fn=lambda: NOW)
+    await md.DirectiveRunner(
+        db, executor=executor, worker_id="r1").run_once(now=NOW)
+    assert sender.sent == []
+    final = await md.get_directive(db, created.directive.directive_id)
+    assert final.state == md.STATE_FAILED
+    assert final.last_error == md.REASON_LOOP_DELIVERY_BLOCKED
+
+
+@pytest.mark.asyncio
+async def test_loop_clean_final_delivery_after_gate_sends_once(db):
+    """The new pre-send gate must not suppress a still-authorized loop."""
+    grant = await _issue(db)
+    await _create(
+        db, grant,
+        steps=[{"action": "loop", "goal": "ответь",
+                "tools": ["execute_web_search"]}])
+    sender = FakeSender()
+    executor = md.build_tool_executor(
+        FakeRouter(), None, sender=sender, db=db,
+        llm=LoopLLM([_final("финальный ответ")]),
+        overrides=MemoryOverrides(), now_fn=lambda: NOW)
+    result = await md.DirectiveRunner(
+        db, executor=executor, worker_id="r1").run_once(now=NOW)
+    assert result.ok
+    assert sender.sent == [(CHAT, "финальный ответ", None)]
+
+
 @pytest.mark.asyncio
 async def test_loop_gated_proxy_stops_on_emergency_stop(db):
     grant = await _issue(db)
