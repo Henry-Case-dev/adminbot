@@ -414,6 +414,8 @@ FACTORY_REVISION_LABELS: dict[str, str] = {
     # купленного поручения (free text → typed v54 plan).
     "shop.task_plan": "shop-task-plan-04",
     "shop.moderation.intent": "shop-moderation-intent-01",
+    # Editable pre-confirmation: one-field correction of the shown proposal.
+    "shop.moderation.edit_intent": "shop-moderation-edit-intent-01",
     # SHOP-NATURAL-PURCHASE-01: semantic detection of a purchase intent in
     # ordinary dialogue (no price/order authority).
     "shop.natural_purchase.intent": "shop-natural-purchase-intent-01",
@@ -603,6 +605,8 @@ FACTORY_REVISION_SEALS: dict[str, tuple[str, str]] = {
     # SHOP-EXEC (2.58.297): shop task-plan compiler instruction.
     "shop.task_plan": ("shop-task-plan-04", "fdb020f0d8d8"),
     "shop.moderation.intent": ("shop-moderation-intent-01", "2867769c038b"),
+    "shop.moderation.edit_intent": ("shop-moderation-edit-intent-01",
+                                    "a6e3755a7738"),
     "shop.natural_purchase.intent": ("shop-natural-purchase-intent-01",
                                      "73485d58f344"),
 }
@@ -2088,6 +2092,19 @@ _CODE_BLOCKS: tuple[PromptBlockSpec, ...] = (
         consumers=("shop_moderation_intent.py:describe",),
         composition_point="shop/moderation_intent",
         migration="factory", owner_lane="W-SHOP-01", speech=False),
+    # Editable pre-confirmation: the same semantic planner receives the shown
+    # proposal plus the correction of exactly one field. It cannot invent ids,
+    # prices or authority; the server re-validates and re-prices afterwards.
+    declare_prompt(
+        block_id="shop.moderation.edit_intent",
+        purpose="Разбор естественного исправления одного поля уже "
+                "показанного предложения модерации с сохранением остальных "
+                "параметров.",
+        family="shop", scope="code",
+        code_source="services.shop_moderation_intent._EDIT_SYSTEM_PROMPT",
+        consumers=("shop_moderation_intent.py:parse_edit_intent",),
+        composition_point="shop/moderation_edit_intent",
+        migration="factory", owner_lane="W-SHOP-01", speech=False),
     # SHOP-NATURAL-PURCHASE-01: ordinary-dialogue purchase intent detection.
     # Only classifies the approved product and free-text parameters; prices,
     # orders, grants and execution stay in the existing shop service.
@@ -3158,7 +3175,10 @@ def factory_set_fingerprint() -> str:
 #: delivery and the server-clock ``clock.local``/``clock.utc`` refs were added
 #: to ``shop.task_plan`` (never web-search time, never a model-chosen zone) ->
 #: set pin recomputed; was ``7a7ba6baf76c``, now ``e55b2833e4bf``.
-FACTORY_SET_SHA256_12 = "e55b2833e4bf"
+#: Editable pre-confirmation: registered ``shop.moderation.edit_intent``
+#: (one-field correction of a shown proposal) -> set pin recomputed on the
+#: same tree; all previous canons are byte-identical.
+FACTORY_SET_SHA256_12 = "66e8c10e8400"
 
 
 

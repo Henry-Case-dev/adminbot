@@ -302,6 +302,61 @@ async def parse_intent(llm, text: str, *, chat_title: str = "",
     return parse_llm_intent(raw)
 
 
+_EDIT_SYSTEM_PROMPT = (
+    "Ты редактируешь уже согласованное предложение модерации чата. Пользователь "
+    "исправляет ровно одно поле. Верни СТРОГО один JSON-объект без пояснений и "
+    "без markdown. Поля: capability (одна из перечисленных возможностей), "
+    "duration_seconds (целое число секунд или null), cadence (целое N>=1 или "
+    "null), target_mention (слова, которыми пользователь назвал участника, или "
+    "null), reason (короткая причина по правилам чата или null), "
+    "needs_clarification (true/false), question (один короткий вопрос, если без "
+    "него исправление нельзя применить, иначе null). Сохрани остальные поля "
+    "текущего предложения без изменений; меняй только названное поле и только "
+    "если пользователь действительно просит это изменить. Не придумывай "
+    "capability, не придумывай идентификаторы, не добавляй полей. Срок понимай "
+    "буквально: «день»=86400, «час»=3600, «два часа»=7200, «неделя»=604800."
+)
+
+
+async def parse_edit_intent(llm, text: str, *, field: str,
+                            current: Mapping[str, Any] | None = None,
+                            chat_title: str = "",
+                            reply_author: Mapping | None = None,
+                            buyer_is_reply_author: bool = False
+                            ) -> ParsedIntent:
+    """LLM-разбор исправления одного поля уже показанного предложения.
+
+    Смысл исправления понимает модель; код не сопоставляет фразы. Серверная
+    сборка всё равно перепроверяет capability/срок/цель через ``build_intent``
+    и ``resolve_target``. ``field`` — формальное имя поля (target/duration/
+    action/proposal), а не пользовательская формулировка.
+    """
+    body = str(text or "").strip()
+    if not body:
+        raise IntentError("proposal_empty")
+    if llm is None or not callable(getattr(llm, "generate_background", None)):
+        raise IntentError("llm_unavailable")
+    payload = json.dumps(dict(current or {}), ensure_ascii=False,
+                         sort_keys=True, default=str)
+    messages = [
+        {"role": "system", "content": _EDIT_SYSTEM_PROMPT},
+        {"role": "user", "content":
+            _context_block(chat_title=chat_title, reply_author=reply_author,
+                           buyer_is_reply_author=buyer_is_reply_author)
+            + "\nТекущее предложение: " + payload
+            + "\nИзменяемое поле: " + str(field or "")
+            + "\nИсправление пользователя: " + body},
+    ]
+    try:
+        raw = await llm.generate_background(
+            messages, purpose="shop_moderation_intent",
+            deadline=20.0, max_attempts=2)
+    except Exception:      # noqa: BLE001 — модель недоступна = честный отказ
+        logger.warning("[shop-moderation] intent edit LLM failed", exc_info=True)
+        raise IntentError("llm_unavailable")
+    return parse_llm_intent(raw)
+
+
 # ── target resolution ──────────────────────────────────────────────────────
 @dataclass(frozen=True)
 class ReplyTarget:
@@ -973,7 +1028,7 @@ __all__ = [
     "build_owner_confirmation_text", "build_personality_owner_confirmation_text",
     "build_question", "build_terms_text", "capability_needs",
     "capability_duration", "count_eligible_voters", "execute_capability",
-    "fetch_chat_owner", "inspect_chat_decision", "parse_intent",
-    "parse_llm_intent", "resolve_target", "target_label",
+    "fetch_chat_owner", "inspect_chat_decision", "parse_edit_intent",
+    "parse_intent", "parse_llm_intent", "resolve_target", "target_label",
     "validate_frozen_intent", "verify_target",
 ]

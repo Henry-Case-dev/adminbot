@@ -52,10 +52,19 @@ _sessions = panel.SessionStore()
 #: Callback kinds that address one durable draft by token.
 _SESSION_ACTIONS = frozenset({
     "confirm", "edit", "cancel_session", "back", "intake_confirm",
-    "intake_edit", "intake_cancel", "resume", "refresh",
+    "intake_edit", "intake_edit_field", "intake_edit_duration",
+    "intake_edit_action", "intake_cancel", "resume", "refresh",
 })
 #: These actions are allowed to revive a superseded/expired draft.
 _RECOVERY_ACTIONS = frozenset({"resume", "refresh", "cancel_session"})
+
+#: One-field correction stage -> formal field id understood by the intake.
+_EDIT_STAGES = {
+    "awaiting_edit_target": "target",
+    "awaiting_edit_duration": "duration",
+    "awaiting_edit_action": "action",
+    "awaiting_edit_proposal": "proposal",
+}
 
 
 class PanelUnavailable(Exception):
@@ -133,12 +142,14 @@ def _has_pending_session(message: types.Message) -> bool:
     session = _sessions.peek(int(chat.id), int(user.id))
     if session is None:
         return False
-    if session.stage not in ("awaiting_description", "awaiting_image"):
+    if session.stage not in ("awaiting_description", "awaiting_image",
+                             *_EDIT_STAGES):
         return False
     text = getattr(message, "text", None)
     if isinstance(text, str) and text.startswith("/"):
         return False
-    if session.stage == "awaiting_description":
+    if session.stage == "awaiting_description" \
+            or session.stage in _EDIT_STAGES:
         return bool(isinstance(text, str) and text.strip())
     return _extract_image_file_id(message) is not None
 
@@ -493,7 +504,8 @@ async def shop_panel_callback(callback: types.CallbackQuery) -> None:
                                 action.product_key, action.duration_seconds)
         elif action.kind == "confirm":
             await _handle_confirm(callback, service, user_id, chat_id,
-                                  action.token, action.price_xtr)
+                                  action.token, action.price_xtr,
+                                  action.fingerprint)
         elif action.kind == "edit":
             await _handle_edit(callback, service, user_id, chat_id,
                                action.token)
@@ -514,10 +526,20 @@ async def shop_panel_callback(callback: types.CallbackQuery) -> None:
                                         action.order_id)
         elif action.kind == "intake_confirm":
             await _handle_intake_confirm(callback, service, user_id, chat_id,
-                                         action.token)
+                                         action.token, action.fingerprint)
         elif action.kind == "intake_edit":
             await _handle_intake_edit(callback, service, user_id, chat_id,
                                       action.token)
+        elif action.kind == "intake_edit_field":
+            await _handle_intake_edit_field(callback, user_id, chat_id,
+                                            action.token, action.field)
+        elif action.kind == "intake_edit_duration":
+            await _handle_intake_edit_duration(
+                callback, user_id, chat_id, action.token,
+                action.duration_seconds)
+        elif action.kind == "intake_edit_action":
+            await _handle_intake_edit_action(
+                callback, user_id, chat_id, action.token, action.capability)
         elif action.kind == "intake_cancel":
             await _handle_intake_cancel(callback, user_id, chat_id,
                                         action.token)
@@ -681,6 +703,11 @@ async def shop_panel_pending_input(message: types.Message) -> None:
     chat_id = int(chat.id)
     session = _sessions.get(chat_id, user_id)
     if session is None:
+        return
+    if session.stage in _EDIT_STAGES:
+        text = (getattr(message, "text", None) or "").strip()
+        if text:
+            await _handle_intake_edit_text(message, session, text)
         return
     if session.stage == "awaiting_description":
         text = (getattr(message, "text", None) or "").strip()
@@ -956,7 +983,8 @@ async def _handle_intake_describe(message, session: panel.PanelSession,
 
 
 async def _handle_intake_confirm(callback, service, user_id: int,
-                                 chat_id: int, token: str | None) -> None:
+                                 chat_id: int, token: str | None,
+                                 fingerprint: str | None = None) -> None:
     session = _sessions.by_token(token or "", chat_id, user_id)
     if session is None:
         await _answer(callback, "Оформление устарело. Откройте /shop заново.",
@@ -985,7 +1013,8 @@ async def _handle_intake_confirm(callback, service, user_id: int,
     try:
         outcome = await intake.confirm(
             user_id=user_id, chat_id=chat_id,
-            session_id=session.intake_session_id)
+            session_id=session.intake_session_id,
+            expected_fingerprint=str(fingerprint or ""))
     except Exception:      # noqa: BLE001
         _sessions.release_claim(session.token)
         session.stage = "intake_preview"
@@ -993,6 +1022,21 @@ async def _handle_intake_confirm(callback, service, user_id: int,
         await _answer(callback, "Не удалось создать покупку. "
                                 "Звёзды не списаны.", alert=True)
         return
+    if (outcome.status == INTAKE_UNAVAILABLE
+            and outcome.reason == "preview_changed"):
+        # The user confirmed an outdated card: show the current server preview
+        # instead of charging, and require a fresh confirmation.
+        fresh = intake.session_view(
+            user_id=user_id, chat_id=chat_id,
+            session_id=session.intake_session_id)
+        if fresh is not None and fresh.status == INTAKE_PREVIEW:
+            session.stage = "intake_preview"
+            _sessions.save(session)
+            await _edit_session_message(callback.bot, session,
+                                        panel.intake_view(session, fresh))
+            await _answer(callback, outcome.text or "Условия изменились.",
+                          alert=True)
+            return
     if outcome.status == INTAKE_PURCHASED:
         _sessions.mark_done(session.token, outcome.order_id or None)
         session.stage = "done"
@@ -1024,20 +1068,185 @@ async def _handle_intake_edit(callback, service, user_id: int, chat_id: int,
     if intake is None or not session.intake_session_id:
         await _answer(callback, "Сервис предложений недоступен.", alert=True)
         return
-    try:
-        outcome = await intake.begin_edit(
-            user_id=user_id, chat_id=chat_id,
-            session_id=session.intake_session_id)
-    except Exception:      # noqa: BLE001
-        outcome = None
-    if outcome is None or outcome.status != INTAKE_CLARIFICATION:
+    outcome = intake.session_view(
+        user_id=user_id, chat_id=chat_id,
+        session_id=session.intake_session_id)
+    if outcome is None or outcome.status != INTAKE_PREVIEW:
+        # No editable live preview (published/expired/unknown): never reopen
+        # a stale description form that could diverge from the real state.
+        if outcome is not None and outcome.status == INTAKE_PURCHASED:
+            _sessions.mark_done(session.token, outcome.order_id or None)
+            session.stage = "done"
+            session.order_id = outcome.order_id or None
+            await _show_done_order(callback, service, session)
+            return
         await _answer(callback, "Предложение уже нельзя изменить.", alert=True)
         return
-    session.stage = "awaiting_description"
+    session.stage = "intake_fields"
     _sessions.save(session)
     await _edit_session_message(callback.bot, session,
-                                panel.intake_view(session, outcome))
+                                panel.intake_fields_view(session, outcome))
     await _answer(callback)
+
+
+async def _handle_intake_edit_field(callback, user_id: int, chat_id: int,
+                                    token: str | None,
+                                    field: str | None) -> None:
+    """Show the editor for one chosen field on the same preview card."""
+    session = _sessions.by_token(token or "", chat_id, user_id)
+    if session is None:
+        await _answer(callback, "Оформление устарело. Откройте /shop заново.",
+                      alert=True)
+        return
+    if field not in ("target", "duration", "action", "proposal"):
+        await _answer(callback, "Это поле нельзя изменить.", alert=True)
+        return
+    intake = _get_intake()
+    if intake is None or not session.intake_session_id:
+        await _answer(callback, "Сервис предложений недоступен.", alert=True)
+        return
+    outcome = intake.session_view(
+        user_id=user_id, chat_id=chat_id,
+        session_id=session.intake_session_id)
+    if outcome is None or outcome.status != INTAKE_PREVIEW:
+        await _answer(callback, "Предложение уже нельзя изменить.", alert=True)
+        return
+    if field == "target":
+        session.stage = "awaiting_edit_target"
+        view = panel.intake_edit_prompt_view(session, field)
+    elif field == "proposal":
+        session.stage = "awaiting_edit_proposal"
+        view = panel.intake_edit_prompt_view(session, field)
+    elif field == "duration":
+        view = panel.intake_duration_view(session, outcome)
+    else:
+        view = panel.intake_action_view(session, outcome)
+    _sessions.save(session)
+    await _edit_session_message(callback.bot, session, view)
+    await _answer(callback)
+
+
+async def _handle_intake_edit_duration(callback, user_id: int, chat_id: int,
+                                       token: str | None,
+                                       duration_seconds: int | None) -> None:
+    session = _sessions.by_token(token or "", chat_id, user_id)
+    if session is None:
+        await _answer(callback, "Оформление устарело. Откройте /shop заново.",
+                      alert=True)
+        return
+    intake = _get_intake()
+    if intake is None or not session.intake_session_id:
+        await _answer(callback, "Сервис предложений недоступен.", alert=True)
+        return
+    try:
+        outcome = await intake.edit_field(
+            user_id=user_id, chat_id=chat_id,
+            session_id=session.intake_session_id, field="duration",
+            duration_seconds=duration_seconds)
+    except Exception:      # noqa: BLE001 — no stack trace to chat
+        logger.warning("[shop-panel] intake duration edit failed",
+                       exc_info=True)
+        await _answer(callback, "Не удалось изменить срок. Попробуйте ещё раз.",
+                      alert=True)
+        return
+    await _apply_intake_edit(callback, session, outcome)
+    await _answer(callback)
+
+
+async def _handle_intake_edit_action(callback, user_id: int, chat_id: int,
+                                     token: str | None,
+                                     capability: str | None) -> None:
+    session = _sessions.by_token(token or "", chat_id, user_id)
+    if session is None:
+        await _answer(callback, "Оформление устарело. Откройте /shop заново.",
+                      alert=True)
+        return
+    intake = _get_intake()
+    if intake is None or not session.intake_session_id:
+        await _answer(callback, "Сервис предложений недоступен.", alert=True)
+        return
+    try:
+        outcome = await intake.edit_field(
+            user_id=user_id, chat_id=chat_id,
+            session_id=session.intake_session_id, field="action",
+            capability=capability)
+    except Exception:      # noqa: BLE001
+        logger.warning("[shop-panel] intake action edit failed", exc_info=True)
+        await _answer(callback, "Не удалось изменить действие. Попробуйте ещё "
+                                "раз.", alert=True)
+        return
+    await _apply_intake_edit(callback, session, outcome)
+    await _answer(callback)
+
+
+async def _handle_intake_edit_text(message, session: panel.PanelSession,
+                                   text: str) -> None:
+    """Natural-language correction of exactly one chosen field.
+
+    The meaning is parsed by the existing semantic moderation planner; the
+    handler never matches words. Identity still comes from a replied message.
+    """
+    field = _EDIT_STAGES.get(session.stage)
+    if not field:
+        return
+    intake = _get_intake()
+    if intake is None or not session.intake_session_id:
+        await _edit_session_message(
+            message, session,
+            panel.unavailable_session_view(session,
+                                           "сервис предложений недоступен"))
+        return
+    reply = _reply_target(message)
+    if reply is not None and not getattr(reply, "is_bot", False):
+        session.reply_target = {
+            "user_id": reply.user_id, "username": reply.username,
+            "name": reply.name, "message_id": reply.message_id,
+            "is_bot": bool(reply.is_bot),
+        }
+    elif session.reply_target is not None:
+        reply = _session_reply_target(session)
+    try:
+        outcome = await intake.edit_field(
+            user_id=session.user_id, chat_id=session.chat_id,
+            session_id=session.intake_session_id, field=field, text=text,
+            reply=reply)
+    except Exception:      # noqa: BLE001 — no stack trace to chat
+        logger.warning("[shop-panel] intake field edit failed", exc_info=True)
+        await _edit_session_message(
+            message, session,
+            panel.unavailable_session_view(session,
+                                           "не удалось изменить предложение"))
+        return
+    await _apply_intake_edit(message, session, outcome)
+
+
+async def _apply_intake_edit(target, session: panel.PanelSession,
+                             outcome) -> None:
+    """Persist the edit result and update the same personal card in place."""
+    status = getattr(outcome, "status", "")
+    if status == INTAKE_PREVIEW:
+        session.stage = "intake_preview"
+    elif status == INTAKE_CLARIFICATION:
+        missing = set(getattr(outcome, "missing", ()) or ())
+        reason = str(getattr(outcome, "reason", "") or "")
+        if ("target" in missing
+                or reason in ("target_required", "reply_required",
+                              "target_mismatch", "target_not_member",
+                              "target_protected", "target_self")):
+            session.stage = "awaiting_edit_target"
+        elif ("duration" in missing
+                or reason.startswith("duration_")):
+            session.stage = "awaiting_edit_duration"
+        else:
+            session.stage = "awaiting_edit_action"
+    elif status == INTAKE_PURCHASED:
+        session.stage = "done"
+        session.order_id = getattr(outcome, "order_id", None) or None
+    else:
+        session.stage = "intake_error"
+    _sessions.save(session)
+    await _edit_session_message(target, session,
+                                panel.intake_view(session, outcome))
 
 
 async def _handle_intake_cancel(callback, user_id: int, chat_id: int,
@@ -1138,7 +1347,8 @@ async def _handle_balance(callback, service, user_id: int,
 # ---------------------------------------------------------------------------
 async def _handle_confirm(callback, service, user_id: int, chat_id: int,
                           token: str | None,
-                          price_xtr: int | None = None) -> None:
+                          price_xtr: int | None = None,
+                          fingerprint: str | None = None) -> None:
     session = _sessions.by_token(token or "", chat_id, user_id)
     if session is None:
         await _answer(callback, "Оформление устарело. Откройте /shop заново.",
@@ -1194,6 +1404,17 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
         else:
             await _answer(callback, "Услуга временно недоступна. "
                                     "Звёзды не списаны.", alert=True)
+        return
+    # Editable-preconfirmation: the clicked card is only valid for the exact
+    # material state it showed. Any edit updates the same card and this
+    # fingerprint, so an old button cannot confirm an unseen addressee/term.
+    current_fp = panel.confirmation_fingerprint(session, offer)
+    if fingerprint and str(fingerprint) != current_fp:
+        await _edit_session_message(callback.bot, session, view)
+        await _answer(callback,
+                      "Условия изменились. Проверьте новую карточку и "
+                      "подтвердите ещё раз. Звёзды не списаны.",
+                      alert=True)
         return
     # SHOP-AUCTION-01: the card the user clicked may be older than live state.
     # A bid/price change is shown again for a new confirmation, never charged.
