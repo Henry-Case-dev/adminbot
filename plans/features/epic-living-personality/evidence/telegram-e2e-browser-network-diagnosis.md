@@ -64,6 +64,39 @@ the settings file (two opaque keys) and contradicts the observed routing. A sing
 test browser from the list, or add the exact runner executable to the VPN side) followed by the same SYN measurement
 answers it definitively without guessing.
 
+## Breakthrough: the launch chain decides the routing
+
+A clean, isolated profile launched **through an Explorer shortcut** (parent `explorer.exe`) loads
+`https://web.telegram.org/k/` normally (`title = "Telegram Web"`) and `api.telegram.org` redirects to
+`core.telegram.org` as expected. All established connections of that browser come from the tunnel address
+`10.65.1.126`.
+
+The same executable, same profile, same flags, launched by Python or PowerShell (agent tree), sends its SYN from
+`192.168.0.3` and times out. This matches Red Shield's documented warning that an application started from another
+application can inherit that application's tunneling behaviour, and it explains why the owner's Chrome works while the
+agent-launched one does not. Censor Tracker was a red herring: the owner disabled it and Telegram Web kept working.
+
+Reproduction (three runs, same result):
+
+| launch chain | parent of chrome.exe | Telegram Web |
+| --- | --- | --- |
+| Explorer shortcut (`Adminbot E2E Chrome.lnk`) | `explorer.exe` | loads, connections from `10.65.1.126` |
+| PowerShell `Start-Process` | `powershell.exe` | `ERR_CONNECTION_TIMED_OUT`, SYN from `192.168.0.3` |
+| Python / Playwright | `python.exe` | `ERR_CONNECTION_TIMED_OUT`, SYN from `192.168.0.3` |
+
+## Chosen design
+
+Split the browser lifecycle from the gateway lifecycle:
+
+1. The browser is started by a normal Windows mechanism (the prepared shortcut, optionally a Task Scheduler job in the
+   interactive user session), so it inherits the Explorer/user tunneling profile.
+2. Chrome runs with the durable profile `%LOCALAPPDATA%\AdminbotE2E\profile` and a loopback-only DevTools endpoint.
+3. The gateway attaches over CDP (`connect_over_cdp`), keeps its own allowlisted IPC, guards and identity check, and
+   never launches a second browser, never clears the profile and never exposes CDP to agents.
+
+The shortcut `%LOCALAPPDATA%\AdminbotE2E\config\Adminbot E2E Chrome.lnk` was created for this. No VPN, firewall, DNS or
+Windows setting was changed.
+
 ## Conclusion
 
 The VPN client (Red Shield VPN 4.1.63, AmneziaWG tunnel `redlinks9vl5nws` 10.65.1.126 plus the Mullvad split-tunnel
