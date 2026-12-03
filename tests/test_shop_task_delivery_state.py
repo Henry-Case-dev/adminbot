@@ -544,10 +544,14 @@ async def test_failed_deliver_with_stop_on_failure_false_is_refunded(
 async def test_edited_directive_still_proves_completed_delivery(tmp_path):
     """A revision bump drops step rows; the audit trail still proves delivery."""
     stack = await Stack(tmp_path).init()
+    # No ``max_runs``: a requested count would make the later manual expiry a
+    # truthful shortfall (covered by the interval-term contract tests). Here
+    # the regression under test is that a revision bump must not erase the
+    # durable proof that a real delivery happened.
     plan = _task_plan(
         steps=[{"action": "deliver", "text": "тик"}],
         trigger={"kind": "interval", "every": 60},
-        limits={"max_runs": 3})
+        expires_at=int(NOW.timestamp()) + 180)
     order, grant = await _task_order(stack, plan)
     queue, effects, worker = await _worker_stack(stack)
     effects.register(ProductKey.TASK, TaskEffect(

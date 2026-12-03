@@ -1197,6 +1197,30 @@ def delivery_confirmed(directive: ManagedDirective) -> bool:
     return bool(_raw_limits(directive).get(_DELIVERY_CONFIRMED_KEY))
 
 
+def requested_run_shortfall(directive: ManagedDirective) -> bool:
+    """True when a bounded interval directive ended before its requested runs.
+
+    ``max_runs`` is the user's requested count. A directive terminated by the
+    term (``expired``) or by a hard failure (``failed``) with fewer completed
+    occurrences did not perform every promised run, so its order must not be
+    reported as a clean delivery. A ``completed`` directive may legitimately
+    stop before ``max_runs`` because its own ``until`` bound ended the
+    schedule, and a user/admin ``stopped``/``cancelled`` directive is a
+    deliberate choice, so neither is a shortfall.
+    """
+    trigger = (directive.trigger
+               if isinstance(directive.trigger, Mapping) else {})
+    if trigger.get("kind") != TRIGGER_INTERVAL:
+        return False
+    max_runs = _int_or_none(directive.limits.get("max_runs"))
+    if max_runs is None:
+        return False
+    state = str(getattr(directive, "state", "") or "")
+    if state not in (STATE_EXPIRED, STATE_FAILED):
+        return False
+    return _runs_completed(directive) < int(max_runs)
+
+
 def outcome_unknown(directive: ManagedDirective) -> bool:
     """True when any step resolved to ``unknown`` (effect may have happened).
 
@@ -1228,27 +1252,26 @@ def _interval_expiry_grace(directive: ManagedDirective) -> int:
     return max(0, min(int(period), INTERVAL_EXPIRY_GRACE_SECONDS))
 
 
-def _scheduled_authorization_floor(
+def _scheduled_term_floor(
         trigger: Mapping, limits: Mapping, *,
         first_due: int | None) -> int | None:
-    """Latest instant an interval directive's grant must stay valid.
+    """Last scheduled slot of a bounded interval directive, or ``None``.
 
-    A bounded interval plan ("every P, N times") authorizes exactly ``N``
-    grid occurrences. The grid is anchored at directive creation, so a
-    directive materialized after the paid term was frozen can have its last
-    occurrence later than ``expires_at`` (live DEF-1: ``quote.duration_seconds
-    = N x P`` measured from activation, grid anchored ~10 s later). The
-    runner already admits that last occurrence through
-    :func:`_interval_expiry_grace`; the authorizing grant must cover the same
-    window, otherwise the step fails ``grant_expired`` and the paid task loses
-    its final run.
+    This is the single schedule-derived invariant shared by the directive
+    *term* and the authorizing *grant*: a bounded interval plan ("every P, N
+    times") authorizes exactly ``N`` grid occurrences, so its last occurrence
+    is ``first_due + (N - 1) * P`` clamped by ``trigger.until``. The grid is
+    anchored at the durable directive creation (``created_at``, or an explicit
+    ``starts_at``), never at the activation/quote instant, so that is the
+    authoritative anchor here as well.
 
-    The floor is derived only from the schedule itself -- first grid slot,
-    ``max_runs`` and ``until`` -- plus the same bounded grace the runner uses.
-    It is never an arbitrary TTL, and it is only applied while the grant is
-    still active (``extend_grant_expiry`` never resurrects an expired one).
-    Interval schedules without a run budget keep the existing term-based
-    authorization, so no unrelated grant is broadened.
+    A directive whose term is shorter than this floor ends before the
+    occurrence the user paid for (live N=2 defect: quote term 60 s measured
+    from activation while the two-run grid spanned ``created_at + 120``). The
+    caller raises the directive's own ``expires_at`` to this floor and derives
+    the grant window from the same value, so the two bounds cannot disagree.
+    The floor never exceeds ``until``, never adds runs and is not an arbitrary
+    TTL.
     """
     if not isinstance(trigger, Mapping) \
             or trigger.get("kind") != TRIGGER_INTERVAL or first_due is None:
@@ -1263,6 +1286,29 @@ def _scheduled_authorization_floor(
     until = _int_or_none(trigger.get("until"))
     if until is not None:
         last_slot = min(last_slot, int(until))
+    return int(last_slot)
+
+
+def _scheduled_authorization_floor(
+        trigger: Mapping, limits: Mapping, *,
+        first_due: int | None) -> int | None:
+    """Latest instant an interval directive's grant must stay valid.
+
+    The grant must cover the directive's last scheduled slot
+    (:func:`_scheduled_term_floor`) plus the same bounded grace the runner
+    uses, otherwise the step fails ``grant_expired`` and the paid task loses
+    its final run.
+
+    It is never an arbitrary TTL, and it is only applied while the grant is
+    still active (``extend_grant_expiry`` never resurrects an expired one).
+    Interval schedules without a run budget keep the existing term-based
+    authorization, so no unrelated grant is broadened.
+    """
+    last_slot = _scheduled_term_floor(
+        trigger, limits, first_due=first_due)
+    if last_slot is None:
+        return None
+    period = _calendar.schedule_period_seconds(trigger) or 0
     grace = max(0, min(int(period), INTERVAL_EXPIRY_GRACE_SECONDS))
     return int(last_slot) + int(grace)
 
@@ -1467,6 +1513,25 @@ async def create_directive(
             expires = ts + int(clean_trigger["every"]) * int(
                 clean_limits.get("max_runs") or 1) \
                 if clean_limits.get("max_runs") else None
+    # Authoritative schedule anchor: the durable grid starts at the directive's
+    # own creation (or the explicit ``starts_at``), not at the activation or
+    # quote instant. The term must therefore cover the last requested grid
+    # slot; otherwise a bounded "every P, N times" plan expires before the
+    # occurrence the user paid for (live N=2 defect). The grant derives its
+    # window from the same floor below, so the two bounds cannot disagree.
+    next_due = _initial_next_due(clean_trigger, starts_at=starts, now=ts,
+                                 created_at=ts)
+    if clean_trigger.get("kind") in (TRIGGER_INTERVAL, TRIGGER_CALENDAR) \
+            and next_due is None:
+        # A permanent schedule with no computable occurrence (impossible
+        # weekday grid or an anchor beyond ``until``) is refused honestly at
+        # creation instead of staying active forever without firing.
+        return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
+    term_floor = _scheduled_term_floor(
+        clean_trigger, clean_limits, first_due=next_due)
+    if term_floor is not None and (expires is None
+                                   or int(expires) < int(term_floor)):
+        expires = int(term_floor)
     if expires is not None and expires <= ts:
         return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
     if starts is not None and expires is not None and starts >= expires:
@@ -1506,14 +1571,6 @@ async def create_directive(
         targets_json=targets_json, expires_at=expires,
         grant_id=grant.grant_id)
     directive_id = "md1_" + uuid.uuid4().hex
-    next_due = _initial_next_due(clean_trigger, starts_at=starts, now=ts,
-                                 created_at=ts)
-    if clean_trigger.get("kind") in (TRIGGER_INTERVAL, TRIGGER_CALENDAR) \
-            and next_due is None:
-        # A permanent schedule with no computable occurrence (impossible
-        # weekday grid or an anchor beyond ``until``) is refused honestly at
-        # creation instead of staying active forever without firing.
-        return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
     # The grant was issued from the paid term before this typed plan existed;
     # its expiry can therefore precede the directive's own last grid slot by
     # the checkout->plan lag. Keep the authorization valid for exactly the
@@ -4376,6 +4433,7 @@ __all__ = [
     "ManagedDirective", "DirectiveResult", "DirectiveRunResult",
     "EventNotifyResult", "DirectiveStepContext", "init_schema",
     "get_directive", "create_directive", "update_directive",
+    "delivery_confirmed", "outcome_unknown", "requested_run_shortfall",
     "pause_directive", "resume_directive", "cancel_directive",
     "expire_directive", "list_directives", "list_for_chat", "list_by_order",
     "get_step",
