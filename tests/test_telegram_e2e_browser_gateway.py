@@ -23,6 +23,7 @@ from tools.telegram_e2e import browser_auth
 from tools.telegram_e2e.browser import (
     DEFAULT_BROWSER_PROFILE_DIR,
     E2E_HOME,
+    BrowserLaunch,
 )
 from tools.telegram_e2e.browser_auth import (
     AUTHENTICATED,
@@ -1234,6 +1235,8 @@ def test_resolve_config_defaults_to_loopback_and_durable_profile(monkeypatch):
     monkeypatch.delenv("ADMINBOT_E2E_TCP", raising=False)
     monkeypatch.delenv("TELEGRAM_E2E_BROWSER_PROFILE", raising=False)
     monkeypatch.delenv("ADMINBOT_E2E_ENDPOINT_FILE", raising=False)
+    monkeypatch.delenv("ADMINBOT_E2E_BROWSER_CHANNEL", raising=False)
+    monkeypatch.delenv("ADMINBOT_E2E_BROWSER_EXECUTABLE", raising=False)
     parser = browser_gateway._build_parser()
     args = parser.parse_args(["serve"])
     config = resolve_config(args)
@@ -1241,6 +1244,108 @@ def test_resolve_config_defaults_to_loopback_and_durable_profile(monkeypatch):
     assert config.tcp_port == 8799
     assert config.endpoint_file == DEFAULT_ENDPOINT_FILE
     assert config.profile_dir == DEFAULT_BROWSER_PROFILE_DIR.resolve()
+    assert config.launch.as_dict() == {"channel": "none", "executable": None}
+
+
+def test_resolve_config_forwards_channel_and_executable(tmp_path, monkeypatch):
+    from tools.telegram_e2e import browser_gateway
+
+    binary = tmp_path / "msedge.exe"
+    binary.write_bytes(b"")
+    monkeypatch.setenv(
+        "TELEGRAM_E2E_BROWSER_PROFILE",
+        str(_workspace_profile("resolve-launch")),
+    )
+    monkeypatch.setenv("ADMINBOT_E2E_BROWSER_CHANNEL", "chrome")
+    monkeypatch.setenv("ADMINBOT_E2E_BROWSER_EXECUTABLE", str(binary))
+    args = browser_gateway._build_parser().parse_args(["serve"])
+    config = resolve_config(args)
+    assert config.launch.channel == "chrome"
+    assert config.launch.executable == binary.resolve()
+    assert config.launch.launch_kwargs() == {
+        "channel": "chrome",
+        "executable_path": str(binary.resolve()),
+    }
+
+
+def test_unknown_channel_fails_fast_before_any_launch(
+    tmp_path, monkeypatch, capsys
+):
+    from tools.telegram_e2e import browser_gateway
+
+    monkeypatch.setenv(
+        "TELEGRAM_E2E_BROWSER_PROFILE",
+        str(_workspace_profile("bad-channel")),
+    )
+    monkeypatch.setenv("ADMINBOT_E2E_BROWSER_CHANNEL", "firefox")
+    monkeypatch.setenv(
+        "ADMINBOT_E2E_ENDPOINT_FILE", str(tmp_path / "endpoint.json")
+    )
+    monkeypatch.delenv("ADMINBOT_E2E_TCP", raising=False)
+    monkeypatch.delenv("ADMINBOT_E2E_SOCKET", raising=False)
+
+    def boom(*args, **kwargs):
+        raise AssertionError("an invalid channel must not launch a browser")
+
+    monkeypatch.setattr(browser_gateway, "BrowserRuntime", boom)
+    rc = browser_gateway.main(["check"])
+    captured = capsys.readouterr()
+    assert rc == 2
+    assert "BrowserLaunchConfigError" in captured.err
+    assert "unknown_channel" not in captured.err  # reason is typed, not printed
+    assert "chrome" in captured.err
+    assert not (tmp_path / "endpoint.json").exists()
+
+
+def test_startup_payload_reports_effective_launch(tmp_path):
+    from tools.telegram_e2e import browser_gateway
+
+    config = replace(
+        _config(_workspace_profile("startup-launch"), tmp_path),
+        launch=BrowserLaunch(channel="chrome"),
+    )
+    runtime = _ServeRuntime(config)
+    payload = browser_gateway._startup_payload(
+        config,
+        runtime,
+        endpoint="tcp:127.0.0.1:8799",
+        port_fallback=False,
+        endpoint_published=True,
+        identity_payload=None,
+    )
+    assert payload["ok"] is True
+    assert payload["launch"] == {"channel": "chrome", "executable": None}
+    assert str(config.profile_dir) not in json.dumps(payload)
+
+
+@pytest.mark.asyncio
+async def test_status_and_diagnose_report_launch_without_profile_paths(
+    tmp_path,
+):
+    profile = _workspace_profile("launch-status")
+    (profile / "Default").mkdir(parents=True, exist_ok=True)
+    adapter = FakeAdapter(_authenticated_state(), _identity())
+    runner = FakeRunner(adapter)
+    session = FakeSession()
+
+    async def factory():
+        return runner, session
+
+    config = replace(
+        _config(profile, tmp_path), launch=BrowserLaunch(channel="msedge")
+    )
+    runtime = BrowserRuntime(config, runner_factory=factory)
+    try:
+        await runtime.start()
+        status = await runtime.status()
+        diagnose = await runtime._diagnose()
+    finally:
+        await runtime.close()
+        shutil.rmtree(profile, ignore_errors=True)
+    expected = {"channel": "msedge", "executable": None}
+    assert status["browser"]["launch"] == expected
+    assert diagnose["launch"] == expected
+    assert str(profile) not in json.dumps(status)
 
 
 # ---------------------------------------------------------------------------

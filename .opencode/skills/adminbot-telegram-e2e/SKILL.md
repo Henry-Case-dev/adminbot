@@ -53,6 +53,24 @@ endpoint must be used. `ADMINBOT_E2E_UPLOADS` is only needed for media staging
 with a non-default uploads directory. A stale published endpoint fails fast
 with `network_unavailable` / `endpoint_stale`, not a hang.
 
+### Browser binary: channel / executable
+
+`ADMINBOT_E2E_BROWSER_CHANNEL=none|chrome|msedge` selects Playwright's
+`channel` (`chrome` uses the installed Google Chrome instead of the versioned
+`ms-playwright\chromium-XXXX` build; `none` is the default bundled Chromium),
+and `ADMINBOT_E2E_BROWSER_EXECUTABLE=<absolute path>` forwards
+`executable_path` for an explicit binary. An unknown channel or a relative /
+missing executable is a typed `BrowserLaunchConfigError` at startup - never a
+silent fallback. `status`, `diagnose` and the startup JSON report the effective
+`launch: {channel, executable}`.
+
+The durable profile at `%LOCALAPPDATA%\AdminbotE2E\profile` is a Chromium
+user-data directory and is **binary-independent**: changing the channel keeps
+the sign-in. A live channel check must launch a scratch profile under
+`%LOCALAPPDATA%\AdminbotE2E\tmp\<name>` (still accepted by the profile guard),
+never the durable `profile\`, and the scratch profile is deleted afterwards
+while the durable one is never cleared or reset.
+
 Hard rules enforced in code: loopback-only IPC; operation/chat allowlists;
 identity `9191771888` (`@LightNight35`, LightBaller) with refusal on mismatch;
 no login/logout/device/security automation; no generic `navigate`; no arbitrary
@@ -194,6 +212,10 @@ Two browser modes, both preserving the authenticated Telegram Web session:
      nested-repo and temp paths are refused
    - cookies **and localStorage and IndexedDB** survive restarts, so the
      sign-in is durable
+   - the profile directory is independent of the browser binary: the bundled
+     Playwright Chromium (`ADMINBOT_E2E_BROWSER_CHANNEL=none`, default) or an
+     installed Chrome/Edge (`chrome`/`msedge`) / explicit
+     `ADMINBOT_E2E_BROWSER_EXECUTABLE` can launch the same profile
    - one profile = one runner process; the runner lock rejects a second copy
 
 Rules for the profile:

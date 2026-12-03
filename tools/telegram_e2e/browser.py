@@ -26,7 +26,7 @@ import asyncio
 import inspect
 import os
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Awaitable, Callable, Sequence
@@ -48,6 +48,7 @@ from tools.telegram_e2e.browser_identity import (
 from tools.telegram_e2e.errors import (
     BrowserAuthError,
     BrowserChatMismatch,
+    BrowserLaunchConfigError,
     BrowserLoginRequired,
     BrowserSessionRevoked,
     BrowserUiError,
@@ -107,6 +108,102 @@ DEFAULT_RUNNER_LOCK = E2E_HOME / STATE_SUBDIR / "runner.lock"
 MODE_CDP = "cdp"
 MODE_PERSISTENT = "persistent"
 
+CHANNEL_ENV = "ADMINBOT_E2E_BROWSER_CHANNEL"
+EXECUTABLE_ENV = "ADMINBOT_E2E_BROWSER_EXECUTABLE"
+CHANNEL_BUNDLED = "none"
+BROWSER_CHANNELS: tuple[str, ...] = (CHANNEL_BUNDLED, "chrome", "msedge")
+
+
+@dataclass(frozen=True)
+class BrowserLaunch:
+    """Which browser binary the persistent profile is launched with.
+
+    ``channel`` is Playwright's ``channel`` (``chrome``/``msedge`` install a
+    system browser independent of ``ms-playwright/chromium-XXXX``);
+    ``executable`` is an explicit absolute binary path.  Both ``None`` keeps
+    the bundled Playwright Chromium, exactly as before this option existed.
+    The durable profile is a user-data directory and is independent of the
+    binary, so switching the channel never invalidates the session.
+    """
+
+    channel: str | None = None
+    executable: Path | None = None
+
+    @property
+    def channel_label(self) -> str:
+        return self.channel or CHANNEL_BUNDLED
+
+    def as_dict(self) -> dict[str, Any]:
+        # A binary path carries no credentials; it is reported so the live
+        # runner state is observable.  Other paths stay out of status output.
+        return {
+            "channel": self.channel_label,
+            "executable": str(self.executable) if self.executable else None,
+        }
+
+    def launch_kwargs(self) -> dict[str, Any]:
+        """Playwright keyword arguments; empty means the bundled build."""
+        kwargs: dict[str, Any] = {}
+        if self.channel:
+            kwargs["channel"] = self.channel
+        if self.executable is not None:
+            kwargs["executable_path"] = str(self.executable)
+        return kwargs
+
+
+def validate_launch(launch: BrowserLaunch) -> BrowserLaunch:
+    """Reject an unusable channel/executable before any browser is started."""
+    channel = launch.channel
+    if channel is not None:
+        channel = str(channel).strip().lower()
+        if channel == CHANNEL_BUNDLED:
+            channel = None
+        elif channel not in BROWSER_CHANNELS:
+            raise BrowserLaunchConfigError(
+                "ADMINBOT_E2E_BROWSER_CHANNEL must be one of "
+                f"{', '.join(BROWSER_CHANNELS)}",
+                reason="unknown_channel",
+            )
+    executable = launch.executable
+    if executable is not None:
+        path = Path(executable).expanduser()
+        if not path.is_absolute():
+            raise BrowserLaunchConfigError(
+                "ADMINBOT_E2E_BROWSER_EXECUTABLE must be an absolute path to "
+                "a browser binary",
+                reason="executable_not_absolute",
+            )
+        if not path.is_file():
+            raise BrowserLaunchConfigError(
+                "ADMINBOT_E2E_BROWSER_EXECUTABLE does not point to an "
+                "existing file",
+                reason="executable_missing",
+            )
+        executable = path.resolve()
+    return BrowserLaunch(channel=channel, executable=executable)
+
+
+def resolve_launch_options(
+    channel: str | None = None,
+    executable: str | os.PathLike[str] | None = None,
+) -> BrowserLaunch:
+    """Resolve ``ADMINBOT_E2E_BROWSER_CHANNEL``/``..._EXECUTABLE`` (or the
+    explicit arguments) into a validated launch description."""
+    raw_channel = channel if channel is not None else os.getenv(CHANNEL_ENV)
+    raw_executable = (
+        executable if executable is not None else os.getenv(EXECUTABLE_ENV)
+    )
+    channel_text = str(raw_channel).strip() if raw_channel is not None else ""
+    executable_text = (
+        str(raw_executable).strip() if raw_executable is not None else ""
+    )
+    return validate_launch(
+        BrowserLaunch(
+            channel=channel_text or None,
+            executable=Path(executable_text) if executable_text else None,
+        )
+    )
+
 
 @dataclass(frozen=True)
 class BrowserTarget:
@@ -115,15 +212,19 @@ class BrowserTarget:
     mode: str
     cdp_url: str | None = None
     profile_dir: Path | None = None
+    launch: BrowserLaunch = field(default_factory=BrowserLaunch)
 
     def as_dict(self) -> dict[str, Any]:
         # Paths and CDP endpoints are deliberately omitted: they can contain
-        # account-specific or token-bearing data.
-        return {
+        # account-specific or token-bearing data.  The browser binary is
+        # reported because it is not a secret and the live state matters.
+        report = {
             "mode": self.mode,
             "profile_persistence": profile_persistence(self.profile_dir)
             if self.profile_dir is not None else "unknown",
         }
+        report.update(self.launch.as_dict())
+        return report
 
 
 def _is_inside(path: Path, root: Path) -> bool:
@@ -213,6 +314,8 @@ def _validate_cdp_url(value: str) -> str:
 def resolve_browser_target(
     cdp: str | None = None,
     profile: str | os.PathLike[str] | None = None,
+    channel: str | None = None,
+    executable: str | os.PathLike[str] | None = None,
 ) -> BrowserTarget:
     """Choose CDP attachment or the dedicated persistent profile."""
     raw_cdp = cdp if cdp is not None else os.getenv(CDP_ENV)
@@ -227,6 +330,7 @@ def resolve_browser_target(
     return BrowserTarget(
         mode=MODE_PERSISTENT,
         profile_dir=resolve_browser_profile_dir(profile),
+        launch=resolve_launch_options(channel, executable),
     )
 
 
@@ -269,6 +373,9 @@ class BrowserSession:
         if target.mode == MODE_PERSISTENT and target.profile_dir is None:
             raise ValueError("persistent target requires a profile directory")
         self.target = target
+        # Validated before Playwright starts: an unknown channel/missing
+        # executable is a typed startup error, never a silent fallback.
+        self.launch = validate_launch(target.launch)
         self.timeout_ms = int(timeout_ms)
         self.headless = _headless_default() if headless is None else bool(headless)
         self._factory = playwright_factory
@@ -367,9 +474,13 @@ class BrowserSession:
         profile = self.target.profile_dir
         assert profile is not None
         profile.mkdir(parents=True, exist_ok=True)
+        kwargs: dict[str, Any] = {
+            "user_data_dir": str(profile),
+            "headless": self.headless,
+        }
+        kwargs.update(self.launch.launch_kwargs())
         self._context = await self._playwright.chromium.launch_persistent_context(
-            user_data_dir=str(profile),
-            headless=self.headless,
+            **kwargs
         )
         self._owned_context = True
         pages = list(getattr(self._context, "pages", []) or [])

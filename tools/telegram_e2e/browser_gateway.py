@@ -29,7 +29,7 @@ import os
 import signal
 import sys
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Awaitable, Callable
 
@@ -49,11 +49,13 @@ from tools.telegram_e2e.browser import (
     LOGS_SUBDIR,
     STATE_SUBDIR,
     TEMP_SUBDIR,
+    BrowserLaunch,
     BrowserRunner,
     BrowserSession,
     BrowserTarget,
     profile_persistence,
     resolve_browser_profile_dir,
+    resolve_launch_options,
 )
 from tools.telegram_e2e.browser_auth import PageState, classify_auth
 from tools.telegram_e2e.browser_guards import (
@@ -92,6 +94,7 @@ from tools.telegram_e2e.endpoint import (
 from tools.telegram_e2e.errors import (
     BrowserIdentityMismatch,
     BrowserIdentityUnverified,
+    BrowserLaunchConfigError,
     BrowserNotSignedIn,
     BrowserProfileMissing,
     BrowserSessionRevoked,
@@ -192,6 +195,7 @@ class BrowserGatewayConfig:
     handshake_timeout: float = 30.0
     scenario_ttl: float = 300.0
     log_level: str = "INFO"
+    launch: BrowserLaunch = field(default_factory=BrowserLaunch)
 
     @property
     def endpoint(self) -> str:
@@ -244,6 +248,9 @@ def resolve_config(args: argparse.Namespace) -> BrowserGatewayConfig:
         endpoint_file=endpoint_file_path(),
         headless=bool(getattr(args, "headless", False)),
         log_level=str(getattr(args, "log_level", "INFO") or "INFO").upper(),
+        # Fail fast on an unknown channel or a missing executable: an
+        # explicit choice never silently falls back to the bundled build.
+        launch=resolve_launch_options(),
     )
 
 
@@ -348,7 +355,9 @@ class BrowserRuntime:
         control and never reads a code.
         """
         target = BrowserTarget(
-            mode=MODE_PERSISTENT, profile_dir=self.profile_dir
+            mode=MODE_PERSISTENT,
+            profile_dir=self.profile_dir,
+            launch=self.config.launch,
         )
         session = BrowserSession(
             target, headless=self.config.headless
@@ -583,6 +592,7 @@ class BrowserRuntime:
                 "profile_persistence": persistence,
                 "profile_present": self.profile_dir.exists(),
                 "playwright_available": _playwright_available(),
+                "launch": self.config.launch.as_dict(),
                 "identity": identity.as_dict(),
                 "last_failure": last_failure,
             },
@@ -614,6 +624,7 @@ class BrowserRuntime:
         payload = probe.as_dict()
         payload["profile_present"] = self.profile_dir.exists()
         payload["playwright_available"] = _playwright_available()
+        payload["launch"] = self.config.launch.as_dict()
         return payload
 
     # -- operation dispatch ------------------------------------------------
@@ -667,6 +678,7 @@ class BrowserRuntime:
             "transport": "browser",
             "profile_present": self.profile_dir.exists(),
             "playwright_available": _playwright_available(),
+            "launch": self.config.launch.as_dict(),
             "note": (
                 "The browser runner never resets, clears or deletes the durable "
                 "profile; a login screen is not proof of server-side "
@@ -1344,6 +1356,41 @@ def _bound_tcp_address(
     return host, port
 
 
+def _startup_payload(
+    config: BrowserGatewayConfig,
+    runtime: Any,
+    *,
+    endpoint: str,
+    port_fallback: bool,
+    endpoint_published: bool,
+    identity_payload: dict[str, Any] | None,
+) -> dict[str, Any]:
+    """The one-line JSON a starting runner prints, including its launch mode.
+
+    ``launch`` reports the effective channel/executable so the live state is
+    observable; it holds no credentials and no profile path.
+    """
+    return {
+        "ok": True,
+        "runner": "browser",
+        "endpoint": endpoint,
+        "port_fallback": port_fallback,
+        "endpoint_published": endpoint_published,
+        "profile_persistence": (
+            "persisted" if runtime._profile_was_persisted else "fresh"
+        ),
+        "launch": config.launch.as_dict(),
+        "state": runtime._cached_state()[0],
+        "identity": identity_payload,
+        "hint": (
+            "Owner: sign in manually once in the visible browser window. "
+            "Agents: use `python -m tools.telegram_e2e.gateway_cli "
+            "--mode local ...`; the runner publishes its loopback endpoint "
+            "and the CLI discovers it (no port juggling)."
+        ),
+    }
+
+
 async def serve(config: BrowserGatewayConfig) -> int:
     logging.basicConfig(
         level=getattr(logging, config.log_level, logging.INFO),
@@ -1428,24 +1475,14 @@ async def serve(config: BrowserGatewayConfig) -> int:
                 identity_payload = (await runtime.probe()).identity.as_dict()
             except Exception:
                 identity_payload = None
-        startup = {
-            "ok": True,
-            "runner": "browser",
-            "endpoint": endpoint,
-            "port_fallback": port_fallback,
-            "endpoint_published": endpoint_published,
-            "profile_persistence": (
-                "persisted" if runtime._profile_was_persisted else "fresh"
-            ),
-            "state": runtime._cached_state()[0],
-            "identity": identity_payload,
-            "hint": (
-                "Owner: sign in manually once in the visible Chromium window. "
-                "Agents: use `python -m tools.telegram_e2e.gateway_cli "
-                "--mode local ...`; the runner publishes its loopback endpoint "
-                "and the CLI discovers it (no port juggling)."
-            ),
-        }
+        startup = _startup_payload(
+            config,
+            runtime,
+            endpoint=endpoint,
+            port_fallback=port_fallback,
+            endpoint_published=endpoint_published,
+            identity_payload=identity_payload,
+        )
         print(json.dumps(startup, ensure_ascii=False), flush=True)
         logger.info(
             "browser runner listening endpoint=%s pid=%s port_fallback=%s",
@@ -1616,7 +1653,12 @@ def main(argv: list[str] | None = None) -> int:
             return asyncio.run(serve(config))
         if args.command == "check":
             return _run_check(config)
-    except (ProtocolError, SafetyError, ValueError) as exc:
+    except (
+        ProtocolError,
+        SafetyError,
+        BrowserLaunchConfigError,
+        ValueError,
+    ) as exc:
         print(f"error: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 2
     except KeyboardInterrupt:

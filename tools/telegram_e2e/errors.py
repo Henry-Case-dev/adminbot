@@ -56,6 +56,20 @@ class BrowserUnavailable(TelegramE2EError):
     could not be launched without losing the authenticated profile."""
 
 
+class BrowserLaunchConfigError(TelegramE2EError):
+    """The configured browser channel/executable is unusable.
+
+    Raised before any launch so a typo cannot silently fall back to the
+    bundled Playwright build.  ``reason`` is a fixed code
+    (``unknown_channel``, ``executable_not_absolute``,
+    ``executable_missing``); the message never echoes a raw path.
+    """
+
+    def __init__(self, message: str, *, reason: str = "invalid_launch"):
+        super().__init__(message)
+        self.reason = reason
+
+
 class BrowserAuthError(TelegramE2EError):
     """The Telegram Web page is not usable by an authorized account."""
 

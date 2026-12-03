@@ -30,8 +30,10 @@ through an agent, prompt, log or evidence file.
    & "$toolVenv\Scripts\python.exe" -m playwright install chromium
    ```
 
-2. Start the runner in a normal terminal. A visible Chromium window opens at
-   the canonical chat URL (or at Telegram Web's normal login screen):
+2. Start the runner in a normal terminal. A visible browser window (the
+   bundled Playwright Chromium unless a channel/executable is configured, see
+   below) opens at the canonical chat URL (or at Telegram Web's normal login
+   screen):
 
    ```powershell
    & "$toolVenv\Scripts\python.exe" -m tools.telegram_e2e.browser_gateway serve
@@ -91,6 +93,30 @@ Override only for an isolated stand with `ADMINBOT_E2E_HOME`. Never place the
 profile in a checkout/worktree, in Temp, or inside the owner's personal
 browser profile. **Never reset, clear or delete the profile**: it is the only
 durable sign-in.
+
+### Browser binary: bundled Chromium or installed Chrome/Edge
+
+By default the profile is launched with Playwright's bundled Chromium
+(`ms-playwright\chromium-XXXX`), whose path changes on every Playwright
+update. Two environment variables replace the binary without touching the
+profile:
+
+| Variable | Values | Effect |
+| --- | --- | --- |
+| `ADMINBOT_E2E_BROWSER_CHANNEL` | `none` (default), `chrome`, `msedge` | forwarded as Playwright's `channel`; `chrome` uses the installed Google Chrome and needs no `playwright install` |
+| `ADMINBOT_E2E_BROWSER_EXECUTABLE` | absolute path to a real file | forwarded as `executable_path`; relative paths and missing files are refused |
+
+An unknown channel value or a missing executable is a typed
+`BrowserLaunchConfigError` at startup (exit 2) - there is no silent fallback
+to the bundled build. `status`, `diagnose` and the runner's startup JSON
+report the effective `launch: {channel, executable}`.
+
+The durable profile is a Chromium **user-data directory** and is independent
+of the binary: switching channel or executable keeps the signed-in session.
+A scratch profile for a live channel check must still live under
+`ADMINBOT_E2E_HOME\tmp\<name>` (the profile guard rejects anything else); it
+must never be used for the real session and may be deleted afterwards, whereas
+the durable `profile\` is never deleted or reset.
 
 ## 2. How agents invoke it
 
@@ -171,7 +197,7 @@ Code, not documentation, enforces:
 |---|---|
 | `runner_stopped` / `runner_unreachable` | no local process/listener; start the runner |
 | `endpoint_stale` | the published runner endpoint has no listener (runner stopped or crashed); start the runner again |
-| `chromium_missing` | Playwright/Chromium not installed |
+| `chromium_missing` | Playwright/Chromium - or the configured channel/executable - is not installed |
 | `page_closed` | renderer/page closed; the runner reopens once |
 | `web_loading` | navigation still loading; transient |
 | `transient_network` | network failure; **not** a logout |

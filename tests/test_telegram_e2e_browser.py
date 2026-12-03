@@ -19,6 +19,7 @@ import pytest
 from tools.telegram_e2e import browser as browser_mod
 from tools.telegram_e2e.browser import (
     DEFAULT_BROWSER_PROFILE_DIR,
+    BrowserLaunch,
     BrowserRunner,
     BrowserSession,
     BrowserTarget,
@@ -27,6 +28,8 @@ from tools.telegram_e2e.browser import (
     require_authenticated,
     resolve_browser_profile_dir,
     resolve_browser_target,
+    resolve_launch_options,
+    validate_launch,
 )
 from tools.telegram_e2e.browser_auth import (
     AUTHENTICATED,
@@ -55,6 +58,7 @@ from tools.telegram_e2e.diagnostics import (
 from tools.telegram_e2e.client import DEFAULT_SESSION_DIR, repo_root
 from tools.telegram_e2e.errors import (
     BrowserChatMismatch,
+    BrowserLaunchConfigError,
     BrowserLoginRequired,
     BrowserSessionRevoked,
     BrowserUiError,
@@ -1021,8 +1025,10 @@ async def test_persistent_session_launches_profile_and_persists_it(tmp_path):
         headless=True,
     )
     await session.open()
-    assert chromium.launch_args["user_data_dir"] == str(profile)
-    assert chromium.launch_args["headless"] is True
+    assert chromium.launch_args == {
+        "user_data_dir": str(profile),
+        "headless": True,
+    }
     await session.close()
     assert context.closed is True
     assert pw.stopped is True
@@ -1054,6 +1060,145 @@ async def test_launch_failure_maps_to_typed_browser_error(tmp_path):
         await session.open()
     assert "OSError" in str(info.value)
     assert "/secret/profile/path" not in str(info.value)
+
+
+# --------------------------------------------------------------------------
+# Launch configuration: system Chrome/Edge or an explicit binary
+# --------------------------------------------------------------------------
+
+
+def _clear_launch_env(monkeypatch) -> None:
+    monkeypatch.delenv(browser_mod.CHANNEL_ENV, raising=False)
+    monkeypatch.delenv(browser_mod.EXECUTABLE_ENV, raising=False)
+
+
+def test_launch_defaults_to_bundled_playwright_chromium(monkeypatch):
+    _clear_launch_env(monkeypatch)
+    launch = resolve_launch_options()
+    assert launch.channel is None
+    assert launch.executable is None
+    assert launch.channel_label == "none"
+    # Nothing extra reaches Playwright: the bundled build stays the default.
+    assert launch.launch_kwargs() == {}
+    assert launch.as_dict() == {"channel": "none", "executable": None}
+    # An explicit "none" is the same as the absent variable.
+    assert validate_launch(BrowserLaunch(channel="none")) == BrowserLaunch()
+
+
+def test_unknown_browser_channel_is_typed_and_never_falls_back(monkeypatch):
+    _clear_launch_env(monkeypatch)
+    monkeypatch.setenv(browser_mod.CHANNEL_ENV, "firefox")
+    with pytest.raises(BrowserLaunchConfigError) as info:
+        resolve_launch_options()
+    assert info.value.reason == "unknown_channel"
+    # The same startup path the gateway uses rejects it before any launch.
+    with pytest.raises(BrowserLaunchConfigError):
+        resolve_browser_target()
+    # A hand-built target cannot smuggle an unknown channel past the session.
+    with pytest.raises(BrowserLaunchConfigError):
+        BrowserSession(BrowserTarget(
+            mode="persistent",
+            profile_dir=Path.cwd() / "unused-profile",
+            launch=BrowserLaunch(channel="safari"),
+        ))
+
+
+@pytest.mark.asyncio
+async def test_channel_is_forwarded_to_playwright(tmp_path, monkeypatch):
+    _clear_launch_env(monkeypatch)
+    monkeypatch.setenv(browser_mod.CHANNEL_ENV, " Chrome ")
+    launch = resolve_launch_options()
+    assert launch.channel == "chrome"
+
+    chromium = FakeChromium(context=FakeContext([FakePage()]))
+    session = BrowserSession(
+        BrowserTarget(
+            mode="persistent",
+            profile_dir=tmp_path / "profile",
+            launch=launch,
+        ),
+        playwright_factory=_factory(FakePlaywright(chromium)),
+        headless=False,
+    )
+    await session.open()
+    try:
+        assert chromium.launch_args == {
+            "user_data_dir": str(tmp_path / "profile"),
+            "headless": False,
+            "channel": "chrome",
+        }
+    finally:
+        await session.close()
+
+
+@pytest.mark.asyncio
+async def test_explicit_executable_is_validated_and_forwarded(
+    tmp_path, monkeypatch
+):
+    _clear_launch_env(monkeypatch)
+    binary = tmp_path / "chrome.exe"
+    binary.write_bytes(b"")
+    monkeypatch.setenv(browser_mod.EXECUTABLE_ENV, str(binary))
+    launch = resolve_launch_options()
+    assert launch.executable == binary.resolve()
+    assert launch.channel is None
+
+    chromium = FakeChromium(context=FakeContext([FakePage()]))
+    session = BrowserSession(
+        BrowserTarget(
+            mode="persistent",
+            profile_dir=tmp_path / "profile",
+            launch=launch,
+        ),
+        playwright_factory=_factory(FakePlaywright(chromium)),
+    )
+    await session.open()
+    try:
+        assert chromium.launch_args["executable_path"] == str(
+            binary.resolve()
+        )
+        # No channel is invented when only the executable was chosen.
+        assert "channel" not in chromium.launch_args
+    finally:
+        await session.close()
+
+
+@pytest.mark.parametrize(
+    "value,reason",
+    [
+        ("relative/chrome.exe", "executable_not_absolute"),
+        ("chrome.exe", "executable_not_absolute"),
+    ],
+)
+def test_relative_executable_is_typed(tmp_path, monkeypatch, value, reason):
+    _clear_launch_env(monkeypatch)
+    monkeypatch.setenv(browser_mod.EXECUTABLE_ENV, value)
+    with pytest.raises(BrowserLaunchConfigError) as info:
+        resolve_launch_options()
+    assert info.value.reason == reason
+
+
+def test_missing_executable_is_typed(tmp_path, monkeypatch):
+    _clear_launch_env(monkeypatch)
+    missing = tmp_path / "no-such-browser.exe"
+    monkeypatch.setenv(browser_mod.EXECUTABLE_ENV, str(missing))
+    with pytest.raises(BrowserLaunchConfigError) as info:
+        resolve_launch_options()
+    assert info.value.reason == "executable_missing"
+    # The reported error never echoes the filesystem path.
+    assert str(missing) not in str(info.value)
+
+
+def test_target_report_includes_launch_choice(tmp_path, monkeypatch):
+    _clear_launch_env(monkeypatch)
+    monkeypatch.setenv(browser_mod.CHANNEL_ENV, "msedge")
+    target = resolve_browser_target()
+    report = target.as_dict()
+    assert report["mode"] == "persistent"
+    assert report["channel"] == "msedge"
+    assert report["executable"] is None
+    # Profile and CDP paths still never appear in the report.
+    assert str(DEFAULT_BROWSER_PROFILE_DIR) not in json.dumps(report)
 
 
 # --------------------------------------------------------------------------

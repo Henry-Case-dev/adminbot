@@ -5,6 +5,7 @@ listed only in ``tools/telegram_e2e/requirements.txt`` and imported lazily.
 """
 from tools.telegram_e2e.browser import (
     BrowserIdentity,
+    BrowserLaunch,
     BrowserRunner,
     BrowserSession,
     BrowserTarget,
@@ -14,6 +15,7 @@ from tools.telegram_e2e.browser import (
     require_authenticated,
     resolve_browser_profile_dir,
     resolve_browser_target,
+    resolve_launch_options,
 )
 from tools.telegram_e2e.browser_auth import (
     AUTHENTICATED,
@@ -39,6 +41,7 @@ from tools.telegram_e2e.diagnostics import (
 from tools.telegram_e2e.errors import (
     BrowserAuthError,
     BrowserChatMismatch,
+    BrowserLaunchConfigError,
     BrowserLoginRequired,
     BrowserSessionRevoked,
     BrowserUiError,
@@ -79,6 +82,8 @@ __all__ = [
     "BrowserAuthReport",
     "BrowserChatMismatch",
     "BrowserIdentity",
+    "BrowserLaunch",
+    "BrowserLaunchConfigError",
     "BrowserLoginRequired",
     "BrowserRunner",
     "BrowserSession",
@@ -127,6 +132,7 @@ __all__ = [
     "require_authenticated",
     "resolve_browser_profile_dir",
     "resolve_browser_target",
+    "resolve_launch_options",
     "resolve_session_path",
     "retry_flood_wait",
     "run_scenario_spec",
