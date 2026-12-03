@@ -1,9 +1,11 @@
 # SHOP-AGENTIC-EXECUTION-01 — typed refs, participant behavior, gated loop
 
-**Status:** candidate for independent review. Not deployed, not pushed.
+**Status:** candidate for bounded re-review (R2 corrective applied). Not
+deployed, not pushed.
 **Branch:** `shop-agentic-execution`
-**Product candidate:** `b178d5c4c7e34e1079d4ed8e61c6b46206e06340`
-**Product tree:** `62bdb46b7ee21b076ed480bb1ad83f02c33c37f3`
+**Product candidate:** `09e89cfeb89d0db787775c3755c2f23a31ecef26`
+**Product tree:** `32f5c7da2fa9dd911655e312f5296cfed4d2138b`
+**Predecessor candidate (R1):** `f118e959b024b64e24fc84d33408a2c984da195a`
 **Prior candidate recovered (unfrozen, no review/evidence):** `c58b0090b`
 **Base for comparison:** `a03c7de9e` (parent of `c58b0090b`, branch point with
 `release-2-58-298`; 2.58.298 code line). No migration added.
@@ -75,12 +77,12 @@ overlays anyway).
 | §12 periodic fresh data | Wired-only | interval plan + `loop` declares fetch tools; each occurrence re-executes the plan steps | existing `test_task_periodic_and_event_triggers_execute`; `test_history_image_edit_reply_through_generic_loop` |
 | §13 behavior change | Implemented | chat-params overlay, participant key, expiry, conflict, emergency/cancel cleanup, speaker-scoped Core | behavior tests in `test_shop_agentic_execution.py`; `test_participant_overlay_resolves_per_speaker`; `test_soul1_core_composer_integration.py::test_participant_behavior_core_reaches_real_l2_for_that_speaker` |
 | §14 real tool composition | Implemented for declared surface | `$ref` carries real ids/results; tool receipt `message_id`; loop returns text/message id to later steps | `test_tool_receipt_message_id_is_ref_for_later_step`; `test_history_image_edit_reply_through_generic_loop` |
-| §15 execution state / confirmation | Implemented | durable occurrence/revision step rows, durable prior results, durable participant targets; delivery receipt is the proof | `test_loop_final_text_delivered_once_and_not_after_restart`; `test_loop_consumed_step_is_not_replayed_after_restart`; existing order settlement tests |
-| §16 cancel/conflict/emergency | Implemented | loop gate re-checks before every inner dispatch; behavior conflict; maintenance clears cancelled/expired/stopped overlays; no burst | `test_loop_gated_proxy_stops_on_emergency_stop`; `test_loop_gated_proxy_stops_on_directive_cancel`; `test_cancelled_behavior_overlay_cleared_by_terminated_sweep`; `test_behavior_conflict_with_another_active_overlay` |
+| §15 execution state / confirmation | Implemented (R2) | durable occurrence/revision step rows, durable prior results, durable participant targets; delivery receipt is the proof; final loop send re-reads durable state before the external effect | `test_loop_cancel_during_final_generation_sends_nothing`; `test_loop_emergency_stop_during_final_generation_sends_nothing`; `test_loop_clean_final_delivery_after_gate_sends_once`; existing settlement tests |
+| §16 cancel/conflict/emergency | Implemented (R2) | loop re-checks durable guards before every inner dispatch **and immediately before the final send**; behavior conflict; maintenance clears cancelled/expired/stopped overlays; no burst | same R2 tests + `test_loop_gated_proxy_stops_on_emergency_stop`; `test_loop_gated_proxy_stops_on_directive_cancel`; `test_cancelled_behavior_overlay_cleared_by_terminated_sweep` |
 | §17 live matrix | **Not run** | no Telegram live send in this unit | honest gap §4 below |
 | §18 robustness | Partial (in-process) | restart between steps, duplicate consume, cancel/emergency mid-run, event dedup | `test_loop_consumed_step_is_not_replayed_after_restart`; existing `test_managed_directives` crash/lease tests |
 | §19 platform limits | Not changed | no invented message/step/tool cap; delivery failure is honest | diff review |
-| §20 agent security | Implemented for new surfaces | declared-tool gate; per-dispatch grant/stop gate; participant target allow-list; `$ref` chat-mismatch refusal | `test_loop_cannot_call_a_tool_the_plan_did_not_declare`; `test_chat_id_ref_never_crosses_chat`; `test_participant_behavior_fails_without_user_scope` |
+| §20 agent security | Implemented for new surfaces (R2) | declared-tool gate; per-dispatch **and pre-final-send** grant/stop gate; participant target allow-list; `$ref` chat-mismatch refusal | `test_loop_cannot_call_a_tool_the_plan_did_not_declare`; R2 race tests; `test_chat_id_ref_never_crosses_chat`; `test_participant_behavior_fails_without_user_scope` |
 | §21 independent unknown scenarios | Reviewer obligation | — | not executed here |
 | §22 live acceptance | **Not run** | no Telegram / production action | honest gap §4 |
 | §23 long-horizon without waiting | **Not run** | separate calendar slice | honest gap §4 |
@@ -109,7 +111,10 @@ real stores/temp SQLite; only Telegram/LLM edges are fakes in focused tests.
   test_shop_task_delivery_state + test_managed_directives +
   test_soul1_core_composer_integration` → **124 passed**.
 
-### 3.2 Full shop test set (candidate vs base)
+### 3.2 Full shop test set (R1 candidate vs base)
+
+> R1 snapshot below; the R2 corrective re-ran the same set — see §7.3
+> (`545 passed / 4 failed`, base `514 / 4`).
 
 Selection: `tests/test_shop_*.py` (20 files) + `tests/test_managed_directives.py`.
 
@@ -129,7 +134,9 @@ Base identity was proven in a temporary detached checkout at `a03c7de9e`
 (created with `git worktree add --detach`, run, `git status` clean, removed
 with `git worktree remove`; no base worktree remains).
 
-### 3.3 Prompt/composer surface (candidate vs base)
+### 3.3 Prompt/composer surface (R1 candidate vs base)
+
+> R1 snapshot; R2 re-ran it unchanged — see §7.3 (`188 / 5`, base `187 / 5`).
 
 Selection: `test_p0_prompts_core`, `test_expression_isolation_followup`,
 `test_soul1_core_composer_integration`, `test_soul1_composer_parity_off`,
@@ -245,3 +252,103 @@ Inherited candidate `c58b0090b` (unchanged by this audit): `bot.py`,
 `services/shop_personality_session.py`, `services/managed_directives.py`
 ($ref/behavior/loop), `tests/test_shop_agentic_execution.py` base, plus two
 existing prompt-pin test comments.
+
+---
+
+## 7. R2 corrective — independent review R1 F1 (blocking)
+
+**Review:** `plans/features/epic-living-personality/evidence/review-agentic-r1.md`
+(commit `f56426ba`), verdict NEEDS_FIXES with one blocking finding.
+
+### 7.1 Root cause
+
+`_execute_loop` called `chat_with_tools(...)` and then `sender(...)` directly.
+`_GatedLoopRouter` checked directive state/generation/revision, expiry,
+emergency stop, managed-action gate and grant generation only inside
+`dispatch`. The final LLM generation happens after the last dispatch, so a
+cancel or `engage_emergency_stop` committed during that generation was
+observed by no check and the final message was published. The R1 evidence
+table overclaimed §16/§20 ("re-checks before every inner dispatch") because
+the final send is an outer effect, not an inner dispatch.
+
+### 7.2 Guard placement
+
+* Extracted the existing checks into `_GatedLoopRouter._check_live()`; the
+  public `assert_live()` is the pre-delivery gate.
+* `dispatch()` still rejects an undeclared tool first, then calls
+  `_check_live()` (order unchanged for the declared-tool contract).
+* `_execute_loop` calls `await proxy.assert_live()` immediately before
+  `sender(...)`. On `_LoopBlocked` it logs the underlying reason and returns
+  `{"ok": False, "reason": "loop_delivery_blocked"}`; no send happens.
+* No new limit, no second authority check and no weakening of the router
+  guards. The same durable reads are reused.
+
+Observed terminal states:
+
+* cancel during generation → directive stays `cancelled` with its recorded
+  reason (`test_cancel`); the step CAS cannot rewrite it; nothing is sent.
+* emergency stop during generation → no send; the step settles `failed` with
+  `last_error = loop_delivery_blocked` (the stop table remains active, so the
+  product settlement sees an honest failure). The R1 instruction allowed
+  failed/stopped; this path is `failed` because the stop commits without
+  changing directive generation, so the step outcome is recordable.
+* clean run → exactly one final message.
+
+### 7.3 RED / GREEN
+
+RED on predecessor `f118e959b` (temporary detached worktree, candidate test
+file copied in, worktree removed afterwards):
+
+* `test_loop_cancel_during_final_generation_sends_nothing` — **FAILED**:
+  `sender.sent == [(CHAT, 'ФИНАЛ', None)]`.
+* `test_loop_emergency_stop_during_final_generation_sends_nothing` —
+  **FAILED**: same.
+* `test_loop_clean_final_delivery_after_gate_sends_once` — passed.
+
+GREEN on `09e89cfeb`:
+
+* `tests/test_shop_agentic_execution.py` — **30 passed** (27 + 3).
+* `tests/test_shop_personality_task_effects.py` — **36 passed**.
+* `tests/test_soul1_core_composer_integration.py` — **9 passed**.
+* focused (agentic + personality_task + task_delivery_state +
+  managed_directives + soul1_composer) — **127 passed**.
+* shop set (20 `test_shop_*.py` + `test_managed_directives.py`) —
+  **545 passed / 4 failed** (R1 was 542/4; delta = +3 new tests).
+* prompt set (12 files) — **188 passed / 5 failed** (unchanged).
+* base `a03c7de9e` (temporary detached worktree, removed): shop **514 passed /
+  4 failed**, prompt **187 passed / 5 failed**. The 4 shop IDs and 5 prompt IDs
+  are exactly the same as on the candidate (pre-existing; see §3.2/§3.3).
+* `compileall` rc 0; `git diff --check` rc 0.
+
+### 7.4 Deferred and required next step — rebase onto 2.58.299
+
+**Not done here.** The candidate remains on the 2.58.298 line
+(`a03c7de9e`); production is 2.58.299 with v59. A rebase is the next required
+release-preparation step and must be its own reviewed change:
+
+1. keep v59 `shop_service_claims`/`shop_replacements` and use those existing
+   primitives — do not re-implement claiming;
+2. keep the frozen `terms["plan"]` produced by checkout preflight; do not
+   recompile a second plan after payment;
+3. keep 2.58.299 order fencing/`_fresh_order` and settlement facts
+   (`delivery_confirmed`, `outcome_unknown`, `list_by_order`), and do not
+   resurrect the removed `has_completed_step`;
+4. merge `_directive_overrides`/cancel overlay in `shop_task_effect` with the
+   2.58.299 order reader/frozen plan, and participant behavior/terminated
+   sweep with supersede/claims;
+5. merge the sender message-id and `build_tool_executor(db/llm/overrides)`
+   wiring with the claims/auction wiring in `bot.py`;
+6. recompute `FACTORY_SET_SHA256_12` on the merged tree: the 2.58.299 base is
+   `dd1012fccc71`; candidate pin `a0b02b167086` is valid only for
+   `a03c7de9e`, so `test_expression_isolation_followup` /
+   `test_p0_prompts_core` pins must be recalculated, not copied;
+7. re-run 30/36/9/127/545/4 and base-identity on the merged SHA — this
+   evidence does not transfer to a different SHA.
+
+### 7.5 Delta vs R1 candidate `f118e959b`
+
+Product commit `09e89cfeb` (tree `32f5c7da2`): 2 files, +127/−7.
+`services/managed_directives.py` (+36/−7): `_check_live`, `assert_live`,
+pre-send gate, `REASON_LOOP_DELIVERY_BLOCKED`, `__all__`.
+`tests/test_shop_agentic_execution.py` (+91): cancel/stop race regressions and
+the clean-run control. Everything else in the R1 candidate is unchanged.
