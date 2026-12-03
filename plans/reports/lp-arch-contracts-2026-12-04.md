@@ -19,7 +19,7 @@ r1-структура сохранена; исправлены контракт�
 | F1 | media/artifact-предикат больше не опирается на `document` (он всегда не-None); введён `delivery_hint == "media"` + существующие `rich/lore/deep_research`, `delivery_hint` прокидывается в `_send_direct_answer` | A.2, A.3.6 |
 | F2 | outage L1 больше не называется байт-паритетом: явный запрос «отдельными сообщениями» получит **одно** сообщение; добавлен обязательный тест | A.4 |
 | F3 | «часть» определена честно: блок по пустой строке, а при их отсутствии — непустая строка (line list), cap 20; Writer-инструкция выровнена | A.3.1 |
-| F4 | убран clamp 0..5000 мс; интервал не обрезается; граница — остаток бюджета хода, при невписывании серия не режется, а план деградирует в `single` с наблюдаемым кодом | A.1, A.3.2 |
+| F4 | `part_interval_ms` удалён целиком (R-F4): реального «бюджета хода» для сверки нет — `try_acquire` даёт permit без TTL, `route.deadline_seconds` — дедлайн L1-лега (и может быть `None`), а «длинный интервал → расписание» уводил бы в платный `task`. Части идут подряд, пейсинг остаётся в существующем пути отправки | A.1, A.3.2, D |
 | F5 | напоминание больше не маппится в `managed_service`; бесплатное напоминание — продуктовый пробел, блокирующий вопрос владельцу; `request_kind=ordinary` + честный ответ | B.2 |
 | F6 | moderation-эффект привязан к реальному гейту `shop_votes.KIND_MODERATION` + `action_grants.KIND_MODERATION`; `AUTH_MODERATION` в `action_policy` помечен как неиспользуемый capability-класс | B.4 |
 | F7 | P6 разбит: оркестрация `try_natural_purchase` выносится в `execute_service_request` без изменения поведения; pre-L1 pending-session и post-L1 new-request разделены; DI обновляется | B.5, D |
@@ -39,7 +39,7 @@ r1-структура сохранена; исправлены контракт�
 | JSON-канон L1 | `services/chat_prompts.py::DIRECT_L1_PLANNER_SYSTEM_PROMPT` (активная ревизия SC12) |
 | Потребитель доставки | `services/direct_chat_service.py::_send_direct_answer`, вызов из `_handle_*` рядом с `plan_delivery_is_semantic` |
 | Артефакт ответа | `services/response_document.py::document_from_answer` (всегда возвращает `ResponseDocument`) |
-| Мультисообщение (директивы) | `services/managed_directives.py::_split_separate_messages`, `_run_loop_delivery` (`step["separate"]`) |
+| Мультисообщение (директивы) | `services/managed_directives.py::_split_separate_messages`, `_execute_loop` (доставка по `step["separate"]`) |
 | Узкое горло отправки | `services/smartmodule_utils.py::send_chunked_reply` (reply только первой части) |
 | Магазин: оркестрация | `handlers/shop_panel.py::try_natural_purchase` (`_consume_pending_session`, `_resolve_natural_duration`, `_render_session_preview`) |
 | Магазин: NL-классификатор (под удаление) | `services/shop_natural_purchase.py::detect_purchase`, `parse_detection` |
@@ -62,25 +62,23 @@ r1-структура сохранена; исправлены контракт�
 
 ```jsonc
 "delivery_shape":  "single | multi",   // L1_DELIVERY_SHAPES, default "single"
-"part_interval_ms": null,              // int > 0 или null; null = без паузы
 "reply_to_part":   "first | each"      // L1_REPLY_PARTS, default "first"
 ```
 
 * `delivery_shape` — единственный источник решения «одним сообщением /
   несколькими». Отсутствие/мусор → `"single"` (fail-closed).
-* `part_interval_ms` — пауза **между частями одной серии**. Значение не
-  обрезается и не clamp-ится: это граница, названная пользователем.
-  *Основание границы серии* — не число в схеме, а бюджет хода: ход держит
-  per-chat permit и не может занимать его неограниченно. Поэтому интервал
-  валидируется в момент исполнения против **остатка бюджета текущего хода**
-  (конкретная переменная — существующий per-turn deadline/permit lifetime;
-  новая константа не вводится). Если `(частей-1) * interval` не вписывается —
-  интервал **не урезается**: серия не начинается, ответ уходит одним сообщением,
-  в наблюдаемость пишется `delivery_shape_unfit`. Планировщик обязан отправлять
-  такие просьбы в планируемый путь (durable-директивы), а не в multi одного хода.
 * `reply_to_part` — к какой части привязан Telegram-reply. `"first"` (default)
   совпадает с семантикой `send_chunked_reply` (`reply_id` только для `index==0`);
   `"each"` — только по явному решению модели.
+* **Интервала между частями нет (R-F4).** `part_interval_ms` удалён из контракта:
+  у хода нет реального бюджета, с которым можно сверить `(частей-1)*interval`
+  (`ChatConcurrencyPool.try_acquire` выдаёт permit без TTL, `route.deadline_seconds`
+  — дедлайн L1-лега, может быть `None`), а «длинный интервал → планируемый путь»
+  означал бы платный `task`, то есть монетизацию обычной просьбы. Части
+  отправляются подряд, без `asyncio.sleep` между ними (так же вёл себя и
+  лексический детектор: интервала он никогда не порождал). Пейсинг остаётся
+  исключительно в существующем пути отправки (`SUMMARY_CHUNK_DELAY` для чанков,
+  `TelegramRetryAfter`-повтор в `send_chunked_reply`).
 * Привязка цели остаётся в существующих полях: `delivery` (`chat|reply`,
   `L1_DELIVERY_MODES`) + `target_message_id`, валидация —
   `_validate_plan_target(self.db, chat_id, l1_plan, mode="reply")`.
@@ -92,18 +90,19 @@ r1-структура сохранена; исправлены контракт�
 
 * **Planner** — тот же вызов L1 и тот же канон: новые строки схемы (A.1, B.1) +
   два абзаца правил («просьба отдать материал по частям = `multi`; просьба одним
-  сообщением = `single`; длинный интервал между сообщениями — это расписание, а
-  не форма ответа»; категория/услуга — только из закрытого набора). Списков фраз
-  в канон не добавляется.
+  сообщением = `single`»; категория/услуга — только из закрытого набора).
+  Списков фраз в канон не добавляется. Обещания паузы/таймера между сообщениями
+  в каноне нет: такого механизма у доставки не существует.
 * **Direct** — в точке вызова вместо
   `separate=_extent.explicit_separate_messages(query)` передаётся результат
-  `direct_l1.plan_delivery_shape(l1_plan)`: тонкий аксессор, читающий только
-  `delivery_shape`/`part_interval_ms`/`reply_to_part` и требующий
-  `source in ("llm","repair")` (прецедент `plan_delivery_is_semantic`).
+  `direct_l1.plan_delivery_shape(l1_plan)` → `("single"|"multi",
+  "first"|"each")`: тонкий аксессор, читающий только
+  `delivery_shape`/`reply_to_part` и требующий `source in ("llm","repair")`
+  (прецедент `plan_delivery_is_semantic`).
 * **_send_direct_answer** получает новые kwargs:
-  `delivery_hint: str = "plain"` (из `response_plan.delivery_hint`),
-  `part_interval_ms: int | None = None`, `reply_to_part: str = "first"`.
-  Параметр `separate: bool` остаётся (это уже результат плана).
+  `delivery_hint: str = "plain"` (из `response_plan.delivery_hint`) и
+  `reply_to_part: str = "first"`. Параметр `separate: bool` остаётся (это уже
+  результат плана).
 * **Writer** — структурная инструкция: при `multi` части разделяются пустой
   строкой, допустим и «чистый список» по строке на пункт (A.3.1). Форма
   гарантируется промптом, а не разбором смысла в коде.
@@ -122,12 +121,11 @@ r1-структура сохранена; исправлены контракт�
    нет и ответ является списком строк — часть = строка, максимум 20». Writer-
    инструкция обязана это повторять, иначе Writer и исполнитель расходятся.
    Одно сообщение — всегда допустимый результат (когда частей <2).
-2. **Интервал (F4).** Между частями `await asyncio.sleep(part_interval_ms/1000)`,
-   значение — ровно из плана. Никакого clamp. Перед стартом серии проверяется
-   вписывание в остаток бюджета хода; не вписывается → один ответ целиком +
-   `delivery_shape_unfit` (без частичной серии и без тихого сокращения паузы).
-   Без интервала — последовательные отправки подряд, как сейчас; провайдерский
-   retry/backoff остаётся в `send_chunked_reply`.
+2. **Последовательная отправка без интервала (R-F4).** Части уходят подряд, без
+   `asyncio.sleep` между ними: интервала в контракте нет, и лексический детектор
+   его никогда не порождал. Пейсинг остаётся в существующем пути
+   (`send_chunked_reply`: `SUMMARY_CHUNK_DELAY` для чанков одного сообщения,
+   `TelegramRetryAfter`-повтор); серия частей ничего к нему не добавляет.
 3. **Durable-гейт перед каждой частью** (прецедент `managed_directives`:
    `proxy.assert_live()` до каждой отправки): отменённый/истёкший ход не
    публикует остаток серии.
@@ -150,12 +148,12 @@ r1-структура сохранена; исправлены контракт�
 
 Проверки: plain `document` + `multi` → N отправок; `delivery_hint="media"` +
 `multi` → одна; line-list + `multi` → по строке; `multi` без пустых строк и без
-списка → одно сообщение.
+списка → одно сообщение; части уходят без паузы между отправками.
 
 ### A.4. Planner недоступен (F2 — изменение поведения, не паритет)
 
 `l1_plan is None` / `source="fallback"` → `plan_delivery_shape(...)` →
-`("single", None, "first")` → **одно сообщение**.
+`("single", "first")` → **одно сообщение**.
 
 Это **осознанное изменение** относительно r1-формулировки «байт-паритет»:
 сегодня лексический детектор работает независимо от L1, поэтому явная просьба
@@ -233,7 +231,7 @@ _term_requests_separate, explicit_separate_messages
 | `ordinary` | обычный ответ Direct (Writer); инструменты — по существующим гейтам | нет платежа |
 | `deferred_self` | `_f6_create_future_intent` → `mca_intents` (`origin=explicit_request`, `activation_condition=time_due`); план может прислать только `follow_up\|open_dispute` (`direct_l1.FUTURE_INTENT_KINDS`), остальные kinds `mca_intents` плану недоступны | бесплатно; лимит `mca_gates.intent_candidates_max()` |
 | `managed_service` | `handlers/shop_panel.execute_service_request(plan, message)` → панель/каталог/оплата/подписанный исполнитель | цена/тариф — только `shop_catalog`; оплата — `ShopPaymentService` |
-| `admin_action` | только существующие эффекты: `managed_directive` (capability `paid_directive`) и модерация через `shop_votes`/`action_grants` | `REQUIRE_GRANT` (см. B.4) |
+| `admin_action` | модерация — жизненный цикл голосования `shop_votes`/`action_grants`; будущие инструменты — только с явным `auth_class`-тегом | grant проверяется в своём runtime (см. B.4) |
 | `disallowed` | ничего не исполняется | отказ в характере |
 
 **Напоминания (F5).** Бесплатного пользовательского «напомни в 15:00» в продукте
@@ -241,6 +239,11 @@ _term_requests_separate, explicit_separate_messages
 
 * обычная личная просьба о напоминании → `request_kind="ordinary"` и **честный
   ответ**, что бесплатного напоминания нет;
+* отказ обязан опираться на реальный сигнал, а не на формулировку: в реестре
+  инструментов/возможностей нет никакой reminder-capability, поэтому бот **не
+  обещает** «я напомню» и не изображает таймер. Это утверждение о фактическом
+  отсутствии механизма (тот же класс, что `REASON_NO_TOOL` в
+  `direct_capabilities`), а не список запрещённых фраз;
 * контракт **не** превращает напоминание в `managed_service` и не предлагает
   платный `task` как замену: это продуктовое решение владельца, а не агентское.
   Возможный бесплатный reminder-scope — отдельное решение владельца и отдельный
@@ -267,28 +270,38 @@ user_id; этих полей нет в схеме, попытка игнорир
 `request_kind=ordinary` не является разрешением. Реально существующие пути:
 
 1. **Инструменты через `ToolRouter.dispatch`** → `action_runtime.authorize_action`
-   → `action_policy.AUTH_CLASS_REQUIREMENT`. Сегодня grant-классы есть только у
-   `managed_directive` (`auth_class="paid_directive"` → `REQUIRE_GRANT`) и
-   `deep_diagnostics` (`admin` → `REQUIRE_EXISTING_GATE`). Композитный план,
-   включающий платную директиву, без grant-записи отклоняется на этом вызове.
-2. **Модерация — не инструмент `ToolRouter`.** `action_policy.AUTH_MODERATION`
+   → `action_policy.AUTH_CLASS_REQUIREMENT`. Сегодня **ни один model-callable
+   инструмент не требует grant**: классы в `capability_registry.CAPABILITY_METADATA`
+   — `memory_read`/`external_read` (`REQUIRE_NONE`), `paid_media`
+   (`REQUIRE_USER_TURN`), `admin` у `deep_diagnostics`
+   (`REQUIRE_EXISTING_GATE` — существующий гейт диагностики, не grant).
+2. **`managed_directive` — не model-callable.** Его нет в
+   `direct_capabilities.CAPABILITY_TOOLS`, `capability_of("managed_directive")`
+   возвращает `""` → `authorize_action` даёт default-allow, и это не дыра:
+   `capability_registry` прямо документирует «no canonical tool maps to it;
+   `ToolRouter` never receives it from model arguments». Реальная authority —
+   серверная: grant проверяется в runtime директив
+   (`managed_directives._grant_problem`, `action_grants.managed_action_gate`)
+   перед каждым шагом. План не может вызвать директиву как инструмент.
+3. **Модерация — vote + grant, а не ToolRouter.** `action_policy.AUTH_MODERATION`
    объявлен в таблице классов, но **ни одна capability в
    `capability_registry.CAPABILITY_METADATA` не имеет `auth_class="moderation"`**.
    Эффект исполняется жизненным циклом голосования: `shop_votes.KIND_MODERATION`
    → `shop_vote_lifecycle` → `action_grants.KIND_MODERATION`
    (`SENSITIVE_SCOPE_KINDS`). План не может «добавить» голос или grant: их
    создаёт сервис голосования по своим правилам.
-   Если в будущем появится инструмент модерации, он обязан нести
-   `auth_class="moderation"`; тогда `REQUIRE_GRANT` заработает автоматически.
-   Это условие на будущее, а не описание текущего пути.
-3. **`admin_action`** поэтому определён только над существующими эффектами
-   (`managed_directive`, модерация через голосование). «Забань Z» как прямой
-   инструмент сегодня не существует — нечего обходить.
+   Если в будущем появится model-callable инструмент модерации, он обязан нести
+   `auth_class="moderation"`; тогда `AUTH_CLASS_REQUIREMENT[AUTH_MODERATION] =
+   REQUIRE_GRANT` заработает автоматически. Это условие на будущее, а не
+   описание текущего пути.
+4. **`admin_action`** поэтому определён только над существующими эффектами:
+   модерация через голосование и будущие инструменты с явным `auth_class`-тегом.
+   «Забань Z» как прямой инструмент сегодня не существует — нечего обходить.
 
 Инвариант сохраняется: ошибочная метка `ordinary` не открывает защищённый
-эффект, потому что решение принимает сервер per-call (grant/голос), а не план и
-не текст запроса. Составной план не может обойти гейт: он вызывает тот же
-сервис/grant-проверку, что и одиночный.
+эффект, потому что решение принимает сервер per-call в своём runtime
+(grant/голос/существующий гейт), а не план и не текст запроса. Составной план не
+может обойти гейт: он вызывает тот же сервис/runtime-проверку, что и одиночный.
 
 ### B.5. Где принимается решение, перенос хука и границы (F7, F10, F11)
 
@@ -406,10 +419,10 @@ Core нет.
 
 | Фаза | Что | Тип | Совместимость |
 | --- | --- | --- | --- |
-| P1 | `L1Plan` + `normalize_l1_plan`: `delivery_shape`, `part_interval_ms`, `reply_to_part`, `request_kind`, `service_id`, `service_params`; enum-константы; **перенос `NATURAL_PRODUCTS` в `shop_catalog`** | аддитивная схема (новая ревизия канона + `PREV_*`) | старые планы валидны: нет полей → `single`/`ordinary` |
-| P2 | канон L1: строки схемы для delivery-полей (`delivery_shape`/`part_interval_ms`/`reply_to_part`) и для `request_kind`/`service_id`/`service_params` + 2 абзаца правил (доставка, категория) | prompt-миграция (ADR-1013-3 ladder) | откат на `PREV_*` |
-| P3 | `_send_direct_answer`: `delivery_hint`-предикат, интервал, `reply_to_part`, `plan_delivery_shape` | рефакторинг поведения (дефолты прежние) | без плана — одно сообщение |
-| P3.5 | **целевая проверка перед удалением (F14):** 6-10 представительных запросов через реальный L1 (позитив multi, негатив/отрицание, «одним сообщением», список строк, media, outage) — зафиксировать `delivery_shape`/`request_kind` как evidence | evidence | без неё P4 не начинать |
+| P1 | `L1Plan` + `normalize_l1_plan`: `delivery_shape`, `reply_to_part`, `request_kind`, `service_id`, `service_params`; enum-константы; **перенос `NATURAL_PRODUCTS` в `shop_catalog`** | аддитивная схема (новая ревизия канона + `PREV_*`) | старые планы валидны: нет полей → `single`/`ordinary` |
+| P2 | канон L1: строки схемы для delivery-полей (`delivery_shape`/`reply_to_part`) и для `request_kind`/`service_id`/`service_params` + 2 абзаца правил (доставка, категория) | prompt-миграция (ADR-1013-3 ladder) | откат на `PREV_*` |
+| P3 | `_send_direct_answer`: `delivery_hint`-предикат, `reply_to_part`, `plan_delivery_shape`, отправка частей подряд | рефакторинг поведения (дефолты прежние) | без плана — одно сообщение |
+| P3.5 | **целевая проверка перед удалением (F14/N2/N3):** прогон **на каноне P2** (до релиза P2/P3/P4) 6-10 представительных запросов через реальный L1 (позитив multi, негатив/отрицание, «одним сообщением», список строк, media, outage); фиксируются **сырые** `delivery_shape`/`request_kind` как evidence; любой неверный негатив (multi вместо single) блокирует P4 | smoke-evidence | без неё P2/P3/P4 не релизить |
 | P4 | **удаление** лексического блока `response_extent` + вызов | чистый рефакторинг | fallback = одно сообщение (A.4) |
 | P5 | Writer-инструкция «multi ⇒ части через пустую строку / список по строке» | prompt-миграция | без неё multi деградирует в `single` |
 | P6a | extract: `try_pending_session` + `execute_service_request` из `try_natural_purchase`, **без изменения поведения**; DI (`bot.py`) | рефакторинг | поведение то же, тесты зелёные |
@@ -420,8 +433,9 @@ Core нет.
 
 Почему без flag-day: «выключатель» — дефолты полей. P4 нельзя раньше P2+P3
 (иначе форма пропадёт), но и держать лексику после P3 бессмысленно: P2/P3/P4 —
-один релиз, с evidence из P3.5. P6 идёт отдельными шагами, каждый со зелёными
-тестами; P6a не меняет поведение и не требует плана.
+один релиз. Перед ним P3.5 прогоняется **на каноне P2** (N2), поэтому
+P2/P3/P4 не релизятся, пока smoke не подтвердил эмиссию полей. P6 идёт
+отдельными шагами, каждый со зелёными тестами; P6a не меняет поведение.
 
 Схемы БД не меняются. Версионирование — ревизия `prompt_registry` +
 `prompt_migrations`.
@@ -438,7 +452,7 @@ Core нет.
   `tests/test_prod_exec_followup_2026_12_04.py`.
 * **Переписать на план:** end-to-end «отдельные сообщения» (сейчас на тексте
   запроса) → `plan.delivery_shape="multi"`; добавить outage-тест (A.4),
-  media-тест (A.3.6), line-list-тест (A.3.1), interval-unfit-тест (A.3.2).
+  media-тест (A.3.6), line-list-тест (A.3.1), «части без паузы» (A.3.2).
 * **Не удалять, а переписать/переиспользовать (F8):**
   `tests/test_shop_natural_purchase.py` покрывает order-on-confirm, free task,
   admin bypass, image-pack invoice, moderation intake, pending session,
@@ -473,8 +487,8 @@ Core нет.
 5. **Второй смысловой контур.** После P6d в обычном чате одно семантическое
    решение — L1. `shop_task_plan`/`shop_moderation_intent` — планы уже начатого
    заказа (другой вход), не трогаются.
-6. **Тихое усечение.** Cap 20 логируется; interval-unfit — наблюдаемый код, а не
-   подмена паузы; ответ без частей уходит одним сообщением.
+6. **Тихое усечение.** Cap 20 логируется; ответ без частей уходит одним
+   сообщением; паузы между частями нет, поэтому нечего «сокращать».
 7. **Числа.** Единственная защита — сверка с доверенным `price_label`; при
    расхождении публикуется серверное превью (C.5), без вырезания токенов.
 8. **reply-привязка.** `reply_to_part="first"` меняет текущее поведение
@@ -488,16 +502,17 @@ Core нет.
 
 ## Итог
 
-* **A.** `delivery_shape: single|multi` + `part_interval_ms` (без clamp, граница —
-  бюджет хода) + `reply_to_part` в `L1Plan`; предикат media — `delivery_hint`,
-  не `document`; части = блок по пустой строке или строка списка (cap 20);
+* **A.** `delivery_shape: single|multi` + `reply_to_part` в `L1Plan` (интервала
+  между частями нет — R-F4); предикат media — `delivery_hint`, не `document`;
+  части = блок по пустой строке или строка списка (cap 20), отправка подряд;
   лексический блок `response_extent` удаляется целиком; outage → одно сообщение
   (изменение задокументировано и покрыто тестом).
 * **B.** `request_kind: ordinary|deferred_self|managed_service|admin_action|disallowed`
   (+ `service_id` из `shop_catalog.NATURAL_PRODUCTS`, `service_params`); цена и
-  права только серверные; модерация — через `shop_votes`/`action_grants`, а не
-  через несуществующий ToolRouter-класс; `managed_service` — только в Direct;
-  напоминания не монетизируются (B.2).
+  права только серверные; среди model-callable инструментов grant не требует
+  никто, `managed_directive` — серверная authority директив, модерация — через
+  `shop_votes`/`action_grants`; `managed_service` — только в Direct; напоминания
+  не монетизируются и не обещаются (B.2).
 * **C.** `shop.service_offer` через `compose_speech_system`; вход — запрос,
   контекст, характер, реальная услуга, реальная цена; выход `{"reply"}` +
   серверный `entry`; числа сверяются, при расхождении — серверное превью;
