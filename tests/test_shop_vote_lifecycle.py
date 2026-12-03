@@ -478,7 +478,40 @@ async def test_closed_update_snapshot_survives_failed_stop_poll(tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_poll_unavailable_is_honest_rejection(tmp_path):
+async def test_poll_unavailable_before_self_close_is_honest_rejection(tmp_path):
+    """stopPoll failing before ``closes_at`` leaves the poll state unknown.
+
+    There is no self-close guarantee yet (for example the poll message was
+    deleted), so no tally is invented and the announcement never claims
+    "0 за, 0 против" while real ballots exist.
+    """
+    stack = _stack(tmp_path)
+    try:
+        _, result = await _publish(stack)
+        _cast(stack, "poll1", [(11, votes.OPTION_YES), (12, votes.OPTION_YES),
+                               (13, votes.OPTION_YES)])
+        stack.bot.fail_stop = True
+        assert await stack.lifecycle.finalize_vote(result.vote_id) is True
+        row = stack.store.get(result.vote_id)
+        assert row.state == votes.VOTE_REJECTED
+        assert row.failure_reason == "poll_unavailable"
+        assert stack.bot.restricted == []
+        texts = [str(m.get("text") or "") for m in stack.bot.messages]
+        assert not any("0 за" in text for text in texts), texts
+        assert any("Не удалось достоверно определить итог" in text
+                   for text in texts), texts
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_self_closed_poll_finalizes_recorded_ballots(tmp_path):
+    """A poll closed by its own timer is tallied, not rejected (VOTE-SELFCLOSE-01).
+
+    ``open_period`` closes the poll at ``closes_at``; ``stopPoll`` then raises
+    and no closed update exists. The three recorded yes ballots are the
+    authoritative result and the sanctioned action executes once.
+    """
     stack = _stack(tmp_path)
     try:
         order, result = await _publish(stack)
@@ -486,11 +519,38 @@ async def test_poll_unavailable_is_honest_rejection(tmp_path):
                                (13, votes.OPTION_YES)])
         stack.bot.fail_stop = True
         CLOCK["now"] += 601
+        assert await stack.lifecycle.finalize_due() == [result.vote_id]
+        row = stack.store.get(result.vote_id)
+        assert row.state == votes.VOTE_EXECUTED
+        assert row.result["yes"] == 3 and row.result["no"] == 0
+        assert row.result["stopped"] is False
+        assert stack.bot.restricted[0]["user_id"] == TARGET
+        assert stack.shop_store.get(order.order_id).status \
+            is OrderStatus.DELIVERED
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_self_closed_poll_reports_real_tally_without_quorum(tmp_path):
+    """The live shape: one recorded yes is announced as 1/0, not 0/0."""
+    stack = _stack(tmp_path, price=0)
+    try:
+        order, result = await _publish(stack, paid=False)
+        _cast(stack, "poll1", [(11, votes.OPTION_YES)])
+        stack.bot.fail_stop = True
+        CLOCK["now"] += 601
         await stack.lifecycle.finalize_due()
         row = stack.store.get(result.vote_id)
         assert row.state == votes.VOTE_REJECTED
-        assert row.failure_reason == "poll_unavailable"
+        assert row.failure_reason == "vote_not_passed"
+        assert row.result["yes"] == 1 and row.result["no"] == 0
+        texts = [str(m.get("text") or "") for m in stack.bot.messages]
+        assert any("Голосование не прошло: 1 за, 0 против" in text
+                   for text in texts), texts
         assert stack.bot.restricted == []
+        assert stack.shop_store.get(order.order_id).status \
+            is OrderStatus.CANCELLED
     finally:
         _close(stack)
 

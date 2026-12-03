@@ -18,6 +18,7 @@ from typing import Protocol
 
 from services import capability_registry as caps
 from services import shop_catalog
+from services import shop_votes as votes
 
 logger = logging.getLogger(__name__)
 
@@ -90,12 +91,32 @@ def install_shop_capabilities() -> None:
         caps.CAPABILITY_METADATA.setdefault(capability, dict(meta))
 
 
+def _directives_for(order) -> tuple[shop_catalog.Directive, ...]:
+    """Frozen directives of the order (fallback: the product specification)."""
+    quote = order.quote
+    if quote is None:
+        return ()
+    directives = tuple(quote.directives or ())
+    if directives:
+        return directives
+    spec = shop_catalog.PRODUCT_SPECS.get(quote.product_key)
+    return tuple(spec.allowed_directives) if spec is not None else ()
+
+
+def _requires_vote(order) -> bool:
+    """True when the paid action is decided by a native vote before execution."""
+    quote = order.quote
+    if quote is None:
+        return False
+    spec = shop_catalog.PRODUCT_SPECS.get(quote.product_key)
+    return bool(spec is not None and spec.requires_vote)
+
+
 def _capabilities_for(order) -> tuple[str, ...]:
     quote = order.quote
     if quote is None:
         return ()
-    directives = quote.directives or tuple(
-        shop_catalog.PRODUCT_SPECS[quote.product_key].allowed_directives)
+    directives = _directives_for(order)
     capabilities = []
     for directive in directives:
         mapping = SHOP_DIRECTIVE_CAPABILITIES.get(directive)
@@ -115,8 +136,7 @@ def _auth_class_for(order) -> str:
     quote = order.quote
     if quote is None:
         return ""
-    directives = quote.directives or tuple(
-        shop_catalog.PRODUCT_SPECS[quote.product_key].allowed_directives)
+    directives = _directives_for(order)
     classes = {SHOP_DIRECTIVE_CAPABILITIES[d][1] for d in directives
                if d in SHOP_DIRECTIVE_CAPABILITIES}
     # Один grant имеет один auth class; продукты магазина не смешивают классы.
@@ -185,7 +205,16 @@ class ActionGrantsPort:
                 activated_at = datetime.now(timezone.utc)
             if activated_at.tzinfo is None:
                 activated_at = activated_at.replace(tzinfo=timezone.utc)
-            expires_at = activated_at.timestamp() + int(quote.duration_seconds)
+            lifetime = int(quote.duration_seconds)
+            if _requires_vote(order):
+                # The action is decided by a native poll that can run for the
+                # whole paid duration, so a duration-only expiry makes the
+                # grant expire before finalization (paid action refunded).
+                # Authorization must cover the poll and the bounded retry
+                # window; the paid term itself is unchanged.
+                lifetime = votes.vote_grant_term_seconds(
+                    lifetime, poll_seconds=votes.vote_policy().poll_seconds)
+            expires_at = activated_at.timestamp() + lifetime
         common = dict(
             kind=auth_class,
             capabilities=capabilities,

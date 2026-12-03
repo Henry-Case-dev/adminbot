@@ -169,6 +169,37 @@ def vote_policy() -> VotePolicy:
     )
 
 
+#: Authorization margin added after the poll window for a vote-managed order.
+#: The poll may consume the whole paid duration before the action is decided;
+#: the grant must still be valid at finalization. 1800 s covers the declared
+#: 900 s approved-retry window plus finalization/queue slack. Bounded by the
+#: catalog duration limits and ``MAX_POLL_SECONDS``.
+VOTE_GRANT_MARGIN_SECONDS = 1800
+
+
+def vote_grant_term_seconds(duration_seconds: Any,
+                            *, poll_seconds: int | None = None) -> int:
+    """Bounded grant lifetime for a vote-managed paid order.
+
+    The requested duration is the paid effect term; authorization must
+    outlive the poll that decides it. A duration-only expiry makes the grant
+    expire exactly when the poll closes (e.g. duration 600 with a 600 s
+    poll), so the paid action would be refunded instead of executed.
+    Never used for orders that do not need a vote.
+    """
+    try:
+        duration = max(0, int(duration_seconds or 0))
+    except (TypeError, ValueError):
+        duration = 0
+    if poll_seconds is None:
+        poll_seconds = vote_policy().poll_seconds
+    try:
+        poll = max(0, int(poll_seconds or 0))
+    except (TypeError, ValueError):
+        poll = DEFAULT_POLL_SECONDS
+    return duration + poll + VOTE_GRANT_MARGIN_SECONDS
+
+
 def resolve_quorum(configured: int, eligible_voters: int | None, *,
                    adaptive: bool) -> tuple[int, str]:
     """Эффективный кворум: не больше фактических избирателей.
@@ -1075,6 +1106,7 @@ __all__ = [
     "VOTE_APPROVED", "VOTE_CANCELLED", "VOTE_EXECUTED", "VOTE_FAILED",
     "VOTE_FINALIZING", "VOTE_KINDS", "VOTE_OPEN", "VOTE_PUBLISHING",
     "VOTE_REJECTED", "VOTE_STATES", "VOTE_EXPIRED", "VotePolicy",
+    "VOTE_GRANT_MARGIN_SECONDS", "vote_grant_term_seconds",
     "VoteRecord", "decision_mode_of", "ensure_schema", "is_microgroup",
     "now_ts", "resolve_quorum", "vote_policy",
 ]

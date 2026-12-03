@@ -1,0 +1,639 @@
+﻿"""Isolated simulation harness for the native voting acceptance lane.
+
+The harness simulates *inputs and the outside world* only:
+
+* Telegram transport is a real ``aiogram.Bot`` whose session is a local fake;
+  the production handlers receive real ``Update``/``PollAnswer``/``Poll``
+  objects through the real ``Dispatcher`` router;
+* the shop checkout/payment, ``shop_order_execute`` worker, native vote
+  lifecycle, ``action_grants``, ``ShopVoteStore`` and order/ledger stores are
+  the real product code operating on a throwaway SQLite file;
+* the LLM is not involved: frozen typed moderation intents and a proposal
+  string are supplied by the scenario (the same shape the buyer UI freezes).
+
+No production module is modified or monkeypatched by this harness except
+per-scenario policy values, a durable persona store seam (the production
+``BotPersonaPort`` would write the shared application DB) and a controllable
+clock for ``services.action_grants``: every store/lifecycle/worker/grant in the
+simulation reads the same simulated epoch, so wall-clock waits are never real.
+"""
+from __future__ import annotations
+
+import sqlite3
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
+from typing import Any, Mapping
+
+from aiogram import Bot, Dispatcher
+from aiogram.client.session.base import BaseSession
+from aiogram.types import (
+    Chat,
+    Message,
+    Poll,
+    PollAnswer,
+    PollOption,
+    Update,
+    User,
+)
+
+from handlers.shop_votes import setup_shop_votes, shop_votes_router
+from services import action_grants
+from services import shop_votes as votes
+from services.database import DatabaseService
+from services.shop_catalog import (
+    MappingSettings,
+    ProductKey,
+    ShopCatalog,
+)
+from services.shop_context import (
+    AccessSnapshot,
+    ShopContextProvider,
+    SlotState,
+    ViewerContext,
+)
+from services.shop_execution import ShopEffectRegistry, ShopOrderExecuteWorker
+from services.shop_grants import ActionGrantsPort
+from services.shop_orders import OrderService
+from services.shop_service import ShopPaymentService
+from services.shop_store import SQLiteShopStore
+from services.shop_vote_effects import (
+    build_moderation_handler,
+    build_personality_vote_handler,
+)
+from services.shop_vote_lifecycle import (
+    ActionGrantsVotePort,
+    PersonaConflict,
+    ShopVoteLifecycle,
+    ShopVoteLifecycleWorker,
+)
+from services.shop_votes import ShopVoteStore
+from services.shop_runtime import TaskJobExecutionQueue
+
+BOT_ID = 42
+BOT_TOKEN = f"{BOT_ID}:VOTE-SIMULATION-TOKEN"
+SECRET = b"vote-simulation-payload-secret-0123456789"
+
+DEFAULT_CHAT = -1005778012842
+DEFAULT_BUYER = 7001
+DEFAULT_OWNER = 9001
+DEFAULT_TARGET = 5005
+
+_DISPATCHER: Dispatcher | None = None
+
+
+def _dispatcher() -> Dispatcher:
+    """One real dispatcher per test process.
+
+    The production router object is a module singleton and aiogram forbids
+    attaching the same Router to two dispatchers. Handler targets are rebound
+    through ``setup_shop_votes`` for each simulated process.
+    """
+    global _DISPATCHER
+    if _DISPATCHER is None:
+        _DISPATCHER = Dispatcher()
+        _DISPATCHER.include_router(shop_votes_router)
+    return _DISPATCHER
+
+
+
+class FakeTelegramSession(BaseSession):
+    """Local Telegram replacement behind the real ``aiogram.Bot`` API.
+
+    It models only Telegram's side: membership, poll server totals and the
+    effect calls. It contains no application decisions.
+    """
+
+    def __init__(self, *, chat_id: int, owner_id: int | None,
+                 member_count: int, members: Mapping[int, str] | None = None,
+                 chat_type: str = "supergroup",
+                 bot_can_restrict: bool = True,
+                 bot_can_delete: bool = True) -> None:
+        super().__init__()
+        self.chat_id = int(chat_id)
+        self.owner_id = owner_id
+        self.member_count = int(member_count)
+        self.members = {int(k): str(v) for k, v in (members or {}).items()}
+        self.chat_type = chat_type
+        self.bot_can_restrict = bool(bot_can_restrict)
+        self.bot_can_delete = bool(bot_can_delete)
+        self.polls: dict[str, dict[str, Any]] = {}
+        self.poll_by_message: dict[int, str] = {}
+        self.messages: list[dict[str, Any]] = []
+        self.deleted: list[tuple[int, int]] = []
+        self.restricted: list[dict[str, Any]] = []
+        self.banned: list[dict[str, Any]] = []
+        self.unbanned: list[dict[str, Any]] = []
+        self.callback_answers: list[dict[str, Any]] = []
+        self.edited_markups: list[dict[str, Any]] = []
+        self.invoices: list[dict[str, Any]] = []
+        self.fail_membership_for: set[int] = set()
+        self.restricted_nonmembers: set[int] = set()
+        self.stop_poll_raises = False
+        self.next_message_id = 1000
+        self.next_poll = 0
+
+    # -- external truth helpers (used by the scenario, not by product code) --
+    def apply_answer(self, poll_id: str, user_id: int,
+                     option_ids: tuple[int, ...]) -> None:
+        poll = self.polls[poll_id]
+        if not option_ids:
+            poll["ballots"].pop(int(user_id), None)
+        else:
+            poll["ballots"][int(user_id)] = tuple(int(o) for o in option_ids)
+
+    def poll_total(self, poll_id: str) -> int:
+        return len(self.polls[poll_id]["ballots"])
+
+    def make_poll(self, poll_id: str, *, closed: bool) -> Poll:
+        poll = self.polls[poll_id]
+        counts = {0: 0, 1: 0}
+        for option in poll["ballots"].values():
+            if option and option[0] in counts:
+                counts[option[0]] += 1
+        return Poll(
+            id=poll_id,
+            question=poll["question"],
+            options=[PollOption(text="За", voter_count=counts[0],
+                                persistent_id="0"),
+                     PollOption(text="Против", voter_count=counts[1],
+                                persistent_id="1")],
+            total_voter_count=self.poll_total(poll_id),
+            is_closed=bool(closed),
+            is_anonymous=False,
+            type="regular",
+            allows_multiple_answers=False,
+            allows_revoting=True,
+            members_only=False,
+        )
+
+    # -- BaseSession --------------------------------------------------------
+    async def close(self) -> None:
+        return None
+
+    async def stream_content(self, *args, **kwargs):  # pragma: no cover
+        if False:
+            yield b""
+
+    async def make_request(self, bot, method, timeout=None):
+        name = type(method).__name__
+        if name == "GetMe":
+            return User(id=int(bot.id), is_bot=True, first_name="Adminbot",
+                        username="adminbot")
+        if name == "SendPoll":
+            self.next_poll += 1
+            poll_id = f"poll-{self.next_poll}"
+            message_id = self._next_id()
+            options = [getattr(o, "text", str(o)) for o in method.options]
+            self.polls[poll_id] = {
+                "chat_id": int(method.chat_id),
+                "message_id": message_id,
+                "question": str(method.question),
+                "options": options,
+                "ballots": {},
+            }
+            self.poll_by_message[message_id] = poll_id
+            poll = self.make_poll(poll_id, closed=False)
+            return Message(message_id=message_id, date=self._now_dt(),
+                           chat=Chat(id=int(method.chat_id),
+                                     type=self.chat_type),
+                           poll=poll)
+        if name == "StopPoll":
+            if self.stop_poll_raises:
+                raise RuntimeError("message to stop_poll not found")
+            poll_id = self.poll_by_message.get(int(method.message_id))
+            if poll_id is None:
+                raise RuntimeError("poll not found")
+            return self.make_poll(poll_id, closed=True)
+        if name == "SendMessage":
+            message_id = self._next_id()
+            text = str(getattr(method, "text", "") or "")
+            self.messages.append({"chat_id": int(method.chat_id),
+                                  "message_id": message_id, "text": text,
+                                  "reply_markup": getattr(
+                                      method, "reply_markup", None)})
+            return Message(message_id=message_id, date=self._now_dt(),
+                           chat=Chat(id=int(method.chat_id),
+                                     type=self.chat_type), text=text)
+        if name == "DeleteMessage":
+            self.deleted.append((int(method.chat_id), int(method.message_id)))
+            return True
+        if name == "GetChat":
+            return Chat(id=int(method.chat_id), type=self.chat_type,
+                        title="Тестовая")
+        if name == "GetChatMemberCount":
+            return int(self.member_count)
+        if name == "GetChatAdministrators":
+            if self.owner_id is None:
+                return []
+            return [self._member(self.owner_id, status="creator")]
+        if name == "GetChatMember":
+            user_id = int(method.user_id)
+            if user_id in self.fail_membership_for:
+                raise RuntimeError("telegram membership unavailable")
+            if user_id == int(bot.id):
+                return SimpleNamespace(
+                    status="administrator", is_member=True,
+                    can_restrict_members=self.bot_can_restrict,
+                    can_delete_messages=self.bot_can_delete,
+                    user=User(id=user_id, is_bot=True, first_name="Adminbot"))
+            if self.owner_id is not None and user_id == int(self.owner_id):
+                return self._member(user_id, status="creator")
+            return self._member(user_id,
+                                status=self.members.get(user_id, "left"))
+        if name == "RestrictChatMember":
+            self.restricted.append({
+                "chat_id": int(method.chat_id), "user_id": int(method.user_id),
+                "until_date": int(getattr(method, "until_date", 0) or 0),
+                "permissions": getattr(method, "permissions", None),
+            })
+            return True
+        if name == "BanChatMember":
+            self.banned.append({"chat_id": int(method.chat_id),
+                                "user_id": int(method.user_id)})
+            return True
+        if name == "UnbanChatMember":
+            self.unbanned.append({"chat_id": int(method.chat_id),
+                                  "user_id": int(method.user_id)})
+            return True
+        if name == "AnswerCallbackQuery":
+            self.callback_answers.append({"text": str(
+                getattr(method, "text", "") or "")})
+            return True
+        if name == "EditMessageReplyMarkup":
+            self.edited_markups.append(
+                {"chat_id": getattr(method, "chat_id", None),
+                 "message_id": getattr(method, "message_id", None)})
+            return True
+        if name == "SendInvoice":
+            self.invoices.append({"chat_id": int(method.chat_id),
+                                  "payload": str(method.payload),
+                                  "amount": self._invoice_amount(method)})
+            return Message(message_id=self._next_id(), date=self._now_dt(),
+                           chat=Chat(id=int(method.chat_id),
+                                     type=self.chat_type))
+        if name == "CreateInvoiceLink":
+            return "https://t.me/invoice/vote-sim"
+        if name == "AnswerPreCheckoutQuery":
+            return True
+        # Any other best-effort Telegram call is acknowledged, never invented.
+        return True
+
+    def _invoice_amount(self, method) -> int:
+        prices = getattr(method, "prices", None) or ()
+        return int(sum(int(getattr(p, "amount", 0) or 0) for p in prices))
+
+    def _member(self, user_id: int, *, status: str):
+        is_member = status in ("member", "restricted", "creator",
+                               "administrator")
+        if user_id in self.restricted_nonmembers:
+            is_member = False
+        return SimpleNamespace(
+            status=status, is_member=is_member,
+            user=User(id=int(user_id), is_bot=False,
+                      first_name=f"U{int(user_id)}",
+                      username=f"u{int(user_id)}"))
+
+    def _next_id(self) -> int:
+        self.next_message_id += 1
+        return self.next_message_id
+
+    def _now_dt(self) -> datetime:
+        return datetime.now(timezone.utc)
+
+
+class TestPersonaPort:
+    """Durable-enough persona store seam (production uses bot_persona DB)."""
+
+    def __init__(self, overrides: str = "исходная личность") -> None:
+        self.overrides = overrides
+        self.updated = "2026-12-04T00:00:00Z"
+        self.fail_writes = False
+        self.forced_conflict = False
+        self.writes: list[tuple[int, str, str | None]] = []
+
+    async def read(self, chat_id: int) -> tuple[str, str | None]:
+        return self.overrides, self.updated
+
+    async def write(self, chat_id: int, overrides: str,
+                    expected_updated_at: str | None) -> str | None:
+        if self.forced_conflict:
+            raise PersonaConflict()
+        if self.fail_writes:
+            raise RuntimeError("persona write failed")
+        if (expected_updated_at is not None
+                and expected_updated_at != self.updated):
+            raise PersonaConflict()
+        self.writes.append((int(chat_id), overrides, expected_updated_at))
+        self.overrides = overrides
+        self.updated = f"2026-12-04T00:00:{len(self.writes):02d}Z"
+        return self.updated
+
+
+class _Access:
+    def __init__(self, allowed: bool = True) -> None:
+        self.allowed = allowed
+
+    async def snapshot(self, user_id: int, chat_id: int | None):
+        return AccessSnapshot(self.allowed, ViewerContext(user_id=user_id))
+
+
+class _Slot:
+    async def slot_state(self, **_kwargs):
+        return SlotState(True)
+
+
+class _VoteAvailability:
+    async def available(self, chat_id: int | None) -> bool:
+        return True
+
+
+@dataclass
+class VoteSimStack:
+    path: str
+    db: DatabaseService
+    shop_store: SQLiteShopStore
+    catalog: ShopCatalog
+    orders: OrderService
+    vote_store: ShopVoteStore
+    session: FakeTelegramSession
+    bot: Bot
+    persona: TestPersonaPort
+    effects: ShopEffectRegistry
+    shop_grants: ActionGrantsPort
+    lifecycle: ShopVoteLifecycle
+    vote_worker: ShopVoteLifecycleWorker
+    service: ShopPaymentService
+    worker: ShopOrderExecuteWorker
+    dispatcher: Dispatcher
+    clock: dict[str, int]
+    now: datetime
+    update_id: int = 0
+    purchases: list[Any] = field(default_factory=list)
+
+    # -- scenario primitives ------------------------------------------------
+    async def feed(self, **kwargs) -> None:
+        self.update_id += 1
+        await self.dispatcher.feed_update(
+            self.bot, Update(update_id=self.update_id, **kwargs))
+
+    async def cast(self, vote_id: str, user_id: int,
+                   option: int | None) -> None:
+        vote = self.vote_store.get(vote_id)
+        assert vote is not None and vote.poll_id, "vote has no poll"
+        options = () if option is None else (int(option),)
+        self.session.apply_answer(vote.poll_id, user_id, options)
+        await self.feed(poll_answer=PollAnswer(
+            poll_id=vote.poll_id,
+            option_ids=list(options),
+            option_persistent_ids=[str(o) for o in options],
+            user=User(id=int(user_id), is_bot=False,
+                      first_name=f"U{int(user_id)}")))
+
+    async def feed_closed_poll(self, vote_id: str) -> None:
+        vote = self.vote_store.get(vote_id)
+        assert vote is not None and vote.poll_id
+        await self.feed(poll=self.session.make_poll(vote.poll_id, closed=True))
+
+    async def click(self, data: str, user_id: int) -> None:
+        message = Message(
+            message_id=999001, date=self._now_dt(),
+            chat=Chat(id=int(self.session.chat_id), type="supergroup"),
+            text="vote control")
+        from aiogram.types import CallbackQuery
+        await self.feed(callback_query=CallbackQuery(
+            id=f"cb-{self.update_id + 1}", from_user=User(
+                id=int(user_id), is_bot=False, first_name="U"),
+            chat_instance="sim", data=str(data), message=message))
+
+    def advance(self, seconds: int) -> None:
+        self.clock["now"] += int(seconds)
+
+    async def run_shop_worker(self):
+        return await self.worker.tick()
+
+    async def run_vote_worker(self):
+        return await self.vote_worker.tick()
+
+    async def finalize(self, vote_id: str) -> bool:
+        return await self.lifecycle.finalize_vote(vote_id)
+
+    async def close(self) -> None:
+        setup_shop_votes(intake=None, lifecycle=None)
+        _restore_grant_clock()
+        try:
+            self.vote_store.close()
+        except Exception:
+            pass
+        try:
+            self.shop_store.close()
+        except Exception:
+            pass
+        await self.db.close()
+        await self.bot.session.close()
+
+    def _now_dt(self) -> datetime:
+        return self.now
+
+
+async def _create_grants_schema(path: str) -> None:
+    conn = sqlite3.connect(path)
+    try:
+        for ddl in action_grants.ACTION_GRANTS_DDL_SQLITE:
+            conn.execute(ddl)
+        for ddl in action_grants.ACTION_GRANTS_INDEX_DDL:
+            conn.execute(ddl)
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def _install_grant_clock(clock: dict[str, int]) -> None:
+    """Make ``action_grants`` read the simulated epoch, never the wall clock."""
+    if not hasattr(action_grants, "_sim_clock_original"):
+        action_grants._sim_clock_original = action_grants._now
+
+    def _sim_now(now: float | int | None = None) -> int:
+        return int(now) if now is not None else int(clock["now"])
+
+    action_grants._now = _sim_now
+
+
+def _restore_grant_clock() -> None:
+    original = getattr(action_grants, "_sim_clock_original", None)
+    if original is not None:
+        action_grants._now = original
+        delattr(action_grants, "_sim_clock_original")
+
+
+async def build_stack(tmp_path, *, price: int = 0, member_count: int = 6,
+                      members: Mapping[int, str] | None = None,
+                      owner_id: int | None = DEFAULT_OWNER,
+                      chat_type: str = "supergroup",
+                      bot_can_restrict: bool = True,
+                      bot_can_delete: bool = True,
+                      persona: TestPersonaPort | None = None,
+                      now: datetime | None = None,
+                      existing: VoteSimStack | None = None) -> VoteSimStack:
+    """Build the real service graph on a throwaway SQLite database."""
+    if existing is not None:
+        # Process restart: the SQLite file, external Telegram state and the
+        # durable persona seam survive; all in-memory services are new.
+        path = existing.path
+        session = existing.session
+        persona = existing.persona
+        clock = dict(existing.clock)
+        now = existing.now
+    else:
+        path = str(tmp_path / "vote-simulation.db")
+        await _create_grants_schema(path)
+        session = FakeTelegramSession(
+            chat_id=DEFAULT_CHAT, owner_id=owner_id,
+            member_count=member_count, members=members,
+            chat_type=chat_type, bot_can_restrict=bot_can_restrict,
+            bot_can_delete=bot_can_delete)
+        persona = persona or TestPersonaPort()
+        now = now or datetime.now(timezone.utc).replace(microsecond=0)
+        clock = {"now": int(now.timestamp())}
+
+    db = DatabaseService(path)
+    await db.initialize()
+    await action_grants.init_schema(db)
+    _install_grant_clock(clock)
+    shop_store = SQLiteShopStore(path)
+    catalog = ShopCatalog(settings=MappingSettings({
+        "shop.products.moderation.price_xtr": int(price),
+        "shop.products.personality_vote.price_xtr": int(price),
+    }))
+    orders = OrderService(shop_store, catalog,
+                          reservation_ttl=timedelta(minutes=15))
+    vote_store = ShopVoteStore(path, now_fn=lambda: clock["now"])
+    bot = Bot(BOT_TOKEN, session=session)
+    lifecycle = ShopVoteLifecycle(
+        store=vote_store, orders=orders, bot=bot,
+        grants=ActionGrantsVotePort(db), db=db, persona=persona,
+        now_fn=lambda: clock["now"])
+    effects = ShopEffectRegistry()
+    effects.register(ProductKey.MODERATION, build_moderation_handler(
+        bot=bot, store=vote_store, lifecycle=lifecycle, llm=None))
+    effects.register(ProductKey.PERSONALITY_VOTE,
+                     build_personality_vote_handler(
+                         bot=bot, store=vote_store, lifecycle=lifecycle))
+    shop_grants = ActionGrantsPort(db)
+    provider = ShopContextProvider(
+        catalog=catalog, access_port=_Access(), slot_port=_Slot(),
+        vote_port=_VoteAvailability(), effects=effects,
+        now_fn=lambda: now)
+    service = ShopPaymentService(
+        order_service=orders, catalog=catalog, ledger=shop_store, bot=bot,
+        execution_queue=TaskJobExecutionQueue(db, shop_grants),
+        grant_port=shop_grants, secret=SECRET, now_fn=lambda: now,
+        context_provider=provider)
+    worker = ShopOrderExecuteWorker(
+        store=shop_store, orders=orders, grants=shop_grants,
+        effects=effects, db=db, pending_guard=lifecycle.has_pending_vote,
+        poll_seconds=0.05, batch=5, timeout_seconds=5, stale_seconds=1,
+        recovery_interval_seconds=3600, executing_sweep_seconds=3600,
+        now_fn=lambda: now)
+    vote_worker = ShopVoteLifecycleWorker(lifecycle, interval_seconds=0.2,
+                                          batch=10,
+                                          now_fn=lambda: clock["now"])
+    dispatcher = _dispatcher()
+    setup_shop_votes(intake=None, lifecycle=lifecycle)
+    stack = VoteSimStack(
+        path=path, db=db, shop_store=shop_store, catalog=catalog,
+        orders=orders, vote_store=vote_store, session=session, bot=bot,
+        persona=persona, effects=effects, shop_grants=shop_grants,
+        lifecycle=lifecycle, vote_worker=vote_worker, service=service,
+        worker=worker, dispatcher=dispatcher, clock=clock, now=now)
+    return stack
+
+
+def moderation_target(*, target_user_id: int = DEFAULT_TARGET,
+                      duration_seconds: int = 600,
+                      chat_id: int = DEFAULT_CHAT,
+                      capability: str = "mute") -> dict[str, Any]:
+    return {
+        "capability": capability,
+        "target_user_id": int(target_user_id),
+        "target_username": f"u{int(target_user_id)}",
+        "target_label": f"У{int(target_user_id)}",
+        "duration_seconds": int(duration_seconds),
+        "chat_id": int(chat_id),
+        "proposal": f"{capability} {target_user_id}",
+    }
+
+
+def personality_target(*, text: str, chat_id: int = DEFAULT_CHAT
+                       ) -> dict[str, Any]:
+    return {"proposal": text, "chat_id": int(chat_id)}
+
+
+async def purchase(stack: VoteSimStack, product: ProductKey, *,
+                   buyer: int = DEFAULT_BUYER,
+                   price: int,
+                   duration_seconds: int | None = None,
+                   target: Mapping[str, Any] | None = None):
+    """Real checkout: invoice for paid, direct authorization for free."""
+    result = await stack.service.start_purchase(
+        product, user_id=int(buyer), chat_id=DEFAULT_CHAT,
+        duration_seconds=duration_seconds, target=target, now=stack.now)
+    if price > 0:
+        invoice = result.invoice
+        assert invoice is not None and invoice.payload
+        paid = await stack.service.handle_successful_payment(
+            payer_user_id=int(buyer), chat_id=DEFAULT_CHAT, currency="XTR",
+            total_amount=int(invoice.amount_xtr),
+            invoice_payload=invoice.payload,
+            charge_id=f"charge:{result.order.order_id}",
+            paid_at=stack.now, now=stack.now)
+        assert paid.enqueued is True, paid.reason
+    stack.purchases.append(result.order)
+    return result.order
+
+
+async def publish_via_worker(stack: VoteSimStack):
+    """Run the real shop executor and return the freshly published vote."""
+    results = await stack.run_shop_worker()
+    assert results, "shop executor produced no result"
+    assert all(r.status == "completed" for r in results), results
+    return results
+
+
+def latest_vote(stack: VoteSimStack, order_id: str):
+    votes_for_order = stack.vote_store.list_for_order(order_id)
+    assert votes_for_order, "no vote row for order"
+    return votes_for_order[-1]
+
+
+def outbox_refunds(stack: VoteSimStack):
+    return [entry for entry in stack.shop_store.outbox_entries()
+            if getattr(entry, "requires_refund", False)]
+
+
+async def grant_id_for_order(stack: VoteSimStack, order_id: str) -> str:
+    conn = getattr(stack.db, "db", stack.db)
+    cursor = await conn.execute(
+        "SELECT grant_id FROM action_grants WHERE order_id=? "
+        "ORDER BY issued_at DESC, revision DESC LIMIT 1", (str(order_id),))
+    row = await cursor.fetchone()
+    assert row is not None, "no durable grant for order"
+    return str(row["grant_id"] if hasattr(row, "keys") else row[0])
+
+
+async def restart(stack: VoteSimStack) -> VoteSimStack:
+    """Simulate a process restart: close in-memory services, keep durable data.
+
+    Telegram's external poll/membership state and the durable persona seam are
+    preserved; the SQLite file is reopened by new store/lifecycle objects.
+    """
+    try:
+        stack.vote_store.close()
+    except Exception:
+        pass
+    try:
+        stack.shop_store.close()
+    except Exception:
+        pass
+    await stack.db.close()
+    return await build_stack(None, existing=stack)
