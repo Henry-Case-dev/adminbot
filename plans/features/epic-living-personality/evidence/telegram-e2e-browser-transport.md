@@ -184,8 +184,10 @@ Requires the owner's single manual sign-in (not claimed as proven):
 3. Sign in to Telegram Web manually in that window. No QR token, login code,
    password or phone number is sent through an agent, prompt, log or evidence;
    the runner does not automate or read any of them.
-4. Run `browser_gateway check`; expect `authenticated` and
-   `identity.verified=true` (account `9191771888`).
+4. In a second terminal, `gateway_cli --mode local auth-status`; expect
+   `authorized=true`, `identity.verified=true`, `expected_user_id=9191771888`.
+   `browser_gateway check` is only for a stopped runner; while `serve` owns the
+   profile it queries IPC and never launches a second Chromium.
 5. Keep the runner registered "at logon" (Task Scheduler) or running in the
    background. Agents then use `gateway_cli` with
    `ADMINBOT_E2E_MODE=local`, `ADMINBOT_E2E_TCP=127.0.0.1:8799`,
@@ -239,6 +241,58 @@ py -3 -m pytest tests -k "telegram_e2e" -q -rs
 smoke and the historical Telethon vote test (module not installed). No live
 Telegram action was executed; the owner's single manual sign-in is still the
 only unverified prerequisite.
+
+## 11. r3 corrective pass (review-e2e-browser-r2)
+
+Review r2 `168b004e` accepted F1, F2, F4-F8 and R1 but found one blocking
+residue: F3-r2.
+
+**Root cause:** `BrowserSession.open` wraps a Playwright launch error in
+`BrowserUnavailable("the browser could not be opened ...")` with the real error
+in `__cause__`. `BrowserRuntime.start`/`probe` passed the wrapper to
+`classify_transport_exception`, which inspected only the outer type/text, so
+`phase="launch"` returned `profile_corrupted` even when the cause was
+"Executable doesn't exist"; the old test only exercised the unwrapped pure
+classifier.
+
+**Fix:** `browser_guards` now walks the bounded cause chain
+(`__cause__`/`__context__`, acyclic, max 8) for transport detection and
+classification. A missing/not-installed Chromium (ImportError or executable-
+missing signature in any cause) → `chromium_missing`; a genuine locked/corrupt
+profile without those signals still → `profile_corrupted`. `is_transport_exception`
+also walks the chain, so wrapped primitive errors map through `map_error`.
+
+**RED/GREEN regression:** two new tests go through the real
+`BrowserRuntime.start`/`_transport_failure` path with a fake `BrowserSession`
+that raises a production-shaped wrapped `BrowserUnavailable`:
+
+- RED before fix: wrapper + cause `PlaywrightError("Executable doesn't exist")`
+  classified `profile_corrupted`; GREEN now `chromium_missing`.
+- Genuine corruption (wrapper + `RuntimeError("profile is locked or corrupt")`)
+  remains `profile_corrupted`.
+- Pure classifier tests retain timeout/OSError mappings.
+
+**Cheap cleanup in r3:**
+
+- removed dead `SshSettings`, `load_ssh_settings`, `find_deploy_commands`,
+  `_last_match`, `_read_deploy_fields`, remote-path/SSH constants and the
+  `ssh=` constructor argument; `GatewayClient(mode="ssh")` still returns typed
+  `transport_retired` for stale invocations.
+- removed unreachable Telethon diagnostic branches (`TELE_REVOKED`,
+  `TELE_CREDENTIALS_MISSING` messages) and `_transport_plan` retry leftover;
+- removed stale MTProto wording from CLI help, diagnostics docstring, gateway
+  docstring and skill; the canonical path is browser/profile only.
+
+Final r3 checks:
+
+```
+py -3 -m pytest tests -k "telegram_e2e" -q -rs
+186 passed, 2 skipped
+```
+
+Compileall and `git diff --check` are clean. Skips remain the opt-in live
+smoke and the historical Telethon vote test (module not installed). No live
+Telegram action was executed.
 
 Still unsupported on the browser path: `member_state` (no permissions API in
 Telegram Web; typed `BrowserUiError`), video/document/voice sends, and message

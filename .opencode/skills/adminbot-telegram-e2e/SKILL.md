@@ -61,32 +61,14 @@ The old SSH gateway below is **retired historical material**. Do not run
 `gateway login`, do not probe/revive a Telethon session, and do not copy the
 quarantined session files.
 
-## Gateway: retired first path (historical)
+## Historical gateway (removed, do not use)
 
-Any agent (including a subagent) uses the single-owner gateway before any
-other transport. It owns the persistent Telethon session and durable Playwright
-profile on the VPS, serializes operations, enforces the canonical-chat guard and
-a TTL scenario lock, and speaks one JSON request/response per shell command over
-the existing SSH deploy path:
+The old SSH gateway, its relay, Telethon session, login command and owner-login
+helper are removed from the repository. There is no MTProto transport value,
+CLI flag, environment variable or module path that opens one; stale invocations
+return typed `transport_retired`. This section is a historical note only.
 
-```powershell
-python -m tools.telegram_e2e.gateway_cli status
-python -m tools.telegram_e2e.gateway_cli auth-status
-python -m tools.telegram_e2e.gateway_cli diagnose
-python -m tools.telegram_e2e.gateway_cli send --text "hello"
-python -m tools.telegram_e2e.gateway_cli send --photo shot.png --caption "ui"
-python -m tools.telegram_e2e.gateway_cli wait --query "готово" --seconds 120
-python -m tools.telegram_e2e.gateway_cli cleanup --last 5
-```
-
-The embedded OpenCode tab is **only a top-level fallback**. The gateway never
-accepts a chat target (only `TEST_CHAT_ID`), never executes arbitrary code and
-never logs the API hash, session/profile path or login codes. A subagent must
-still run the browser check it has (`browse`/Playwright) — see "Delegation
-reality" for the precise tab-visibility limitation.
-
-Checkout/moderation flows spanning several commands take an exclusive scenario
-lock; another owner gets a precise `busy` or waits a bounded time:
+Checkout/moderation flows still use the existing scenario lock:
 
 ```powershell
 python -m tools.telegram_e2e.gateway_cli lock acquire --owner reviewer --ttl 180
@@ -94,8 +76,8 @@ python -m tools.telegram_e2e.gateway_cli --scenario-token <token> send --text ".
 python -m tools.telegram_e2e.gateway_cli lock release --token <token>
 ```
 
-Install/runbook, one-time owner auth (TTY only), systemd unit and env template:
-`docs/runbook-telegram-e2e-gateway.md` and `tools/telegram_e2e/deploy/`.
+Canonical owner/agent procedure:
+`docs/runbook-telegram-e2e-browser-runner.md`.
 
 ## Transport order and roles (canonical)
 
@@ -185,23 +167,10 @@ isolated tool venv with Playwright (§ "Canonical runner"). The old SSH gateway
 is retired; its VPS venv is historical only. See
 `docs/runbook-telegram-e2e-browser-runner.md`.
 
-Credentials reuse the project's existing names (never print them):
-
-- `TELEGRAM_API_ID`
-- `TELEGRAM_API_HASH`
-
-Session path:
-
-- `ADMINBOT_TELEGRAM_SESSION` (base path; Telethon appends `.session`)
-- default: `~/.config/opencode/WorkspaceData/telegram-e2e/lightnight`
-
-The runner refuses a session path inside the repository. Session files and
-credentials must stay outside the repo, logs, reports and commits.
-
-Optional MTProto proxy:
-
-- `ADMINBOT_TELEGRAM_PROXY=socks5://user:pass@host:port`
-  (`socks4://` and `http://` are also accepted)
+No Telegram API credentials, MTProto session path or MTProto proxy exist for
+the canonical runner. The only durable secret is the Telegram Web profile
+cookie/storage state under `%LOCALAPPDATA%\AdminbotE2E\profile`; never print,
+copy or commit it.
 
 ## Browser transport
 
@@ -248,8 +217,8 @@ Rules for the profile:
 
 ```powershell
 python -m tools.telegram_e2e --transport browser browser-check
-python -m tools.telegram_e2e diagnose                 # MTProto + browser, read-only
-python -m tools.telegram_e2e diagnose --skip-browser  # optional: MTProto only
+python -m tools.telegram_e2e diagnose                 # browser + profile state
+python -m tools.telegram_e2e diagnose --skip-browser  # browser probe skipped
 ```
 
 `browser-check` reports one of:
@@ -272,12 +241,12 @@ values, tokens, phone numbers, session or profile paths. It also carries a
 fixed `next_action` code. Exit codes: `0` authenticated, `3` login_required,
 `4` server_revoked, `5` unknown, `7` security_notice.
 
-`diagnose` combines a bounded, read-only MTProto probe with the browser probe
-and reports `recommended_transport`, `next_action`, per-transport state and
+`diagnose` combines the browser/profile probe with the fixed `retired` MTProto
+state and reports `recommended_transport`, `next_action`, per-transport state and
 `embedded_tab_top_level_only`. It never authorizes, resets or creates a
-session/profile. Exit codes: `0` use_telethon/use_browser, `6`
-embedded_tab_top_level_only, `4` reauthorize_test_account, `2` missing
-credentials, `5` unknown.
+session/profile. Exit codes: `0` use_browser/start_browser_runner, `6`
+embedded_tab_top_level_only, `4` reauthorize_test_account, `2` missing browser,
+`5` unknown.
 
 Honest limit: the OpenCode embedded browser is a separate process and its tab is
 exposed only to the top-level session through the `browser`/`browse` MCP tools.

@@ -784,20 +784,6 @@ def test_cli_auto_sizes_timeout_for_wait_and_scenario():
     assert cli._effective_timeout(args, op, payload) == 300.0
 
 
-def test_ssh_settings_reads_env_and_never_describes_password(monkeypatch):
-    from tools.telegram_e2e.gateway_client import load_ssh_settings
-
-    monkeypatch.setenv("ADMINBOT_E2E_SSH_HOST", "203.0.113.10")
-    monkeypatch.setenv("ADMINBOT_E2E_SSH_USER", "root")
-    monkeypatch.setenv("ADMINBOT_E2E_SSH_PASSWORD", "not-printed")
-    settings = load_ssh_settings()
-    assert settings.host == "203.0.113.10"
-    assert settings.user == "root"
-    described = settings.describe()
-    assert "not-printed" not in json.dumps(described)
-    assert described["auth"] == "password"
-
-
 def test_local_stage_upload_copies_into_uploads_dir(tmp_path, monkeypatch):
     from tools.telegram_e2e.gateway_client import GatewayClient
 
@@ -809,42 +795,6 @@ def test_local_stage_upload_copies_into_uploads_dir(tmp_path, monkeypatch):
     staged = client.stage_upload(source)
     assert Path(staged).is_file()
     assert Path(staged).parent == uploads.resolve()
-
-
-def test_deploy_file_parsing_uses_latest_vps_and_never_describes_password(
-    tmp_path, monkeypatch
-):
-    from tools.telegram_e2e.gateway_client import load_ssh_settings
-
-    deploy = tmp_path / "deploy_commands.txt"
-    deploy.write_text(
-        "ip: 198.51.100.1\n"
-        "user: old\n"
-        "pass: old-secret\n"
-        "\n"
-        "New VPS IP: 203.0.113.20\n"
-        "SSH port: 2222\n"
-        "SSH user: root\n"
-        "SSH password (current): new-secret\n",
-        encoding="utf-8",
-    )
-    monkeypatch.setenv("ADMINBOT_DEPLOY_COMMANDS", str(deploy))
-    for name in (
-        "ADMINBOT_E2E_SSH_HOST",
-        "ADMINBOT_E2E_SSH_USER",
-        "ADMINBOT_E2E_SSH_PORT",
-        "ADMINBOT_E2E_SSH_PASSWORD",
-        "DEPLOY_SSH_PASSWORD",
-        "ADMINBOT_E2E_SSH_KEY",
-    ):
-        monkeypatch.delenv(name, raising=False)
-
-    settings = load_ssh_settings()
-    assert settings.host == "203.0.113.20"
-    assert settings.port == 2222
-    assert settings.user == "root"
-    assert settings.password == "new-secret"
-    assert "new-secret" not in json.dumps(settings.describe())
 
 
 # ---------------------------------------------------------------------------

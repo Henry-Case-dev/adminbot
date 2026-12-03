@@ -70,6 +70,7 @@ from tools.telegram_e2e.errors import (
     BrowserSessionRevoked,
     BrowserTransportUnavailable,
     BrowserUiError,
+    BrowserUnavailable,
     ForbiddenAction,
     ForbiddenNavigation,
     SafetyError,
@@ -540,6 +541,80 @@ async def test_network_error_is_transport_unavailable_not_logout(tmp_path):
             await runtime.execute("send", {"kind": "text", "text": "hi"})
         with pytest.raises(BrowserTransportUnavailable):
             await runtime.execute("messages", {"limit": 5})
+    finally:
+        await runtime.close()
+        shutil.rmtree(profile, ignore_errors=True)
+
+
+@pytest.mark.asyncio
+async def test_runtime_start_missing_chromium_through_wrapped_error(
+    tmp_path, monkeypatch
+):
+    from tools.telegram_e2e import browser_gateway
+
+    class PlaywrightError(RuntimeError):
+        pass
+
+    PlaywrightError.__module__ = "playwright._impl._errors"
+    cause = PlaywrightError(
+        "Executable doesn't exist at C:\\secret\\chromium; run playwright install"
+    )
+    wrapper = BrowserUnavailable(
+        "the browser could not be opened (Error)"
+    )
+    wrapper.__cause__ = cause
+
+    class FakeSession:
+        async def open(self):
+            raise wrapper
+
+        async def close(self):
+            return None
+
+    monkeypatch.setattr(
+        browser_gateway, "BrowserSession", lambda *a, **k: FakeSession()
+    )
+    profile = _workspace_profile("wrapped-chromium")
+    profile.mkdir(parents=True, exist_ok=True)
+    runtime = BrowserRuntime(_config(profile, tmp_path))
+    try:
+        await runtime.start()
+        assert runtime.last_failure is not None
+        assert runtime.last_failure["reason"] == "chromium_missing"
+    finally:
+        await runtime.close()
+        shutil.rmtree(profile, ignore_errors=True)
+
+
+@pytest.mark.asyncio
+async def test_runtime_start_genuine_profile_corruption_stays_corrupted(
+    tmp_path, monkeypatch
+):
+    from tools.telegram_e2e import browser_gateway
+
+    cause = RuntimeError("profile is locked or corrupt")
+    wrapper = BrowserUnavailable(
+        "the browser could not be opened (RuntimeError)"
+    )
+    wrapper.__cause__ = cause
+
+    class FakeSession:
+        async def open(self):
+            raise wrapper
+
+        async def close(self):
+            return None
+
+    monkeypatch.setattr(
+        browser_gateway, "BrowserSession", lambda *a, **k: FakeSession()
+    )
+    profile = _workspace_profile("wrapped-corrupt")
+    profile.mkdir(parents=True, exist_ok=True)
+    runtime = BrowserRuntime(_config(profile, tmp_path))
+    try:
+        await runtime.start()
+        assert runtime.last_failure is not None
+        assert runtime.last_failure["reason"] == "profile_corrupted"
     finally:
         await runtime.close()
         shutil.rmtree(profile, ignore_errors=True)

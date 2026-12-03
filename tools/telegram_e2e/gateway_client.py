@@ -10,11 +10,9 @@ from __future__ import annotations
 import asyncio
 import os
 import re
-import shlex
 import shutil
 import threading
 import uuid
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -23,7 +21,6 @@ from tools.telegram_e2e.errors import (
     ProtocolError,
     TransportRetired,
 )
-from tools.telegram_e2e.paths import repo_root, repository_roots
 from tools.telegram_e2e.protocol import (
     MAX_LINE_BYTES,
     Response,
@@ -34,182 +31,9 @@ from tools.telegram_e2e.protocol import (
 )
 
 DEFAULT_MODE = "local"
-DEFAULT_REMOTE_PYTHON = "/opt/adminbot-e2e/venv/bin/python"
-DEFAULT_REMOTE_DIR = "/var/www/admin_bot"
-DEFAULT_REMOTE_UPLOADS = "/var/lib/adminbot-e2e/uploads"
-DEFAULT_REMOTE_OWNER = "adminbot-e2e"
 DEFAULT_SOCKET = "/run/adminbot-e2e/gateway.sock"
 DEFAULT_TCP = ("127.0.0.1", 8799)
 MAX_UPLOAD_BYTES = 50 * 1024 * 1024
-
-_SAFE_REMOTE_PATH = re.compile(r"^[A-Za-z0-9_./-]+$")
-_SAFE_OWNER = re.compile(r"^[a-z_][a-z0-9_-]*$")
-_IPV4 = re.compile(r"^[0-9]{1,3}(?:\.[0-9]{1,3}){3}$")
-
-
-@dataclass(frozen=True)
-class SshSettings:
-    host: str
-    port: int
-    user: str
-    password: str | None
-    key_filename: str | None
-    known_hosts: str | None
-    remote_python: str
-    remote_dir: str
-    remote_uploads: str
-    remote_owner: str
-
-    def describe(self) -> dict[str, Any]:
-        # Never include the password or key material.
-        return {
-            "host": self.host,
-            "port": self.port,
-            "user": self.user,
-            "auth": "key" if self.key_filename else "password",
-            "remote_python": self.remote_python,
-            "remote_dir": self.remote_dir,
-            "remote_uploads": self.remote_uploads,
-            "remote_owner": self.remote_owner,
-        }
-
-
-def find_deploy_commands() -> Path | None:
-    explicit = os.getenv("ADMINBOT_DEPLOY_COMMANDS")
-    if explicit and Path(explicit).expanduser().is_file():
-        return Path(explicit).expanduser().resolve()
-    candidates: list[Path] = [Path.cwd() / "deploy_commands.txt"]
-    for root in (repo_root(), *repository_roots()):
-        candidates.append(root / "deploy_commands.txt")
-    seen: set[str] = set()
-    for candidate in candidates:
-        key = str(candidate)
-        if key in seen:
-            continue
-        seen.add(key)
-        try:
-            if candidate.is_file():
-                return candidate.resolve()
-        except OSError:
-            continue
-    return None
-
-
-def _last_match(pattern: str, text: str) -> str | None:
-    matches = re.findall(pattern, text, flags=re.IGNORECASE | re.MULTILINE)
-    if not matches:
-        return None
-    value = matches[-1]
-    if isinstance(value, tuple):
-        value = next((item for item in value if item), "")
-    return str(value).strip() or None
-
-
-def _read_deploy_fields() -> dict[str, str]:
-    path = find_deploy_commands()
-    if path is None:
-        return {}
-    try:
-        text = path.read_text(encoding="utf-8-sig", errors="replace")
-    except OSError:
-        return {}
-    fields: dict[str, str] = {}
-    host = _last_match(
-        r"^\s*(?:New\s+VPS\s+IP|IP|SSH\s+host|Host)\s*[:=]\s*([0-9A-Fa-f:.]+)\s*$",
-        text,
-    )
-    port = _last_match(
-        r"^\s*(?:SSH\s+port|Port)\s*[:=]\s*([0-9]{1,5})\s*$", text
-    )
-    user = _last_match(
-        r"^\s*SSH\s+user\s*[:=]\s*([A-Za-z0-9_.-]+)", text
-    )
-    password = _last_match(
-        r"^\s*(?:SSH\s+password[^:\n]*|pass)\s*[:=]\s*(\S+)\s*$", text
-    )
-    if host:
-        fields["host"] = host
-    if port:
-        fields["port"] = port
-    if user:
-        fields["user"] = user
-    if password:
-        fields["password"] = password
-    return fields
-
-
-def load_ssh_settings() -> SshSettings:
-    """Resolve SSH settings from env, then the untracked deploy file.
-
-    Environment variables take precedence:
-    ``ADMINBOT_E2E_SSH_HOST``, ``_PORT``, ``_USER``, ``_PASSWORD``, ``_KEY``,
-    ``_KNOWN_HOSTS``.  ``DEPLOY_SSH_PASSWORD`` is accepted as a fallback.
-    Values are never logged or returned in ``describe()``.
-    """
-    fields = _read_deploy_fields()
-
-    host = (
-        os.getenv("ADMINBOT_E2E_SSH_HOST")
-        or fields.get("host")
-        or ""
-    ).strip()
-    if not host:
-        raise GatewayUnavailable(
-            "the gateway SSH host is not configured; set "
-            "ADMINBOT_E2E_SSH_HOST or place deploy_commands.txt"
-        )
-    raw_port = os.getenv("ADMINBOT_E2E_SSH_PORT") or fields.get("port") or "22"
-    try:
-        port = int(raw_port)
-    except ValueError as exc:
-        raise GatewayUnavailable("the gateway SSH port is not an integer") from exc
-    if not 1 <= port <= 65535:
-        raise GatewayUnavailable("the gateway SSH port is out of range")
-
-    user = (
-        os.getenv("ADMINBOT_E2E_SSH_USER") or fields.get("user") or "root"
-    ).strip()
-    password = (
-        os.getenv("ADMINBOT_E2E_SSH_PASSWORD")
-        or os.getenv("DEPLOY_SSH_PASSWORD")
-        or fields.get("password")
-        or None
-    )
-    key = os.getenv("ADMINBOT_E2E_SSH_KEY") or None
-    known_hosts = os.getenv("ADMINBOT_E2E_SSH_KNOWN_HOSTS") or None
-
-    remote_python = os.getenv(
-        "ADMINBOT_E2E_REMOTE_PYTHON", DEFAULT_REMOTE_PYTHON
-    )
-    remote_dir = os.getenv("ADMINBOT_E2E_REMOTE_DIR", DEFAULT_REMOTE_DIR)
-    remote_uploads = os.getenv(
-        "ADMINBOT_E2E_REMOTE_UPLOADS", DEFAULT_REMOTE_UPLOADS
-    )
-    remote_owner = os.getenv("ADMINBOT_E2E_REMOTE_OWNER", DEFAULT_REMOTE_OWNER)
-    for name, value in (
-        ("remote python", remote_python),
-        ("remote dir", remote_dir),
-        ("remote uploads", remote_uploads),
-    ):
-        if not _SAFE_REMOTE_PATH.match(value):
-            raise GatewayUnavailable(
-                f"the configured {name} path contains unsafe characters"
-            )
-    if not _SAFE_OWNER.match(remote_owner):
-        raise GatewayUnavailable("the gateway remote owner name is unsafe")
-
-    return SshSettings(
-        host=host,
-        port=port,
-        user=user,
-        password=str(password) if password else None,
-        key_filename=str(key) if key else None,
-        known_hosts=str(known_hosts) if known_hosts else None,
-        remote_python=str(remote_python),
-        remote_dir=str(remote_dir),
-        remote_uploads=str(remote_uploads),
-        remote_owner=str(remote_owner),
-    )
 
 
 def _resolve_local_endpoint() -> tuple[Path | None, str | None, int | None]:
@@ -235,7 +59,6 @@ class GatewayClient:
         *,
         mode: str | None = None,
         timeout: float = 60.0,
-        ssh: SshSettings | None = None,
         owner: str | None = None,
         local_uploads: str | os.PathLike[str] | None = None,
         local_socket: str | os.PathLike[str] | None = None,
@@ -254,8 +77,6 @@ class GatewayClient:
         self.mode = resolved_mode
         self.timeout = max(1.0, float(timeout))
         self.owner = owner or os.getenv("ADMINBOT_E2E_OWNER") or "agent"
-        self._ssh = ssh
-        self._ssh_client: Any = None
         self._lock = threading.RLock()
         self._local_uploads = (
             Path(local_uploads).expanduser()
@@ -441,12 +262,6 @@ def decode_local_response(raw: bytes) -> Response:
 
 __all__ = [
     "DEFAULT_MODE",
-    "DEFAULT_REMOTE_DIR",
-    "DEFAULT_REMOTE_PYTHON",
-    "DEFAULT_REMOTE_UPLOADS",
     "GatewayClient",
-    "SshSettings",
-    "find_deploy_commands",
-    "load_ssh_settings",
     "transport_error_response",
 ]

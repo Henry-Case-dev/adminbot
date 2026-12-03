@@ -414,21 +414,35 @@ def classify_auth_failure(
     )
 
 
+def _exception_chain(exc: BaseException) -> list[BaseException]:
+    """Return the exception plus explicit/implicit causes (bounded, acyclic)."""
+    chain: list[BaseException] = []
+    seen: set[int] = set()
+    current: BaseException | None = exc
+    while current is not None and id(current) not in seen and len(chain) < 8:
+        chain.append(current)
+        seen.add(id(current))
+        current = current.__cause__ or current.__context__
+    return chain
+
+
 def is_transport_exception(exc: BaseException) -> bool:
     """True for network/browser failures that are *not* a logout.
 
-    The exception type (never its text, which can contain a profile path) is
-    inspected.  Playwright raises its own ``Error``/``TimeoutError`` classes;
-    they are transport failures when opening or navigating, and the caller
-    must report ``transport_unavailable`` rather than ``not_signed_in``.
+    The exception type and its cause chain (never its text) are inspected.
+    Playwright raises its own ``Error``/``TimeoutError`` classes; a wrapper
+    such as ``BrowserUnavailable`` must not hide the real cause.
     """
-    if isinstance(
-        exc,
-        (asyncio.TimeoutError, TimeoutError, ConnectionError, OSError),
-    ):
-        return True
-    module = type(exc).__module__ or ""
-    return module.startswith("playwright")
+    for item in _exception_chain(exc):
+        if isinstance(
+            item,
+            (asyncio.TimeoutError, TimeoutError, ConnectionError, OSError),
+        ):
+            return True
+        module = type(item).__module__ or ""
+        if module.startswith("playwright"):
+            return True
+    return False
 
 
 def classify_transport_exception(
@@ -439,15 +453,17 @@ def classify_transport_exception(
 ) -> BrowserFailure:
     """Map a transport exception to a precise, cause-honest reason code.
 
-    Only the exception type is inspected; message text is never copied because
-    it can contain a profile path or a URL token.  This is intentionally
-    conservative: an unknown launch failure is ``profile_corrupted`` rather
-    than "human required", and a timeout while loading is ``web_loading``, not
-    a logout.
+    The wrapper and its ``__cause__``/``__context__`` chain are inspected; only
+    exception types and a bounded executable-missing signature are used.  A
+    launch failure caused by a missing Chromium executable is
+    ``chromium_missing`` even when ``BrowserSession`` wrapped it in a generic
+    ``BrowserUnavailable``.  A genuine corrupt/locked profile remains
+    ``profile_corrupted``.
     """
-    name = type(exc).__name__
-    text = str(exc).lower()
-    missing_executable = (
+    chain = _exception_chain(exc)
+    names = [type(item).__name__ for item in chain]
+    texts = [str(item).lower() for item in chain]
+    missing_executable = any(
         "executable" in text
         and (
             "doesn't exist" in text
@@ -455,18 +471,22 @@ def classify_transport_exception(
             or "not found" in text
             or "install" in text
         )
+        for text in texts
     )
     if (
         not playwright_available
-        or isinstance(exc, ImportError)
+        or any(isinstance(item, ImportError) for item in chain)
         or missing_executable
     ):
         reason = CHROMIUM_MISSING
-    elif "TargetClosed" in name or "BrowserClosed" in name:
+    elif any("TargetClosed" in name or "BrowserClosed" in name for name in names):
         reason = PAGE_CLOSED
-    elif isinstance(exc, (asyncio.TimeoutError, TimeoutError)) or "Timeout" in name:
+    elif any(
+        isinstance(item, (asyncio.TimeoutError, TimeoutError))
+        for item in chain
+    ) or any("Timeout" in name for name in names):
         reason = WEB_LOADING if phase == "navigate" else TRANSIENT_NETWORK
-    elif isinstance(exc, OSError):
+    elif any(isinstance(item, OSError) for item in chain):
         reason = TRANSIENT_NETWORK
     elif phase == "launch":
         reason = PROFILE_CORRUPTED
@@ -474,7 +494,7 @@ def classify_transport_exception(
         reason = TRANSPORT_UNAVAILABLE
     return BrowserFailure(
         reason=reason,
-        detail=name,
+        detail=names[0] if names else type(exc).__name__,
         state=TRANSPORT_UNAVAILABLE,
         profile_persistence="unknown",
         next_action=(

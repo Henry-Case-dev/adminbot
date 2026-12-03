@@ -1,24 +1,10 @@
-"""Single-owner Telegram E2E gateway.
+"""RETIRED single-owner Telegram E2E gateway (historical).
 
-One process owns the durable Telethon session (MTProto, primary) and the
-durable Playwright profile (UI screenshots/navigation, secondary).  Callers
-talk to it over a Unix socket (or loopback TCP) with the structured protocol in
-:mod:`tools.telegram_e2e.protocol`; the local ``gateway_cli`` reaches that
-socket through the existing SSH deploy path.
-
-Guarantees:
-
-* one gateway process (advisory file lock), one operation at a time;
-* an optional scenario lock with a TTL for checkout/moderation flows, released
-  automatically on restart because it is in-memory;
-* the canonical test chat is the only target; any other chat id, raw peer id or
-  username is rejected before Telethon is called;
-* no code execution: the op whitelist and per-op argument validation are the
-  whole interface;
-* transient transport failures reconnect with a bounded policy; a non-idempotent
-  action is never blindly repeated (see :mod:`tools.telegram_e2e.reconnect`);
-* normal shutdown disconnects, never logs out, never resets the profile and
-  never creates a new session per request.
+Telethon/MTProto is retired.  ``serve`` exits with a typed retirement error,
+``relay`` and the owner login flow have been removed, and the canonical
+executor is :mod:`tools.telegram_e2e.browser_gateway`.  The remaining
+TelegramRunner dispatch code is historical unit-test surface only and cannot
+open a session: the default opener raises ``TransportRetired``.
 """
 from __future__ import annotations
 

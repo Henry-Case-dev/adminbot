@@ -43,11 +43,9 @@ from tools.telegram_e2e.diagnostics import (
     BROWSER_UNAVAILABLE,
     DISMISS_SECURITY_NOTICE,
     EMBEDDED_TAB_TOP_LEVEL_ONLY,
-    FIX_CREDENTIALS,
     REAUTHORIZE_ACCOUNT,
     TELE_CREDENTIALS_MISSING,
     TELE_NOT_AUTHORIZED,
-    TELE_READY,
     TELE_RETIRED,
     TELE_REVOKED,
     TELE_SESSION_MISSING,
@@ -1369,7 +1367,7 @@ def test_cli_browser_check_security_notice_returns_exit_7(monkeypatch, capsys):
 
 def test_plan_diagnosis_never_uses_telethon_when_ready():
     diagnosis = plan_diagnosis(
-        telethon_state=TELE_READY,
+        telethon_state="authorized",
         browser_state=LOGIN_REQUIRED,
         browser_reason="fresh_context_login_required",
     )
@@ -1420,13 +1418,13 @@ def test_plan_diagnosis_security_notice_is_not_logout():
     assert "not a logout" in diagnosis.message
 
 
-def test_plan_diagnosis_reports_missing_credentials():
+def test_plan_diagnosis_missing_credentials_is_not_a_browser_branch():
     diagnosis = plan_diagnosis(
         telethon_state=TELE_CREDENTIALS_MISSING,
         browser_state=BROWSER_UNAVAILABLE,
     )
-    assert diagnosis.embedded_tab_top_level_only is True
-    assert "credentials" in diagnosis.message.lower()
+    assert diagnosis.recommended_transport != "configure_telethon_credentials"
+    assert "telethon" not in diagnosis.message.lower()
 
 
 def test_cli_diagnose_reports_embedded_guidance(monkeypatch, capsys):
@@ -1553,15 +1551,14 @@ def test_chat_visible_with_logout_notice_is_not_authenticated():
     assert report.state == UNKNOWN
 
 
-def test_plan_diagnosis_telethon_revoked_reauthorizes_account():
+def test_plan_diagnosis_telethon_revoked_never_recommends_mtproto():
     diagnosis = plan_diagnosis(
         telethon_state=TELE_REVOKED,
         browser_state=LOGIN_REQUIRED,
         browser_reason="persisted_profile_login_required",
     )
-    assert diagnosis.recommended_transport == REAUTHORIZE_ACCOUNT
-    assert "re-authorize" in diagnosis.message.lower()
-    assert diagnosis.embedded_tab_top_level_only is False
+    assert diagnosis.recommended_transport != "reauthorize_test_account"
+    assert "telethon" not in diagnosis.message.lower()
 
 
 def test_plan_diagnosis_missing_credentials_uses_fix_credentials_branch():
@@ -1569,9 +1566,8 @@ def test_plan_diagnosis_missing_credentials_uses_fix_credentials_branch():
         telethon_state=TELE_CREDENTIALS_MISSING,
         browser_state=BROWSER_UNAVAILABLE,
     )
-    assert diagnosis.recommended_transport == FIX_CREDENTIALS
-    assert diagnosis.next_action == FIX_CREDENTIALS
-    assert diagnosis.embedded_tab_top_level_only is True
+    assert diagnosis.recommended_transport != "configure_telethon_credentials"
+    assert "telethon" not in diagnosis.message.lower()
 
 
 def test_diagnose_fresh_profile_is_reported_without_creating_it(monkeypatch):

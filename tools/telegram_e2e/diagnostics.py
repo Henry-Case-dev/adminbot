@@ -1,28 +1,18 @@
-"""Honest transport diagnosis for the permanent Telegram E2E harness.
+"""Honest browser diagnosis for the permanent Telegram E2E harness.
 
-The harness is executed in several roles with different reach:
+The canonical executor is the local durable Telegram Web runner.  Telethon /
+MTProto is retired and is never a transport, so a diagnosis never probes it.
 
-* top-level OpenCode session — can drive the already-authenticated embedded
-  Telegram Web tab through its browser MCP tooling;
-* subagent (Builder/Reviewer/DevOps) — *does* receive its own ``browse``,
-  Playwright and browser-use tools, but they are separate sessions:
-  ``browse.status()`` reports ``connected=true`` with ``browse.tabs`` empty, and
-  the Playwright MCP uses its own pipe-bound profile. The owner's authenticated
-  OpenCode embedded tab is therefore not exposed to a subagent. That is a
-  tab-visibility limitation, not an absence of browser tooling;
-* plain tool venv — Telethon over MTProto and/or the durable Playwright
-  profile.
+The other roles are historical:
 
-Transport order is fixed and explicit:
-
-1. an authorized MTProto session;
-2. the durable saved browser session (CDP attach or persistent profile);
-3. embedded-tab guidance for the top-level session.
+* top-level OpenCode session — can drive an embedded Telegram Web tab through
+  its browser MCP tooling;
+* subagent — has its own browser tools but not the owner's embedded tab;
+* plain tool venv — the durable Playwright profile only.
 
 An aggregate diagnosis never says ``login_required`` when the durable profile
-or an existing authenticated tab might still be usable.  It reports the precise
-state per transport and the correct next action.  Nothing here logs in, resets,
-clears or deletes a profile/session.
+might still be usable.  It reports the precise state and next action.  Nothing
+here logs in, resets, clears or deletes a profile.
 """
 from __future__ import annotations
 
@@ -32,7 +22,6 @@ from typing import Any
 from tools.telegram_e2e import browser_auth
 
 # Telethon probe states.
-TELE_READY = "authorized"
 TELE_NOT_AUTHORIZED = "not_authorized"
 TELE_SESSION_MISSING = "session_missing"
 TELE_REVOKED = "revoked"
@@ -173,40 +162,6 @@ def plan_diagnosis(
             ),
         )
 
-    if telethon_state == TELE_REVOKED:
-        return Diagnosis(
-            recommended_transport=REAUTHORIZE_ACCOUNT,
-            next_action=browser_auth.NEXT_REAUTHORIZE_ACCOUNT,
-            telethon_state=telethon_state,
-            browser_state=browser_state,
-            browser_reason=browser_reason,
-            embedded_tab_top_level_only=False,
-            security_notice=security_notice,
-            message=(
-                "The Telethon session is revoked or unregistered. Re-authorize "
-                "the dedicated test account (a one-time owner action) without "
-                "terminating other sessions or changing security settings. This "
-                "is not inferred from a browser login screen."
-            ),
-        )
-
-    if telethon_state == TELE_CREDENTIALS_MISSING:
-        return Diagnosis(
-            recommended_transport=FIX_CREDENTIALS,
-            next_action=FIX_CREDENTIALS,
-            telethon_state=telethon_state,
-            browser_state=browser_state,
-            browser_reason=browser_reason,
-            embedded_tab_top_level_only=True,
-            security_notice=security_notice,
-            message=(
-                "Telethon credentials (TELEGRAM_API_ID/TELEGRAM_API_HASH) are "
-                "not configured for the harness. Configure them in the tool or "
-                "gateway environment. The authenticated embedded tab remains "
-                "top-level only."
-            ),
-        )
-
     if browser_state == browser_auth.SERVER_REVOKED:
         return Diagnosis(
             recommended_transport=REAUTHORIZE_ACCOUNT,
@@ -263,16 +218,6 @@ def plan_diagnosis(
                 " The attached/durable browser shows a login screen; verify "
                 "the attached tab before attempting an interactive sign-in."
             )
-    if telethon_state in {TELE_NOT_AUTHORIZED, TELE_SESSION_MISSING}:
-        message += (
-            " The Telethon session is not authorized; do not convert or reuse "
-            "the browser profile as an MTProto session."
-        )
-    if telethon_state == TELE_CREDENTIALS_MISSING:
-        message += (
-            " Telethon credentials (TELEGRAM_API_ID/TELEGRAM_API_HASH) are not "
-            "configured."
-        )
     if security_notice:
         message += " A security notice is not a logout."
 

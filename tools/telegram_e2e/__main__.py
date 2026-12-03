@@ -116,7 +116,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     diagnose = sub.add_parser(
         "diagnose",
-        help="probe MTProto and browser read-only and recommend the next transport",
+        help="probe browser/profile read-only and recommend the next action",
     )
     diagnose.add_argument(
         "--skip-browser", action="store_true",
@@ -218,9 +218,6 @@ def _transport_plan(args: argparse.Namespace) -> dict[str, Any]:
     """Describe the transport without opening anything (safe for --dry-run)."""
     requested = normalize_transport(getattr(args, "transport", None))
     plan: dict[str, Any] = {"requested": requested}
-    if requested == "telethon":
-        plan["retired"] = "Telethon transport is retired"
-        return plan
     target = resolve_browser_target(
         cdp=getattr(args, "cdp", None),
         profile=getattr(args, "browser_profile", None),
@@ -271,8 +268,8 @@ def _dry_run(args: argparse.Namespace, chat_id: int) -> int:
         )
     elif args.command == "diagnose":
         result["note"] = (
-            "would probe MTProto and the browser read-only and recommend the "
-            "next transport without resetting any profile or session"
+            "would probe the browser/profile read-only and recommend the next "
+            "action without resetting any profile or session"
         )
     print(json.dumps(result, ensure_ascii=False, indent=2, default=str))
     return 0
