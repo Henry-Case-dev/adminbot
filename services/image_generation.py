@@ -148,8 +148,10 @@ IMAGE_KEYWORD_RE = re.compile(
 _IMAGE_CMD_HEAD_RE = re.compile(
     r"^\s*(?:бот|bot)\b[\s,:\-—]*(?:нарисуй|сгенерируй|создай)"
     # «нарисуй мем про Х»: объект-слово снимается только если за ним есть текст,
-    # иначе оно и есть промпт («Бот, нарисуй мем»).
-    r"(?:[\s,]+(?:изображение|картинку|мем|арт)(?=[\s,]))?",
+    # иначе оно и есть промпт («Бот, нарисуй мем» / «Бот, нарисуй мем.»).
+    # Двоеточие/тире — разделитель живой формы «Нарисуй изображение: …».
+    r"(?:[\s,]+(?:изображение|картинку|мем|арт)"
+    r"(?=[\s,:\-—]))?",
     re.IGNORECASE,
 )
 #: Пунктуация/пробелы обёртки между командой и промптом.
@@ -262,6 +264,32 @@ def extract_prompt(query: str) -> str:
     if match is None:
         return text
     return text[match.end():].lstrip(_IMAGE_CMD_SEP_CHARS).strip()
+
+
+def image_address_text(query: str, bot_username: str | None) -> str:
+    """Привести собственное @mention бота к каноническому обращению «бот».
+
+    Telegram-обращение ``@<bot_username> Нарисуй …`` — такая же адресация,
+    как «Бот, нарисуй …», но ``is_image_keyword`` видит обращение только в
+    начале строки. Здесь разбирается ТОЛЬКО формальный синтаксис адресации:
+    собственный @username бота в начале сообщения. Является ли остаток
+    командой рисования, решает существующий парсер ``is_image_keyword`` —
+    второй лексический контур не создаётся. Чужой @mention и обычный текст
+    возвращаются без изменений.
+    """
+    text = str(query or "")
+    username = str(bot_username or "").strip().lstrip("@")
+    if not username:
+        return text
+    match = re.match(
+        rf"^\s*@{re.escape(username)}(?![0-9A-Za-z_])", text, re.IGNORECASE)
+    if match is None:
+        return text
+    rest = text[match.end():].lstrip(" \t\r\n\u00a0,.:;!?—-")
+    if not rest:
+        return text
+    candidate = f"бот, {rest}"
+    return candidate if is_image_keyword(candidate) else text
 
 
 async def resolve_module_enabled(chat_id: int | None = None) -> bool:
@@ -2146,8 +2174,10 @@ async def _reserve_user_entitlement(db, chat_id: int | None, user_id: int, *,
     расходовать общий per-chat счётчик).
     """
     mode, mode_reason = await image_reserve_mode(chat_id)
-    if mode == "legacy":
-        return "legacy", "", mode_reason, ""
+    # Бюджетные флаги управляют БЕСПЛАТНОЙ суточной квотой, но не купленным
+    # пакетом: при legacy-режиме пробуем только paid-лот, поэтому покупка
+    # расходуется независимо от `flags.budgets_enabled`.
+    legacy = mode == "legacy"
     try:
         from services import image_credits
         from services import worker_budget
@@ -2159,12 +2189,17 @@ async def _reserve_user_entitlement(db, chat_id: int | None, user_id: int, *,
         entitlement = await image_credits.reserve_credit(
             db, chat_id=int(chat_id or 0), user_id=int(user_id),
             idem_key=idem_key, day=day,
-            free_limit=image_credits.free_daily_limit())
+            free_limit=0 if legacy else image_credits.free_daily_limit(),
+            paid_only=legacy)
     except Exception:
         logger.warning("[image] entitlement reserve failed — legacy | "
                        "chat=%s", chat_id)
         return "legacy", "", "entitlement_unavailable", ""
     action = str(entitlement.get("action") or "")
+    if action == "none":
+        # Legacy: бесплатного учёта нет, а купленного лота не осталось —
+        # это обычный legacy-ход (флаги бюджетов действительно выключены).
+        return "legacy", "", str(mode_reason or "no_paid_credit"), ""
     if action == "deny":
         return ("deny", idem_key,
                 str(entitlement.get("reason") or "budget"), "")
@@ -2177,6 +2212,9 @@ async def _reserve_user_entitlement(db, chat_id: int | None, user_id: int, *,
     entitlement_id = str(entitlement.get("reservation_id") or "")
     if not entitlement_id:
         return "deny", idem_key, "budget", ""
+    if legacy:
+        # Право уже durable; shared/per-chat контур при OFF не ведётся.
+        return "reserve", idem_key, "ok", entitlement_id
     try:
         from services import image_credits
         from services import worker_budget
@@ -2706,9 +2744,18 @@ async def produce_artifact(bot, chat_id: int, prompt: str, *,
                 chat_id=chat_id, idem_key=idem_key, source=source,
                 correlation_id=correlation_id, started_at=started)
     if action == "reserve":
-        result = await generate(prompt, chat_id=chat_id,
-                                correlation_id=correlation_id,
-                                consume_budget=False)
+        try:
+            result = await generate(prompt, chat_id=chat_id,
+                                    correlation_id=correlation_id,
+                                    consume_budget=False)
+        except asyncio.CancelledError:
+            # Отмена генерации — резерв (в т.ч. купленный лот) возвращается,
+            # иначе отменённый заказ «съедал» бы единицу до reconciliation.
+            await _commit_or_release(
+                idem_key, chat_id, generation_failed=True,
+                error_code="cancelled", entitlement_id=entitlement_id,
+                entitlement_db=entitlement_db)
+            raise
     else:
         # Kill-switch/master OFF/fail-open → legacy-путь байт-в-байт.
         result = await generate(prompt, chat_id=chat_id,
@@ -2793,6 +2840,14 @@ async def deliver_artifact(bot, production: ArtifactProduction, *,
             message_id = await telegram_send.send_photo_with_id(
                 bot, chat_id, photo)
     except asyncio.CancelledError:
+        # Доставка отменена: подтверждённой отправки нет — персональный
+        # резерв (в т.ч. купленный лот) возвращается, затем отмена
+        # пробрасывается вызывающему.
+        await _commit_or_release(production.idem_key, chat_id,
+                                 generation_failed=False,
+                                 delivery_failed=True,
+                                 entitlement_id=production.entitlement_id,
+                                 entitlement_db=_entitlement_db(db))
         raise
     except Exception as exc:
         # §28: результат произведён (расход состоялся), доставка не удалась —
