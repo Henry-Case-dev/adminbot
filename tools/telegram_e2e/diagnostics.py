@@ -48,7 +48,6 @@ BROWSER_NOT_CHECKED = "not_checked"
 BROWSER_UNAVAILABLE = "unavailable"
 
 # Recommended transports / next actions.
-USE_TELETHON = "use_telethon"
 USE_BROWSER = "use_browser"
 START_BROWSER_RUNNER = "start_browser_runner"
 EMBEDDED_TAB_TOP_LEVEL_ONLY = "embedded_tab_top_level_only"
@@ -156,21 +155,6 @@ def plan_diagnosis(
                 "Start the local Telegram Web runner and sign in manually once "
                 "in its visible window. Telethon login is retired and is never "
                 "a fallback."
-            ),
-        )
-
-    if telethon_state == TELE_READY:
-        return Diagnosis(
-            recommended_transport=USE_TELETHON,
-            next_action=browser_auth.NEXT_READY,
-            telethon_state=telethon_state,
-            browser_state=browser_state,
-            browser_reason=browser_reason,
-            embedded_tab_top_level_only=False,
-            security_notice=security_notice,
-            message=(
-                "The MTProto session is authorized; use the telethon "
-                "transport. The browser path is not needed."
             ),
         )
 

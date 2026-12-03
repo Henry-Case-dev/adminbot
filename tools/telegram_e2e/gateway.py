@@ -25,11 +25,9 @@ from __future__ import annotations
 import argparse
 import asyncio
 import importlib.util
-import json
 import logging
 import os
 import secrets
-import signal
 import sys
 import time
 from dataclasses import dataclass
@@ -52,7 +50,6 @@ from tools.telegram_e2e.browser import (
 )
 from tools.telegram_e2e.client import (
     UserInfo,
-    connect_client,
     resolve_session_path,
     safe_disconnect,
 )
@@ -541,9 +538,10 @@ def map_error(exc: BaseException, op: str | None = None) -> tuple[
 # ---------------------------------------------------------------------------
 
 
-async def _default_open_telethon() -> TelegramRunner:
-    client = await connect_client()
-    return TelegramRunner(client, TEST_CHAT_ID)
+async def _retired_mtproto_opener() -> TelegramRunner:
+    raise TransportRetired(
+        "Telethon/MTProto is retired; no gateway MTProto opener exists"
+    )
 
 
 def _record_dict(value: Any) -> Any:
@@ -581,7 +579,7 @@ class GatewayService:
     ):
         self.config = config
         self.chat_id = assert_test_chat(TEST_CHAT_ID)
-        self._opener = telethon_opener or _default_open_telethon
+        self._opener = telethon_opener or _retired_mtproto_opener
         self._browser_opener = browser_opener or self._default_browser_opener
         self._checks = checks or _DefaultChecks()
         self.clock = clock
@@ -1373,17 +1371,6 @@ async def _handle_client(
             pass
 
 
-def _install_signal_handlers(stop: asyncio.Event) -> None:
-    loop = asyncio.get_running_loop()
-    for name in ("SIGTERM", "SIGINT"):
-        sig = getattr(signal, name, None)
-        if sig is None:
-            continue
-        try:
-            loop.add_signal_handler(sig, stop.set)
-        except (NotImplementedError, RuntimeError):
-            pass
-
 
 async def serve(config: GatewayConfig) -> int:
     logging.basicConfig(
@@ -1396,74 +1383,6 @@ async def serve(config: GatewayConfig) -> int:
         "`python -m tools.telegram_e2e.browser_gateway serve`"
     )
     return 2
-
-
-async def _connect_gateway(config: GatewayConfig) -> tuple[
-    asyncio.StreamReader, asyncio.StreamWriter
-]:
-    if config.socket_path is not None:
-        return await asyncio.open_unix_connection(
-            path=str(config.socket_path), limit=MAX_LINE_BYTES
-        )
-    return await asyncio.open_connection(
-        config.tcp_host, config.tcp_port, limit=MAX_LINE_BYTES
-    )
-
-
-async def relay(config: GatewayConfig) -> int:
-    """Forward one JSON line from stdin to the running gateway and back."""
-    raw = sys.stdin.buffer.readline(MAX_LINE_BYTES + 1)
-    if not raw or len(raw) > MAX_LINE_BYTES:
-        sys.stdout.buffer.write(
-            error_response(
-                None, None, BAD_REQUEST, "relay received no valid request line"
-            ).encode()
-        )
-        sys.stdout.buffer.flush()
-        return 2
-    try:
-        reader, writer = await _connect_gateway(config)
-    except (OSError, ConnectionError, asyncio.TimeoutError):
-        sys.stdout.buffer.write(
-            error_response(
-                None,
-                None,
-                NETWORK_UNAVAILABLE,
-                "the gateway is not reachable over its local socket",
-                retryable=True,
-            ).encode()
-        )
-        sys.stdout.buffer.flush()
-        return 5
-    try:
-        writer.write(raw if raw.endswith(b"\n") else raw + b"\n")
-        await writer.drain()
-        response = await asyncio.wait_for(
-            reader.readline(), config.handshake_timeout
-        )
-    except (OSError, ConnectionError, asyncio.TimeoutError):
-        response = error_response(
-            None,
-            None,
-            NETWORK_UNAVAILABLE,
-            "the gateway did not answer in time",
-            retryable=True,
-        ).encode()
-    finally:
-        try:
-            writer.close()
-            await writer.wait_closed()
-        except Exception:
-            pass
-    if not response:
-        response = error_response(
-            None, None, NETWORK_UNAVAILABLE, "empty gateway response"
-        ).encode()
-    sys.stdout.buffer.write(response)
-    if not response.endswith(b"\n"):
-        sys.stdout.buffer.write(b"\n")
-    sys.stdout.buffer.flush()
-    return 0
 
 
 # ---------------------------------------------------------------------------
@@ -1486,16 +1405,13 @@ def main(argv: list[str] | None = None) -> int:
         ),
     )
     sub = parser.add_subparsers(dest="command", required=True)
-    sub.add_parser("serve", help="run the long-lived gateway")
-    sub.add_parser("relay", help="forward one JSON request over stdin/stdout")
+    sub.add_parser("serve", help="retired Telethon gateway (exits 2)")
     args = parser.parse_args(argv)
 
     try:
         config = resolve_config()
         if args.command == "serve":
             return asyncio.run(serve(config))
-        if args.command == "relay":
-            return asyncio.run(relay(config))
     except (ProtocolError, GatewayBusy, SafetyError, ValueError) as exc:
         print(f"error: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 2

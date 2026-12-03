@@ -502,13 +502,15 @@ class TelegramWebPage:
                 f"message {message_id} is not visible for an inline button"
             ) from exc
         wanted = text.strip()
-        matched: Any = None
         for selector in INLINE_BUTTON_SELECTORS:
             candidate = node.locator(selector)
             try:
                 count = await candidate.count()
             except Exception:
                 continue
+            if count == 0:
+                continue
+            matches: list[Any] = []
             for index in range(min(count, 20)):
                 button = candidate.nth(index)
                 try:
@@ -518,16 +520,18 @@ class TelegramWebPage:
                 except Exception:
                     continue
                 if label == wanted:
-                    if matched is not None:
-                        raise BrowserUiError(
-                            f"more than one inline button matches {wanted!r}"
-                        )
-                    matched = button
-        if matched is None:
-            raise BrowserUiError(
-                f"no inline button with the exact label {wanted!r}"
-            )
-        await matched.click()
+                    matches.append(button)
+            if not matches:
+                continue
+            if len(matches) > 1:
+                raise BrowserUiError(
+                    f"more than one inline button matches {wanted!r}"
+                )
+            await matches[0].click()
+            return
+        raise BrowserUiError(
+            f"no inline button with the exact label {wanted!r}"
+        )
 
     async def vote_poll(
         self, message_id: int, indexes: Sequence[int]

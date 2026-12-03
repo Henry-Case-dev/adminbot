@@ -30,6 +30,7 @@ from typing import Any
 from tools.telegram_e2e.errors import (
     GatewayUnavailable,
     ProtocolError,
+    TransportRetired,
 )
 from tools.telegram_e2e.gateway_client import (
     GatewayClient,
@@ -466,7 +467,7 @@ def main(argv: list[str] | None = None) -> int:
             client.close()
         _print_response(response)
         return _exit_code(response)
-    except (ProtocolError, GatewayUnavailable) as exc:
+    except (ProtocolError, GatewayUnavailable, TransportRetired) as exc:
         response = transport_error_response(exc)
         _print_response(response)
         return _exit_code(response)

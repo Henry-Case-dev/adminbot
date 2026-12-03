@@ -1,14 +1,9 @@
-"""Local client for the Telegram E2E gateway.
+"""Local client for the Telegram E2E browser runner.
 
-The gateway runs on the VPS.  Builders, Reviewers and DevOps use this client
-from a normal shell: it reads the existing SSH deploy details, sends one
-structured JSON request to the gateway's relay command and returns the decoded
-response.  It never prints the SSH password, API credentials, session path or
-profile path.
-
-There is one execution layer: the client only frames requests/decodes
-responses.  The same :class:`GatewayClient` can back an optional MCP adapter;
-no operation logic is duplicated here.
+The canonical runner is a local process on the owner's machine.  The old SSH
+Telethon gateway and its relay are retired: ``mode="ssh"`` is a typed
+``TransportRetired`` error and never opens a network/MTProto channel.  This
+module only frames one JSON request/response for the local runner.
 """
 from __future__ import annotations
 
@@ -26,6 +21,7 @@ from typing import Any
 from tools.telegram_e2e.errors import (
     GatewayUnavailable,
     ProtocolError,
+    TransportRetired,
 )
 from tools.telegram_e2e.paths import repo_root, repository_roots
 from tools.telegram_e2e.protocol import (
@@ -250,6 +246,11 @@ class GatewayClient:
         resolved_mode = resolved_mode.strip().lower()
         if resolved_mode not in {"local", "ssh"}:
             raise ProtocolError("mode must be 'local' or 'ssh'")
+        if resolved_mode == "ssh":
+            raise TransportRetired(
+                "the SSH Telethon gateway is retired; use --mode local with "
+                "the Telegram Web runner"
+            )
         self.mode = resolved_mode
         self.timeout = max(1.0, float(timeout))
         self.owner = owner or os.getenv("ADMINBOT_E2E_OWNER") or "agent"
@@ -588,6 +589,14 @@ def transport_error_response(exc: BaseException) -> Response:
     """Turn a client-side transport failure into a protocol response."""
     if isinstance(exc, ProtocolError):
         return error_response(None, None, "bad_request", str(exc))
+    if isinstance(exc, TransportRetired):
+        return error_response(
+            None,
+            None,
+            "transport_retired",
+            str(exc),
+            details={"reason": "telethon_retired", "use": "browser_runner"},
+        )
     if isinstance(exc, GatewayUnavailable):
         return error_response(
             None,

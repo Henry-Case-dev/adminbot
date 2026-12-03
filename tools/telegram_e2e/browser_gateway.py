@@ -99,6 +99,7 @@ from tools.telegram_e2e.errors import (
     WaitTimeout,
 )
 from tools.telegram_e2e.gateway import ProcessLock, ScenarioLock
+from tools.telegram_e2e.gateway_client import GatewayClient
 from tools.telegram_e2e.protocol import (
     ADMINBOT_ERROR,
     ARTIFACTS_CLEANUP,
@@ -592,8 +593,10 @@ class BrowserRuntime:
 
     async def auth_status(self) -> dict[str, Any]:
         probe = await self.probe()
+        page_authenticated = probe.authenticated
         return {
-            "authorized": probe.authenticated,
+            "authorized": bool(page_authenticated and probe.identity.verified),
+            "page_authenticated": page_authenticated,
             "state": probe.state,
             "reason": probe.reason,
             "transport": "browser",
@@ -1032,11 +1035,14 @@ def map_error(exc: BaseException, op: str | None = None) -> tuple[
             _safety_details(TRANSPORT_UNAVAILABLE),
         )
     if isinstance(exc, (asyncio.TimeoutError, TimeoutError)):
+        failure = classify_transport_exception(
+            exc, phase="snapshot", playwright_available=_playwright_available()
+        )
         return (
             NETWORK_UNAVAILABLE,
             "the browser did not respond in time; this is not a logout",
             True,
-            _safety_details(TRANSPORT_UNAVAILABLE),
+            {"reason": failure.reason, "detail": failure.detail},
         )
     if isinstance(exc, BrowserUiError):
         return (
@@ -1053,6 +1059,16 @@ def map_error(exc: BaseException, op: str | None = None) -> tuple[
         return ADMINBOT_ERROR, str(exc), False, None
     if isinstance(exc, ValueError):
         return BAD_REQUEST, str(exc), False, None
+    if is_transport_exception(exc):
+        failure = classify_transport_exception(
+            exc, phase="snapshot", playwright_available=_playwright_available()
+        )
+        return (
+            NETWORK_UNAVAILABLE,
+            "browser transport error; this is not a logout",
+            True,
+            {"reason": failure.reason, "detail": failure.detail},
+        )
     return INTERNAL_ERROR, "internal browser runner error", False, None
 
 
@@ -1428,7 +1444,69 @@ def _build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _runner_client(config: BrowserGatewayConfig) -> GatewayClient:
+    if config.socket_path is not None:
+        return GatewayClient(
+            mode="local",
+            local_socket=config.socket_path,
+            timeout=10.0,
+        )
+    return GatewayClient(
+        mode="local",
+        tcp_host=config.tcp_host,
+        tcp_port=config.tcp_port,
+        timeout=10.0,
+    )
+
+
+def _exit_for_status(result: dict[str, Any]) -> int:
+    identity = result.get("identity") or {}
+    if result.get("authorized") and identity.get("verified"):
+        return 0
+    if result.get("authorized") or result.get("page_authenticated"):
+        return 2
+    state = result.get("state")
+    if state == browser_auth.SERVER_REVOKED:
+        return 4
+    if state in {PROFILE_MISSING, NOT_SIGNED_IN, browser_auth.LOGIN_REQUIRED}:
+        return 3
+    if state == TRANSPORT_UNAVAILABLE:
+        return 5
+    return 5
+
+
 def _run_check(config: BrowserGatewayConfig) -> int:
+    lock = ProcessLock(config.lock_path)
+    if not lock.acquire():
+        # Never launch a second Chromium on a profile owned by a live runner.
+        try:
+            client = _runner_client(config)
+            try:
+                response = client.request(AUTH_STATUS, {})
+            finally:
+                client.close()
+        except Exception as exc:
+            payload = {
+                "ok": False,
+                "error": {
+                    "code": BUSY,
+                    "message": (
+                        "a runner already owns the profile and its local IPC "
+                        "did not answer; use `gateway_cli --mode local "
+                        "auth-status`"
+                    ),
+                    "details": {"reason": "runner_active"},
+                },
+                "exception": type(exc).__name__,
+            }
+            print(json.dumps(payload, ensure_ascii=False, indent=2))
+            return 6
+        payload = response.as_dict()
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+        if not response.ok:
+            return 3 if (response.error or {}).get("code") == NOT_AUTHORIZED else 5
+        return _exit_for_status(response.result or {})
+
     async def run() -> int:
         runtime = BrowserRuntime(config)
         try:
@@ -1437,21 +1515,12 @@ def _run_check(config: BrowserGatewayConfig) -> int:
         finally:
             await runtime.close()
         print(json.dumps(report, ensure_ascii=False, indent=2))
-        state = report.get("state")
-        identity = report.get("identity") or {}
-        if state == browser_auth.AUTHENTICATED and identity.get("verified"):
-            return 0
-        if state == browser_auth.AUTHENTICATED:
-            return 2
-        if state in {PROFILE_MISSING, NOT_SIGNED_IN, browser_auth.LOGIN_REQUIRED}:
-            return 3
-        if state == browser_auth.SERVER_REVOKED:
-            return 4
-        if state == TRANSPORT_UNAVAILABLE:
-            return 5
-        return 5
+        return _exit_for_status(report)
 
-    return asyncio.run(run())
+    try:
+        return asyncio.run(run())
+    finally:
+        lock.release()
 
 
 def main(argv: list[str] | None = None) -> int:

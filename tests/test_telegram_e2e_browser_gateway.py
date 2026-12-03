@@ -82,6 +82,7 @@ from tools.telegram_e2e.protocol import (
     SESSION_REVOKED,
     NETWORK_UNAVAILABLE,
     Request,
+    Response,
     decode_response,
     encode_request,
     parse_request,
@@ -321,6 +322,13 @@ def test_scenario_guard_rejects_login_logout_and_administration():
         assert_action_allowed("send_text", {"phone": "123"})
     with pytest.raises(ScenarioError):
         assert_scenario_allowed({"steps": []})
+    with pytest.raises(ScenarioError):
+        assert_scenario_allowed({
+            "steps": [{
+                "action": "click_inline_button",
+                "args": {"message_id": "$m.message_id", "button_text": "$m.text"},
+            }]
+        })
 
 
 def test_failure_taxonomy_distinguishes_profile_missing_and_not_signed_in():
@@ -565,6 +573,10 @@ async def test_identity_mismatch_refuses_send_before_adapter_call(tmp_path):
         with pytest.raises(BrowserIdentityMismatch):
             await runtime.execute("send", {"kind": "text", "text": "hi"})
         assert not [call for call in runner.calls if call[0] == "send_text"]
+        status = await runtime.auth_status()
+        assert status["page_authenticated"] is True
+        assert status["authorized"] is False
+        assert status["identity"]["verified"] is False
     finally:
         await runtime.close()
         shutil.rmtree(profile, ignore_errors=True)
@@ -795,6 +807,37 @@ def test_map_error_keeps_existing_codes_and_never_leaks_text():
     assert "/secret" not in message
 
 
+def test_map_error_classifies_playwright_timeout_and_oserror():
+    class PlaywrightTimeout(TimeoutError):
+        pass
+
+    PlaywrightTimeout.__module__ = "playwright._impl._errors"
+    code, message, retryable, details = map_error(
+        PlaywrightTimeout("primitive timed out")
+    )
+    assert code == NETWORK_UNAVAILABLE
+    assert retryable is True
+    assert details["reason"] in {"transient_network", "web_loading"}
+
+    code, message, retryable, details = map_error(OSError("connection reset"))
+    assert code == NETWORK_UNAVAILABLE
+    assert details["reason"] == "transient_network"
+
+
+def test_missing_chromium_executable_is_not_profile_corrupted():
+    class PlaywrightError(RuntimeError):
+        pass
+
+    PlaywrightError.__module__ = "playwright._impl._errors"
+    exc = PlaywrightError(
+        "Executable doesn't exist at C:\\secret\\chromium; run playwright install"
+    )
+    failure = classify_transport_exception(
+        exc, phase="launch", playwright_available=True
+    )
+    assert failure.reason == "chromium_missing"
+
+
 @pytest.mark.asyncio
 async def test_service_framing_roundtrip_and_bad_request(tmp_path):
     runtime = FakeRuntime()
@@ -916,6 +959,82 @@ class VotePage:
 
 
 @pytest.mark.asyncio
+async def test_telegram_web_click_by_text_clicks_exact_label_only():
+    class Button:
+        def __init__(self, page, label):
+            self.page = page
+            self.label = label
+
+        async def is_visible(self):
+            return True
+
+        async def inner_text(self):
+            return self.label
+
+        async def click(self):
+            self.page.clicked.append(self.label)
+
+    class Buttons:
+        def __init__(self, page, labels):
+            self.page = page
+            self.labels = list(labels)
+
+        async def count(self):
+            return len(self.labels)
+
+        def nth(self, index):
+            return Button(self.page, self.labels[index])
+
+    class Node:
+        def __init__(self, page):
+            self.page = page
+
+        async def wait_for(self, **kwargs):
+            return None
+
+        def locator(self, selector):
+            return Buttons(self.page, self.page.labels)
+
+    class Page:
+        def __init__(self, labels):
+            self.labels = labels
+            self.clicked = []
+            self.url = "https://web.telegram.org/a/"
+
+        def locator(self, selector):
+            class Locator:
+                def __init__(self, page, selector):
+                    self.page = page
+                    self.selector = selector
+
+                async def count(self):
+                    return 1 if self.selector.startswith("[data-mid") else 0
+
+                @property
+                def first(self):
+                    return Node(self.page)
+
+                def nth(self, index):
+                    return Node(self.page)
+
+            return Locator(self, selector)
+
+    page = Page(["OK", "Cancel"])
+    adapter = TelegramWebPage(page, timeout_ms=1)
+    await adapter.click_inline_button_by_text(10, "OK")
+    assert page.clicked == ["OK"]
+
+    with pytest.raises(BrowserUiError):
+        await adapter.click_inline_button_by_text(10, "Nope")
+
+    duplicate = Page(["OK", "OK"])
+    adapter = TelegramWebPage(duplicate, timeout_ms=1)
+    with pytest.raises(BrowserUiError):
+        await adapter.click_inline_button_by_text(10, "OK")
+    assert duplicate.clicked == []
+
+
+@pytest.mark.asyncio
 async def test_telegram_web_vote_clicks_options_without_guessing():
     page = VotePage()
     adapter = TelegramWebPage(page, timeout_ms=1)
@@ -960,6 +1079,72 @@ def test_live_browser_smoke_reports_auth_and_identity(tmp_path):
 # ---------------------------------------------------------------------------
 
 
+def test_check_queries_running_runner_instead_of_second_browser(
+    tmp_path, monkeypatch
+):
+    from tools.telegram_e2e import browser_gateway
+
+    config = _config(_workspace_profile("check-busy"), tmp_path)
+    lock = browser_gateway.ProcessLock(config.lock_path)
+    assert lock.acquire() is True
+
+    class FakeClient:
+        def request(self, op, args):
+            return Response(
+                ok=True,
+                op=op,
+                request_id="r",
+                result={
+                    "authorized": True,
+                    "state": "authenticated",
+                    "identity": {"verified": True},
+                },
+            )
+
+        def close(self):
+            return None
+
+    def boom(*args, **kwargs):
+        raise AssertionError("check must not launch a second Chromium")
+
+    monkeypatch.setattr(browser_gateway, "_runner_client", lambda c: FakeClient())
+    monkeypatch.setattr(browser_gateway, "BrowserRuntime", boom)
+    try:
+        assert browser_gateway._run_check(config) == 0
+    finally:
+        lock.release()
+
+
+def test_check_returns_runner_active_when_ipc_does_not_answer(
+    tmp_path, monkeypatch, capsys
+):
+    from tools.telegram_e2e import browser_gateway
+
+    config = _config(_workspace_profile("check-busy-dead"), tmp_path)
+    lock = browser_gateway.ProcessLock(config.lock_path)
+    assert lock.acquire() is True
+
+    class DeadClient:
+        def request(self, op, args):
+            raise OSError("no listener")
+
+        def close(self):
+            return None
+
+    monkeypatch.setattr(
+        browser_gateway, "_runner_client", lambda c: DeadClient()
+    )
+    monkeypatch.setattr(browser_gateway, "BrowserRuntime", lambda *a: None)
+    try:
+        rc = browser_gateway._run_check(config)
+    finally:
+        lock.release()
+    assert rc == 6
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["error"]["code"] == "busy"
+    assert payload["error"]["details"]["reason"] == "runner_active"
+
+
 def test_resolve_config_defaults_to_loopback_and_durable_profile(monkeypatch):
     from tools.telegram_e2e import browser_gateway
 
@@ -971,4 +1156,3 @@ def test_resolve_config_defaults_to_loopback_and_durable_profile(monkeypatch):
     assert config.tcp_host == "127.0.0.1"
     assert config.tcp_port == 8799
     assert config.profile_dir == DEFAULT_BROWSER_PROFILE_DIR.resolve()
-

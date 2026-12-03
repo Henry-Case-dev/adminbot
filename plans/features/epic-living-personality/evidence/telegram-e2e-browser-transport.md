@@ -36,7 +36,7 @@ New modules:
   `_message_selector` was `async` but used synchronously; it is now sync.
 - `docs/runbook-telegram-e2e-browser-runner.md` — owner procedure, Task
   Scheduler, agent invocation, diagnostics and security.
-- `tests/test_telegram_e2e_browser_gateway.py` — 29 tests (protocol mapping,
+- `tests/test_telegram_e2e_browser_gateway.py` — 34 tests (protocol mapping,
   guards, identity, profile-path safety, failure taxonomy, recovery, vote DOM).
 
 Profile/process contract:
@@ -75,8 +75,13 @@ behind `send --photo/--album`; paths outside the uploads dir are rejected.
   poll), messages, wait, delivery, member_state, screenshot, scenario,
   cleanup, plus lock/artifact maintenance. No generic navigate, no arbitrary
   click, no JS eval.
-- Chat allowlist: `-1005778012842` plus explicit
-  `ADMINBOT_E2E_ALLOWED_CHAT_IDS`; raw peer id and all other chats rejected.
+- Chat allowlist: only `-1005778012842` is ever opened; the guard also accepts
+  explicitly configured test dialogs in `ADMINBOT_E2E_ALLOWED_CHAT_IDS`, but
+  no operation accepts a chat target, so additional dialogs are currently
+  unreachable by design. Raw peer id and all other chats are rejected.
+- Profile root is pinned: `resolve_browser_profile_dir` refuses any path
+  outside `ADMINBOT_E2E_HOME` (default `%LOCALAPPDATA%\AdminbotE2E`), including
+  the owner's personal Chromium profile and Windows system Temp.
 - Identity: numeric id `9191771888` authoritative; username `LightNight35`
   secondary. Passive 9051401257 is a mismatch. Unknown identity refuses sends.
 - Hard reject: login/logout, session/device management, account deletion,
@@ -106,26 +111,35 @@ Distinct reason codes: `runner_stopped`, `runner_unreachable`,
 
 Removed/neutralized in this branch:
 
-- `gateway.py`: deleted `interactive_login` (QR, phone, 2FA, code callbacks)
-  and the `gateway login` subcommand. Protocol `login` now raises
-  `TransportRetired` and maps to `transport_retired`.
-- `gateway_cli.py`: removed the `login` and `navigate` subcommands.
-- `gateway.py`: `navigate` returns `transport_retired`; `auth_status` and
-  `diagnose` report the browser runner instead of probing a Telethon session.
-- `__main__.py`: Telethon probing returns `retired` without opening a session.
-- `transport.py`: `auto` is browser-only and never probes/falls back to
-  Telethon; default transport is `browser`.
-- `requirements.txt`: Telethon and python-socks removed; explicit legacy import
-  fails with typed `TelethonUnavailable`.
-- `docs/runbook-telegram-e2e-gateway.md`: marked retired; the old login section
-  replaced with the browser runner pointer. No `relogin` helper exists at this
-  baseline; if a later branch adds one, it must be deleted before merge.
+- `transport.py`: `TRANSPORTS` is only `("browser", "auto")`; `telethon` is
+  a ValueError, `open_telethon` and fallback policy deleted; default browser.
+- `__main__.py`: `--session`, `--proxy`, `--max-flood-*` and
+  `--telethon-probe-timeout` removed; `--transport telethon` is rejected by
+  argparse; `_open_telethon`/`_telethon_session_present`/`_probe_telethon_state`
+  and the Telethon redaction/probe paths deleted. `_probe_telethon_retired()`
+  is a constant with no I/O.
+- `client.py`: `connect_client` deleted; `build_client` is a typed
+  `TransportRetired` shim; `_import_telethon` remains only as an optional
+  historical import helper and is never used by a transport.
+- `gateway.py`: `interactive_login`, `relay` and `_connect_gateway` deleted;
+  `serve` exits 2 retired; the default runner opener raises
+  `TransportRetired`. Protocol `login`/`navigate` map to `transport_retired`.
+- `gateway_cli.py`: `login`/`navigate` subcommands removed; `--mode ssh`
+  constructs a typed `TransportRetired` response and never reaches a relay.
+- `diagnostics.py`: `use_telethon`/`TELE_READY` branch removed; diagnostics
+  only recommend browser/start-runner/reauth/fix.
+- `requirements.txt`: Telethon and python-socks removed.
+- `docs/runbook-telegram-e2e-gateway.md`: marked retired; old login section
+  replaced. `relogin.py`/`relogin.sh` were absent at base `013ebf594`; if a
+  later branch adds them, they must be deleted before merge.
 - Skill updated to the browser runner and retired Telethon notes.
 
-Prevention of re-enable: no login subcommand/flag, no `interactive_login`, no
-`auto` fallback, no Telethon dependency installed, and tests assert
-`gateway.main(["login"])` is rejected and `_probe_telethon_state` returns
-`retired` without connecting.
+Prevention of re-enable: no transport value/module path/CLI flag/env can open
+MTProto; no login subcommand; no `interactive_login`; no `connect_client`;
+`auto` is browser-only; `gateway serve`/SSH relay are typed retired; Telethon
+is not installed. Tests assert `transport.open_transport("telethon")`,
+`GatewayClient(mode="ssh")`, `build_client`, `gateway.main(["login"])`, and the
+missing `connect_client` all fail closed.
 
 ## 6. Tests and evidence status
 
@@ -135,13 +149,13 @@ Run at freeze:
 py -3 -m pytest tests/test_telegram_e2e_browser.py \
   tests/test_telegram_e2e_gateway.py tests/test_telegram_e2e_runner.py \
   tests/test_telegram_e2e_browser_gateway.py -q
-181 passed, 2 skipped
+186 passed, 2 skipped
 ```
 
-Skipped: one live browser smoke (opt-in `TELEGRAM_E2E_BROWSER_SMOKE=1`) and one
-linked-worktree-only profile test (not a linked worktree here). `compileall`
-passes for `tools/telegram_e2e`. No Telethon installation is required for the
-tests; the legacy client is imported lazily behind fakes.
+Skipped: live browser smoke (opt-in `TELEGRAM_E2E_BROWSER_SMOKE=1`) and
+`test_real_telethon_send_vote_request_enforces_bytes_contract` because Telethon
+is not installed. `compileall` passes for `tools/telegram_e2e`. No Telethon
+installation is required for the suite.
 
 Unit/integration-proven (no account, no network):
 
@@ -195,11 +209,35 @@ profile is not signed in in this worktree/build environment, and the owner's
 only permitted action is the single manual sign-in. Nothing here claims a live
 send succeeded.
 
-## 9. Remaining work / integration notes
+## 10. r2 corrective pass (review-e2e-browser-r1)
 
-- Owner performs the one manual sign-in; then A–D/E/H can be observed live.
-- `member_state` remains a typed unsupported operation on the browser path
-  (no permissions API in Telegram Web); it is accepted by the protocol and
-  fails loudly rather than inventing data.
-- Video/document/voice sends remain unsupported on the browser path.
-- No deploy/push was performed from this candidate.
+Candidate r1 `138ac4a1c` was reviewed at `1eed0c68` and returned
+NEEDS_FIXES. r2 addresses every finding:
+
+| Finding | RED (r1) | GREEN (r2) |
+|---|---|---|
+| F1 Telethon path | `TRANSPORTS` included `telethon`; `open_transport("telethon")` opened MTProto; `connect_client`, `--transport telethon`, `--session`, `--proxy`, `--mode ssh`, relay and `use_telethon` existed | `TRANSPORTS=("browser","auto")`; `telethon` ValueError; `open_telethon`/`connect_client`/login/relay/SSH relay deleted; `build_client`/`gateway serve` typed `transport_retired`; `--session/--proxy/--max-flood-*` removed; `use_telethon` branch removed; tests assert each rejection |
+| F2 check second Chromium | `check` launched a second persistent context while `serve` held the profile | `check` acquires `state\runner.lock`; if busy it queries `auth-status` over local IPC, never launches; if IPC is dead it returns `busy` + `reason=runner_active`; runbook verification uses `gateway_cli --mode local auth-status` |
+| F3 primitive failure mapping | raw Playwright timeout/`OSError` from send/click/delete mapped to `internal_error`; missing Chromium could be `profile_corrupted` | `map_error` classifies transport exceptions (`transient_network`/`web_loading`/`transport_unavailable`); launch `Executable doesn't exist` maps to `chromium_missing`; tests cover both |
+| F4 profile root | override accepted the owner's personal Chrome profile / Windows system Temp | resolved profile must be inside `adminbot_e2e_home()`; Windows `%SystemRoot%\Temp` added to temp roots; tests refuse both |
+| F5 click-by-text adapter | only gateway delegation was tested | fake-DOM test proves exact label click, missing label error, duplicate label refusal without clicking |
+| F6 BOM/mojibake | `test_telegram_e2e_runner.py` had UTF-8 BOM and `РґР°`/`РЅРµС‚` literals | BOM removed; literals restored to `да`/`нет`; assertion is real |
+| F7 evidence | wrong skip reasons, "canonical root" was only a default, "no re-enable path" was false | skip reasons corrected; root is now pinned; Telethon removal is code-enforced as listed above; extra chat IDs are explicitly noted as unreachable by design |
+| F8 auth-status | `authorized` ignored identity | `authorized = page_authenticated and identity.verified`; `page_authenticated` is reported separately; test covers wrong account |
+| R1 $ref selector | a scenario could pass message `.text` into `button_text` | `assert_scenario_allowed` rejects a `$ref` in `button_text`/`button_index`; test covers it |
+
+Final r2 test command/result:
+
+```
+py -3 -m pytest tests -k "telegram_e2e" -q -rs
+186 passed, 2 skipped
+```
+
+`compileall tools/telegram_e2e` passes. Skips are exactly the opt-in live
+smoke and the historical Telethon vote test (module not installed). No live
+Telegram action was executed; the owner's single manual sign-in is still the
+only unverified prerequisite.
+
+Still unsupported on the browser path: `member_state` (no permissions API in
+Telegram Web; typed `BrowserUiError`), video/document/voice sends, and message
+editing. No deploy/push was performed.

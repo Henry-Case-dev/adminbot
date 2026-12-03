@@ -163,6 +163,11 @@ def resolve_browser_profile_dir(
             "refusing to keep the Telegram E2E browser profile in a "
             "temporary directory"
         )
+    if not is_inside(path, adminbot_e2e_home()):
+        raise SafetyError(
+            "the Telegram E2E browser profile must stay under the canonical "
+            "ADMINBOT_E2E_HOME root (default %LOCALAPPDATA%\\AdminbotE2E)"
+        )
     if path.exists() and not path.is_dir():
         raise SafetyError(
             "the Telegram E2E browser profile path exists and is not a "

@@ -52,7 +52,6 @@ from tools.telegram_e2e.diagnostics import (
     TELE_REVOKED,
     TELE_SESSION_MISSING,
     USE_BROWSER,
-    USE_TELETHON,
     plan_diagnosis,
 )
 from tools.telegram_e2e.client import DEFAULT_SESSION_DIR, repo_root
@@ -209,88 +208,60 @@ def test_normalize_transport_defaults_and_rejects_unknown():
 
 
 @pytest.mark.asyncio
-async def test_auto_uses_browser_without_probing_telethon():
+async def test_auto_uses_browser_and_has_no_telethon_parameter():
     calls: list[str] = []
-
-    async def telethon():
-        calls.append("telethon")
-        return "T"
 
     async def browser():
         calls.append("browser")
         return "B"
 
-    opened = await open_transport(
-        "auto", open_telethon=telethon, open_browser=browser
-    )
+    opened = await open_transport("auto", open_browser=browser)
     assert opened.name == "browser"
     assert opened.handle == "B"
-    assert opened.choice.reason == "browser_primary_no_telethon_fallback"
+    assert opened.choice.reason == "browser_auto"
     assert calls == ["browser"]
 
 
 @pytest.mark.asyncio
-async def test_auto_browser_failure_is_typed_and_never_telethon():
-    async def telethon_must_not_run():
-        raise AssertionError("Telethon is retired and must not be a fallback")
-
+async def test_auto_browser_failure_is_typed():
     async def browser():
         raise BrowserUnavailable("cannot open the durable profile")
 
     with pytest.raises(TransportUnavailable) as info:
-        await open_transport(
-            "auto",
-            open_telethon=telethon_must_not_run,
-            open_browser=browser,
-        )
+        await open_transport("auto", open_browser=browser)
     message = str(info.value)
     assert "browser=BrowserUnavailable" in message
-    assert "Telethon is retired" in message
-    assert "profile" not in message or "durable" in message
 
 
 @pytest.mark.asyncio
-async def test_explicit_transport_never_falls_back():
-    async def telethon():
-        raise OSError("down")
-
-    async def browser_must_not_run():
-        raise AssertionError("explicit telethon must not open the browser")
-
-    with pytest.raises(OSError):
-        await open_transport(
-            "telethon",
-            open_telethon=telethon,
-            open_browser=browser_must_not_run,
-        )
-
-    async def telethon_unused():
-        raise AssertionError("explicit browser must not probe telethon")
-
+async def test_telethon_transport_value_is_rejected():
     async def browser_ok():
         return "B"
 
-    opened = await open_transport(
-        "browser", open_telethon=telethon_unused, open_browser=browser_ok
-    )
+    with pytest.raises(ValueError):
+        await open_transport("telethon", open_browser=browser_ok)
+
+
+@pytest.mark.asyncio
+async def test_explicit_browser_never_probes_anything():
+    async def browser_ok():
+        return "B"
+
+    opened = await open_transport("browser", open_browser=browser_ok)
     assert opened.name == "browser"
     assert opened.choice.reason == "explicit_browser"
 
 
 @pytest.mark.asyncio
-async def test_browser_login_hint_names_manual_sign_in_and_retired_telethon():
-    async def telethon():
-        raise OSError("down")
-
+async def test_browser_login_hint_names_manual_sign_in():
     async def browser():
         raise BrowserLoginRequired("durable profile shows a login screen")
 
     with pytest.raises(TransportUnavailable) as info:
-        await open_transport("auto", open_telethon=telethon, open_browser=browser)
+        await open_transport("auto", open_browser=browser)
     message = str(info.value)
     assert "browser=BrowserLoginRequired" in message
     assert "Sign in manually" in message
-    assert "Telethon is retired" in message
 
 
 # --------------------------------------------------------------------------
@@ -308,7 +279,7 @@ def test_default_profile_is_durable_and_outside_repo(monkeypatch):
 
 
 def test_profile_env_override_is_used(monkeypatch):
-    target = DEFAULT_SESSION_DIR / "custom-browser-profile"
+    target = DEFAULT_BROWSER_PROFILE_DIR.parent / "custom-browser-profile"
     monkeypatch.setenv(browser_mod.PROFILE_ENV, str(target))
     assert resolve_browser_profile_dir() == target.resolve()
 
@@ -328,7 +299,7 @@ def test_profile_inside_temp_is_refused(monkeypatch):
 
 
 def test_profile_path_that_is_a_file_is_refused():
-    candidate = DEFAULT_SESSION_DIR / f"profile-file-{os.getpid()}.txt"
+    candidate = DEFAULT_BROWSER_PROFILE_DIR.parent / f"profile-file-{os.getpid()}.txt"
     candidate.parent.mkdir(parents=True, exist_ok=True)
     candidate.write_text("x", encoding="utf-8")
     try:
@@ -336,6 +307,18 @@ def test_profile_path_that_is_a_file_is_refused():
             resolve_browser_profile_dir(candidate)
     finally:
         candidate.unlink(missing_ok=True)
+
+
+def test_profile_outside_canonical_root_is_refused(monkeypatch):
+    monkeypatch.delenv(browser_mod.PROFILE_ENV, raising=False)
+    monkeypatch.delenv(browser_mod.E2E_HOME_ENV, raising=False)
+    with pytest.raises(SafetyError):
+        resolve_browser_profile_dir(Path.home() / "personal-chrome-profile")
+    system_temp = (
+        Path(os.getenv("SystemRoot", r"C:\Windows")) / "Temp" / "e2e-profile"
+    )
+    with pytest.raises(SafetyError):
+        resolve_browser_profile_dir(system_temp)
 
 
 def test_profile_persistence_distinguishes_fresh_and_persisted(tmp_path):
@@ -1050,46 +1033,6 @@ async def test_persistent_session_launches_profile_and_persists_it(tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_connect_client_disconnects_when_probe_is_cancelled(
-    monkeypatch, tmp_path
-):
-    from tools.telegram_e2e.client import connect_client
-
-    entered = asyncio.Event()
-    state = {"disconnected": False}
-
-    class FakeTelegramClient:
-        def __init__(self, *args, **kwargs):
-            pass
-
-        async def connect(self):
-            entered.set()
-            await asyncio.Event().wait()
-
-        async def disconnect(self):
-            state["disconnected"] = True
-
-        async def is_user_authorized(self):
-            return True
-
-    fake = types.ModuleType("telethon")
-    fake.TelegramClient = FakeTelegramClient
-    monkeypatch.setitem(sys.modules, "telethon", fake)
-    monkeypatch.setenv("TELEGRAM_API_ID", "1")
-    monkeypatch.setenv("TELEGRAM_API_HASH", "hash")
-    monkeypatch.setenv(
-        "ADMINBOT_TELEGRAM_SESSION", str(tmp_path / "session")
-    )
-
-    task = asyncio.create_task(connect_client())
-    await asyncio.wait_for(entered.wait(), timeout=2)
-    task.cancel()
-    with pytest.raises(asyncio.CancelledError):
-        await task
-    assert state["disconnected"] is True
-
-
-@pytest.mark.asyncio
 async def test_launch_failure_maps_to_typed_browser_error(tmp_path):
     class BadChromium:
         async def launch_persistent_context(self, **kwargs):
@@ -1316,7 +1259,7 @@ def test_profile_in_nested_repository_is_refused():
 
 
 def test_profile_outside_repositories_is_accepted():
-    candidate = DEFAULT_SESSION_DIR / f"valid-profile-{os.getpid()}"
+    candidate = DEFAULT_BROWSER_PROFILE_DIR.parent / f"valid-profile-{os.getpid()}"
     assert resolve_browser_profile_dir(candidate) == candidate.resolve()
 
 
@@ -1345,7 +1288,6 @@ def test_cli_dry_run_browser_plan_does_not_launch(monkeypatch, capsys):
         raise AssertionError("dry-run must not open the browser")
 
     monkeypatch.setattr(cli, "open_browser_runner", boom)
-    monkeypatch.setattr(cli, "connect_client", boom)
     monkeypatch.delenv(browser_mod.CDP_ENV, raising=False)
     monkeypatch.delenv(browser_mod.PROFILE_ENV, raising=False)
 
@@ -1425,14 +1367,14 @@ def test_cli_browser_check_security_notice_returns_exit_7(monkeypatch, capsys):
 # --------------------------------------------------------------------------
 
 
-def test_plan_diagnosis_prefers_authorized_telethon():
+def test_plan_diagnosis_never_uses_telethon_when_ready():
     diagnosis = plan_diagnosis(
         telethon_state=TELE_READY,
         browser_state=LOGIN_REQUIRED,
         browser_reason="fresh_context_login_required",
     )
-    assert diagnosis.recommended_transport == USE_TELETHON
-    assert diagnosis.embedded_tab_top_level_only is False
+    assert diagnosis.recommended_transport != "use_telethon"
+    assert diagnosis.recommended_transport == EMBEDDED_TAB_TOP_LEVEL_ONLY
 
 
 def test_plan_diagnosis_uses_authenticated_browser_without_claiming_telethon():
@@ -1490,82 +1432,49 @@ def test_plan_diagnosis_reports_missing_credentials():
 def test_cli_diagnose_reports_embedded_guidance(monkeypatch, capsys):
     import tools.telegram_e2e.__main__ as cli
 
-    async def tele_probe(args):
-        return TELE_NOT_AUTHORIZED
-
     async def browser_probe(args):
         return LOGIN_REQUIRED, "persisted_profile_login_required", False
 
-    monkeypatch.setattr(cli, "_probe_telethon_state", tele_probe)
     monkeypatch.setattr(cli, "_probe_browser_state", browser_probe)
 
     rc = cli.main(["diagnose"])
     out, err = capsys.readouterr()
-    assert rc == 6
+    assert rc == 0
     payload = json.loads(out)
-    assert payload["recommended_transport"] == EMBEDDED_TAB_TOP_LEVEL_ONLY
+    assert payload["recommended_transport"] == "start_browser_runner"
     assert payload["browser_reason"] == "persisted_profile_login_required"
-    assert payload["embedded_tab_top_level_only"] is True
-    assert "subagent" in payload["message"]
-    assert "Do not reset" in payload["message"]
+    assert "Telegram Web runner" in payload["message"]
+    assert "Telethon" in payload["message"]
 
 
-def test_cli_diagnose_exit_zero_when_telethon_ready(monkeypatch, capsys):
+def test_cli_diagnose_uses_authenticated_browser(monkeypatch, capsys):
     import tools.telegram_e2e.__main__ as cli
 
-    async def tele_probe(args):
-        return TELE_READY
-
     async def browser_probe(args):
-        return LOGIN_REQUIRED, "fresh_context_login_required", False
+        return AUTHENTICATED, "composer_visible", False
 
-    monkeypatch.setattr(cli, "_probe_telethon_state", tele_probe)
     monkeypatch.setattr(cli, "_probe_browser_state", browser_probe)
 
     assert cli.main(["diagnose"]) == 0
     out, _ = capsys.readouterr()
-    assert '"use_telethon"' in out
+    assert '"use_browser"' in out
+    assert "use_telethon" not in out
 
 
 def test_cli_diagnose_skip_browser_does_not_open_browser(monkeypatch, capsys):
     import tools.telegram_e2e.__main__ as cli
 
-    async def tele_probe(args):
-        return TELE_NOT_AUTHORIZED
-
     async def browser_must_not_open(*args, **kwargs):
         raise AssertionError("--skip-browser must not open the browser")
 
-    monkeypatch.setattr(cli, "_probe_telethon_state", tele_probe)
     monkeypatch.setattr(cli, "check_browser_auth", browser_must_not_open)
 
     rc = cli.main(["diagnose", "--skip-browser"])
     out, _ = capsys.readouterr()
-    assert rc == 6
+    assert rc == 0
     payload = json.loads(out)
     assert payload["browser_checked"] is False
     assert payload["browser_state"] == "not_checked"
-
-
-def test_diagnose_telethon_probe_does_not_create_a_session(monkeypatch, tmp_path):
-    import tools.telegram_e2e.__main__ as cli
-
-    base = tmp_path / "missing-session"
-    called = {"connect": False}
-
-    async def must_not_connect(**kwargs):
-        called["connect"] = True
-        raise AssertionError("a missing session must not be created or connected")
-
-    monkeypatch.setattr(cli, "resolve_session_path", lambda *a: base)
-    monkeypatch.setattr(cli, "connect_client", must_not_connect)
-
-    args = types.SimpleNamespace(
-        session=None, proxy=None, telethon_probe_timeout=1
-    )
-    assert asyncio.run(cli._probe_telethon_state(args)) == TELE_RETIRED
-    assert called["connect"] is False
-    assert not base.exists()
 
 
 def test_cli_browser_send_uses_browser_transport(monkeypatch, capsys):
@@ -1591,7 +1500,6 @@ def test_cli_browser_send_uses_browser_transport(monkeypatch, capsys):
         raise AssertionError("browser transport must not connect Telethon")
 
     monkeypatch.setattr(cli, "open_browser_runner", open_browser)
-    monkeypatch.setattr(cli, "connect_client", telethon_must_not_run)
 
     rc = cli.main(["--transport", "browser", "send", "--text", "hello"])
     out, err = capsys.readouterr()
@@ -1603,7 +1511,7 @@ def test_cli_browser_send_uses_browser_transport(monkeypatch, capsys):
 def test_cli_redacts_browser_profile_and_cdp_credentials(monkeypatch):
     import tools.telegram_e2e.__main__ as cli
 
-    profile = DEFAULT_SESSION_DIR / "redact-profile"
+    profile = DEFAULT_BROWSER_PROFILE_DIR.parent / "redact-profile"
     monkeypatch.setenv(browser_mod.PROFILE_ENV, str(profile))
     monkeypatch.delenv(browser_mod.CDP_ENV, raising=False)
 
@@ -1674,7 +1582,7 @@ def test_diagnose_fresh_profile_is_reported_without_creating_it(monkeypatch):
 
     # The durable profile must live outside the repo and outside temp, so a
     # unique path under the workflow data dir is used and merely inspected.
-    profile = DEFAULT_SESSION_DIR / f"fresh-diagnose-{uuid.uuid4().hex}"
+    profile = DEFAULT_BROWSER_PROFILE_DIR.parent / f"fresh-diagnose-{uuid.uuid4().hex}"
     monkeypatch.setenv(cli.PROFILE_ENV, str(profile))
 
     async def boom(*args, **kwargs):

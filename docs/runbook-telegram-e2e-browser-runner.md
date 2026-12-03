@@ -42,15 +42,17 @@ through an agent, prompt, log or evidence file.
    not read codes, and does not manage devices. After sign-in it loads the
    canonical group.
 
-4. In a second terminal, verify the account and chat:
+4. In a second terminal, verify through the running runner (do **not** run
+   `check` while `serve` owns the profile):
 
    ```powershell
-   & "$toolVenv\Scripts\python.exe" -m tools.telegram_e2e.browser_gateway check
+   python -m tools.telegram_e2e.gateway_cli --mode local auth-status
    ```
 
-   Expected: `"state": "authenticated"`, `"identity": {"verified": true}` and
-   exit code `0`. If the account is wrong, `check` exits `2`; if the profile is
-   fresh/logged out it exits `3`.
+   Require `authorized=true`, `identity.verified=true`,
+   `expected_user_id=9191771888`, and the canonical chat. Use
+   `browser_gateway check` only when no runner process is running; it refuses
+   to launch a second Chromium while the runner lock is held.
 
 5. (Optional but recommended) register the runner "at logon" with Windows Task
    Scheduler so it is independent of OpenCode, worktrees and model sessions:

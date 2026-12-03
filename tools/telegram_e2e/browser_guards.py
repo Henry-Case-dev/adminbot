@@ -353,7 +353,18 @@ def assert_scenario_allowed(spec: Any) -> None:
         action = step.get("action")
         if not isinstance(action, str) or not action:
             raise ScenarioError(f"scenario step {index} has no action")
-        assert_action_allowed(action, step.get("args") or {})
+        args = step.get("args") or {}
+        if isinstance(args, dict) and action in {
+            "click_inline_button",
+        }:
+            for key in ("button_text", "button_index"):
+                value = args.get(key)
+                if isinstance(value, str) and value.strip().startswith("$"):
+                    raise ScenarioError(
+                        "an inline-button selector may not be data-driven by a "
+                        "scenario $ref; use a literal label"
+                    )
+        assert_action_allowed(action, args)
 
 
 def classify_auth_failure(
@@ -435,7 +446,21 @@ def classify_transport_exception(
     a logout.
     """
     name = type(exc).__name__
-    if not playwright_available or isinstance(exc, ImportError):
+    text = str(exc).lower()
+    missing_executable = (
+        "executable" in text
+        and (
+            "doesn't exist" in text
+            or "does not exist" in text
+            or "not found" in text
+            or "install" in text
+        )
+    )
+    if (
+        not playwright_available
+        or isinstance(exc, ImportError)
+        or missing_executable
+    ):
         reason = CHROMIUM_MISSING
     elif "TargetClosed" in name or "BrowserClosed" in name:
         reason = PAGE_CLOSED

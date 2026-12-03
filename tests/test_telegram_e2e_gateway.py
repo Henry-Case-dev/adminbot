@@ -727,6 +727,14 @@ def test_legacy_telethon_login_entrypoints_are_removed():
         parser.parse_args(["navigate"])
 
 
+def test_ssh_gateway_mode_is_typed_retired():
+    from tools.telegram_e2e.errors import TransportRetired
+    from tools.telegram_e2e.gateway_client import GatewayClient
+
+    with pytest.raises(TransportRetired):
+        GatewayClient(mode="ssh")
+
+
 def test_cli_dry_run_does_not_connect(monkeypatch, capsys):
     import tools.telegram_e2e.gateway_cli as cli
     class Boom(GatewayService):  # pragma: no cover - must not be built

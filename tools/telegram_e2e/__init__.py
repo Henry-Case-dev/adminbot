@@ -26,12 +26,9 @@ from tools.telegram_e2e.browser_auth import (
 )
 from tools.telegram_e2e.client import (
     UserInfo,
-    build_client,
-    connect_client,
     load_api_credentials,
     resolve_session_path,
     retry_flood_wait,
-    whoami,
 )
 from tools.telegram_e2e.diagnostics import (
     EMBEDDED_TAB_GUIDANCE,
@@ -119,10 +116,8 @@ __all__ = [
     "UserInfo",
     "WaitTimeout",
     "assert_test_chat",
-    "build_client",
     "check_browser_auth",
     "classify_auth",
-    "connect_client",
     "load_api_credentials",
     "normalize_transport",
     "open_browser_runner",
@@ -135,5 +130,4 @@ __all__ = [
     "resolve_session_path",
     "retry_flood_wait",
     "run_scenario_spec",
-    "whoami",
 ]

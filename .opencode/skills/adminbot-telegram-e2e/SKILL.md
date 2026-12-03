@@ -24,8 +24,10 @@ profile:
 # Owner, once: start the visible runner and sign in manually in the window.
 python -m tools.telegram_e2e.browser_gateway serve
 
-# Verify account/chat (expected: authenticated + identity.verified=true).
-python -m tools.telegram_e2e.browser_gateway check
+# Verify through the running runner (no second Chromium):
+python -m tools.telegram_e2e.gateway_cli --mode local auth-status
+# `browser_gateway check` is only for a stopped runner; it refuses a second
+# launch while the runner lock is held.
 ```
 
 Owner procedure, Task Scheduler setup and diagnostics:
