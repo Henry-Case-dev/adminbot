@@ -698,7 +698,18 @@ def _completion_status(order: Order, *, is_live: bool = False,
     A delivered personality/task whose confirmed effect is gone has actually
     completed its run; it is never rendered as an ongoing "Действует до …"
     service just because the purchased quote term is still in the future.
+
+    Financial/refund state keeps ``status_text`` priority: a delivered order
+    with ``REFUND_PENDING``/``REFUND_ATTENTION`` or ``REFUNDED`` must report the
+    refund, not "Выполнено" (the admin refund path keeps it DELIVERED while the
+    refund is pending).
     """
+    if order.financial_state in (FinancialState.REFUND_ATTENTION,
+                                 FinancialState.REFUND_PENDING):
+        return status_text(order, now=now)
+    if (order.status is OrderStatus.REFUNDED
+            or order.financial_state is FinancialState.REFUNDED):
+        return "Звёзды возвращены"
     if active_session_cancelled(order):
         return "Отменено"
     if order.status is OrderStatus.DELIVERED \

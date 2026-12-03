@@ -18,7 +18,7 @@ from handlers import shop_votes as shop_votes_handler
 from services import shop_auction as auction
 from services import shop_claims as claims
 from services import shop_panel as panel
-from services.shop_orders import OrderStatus
+from services.shop_orders import FinancialState, OrderStatus, RefundRecord
 from services import shop_personality_effect as personality_effect_module
 from services import shop_task_effect as task_effect_module
 from services.shop_catalog import MappingSettings, ProductKey, ShopCatalog
@@ -31,17 +31,20 @@ from services.shop_votes import (
     ShopVoteStore,
     VoteRecord,
 )
+from services.stars_payments import encode_invoice_payload
 from tests.test_shop_claims_conflict import ensure_claim_schema, held_claim
 from tests.test_shop_panel import (
     BUYER,
     CHAT,
     NOW,
     OTHER,
+    SECRET,
     FakeBot,
     FakeCallback,
     FakeEffect,
     FakeMessage,
     _free_personality_values,
+    _paid_personality_values,
     add_effect,
     flat_data,
     make_stack,
@@ -487,6 +490,88 @@ async def test_history_keeps_stopped_effect_cancelled_not_completed(
         text = history.message.edited[-1][0]
         assert "Отменено" in text
         assert "Выполнено" not in text
+    finally:
+        stack.store.close()
+
+
+async def _paid_delivered_personality(stack):
+    """Real paid personality order, executed and delivered."""
+    result = await stack.service.start_purchase(
+        ProductKey.PERSONALITY, user_id=BUYER, chat_id=CHAT,
+        duration_seconds=30 * 86400,
+        target={"chat_id": CHAT, "text": "Пират"})
+    order = result.order
+    quote = order.quote
+    assert quote is not None and int(quote.actual_price_xtr) > 0
+    payload = encode_invoice_payload(
+        order_id=order.order_id, nonce=quote.nonce,
+        amount_xtr=quote.actual_price_xtr, secret=SECRET)
+    await stack.service.handle_successful_payment(
+        payer_user_id=BUYER, chat_id=CHAT, currency="XTR",
+        total_amount=quote.actual_price_xtr, invoice_payload=payload,
+        charge_id=f"charge-refund-{order.order_id}", paid_at=NOW, now=NOW)
+    current = stack.store.get(order.order_id)
+    executing = stack.orders.start_execution(
+        current.order_id, expected_version=current.version,
+        idempotency_key=f"refund-exec:{current.order_id}", now=NOW)
+    return stack.orders.mark_delivered(
+        executing.order_id, expected_version=executing.version,
+        idempotency_key=f"refund-deliver:{executing.order_id}",
+        execution_ref=f"directive:{executing.order_id}", now=NOW)
+
+
+@pytest.mark.asyncio
+async def test_refund_pending_delivered_effect_keeps_refund_label(
+        monkeypatch):
+    """R2-F1: a delivered effect awaiting a refund is never «Выполнено»."""
+    clock = Clock()
+    monkeypatch.setattr(panel_handler, "_now", lambda: clock.value)
+    registry = ShopEffectRegistry()
+    add_effect(registry, ProductKey.PERSONALITY)
+    stack = setup(make_stack(effects=registry,
+                             values=_paid_personality_values(),
+                             now_fn=lambda: clock.value))
+    personality_effect_module.set_default_effect(FakeEffect(live=False))
+    try:
+        delivered = await _paid_delivered_personality(stack)
+        pending = RefundRecord(
+            refund_id="refund-dp-1", amount_xtr=10,
+            reason_code="service_not_delivered", status="pending",
+            created_at=NOW)
+        waiting = stack.orders.record_refund_pending(
+            delivered.order_id, pending,
+            expected_version=delivered.version,
+            idempotency_key="refund-pending-dp", now=NOW)
+        assert waiting.status is OrderStatus.DELIVERED
+        assert waiting.financial_state is FinancialState.REFUND_PENDING
+        assert panel.status_text(waiting) == "Возвращаю звёзды"
+
+        home = FakeMessage("/shop", bot=stack.bot)
+        await panel_handler.open_shop_panel(home)
+        home_text = home.answers[-1][0]
+        assert "Возвращаю звёзды" in home_text
+        assert "Выполнено" not in home_text
+
+        history = FakeCallback("sp:hist", bot=stack.bot)
+        await panel_handler.shop_panel_callback(history)
+        text = history.message.edited[-1][0]
+        assert "Возвращаю звёзды" in text
+        assert "Выполнено" not in text
+
+        confirmed = RefundRecord(
+            refund_id="refund-dp-1", amount_xtr=10,
+            reason_code="service_not_delivered", status="confirmed",
+            created_at=NOW, confirmed_at=NOW + timedelta(minutes=2))
+        refunded = stack.orders.mark_refunded(
+            waiting.order_id, confirmed, expected_version=waiting.version,
+            idempotency_key="refund-confirmed-dp", now=NOW)
+        assert refunded.status is OrderStatus.REFUNDED
+
+        refund_history = FakeCallback("sp:hist", bot=stack.bot)
+        await panel_handler.shop_panel_callback(refund_history)
+        refund_text = refund_history.message.edited[-1][0]
+        assert "Звёзды возвращены" in refund_text
+        assert "Выполнено" not in refund_text
     finally:
         stack.store.close()
 
