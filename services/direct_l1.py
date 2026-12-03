@@ -1102,14 +1102,21 @@ REPAIR_ANNOTATION_TRUNCATED = (
 
 
 def build_repair_messages(messages, previous_raw: str, *,
-                          reason: str = REPAIR_REASON_INVALID_JSON
+                          reason: str = REPAIR_REASON_INVALID_JSON,
+                          validation_error: str = ""
                           ) -> list[dict]:
     """Bounded repair (D14): ровно 1 повтор — тот же пакет + аннотация
     причины и прежний (мусорный) ответ как user-хвост. Никогда не бросает.
 
     ``reason`` (P0 L1): ``invalid_json`` (прежний контракт байт-в-байт),
     ``reasoning_only``/``finish_length`` — своя аннотация вместо копии
-    прежнего ответа (reasoning в prompt НЕ переносится)."""
+    прежнего ответа (reasoning в prompt НЕ переносится).
+
+    ``validation_error`` (аддитивно): детерминированный текст ошибки
+    серверного валидатора структурированного плана. Он подставляется в
+    аннотацию вместо общего «невалидный JSON», чтобы модель исправила ровно
+    названное нарушение схемы, а не угадывала. Пустое значение сохраняет
+    прежние байты аннотации."""
     try:
         repaired = [dict(m) for m in (messages or [])]
         if str(reason or "") == REPAIR_REASON_REASONING_ONLY:
@@ -1119,6 +1126,12 @@ def build_repair_messages(messages, previous_raw: str, *,
         else:
             annotation = REPAIR_ANNOTATION
             tail = f"[ПРЕДЫДУЩИЙ ОТВЕТ]: {json_escape_snippet(previous_raw)}\n"
+        error = json_escape_snippet(validation_error, limit=800)
+        if error:
+            annotation = (
+                "\n\n[SYSTEM] Предыдущий ответ не прошёл проверку плана: "
+                f"{error} Исправь ровно это и верни СТРОГО одну JSON-строку "
+                "по схеме из системной роли, без пояснений и без markdown.")
         if repaired and repaired[-1].get("role") == "user":
             repaired[-1]["content"] = (
                 str(repaired[-1].get("content") or "") + "\n"
