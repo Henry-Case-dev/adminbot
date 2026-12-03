@@ -572,7 +572,18 @@ async def test_edited_directive_still_proves_completed_delivery(tmp_path):
             limits=directive.limits, targets=directive.targets,
             now=int(NOW.timestamp()) + 62)
         assert updated.ok
-        # Old-revision step rows are gone, but the real action happened.
+        # Old-revision step rows are gone, but the real action happened. Per
+        # OBS-1 the multi-run order is still executing, so requests to settle
+        # while the directive is live stay pending; the completed-delivery
+        # fact survived the revision bump and settles only when the term ends.
+        assert managed_directives.delivery_confirmed(
+            await managed_directives.get_directive(
+                stack.db, directive.directive_id)) is True
+        assert order.order_id not in await worker.settle_task_orders()
+        assert stack.store.get(order.order_id).status is OrderStatus.EXECUTING
+        await managed_directives.expire_directive(
+            stack.db, directive.directive_id, reason="test_term_end",
+            now=int(NOW.timestamp()) + 63)
         assert order.order_id in await worker.settle_task_orders()
         assert stack.store.get(order.order_id).status is OrderStatus.DELIVERED
         assert len(executor.calls) == 1

@@ -1311,7 +1311,16 @@ class ShopOrderExecuteWorker:
         # completed occurrence must be ``done``. ``run_count`` alone is not
         # proof — a skipped/failed last step can advance it.
         ran = directives.delivery_confirmed(directive)
-        if ran:
+        state = str(getattr(directive, "state", "") or "")
+        # OBS-1 (2.58.303 live): a multi-run task is not finished after its
+        # first occurrence. While the directive is active/paused there are
+        # further runs ahead (a one-shot ``at`` run settles ``completed`` inside
+        # ``complete_step``), so the order stays honestly ``executing`` and no
+        # early "Выполнено" is shown. Settlement happens when the directive is
+        # no longer live; an already delivered task that later expires still
+        # settles delivered below (no refund for a performed action).
+        live = state in (directives.STATE_ACTIVE, directives.STATE_PAUSED)
+        if ran and not live:
             ref = f"{self._DIRECTIVE_REF_PREFIX}{directive.directive_id}"
             if await self._confirm_delivery(order_id, execution_ref=ref):
                 logger.info("[shop] task delivered after execution | "
@@ -1328,7 +1337,6 @@ class ShopOrderExecuteWorker:
                            "attention | order=%s | directive=%s", order_id,
                            directive.directive_id)
             return "failed"
-        state = str(getattr(directive, "state", "") or "")
         if state in directives.TERMINAL_STATES \
                 or state == directives.STATE_STOPPED:
             reason = f"directive_{state}"[:128]

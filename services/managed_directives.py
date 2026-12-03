@@ -197,6 +197,13 @@ TRIGGER_KINDS = frozenset({
 #: the authorizing grant) stays valid when the due slot and the paid-term
 #: boundary collide (live defect P2).
 AT_TRIGGER_GRACE_SECONDS = 300
+#: DEF-1 (2.58.303 live acceptance): the last slot of "every P, N times" is
+#: scheduled exactly at ``expires_at`` when the paid/confirmed term is N x P,
+#: so a worker waking at that instant used to expire the directive instead of
+#: running the promised occurrence. The occurrence keeps a bounded grace: never
+#: longer than one period and never applied to a genuinely missed slot (the
+#: following slot already arrived), so an out-of-order late run cannot appear.
+INTERVAL_EXPIRY_GRACE_SECONDS = 300
 
 # ── source kinds ──────────────────────────────────────────────────────────
 SOURCE_OWNER = "owner"
@@ -558,6 +565,10 @@ class DirectiveStepContext:
     #: it never crosses chats.
     directive_chat_id: int | None = None
     expires_at: int | None = None
+    #: Bounded grace for the last interval occurrence (DEF-1): delivery/loop
+    #: gates inside an already admitted run must not turn ``ts == expires_at``
+    #: into a blocked external effect. Zero for at/calendar directives.
+    expires_grace_seconds: int = 0
     grant_generation: int = 0
     #: The directive generation/revision this step was claimed under. The
     #: loop proxy re-reads them before every inner dispatch so a cancel,
@@ -1198,6 +1209,46 @@ def outcome_unknown(directive: ManagedDirective) -> bool:
 def _schedule_anchor(directive: ManagedDirective) -> int:
     """Durable grid anchor: explicit start, else the row's creation time."""
     return int(directive.starts_at or directive.created_at)
+
+
+def _interval_expiry_grace(directive: ManagedDirective) -> int:
+    """Bounded grace for the last interval occurrence at the term boundary.
+
+    ``min(period, INTERVAL_EXPIRY_GRACE_SECONDS)``: for a 60 s "every minute"
+    grid the last slot may still run up to one minute after the term end, for
+    a long period the constant keeps a genuinely late run from firing hours
+    later. Other trigger kinds get no grace.
+    """
+    trigger = directive.trigger if isinstance(directive.trigger, Mapping) else {}
+    if trigger.get("kind") != TRIGGER_INTERVAL:
+        return 0
+    period = _calendar.schedule_period_seconds(trigger) or 0
+    if int(period) <= 0:
+        return 0
+    return max(0, min(int(period), INTERVAL_EXPIRY_GRACE_SECONDS))
+
+
+def _run_expired(directive: ManagedDirective, *, now: int) -> bool:
+    """True when this claimed occurrence may no longer run.
+
+    An interval occurrence scheduled inside the term is allowed to execute at
+    the exact ``expires_at`` boundary (and within the bounded grace), but only
+    while it is not missed: once the following grid slot has arrived the
+    directive expires instead of running the old slot late/out of order.
+    """
+    expires = _int_or_none(directive.expires_at)
+    if expires is None or int(now) < int(expires):
+        return False
+    trigger = directive.trigger if isinstance(directive.trigger, Mapping) else {}
+    grace = _interval_expiry_grace(directive)
+    slot = _int_or_none(directive.next_due_at)
+    if grace and trigger.get("kind") == TRIGGER_INTERVAL \
+            and slot is not None and int(now) < int(expires) + int(grace):
+        if not _calendar.is_missed(trigger, now=int(now),
+                                   next_due_at=int(slot),
+                                   anchor=_schedule_anchor(directive)):
+            return False
+    return True
 
 
 def _next_due_after_run(directive: ManagedDirective, *, now: int,
@@ -2194,7 +2245,12 @@ async def claim_step(db, *, directive_id, expected_generation,
                      expected_revision, occurrence, step_index, action_key,
                      worker_id: str, lease_seconds: int = _DEFAULT_LEASE_SECONDS,
                      now=None) -> tuple[bool, str, dict | None]:
-    """Claim one pending step; only one worker can own it at a time."""
+    """Claim one pending step; only one worker can own it at a time.
+
+    The term check is the runner's own ``_run_expired`` rule (DEF-1), so a
+    boundary interval occurrence admitted by the runner is also claimable and
+    a genuinely missed slot is never claimable through the grace.
+    """
     ts = _now(now)
     lease = max(1, int(lease_seconds))
 
@@ -2207,7 +2263,7 @@ async def claim_step(db, *, directive_id, expected_generation,
         if (int(row.generation) != int(expected_generation)
                 or int(row.revision) != int(expected_revision)):
             return False, REASON_DIRECTIVE_CHANGED, None
-        if row.expires_at is not None and ts >= int(row.expires_at):
+        if _run_expired(row, now=ts):
             return False, REASON_DIRECTIVE_STATE_INVALID, None
         cursor = await conn.execute(
             "SELECT state, action_key, lease_until FROM %s WHERE "
@@ -2866,7 +2922,8 @@ class _GatedLoopRouter:
                  grant_id: str, grant_generation: int,
                  expires_at: int | None, directive_id: str = "",
                  directive_generation: int = 0, directive_revision: int = 0,
-                 declared_tools=frozenset(), now_fn=None):
+                 declared_tools=frozenset(), now_fn=None,
+                 expires_grace_seconds: int = 0):
         self._inner = inner
         self._db = db
         self._action_ref = action_ref
@@ -2874,6 +2931,7 @@ class _GatedLoopRouter:
         self._grant_id = grant_id
         self._grant_generation = int(grant_generation or 0)
         self._expires_at = expires_at
+        self._expires_grace = max(0, int(expires_grace_seconds or 0))
         self._directive_id = directive_id
         self._directive_generation = int(directive_generation or 0)
         self._directive_revision = int(directive_revision or 0)
@@ -2881,10 +2939,14 @@ class _GatedLoopRouter:
             str(name) for name in (declared_tools or ()))
         self._now = now_fn or time.time
 
+    def _expired(self, expires_at) -> bool:
+        if expires_at is None:
+            return False
+        return self._now() >= int(expires_at) + self._expires_grace
+
     async def _check_live(self) -> None:
         """Raise ``_LoopBlocked`` unless the directive/grant is still live."""
-        if self._expires_at is not None \
-                and self._now() >= int(self._expires_at):
+        if self._expired(self._expires_at):
             raise _LoopBlocked("expired")
         if self._db is None:
             raise _LoopBlocked(REASON_LOOP_GATE_UNAVAILABLE)
@@ -2897,8 +2959,7 @@ class _GatedLoopRouter:
                 or int(current.revision) != self._directive_revision:
             # Cancel/pause/edit/stop committed while the loop was running.
             raise _LoopBlocked("directive_changed")
-        if current.expires_at is not None \
-                and self._now() >= int(current.expires_at):
+        if self._expired(current.expires_at):
             raise _LoopBlocked("expired")
         try:
             if await _grants.is_stopped(self._db, self._scope_key):
@@ -2958,6 +3019,8 @@ def _step_live_gate(ctx, *, db, now_fn):
         None, db=db, action_ref=(ctx.action_ref or ctx.action_key),
         scope_key=ctx.scope_key, grant_id=ctx.grant_id,
         grant_generation=ctx.grant_generation, expires_at=ctx.expires_at,
+        expires_grace_seconds=int(
+            getattr(ctx, "expires_grace_seconds", 0) or 0),
         directive_id=ctx.directive_id,
         directive_generation=ctx.directive_generation,
         directive_revision=ctx.directive_revision,
@@ -3325,14 +3388,22 @@ async def _execute_loop(step, ctx, *, tool_router, bot, llm, sender,
         authorization_ref=ctx.grant_id,
         reply_to_message_id=_int_or_none(
             (ctx.targets or {}).get("reply_to_message_id")))
+    # DEF-1: the loop gate must see the same bounded interval grace and the
+    # same claimed-run instant as the runner/step gate. The executor's
+    # ``now_fn`` is a wall clock and would re-expire a boundary occurrence the
+    # runner just admitted (and is unrelated in tests with a pinned clock).
+    instant = int(getattr(ctx, "now", 0) or 0)
+    clock = (lambda: instant) if instant else now_fn
     proxy = _GatedLoopRouter(
         tool_router, db=db, action_ref=(ctx.action_ref or ctx.action_key),
         scope_key=ctx.scope_key, grant_id=ctx.grant_id,
         grant_generation=ctx.grant_generation, expires_at=ctx.expires_at,
+        expires_grace_seconds=int(
+            getattr(ctx, "expires_grace_seconds", 0) or 0),
         directive_id=ctx.directive_id,
         directive_generation=ctx.directive_generation,
         directive_revision=ctx.directive_revision,
-        declared_tools=frozenset(declared), now_fn=now_fn)
+        declared_tools=frozenset(declared), now_fn=clock)
     try:
         result = await chat_with_tools(
             llm, messages, tools=tools, router=proxy, ctx=loop_ctx,
@@ -3639,8 +3710,7 @@ class DirectiveRunner:
             return DirectiveRunResult(
                 False, directive_id=directive_id,
                 reason_code=REASON_DIRECTIVE_CAS_CONFLICT, blocked=True)
-        if directive.expires_at is not None \
-                and ts >= int(directive.expires_at):
+        if _run_expired(directive, now=ts):
             await expire_directive(
                 self.db, directive_id,
                 expected_generation=directive.generation,
@@ -3720,8 +3790,7 @@ class DirectiveRunner:
                     or int(directive.revision) != int(claim["revision"]) \
                     or int(directive.run_count) != occurrence:
                 break
-            if directive.expires_at is not None \
-                    and ts >= int(directive.expires_at):
+            if _run_expired(directive, now=ts):
                 await expire_directive(
                     self.db, directive_id,
                     expected_generation=directive.generation,
@@ -3934,6 +4003,7 @@ class DirectiveRunner:
                 order_id=str(directive.order_id or ""),
                 directive_chat_id=directive.chat_id,
                 expires_at=directive.expires_at,
+                expires_grace_seconds=_interval_expiry_grace(directive),
                 grant_generation=directive.grant_generation,
                 directive_generation=directive.generation,
                 directive_revision=directive.revision,
