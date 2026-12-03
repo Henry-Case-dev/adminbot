@@ -210,3 +210,112 @@ verdict against the current task row remains NEEDS_FIXES.
 - No deployment, production identity or health verification was performed or is claimed.
 - The web probe used the existing TestClient harness with the test provider; it proves the route and
   order/invoice side effects, not a real Mini App render.
+
+---
+
+## r2 verdict — PREPAY-F1 web checkout (2026-12-04)
+
+- Candidate: `2614b366e77f5e2274a4e02c3a948ba4e510967a` (`fix(shop-web): compile the task plan before any web invoice`)
+- Branch / base: `feat/shop-prepay-clarify-2026-12-04` / `ff99881993443a6fd991b46288d702be6979a7c4`; previous candidate `38a0e8f1c`
+- Worktree: the existing `...SHOP-PREPAY-CLARIFY-01-aec74b8b8eba-c703af26` (read-only; probes in `%TEMP%\opencode`)
+- Reviewer: independent Reviewer subagent, 2026-12-04 (bounded re-review; Telegram path proof reused)
+
+### Verdict
+
+**APPROVED_FOR_RELEASE_PREPARATION** — PREPAY-F1 is closed. The web/Mini App TASK checkout now
+compiles through the same public `ShopPaymentService.compile_task_plan` seam the Telegram panel
+uses, **before** any draft/quote/invoice. A missing parameter yields a typed
+`clarification_required` with zero financial rows; the answer recompiles and only then quotes;
+the successful plan is frozen into `quote.terms["target"]["plan"]` and reused by `TaskEffect`
+without a second compile. No new material defect was found in the changed surface.
+
+### What changed
+
+- `web/api/shop.py`: `_prepare_task_plan()` runs before `_create_order_quote()`; typed
+  `_clarification_response` / `_plan_unavailable`; the compiled plan is injected into the
+  normalized target only for `ProductKey.TASK`; `shop_checkout` returns the typed response
+  without creating anything.
+- `bot.py`: the existing compiler instance is passed as `task_planner=_task_compiler` to the
+  single `ShopPaymentService` installed by `setup_shop` — the same singleton `get_shop_service()`
+  serves the web route, so production has the planner on the web path.
+- `handlers/shop.py`: the legacy `/shop buy` clarification alias list now also reads `core_text`
+  and `request` (previous N3).
+
+### Independent evidence (own instrumented probe, not the Builder tests)
+
+Real FastAPI route, real `ShopPaymentService`/`OrderService`/catalog, test provider, plus
+class-level counters on `create_draft`, `freeze_quote`, `create_invoice`, `authorize_free`:
+
+```text
+7 needs kinds -> status=clarification_required, parameter=<kind>, question from planner stub,
+                 orders=[], invoices=[], counters={draft:0, quote:0, invoice:0, free:0},
+                 exactly 1 planner call
+planner missing / TaskPlanUnavailable / generic exception / empty plan
+              -> status=plan_unavailable, same zero counters, no order_id/invoice_link
+complete request -> invoice_created, amount_xtr=50, 1 order, 1 invoice, 1 planner call,
+                 frozen plan == server plan; a client-supplied target.plan is overwritten
+answer path    -> first: clarification_required, 0 orders/invoices;
+                 second: planner called with the exact merged text -> invoice_created;
+                 payment credited+enqueued; stored order's `_resolve_plan` returns the frozen
+                 plan with a compiler that raises -> 0 compiler calls; not FAILED/REFUND_PENDING
+control        -> same order with target.plan stripped -> compiler is consulted and the needs
+                 outcome reproduces `task_parameters_required` (the refund reason), so the
+                 oracle would fail a wrong implementation
+free task      -> price 0: authorized_unpaid, no invoice, ZERO_PRICE, frozen plan
+base RED       -> same request on ff9988199: invoice_created, amount_xtr=50, 1 order, 1 invoice,
+                 no plan in terms (the original PREPAY-F1 defect)
+```
+
+### Tests (how they passed)
+
+- New web file + Telegram prepay file + `tests/test_shop_web.py`: **66 passed**.
+- Candidate `pytest tests -k shop`: **696 passed, 4 failed**.
+- Base `ff9988199` `pytest tests -k shop` (read-only worktree): **670 passed, the same 4 failed**.
+  The four are the known union-durable baseline:
+  `test_shop_durable::test_shop_moderation_grant_union_with_real_action_grants`,
+  `test_union_real_grants_issue_consume_and_execute`,
+  `test_union_emergency_stop_blocks_effect_and_refunds`,
+  `test_union_revoked_grant_blocks_effect_and_refunds` — identical on base, no new failure.
+- Delta **+26 passes = 11 new web + 15 Telegram prepay** tests (collect confirms 26).
+- New web tests (11) are honest: the question text comes from the scripted planner (a hardcoded
+  wording would fail), the exhausted stub would fail any hidden second compile, and the zero
+  order/invoice assertions read the real store/fake bot.
+- Modified existing web tests: **5 functions** touched (not four) — `test_missing_price_product_is_free...`,
+  `test_payload_keys_accept_shared_and_legacy_forms`, `test_admin_bypass_missing_price...`,
+  `test_admin_orders_journal_filters_and_detail`, `test_admin_refund_queues...`. Every change adds
+  a planner stub and/or the now-required description; assertions are kept or strengthened (the
+  refund test adds `assert free["status"] == "authorized_unpaid"`). No charge/refund assertion was
+  weakened or deleted; free/admin semantics (authorized_unpaid, no invoice) remain asserted.
+
+### The four stated limits, judged
+
+1. **Mini App fallback message** — legitimate bounded answer, not a gap. The server returns
+   `clarification_required` / `plan_unavailable` with a user-facing `message`; the existing
+   `web/app.js` `shopStartCheckout` else-branch renders `resp.message`, keeps the checkout modal
+   open and creates nothing. The user edits the description and resubmits, which re-runs the same
+   compile. A dedicated answer field is optional UX, not a financial gap.
+2. **No planner / planner failure closes the web TASK checkout** (`plan_unavailable`, “уточните в
+   чате”) — honest, zero order/invoice. Production installs the same compiler in `bot.py`
+   startup, so the normal path is unaffected; the close path is a failure fallback.
+3. **Compile before the offer/price availability check** — an unavailable product can cost one
+   model call before the existing refusal. No financial side effect; bounded by the pre-existing
+   model/timeout contour. Non-blocking.
+4. **No live paid Stars / Mini App render E2E** — honest gap. The route, order, invoice, frozen
+   plan and `TaskEffect` seam are proven with the test provider; a real Stars purchase is not an
+   appropriate review action.
+
+### Residuals carried forward (non-blocking)
+
+- **N1 addressee merge dependency (release note):** this base has no `services/addressee_resolution.py`;
+  merge the approved addressee slice before calling clause 12 complete standalone. The web fix does
+  not change this.
+- **N2 paid-term anchor** and **N5 preview detail** are unchanged from the original report.
+- Previous **N3** (core_text alias) is fixed; **N4** (client-supplied plan) is improved on the web
+  task path: the server-compiled plan overwrites any client `plan`.
+
+### Gaps / unverified
+
+- No live Telegram/Mini App E2E and no deployment, production identity or health verification was
+  performed or is claimed here.
+- The base run used the read-only `ff9988199` worktree; both worktrees remain clean (no edits,
+  caches disabled).
