@@ -9,10 +9,12 @@ no real Stars.
 - Base: `4f1917d19ab6642a36e0efd78a183b4a9603ec99` — production 2.58.299,
   tree `167f9b3f008a3ca168de98f4bfdd530b65f7a6a7`, `APP_VERSION = "2.58.299"`,
   schema v59
-- Candidate: `226be14e1deb41896191ade2f968bec8d8b46a0c`
+- Candidate (product): `226be14e1deb41896191ade2f968bec8d8b46a0c`
 - Candidate tree: `7f584350ec63c882ff05fc1bcf20dd6e74915e64`
+- Evidence commit: the commit that adds this report (docs-only; the product
+  tree is byte-identical to `226be14e1`)
 - `APP_VERSION = "2.58.300"`; changed file set vs base: **18 files,
-  +2632 / −53**.
+  +2632 / −53**. The evidence commit adds only this report.
 
 ## 1. Inputs
 
@@ -238,6 +240,7 @@ tables), real handlers, real `OrderService`:
 
 ## 11. Freeze
 
-Candidate `226be14e1deb41896191ade2f968bec8d8b46a0c`, tree
-`7f584350ec63c882ff05fc1bcf20dd6e74915e64`, branch `release-2-58-300`.
-Frozen for independent review. No push, no deploy, no SSH, no real Stars.
+Product candidate `226be14e1deb41896191ade2f968bec8d8b46a0c`, tree
+`7f584350ec63c882ff05fc1bcf20dd6e74915e64`, branch `release-2-58-300`. The
+branch tip is this report's docs-only evidence commit. Frozen for independent
+review. No push, no deploy, no SSH, no real Stars.
