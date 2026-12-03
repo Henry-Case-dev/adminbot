@@ -116,7 +116,7 @@ corrective), не регрессии:**
 4. Записать канонический deploy-manifest: `venv/bin/python tools/release_manifest.py`
    (эффект `deploy` по умолчанию — тот же вызов, что в README; пишет
    `.deploy/release.json` для текущего checkout).
-5. Проверить `.deploy/release.json` **до рестарта**: `deployed_sha == 3e8b65a8a`,
+5. Проверить `.deploy/release.json` **до рестарта**: `deployed_sha == f25732a2f`,
    `version == "2.58.303"`, `effect == "deploy"`. **Без шага 4** `deploy_identity`
    вернёт `sha_conflict`/`mismatch` (в манифесте остался старый 2.58.302 против
    нового HEAD) или `local_unverified` (манифеста нет) — §8 identity-check
@@ -125,12 +125,12 @@ corrective), не регрессии:**
 7. Дождаться `active`, затем post-deploy checks (§8).
 8. Если проверки не прошли — rollback (§9), без ожидания.
 
-**Почему деплоится `f25732a2f`:** это одобренный product freeze (merge `6080c1143`, version bump `67b9c92a4`). Доковые коммиты ветки после него (`3e8b65a8a`, `0926306e0` и далее) меняют только этот отчёт; `.py`, промпты и pins байт-идентичны, поэтому деплой пинится на продуктовый freeze и не зависит от того, сколько ещё правок внесено в документацию.
+**Почему деплоится `f25732a2f`:** это одобренный product freeze (merge `6080c1143`, version bump `67b9c92a4`). Доковые коммиты ветки после него (доковые коммиты после него) меняют только этот отчёт; `.py`, промпты и pins байт-идентичны, поэтому деплой пинится на продуктовый freeze и не зависит от того, сколько ещё правок внесено в документацию.
 
 ## 8. Post-deploy checks (обязательны, агентские)
 
 - **Identity:** `.deploy/release.json`/`ADMINBOT_DEPLOYED_SHA` — verified,
-  `deployed_sha == 3e8b65a8a`; `git rev-parse HEAD` == `f25732a2f`.
+  `deployed_sha == f25732a2f`; `git rev-parse HEAD` == `f25732a2f`.
 - **Version:** `APP_VERSION == "2.58.303"`; `/healthz` — HTTP 200
   `{"status":"ok","version":"2.58.303"}`; `/api/status` (signed initData) —
   `bot.version=2.58.303`, `state=polling`.
