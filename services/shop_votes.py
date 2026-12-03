@@ -172,8 +172,9 @@ def vote_policy() -> VotePolicy:
 #: Authorization margin added after the poll window for a vote-managed order.
 #: The poll may consume the whole paid duration before the action is decided;
 #: the grant must still be valid at finalization. 1800 s covers the declared
-#: 900 s approved-retry window plus finalization/queue slack. Bounded by the
-#: catalog duration limits and ``MAX_POLL_SECONDS``.
+#: 900 s approved-retry window plus finalization/queue slack. The paid term is
+#: not capped here: authorization simply covers the whole purchased duration
+#: plus the bounded poll window.
 VOTE_GRANT_MARGIN_SECONDS = 1800
 
 

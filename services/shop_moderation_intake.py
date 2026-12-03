@@ -67,8 +67,12 @@ _REASON_TEXT: dict[str, str] = {
     "target_not_member": "Этот участник сейчас не в чате.",
     "duration_required": (
         "На какой срок? Например: «на день» или «на 2 часа»."),
-    "duration_too_short": "Слишком короткий срок. Минимум — 1 минута.",
-    "duration_too_long": "Слишком длинный срок. Максимум — 7 дней.",
+    # Duration bounds are rendered from the live ProductSpec (below), never
+    # from a duplicated constant: the old "1 minute / 7 days" text was false
+    # after moderation moved to the platform 30 s .. 366-day window (catalog
+    # minimum 60 s for a safe margin above Telegram's permanent band).
+    "duration_too_short": "Слишком короткий срок.",
+    "duration_too_long": "Слишком длинный срок.",
     "capability_required": (
         "Опишите, что именно сделать с участником: ограничить, исключить, "
         "запретить вход или удалять сообщения."),
@@ -145,6 +149,31 @@ def _human(seconds: int | None) -> str:
     if value and value % 60 == 0:
         return f"{value // 60} мин"
     return f"{value} с"
+
+
+def _duration_label(seconds: int | None) -> str:
+    """Compact term for a user-facing range ("30 с", "1 мин", "366 дн.")."""
+    value = int(seconds or 0)
+    if value and value % 86400 == 0:
+        return f"{value // 86400} дн."
+    if value and value % 3600 == 0:
+        return f"{value // 3600} ч"
+    if value and value % 60 == 0:
+        return f"{value // 60} мин"
+    return f"{value} с"
+
+
+def duration_bounds_text(spec, code: str) -> str:
+    """Honest bounds text from the configured ProductSpec, not constants."""
+    if code == "duration_too_short":
+        return ("Слишком короткий срок. Минимум — "
+                f"{_duration_label(spec.min_duration_seconds)}.")
+    if code == "duration_too_long":
+        if spec.max_duration_seconds is None:
+            return "Слишком длинный срок."
+        return ("Слишком длинный срок. Максимум — "
+                f"{_duration_label(spec.max_duration_seconds)}.")
+    return _REASON_TEXT.get(code, "Опишите действие иначе.")
 
 
 def _price_text(offer) -> str:
@@ -281,7 +310,7 @@ class ShopModerationIntake:
                 buyer_is_reply_author=bool(
                     reply is not None and reply.user_id == int(user_id)))
         except moderation.IntentError as exc:
-            text = _REASON_TEXT.get(exc.reason_code, "Опишите действие иначе.")
+            text = duration_bounds_text(spec, exc.reason_code)
             return await self._clarify(
                 session_id=session_id, user_id=user_id, chat_id=chat_id,
                 product=product, proposal_text=proposal_text,
@@ -295,18 +324,28 @@ class ShopModerationIntake:
         intent, reason, missing = moderation.build_intent(
             parsed, reply=reply, buyer_user_id=int(user_id),
             fallback_seconds=None,
-            max_seconds=int(spec.max_duration_seconds),
+            max_seconds=int(spec.max_duration_seconds or 0),
             proposal_text=proposal_text)
         if intent is None:
             question = parsed.question if parsed.needs_clarification else ""
             if reason in ("missing_parameters", "duration_required"):
                 question = question or self._missing_question(missing)
             if not question:
-                question = _REASON_TEXT.get(reason, "Уточните действие.")
+                question = duration_bounds_text(spec, reason)
             return await self._clarify(
                 session_id=session_id, user_id=user_id, chat_id=chat_id,
                 product=product, proposal_text=proposal_text,
                 question=question, missing=missing or (reason,))
+        if (intent.duration_seconds is not None
+                and intent.duration_seconds < spec.min_duration_seconds):
+            # build_intent still knows Telegram's absolute 30 s floor, while
+            # the catalog now requires 60 s for a safe permanent-vs-timed
+            # outcome. Reject the unsafe band here with the configured range.
+            return await self._clarify(
+                session_id=session_id, user_id=user_id, chat_id=chat_id,
+                product=product, proposal_text=proposal_text,
+                question=duration_bounds_text(spec, "duration_too_short"),
+                missing=("duration",))
         needs_restrict, needs_delete = moderation.capability_needs(
             intent.capability)
         facts = await moderation.verify_target(

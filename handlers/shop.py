@@ -290,6 +290,8 @@ def _checkout_rejection_text(exc: Exception) -> str:
             return "Голосование сейчас недоступно в этом чате."
         if "target_unavailable" in reasons:
             return "Нужно описать действие обычным сообщением."
+        if "invalid_duration" in reasons:
+            return "Такой срок для этого товара недоступен. Назовите другой."
         if "not_permitted" in reasons:
             return "Покупка недоступна: нужно быть участником этой беседы."
         if "executor_unavailable" in reasons:

@@ -22,7 +22,11 @@ import logging
 
 from services import shop_moderation_intent as moderation
 from services import shop_votes as votes
-from services.shop_catalog import AuthorizationSource, ProductKey
+from services.shop_catalog import (
+    AuthorizationSource,
+    MODERATION_MAX_DURATION_SECONDS,
+    ProductKey,
+)
 from services.shop_execution import (
     CHECKPOINT_EFFECT_PENDING_PREFIX,
     ShopEffectFailed,
@@ -128,7 +132,7 @@ async def _intent_for_order(order, *, store, llm, bot) -> moderation.IntentDraft
         parsed, reply=reply, buyer_user_id=int(order.buyer_user_id),
         fallback_seconds=(int(order.quote.duration_seconds)
                           if order.quote and order.quote.duration_seconds else None),
-        max_seconds=7 * 86400, proposal_text=proposal)
+        max_seconds=MODERATION_MAX_DURATION_SECONDS, proposal_text=proposal)
     if intent is None:
         raise ShopEffectFailed(reason or INTENT_MISSING)
     return intent

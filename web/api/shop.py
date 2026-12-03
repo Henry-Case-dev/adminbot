@@ -48,6 +48,7 @@ from services.shop_catalog import (
     TARGET_SCOPED_PRODUCTS,
     UnavailableReason,
     ViewerContext,
+    duration_is_representable,
     normalize_image_target,
     normalize_target_params,
 )
@@ -2539,6 +2540,10 @@ def _validate_tiers(spec: Any, tiers: list[dict[str, Any]]) -> list[dict[str, An
             raise HTTPException(
                 status_code=422,
                 detail="Срок тарифа выходит за допустимые границы товара.")
+        if not duration_is_representable(duration):
+            raise HTTPException(
+                status_code=422,
+                detail="Срок тарифа не может быть сохранён и отображён.")
         price = row.get("price_xtr")
         if isinstance(price, bool) or not isinstance(price, int) or price < 0:
             raise HTTPException(status_code=422,
