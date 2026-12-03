@@ -16498,6 +16498,10 @@ class DirectChatService:
         from services import image_generation as _ig
         from services import capability_registry as _capreg
         try:
+            # Собственный @mention бота — такая же адресация, как «Бот, …»:
+            # нормализуем её до проверки команды (чужие mention не трогаем).
+            query = _ig.image_address_text(
+                query, getattr(self, "bot_username", ""))
             if not _ig.is_image_keyword(query):
                 # Не команда — решения по изображению здесь нет вообще:
                 # намерение (если оно есть) определяет L1.
@@ -16652,6 +16656,11 @@ class DirectChatService:
         (COMP-05): исход только НАБЛЮДАЕТСЯ (тишина ошибок/«ход отвечен»/
         сброс CB) — состав хода по нему не решается."""
         from services import image_generation
+        # Собственный @mention бота — действительная адресация: «@bot Нарисуй
+        # …» проходит той же явной командой, что «Бот, нарисуй …». Чужие
+        # @mention и обычный текст остаются обычным ходом.
+        query = image_generation.image_address_text(
+            query, getattr(self, "bot_username", ""))
         if not image_generation.is_image_keyword(query):
             return ""
         if _forward_source_of(message):

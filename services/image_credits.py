@@ -306,11 +306,18 @@ async def lot_for_order(db, order_id: str) -> dict[str, Any] | None:
 
 async def reserve_credit(db, *, chat_id: int, user_id: int, idem_key: str,
                          day: date | str, free_limit: int,
+                         paid_only: bool = False,
                          now: datetime | None = None) -> dict[str, Any]:
     """Атомарно зарезервировать free/paid право (ровно одна единица).
 
-    Возвращает dict с ``action`` ∈ ``reserve|already|deny``, ``source``,
+    Возвращает dict с ``action`` ∈ ``reserve|already|deny`` (плюс
+    ``none`` при ``paid_only`` и отсутствии купленного лота), ``source``,
     ``reservation_id``, ``reason``. ``day`` — календарный день чата.
+
+    ``paid_only`` — бюджетный режим выключен (legacy): бесплатная суточная
+    квота им не управляется, поэтому пробуется ТОЛЬКО купленный лот.
+    Отсутствие лота не пишет отказ в журнал (будет обычный legacy-ход), а
+    возвращает ``action='none'``.
     """
     db = _require_db(db)
     chat = _require_chat(chat_id)
@@ -339,42 +346,45 @@ async def reserve_credit(db, *, chat_id: int, user_id: int, idem_key: str,
                     "status": status,
                     "reason": record["error_code"] or "quota_exhausted"}
 
-        free_ok = False
-        free_source = SOURCE_FREE
-        if limit == 0:
-            await conn.execute(
-                f"INSERT INTO {FREE_USAGE_TABLE} (chat_id, user_id, day, used)"
-                " VALUES (?, ?, ?, 1) "
-                "ON CONFLICT(chat_id, user_id, day) DO UPDATE "
-                "SET used = used + 1",
-                (chat, user, day_value))
-            free_ok = True
-            free_source = SOURCE_FREE_UNLIMITED
-        else:
-            await conn.execute(
-                f"INSERT INTO {FREE_USAGE_TABLE} (chat_id, user_id, day, used)"
-                " VALUES (?, ?, ?, 0) "
-                "ON CONFLICT(chat_id, user_id, day) DO NOTHING",
-                (chat, user, day_value))
-            free = await conn.execute(
-                f"UPDATE {FREE_USAGE_TABLE} SET used = used + 1 "
-                "WHERE chat_id = ? AND user_id = ? AND day = ? AND used < ?",
-                (chat, user, day_value, limit))
-            free_ok = bool(free.rowcount)
+        if not paid_only:
+            free_ok = False
+            free_source = SOURCE_FREE
+            if limit == 0:
+                await conn.execute(
+                    f"INSERT INTO {FREE_USAGE_TABLE} (chat_id, user_id, day,"
+                    " used) VALUES (?, ?, ?, 1) "
+                    "ON CONFLICT(chat_id, user_id, day) DO UPDATE "
+                    "SET used = used + 1",
+                    (chat, user, day_value))
+                free_ok = True
+                free_source = SOURCE_FREE_UNLIMITED
+            else:
+                await conn.execute(
+                    f"INSERT INTO {FREE_USAGE_TABLE} (chat_id, user_id, day,"
+                    " used) VALUES (?, ?, ?, 0) "
+                    "ON CONFLICT(chat_id, user_id, day) DO NOTHING",
+                    (chat, user, day_value))
+                free = await conn.execute(
+                    f"UPDATE {FREE_USAGE_TABLE} SET used = used + 1 "
+                    "WHERE chat_id = ? AND user_id = ? AND day = ? "
+                    "AND used < ?",
+                    (chat, user, day_value, limit))
+                free_ok = bool(free.rowcount)
 
-        if free_ok:
-            reservation_id = uuid.uuid4().hex
-            await conn.execute(
-                f"INSERT INTO {RESERVATIONS_TABLE} (reservation_id, idem_key,"
-                " chat_id, user_id, lot_id, source, day, status, created_at,"
-                " updated_at) VALUES (?, ?, ?, ?, NULL, ?, ?, ?, ?, ?)",
-                (reservation_id, key, chat, user, free_source, day_value,
-                 STATUS_RESERVED, moment, moment))
-            return {"action": "reserve", "source": free_source,
-                    "reservation_id": reservation_id,
-                    "status": STATUS_RESERVED, "reason": "ok"}
+            if free_ok:
+                reservation_id = uuid.uuid4().hex
+                await conn.execute(
+                    f"INSERT INTO {RESERVATIONS_TABLE} (reservation_id,"
+                    " idem_key, chat_id, user_id, lot_id, source, day,"
+                    " status, created_at, updated_at) "
+                    "VALUES (?, ?, ?, ?, NULL, ?, ?, ?, ?, ?)",
+                    (reservation_id, key, chat, user, free_source, day_value,
+                     STATUS_RESERVED, moment, moment))
+                return {"action": "reserve", "source": free_source,
+                        "reservation_id": reservation_id,
+                        "status": STATUS_RESERVED, "reason": "ok"}
 
-        # Бесплатной квоты нет → следующий источник — paid lots (FIFO).
+        # Бесплатной квоты нет (или legacy paid-only) → paid lots (FIFO).
         cur = await conn.execute(
             f"SELECT lot_id FROM {LOTS_TABLE} "
             "WHERE chat_id = ? AND user_id = ? "
@@ -393,6 +403,13 @@ async def reserve_credit(db, *, chat_id: int, user_id: int, idem_key: str,
                 lot_id = candidate["lot_id"]
                 break
         if lot_id is None:
+            if paid_only:
+                # Legacy-режим: бесплатной суточной квоты здесь нет, а лота
+                # не осталось — это обычный legacy-ход, не отказ покупки.
+                # Журнал отказа не пишем (idem-ключ остаётся свободным).
+                return {"action": "none", "source": SOURCE_PAID,
+                        "reservation_id": "", "status": "",
+                        "reason": "no_paid_credit"}
             reservation_id = uuid.uuid4().hex
             await conn.execute(
                 f"INSERT INTO {RESERVATIONS_TABLE} (reservation_id, idem_key,"
