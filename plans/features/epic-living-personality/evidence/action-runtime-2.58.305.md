@@ -54,6 +54,11 @@ requests below carry `@PERMsoc_bot` and were answered by the direct path
 → offer card `232` («Срок: 3 минуты») → click «Запустить поручение» at
 16:42:48Z.
 
+`shop_orders.quote_json.duration_seconds = 180` with `frozen_at=16:43:26.268Z`,
+so the grant term is `frozen_at + 180 = 16:46:26`; the directive was created
+`16:43:36.0` (~9.7 s later) and anchors the grid there — the third slot is
+`16:46:36`.
+
 **Order / directive / grant (read-only DB):**
 
 ```
@@ -115,6 +120,7 @@ action_directives md1_bab5897919024ce4bbb2f8909083419d
   max_runs=2 created_at 1796316598 (16:49:58) expires_at 1796316718 (16:51:58)
   state=completed run_count=2
 action_grants ag1_b4b7e82813dc46f1a4b3be00d2810fce state=expired expires_at=None
+  (quote_json.duration_seconds=0 for this order -> unbounded grant)
 usages md1:…:1:0:0 @1796316660 (16:51:00), md1:…:1:1:0 @1796316720 (16:52:00)
 ```
 
