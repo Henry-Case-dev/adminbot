@@ -382,16 +382,16 @@ async def test_partial_multi_deliver_is_durable_unknown_no_auto_refund(
         stack.store.close()
 
 
-@pytest.mark.parametrize("count,expected", [(0, 0), (1, 1), (20, 20),
-                                            (21, 20), (50, 20)])
-def test_separate_messages_are_bounded(count, expected):
+@pytest.mark.parametrize("count", [0, 1, 20, 21, 50, 200])
+def test_separate_messages_are_not_truncated(count):
+    """User-declared separate parts are all kept (no arbitrary cap)."""
     text = "\n\n".join(f"p{index}" for index in range(count))
     parts = md._split_separate_messages(text)
-    assert len(parts) == expected
+    assert len(parts) == count
 
 
 @pytest.mark.asyncio
-async def test_loop_separate_fifty_paragraphs_is_bounded(db):
+async def test_loop_separate_fifty_paragraphs_is_delivered_in_full(db):
     grant = await _issue(db)
     created = await _create(
         db, grant,
@@ -406,7 +406,8 @@ async def test_loop_separate_fifty_paragraphs_is_bounded(db):
     result = await md.DirectiveRunner(
         db, executor=executor, worker_id="p1-cap").run_once(now=AGENT_NOW)
     assert result.ok, result.reason_code
-    assert len(sender.sent) == md.MAX_DELIVER_MESSAGES
+    assert [message for _chat, message, _reply in sender.sent] == [
+        f"p{index}" for index in range(50)]
 
 
 @pytest.mark.asyncio

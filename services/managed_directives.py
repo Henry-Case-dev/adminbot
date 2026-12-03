@@ -11,7 +11,9 @@ second executor, tool loop, scheduler daemon or LLM classifier:
   emergency-stop store and the existing ``ToolRouter`` for tool steps;
 * composite and deferred work is represented by per-step rows with a durable
   lease, so a restarted scheduler resumes after the last confirmed step and
-  never repeats a completed one;
+  never repeats a completed one; a multi-message delivery additionally keeps a
+  per-part cursor in its step row, so an interrupted sequence resumes after the
+  last confirmed message without re-sending it;
 * every side effect is checked through ``managed_action_gate`` +
   ``check_generation`` + ``consume_for_action`` **on the caller's
   ``DatabaseService`` instance** (never a raw connection), then the existing
@@ -587,6 +589,15 @@ class DirectiveStepContext:
     #: server clock (never from tool/search output) and is deterministic in
     #: tests through the runner's injected ``now``.
     now: int = 0
+    #: Durable result of a previous attempt of THIS step (from
+    #: ``action_directive_steps.result_json``). A multi-part delivery resumes
+    #: from its persisted cursor instead of re-sending confirmed parts.
+    resume_result: dict | None = None
+    #: Durable progress checkpoint bound to the runner's worker/lease. It
+    #: returns ``False`` when the step is no longer owned by this worker
+    #: (cancel/stop/re-claim), in which case the executor stops before the next
+    #: external effect.
+    checkpoint: Callable | None = None
 
 
 def _directive_from_row(row) -> ManagedDirective | None:
@@ -656,10 +667,14 @@ _STEP_ALLOWED_KEYS = frozenset({
     "action", "tool", "arguments", "text", "reply_to", "idempotent",
     "mode", "expires_at", "goal", "tools", "target_user_id", "separate",
 })
-#: A single ``deliver`` step may carry a list of messages (the explicit
-#: "each item in a separate message" plan). The bound stops an unbounded batch
-#: from one step; it is a delivery-shape guard, not an instruction quota.
-MAX_DELIVER_MESSAGES = 20
+#: Telegram rejects a text message above this many characters.  It is a
+#: physical platform limit, not a task/presentation bound: an over-long part is
+#: split into consecutive platform-sized messages and the sequence continues.
+TELEGRAM_MESSAGE_LIMIT = 4096
+#: Durable per-part delivery progress stored inside a step's ``result_json``.
+#: It is the resume cursor for a multi-part delivery (``deliver`` text list or
+#: ``loop`` with ``separate``) and survives a restart between parts.
+_DELIVERY_PROGRESS_KEY = "delivery"
 _STEP_ACTIONS = frozenset({"tool", "deliver", "noop", "behavior", "loop"})
 
 #: Typed ``$ref`` grammar (whole value only, never interpolation/JSONPath).
@@ -871,7 +886,7 @@ def _validate_steps(steps, *, trigger=None) -> tuple[list[dict] | None, str]:
         elif action == "deliver":
             text = step.get("text")
             if isinstance(text, (list, tuple)):
-                if not text or len(text) > MAX_DELIVER_MESSAGES:
+                if not text:
                     return None, REASON_DIRECTIVE_STEP_INVALID
                 clean_texts: list = []
                 for item in text:
@@ -883,7 +898,9 @@ def _validate_steps(steps, *, trigger=None) -> tuple[list[dict] | None, str]:
                     item_str = str(item or "")
                     if not item_str.strip():
                         return None, REASON_DIRECTIVE_STEP_INVALID
-                    clean_texts.append(item_str[:4000])
+                    # Full text is kept: a Telegram-sized split happens at
+                    # send time, never as silent truncation of the plan.
+                    clean_texts.append(item_str)
                 text = clean_texts
             elif isinstance(text, Mapping):
                 if _ref_source(text) is None:
@@ -892,7 +909,7 @@ def _validate_steps(steps, *, trigger=None) -> tuple[list[dict] | None, str]:
             else:
                 if not str(text or "").strip():
                     return None, REASON_DIRECTIVE_STEP_INVALID
-                text = str(text or "")[:4000]
+                text = str(text or "")
             reply_to = step.get("reply_to")
             if _ref_source(reply_to) is None:
                 reply_to = _int_or_none(reply_to)
@@ -1590,7 +1607,8 @@ async def create_directive(
             "updated_at, idempotency_key) "
             "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,"
             "'',NULL,'',?,?,?)" % ACTION_DIRECTIVES_TABLE,
-            (directive_id, owner, chat, scope_key, _clean(source_text, 4000),
+            (directive_id, owner, chat, scope_key,
+             str(source_text or "").strip(),
              source_kind, _clean(order_id) or None,
              _clean(session_id) or None, _clean(intent_id) or None,
              revision, 1, STATE_ACTIVE, "", trigger_json, steps_json,
@@ -1742,7 +1760,7 @@ async def update_directive(
                                        reason_code=REASON_DIRECTIVE_INVALID)
             new_targets = dict(targets)
         new_source = row.source_text if source_text is None \
-            else _clean(source_text, 4000)
+            else str(source_text or "").strip()
         new_expires = row.expires_at if expires_at is _UNSET \
             else _int_or_none(expires_at)
         if expires_at is not _UNSET and expires_at is not None \
@@ -2446,21 +2464,97 @@ async def _mark_step_attempt(
     marker must not turn a would-be single effect into lost work.
     """
     ts = _now(now)
-    payload = _json_dump({"executing": True, "action_key": action_key,
-                          "attempt_at": ts})
 
     async def op(conn):
         cursor = await conn.execute(
+            "SELECT result_json FROM %s WHERE directive_id=? AND revision=? "
+            "AND occurrence=? AND step_index=? AND state=? AND lease_owner=?"
+            % ACTION_DIRECTIVE_STEPS_TABLE,
+            (_clean(directive_id), int(expected_revision), int(occurrence),
+             int(step_index), STEP_RUNNING, str(worker_id)))
+        row = await cursor.fetchone()
+        if row is None:
+            return False
+        current = _json_load(_row_get(row, "result_json", 0), {})
+        if not isinstance(current, Mapping):
+            current = {}
+        merged = dict(current)
+        merged.update({"executing": True, "action_key": action_key,
+                       "attempt_at": ts})
+        update = await conn.execute(
             "UPDATE %s SET result_json=?, updated_at=? WHERE directive_id=? "
             "AND revision=? AND occurrence=? AND step_index=? AND state=? "
             "AND lease_owner=?" % ACTION_DIRECTIVE_STEPS_TABLE,
-            (payload, ts, _clean(directive_id), int(expected_revision),
-             int(occurrence), int(step_index), STEP_RUNNING,
-             str(worker_id)))
-        return int(cursor.rowcount or 0) == 1
+            (_json_dump(merged), ts, _clean(directive_id),
+             int(expected_revision), int(occurrence), int(step_index),
+             STEP_RUNNING, str(worker_id)))
+        return int(update.rowcount or 0) == 1
 
     try:
         return await _write(db, op, op_name="directive_step_attempt")
+    except DirectiveStoreUnavailable:
+        return False
+
+
+async def _write_step_progress(
+        db, *, directive_id, expected_generation, expected_revision,
+        occurrence, step_index, worker_id: str, lease_seconds: int,
+        payload: Mapping, now=None, lease_now=None) -> bool:
+    """Persist a step's progress and renew both leases in one transaction.
+
+    Only the worker that owns the directive and the claimed step may write.
+    A cancel/stop/re-claim changes either lease owner or the step state, so the
+    write fails and the executor stops before the next external effect. The
+    renewed lease also keeps a long, legitimate sequence owned by one runner.
+    ``now`` is the run's logical clock; ``lease_now`` is the physical clock used
+    for lease expiry (a long sequence must outlive its claim timestamp).
+    """
+    ts = _now(now)
+    lease_ts = _now(lease_now) if lease_now is not None else ts
+    lease_until = lease_ts + max(1, int(lease_seconds))
+    progress = dict(payload or {})
+
+    async def op(conn):
+        # The claimed step row (state + lease owner) is the authoritative
+        # ownership guard. The directive lease is renewed opportunistically:
+        # ``complete_step`` clears it between steps, so requiring it here would
+        # wrongly stop the next step of the same already-claimed chain.
+        cursor = await conn.execute(
+            "SELECT result_json FROM %s WHERE directive_id=? AND revision=? "
+            "AND occurrence=? AND step_index=? AND state=? AND lease_owner=?"
+            % ACTION_DIRECTIVE_STEPS_TABLE,
+            (_clean(directive_id), int(expected_revision), int(occurrence),
+             int(step_index), STEP_RUNNING, str(worker_id)))
+        row = await cursor.fetchone()
+        if row is None:
+            return False
+        current = _json_load(_row_get(row, "result_json", 0), {})
+        if not isinstance(current, Mapping):
+            current = {}
+        merged = dict(current)
+        merged.update(progress)
+        update = await conn.execute(
+            "UPDATE %s SET result_json=?, lease_until=?, updated_at=? "
+            "WHERE directive_id=? AND revision=? AND occurrence=? "
+            "AND step_index=? AND state=? AND lease_owner=?" % (
+                ACTION_DIRECTIVE_STEPS_TABLE),
+            (_json_dump(merged), lease_until, ts, _clean(directive_id),
+             int(expected_revision), int(occurrence), int(step_index),
+             STEP_RUNNING, str(worker_id)))
+        if int(update.rowcount or 0) != 1:
+            return False
+        await conn.execute(
+            "UPDATE %s SET lease_until=?, updated_at=? WHERE directive_id=? "
+            "AND generation=? AND revision=? AND state=? "
+            "AND (lease_owner='' OR lease_owner=?)" % (
+                ACTION_DIRECTIVES_TABLE),
+            (lease_until, ts, _clean(directive_id),
+             int(expected_generation), int(expected_revision), STATE_ACTIVE,
+             str(worker_id)))
+        return True
+
+    try:
+        return await _write(db, op, op_name="directive_step_progress")
     except DirectiveStoreUnavailable:
         return False
 
@@ -3147,25 +3241,94 @@ def _step_live_gate(ctx, *, db, now_fn):
         declared_tools=frozenset(), now_fn=clock)
 
 
-def _split_separate_messages(text, limit: int = MAX_DELIVER_MESSAGES
-                             ) -> list[str]:
-    """Split a loop answer into per-message paragraphs, capped at ``limit``.
+def _split_separate_messages(text) -> list[str]:
+    """Split a loop answer into per-message paragraphs.
 
     Only an explicit ``separate: true`` plan reaches here. Blank lines are the
-    message boundary; empty parts are dropped. The cap is the same hard bound
-    as ``deliver`` so a long answer can never emit an unbounded flood. An
-    empty/whitespace answer yields no parts (the caller keeps the single
-    already-stripped text).
+    message boundary; empty parts are dropped. There is no cap and no silent
+    truncation: the user asked for each fact in its own message, so the whole
+    answer is delivered as the parts it declares (a per-send platform limit is
+    applied later, per part). An empty/whitespace answer yields no parts (the
+    caller keeps the single already-stripped text).
     """
     parts = [part.strip() for part in re.split(r"\n\s*\n", str(text or ""))]
-    parts = [part for part in parts if part]
-    bounded = max(1, int(limit or MAX_DELIVER_MESSAGES))
-    if len(parts) > bounded:
-        logger.warning(
-            "[managed-directives] separate delivery truncated | parts=%s | "
-            "limit=%s", len(parts), bounded)
-        parts = parts[:bounded]
-    return parts
+    return [part for part in parts if part]
+
+
+def _split_platform_message(text) -> list[str]:
+    """Split one logical part into Telegram-sized physical messages.
+
+    ``TELEGRAM_MESSAGE_LIMIT`` is the Bot API's hard per-message ceiling, so an
+    over-long part is continued in the next message instead of being dropped or
+    truncated. Boundaries prefer a newline, then whitespace; only a single
+    token longer than the ceiling is hard-cut. Content is preserved.
+    """
+    raw = str(text or "")
+    if not raw:
+        return []
+    limit = int(TELEGRAM_MESSAGE_LIMIT)
+    if len(raw) <= limit:
+        return [raw]
+    chunks: list[str] = []
+    remaining = raw
+    while len(remaining) > limit:
+        window = remaining[:limit]
+        cut = max(window.rfind("\n"), window.rfind(" "))
+        if cut <= 0:
+            cut = limit
+        chunk = remaining[:cut].rstrip()
+        if not chunk:
+            cut = limit
+            chunk = remaining[:cut]
+        chunks.append(chunk)
+        remaining = remaining[cut:].lstrip("\n ")
+    if remaining.strip():
+        chunks.append(remaining)
+    return chunks
+
+
+def _delivery_signature(parts) -> str:
+    """Stable fingerprint of the logical parts a delivery must send.
+
+    Used to prove a resumed attempt is the same plan revision/shape; a mismatch
+    is resolved honestly as unknown instead of sending a different sequence.
+    """
+    material = json.dumps(list(parts or ()), ensure_ascii=False,
+                          separators=(",", ":"))
+    return hashlib.sha256(material.encode("utf-8")).hexdigest()
+
+
+def _delivery_progress(result) -> dict | None:
+    if not isinstance(result, Mapping):
+        return None
+    progress = result.get(_DELIVERY_PROGRESS_KEY)
+    return dict(progress) if isinstance(progress, Mapping) else None
+
+
+def _delivery_resume_state(step, result) -> dict | None:
+    """Return durable progress when this step may resume without duplicates.
+
+    A delivery that was interrupted between parts resumes from its persisted
+    cursor. A part that was marked ``in_flight`` (the process died after the
+    send started but before the confirmed checkpoint) is ambiguous: it is never
+    re-sent, the step resolves as an honest unknown outcome.
+    """
+    action = str(step.get("action") or "")
+    if action not in ("deliver", "loop"):
+        return None
+    progress = _delivery_progress(result)
+    if progress is None:
+        return None
+    total = _int_or_none(progress.get("total"))
+    cursor = _int_or_none(progress.get("cursor"))
+    if total is None or cursor is None or total < 1 \
+            or cursor < 0 or cursor > total:
+        return None
+    if progress.get("in_flight") is not None:
+        return None
+    if action == "loop" and not isinstance(result.get("loop_text"), str):
+        return None
+    return progress
 
 
 def _loop_data_block(ctx) -> str:
@@ -3198,6 +3361,232 @@ def _loop_data_block(ctx) -> str:
         if parts:
             lines.append(f"Шаг {index}: " + "; ".join(parts))
     return "\n".join(lines)
+
+
+async def _deliver_parts(parts, *, ctx, sender, reply_to, gate) -> dict:
+    """Send logical parts in order, checkpointing after every physical message.
+
+    ``parts`` is the user-visible sequence (one ``deliver`` list item, or one
+    blank-line paragraph of a ``separate`` loop answer). A part longer than the
+    Telegram ceiling becomes several physical messages, so the durable cursor
+    counts physical sends while ``parts`` records the user-visible units.
+
+    Invariant: a confirmed part/unit is never sent twice. The cursor and the
+    ``in_flight`` marker are written before/after each external effect; a
+    restart resumes after the last confirmed unit, and an attempt that died
+    mid-send resolves as an honest unknown instead of a duplicate.
+    """
+    sender_parts = [str(part) for part in parts if str(part).strip()]
+    if not sender_parts:
+        return {"ok": False, "reason": REASON_DIRECTIVE_STEP_INVALID}
+    units: list[str] = []
+    unit_part: list[int] = []
+    for part_index, part in enumerate(sender_parts):
+        for chunk in _split_platform_message(part):
+            units.append(chunk)
+            unit_part.append(part_index)
+    signature = _delivery_signature(sender_parts)
+    progress = _delivery_progress(getattr(ctx, "resume_result", None))
+    cursor = 0
+    sent_count = 0
+    message_ids: list[int] = []
+    parts_state: dict[str, dict] = {}
+    if progress is not None:
+        cursor = int(_int_or_none(progress.get("cursor")) or 0)
+        sent_count = int(_int_or_none(progress.get("sent_count")) or cursor)
+        for value in progress.get("message_ids") or ():
+            number = _int_or_none(value)
+            if number is not None:
+                message_ids.append(number)
+        raw_parts = progress.get("parts")
+        if isinstance(raw_parts, list):
+            for record in raw_parts:
+                if not isinstance(record, Mapping):
+                    continue
+                index = _int_or_none(record.get("index"))
+                if index is None:
+                    continue
+                parts_state[str(index)] = {
+                    "message_ids": [int(item) for item in
+                                    (record.get("message_ids") or ())
+                                    if _int_or_none(item) is not None],
+                    "sent": int(_int_or_none(record.get("sent")) or 0),
+                }
+        total = _int_or_none(progress.get("total"))
+        if (str(progress.get("signature") or "") != signature
+                or total is None or int(total) != len(units)
+                or progress.get("in_flight") is not None):
+            # The interrupted attempt may already have produced side effects;
+            # a shape/ambiguity mismatch must never be a clean failure that
+            # auto-refunds it. No message is re-sent here.
+            return {"ok": False, "reason": "delivery_unknown",
+                    "outcome_unknown": True,
+                    "result": _delivery_result(
+                        sender_parts, parts_state, message_ids, sent_count,
+                        len(units))}
+    checkpoint = getattr(ctx, "checkpoint", None)
+
+    async def _save(**payload) -> bool:
+        if checkpoint is None:
+            return True
+        try:
+            return bool(await checkpoint({_DELIVERY_PROGRESS_KEY: {
+                "signature": signature,
+                "total": len(units),
+                "cursor": int(payload.get("cursor", cursor)),
+                "sent_count": int(payload.get("sent_count", sent_count)),
+                "in_flight": payload.get("in_flight"),
+                "message_ids": list(payload.get(
+                    "message_ids", message_ids)),
+                "parts": list(payload.get("parts", list(
+                    parts_state.values()))),
+            }}))
+        except Exception:      # noqa: BLE001 — an unrecorded send must stop
+            logger.warning(
+                "[managed-directives] delivery progress write failed | "
+                "directive=%s | step=%s", getattr(ctx, "directive_id", ""),
+                getattr(ctx, "step_index", ""), exc_info=True)
+            return False
+
+    def _parts_payload() -> list[dict]:
+        return [{"index": index, **record}
+                for index, record in sorted(parts_state.items(),
+                                            key=lambda item: int(item[0]))]
+
+    for unit_index in range(cursor, len(units)):
+        if gate is not None:
+            try:
+                await gate.assert_live()
+            except _LoopBlocked as exc:
+                logger.warning(
+                    "[managed-directives] delivery blocked | "
+                    "directive=%s | step=%s | reason=%s",
+                    getattr(ctx, "directive_id", ""),
+                    getattr(ctx, "step_index", ""), exc.reason)
+                if sent_count:
+                    return {"ok": False, "reason": "delivery_unknown",
+                            "outcome_unknown": True,
+                            "result": _delivery_result(
+                                sender_parts, parts_state, message_ids,
+                                sent_count, len(units))}
+                return {"ok": False, "reason": exc.reason,
+                        "result": _delivery_result(
+                            sender_parts, parts_state, message_ids,
+                            sent_count, len(units))}
+        # Pre-effect intent: a crash after this point is never re-sent.
+        if not await _save(cursor=unit_index, sent_count=sent_count,
+                           in_flight=unit_index,
+                           message_ids=message_ids,
+                           parts=_parts_payload()):
+            return {"ok": False,
+                    "reason": ("delivery_unknown" if sent_count
+                               else "delivery_checkpoint_failed"),
+                    "outcome_unknown": bool(sent_count),
+                    "result": _delivery_result(
+                        sender_parts, parts_state, message_ids, sent_count,
+                        len(units))}
+        try:
+            sent = await _send_unit(sender, int(ctx.chat_id),
+                                    units[unit_index], reply_to, gate)
+        except _LoopBlocked as exc:
+            # The platform sender re-checked the durable gate after a FloodWait
+            # and the directive stopped meanwhile: this unit was never sent.
+            logger.warning(
+                "[managed-directives] delivery blocked after wait | "
+                "directive=%s | step=%s | reason=%s",
+                getattr(ctx, "directive_id", ""),
+                getattr(ctx, "step_index", ""), exc.reason)
+            return {"ok": False, "reason": str(exc.reason or "directive_changed"),
+                    "outcome_unknown": bool(sent_count),
+                    "result": _delivery_result(
+                        sender_parts, parts_state, message_ids, sent_count,
+                        len(units))}
+        except Exception:
+            logger.warning(
+                "[managed-directives] delivery failed | directive=%s | "
+                "step=%s", getattr(ctx, "directive_id", ""),
+                getattr(ctx, "step_index", ""), exc_info=True)
+            sent = None
+        if not sent:
+            partial = bool(sent_count)
+            return {"ok": False,
+                    "reason": ("delivery_unknown" if partial
+                               else "delivery_failed"),
+                    "outcome_unknown": partial,
+                    "result": _delivery_result(
+                        sender_parts, parts_state, message_ids, sent_count,
+                        len(units))}
+        sent_count += 1
+        message_id = _message_id_of(sent)
+        if message_id is not None:
+            message_ids.append(message_id)
+        part_index = unit_part[unit_index]
+        record = parts_state.setdefault(
+            str(part_index), {"message_ids": [], "sent": 0})
+        record["sent"] = int(record.get("sent") or 0) + 1
+        if message_id is not None:
+            record["message_ids"].append(message_id)
+        # Confirmed checkpoint: the next restart starts after this unit.
+        if not await _save(cursor=unit_index + 1, sent_count=sent_count,
+                           in_flight=None, message_ids=message_ids,
+                           parts=_parts_payload()):
+            return {"ok": False, "reason": "delivery_unknown",
+                    "outcome_unknown": True,
+                    "result": _delivery_result(
+                        sender_parts, parts_state, message_ids, sent_count,
+                        len(units))}
+    result = _delivery_result(sender_parts, parts_state, message_ids,
+                              sent_count, len(units))
+    return {"ok": True, "delivered": True, "result": result}
+
+
+async def _send_unit(sender, chat_id, text, reply_to, gate):
+    """Send one physical unit, handing the step's live gate to the sender.
+
+    ``send_chunked_reply`` waits out a Telegram FloodWait and then retries. A
+    cancel/stop/revocation committed during that wait must stop the retry, so
+    the platform sender is given the step's durable gate (``with_live_gate``,
+    an optional sender protocol; ``gate.assert_live`` raises ``_LoopBlocked``
+    to abort the retry). A sender without the method keeps its existing
+    three-argument contract untouched.
+    """
+    bind = getattr(sender, "with_live_gate", None)
+    if gate is not None and callable(bind):
+        sender = bind(gate)
+    return await sender(chat_id, text, reply_to)
+
+
+def _delivery_result(parts, parts_state, message_ids, sent_count,
+                     unit_total) -> dict:
+    """Per-part delivery record; ``delivered`` only for the whole sequence.
+
+    ``sent_count`` counts confirmed physical sends and ``unit_total`` is the
+    number of physical messages the logical parts expand to. Comparing against
+    the unit total (not against the sum of the same per-part counters that
+    produced ``sent_count``) keeps a partial batch honestly incomplete: the
+    authoritative step state is UNKNOWN, and the stored result must not claim
+    a successful delivery.
+    """
+    full_parts = []
+    for index, text in enumerate(parts):
+        record = parts_state.get(str(index), {})
+        full_parts.append({
+            "index": index,
+            "message_ids": list(record.get("message_ids") or ()),
+            "sent": int(record.get("sent") or 0),
+            "chars": len(text),
+        })
+    delivered = bool(sent_count) and int(sent_count) == int(unit_total)
+    return {
+        "delivered": delivered,
+        "message_id": (message_ids[-1] if message_ids else None),
+        "message_ids": list(message_ids),
+        "text": "\n\n".join(parts),
+        "ok": delivered,
+        "count": len(parts),
+        "delivered_count": int(sent_count),
+        "parts": full_parts,
+    }
 
 
 def build_tool_executor(tool_router, bot, *, sender=None, db=None, llm=None,
@@ -3246,59 +3635,11 @@ def build_tool_executor(tool_router, bot, *, sender=None, db=None, llm=None,
             # A multi-message batch is several external effects. Re-check the
             # durable cancel/stop/grant gate before EVERY send (the runner only
             # checked once before the executor), so a stop committed between
-            # messages cannot leak the rest of the batch.
+            # messages cannot leak the rest of the batch. The same helper also
+            # persists the per-part cursor so a restart resumes, not repeats.
             gate = _step_live_gate(ctx, db=db, now_fn=now_fn)
-            sent_ids: list[int] = []
-            for message_text in texts:
-                if gate is not None:
-                    try:
-                        await gate.assert_live()
-                    except _LoopBlocked as exc:
-                        logger.warning(
-                            "[managed-directives] delivery blocked | "
-                            "directive=%s | step=%s | reason=%s",
-                            ctx.directive_id, ctx.step_index, exc.reason)
-                        if sent_ids:
-                            # Part of the batch is already out: the external
-                            # effect is partial/unknown, never a clean failure.
-                            return {"ok": False,
-                                    "reason": "delivery_unknown",
-                                    "outcome_unknown": True,
-                                    "result": {
-                                        "delivered_count": len(sent_ids),
-                                        "message_ids": list(sent_ids)}}
-                        return {"ok": False, "reason": exc.reason,
-                                "result": {"delivered_count": 0,
-                                           "message_ids": []}}
-                try:
-                    sent = await sender(int(ctx.chat_id), message_text,
-                                        reply_to)
-                except Exception:
-                    logger.warning(
-                        "[managed-directives] delivery failed | directive=%s "
-                        "| step=%s", ctx.directive_id, ctx.step_index,
-                        exc_info=True)
-                    sent = None
-                if not sent:
-                    partial = bool(sent_ids)
-                    return {"ok": False,
-                            "reason": ("delivery_unknown" if partial
-                                       else "delivery_failed"),
-                            "outcome_unknown": partial,
-                            "result": {"delivered_count": len(sent_ids),
-                                       "message_ids": list(sent_ids)}}
-                message_id = _message_id_of(sent)
-                if message_id is not None:
-                    sent_ids.append(message_id)
-            result = {
-                "delivered": True,
-                "message_id": sent_ids[-1] if sent_ids else None,
-                "message_ids": list(sent_ids),
-                "text": "\n\n".join(texts),
-                "ok": True,
-                "count": len(texts),
-            }
-            return {"ok": True, "delivered": True, "result": result}
+            return await _deliver_parts(
+                texts, ctx=ctx, sender=sender, reply_to=reply_to, gate=gate)
         if action == "behavior":
             return await _execute_behavior(
                 step, ctx, overrides=overrides, now_fn=now_fn)
@@ -3457,9 +3798,76 @@ async def _execute_behavior(step, ctx, *, overrides, now_fn=None) -> dict:
                                    "ok": True}}
 
 
+async def _finish_loop_delivery(step, ctx, *, sender, db, now_fn, text,
+                                proxy=None, loop_ctx=None) -> dict:
+    """Deliver a loop answer through the durable per-part delivery path.
+
+    ``proxy`` is the loop's existing gate; when resuming after a restart the
+    loop is not regenerated, so a lightweight gate over the same durable
+    checks is built instead.
+    """
+    if sender is None or ctx.chat_id is None:
+        return {"ok": False,
+                "reason": REASON_DIRECTIVE_DELIVERY_UNAVAILABLE}
+    reply_to = _int_or_none((ctx.targets or {}).get("reply_to_message_id"))
+    if reply_to is None and loop_ctx is not None:
+        receipt = getattr(loop_ctx, "action_delivery_receipt", None)
+        if isinstance(receipt, Mapping):
+            reply_to = _int_or_none(receipt.get("tg_message_id"))
+    if proxy is None:
+        instant = int(getattr(ctx, "now", 0) or 0)
+        clock = (lambda: instant) if instant else now_fn
+        proxy = _GatedLoopRouter(
+            None, db=db, action_ref=(ctx.action_ref or ctx.action_key),
+            scope_key=ctx.scope_key, grant_id=ctx.grant_id,
+            grant_generation=ctx.grant_generation, expires_at=ctx.expires_at,
+            expires_grace_seconds=int(
+                getattr(ctx, "expires_grace_seconds", 0) or 0),
+            directive_id=ctx.directive_id,
+            directive_generation=ctx.directive_generation,
+            directive_revision=ctx.directive_revision,
+            declared_tools=frozenset(), now_fn=clock)
+    # An explicit "each item in its own message" plan asks the loop to deliver
+    # its final answer as a batch separated by blank lines. This is an explicit
+    # plan flag, never an inference from the text.
+    parts = [text]
+    if bool(step.get("separate")):
+        split = _split_separate_messages(text)
+        if split:
+            parts = split
+    outcome = await _deliver_parts(
+        parts, ctx=ctx, sender=sender, reply_to=reply_to, gate=proxy)
+    if not outcome.get("ok"):
+        delivery_reasons = {
+            "delivery_failed", "delivery_unknown",
+            "delivery_checkpoint_failed", REASON_DIRECTIVE_STEP_INVALID,
+            REASON_DIRECTIVE_DELIVERY_UNAVAILABLE,
+        }
+        if str(outcome.get("reason") or "") not in delivery_reasons:
+            # Preserve the loop step's existing blocked contract for a durable
+            # gate refusal (stop/cancel/expiry/revocation) before any send.
+            outcome = dict(outcome)
+            outcome["reason"] = REASON_LOOP_DELIVERY_BLOCKED
+        return outcome
+    result = dict(outcome.get("result") or {})
+    result.update({"tool": "loop", "output": text[:500]})
+    return {"ok": True, "delivered": True, "result": result}
+
+
 async def _execute_loop(step, ctx, *, tool_router, bot, llm, sender,
                         db=None, now_fn=None) -> dict:
     """Run the existing tool loop under a gated proxy and deliver once."""
+    resume_text = None
+    if isinstance(getattr(ctx, "resume_result", None), Mapping):
+        candidate = ctx.resume_result.get("loop_text")
+        if isinstance(candidate, str) and candidate.strip():
+            resume_text = candidate.strip()
+    if resume_text is not None:
+        # Already generated in the interrupted attempt: never call the model
+        # (and never pay for the generation) a second time.
+        return await _finish_loop_delivery(
+            step, ctx, sender=sender, db=db, now_fn=now_fn,
+            text=resume_text)
     if llm is None or tool_router is None:
         return {"ok": False, "reason": REASON_LOOP_UNAVAILABLE}
     goal = str(step.get("goal") or "")
@@ -3539,64 +3947,20 @@ async def _execute_loop(step, ctx, *, tool_router, bot, llm, sender,
     text = str(result or "").strip()
     if not text:
         return {"ok": False, "reason": REASON_LOOP_EMPTY}
-    if sender is None or ctx.chat_id is None:
-        return {"ok": False,
-                "reason": REASON_DIRECTIVE_DELIVERY_UNAVAILABLE}
-    reply_to = _int_or_none((ctx.targets or {}).get("reply_to_message_id"))
-    if reply_to is None:
-        receipt = getattr(loop_ctx, "action_delivery_receipt", None)
-        if isinstance(receipt, Mapping):
-            reply_to = _int_or_none(receipt.get("tg_message_id"))
-    # An explicit "each item in its own message" plan asks the loop to deliver
-    # its final answer as a batch separated by blank lines. This is an explicit
-    # plan flag, never an inference from the text.
-    texts = [text]
-    if bool(step.get("separate")):
-        parts = _split_separate_messages(text)
-        if parts:
-            texts = parts
-    # The final text is a real external effect. The last LLM generation can
-    # outlive a cancel/stop, so re-check the same durable guards the router
-    # uses before every send; a stale generation never publishes.
-    sent_ids: list[int] = []
-    for message_text in texts:
+    if ctx.checkpoint is not None:
         try:
-            await proxy.assert_live()
-        except _LoopBlocked as exc:
+            if not await ctx.checkpoint({"loop_text": text}):
+                return {"ok": False,
+                        "reason": "delivery_checkpoint_failed"}
+        except Exception:      # noqa: BLE001 — unrecorded generation stops
             logger.warning(
-                "[managed-directives] loop final delivery blocked | "
-                "directive=%s | step=%s | reason=%s", ctx.directive_id,
-                ctx.step_index, exc.reason)
-            if sent_ids:
-                return {"ok": False, "reason": "delivery_unknown",
-                        "outcome_unknown": True,
-                        "result": {"delivered_count": len(sent_ids),
-                                   "message_ids": list(sent_ids)}}
-            return {"ok": False, "reason": REASON_LOOP_DELIVERY_BLOCKED,
-                    "result": {"delivered_count": 0, "message_ids": []}}
-        try:
-            sent = await sender(int(ctx.chat_id), message_text, reply_to)
-        except Exception:
-            logger.warning("[managed-directives] loop delivery failed | "
-                           "directive=%s", ctx.directive_id, exc_info=True)
-            sent = None
-        if not sent:
-            partial = bool(sent_ids)
-            return {"ok": False,
-                    "reason": ("delivery_unknown" if partial
-                               else "delivery_failed"),
-                    "outcome_unknown": partial,
-                    "result": {"delivered_count": len(sent_ids),
-                               "message_ids": list(sent_ids)}}
-        message_id = _message_id_of(sent)
-        if message_id is not None:
-            sent_ids.append(message_id)
-    return {"ok": True, "delivered": True,
-            "result": {"tool": "loop", "output": text[:500],
-                       "text": "\n\n".join(texts),
-                       "message_id": sent_ids[-1] if sent_ids else None,
-                       "message_ids": list(sent_ids),
-                       "count": len(texts), "ok": True}}
+                "[managed-directives] loop text checkpoint failed | "
+                "directive=%s | step=%s", ctx.directive_id, ctx.step_index,
+                exc_info=True)
+            return {"ok": False, "reason": "delivery_checkpoint_failed"}
+    return await _finish_loop_delivery(
+        step, ctx, sender=sender, db=db, now_fn=now_fn, text=text,
+        proxy=proxy, loop_ctx=loop_ctx)
 
 
 # ── runner ────────────────────────────────────────────────────────────────
@@ -3605,11 +3969,16 @@ class DirectiveRunner:
 
     def __init__(self, db, *, executor=None, worker_id: str | None = None,
                  lease_seconds: int = _DEFAULT_LEASE_SECONDS,
-                 supervisor=None, job_store=None, settlement=None):
+                 supervisor=None, job_store=None, settlement=None,
+                 clock=None):
         self.db = db
         self.executor: Executor = executor or _default_executor
         self.worker_id = str(worker_id or ("directive-" + uuid.uuid4().hex))
         self.lease_seconds = max(1, int(lease_seconds))
+        # Physical clock for lease renewal only. The run's logical ``now``
+        # stays injectable for deterministic tests; a real long sequence must
+        # renew its ownership against wall time, not its claim instant.
+        self._lease_clock = clock or time.time
         # Existing concurrency/durable-job machinery; optional so focused
         # tests can drive one claim directly.
         self.supervisor = supervisor
@@ -3936,6 +4305,17 @@ class DirectiveRunner:
                 if reason in STEP_TERMINAL:
                     continue
                 break
+            # Re-read the claimed row: a previous attempt may have left durable
+            # per-part progress (resume) while this worker only has the stale
+            # pre-claim snapshot. The row is now owned by this worker.
+            current_step = await get_step(
+                self.db, directive_id, revision=directive.revision,
+                occurrence=occurrence, step_index=step_index)
+            prior_result = current_step.get("result") if isinstance(
+                current_step, Mapping) else {}
+            if not isinstance(prior_result, Mapping):
+                prior_result = {}
+            resume = _delivery_resume_state(step, prior_result)
             if await self._check_scope_stopped(effective_scope):
                 if await self._drop_global_event_occurrence(
                         directive, reason="emergency_stop",
@@ -4008,7 +4388,7 @@ class DirectiveRunner:
                 break
             consume = await _grants.consume_for_action(
                 self.db, directive.grant_id, action_key, now=ts)
-            if consume.already_consumed:
+            if consume.already_consumed and resume is None:
                 # Consumed by an earlier attempt (restart, expired step lease
                 # or an overlapping worker): the external effect may already
                 # have happened. Never call the executor again; resolve the
@@ -4027,7 +4407,7 @@ class DirectiveRunner:
                         and resolved.directive.state == STATE_ACTIVE:
                     continue
                 break
-            if not consume.ok:
+            if not consume.ok and not consume.already_consumed:
                 await _finish_action(self.db, action_ref, ok=False, now=ts)
                 await complete_step(
                     self.db, directive_id=directive_id,
@@ -4107,6 +4487,17 @@ class DirectiveRunner:
                         step_state=STEP_FAILED, reason=refusal,
                         event_key=event_key, now=ts)
                 break
+            async def _checkpoint(payload):
+                return await _write_step_progress(
+                    self.db, directive_id=directive_id,
+                    expected_generation=directive.generation,
+                    expected_revision=directive.revision,
+                    occurrence=occurrence, step_index=step_index,
+                    worker_id=self.worker_id,
+                    lease_seconds=self.lease_seconds,
+                    payload=payload, now=ts,
+                    lease_now=self._lease_clock())
+
             ctx = DirectiveStepContext(
                 directive_id=directive_id, revision=directive.revision,
                 occurrence=occurrence, step_index=step_index,
@@ -4130,7 +4521,9 @@ class DirectiveRunner:
                 scheduled_at=int(_int_or_none(directive.next_due_at) or 0),
                 missed_count=int((misfire or {}).get("missed_count") or 0),
                 misfire=str((misfire or {}).get("policy") or ""),
-                now=int(ts))
+                now=int(ts),
+                resume_result=(prior_result if resume is not None else None),
+                checkpoint=_checkpoint)
             try:
                 outcome = await self.executor(step, ctx)
                 if not isinstance(outcome, Mapping):

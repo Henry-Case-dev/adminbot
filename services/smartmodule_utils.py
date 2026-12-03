@@ -336,6 +336,7 @@ async def send_chunked_reply(
     chunk_delay: float = settings.SUMMARY_CHUNK_DELAY,
     parse_mode: str | None = None,
     sent_ids: list | None = None,
+    retry_guard=None,
 ):
     """Прецедент _send_chunked (summary_generator.py), НО с reply-таргетом:
     reply_to_message_id ТОЛЬКО у первой части; остальные — plain send_message.
@@ -344,7 +345,10 @@ async def send_chunked_reply(
     (обратная совместимость: существующие вызовы без kwarg не меняются).
     sent_ids (RLR-06 §7) — необязательный список-приёмник: в него попадают
     ФАКТИЧЕСКИЕ message_id всех отправленных частей (наблюдаемость доставки).
-    Без него поведение байт-в-байт прежнее.
+    retry_guard — необязательная async-проверка (durable managed-directive
+    gate): вызывается ПОСЛЕ ожидания FloodWait и ПЕРЕД повтором; исключение
+    из неё отменяет повтор (сообщение не отправляется в остановленную задачу).
+    Без неё поведение байт-в-байт прежнее.
     Возвращает message_id ПЕРВОЙ (реплай-)части или None — Epic 50 (58.6):
     DirectChatService хранит id ответа бота (bot_replies) для цепочек reply."""
     # Миграция read-пути: пауза между чанками из админки (не бейкдится в дефолте)
@@ -367,6 +371,11 @@ async def send_chunked_reply(
             logger.warning("TelegramRetryAfter %.1fs — sleeping, one retry | chat_id=%s",
                            exc.retry_after, chat_id)
             await asyncio.sleep(exc.retry_after)
+            if retry_guard is not None:
+                # The wait can outlive a cancel/stop/revocation. The guard
+                # raises to abort the retry (never send into a stopped task);
+                # what was already sent stays sent and is reported normally.
+                await retry_guard()
             sent = await _send_once(bot, chat_id, chunk, reply_id, parse_mode)   # повтор ТОЖЕ через _send_once
         if sent is not None and getattr(sent, "message_id", None) is not None:
             if sent_ids is not None:

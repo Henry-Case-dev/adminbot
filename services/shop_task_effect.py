@@ -149,6 +149,25 @@ def trigger_label(trigger: Mapping | None) -> str:
     return "Однократно"
 
 
+def _planned_message_count(plan) -> int:
+    """How many messages a typed plan will publish (0 when not a deliver plan).
+
+    This is a disclosure for the existing purchase confirmation, not a limit:
+    a one-item ``deliver`` is one message, a list is one message per item. A
+    ``loop`` answer's length is only known after generation and is not guessed.
+    """
+    steps = plan.get("steps") if isinstance(plan, Mapping) else None
+    count = 0
+    for step in steps or ():
+        if not isinstance(step, Mapping):
+            continue
+        if str(step.get("action") or "") != "deliver":
+            continue
+        text = step.get("text")
+        count += len(text) if isinstance(text, (list, tuple)) else 1
+    return count
+
+
 def preview(order: Order, plan: Mapping | None = None) -> dict:
     """Human preview: what, who, when, end condition, price, conditions."""
     quote = order.quote
@@ -201,6 +220,11 @@ def preview(order: Order, plan: Mapping | None = None) -> dict:
     # §7 scale estimate: presentation only, never a cap or a price change.
     if int(estimate.get("count") or 0) > 1:
         view["estimate"] = str(estimate.get("label") or "")
+    planned_messages = _planned_message_count(chosen)
+    if planned_messages > 1:
+        # The purchase confirmation states the real planned volume; there is
+        # no hidden cap and no silent shortening of the sequence.
+        view["message_count"] = planned_messages
     return view
 
 

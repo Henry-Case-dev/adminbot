@@ -106,6 +106,51 @@ class TestSendChunkedReply:
     async def test_default_chunk_delay_from_settings(self):
         assert utils_mod.send_chunked_reply.__defaults__[0] == utils_mod.settings.SUMMARY_CHUNK_DELAY
 
+    @pytest.mark.asyncio
+    async def test_retry_guard_checked_after_wait_before_retry(self, monkeypatch):
+        """F-3: a durable gate re-checks cancel/stop after the FloodWait."""
+        sleep = AsyncMock()
+        monkeypatch.setattr(utils_mod.asyncio, "sleep", sleep)
+        bot = AsyncMock()
+        retry_error = TelegramRetryAfter(method=None, message="retry", retry_after=3)
+        bot.send_message = AsyncMock(side_effect=[retry_error, None])
+        checks: list[int] = []
+
+        async def guard():
+            checks.append(bot.send_message.await_count)
+
+        await utils_mod.send_chunked_reply(
+            bot, CHAT_ID, "текст", 42, retry_guard=guard)
+        # Called exactly once, after the sleep and before the retry send.
+        assert checks == [1]
+        assert sleep.await_args_list[0].args == (3,)
+        assert bot.send_message.await_count == 2
+
+    @pytest.mark.asyncio
+    async def test_retry_guard_failure_cancels_the_retry(self, monkeypatch):
+        """A guard that raises (directive stopped) must not send again."""
+        monkeypatch.setattr(utils_mod.asyncio, "sleep", AsyncMock())
+        bot = AsyncMock()
+        retry_error = TelegramRetryAfter(method=None, message="retry", retry_after=3)
+        bot.send_message = AsyncMock(side_effect=[retry_error, None])
+
+        async def guard():
+            raise RuntimeError("directive_changed")
+
+        with pytest.raises(RuntimeError, match="directive_changed"):
+            await utils_mod.send_chunked_reply(
+                bot, CHAT_ID, "текст", 42, retry_guard=guard)
+        assert bot.send_message.await_count == 1
+
+    @pytest.mark.asyncio
+    async def test_retry_guard_absent_keeps_retry_behaviour(self, monkeypatch):
+        monkeypatch.setattr(utils_mod.asyncio, "sleep", AsyncMock())
+        bot = AsyncMock()
+        retry_error = TelegramRetryAfter(method=None, message="retry", retry_after=3)
+        bot.send_message = AsyncMock(side_effect=[retry_error, None])
+        await utils_mod.send_chunked_reply(bot, CHAT_ID, "текст", 42)
+        assert bot.send_message.await_count == 2
+
 
 class TestSendChunkedReplyParseMode:
     """Epic 43 (52.2): опциональный kwarg parse_mode; обратная совместимость."""

@@ -817,22 +817,45 @@ async def on_startup():
         _directive_overrides = _ChatParamsPersonalityStore(
             getattr(hot.get_config_cache(), "pg", None))
 
-        async def _directive_sender(chat_id: int, text: str,
-                                    reply_to: int | None = None):
-            from services.smartmodule_utils import _send_once
-            sent = await _send_once(bot, int(chat_id), text,
-                                    reply_to_message_id=reply_to)
-            if sent is None:
+        class _DirectiveSender:
+            """Durable-directive delivery over the existing chunked sender.
+
+            ``with_live_gate`` is the optional sender protocol used by
+            ``managed_directives._send_unit``: it hands the step's durable gate
+            to ``send_chunked_reply`` so the bounded ``TelegramRetryAfter``
+            retry re-checks cancel/stop/grant after the wait instead of
+            sending into a stopped directive (``assert_live`` raises to abort).
+            """
+
+            def __init__(self, gate=None):
+                self._gate = gate
+
+            def with_live_gate(self, gate):
+                return _DirectiveSender(gate)
+
+            async def __call__(self, chat_id: int, text: str,
+                               reply_to: int | None = None):
+                # Reuse the existing chunked sender: its bounded
+                # ``TelegramRetryAfter`` handling (one logged retry) and
+                # reply-gone fallback are the project's delivery mechanisms.
+                # The directive layer already split over-long parts, so this
+                # is one physical message per call; ``sent_ids`` carries its
+                # real id back.
+                from services.smartmodule_utils import send_chunked_reply
+                sent_ids: list[int] = []
+                retry_guard = (self._gate.assert_live
+                               if self._gate is not None else None)
+                await send_chunked_reply(
+                    bot, int(chat_id), text, reply_to, sent_ids=sent_ids,
+                    retry_guard=retry_guard)
+                if sent_ids:
+                    return int(sent_ids[0])
                 return False
-            message_id = getattr(sent, "message_id", None)
-            # The directive runner stores the real message id for later $ref
-            # steps; a truthy bool remains compatible with old senders.
-            return int(message_id) if isinstance(message_id, int) else True
 
         _managed_directives.start_scheduler(
             db,
             executor=_managed_directives.build_tool_executor(
-                _tool_router, bot, sender=_directive_sender, db=db,
+                _tool_router, bot, sender=_DirectiveSender(), db=db,
                 llm=_llm_client, overrides=_directive_overrides),
             worker_id="directive-scheduler")
         logger.info("[managed-directives] runtime initialized")
