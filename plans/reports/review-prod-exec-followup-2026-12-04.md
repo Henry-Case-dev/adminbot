@@ -350,3 +350,129 @@ correct. Regression and schema/scope are clean. The OBS-2 negation guard still
 false-positives on cross-clause negative requests and false-negatives on
 same-clause unrelated negations; that is the second r1 blocking finding not
 fully closed. **NEEDS_FIXES.**
+
+---
+
+# r3 review — candidate `1ca601c02` (parent `f9ae056fa`)
+
+**Date:** 2026-12-04
+**Candidate:** `1ca601c02d97a6f65ed06f41821a94a7f8c0de8e`
+(branch `fix/prod-exec-followup-2-58-303`)
+**Base:** `b0890864c`
+**Verdict:** **NEEDS_FIXES** — the seven r2 phrases are fixed; the positive
+«но/однако/зато» contrast is still classified negative, although the user
+explicitly asks for separate messages there. Double negation and the English
+contrast are conservative misses (residual).
+
+## 1. The seven r2 phrases — PASS
+
+The four cross-clause negatives return **False** (single message):
+«Не хочу, чтобы ты отправлял отдельными сообщениями», «Не надо, чтобы это было
+отдельными сообщениями», «Не нужно, чтобы ты делил на отдельные сообщения»,
+«Я не хочу, чтобы ответ приходил отдельными сообщениями».
+
+The three same-clause unrelated negations return **True** (split):
+«Пришли без воды тремя отдельными сообщениями», «Без лишних слов пришли тремя
+отдельными сообщениями», «Не спеши но пришли тремя отдельными сообщениями».
+
+The 45-test new suite is green; the new negative/positive detector cases in
+`test_ordinary_request_is_not_treated_as_separate` /
+`test_explicit_separate_message_request_is_recognised` pass.
+
+## 2. New edge probes — one blocking misclassification, two residuals
+
+**Pass:**
+* «Не прошу, чтобы ты отправлял отдельными сообщениями» → False;
+  «Не нужно, чтобы ты присылал по одному» → False.
+* Quoted negative alone («Пользователь написал: "не отправляй отдельными
+  сообщениями"») → False; quoted negative followed by a positive request
+  (…", но пришли отдельными сообщениями") → True.
+* English simple forms: «Send each fact in a separate message» → True;
+  «Do not send each fact in a separate message» → False; «Please do not send
+  them as separate messages» → False.
+* Imperative + negated clause: «Пришли отдельными сообщениями, но не больше
+  трёх» → True.
+* «Не отправляй отдельными сообщениями, а одним» / «…, а одним сообщением» →
+  False.
+
+**BLOCKING — positive «но/однако/зато» contrast is not recognised:**
+* «Не одним сообщением, но каждым отдельно» → **False** (expected True).
+* «Не одним сообщением, однако каждым отдельно» → **False** (expected True).
+* «Не одним сообщением, зато каждым отдельно» → **False** (expected True).
+* «Не одним сообщением, но отдельными» → **False** (expected True).
+* «Не хочу, чтобы ты присылал отдельными сообщениями, но пришли отдельными» →
+  **False** (expected True).
+* «…, однако пришли отдельными» → **False**; «…, зато пришли отдельными» →
+  **False**.
+
+Cause: `_CONTRAST_RE` accepts only the «а» form; `_predicate_link_ok` checks
+`_ADVERSATIVE_RE` only in `between[:sub.start()]` (before the subordinate), so
+a «но/однако/зато» after `, чтобы` still links the main-clause negation to the
+positive contrast clause. The report’s r3 wording “no adversative
+`но/однако/зато` in between” is therefore inaccurate for the after-subordinator
+case, and the user’s “the split request should still hold” fails for a clear
+positive contrast. Fix: accept «но/однако/зато» in `_CONTRAST_RE` (not only «а»)
+and reject the negative-predicate link when an adversative appears anywhere
+between the predicate and the term; add the four contrast phrases as tests.
+
+**Residual (conservative misses, document precisely):**
+* Double negation: «Не могу не отправить отдельными сообщениями» → False;
+  «Не могу не присылать отдельными сообщениями» → False (expected True by
+  logical double negation; the report’s conservative “unknown grammar/ambiguity
+  fails closed” covers this).
+* English contrast: «Not in one message, but each separately» → False
+  (expected True; not claimed by the r3 “9 positive” list).
+* A positive quoted instruction alone («Пользователь написал: "пришли
+  отдельными сообщениями"») → True; the detector is not quote-aware (residual).
+* The negative contrast «Не хочу, чтобы ты присылал отдельными сообщениями, но
+  одним сообщением» → False (correct: the user asks for one message).
+
+## 3. DEF-1 / OBS-1 unchanged — PASS
+
+The r3 diff touches only `services/response_extent.py`, the new test file and
+the report; `services/managed_directives.py` and `services/shop_execution.py`
+are unchanged from `f9ae056fa`. The r2 loop probe (3/3 at the boundary, 0 for a
+missed slot, restart/double-tick/short period 3/3) stands; the 45 new tests
+include the loop boundary and OBS-1 lifecycle cases. The corrected timing-test
+note matches reality: `test_24_second_turn_sees_original_request_bot_question_answer`
+is a pre-existing real `Chat_Time_Context` minute-boundary test (two calls can
+straddle `18:59`/`19:00`), fails individually 5/5 on both base and candidate,
+and passes in the full-file run on both — not a candidate regression; the r2
+“FireAndForget/FakeDB” cause was wrong.
+
+## 4. Regression — PASS
+
+| Set | Candidate |
+|---|---|
+| New `test_prod_exec_followup_2026_12_04.py` | **45 passed** |
+| Task/agentic 6 files | **181 passed** |
+| Personality/task + direct/prompt 16-file set | **644 passed** (report 633; set composition) |
+| Broad `-k "shop or directive or schedule_calendar or action_grant"` | **787 passed, 4 failed** — same four pre-existing |
+
+The 4 broad failures are the same union-grant/durable pre-existing; the 5 lore +
+4 composer/extent and the timing test are unchanged from the r2 base evidence
+(the r3 diff is only the detector). `compileall` (response_extent + new test) —
+exit 0; `git diff --check` — exit 0. No schema/DDL, prompts/pins, flags, Stars
+or live sends; the diff is 3 files (report, response_extent, new test).
+
+## 5. Report accuracy
+
+The r3 report correctly describes the seven r2 fixes and the conservative
+residual. Remaining inaccuracies/typos:
+* “no adversative `но/однако/зато` in between” is false for an adversative
+  **after** `, чтобы` (the code checks only before the subordinator), and the
+  positive «но/однако/зато» contrast is not covered despite the user’s check.
+* “Loop boundary … also part of the **44**” — the new suite is **45**.
+* The “9 positive” / “16 negative” count is accurate for the tested matrix, but
+  the residual should explicitly list the «но/однако/зато» contrast, double
+  negation and English contrast as missed positives, so no coverage is implied.
+
+## 6. Bottom line
+
+The r2 blockers (four cross-clause false positives, three same-clause false
+negatives) are fixed. DEF-1/OBS-1 are untouched and the regression/scope checks
+are clean. The positive «но/однако/зато» contrast — explicitly requested in this
+review — is still misclassified as negative, and the report’s “no adversative in
+between” claim is inaccurate; that is a blocking detector/report finding. The
+double-negation and English-contrast misses are conservative residuals to
+document. **NEEDS_FIXES.**
