@@ -38,7 +38,9 @@ from tests.test_shop_agentic_execution import (
     NOW as AGENT_NOW,
     FakeRouter,
     FakeSender,
+    LoopLLM,
     _create,
+    _final,
     _issue,
 )
 from tests.test_shop_personality_task_effects import (
@@ -132,6 +134,60 @@ def test_interval_expiry_grace_is_bounded_by_the_period():
         SimpleNamespace(trigger={"kind": "interval", "every": 3600})) == 300
     assert md._interval_expiry_grace(
         SimpleNamespace(trigger={"kind": "at", "at": 1})) == 0
+
+
+async def _run_interval_loop(db, *, expires_at: int, ticks: list[int],
+                             max_runs: int = 3):
+    grant = await _issue(db)
+    created = await _create(
+        db, grant,
+        steps=[{"action": "loop", "goal": "пришли тик",
+                "tools": ["execute_web_search"]}],
+        trigger={"kind": "interval", "every": 60},
+        limits={"max_runs": max_runs},
+        expires_at=expires_at,
+    )
+    assert created.ok, created.reason_code
+    sender = FakeSender()
+    clock = [ticks[0]]
+    executor = md.build_tool_executor(
+        FakeRouter(), None, sender=sender, db=db,
+        llm=LoopLLM([_final("ТИК") for _ in ticks]), now_fn=lambda: clock[0])
+    runner = md.DirectiveRunner(db, executor=executor, worker_id="def1-loop")
+    for tick in ticks:
+        clock[0] = tick
+        await runner.run_due(now=tick)
+    directive = await md.get_directive(db, created.directive.directive_id)
+    return sender, directive
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("expiry_delta", [-1, 0, 1])
+async def test_interval_loop_last_occurrence_survives_the_term_boundary(
+        db, expiry_delta):
+    """The loop gate must honour the same boundary grace as deliver."""
+    last_slot = AGENT_NOW + 180
+    sender, directive = await _run_interval_loop(
+        db,
+        expires_at=last_slot + expiry_delta,
+        ticks=[AGENT_NOW + 60, AGENT_NOW + 120, AGENT_NOW + 180],
+    )
+    assert [text for _chat, text, _reply in sender.sent] == ["ТИК"] * 3, (
+        "loop-шаг на границе срока не должен терять последний запуск")
+    assert directive is not None
+    assert directive.state == md.STATE_COMPLETED
+    assert directive.run_count == 3
+
+
+@pytest.mark.asyncio
+async def test_interval_loop_genuinely_missed_slot_never_fires(db):
+    sender, directive = await _run_interval_loop(
+        db,
+        expires_at=AGENT_NOW + 180,
+        ticks=[AGENT_NOW + 240],
+    )
+    assert sender.sent == []
+    assert directive is not None and directive.state == md.STATE_EXPIRED
 
 
 @pytest.mark.asyncio
@@ -279,6 +335,7 @@ async def test_delivered_multi_run_task_expiring_later_is_not_refunded(
     "Пришли три факта о Нептуне. Каждый факт отдельным сообщением.",
     "Отправь это тремя отдельными сообщениями.",
     "Не одним сообщением, а каждое отдельно.",
+    "Не одним сообщением, а каждым отдельно.",
     "Send each fact in a separate message.",
 ])
 def test_explicit_separate_message_request_is_recognised(query):
@@ -289,6 +346,12 @@ def test_explicit_separate_message_request_is_recognised(query):
     "Пришли это одним сообщением.",
     "Расскажи три факта о Нептуне.",
     "Отправь сообщение в чат.",
+    "Не отправляй отдельными сообщениями, пришли одним.",
+    "Не нужно отдельными сообщениями — всё одним сообщением.",
+    "Без отдельных сообщений, пожалуйста.",
+    "Не присылай отдельно, всё одним сообщением.",
+    "Пришли тремя фактами, но не отдельными сообщениями.",
+    "Do not send each fact in a separate message.",
 ])
 def test_ordinary_request_is_not_treated_as_separate(query):
     assert response_extent.explicit_separate_messages(query) is False

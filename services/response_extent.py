@@ -392,6 +392,31 @@ _SEPARATE_MESSAGES_RE = re.compile(
     r"|\b(?:each|every)\b[^.!?\n]{0,60}\bseparate\b"
     r"|\bseparate\s+messages?\b",
     re.IGNORECASE)
+#: The separation term inside a candidate span; negation is checked against
+#: its own clause so "не одним сообщением, а каждым отдельно" stays positive
+#: (the contrast clause names the separate delivery).
+_SEPARATE_TERM_RE = re.compile(
+    r"отдельн\w*|раздельн\w*|разными|по\s+отдельности|\bseparate\w*",
+    re.IGNORECASE)
+_NEGATION_RE = re.compile(
+    r"(?:\bне\b|\bбез\b|\bнет\b|никак\w*|никаких\b|"
+    r"\bnot\b|\bno\b|\bwithout\b|\bnever\b|n't\b)",
+    re.IGNORECASE)
+_CLAUSE_BREAK_RE = re.compile(r"[.!?;\n,]")
+
+
+def _separate_term_is_negated(text: str, position: int) -> bool:
+    """True when the separation term at ``position`` is negated in its clause.
+
+    Only the local clause is inspected (punctuation/comma boundary), so an
+    earlier "не одним сообщением, а каждым отдельно" does not negate the
+    contrast clause that actually asks for separate delivery.
+    """
+    prefix = text[:int(position)]
+    clause_start = 0
+    for match in _CLAUSE_BREAK_RE.finditer(prefix):
+        clause_start = match.end()
+    return bool(_NEGATION_RE.search(prefix[clause_start:]))
 
 
 def explicit_separate_messages(query) -> bool:
@@ -401,13 +426,21 @@ def explicit_separate_messages(query) -> bool:
     reply path uses it to split one Writer answer into several messages (the
     same bound and blank-line boundary as the directive delivery).  An
     ordinary "list three facts" request is not such an instruction, and a
-    single-paragraph answer is never split by force.  Never throws.
+    single-paragraph answer is never split by force.  Negated wording ("не
+    отправляй отдельными сообщениями", "без отдельных сообщений") is not a
+    request for separate messages; the contrast form "не одним сообщением, а
+    каждым отдельно" is.  Never throws.
     """
     try:
         text = _PEER_PREFIX_RE.sub("", str(query or "")).strip()
         if not text:
             return False
-        return bool(_SEPARATE_MESSAGES_RE.search(text))
+        for candidate in _SEPARATE_MESSAGES_RE.finditer(text):
+            for term in _SEPARATE_TERM_RE.finditer(
+                    text, candidate.start(), candidate.end()):
+                if not _separate_term_is_negated(text, term.start()):
+                    return True
+        return False
     except Exception:      # pragma: no cover - parser не роняет запрос
         return False
 

@@ -2244,17 +2244,15 @@ async def _drop_event_occurrence(
 async def claim_step(db, *, directive_id, expected_generation,
                      expected_revision, occurrence, step_index, action_key,
                      worker_id: str, lease_seconds: int = _DEFAULT_LEASE_SECONDS,
-                     expires_grace_seconds: int = 0,
                      now=None) -> tuple[bool, str, dict | None]:
     """Claim one pending step; only one worker can own it at a time.
 
-    ``expires_grace_seconds`` mirrors the runner's bounded interval grace
-    (DEF-1): the last occurrence admitted at the term boundary must also be
-    claimable as a step. Zero for every other caller/trigger.
+    The term check is the runner's own ``_run_expired`` rule (DEF-1), so a
+    boundary interval occurrence admitted by the runner is also claimable and
+    a genuinely missed slot is never claimable through the grace.
     """
     ts = _now(now)
     lease = max(1, int(lease_seconds))
-    grace = max(0, int(expires_grace_seconds or 0))
 
     async def op(conn):
         row = await _load_directive(conn, directive_id)
@@ -2265,8 +2263,7 @@ async def claim_step(db, *, directive_id, expected_generation,
         if (int(row.generation) != int(expected_generation)
                 or int(row.revision) != int(expected_revision)):
             return False, REASON_DIRECTIVE_CHANGED, None
-        if row.expires_at is not None \
-                and ts >= int(row.expires_at) + grace:
+        if _run_expired(row, now=ts):
             return False, REASON_DIRECTIVE_STATE_INVALID, None
         cursor = await conn.execute(
             "SELECT state, action_key, lease_until FROM %s WHERE "
@@ -3391,14 +3388,22 @@ async def _execute_loop(step, ctx, *, tool_router, bot, llm, sender,
         authorization_ref=ctx.grant_id,
         reply_to_message_id=_int_or_none(
             (ctx.targets or {}).get("reply_to_message_id")))
+    # DEF-1: the loop gate must see the same bounded interval grace and the
+    # same claimed-run instant as the runner/step gate. The executor's
+    # ``now_fn`` is a wall clock and would re-expire a boundary occurrence the
+    # runner just admitted (and is unrelated in tests with a pinned clock).
+    instant = int(getattr(ctx, "now", 0) or 0)
+    clock = (lambda: instant) if instant else now_fn
     proxy = _GatedLoopRouter(
         tool_router, db=db, action_ref=(ctx.action_ref or ctx.action_key),
         scope_key=ctx.scope_key, grant_id=ctx.grant_id,
         grant_generation=ctx.grant_generation, expires_at=ctx.expires_at,
+        expires_grace_seconds=int(
+            getattr(ctx, "expires_grace_seconds", 0) or 0),
         directive_id=ctx.directive_id,
         directive_generation=ctx.directive_generation,
         directive_revision=ctx.directive_revision,
-        declared_tools=frozenset(declared), now_fn=now_fn)
+        declared_tools=frozenset(declared), now_fn=clock)
     try:
         result = await chat_with_tools(
             llm, messages, tools=tools, router=proxy, ctx=loop_ctx,
@@ -3806,8 +3811,7 @@ class DirectiveRunner:
                 expected_revision=directive.revision,
                 occurrence=occurrence, step_index=step_index,
                 action_key=action_key, worker_id=self.worker_id,
-                lease_seconds=self.lease_seconds, now=ts,
-                expires_grace_seconds=_interval_expiry_grace(directive))
+                lease_seconds=self.lease_seconds, now=ts)
             if not claimed:
                 if reason in STEP_TERMINAL:
                     continue
