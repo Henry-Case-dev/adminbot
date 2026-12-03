@@ -13,8 +13,9 @@ no real Stars.
 - Candidate tree: `7f584350ec63c882ff05fc1bcf20dd6e74915e64`
 - Evidence commit: the commit that adds this report (docs-only; the product
   tree is byte-identical to `226be14e1`)
-- `APP_VERSION = "2.58.300"`; changed file set vs base: **18 files,
-  +2632 / −53**. The evidence commit adds only this report.
+- `APP_VERSION = "2.58.300"`; changed file set vs base: **18 product/test/config
+  files, +2632 / −53** (19 files including this report; `git diff --shortstat`
+  at the branch tip: +2878 / −53).
 
 ## 1. Inputs
 
