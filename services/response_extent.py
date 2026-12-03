@@ -435,7 +435,8 @@ _SENTENCE_BREAK_RE = re.compile(r"[.!?;\n]")
 #: applies to "one message", not to the contrast clause.
 _CONTRAST_RE = re.compile(
     r"(?<![\wё])не\s+(?:одним|единым)\s+сообщением"
-    r"[^.!?\n]{0,30}(?<![\wё])а(?![\wё])[^.!?\n]{0,40}$",
+    r"[^.!?\n]{0,30}(?<![\wё])(?:а|но|однако|зато)(?![\wё])"
+    r"[^.!?\n]{0,40}$",
     re.IGNORECASE)
 
 
@@ -454,8 +455,9 @@ def _predicate_link_ok(between: str) -> bool:
 
     Same clause is accepted; a comma is accepted only when it opens a
     subordinate ``чтобы/что`` clause and no adversative (``но/однако/зато``)
-    intervenes.  This keeps "не хочу, чтобы … отдельными" negative while
-    "не хочу есть, но пришли отдельными" does not inherit the negation.
+    appears anywhere between the predicate and the term.  An adversative means
+    the following clause is a positive contrast, not the object of the
+    negation: "не хочу, чтобы … , но пришли отдельными" stays a request.
     """
     if _SENTENCE_BREAK_RE.search(between):
         return False
@@ -464,7 +466,7 @@ def _predicate_link_ok(between: str) -> bool:
     sub = _SUBORDINATOR_RE.search(between)
     if sub is None:
         return False
-    return _ADVERSATIVE_RE.search(between[:sub.start()]) is None
+    return _ADVERSATIVE_RE.search(between) is None
 
 
 def _term_negated_by_predicate(text: str, position: int) -> bool:
@@ -523,8 +525,15 @@ def explicit_separate_messages(query) -> bool:
         if not text:
             return False
         for candidate in _SEPARATE_MESSAGES_RE.finditer(text):
+            # Extend to the end of the sentence: a contrast clause may repeat
+            # "отдельными" without repeating "сообщениями" ("…, но пришли
+            # отдельными"), and the governing request lives in that clause.
+            end = candidate.end()
+            sentence_end = _SENTENCE_BREAK_RE.search(text, end)
+            end = sentence_end.start() if sentence_end is not None \
+                else min(len(text), end + 120)
             for term in _SEPARATE_TERM_RE.finditer(
-                    text, candidate.start(), candidate.end()):
+                    text, candidate.start(), end):
                 if _term_requests_separate(text, term.start()):
                     return True
         return False
