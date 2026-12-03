@@ -49,6 +49,12 @@ CAP_DELETE_NEW = "delete_new_messages"
 MIN_RESTRICTION_SECONDS = 30
 MAX_RESTRICTION_SECONDS = 366 * 86400
 
+#: Шаг удаления хранится в ``shop_moderation_rules.cadence INTEGER``.
+#: SQLite INTEGER — знаковое 64-битное значение; большее число не сохраняется
+#: (``OverflowError`` уже после оплаты). Это технический предел хранилища,
+#: а не продуктовое ограничение: принимается любое целое от 1 до этого числа.
+MAX_CADENCE = (1 << 63) - 1
+
 
 @dataclass(frozen=True)
 class ModerationCapability:
@@ -276,9 +282,10 @@ def parse_llm_intent(raw: str) -> ParsedIntent:
     question = _clean_text(data.get("question"), 300)
     if needs and not capability and not question:
         raise IntentError("parse_invalid")
+    # Keep the model's explicit signal even when it is not a formal Telegram
+    # username (for example a display name): resolution will ask instead of
+    # silently falling back to the reply author or an established target.
     username = _clean_text(data.get("target_username"), 64).lstrip("@")
-    if username and not addressees.USERNAME_RE.match(username):
-        username = ""
     return ParsedIntent(
         capability=capability,
         duration_seconds=_positive_int(data.get("duration_seconds")),
@@ -304,15 +311,9 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
     if roster is None:
         return parsed
     username = str(parsed.target_username or "").strip().lstrip("@")
-    ref = str(parsed.target_ref or "").strip()
-    if not username and ref.startswith("@"):
-        username = ref[1:]
-    if (not username and ref and ref != "reply"
-            and roster.get(ref) is None
-            and addressees.USERNAME_RE.match(ref)):
-        # Tolerate the model putting a bare @username into target_ref.
-        username = ref
     if not username:
+        # ``target_ref`` is strictly a roster handle ("reply"/"pN"/"mN").
+        # Anything else is handled as an invented ref by resolve_target.
         return parsed
     candidate, ambiguous = await addressees.resolve_username(
         username, roster=roster, lookup_member=lookup_member)
@@ -468,17 +469,23 @@ def _explicit_target(parsed: ParsedIntent, *, roster, reply: ReplyTarget | None,
     mention = str(parsed.target_mention or "").strip()
 
     ref_target: ReplyTarget | None = None
+    ref_is_reply = ref == "reply"
     if ref:
-        if ref == "reply" and reply is not None:
-            ref_target = _target_from_reply(reply)
+        if ref_is_reply:
+            # "reply" is a known handle; if there is no reply it may still be
+            # satisfied by an established target / message reference.
+            if reply is not None:
+                ref_target = _target_from_reply(reply)
         elif roster is not None:
             candidate = roster.get(ref)
-            if candidate is not None:
-                ref_target = _target_from_candidate(candidate)
-            elif ref.startswith("@"):
-                username = username or ref[1:]
-            elif ref != "reply" and addressees.USERNAME_RE.match(ref):
-                username = username or ref
+            if candidate is None:
+                # A non-empty handle that is neither "reply" nor a roster ref
+                # is a model invention: never fall through to another person.
+                return None, "target_unresolved"
+            ref_target = _target_from_candidate(candidate)
+        else:
+            # Without a roster a non-"reply" handle cannot be verified.
+            return None, "target_unresolved"
 
     named: list[ReplyTarget] = []
     for value, matcher in ((username, "username"), (mention, "exact")):
@@ -510,6 +517,9 @@ def _explicit_target(parsed: ParsedIntent, *, roster, reply: ReplyTarget | None,
         return named_target, ""
     if username or mention:
         # A name was given but does not identify a real candidate.
+        return None, "target_unresolved"
+    if ref and not ref_is_reply:
+        # Defensive: a non-reply ref must never fall through to reply/established.
         return None, "target_unresolved"
     return None, ""
 
@@ -610,10 +620,13 @@ def build_intent(parsed: ParsedIntent, *, reply: ReplyTarget | None,
         raw_cadence = parsed.cadence
         cadence = 1 if raw_cadence is None else int(raw_cadence)
         # Cadence is a positive step counter, not a quota: every N-th message
-        # is a valid request for any N >= 1 (the stored rule only does modulo
-        # arithmetic).  No arbitrary upper bound is imposed.
+        # is valid for any N >= 1.  The only upper bound is the SQLite signed
+        # 64-bit storage limit of ``shop_moderation_rules.cadence``; larger
+        # values would overflow after payment, so they are rejected here.
         if cadence < 1:
             return None, "cadence_invalid", ()
+        if cadence > MAX_CADENCE:
+            return None, "cadence_too_large", ()
     message_id = target.message_id if capability.needs_reply_message else None
     if capability.needs_reply_message and message_id is None:
         missing.append("target")
@@ -1165,6 +1178,8 @@ def validate_frozen_intent(intent: Mapping[str, Any]) -> IntentDraft:
         raise IntentError("duration_too_long")
     if spec.allows_cadence and cadence < 1:
         raise IntentError("cadence_invalid")
+    if spec.allows_cadence and cadence > MAX_CADENCE:
+        raise IntentError("cadence_too_large")
     return IntentDraft(
         capability=capability, target_user_id=user_id,
         target_label=str(intent.get("target_label") or ""),
@@ -1179,7 +1194,7 @@ def validate_frozen_intent(intent: Mapping[str, Any]) -> IntentDraft:
 __all__ = [
     "CAP_BAN", "CAP_DELETE_MESSAGE", "CAP_DELETE_NEW", "CAP_KICK", "CAP_MUTE",
     "ChatDecisionFacts", "ExecutionOutcome", "IntentDraft", "IntentError",
-    "MODERATION_CAPABILITIES", "ModerationCapability", "ParsedIntent",
+    "MAX_CADENCE", "MODERATION_CAPABILITIES", "ModerationCapability", "ParsedIntent",
     "ReplyTarget", "TargetFacts", "action_text", "build_intent",
     "build_owner_confirmation_text", "build_personality_owner_confirmation_text",
     "build_question", "build_terms_text", "capability_needs",

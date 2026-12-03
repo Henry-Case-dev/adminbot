@@ -5,6 +5,7 @@ that choice only through real chat data and refuses to guess.
 """
 from __future__ import annotations
 
+import json
 from types import SimpleNamespace
 
 import pytest
@@ -151,6 +152,45 @@ async def test_model_invented_ref_is_never_accepted():
     target, reason = mi.resolve_target(
         mi.ParsedIntent(capability=mi.CAP_MUTE, target_ref="p999"),
         reply=None, buyer_user_id=BUYER, roster=roster)
+    assert target.user_id is None
+    assert reason == "target_unresolved"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("ref", ["p7", "p99", "zzz", "leha", "u5005"])
+async def test_short_unknown_ref_never_falls_back_to_reply(ref):
+    roster = await addr.build_roster(chat_id=CHAT, db=_db(), reply=_reply())
+    target, reason = mi.resolve_target(
+        mi.ParsedIntent(capability=mi.CAP_MUTE, target_ref=ref),
+        reply=_reply(), buyer_user_id=BUYER, roster=roster)
+    assert target.user_id is None, (ref, target)
+    assert reason == "target_unresolved", (ref, reason)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("ref", ["p7", "p99", "zzz", "leha", "u5005"])
+async def test_unknown_ref_never_uses_established_target(ref):
+    roster = await addr.build_roster(chat_id=CHAT, db=_db(), reply=None)
+    established = mi.ReplyTarget(user_id=BOB, name="Борис")
+    target, reason = mi.resolve_target(
+        mi.ParsedIntent(capability=mi.CAP_MUTE, target_ref=ref),
+        reply=None, buyer_user_id=BUYER, roster=roster,
+        established=established)
+    assert target.user_id is None, (ref, target)
+    assert reason == "target_unresolved", (ref, reason)
+
+
+@pytest.mark.asyncio
+async def test_misplaced_display_name_in_username_stays_unresolved():
+    roster = await addr.build_roster(chat_id=CHAT, db=_db(), reply=_reply())
+    # A display name is not a Telegram username; the parser must preserve it
+    # as an explicit (unresolved) signal, not drop it and use the reply author.
+    parsed = mi.parse_llm_intent(json.dumps({
+        "capability": "mute", "target_username": "Лёха",
+        "needs_clarification": False}))
+    assert parsed.target_username == "Лёха"
+    target, reason = mi.resolve_target(
+        parsed, reply=_reply(), buyer_user_id=BUYER, roster=roster)
     assert target.user_id is None
     assert reason == "target_unresolved"
 

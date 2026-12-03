@@ -546,6 +546,57 @@ async def test_explicit_username_resolves_via_live_member(tmp_path):
 
 
 @pytest.mark.asyncio
+async def test_short_unknown_ref_does_not_fall_back_through_intake(tmp_path):
+    db = FakeParticipantsDb([
+        {"user_id": TARGET, "author_name": "Лёха", "cnt": 4},
+        {"user_id": 5006, "author_name": "Борис", "cnt": 3},
+    ])
+
+    def dynamic(messages):
+        text = str(messages[-1].get("content") or "")
+        user_text = text.rsplit("Просьба пользователя:", 1)[-1]
+        return _ref_payload("p7" if "семёрка" in user_text else "p1")
+
+    stack = _stack(tmp_path, llm_payload=dynamic, db=db)
+    try:
+        first = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="Заткнуть Лёху на день", reply=None)
+        assert first.status == STATUS_PREVIEW
+        assert first.preview["intent"]["target_user_id"] == TARGET
+
+        # A hallucinated short ref must ask, not reuse the previous target.
+        poisoned = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="нет, семёрка, на день", reply=None,
+            session_id=first.session_id)
+        assert poisoned.status == STATUS_CLARIFICATION
+        assert "не нашёл" in poisoned.question.lower()
+        assert stack.orders.store.list_by_user(BUYER) == []
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_cadence_overflow_is_rejected_before_payment(tmp_path):
+    payload = json.dumps({
+        "capability": "delete_new_messages", "duration_seconds": 3600,
+        "cadence": 2 ** 63, "target_ref": "reply",
+        "needs_clarification": False})
+    stack = _stack(tmp_path, llm_payload=payload)
+    try:
+        outcome = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="удаляй каждое N-е сообщение Лёхи час", reply=_reply())
+        assert outcome.status == STATUS_CLARIFICATION
+        assert "шаг" in outcome.question.lower()
+        assert stack.orders.store.list_by_user(BUYER) == []
+        assert stack.bot.invoices == []
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
 async def test_model_wrong_target_can_be_corrected_by_user(tmp_path):
     other = 5006
     db = FakeParticipantsDb([

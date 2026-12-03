@@ -329,6 +329,33 @@ def test_cadence_accepts_every_positive_step():
         assert frozen.cadence == cadence
 
 
+def test_cadence_accepts_storage_limit_and_rejects_overflow():
+    # SQLite stores INTEGER as signed 64-bit; a larger step would raise
+    # OverflowError in shop_moderation_rules *after* payment.
+    limit = mi.MAX_CADENCE
+    assert limit == 2 ** 63 - 1
+    intent, reason, _ = mi.build_intent(
+        _delete_new(limit), reply=_reply(), buyer_user_id=BUYER,
+        fallback_seconds=None, max_seconds=7 * 86400,
+        proposal_text="удаляй каждое N-е сообщение")
+    assert reason == "" and intent.cadence == limit
+    assert mi.validate_frozen_intent(intent.as_params()).cadence == limit
+    # The preview stays a normal Telegram message at the accepted maximum.
+    assert len(mi.build_question(intent)) < 300
+
+    for cadence in (limit + 1, 2 ** 63, 10 ** 30):
+        intent, reason, _ = mi.build_intent(
+            _delete_new(cadence), reply=_reply(), buyer_user_id=BUYER,
+            fallback_seconds=None, max_seconds=7 * 86400,
+            proposal_text="удаляй каждое N-е сообщение")
+        assert intent is None and reason == "cadence_too_large", cadence
+        with pytest.raises(mi.IntentError) as exc:
+            mi.validate_frozen_intent({
+                "capability": mi.CAP_DELETE_NEW, "target_user_id": TARGET,
+                "duration_seconds": 3600, "cadence": cadence})
+        assert exc.value.reason_code == "cadence_too_large"
+
+
 def test_cadence_rejects_non_positive_step():
     for cadence in (0, -1):
         intent, reason, _ = mi.build_intent(
