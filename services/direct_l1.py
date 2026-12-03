@@ -522,7 +522,6 @@ class L1Plan:
     confidence: float = 0.0
     confidence_bucket: str = "low"
     source: str = "llm"          # llm | repair | fallback
-    form_override: str = ""      # §2.5: явная форма пользователя (после L1)
     future_intent: "FutureIntent | None" = None  # F6 §13.1 (allowlisted)
     # ASAP 8 v6 (D04 §18C.7): execution mode (closed set; normalized).
     execution_mode: str = "none"
@@ -592,18 +591,8 @@ class L1Plan:
     delivery_shape: str = "single"          # single | multi
     reply_to_part: str = "first"            # first | each
 
-    def effective_extent(self) -> str:
-        """Явная форма пользователя поверх semantic extent (§2.5)."""
-        return self.form_override or self.extent
-
     def is_longform(self) -> bool:
-        return self.effective_extent() in LONGFORM_L1_EXTENTS
-
-    def apply_form_override(self, form: str) -> None:
-        """Deterministic explicit-form override (§1.8/§2.5): применяется
-        ПОСЛЕ L1 поверх semantic extent. Пустая форма — no-op."""
-        value = str(form or "").strip().lower()
-        self.form_override = value if value in L1_EXTENTS else ""
+        return self.extent in LONGFORM_L1_EXTENTS
 
     def to_response_plan(self):
         """Маппинг на легаси ``ResponsePlan`` (response_extent) — кормит
@@ -616,7 +605,7 @@ class L1Plan:
         одно лексическое слово» (SOUL-AMD.1.6)."""
         from services import response_extent as _extent
 
-        extent = self.effective_extent()
+        extent = self.extent
         if extent in _extent.EXTENTS:
             rp_extent = extent
         else:
@@ -3193,7 +3182,7 @@ def analysis_directive_needed(plan, response_mode: str = "",
 
     Для ``deep_research`` это решает extent-блок, а не имя режима
     (SPEECH-P0-DEEP-PAYLOAD, ревью 25.10.2026): непустой extent-блок
-    (``extent``/``form_override`` вне ``auto``) заменяет
+    (``extent`` вне ``auto``) заменяет
     ``MODE_DEEP_RESEARCH_BLOCK`` целиком — значит тексты нужны в плане;
     при пустом extent режимный блок рендерится и остаётся единственным
     носителем (дубля нет). Режимы OFF → режимного блока нет вовсе → True.
@@ -3796,7 +3785,7 @@ def emit_l1_plan_event(*, run_id=None, chat_id=None, message_id=None,
             L1_PLAN, run_id=run_id, chat_id=chat_id, message_id=message_id,
             action=str(p.action or "reply"),
             response_act=str(p.response_act or "other"),
-            extent=str(p.effective_extent() or "auto"),
+            extent=str(getattr(p, "extent", "") or "auto"),
             tone=str(p.tone or "inherit"),
             bucket=str(p.confidence_bucket or "low"),
             capabilities=[str(c) for c in (requested or ())],

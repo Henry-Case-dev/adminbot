@@ -49,7 +49,6 @@ _ENV_KEYS = (
     "CHAT_EPISODE_MAX_COUNT",
     "CHAT_THREAD_WALK_MAX",
     "DIRECT_LONGFORM_MAX_OUTPUT_TOKENS",
-    "DIRECT_TOOL_PLAN_MAX_FETCH_STEPS",
     "SOURCE_READ_MAX_FILES",
     "SOURCE_READ_MAX_DEPTH",
     "SOURCE_READ_MAX_REQUESTS",
@@ -481,31 +480,11 @@ class TestEvidenceBundleCaps:
 
 
 class TestResponseExtentCaps:
-    def test_fetch_step_factory_cap_removed(self):
-        urls = " ".join(f"https://u{i}.example/" for i in range(6))
-        plan = rext.build_tool_plan(f"сравни {urls}",
-                                    available_tools={"fetch_article"})
-        assert [s["arguments"]["url"] for s in plan] == [
-            f"https://u{i}.example/" for i in range(6)]
-
-    def test_fetch_step_explicit_policy_boundary(self, monkeypatch):
-        urls = " ".join(f"https://u{i}.example/" for i in range(4))
-        monkeypatch.setenv("DIRECT_TOOL_PLAN_MAX_FETCH_STEPS", "3")
-        assert rext.build_tool_plan(
-            f"сравни {urls}", available_tools={"fetch_article"}) == []
-        monkeypatch.setenv("DIRECT_TOOL_PLAN_MAX_FETCH_STEPS", "0")
-        assert len(rext.build_tool_plan(
-            f"сравни {urls}", available_tools={"fetch_article"})) == 4
-
-    def test_web_query_is_not_sliced(self):
-        long_tail = "оченьдлинныйпоисковыйзапрос" * 40
-        plan = rext.build_tool_plan(
-            f"сравни https://a.example/x и https://b.example/y "
-            f"и проверь в интернете {long_tail}",
-            available_tools={"fetch_article", "execute_web_search"})
-        step = [s for s in plan if s["tool"] == "execute_web_search"][0]
-        assert len(step["arguments"]["query"]) > 256
-        assert step["arguments"]["query"].endswith(long_tail)
+    # Owner directive §3 / LP-ARCH A.5: словарный детерминированный план
+    # инструментов удалён; его прежние cap-тесты (fetch-step factory/policy/
+    # web-query slicing) больше не описывают существующее поведение.
+    # Мульти-тул выбор теперь структурный (capabilities_needed/
+    # execution_mode L1), без текстовых маркеров.
 
     def test_longform_output_no_artificial_ceiling(self, monkeypatch):
         from config import settings as settings_mod

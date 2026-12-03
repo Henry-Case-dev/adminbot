@@ -144,12 +144,14 @@ def test_grep_audit_counts_are_stable():
     # SHOP-SCHEDULE-CALENDAR-01 adds services/schedule_calendar.py (pure
     # calendar math, no prompt constants); the actual tree is now
     # 369 files / 84 candidates / 82 closed / 2 allowlist / 0 outside.
-    assert len(every) == 84, (
+    # LEXR-1 adds the rule-8 revision snapshot `_DIRECT_L1_PLANNER_RULES_SC13`:
+    # 369 files / 85 candidates / 83 closed / 2 allowlist / 0 outside.
+    assert len(every) == 85, (
         f"кандидатов {len(every)}: обновите §5 контракта и этот пин")
     assert len(every) - len(after_allowlist) == 2, (
         "кандидатов в allowlist "
         f"{len(every) - len(after_allowlist)}: обновите §5 и этот пин")
-    assert len(after_allowlist) == 82, (
+    assert len(after_allowlist) == 83, (
         f"закрыто code_source {len(after_allowlist)}: обновите §5 и этот пин")
     assert outside == [], (
         "кандидаты вне реестра: " + repr(outside))

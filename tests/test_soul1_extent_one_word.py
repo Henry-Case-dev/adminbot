@@ -75,10 +75,10 @@ def test_extents_are_distinct_and_no_silent_collapse():
     assert micro.to_response_plan().extent == "micro"
     auto = _l1.L1Plan(extent="auto")
     assert auto.to_response_plan().extent == ""      # auto → без блока
-    # Явная форма пользователя — тот же строгий extent, не micro.
-    plan.apply_form_override(_extent.explicit_form_override("ответь одним словом"))
-    assert plan.effective_extent() == "one_word"
-    assert plan.to_response_plan().extent == "one_word"
+    # Явная форма задаётся тем же структурным extent плана; словарного
+    # override поверх плана больше нет (owner directive §3 / A.5).
+    assert not hasattr(plan, "apply_form_override")
+    assert not hasattr(_extent, "explicit_form_override")
 
 
 def test_one_word_and_micro_have_their_own_blocks():

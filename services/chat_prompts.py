@@ -1767,6 +1767,24 @@ DIRECT_L1_PLANNER_SYSTEM_PROMPT = (
              ' "reply_to_part": "first|each"}', 1)
     + _DIRECT_L1_DELIVERY_SHAPE)
 
+# ── LEXR-1 (04.12.2026): explicit form in the canon ─────────────────────────
+# Owner directive §3 / LP-ARCH A.5: the lexical form detector is removed, so
+# the canon itself must name the explicit compact/one-word form. ONE bounded
+# semantic sentence inside rule 8 (no phrase list, no new field). ADR-1013-3
+# ladder: PREV_DIRECT_L1_PLANNER_SC13 is the previous active byte revision.
+PREV_DIRECT_L1_PLANNER_SC13 = DIRECT_L1_PLANNER_SYSTEM_PROMPT
+_DIRECT_L1_RULE8_FORM_OLD = (
+    "normal; явная просьба подробного разбора - detailed; полного отчёта -\n"
+    "   detailed или longform со structure=report.")
+_DIRECT_L1_RULE8_FORM_NEW = (
+    "normal; явная просьба короткого ответа - compact или micro, ровно\n"
+    "   одного слова - one_word; явная просьба подробного разбора - detailed;\n"
+    "   полного отчёта - detailed или longform со structure=report.")
+_DIRECT_L1_PLANNER_RULES_SC13 = _DIRECT_L1_PLANNER_RULES_SC12.replace(
+    _DIRECT_L1_RULE8_FORM_OLD, _DIRECT_L1_RULE8_FORM_NEW)
+DIRECT_L1_PLANNER_SYSTEM_PROMPT = PREV_DIRECT_L1_PLANNER_SC13.replace(
+    _DIRECT_L1_PLANNER_RULES_SC12, _DIRECT_L1_PLANNER_RULES_SC13)
+
 # ── SELF-DIAG-01 corrective (13.11.2026, owner input §1/§3/§4) ───────────────
 # Функциональное дополнение к L1 (НЕ переписывает канон/личность; базовые
 # байты `DIRECT_L1_PLANNER_SYSTEM_PROMPT` остаются неизменными). Подключается

@@ -3,8 +3,9 @@
 Покрытие лейна W3-M-mca23:
 * Golden-классификация: semantic-neutral fallback (REQ-DELTA-02-NO-WORD-
   HARDCODE) - структурный сигнал короткого вопроса -> micro, литеральные
-  словесные триггеры категорий сняты; категорию/extent назначает L1 Planner,
-  явная форма - ``explicit_form_override`` поверх L1-плана (§2.5).
+  словесные триггеры категорий сняты; категорию/extent и явную форму
+  назначает L1 Planner своим структурным полем ``extent`` (словарного
+  override поверх плана нет).
 * source-scan тела классификатора: без литеральных слов запроса.
 * §5 compat-алиасы casual/serious/deep_research -> оси плана.
 * §11 Verbalizer = исполнитель плана: extent-блок вместо mode-блока;
@@ -98,16 +99,12 @@ class TestClassifyRequestGoldens:
     def test_l_explicit_words_neutral_in_fallback(self):
         """L (бывш. explicit short-vs-long golden): явные слова длины НЕ
         перекраивают fallback-план (обе инструкции дают нейтральный compact);
-        контракт явной формы живёт в ``explicit_form_override`` (§2.5) и
-        применяется поверх L1-плана в primary path."""
+        решение о явной форме принимает L1 Planner и присылает его в поле
+        ``extent`` — словарного детектора в коде нет."""
         short = rext.classify_request("бот, коротко про каналы Go")
         long = rext.classify_request("бот, распиши подробно каналы Go")
         assert short.extent == long.extent == "compact"
         assert short.source == long.source == "default"
-        assert rext.explicit_form_override("бот, коротко про каналы Go") \
-            == "compact"
-        assert rext.explicit_form_override("бот, распиши подробно каналы Go") \
-            == "longform"
 
     def test_chat_default_compact(self):
         plan = rext.classify_request("бот, как дела?")
@@ -155,10 +152,9 @@ class TestFallbackNoWordHardcode:
             assert word not in source, word
 
     def test_no_word_regex_references_in_fallback_classifier(self):
-        """В теле классификатора нет ссылок и на словесные regex-константы
-        (включая оставшиеся в модуле для primary-путей §2.5/§17): категория
-        задачи и extent в fallback словами не определяются. Разрешены только
-        нормализация адресата и структурный счёт слов."""
+        """В теле классификатора нет ссылок на словесные regex-константы:
+        категория задачи и extent в fallback словами не определяются.
+        Разрешены только нормализация адресата и структурный счёт слов."""
         source = self._classifier_source()
         for name in ("_EXPLAIN_", "_COMPARE_", "_RESEARCH_", "_CREATIVE_",
                      "_SUMMARY_", "_STEPS_", "_NOSTALGIA_", "_MEDIA_",
@@ -167,6 +163,16 @@ class TestFallbackNoWordHardcode:
             assert name not in source, name
         for allowed in ("_PEER_PREFIX_RE", "_WORD_SPLIT_RE"):
             assert allowed in source, allowed
+
+    def test_removed_lexical_intent_machinery_absent(self):
+        """Owner directive §3 / LP-ARCH A.5: словарные детекторы формы и
+        мульти-чтения удалены из модуля целиком, а не только из fallback."""
+        for name in ("explicit_form_override", "build_tool_plan",
+                     "resolve_tool_name", "tool_plan_enabled",
+                     "_EXPLICIT_LONG_RE", "_EXPLICIT_SHORT_RE",
+                     "_EXPLICIT_ONE_WORD_RE", "_TOOL_HINT_RE",
+                     "_MULTI_READ_RE", "_URL_STRIP_RE", "CAPABILITY_TOOLS"):
+            assert not hasattr(rext, name), name
 
 
 # ── §5: compat-алиасы режимов ────────────────────────────────────────────────

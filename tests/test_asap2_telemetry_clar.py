@@ -107,9 +107,7 @@ def test_malformed_plan_does_not_break_write():
         capabilities_needed = ()
         confidence = 0.0
         execution_mode = "none"
-
-        def effective_extent(self):
-            return "auto"
+        extent = "auto"
 
         @property
         def clarification_target(self):

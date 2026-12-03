@@ -65,6 +65,7 @@ from services.chat_prompts import (
     PREV_DIRECT_L1_PLANNER_P0GM,
     PREV_DIRECT_L1_PLANNER_SC0,
     PREV_DIRECT_L1_PLANNER_SC12,
+    PREV_DIRECT_L1_PLANNER_SC13,
     PREV_R8_CHAT_SYSTEM_PROMPT,
     PREV_R9_CHAT_SYSTEM_PROMPT,
     PREV_R1022_CHAT_SYSTEM_PROMPT,
@@ -358,9 +359,10 @@ _ROLLBACK_TARGET_BY_KEY: dict[str, str] = {
     # ce6931304b24); стек ступеней цел.
     # LP-ARCH A (04.12.2026): первый откат снимает ТОЛЬКО форму доставки
     # (две строки схемы + абзац) → байты 2.58.305
-    # (PREV_DIRECT_L1_PLANNER_SC12, 8e6536a6226d); прежняя ступень SC12
-    # остаётся следующей.
-    "prompts.direct_l1_planner_system_prompt": PREV_DIRECT_L1_PLANNER_SC12,
+    # (PREV_DIRECT_L1_PLANNER_SC12, 8e6536a6226d); LEXR-1: активный канон
+    # получил предложение формы, первый откат ведёт на SC13
+    # (6e4dab7eb3b5), затем SC12 остаётся следующей ступенью.
+    "prompts.direct_l1_planner_system_prompt": PREV_DIRECT_L1_PLANNER_SC13,
     # ASAP W1 (P0-F «точечно»): откат → прод-канон 2.58.110 (с identity).
     # ASAP-FC-VOICE-01 / A (02.11.2026): первый откат снимает ТОЛЬКО новый
     # канон голоса → байты прода 2.58.148 (PREV_FACTCHECK_VERBALIZER_VOICE01).
@@ -987,11 +989,12 @@ class TestMca23Migration:
         # LP-12-B (01.12.2026): прежние активные байты L1 — ревизия SC12
         # (8e6536a6226d); L2 не менялся.
         # LP-ARCH A (04.12.2026): активные байты L1 — ревизия с формой
-        # доставки (6e4dab7eb3b5); целевые байты отката на 2.58.113 прежние.
+        # доставки (1d3fac099fb2); LEXR-1: SC13 (6e4dab7eb3b5) — следующий
+        # шаг отката, целевые байты на 2.58.113 прежние.
         cache = FakeCache(values={l1_key: DIRECT_L1_PLANNER_SYSTEM_PROMPT,
                                   l2_key: DIRECT_VERBALIZER_SYSTEM_PROMPT})
         assert (sha12(cache.values[l1_key]), sha12(cache.values[l2_key])) == \
-            ("6e4dab7eb3b5", "44736968bc76")
+            ("1d3fac099fb2", "44736968bc76")
 
         # лестница снята: любые вызовы — отказ без записи
         assert await rollback_prompt_canons(cache) == {}

@@ -248,10 +248,11 @@ class TestGoldenD1D6:
         svc._send_direct_answer.assert_awaited_once()
 
     @pytest.mark.asyncio
-    async def test_d3_explicit_short_override_beats_semantic(self, monkeypatch):
-        """D3: явная форма «одним словом» — дет. override ПОСЛЕ L1 поверх
-        semantic extent (§2.5); действует строгий one_word (не micro)."""
-        llm = _FakeLLM(l1=_plan_json(extent="detailed"), l2="кот")
+    async def test_d3_explicit_short_request_plan_is_one_word(self, monkeypatch):
+        """D3: явная форма «одним словом» — модель сама возвращает
+        extent=one_word в структурном плане; детерминированного словарного
+        override поверх плана больше нет (owner directive §3 / A.5)."""
+        llm = _FakeLLM(l1=_plan_json(extent="one_word"), l2="кот")
         svc, react, bot, msg, user = _drive(
             monkeypatch, "ответь одним словом: кто такой кот?", llm=llm)
         await svc.handle(bot, msg, user)
@@ -259,6 +260,20 @@ class TestGoldenD1D6:
                           for m in llm.last_messages("l2_writer"))
         assert "РОВНО ОДНО СЛОВО" in l2_text
         assert "ПОДРОБНО" not in l2_text
+
+    @pytest.mark.asyncio
+    async def test_d3b_code_does_not_override_model_extent(self, monkeypatch):
+        """Отрицательное доказательство удаления: текстовые слова запроса
+        («одним словом») больше не перекраивают extent, выбранный моделью.
+        Форму задаёт только структурное поле плана."""
+        llm = _FakeLLM(l1=_plan_json(extent="detailed"), l2="развёрнутый ответ")
+        svc, react, bot, msg, user = _drive(
+            monkeypatch, "ответь одним словом: кто такой кот?", llm=llm)
+        await svc.handle(bot, msg, user)
+        l2_text = "".join(str(m.get("content"))
+                          for m in llm.last_messages("l2_writer"))
+        assert "ПОДРОБНО" in l2_text
+        assert "РОВНО ОДНО СЛОВО" not in l2_text
 
     @pytest.mark.asyncio
     async def test_d4_aggression_hostile_rebuff_semantic(self, monkeypatch):
@@ -791,16 +806,17 @@ class TestL1PlanUnit:
         assert plan.extent in _l1.L1_EXTENTS
         assert plan.action == "reply"
 
-    def test_form_override_semantics(self):
-        plan = _l1.normalize_l1_plan(_plan_dict(extent="detailed"))
+    def test_plan_extent_is_structural_source(self):
+        """LP-ARCH A.5 / owner directive §3: форму задаёт структурное поле
+        ``extent`` плана L1; словарного override поверх плана больше нет."""
+        plan = _l1.normalize_l1_plan(_plan_dict(extent="one_word"))
         assert plan is not None
-        plan.apply_form_override(_extent.explicit_form_override(
-            "ответь одним словом"))
-        assert plan.effective_extent() == "one_word"
         # SOUL-1 (W3, SOUL-05.2): значение переносится КАК ЕСТЬ — one_word и
         # micro два разных действующих extent (схлопывание было дефектом).
         assert plan.to_response_plan().extent == "one_word"
         assert "one_word" in _extent.EXTENTS and "micro" in _extent.EXTENTS
+        assert not hasattr(plan, "apply_form_override")
+        assert not hasattr(_extent, "explicit_form_override")
 
     def test_capability_table_exact_tool_names(self):
         from services.tool_schemas import TOOL_CALLING_TOOLS

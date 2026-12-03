@@ -208,7 +208,7 @@ def test_l1_owner_contract_byte_intact():
         ' "preserve_source_facts": false,\n'
         ' "memory_scope": "auto"}', 1) \
         + cp._DIRECT_L1_MEMORY_SCOPE_EVR6
-    assert cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT == (
+    assert cp.PREV_DIRECT_L1_PLANNER_SC13 == (
         (cp.PREV_DIRECT_L1_PLANNER_EVR6
          .replace(cp._DIRECT_L1_PLANNER_RULES_PA5W2,
                   cp._DIRECT_L1_PLANNER_RULES_P0GM)
@@ -225,6 +225,13 @@ def test_l1_owner_contract_byte_intact():
             ' "delivery_shape": "single|multi",\n'
             ' "reply_to_part": "first|each"}', 1)
         + cp._DIRECT_L1_DELIVERY_SHAPE)
+    assert cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT == \
+        cp.PREV_DIRECT_L1_PLANNER_SC13.replace(
+            cp._DIRECT_L1_PLANNER_RULES_SC12,
+            cp._DIRECT_L1_PLANNER_RULES_SC13)
+    assert "явная просьба короткого ответа - compact или micro" in \
+        cp._DIRECT_L1_PLANNER_RULES_SC13
+    assert "одного слова - one_word" in cp._DIRECT_L1_PLANNER_RULES_SC13
     # EVOL W17: слепок EVR1 — ровно прод-байты 2.58.147 (две фазы добавлены
     # поверх них, ничего не переписано).
     assert cp.PREV_DIRECT_L1_PLANNER_EVR1 == (
@@ -263,6 +270,8 @@ def test_ladder_and_rollback_chain():
     # 2.58.113, L2 — evidence-discipline (EVR1) → tech-reasoning (EVR0) → R3b
     assert pm.ROLLBACK_MIGRATIONS[L1_KEY] == [
         (cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT,
+         cp.PREV_DIRECT_L1_PLANNER_SC13),
+        (cp.PREV_DIRECT_L1_PLANNER_SC13,
          cp.PREV_DIRECT_L1_PLANNER_SC12),
         (cp.PREV_DIRECT_L1_PLANNER_SC12,
          cp.PREV_DIRECT_L1_PLANNER_SC0),
@@ -327,7 +336,7 @@ def test_labels_and_fingerprint_consistent():
     # P0T-REPLY-01 (28.11.2026): метка L1 — ревизия R4 (область Direct +
     # источник цели «окно или сообщение текущего хода»).
     # LP-12-B (01.12.2026): метка L1 — ревизия SC12 (правило 4 §12.1).
-    assert "l1-planner-delivery-shape" in pr.factory_revision(
+    assert "l1-planner-explicit-form" in pr.factory_revision(
         "direct.base.l1_planner")
     # EVOL v5 §12.2 (04.11.2026): метка L2 — ревизия с секцией возражения.
     assert "l2-writer-self-correction-rca1" in pr.factory_revision(

@@ -130,7 +130,7 @@ def test_sc12_keeps_five_anchors_once_and_rest_byte_identical():
         cp.PREV_DIRECT_L1_PLANNER_P0GM.replace(
             cp._DIRECT_L1_PARTICIPATION_R3,
             cp._DIRECT_L1_PARTICIPATION_R4))
-    assert cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT == (
+    assert cp.PREV_DIRECT_L1_PLANNER_SC13 == (
         cp.PREV_DIRECT_L1_PLANNER_SC0.replace(
             cp._DIRECT_L1_PLANNER_RULES_P0GM,
             cp._DIRECT_L1_PLANNER_RULES_SC12)
@@ -139,6 +139,10 @@ def test_sc12_keeps_five_anchors_once_and_rest_byte_identical():
                  ' "delivery_shape": "single|multi",\n'
                  ' "reply_to_part": "first|each"}', 1)
         + cp._DIRECT_L1_DELIVERY_SHAPE)
+    assert cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT == (
+        cp.PREV_DIRECT_L1_PLANNER_SC13.replace(
+            cp._DIRECT_L1_PLANNER_RULES_SC12,
+            cp._DIRECT_L1_PLANNER_RULES_SC13))
     assert cp.PREV_DIRECT_L1_PLANNER_SC0.count(
         cp._DIRECT_L1_PLANNER_RULES_P0GM) == 1
     # прочие секции — ровно один раз
@@ -161,10 +165,18 @@ def test_sc12_keeps_five_anchors_once_and_rest_byte_identical():
 def test_prompt_migration_first_step_and_rollback():
     key = "prompts.direct_l1_planner_system_prompt"
     assert pm.PROMPT_MIGRATIONS[key][0] == (
+        cp.PREV_DIRECT_L1_PLANNER_SC13, cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT)
+    assert pm.PROMPT_MIGRATIONS[key][1] == (
         cp.PREV_DIRECT_L1_PLANNER_SC12, cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT)
     assert pm.ROLLBACK_MIGRATIONS[key][0] == (
         cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT,
+        cp.PREV_DIRECT_L1_PLANNER_SC13)
+    assert pm.ROLLBACK_MIGRATIONS[key][1] == (
+        cp.PREV_DIRECT_L1_PLANNER_SC13,
         cp.PREV_DIRECT_L1_PLANNER_SC12)
+    assert pm.ROLLBACK_MIGRATIONS[key][2] == (
+        cp.PREV_DIRECT_L1_PLANNER_SC12,
+        cp.PREV_DIRECT_L1_PLANNER_SC0)
 
 
 # ── A4: capability truth table ──────────────────────────────────────────────

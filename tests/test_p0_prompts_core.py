@@ -196,8 +196,8 @@ def test_factory_fingerprint_and_labels_after_p0_changes():
     # PROD-AGENTIC-DELIVERY-01 (2.58.302 live P1/P3): separate-message delivery
     # and server-clock clock.local/clock.utc refs in shop.task_plan.
     # LP-ARCH A (04.12.2026): direct.base.l1_planner — форма доставки
-    # (печать 6e4dab7eb3b5) → FACTORY_SET 0c93ad3edc18.
-    assert pr.FACTORY_SET_SHA256_12 == "0c93ad3edc18"
+    # (печать 1d3fac099fb2) → FACTORY_SET 26f77cf6ce3e.
+    assert pr.FACTORY_SET_SHA256_12 == "26f77cf6ce3e"
     # Пин — литерал (сторожевая функция): он обязан совпадать с фактической
     # печатью набора, иначе будущая неучтённая правка канона пройдёт молча.
     assert pr.FACTORY_SET_SHA256_12 == pr.factory_set_fingerprint()

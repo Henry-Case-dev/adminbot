@@ -797,7 +797,7 @@ def _l1_usage_plan_meta(plan, meta: dict, *, fallback_flag: str,
     out = {
         "action": str(p.action or "reply"),
         "response_act": str(p.response_act or "other"),
-        "extent": str(p.effective_extent() or "auto"),
+        "extent": str(getattr(p, "extent", "") or "auto"),
         "tone": str(p.tone or "inherit"),
         "bucket": str(p.confidence_bucket or "low"),
         "capabilities": [str(c) for c in (p.capabilities_needed or ())],
@@ -6986,11 +6986,8 @@ class DirectChatService:
             extent_block = ""
             if direct_l1_on and l1_plan is not None:
                 # ── ASAP 7 (F1, §1.8): semantic план от L1; явная форма
-                # пользователя — дет. override ПОСЛЕ L1 поверх semantic
-                # extent (§2.5). classify_request в primary path не
-                # вызывается (demote §1.8); legacy/fallback — ветка ниже.
-                l1_plan.apply_form_override(
-                    _extent.explicit_form_override(query))
+                # пользователя уже учтена моделью в структурном поле
+                # ``extent`` (словарного override поверх плана нет).
                 response_plan = l1_plan.to_response_plan()
             elif _extent.response_plan_enabled():
                 try:
@@ -7473,28 +7470,12 @@ class DirectChatService:
                             _fb_adapter = _fb_factory(
                                 time_line, extra_reserve=_tools_tokens,
                                 binding=_fb_binding)
-                        # ── MCA-23 фаза 2 (§17): bounded multi-tool DAG ──
-                        # Детерминированный план (0 LLM) ТОЛЬКО для явных
-                        # мульти-данных запросов (напр. «сравни две ссылки»):
-                        # <2 исполняемых шага → None (обычный model-driven
-                        # путь цикла, байт-паритет). Шаги — только имена из
-                        # runtime-набора анонсированных схем (§38).
-                        _tool_plan = None
-                        if (response_plan is not None
-                                and response_plan.tool_policy != "none"
-                                and _extent.tool_plan_enabled()):
-                            try:
-                                _announced = {
-                                    t["function"]["name"] for t in
-                                    await active_tools_for_chat(
-                                        chat_id, bool(lore_enabled),
-                                        bool(image_enabled))}
-                                _tool_plan = _extent.build_tool_plan(
-                                    query, available_tools=_announced)
-                            except Exception:  # план не роняет запрос
-                                _tool_plan = None
-                            if not _tool_plan:
-                                _tool_plan = None
+                        # ── MCA-23 фаза 2 (§17): multi-tool DAG ──
+                        # В legacy-пути (L1 OFF) отдельного детерминированного
+                        # плана по фразам запроса нет: инструменты выбирает
+                        # модель в обычном tool-цикле. Структурный план
+                        # (capabilities_needed/execution_mode) исполняет
+                        # L1-ветка выше (`_l1_tool_phase`).
                         # SXR-C3-02 / UR-19.2: выход tool-цикла — физически
                         # допустимый max_output фактической модели, а не
                         # семантический longform-4096. Неизвестный ресурс →
@@ -7523,7 +7504,10 @@ class DirectChatService:
                             correlation_id=correlation_id,
                             fallback_payload_adapter=_fb_adapter,
                             max_output_tokens=_tool_out_tokens,
-                            tool_plan=_tool_plan, **_tool_loop_kwargs)
+                            # Явный структурный DAG в legacy-пути не строится;
+                            # None сохраняет прежний model-driven режим и
+                            # контракт вызова (guard test_action_runtime_plan).
+                            tool_plan=None, **_tool_loop_kwargs)
                         # UR-F шаг 1: receipt финального ответообразующего
                         # вызова (body после primary/fallback); continuation
                         # второго снимка не создаёт.
@@ -8247,7 +8231,6 @@ class DirectChatService:
             _style_outcome = await _style_policy.apply_style_policy(
                 answer, chat_id=chat_id, plan=response_plan,
                 context="regular",
-                explicit_form=str(getattr(l1_plan, "form_override", "") or ""),
                 emit_events=False, stage="direct_pre_send",
                 # UR-F шаг 1 (UR-20.8): событие `style_policy` привязывается к
                 # трассе хода (`trace_id`) и несёт сработавшие правила.

@@ -9,16 +9,18 @@ MCA-23 §4: ``task_kind`` / ``extent`` / ``structure`` / ``delivery`` /
 вопрос может требовать двух предложений, простой фанфик - длинного ответа.
 
 Semantic-классификация задачи (task_kind/extent/structure) - работа L1
-Planner (services/direct_l1). Явная форма длины от пользователя (§2.5/§12)
-применяется детерминированно ПОВЕРХ L1-плана (``explicit_form_override`` +
-``L1Plan.apply_form_override``).
+Planner (services/direct_l1). Явная форма длины/формата от пользователя
+понимается той же моделью и приезжает в структурном поле ``extent`` плана;
+словарных детекторов формы в коде нет.
 
 REQ-DELTA-02-NO-WORD-HARDCODE: 0-LLM классификатор ``classify_request`` -
 только semantic-neutral fallback (legacy ``DIRECT_L1_ENABLED=false`` и
 L1-outage ``direct_l1.fallback_plan``). Ветвлений по словам запроса
 («проанализируй», «почему», «скачай», …) в нём нет; остаются только
 структурные сигналы самого сообщения: пустой текст и короткий вопрос
-(<=3 слов, заканчивается на «?» -> micro fast path §8).
+(<=3 слов, заканчивается на «?» -> micro fast path §8). Триггеров формы,
+формата и «мульти-чтения» по фразам здесь нет: их решение - структурные
+поля плана L1.
 
 Здесь же - канон Direct extent-блоков для Вербализатора (§11: unconditional
 «Коротко: одно-два предложения» заменён extent-блоком) и детерминированный
@@ -78,38 +80,7 @@ RICH_MIN_ANSWER_CHARS = 400
 # Env-дефолт max_output_tokens для longform-планов (§Model slots).
 DEFAULT_LONGFORM_MAX_OUTPUT_TOKENS = 4096
 
-# ── MCA-23 фаза 2 (§17/§39): multi-tool план ───────────────────────────────
-# Потолки developer-level (§39). Числа код-константы; исполнение —
-# services/tool_loop (поверх существующего цикла, НЕ второй агент).
-# SMART-EXECUTION-RELIABILITY-01 (owner 2026-11-14 §B1): прежние
-# ``PLAN_MAX_STEPS = 6`` / ``PLAN_MAX_REPLANS = 2`` удалены — нормализованный
-# план больше не обрезается по числу шагов, а re-plan не выполнялся вовсе
-# (мёртвая конфигурация). Число шагов ограничивает сам план и явная
-# операторская политика при effective ``flags.budgets_enabled=true``.
-# SXR-C2-01/C3-02 (SMART-EXECUTION-RELIABILITY-01 C2/C3): заводского потолка
-# ссылок нет. Явная политика оператора — env `DIRECT_TOOL_PLAN_MAX_FETCH_STEPS`;
-# `0` = план строится по всем ссылкам запроса (семантический отбор запроса
-# сохранён: нужны 2+ ссылки И маркер сравнения). Константа — справочное
-# заводское значение политики, реальный резолв в ``_fetch_steps_policy``.
-PLAN_MAX_FETCH_STEPS = 0
-
-# §14: предпочтительные capability names → реальные tools. Шаги с именем,
-# отсутствующим в runtime-наборе (анонсированном LLM), не исполняются (§38).
-CAPABILITY_TOOLS = {
-    "memory_search": "query_chat_memory",
-    "lore_search": "dig_into_lore",
-    "web_search": "execute_web_search",
-    "article_fetch": "fetch_article",
-    "video_transcript": "transcribe_video",
-    "video_summary": "summarize_video",
-    "media_download": "download_media",
-    "image_generation": "generate_image",
-    # ASAP5 §20 (edit-route): существующий submit_edit-маршрут (Direct Chat).
-    "image_edit": "edit_image",
-    "factcheck": "fact_check",
-    "user_context": "get_user_context",
-    "health": "get_bot_health",
-}
+# ── MCA-23 (W3): ResponsePlan ────────────────────────────────────────────────
 
 
 @dataclass(frozen=True)
@@ -182,18 +153,6 @@ def rich_delivery_enabled() -> bool:
     try:
         from config.settings import settings
         return bool(getattr(settings, "DIRECT_RICH_DELIVERY_ENABLED", True))
-    except Exception:      # pragma: no cover - защитная ветка
-        return True
-
-
-def tool_plan_enabled() -> bool:
-    """Kill-switch ``DIRECT_TOOL_PLAN_ENABLED`` (env, default ON; фаза 2).
-
-    OFF → мульти-шаговый DAG-план не строится вовсе (запросы идут прежним
-    model-driven путём цикла; байт-паритет). Резолв per-call, не бросает."""
-    try:
-        from config.settings import settings
-        return bool(getattr(settings, "DIRECT_TOOL_PLAN_ENABLED", True))
     except Exception:      # pragma: no cover - защитная ветка
         return True
 
@@ -308,35 +267,15 @@ def plan_from_response_mode(mode: str) -> ResponsePlan | None:
     return MODE_ALIAS_PLANS.get(candidate)
 
 
-# ── §12/§2.5: детерминированные структурные сигналы и явная форма (0 LLM) ────
+# ── §12: детерминированные структурные сигналы (0 LLM) ──────────────────────
 # REQ-DELTA-02-NO-WORD-HARDCODE: словесные триггеры категорий задачи
 # (_EXPLAIN/_COMPARE/_RESEARCH/_CREATIVE/_MEDIA/_SUMMARY/... ) удалены из
-# fallback-классификатора. Остались: peer-префикс (нормализация адресата,
-# не роутинг), структурный счёт слов, ЯВНЫЕ формы длины пользователя
-# (§2.5 ``explicit_form_override`` - применяется поверх L1-плана в primary
-# path) и маркеры мульти-чтения §17 для ``build_tool_plan``.
+# fallback-классификатора. Остались только peer-префикс (нормализация
+# адресата, не роутинг) и структурный счёт слов. Решения формы/формата и
+# «мульти-чтения» приходят структурными полями плана L1, а не словами.
 
 _PEER_PREFIX_RE = re.compile(
     r"^(?:(?:бот(?:ина|яра|ик)?|@[\w_]+)[,:]?\s+)+", re.IGNORECASE)
-
-_EXPLICIT_LONG_RE = re.compile(
-    r"подробн|детальн|разв[её]рнут|развернут|распиши|полный разбор|"
-    r"по полочкам|исчерпывающ|максимально полно|вс[её] в деталях|напиши статью|"
-    r"сделай статью", re.IGNORECASE)
-_EXPLICIT_SHORT_RE = re.compile(
-    r"коротко|короче|кратко|вкратце|в двух словах|пару слов|"
-    r"пару предложений|одним предложением|одной фразой|одним словом|"
-    r"только вывод|tl;?dr", re.IGNORECASE)
-_TOOL_HINT_RE = re.compile(
-    r"посмотри в интернете|поищи|погугли|прочитай ссылку|найди в интернете|"
-    r"проверь в сети|проверь в интернете|свежие данные|актуальные новости",
-    re.IGNORECASE)
-# Фаза 2 (§17): явные мульти-данные запросы — сравнение/совместное чтение
-# нескольких ссылок. ОДНА ссылка/без ссылок → план не строится (обычный путь).
-_MULTI_READ_RE = re.compile(
-    r"сравни|сравнение|что лучше|отличи|разниц|vs\.?\s|прочитай|изучи|"
-    r"перескажи|выжимк|саммари|обе ссылки|что в (?:этих|обеих)", re.IGNORECASE)
-_URL_STRIP_RE = re.compile(r"https?://\S+")
 
 _WORD_SPLIT_RE = re.compile(r"\s+")
 
@@ -355,13 +294,12 @@ def classify_request(query) -> ResponsePlan:
     * короткий вопрос (<=3 слов, заканчивается на «?») -> micro/
       direct_answer (§8 fast path: без плана такой вопрос остаётся micro).
 
-    Semantic-классификацию задачи делает L1 Planner (services/direct_l1);
-    явная форма длины пользователя доезжает через ``explicit_form_override``
-    поверх L1-плана (§2.5) и в fallback-outage-пути не теряется
-    (``direct_chat`` применяет его к ``fallback_plan``). Legacy
-    (``DIRECT_L1_ENABLED=false``) и L1-outage получают нейтральный план:
-    Writer/Вербализатор работают на канон-дефолтах. R17: текст запроса
-    не логируется."""
+    Semantic-классификацию задачи и явной формы делает L1 Planner
+    (services/direct_l1): структурные поля ``extent``/``structure``/
+    ``capabilities_needed``/``execution_mode``; словарных override поверх
+    плана больше нет. Legacy (``DIRECT_L1_ENABLED=false``) и L1-outage
+    получают нейтральный план: Writer/Вербализатор работают на
+    канон-дефолтах. R17: текст запроса не логируется."""
     text = str(query or "").strip()
     if not text:
         return ResponsePlan(source="default")
@@ -372,36 +310,6 @@ def classify_request(query) -> ResponsePlan:
                             structure="answer", delivery_hint="plain",
                             tool_policy="auto", source="default")
     return ResponsePlan(source="default")
-
-
-# ── ASAP 7 (§1.8/§2.5): explicit-form parser — deterministic override ────────
-# Явная форма пользователя применяется ПОСЛЕ L1 поверх semantic extent.
-# Закрытый результат — токены L1_EXTENTS (services/direct_l1): одна из форм
-# или "" (нет явной формы). Regex-семейства существующие (§12); «одним
-# словом» добавлено (§2.5 ТЗ). Никогда не бросает.
-
-_EXPLICIT_ONE_WORD_RE = re.compile(r"одним словом|в одно слово", re.IGNORECASE)
-def explicit_form_override(query) -> str:
-    """Явная инструкция формы (§2.5): ``one_word`` | ``longform`` |
-    ``compact`` | ``""``. Приоритет: one_word > longform > compact
-    (как в classify_request §12: явная длинная сильнее явной короткой).
-    Никогда не бросает."""
-    try:
-        text = str(query or "").strip()
-        if not text:
-            return ""
-        low = _PEER_PREFIX_RE.sub("", text).strip().lower()
-        if not low:
-            return ""
-        if _EXPLICIT_ONE_WORD_RE.search(low):
-            return "one_word"
-        if _EXPLICIT_LONG_RE.search(low):
-            return "longform"
-        if _EXPLICIT_SHORT_RE.search(low):
-            return "compact"
-        return ""
-    except Exception:      # pragma: no cover - parser не роняет запрос
-        return ""
 
 
 # ── §11: extent-блоки Вербализатора / системного промпта ────────────────────
@@ -641,7 +549,7 @@ def resolve_extent_priority(*, explicit_form: str = "", l1_extent: str = "auto",
 
     ``comic_strategy`` — совет L2 (SOUL-05), а не расширение объёма: он НИКОГДА
     не перекрывает явное ограничение длины пользователя и не меняет extent.
-    Возвращает ``(effective_extent, source)``; никогда не бросает."""
+    Возвращает ``(extent, source)``; никогда не бросает."""
     explicit = str(explicit_form or "").strip().lower()
     if explicit in EXTENTS:
         return explicit, "explicit"
@@ -714,112 +622,6 @@ def check_extent(text, plan, *, explicit_form: str = "", ignore_ranges=(),
                            words=words, reason="micro_extent_exceeded",
                            detail={"words": count})
     return ExtentCheck(extent=extent, status="pass", text=source, words=words)
-
-
-# ── MCA-23 фаза 2 (§17): детерминированный multi-tool план (0 LLM) ──────────
-
-def resolve_tool_name(name) -> str:
-    """§14: capability name → реальный tool; реальное имя — как есть.
-    Неизвестные строки проходят как есть — валидацию по runtime-набору
-    (неизвестный tool не исполняется, §38) делает нормализация плана
-    в tool_loop.normalize_tool_plan. Никогда не бросает."""
-    candidate = str(name or "").strip()
-    if not candidate:
-        return ""
-    return CAPABILITY_TOOLS.get(candidate, candidate)
-
-
-def _fetch_steps_policy() -> int:
-    """Явная политика оператора по числу fetch-шагов; ``0`` = потолка нет.
-
-    SXR-C2-01: заводского потолка 3 больше нет. Политика применяется лишь
-    если env реально задана; мусор/ноль/минус = все ссылки запроса получают
-    шаг (семантический отбор запроса сохранён, продолжение не теряется).
-    """
-    import os as _os
-    raw = _os.environ.get("DIRECT_TOOL_PLAN_MAX_FETCH_STEPS")
-    if raw is None:
-        return 0
-    try:
-        value = int(str(raw).strip())
-    except (TypeError, ValueError):
-        return 0
-    return value if value > 0 else 0
-
-
-def build_tool_plan(query, *, available_tools=None,
-                    max_fetch_steps: int | None = None) -> list[dict]:
-    """План инструментов для ЯВНЫХ мульти-данных запросов (§17, 0 LLM).
-
-    ASAP 7 (§1.4/§1.8 demote): дет. fast-path ТОЛЬКО для объективного факта
-    «2+ URL + явное сравнение»; primary источник мульти-тул — capability-
-    подсет L1 (services/direct_capabilities). В L1-ветке вызывается с
-    ``available_tools`` = resolved-подсет.
-
-    Активация — только при (а) маркере совместного чтения/сравнения и
-    (б) ≥2 уникальных http(s)-ссылках в запросе. Шаги:
-
-    .. code-block:: python
-        {"step_id": str, "tool": str, "arguments": dict,
-         "depends_on": [step_id...], "failure_policy": "required|optional"}
-
-    Контракт: инструменты — ТОЛЬКО имена из runtime-набора (``available_tools``
-    — имена анонсированных LLM схем; шаг с неизвестным именем выбрасывается,
-    §38); <2 исполняемых шага → ``[]`` (обычный model-driven путь, байт-
-    паритет). failure_policy fetch-шагов = ``optional`` (§19: partial failure
-    сохраняет успешные результаты), явный web-hint → optional web-шаг (§E).
-    SXR-C2-01: при ``max_fetch_steps=None``/``0`` шаг получает КАЖДАЯ ссылка
-    запроса — первая порция не выдаётся за исчерпывающую, продолжение не
-    отбрасывается; положительное значение остаётся явной политикой вызова.
-    R17: текст запроса не логируется. Никогда не бросает.
-    """
-    try:
-        text = str(query or "").strip()
-        if not text or not tool_plan_enabled():
-            return []
-        stripped = _PEER_PREFIX_RE.sub("", text).strip() or text
-        low = stripped.lower()
-        if not _MULTI_READ_RE.search(low):
-            return []
-        from services.smartmodule_urls import extract_urls
-        urls: list[str] = []
-        for url in extract_urls(stripped):
-            if url not in urls:
-                urls.append(url)
-        policy = (max_fetch_steps if max_fetch_steps is not None
-                  else _fetch_steps_policy())
-        if len(urls) < 2:
-            return []
-        if policy > 0 and len(urls) > policy:
-            return []
-        steps: list[dict] = []
-        for index, url in enumerate(urls, 1):
-            steps.append({
-                "step_id": f"fetch_{index}",
-                "tool": "fetch_article",
-                "arguments": {"url": url},
-                "depends_on": [],
-                "failure_policy": "optional",
-            })
-        if _TOOL_HINT_RE.search(low):
-            # §E: опциональная проверка интернета поверх сравнения ссылок.
-            search_query = _URL_STRIP_RE.sub(" ", stripped)
-            search_query = re.sub(r"\s{2,}", " ", search_query).strip(" ,;-")
-            if search_query:
-                steps.append({
-                    "step_id": "web_1",
-                    "tool": "execute_web_search",
-                    "arguments": {"query": search_query},
-                    "depends_on": [],
-                    "failure_policy": "optional",
-                })
-        # §38: шаги с именем вне runtime-набора не исполняются.
-        if available_tools is not None:
-            allowed = {str(t or "") for t in available_tools}
-            steps = [s for s in steps if s["tool"] in allowed]
-        return steps if len(steps) >= 2 else []
-    except Exception:      # pragma: no cover - план не роняет запрос
-        return []
 
 
 # ── MCA-23 фаза 2 (§20): clarification — один конкретный вопрос ─────────────
