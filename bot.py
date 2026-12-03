@@ -1226,12 +1226,33 @@ async def on_startup():
             return await _tool_schemas.active_tools_for_chat(
                 chat_id, image_generation_enabled=image_on)
 
+        async def _shop_task_roster(chat_id):
+            """Shared addressee resolver seam for purchased task plans.
+
+            The roster is built from real chat data (history/reply/aliases) and
+            the model may only choose an opaque ``ref``; the plan compiler maps
+            it to a verified participant id. A resolver failure is caught by
+            the compiler and never becomes a guessed addressee. The shared
+            resolver is a separately reviewed slice: until it is present in the
+            tree the planner keeps its legacy numeric field instead of
+            inventing an addressee from a name.
+            """
+            try:
+                from services.addressee_resolution import (
+                    build_roster as _build_addressee_roster,
+                )
+            except ImportError:
+                return None
+            return await _build_addressee_roster(
+                chat_id=int(chat_id), db=db, bot=bot)
+
         _personality_effect = _build_personality_effect(
             db=db, pg=_shop_pg, order_reader=_shop_orders.store.get)
         _task_effect = _build_task_effect(
             db=db,
             compiler=_build_task_compiler(
-                _llm_client, tools_provider=_shop_task_tools),
+                _llm_client, tools_provider=_shop_task_tools,
+                roster_provider=_shop_task_roster),
             overrides=_directive_overrides,
             order_reader=_shop_orders.store.get)
         _set_personality_effect(_personality_effect)

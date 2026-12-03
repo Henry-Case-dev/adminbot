@@ -412,7 +412,10 @@ FACTORY_REVISION_LABELS: dict[str, str] = {
     "direct.tool_finalize": "tool-finalize-g1",
     # SHOP-EXEC (2.58.297): постоянная системная инструкция планировщика
     # купленного поручения (free text → typed v54 plan).
-    "shop.task_plan": "shop-task-plan-04",
+    # SHOP-REPLAN-RECOVERY-01 (2026-12-04): адресат через общий resolver-ref,
+    # типизированный needs для недостающего параметра, $ref на любой
+    # предыдущий шаг (message_ids).
+    "shop.task_plan": "shop-task-plan-05",
     "shop.moderation.intent": "shop-moderation-intent-01",
     # SHOP-NATURAL-PURCHASE-01: semantic detection of a purchase intent in
     # ordinary dialogue (no price/order authority).
@@ -601,7 +604,9 @@ FACTORY_REVISION_SEALS: dict[str, tuple[str, str]] = {
     # SMART-EXECUTION-RELIABILITY-01 §G: заводская редакция финальной фазы.
     "direct.tool_finalize": ("tool-finalize-g1", "8edac2662468"),
     # SHOP-EXEC (2.58.297): shop task-plan compiler instruction.
-    "shop.task_plan": ("shop-task-plan-04", "fdb020f0d8d8"),
+    # SHOP-REPLAN-RECOVERY-01: addressee ref seam + typed needs + any prior
+    # step result (message_ids) → label/seal bumped together.
+    "shop.task_plan": ("shop-task-plan-05", "02654a5d4149"),
     "shop.moderation.intent": ("shop-moderation-intent-01", "2867769c038b"),
     "shop.natural_purchase.intent": ("shop-natural-purchase-intent-01",
                                      "73485d58f344"),
@@ -3158,7 +3163,10 @@ def factory_set_fingerprint() -> str:
 #: delivery and the server-clock ``clock.local``/``clock.utc`` refs were added
 #: to ``shop.task_plan`` (never web-search time, never a model-chosen zone) ->
 #: set pin recomputed; was ``7a7ba6baf76c``, now ``e55b2833e4bf``.
-FACTORY_SET_SHA256_12 = "e55b2833e4bf"
+#: SHOP-REPLAN-RECOVERY-01 (2026-12-04): ``shop.task_plan`` teaches the shared
+#: addressee-ref seam, the typed ``needs`` clarification and ``$ref`` to any
+#: earlier step (incl. ``message_ids``) -> ``3dd4884aa1f9``.
+FACTORY_SET_SHA256_12 = "3dd4884aa1f9"
 
 
 

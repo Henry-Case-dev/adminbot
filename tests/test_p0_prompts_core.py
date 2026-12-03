@@ -195,7 +195,9 @@ def test_factory_fingerprint_and_labels_after_p0_changes():
     # and fresh-data rule in shop.task_plan -> pin recomputed.
     # PROD-AGENTIC-DELIVERY-01 (2.58.302 live P1/P3): separate-message delivery
     # and server-clock clock.local/clock.utc refs in shop.task_plan.
-    assert pr.FACTORY_SET_SHA256_12 == "e55b2833e4bf"
+    # SHOP-REPLAN-RECOVERY-01 (2026-12-04): shared addressee ref seam, typed
+    # `needs` clarification and $ref to any earlier step -> pin recomputed.
+    assert pr.FACTORY_SET_SHA256_12 == "3dd4884aa1f9"
     # Пин — литерал (сторожевая функция): он обязан совпадать с фактической
     # печатью набора, иначе будущая неучтённая правка канона пройдёт молча.
     assert pr.FACTORY_SET_SHA256_12 == pr.factory_set_fingerprint()

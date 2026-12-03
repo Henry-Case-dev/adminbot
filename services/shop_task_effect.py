@@ -40,6 +40,7 @@ from services.shop_execution import (
     ShopEffectFailed,
 )
 from services.shop_orders import Order, OrderStatus
+from services.shop_task_plan import PlanClarificationRequired
 
 logger = logging.getLogger(__name__)
 
@@ -48,6 +49,9 @@ TARGET_MISSING = "target_missing"
 PLAN_REQUIRED = "task_plan_required"
 PLAN_INVALID = "task_plan_invalid"
 COMPILER_FAILED = "task_compiler_failed"
+#: The plan needs a parameter only the user knows (addressee/time/duration).
+#: Nothing is created; paid orders settle through the existing refund path.
+PARAMETERS_REQUIRED = "task_parameters_required"
 PAYMENT_REQUIRED = "payment_required"
 DIRECTIVE_FAILED = "directive_failed"
 SESSION_TERMINAL = "task_directive_terminal"
@@ -267,6 +271,17 @@ class TaskEffect:
             compiled_attempted = True
             try:
                 compiled = await self._compiler(order=order, text=text)
+            except PlanClarificationRequired as exc:
+                # A genuinely missing user parameter is not a plan defect and
+                # must never be guessed: fail before any side effect with the
+                # exact parameter. The failure reason keeps the parameter for
+                # a caller/panel follow-up; the financial settlement stays
+                # fail-closed (paid → refund, free → cancel).
+                logger.info("[shop-task] plan needs a user parameter | "
+                            "order=%s | parameter=%s", order.order_id,
+                            exc.parameter)
+                raise ShopEffectFailed(
+                    f"{PARAMETERS_REQUIRED}:{exc.parameter or 'other'}")
             except Exception:      # noqa: BLE001 — compiler failure is honest
                 logger.warning("[shop-task] compiler failed | order=%s",
                                order.order_id, exc_info=True)
@@ -547,6 +562,7 @@ def default_effect() -> TaskEffect | None:
 __all__ = [
     "Compiler",
     "EFFECT_REF_PREFIX",
+    "PARAMETERS_REQUIRED",
     "PLAN_INVALID",
     "PLAN_REQUIRED",
     "TaskEffect",
