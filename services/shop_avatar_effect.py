@@ -28,7 +28,7 @@ import logging
 import time
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, Mapping
 
 from services import action_runtime as action_refs
 from services import shop_catalog
@@ -348,6 +348,50 @@ async def source_from_message(bot, message) -> AvatarSource:
                                     if isinstance(message_id, int) else None))
 
 
+def _replacement_terms(quote) -> dict:
+    """Frozen ``terms["replace"]`` for this quote (SHOP-AUCTION-01)."""
+    terms = quote.terms if quote is not None and isinstance(
+        quote.terms, Mapping) else {}
+    replace = terms.get("replace")
+    return dict(replace) if isinstance(replace, Mapping) else {}
+
+
+def _quote_displaces_avatar(quote) -> bool:
+    replace = _replacement_terms(quote)
+    return str(replace.get("resource_key") or "") == "avatar.photo:global"
+
+
+async def _inherited_baseline(*, store, assets, db, order, quote,
+                              chat_id: int | None):
+    """Copy the displaced session's *true* baseline, never the temp avatar.
+
+    Owner §20: a displaced temporary avatar is not a new base.  If the old
+    baseline bytes are gone the new session is created with an empty baseline
+    and its expiry goes to ``RESTORE_ATTENTION(baseline_missing)`` — it never
+    restores the displaced purchase.
+    """
+    replace = _replacement_terms(quote)
+    displaced_order_id = str(replace.get("holder_order_id") or "")
+    if not displaced_order_id:
+        return None
+    displaced = await store.get(displaced_order_id)
+    if displaced is None or not displaced.baseline_asset_id:
+        return ("missing", displaced_order_id)
+    content = assets.load(displaced.baseline_asset_id)
+    if not content:
+        return ("missing", displaced_order_id)
+    try:
+        mime = validate_avatar_image(content)
+    except AvatarImageInvalid:
+        return ("missing", displaced_order_id)
+    asset = await assets.save(
+        db, chat_id=chat_id, content=content, mime=mime,
+        kind=AVATAR_BASELINE_KIND, key=order.order_id)
+    return ({"asset_id": asset.asset_id,
+             "file_unique_id": str(displaced.baseline_file_unique_id or "")},
+            displaced_order_id)
+
+
 async def build_session_from_quote(*, order, quote, store, assets, profile,
                                    bot, db) -> AvatarSession:
     """Create the durable avatar session from the frozen quote target.
@@ -355,6 +399,11 @@ async def build_session_from_quote(*, order, quote, store, assets, profile,
     Used by the shared panel/reply checkout before payment (preflight) and by
     the executor as a restart/legacy fallback.  The image is resolved only
     from server-side references; the user never pastes an id.
+
+    SHOP-AUCTION-01: when the quote is a replacement of ``avatar.photo:global``
+    the baseline is inherited from the displaced session (owner §20) and the
+    session occupies a per-order slot key so the still-active displaced row is
+    not terminated merely because the form was opened (owner §18).
     """
     existing = await store.get(order.order_id)
     if existing is not None:
@@ -374,35 +423,45 @@ async def build_session_from_quote(*, order, quote, store, assets, profile,
         raise AvatarPurchaseError(
             SOURCE_INVALID, message=avatar_user_error(SOURCE_INVALID,
                                                       paid=paid)) from exc
-    try:
-        baseline = await profile.current_photo(with_bytes=True)
-    except AvatarProfileError as exc:
-        raise AvatarPurchaseError(
-            BASELINE_MISSING, message=avatar_user_error(BASELINE_MISSING,
-                                                        paid=paid)) from exc
-    if baseline is None or not baseline.content:
-        raise AvatarPurchaseError(
-            BASELINE_MISSING, message=avatar_user_error(BASELINE_MISSING,
-                                                        paid=paid))
-    try:
-        baseline_mime = validate_avatar_image(
-            baseline.content, mime=baseline.mime or "image/jpeg")
-    except AvatarImageInvalid as exc:
-        raise AvatarPurchaseError(
-            BASELINE_MISSING, message=avatar_user_error(BASELINE_MISSING,
-                                                        paid=paid)) from exc
+    replacement = _quote_displaces_avatar(quote)
     chat_id = order.origin_chat_id or order.chat_id
-    source_asset = await assets.save(
-        db, chat_id=chat_id, content=source.content, mime=mime,
-        kind=AVATAR_SOURCE_KIND, key=order.order_id)
-    try:
+    baseline_asset_id = ""
+    baseline_file_unique_id = ""
+    if replacement:
+        inherited, _old = await _inherited_baseline(
+            store=store, assets=assets, db=db, order=order, quote=quote,
+            chat_id=chat_id)
+        if isinstance(inherited, dict):
+            baseline_asset_id = str(inherited.get("asset_id") or "")
+            baseline_file_unique_id = str(
+                inherited.get("file_unique_id") or "")
+    else:
+        try:
+            baseline = await profile.current_photo(with_bytes=True)
+        except AvatarProfileError as exc:
+            raise AvatarPurchaseError(
+                BASELINE_MISSING, message=avatar_user_error(
+                    BASELINE_MISSING, paid=paid)) from exc
+        if baseline is None or not baseline.content:
+            raise AvatarPurchaseError(
+                BASELINE_MISSING, message=avatar_user_error(
+                    BASELINE_MISSING, paid=paid))
+        try:
+            baseline_mime = validate_avatar_image(
+                baseline.content, mime=baseline.mime or "image/jpeg")
+        except AvatarImageInvalid as exc:
+            raise AvatarPurchaseError(
+                BASELINE_MISSING, message=avatar_user_error(
+                    BASELINE_MISSING, paid=paid)) from exc
         baseline_asset = await assets.save(
             db, chat_id=chat_id, content=baseline.content,
             mime=baseline_mime, kind=AVATAR_BASELINE_KIND,
             key=order.order_id)
-    except Exception:
-        assets.delete(source_asset.asset_id)
-        raise
+        baseline_asset_id = baseline_asset.asset_id
+        baseline_file_unique_id = str(baseline.file_unique_id or "")
+    source_asset = await assets.save(
+        db, chat_id=chat_id, content=source.content, mime=mime,
+        kind=AVATAR_SOURCE_KIND, key=order.order_id)
     ref = action_refs.MediaRef(
         ref_id=source_asset.asset_id, chat_scope=chat_id,
         origin=source.origin, producer="shop_avatar",
@@ -414,6 +473,7 @@ async def build_session_from_quote(*, order, quote, store, assets, profile,
         chat_id=chat_id,
         status=AvatarSessionStatus.PREVIEWED,
         purchase_mode="user",
+        slot_key=(f"replace:{order.order_id}" if replacement else "global"),
         source_asset_id=source_asset.asset_id,
         source_sha256=source_asset.sha256,
         source_mime=mime,
@@ -421,8 +481,8 @@ async def build_session_from_quote(*, order, quote, store, assets, profile,
         source_ref_json=json.dumps(ref.as_dict(), ensure_ascii=False,
                                    sort_keys=True),
         source_message_id=source.message_id,
-        baseline_asset_id=baseline_asset.asset_id,
-        baseline_file_unique_id=str(baseline.file_unique_id or ""),
+        baseline_asset_id=baseline_asset_id,
+        baseline_file_unique_id=baseline_file_unique_id,
         duration_seconds=int(quote.duration_seconds or 0),
         revision=1,
         created_at=now_ts, updated_at=now_ts)
@@ -431,7 +491,8 @@ async def build_session_from_quote(*, order, quote, store, assets, profile,
     except AvatarSessionExists as exc:
         existing = await store.get(order.order_id)
         assets.delete(source_asset.asset_id)
-        assets.delete(baseline_asset.asset_id)
+        if baseline_asset_id:
+            assets.delete(baseline_asset_id)
         if existing is not None:
             return existing
         raise AvatarPurchaseError(
@@ -648,11 +709,31 @@ class AvatarPurchaseService:
                                 or not context.viewer.has_global_bypass):
             raise AvatarAdminRequired()
 
-        baseline = await self.profile.current_photo(with_bytes=True)
-        if baseline is None or not baseline.content:
-            raise AvatarBaselineUnavailable()
-        baseline_mime = validate_avatar_image(
-            baseline.content, mime=baseline.mime or "image/jpeg")
+        from services import shop_claims as _claims
+        conflict = getattr(context, "conflict", None)
+        replacing = bool(
+            conflict is not None
+            and conflict.state is _claims.ConflictState.EXCLUSIVE
+            and conflict.biddable and conflict.resource_key == "avatar.photo:global"
+            and conflict.holder_order_id)
+        baseline = None
+        inherited: dict | None = None
+        if replacing:
+            import types as _types
+            inherited, _old = await _inherited_baseline(
+                store=self.store, assets=self.assets, db=self.db,
+                order=_types.SimpleNamespace(order_id="pending"),
+                quote=_types.SimpleNamespace(terms={
+                    "replace": _claims.replacement_terms(conflict)}),
+                chat_id=chat_id)
+            if not isinstance(inherited, dict):
+                inherited = {"asset_id": "", "file_unique_id": ""}
+        else:
+            baseline = await self.profile.current_photo(with_bytes=True)
+            if baseline is None or not baseline.content:
+                raise AvatarBaselineUnavailable()
+            baseline_mime = validate_avatar_image(
+                baseline.content, mime=baseline.mime or "image/jpeg")
 
         draft = orders.create_draft(
             buyer_user_id=int(user_id), product_key=spec.key,
@@ -660,12 +741,29 @@ class AvatarPurchaseService:
         source_asset = baseline_asset = None
         created_session = None
         try:
-            source_asset, baseline_asset = await self._save_assets(
-                source=AvatarSource(content=source.content, mime=source_mime,
-                                    origin=source.origin,
-                                    message_id=source.message_id),
-                baseline=replace(baseline, mime=baseline_mime),
-                order_key=draft.order_id, chat_id=chat_id)
+            source_asset = await self.assets.save(
+                self.db, chat_id=chat_id, content=source.content,
+                mime=source_mime, kind=AVATAR_SOURCE_KIND,
+                key=draft.order_id)
+            if replacing:
+                inherited, _old = await _inherited_baseline(
+                    store=self.store, assets=self.assets, db=self.db,
+                    order=_types.SimpleNamespace(order_id=draft.order_id),
+                    quote=_types.SimpleNamespace(terms={
+                        "replace": _claims.replacement_terms(conflict)}),
+                    chat_id=chat_id)
+                baseline_asset_id = (str(inherited.get("asset_id") or "")
+                                     if isinstance(inherited, dict) else "")
+                baseline_file_unique_id = (
+                    str(inherited.get("file_unique_id") or "")
+                    if isinstance(inherited, dict) else "")
+            else:
+                baseline_asset = await self.assets.save(
+                    self.db, chat_id=chat_id, content=baseline.content,
+                    mime=baseline_mime, kind=AVATAR_BASELINE_KIND,
+                    key=draft.order_id)
+                baseline_asset_id = baseline_asset.asset_id
+                baseline_file_unique_id = str(baseline.file_unique_id or "")
             quoted = orders.freeze_quote(
                 draft.order_id, context=context,
                 expected_version=draft.version,
@@ -684,6 +782,10 @@ class AvatarPurchaseService:
                 chat_id=chat_id,
                 status=AvatarSessionStatus.PREVIEWED,
                 purchase_mode=mode,
+                # A replacement keeps its own slot so opening the form does not
+                # terminate the still-active displaced purchase (owner §18).
+                slot_key=(f"replace:{quoted.order_id}" if replacing
+                          else "global"),
                 source_asset_id=source_asset.asset_id,
                 source_sha256=source_asset.sha256,
                 source_mime=source_mime,
@@ -692,8 +794,8 @@ class AvatarPurchaseService:
                                            ensure_ascii=False,
                                            sort_keys=True),
                 source_message_id=source.message_id,
-                baseline_asset_id=baseline_asset.asset_id,
-                baseline_file_unique_id=str(baseline.file_unique_id or ""),
+                baseline_asset_id=baseline_asset_id,
+                baseline_file_unique_id=baseline_file_unique_id,
                 preview_expires_at=_timestamp(moment)
                 + self.preview_ttl_seconds,
                 duration_seconds=int(quote.duration_seconds or 0),
@@ -735,6 +837,8 @@ class AvatarPurchaseService:
                 self.assets.delete(source_asset.asset_id)
             if baseline_asset is not None:
                 self.assets.delete(baseline_asset.asset_id)
+            elif baseline_asset_id:
+                self.assets.delete(baseline_asset_id)
             raise AvatarPurchaseError(
                 "slot_occupied",
                 message="Сначала завершится текущее изменение аватара.") from exc
@@ -761,6 +865,8 @@ class AvatarPurchaseService:
                 self.assets.delete(source_asset.asset_id)
             if baseline_asset is not None:
                 self.assets.delete(baseline_asset.asset_id)
+            elif baseline_asset_id:
+                self.assets.delete(baseline_asset_id)
             raise
 
     async def prepare_from_message(self, message, *, user_id: int,
@@ -836,7 +942,16 @@ class AvatarPurchaseService:
                                               "Попробуйте позже.")
         current_id = _photo_id(current)
         baseline_id = str(session.baseline_file_unique_id or "")
-        if baseline_id and current_id != baseline_id:
+        expected_current = {baseline_id} if baseline_id else set()
+        if isinstance(order.quote.terms, Mapping) and isinstance(
+                order.quote.terms.get("replace"), Mapping):
+            displaced_id = str(order.quote.terms["replace"].get(
+                "holder_order_id") or "")
+            displaced = await self.store.get(displaced_id) \
+                if displaced_id else None
+            if displaced is not None and displaced.applied_file_unique_id:
+                expected_current.add(str(displaced.applied_file_unique_id))
+        if current_id and expected_current and current_id not in expected_current:
             session = await self._mark(
                 session, status=AvatarSessionStatus.FAILED,
                 detail=PROFILE_CONFLICT, last_error=PROFILE_CONFLICT)
@@ -991,11 +1106,28 @@ class AvatarPurchaseService:
 def build_avatar_effect_handler(*, store: AvatarStore,
                                 assets: AvatarAssetStore,
                                 profile: AvatarProfilePort,
-                                db=None, now_fn=None, bot=None):
-    """Build the registered ``ProductKey.AVATAR`` effect handler."""
+                                db=None, now_fn=None, bot=None,
+                                shop_store=None):
+    """Build the registered ``ProductKey.AVATAR`` effect handler.
+
+    ``shop_store`` (the v59 claim store) is optional: it lets a replacement
+    recognise the displaced session as the expected current photo and accept
+    an intentionally missing inherited baseline (owner §20).
+    """
 
     def _now() -> datetime:
         return (now_fn or _utc_now)()
+
+    async def _replacement_for(order):
+        if shop_store is None:
+            return None
+        getter = getattr(shop_store, "replacement_for_new", None)
+        if not callable(getter):
+            return None
+        try:
+            return getter(order.order_id, resource_key="avatar.photo:global")
+        except Exception:      # noqa: BLE001 — legacy/no v59 rows
+            return None
 
     async def _notify_failure(order, reason: str) -> None:
         if bot is None:
@@ -1077,6 +1209,16 @@ def build_avatar_effect_handler(*, store: AvatarStore,
         current_id = _photo_id(current)
         applied_id = str(session.applied_file_unique_id or "")
         baseline_id = str(session.baseline_file_unique_id or "")
+        replacement = await _replacement_for(order)
+        expected_current = {baseline_id} if baseline_id else set()
+        if replacement is not None:
+            displaced = await store.get(replacement.replaced_order_id)
+            displaced_applied = (str(displaced.applied_file_unique_id or "")
+                                 if displaced is not None else "")
+            if displaced_applied:
+                # A replacement starts from the displaced temporary avatar,
+                # not from the true baseline.
+                expected_current.add(displaced_applied)
         resuming = bool(resume_cursor) or session.status == AvatarSessionStatus.APPLYING
         if applied_id and current_id == applied_id:
             await _mark(session, status=AvatarSessionStatus.APPLIED,
@@ -1085,11 +1227,11 @@ def build_avatar_effect_handler(*, store: AvatarStore,
                         expires_at=session.expires_at or (
                             _timestamp(_now()) + int(session.duration_seconds)))
             return avatar_effect_ref(order.order_id)
-        if not baseline_id:
+        if not baseline_id and replacement is None:
             await _fail(session, BASELINE_MISSING)
             raise ShopEffectFailed(BASELINE_MISSING)
-        if current_id != baseline_id:
-            if resuming and current_id:
+        if current_id and expected_current and current_id not in expected_current:
+            if resuming:
                 # The process died between setMyProfilePhoto and the durable
                 # confirmation.  The visible profile changed while this exact
                 # session was applying; reconcile it as our applied photo
@@ -1107,17 +1249,19 @@ def build_avatar_effect_handler(*, store: AvatarStore,
             raise ShopEffectFailed(PROFILE_CONFLICT)
 
         source = assets.load(session.source_asset_id)
-        baseline = assets.load(session.baseline_asset_id)
         if not source:
             await _fail(session, SOURCE_MISSING)
             raise ShopEffectFailed(SOURCE_MISSING)
-        if not baseline:
+        baseline = assets.load(session.baseline_asset_id) \
+            if session.baseline_asset_id else None
+        if not baseline and replacement is None:
             await _fail(session, BASELINE_MISSING)
             raise ShopEffectFailed(BASELINE_MISSING)
         try:
             source_mime = validate_avatar_image(source,
                                                 mime=session.source_mime)
-            baseline_mime = validate_avatar_image(baseline)
+            if baseline:
+                validate_avatar_image(baseline)
         except AvatarImageInvalid as exc:
             await _fail(session, SOURCE_INVALID)
             raise ShopEffectFailed(SOURCE_INVALID) from exc
@@ -1176,6 +1320,47 @@ def build_avatar_effect_handler(*, store: AvatarStore,
 
     handler.timeout_seconds = 30.0
     return handler
+
+
+# ---------------------------------------------------------------------------
+# SHOP-AUCTION-01 — supersede a displaced avatar session
+# ---------------------------------------------------------------------------
+
+
+async def supersede_avatar_session(*, store: AvatarStore, assets: AvatarAssetStore,
+                                  replaced_order_id: str, new_order_id: str,
+                                  now: float | None = None) -> bool:
+    """Mark the displaced session ``SUPERSEDED`` and free its assets.
+
+    Idempotent: an already-superseded session is accepted.  The old baseline
+    is removed only when the new session exists with its own baseline copy,
+    so no restore point is lost by accident.
+    """
+    session = await store.get(str(replaced_order_id))
+    if session is None:
+        return False
+    if session.status != AvatarSessionStatus.SUPERSEDED:
+        try:
+            await store.update(
+                session.order_id, expected_revision=session.revision,
+                changes={"status": AvatarSessionStatus.SUPERSEDED,
+                         "updated_at": float(now or time.time())})
+            await store.append_event(session.order_id,
+                                     AvatarSessionStatus.SUPERSEDED,
+                                     f"replaced_by:{new_order_id}")
+        except (AvatarSessionConflict, AvatarSessionMissing):
+            pass
+        except Exception:      # noqa: BLE001 — audit/status retried by caller
+            logger.warning("[avatar] supersede failed | order=%s",
+                           session.order_id, exc_info=True)
+            return False
+    assets.delete(session.source_asset_id)
+    new_session = await store.get(str(new_order_id))
+    if new_session is not None:
+        assets.delete(session.baseline_asset_id)
+    logger.info("[avatar] session superseded | old=%s | new=%s",
+                session.order_id, new_order_id)
+    return True
 
 
 # ---------------------------------------------------------------------------

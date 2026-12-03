@@ -719,6 +719,40 @@ async def test_crash_after_consume_respects_continue_policy(db):
 
 
 @pytest.mark.asyncio
+async def test_update_limits_preserves_unknown_outcome_marker(db):
+    """NB-03: an explicit limits edit must not erase an unknown step fact."""
+    grant = await _issue(db)
+    directive = (await _create(
+        db, grant, steps=[{"action": "noop"}, {"action": "noop"}],
+        limits={"stop_on_failure": False})).directive
+    action_key = "md1:%s:%s:%s:%s" % (
+        directive.directive_id, directive.revision, 0, 0)
+    claimed, _, _ = await md.claim_step(
+        db, directive_id=directive.directive_id,
+        expected_generation=directive.generation,
+        expected_revision=directive.revision, occurrence=0, step_index=0,
+        action_key=action_key, worker_id="t", lease_seconds=30, now=NOW)
+    assert claimed
+    done = await md.complete_step(
+        db, directive_id=directive.directive_id,
+        expected_generation=directive.generation,
+        expected_revision=directive.revision, occurrence=0, step_index=0,
+        step_state=md.STEP_UNKNOWN,
+        reason=md.REASON_DIRECTIVE_STEP_OUTCOME_UNKNOWN, now=NOW)
+    assert done.ok and done.directive is not None
+    assert md.outcome_unknown(done.directive)
+
+    updated = await md.update_directive(
+        db, directive.directive_id,
+        expected_revision=done.directive.revision,
+        expected_generation=done.directive.generation,
+        limits={"max_runs": 5, "stop_on_failure": False}, now=NOW + 1)
+    assert updated.ok and updated.directive is not None
+    assert md.outcome_unknown(updated.directive)
+    assert "_outcome_unknown" not in updated.directive.limits
+
+
+@pytest.mark.asyncio
 async def test_lease_expiry_while_step_runs_does_not_duplicate_effect(db):
     """A second worker must not re-run a step that is still executing."""
     grant = await _issue(db)
@@ -1600,3 +1634,42 @@ async def test_public_limits_never_expose_the_internal_run_counter(db):
     assert sent == [(OTHER_CHAT, "tick")] * 3
     final = await md.get_directive(db, directive.directive_id)
     assert final.state == md.STATE_COMPLETED
+
+
+@pytest.mark.asyncio
+async def test_list_by_order_is_newest_first_beyond_chat_window(db):
+    """BLK-R4-01 store contract: order lookup is not a bounded chat window."""
+    conn = db.db
+    old_ts = NOW - 100_000
+    for index in range(205):
+        await conn.execute(
+            "INSERT INTO action_directives "
+            "(directive_id, chat_id, scope_key, order_id, state, "
+            " created_at, updated_at, idempotency_key) "
+            "VALUES (?,?,?,?,?,?,?,?)",
+            (f"history-{index}", CHAT, "chat:%d" % CHAT, None,
+             md.STATE_COMPLETED, old_ts + index, old_ts + index,
+             f"history-{index}"))
+    for offset in (1, 2):
+        await conn.execute(
+            "INSERT INTO action_directives "
+            "(directive_id, chat_id, scope_key, order_id, state, "
+            " created_at, updated_at, idempotency_key) "
+            "VALUES (?,?,?,?,?,?,?,?)",
+            (f"target-{offset}", CHAT, "chat:%d" % CHAT, "order-target",
+             md.STATE_ACTIVE, NOW + offset, NOW + offset,
+             f"target-{offset}"))
+    await conn.commit()
+
+    # The 200-oldest chat window cannot contain the rows created last.
+    window = await md.list_for_chat(db, CHAT)
+    assert len(window) == 200
+    assert not {item.directive_id for item in window} & {
+        "target-1", "target-2"}
+
+    rows = await md.list_by_order(db, "order-target")
+    assert [item.directive_id for item in rows] == ["target-2", "target-1"]
+    assert rows[0].order_id == "order-target"
+    assert [item.directive_id for item in await md.list_by_order(
+        db, "order-target", limit=1)] == ["target-2"]
+    assert await md.list_by_order(db, "") == []

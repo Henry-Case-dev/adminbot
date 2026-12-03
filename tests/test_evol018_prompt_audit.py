@@ -103,7 +103,7 @@ def test_grep_audit_counts_are_stable():
     # SMART-EXECUTION-RELIABILITY-01 (S13–S16, H и вспомогательные модули):
     # фактических файлов под аудитом 323 (пин 312 честно падал на ветке,
     # см. §5 docs/prompt-versioning-contract.md).
-    assert files == 364, (
+    assert files == 368, (
         f"файлов под аудитом {files}: обновите §5 контракта и этот пин")
     assert files < pr._AUDIT_TREE_MAX_FILES, (
         "потолок _AUDIT_TREE_MAX_FILES срезает обход — «294 файла» тогда "
@@ -135,12 +135,18 @@ def test_grep_audit_counts_are_stable():
     # plus two declared prompts (SHOP_TASK_PLAN_SYSTEM_PROMPT and
     # shop_moderation_intent._SYSTEM_PROMPT); measured on the assembled tree:
     # 364 files / 83 candidates / 81 closed / 2 allowlist / 0 outside.
-    assert len(every) == 83, (
+    # SHOP-NATURAL-PURCHASE-01 adds services/shop_natural_purchase.py and one
+    # declared prompt (shop.natural_purchase.intent): 365/84/82/2/0.
+    # Release 2.58.298 assembly adds services/shop_panel_store.py from
+    # SHOP-INTERFACE-LIFECYCLE-01 (SQL only, no prompt constants): the
+    # assembled tree measures 366 files / 84 candidates / 82 closed / 2
+    # allowlist / 0 outside.
+    assert len(every) == 84, (
         f"кандидатов {len(every)}: обновите §5 контракта и этот пин")
     assert len(every) - len(after_allowlist) == 2, (
         "кандидатов в allowlist "
         f"{len(every) - len(after_allowlist)}: обновите §5 и этот пин")
-    assert len(after_allowlist) == 81, (
+    assert len(after_allowlist) == 82, (
         f"закрыто code_source {len(after_allowlist)}: обновите §5 и этот пин")
     assert outside == [], (
         "кандидаты вне реестра: " + repr(outside))

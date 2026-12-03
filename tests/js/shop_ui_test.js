@@ -529,6 +529,75 @@ assert.strictEqual(invoiceCalls, 1, 'SDK >= 6.1: openInvoice вызываетс�
 assert.strictEqual(invoiceNotices.length, 0, 'успешный вызов без лишних notices');
 global.window.Telegram = null;
 
+// ── 6e. Админ-журнал заказов, голосования, пакет генераций ──────────────
+const orderQueryCtx = {
+  shopAdminOrderFilters: {
+    q: 'a b', status: 'paid', product: 'task', scope: 'chat', period: '7d',
+  },
+};
+assert.strictEqual(methods.shopAdminOrderQuery.call(orderQueryCtx),
+  '/api/shop/admin/orders?limit=300&q=a%20b&status=paid&product=task'
+  + '&scope=chat&period=7d', 'фильтры заказов уходят на сервер');
+const emptyQueryCtx = { shopAdminOrderFilters: {} };
+assert.strictEqual(methods.shopAdminOrderQuery.call(emptyQueryCtx),
+  '/api/shop/admin/orders?limit=300', 'по умолчанию — только лимит');
+
+const statusCtx = {
+  shopScopeLabel: function () { return 'Весь бот'; },
+  shopAdminOverview: { settings: {
+    checkout: { state: 'open' },
+    payment_secret_configured: true,
+    context_provider_configured: true,
+    scope_label: 'Весь бот',
+    native_panel: { available: true },
+    voting: { available: true, poll_seconds: 600, quorum: 3 },
+    image: { pack_size: 3, price_label: '25 ★', free_daily: 0 },
+  } },
+};
+const statusRows = methods.shopAdminStatusRows.call(statusCtx);
+assert.ok(statusRows.some(function (r) {
+  return r.label === 'Нативная панель' && /Подключена/.test(r.value);
+}), 'настройки показывают реальное состояние нативной панели');
+assert.ok(statusRows.some(function (r) {
+  return r.label === 'Параметры голосований' && /600/.test(r.value);
+}), 'настройки показывают реальные параметры голосований');
+assert.ok(statusRows.some(function (r) {
+  return r.label === 'Пакет генераций' && /3/.test(r.value);
+}), 'настройки показывают реальный размер пакета генераций');
+assert.ok(statusRows.some(function (r) {
+  return r.label === 'Бесплатных в сутки' && /безлимит/.test(r.value);
+}), '0 бесплатных в сутки — безлимит, а не «нет»');
+
+const imageEditorCtx = {
+  shopProductDescription: function () { return 'd'; },
+  shopAdminDraft: null,
+  shopAdminDraftOriginal: '',
+};
+methods.shopAdminOpenEditor.call(imageEditorCtx, {
+  key: 'image_generation', title: 'Генерации', enabled: true,
+  price_state_raw: 'paid', price_xtr_raw: 25, tiers_raw_present: false,
+  tiers: [], scope_label: 'Весь бот',
+  image_billing: { pack_size: 4, free_daily: 2, stars_enabled: true,
+                   resume_pending: false },
+});
+assert.strictEqual(imageEditorCtx.shopAdminDraft.pack_size, 4,
+  'редактор генераций показывает размер пакета');
+assert.strictEqual(imageEditorCtx.shopAdminDraft.free_daily, 2,
+  'редактор генераций показывает суточную квоту');
+assert.strictEqual(imageEditorCtx.shopAdminDraft.resume_pending, false,
+  'редактор генераций показывает режим продолжения запроса');
+
+// ── 6f. Баланс: реальные кредиты и пакет ────────────────────────────────
+assert.strictEqual(methods.shopBalancePrimaryLabel.call({
+  shopBalance: { credits_available: true, credits: 4,
+                 free: { available: true, status: 'available' } },
+}), '4 генераций', 'баланс показывает купленные кредиты');
+assert.ok(/Бесплатных сегодня: 1/.test(methods.shopBalanceHint.call({
+  shopBalance: { credits_available: true, credits: 4,
+                 free: { available: true, status: 'available',
+                         remaining: 1 } },
+})), 'баланс показывает остаток бесплатной квоты');
+
 // ── 7. Разметка: витрина, отдельное управление, модальный checkout ───────
 const html = fs.readFileSync(path.join(__dirname, '..', '..', 'web',
   'index.html'), 'utf8');
@@ -542,7 +611,11 @@ for (const marker of ['data-shop-page', 'data-shop-products',
   'data-shop-task-text', 'data-shop-moderation-text', 'data-shop-vote-text',
   'data-shop-avatar-input', 'data-shop-admin-blocked',
   'data-shop-intake', 'data-shop-intake-preview',
-  'data-shop-intake-error']) {
+  'data-shop-intake-error',
+  'data-shop-admin-orders-error', 'data-shop-admin-order',
+  'data-shop-admin-order-detail', 'data-shop-admin-refund',
+  'data-shop-admin-cancel', 'data-shop-admin-voting',
+  'data-shop-admin-voting-save', 'data-shop-admin-avatar-upload']) {
   assert.ok(html.indexOf(marker) >= 0, 'в index.html нет ' + marker);
 }
 // Старые технические поля модерации запрещены контрактом §7/§25.

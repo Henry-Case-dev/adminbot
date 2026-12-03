@@ -166,6 +166,10 @@ class ShopEffectFailed(RuntimeError):
 
 
 EffectHandler = Callable[..., Awaitable[str | None]]
+#: Owner-scoped stop seam for a just-created effect (same method the panel and
+#: admin use). Optional per product; called by the worker if the order turns
+#: terminal immediately after the effect returns.
+EffectCancel = Callable[..., Awaitable[bool]]
 
 
 def _handler_accepts(handler: EffectHandler, name: str) -> bool:
@@ -201,14 +205,20 @@ class ShopEffectRegistry:
 
     def __init__(self) -> None:
         self._handlers: dict[ProductKey, EffectHandler] = {}
+        self._cancels: dict[ProductKey, EffectCancel] = {}
         self._supports: dict[ProductKey, set[str]] = {}
         self._timeouts: dict[ProductKey, float] = {}
 
     def register(self, product_key: ProductKey | str,
                  handler: EffectHandler,
-                 *, timeout_seconds: float | None = None) -> None:
+                 *, timeout_seconds: float | None = None,
+                 cancel: EffectCancel | None = None) -> None:
         key = ProductKey(product_key)
         self._handlers[key] = handler
+        if cancel is None:
+            self._cancels.pop(key, None)
+        else:
+            self._cancels[key] = cancel
         supported = set()
         for name in ("checkpoint", "resume_cursor"):
             if _handler_accepts(handler, name):
@@ -233,6 +243,18 @@ class ShopEffectRegistry:
             return ProductKey(product_key) in self._handlers
         except ValueError:
             return False
+
+    def cancel_handler_for(
+            self, product_key: ProductKey | str) -> EffectCancel | None:
+        return self._cancels.get(ProductKey(product_key))
+
+    async def cancel(self, product_key: ProductKey | str, order,
+                     **kwargs) -> bool:
+        """Stop a just-created effect through the product's own seam."""
+        cancel = self.cancel_handler_for(product_key)
+        if cancel is None:
+            return False
+        return bool(await cancel(order, **kwargs))
 
     def timeout_for(self, product_key: ProductKey | str) -> float | None:
         """Per-handler execution timeout hint (provider calls > global 30s)."""
@@ -277,10 +299,11 @@ def default_effect_registry() -> ShopEffectRegistry:
 
 def register_effect(product_key: ProductKey | str,
                     handler: EffectHandler,
-                    *, timeout_seconds: float | None = None) -> None:
+                    *, timeout_seconds: float | None = None,
+                    cancel: EffectCancel | None = None) -> None:
     """Register a real product effect for the shop executor."""
     _DEFAULT_EFFECTS.register(product_key, handler,
-                              timeout_seconds=timeout_seconds)
+                              timeout_seconds=timeout_seconds, cancel=cancel)
 
 
 class ShopExecutionGrantsPort(Protocol):
@@ -317,6 +340,7 @@ class ShopOrderExecuteWorker:
                  instance_id: str | None = None,
                  pending_guard=None,
                  extra_maintainers: tuple | list = (),
+                 supersede_handler=None,
                  now_fn=None) -> None:
         self._store = store
         self._orders = orders
@@ -324,6 +348,7 @@ class ShopOrderExecuteWorker:
         self._effects = effects
         self._jobs = TaskJobStore(db)
         self._db = db
+        self._supersede_handler = supersede_handler
         self._poll_seconds = max(0.05, float(poll_seconds))
         self._batch = max(1, int(batch))
         self._timeout = max(0.1, float(timeout_seconds))
@@ -423,6 +448,12 @@ class ShopOrderExecuteWorker:
         adopted = await self.recover()
         settled = await self.settle_task_orders()
         swept = await self.sweep_executing()
+        replacements = 0
+        try:
+            replacements = len(await self.reconcile_replacements())
+        except Exception:      # noqa: BLE001 — additive maintenance only
+            logger.warning("[shop] replacement reconciliation failed",
+                           exc_info=True)
         credits_released = 0
         try:
             from services import image_credits
@@ -433,7 +464,7 @@ class ShopOrderExecuteWorker:
                            exc_info=True)
         outcome = {"adopted": adopted, "swept": swept,
                    "credits_released": credits_released,
-                   "task_settled": settled}
+                   "task_settled": settled, "replacements": replacements}
         for index, maintainer in enumerate(self._extra_maintainers):
             try:
                 outcome[f"extra_{index}"] = await maintainer()
@@ -773,6 +804,15 @@ class ShopOrderExecuteWorker:
             return ShopExecutionResult(job_id, order_id, "failed",
                                        f"gate:{gate_reason or 'denied'}")
 
+        # SHOP-AUCTION-01 (§4.4): a displaced order must never apply its
+        # effect.  Read the live claim immediately before the effect; the
+        # winner already holds the resource and the loser is refunded by the
+        # existing failure path.
+        if not self._claim_held(order):
+            await self._fail_order(order_id, "claim_lost")
+            return ShopExecutionResult(job_id, order_id, "failed",
+                                       "claim_lost")
+
         order = await self._start_execution_if_needed(order, job_id)
         if order is None:
             await self._fail_order(order_id, "execution_start_failed")
@@ -834,8 +874,23 @@ class ShopOrderExecuteWorker:
             await self._fail_order(order_id, "effect_failed")
             return ShopExecutionResult(job_id, order_id, "failed",
                                        "effect_failed")
+        # The panel can cancel while the handler is inside the worker
+        # checkpoint (after its last fence). Re-read the durable order and stop
+        # the just-created effect through the same product seam; otherwise the
+        # order would stay CANCELLED while its directive/overlay keeps firing.
+        terminal = await self._terminal_after_effect(order_id)
+        if terminal is not None:
+            return await self._fenced_result(job_id, order_id, terminal)
         # Эффект уже выполнился: сбой записи effect_done не повторяет его —
         # при рестарте сработает effect_done/effect_produced (без повтора).
+        # SHOP-AUCTION-01: record the claim reference and settle a replacement
+        # BEFORE delivery/refund decisions; a failure here is retried by the
+        # bounded reconciliation, never by re-applying the effect.
+        try:
+            await self._on_effect_applied(order, result_ref)
+        except Exception:      # noqa: BLE001 — reconciliation owns the retry
+            logger.warning("[shop] replacement settlement deferred | "
+                           "order=%s", order_id, exc_info=True)
         if result_ref and str(result_ref).startswith(PENDING_RESULT_PREFIX):
             # Публикация принята, но фактическое действие ещё впереди
             # (голосование): это НЕ доставка. Заказ остаётся executing, а
@@ -858,6 +913,12 @@ class ShopOrderExecuteWorker:
                                "order=%s", order_id, exc_info=True)
             logger.info("[shop] effect pending external completion | "
                         "order=%s | ref=%s", order_id, result_ref)
+            # The checkpoint write above is another cancellation window: a
+            # panel cancel that lands while pending is persisted must still
+            # stop the just-created directive.
+            terminal = await self._terminal_after_effect(order_id)
+            if terminal is not None:
+                return await self._fenced_result(job_id, order_id, terminal)
             return ShopExecutionResult(job_id, order_id, "completed",
                                        "effect_pending", executed=True)
         done_cursor = CHECKPOINT_EFFECT_DONE
@@ -874,6 +935,12 @@ class ShopOrderExecuteWorker:
         delivered = await self._confirm_delivery(
             order_id, execution_ref=execution_ref)
         if not delivered:
+            # The order may have become terminal between the post-effect check
+            # and delivery (another panel/admin transition). Never leave the
+            # produced effect live on a terminal order.
+            terminal = await self._terminal_after_effect(order_id)
+            if terminal is not None:
+                return await self._fenced_result(job_id, order_id, terminal)
             # F2: подтверждённая доставка (artifact ref) не превращается в
             # автоматический refund из-за сбоя локального перехода; честный
             # исход — refund_attention/support. Retry уже выполнен.
@@ -888,6 +955,68 @@ class ShopOrderExecuteWorker:
                     order_id, job_id)
         return ShopExecutionResult(job_id, order_id, "completed",
                                    "delivered", executed=True)
+
+    async def _terminal_after_effect(self, order_id: str) -> Order | None:
+        """Fresh order if it is already terminal for execution, else None."""
+        try:
+            fresh = self._store.get(order_id)
+        except Exception:      # noqa: BLE001 — read failure is not a cancel
+            logger.warning("[shop] post-effect order read failed | order=%s",
+                           order_id, exc_info=True)
+            return None
+        if fresh is not None and fresh.status in (
+                OrderStatus.CANCELLED, OrderStatus.REFUNDED,
+                OrderStatus.FAILED):
+            return fresh
+        return None
+
+    async def _fenced_result(self, job_id: str, order_id: str,
+                             order: Order) -> ShopExecutionResult:
+        """Stop the just-created effect and report the terminal outcome."""
+        stopped = await self._cancel_orphan_effect(order)
+        logger.info("[shop] order terminal after effect | order=%s | "
+                    "status=%s | effect_stopped=%s", order_id,
+                    order.status.value, stopped)
+        reason = f"order_terminal_after_effect:{order.status.value}"
+        if not stopped and self._effects.cancel_handler_for(
+                order.product_key) is not None:
+            # A product with a registered cancel seam failed to stop while the
+            # order is already terminal: a deferred directive/overlay may still
+            # execute.  The reason carries the live marker so the queue/support
+            # view surfaces it instead of an informational-only line.
+            reason += ":effect_live"
+        return ShopExecutionResult(job_id, order_id, "failed", reason)
+
+    async def _cancel_orphan_effect(self, order: Order) -> bool:
+        """Stop the effect of an order that became terminal after execute.
+
+        Uses the same per-product ``cancel`` seam as the panel/admin; only
+        products that registered one are affected (personality/task today).
+        A failed cancel is an actionable error, not informational noise: the
+        product effect may still be live while the order is already terminal.
+        """
+        if self._effects.cancel_handler_for(order.product_key) is None:
+            # No deferred effect to stop for this product.
+            return False
+        try:
+            stopped = bool(await self._effects.cancel(
+                order.product_key, order,
+                actor_user_id=int(order.buyer_user_id),
+                actor_source="shop_worker",
+                reason="order_terminal_after_effect"))
+        except Exception:      # noqa: BLE001 — outcome is already terminal
+            logger.error("[shop] ACTION REQUIRED: orphan effect cancel "
+                         "raised; effect may still be live | order=%s | "
+                         "product=%s", order.order_id,
+                         getattr(order.product_key, "value", order.product_key),
+                         exc_info=True)
+            return False
+        if not stopped:
+            logger.error("[shop] ACTION REQUIRED: orphan effect still live "
+                         "after cancel | order=%s | product=%s",
+                         order.order_id,
+                         getattr(order.product_key, "value", order.product_key))
+        return stopped
 
     async def _read_checkpoint(self, job_id: str) -> tuple[bool, str]:
         """(прочитан?, cursor). Любая неопределённость — `False` (fail-closed)."""
@@ -1172,19 +1301,10 @@ class ShopOrderExecuteWorker:
             return None
         if order.status is not OrderStatus.EXECUTING:
             return None
-        # ``run_count`` alone is not delivery: an occurrence can close with
-        # only skipped steps (emergency stop/refusal) and still advance the
-        # index. A performed action leaves a durable ``done`` step.
-        ran = False
-        if int(getattr(directive, "run_count", 0) or 0) > 0:
-            try:
-                ran = await directives.has_completed_step(
-                    self._db, directive.directive_id)
-            except Exception:      # noqa: BLE001 — uncertain: retry later
-                logger.warning("[shop] task step evidence read failed | "
-                               "directive=%s", directive.directive_id,
-                               exc_info=True)
-                return None
+        # Delivery is a durable occurrence-level fact: every step of the last
+        # completed occurrence must be ``done``. ``run_count`` alone is not
+        # proof — a skipped/failed last step can advance it.
+        ran = directives.delivery_confirmed(directive)
         if ran:
             ref = f"{self._DIRECTIVE_REF_PREFIX}{directive.directive_id}"
             if await self._confirm_delivery(order_id, execution_ref=ref):
@@ -1192,14 +1312,28 @@ class ShopOrderExecuteWorker:
                             "order=%s | directive=%s", order_id,
                             directive.directive_id)
                 return "delivered"
-            return None         # retry on the next bounded maintenance pass
+            # The action really happened but the local delivery transition is
+            # permanently unwritable. Never auto-refund a performed action and
+            # never retry the effect: a durable attention case is the honest
+            # terminal state.
+            await self._fail_order_attention_safe(
+                order_id, "delivery_record_failed")
+            logger.warning("[shop] task delivery record unwritable → "
+                           "attention | order=%s | directive=%s", order_id,
+                           directive.directive_id)
+            return "failed"
         state = str(getattr(directive, "state", "") or "")
         if state in directives.TERMINAL_STATES \
                 or state == directives.STATE_STOPPED:
             reason = f"directive_{state}"[:128]
-            attention = str(getattr(directive, "last_error", "") or "") in (
-                "outcome_unknown", "delivery_unknown",
-                directives.REASON_DIRECTIVE_STEP_OUTCOME_UNKNOWN)
+            # Durable unknown-outcome marker (any completed/terminal
+            # occurrence) or the directive's last error: the external effect
+            # may already have happened, so never auto-refund. Independent of
+            # the plan's stop_on_failure policy.
+            attention = (directives.outcome_unknown(directive)
+                         or str(getattr(directive, "last_error", "") or "") in (
+                             "outcome_unknown", "delivery_unknown",
+                             directives.REASON_DIRECTIVE_STEP_OUTCOME_UNKNOWN))
             await self._fail_order(order_id, reason,
                                    refund_attention=attention)
             logger.info("[shop] task directive terminal without delivery | "
@@ -1230,23 +1364,336 @@ class ShopOrderExecuteWorker:
         for order in candidates[:max(1, budget)]:
             try:
                 directive, was_directive = await self._task_directive(order)
-            except Exception:      # noqa: BLE001 — uncertain: do not refund
-                logger.warning("[shop] task settlement directive read failed | "
-                               "order=%s", order.order_id, exc_info=True)
+                if directive is None:
+                    if was_directive:
+                        await self._fail_order_safe(order.order_id,
+                                                    "directive_missing")
+                        settled.append(order.order_id)
+                    continue
+                outcome = await self.settle_directive(directive)
+            except Exception:      # noqa: BLE001 — isolate one order's failure
+                logger.warning("[shop] task settlement failed | order=%s",
+                               order.order_id, exc_info=True)
                 continue
-            if directive is None:
-                if was_directive:
-                    await self._fail_order_safe(order.order_id,
-                                                "directive_missing")
-                    settled.append(order.order_id)
-                continue
-            outcome = await self.settle_directive(directive)
             if outcome in ("delivered", "failed"):
                 settled.append(order.order_id)
         if settled:
             logger.info("[shop] task orders settled | orders=%s",
                         ",".join(settled))
         return settled
+
+    # --- SHOP-AUCTION-01: claims/replacements ---------------------------
+    def _claims_for_order(self, order_id: str):
+        reader = getattr(self._store, "claims_for_order", None)
+        if not callable(reader):
+            return ()
+        try:
+            return tuple(reader(order_id))
+        except Exception:      # noqa: BLE001 — legacy/unsupported store
+            return ()
+
+    def _claim_held(self, order: Order) -> bool:
+        """True unless the order lost its live exclusive claim.
+
+        A legacy order (pre-v59) has no claim rows at all and keeps the
+        pre-auction behaviour; only a *present but no longer ours* claim means
+        the effect must not run.
+        """
+        claims = self._claims_for_order(order.order_id)
+        if not claims:
+            return True
+        now_ts = int(self._now().timestamp())
+        for claim in claims:
+            if (str(getattr(claim, "holder_order_id", "")) == order.order_id
+                    and str(getattr(getattr(claim, "state", ""), "value",
+                                   getattr(claim, "state", ""))) == "held"
+                    and int(getattr(claim, "active_until", 0) or 0) > now_ts):
+                return True
+        return False
+
+    async def _on_effect_applied(self, order: Order,
+                                 result_ref: str | None) -> None:
+        """Persist the claim reference and settle a replacement chain."""
+        ref = str(result_ref or order.order_id)
+        claims = [claim for claim in self._claims_for_order(order.order_id)
+                  if str(getattr(getattr(claim, "state", ""), "value",
+                                 getattr(claim, "state", ""))) == "held"]
+        if claims:
+            atomic = getattr(self._store, "atomic", None)
+            context = atomic() if callable(atomic) else _NullContext()
+            try:
+                with context:
+                    for claim in claims:
+                        try:
+                            self._store.transition_claim(
+                                claim.resource_key, order.order_id,
+                                expected_revision=int(claim.revision),
+                                expected_state="held", new_state="held",
+                                holder_ref=ref, now=int(
+                                    self._now().timestamp()))
+                        except Exception:      # noqa: BLE001 — ref is a hint
+                            logger.info("[shop] claim ref update skipped | "
+                                        "order=%s | resource=%s", order.order_id,
+                                        claim.resource_key)
+            except Exception:      # noqa: BLE001 — reconciliation retries
+                logger.warning("[shop] claim ref update failed | order=%s",
+                               order.order_id, exc_info=True)
+        await self._settle_replacements(order)
+
+    async def _settle_replacements(self, order: Order) -> int:
+        """``swapped → applied``: supersede old service, queue its refund."""
+        from services import shop_auction
+        reader = getattr(self._store, "replacements_for_new", None)
+        if not callable(reader):
+            return 0
+        try:
+            rows = tuple(reader(order.order_id))
+        except Exception:      # noqa: BLE001 — no swap record = nothing to do
+            return 0
+        settled = 0
+        for replacement in rows:
+            if replacement.state != shop_auction.STATE_SWAPPED:
+                continue
+            claim = next((c for c in self._claims_for_order(order.order_id)
+                          if c.resource_key == replacement.resource_key), None)
+            if (claim is None or claim.holder_order_id != order.order_id
+                    or str(getattr(claim.state, "value", claim.state))
+                    != "held"):
+                # The winner owns the resource now and will refund us.
+                continue
+            hook = self._supersede_handler
+            if hook is not None:
+                try:
+                    value = hook(replacement)
+                    if hasattr(value, "__await__"):
+                        await value
+                except Exception:      # noqa: BLE001 — retried by maintain
+                    logger.warning("[shop] supersede hook failed | new=%s | "
+                                   "old=%s", replacement.new_order_id,
+                                   replacement.replaced_order_id, exc_info=True)
+                    continue
+            moment = self._now()
+            atomic = getattr(self._store, "atomic", None)
+            context = atomic() if callable(atomic) else _NullContext()
+            try:
+                with context:
+                    duration = int(order.quote.duration_seconds or 0) \
+                        if order.quote is not None else 0
+                    self._store.transition_claim(
+                        replacement.resource_key, order.order_id,
+                        expected_revision=int(claim.revision),
+                        expected_state="held", new_state="held",
+                        active_until=int(moment.timestamp()) + max(1, duration),
+                        now=int(moment.timestamp()))
+                    if replacement.refund_required:
+                        self._queue_replaced_refund(replacement, moment)
+                    self._store.transition_replacement(
+                        replacement.replacement_id,
+                        expected_state=shop_auction.STATE_SWAPPED,
+                        new_state=shop_auction.STATE_APPLIED,
+                        refund_queued=True, now=int(moment.timestamp()))
+            except Exception:      # noqa: BLE001 — reconciliation retries
+                logger.warning("[shop] replacement settlement failed | "
+                               "new=%s | old=%s", replacement.new_order_id,
+                               replacement.replaced_order_id, exc_info=True)
+                continue
+            settled += 1
+        return settled
+
+    def _queue_replaced_refund(self, replacement, moment: datetime) -> None:
+        """Queue the full refund of the displaced Stars purchase, exactly once.
+
+        The ledger idempotency key is shared with the order-failure path, so a
+        displaced order that also failed can never produce two refunds for one
+        charge.  Free/zero/admin displacements carry no payment fact and are
+        never refunded (owner §18: no fictional financial event).
+        """
+        order = self._store.get(replacement.replaced_order_id)
+        if order is None or order.payment is None:
+            return
+        payment = order.payment
+        amount = int(payment.amount_xtr or 0)
+        if amount <= 0:
+            return
+        from services.shop_orders import FinancialState
+        if (order.financial_state in (FinancialState.REFUND_PENDING,
+                                      FinancialState.REFUNDED,
+                                      FinancialState.REFUND_ATTENTION)
+                or (order.refund is not None
+                    and order.refund.status in ("pending", "attention")
+                    and order.refund.confirmed_at is None)):
+            return             # already queued/processed by another path
+        charge = str(payment.charge_id or "")
+        key = f"shop-exec-refund:{order.order_id}:{charge}"
+        try:
+            existing = self._store.charge_entry(charge) \
+                if hasattr(self._store, "charge_entry") else None
+        except Exception:      # noqa: BLE001 — best effort dedupe
+            existing = None
+        if existing is not None and existing.requires_refund:
+            return
+        entry = LedgerEntry(
+            entry_id=uuid.uuid4().hex,
+            kind=LedgerKind.ADJUSTMENT,
+            order_id=order.order_id,
+            charge_id=charge,
+            amount_xtr=amount,
+            balance_effect_xtr=0,
+            idempotency_key=key,
+            created_at=moment,
+            requires_refund=True,
+            note="displaced by a successful outbid: full refund"[:200],
+            payer_user_id=int(payment.payer_user_id),
+        )
+        self._store.append(entry)
+        refund = RefundRecord(
+            refund_id=f"shop-exec:{order.order_id}:{charge}",
+            amount_xtr=amount,
+            reason_code="superseded_by_bid",
+            status="pending",
+            created_at=moment,
+        )
+        try:
+            self._orders.record_refund_pending(
+                order.order_id, refund, expected_version=order.version,
+                idempotency_key=f"shop-refund-pending:{order.order_id}",
+                now=moment)
+        except Exception:      # noqa: BLE001 — ledger fact already durable
+            logger.info("[shop] displaced refund order record skipped | "
+                        "order=%s", order.order_id)
+
+    def _release_order_claims(self, order_id: str, reason: str,
+                              moment: datetime) -> None:
+        for claim in self._claims_for_order(order_id):
+            if str(getattr(claim.state, "value", claim.state)) not in (
+                    "held", "pending"):
+                continue
+            try:
+                self._store.transition_claim(
+                    claim.resource_key, order_id,
+                    expected_revision=int(claim.revision),
+                    expected_state=str(getattr(claim.state, "value",
+                                               claim.state)),
+                    new_state="released", release_reason=reason,
+                    now=int(moment.timestamp()))
+            except Exception:      # noqa: BLE001 — expiry still ends it
+                logger.info("[shop] claim release skipped | order=%s | "
+                            "resource=%s", order_id, claim.resource_key)
+
+    def _restore_replacements(self, order_id: str, moment: datetime) -> int:
+        """Roll a ``swapped`` replacement back when the new order failed.
+
+        The old service was never terminated before settlement, so restoring
+        its claim is enough and the old buyer is NOT refunded (design §4.5).
+        If the resource was re-taken, the row becomes ``failed`` with an
+        attention audit and the still-running old service is not refunded.
+        """
+        from services import shop_auction
+        reader = getattr(self._store, "replacements_for_new", None)
+        if not callable(reader):
+            return 0
+        try:
+            rows = tuple(reader(order_id))
+        except Exception:      # noqa: BLE001
+            return 0
+        restored = 0
+        for replacement in rows:
+            if replacement.state != shop_auction.STATE_SWAPPED:
+                continue
+            old_order = self._store.get(replacement.replaced_order_id)
+            alive = (old_order is not None
+                     and old_order.status.value not in (
+                         "refunded", "cancelled", "failed"))
+            if not alive:
+                try:
+                    self._store.transition_replacement(
+                        replacement.replacement_id,
+                        expected_state=shop_auction.STATE_SWAPPED,
+                        new_state=shop_auction.STATE_FAILED,
+                        reason="replaced_order_terminal",
+                        now=int(moment.timestamp()))
+                except Exception:      # noqa: BLE001
+                    pass
+                continue
+            try:
+                shop_auction.restore_claim_from_snapshot(
+                    self._store, replacement,
+                    now=int(moment.timestamp()))
+            except Exception:      # noqa: BLE001 — claim re-taken/unknown
+                logger.warning("[shop] claim restore impossible | new=%s | "
+                               "old=%s", replacement.new_order_id,
+                               replacement.replaced_order_id, exc_info=True)
+                try:
+                    self._store.transition_replacement(
+                        replacement.replacement_id,
+                        expected_state=shop_auction.STATE_SWAPPED,
+                        new_state=shop_auction.STATE_FAILED,
+                        reason="restore_impossible",
+                        now=int(moment.timestamp()))
+                except Exception:      # noqa: BLE001
+                    pass
+                continue
+            try:
+                self._store.transition_replacement(
+                    replacement.replacement_id,
+                    expected_state=shop_auction.STATE_SWAPPED,
+                    new_state=shop_auction.STATE_RESTORED, now=int(
+                        moment.timestamp()))
+            except Exception:      # noqa: BLE001 — claim is already restored
+                logger.warning("[shop] replacement restore record failed | "
+                               "new=%s", replacement.new_order_id,
+                               exc_info=True)
+            restored += 1
+        return restored
+
+    async def reconcile_replacements(self, *, limit: int = 20) -> list[str]:
+        """Resolve ``swapped`` rows left by a restart (same maintenance loop)."""
+        from services import shop_auction
+        reader = getattr(self._store, "replacements_by_state", None)
+        if not callable(reader):
+            return []
+        try:
+            rows = tuple(reader(shop_auction.STATE_SWAPPED, limit=limit))
+        except Exception:      # noqa: BLE001
+            return []
+        moment = self._now()
+        cutoff = moment - timedelta(seconds=shop_auction.REPLACEMENT_STALE_SECONDS)
+        resolved: list[str] = []
+        for replacement in rows:
+            updated = datetime.fromtimestamp(
+                int(replacement.updated_at or 0), tz=timezone.utc)
+            if updated > cutoff:
+                continue
+            order = self._store.get(replacement.new_order_id)
+            if order is None:
+                self._restore_replacements_once(replacement, moment)
+                resolved.append(replacement.replacement_id)
+                continue
+            outcome = shop_auction.replacement_outcome_for_new_order(
+                order.status)
+            if outcome == shop_auction.STATE_APPLIED:
+                try:
+                    await self._settle_replacements(order)
+                except Exception:      # noqa: BLE001
+                    logger.warning("[shop] replacement settle retry failed | "
+                                   "new=%s", order.order_id, exc_info=True)
+                resolved.append(replacement.replacement_id)
+            elif outcome == shop_auction.STATE_RESTORED:
+                self._restore_replacements(order.order_id, moment)
+                resolved.append(replacement.replacement_id)
+        if resolved:
+            logger.info("[shop] replacements reconciled | %s",
+                        ",".join(resolved))
+        return resolved
+
+    def _restore_replacements_once(self, replacement, moment: datetime) -> None:
+        try:
+            self._store.transition_replacement(
+                replacement.replacement_id,
+                expected_state="swapped", new_state="restored",
+                reason="new_order_missing", now=int(moment.timestamp()))
+        except Exception:      # noqa: BLE001
+            pass
 
     # --- failure/refund -------------------------------------------------
     async def _fail_order_attention_safe(self, order_id: str,
@@ -1304,6 +1751,19 @@ class ShopOrderExecuteWorker:
                 except Exception:      # noqa: BLE001
                     logger.warning("[shop] free order cancel failed | "
                                    "order=%s", order_id, exc_info=True)
+            moment = self._now()
+            atomic = getattr(self._store, "atomic", None)
+            context = atomic() if callable(atomic) else _NullContext()
+            try:
+                with context:
+                    # SHOP-AUCTION-01: a failed free/admin replacement must
+                    # put the displaced claim back, not leave the resource
+                    # owned by a dead order.
+                    self._restore_replacements(order_id, moment)
+                    self._release_order_claims(order_id, "order_failed", moment)
+            except Exception:      # noqa: BLE001 — expiry still ends claims
+                logger.warning("[shop] free claim cleanup failed | order=%s",
+                               order_id, exc_info=True)
             return
         moment = self._now()
         atomic = getattr(self._store, "atomic", None)
@@ -1315,6 +1775,32 @@ class ShopOrderExecuteWorker:
                         OrderStatus.DELIVERED, OrderStatus.REFUNDED,
                         OrderStatus.CANCELLED):
                     return
+                if current.payment is not None:
+                    from services.shop_orders import FinancialState
+                    refund_in_flight = (
+                        current.financial_state in (
+                            FinancialState.REFUND_PENDING,
+                            FinancialState.REFUNDED,
+                            FinancialState.REFUND_ATTENTION)
+                        or (current.refund is not None
+                            and current.refund.confirmed_at is None
+                            and current.refund.status in (
+                                "pending", "attention")))
+                    if refund_in_flight:
+                        # B2 (SHOP-AUCTION-01): a durable refund already exists
+                        # for this charge (duplicate payment, outbid
+                        # displacement or an earlier failure). Starting
+                        # execution on a non-paid financial state raises
+                        # ``PaymentStateError`` and appending another refund
+                        # would duplicate money movement. Only finish claim
+                        # cleanup; the outbox owns the refund.
+                        self._restore_replacements(order_id, moment)
+                        self._release_order_claims(
+                            order_id, "order_failed", moment)
+                        logger.info(
+                            "[shop] failure skipped: refund already queued | "
+                            "order=%s | reason=%s", order_id, reason)
+                        return
                 if current.status in (OrderStatus.PAID,
                                       OrderStatus.AUTHORIZED_UNPAID):
                     current = self._orders.start_execution(
@@ -1342,6 +1828,11 @@ class ShopOrderExecuteWorker:
                                              and not explicit_attention))
                 else:
                     self._record_refund_pending(current, reason, moment)
+                # SHOP-AUCTION-01: a failed new order either restores the
+                # displaced claim (the old service was never stopped) or
+                # releases its own fresh claim; both are inside this tx.
+                self._restore_replacements(order_id, moment)
+                self._release_order_claims(order_id, "order_failed", moment)
         except Exception:      # noqa: BLE001 — is raised to safe caller
             logger.warning("[shop] paid failure transaction failed | order=%s",
                            order_id, exc_info=True)

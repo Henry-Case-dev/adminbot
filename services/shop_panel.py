@@ -19,7 +19,6 @@ from __future__ import annotations
 
 import html
 import re
-import secrets
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Iterable, Mapping, Sequence
@@ -35,6 +34,7 @@ from services.shop_orders import (
     FinancialState,
     Order,
     OrderStatus,
+    active_session_cancelled,
 )
 from services.shop_service import (
     AdminRequired,
@@ -54,9 +54,15 @@ from services.shop_moderation_intake import (
     STATUS_UNAVAILABLE as INTAKE_UNAVAILABLE,
     IntakeOutcome,
 )
+from services.shop_panel_store import (
+    PANEL_SESSION_TTL,
+    PanelSession,
+    SessionStore,
+)
 
 PANEL_CALLBACK_PREFIX = "sp"
-SESSION_TTL = timedelta(minutes=15)
+#: Kept as a public alias; the durable store owns the actual value.
+SESSION_TTL = PANEL_SESSION_TTL
 
 # Порядок и короткие подписи главной панели. Тексты товаров берутся из
 # канонического каталога; эти подписи — навигация, а не коммерческие данные.
@@ -153,6 +159,12 @@ SEMANTIC_PRODUCTS = frozenset({
     ProductKey.PERSONALITY_VOTE,
 })
 
+#: Товары, активная сессия которых живёт в durable-directive/overlay слое и
+#: останавливается через seam эффекта, а не обычным ``orders.cancel``. Для них
+#: generic-отмена обязана сначала снять директиву и overlay, иначе
+#: личность/поручение продолжают действовать.
+EFFECT_SESSION_PRODUCTS = frozenset({ProductKey.PERSONALITY, ProductKey.TASK})
+
 BLOCKING_REASONS = frozenset({
     UnavailableReason.MODULE_DISABLED,
     UnavailableReason.PRODUCT_DISABLED,
@@ -193,6 +205,9 @@ class PanelAction:
     duration_seconds: int | None = None
     token: str | None = None
     order_id: str | None = None
+    #: SHOP-AUCTION-01: the exact price shown on the confirm button.  A
+    #: callback may only be honoured while live state still produces it.
+    price_xtr: int | None = None
 
 
 def escape(value: object) -> str:
@@ -219,10 +234,22 @@ def price_label(amount: int | None) -> str:
     return f"{amount} ⭐"
 
 
-def cta_label(amount: int | None) -> str:
+def cta_label(amount: int | None,
+              product_key: ProductKey | None = None) -> str:
     if amount is None or amount == 0:
+        # A free task is an action the user launches, not a giveaway purchase.
+        if product_key is ProductKey.TASK:
+            return "Запустить поручение"
         return "Получить бесплатно"
     return f"Оформить — {amount} ⭐"
+
+
+def confirm_cta_label(product_key: ProductKey, amount: int | None) -> str:
+    if amount is None or amount == 0:
+        if product_key is ProductKey.TASK:
+            return "Запустить поручение"
+        return "Получить бесплатно"
+    return "Подтвердить и оплатить"
 
 
 def duration_label(seconds: int | None) -> str:
@@ -284,6 +311,61 @@ def _missing_price_only(offers: Sequence[Offer]) -> bool:
         offer.price_xtr is None
         and set(offer.reasons) == {UnavailableReason.PRICE_MISSING}
         for offer in offers)
+
+
+def _remaining_label(active_until: int | None, *,
+                     now: datetime | None = None) -> str:
+    if not active_until:
+        return ""
+    moment = now or datetime.now(timezone.utc)
+    try:
+        end = datetime.fromtimestamp(int(active_until), tz=timezone.utc)
+    except (TypeError, ValueError, OSError):
+        return ""
+    seconds = int((end - moment).total_seconds())
+    if seconds <= 0:
+        return ""
+    return duration_label(seconds)
+
+
+def _conflict_lines(offer: Offer, *,
+                    now: datetime | None = None) -> list[str]:
+    """Current holder / bid / replacement price (SHOP-AUCTION-01 §16)."""
+    conflict = getattr(offer, "conflict", None)
+    if conflict is None:
+        return []
+    if conflict.state.value == "blocked" or conflict.protected:
+        reason = conflict.protected_reason or "protected_claim"
+        text = ("Сейчас услуга защищена: " + (
+            "идёт голосование, перебить её нельзя."
+            if reason == "vote_in_progress"
+            else "перебить её нельзя."))
+        return ["", escape(text)]
+    if conflict.state.value != "exclusive":
+        return []
+    holder = (f"участник {int(conflict.holder_user_id)}"
+              if conflict.holder_user_id is not None else "другой участник")
+    lines = ["", f"Сейчас действует: {escape(holder)}."]
+    if conflict.value:
+        dimension = conflict.value.get("dimension")
+        if dimension:
+            lines.append(f"Правило: {escape(str(dimension))}.")
+    left = _remaining_label(conflict.active_until, now=now)
+    if left:
+        lines.append(f"Осталось: {escape(left)}.")
+    if conflict.current_bid_xtr:
+        lines.append(
+            f"Текущая ставка: {escape(price_label(conflict.current_bid_xtr))}.")
+    if conflict.biddable:
+        amount = (conflict.required_xtr
+                  if conflict.required_xtr is not None else offer.price_xtr)
+        lines.append(
+            f"Стоимость перебития: {escape(price_label(amount))}.")
+        lines.append("Ты можешь заменить действующую услугу своей; прежнему "
+                     "покупателю вернутся Stars.")
+    else:
+        lines.append("Перебить её сейчас нельзя.")
+    return lines
 
 
 def _offer_line(offer: Offer, *, hide_target: bool = False) -> str:
@@ -463,13 +545,22 @@ def product_view(view: ShopProductOffer) -> PanelView:
     else:
         lines.append("Тарифы: временно недоступны.")
 
+    # SHOP-AUCTION-01: show the live holder/price instead of a bare
+    # "already occupied" refusal (owner §16).  Per-term replacement prices are
+    # already in each tariff line; this block explains who holds it.
+    holder_offer = next((offer for offer in view.offers
+                         if getattr(offer, "conflict", None) is not None), None)
+    if holder_offer is not None:
+        lines += _conflict_lines(holder_offer)
+
     if requirement:
         lines += ["", f"<b>Что нужно:</b> {escape(requirement)}"]
     if spec.requires_vote:
         lines += [
             "",
-            "<b>Голосование:</b> решение публикуется в этой беседе. "
-            "При отклонении применяется предусмотренный возврат.",
+            "<b>Решение:</b> принимается в этой беседе — голосованием "
+            "или подтверждением владельца группы. Точный способ, кворум, "
+            "срок действия и условия показаны до подтверждения.",
         ]
     if spec.scope is ProductScope.GLOBAL:
         lines += [
@@ -496,7 +587,7 @@ def product_view(view: ShopProductOffer) -> PanelView:
                 rows.append(tuple(tariff_row))
         else:
             offer = view.offers[0]
-            label_text = cta_label(offer.price_xtr)
+            label_text = cta_label(offer.price_xtr, spec.key)
             rows.append((PanelButton(
                 label_text,
                 f"{PANEL_CALLBACK_PREFIX}:start:{spec.key.value}:"
@@ -512,93 +603,9 @@ def product_view(view: ShopProductOffer) -> PanelView:
 
 
 # ---------------------------------------------------------------------------
-# personal checkout sessions
+# personal checkout sessions (durable draft data model lives in
+# services.shop_panel_store; imported above and re-exported for compatibility)
 # ---------------------------------------------------------------------------
-@dataclass
-class PanelSession:
-    token: str
-    chat_id: int
-    user_id: int
-    product_key: ProductKey
-    duration_seconds: int | None
-    stage: str
-    panel_message_id: int | None = None
-    session_message_id: int | None = None
-    description: str = ""
-    image_file_id: str | None = None
-    order_id: str | None = None
-    intake_session_id: str | None = None
-    reply_target: dict | None = None
-    created_at: datetime | None = None
-
-
-class SessionStore:
-    """Короткоживущие персональные сессии оформления.
-
-    Ключ — фактическая пара (chat_id, user_id), поэтому участники одной
-    беседы не перезаписывают чужие параметры. Токен нажатия проверяется
-    отдельно при подтверждении/изменении.
-    """
-
-    def __init__(self, *, ttl: timedelta = SESSION_TTL, now_fn=None):
-        self._ttl = ttl
-        self._now_fn = now_fn or (lambda: datetime.now(timezone.utc))
-        self._items: dict[tuple[int, int], PanelSession] = {}
-
-    def _now(self) -> datetime:
-        moment = self._now_fn()
-        return (moment.replace(tzinfo=timezone.utc)
-                if moment.tzinfo is None else moment)
-
-    def _purge(self) -> None:
-        moment = self._now()
-        expired = [key for key, session in self._items.items()
-                   if session.created_at is not None
-                   and moment - session.created_at > self._ttl]
-        for key in expired:
-            self._items.pop(key, None)
-
-    def create(self, *, chat_id: int, user_id: int,
-               product_key: ProductKey, duration_seconds: int | None,
-               stage: str, panel_message_id: int | None = None) -> PanelSession:
-        self._purge()
-        self._items.pop((int(chat_id), int(user_id)), None)
-        token = secrets.token_hex(4)
-        while any(session.token == token for session in self._items.values()):
-            token = secrets.token_hex(4)
-        session = PanelSession(
-            token=token, chat_id=int(chat_id), user_id=int(user_id),
-            product_key=product_key, duration_seconds=duration_seconds,
-            stage=stage, panel_message_id=panel_message_id,
-            created_at=self._now())
-        self._items[(int(chat_id), int(user_id))] = session
-        return session
-
-    def get(self, chat_id: int, user_id: int) -> PanelSession | None:
-        self._purge()
-        return self._items.get((int(chat_id), int(user_id)))
-
-    def peek(self, chat_id: int, user_id: int) -> PanelSession | None:
-        return self._items.get((int(chat_id), int(user_id)))
-
-    def by_token(self, token: str, chat_id: int,
-                 user_id: int) -> PanelSession | None:
-        self._purge()
-        if not token:
-            return None
-        session = self._items.get((int(chat_id), int(user_id)))
-        if session is None or session.token != token:
-            return None
-        return session
-
-    def pop(self, chat_id: int, user_id: int) -> PanelSession | None:
-        self._purge()
-        return self._items.pop((int(chat_id), int(user_id)), None)
-
-    def clear(self) -> None:
-        self._items.clear()
-
-
 def needs_description(key: ProductKey) -> bool:
     return key in SEMANTIC_PRODUCTS
 
@@ -675,15 +682,31 @@ def preview_view(session: PanelSession, offer: Offer) -> PanelView:
 
     lines.append(f"Область действия: {_scope_text(offer.scope)}")
     if key is not ProductKey.IMAGE_GENERATION:
-        lines.append(f"Срок: {escape(duration_label(offer.duration_seconds))}")
+        # Для модерации это тариф, а не запрошенный срок действия: точный
+        # срок действия показывается в предпросмотре после описания.
+        if key is ProductKey.MODERATION:
+            lines.append("Тариф услуги: "
+                         f"{escape(duration_label(offer.duration_seconds))}")
+        else:
+            lines.append(
+                f"Срок: {escape(duration_label(offer.duration_seconds))}")
     lines.append(f"Стоимость: {escape(price_label(offer.price_xtr))}")
+    amount = offer.price_xtr
+    free = amount is None or amount == 0
     if key in (ProductKey.MODERATION, ProductKey.PERSONALITY_VOTE):
-        lines += [
-            "",
-            "Условия: действие выполнится только при положительном "
-            "результате голосования. При отклонении применяется "
-            "предусмотренный возврат.",
-        ]
+        if offer.price_xtr in (0, None):
+            lines += [
+                "",
+                "Условия: оплата не списывалась; возврат Stars не "
+                "требуется. Решение принимается в этой беседе.",
+            ]
+        else:
+            lines += [
+                "",
+                "Условия: действие выполнится только при положительном "
+                "результате голосования. При отклонении применяется "
+                "предусмотренный возврат.",
+            ]
     elif key is ProductKey.IMAGE_GENERATION:
         lines += [
             "",
@@ -694,6 +717,14 @@ def preview_view(session: PanelSession, offer: Offer) -> PanelView:
             "",
             "⚠️ Изменение затронет все чаты, а не только эту беседу.",
         ]
+    elif free and key is ProductKey.TASK:
+        lines += [
+            "",
+            "Поручение запустится сразу после подтверждения и работает "
+            "до указанного момента.",
+        ]
+    elif free:
+        lines += ["", "Оплата не требуется."]
     else:
         lines += [
             "",
@@ -701,11 +732,25 @@ def preview_view(session: PanelSession, offer: Offer) -> PanelView:
             "списываются.",
         ]
 
-    amount = offer.price_xtr
-    confirm = ("Получить бесплатно" if amount is None or amount == 0
-               else "Подтвердить и оплатить")
+    # SHOP-AUCTION-01: explicit pre-payment replacement terms (owner §16).
+    conflict = getattr(offer, "conflict", None)
+    if conflict is not None and conflict.state.value == "exclusive" \
+            and conflict.biddable:
+        lines += _conflict_lines(offer)
+        lines += [
+            "Условия завершения предыдущей покупки: она прекращается после "
+            "запуска новой услуги, прежнему покупателю оформляется полный "
+            "возврат Stars.",
+        ]
+
+    confirm = confirm_cta_label(key, amount)
+    confirm_data = f"{PANEL_CALLBACK_PREFIX}:c:{session.token}"
+    if amount is not None:
+        # The clicked price is serialized so a changed bid is re-confirmed,
+        # never silently charged.
+        confirm_data = f"{confirm_data}:{int(amount)}"
     rows = (
-        (PanelButton(confirm, f"{PANEL_CALLBACK_PREFIX}:c:{session.token}"),),
+        (PanelButton(confirm, confirm_data),),
         (
             PanelButton("← Назад", f"{PANEL_CALLBACK_PREFIX}:bk:{session.token}"),
             PanelButton("Изменить", f"{PANEL_CALLBACK_PREFIX}:e:{session.token}"),
@@ -713,6 +758,47 @@ def preview_view(session: PanelSession, offer: Offer) -> PanelView:
         ),
     )
     return PanelView("\n".join(lines), rows)
+
+
+def duration_choice_view(session: PanelSession,
+                         offers: Sequence[Offer]) -> PanelView:
+    """Единственный недостающий параметр — срок: тарифы из каталога.
+
+    Используется, когда просьба пришла обычным сообщением и понятна, но срок
+    не назван. Никакой цены/тарифа здесь не выдумывается: только реальные
+    предложения каталога.
+    """
+    emoji, label, _, _ = PRODUCT_UI.get(session.product_key,
+                                        ("🛒", "Товар", "", ""))
+    usable = [offer for offer in offers if offer.can_purchase]
+    if not usable:
+        reasons = tuple(dict.fromkeys(
+            reason for offer in offers for reason in offer.reasons))
+        return unavailable_session_view(session, _reasons_text(reasons) or None)
+    lines = [f"{emoji} <b>{escape(label)}</b>", "Выбери срок:", ""]
+    excerpt = display_excerpt(session.description)
+    if excerpt:
+        lines.append(f"Суть: {escape(excerpt)}")
+        lines.append("")
+    rows: list[tuple[PanelButton, ...]] = []
+    row: list[PanelButton] = []
+    for offer in usable:
+        term = duration_label(offer.duration_seconds)
+        price = price_label(offer.price_xtr)
+        row.append(PanelButton(
+            f"{term} — {price}",
+            f"{PANEL_CALLBACK_PREFIX}:nd:{session.token}:"
+            f"{offer.duration_seconds}"))
+        if len(row) == 2:
+            rows.append(tuple(row))
+            row = []
+    if row:
+        rows.append(tuple(row))
+    rows.append((
+        PanelButton("← Назад", f"{PANEL_CALLBACK_PREFIX}:bk:{session.token}"),
+        PanelButton("Отмена", f"{PANEL_CALLBACK_PREFIX}:x:{session.token}"),
+    ))
+    return PanelView("\n".join(lines), tuple(rows))
 
 
 def intake_view(session: PanelSession, outcome: IntakeOutcome) -> PanelView:
@@ -726,14 +812,21 @@ def intake_view(session: PanelSession, outcome: IntakeOutcome) -> PanelView:
             price = int((outcome.preview or {}).get("price_xtr") or 0)
         except (TypeError, ValueError):
             price = 0
-        confirm = "Получить бесплатно" if price <= 0 else "Подтвердить и оплатить"
+        owner_mode = (
+            str((outcome.preview or {}).get("decision_mode") or "")
+            == "owner_confirmation")
+        if owner_mode:
+            confirm = "Подтвердить действие"
+        else:
+            confirm = ("Получить бесплатно" if price <= 0
+                       else "Подтвердить и оплатить")
         return PanelView(text, (
             (PanelButton(confirm,
                          f"{PANEL_CALLBACK_PREFIX}:ic:{session.token}"),),
             (
                 PanelButton("← Назад",
                             f"{PANEL_CALLBACK_PREFIX}:bk:{session.token}"),
-                PanelButton("Изменить действие",
+                PanelButton("Изменить" if owner_mode else "Изменить действие",
                             f"{PANEL_CALLBACK_PREFIX}:ie:{session.token}"),
                 PanelButton("Отмена",
                             f"{PANEL_CALLBACK_PREFIX}:ix:{session.token}"),
@@ -820,6 +913,8 @@ async def preview_for_session(
 # status / personal lists
 # ---------------------------------------------------------------------------
 def _active_until(order: Order, now: datetime | None = None) -> datetime | None:
+    if active_session_cancelled(order):
+        return None
     quote = order.quote
     if quote is None or quote.duration_seconds <= 0 or quote.frozen_at is None:
         return None
@@ -866,6 +961,8 @@ def status_text(order: Order, *, now: datetime | None = None) -> str:
             return "Проверяю состояние платежа"
         return "Не получилось. Звёзды не списаны"
     if order.status is OrderStatus.DELIVERED:
+        if active_session_cancelled(order):
+            return "Отменено"
         active = _active_until(order, moment)
         if active is not None:
             return f"Действует до {_format_moment(active)}"
@@ -905,6 +1002,23 @@ def is_active(order: Order, *, now: datetime | None = None) -> bool:
     if order.status is OrderStatus.DELIVERED:
         return _active_until(order, now) is not None
     return False
+
+
+def is_cancelled_session(order: Order) -> bool:
+    """Заказ доставлен, но его активная сессия остановлена покупателем."""
+    return active_session_cancelled(order)
+
+
+def stoppable_session(order: Order, *, now: datetime | None = None) -> bool:
+    """Доставленная, но ещё действующая личность/поручение.
+
+    Такая сессия не отменяется обычным ``orders.cancel``: заказ уже
+    терминален, а живое действие нужно снять через effect-seam. Пользователь
+    вправе остановить свою сессию досрочно; оплата при этом не меняется.
+    """
+    return (order.product_key in EFFECT_SESSION_PRODUCTS
+            and order.status is OrderStatus.DELIVERED
+            and is_active(order, now=now))
 
 
 def cancellable(order: Order) -> bool:
@@ -949,7 +1063,14 @@ def active_orders(orders: Sequence[Order], *,
 
 
 def active_view(orders: Sequence[Order], *, now: datetime | None = None,
-                limit: int = 8) -> PanelView:
+                limit: int = 8,
+                stoppable_order_ids: set[str] | None = None) -> PanelView:
+    """Активные действия.
+
+    ``stoppable_order_ids`` — заказы с подтверждённой живой directive/effect
+    (источник истины для доставленных сессий). Без него сохраняется прежняя
+    эвристика по сроку заказа для чистых/тестовых вызовов.
+    """
     lines = ["⏳ <b>Активные действия</b>"]
     if not orders:
         lines.append("Активных действий пока нет.")
@@ -958,17 +1079,39 @@ def active_view(orders: Sequence[Order], *, now: datetime | None = None,
     rows: list[tuple[PanelButton, ...]] = []
     for order in ordered[:limit]:
         label = product_label(order.product_key)
+        live = (order.order_id in stoppable_order_ids
+                if stoppable_order_ids is not None else False)
         status = status_text(order, now=now)
         active = _active_until(order, now)
+        if live and order.status is OrderStatus.DELIVERED and active is None \
+                and status == "Выполнено":
+            # Разовое/отложенное поручение: срок заказа 0, но directive жива.
+            status = "Активно"
         suffix = f" — до {_format_moment(active)}" if active else ""
         lines.append(f"• {escape(label)} — {escape(status)}{suffix}")
         if cancellable(order):
             rows.append((PanelButton(
                 f"Отменить: {label}",
                 f"{PANEL_CALLBACK_PREFIX}:oc:{order.order_id}"),))
+        elif live or (stoppable_order_ids is None
+                      and stoppable_session(order, now=now)):
+            rows.append((PanelButton(
+                f"Остановить: {label}",
+                f"{PANEL_CALLBACK_PREFIX}:oc:{order.order_id}"),))
     if len(ordered) > limit:
         lines.append(f"…и ещё {len(ordered) - limit}")
     return PanelView("\n".join(lines), tuple(rows))
+
+
+def _task_accepted_note(order: Order) -> str | None:
+    """UI note only; the order status semantics stay in the existing service."""
+    if order.product_key is not ProductKey.TASK:
+        return None
+    if order.status in (OrderStatus.AUTHORIZED_UNPAID, OrderStatus.PAID):
+        return "Поручение принято."
+    if order.status is OrderStatus.EXECUTING:
+        return "Поручение выполняется."
+    return None
 
 
 def purchase_view(result: PurchaseResult) -> PanelView:
@@ -983,6 +1126,9 @@ def purchase_view(result: PurchaseResult) -> PanelView:
         ]
     elif result.free_result is not None:
         if result.free_result.enqueued:
+            note = _task_accepted_note(result.order)
+            if note:
+                lines.append(escape(note))
             lines.append(escape(status_text(result.order)))
         else:
             lines.append("Не получилось запустить исполнение. "
@@ -990,14 +1136,72 @@ def purchase_view(result: PurchaseResult) -> PanelView:
     else:
         lines.append("Проверяю состояние платежа.")
     rows = (
-        (PanelButton("Проверить статус",
-                     f"{PANEL_CALLBACK_PREFIX}:st:{result.order.order_id}"),),
+        (PanelButton("Обновить",
+                     f"{PANEL_CALLBACK_PREFIX}:o:{result.order.order_id}"),),
         (
             PanelButton("Мои покупки", f"{PANEL_CALLBACK_PREFIX}:mine"),
             PanelButton("Закрыть", f"{PANEL_CALLBACK_PREFIX}:close"),
         ),
     )
     return PanelView("\n".join(lines), rows)
+
+
+def order_card_view(order: Order) -> PanelView:
+    """Read-only same-message status card; never creates or mutates an order."""
+    key = order.product_key
+    emoji, label, _, _ = PRODUCT_UI.get(key, ("🛒", "Товар", "", ""))
+    lines = [f"{emoji} <b>{escape(label)}</b>"]
+    note = _task_accepted_note(order)
+    if note:
+        lines.append(escape(note))
+    lines.append(escape(status_text(order)))
+    rows = (
+        (PanelButton("Обновить",
+                     f"{PANEL_CALLBACK_PREFIX}:o:{order.order_id}"),),
+        (
+            PanelButton("Мои покупки", f"{PANEL_CALLBACK_PREFIX}:mine"),
+            PanelButton("Закрыть", f"{PANEL_CALLBACK_PREFIX}:close"),
+        ),
+    )
+    return PanelView("\n".join(lines), rows)
+
+
+def _draft_excerpt(session: PanelSession) -> str:
+    if session.description:
+        return f"\nОписание: {escape(display_excerpt(session.description))}"
+    if session.image_file_id:
+        return "\nИзображение: выбрано"
+    return ""
+
+
+def superseded_view(session: PanelSession) -> PanelView:
+    emoji, label, _, _ = PRODUCT_UI.get(session.product_key,
+                                        ("🛒", "Товар", "", ""))
+    text = (f"{emoji} <b>{escape(label)}</b>\n"
+            "Это оформление сохранено, но сейчас открыто более новое."
+            f"{_draft_excerpt(session)}\n"
+            "Можно вернуться к нему — введённый текст не потерян.")
+    return PanelView(text, (
+        (PanelButton("Продолжить",
+                     f"{PANEL_CALLBACK_PREFIX}:r:{session.token}"),),
+        (PanelButton("Отмена",
+                     f"{PANEL_CALLBACK_PREFIX}:x:{session.token}"),),
+    ))
+
+
+def expired_view(session: PanelSession) -> PanelView:
+    emoji, label, _, _ = PRODUCT_UI.get(session.product_key,
+                                        ("🛒", "Товар", "", ""))
+    text = (f"{emoji} <b>{escape(label)}</b>\n"
+            "Оформление устарело, но введённые данные сохранены."
+            f"{_draft_excerpt(session)}\n"
+            "Нажмите «Обновить», чтобы проверить условия заново.")
+    return PanelView(text, (
+        (PanelButton("Обновить",
+                     f"{PANEL_CALLBACK_PREFIX}:rf:{session.token}"),),
+        (PanelButton("Отмена",
+                     f"{PANEL_CALLBACK_PREFIX}:x:{session.token}"),),
+    ))
 
 
 def cancelled_session_view() -> PanelView:
@@ -1052,7 +1256,8 @@ def checkout_error_text(exc: Exception) -> str:
         # невозможна». Пока канонический каталог ещё требует цену, честно
         # сообщаем о временной недоступности без технической причины.
         return "Услуга временно недоступна. Попробуйте позже. Звёзды не списаны."
-    if isinstance(exc, (PriceChangedError, QuoteStaleError)):
+    if isinstance(exc, (PriceChangedError, QuoteStaleError)) \
+            or isinstance(exc, shop_catalog.OfferChanged):
         return ("Условия изменились. Проверьте новую цену и попробуйте "
                 "снова. Звёзды не списаны.")
     if isinstance(exc, PaymentConfigError):
@@ -1112,21 +1317,47 @@ def parse_callback(data: str | None) -> PanelAction | None:
                 return None
         return PanelAction("start", product_key=key,
                            duration_seconds=duration)
-    if kind in ("c", "e", "x", "bk", "ic", "ie", "ix") and len(parts) == 3:
+    if kind in ("c", "e", "x", "bk", "ic", "ie", "ix", "r", "rf") \
+            and len(parts) in (3, 4):
         token = parts[2]
         if not re.fullmatch(r"[0-9a-f]{8,32}", token):
             return None
+        price = None
+        if len(parts) == 4:
+            if kind != "c":
+                return None
+            try:
+                price = int(parts[3])
+            except (TypeError, ValueError):
+                return None
+            if price < 0:
+                return None
         return PanelAction({
             "c": "confirm", "e": "edit", "x": "cancel_session",
             "bk": "back", "ic": "intake_confirm", "ie": "intake_edit",
-            "ix": "intake_cancel",
-        }[kind], token=token)
-    if kind in ("st", "oc") and len(parts) == 3:
+            "ix": "intake_cancel", "r": "resume", "rf": "refresh",
+        }[kind], token=token, price_xtr=price)
+    if kind == "nd" and len(parts) == 4:
+        # SHOP-NATURAL-PURCHASE-01: срок выбран для уже распознанной просьбы;
+        # описание сохраняется в той же персональной сессии.
+        token, raw_duration = parts[2], parts[3]
+        if not re.fullmatch(r"[0-9a-f]{8,32}", token):
+            return None
+        try:
+            duration = int(raw_duration)
+        except (TypeError, ValueError):
+            return None
+        if duration <= 0 or duration > 90 * 86400:
+            return None
+        return PanelAction("duration", token=token,
+                           duration_seconds=duration)
+    if kind in ("st", "oc", "o") and len(parts) == 3:
         order_id = parts[2]
         if not re.fullmatch(r"[0-9a-zA-Z_]{1,64}", order_id):
             return None
-        return PanelAction("status" if kind == "st" else "cancel_order",
-                           order_id=order_id)
+        return PanelAction(
+            {"st": "status", "oc": "cancel_order",
+             "o": "order_refresh"}[kind], order_id=order_id)
     return None
 
 
@@ -1138,6 +1369,7 @@ def _parse_product(value: str) -> ProductKey | None:
 
 
 __all__ = [
+    "EFFECT_SESSION_PRODUCTS",
     "PANEL_CALLBACK_PREFIX",
     "PRODUCT_ORDER",
     "PanelAction",
@@ -1151,15 +1383,20 @@ __all__ = [
     "cancellable",
     "checkout_error_text",
     "close_view",
+    "confirm_cta_label",
     "cta_label",
     "cancelled_session_view",
+    "duration_choice_view",
+    "expired_view",
     "duration_label",
     "home_view",
     "intake_view",
     "is_active",
     "is_bare_shop_command",
+    "is_cancelled_session",
     "needs_description",
     "needs_image",
+    "order_card_view",
     "parse_callback",
     "plain_text",
     "preview_for_session",
@@ -1173,6 +1410,8 @@ __all__ = [
     "purchases_text",
     "session_target",
     "status_text",
+    "stoppable_session",
+    "superseded_view",
     "unavailable_session_view",
     "with_notice",
 ]

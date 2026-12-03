@@ -65,8 +65,8 @@
   `FACTORY_SET_SHA256_12`.
 
 Фактическое состояние реестра на этом кандидате (сверено кодом, не «на глаз»):
-114 блоков, 113 с заводским текстом и печатью, 104 метки, 40 блоков с `pg_key`
-(38 ключей: `character.core` — документ из двух блоков-полей), 74 code-only блока
+117 блоков, 116 с заводским текстом и печатью, 107 меток, 40 блоков с `pg_key`
+(38 ключей: `character.core` — документ из двух блоков-полей), 77 code-only блока
 без `pg_key`.
 
 Отдельная миграция «по имени ключа» запрещена: заводская ревизия новой
@@ -237,12 +237,19 @@ Grep-аудит `audit_unregistered_prompt_constants(root)` (эвристика 
   какого-либо блока реестра либо входить в `PROMPT_AUDIT_ALLOWLIST` с
   **непустой причиной**.
 
-Фактический прогон (замер на релизном кандидате 2.58.297):
-364 файла, 83 кандидата — 81 закрыто `code_source`, 2 в allowlist,
+Фактический прогон (замер на релизном кандидате 2.58.298):
+368 файлов, 84 кандидата — 82 закрыто `code_source`, 2 в allowlist,
 0 вне реестра. Предыдущий замер SMART release train 01 давал 323 файла /
 78 кандидатов / 76 закрыто; shop-срез 2.58.297 добавил shop-модули и два
 зарегистрированных постоянных промпта (`shop.task_plan`,
-`shop.moderation.intent`). Базовые 312 файлов / 76 кандидатов относились к линии до
+`shop.moderation.intent`), а SHOP-NATURAL-PURCHASE-01 добавил
+`services/shop_natural_purchase.py` и блок `shop.natural_purchase.intent`
+(365 файлов / 84 кандидата / 82 закрыто). Сборка 2.58.298 добавила ещё
+`services/shop_panel_store.py` (durable drafts, prompt-констант нет),
+SHOP-CONFLICT-MODEL-01 — `services/shop_claims.py` (claim/conflict model,
+prompt-констант нет), а SHOP-AUCTION-01 — `services/shop_auction.py`
+(аукционная цена/замены, prompt-констант нет) — итог дерева 368 файлов /
+84 кандидата / 82 закрыто. Базовые 312 файлов / 76 кандидатов относились к линии до
 SELF-DIAG-01 и SMART-EXECUTION-RELIABILITY-01; §G добавил один
 зарегистрированный кандидат (`services.tool_loop.TOOL_FINALIZE_PROMPT`, блок
 `direct.tool_finalize`), а параллельные срезы кандидата добавили

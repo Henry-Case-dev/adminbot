@@ -1,0 +1,602 @@
+"""SHOP-INTERFACE-LIFECYCLE-01 — durable panel checkout drafts.
+
+The native shop panel used to keep personal checkout drafts in a process-local
+dict with a short TTL.  A visible preview therefore died on bot restart, and a
+later ``/shop`` start (same user, another product/tariff) replaced it, so the
+old inline button answered "Оформление устарело" and no order could be placed.
+
+This module owns the additive durable store (schema v58, table
+``shop_panel_drafts``) and the in-memory fallback used by unit tests.  It is
+deliberately independent from payment/execution logic: it only persists the UI
+draft (owner, product, typed text/target, preview, token, state, expiry,
+revision, panel/session message ids).
+
+Safety properties:
+  * a draft row is never deleted by inactivity; expiry only changes UI state
+    (``stage="expired"``) so the typed text survives;
+  * ownership is always ``(chat_id, user_id)`` + token, never one global FSM;
+  * ``claim_confirm`` is a CAS so a double confirm creates at most one order;
+  * opening/starting another draft marks the previous active draft
+    ``superseded`` instead of deleting it; its old buttons stay recoverable.
+"""
+from __future__ import annotations
+
+import contextlib
+import json
+import secrets
+import sqlite3
+import threading
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
+
+from services.shop_catalog import ProductKey
+
+#: Durable drafts stay recoverable for a day.  Expiry never deletes the row or
+#: the typed text; it only turns the message into a recoverable refresh state.
+PANEL_SESSION_TTL = timedelta(hours=24)
+
+SHOP_PANEL_DRAFTS_SCHEMA_VERSION = 58
+SHOP_PANEL_DRAFTS_TABLE = "shop_panel_drafts"
+SHOP_PANEL_DRAFTS_MIGRATION_STEP_NAME = "shop_panel_drafts_v58"
+
+SHOP_PANEL_DRAFTS_DDL = (
+    f"""
+    CREATE TABLE IF NOT EXISTS {SHOP_PANEL_DRAFTS_TABLE} (
+        token             TEXT PRIMARY KEY,
+        chat_id           INTEGER NOT NULL,
+        user_id           INTEGER NOT NULL,
+        product_key       TEXT NOT NULL,
+        duration_seconds  INTEGER,
+        stage             TEXT NOT NULL,
+        description       TEXT NOT NULL DEFAULT '',
+        image_file_id     TEXT,
+        reply_target_json TEXT NOT NULL DEFAULT '{{}}',
+        preview_text      TEXT NOT NULL DEFAULT '',
+        order_id          TEXT NOT NULL DEFAULT '',
+        intake_session_id TEXT NOT NULL DEFAULT '',
+        panel_message_id  INTEGER,
+        session_message_id INTEGER,
+        revision          INTEGER NOT NULL DEFAULT 1,
+        superseded        INTEGER NOT NULL DEFAULT 0,
+        expires_at        INTEGER NOT NULL,
+        created_at        INTEGER NOT NULL,
+        updated_at        INTEGER NOT NULL
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_shop_panel_drafts_owner "
+    f"ON {SHOP_PANEL_DRAFTS_TABLE} (chat_id, user_id, superseded, updated_at)",
+    "CREATE INDEX IF NOT EXISTS idx_shop_panel_drafts_expiry "
+    f"ON {SHOP_PANEL_DRAFTS_TABLE} (stage, expires_at)",
+)
+
+#: Stages that can still be confirmed/edited.  ``done``/``cancelled`` are
+#: terminal for the current checkout but stay in the table as evidence.
+ACTIVE_STAGES = frozenset({
+    "awaiting_description", "awaiting_image", "preview",
+    "intake_preview", "intake_error", "submitting",
+})
+RECOVERABLE_STAGES = ACTIVE_STAGES | {"expired"}
+TERMINAL_STAGES = frozenset({"done", "cancelled"})
+
+_ACTIVE_WHERE = "superseded = 0 AND stage NOT IN ('done', 'cancelled')"
+
+
+@dataclass
+class PanelSession:
+    token: str
+    chat_id: int
+    user_id: int
+    product_key: ProductKey
+    duration_seconds: int | None
+    stage: str
+    panel_message_id: int | None = None
+    session_message_id: int | None = None
+    description: str = ""
+    image_file_id: str | None = None
+    order_id: str | None = None
+    intake_session_id: str | None = None
+    reply_target: dict | None = None
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
+    expires_at: datetime | None = None
+    revision: int = 1
+    superseded: bool = False
+    preview_text: str = ""
+
+
+def _as_utc(moment: datetime | None) -> datetime | None:
+    if moment is None:
+        return None
+    return (moment.replace(tzinfo=timezone.utc)
+            if moment.tzinfo is None else moment)
+
+
+def _epoch(moment: datetime | None) -> int:
+    value = _as_utc(moment)
+    return int(value.timestamp()) if value is not None else 0
+
+
+def _moment(value: int | float | None) -> datetime | None:
+    if value is None:
+        return None
+    try:
+        return datetime.fromtimestamp(int(value), tz=timezone.utc)
+    except (TypeError, ValueError, OSError):
+        return None
+
+
+def _loads(value, fallback):
+    try:
+        parsed = json.loads(value) if value else fallback
+    except (TypeError, ValueError):
+        return fallback
+    return parsed if isinstance(parsed, type(fallback)) else fallback
+
+
+class SessionStore:
+    """In-memory fallback for tests; durable store is used in production.
+
+    It exposes the same operations as :class:`SQLitePanelDraftStore` so the
+    handler does not depend on the backing implementation.
+    """
+
+    def __init__(self, *, ttl: timedelta = PANEL_SESSION_TTL, now_fn=None):
+        self._ttl = ttl
+        self._now_fn = now_fn or (lambda: datetime.now(timezone.utc))
+        self._items: dict[str, PanelSession] = {}
+        self._lock = threading.RLock()
+
+    def _now(self) -> datetime:
+        return _as_utc(self._now_fn())
+
+    def _purge(self) -> None:
+        moment = self._now()
+        for session in self._items.values():
+            if (session.superseded or session.stage in TERMINAL_STAGES
+                    or session.stage == "expired"):
+                continue
+            if session.expires_at is not None and moment > session.expires_at:
+                session.stage = "expired"
+                session.updated_at = moment
+                session.revision += 1
+
+    def _active_for(self, chat_id: int, user_id: int) -> PanelSession | None:
+        candidates = [
+            session for session in self._items.values()
+            if int(session.chat_id) == int(chat_id)
+            and int(session.user_id) == int(user_id)
+            and not session.superseded
+            and session.stage not in TERMINAL_STAGES
+        ]
+        if not candidates:
+            return None
+        candidates.sort(key=lambda item: (item.updated_at or item.created_at
+                                          or self._now()), reverse=True)
+        return candidates[0]
+
+    def create(self, *, chat_id: int, user_id: int,
+               product_key: ProductKey, duration_seconds: int | None,
+               stage: str, panel_message_id: int | None = None) -> PanelSession:
+        with self._lock:
+            self._purge()
+            moment = self._now()
+            current = self._active_for(chat_id, user_id)
+            if current is not None:
+                current.superseded = True
+                current.updated_at = moment
+            token = secrets.token_hex(4)
+            while token in self._items:
+                token = secrets.token_hex(4)
+            session = PanelSession(
+                token=token, chat_id=int(chat_id), user_id=int(user_id),
+                product_key=product_key, duration_seconds=duration_seconds,
+                stage=stage, panel_message_id=panel_message_id,
+                created_at=moment, updated_at=moment,
+                expires_at=moment + self._ttl, revision=1)
+            self._items[token] = session
+            return session
+
+    def get(self, chat_id: int, user_id: int) -> PanelSession | None:
+        with self._lock:
+            self._purge()
+            return self._active_for(chat_id, user_id)
+
+    def peek(self, chat_id: int, user_id: int) -> PanelSession | None:
+        return self.get(chat_id, user_id)
+
+    def by_token(self, token: str, chat_id: int,
+                 user_id: int) -> PanelSession | None:
+        with self._lock:
+            self._purge()
+            session = self.by_token_any(token)
+            if session is None:
+                return None
+            if (int(session.chat_id) != int(chat_id)
+                    or int(session.user_id) != int(user_id)):
+                return None
+            return session
+
+    def by_token_any(self, token: str) -> PanelSession | None:
+        if not token:
+            return None
+        with self._lock:
+            self._purge()
+            return self._items.get(str(token))
+
+    def save(self, session: PanelSession) -> PanelSession:
+        with self._lock:
+            moment = self._now()
+            session.updated_at = moment
+            session.expires_at = moment + self._ttl
+            session.revision = int(session.revision or 0) + 1
+            self._items[session.token] = session
+            return session
+
+    def claim_confirm(self, token: str) -> bool:
+        with self._lock:
+            session = self.by_token_any(token)
+            if session is None or session.stage not in ("preview",
+                                                        "intake_preview"):
+                return False
+            session.stage = "submitting"
+            session.revision += 1
+            session.updated_at = self._now()
+            return True
+
+    def mark_done(self, token: str, order_id: str | None) -> None:
+        with self._lock:
+            session = self.by_token_any(token)
+            if session is None:
+                return
+            session.stage = "done"
+            session.order_id = order_id or session.order_id
+            session.updated_at = self._now()
+            session.revision += 1
+
+    def release_claim(self, token: str) -> None:
+        with self._lock:
+            session = self.by_token_any(token)
+            if session is not None and session.stage == "submitting":
+                session.stage = "preview"
+                session.updated_at = self._now()
+                session.revision += 1
+
+    def release_stale_claim(self, token: str, *, seconds: int = 120) -> bool:
+        """In-memory has no durable claim age; never reuse a stale claim."""
+        del token, seconds
+        return False
+
+    def activate(self, token: str) -> PanelSession | None:
+        with self._lock:
+            session = self.by_token_any(token)
+            if session is None:
+                return None
+            moment = self._now()
+            for item in self._items.values():
+                if (item.token != session.token
+                        and int(item.chat_id) == int(session.chat_id)
+                        and int(item.user_id) == int(session.user_id)
+                        and not item.superseded
+                        and item.stage not in TERMINAL_STAGES):
+                    item.superseded = True
+                    item.updated_at = moment
+            session.superseded = False
+            session.updated_at = moment
+            session.expires_at = moment + self._ttl
+            session.revision += 1
+            return session
+
+    def cancel(self, token: str) -> PanelSession | None:
+        with self._lock:
+            session = self.by_token_any(token)
+            if session is None:
+                return None
+            session.stage = "cancelled"
+            session.superseded = True
+            session.updated_at = self._now()
+            session.revision += 1
+            return session
+
+    def pop(self, chat_id: int, user_id: int) -> PanelSession | None:
+        with self._lock:
+            session = self._active_for(chat_id, user_id)
+            if session is None:
+                return None
+            return self.cancel(session.token)
+
+    def clear(self) -> None:
+        with self._lock:
+            self._items.clear()
+
+
+class SQLitePanelDraftStore(SessionStore):
+    """Durable v58 store for panel checkout drafts."""
+
+    def __init__(self, db_path: str, *, timeout: float = 5.0,
+                 ttl: timedelta = PANEL_SESSION_TTL, now_fn=None):
+        self._ttl = ttl
+        self._now_fn = now_fn or (lambda: datetime.now(timezone.utc))
+        self._lock = threading.RLock()
+        self._tx_depth = 0
+        self._conn = sqlite3.connect(str(db_path), timeout=timeout,
+                                     check_same_thread=False)
+        self._conn.row_factory = sqlite3.Row
+        self._conn.execute("PRAGMA journal_mode=WAL")
+        self._conn.execute("PRAGMA synchronous=NORMAL")
+        self._conn.execute("PRAGMA busy_timeout=5000")
+        self.ensure_schema(self._conn)
+        self._conn.commit()
+
+    @staticmethod
+    def ensure_schema(conn: sqlite3.Connection) -> None:
+        for statement in SHOP_PANEL_DRAFTS_DDL:
+            conn.execute(statement)
+
+    def close(self) -> None:
+        with self._lock:
+            self._conn.close()
+
+    @contextlib.contextmanager
+    def atomic(self):
+        with self._lock:
+            if self._tx_depth:
+                self._tx_depth += 1
+                try:
+                    yield self
+                finally:
+                    self._tx_depth -= 1
+                return
+            self._conn.execute("BEGIN IMMEDIATE")
+            self._tx_depth = 1
+            try:
+                yield self
+            except BaseException:
+                self._conn.rollback()
+                raise
+            else:
+                self._conn.commit()
+            finally:
+                self._tx_depth = 0
+
+    # ── row mapping ────────────────────────────────────────────────────
+    @staticmethod
+    def _row_to_session(row: sqlite3.Row) -> PanelSession:
+        return PanelSession(
+            token=str(row["token"]),
+            chat_id=int(row["chat_id"]),
+            user_id=int(row["user_id"]),
+            product_key=ProductKey(str(row["product_key"])),
+            duration_seconds=(int(row["duration_seconds"])
+                              if row["duration_seconds"] is not None else None),
+            stage=str(row["stage"]),
+            panel_message_id=(int(row["panel_message_id"])
+                              if row["panel_message_id"] is not None else None),
+            session_message_id=(int(row["session_message_id"])
+                                if row["session_message_id"] is not None
+                                else None),
+            description=str(row["description"] or ""),
+            image_file_id=(str(row["image_file_id"])
+                           if row["image_file_id"] else None),
+            order_id=str(row["order_id"] or ""),
+            intake_session_id=str(row["intake_session_id"] or ""),
+            reply_target=_loads(row["reply_target_json"], {}),
+            created_at=_moment(row["created_at"]),
+            updated_at=_moment(row["updated_at"]),
+            expires_at=_moment(row["expires_at"]),
+            revision=int(row["revision"] or 1),
+            superseded=bool(row["superseded"]),
+            preview_text=str(row["preview_text"] or ""),
+        )
+
+    def _expire_due(self) -> None:
+        moment = self._now()
+        self._conn.execute(
+            f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} "
+            "SET stage = 'expired', revision = revision + 1, updated_at = ? "
+            "WHERE stage IN ('awaiting_description', 'awaiting_image', "
+            "'awaiting_duration', 'preview', 'intake_preview', "
+            "'intake_error') "
+            "AND superseded = 0 AND expires_at > 0 AND expires_at <= ?",
+            (_epoch(moment), _epoch(moment)))
+
+    def _fetch(self, token: str) -> PanelSession | None:
+        row = self._conn.execute(
+            f"SELECT * FROM {SHOP_PANEL_DRAFTS_TABLE} WHERE token=?",
+            (str(token),)).fetchone()
+        return self._row_to_session(row) if row is not None else None
+
+    def _fetch_active(self, chat_id: int,
+                      user_id: int) -> PanelSession | None:
+        row = self._conn.execute(
+            f"SELECT * FROM {SHOP_PANEL_DRAFTS_TABLE} "
+            f"WHERE {_ACTIVE_WHERE} AND chat_id=? AND user_id=? "
+            "ORDER BY updated_at DESC LIMIT 1",
+            (int(chat_id), int(user_id))).fetchone()
+        return self._row_to_session(row) if row is not None else None
+
+    # ── public operations ──────────────────────────────────────────────
+    def create(self, *, chat_id: int, user_id: int,
+               product_key: ProductKey, duration_seconds: int | None,
+               stage: str, panel_message_id: int | None = None) -> PanelSession:
+        with self.atomic():
+            moment = self._now()
+            token = secrets.token_hex(4)
+            while self._fetch(token) is not None:
+                token = secrets.token_hex(4)
+            self._conn.execute(
+                f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} "
+                "SET superseded = 1, updated_at = ? "
+                f"WHERE chat_id=? AND user_id=? AND {_ACTIVE_WHERE}",
+                (_epoch(moment), int(chat_id), int(user_id)))
+            self._conn.execute(
+                f"INSERT INTO {SHOP_PANEL_DRAFTS_TABLE} "
+                "(token, chat_id, user_id, product_key, duration_seconds, "
+                "stage, description, image_file_id, reply_target_json, "
+                "preview_text, order_id, intake_session_id, panel_message_id, "
+                "session_message_id, revision, superseded, expires_at, "
+                "created_at, updated_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, '', NULL, '{}', '', '', '', ?, "
+                "NULL, 1, 0, ?, ?, ?)",
+                (token, int(chat_id), int(user_id), product_key.value,
+                 duration_seconds, stage, panel_message_id,
+                 _epoch(moment + self._ttl), _epoch(moment),
+                 _epoch(moment)))
+            row = self._fetch(token)
+        return row if row is not None else PanelSession(
+            token=token, chat_id=int(chat_id), user_id=int(user_id),
+            product_key=product_key, duration_seconds=duration_seconds,
+            stage=stage, panel_message_id=panel_message_id,
+            created_at=moment, updated_at=moment,
+            expires_at=moment + self._ttl, revision=1)
+
+    def get(self, chat_id: int, user_id: int) -> PanelSession | None:
+        with self._lock:
+            self._expire_due()
+            self._conn.commit()
+            return self._fetch_active(chat_id, user_id)
+
+    def peek(self, chat_id: int, user_id: int) -> PanelSession | None:
+        return self.get(chat_id, user_id)
+
+    def by_token_any(self, token: str) -> PanelSession | None:
+        if not token:
+            return None
+        with self._lock:
+            self._expire_due()
+            self._conn.commit()
+            return self._fetch(str(token))
+
+    def by_token(self, token: str, chat_id: int,
+                 user_id: int) -> PanelSession | None:
+        with self._lock:
+            self._expire_due()
+            self._conn.commit()
+            session = self._fetch(str(token))
+            if session is None:
+                return None
+            if (int(session.chat_id) != int(chat_id)
+                    or int(session.user_id) != int(user_id)):
+                return None
+            return session
+
+    def save(self, session: PanelSession) -> PanelSession:
+        with self._lock:
+            moment = self._now()
+            session.updated_at = moment
+            session.expires_at = moment + self._ttl
+            session.revision = int(session.revision or 0) + 1
+            self._conn.execute(
+                f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} SET "
+                "duration_seconds=?, stage=?, description=?, image_file_id=?, "
+                "reply_target_json=?, preview_text=?, order_id=?, "
+                "intake_session_id=?, panel_message_id=?, "
+                "session_message_id=?, revision=?, superseded=?, "
+                "expires_at=?, updated_at=? WHERE token=?",
+                (session.duration_seconds, session.stage,
+                 session.description or "", session.image_file_id,
+                 json.dumps(session.reply_target or {}, ensure_ascii=False),
+                 session.preview_text or "", session.order_id or "",
+                 session.intake_session_id or "", session.panel_message_id,
+                 session.session_message_id, int(session.revision),
+                 1 if session.superseded else 0,
+                 _epoch(session.expires_at), _epoch(moment),
+                 session.token))
+            self._conn.commit()
+        return session
+
+    def claim_confirm(self, token: str) -> bool:
+        with self.atomic():
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} SET stage='submitting', "
+                "revision=revision+1, updated_at=? "
+                "WHERE token=? AND stage IN ('preview', 'intake_preview') "
+                "AND superseded=0",
+                (_epoch(self._now()), str(token)))
+            return int(cursor.rowcount or 0) > 0
+
+    def mark_done(self, token: str, order_id: str | None) -> None:
+        with self.atomic():
+            self._conn.execute(
+                f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} SET stage='done', "
+                "order_id=COALESCE(NULLIF(?, ''), order_id), "
+                "revision=revision+1, updated_at=? WHERE token=?",
+                (str(order_id or ""), _epoch(self._now()), str(token)))
+
+    def release_claim(self, token: str) -> None:
+        with self.atomic():
+            self._conn.execute(
+                f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} SET stage='preview', "
+                "revision=revision+1, updated_at=? "
+                "WHERE token=? AND stage='submitting'",
+                (_epoch(self._now()), str(token)))
+
+    def release_stale_claim(self, token: str, *, seconds: int = 120) -> bool:
+        moment = self._now()
+        with self.atomic():
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} SET stage='preview', "
+                "revision=revision+1, updated_at=? "
+                "WHERE token=? AND stage='submitting' AND superseded=0 "
+                "AND updated_at <= ?",
+                (_epoch(moment), str(token), _epoch(moment) - max(1, seconds)))
+            return int(cursor.rowcount or 0) > 0
+
+    def activate(self, token: str) -> PanelSession | None:
+        with self.atomic():
+            moment = self._now()
+            session = self._fetch(str(token))
+            if session is None:
+                return None
+            self._conn.execute(
+                f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} "
+                "SET superseded=1, updated_at=? "
+                f"WHERE chat_id=? AND user_id=? AND token<>? "
+                f"AND {_ACTIVE_WHERE}",
+                (_epoch(moment), int(session.chat_id), int(session.user_id),
+                 session.token))
+            self._conn.execute(
+                f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} SET superseded=0, "
+                "expires_at=?, updated_at=?, revision=revision+1 "
+                "WHERE token=?",
+                (_epoch(moment + self._ttl), _epoch(moment), session.token))
+            self._conn.commit()
+            return self._fetch(session.token)
+
+    def cancel(self, token: str) -> PanelSession | None:
+        with self.atomic():
+            session = self._fetch(str(token))
+            if session is None:
+                return None
+            self._conn.execute(
+                f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} SET stage='cancelled', "
+                "superseded=1, revision=revision+1, updated_at=? "
+                "WHERE token=?",
+                (_epoch(self._now()), session.token))
+            return self._fetch(session.token)
+
+    def pop(self, chat_id: int, user_id: int) -> PanelSession | None:
+        with self.atomic():
+            session = self._fetch_active(chat_id, user_id)
+            if session is None:
+                return None
+            return self.cancel(session.token)
+
+    def clear(self) -> None:
+        with self.atomic():
+            self._conn.execute(f"DELETE FROM {SHOP_PANEL_DRAFTS_TABLE}")
+            self._conn.commit()
+
+
+__all__ = [
+    "ACTIVE_STAGES",
+    "PANEL_SESSION_TTL",
+    "PanelSession",
+    "RECOVERABLE_STAGES",
+    "SessionStore",
+    "SQLitePanelDraftStore",
+    "SHOP_PANEL_DRAFTS_DDL",
+    "SHOP_PANEL_DRAFTS_MIGRATION_STEP_NAME",
+    "SHOP_PANEL_DRAFTS_SCHEMA_VERSION",
+    "SHOP_PANEL_DRAFTS_TABLE",
+    "TERMINAL_STAGES",
+]

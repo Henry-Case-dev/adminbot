@@ -8331,6 +8331,16 @@
         shopAdminBusy: '',
         shopAdminSelectedOrder: null,
         shopAdminFilters: { q: '', status: '', product: '' },
+        shopAdminOrders: [],
+        shopAdminOrdersLoading: false,
+        shopAdminOrdersError: '',
+        shopAdminOrderFilters: { q: '', status: '', product: '', scope: '', period: 'all' },
+        shopAdminOrderDetail: null,
+        shopAdminOrderDetailBusy: '',
+        shopAdminVotingDraft: null,
+        shopAdminVotingBusy: false,
+        shopAdminAvatarUpload: null,
+        shopAdminAvatarBusy: false,
         shopAdminStopBusy: false,
         shopAvatarPreview: '',
         // Moderation/personality_vote semantic intake (shop_votes API).
@@ -33757,10 +33767,21 @@
       shopBalanceHint: function () {
         var b = this.shopBalance;
         if (!b) return 'Проверяем доступные генерации…';
-        if (b.free && b.free.available && b.free.status === 'available') {
-          return 'Купленные пакеты появятся после подключения учёта кредитов.';
+        var free = b.free || {};
+        if (b.credits_available) {
+          if (free.status === 'unlimited') {
+            return 'Бесплатные генерации без ограничения; купленные не сгорают.';
+          }
+          if (free.status === 'quota_exhausted') {
+            return 'Бесплатная квота на сегодня исчерпана; купленные генерации доступны.';
+          }
+          if (free.remaining != null) {
+            return 'Бесплатных сегодня: ' + free.remaining
+              + '. Купленные генерации не сгорают.';
+          }
+          return 'Купленные генерации не сгорают.';
         }
-        if (b.free && b.free.available && b.free.status === 'quota_exhausted') {
+        if (free && free.available && free.status === 'available') {
           return 'Купленные пакеты появятся после подключения учёта кредитов.';
         }
         return (b.free && b.free.note) || b.note || 'Данные о балансе пока недоступны.';
@@ -33789,6 +33810,10 @@
       shopIntakeCtaLabel: function () {
         if (this.shopIntakeBusy) return 'Проверяем…';
         if (this.shopIntake && this.shopIntake.status === 'preview') {
+          var pv = this.shopIntake.preview || {};
+          if (pv.decision_mode === 'owner_confirmation') {
+            return 'Подтвердить действие';
+          }
           var p = this.shopCheckoutProduct;
           if (p && this.shopIsFree(p)) return 'Подтвердить бесплатно';
           return 'Подтвердить и оплатить';
@@ -34072,13 +34097,188 @@
           return [{ label: 'Финансовый журнал', value: f.note || 'Недоступен' }];
         }
         function money(v) { return v == null ? '—' : (Number(v) + ' ★'); }
+        function count(v) { return v == null ? '—' : String(v); }
         return [
           { label: 'Валовая выручка', value: money(f.gross_xtr) },
           { label: 'Возвраты', value: money(f.refunds_xtr) },
           { label: 'Чистый результат', value: money(f.net_xtr) },
+          { label: 'Оплаченных заказов', value: count(f.paid_orders) },
+          { label: 'Бесплатных покупок (0 ★)', value: count(f.free_orders) },
+          { label: 'Административных запусков', value: count(f.admin_runs) },
           { label: 'Ожидают возврата', value: (f.pending_refunds || 0) + ' · ' + money(f.pending_refunds_xtr) },
           { label: 'Подтверждённых возвратов', value: String(f.confirmed_refunds || 0) },
         ];
+      },
+      shopAdminFinanceOperations: function () {
+        var f = (this.shopAdminOverview && this.shopAdminOverview.finance) || {};
+        return Array.isArray(f.operations) ? f.operations : [];
+      },
+      shopAdminOrderQuery: function () {
+        var f = this.shopAdminOrderFilters || {};
+        var parts = ['limit=300'];
+        if (f.q) parts.push('q=' + encodeURIComponent(f.q));
+        if (f.status) parts.push('status=' + encodeURIComponent(f.status));
+        if (f.product) parts.push('product=' + encodeURIComponent(f.product));
+        if (f.scope) parts.push('scope=' + encodeURIComponent(f.scope));
+        if (f.period && f.period !== 'all') {
+          parts.push('period=' + encodeURIComponent(f.period));
+        }
+        return '/api/shop/admin/orders?' + parts.join('&');
+      },
+      loadShopAdminOrders: async function () {
+        if (!this.isGlobalAdmin || this.shopAdminOrdersLoading) return;
+        this.shopAdminOrdersLoading = true;
+        this.shopAdminOrdersError = '';
+        try {
+          var data = await this.api(this.shopAdminOrderQuery());
+          if (!data || data.ok === false) {
+            this.shopAdminOrders = [];
+            this.shopAdminOrdersError = (data && data.detail)
+              || 'Журнал заказов временно недоступен.';
+          } else {
+            this.shopAdminOrders = data.orders || [];
+          }
+        } catch (e) {
+          this.shopAdminOrders = [];
+          this.shopAdminOrdersError = (e && e.status === 503)
+            ? 'Журнал заказов временно недоступен.'
+            : 'Не удалось загрузить журнал заказов.';
+        } finally {
+          this.shopAdminOrdersLoading = false;
+        }
+      },
+      shopAdminOrderFiltersChanged: async function () {
+        this.shopAdminOrderDetail = null;
+        await this.loadShopAdminOrders();
+      },
+      shopAdminOpenOrder: async function (order) {
+        if (!order) return;
+        if (this.shopAdminSelectedOrder === order.order_id) {
+          this.shopAdminSelectedOrder = null;
+          this.shopAdminOrderDetail = null;
+          return;
+        }
+        this.shopAdminSelectedOrder = order.order_id;
+        this.shopAdminOrderDetail = null;
+        this.shopAdminOrderDetailBusy = order.order_id;
+        try {
+          var data = await this.api('/api/shop/admin/orders/'
+            + encodeURIComponent(order.order_id));
+          this.shopAdminOrderDetail = (data && data.order) || null;
+        } catch (e) {
+          this.shopAdminOrderDetail = null;
+          this.shopAdminNotice = (e && e.status === 503)
+            ? 'Детали заказа временно недоступны.'
+            : 'Не удалось загрузить детали заказа.';
+        } finally {
+          this.shopAdminOrderDetailBusy = '';
+        }
+      },
+      shopAdminRefund: async function (orderId) {
+        if (!orderId || this.shopAdminBusy) return;
+        var ok = false;
+        try {
+          ok = window.confirm('Поставить полный возврат Stars за этот заказ? '
+            + 'Возврат выполнит серверный механизм, повторно не создаётся.');
+        } catch (e) { ok = false; }
+        if (!ok) return;
+        this.shopAdminBusy = 'refund:' + orderId;
+        try {
+          var resp = await this.api('/api/shop/admin/orders/'
+            + encodeURIComponent(orderId) + '/refund', {
+            method: 'POST',
+            body: JSON.stringify({ reason: 'admin_refund' }),
+          });
+          this.shopAdminNotice = (resp && resp.message)
+            || 'Возврат поставлен в очередь.';
+          await this.shopAdminOpenOrderOnce(orderId);
+          await this.loadShopAdminOverview();
+        } catch (e) {
+          this.shopAdminNotice = (e && e.detail)
+            ? String(e.detail) : 'Не удалось поставить возврат в очередь.';
+        } finally {
+          this.shopAdminBusy = '';
+        }
+      },
+      shopAdminOpenOrderOnce: async function (orderId) {
+        this.shopAdminSelectedOrder = orderId;
+        this.shopAdminOrderDetailBusy = orderId;
+        try {
+          var data = await this.api('/api/shop/admin/orders/'
+            + encodeURIComponent(orderId));
+          this.shopAdminOrderDetail = (data && data.order) || null;
+        } catch (e) {
+          this.shopAdminOrderDetail = null;
+        } finally {
+          this.shopAdminOrderDetailBusy = '';
+        }
+      },
+      shopAdminSaveVoting: async function () {
+        var d = this.shopAdminVotingDraft;
+        if (!d || this.shopAdminVotingBusy) return;
+        this.shopAdminVotingBusy = true;
+        try {
+          var resp = await this.api('/api/shop/admin/settings/voting', {
+            method: 'POST',
+            body: JSON.stringify({
+              poll_seconds: Number(d.poll_seconds),
+              quorum: Number(d.quorum),
+              session_ttl_seconds: Number(d.session_ttl_seconds),
+            }),
+          });
+          this.shopAdminNotice = (resp && resp.note)
+            || 'Параметры голосований сохранены.';
+          await this.loadShopAdminOverview();
+        } catch (e) {
+          this.shopAdminNotice = (e && e.detail)
+            ? String(e.detail)
+            : 'Не удалось сохранить параметры голосований.';
+        } finally {
+          this.shopAdminVotingBusy = false;
+        }
+      },
+      shopAdminUploadAvatar: async function (ev) {
+        var file = ev && ev.target && ev.target.files && ev.target.files[0];
+        if (!file) return;
+        this.shopAdminAvatarBusy = true;
+        this.shopAdminNotice = '';
+        try {
+          var data = await new Promise(function (resolve, reject) {
+            var reader = new FileReader();
+            reader.onload = function () {
+              var raw = String(reader.result || '');
+              resolve(raw.indexOf(',') >= 0 ? raw.split(',')[1] : raw);
+            };
+            reader.onerror = reject;
+            reader.readAsDataURL(file);
+          });
+          var resp = await this.api('/api/shop/admin/avatar/upload', {
+            method: 'POST',
+            body: JSON.stringify({
+              filename: file.name || 'avatar',
+              mime: file.type || '',
+              data_base64: data,
+              chat_id: this.activeChatId == null ? null : Number(this.activeChatId),
+            }),
+          });
+          this.shopAdminAvatarUpload = resp || null;
+          if (resp && resp.target) {
+            this.shopTargets.avatar = Object.assign(
+              {}, this.shopTargets.avatar || {}, {
+                avatar_name: resp.target.description || 'avatar',
+                avatar_mime: resp.target.mime_type || resp.mime || '',
+                avatar_asset_id: resp.asset_id,
+              });
+          }
+          this.shopAdminNotice = (resp && resp.note)
+            || 'Изображение аватара загружено.';
+        } catch (e) {
+          this.shopAdminAvatarUpload = null;
+          this.shopAdminNotice = (e && e.detail)
+            ? String(e.detail) : 'Не удалось загрузить изображение аватара.';
+        } finally {
+          this.shopAdminAvatarBusy = false;
+        }
       },
       shopAdminFilteredOrders: function () {
         var list = (this.shopAdminOverview && this.shopAdminOverview.orders) || [];
@@ -34121,6 +34321,13 @@
           tiers: tiers,
           scope_label: product.scope_label,
         };
+        if (product.key === 'image_generation') {
+          var billing = product.image_billing || {};
+          draft.pack_size = billing.pack_size == null ? '' : billing.pack_size;
+          draft.free_daily = billing.free_daily == null ? '' : billing.free_daily;
+          draft.stars_enabled = billing.stars_enabled !== false;
+          draft.resume_pending = billing.resume_pending !== false;
+        }
         this.shopAdminDraft = draft;
         this.shopAdminDraftOriginal = JSON.stringify(draft);
         this.shopAdminNotice = '';
@@ -34192,6 +34399,34 @@
         if (JSON.stringify(tiers) !== JSON.stringify(originalTiers)) {
           body.tiers = tiers.length ? tiers : null;
         }
+        if (d.key === 'image_generation') {
+          var packSize = d.pack_size === '' || d.pack_size == null
+            ? null : Number(d.pack_size);
+          var freeDaily = d.free_daily === '' || d.free_daily == null
+            ? null : Number(d.free_daily);
+          if (packSize != null
+              && (!isFinite(packSize) || packSize < 1)) {
+            this.shopAdminNotice = 'Размер пакета — целое число больше нуля.';
+            return;
+          }
+          if (freeDaily != null
+              && (!isFinite(freeDaily) || freeDaily < 0)) {
+            this.shopAdminNotice = 'Суточная квота — целое число ≥ 0.';
+            return;
+          }
+          if (packSize != null && packSize !== Number(original.pack_size)) {
+            body.pack_size = Math.round(packSize);
+          }
+          if (freeDaily != null && freeDaily !== Number(original.free_daily)) {
+            body.free_daily = Math.round(freeDaily);
+          }
+          if (!!d.stars_enabled !== !!original.stars_enabled) {
+            body.stars_enabled = !!d.stars_enabled;
+          }
+          if (!!d.resume_pending !== !!original.resume_pending) {
+            body.resume_pending = !!d.resume_pending;
+          }
+        }
         if (!Object.keys(body).length) {
           this.shopAdminNotice = 'Изменений нет.';
           this.shopAdminDraft = null;
@@ -34227,19 +34462,35 @@
       },
       shopAdminCancelAction: async function (action) {
         if (!action || !action.can_cancel) return;
+        var kind = action.cancel_kind || action.kind || 'grant';
+        var question = kind === 'directive'
+          ? 'Отменить это поручение/временную личность?'
+          : (kind === 'vote' ? 'Отменить это голосование?' : 'Отменить это действие?');
         var ok = false;
-        try { ok = window.confirm('Отменить это действие?'); } catch (e) { ok = false; }
+        try { ok = window.confirm(question); } catch (e) { ok = false; }
         if (!ok) return;
+        var url;
+        if (kind === 'directive') {
+          url = '/api/shop/admin/directives/'
+            + encodeURIComponent(action.id) + '/cancel';
+        } else if (kind === 'vote') {
+          url = '/api/shop/admin/votes/'
+            + encodeURIComponent(action.id) + '/cancel';
+        } else {
+          url = '/api/shop/admin/actions/'
+            + encodeURIComponent(action.id) + '/cancel?kind='
+            + encodeURIComponent(kind);
+        }
         this.shopAdminBusy = 'cancel:' + action.id;
         try {
-          await this.api('/api/shop/admin/actions/' + encodeURIComponent(action.id) + '/cancel', {
-            method: 'POST',
-          });
+          await this.api(url, { method: 'POST' });
           this.shopAdminNotice = 'Действие отменено.';
           await this.loadShopAdminOverview();
         } catch (e) {
           this.shopAdminNotice = (e && e.status === 404)
-            ? 'Действие уже отменено.' : 'Не удалось отменить действие.';
+            ? 'Действие уже отменено или завершено.'
+            : ((e && e.detail) ? String(e.detail)
+              : 'Не удалось отменить действие.');
         } finally {
           this.shopAdminBusy = '';
         }
@@ -34335,9 +34586,36 @@
           { label: 'Область настроек', value: s.scope_label || this.shopScopeLabel(),
             tone: 'muted' },
         ];
-        if (s.native_panel) rows.push({ label: 'Нативная панель', value: s.native_panel.note, tone: 'muted' });
-        if (s.voting) rows.push({ label: 'Голосования', value: s.voting.note, tone: 'muted' });
-        if (s.inheritance) rows.push({ label: 'Наследование', value: s.inheritance.note, tone: 'muted' });
+        if (s.native_panel) {
+          rows.push({
+            label: 'Нативная панель',
+            value: s.native_panel.available ? 'Подключена в Telegram' : 'Не подключена',
+            tone: s.native_panel.available ? 'ok' : 'muted',
+          });
+        }
+        if (s.voting) {
+          rows.push({
+            label: 'Параметры голосований',
+            value: s.voting.available
+              ? (s.voting.poll_seconds + ' с · кворум ' + s.voting.quorum)
+              : (s.voting.note || 'Недоступны'),
+            tone: s.voting.available ? 'ok' : 'muted',
+          });
+        }
+        if (s.image) {
+          rows.push({
+            label: 'Пакет генераций',
+            value: (s.image.pack_size + ' шт · '
+              + (s.image.price_label || 'цена не задана')),
+            tone: 'muted',
+          });
+          rows.push({
+            label: 'Бесплатных в сутки',
+            value: (Number(s.image.free_daily) === 0
+              ? 'безлимит' : String(s.image.free_daily)),
+            tone: 'muted',
+          });
+        }
         return rows;
       },
       shopTierOptions: function (product) {
@@ -34489,6 +34767,8 @@
           if (mime) avatar.mime_type = mime;
           var mediaRef = text('avatar_media_ref');
           if (mediaRef) avatar.media_ref = mediaRef;
+          var assetId = text('avatar_asset_id');
+          if (assetId) avatar.asset_id = assetId;
           var fileId = text('avatar_file_id');
           if (fileId) avatar.file_id = fileId;
           return avatar;
@@ -34663,6 +34943,21 @@
         this.shopAdminError = '';
         try {
           this.shopAdminOverview = await this.api('/api/shop/admin/overview');
+          var voting = this.shopAdminOverview
+            && this.shopAdminOverview.settings
+            && this.shopAdminOverview.settings.voting;
+          if (voting && voting.available) {
+            this.shopAdminVotingDraft = {
+              poll_seconds: voting.poll_seconds,
+              quorum: voting.quorum,
+              session_ttl_seconds: voting.session_ttl_seconds,
+            };
+          } else {
+            this.shopAdminVotingDraft = null;
+          }
+          if (this.shopAdminTab === 'orders') {
+            await this.loadShopAdminOrders();
+          }
         } catch (e) {
           this.shopAdminOverview = null;
           this.shopAdminError = (e && e.status === 403)
@@ -34671,6 +34966,10 @@
         } finally {
           this.shopAdminLoading = false;
         }
+      },
+      shopAdminSelectTab: function (tab) {
+        this.shopAdminTab = tab;
+        if (tab === 'orders') this.loadShopAdminOrders();
       },
       loadShopAdmin: async function () {
         if (!this.isGlobalAdmin || this.shopAdminLoading) return;

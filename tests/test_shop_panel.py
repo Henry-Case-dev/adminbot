@@ -17,6 +17,8 @@ import pytest
 from handlers import shop_panel as panel_handler
 from handlers import shop_votes as shop_votes_handler
 from services import shop_moderation_intent as moderation
+from services import shop_personality_effect as personality_effect_module
+from services import shop_task_effect as task_effect_module
 from services.shop_moderation_intake import ShopModerationIntake
 from services.shop_votes import ShopVoteStore
 from services import shop_panel as panel
@@ -35,6 +37,7 @@ from services.shop_context import (
 from services.shop_execution import ShopEffectRegistry
 from services.shop_grants import ConsumeOutcome
 from services.shop_orders import (
+    ACTIVE_SESSION_CANCELLED_REASON,
     FinancialState,
     OrderService,
     OrderStatus,
@@ -195,6 +198,24 @@ def add_effect(effects, product=ProductKey.PERSONALITY):
     effects.register(product, handler)
 
 
+class FakeEffect:
+    """Cancel/live seam stub: records the real ownership/audit arguments."""
+
+    def __init__(self, result=True, live=True):
+        self.result = result
+        self.live = live
+        self.calls = []
+        self.live_calls = 0
+
+    async def session_live(self, order, **kwargs):
+        self.live_calls += 1
+        return self.live
+
+    async def cancel(self, order, **kwargs):
+        self.calls.append((order, kwargs))
+        return self.result
+
+
 def make_stack(*, effects=None, values=None, access=None, vote=None,
                catalog=None):
     store = SQLiteShopStore(":memory:")
@@ -260,12 +281,16 @@ def make_intake(stack, *, payload=MUTE_JSON):
 def _isolate_panel():
     panel_handler._panel_service = None
     panel_handler.reset_shop_panel_state()
+    personality_effect_module.set_default_effect(None)
+    task_effect_module.set_default_effect(None)
     shop_votes_handler.setup_shop_votes(intake=None, lifecycle=None)
     yield
     while _INTAKE_STORES:
         _INTAKE_STORES.pop().close()
     panel_handler._panel_service = None
     panel_handler.reset_shop_panel_state()
+    personality_effect_module.set_default_effect(None)
+    task_effect_module.set_default_effect(None)
     shop_votes_handler.setup_shop_votes(intake=None, lifecycle=None)
 
 
@@ -530,7 +555,7 @@ async def test_confirmation_token_is_bound_to_real_user():
     other = FakeCallback(f"sp:c:{session.token}", user_id=OTHER, bot=stack.bot)
     await panel_handler.shop_panel_callback(other)
     assert other.answers[-1]["show_alert"] is True
-    assert "устарело" in other.answers[-1]["text"]
+    assert "другого участника" in other.answers[-1]["text"]
     assert stack.bot.invoices == []
     buyer = FakeCallback(f"sp:c:{session.token}", bot=stack.bot)
     await panel_handler.shop_panel_callback(buyer)
@@ -614,7 +639,7 @@ async def test_zero_price_says_free_and_authorizes_without_invoice():
     await panel_handler.shop_panel_callback(card)
     text = card.message.edited[-1][0]
     assert "Бесплатно" in text
-    assert "Получить бесплатно" in flat_labels(card.message)
+    assert "Запустить поручение" in flat_labels(card.message)
     assert "0 ⭐" not in text
     start = FakeCallback("sp:start:task:0", bot=stack.bot)
     await panel_handler.shop_panel_callback(start)
@@ -665,7 +690,7 @@ async def test_missing_price_displays_free_and_never_blocks_purchase():
     assert "Бесплатно" in text
     assert "Цена не задана" not in text
     assert "Услуга временно недоступна" not in text
-    assert "Получить бесплатно" in flat_labels(card.message)
+    assert "Запустить поручение" in flat_labels(card.message)
 
 
 @pytest.mark.asyncio
@@ -1068,6 +1093,283 @@ async def test_active_actions_private_with_cancel_and_foreign_denial():
     await panel_handler.shop_panel_callback(owner_dm)
     assert owner_dm.answers[-1]["text"] == "Отменено."
     assert stack.store.get(order.order_id).status is OrderStatus.CANCELLED
+
+
+async def _deliver_free_personality(stack, *, days: int = 30):
+    result = await stack.service.start_purchase(
+        ProductKey.PERSONALITY, user_id=BUYER, chat_id=CHAT,
+        duration_seconds=days * 86400,
+        target={"chat_id": CHAT, "text": "Пират"})
+    order = result.order
+    order = stack.orders.start_execution(
+        order.order_id, expected_version=order.version,
+        idempotency_key=f"exec:{order.order_id}", now=NOW)
+    return stack.orders.mark_delivered(
+        order.order_id, expected_version=order.version,
+        idempotency_key=f"deliver:{order.order_id}",
+        execution_ref=f"directive:{order.order_id}", now=NOW)
+
+
+def _free_personality_values(days: int = 30) -> dict:
+    values = settings_values()
+    values["shop.products.personality.tiers"] = [
+        {"duration_seconds": days * 86400, "price_xtr": 0, "label": "30 дней"}]
+    return values
+
+
+def _paid_personality_values(days: int = 30) -> dict:
+    values = settings_values()
+    values["shop.products.personality.tiers"] = [
+        {"duration_seconds": days * 86400, "price_xtr": 10, "label": "30 дней"}]
+    return values
+
+
+async def _deliver_free_task(stack):
+    result = await stack.service.start_purchase(
+        ProductKey.TASK, user_id=BUYER, chat_id=CHAT,
+        target={"chat_id": CHAT, "text": "Отправь готово завтра"})
+    order = stack.orders.start_execution(
+        result.order.order_id, expected_version=result.order.version,
+        idempotency_key="task-exec", now=NOW)
+    return stack.orders.mark_delivered(
+        order.order_id, expected_version=order.version,
+        idempotency_key="task-deliver",
+        execution_ref=f"directive:{order.order_id}", now=NOW)
+
+
+async def _deliver_paid_personality(stack, duration_days: int = 30):
+    result = await stack.service.start_purchase(
+        ProductKey.PERSONALITY, user_id=BUYER, chat_id=CHAT,
+        duration_seconds=duration_days * 86400,
+        target={"chat_id": CHAT, "text": "Пират"})
+    order = result.order
+    order = stack.orders.mark_paid(
+        order.order_id,
+        PaymentRecord(
+            charge_id=f"charge:{order.order_id}",
+            amount_xtr=order.quote.actual_price_xtr, currency="XTR",
+            payer_user_id=BUYER, payload_nonce=order.quote.nonce, paid_at=NOW),
+        expected_version=order.version, idempotency_key="paid", now=NOW)
+    order = stack.orders.start_execution(
+        order.order_id, expected_version=order.version,
+        idempotency_key="paid-exec", now=NOW)
+    return stack.orders.mark_delivered(
+        order.order_id, expected_version=order.version,
+        idempotency_key="paid-deliver",
+        execution_ref=f"directive:{order.order_id}", now=NOW)
+
+
+@pytest.mark.asyncio
+async def test_active_personality_can_be_stopped_by_owner_and_foreign_denied():
+    effects = ShopEffectRegistry()
+    add_effect(effects)
+    stack = setup(make_stack(effects=effects,
+                             values=_free_personality_values()))
+    order = await _deliver_free_personality(stack)
+    assert order.status is OrderStatus.DELIVERED
+    assert panel.is_active(order) is True
+    assert panel.stoppable_session(order) is True
+
+    fake = FakeEffect()
+    personality_effect_module.set_default_effect(fake)
+
+    active = FakeCallback("sp:active", bot=stack.bot)
+    await panel_handler.shop_panel_callback(active)
+    private = stack.bot.sent[-1]
+    assert private["chat_id"] == BUYER
+    assert "Активные действия" in private["text"]
+    labels = [button.text for row in private["reply_markup"].inline_keyboard
+              for button in row]
+    data = [button.callback_data
+            for row in private["reply_markup"].inline_keyboard
+            for button in row if button.callback_data]
+    assert "Остановить: Личность" in labels
+    assert f"sp:oc:{order.order_id}" in data
+
+    foreign = FakeCallback(
+        f"sp:oc:{order.order_id}", user_id=OTHER, bot=stack.bot)
+    await panel_handler.shop_panel_callback(foreign)
+    assert "не найден" in foreign.answers[-1]["text"]
+    assert fake.calls == []
+    assert stack.store.get(order.order_id).failure_reason is None
+
+    owner = FakeCallback(f"sp:oc:{order.order_id}", user_id=BUYER,
+                         chat_id=BUYER, bot=stack.bot)
+    await panel_handler.shop_panel_callback(owner)
+    assert owner.answers[-1]["text"] == "Действие остановлено."
+    assert len(fake.calls) == 1
+    called_order, kwargs = fake.calls[0]
+    assert called_order.order_id == order.order_id
+    assert kwargs["actor_user_id"] == BUYER
+    assert kwargs["actor_source"] == "shop_panel"
+    assert kwargs["reason"] == ACTIVE_SESSION_CANCELLED_REASON
+
+    stored = stack.store.get(order.order_id)
+    assert stored.status is OrderStatus.DELIVERED
+    assert stored.failure_reason == ACTIVE_SESSION_CANCELLED_REASON
+    assert panel.is_active(stored) is False
+    assert panel.status_text(stored) == "Отменено"
+    # Персональная поверхность обновлена на месте, активных больше нет.
+    assert "Активных действий пока нет" in owner.message.edited[-1][0]
+
+
+@pytest.mark.asyncio
+async def test_executing_task_cancel_stops_effect_before_generic_cancel():
+    effects = ShopEffectRegistry()
+    add_effect(effects, ProductKey.TASK)
+    values = settings_values()
+    values["shop.products.task.price_xtr"] = 0
+    stack = setup(make_stack(effects=effects, values=values))
+    result = await stack.service.start_purchase(
+        ProductKey.TASK, user_id=BUYER, chat_id=CHAT,
+        target={"chat_id": CHAT, "action": "Отправь готово"})
+    order = stack.orders.start_execution(
+        result.order.order_id, expected_version=result.order.version,
+        idempotency_key="task-exec", now=NOW)
+    fake = FakeEffect()
+    task_effect_module.set_default_effect(fake)
+
+    callback = FakeCallback(f"sp:oc:{order.order_id}", user_id=BUYER,
+                            chat_id=BUYER, bot=stack.bot)
+    await panel_handler.shop_panel_callback(callback)
+    assert callback.answers[-1]["text"] == "Отменено."
+    assert len(fake.calls) == 1
+    assert fake.calls[0][1]["actor_source"] == "shop_panel"
+    stored = stack.store.get(order.order_id)
+    assert stored.status is OrderStatus.CANCELLED
+
+
+@pytest.mark.asyncio
+async def test_delivered_task_zero_duration_is_listed_and_stoppable():
+    """F1: срок заказа 0, но directive жива → задача в «Активных действиях»."""
+    effects = ShopEffectRegistry()
+    add_effect(effects, ProductKey.TASK)
+    values = settings_values()
+    values["shop.products.task.price_xtr"] = 0
+    stack = setup(make_stack(effects=effects, values=values))
+    order = await _deliver_free_task(stack)
+    assert order.status is OrderStatus.DELIVERED
+    assert order.quote.duration_seconds <= 0
+    assert panel.is_active(order) is False  # старая эвристика по сроку
+    assert panel.stoppable_session(order) is False
+
+    fake = FakeEffect(live=True)
+    task_effect_module.set_default_effect(fake)
+    active = FakeCallback("sp:active", bot=stack.bot)
+    await panel_handler.shop_panel_callback(active)
+    private = stack.bot.sent[-1]
+    assert "Активно" in private["text"]
+    labels = [button.text for row in private["reply_markup"].inline_keyboard
+              for button in row]
+    data = [button.callback_data
+            for row in private["reply_markup"].inline_keyboard
+            for button in row if button.callback_data]
+    assert "Остановить: Поручение" in labels
+    assert f"sp:oc:{order.order_id}" in data
+
+    owner = FakeCallback(f"sp:oc:{order.order_id}", user_id=BUYER,
+                         chat_id=BUYER, bot=stack.bot)
+    await panel_handler.shop_panel_callback(owner)
+    assert owner.answers[-1]["text"] == "Действие остановлено."
+    assert len(fake.calls) == 1
+    stored = stack.store.get(order.order_id)
+    assert panel.is_cancelled_session(stored) is True
+    assert panel.is_active(stored) is False
+
+
+@pytest.mark.asyncio
+async def test_active_refresh_edits_private_surface_without_duplicate():
+    effects = ShopEffectRegistry()
+    add_effect(effects, ProductKey.TASK)
+    values = settings_values()
+    values["shop.products.task.price_xtr"] = 0
+    stack = setup(make_stack(effects=effects, values=values))
+    order = await _deliver_free_task(stack)
+    task_effect_module.set_default_effect(FakeEffect(live=True))
+    active = FakeCallback("sp:active", bot=stack.bot)
+    await panel_handler.shop_panel_callback(active)
+    sent_before = len(stack.bot.sent)
+
+    # Кнопка могла оказаться в старом/групповом callback: приватный список
+    # обновляется на месте, второй список не отправляется.
+    owner_group = FakeCallback(f"sp:oc:{order.order_id}", user_id=BUYER,
+                               chat_id=CHAT, bot=stack.bot)
+    await panel_handler.shop_panel_callback(owner_group)
+    assert owner_group.answers[-1]["text"] == "Действие остановлено."
+    assert len(stack.bot.sent) == sent_before
+    assert any(entry.get("chat_id") == BUYER
+               and entry.get("message_id")
+               for entry in stack.bot.edited)
+
+
+@pytest.mark.asyncio
+async def test_executing_effect_without_live_directive_allows_order_cancel():
+    """F2: окно до создания directive не блокирует отмену."""
+    effects = ShopEffectRegistry()
+    add_effect(effects, ProductKey.TASK)
+    values = settings_values()
+    values["shop.products.task.price_xtr"] = 0
+    stack = setup(make_stack(effects=effects, values=values))
+    result = await stack.service.start_purchase(
+        ProductKey.TASK, user_id=BUYER, chat_id=CHAT,
+        target={"chat_id": CHAT, "text": "Отправь готово"})
+    order = stack.orders.start_execution(
+        result.order.order_id, expected_version=result.order.version,
+        idempotency_key="no-directive-exec", now=NOW)
+    fake = FakeEffect(live=False)
+    task_effect_module.set_default_effect(fake)
+
+    callback = FakeCallback(f"sp:oc:{order.order_id}", user_id=BUYER,
+                            chat_id=BUYER, bot=stack.bot)
+    await panel_handler.shop_panel_callback(callback)
+    assert callback.answers[-1]["text"] == "Отменено."
+    assert fake.calls == []
+    assert stack.store.get(order.order_id).status is OrderStatus.CANCELLED
+
+
+@pytest.mark.asyncio
+async def test_delivered_paid_personality_stops_without_refund():
+    effects = ShopEffectRegistry()
+    add_effect(effects)
+    stack = setup(make_stack(effects=effects,
+                             values=_paid_personality_values()))
+    order = await _deliver_paid_personality(stack)
+    assert order.has_payment_fact is True
+    assert panel.cancellable(order) is False
+    fake = FakeEffect(live=True)
+    personality_effect_module.set_default_effect(fake)
+
+    owner = FakeCallback(f"sp:oc:{order.order_id}", user_id=BUYER,
+                         chat_id=BUYER, bot=stack.bot)
+    await panel_handler.shop_panel_callback(owner)
+    assert owner.answers[-1]["text"] == "Действие остановлено."
+    assert len(fake.calls) == 1
+    stored = stack.store.get(order.order_id)
+    assert stored.status is OrderStatus.DELIVERED
+    assert stored.payment is not None
+    assert stored.payment.charge_id == order.payment.charge_id
+    assert panel.is_cancelled_session(stored) is True
+    assert panel.status_text(stored) == "Отменено"
+
+
+@pytest.mark.asyncio
+async def test_stale_stop_on_already_stopped_paid_session_has_no_refund_prompt():
+    effects = ShopEffectRegistry()
+    add_effect(effects)
+    stack = setup(make_stack(effects=effects,
+                             values=_paid_personality_values()))
+    order = await _deliver_paid_personality(stack)
+    stack.orders.cancel_active_session(
+        order.order_id, expected_version=order.version,
+        idempotency_key="already-stopped",
+        reason=ACTIVE_SESSION_CANCELLED_REASON)
+    personality_effect_module.set_default_effect(FakeEffect(live=False))
+
+    callback = FakeCallback(f"sp:oc:{order.order_id}", user_id=BUYER,
+                            chat_id=BUYER, bot=stack.bot)
+    await panel_handler.shop_panel_callback(callback)
+    assert callback.answers[-1]["text"] == "Действие уже остановлено."
+    assert "/paysupport" not in (callback.answers[-1]["text"] or "")
 
 
 @pytest.mark.asyncio

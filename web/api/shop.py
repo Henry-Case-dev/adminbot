@@ -23,9 +23,10 @@ from __future__ import annotations
 import inspect
 import json
 import logging
+import uuid
 from collections.abc import Mapping
 from dataclasses import replace
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
@@ -53,8 +54,10 @@ from services.shop_catalog import (
 from services.shop_orders import (
     FinancialState,
     Order,
+    OrderNotFound,
     OrderService,
     OrderStatus,
+    RefundNotAllowed,
 )
 from web.api.deps import get_tma_user, requires_global_admin, user_is_global_admin
 
@@ -93,6 +96,8 @@ _STATUS_LABELS: dict[str, str] = {
     "failed": "Ошибка исполнения",
     "executing": "Выполняется",
     "vote_open": "Идёт голосование",
+    "awaiting_owner": "Ожидает подтверждения владельца группы",
+    "owner_rejected": "Отклонено владельцем группы",
     "vote_rejected": "Голосование отклонено",
     "vote_failed": "Ошибка исполнения",
     "vote_cancelled": "Отменено",
@@ -113,6 +118,8 @@ _STATUS_TONES: dict[str, str] = {
     "cancelled": "muted",
     "executing": "info",
     "vote_open": "info",
+    "awaiting_owner": "info",
+    "owner_rejected": "warn",
     "vote_rejected": "warn",
     "vote_failed": "err",
     "vote_cancelled": "muted",
@@ -331,12 +338,35 @@ def _viewer(user_id: int, *, admin_flag: bool,
     )
 
 
-async def _provider_context(service: Any, order: Order) -> OfferContext | None:
+async def _provider_context(service: Any, order: Order, *,
+                            duration_seconds: int | None = None
+                            ) -> OfferContext | None:
+    """Real availability context for a fresh draft or an existing order.
+
+    SHOP-AUCTION-01 B1: the claim/replacement price depends on the chosen
+    term.  ``context_for_order`` derives the duration from ``order.quote``,
+    but a just-created draft has no quote yet, so it would build the claim
+    view for the product's **default** tier.  When the caller already knows
+    the selected term (web ``/checkout`` body), use the same
+    ``context_for_offer`` the panel/Telegram path uses so the offer, the
+    invoice and pre-checkout all see the same tier price.
+    """
     provider = getattr(service, "context_provider", None)
     if provider is None:
         return None
     try:
-        value = provider(order)
+        builder = getattr(provider, "context_for_offer", None)
+        if callable(builder) and duration_seconds is not None:
+            chat_id = (getattr(order, "origin_chat_id", None)
+                       or getattr(order, "chat_id", None))
+            value = builder(
+                order.product_key,
+                user_id=int(order.buyer_user_id),
+                chat_id=chat_id,
+                duration_seconds=int(duration_seconds),
+                exclude_order_id=order.order_id)
+        else:
+            value = provider(order)
         if inspect.isawaitable(value):
             value = await value
     except Exception as exc:      # noqa: BLE001 — закрываем оплату, не врём
@@ -577,6 +607,57 @@ def _enrich_product(payload: dict[str, Any], *,
     return out
 
 
+def _conflict_payload(offer: Any) -> dict[str, Any] | None:
+    """SHOP-AUCTION-01: live holder/bid/replacement price for the storefront."""
+    conflict = getattr(offer, "conflict", None)
+    if conflict is None:
+        return None
+    state = str(getattr(getattr(conflict, "state", ""), "value",
+                        getattr(conflict, "state", "")) or "")
+    required = getattr(conflict, "required_xtr", None)
+    return {
+        "state": state,
+        "resource_key": conflict.resource_key,
+        "holder_user_id": conflict.holder_user_id,
+        "holder_label": conflict.holder_label or (
+            f"участник {int(conflict.holder_user_id)}"
+            if conflict.holder_user_id is not None else ""),
+        "active_until": _ts_iso(conflict.active_until),
+        "current_bid_xtr": int(conflict.current_bid_xtr or 0),
+        "required_xtr": required,
+        "factor_millis": int(conflict.factor_millis or 0),
+        "tier_price_xtr": getattr(conflict, "tier_price_xtr", None),
+        "biddable": bool(conflict.biddable),
+        "protected": bool(conflict.protected),
+        "protected_reason": conflict.protected_reason,
+        "revision": int(conflict.revision or 0),
+        "price_label": (None if required is None else
+                        ("Бесплатно" if int(required) == 0
+                         else f"{int(required)} \u2b50")),
+    }
+
+
+async def _catalog_conflict(service: Any, user, product_key: Any,
+                            chat_id: int | None) -> dict[str, Any] | None:
+    provider = getattr(service, "context_provider", None)
+    builder = getattr(provider, "context_for_offer", None)
+    if not callable(builder):
+        return None
+    try:
+        context = builder(product_key, user_id=int(user.id), chat_id=chat_id)
+        if hasattr(context, "__await__"):
+            context = await context
+        if context is None:
+            return None
+        offer = service.catalog.evaluate(product_key, context)
+    except Exception:      # noqa: BLE001 — storefront shows no live bid
+        logger.info("[shop-web] conflict view unavailable | product=%s | %s",
+                    getattr(product_key, "value", product_key),
+                    "error")
+        return None
+    return _conflict_payload(offer)
+
+
 async def _catalog_payload(request: Request, user,
                            chat_id: int | None) -> dict[str, Any]:
     service = get_shop_service()
@@ -585,21 +666,65 @@ async def _catalog_payload(request: Request, user,
     products = []
     for spec in catalog.products:
         payload = _product_payload(catalog.effective(spec.key), chat_id)
+        payload["conflict"] = await _catalog_conflict(
+            service, user, spec.key, chat_id)
         products.append(_enrich_product(
             payload,
             executor_available=_executor_available(service, spec.key.value)))
+    from services import shop_auction
     return {
         "ok": True,
         "currency": "XTR",
         "chat_id": chat_id,
         "is_global_admin": admin_flag,
         "checkout": _checkout_state(service),
+        "auction": shop_auction.auction_settings(catalog).as_payload(),
         "products": products,
     }
 
 
 def _iso(value: datetime | None) -> str | None:
     return value.isoformat() if value is not None else None
+
+
+def _ts_iso(value: Any) -> str | None:
+    """Epoch seconds → ISO-8601 UTC (durable directive/vote timestamps)."""
+    if value is None:
+        return None
+    try:
+        numeric = float(value)
+    except (TypeError, ValueError):
+        return None
+    if numeric <= 0:
+        return None
+    return datetime.utcfromtimestamp(numeric).replace(
+        tzinfo=None).isoformat() + "Z"
+
+
+def _image_billing_view() -> dict[str, Any] | None:
+    """Canonical image package settings for the product editor."""
+    try:
+        from services import image_credits
+        state, price = image_credits.pack_price_state()
+        if state == "invalid":
+            label = "Цена настроена некорректно"
+        elif price is None:
+            label = "Цена не задана — бесплатно"
+        elif int(price) == 0:
+            label = "Бесплатно"
+        else:
+            label = f"{int(price)} ★"
+        return {
+            "pack_size": image_credits.pack_size(),
+            "free_daily": image_credits.free_daily_limit(),
+            "stars_enabled": image_credits.stars_enabled(),
+            "resume_pending": image_credits.resume_pending_request(),
+            "price_state": state,
+            "price_xtr": price,
+            "price_label": label,
+        }
+    except Exception:      # noqa: BLE001 — honest unknown, not fake defaults
+        return None
 
 
 class _LedgerUnavailable(RuntimeError):
@@ -931,7 +1056,8 @@ async def _create_order_quote(
         logger.info("[shop-web] draft rejected | %s", exc.__class__.__name__)
         return None, "order_rejected", None
 
-    context = await _provider_context(service, draft)
+    context = await _provider_context(
+        service, draft, duration_seconds=duration_seconds)
     if context is None:
         _cancel_draft(service, draft, "provider_unavailable", orders=orders)
         return None, "context_provider_missing", None
@@ -1295,6 +1421,29 @@ class CatalogUpdateRequest(BaseModel):
     price_xtr: int | None = Field(default=None, ge=0, le=10_000_000)
     tiers: list[dict[str, Any]] | None = None
     reset: bool = False
+    # Image-generation package parameters (canonical billing/image limits).
+    pack_size: int | None = Field(default=None, ge=1, le=10_000)
+    free_daily: int | None = Field(default=None, ge=0, le=10_000)
+    stars_enabled: bool | None = None
+    resume_pending: bool | None = None
+
+
+class RefundRequest(BaseModel):
+    reason: str | None = Field(default=None, max_length=64)
+
+
+class VotingUpdateRequest(BaseModel):
+    poll_seconds: int | None = Field(default=None, ge=5, le=2_628_000)
+    quorum: int | None = Field(default=None, ge=1, le=10_000)
+    session_ttl_seconds: int | None = Field(default=None, ge=60, le=7 * 86400)
+
+
+class AvatarUploadRequest(BaseModel):
+    """Admin avatar upload over JSON (no python-multipart dependency)."""
+    filename: str | None = Field(default=None, max_length=200)
+    mime: str | None = Field(default=None, max_length=100)
+    data_base64: str = Field(min_length=1, max_length=14_000_000)
+    chat_id: int | None = None
 
 
 def _scope_key(chat_id: int | None) -> str:
@@ -1303,6 +1452,70 @@ def _scope_key(chat_id: int | None) -> str:
 
 def _scope_label(chat_id: int | None) -> str:
     return "Весь бот" if chat_id is None else f"Чат {chat_id}"
+
+
+def _voting_payload() -> dict[str, Any]:
+    """Real editable voting policy (same hot keys the vote engine reads)."""
+    try:
+        from services import shop_votes
+        policy = shop_votes.vote_policy()
+        return {
+            "available": True,
+            "poll_seconds": policy.poll_seconds,
+            "quorum": policy.quorum,
+            "session_ttl_seconds": policy.session_ttl_seconds,
+            "cleanup_guaranteed": policy.cleanup_guaranteed,
+            "defaults": {
+                "poll_seconds": shop_votes.DEFAULT_POLL_SECONDS,
+                "quorum": shop_votes.DEFAULT_QUORUM,
+                "session_ttl_seconds": shop_votes.DEFAULT_SESSION_TTL_SECONDS,
+            },
+            "limits": {
+                "poll_seconds_min": shop_votes.MIN_POLL_SECONDS,
+                "poll_seconds_max": shop_votes.MAX_POLL_SECONDS,
+                "quorum_min": 1,
+                "quorum_max": 10_000,
+                "session_ttl_min": 60,
+                "session_ttl_max": 7 * 86400,
+            },
+            "note": ("Общие параметры голосований магазина. Действуют на "
+                     "нативные опросы модерации и решения конфы."),
+        }
+    except Exception:      # noqa: BLE001 — honest unavailable, not defaults
+        return {"available": False,
+                "note": "Параметры голосований недоступны: модуль не загружен."}
+
+
+def _native_panel_payload(catalog: ShopCatalog) -> dict[str, Any]:
+    """Real state of the in-chat native shop panel."""
+    from services import shop_panel
+    service_available = False
+    try:
+        from handlers.shop_panel import get_shop_panel_service
+        service_available = get_shop_panel_service() is not None
+    except Exception:      # noqa: BLE001 — panel module unavailable
+        service_available = False
+    return {
+        "available": service_available,
+        "callback_prefix": shop_panel.PANEL_CALLBACK_PREFIX,
+        "products": len(getattr(catalog, "products", ()) or ()),
+        "showcase_url": None,
+        "showcase_available": False,
+        "note": ("Нативная панель открывается командой /shop в Telegram-чате. "
+                 "Отдельный Mini App-URL витрины пока не сконфигурирован."),
+    }
+
+
+def _image_billing_state(service: Any) -> dict[str, Any] | None:
+    """Image package + free quota state used by KPI/editor (read-only)."""
+    view = _image_billing_view()
+    if view is None:
+        return None
+    checkout = _checkout_state(service)
+    return {
+        **view,
+        "sales_open": bool(checkout.get("paid")),
+    }
 
 
 async def _control_state(scope_key: str) -> dict[str, Any]:
@@ -1332,8 +1545,106 @@ def _row_value(row: Any, key: str, default: Any = None) -> Any:
     return default if value is None else value
 
 
+async def _directive_actions(chat_id: int | None, db: Any
+                             ) -> tuple[list[dict[str, Any]], str]:
+    """Long-running logical directives (temporary personality, tasks)."""
+    try:
+        from services import managed_directives
+        states = tuple(managed_directives.LIVE_STATES)
+        if chat_id is None:
+            rows = await managed_directives.list_directives(
+                db, states=states, limit=100)
+        else:
+            rows = await managed_directives.list_for_chat(
+                db, chat_id, states=states, limit=100)
+    except Exception as exc:      # noqa: BLE001 — honest unavailable
+        logger.warning("[shop-web] directives read failed | %s",
+                       exc.__class__.__name__)
+        return [], "Не удалось прочитать активные поручения."
+    actions: list[dict[str, Any]] = []
+    for directive in rows:
+        source_kind = str(getattr(directive, "source_kind", "") or "")
+        title = {
+            "shop_order": "Поручение",
+            "personality": "Временная личность",
+            "task": "Поручение",
+        }.get(source_kind, "Действие")
+        excerpt = str(getattr(directive, "source_text", "") or "").strip()
+        actions.append({
+            "id": str(directive.directive_id),
+            "kind": "directive",
+            "title": title,
+            "capabilities": [],
+            "owner_user_id": getattr(directive, "owner_user_id", None),
+            "chat_id": getattr(directive, "chat_id", None),
+            "scope_key": str(getattr(directive, "scope_key", "global")),
+            "source_kind": source_kind,
+            "order_id": getattr(directive, "order_id", None),
+            "started_at": (getattr(directive, "starts_at", None)
+                           or getattr(directive, "created_at", None)),
+            "ends_at": getattr(directive, "expires_at", None),
+            "next_due_at": getattr(directive, "next_due_at", None),
+            "state": str(getattr(directive, "state", "")),
+            "summary": excerpt[:200],
+            "run_count": int(getattr(directive, "run_count", 0) or 0),
+            "completed_steps": int(
+                getattr(directive, "completed_steps", 0) or 0),
+            "can_cancel": str(getattr(directive, "state", "")) in (
+                "active", "paused", "stopped"),
+            "cancel_kind": "directive",
+        })
+    return actions, ""
+
+
+async def _vote_actions(chat_id: int | None
+                        ) -> tuple[list[dict[str, Any]], str]:
+    """Open/finalizing native votes (moderation, collective personality)."""
+    try:
+        from handlers.shop_votes import get_shop_lifecycle
+        lifecycle = get_shop_lifecycle()
+        store = getattr(lifecycle, "store", None) if lifecycle is not None else None
+        if store is None:
+            return [], ("Активные голосования недоступны: модуль голосований "
+                        "не подключён в этом процессе.")
+        rows = store.open_for_scope_all(limit=100)
+    except Exception as exc:      # noqa: BLE001 — honest unavailable
+        logger.warning("[shop-web] votes read failed | %s",
+                       exc.__class__.__name__)
+        return [], "Не удалось прочитать активные голосования."
+    scope = _scope_key(chat_id)
+    actions: list[dict[str, Any]] = []
+    for vote in rows:
+        if (chat_id is not None and vote.scope_key not in (scope,
+                                                          grants.SCOPE_GLOBAL)):
+            continue
+        actions.append({
+            "id": str(vote.vote_id),
+            "kind": "vote",
+            "title": ("Голосование по модерации"
+                      if vote.kind == "moderation"
+                      else "Голосование по личности"),
+            "capabilities": [],
+            "owner_user_id": getattr(vote, "buyer_user_id", None),
+            "chat_id": getattr(vote, "chat_id", None),
+            "scope_key": str(getattr(vote, "scope_key", "global")),
+            "source_kind": str(getattr(vote, "kind", "")),
+            "order_id": getattr(vote, "order_id", None),
+            "started_at": getattr(vote, "created_at", None),
+            "ends_at": getattr(vote, "closes_at", None),
+            "state": str(getattr(vote, "state", "")),
+            "summary": str(getattr(vote, "question", "") or "")[:200],
+            "can_cancel": True,
+            "cancel_kind": "vote",
+        })
+    return actions, ""
+
+
 async def _admin_actions(chat_id: int | None) -> tuple[list[dict[str, Any]], str]:
-    """Active grants + queued/running managed actions from the durable store."""
+    """Active grants, managed actions, directives and open votes.
+
+    One logical entry per real durable object; low-level scheduler jobs are
+    not exposed separately. Missing stores are reported, never faked empty.
+    """
     try:
         db = grants.get_control_db()
     except grants.ControlDatabaseUnavailable:
@@ -1343,6 +1654,7 @@ async def _admin_actions(chat_id: int | None) -> tuple[list[dict[str, Any]], str
     if not hasattr(conn, "execute"):
         return [], "Активные действия недоступны: хранилище не читается."
     actions: list[dict[str, Any]] = []
+    notes: list[str] = []
     try:
         if chat_id is None:
             cur = await conn.execute(
@@ -1378,6 +1690,7 @@ async def _admin_actions(chat_id: int | None) -> tuple[list[dict[str, Any]], str
                 "ends_at": _row_value(row, "expires_at"),
                 "state": str(_row_value(row, "state", "active")),
                 "can_cancel": True,
+                "cancel_kind": "grant",
             })
         if chat_id is None:
             cur = await conn.execute(
@@ -1407,16 +1720,25 @@ async def _admin_actions(chat_id: int | None) -> tuple[list[dict[str, Any]], str
                 "started_at": _row_value(row, "created_at"),
                 "ends_at": None,
                 "state": str(_row_value(row, "state", "queued")),
-                "can_cancel": False,
+                "can_cancel": True,
+                "cancel_kind": "managed_action",
             })
     except Exception as exc:      # noqa: BLE001 — honest unavailable
         logger.warning("[shop-web] admin actions read failed | %s",
                        exc.__class__.__name__)
         return [], "Не удалось прочитать активные действия."
-    return actions, ""
+    directives, directive_note = await _directive_actions(chat_id, db)
+    actions.extend(directives)
+    if directive_note:
+        notes.append(directive_note)
+    votes, vote_note = await _vote_actions(chat_id)
+    actions.extend(votes)
+    if vote_note:
+        notes.append(vote_note)
+    return actions, " ".join(notes)
 
 
-def _finance_payload(service: Any) -> dict[str, Any]:
+async def _finance_payload(service: Any) -> dict[str, Any]:
     store = getattr(getattr(service, "orders", None), "store", None)
     ledger = getattr(service, "ledger", None)
     source = (ledger
@@ -1441,6 +1763,41 @@ def _finance_payload(service: Any) -> dict[str, Any]:
                         for e in pending)
     net = int(balance)
     gross = net + refunds_total
+    # Order counts: admin free runs and 0-Stars purchases are NOT revenue.
+    paid_orders = free_orders = admin_runs = None
+    lister = getattr(store, "list_all", None)
+    if callable(lister):
+        try:
+            all_orders = list(lister(limit=5000))
+        except Exception as exc:      # noqa: BLE001 — count unknown, not 0
+            logger.warning("[shop-web] finance order count failed | %s",
+                           exc.__class__.__name__)
+        else:
+            paid_orders = sum(1 for order in all_orders
+                              if order.payment is not None)
+            free_orders = sum(
+                1 for order in all_orders
+                if order.payment is None
+                and order.financial_state is FinancialState.ZERO_PRICE)
+            admin_runs = sum(
+                1 for order in all_orders
+                if order.financial_state is FinancialState.ADMIN_BYPASS)
+    operations: list[dict[str, Any]] = []
+    for entry in confirmed:
+        operations.append({
+            "order_id": getattr(entry, "order_id", None),
+            "amount_xtr": int(getattr(entry, "amount_xtr", 0) or 0),
+            "state": "confirmed",
+            "created_at": _iso(getattr(entry, "created_at", None)),
+        })
+    for entry in pending:
+        operations.append({
+            "order_id": getattr(entry, "order_id", None),
+            "amount_xtr": int(getattr(entry, "amount_xtr", 0) or 0),
+            "state": "pending",
+            "created_at": _iso(getattr(entry, "created_at", None)),
+        })
+    operations.sort(key=lambda row: row.get("created_at") or "", reverse=True)
     return {
         "available": True,
         "gross_xtr": gross,
@@ -1449,14 +1806,65 @@ def _finance_payload(service: Any) -> dict[str, Any]:
         "pending_refunds": len(pending),
         "pending_refunds_xtr": pending_total,
         "confirmed_refunds": len(confirmed),
-        "paid_orders": None,
-        "free_orders": None,
-        "admin_runs": None,
+        "paid_orders": paid_orders,
+        "free_orders": free_orders,
+        "admin_runs": admin_runs,
+        "operations": operations[:20],
         "source": "ledger",
         "note": ("По данным финансового журнала приложения. Баланс Telegram "
-                 "может отличаться; количество всех заказов и бесплатных "
-                 "запусков требует отдельного admin-list API."),
+                 "может отличаться и здесь не показывается. Бесплатные "
+                 "покупки за 0 Stars и административные запуски не входят в "
+                 "выручку."),
     }
+
+
+def _auction_payload(catalog: Any) -> dict[str, Any]:
+    from services import shop_auction
+    return shop_auction.auction_settings(catalog).as_payload()
+
+
+def _replacements_payload(service: Any, *, limit: int = 50) -> list[dict]:
+    """Recent replacement/auction audit rows (admin read-only)."""
+    store = getattr(getattr(service, "orders", None), "store", None)
+    reader = getattr(store, "list_replacements", None)
+    if not callable(reader):
+        return []
+    try:
+        rows = tuple(reader(limit=limit))
+    except Exception:      # noqa: BLE001 — honest empty, not a fake history
+        logger.warning("[shop-web] replacement history unavailable",
+                       exc_info=True)
+        return []
+    payloads: list[dict] = []
+    for replacement in rows:
+        payload = replacement.as_payload()
+        payload["created_at"] = _ts_iso(replacement.created_at)
+        payload["updated_at"] = _ts_iso(replacement.updated_at)
+        payload["admin_seizure"] = replacement.kind == "admin"
+        payloads.append(payload)
+    return payloads
+
+
+def _order_auction_audit(order_id: str,
+                         replacements: list[dict]) -> dict[str, Any] | None:
+    for replacement in replacements:
+        if order_id in (replacement.get("new_order_id"),
+                        replacement.get("replaced_order_id")):
+            return {
+                "replacement_id": replacement.get("replacement_id"),
+                "role": ("new" if order_id == replacement.get("new_order_id")
+                         else "replaced"),
+                "state": replacement.get("state"),
+                "kind": replacement.get("kind"),
+                "admin_seizure": bool(replacement.get("admin_seizure")),
+                "refund_required": bool(replacement.get("refund_required")),
+                "refund_queued": bool(replacement.get("refund_queued")),
+                "counterparty_order_id": (
+                    replacement.get("replaced_order_id")
+                    if order_id == replacement.get("new_order_id")
+                    else replacement.get("new_order_id")),
+            }
+    return None
 
 
 async def _admin_overview(request: Request, user,
@@ -1469,10 +1877,13 @@ async def _admin_overview(request: Request, user,
         effective = catalog.effective(spec.key)
         payload = _product_payload(effective, chat_id)
         payload.update(_raw_price_view(request, spec))
+        if spec.key is ProductKey.IMAGE_GENERATION:
+            payload["image_billing"] = _image_billing_view()
         executor = _executor_available(service, spec.key.value)
         products.append(_enrich_product(
             payload, executor_available=executor))
     actions, actions_note = await _admin_actions(chat_id)
+    replacements = _replacements_payload(service)
     active_orders: list[dict[str, Any]] = []
     orders_note = ""
     store = getattr(getattr(service, "orders", None), "store", None)
@@ -1490,21 +1901,35 @@ async def _admin_overview(request: Request, user,
                 if chat_id is not None and order.chat_id not in (None, chat_id):
                     continue
                 try:
-                    active_orders.append(await _order_payload(
+                    payload = await _order_payload(
                         service, order, viewer_id=int(user.id),
-                        viewer_is_admin=True))
+                        viewer_is_admin=True)
                 except _LedgerUnavailable:
                     orders_note = ("Не удалось проверить статус возвратов — "
                                    "часть заказов скрыта.")
                     break
+                payload["auction"] = _order_auction_audit(
+                    order.order_id, replacements)
+                active_orders.append(payload)
             orders_note = orders_note or (
-                "Показаны активные и исполняемые заказы. Полный журнал всех "
-                "заказов требует отдельного admin-list API.")
-    finance = _finance_payload(service)
+                "Показаны активные и исполняемые заказы. Полный журнал — "
+                "во вкладке «Заказы».")
+    finance = await _finance_payload(service)
+    # One logical KPI per durable action: a grant belonging to a directive is
+    # the same work, not a second action.
+    directive_order_ids = {
+        a.get("order_id") for a in actions
+        if a.get("kind") == "directive" and a.get("order_id")}
+    logical_actions = [
+        a for a in actions
+        if not (a.get("kind") == "grant"
+                and a.get("order_id") in directive_order_ids)]
     kpi = {
         "revenue_xtr": finance.get("gross_xtr"),
-        "purchases": None,
-        "active_actions": len(actions) + len(active_orders),
+        "purchases": finance.get("paid_orders"),
+        "free_orders": finance.get("free_orders"),
+        "admin_runs": finance.get("admin_runs"),
+        "active_actions": len(logical_actions),
         "refunds_xtr": finance.get("refunds_xtr"),
         "note": finance.get("note", ""),
     }
@@ -1523,20 +1948,17 @@ async def _admin_overview(request: Request, user,
             getattr(service, "context_provider", None) is not None),
         "scope_mode": "chat" if chat_id is not None else "global",
         "scope_label": _scope_label(chat_id),
-        "native_panel": {
-            "available": None,
-            "note": ("Нативная панель работает в Telegram; веб-интерфейс "
-                     "пока не получает её состояние."),
-        },
-        "voting": {
-            "available": False,
-            "note": ("Параметры голосований появятся после подключения "
-                     "соответствующего раздела."),
-        },
+        "native_panel": _native_panel_payload(catalog),
+        "voting": _voting_payload(),
+        "auction": _auction_payload(catalog),
+        "image": _image_billing_state(service),
         "inheritance": {
-            "note": ("Цены и доступность товаров — глобальные настройки. "
-                     "Выбранный чат влияет на чатовые товары и активные "
-                     "действия."),
+            "catalog_scope": "global",
+            "catalog_note": ("Цены, тарифы и доступность товаров — глобальные "
+                             "настройки для всего бота."),
+            "chat_note": ("Выбранный чат ограничивает активные действия, "
+                          "заказы и голосования; товарные цены от него не "
+                          "зависят."),
         },
         "executors": [
             {"key": p["key"], "title": p["title"],
@@ -1552,6 +1974,7 @@ async def _admin_overview(request: Request, user,
         "checkout": checkout,
         "products": products,
         "orders": active_orders,
+        "replacements": replacements,
         "orders_available": store is not None,
         "orders_note": orders_note,
         "actions": actions,
@@ -1573,40 +1996,77 @@ async def shop_balance(
     user: Annotated[Any, Depends(get_tma_user)],
     x_chat_id: Annotated[str | None, Header()] = None,
 ) -> dict[str, Any]:
-    """Compact generation balance block.
+    """Generation balance: real purchased credits + real free daily quota.
 
-    The package-credit ledger is not part of the current shop service. The
-    endpoint reports the real daily/free quota state and marks purchased
-    credits as unavailable instead of inventing a number.
+    A chat is required because credits and the free quota are per (chat,user);
+    without one the endpoint says so instead of inventing a total.
     """
     chat_id = _chat_id_or_none(x_chat_id)
-    free_state: dict[str, Any] = {
-        "available": False, "status": "unknown", "note": ""}
-    try:
-        from services.capability_registry import image_quota_state
-        status, detail = await image_quota_state(chat_id)
-        free_state = {
-            "available": True,
-            "status": status or "available",
-            "detail": detail,
-            "note": "",
-        }
-    except Exception as exc:      # noqa: BLE001 — honest unknown
-        logger.warning("[shop-web] image quota read failed | %s",
-                       exc.__class__.__name__)
-        free_state = {
-            "available": False, "status": "unknown",
-            "note": "Бесплатные генерации временно не удалось проверить.",
-        }
+    service = get_shop_service()
+    if service is None:
+        return {"ok": False, "chat_id": chat_id, "credits": None,
+                "credits_available": False,
+                "free": {"available": False, "status": "unknown",
+                         "note": "Магазин временно недоступен."},
+                "packages": None,
+                "note": "Баланс генераций временно недоступен."}
+    if chat_id is None:
+        return {"ok": True, "chat_id": None, "credits": None,
+                "credits_available": False,
+                "free": {"available": False, "status": "chat_required",
+                         "note": "Выберите чат: баланс генераций привязан "
+                                 "к чату."},
+                "packages": None,
+                "note": "Выберите чат, чтобы увидеть баланс генераций."}
+    summary_fn = getattr(service, "image_credits_summary", None)
+    summary: dict[str, Any] | None = None
+    if callable(summary_fn):
+        try:
+            summary = await summary_fn(user_id=int(user.id), chat_id=chat_id)
+        except Exception as exc:      # noqa: BLE001 — honest unknown
+            logger.warning("[shop-web] balance read failed | %s",
+                           exc.__class__.__name__)
+            summary = None
+    if not summary or not summary.get("available"):
+        return {"ok": True, "chat_id": chat_id, "credits": None,
+                "credits_available": False,
+                "free": {"available": False, "status": "unknown",
+                         "note": "Бесплатные генерации временно не удалось "
+                                 "проверить."},
+                "packages": None,
+                "note": "Баланс генераций временно недоступен: учёт кредитов "
+                        "не ответил."}
+    paid = int(summary.get("paid_available") or 0)
+    free_remaining = summary.get("free_remaining")
+    if free_remaining is None:
+        free_status = "unlimited"
+    elif int(free_remaining) > 0:
+        free_status = "available"
+    else:
+        free_status = "quota_exhausted"
     return {
         "ok": True,
         "chat_id": chat_id,
-        "credits": None,
-        "credits_available": False,
-        "free": free_state,
-        "packages": None,
-        "note": ("Купленные пакеты генераций появятся после подключения "
-                 "учёта кредитов."),
+        "credits": paid,
+        "credits_available": True,
+        "free": {
+            "available": True,
+            "status": free_status,
+            "limit": summary.get("free_limit"),
+            "used": summary.get("free_used"),
+            "remaining": free_remaining,
+            "note": "",
+        },
+        "packages": {
+            "size": summary.get("pack_size"),
+            "price_xtr": summary.get("price_xtr"),
+            "price_state": summary.get("price_state"),
+            "price_label": summary.get("price_label"),
+            "sales_enabled": bool(summary.get("sales_enabled")),
+            "can_purchase": bool(summary.get("can_purchase")),
+        },
+        "note": "Купленные генерации не сгорают. Бесплатная квота "
+                "обновляется каждый день.",
     }
 
 
@@ -1619,6 +2079,443 @@ async def shop_admin_overview(
     """Admin surface data: catalog readiness, active orders/actions, ledger."""
     return await _admin_overview(request, user, _chat_id_or_none(x_chat_id))
 
+
+def _parse_iso(value: Any) -> datetime | None:
+    if not value or not isinstance(value, str):
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return (parsed.replace(tzinfo=timezone.utc)
+            if parsed.tzinfo is None else parsed)
+
+
+def _period_cutoff(period: str | None) -> datetime | None:
+    if not period or period in ("all", "any"):
+        return None
+    now = datetime.now(timezone.utc)
+    if period in ("today", "1d"):
+        return now - timedelta(days=1)
+    if period in ("7d", "week"):
+        return now - timedelta(days=7)
+    if period in ("30d", "month"):
+        return now - timedelta(days=30)
+    return None
+
+
+def _admin_order_matches(
+        payload: dict[str, Any], *, status: str | None, product: str | None,
+        q: str | None, scope: str | None, cutoff: datetime | None) -> bool:
+    if product and payload.get("product_key") != product:
+        return False
+    if status and payload.get("display_status") != status \
+            and payload.get("status") != status:
+        return False
+    if scope:
+        chat_id = payload.get("chat_id")
+        if scope == "global" and chat_id is not None:
+            return False
+        if scope == "chat" and chat_id is None:
+            return False
+        if scope not in ("global", "chat"):
+            try:
+                if int(scope) != int(chat_id):
+                    return False
+            except (TypeError, ValueError):
+                return False
+    if cutoff is not None:
+        created = _parse_iso(payload.get("created_at"))
+        if created is None or created < cutoff:
+            return False
+    if q:
+        needle = str(q).strip().lower()
+        haystack = " ".join(str(payload.get(field) or "") for field in (
+            "product_title", "product_key", "order_id", "display_status",
+            "status_label", "buyer_user_id")).lower()
+        if needle not in haystack:
+            return False
+    return True
+
+
+async def _admin_order_payloads(service: Any, orders: list[Order], *,
+                                viewer_id: int) -> list[dict[str, Any]]:
+    payloads: list[dict[str, Any]] = []
+    for order in orders:
+        payload = await _order_payload(
+            service, order, viewer_id=viewer_id, viewer_is_admin=True)
+        payload["buyer_user_id"] = int(order.buyer_user_id)
+        payload["scope_key"] = _scope_key(order.chat_id)
+        payload["scope_label"] = _scope_label(order.chat_id)
+        payload["has_payment"] = order.payment is not None
+        payload["is_admin_run"] = (
+            order.financial_state is FinancialState.ADMIN_BYPASS)
+        payload["is_zero_price"] = (
+            order.financial_state is FinancialState.ZERO_PRICE)
+        payloads.append(payload)
+    return payloads
+
+
+@shop_router.get("/admin/orders")
+async def shop_admin_orders(
+    request: Request,
+    user: Annotated[Any, Depends(requires_global_admin())],
+    status: str | None = None,
+    product: str | None = None,
+    q: str | None = None,
+    scope: str | None = None,
+    period: str | None = None,
+    limit: int = 200,
+) -> Any:
+    """Full durable order journal with practical filters (admin only)."""
+    service = get_shop_service()
+    if service is None:
+        return JSONResponse(
+            status_code=503,
+            content={"ok": False, "orders": [], "error": "shop_unavailable",
+                     "detail": "Магазин временно недоступен."})
+    store = getattr(getattr(service, "orders", None), "store", None)
+    lister = getattr(store, "list_all", None)
+    if not callable(lister):
+        return JSONResponse(
+            status_code=503,
+            content={"ok": False, "orders": [], "error": "orders_unavailable",
+                     "detail": "Хранилище заказов не поддерживает полный "
+                               "журнал."})
+    try:
+        orders = list(lister(limit=max(1, min(int(limit or 200), 1000))))
+    except Exception as exc:      # noqa: BLE001 — honest unavailable
+        logger.warning("[shop-web] admin orders read failed | %s",
+                       exc.__class__.__name__)
+        return JSONResponse(
+            status_code=503,
+            content={"ok": False, "orders": [], "error": "orders_unavailable",
+                     "detail": "Не удалось прочитать журнал заказов."})
+    try:
+        payloads = await _admin_order_payloads(
+            service, orders, viewer_id=int(user.id))
+    except _LedgerUnavailable:
+        return JSONResponse(
+            status_code=503,
+            content={"ok": False, "orders": [], "error": "orders_unavailable",
+                     "detail": "Не удалось проверить статус возвратов и "
+                               "оплаты."})
+    cutoff = _period_cutoff(period)
+    filtered = [
+        item for item in payloads
+        if _admin_order_matches(item, status=status, product=product, q=q,
+                                scope=scope, cutoff=cutoff)]
+    counts: dict[str, int] = {}
+    for item in payloads:
+        key = str(item.get("display_status") or "")
+        counts[key] = counts.get(key, 0) + 1
+    return {
+        "ok": True,
+        "orders": filtered,
+        "count": len(filtered),
+        "total": len(payloads),
+        "status_counts": counts,
+        "filters": {"status": status, "product": product, "q": q,
+                    "scope": scope, "period": period, "limit": limit},
+        "note": ("Журнал приложения. Суммы и действия видны только "
+                 "администратору."),
+    }
+
+
+@shop_router.get("/admin/orders/{order_id}")
+async def shop_admin_order_detail(
+    order_id: str,
+    request: Request,
+    user: Annotated[Any, Depends(requires_global_admin())],
+) -> Any:
+    """One order with execution history, ledger and allowed admin actions."""
+    service = get_shop_service()
+    if service is None:
+        raise HTTPException(status_code=503, detail="Магазин недоступен.")
+    try:
+        order = service.orders.store.get(order_id)
+    except Exception:      # noqa: BLE001
+        order = None
+    if order is None:
+        raise HTTPException(status_code=404, detail="Заказ не найден.")
+    try:
+        entries = _ledger_entries(service, order.order_id)
+    except _LedgerUnavailable:
+        raise HTTPException(status_code=503,
+                            detail="Статус возвратов временно недоступен.")
+    payload = await _order_payload(
+        service, order, viewer_id=int(user.id), viewer_is_admin=True)
+    payload["buyer_user_id"] = int(order.buyer_user_id)
+    payload["scope_key"] = _scope_key(order.chat_id)
+    payload["scope_label"] = _scope_label(order.chat_id)
+    payload["has_payment"] = order.payment is not None
+    payload["is_admin_run"] = (
+        order.financial_state is FinancialState.ADMIN_BYPASS)
+    payload["is_zero_price"] = (
+        order.financial_state is FinancialState.ZERO_PRICE)
+    payload["ledger"] = [
+        {
+            "kind": _entry_kind(entry),
+            "amount_xtr": int(getattr(entry, "amount_xtr", 0) or 0),
+            "requires_refund": bool(getattr(entry, "requires_refund", False)),
+            "refund_state": getattr(entry, "refund_state", None),
+            "created_at": _iso(getattr(entry, "created_at", None)),
+        }
+        for entry in entries
+    ]
+    payload["history"] = [
+        {
+            "at": _iso(getattr(event, "at", None)),
+            "from_status": getattr(
+                getattr(event, "from_status", None), "value", None),
+            "to_status": getattr(
+                getattr(event, "to_status", None), "value", None),
+            "reason": getattr(event, "reason", None),
+        }
+        for event in getattr(order, "history", ()) or ()
+    ]
+    quote = order.quote
+    payload["quote"] = None if quote is None else {
+        "revision": quote.revision,
+        "scope": getattr(quote.scope, "value", quote.scope),
+        "duration_seconds": quote.duration_seconds,
+        "list_price_xtr": quote.list_price_xtr,
+        "actual_price_xtr": quote.actual_price_xtr,
+        "authorization_source": getattr(
+            quote.authorization_source, "value", quote.authorization_source),
+        "tier_label": quote.tier_label,
+        "frozen_at": _iso(quote.frozen_at),
+        "terms": dict(quote.terms or {}),
+    }
+    can_refund = False
+    checker = getattr(service, "can_refund", None)
+    if callable(checker):
+        try:
+            can_refund = bool(await checker(order))
+        except Exception:      # noqa: BLE001 — unknown, not a fake action
+            can_refund = False
+    payload["can_refund"] = can_refund
+    payload["refundable_amount_xtr"] = (
+        int(order.payment.amount_xtr)
+        if can_refund and order.payment is not None else None)
+    return {"ok": True, "order": payload}
+
+
+@shop_router.post("/admin/orders/{order_id}/refund")
+async def shop_admin_refund_order(
+    order_id: str,
+    request: Request,
+    user: Annotated[Any, Depends(requires_global_admin())],
+    body: RefundRequest | None = None,
+) -> dict[str, Any]:
+    """Queue a full Stars refund via the existing durable outbox."""
+    service = get_shop_service()
+    if service is None:
+        raise HTTPException(status_code=503, detail="Магазин недоступен.")
+    requester = getattr(service, "request_refund", None)
+    if not callable(requester):
+        raise HTTPException(status_code=503,
+                            detail="Механизм возвратов недоступен.")
+    reason = (body.reason if body is not None and body.reason
+              else "admin_refund")
+    try:
+        order = await requester(
+            order_id, actor_user_id=int(user.id), reason=reason)
+    except OrderNotFound:
+        raise HTTPException(status_code=404, detail="Заказ не найден.")
+    except RefundNotAllowed as exc:
+        reason_code = getattr(exc, "reason", "")
+        if reason_code == "confirmed_refund_exists":
+            raise HTTPException(status_code=409,
+                                detail="Возврат уже подтверждён.")
+        if reason_code == "no_payment_fact":
+            raise HTTPException(
+                status_code=400,
+                detail="У заказа нет оплаты Stars: возвращать нечего.")
+        if reason_code == "no_charge":
+            raise HTTPException(status_code=400,
+                                detail="Сумма к возврату отсутствует.")
+        raise HTTPException(status_code=409,
+                            detail="Возврат недоступен для этого заказа.")
+    except Exception as exc:      # noqa: BLE001 — no secret in response
+        logger.warning("[shop-web] admin refund failed | order=%s | %s",
+                       order_id, exc.__class__.__name__)
+        raise HTTPException(status_code=503,
+                            detail="Не удалось поставить возврат в очередь.")
+    refund = order.refund
+    return {
+        "ok": True,
+        "order_id": order_id,
+        "refund": {
+            "state": (refund.status if refund is not None else "pending"),
+            "amount_xtr": (refund.amount_xtr if refund is not None else None),
+            "id": (refund.refund_id if refund is not None else None),
+        },
+        "message": ("Возврат Stars поставлен в очередь. Существующий серверный "
+                    "механизм выполнит его; повторный возврат не создаётся."),
+    }
+
+
+@shop_router.post("/admin/settings/voting")
+async def shop_admin_update_voting(
+    body: VotingUpdateRequest,
+    request: Request,
+    user: Annotated[Any, Depends(requires_global_admin())],
+) -> dict[str, Any]:
+    """Save voting policy to the same hot keys the vote engine reads."""
+    cache = getattr(request.app.state, "cache", None)
+    if cache is None or not getattr(cache, "pg_available", False):
+        raise HTTPException(
+            status_code=503,
+            detail="Настройки голосований доступны только при подключённой базе.")
+    items: list[tuple[str, Any, str]] = []
+    if "poll_seconds" in body.model_fields_set and body.poll_seconds is not None:
+        items.append(("shop.votes.poll_seconds", int(body.poll_seconds),
+                      CATEGORY_LIMITS))
+    if "quorum" in body.model_fields_set and body.quorum is not None:
+        items.append(("shop.votes.quorum", int(body.quorum), CATEGORY_LIMITS))
+    if ("session_ttl_seconds" in body.model_fields_set
+            and body.session_ttl_seconds is not None):
+        items.append(("shop.votes.session_ttl_seconds",
+                      int(body.session_ttl_seconds), CATEGORY_LIMITS))
+    if not items:
+        raise HTTPException(status_code=422, detail="Нет изменений.")
+    try:
+        await cache.set_many(items)
+    except Exception as exc:      # noqa: BLE001
+        logger.warning("[shop-web] voting write failed | %s",
+                       exc.__class__.__name__)
+        raise HTTPException(status_code=503,
+                            detail="Не удалось сохранить настройки голосований."
+                            ) from exc
+    return {"ok": True, "voting": _voting_payload(),
+            "note": "Параметры голосований сохранены."}
+
+
+class AuctionUpdateRequest(BaseModel):
+    enabled: bool | None = None
+    factor_millis: int | None = Field(default=None, ge=1001, le=1000_000)
+    products: list[str] | None = None
+
+
+@shop_router.post("/admin/settings/auction")
+async def shop_admin_update_auction(
+    body: AuctionUpdateRequest,
+    request: Request,
+    user: Annotated[Any, Depends(requires_global_admin())],
+) -> dict[str, Any]:
+    """Save the declared auction keys (one server-side price formula).
+
+    No client-side price is accepted or stored: the coefficient and the
+    product applicability are the only owner inputs.  No cap is introduced.
+    """
+    from services import shop_auction
+    cache = getattr(request.app.state, "cache", None)
+    if cache is None or not getattr(cache, "pg_available", False):
+        raise HTTPException(
+            status_code=503,
+            detail="Настройки аукциона доступны только при подключённой базе.")
+    items: list[tuple[str, Any, str]] = []
+    if "enabled" in body.model_fields_set and body.enabled is not None:
+        items.append((shop_auction.AUCTION_ENABLED_KEY, bool(body.enabled),
+                      CATEGORY_LIMITS))
+    if ("factor_millis" in body.model_fields_set
+            and body.factor_millis is not None):
+        if int(body.factor_millis) < shop_auction.MIN_FACTOR_MILLIS:
+            raise HTTPException(status_code=422,
+                                detail="Коэффициент должен быть больше 1.0.")
+        items.append((shop_auction.AUCTION_FACTOR_KEY,
+                      int(body.factor_millis), CATEGORY_LIMITS))
+    if "products" in body.model_fields_set:
+        raw = body.products or []
+        unknown = [value for value in raw
+                   if value not in shop_auction.KNOWN_AUCTION_PRODUCTS]
+        if unknown:
+            raise HTTPException(status_code=422,
+                                detail="Неизвестный товар аукциона.")
+        products = [value for value in raw if value] or list(
+            shop_auction.DEFAULT_AUCTION_PRODUCTS)
+        items.append((shop_auction.AUCTION_PRODUCTS_KEY, products,
+                      CATEGORY_LIMITS))
+    if not items:
+        raise HTTPException(status_code=422, detail="Нет изменений.")
+    try:
+        await cache.set_many(items)
+    except Exception as exc:      # noqa: BLE001
+        logger.warning("[shop-web] auction write failed | %s",
+                       exc.__class__.__name__)
+        raise HTTPException(status_code=503,
+                            detail="Не удалось сохранить настройки аукциона."
+                            ) from exc
+    service = get_shop_service()
+    catalog = _catalog_for(service)
+    return {"ok": True, "auction": shop_auction.auction_settings(
+        catalog).as_payload(), "note": "Настройки аукциона сохранены."}
+
+
+@shop_router.post("/admin/directives/{directive_id}/cancel")
+async def shop_admin_cancel_directive(
+    directive_id: str,
+    request: Request,
+    user: Annotated[Any, Depends(requires_global_admin())],
+) -> dict[str, Any]:
+    """Cancel one long-running directive (task/temporary personality)."""
+    try:
+        db = grants.get_control_db()
+    except grants.ControlDatabaseUnavailable:
+        raise HTTPException(status_code=503,
+                            detail="Хранилище поручений не подключено.")
+    try:
+        from services import managed_directives
+        result = await managed_directives.cancel_directive(
+            db, directive_id, actor_user_id=int(user.id),
+            actor_source="admin", reason="admin_cancel")
+    except Exception as exc:      # noqa: BLE001
+        logger.warning("[shop-web] directive cancel failed | %s",
+                       exc.__class__.__name__)
+        raise HTTPException(status_code=503,
+                            detail="Не удалось отменить поручение.")
+    if not result.ok:
+        code = str(getattr(result, "reason_code", "") or "")
+        status = 404 if code == managed_directives.REASON_DIRECTIVE_NOT_FOUND \
+            else 409
+        raise HTTPException(status_code=status,
+                            detail="Поручение не найдено или уже завершено.")
+    return {"ok": True, "directive_id": directive_id, "state": "cancelled"}
+
+
+@shop_router.post("/admin/votes/{vote_id}/cancel")
+async def shop_admin_cancel_vote(
+    vote_id: str,
+    request: Request,
+    user: Annotated[Any, Depends(requires_global_admin())],
+) -> dict[str, Any]:
+    """Cancel one open vote without leaving the durable poll dangling."""
+    try:
+        from handlers.shop_votes import get_shop_lifecycle
+        lifecycle = get_shop_lifecycle()
+    except Exception:      # noqa: BLE001
+        lifecycle = None
+    if lifecycle is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Модуль голосований не подключён в этом процессе.")
+    try:
+        result = await lifecycle.cancel(
+            vote_id, actor_user_id=int(user.id), admin=True,
+            reason="admin_cancel")
+    except Exception as exc:      # noqa: BLE001
+        logger.warning("[shop-web] vote cancel failed | %s",
+                       exc.__class__.__name__)
+        raise HTTPException(status_code=503,
+                            detail="Не удалось отменить голосование.")
+    if not result.ok:
+        reason = str(getattr(result, "reason", "") or "")
+        status = 404 if reason == "not_found" else 409
+        raise HTTPException(status_code=status,
+                            detail="Голосование не найдено или уже завершено.")
+    return {"ok": True, "vote_id": vote_id, "state": "cancelled",
+            "refunded": bool(getattr(result, "refunded", False))}
 
 def _validate_tiers(spec: Any, tiers: list[dict[str, Any]]) -> list[dict[str, Any]]:
     if not isinstance(tiers, list) or not tiers:
@@ -1681,19 +2578,26 @@ async def shop_admin_catalog_update(
             status_code=503,
             detail="Настройки магазина доступны только при подключённой базе.")
     items: list[tuple[str, Any, str]] = []
+    is_image = spec.key is ProductKey.IMAGE_GENERATION
+    price_keys = [spec.price_setting_key]
+    if is_image:
+        # The canonical package price is billing.image_pack_price_xtr; keep the
+        # legacy shop key in sync so both readers agree after a save.
+        price_keys.insert(0, "billing.image_pack_price_xtr")
     if body.reset:
         items = [
             (spec.enabled_setting_key, True, CATEGORY_LIMITS),
-            (spec.price_setting_key, None, CATEGORY_LIMITS),
             (spec.tiers_setting_key, None, CATEGORY_LIMITS),
         ]
+        for key in price_keys:
+            items.append((key, None, CATEGORY_LIMITS))
     else:
         if "enabled" in body.model_fields_set and body.enabled is not None:
             items.append((spec.enabled_setting_key, bool(body.enabled),
                           CATEGORY_LIMITS))
         if "price_xtr" in body.model_fields_set:
-            items.append((spec.price_setting_key, body.price_xtr,
-                          CATEGORY_LIMITS))
+            for key in price_keys:
+                items.append((key, body.price_xtr, CATEGORY_LIMITS))
         if "tiers" in body.model_fields_set:
             if body.tiers is None:
                 items.append((spec.tiers_setting_key, None, CATEGORY_LIMITS))
@@ -1701,6 +2605,23 @@ async def shop_admin_catalog_update(
                 items.append((spec.tiers_setting_key,
                               _validate_tiers(spec, body.tiers),
                               CATEGORY_LIMITS))
+        if is_image:
+            if ("pack_size" in body.model_fields_set
+                    and body.pack_size is not None):
+                items.append(("billing.image_paid_pack_size",
+                              int(body.pack_size), CATEGORY_LIMITS))
+            if ("free_daily" in body.model_fields_set
+                    and body.free_daily is not None):
+                items.append(("limits.image_free_per_user_per_chat_daily",
+                              int(body.free_daily), CATEGORY_LIMITS))
+            if ("stars_enabled" in body.model_fields_set
+                    and body.stars_enabled is not None):
+                items.append(("billing.image_stars_enabled",
+                              bool(body.stars_enabled), CATEGORY_LIMITS))
+            if ("resume_pending" in body.model_fields_set
+                    and body.resume_pending is not None):
+                items.append(("billing.image_resume_pending_request",
+                              bool(body.resume_pending), CATEGORY_LIMITS))
     if not items:
         raise HTTPException(status_code=422, detail="Нет изменений.")
     try:
@@ -1713,6 +2634,9 @@ async def shop_admin_catalog_update(
             detail="Не удалось сохранить настройки магазина.") from exc
     effective = catalog.effective(spec.key)
     payload = _product_payload(effective, _chat_id_or_none(None))
+    payload.update(_raw_price_view(request, spec))
+    if is_image:
+        payload["image_billing"] = _image_billing_view()
     payload = _enrich_product(
         payload, executor_available=_executor_available(
             service, spec.key.value))
@@ -1724,21 +2648,107 @@ async def shop_admin_cancel_action(
     action_id: str,
     request: Request,
     user: Annotated[Any, Depends(requires_global_admin())],
+    kind: str | None = None,
 ) -> dict[str, Any]:
-    """Cancel one active grant; managed actions are stopped via the stop API."""
+    """Cancel one active grant or managed action by its logical id."""
     try:
         db = grants.get_control_db()
     except grants.ControlDatabaseUnavailable:
         raise HTTPException(
             status_code=503,
             detail="Хранилище активных действий не подключено.")
-    ok = await grants.revoke_grant(
-        db, action_id, reason="admin_cancel", actor_user_id=user.id)
-    if not ok:
+    if kind in (None, "", "grant"):
+        if await grants.revoke_grant(
+                db, action_id, reason="admin_cancel",
+                actor_user_id=user.id):
+            return {"ok": True, "action_id": action_id, "kind": "grant",
+                    "state": "cancelled"}
+        if kind == "grant":
+            raise HTTPException(
+                status_code=404,
+                detail="Действие не найдено или уже отменено.")
+    if kind in (None, "", "managed_action"):
+        if await grants.cancel_managed_action(
+                db, action_id, reason="admin_cancel",
+                actor_user_id=user.id):
+            return {"ok": True, "action_id": action_id,
+                    "kind": "managed_action", "state": "cancelled"}
+        if kind == "managed_action":
+            raise HTTPException(
+                status_code=404,
+                detail="Действие не найдено или уже завершено.")
+    raise HTTPException(
+        status_code=404,
+        detail="Действие не найдено. Для поручений и голосований "
+                "используйте соответствующие кнопки.")
+
+
+@shop_router.post("/admin/avatar/upload")
+async def shop_admin_avatar_upload(
+    request: Request,
+    body: AvatarUploadRequest,
+    user: Annotated[Any, Depends(requires_global_admin())],
+) -> dict[str, Any]:
+    """Store an admin-provided avatar image and return a media reference.
+
+    JSON + base64 keeps the project's existing dependency set (no
+    ``python-multipart``). The bytes go through the real ``AvatarAssetStore``
+    used by the avatar executor, so the admin test checkout can carry a genuine
+    ``asset_id``. Only static JPEG/PNG is accepted; no re-encode.
+    """
+    import base64
+    import binascii
+    chat_id = body.chat_id if body.chat_id is not None else None
+    try:
+        content = base64.b64decode(body.data_base64, validate=False)
+    except (binascii.Error, ValueError):
+        raise HTTPException(status_code=422, detail="Некорректные данные файла.")
+    try:
+        from services import shop_avatar
+        mime = shop_avatar.validate_avatar_image(
+            content, mime=body.mime or "")
+    except Exception as exc:      # noqa: BLE001 — validation is the contract
+        reason = getattr(exc, "reason", "") or "invalid_image"
+        labels = {
+            "image_missing": "Файл пустой.",
+            "image_too_large": "Изображение слишком большое.",
+            "image_format_unsupported": "Нужен JPEG или PNG.",
+            "image_store_failed": "Не удалось сохранить изображение.",
+        }
         raise HTTPException(
-            status_code=404,
-            detail="Действие не найдено или уже отменено.")
-    return {"ok": True, "action_id": action_id, "state": "cancelled"}
+            status_code=422, detail=labels.get(reason, "Недопустимое изображение.")
+        ) from exc
+    key = f"admin-{int(user.id)}-{uuid.uuid4().hex}"
+    db = None
+    try:
+        from services import image_generation
+        db = image_generation.get_entitlement_db()
+    except Exception:      # noqa: BLE001 — file is the durable fact
+        db = None
+    try:
+        asset = await shop_avatar.AvatarAssetStore().save(
+            db, chat_id=chat_id, content=content, mime=mime,
+            kind="source", key=key)
+    except Exception as exc:      # noqa: BLE001
+        logger.warning("[shop-web] avatar upload failed | %s",
+                       exc.__class__.__name__)
+        raise HTTPException(
+            status_code=503,
+            detail="Не удалось сохранить аватар.") from exc
+    return {
+        "ok": True,
+        "asset_id": asset.asset_id,
+        "mime": asset.mime,
+        "byte_size": asset.byte_size,
+        "filename": body.filename,
+        "target": {
+            "asset_id": asset.asset_id,
+            "description": body.filename or "avatar",
+            "mime_type": asset.mime,
+        },
+        "note": ("Изображение сохранено. Передайте asset_id в оформлении "
+                 "аватара для проверки реального исполнителя."),
+    }
 
 
 __all__ = ["shop_router"]

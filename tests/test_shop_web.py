@@ -97,7 +97,14 @@ class _Cache:
         return self.values.get(key, default)
 
     async def set_many(self, items) -> None:
-        self.written.extend(list(items))
+        entries = list(items)
+        self.written.extend(entries)
+        for item in entries:
+            try:
+                key, value = item[0], item[1]
+            except (TypeError, IndexError):
+                continue
+            self.values[key] = value
 
     def get_role(self, telegram_id: int):
         return self._admins.get(int(telegram_id), "user")
@@ -918,3 +925,376 @@ def test_provider_failure_cancels_draft(monkeypatch):
     orders = h.store.list_by_user(USER_ID)
     assert len(orders) == 1, 'draft создан до обращения к provider'
     assert orders[0].status is OrderStatus.CANCELLED
+
+
+# ---------------------------------------------------------------------------
+# SHOP-ADMIN-CONTROL-01 — administrative order journal, refund, settings,
+# credits and avatar reference.
+# ---------------------------------------------------------------------------
+
+
+def _admin_client(monkeypatch, h: _Harness, cache=None) -> TestClient:
+    monkeypatch.setattr(deps_mod, "settings",
+                        types.SimpleNamespace(API_TOKEN=TEST_TOKEN))
+    monkeypatch.setattr(handlers_shop, "_shop_service", h.service)
+    return TestClient(h.app(cache or _Cache()))
+
+
+def test_admin_orders_journal_filters_and_detail(monkeypatch):
+    h = _Harness()
+    with _admin_client(monkeypatch, h) as client:
+        client.post("/api/shop/checkout", headers=headers(USER_ID),
+                    json={"product_key": "personality",
+                          "duration_seconds": 3600})
+        client.post("/api/shop/checkout", headers=headers(USER_ID),
+                    json={"product_key": "task"})
+        resp = client.get("/api/shop/admin/orders", headers=headers(ADMIN_ID))
+        assert resp.status_code == 200, resp.text
+        body = resp.json()
+        assert body["ok"] is True
+        assert body["total"] == 2
+        assert {o["product_key"] for o in body["orders"]} == {
+            "personality", "task"}
+        for order in body["orders"]:
+            assert order["scope_label"].startswith("Чат")
+            assert order["buyer_user_id"] == USER_ID
+
+        by_product = client.get(
+            "/api/shop/admin/orders?product=task",
+            headers=headers(ADMIN_ID)).json()
+        assert by_product["count"] == 1
+        assert by_product["orders"][0]["product_key"] == "task"
+
+        by_status = client.get(
+            "/api/shop/admin/orders?status=authorized_unpaid",
+            headers=headers(ADMIN_ID)).json()
+        assert by_status["count"] == 1
+        assert by_status["orders"][0]["display_status"] == "authorized_unpaid"
+
+        global_only = client.get(
+            "/api/shop/admin/orders?scope=global",
+            headers=headers(ADMIN_ID)).json()
+        assert global_only["count"] == 0
+        chat_scope = client.get(
+            "/api/shop/admin/orders?scope=chat",
+            headers=headers(ADMIN_ID)).json()
+        assert chat_scope["count"] == 2
+
+        free_id = by_status["orders"][0]["order_id"]
+        detail = client.get(
+            f"/api/shop/admin/orders/{free_id}",
+            headers=headers(ADMIN_ID))
+        assert detail.status_code == 200, detail.text
+        order = detail.json()["order"]
+        assert order["has_payment"] is False
+        assert order["can_refund"] is False
+        assert order["history"]
+        assert order["quote"] is not None
+        assert isinstance(order["ledger"], list)
+
+        # Non-admins never see the journal.
+        assert client.get(
+            "/api/shop/admin/orders",
+            headers=headers(USER_ID)).status_code == 403
+        assert client.get(
+            f"/api/shop/admin/orders/{free_id}",
+            headers=headers(USER_ID)).status_code == 403
+
+
+def test_admin_orders_unavailable_is_honest(monkeypatch):
+    h = _Harness()
+    monkeypatch.setattr(h.store, "list_all", lambda **kw: (_ for _ in ()).throw(
+        RuntimeError("store down")), raising=False)
+    with _admin_client(monkeypatch, h) as client:
+        resp = client.get("/api/shop/admin/orders", headers=headers(ADMIN_ID))
+    assert resp.status_code == 503
+    body = resp.json()
+    assert body["ok"] is False
+    assert body["orders"] == []
+    assert body["error"] == "orders_unavailable"
+
+
+def test_admin_refund_queues_existing_outbox_and_is_idempotent(monkeypatch):
+    h = _Harness()
+    with _admin_client(monkeypatch, h) as client:
+        resp = client.post("/api/shop/checkout", headers=headers(USER_ID),
+                           json={"product_key": "personality",
+                                 "duration_seconds": 3600})
+        order_id = resp.json()["order_id"]
+        _pay(h, order_id, "charge-admin-refund")
+
+        # Non-admin cannot trigger money movement.
+        assert client.post(
+            f"/api/shop/admin/orders/{order_id}/refund",
+            headers=headers(USER_ID)).status_code == 403
+
+        resp = client.post(
+            f"/api/shop/admin/orders/{order_id}/refund",
+            headers=headers(ADMIN_ID), json={"reason": "admin_refund"})
+        assert resp.status_code == 200, resp.text
+        body = resp.json()
+        assert body["ok"] is True
+        assert body["refund"]["state"] == "pending"
+        current = h.service.orders.store.get(order_id)
+        assert current.financial_state.value == "refund_pending"
+        assert current.refund is not None
+        assert current.refund.status == "pending"
+
+        outbox = [e for e in h.service.ledger.entries_for_order(order_id)
+                  if e.requires_refund]
+        assert len(outbox) == 1
+        assert outbox[0].amount_xtr == 10
+
+        # A second click must not queue a second refund.
+        resp = client.post(
+            f"/api/shop/admin/orders/{order_id}/refund",
+            headers=headers(ADMIN_ID), json={})
+        assert resp.status_code == 200, resp.text
+        outbox = [e for e in h.service.ledger.entries_for_order(order_id)
+                  if e.requires_refund]
+        assert len(outbox) == 1
+
+        # A free order has no Stars charge to return.
+        free = client.post("/api/shop/checkout", headers=headers(USER_ID),
+                           json={"product_key": "task"}).json()
+        resp = client.post(
+            f"/api/shop/admin/orders/{free['order_id']}/refund",
+            headers=headers(ADMIN_ID))
+        assert resp.status_code == 400
+        assert "нет оплаты" in resp.text.lower()
+
+        # Unknown order is a mask-404, not a 500.
+        assert client.post(
+            "/api/shop/admin/orders/nope/refund",
+            headers=headers(ADMIN_ID)).status_code == 404
+
+
+def test_admin_image_pack_fields_and_canonical_price(monkeypatch):
+    cache = _Cache()
+    cache.pg_available = True
+    h = _Harness()
+    with _admin_client(monkeypatch, h, cache) as client:
+        resp = client.post(
+            "/api/shop/admin/catalog/image_generation",
+            headers=headers(ADMIN_ID),
+            json={"price_xtr": 0, "pack_size": 5, "free_daily": 2,
+                  "stars_enabled": False, "resume_pending": False})
+        assert resp.status_code == 200, resp.text
+        written = set(cache.written)
+        assert ("billing.image_pack_price_xtr", 0, "limits") in written
+        assert ("shop.products.image_generation.price_xtr", 0,
+                "limits") in written
+        assert ("billing.image_paid_pack_size", 5, "limits") in written
+        assert ("limits.image_free_per_user_per_chat_daily", 2,
+                "limits") in written
+        assert ("billing.image_stars_enabled", False, "limits") in written
+        assert ("billing.image_resume_pending_request", False,
+                "limits") in written
+        product = resp.json()["product"]
+        assert product["price_state_raw"] == "zero"
+
+        cache.written.clear()
+        resp = client.post(
+            "/api/shop/admin/catalog/image_generation",
+            headers=headers(ADMIN_ID), json={"reset": True})
+        assert resp.status_code == 200, resp.text
+        written = set(cache.written)
+        assert ("billing.image_pack_price_xtr", None, "limits") in written
+        assert ("shop.products.image_generation.price_xtr", None,
+                "limits") in written
+
+
+def test_admin_voting_update_writes_hot_keys_and_rejects_empty(monkeypatch):
+    cache = _Cache()
+    cache.pg_available = True
+    h = _Harness()
+    with _admin_client(monkeypatch, h, cache) as client:
+        assert client.post(
+            "/api/shop/admin/settings/voting",
+            headers=headers(USER_ID),
+            json={"poll_seconds": 60}).status_code == 403
+        resp = client.post(
+            "/api/shop/admin/settings/voting", headers=headers(ADMIN_ID),
+            json={"poll_seconds": 120, "quorum": 2,
+                  "session_ttl_seconds": 900})
+        assert resp.status_code == 200, resp.text
+        written = set(cache.written)
+        assert ("shop.votes.poll_seconds", 120, "limits") in written
+        assert ("shop.votes.quorum", 2, "limits") in written
+        assert ("shop.votes.session_ttl_seconds", 900, "limits") in written
+        assert client.post(
+            "/api/shop/admin/settings/voting", headers=headers(ADMIN_ID),
+            json={}).status_code == 422
+        assert client.post(
+            "/api/shop/admin/settings/voting", headers=headers(ADMIN_ID),
+            json={"quorum": 0}).status_code == 422
+
+    no_pg = _Harness()
+    with _admin_client(monkeypatch, no_pg, _Cache()) as client:
+        assert client.post(
+            "/api/shop/admin/settings/voting", headers=headers(ADMIN_ID),
+            json={"poll_seconds": 60}).status_code == 503
+
+
+def test_admin_overview_exposes_real_voting_and_native_panel(harness):
+    body = harness.get("/api/shop/admin/overview",
+                       headers=headers(ADMIN_ID)).json()
+    voting = body["settings"]["voting"]
+    assert voting["available"] is True
+    assert voting["poll_seconds"] >= 5
+    assert "native_panel" in body["settings"]
+    assert "available" in body["settings"]["native_panel"]
+    assert body["settings"]["inheritance"]["catalog_scope"] == "global"
+    # No control DB in this harness: actions stay honestly unavailable.
+    assert body["actions_available"] is False
+
+
+def test_balance_reports_real_credits_and_requires_chat(monkeypatch):
+    h = _Harness()
+
+    async def fake_summary(*, user_id, chat_id):
+        return {
+            "available": True, "paid_available": 4, "free_limit": 2,
+            "free_used": 1, "free_remaining": 1, "pack_size": 3,
+            "price_state": "configured", "price_xtr": 25,
+            "price_label": "25 ★", "sales_enabled": True,
+            "can_purchase": True,
+        }
+
+    monkeypatch.setattr(h.service, "image_credits_summary", fake_summary)
+    with _admin_client(monkeypatch, h) as client:
+        resp = client.get("/api/shop/balance", headers=headers(USER_ID))
+        assert resp.status_code == 200, resp.text
+        body = resp.json()
+        assert body["credits"] == 4
+        assert body["credits_available"] is True
+        assert body["free"]["status"] == "available"
+        assert body["free"]["remaining"] == 1
+        assert body["packages"]["size"] == 3
+        assert body["packages"]["price_xtr"] == 25
+
+        no_chat = client.get("/api/shop/balance",
+                             headers=headers(USER_ID, chat_id=None)).json()
+        assert no_chat["free"]["status"] == "chat_required"
+        assert no_chat["credits_available"] is False
+
+
+def test_balance_without_ledger_is_honest_not_zero(monkeypatch):
+    h = _Harness()
+
+    async def unavailable_summary(*, user_id, chat_id):
+        return {"available": False}
+
+    monkeypatch.setattr(h.service, "image_credits_summary",
+                        unavailable_summary)
+    with _admin_client(monkeypatch, h) as client:
+        body = client.get("/api/shop/balance", headers=headers(USER_ID)).json()
+    assert body["credits"] is None
+    assert body["credits_available"] is False
+    assert body["note"]
+
+
+_TINY_PNG_B64 = (
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk"
+    "+A8AAQUBAScY42YAAAAASUVORK5CYII=")
+
+
+def test_admin_avatar_upload_validation_and_reference(monkeypatch, tmp_path):
+    from services import shop_avatar
+
+    monkeypatch.setattr(shop_avatar, "avatar_asset_dir", lambda: tmp_path)
+    h = _Harness()
+    with _admin_client(monkeypatch, h) as client:
+        assert client.post(
+            "/api/shop/admin/avatar/upload", headers=headers(USER_ID),
+            json={"filename": "a.png", "mime": "image/png",
+                  "data_base64": _TINY_PNG_B64}).status_code == 403
+        resp = client.post(
+            "/api/shop/admin/avatar/upload", headers=headers(ADMIN_ID),
+            json={"filename": "a.png", "mime": "image/png",
+                  "data_base64": _TINY_PNG_B64})
+        assert resp.status_code == 200, resp.text
+        body = resp.json()
+        assert body["asset_id"].startswith("avat_")
+        assert body["target"]["asset_id"] == body["asset_id"]
+        assert body["target"]["description"] == "a.png"
+        assert (tmp_path / (body["asset_id"] + ".png")).exists()
+
+        bad = client.post(
+            "/api/shop/admin/avatar/upload", headers=headers(ADMIN_ID),
+            json={"filename": "a.png", "mime": "image/png",
+                  "data_base64": "bm90LWFuLWltYWdl"})
+        assert bad.status_code == 422
+        assert "JPEG" in bad.text or "PNG" in bad.text or "изображ" in bad.text.lower()
+
+def test_admin_directive_and_vote_cancel_dispatch(monkeypatch):
+    """Admin cancel wiring: auth, dispatch and 404/409 mapping."""
+    from services import action_grants as grants_mod
+    import handlers.shop_votes as shop_votes_handler
+
+    h = _Harness()
+    sentinel = object()
+    calls = {}
+
+    async def fake_cancel_directive(db, directive_id, **kwargs):
+        calls["directive"] = (db, directive_id, kwargs)
+        return types.SimpleNamespace(ok=True, reason_code="")
+
+    monkeypatch.setattr("services.managed_directives.cancel_directive",
+                        fake_cancel_directive)
+    monkeypatch.setattr(grants_mod, "get_control_db", lambda: sentinel)
+
+    class Lifecycle:
+        async def cancel(self, vote_id, *, actor_user_id, admin=False,
+                         reason=""):
+            calls["vote"] = (vote_id, actor_user_id, admin, reason)
+            return types.SimpleNamespace(ok=True, refunded=False)
+
+    monkeypatch.setattr(shop_votes_handler, "get_shop_lifecycle",
+                        lambda: Lifecycle())
+
+    with _admin_client(monkeypatch, h) as client:
+        assert client.post(
+            "/api/shop/admin/directives/d1/cancel",
+            headers=headers(USER_ID)).status_code == 403
+        resp = client.post(
+            "/api/shop/admin/directives/d1/cancel",
+            headers=headers(ADMIN_ID))
+        assert resp.status_code == 200, resp.text
+        db, directive_id, kwargs = calls["directive"]
+        assert db is sentinel
+        assert directive_id == "d1"
+        assert kwargs["actor_user_id"] == ADMIN_ID
+        assert kwargs["actor_source"] == "admin"
+
+        assert client.post(
+            "/api/shop/admin/votes/v1/cancel",
+            headers=headers(USER_ID)).status_code == 403
+        resp = client.post(
+            "/api/shop/admin/votes/v1/cancel", headers=headers(ADMIN_ID))
+        assert resp.status_code == 200, resp.text
+        vote_id, actor, admin, reason = calls["vote"]
+        assert (vote_id, actor, admin) == ("v1", ADMIN_ID, True)
+        assert reason == "admin_cancel"
+
+    # Not-found mapping reaches the client as 404, not a 500.
+    async def missing_directive(db, directive_id, **kwargs):
+        return types.SimpleNamespace(
+            ok=False,
+            reason_code="directive_not_found")
+
+    class MissingLifecycle:
+        async def cancel(self, *args, **kwargs):
+            return types.SimpleNamespace(ok=False, reason="not_found")
+
+    monkeypatch.setattr("services.managed_directives.cancel_directive",
+                        missing_directive)
+    monkeypatch.setattr(shop_votes_handler, "get_shop_lifecycle",
+                        lambda: MissingLifecycle())
+    with _admin_client(monkeypatch, h) as client:
+        assert client.post(
+            "/api/shop/admin/directives/nope/cancel",
+            headers=headers(ADMIN_ID)).status_code == 404
+        assert client.post(
+            "/api/shop/admin/votes/nope/cancel",
+            headers=headers(ADMIN_ID)).status_code == 404

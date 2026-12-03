@@ -264,28 +264,75 @@ async def _directive_for_order(db, order: Order):
             db, ref[len(EFFECT_REF_PREFIX):])
         if directive is not None:
             return directive
-    if order.chat_id is None:
-        return None
-    for directive in await managed_directives.list_for_chat(
-            db, int(order.chat_id), limit=200):
-        if str(directive.order_id or "") == str(order.order_id):
+    # The order id is the durable link.  During a cancellation race the
+    # execution_ref is still unbound and the chat may already hold hundreds of
+    # older directives, so a bounded oldest-first chat lookup would miss the
+    # just-created row (BLK-R4-01).  Prefer a live row, then the newest one.
+    directives = await managed_directives.list_by_order(db, order.order_id)
+    for directive in directives:
+        if directive.state in managed_directives.LIVE_STATES:
             return directive
-    return None
+    return directives[0] if directives else None
 
 
 class PersonalityEffect:
     """Effect handler + admin cancellation for ``ProductKey.PERSONALITY``."""
 
     def __init__(self, *, db, overrides: PersonalityOverrideStore,
-                 now_fn=None):
+                 now_fn=None, order_reader=None):
         self._db = db
         self._overrides = overrides
         self._now = now_fn or (lambda: datetime.now(timezone.utc))
+        # Re-read the durable order around the long part of the handler so a
+        # panel cancellation cannot be outrun by a stale EXECUTING snapshot.
+        self._order_reader = order_reader
+
+    async def _fresh_order(self, order: Order) -> Order:
+        reader = self._order_reader
+        if reader is None:
+            return order
+        try:
+            fresh = reader(order.order_id)
+            if hasattr(fresh, "__await__"):
+                fresh = await fresh
+        except Exception:      # noqa: BLE001 — stale snapshot is the fallback
+            logger.warning("[shop-personality] order re-read failed | order=%s",
+                           order.order_id, exc_info=True)
+            return order
+        return fresh if isinstance(fresh, Order) else order
+
+    async def _cancel_created_effect(self, order: Order, directive,
+                                     reason: str = "order_not_executing") -> None:
+        """Stop a just-created effect through the same primitive as cancel().
+
+        Directive cancel and overlay clear are independent: an error in one
+        must not skip the other, otherwise the temporary character survives.
+        """
+        try:
+            await managed_directives.cancel_directive(
+                self._db, directive.directive_id,
+                actor_source="shop", reason=reason,
+                now=_now_ts(self._now()))
+        except Exception:      # noqa: BLE001 — overlay still cleared
+            logger.warning("[shop-personality] post-effect directive cancel "
+                           "failed | directive=%s",
+                           directive.directive_id, exc_info=True)
+        if order.chat_id is None:
+            return
+        try:
+            await self._overrides.clear(
+                int(order.chat_id), order_id=order.order_id,
+                directive_id=directive.directive_id)
+        except Exception:      # noqa: BLE001 — effect is fenced anyway
+            logger.warning("[shop-personality] post-effect overlay clear "
+                           "failed | directive=%s",
+                           directive.directive_id, exc_info=True)
 
     async def handler(self, order: Order, *, grant_id: str, job_id: str,
                       action_key: str, resume_cursor: str = "",
                       checkpoint=None) -> str:
         del job_id, action_key, resume_cursor
+        order = await self._fresh_order(order)
         if order.product_key is not ProductKey.PERSONALITY:
             raise ShopEffectFailed("wrong_product")
         if order.chat_id is None:
@@ -296,6 +343,13 @@ class PersonalityEffect:
         quote = order.quote
         target = dict((quote.terms or {}).get("target") or {}) \
             if quote is not None else {}
+
+        # Fencing: the worker's EXECUTING snapshot may be stale after a panel
+        # cancel during a long preparation. Never create a live directive for
+        # an order that is no longer executing.
+        order = await self._fresh_order(order)
+        if order.status is not OrderStatus.EXECUTING:
+            raise ShopEffectFailed("order_not_executing")
 
         result = await managed_directives.create_directive(
             self._db,
@@ -368,36 +422,149 @@ class PersonalityEffect:
                                    "failed | directive=%s",
                                    directive.directive_id, exc_info=True)
                 raise ShopEffectFailed("checkpoint_unwritable")
+        # Post-effect fence: if the buyer cancelled while create/apply/checkpoint
+        # ran, the just-created effect must be stopped instead of firing later
+        # on a CANCELLED order (the worker cannot record delivery for it).
+        fenced = await self._fresh_order(order)
+        if fenced.status is not OrderStatus.EXECUTING:
+            await self._cancel_created_effect(order, directive)
+            raise ShopEffectFailed("order_not_executing")
         logger.info("[shop-personality] applied | order=%s | directive=%s | "
                     "chat=%s | expires=%s", order.order_id,
                     directive.directive_id, order.chat_id, int(expires_at))
         return f"{EFFECT_REF_PREFIX}{directive.directive_id}"
 
     async def cancel(self, order: Order, *, actor_user_id=None,
-                     reason: str = "admin_cancel") -> bool:
-        """Admin/stop cancellation: stop the directive and clear its overlay."""
+                     reason: str = "admin_cancel",
+                     actor_source: str = "admin") -> bool:
+        """Owner/admin/stop cancellation: stop the directive and clear overlay.
+
+        ``actor_source`` distinguishes the buyer's own panel action
+        (``shop_panel``) from an administrative stop without creating a second
+        cancellation path. A directive that is already terminal is treated as
+        a completed cancellation; the overlay is still cleared so a generic
+        panel cancel can never leave the temporary personality active.
+        """
         directive = await _directive_for_order(self._db, order)
+        directive_id = directive.directive_id if directive is not None else ""
+        result = None
+        if directive is not None:
+            try:
+                result = await managed_directives.cancel_directive(
+                    self._db, directive.directive_id,
+                    actor_user_id=actor_user_id, actor_source=actor_source,
+                    reason=reason, now=_now_ts(self._now()))
+            except Exception:      # noqa: BLE001 — cancellation is idempotent
+                logger.warning(
+                    "[shop-personality] cancel failed | directive=%s",
+                    directive.directive_id, exc_info=True)
+        # The overlay is the live effect: clear it by order id even when no
+        # directive row was found (or the lookup raced), otherwise the chat
+        # keeps the old character although the order is stopped.  A failed
+        # chat_params write must NOT be reported as success: the panel would
+        # hide the order while the old character survives until expiry.
+        cleared = True
+        if order.chat_id is not None:
+            try:
+                cleared = bool(await self._overrides.clear(
+                    int(order.chat_id), order_id=order.order_id,
+                    directive_id=directive_id))
+            except Exception:      # noqa: BLE001 — retry must stay possible
+                cleared = False
+                logger.warning("[shop-personality] overlay clear failed | "
+                               "order=%s", order.order_id, exc_info=True)
         if directive is None:
+            # Nothing durable to stop; the overlay clear is the whole
+            # cancellation.  This stays idempotent (a missing overlay is a
+            # successful clear) and never claims success over a failed write.
+            stopped = cleared
+        else:
+            stopped = ((bool(getattr(result, "ok", False))
+                        or directive.state in managed_directives.TERMINAL_STATES)
+                       and cleared)
+        logger.info("[shop-personality] cancelled | order=%s | directive=%s | "
+                    "ok=%s | cleared=%s", order.order_id,
+                    directive_id, stopped, cleared)
+        return stopped
+
+    async def session_live(self, order: Order, *, now: datetime | None = None
+                           ) -> bool:
+        """Есть ли у доставленного заказа реально живая личность.
+
+        Срок заказа (``quote.duration_seconds``) не является источником
+        истины для активного окна: directive живёт по своему ``expires_at``, а
+        overlay может пережить частично неудачную отмену. Панель обязана
+        показывать/разрешать остановку, пока действует хотя бы один из них.
+        """
+        moment = _now_ts(now or self._now())
+        directive = await _directive_for_order(self._db, order)
+        if directive is not None \
+                and directive.state in managed_directives.LIVE_STATES:
+            if directive.expires_at is None \
+                    or moment < int(directive.expires_at):
+                return True
+        if order.chat_id is None:
             return False
         try:
-            await managed_directives.cancel_directive(
-                self._db, directive.directive_id,
-                actor_user_id=actor_user_id, actor_source="admin",
-                reason=reason, now=_now_ts(self._now()))
-        except Exception:      # noqa: BLE001 — cancellation is idempotent
-            logger.warning("[shop-personality] cancel failed | directive=%s",
-                           directive.directive_id, exc_info=True)
+            document = await self._overrides.get(int(order.chat_id))
+        except Exception:      # noqa: BLE001 — неизвестное состояние не живое
+            logger.warning("[shop-personality] live check failed | order=%s",
+                           order.order_id, exc_info=True)
             return False
-        if order.chat_id is not None:
-            await self._overrides.clear(
-                int(order.chat_id), order_id=order.order_id,
-                directive_id=directive.directive_id)
-        logger.info("[shop-personality] cancelled | order=%s | directive=%s",
-                    order.order_id, directive.directive_id)
-        return True
+        if not isinstance(document, Mapping):
+            return False
+        if str(document.get("order_id") or "") != str(order.order_id):
+            return False
+        expires_at = document.get("expires_at")
+        try:
+            return expires_at is None or moment < int(expires_at)
+        except (TypeError, ValueError):
+            return False
 
     async def current_document(self, chat_id: int) -> Mapping | None:
         return await self._overrides.get(int(chat_id))
+
+    async def supersede_replaced(self, *, replaced_order_id: str,
+                                 holder_ref: str = "") -> bool:
+        """Terminate a displaced personality effect (SHOP-AUCTION-01 §4.4).
+
+        Idempotent and tolerant of an already-terminal directive.  The overlay
+        is cleared only when it still belongs to the displaced order, so a
+        newer purchase is never touched (``clear`` already refuses a newer
+        order).  A displaced effect whose directive was never applied (the
+        replacement landed before activation) has no ``holder_ref`` and
+        nothing to stop — its own effect will fail the claim check.
+        """
+        directive_id = ""
+        ref = str(holder_ref or "")
+        if ref.startswith(EFFECT_REF_PREFIX):
+            directive_id = ref[len(EFFECT_REF_PREFIX):]
+        if not directive_id:
+            return False
+        directive = await managed_directives.get_directive(self._db, directive_id)
+        if directive is None:
+            return False
+        if str(directive.order_id or "") not in ("", str(replaced_order_id)):
+            logger.warning("[shop-personality] supersede refused: directive "
+                           "belongs to another order | directive=%s",
+                           directive_id)
+            return False
+        try:
+            if directive.state == managed_directives.STATE_ACTIVE:
+                await managed_directives.cancel_directive(
+                    self._db, directive_id, actor_source="system",
+                    reason="superseded", now=_now_ts(self._now()))
+        except Exception:      # noqa: BLE001 — termination is idempotent
+            logger.warning("[shop-personality] supersede cancel failed | "
+                           "directive=%s", directive_id, exc_info=True)
+            return False
+        if directive.chat_id is not None:
+            await self._overrides.clear(
+                int(directive.chat_id), order_id=str(replaced_order_id),
+                directive_id=directive_id)
+        logger.info("[shop-personality] superseded | order=%s | directive=%s",
+                    replaced_order_id, directive_id)
+        return True
 
     async def maintain(self, *, limit: int = 50) -> list[str]:
         """Bounded maintenance on the existing shop worker cycle.
@@ -542,9 +709,11 @@ class PersonalityEffect:
         return cleaned
 
 
-def build_personality_effect(*, db, pg=None, now_fn=None) -> PersonalityEffect:
+def build_personality_effect(*, db, pg=None, now_fn=None,
+                             order_reader=None) -> PersonalityEffect:
     return PersonalityEffect(
-        db=db, overrides=ChatParamsPersonalityStore(pg), now_fn=now_fn)
+        db=db, overrides=ChatParamsPersonalityStore(pg), now_fn=now_fn,
+        order_reader=order_reader)
 
 
 _DEFAULT_EFFECT: PersonalityEffect | None = None

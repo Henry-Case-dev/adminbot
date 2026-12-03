@@ -96,6 +96,17 @@ MAX_POLL_SECONDS = 2_628_000         # верхняя граница native poll
 #: опрос честно помечается как «очистка недостижима», но не запрещается.
 MESSAGE_DELETE_WINDOW_SECONDS = 48 * 3600
 
+#: Адаптивная механика (owner 2026-12-04): включена по умолчанию. Она не
+#: отменяет настройку кворума, а ограничивает её фактическим числом
+#: избирателей и заменяет невозможный опрос подтверждением владельца.
+DEFAULT_ADAPTIVE_QUORUM = True
+DEFAULT_MICROGROUP_OWNER_CONFIRMATION = True
+MICROGROUP_MAX_PARTICIPANTS = 3
+
+#: Способ принятия решения. Хранится в intent/result durable-строки.
+DECISION_POLL = "poll"
+DECISION_OWNER_CONFIRMATION = "owner_confirmation"
+
 OPTION_YES = 0
 OPTION_NO = 1
 
@@ -105,6 +116,9 @@ class VotePolicy:
     poll_seconds: int = DEFAULT_POLL_SECONDS
     quorum: int = DEFAULT_QUORUM
     session_ttl_seconds: int = DEFAULT_SESSION_TTL_SECONDS
+    adaptive_quorum: bool = DEFAULT_ADAPTIVE_QUORUM
+    microgroup_owner_confirmation: bool = (
+        DEFAULT_MICROGROUP_OWNER_CONFIRMATION)
 
     @property
     def cleanup_guaranteed(self) -> bool:
@@ -122,6 +136,21 @@ def _policy_int(key: str, default: int, minimum: int, maximum: int) -> int:
     return value
 
 
+def _policy_bool(key: str, default: bool) -> bool:
+    raw = hot.get(key, default)
+    if isinstance(raw, bool):
+        return raw
+    if isinstance(raw, (int, float)):
+        return bool(raw)
+    if isinstance(raw, str):
+        token = raw.strip().lower()
+        if token in ("1", "true", "on", "yes", "enabled"):
+            return True
+        if token in ("0", "false", "off", "no", "disabled"):
+            return False
+    return default
+
+
 def vote_policy() -> VotePolicy:
     """Текущая политика опроса; невалидная конфигурация → заводской дефолт."""
     return VotePolicy(
@@ -132,7 +161,54 @@ def vote_policy() -> VotePolicy:
         session_ttl_seconds=_policy_int("shop.votes.session_ttl_seconds",
                                         DEFAULT_SESSION_TTL_SECONDS, 60,
                                         7 * 86400),
+        adaptive_quorum=_policy_bool("shop.votes.adaptive_quorum",
+                                     DEFAULT_ADAPTIVE_QUORUM),
+        microgroup_owner_confirmation=_policy_bool(
+            "shop.votes.microgroup_owner_confirmation",
+            DEFAULT_MICROGROUP_OWNER_CONFIRMATION),
     )
+
+
+def resolve_quorum(configured: int, eligible_voters: int | None, *,
+                   adaptive: bool) -> tuple[int, str]:
+    """Эффективный кворум: не больше фактических избирателей.
+
+    ``adaptive=False`` или неизвестное число участников → настроенное
+    значение (не произвольное понижение). Известное число участников
+    ограничивает кворум; при нуле избирателей кворум 0, но решение всё равно
+    требует строгого «За > Против», поэтому автоматического одобрения нет.
+    """
+    try:
+        configured_value = max(0, int(configured))
+    except (TypeError, ValueError):
+        configured_value = DEFAULT_QUORUM
+    if not adaptive or eligible_voters is None:
+        return configured_value, "configured"
+    try:
+        eligible = max(0, int(eligible_voters))
+    except (TypeError, ValueError):
+        return configured_value, "configured"
+    return min(configured_value, eligible), "adaptive"
+
+
+def is_microgroup(participant_count: int | None) -> bool:
+    """Не более трёх участников, включая бота и владельца группы."""
+    if participant_count is None:
+        return False
+    try:
+        value = int(participant_count)
+    except (TypeError, ValueError):
+        return False
+    return 0 < value <= MICROGROUP_MAX_PARTICIPANTS
+
+
+def decision_mode_of(record: Mapping[str, Any] | None) -> str:
+    """Способ решения из durable intent/result; старые строки — опрос."""
+    if not isinstance(record, Mapping):
+        return DECISION_POLL
+    value = str(record.get("decision_mode") or "").strip().lower()
+    return (DECISION_OWNER_CONFIRMATION if value == DECISION_OWNER_CONFIRMATION
+            else DECISION_POLL)
 
 
 def now_ts() -> int:
@@ -983,8 +1059,11 @@ class ShopVoteStore:
 
 
 __all__ = [
-    "Ballot", "CheckoutSession", "FINALIZABLE_STATES", "KIND_MODERATION",
-    "KIND_PERSONALITY", "MAX_POLL_SECONDS", "MESSAGE_DELETE_WINDOW_SECONDS",
+    "Ballot", "CheckoutSession", "DECISION_OWNER_CONFIRMATION",
+    "DECISION_POLL", "DEFAULT_ADAPTIVE_QUORUM",
+    "DEFAULT_MICROGROUP_OWNER_CONFIRMATION", "FINALIZABLE_STATES",
+    "KIND_MODERATION", "KIND_PERSONALITY", "MAX_POLL_SECONDS",
+    "MESSAGE_DELETE_WINDOW_SECONDS", "MICROGROUP_MAX_PARTICIPANTS",
     "MIN_POLL_SECONDS", "ModerationRule", "OPTION_NO", "OPTION_YES",
     "PUBLISHED_STATES", "RULE_ACTIVE", "RULE_CANCELLED", "RULE_COMPLETED",
     "RULE_FAILED", "SESSION_CANCELLED", "SESSION_COLLECTING", "SESSION_EXPIRED",
@@ -996,5 +1075,6 @@ __all__ = [
     "VOTE_APPROVED", "VOTE_CANCELLED", "VOTE_EXECUTED", "VOTE_FAILED",
     "VOTE_FINALIZING", "VOTE_KINDS", "VOTE_OPEN", "VOTE_PUBLISHING",
     "VOTE_REJECTED", "VOTE_STATES", "VOTE_EXPIRED", "VotePolicy",
-    "VoteRecord", "ensure_schema", "now_ts", "vote_policy",
+    "VoteRecord", "decision_mode_of", "ensure_schema", "is_microgroup",
+    "now_ts", "resolve_quorum", "vote_policy",
 ]

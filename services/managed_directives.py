@@ -1029,6 +1029,15 @@ def _initial_next_due(trigger: dict, *, starts_at: int | None,
 
 
 _RUNS_COMPLETED_KEY = "_runs_completed"
+#: Internal durable fact: at least one occurrence completed with every step
+#: ``done``. ``run_count`` alone is not delivery (a skipped/failed last step
+#: can also advance it). Kept in the existing limits blob, never public.
+_DELIVERY_CONFIRMED_KEY = "_delivery_confirmed"
+#: Internal durable fact: a step resolved to ``unknown`` (the external effect
+#: may already have happened). Kept in the existing limits blob, never public;
+#: the shop settlement maps it to a refund-attention case, never an automatic
+#: refund, regardless of ``stop_on_failure``.
+_OUTCOME_UNKNOWN_KEY = "_outcome_unknown"
 
 
 def _raw_limits(directive: ManagedDirective) -> dict:
@@ -1061,11 +1070,27 @@ def _limits_with_runs(limits: Mapping, runs: int) -> dict:
 
 
 def _public_limits(limits: Mapping) -> dict:
-    """Copy limits without the internal completed-run counter."""
+    """Copy limits without internal durable counters/facts."""
     if not isinstance(limits, Mapping):
         return {}
+    internal = {_RUNS_COMPLETED_KEY, _DELIVERY_CONFIRMED_KEY,
+                _OUTCOME_UNKNOWN_KEY}
     return {key: value for key, value in limits.items()
-            if key != _RUNS_COMPLETED_KEY}
+            if key not in internal}
+
+
+def delivery_confirmed(directive: ManagedDirective) -> bool:
+    """True only after an occurrence completed with every step ``done``."""
+    return bool(_raw_limits(directive).get(_DELIVERY_CONFIRMED_KEY))
+
+
+def outcome_unknown(directive: ManagedDirective) -> bool:
+    """True when any step resolved to ``unknown`` (effect may have happened).
+
+    Durable and independent of ``stop_on_failure``: an unknown outcome must
+    never settle as an automatic full refund.
+    """
+    return bool(_raw_limits(directive).get(_OUTCOME_UNKNOWN_KEY))
 
 
 def _next_due_after_run(directive: ManagedDirective, *, now: int,
@@ -1390,6 +1415,13 @@ async def update_directive(
                 return DirectiveResult(False, directive=row,
                                        reason_code=reason)
             new_limits = _limits_with_runs(clean_limits, runs_completed)
+            if _raw_limits(row).get(_DELIVERY_CONFIRMED_KEY):
+                # A delivery that already happened is not erased by an edit.
+                new_limits[_DELIVERY_CONFIRMED_KEY] = True
+            if _raw_limits(row).get(_OUTCOME_UNKNOWN_KEY):
+                # An unknown step already observed must keep its attention
+                # signal: an edit cannot make it look delivered.
+                new_limits[_OUTCOME_UNKNOWN_KEY] = True
         if new_limits.get("max_steps") is not None:
             if len(new_steps) > int(new_limits["max_steps"]):
                 return DirectiveResult(False, directive=row,
@@ -1664,6 +1696,35 @@ async def list_for_chat(db, chat_id, *, states=None,
             if _directive_from_row(row) is not None]
 
 
+async def list_by_order(db, order_id, *, limit: int | None = None
+                        ) -> list[ManagedDirective]:
+    """Directives for one durable order, newest first.
+
+    The order reference is the authoritative link between a shop order and its
+    directive: during a cancellation race the worker still holds an order whose
+    ``execution_ref`` is not yet bound, and a chat can already contain hundreds
+    of older directives.  A bounded oldest-first chat window would therefore
+    hide the just-created row.  This lookup is deliberately not scoped to a
+    chat/limit window; ``limit`` only exists for explicit bounded callers.
+    """
+    ref = _clean(order_id)
+    if not ref:
+        return []
+    conn = _conn_of(db)
+    if conn is None:
+        return []
+    sql = ("SELECT * FROM %s WHERE order_id=? "
+           "ORDER BY created_at DESC, revision DESC, directive_id DESC"
+           % ACTION_DIRECTIVES_TABLE)
+    params: list[Any] = [ref]
+    if limit is not None:
+        sql += " LIMIT ?"
+        params.append(max(1, int(limit)))
+    cursor = await conn.execute(sql, tuple(params))
+    return [_directive_from_row(row) for row in await cursor.fetchall()
+            if _directive_from_row(row) is not None]
+
+
 async def get_step(db, directive_id, *, revision, occurrence,
                    step_index) -> dict | None:
     conn = _conn_of(db)
@@ -1748,37 +1809,6 @@ async def behavior_targets(db, directive_id) -> tuple[int, ...]:
         logger.warning("[managed-directives] behavior targets read failed | "
                        "directive=%s", directive_id, exc_info=True)
         return ()
-
-
-async def has_completed_step(db, directive_id) -> bool:
-    """True if any step of this directive durably reached ``done``.
-
-    ``run_count`` alone is not proof of a performed action: an occurrence can
-    be closed with skipped steps (emergency stop/refusal) and still advance the
-    occurrence index. Product settlement uses this query to distinguish a real
-    execution from a plan that never ran.
-    """
-    conn = _conn_of(db)
-    if conn is None:
-        return False
-    try:
-        cursor = await conn.execute(
-            "SELECT 1 FROM %s WHERE directive_id=? AND state=? LIMIT 1" % (
-                ACTION_DIRECTIVE_STEPS_TABLE),
-            (_clean(directive_id), STEP_DONE))
-        if await cursor.fetchone() is not None:
-            return True
-        # An edit drops step rows of older revisions but never the audit trail.
-        # A real completed step therefore stays provable after a revision bump.
-        cursor = await conn.execute(
-            "SELECT 1 FROM %s WHERE directive_id=? AND action='step' "
-            "AND state=? LIMIT 1" % ACTION_DIRECTIVE_AUDIT_TABLE,
-            (_clean(directive_id), STEP_DONE))
-        return await cursor.fetchone() is not None
-    except Exception:      # noqa: BLE001 — uncertain read is not proof
-        logger.warning("[managed-directives] completed-step read failed | "
-                       "directive=%s", directive_id, exc_info=True)
-        return False
 
 
 async def _next_pending_event(db, directive_id, *, revision) -> dict | None:
@@ -2157,6 +2187,11 @@ async def complete_step(
         run_count = row.run_count
         runs_completed = _runs_completed(row)
         new_limits = _raw_limits(row)
+        if step_state == STEP_UNKNOWN:
+            # The external effect may already have happened (e.g. consumed
+            # action with no readable result). Persist that durable fact so
+            # settlement can never turn it into an automatic refund.
+            new_limits[_OUTCOME_UNKNOWN_KEY] = True
         completed_steps = max(row.completed_steps,
                               int(step_index) + (0 if is_failure else 1))
         last_error = row.last_error
@@ -2174,6 +2209,18 @@ async def complete_step(
             run_count = row.run_count + 1
             runs_completed += 1
             new_limits = _limits_with_runs(new_limits, runs_completed)
+            state_cursor = await conn.execute(
+                "SELECT state FROM %s WHERE directive_id=? AND revision=? "
+                "AND occurrence=?" % ACTION_DIRECTIVE_STEPS_TABLE,
+                (directive_id, int(expected_revision), int(occurrence)))
+            occurrence_states = [
+                str(_row_get(item, "state", 0) or "")
+                for item in await state_cursor.fetchall()]
+            if len(occurrence_states) == len(row.steps) and all(
+                    state == STEP_DONE for state in occurrence_states):
+                # Durable delivery fact: every step of this occurrence
+                # actually succeeded. Never derived from run_count alone.
+                new_limits[_DELIVERY_CONFIRMED_KEY] = True
             new_state, next_due = _next_due_after_run(
                 dataclasses.replace(row, run_count=run_count,
                                     _limits=new_limits),
@@ -3736,7 +3783,8 @@ __all__ = [
     "EventNotifyResult", "DirectiveStepContext", "init_schema",
     "get_directive", "create_directive", "update_directive",
     "pause_directive", "resume_directive", "cancel_directive",
-    "expire_directive", "list_directives", "list_for_chat", "get_step",
+    "expire_directive", "list_directives", "list_for_chat", "list_by_order",
+    "get_step",
     "claim_due", "claim_step", "complete_step", "event_matches",
     "notify_event", "build_tool_executor", "DirectiveRunner",
     "start_scheduler", "stop_scheduler", "scheduler_running",

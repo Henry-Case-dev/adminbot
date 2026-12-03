@@ -39,6 +39,8 @@ from services.shop_orders import (
     decide_refund,
 )
 from services.shop_votes import (
+    DECISION_OWNER_CONFIRMATION,
+    DECISION_POLL,
     KIND_MODERATION,
     KIND_PERSONALITY,
     OPTION_NO,
@@ -57,6 +59,8 @@ from services.shop_votes import (
     VOTE_REJECTED,
     ModerationRule,
     VoteRecord,
+    decision_mode_of,
+    resolve_quorum,
     vote_policy,
 )
 from services.stars_payments import LedgerEntry, LedgerKind
@@ -154,6 +158,8 @@ class PublishResult:
     ref: str = ""
     reason: str = ""
     duplicate: bool = False
+    #: True — действие уже выполнено в этом же вызове (микрогруппа, владелец).
+    executed: bool = False
 
     @property
     def pending_ref(self) -> str:
@@ -166,6 +172,15 @@ class CancelResult:
     ok: bool
     reason: str = ""
     refunded: bool = False
+
+
+@dataclass(frozen=True)
+class DecisionResult:
+    """Исход подтверждения/отклонения владельцем микрогруппы."""
+
+    ok: bool
+    reason: str = ""
+    executed: bool = False
 
 
 class PersonaPort(Protocol):
@@ -243,6 +258,11 @@ class ShopVoteLifecycle:
         self._persona = persona or BotPersonaPort()
         self._now = now_fn or _now
 
+    @property
+    def store(self) -> votes.ShopVoteStore:
+        """Durable vote store (read-only access for admin diagnostics)."""
+        return self._store
+
     # ── publication ────────────────────────────────────────────────────
     async def publish_moderation(self, *, order: Order, grant_id: str,
                                  intent: moderation.IntentDraft,
@@ -292,19 +312,103 @@ class ShopVoteLifecycle:
                 ref=f"{VOTE_REF_PREFIX}{existing.vote_id}", duplicate=True)
 
         policy = vote_policy()
+        decision = await self._decision_facts(
+            chat_id, initiator_user_id=int(order.buyer_user_id))
+        mode = DECISION_POLL
+        if (policy.microgroup_owner_confirmation and decision is not None
+                and decision.microgroup and decision.owner_known):
+            mode = DECISION_OWNER_CONFIRMATION
+        effective_quorum, quorum_source = resolve_quorum(
+            policy.quorum,
+            (decision.eligible_voters if decision is not None else None),
+            adaptive=policy.adaptive_quorum)
+        stored_intent = dict(intent)
+        stored_intent["decision_mode"] = mode
+        stored_intent["configured_quorum"] = int(policy.quorum)
+        stored_intent["effective_quorum"] = int(effective_quorum)
+        stored_intent["quorum_source"] = quorum_source
+        if decision is not None:
+            stored_intent["initiator_is_owner"] = decision.initiator_is_owner
+            if decision.eligible_voters is not None:
+                stored_intent["eligible_voters"] = int(
+                    decision.eligible_voters)
+            if decision.owner_user_id is not None:
+                stored_intent["owner_user_id"] = int(decision.owner_user_id)
+        free = int(quote.actual_price_xtr) <= 0
+
         vote_id = uuid.uuid4().hex
         moment = self._now()
         scope_key = ("global" if quote.scope.value == "global"
                      else f"chat:{chat_id}")
+        if mode == DECISION_OWNER_CONFIRMATION and decision.initiator_is_owner:
+            # Владелец сам подтвердил действие в предпросмотре: отдельного
+            # опроса нет, но исполнение идёт тем же путём grant/action.
+            confirmed = {
+                "decision_mode": mode,
+                "confirmed_by": int(decision.owner_user_id),
+                "confirmed_at": int(moment),
+                "configured_quorum": int(policy.quorum),
+                "effective_quorum": int(effective_quorum),
+                "quorum_source": quorum_source,
+            }
+            if decision.eligible_voters is not None:
+                confirmed["eligible_voters"] = int(decision.eligible_voters)
+            row = VoteRecord(
+                vote_id=vote_id, kind=kind, order_id=order.order_id,
+                grant_id=str(grant_id), chat_id=chat_id,
+                scope_key=scope_key,
+                buyer_user_id=int(order.buyer_user_id),
+                revision=int(quote.revision), state=VOTE_APPROVED,
+                intent=stored_intent, question=_freeze_question(
+                    question, fallback=question_fallback),
+                description="",
+                proposal_text=str(proposal_text or "")[:4000],
+                closes_at=0, created_at=moment, updated_at=moment,
+                result=confirmed)
+            if not self._store.create(row):
+                again = self._store.find_by_order(
+                    order.order_id, int(quote.revision), kind)
+                if again is None:
+                    return PublishResult(False, reason="store_conflict")
+                return PublishResult(
+                    True, vote_id=again.vote_id,
+                    ref=f"{VOTE_REF_PREFIX}{again.vote_id}", duplicate=True)
+            # Durable pre-effect курсор: рестарт между подтверждением и
+            # действием не превращается в слепой повтор/ложный возврат.
+            if before_send is not None:
+                if not await before_send(f"{vote_id}"):
+                    self._store.transition(
+                        vote_id, expected=(VOTE_APPROVED,),
+                        state=VOTE_FAILED,
+                        failure_reason="checkpoint_unwritable")
+                    self._store.record_event(
+                        vote_id, "publish_failed", actor="system",
+                        detail="checkpoint_unwritable")
+                    return PublishResult(False, vote_id=vote_id,
+                                         reason="checkpoint_unwritable")
+            self._store.record_event(
+                vote_id, "owner_confirmed", actor="buyer",
+                detail=f"owner={int(decision.owner_user_id)}")
+            logger.info("[shop-vote] owner confirmed directly | vote=%s | "
+                        "order=%s | chat=%s", vote_id, order.order_id, chat_id)
+            executed = await self._execute_approved(row, confirmed)
+            return PublishResult(True, vote_id=vote_id,
+                                 ref=f"{VOTE_REF_PREFIX}{vote_id}",
+                                 executed=bool(executed))
+
+        owner_mode = mode == DECISION_OWNER_CONFIRMATION
         row = VoteRecord(
             vote_id=vote_id, kind=kind, order_id=order.order_id,
             grant_id=str(grant_id), chat_id=chat_id, scope_key=scope_key,
             buyer_user_id=int(order.buyer_user_id),
-            revision=int(quote.revision), state=VOTE_PUBLISHING,
-            intent=dict(intent), question=_freeze_question(
+            revision=int(quote.revision),
+            state=(VOTE_OPEN if owner_mode else VOTE_PUBLISHING),
+            intent=stored_intent, question=_freeze_question(
                 question, fallback=question_fallback),
             description="", proposal_text=str(proposal_text or "")[:4000],
-            closes_at=0, created_at=moment, updated_at=moment)
+            closes_at=(int(moment) + int(policy.poll_seconds)
+                       if owner_mode else 0),
+            created_at=moment, updated_at=moment)
         if not self._store.create(row):
             again = self._store.find_by_order(
                 order.order_id, int(quote.revision), kind)
@@ -316,6 +420,43 @@ class ShopVoteLifecycle:
             return PublishResult(
                 True, vote_id=again.vote_id,
                 ref=f"{VOTE_REF_PREFIX}{again.vote_id}", duplicate=True)
+
+        if owner_mode:
+            # Durable pending ДО внешнего сообщения: рестарт после отправки
+            # не превращает живое предложение в «outcome_unknown»/возврат.
+            if before_send is not None:
+                if not await before_send(f"{vote_id}"):
+                    self._store.transition(
+                        vote_id, expected=(VOTE_OPEN,), state=VOTE_FAILED,
+                        failure_reason="checkpoint_unwritable")
+                    return PublishResult(False, vote_id=vote_id,
+                                         reason="checkpoint_unwritable")
+            control_id = await self._send_control(
+                vote_id, kind=kind, intent=stored_intent,
+                proposal_text=proposal_text, chat_id=chat_id,
+                policy=policy, order=order, target_facts=target_facts,
+                decision_mode=mode, decision=decision,
+                effective_quorum=int(effective_quorum),
+                eligible_voters=(decision.eligible_voters
+                                 if decision is not None else None))
+            if control_id is None:
+                self._store.transition(
+                    vote_id, expected=(VOTE_OPEN,), state=VOTE_FAILED,
+                    failure_reason="confirmation_message_failed")
+                self._store.record_event(
+                    vote_id, "publish_failed", actor="system",
+                    detail="confirmation_message_failed")
+                return PublishResult(False, vote_id=vote_id,
+                                     reason="publish_failed")
+            self._store.set_control_message(vote_id, control_id)
+            self._store.record_event(
+                vote_id, "awaiting_owner", actor="system",
+                detail=f"owner={int(decision.owner_user_id)}")
+            logger.info("[shop-vote] owner confirmation published | vote=%s "
+                        "| order=%s | chat=%s", vote_id, order.order_id,
+                        chat_id)
+            return PublishResult(True, vote_id=vote_id,
+                                 ref=f"{VOTE_REF_PREFIX}{vote_id}")
 
         if before_send is not None:
             if not await before_send(f"{vote_id}"):
@@ -365,13 +506,15 @@ class ShopVoteLifecycle:
                 False, vote_id=winner.vote_id if winner else vote_id,
                 reason="duplicate_poll", duplicate=True)
 
-        control_id = await self._send_control(vote_id, kind=kind,
-                                              intent=intent,
-                                              proposal_text=proposal_text,
-                                              chat_id=chat_id,
-                                              policy=policy,
-                                              order=order,
-                                              target_facts=target_facts)
+        control_id = await self._send_control(
+            vote_id, kind=kind, intent=stored_intent,
+            proposal_text=proposal_text, chat_id=chat_id, policy=policy,
+            order=order, target_facts=target_facts,
+            decision_mode=DECISION_POLL,
+            effective_quorum=int(effective_quorum),
+            eligible_voters=(decision.eligible_voters
+                             if decision is not None else None),
+            free=free)
         if control_id is not None:
             self._store.set_control_message(vote_id, control_id)
         self._store.record_event(
@@ -382,20 +525,57 @@ class ShopVoteLifecycle:
         return PublishResult(True, vote_id=vote_id,
                              ref=f"{VOTE_REF_PREFIX}{vote_id}")
 
+    async def _decision_facts(self, chat_id: int, *,
+                              initiator_user_id: int | None):
+        try:
+            return await moderation.inspect_chat_decision(
+                self._bot, chat_id=int(chat_id),
+                initiator_user_id=initiator_user_id)
+        except Exception:      # noqa: BLE001 — нет данных = обычный опрос
+            logger.warning("[shop-vote] chat decision inspection failed | "
+                           "chat=%s", chat_id, exc_info=True)
+            return None
+
     async def _send_control(self, vote_id: str, *, kind: str,
                             intent: Mapping[str, Any], proposal_text: str,
                             chat_id: int, policy, order: Order,
-                            target_facts) -> int | None:
-        """Связанное immutable сообщение с условиями и кнопкой отмены."""
+                            target_facts, decision_mode: str = DECISION_POLL,
+                            decision=None, effective_quorum: int | None = None,
+                            eligible_voters: int | None = None,
+                            free: bool | None = None) -> int | None:
+        """Связанное immutable сообщение с фактическим способом решения."""
+        owner_mode = decision_mode == DECISION_OWNER_CONFIRMATION
         try:
             from aiogram.types import (InlineKeyboardButton,
                                        InlineKeyboardMarkup)
-            keyboard = InlineKeyboardMarkup(inline_keyboard=[[
-                InlineKeyboardButton(
-                    text="Отменить предложение",
-                    callback_data=f"shopmod:cancel:{vote_id}")]])
+            if owner_mode:
+                keyboard = InlineKeyboardMarkup(inline_keyboard=[
+                    [InlineKeyboardButton(
+                        text="Подтвердить действие",
+                        callback_data=f"shopmod:ownerok:{vote_id}"),
+                     InlineKeyboardButton(
+                        text="Отклонить",
+                        callback_data=f"shopmod:ownerno:{vote_id}")],
+                    [InlineKeyboardButton(
+                        text="Отмена",
+                        callback_data=f"shopmod:cancel:{vote_id}")]])
+            else:
+                keyboard = InlineKeyboardMarkup(inline_keyboard=[[
+                    InlineKeyboardButton(
+                        text="Отменить предложение",
+                        callback_data=f"shopmod:cancel:{vote_id}")]])
         except Exception:      # pragma: no cover — aiogram недоступен
             keyboard = None
+        price_text = self._price_text(order)
+        is_free = (int(order.quote.actual_price_xtr) <= 0
+                   if order.quote is not None else False) if free is None \
+            else bool(free)
+        owner_is_initiator = bool(
+            decision is not None and getattr(decision,
+                                             "initiator_is_owner", False))
+        owner_tag = ""
+        if decision is not None and getattr(decision, "owner_username", ""):
+            owner_tag = f" (@{str(decision.owner_username).lstrip('@')})"
         if kind == KIND_MODERATION:
             draft = moderation.IntentDraft(
                 capability=str(intent.get("capability") or ""),
@@ -406,22 +586,60 @@ class ShopVoteLifecycle:
                 duration_seconds=intent.get("duration_seconds"),
                 cadence=int(intent.get("cadence") or 1),
                 reason=str(intent.get("reason") or ""))
-            price_text = self._price_text(order)
-            text = moderation.build_terms_text(
-                draft, quorum=int(policy.quorum),
-                poll_seconds=int(policy.poll_seconds), price_text=price_text,
-                cleanup_guaranteed=policy.cleanup_guaranteed)
+            if owner_mode:
+                text = moderation.build_owner_confirmation_text(
+                    draft, price_text=price_text, free=is_free,
+                    initiator_is_owner=owner_is_initiator)
+                if owner_tag:
+                    text = text.replace(
+                        "владелец группы",
+                        f"владелец группы{owner_tag}", 1)
+            else:
+                text = moderation.build_terms_text(
+                    draft, quorum=int(policy.quorum),
+                    poll_seconds=int(policy.poll_seconds),
+                    price_text=price_text,
+                    cleanup_guaranteed=policy.cleanup_guaranteed,
+                    free=is_free,
+                    effective_quorum=effective_quorum,
+                    eligible_voters=eligible_voters)
         else:
-            price_text = self._price_text(order)
-            text = (
-                "Предложение новой личности для этого чата. Полный текст "
-                "ниже — неизменяемый, победившая ревизия будет применена "
-                f"после голосования.\n\n{proposal_text}\n\n"
-                f"Цена: {price_text}. Голосование открытое, один голос на "
-                f"участника, голос можно изменить. Кворум: "
-                f"{int(policy.quorum)} действительных голоса, строгое "
-                "большинство «За». Если голосование не пройдёт, оплата не "
-                "возвращается (в отличие от модерации).")
+            if owner_mode:
+                duration = 0
+                try:
+                    duration = int(intent.get("duration_seconds") or 0)
+                except (TypeError, ValueError):
+                    duration = 0
+                text = moderation.build_personality_owner_confirmation_text(
+                    proposal_text=proposal_text, duration_seconds=duration,
+                    price_text=price_text, free=is_free,
+                    initiator_is_owner=owner_is_initiator)
+                if owner_tag:
+                    text = text.replace(
+                        "владелец группы",
+                        f"владелец группы{owner_tag}", 1)
+            else:
+                effective = (int(policy.quorum) if effective_quorum is None
+                             else int(effective_quorum))
+                quorum_text = (f"Кворум: {effective} действительных голоса"
+                               if eligible_voters is None else
+                               f"Кворум: {effective} из "
+                               f"{int(eligible_voters)} участников с правом "
+                               "голоса")
+                refund_text = ("Оплата не списывалась: возврат Stars не "
+                               "требуется." if is_free else
+                               "Если голосование не пройдёт, оплата не "
+                               "возвращается (в отличие от модерации).")
+                text = (
+                    "Предложение новой личности для этого чата. Полный "
+                    "текст ниже — неизменяемый, победившая ревизия будет "
+                    f"применена после голосования.\n\n{proposal_text}\n\n"
+                    f"Цена: {price_text}. Голосование открытое, один голос "
+                    f"на участника, голос можно изменить. {quorum_text}, "
+                    "строгое большинство «За». "
+                    f"Длительность голосования: "
+                    f"{_human_seconds(int(policy.poll_seconds))}."
+                    f" {refund_text}")
         try:
             message = await self._bot.send_message(
                 chat_id=int(chat_id), text=text[:4000],
@@ -439,7 +657,7 @@ class ShopVoteLifecycle:
         if quote is None:
             return "неизвестно"
         if int(quote.actual_price_xtr) <= 0:
-            return "бесплатно"
+            return "Бесплатно"
         return f"{int(quote.actual_price_xtr)} ★"
 
     # ── ballots ────────────────────────────────────────────────────────
@@ -482,6 +700,14 @@ class ShopVoteLifecycle:
     async def _finish_finalizing(self, vote: VoteRecord) -> bool:
         """Финализация из durable ``finalizing`` (в т.ч. после рестарта)."""
         fresh = self._store.get(vote.vote_id) or vote
+        if self._decision_mode(fresh) == DECISION_OWNER_CONFIRMATION:
+            # Микрогруппа: опроса нет. Истёкшее окно подтверждения — это
+            # отсутствие разрешения, а не автоматическое одобрение.
+            await self._reject(
+                fresh, reason="owner_confirmation_missing",
+                result={"decision_mode": DECISION_OWNER_CONFIRMATION,
+                        "confirmed": False})
+            return True
         reason, poll = await self._stop_poll(fresh)
         result: dict[str, Any] = {"stopped": poll is not None,
                                   "reason": reason}
@@ -578,18 +804,37 @@ class ShopVoteLifecycle:
                 pass
             else:
                 continue
+            voter = getattr(member, "user", None)
+            if voter is not None and bool(getattr(voter, "is_bot", False)):
+                # Голос другого бота не является голосом участника.
+                continue
             eligible.append(user_id)
             if ballot.choice == OPTION_YES:
                 yes += 1
             elif ballot.choice == OPTION_NO:
                 no += 1
         valid = yes + no
-        approved = (valid >= int(policy.quorum) and yes > no)
+        eligible_voters = await moderation.count_eligible_voters(
+            self._bot, chat_id=int(vote.chat_id))
+        effective, quorum_source = resolve_quorum(
+            policy.quorum, eligible_voters, adaptive=policy.adaptive_quorum)
+        # Строгое большинство сохраняется и при адаптивном кворуме.
+        approved = valid >= int(effective) and yes > no
         return ({"yes": yes, "no": no, "valid": valid,
-                 "eligible": len(eligible), "quorum": int(policy.quorum),
+                 "eligible": len(eligible),
+                 "eligible_voters": eligible_voters,
+                 "configured_quorum": int(policy.quorum),
+                 "quorum": int(effective),
+                 "quorum_source": quorum_source,
                  "approved": bool(approved)}, "")
 
     # ── outcomes ───────────────────────────────────────────────────────
+    def _decision_mode(self, vote: VoteRecord) -> str:
+        mode = decision_mode_of(vote.intent)
+        if mode == DECISION_POLL:
+            mode = decision_mode_of(vote.result)
+        return mode
+
     async def _reject(self, vote: VoteRecord, *, reason: str,
                       result: Mapping[str, Any]) -> None:
         if not self._store.transition(
@@ -600,17 +845,36 @@ class ShopVoteLifecycle:
         self._store.record_event(vote.vote_id, "rejected", actor="system",
                                  detail=reason)
         await self._cleanup_poll(vote)
+        if self._decision_mode(vote) == DECISION_OWNER_CONFIRMATION:
+            await self._grants.revoke_grant(vote.grant_id, "owner_rejected")
         order = _order_of(self._orders, vote.order_id)
         yes = int(result.get("yes", 0) or 0)
         no = int(result.get("no", 0) or 0)
         if order is not None:
+            free = order.payment is None
+            owner_mode = (self._decision_mode(vote)
+                          == DECISION_OWNER_CONFIRMATION)
             if vote.kind == KIND_MODERATION:
+                # Для бесплатного заказа _refund безопасно отменяет его без
+                # обещания возврата Stars.
                 self._refund(order, scenario=RefundScenario.
                              MODERATION_VOTE_NOT_PASSED,
                              reason="moderation_vote_not_passed")
-                await self._announce(
-                    vote, f"Голосование не прошло: {yes} за, {no} против. "
-                          "Действие не выполнено. Оплата возвращается.")
+                if owner_mode:
+                    lead = ("Владелец группы отклонил действие."
+                            if reason == "owner_rejected" else
+                            "Владелец группы не подтвердил действие.")
+                    tail = ("Действие не выполнено. Оплата не списывалась."
+                            if free else
+                            "Действие не выполнено. Оплата возвращается.")
+                    await self._announce(vote, f"{lead} {tail}")
+                else:
+                    tail = ("Действие не выполнено. Оплата не списывалась."
+                            if free else
+                            "Действие не выполнено. Оплата возвращается.")
+                    await self._announce(
+                        vote, f"Голосование не прошло: {yes} за, "
+                              f"{no} против. {tail}")
             else:
                 # §8.1: проигрыш корректно опубликованного голосования по
                 # личности сам по себе не возвращается.
@@ -619,52 +883,62 @@ class ShopVoteLifecycle:
                 self._store.record_event(
                     vote.vote_id, "no_refund", actor="system",
                     detail=decision.reason.value)
-                await self._announce(
-                    vote, f"Голосование не прошло: {yes} за, {no} против. "
-                          "Новая личность не применяется; оплата не "
-                          "возвращается по условиям товара.")
+                if owner_mode:
+                    lead = ("Владелец группы отклонил действие."
+                            if reason == "owner_rejected" else
+                            "Владелец группы не подтвердил действие.")
+                    tail = ("Новая личность не применена. Оплата не "
+                            "списывалась." if free else
+                            "Новая личность не применена; оплата не "
+                            "возвращается по условиям товара.")
+                    await self._announce(vote, f"{lead} {tail}")
+                else:
+                    await self._announce(
+                        vote, f"Голосование не прошло: {yes} за, "
+                              f"{no} против. Новая личность не применяется; "
+                              + ("оплата не списывалась." if free else
+                                 "оплата не возвращается по условиям товара."))
 
     async def _execute_approved(self, vote: VoteRecord,
-                                result: Mapping[str, Any]) -> None:
+                                result: Mapping[str, Any]) -> bool:
         action_ref = f"{VOTE_REF_PREFIX}{vote.vote_id}:execute"
         registered = await self._grants.register_managed_action(
             action_ref, vote.grant_id, vote.scope_key)
         if not registered:
             await self._fail_execution(vote, "managed_action_unavailable",
                                        result)
-            return
+            return False
         gate_ok, gate_reason = await self._grants.managed_action_gate(
             action_ref, vote.scope_key)
         if not gate_ok:
             await self._fail_execution(
                 vote, f"gate:{gate_reason or 'denied'}", result)
-            return
+            return False
         consumed = await self._grants.consume_for_action(
             vote.grant_id, f"{VOTE_REF_PREFIX}{vote.vote_id}:execute")
         if consumed is None or not bool(getattr(consumed, "ok", False)):
             reason = str(getattr(consumed, "reason_code", "") or "denied")
             await self._fail_execution(vote, f"grant:{reason}", result)
-            return
+            return False
         # Durable marker BEFORE the external effect: после рестарта
         # незавершённое исполнение не повторяется вслепую (attention).
         if not self._store.transition(
                 vote.vote_id, expected=(VOTE_APPROVED,),
                 state=VOTE_EXECUTING, result=dict(result)):
-            return
+            return False
         self._store.record_event(vote.vote_id, "executing", actor="system")
         now = self._now()
         if vote.kind == KIND_PERSONALITY:
-            await self._apply_personality(vote, result, now)
-            return
-        await self._apply_moderation(vote, result, now)
+            return await self._apply_personality(vote, result, now)
+        return await self._apply_moderation(vote, result, now)
 
     async def _apply_moderation(self, vote: VoteRecord,
-                                result: Mapping[str, Any], now: int) -> None:
+                                result: Mapping[str, Any], now: int) -> bool:
         try:
             intent = moderation.validate_frozen_intent(vote.intent)
         except moderation.IntentError as exc:
             await self._fail_execution(vote, exc.reason_code, result)
-            return
+            return False
         needs_restrict, needs_delete = moderation.capability_needs(
             intent.capability)
         facts = await moderation.verify_target(
@@ -686,14 +960,14 @@ class ShopVoteLifecycle:
                 self._refund(order, scenario=RefundScenario.
                              MODERATION_TARGET_UNAVAILABLE,
                              reason="moderation_target_unavailable")
-            return
+            return False
         until_ts = _duration_until(vote.intent, now)
         outcome = await moderation.execute_capability(
             self._bot, chat_id=int(vote.chat_id), intent=vote.intent,
             until_ts=until_ts)
         if not outcome.ok:
             await self._fail_execution(vote, outcome.reason, result)
-            return
+            return False
         rule_id = ""
         if intent.capability == moderation.CAP_DELETE_NEW:
             rule = ModerationRule(
@@ -706,7 +980,7 @@ class ShopVoteLifecycle:
                 expires_at=int(until_ts or now))
             if not self._store.create_rule(rule):
                 await self._fail_execution(vote, "rule_store_failed", result)
-                return
+                return False
             rule_id = rule.rule_id
             outcome = moderation.ExecutionOutcome(
                 True, ref=f"rule:{rule_id}", rule_id=rule_id)
@@ -714,30 +988,35 @@ class ShopVoteLifecycle:
                 vote.vote_id, expected=(VOTE_EXECUTING,),
                 state=VOTE_EXECUTED, result=dict(result),
                 execution_ref=outcome.ref):
-            return
+            return False
         self._store.record_event(vote.vote_id, "executed", actor="system",
                                  detail=outcome.ref)
         logger.info("[shop-vote] moderation executed | vote=%s | ref=%s",
                     vote.vote_id, outcome.ref)
         # Delivery = фактически выполненное действие, не публикация опроса.
         self._complete_delivery(vote, outcome.ref)
-        await self._announce(
-            vote, "Голосование прошло. Действие выполнено.")
+        if self._decision_mode(vote) == DECISION_OWNER_CONFIRMATION:
+            await self._announce(
+                vote, "Действие подтверждено владельцем группы и выполнено.")
+        else:
+            await self._announce(
+                vote, "Голосование прошло. Действие выполнено.")
         await self._cleanup_poll(vote)
+        return True
 
     async def _apply_personality(self, vote: VoteRecord,
-                                 result: Mapping[str, Any], now: int) -> None:
+                                 result: Mapping[str, Any], now: int) -> bool:
         proposal = str(vote.proposal_text or "").strip()
         if not proposal:
             await self._fail_execution(vote, "proposal_missing", result)
-            return
+            return False
         try:
             current, updated_at = await self._persona.read(int(vote.chat_id))
         except Exception:      # noqa: BLE001 — нет baseline = нет эффекта
             logger.warning("[shop-vote] persona read failed | vote=%s",
                            vote.vote_id, exc_info=True)
             await self._fail_execution(vote, "persona_unavailable", result)
-            return
+            return False
         duration = 0
         try:
             duration = int(vote.intent.get("duration_seconds") or 0)
@@ -750,7 +1029,7 @@ class ShopVoteLifecycle:
         if not self._store.transition(
                 vote.vote_id, expected=(VOTE_EXECUTING,),
                 state=VOTE_EXECUTING, baseline=baseline):
-            return
+            return False
         try:
             applied_token = await self._persona.write(
                 int(vote.chat_id), proposal, expected_updated_at=updated_at)
@@ -761,7 +1040,7 @@ class ShopVoteLifecycle:
             logger.warning("[shop-vote] persona apply failed | vote=%s | "
                            "reason=%s", vote.vote_id, reason)
             await self._fail_execution(vote, reason, result)
-            return
+            return False
         baseline["applied_token"] = applied_token
         if not self._store.transition(
                 vote.vote_id, expected=(VOTE_EXECUTING,),
@@ -769,15 +1048,22 @@ class ShopVoteLifecycle:
                 execution_ref=f"persona:{vote.chat_id}",
                 baseline=baseline,
                 role_until=(int(now) + duration if duration > 0 else None)):
-            return
+            return False
         self._store.record_event(vote.vote_id, "role_activated",
                                  actor="system",
                                  detail=f"until={int(now) + duration}")
         self._complete_delivery(vote, f"persona:{vote.chat_id}")
-        await self._announce(
-            vote, "Голосование прошло. Новая личность применена до "
-                  f"{_human_seconds(duration)} с момента активации.")
+        if self._decision_mode(vote) == DECISION_OWNER_CONFIRMATION:
+            await self._announce(
+                vote, "Владелец группы подтвердил новую личность. Она "
+                      f"применена до {_human_seconds(duration)} с момента "
+                      "активации.")
+        else:
+            await self._announce(
+                vote, "Голосование прошло. Новая личность применена до "
+                      f"{_human_seconds(duration)} с момента активации.")
         await self._cleanup_poll(vote)
+        return True
 
     def _complete_delivery(self, vote: VoteRecord, execution_ref: str) -> bool:
         """Подтвердить delivery заказа только после фактического действия."""
@@ -813,24 +1099,39 @@ class ShopVoteLifecycle:
         order = _order_of(self._orders, vote.order_id)
         if order is None:
             return
+        owner_mode = (self._decision_mode(vote)
+                      == DECISION_OWNER_CONFIRMATION)
+        free = order.payment is None
         if vote.kind == KIND_MODERATION:
             self._refund(order, scenario=RefundScenario.SYSTEM_DELIVERY_FAILURE,
                          reason=f"execution_{reason}", attention=attention)
-            await self._announce(
-                vote, "Голосование прошло, но действие не выполнено. "
-                      "Оплата возвращается." if not attention else
-                      "Голосование прошло, но исход действия неизвестен. "
-                      "Проверяю состояние платежа.")
+            if owner_mode:
+                lead = "Действие подтверждено владельцем, но не выполнено."
+            else:
+                lead = "Голосование прошло, но действие не выполнено."
+            if attention:
+                tail = "Проверяю состояние платежа."
+            elif free:
+                tail = "Оплата не списывалась."
+            else:
+                tail = "Оплата возвращается."
+            await self._announce(vote, f"{lead} {tail}")
         else:
             # Публикация состоялась, роль не применена по технической причине:
             # это недоставка — возврат (§8.1).
             self._refund(order, scenario=RefundScenario.ACTIVATION_FAILED,
                          reason=f"activation_{reason}", attention=attention)
-            await self._announce(
-                vote, "Голосование прошло, но новая личность не применена. "
-                      "Оплата возвращается." if not attention else
-                      "Голосование прошло, но применение личности не "
-                      "подтверждено. Проверяю состояние платежа.")
+            if owner_mode:
+                lead = ("Владелец подтвердил личность, но она не применена.")
+            else:
+                lead = "Голосование прошло, но новая личность не применена."
+            if attention:
+                tail = "Проверяю состояние платежа."
+            elif free:
+                tail = "Оплата не списывалась."
+            else:
+                tail = "Оплата возвращается."
+            await self._announce(vote, f"{lead} {tail}")
 
     # ── cancellation / admin stop ──────────────────────────────────────
     async def cancel(self, vote_id: str, *, actor_user_id: int,
@@ -864,6 +1165,81 @@ class ShopVoteLifecycle:
                          BUYER_CANCELLED_BEFORE_EXECUTION,
                          reason="buyer_cancelled_before_execution")
         return CancelResult(True, refunded=order.payment is not None)
+
+    async def owner_decision(self, vote_id: str, *, actor_user_id: int,
+                             chat_id: int, approve: bool) -> DecisionResult:
+        """Подтверждение/отклонение владельцем микрогруппы.
+
+        Полномочия проверяются фактическим Telegram ``status=creator``, а не
+        именем, подписью или текстом нажавшего. Подтверждение идёт тем же
+        исполнительным путём, что и победившее голосование.
+        """
+        vote = self._store.get(str(vote_id))
+        if vote is None:
+            return DecisionResult(False, "not_found")
+        if int(vote.chat_id) != int(chat_id):
+            return DecisionResult(False, "wrong_chat")
+        if self._decision_mode(vote) != DECISION_OWNER_CONFIRMATION:
+            return DecisionResult(False, "not_applicable")
+        # Полномочия подтверждающего — фактический Telegram status=creator
+        # именно этого аккаунта, а не имя/подпись/сохранённый список.
+        try:
+            member = await self._bot.get_chat_member(
+                chat_id=int(vote.chat_id), user_id=int(actor_user_id))
+        except Exception:      # noqa: BLE001 — недоказуемо = отказ
+            logger.warning("[shop-vote] owner status unavailable | vote=%s",
+                           vote.vote_id, exc_info=True)
+            return DecisionResult(False, "owner_unverified")
+        status = str(getattr(getattr(member, "status", ""), "value",
+                             getattr(member, "status", "")) or "")
+        if status != "creator":
+            return DecisionResult(False, "not_owner")
+        owner_id = int(actor_user_id)
+        if vote.state != VOTE_OPEN:
+            return DecisionResult(False, "not_pending")
+        moment = self._now()
+        if int(vote.closes_at or 0) > 0 and moment > int(vote.closes_at):
+            if self._store.transition(
+                    vote.vote_id, expected=(VOTE_OPEN,),
+                    state=VOTE_FINALIZING):
+                await self._reject(
+                    vote, reason="owner_confirmation_missing",
+                    result={"decision_mode": DECISION_OWNER_CONFIRMATION,
+                            "confirmed": False})
+            return DecisionResult(False, "expired")
+        result = dict(vote.result or {})
+        result.update({
+            "decision_mode": DECISION_OWNER_CONFIRMATION,
+            "confirmed_by": int(owner_id),
+            "confirmed_at": int(moment),
+        })
+        if not approve:
+            rejected = {
+                "decision_mode": DECISION_OWNER_CONFIRMATION,
+                "confirmed": False,
+                "rejected_by": int(owner_id),
+                "rejected_at": int(moment),
+            }
+            if not self._store.transition(
+                    vote.vote_id, expected=(VOTE_OPEN,),
+                    state=VOTE_FINALIZING, result=rejected):
+                return DecisionResult(False, "not_pending")
+            self._store.record_event(vote.vote_id, "owner_rejected",
+                                     actor="owner",
+                                     detail=f"owner={int(owner_id)}")
+            await self._reject(vote, reason="owner_rejected",
+                               result=rejected)
+            return DecisionResult(True, "rejected")
+        if not self._store.transition(
+                vote.vote_id, expected=(VOTE_OPEN,),
+                state=VOTE_APPROVED, result=result):
+            return DecisionResult(False, "not_pending")
+        self._store.record_event(vote.vote_id, "owner_approved",
+                                 actor="owner",
+                                 detail=f"owner={int(owner_id)}")
+        fresh = self._store.get(vote.vote_id) or vote
+        executed = await self._execute_approved(fresh, result)
+        return DecisionResult(True, "approved", executed=bool(executed))
 
     async def cancel_stopped(self, *, limit: int = 10) -> list[str]:
         """Деактивировать открытые предложения в остановленной области."""
@@ -903,6 +1279,14 @@ class ShopVoteLifecycle:
         if not votes:
             return ""
         latest = votes[-1]
+        if (latest.state == VOTE_OPEN
+                and decision_mode_of(latest.intent)
+                == DECISION_OWNER_CONFIRMATION):
+            return "awaiting_owner"
+        if (latest.state == VOTE_REJECTED
+                and decision_mode_of(latest.intent)
+                == DECISION_OWNER_CONFIRMATION):
+            return "owner_rejected"
         mapping = {
             VOTE_PUBLISHING: "vote_open",
             VOTE_OPEN: "vote_open",
@@ -1389,7 +1773,7 @@ class ShopVoteLifecycleWorker:
 
 
 __all__ = [
-    "ActionGrantsVotePort", "BotPersonaPort", "CancelResult", "GrantsPort",
-    "PersonaConflict", "PersonaPort", "PublishResult", "ShopVoteLifecycle",
-    "ShopVoteLifecycleWorker", "VOTE_REF_PREFIX",
+    "ActionGrantsVotePort", "BotPersonaPort", "CancelResult", "DecisionResult",
+    "GrantsPort", "PersonaConflict", "PersonaPort", "PublishResult",
+    "ShopVoteLifecycle", "ShopVoteLifecycleWorker", "VOTE_REF_PREFIX",
 ]

@@ -1,12 +1,12 @@
 # F8 — `param-registry-round1025` — провенанс `.meta.md`
 
-- **APP_VERSION:** `2.58.297`
-- **HEAD (short):** `2e75ff125`
+- **APP_VERSION:** `2.58.299`
+- **HEAD (short):** `fb6b47c0c`
 - **Источник:** `services/param_catalog.py` (REGISTRY/GROUPS/_TAB_BY_GROUP/TAB_RULES) + `inventory.tsv` (10.14) для дельты.
-- **Счётчики каталога:** REGISTRY **700** / GROUPS **123** / `_TAB_BY_GROUP` **121** / TAB_RULES **23**.
-- **Реестр:** 700 строк == REGISTRY.
+- **Счётчики каталога:** REGISTRY **703** / GROUPS **123** / `_TAB_BY_GROUP` **121** / TAB_RULES **23**.
+- **Реестр:** 703 строк == REGISTRY.
 - **inventory.tsv (10.14):** 401 baseline-ключей.
-- **Дельта 411 → 700 = 299** новых ключей (`status=new`).
+- **Дельта 411 → 703 = 302** новых ключей (`status=new`).
 - **Команда генерации:** `python tools/gen_param_registry_round1025.py`
 - **Проверка (маркер):** `python tools/gen_param_registry_round1025.py --check`
 
@@ -22,7 +22,7 @@
 - `-` = поле неприменимо/отсутствует (документированное отсутствие).
 - `ui_visibility=api-only` — ключ существует (env/каталог), но UI-места нет → **не** считается сохранённым в UI.
 
-## Дельта 411 → 700 = 299 (ключи, отсутствовавшие в inventory.tsv)
+## Дельта 411 → 703 = 302 (ключи, отсутствовавшие в inventory.tsv)
 
 - `api_token`
 - `betterstack_host`
@@ -296,6 +296,9 @@
 - `random.ibm.poll_interval_seconds`
 - `random.primary_provider`
 - `sentry_dsn`
+- `shop.auction.enabled`
+- `shop.auction.factor_millis`
+- `shop.auction.products`
 - `shop.products.avatar.enabled`
 - `shop.products.avatar.price_xtr`
 - `shop.products.avatar.tiers`

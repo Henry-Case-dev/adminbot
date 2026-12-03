@@ -65,6 +65,7 @@ from handlers.admin_commands import admin_commands_router, setup_admin_commands
 from handlers.meme_command import meme_command_router, setup_meme_command
 from handlers.shop import shop_router, setup_shop
 from handlers.shop_avatar import avatar_router, setup_avatar_shop
+from handlers.shop_panel import try_natural_purchase as _try_natural_purchase
 from handlers.menu import menu_router
 from services.olya_relay import OlyaRelay
 from handlers.summary import summary_observer_router, summary_router, setup_summary
@@ -326,6 +327,8 @@ _loop_lag_watchdog = None
 # EPIC-SHOP-01 — ref на refund-outbox worker (graceful cancel в on_shutdown).
 _shop_refund_task = None
 _shop_store_ref = None
+# SHOP-INTERFACE-LIFECYCLE-01: durable panel checkout drafts (schema v58).
+_shop_panel_store_ref = None
 # EPIC-SHOP-01 — consumer очереди shop_order_execute (durable effects).
 _shop_execute_worker = None
 # EPIC-LIVING-PERSONALITY §7/§8.1 — durable native-vote lifecycle.
@@ -388,8 +391,15 @@ async def _shop_worker_loop(store, orders, refund_api, service) -> None:
 
 async def _stop_shop_worker() -> None:
     global _shop_refund_task, _shop_store_ref, _shop_execute_worker
-    global _shop_vote_worker, _shop_vote_store_ref
+    global _shop_vote_worker, _shop_vote_store_ref, _shop_panel_store_ref
     global _avatar_store_ref, _avatar_lifecycle_ref
+    panel_store, _shop_panel_store_ref = _shop_panel_store_ref, None
+    if panel_store is not None:
+        try:
+            panel_store.close()
+        except Exception:      # noqa: BLE001 — shutdown не должен падать
+            logger.warning("[shop] panel draft store close failed",
+                           exc_info=True)
     vote_worker, _shop_vote_worker = _shop_vote_worker, None
     if vote_worker is not None:
         try:
@@ -440,7 +450,7 @@ async def on_startup():
     """
     global _runtime_sqlite_db, _loop_lag_watchdog, _shop_refund_task, _shop_store_ref
     global _avatar_store_ref, _avatar_lifecycle_ref
-    global _shop_execute_worker
+    global _shop_execute_worker, _shop_panel_store_ref
     # ── F-STALL-01: сторож задержек event loop. Только наблюдение: при лаге
     # снимает стеки всех потоков в одну WARNING-запись (антифлуд). Выключен
     # при LOOP_LAG_WARN_S=0; любая ошибка — fail-open, старт не роняем.
@@ -782,6 +792,11 @@ async def on_startup():
             # Раунд 7 (T-781/F1): ChatLoreCache — инжект PG-лора в
             # контекст; None (PG down/ранний старт) → старое поведение.
             chat_lore_cache=get_lore_cache(),
+            # SHOP-NATURAL-PURCHASE-01: ordinary dialogue may start the
+            # existing shop checkout (same service/catalog/grants). The hook
+            # looks up the shop service at call time, so startup order is
+            # irrelevant; it is fail-open.
+            natural_purchase=_try_natural_purchase,
         ),
         bot.id,
         (getattr(bot_user, "username", None) or "").lower(),
@@ -1127,6 +1142,7 @@ async def on_startup():
         from services.shop_catalog import ShopCatalog as _ShopCatalog
         from services.shop_context import (
             BotVotePort as _ShopVotes,
+            ClaimContextPort as _ShopClaimSlots,
             GrantsModuleGate as _ShopModuleGate,
             RolesAccessPort as _ShopAccess,
             ShopContextProvider as _ShopContext,
@@ -1152,6 +1168,13 @@ async def on_startup():
 
         _shop_store = _ShopStore(settings.DB_PATH)
         _shop_store_ref = _shop_store
+        # Durable panel checkout drafts: a visible preview survives /shop
+        # reopen and bot restart; callbacks resolve by draft token (v58).
+        from services.shop_panel_store import (
+            SQLitePanelDraftStore as _ShopPanelStore,
+        )
+        _shop_panel_store = _ShopPanelStore(settings.DB_PATH)
+        _shop_panel_store_ref = _shop_panel_store
         _shop_catalog = _ShopCatalog()
         _shop_grant_port = _ShopGrants(db)
         _shop_orders = _ShopOrders(_shop_store, _shop_catalog)
@@ -1203,18 +1226,22 @@ async def on_startup():
             return await _tool_schemas.active_tools_for_chat(
                 chat_id, image_generation_enabled=image_on)
 
-        _personality_effect = _build_personality_effect(db=db, pg=_shop_pg)
+        _personality_effect = _build_personality_effect(
+            db=db, pg=_shop_pg, order_reader=_shop_orders.store.get)
         _task_effect = _build_task_effect(
             db=db,
             compiler=_build_task_compiler(
                 _llm_client, tools_provider=_shop_task_tools),
-            overrides=_directive_overrides)
+            overrides=_directive_overrides,
+            order_reader=_shop_orders.store.get)
         _set_personality_effect(_personality_effect)
         _set_task_effect(_task_effect)
         _shop_register(_ShopProductKey.PERSONALITY,
-                       _personality_effect.handler)
+                       _personality_effect.handler,
+                       cancel=_personality_effect.cancel)
         _shop_register(_ShopProductKey.TASK, _task_effect.handler,
-                       timeout_seconds=_TASK_EFFECT_TIMEOUT)
+                       timeout_seconds=_TASK_EFFECT_TIMEOUT,
+                       cancel=_task_effect.cancel)
         # ── SHOP-AVATAR-SLICE (EPIC-LIVING-PERSONALITY §8.2-8.3) — begin ──
         # One real handler in the existing registry + durable avatar store.
         # The same shop maintenance loop restores the baseline after expiry.
@@ -1243,7 +1270,7 @@ async def on_startup():
                 _build_avatar_effect(store=_avatar_store,
                                      assets=_avatar_assets,
                                      profile=_avatar_profile, db=db,
-                                     bot=bot))
+                                     bot=bot, shop_store=_shop_store))
         except Exception:      # noqa: BLE001 — shop image/products stay usable
             logger.warning("[avatar] wiring unavailable; avatar stays closed",
                            exc_info=True)
@@ -1255,12 +1282,19 @@ async def on_startup():
                 _avatar_store_ref = None
             _avatar_store = _avatar_assets = _avatar_profile = None
         # ── SHOP-AVATAR-SLICE — end ────────────────────────────────────────
+        _shop_claim_slots = _ShopClaimSlots(
+            _shop_store, legacy=_ShopSlots(_shop_store),
+            allow_replacement=True, catalog=_shop_catalog)
         _shop_context = _ShopContext(
             catalog=_shop_catalog,
             # ACL ролей + проверка реального членства в запрошенном чате:
             # клиентский X-Chat-Id сам по себе больше не авторизует покупку.
             access_port=_ShopAccess(_ShopMembership(bot)),
-            slot_port=_ShopSlots(_shop_store),
+            # SHOP-CONFLICT-MODEL-01: claim rows (v59) are authoritative for
+            # slot-bearing effects; the legacy order-derived slot stays as the
+            # fallback while a resource has no claim yet.
+            slot_port=_shop_claim_slots,
+            claim_port=_shop_claim_slots,
             vote_port=_ShopVotes(bot),
             effects=_shop_effects,
             module_gate=_ShopModuleGate(_shop_grant_port),
@@ -1280,7 +1314,8 @@ async def on_startup():
         # SHOP-NATIVE-PANEL: primary Telegram surface; the same ShopPaymentService,
         # without a second payment path, catalog or execution scheduler.
         from handlers.shop_panel import setup_shop_panel as _setup_shop_panel
-        _setup_shop_panel(_shop_service)
+        _setup_shop_panel(_shop_service, store=_shop_panel_store,
+                          llm=_llm_client)
         # ── SHOP-AVATAR-SLICE (EPIC-LIVING-PERSONALITY §8.2-8.3) — begin ──
         if _avatar_store is not None and _avatar_assets is not None \
                 and _avatar_profile is not None:
@@ -1319,10 +1354,36 @@ async def on_startup():
             return bool(lifecycle is not None
                         and lifecycle.has_pending_vote(order))
 
+        async def _shop_supersede(replacement) -> bool:
+            """Mark a displaced effect terminal (SHOP-AUCTION-01 §4.4)."""
+            resource = str(getattr(replacement, "resource_key", "") or "")
+            handled = False
+            if resource.startswith("personality.core:"):
+                handler = getattr(_personality_effect,
+                                  "supersede_replaced", None)
+                if callable(handler):
+                    snapshot = getattr(replacement, "snapshot", {}) or {}
+                    holder_ref = str(snapshot.get("holder_ref") or "") \
+                        if isinstance(snapshot, dict) else ""
+                    handled = bool(await handler(
+                        replaced_order_id=replacement.replaced_order_id,
+                        holder_ref=holder_ref))
+            elif resource == "avatar.photo:global" and _avatar_store is not None \
+                    and _avatar_assets is not None:
+                from services.shop_avatar_effect import (
+                    supersede_avatar_session as _supersede_avatar,
+                )
+                handled = bool(await _supersede_avatar(
+                    store=_avatar_store, assets=_avatar_assets,
+                    replaced_order_id=replacement.replaced_order_id,
+                    new_order_id=replacement.new_order_id))
+            return handled
+
         _shop_execute_worker = _ShopExecuteWorker(
             store=_shop_store, orders=_shop_orders,
             grants=_shop_grant_port, effects=_shop_effects, db=db,
             pending_guard=_shop_pending_guard,
+            supersede_handler=_shop_supersede,
             extra_maintainers=(_personality_effect.maintain,))
         _shop_execute_worker.start()
         # A purchased task's plan is not its delivery. The directive runner

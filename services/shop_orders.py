@@ -268,6 +268,19 @@ class Order:
 
 FREE_CANCELLED_TEXT = "Бесплатный запуск отменён"
 
+#: Пользователь досрочно остановил уже доставленную активную сессию
+#: (личность/поручение). Статус остаётся ``delivered``: услуга была
+#: исполнена, финансовый факт и возврат не меняются; маркер лишь закрывает
+#: активное окно и показывает «Отменено» в пользовательских поверхностях.
+ACTIVE_SESSION_CANCELLED_REASON = "buyer_cancelled_active_session"
+
+
+def active_session_cancelled(order: Order) -> bool:
+    """Доставленный заказ, активная сессия которого остановлена покупателем."""
+    return (order.status is OrderStatus.DELIVERED
+            and str(order.failure_reason or "")
+            == ACTIVE_SESSION_CANCELLED_REASON)
+
 
 def order_outcome_text(order: Order) -> str:
     """Человеческая формулировка исхода без смешения оплаты и возврата.
@@ -278,6 +291,8 @@ def order_outcome_text(order: Order) -> str:
     """
     if order.status is OrderStatus.CANCELLED and order.is_free_authorization:
         return FREE_CANCELLED_TEXT
+    if active_session_cancelled(order):
+        return "Отменено"
     if order.status is OrderStatus.REFUNDED:
         amount = order.refund.amount_xtr if order.refund else 0
         if amount > 0:
@@ -325,6 +340,15 @@ class OrderStore:
     def list_by_user(self, buyer_user_id: int, *,
                      product_key: ProductKey | None = None,
                      statuses: Sequence[OrderStatus] | None = None) -> list[Order]:
+        raise NotImplementedError
+
+    def list_all(self, *, limit: int | None = None) -> list[Order]:
+        """Admin journal: every order, newest first.
+
+        Read-only; the admin payment surface must never infer the existence of
+        other buyers' orders from a client-supplied filter, and a store that
+        cannot list cannot be mistaken for "no orders".
+        """
         raise NotImplementedError
 
 
@@ -377,6 +401,15 @@ class InMemoryOrderStore(OrderStore):
                 result.append(copy.deepcopy(stored))
             result.sort(key=lambda o: (o.created_at, o.order_id))
             return result
+
+    def list_all(self, *, limit: int | None = None) -> list[Order]:
+        with self._lock:
+            result = [copy.deepcopy(stored)
+                      for stored in self._orders.values()]
+        result.sort(key=lambda o: (o.created_at, o.order_id), reverse=True)
+        if limit is not None:
+            result = result[:max(0, int(limit))]
+        return result
 
 
 # ---------------------------------------------------------------------------
@@ -1104,6 +1137,41 @@ class OrderService:
             now=moment,
             changes={"refund": refund,
                      "financial_state": FinancialState.REFUND_ATTENTION},
+        )
+
+    def cancel_active_session(self, order_id: str, *,
+                              expected_version: int,
+                              idempotency_key: str,
+                              reason: str = ACTIVE_SESSION_CANCELLED_REASON,
+                              now: datetime | None = None) -> Order:
+        """Close a delivered active session without touching its payment fact.
+
+        A delivered personality/task is terminal for finance: the service was
+        already produced and no Stars refund is implied. This records the
+        buyer's early stop on the same terminal status (``delivered``) so the
+        order leaves «Активные действия», keeps truthful history, and cannot
+        be cancelled/refunded a second time by this path.
+        """
+        order = self._get(order_id)
+        if active_session_cancelled(order) \
+                and str(order.failure_reason or "") == reason:
+            return order
+        self._check_expected(order, expected_version)
+        if order.status is not OrderStatus.DELIVERED:
+            raise IllegalTransition(order_id, order.status,
+                                    OrderStatus.DELIVERED)
+        if order.financial_state in (FinancialState.REFUND_PENDING,
+                                     FinancialState.REFUND_ATTENTION,
+                                     FinancialState.REFUNDED):
+            raise RefundRequiredError(order_id)
+        moment = self._now(now)
+        return self._commit(
+            order, OrderStatus.DELIVERED,
+            expected_version=expected_version,
+            idempotency_key=idempotency_key,
+            reason=_require_str(reason, "reason"),
+            now=moment,
+            changes={"failure_reason": reason},
         )
 
     def cancel(self, order_id: str, *, expected_version: int,

@@ -1344,6 +1344,48 @@ async def finish_managed_action(
         return False
 
 
+@_serialized_mutation
+async def cancel_managed_action(
+        db, action_ref: str, *, reason: str = "admin_cancel",
+        actor_user_id=None, now: float | int | None = None) -> bool:
+    """Cancel one queued/running managed action (per-action admin control).
+
+    An emergency stop cancels a whole scope; this targets a single logical
+    action without touching other work. The executor gate reads the durable
+    row, so an already-cancelled action cannot resume even after a stop is
+    cleared. Already-cancelled is idempotent; finished/unknown is not cancel.
+    """
+    ref = _clean(action_ref)
+    if not ref:
+        return False
+    conn = _conn_of(db)
+    if conn is None:
+        return False
+    try:
+        cursor = await conn.execute(
+            "UPDATE %s SET state='cancelled', reason=?, updated_at=? "
+            "WHERE action_ref=? AND state IN ('queued','running')" % (
+                ACTION_MANAGED_ACTIONS_TABLE),
+            (_clean(reason, 128) or "cancelled", _now(now), ref))
+        await conn.commit()
+        if int(cursor.rowcount or 0) > 0:
+            logger.info("[action-grants] managed action cancelled | "
+                        "action=%s | actor=%s", ref,
+                        actor_user_id if actor_user_id is not None else "-")
+            return True
+        cursor = await conn.execute(
+            "SELECT state FROM %s WHERE action_ref=?" % (
+                ACTION_MANAGED_ACTIONS_TABLE), (ref,))
+        row = await cursor.fetchone()
+        return bool(row is not None and str(
+            row["state"] if hasattr(row, "keys") else row[0]) == "cancelled")
+    except Exception:
+        await _rollback_quietly(db)
+        logger.warning("[action-grants] managed action cancel failed | "
+                       "action=%s", ref, exc_info=True)
+        return False
+
+
 async def managed_action_gate(
         db, action_ref: str, *, scope_key: str) -> tuple[bool, str]:
     """Executor gate before a managed side effect.
@@ -1683,6 +1725,7 @@ __all__ = [
     "check_generation", "revoke_grant", "consume_for_action", "get_grant",
     "register_managed_action", "managed_action_cancelled",
     "mark_managed_action_running", "finish_managed_action",
+    "cancel_managed_action",
     "managed_action_gate", "is_stopped",
     "control_generation", "engage_emergency_stop", "clear_emergency_stop",
     "ControlDatabaseUnavailable", "set_control_db", "get_control_db",
