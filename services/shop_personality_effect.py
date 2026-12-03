@@ -516,7 +516,8 @@ class PersonalityEffect:
                         managed_directives.STATE_EXPIRED,
                         managed_directives.STATE_FAILED,
                         managed_directives.STATE_STOPPED},
-                step_action="behavior", limit=budget)
+                step_action="behavior", not_expired_before=int(now_ts),
+                limit=budget)
         except Exception:      # noqa: BLE001 — terminated sweep best-effort
             logger.warning("[shop-personality] terminated sweep failed",
                            exc_info=True)

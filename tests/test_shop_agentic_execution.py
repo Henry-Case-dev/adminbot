@@ -616,6 +616,88 @@ async def test_two_participants_get_independent_behavior_overlays(db):
     assert store.chat.get(CHAT) is None
 
 
+@pytest.mark.asyncio
+async def test_loop_cannot_call_a_tool_the_plan_did_not_declare(db):
+    grant = await _issue(db)
+    created = await _create(
+        db, grant,
+        steps=[{"action": "loop", "goal": "ищи",
+                "tools": ["execute_web_search"]}])
+    llm = LoopLLM([
+        _tool_call("p1", "recognize_image", {"target": {"chat_id": CHAT,
+                                                        "message_id": 1}}),
+        _final("не должно дойти"),
+    ])
+    router = FakeRouter("ok")
+    sender = FakeSender()
+    executor = md.build_tool_executor(
+        router, None, sender=sender, db=db, llm=llm,
+        overrides=MemoryOverrides(), now_fn=lambda: NOW)
+    result = await md.DirectiveRunner(
+        db, executor=executor, worker_id="r1").run_once(now=NOW)
+    assert router.calls == []
+    assert sender.sent == []
+    assert result.state == md.STATE_FAILED
+    final = await md.get_directive(db, created.directive.directive_id)
+    assert final.last_error == md.REASON_LOOP_TOOL_FORBIDDEN
+
+
+@pytest.mark.asyncio
+async def test_terminated_behavior_sweep_skips_expired_terms(db):
+    grant = await _issue(db)
+    live = await _create(
+        db, grant,
+        steps=[{"action": "behavior", "mode": "set", "text": "a",
+                "expires_at": NOW + 600}], expires_at=NOW + 600)
+    dead = await _create(
+        db, grant,
+        steps=[{"action": "behavior", "mode": "set", "text": "b",
+                "expires_at": NOW + 60}], expires_at=NOW + 60)
+    await md.cancel_directive(db, live.directive.directive_id,
+                              reason="test", now=NOW + 1)
+    await md.cancel_directive(db, dead.directive.directive_id,
+                              reason="test", now=NOW + 1)
+    rows = await md.list_directives(
+        db, states={md.STATE_CANCELLED}, step_action="behavior",
+        not_expired_before=NOW + 120)
+    ids = {row.directive_id for row in rows}
+    assert live.directive.directive_id in ids
+    assert dead.directive.directive_id not in ids
+
+
+@pytest.mark.asyncio
+async def test_cancelled_behavior_overlay_cleared_by_terminated_sweep(db):
+    """Regression: the terminated-behavior query produced invalid SQL, so a
+    cancelled participant overlay was never restored by maintenance."""
+    from datetime import datetime, timezone
+
+    from services.shop_personality_effect import PersonalityEffect
+
+    grant = await _issue(db)
+    created = await _create(
+        db, grant,
+        steps=[{"action": "behavior", "mode": "set", "text": "стиль",
+                "expires_at": NOW + 600,
+                "target_user_id": {"$ref": "targets.addressed_user_id"}}],
+        trigger={"kind": "interval", "every": 60, "until": NOW + 600},
+        expires_at=NOW + 600,
+        targets={"addressed_user_id": TARGET})
+    store = MemoryOverrides()
+    executor = md.build_tool_executor(
+        FakeRouter(), None, sender=FakeSender(), db=db, overrides=store,
+        now_fn=lambda: NOW + 60)
+    await md.DirectiveRunner(
+        db, executor=executor, worker_id="r1").run_once(now=NOW + 60)
+    assert store.users[(CHAT, TARGET)] is not None
+    await md.cancel_directive(
+        db, created.directive.directive_id, reason="test", now=NOW + 61)
+    effect = PersonalityEffect(
+        db=db, overrides=store,
+        now_fn=lambda: datetime.fromtimestamp(NOW + 62, tz=timezone.utc))
+    assert created.directive.directive_id in await effect.maintain(limit=10)
+    assert store.users.get((CHAT, TARGET)) is None
+
+
 # ---------------------------------------------------------------------------
 # 3. loop
 # ---------------------------------------------------------------------------

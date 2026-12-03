@@ -1605,6 +1605,7 @@ async def expire_directive(db, directive_id, *, expected_generation=None,
 # ── queries ───────────────────────────────────────────────────────────────
 async def list_directives(db, *, scope_key=None, owner_user_id=None,
                           states=None, step_action: str | None = None,
+                          not_expired_before: int | None = None,
                           limit: int = 200
                           ) -> list[ManagedDirective]:
     conn = _conn_of(db)
@@ -1624,7 +1625,12 @@ async def list_directives(db, *, scope_key=None, owner_user_id=None,
         params.extend(values)
     if step_action:
         clauses.append("steps_json LIKE ?")
-        params.append('%"action":"%s"%%' % _clean(step_action, 32))
+        params.append('%"action":"' + _clean(step_action, 32) + '"%')
+    if not_expired_before is not None:
+        # Only directives whose term can still matter at that instant; an
+        # expired overlay is ignored by readers and needs no cleanup pass.
+        clauses.append("(expires_at IS NULL OR expires_at>?)")
+        params.append(int(not_expired_before))
     where = (" WHERE " + " AND ".join(clauses)) if clauses else ""
     params.append(max(1, int(limit)))
     cursor = await conn.execute(
@@ -2617,7 +2623,7 @@ class _GatedLoopRouter:
                  grant_id: str, grant_generation: int,
                  expires_at: int | None, directive_id: str = "",
                  directive_generation: int = 0, directive_revision: int = 0,
-                 now_fn=None):
+                 declared_tools=frozenset(), now_fn=None):
         self._inner = inner
         self._db = db
         self._action_ref = action_ref
@@ -2628,9 +2634,15 @@ class _GatedLoopRouter:
         self._directive_id = directive_id
         self._directive_generation = int(directive_generation or 0)
         self._directive_revision = int(directive_revision or 0)
+        self._declared_tools = frozenset(
+            str(name) for name in (declared_tools or ()))
         self._now = now_fn or time.time
 
     async def dispatch(self, name, arguments, ctx):
+        if str(name) not in self._declared_tools:
+            # The plan chose the tool surface; an injected/hallucinated call
+            # must not expand it. This is not an artificial step limit.
+            raise _LoopBlocked(REASON_LOOP_TOOL_FORBIDDEN)
         if self._expires_at is not None \
                 and self._now() >= int(self._expires_at):
             raise _LoopBlocked("expired")
@@ -2964,7 +2976,8 @@ async def _execute_loop(step, ctx, *, tool_router, bot, llm, sender,
         grant_generation=ctx.grant_generation, expires_at=ctx.expires_at,
         directive_id=ctx.directive_id,
         directive_generation=ctx.directive_generation,
-        directive_revision=ctx.directive_revision, now_fn=now_fn)
+        directive_revision=ctx.directive_revision,
+        declared_tools=frozenset(declared), now_fn=now_fn)
     try:
         result = await chat_with_tools(
             llm, messages, tools=tools, router=proxy, ctx=loop_ctx,
