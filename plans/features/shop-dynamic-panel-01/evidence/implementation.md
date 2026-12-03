@@ -8,7 +8,7 @@ production/SSH access, no real Stars.
 - Worktree: `C:\Users\main\.config\opencode\WorkspaceData\worktrees\c742e4de9e92c489\SHOP-DYNAMIC-PANEL-01-e82f6f03cf64-ee830631`
 - Branch: `shop-dynamic-panel-01`
 - Base: `fd0e8465a` (2.58.299 candidate: task delivery, panel drafts v58, adaptive votes, admin control, natural purchase, v59 claims/auction, panel cancel)
-- Product commit: `4c065dcbfa3227eea0d455d9e7d418df053f6ec7`
+- Product commit: `10c615de5b1c872f739f92029c33facabf305969` (tree `7487ef837fd2472a741288bf9920cce7cb02ce35`; corrective r2 below supersedes the R1-reviewed product `4c065dcbfa3227eea0d455d9e7d418df053f6ec7`)
 - Evidence commit: the commit that adds this file (see branch tip; product code is unchanged by it)
 - Owner source: `plans/owner_inputs/2026-12-04-dynamic-shop-lifecycle-auction.md` §2–§7, §21
 - Design: `plans/features/epic-living-personality/design-auction-conflict-calendar.md` (`097ca8bb3`), read-only from the owner checkout (not copied into the candidate)
@@ -127,4 +127,83 @@ change, no version bump.
   refuses the lookup, the label is `участник беседы` (no numeric id).
 - Public history intentionally omits `image_generation` purchases (personal
   financial data); they remain in «Мои покупки».
+- **R1-N2 (deliberately left, non-blocking):** a global avatar bought in
+  another chat is absent from this chat's main «Сейчас активно»/history because
+  `_chat_orders` is this-chat only. Its product card still shows the global
+  `Offer.conflict` holder and the global-scope warning. Backlog, not part of
+  R1-F1.
 - Web/Mini App live surfaces (§22) are outside this Wave 3 panel slice.
+
+## Corrective r2 — R1-F1 history/terminal classification (+ two small defects)
+
+Product commit: `10c615de5b1c872f739f92029c33facabf305969`
+(tree `7487ef837fd2472a741288bf9920cce7cb02ce35`).
+Scope: `services/shop_panel.py`, `handlers/shop_panel.py`,
+`services/shop_store.py`, `tests/test_shop_dynamic_panel.py`. Claim release,
+auction/conflict semantics, migration/settings/prompts/media/keys/web routes/JS
+and unrelated copy are untouched.
+
+**R1-F1 root cause.** `history_entries` classified every delivered order with
+`_terminal_status`, which trusted the original quote term and received no
+confirmed live-effect/claim-holder/replacement input. A replacement releases
+the old claim and inserts a `shop_replacements` row, but does not change the
+old order's status or `failure_reason`; therefore the old order was absent
+from `sp:hist` while its term ran and later appeared as «Выполнено».
+
+**Before (real store, reviewer repro):**
+
+- Replaced delivered personality: main panel `Заменена новой услугой`, but
+  `sp:hist` `Завершённых действий пока нет.`; after `+31 days` history showed
+  the same order as `Выполнено`.
+- Delivered personality/task with no confirmed live effect and a running
+  quote term: shown in «Недавно завершено» as `Действует до …` and absent from
+  history.
+
+**After:**
+
+- The handler reads `store.replacements_for_replaced(...)` for the chat orders
+  and passes `old order id → displacement moment` into
+  `panel.live_state`/`panel.history_entries` for replacement states
+  `swapped`/`applied` (`restored`/`failed` are not displacement).
+- A replaced order is terminal immediately in both surfaces with the distinct
+  `Заменена новой услугой`, timestamped at replacement time; it is independent
+  of the old quote term and of whether the new claim is still alive, and it is
+  never rendered as «Выполнено».
+- `_terminal_status` treats a delivered personality/task with no confirmed live
+  effect as terminal at once; `_completion_status` renders `Выполнено` (or
+  `Отменено` for a buyer-stopped session) instead of `Действует до …`.
+- Free/active/vote/executing/overridable/protected states and the exact
+  one-line empty state are unchanged.
+
+**Small fixes in the same area:**
+
+- `SQLiteShopStore.list_by_chat(statuses=...)`: `WHERE (chat_id=? OR
+  origin_chat_id=?)`, so the status filter applies to both branches (before,
+  SQL precedence applied it only to the origin branch). Added regression test.
+- R1-N1: a product card calls `_load_live(..., full=True)`, so its state line
+  is computed from the full chat order set, not the 8-active/5-recent
+  main-panel sample. Regression test: eight live tasks + one live personality
+  (`total_active=9`) truncate the main panel, while the personality card still
+  renders `Сейчас: активно`.
+
+**Tests and counts.**
+
+- `tests/test_shop_dynamic_panel.py`: **12 passed** (was 7). New coverage:
+  replaced service in history immediately and after `+31 days`, never
+  «Выполнено»; delivered effect without a live effect terminal before the
+  term; stopped effect stays «Отменено»; `list_by_chat` status filter on both
+  branches; product card not limited by the main-panel sample.
+- RED/GREEN: product files reverted with `git stash` → the replacement,
+  no-live-effect, `list_by_chat` and card tests fail (4 failed, 8 passed);
+  with the fix all 12 pass. The stopped-effect test guards the new helper and
+  also passed before the fix because the old path already mapped cancellation
+  to «Отменено».
+- Full shop set (26 files): **618 passed, 4 failed**. The four are the same
+  pre-existing `grant_unavailable` failures, re-verified base-identical on a
+  detached `fd0e8465a` temporary worktree (removed afterwards):
+  `test_shop_durable.py::test_shop_moderation_grant_union_with_real_action_grants`,
+  `test_shop_union_grants.py::test_union_real_grants_issue_consume_and_execute`,
+  `test_shop_union_grants.py::test_union_emergency_stop_blocks_effect_and_refunds`,
+  `test_shop_union_grants.py::test_union_revoked_grant_blocks_effect_and_refunds`.
+- `py -3 -m compileall -q services handlers` — OK.
+- `git diff --check` — OK.
