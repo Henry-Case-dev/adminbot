@@ -4,9 +4,9 @@
 R17-safe ссылки (Message/User/Media/Artifact/Evidence/Delivery), ``TypedOutputs``
 шага, per-call ``publish_outputs``/``take_outputs``, проверку scope/срока,
 bind deny-list авторизации/scope/цены/роли/chat-id и ``authorize_action`` —
-единственную точку решения перед handler'ом ``ToolRouter.dispatch`` (AR-C1:
-default allow; AR-C5 подключил таблицу классов ``services.action_policy``,
-права берутся только из ctx). Никаких shell/SQL/HTTP-импортов и проб.
+единственную точку решения перед handler'ом ``ToolRouter.dispatch`` (таблица
+классов ``services.action_policy``; неизвестный класс fail-closed, права
+берутся только из ctx). Никаких shell/SQL/HTTP-импортов и проб.
 """
 from __future__ import annotations
 
@@ -495,25 +495,31 @@ def validate_bind_map(bind) -> dict:
             "denied": denied}
 
 
-# ── решение авторизации перед handler'ом (AR-C1: default allow) ─────────────
+# ── решение авторизации перед handler'ом (fail-closed) ─────────────────────
 AUTH_CLASS_DEFAULT = "default"
+#: Legacy label kept for external consumers; it is no longer produced for an
+#: unclassified tool (those are denied with ``unknown_capability``).
 AUTH_POLICY_DEFAULT_ALLOW = "default_allow"
+#: Fail-closed fallback when the policy seam itself cannot evaluate a dispatch.
+#: Unknown/unmapped classes are decided explicitly by ``action_policy``; this
+#: code only covers an unexpected policy error and never defaults to allow.
+REASON_POLICY_UNAVAILABLE = "policy_unavailable"
 
 
 @dataclasses.dataclass(frozen=True)
 class ActionAuthorization:
     """R17-safe решение перед handler'ом.
 
-    AR-C1 отдавал здесь ``default_allow``; с AR-C5 ``allowed``/``policy``
-    приходят из таблицы классов ``services.action_policy`` (инструмент без
-    объявленной capability по-прежнему ``default_allow``).
+    ``allowed``/``policy`` приходят из таблицы классов
+    ``services.action_policy``. Неизвестный инструмент получает deny, а не
+    ``default_allow``; собственный default dataclass тоже fail-closed.
     """
 
     tool: str = ""
-    allowed: bool = True
+    allowed: bool = False
     reason_code: str = ""
     auth_class: str = AUTH_CLASS_DEFAULT
-    policy: str = AUTH_POLICY_DEFAULT_ALLOW
+    policy: str = "deny"
     origin: str = ""
     capability: str = ""
 
@@ -527,12 +533,12 @@ class ActionAuthorization:
 def authorize_action(ctx, tool_name: str, arguments=None) -> ActionAuthorization:
     """Единственная точка решения перед handler'ом.
 
-    AR-C1 оставил здесь default allow; AR-C5 подключил тонкую таблицу классов
-    ``services.action_policy`` (capability → класс, origin → условие). Права
-    по-прежнему выводятся ТОЛЬКО из ``ctx`` и серверных реестров: аргументы
-    модели не выдают grant, не меняют класс, цену или origin. Инструмент без
-    объявленной capability остаётся default allow (паритет с AR-C1). Никогда
-    не бросает и не делает I/O/сетевых проб.
+    Тонкая таблица классов ``services.action_policy`` (capability → класс,
+    origin → условие). Права по-прежнему выводятся ТОЛЬКО из ``ctx`` и
+    серверных реестров: аргументы модели не выдают grant, не меняют класс,
+    цену или origin. Инструмент или capability без зарегистрированного класса
+    получает deny (fail-closed), а сбой самого хука — ``policy_unavailable``,
+    не allow. Никогда не бросает и не делает I/O/сетевых проб.
     """
     try:
         from services import action_policy as _policy
@@ -546,7 +552,9 @@ def authorize_action(ctx, tool_name: str, arguments=None) -> ActionAuthorization
             origin=str(getattr(decision, "origin", "") or ""),
             capability=str(getattr(decision, "capability", "") or ""))
     except Exception:      # pragma: no cover - защитная ветка
-        return ActionAuthorization(tool=str(tool_name or ""))
+        return ActionAuthorization(
+            tool=str(tool_name or ""), allowed=False,
+            reason_code=REASON_POLICY_UNAVAILABLE, policy="deny")
 
 
 __all__ = [
@@ -562,4 +570,4 @@ __all__ = [
     "take_outputs", "clear_outputs", "BIND_DENY_GROUPS",
     "normalize_bind_path", "bind_path_denial", "is_bind_path_denied",
     "validate_bind_map", "AUTH_CLASS_DEFAULT", "AUTH_POLICY_DEFAULT_ALLOW",
-    "ActionAuthorization", "authorize_action"]
+    "REASON_POLICY_UNAVAILABLE", "ActionAuthorization", "authorize_action"]

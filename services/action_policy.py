@@ -64,7 +64,9 @@ GRANT_AUTH_CLASSES = frozenset({
 AUTH_CLASS_REQUIREMENT: dict[str, str] = {
     _caps.AUTH_MEMORY_READ: REQUIRE_NONE,
     _caps.AUTH_EXTERNAL_READ: REQUIRE_NONE,
-    _ar.AUTH_CLASS_DEFAULT: REQUIRE_NONE,
+    # ``AUTH_CLASS_DEFAULT`` is NOT a classification. It used to map to
+    # REQUIRE_NONE and silently authorized anything unclassified; now only the
+    # real classes in this closed table are known, everything else is denied.
     _caps.AUTH_PAID_MEDIA: REQUIRE_USER_TURN,
     _caps.AUTH_ADMIN: REQUIRE_EXISTING_GATE,
     AUTH_MODERATION: REQUIRE_GRANT,
@@ -103,6 +105,12 @@ POLICY_DENY = "deny"
 REASON_GRANT_REQUIRED = "grant_required"
 REASON_NO_USER_TURN = "no_user_turn"
 REASON_CROSS_CHAT_TARGET = "cross_chat_target"
+#: Fail-closed classification: a tool with no capability mapping, a capability
+#: with no metadata, or metadata carrying a class this table does not know.
+#: Such a tool is NOT "ordinary by omission": the server cannot judge its real
+#: side effects, so it is denied until it is explicitly classified.
+REASON_UNKNOWN_CAPABILITY = "unknown_capability"
+REASON_UNKNOWN_AUTH_CLASS = "unknown_auth_class"
 
 _POLICY_BY_REQUIREMENT: dict[str, str] = {
     REQUIRE_NONE: POLICY_ALLOW,
@@ -121,10 +129,10 @@ class PolicyDecision:
     """Решение границы: права и метки; ``arguments`` в решении не участвуют."""
 
     tool: str = ""
-    allowed: bool = True
+    allowed: bool = False
     reason_code: str = ""
     auth_class: str = ""
-    policy: str = POLICY_ALLOW
+    policy: str = POLICY_DENY
     origin: str = ""
     capability: str = ""
 
@@ -202,12 +210,61 @@ def capability_of(tool_name) -> str:
         return ""
 
 
+@dataclasses.dataclass(frozen=True)
+class ToolClassification:
+    """Классификация инструмента для границы полномочий.
+
+    ``known`` отличает зарегистрированный класс от неизвестного: только
+    известный класс может получить требование ``none``. Пустая/неизвестная
+    capability или класс не наследует права «по умолчанию».
+    """
+
+    capability: str = ""
+    auth_class: str = ""
+    known: bool = False
+
+
 def auth_class_of(capability_id) -> str:
-    """Класс действия capability (``CAPABILITY_METADATA``; неизвестная — default)."""
-    meta = _caps.CAPABILITY_METADATA.get(str(capability_id or ""))
+    """Зарегистрированный класс действия capability (``""`` — класс неизвестен).
+
+    Таблица ``CAPABILITY_METADATA`` — единственный источник классов. Отсутствие
+    записи или неизвестное значение ``auth_class`` не превращается в
+    ``default``: граница обязана отказать, пока capability не классифицирована.
+    """
+    cap = str(capability_id or "")
+    if not cap:
+        return ""
+    meta = _caps.CAPABILITY_METADATA.get(cap)
     if not isinstance(meta, dict):
-        return _ar.AUTH_CLASS_DEFAULT
-    return str(meta.get("auth_class") or _ar.AUTH_CLASS_DEFAULT)
+        return ""
+    auth_class = str(meta.get("auth_class") or "")
+    return auth_class if auth_class in AUTH_CLASS_REQUIREMENT else ""
+
+
+def classify_tool(tool_name) -> ToolClassification:
+    """Единая классификация: known ordinary / known sensitive / unknown.
+
+    * capability зарегистрирована и её ``auth_class`` входит в закрытую
+      таблицу требований → known (требование берётся из таблицы);
+    * инструмент без capability, но уже покрытый существующим
+      ``diagnostic_policy.TOOL_CAPABILITIES``, сохраняет свой admin-класс:
+      решение принимает тот же существующий гейт, второй ACL не создаётся;
+    * всё остальное — unknown и далее fail-closed.
+    """
+    name = str(tool_name or "")
+    capability = capability_of(name)
+    if capability:
+        auth_class = auth_class_of(capability)
+        if auth_class:
+            return ToolClassification(capability, auth_class, True)
+        return ToolClassification(capability, "", False)
+    try:
+        from services import diagnostic_policy as _diag
+        if name in getattr(_diag, "TOOL_CAPABILITIES", {}):
+            return ToolClassification("", _caps.AUTH_ADMIN, True)
+    except Exception:      # pragma: no cover - защитная ветка
+        pass
+    return ToolClassification("", "", False)
 
 
 # ── схема инструмента: какие аргументы вообще объявлены ────────────────────
@@ -297,10 +354,23 @@ def decide(ctx, tool_name: str, arguments=None) -> PolicyDecision:
     цена и origin из аргументов не выводятся.
     """
     tool = str(tool_name or "")
-    capability = capability_of(tool)
-    auth_class = auth_class_of(capability)
+    classification = classify_tool(tool)
+    capability = classification.capability
+    auth_class = classification.auth_class
     origin = origin_of(ctx)
-    requirement = AUTH_CLASS_REQUIREMENT.get(auth_class, REQUIRE_NONE)
+
+    if not classification.known:
+        # Fail closed: the server cannot judge the real side effect of a tool
+        # or capability it never classified. No origin (ordinary, explicit
+        # command or autonomous) grants authority by omission.
+        return PolicyDecision(
+            tool=tool, allowed=False,
+            reason_code=(REASON_UNKNOWN_CAPABILITY if not capability
+                         else REASON_UNKNOWN_AUTH_CLASS),
+            auth_class=auth_class, policy=POLICY_DENY, origin=origin,
+            capability=capability)
+
+    requirement = AUTH_CLASS_REQUIREMENT[auth_class]
     satisfies = ORIGIN_SATISFIES.get(origin, frozenset())
 
     if requirement == REQUIRE_GRANT:
@@ -348,10 +418,6 @@ def decide(ctx, tool_name: str, arguments=None) -> PolicyDecision:
         if not declares_target(tool) and foreign_chat_claim(arguments, ctx):
             allowed, reason, policy = False, REASON_CROSS_CHAT_TARGET, \
                 POLICY_DENY
-        elif not capability:
-            # Инструмент без объявленной capability — паритет AR-C1:
-            # default allow с прежней меткой политики.
-            policy = _ar.AUTH_POLICY_DEFAULT_ALLOW
 
     forged = ignored_authority_fields(tool, arguments)
     if forged:
@@ -372,8 +438,10 @@ __all__ = [
     "POLICY_GRANT_REQUIRED", "POLICY_NO_USER_TURN", "POLICY_DENY",
     "REASON_GRANT_REQUIRED",
     "REASON_NO_USER_TURN",
-    "REASON_CROSS_CHAT_TARGET", "TARGET_CLAIM_KEYS", "PolicyDecision",
-    "user_turn", "is_explicit_command", "origin_of", "capability_of",
+    "REASON_CROSS_CHAT_TARGET", "REASON_UNKNOWN_CAPABILITY",
+    "REASON_UNKNOWN_AUTH_CLASS", "TARGET_CLAIM_KEYS", "PolicyDecision",
+    "ToolClassification", "user_turn", "is_explicit_command", "origin_of",
+    "capability_of", "classify_tool",
     "auth_class_of", "schema_properties", "declares_target",
     "ignored_authority_fields", "target_claims", "foreign_chat_claim",
     "decide",

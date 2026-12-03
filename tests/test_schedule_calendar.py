@@ -810,7 +810,8 @@ async def test_periodic_tool_runs_read_fresh_data_on_every_occurrence(db):
     directive = await _create(
         db, grant,
         trigger={"kind": "interval", "every": 60},
-        steps=[{"action": "tool", "tool": "fetch_rate", "arguments": {}},
+        steps=[{"action": "tool", "tool": "get_recent_history",
+                "arguments": {}},
                {"action": "deliver", "text": "сводка"}],
         now=now, expires_at=now + 3600)
     router = FakeRouter(["10.0", "10.5"])
@@ -822,7 +823,8 @@ async def test_periodic_tool_runs_read_fresh_data_on_every_occurrence(db):
     assert (await runner.run_once(now=now + 121)).steps_run == 2
     # Each occurrence really re-read the source (two tool dispatches), and the
     # frozen plan text/trigger were not rewritten by execution.
-    assert [name for name, _ in router.calls] == ["fetch_rate", "fetch_rate"]
+    assert [name for name, _ in router.calls] == [
+        "get_recent_history", "get_recent_history"]
     assert sender.sent == [(CHAT, "сводка", None), (CHAT, "сводка", None)]
     after = await md.get_directive(db, directive.directive_id)
     assert after.steps == directive.steps

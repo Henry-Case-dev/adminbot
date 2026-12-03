@@ -1072,6 +1072,15 @@ CAPABILITY_METADATA: dict[str, dict] = {
         "output_types": ("text",), "effect": EFFECT_CREATE,
         "idempotent": False, "retryable": False,
         "auth_class": AUTH_PAID_DIRECTIVE},
+    # POLICY-DEFAULT-DENY (2026-12-04 §10): a direct personality mutation in a
+    # managed plan is its own protected effect. The grant that authorizes the
+    # composite task (``managed_directive``) does not silently cover it; the
+    # durable grant must explicitly carry this capability as well. No canonical
+    # tool maps to it, so the model can never select it from arguments.
+    "managed_behavior": {
+        "output_types": ("text",), "effect": EFFECT_CREATE,
+        "idempotent": False, "retryable": False,
+        "auth_class": AUTH_PAID_DIRECTIVE},
 }
 
 

@@ -94,10 +94,13 @@ def test_intent_inventory_uses_existing_branches_only():
 def test_every_canon_tool_has_a_known_authorization_class():
     seen = set()
     for name in CANON_NAMES:
-        capability = policy.capability_of(name)
-        auth_class = policy.auth_class_of(capability)
-        assert auth_class in caps.AUTH_CLASSES | {ar.AUTH_CLASS_DEFAULT}, name
-        seen.add(auth_class)
+        # Fail-closed classification: every announced tool either has a
+        # registered capability class or the existing diagnostic gate class.
+        # "default" is no longer an acceptable silent class.
+        classification = policy.classify_tool(name)
+        assert classification.known, name
+        assert classification.auth_class in caps.AUTH_CLASSES, name
+        seen.add(classification.auth_class)
     # Классы, которых у бота нет как инструментов (§7), не появляются
     # ни у одного канонического инструмента.
     assert not (policy.GRANT_AUTH_CLASSES & seen)
@@ -112,9 +115,9 @@ def test_only_image_tools_are_paid_media():
 
 def test_admin_class_is_decided_by_the_existing_gate():
     admin_tools = {name for name in CANON_NAMES
-                   if policy.auth_class_of(policy.capability_of(name))
-                   == caps.AUTH_ADMIN}
-    assert admin_tools == {"get_bot_health", "inspect_runtime"}
+                   if policy.classify_tool(name).auth_class == caps.AUTH_ADMIN}
+    assert admin_tools == {"get_bot_health", "inspect_runtime",
+                           "prompt_readback"}
     # Решение принимает существующий diagnostic_policy ДО хука; таблица
     # AR-C5 admin-класс не подменяет.
     for name in admin_tools:
