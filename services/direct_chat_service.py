@@ -2505,7 +2505,7 @@ def _separate_answer_parts(text) -> list[str]:
     if len(parts) < 2:
         lines = [line.strip() for line in raw.splitlines()]
         lines = [line for line in lines if line]
-        if 2 <= len(lines) <= int(_md.MAX_DELIVER_MESSAGES):
+        if len(lines) >= 2:
             parts = lines
     return parts if len(parts) > 1 else []
 

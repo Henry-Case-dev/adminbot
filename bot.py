@@ -819,15 +819,18 @@ async def on_startup():
 
         async def _directive_sender(chat_id: int, text: str,
                                     reply_to: int | None = None):
-            from services.smartmodule_utils import _send_once
-            sent = await _send_once(bot, int(chat_id), text,
-                                    reply_to_message_id=reply_to)
-            if sent is None:
-                return False
-            message_id = getattr(sent, "message_id", None)
-            # The directive runner stores the real message id for later $ref
-            # steps; a truthy bool remains compatible with old senders.
-            return int(message_id) if isinstance(message_id, int) else True
+            # Reuse the existing chunked sender: its bounded
+            # ``TelegramRetryAfter`` handling (one logged retry) and reply-gone
+            # fallback are the project's delivery mechanisms. The directive
+            # layer already split over-long parts, so this is one physical
+            # message per call; ``sent_ids`` carries its real id back.
+            from services.smartmodule_utils import send_chunked_reply
+            sent_ids: list[int] = []
+            await send_chunked_reply(
+                bot, int(chat_id), text, reply_to, sent_ids=sent_ids)
+            if sent_ids:
+                return int(sent_ids[0])
+            return False
 
         _managed_directives.start_scheduler(
             db,
