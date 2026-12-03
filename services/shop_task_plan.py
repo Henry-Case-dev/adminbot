@@ -29,10 +29,12 @@ from __future__ import annotations
 
 import json
 import logging
+import zoneinfo
 from datetime import datetime, timezone
 from typing import Any, Awaitable, Callable, Iterable, Mapping
 
 from services import managed_directives
+from services import schedule_calendar
 
 logger = logging.getLogger(__name__)
 
@@ -58,7 +60,13 @@ SHOP_TASK_PLAN_SYSTEM_PROMPT = """Ты — планировщик поручен
     {{"action": "loop", "goal": "<чего добиться>", "tools": ["<имя инструмента>"]}}
   ],
   "trigger": {{"kind": "at", "at": <unix-время>}}
-             | {{"kind": "interval", "every": <секунды>, "until": <unix-время>}}
+             | {{"kind": "interval", "every": <секунды>, "until": <unix-время>,
+                 "weekdays": [0..6], "misfire": "run_late|merge|skip|catch_up"}}
+             | {{"kind": "calendar", "freq": "daily|weekly|monthly|yearly",
+                 "tz": "<IANA-зона чата из контекста>", "at": "HH:MM",
+                 "weekday": <0..6, для weekly>, "monthday": <1..31, для monthly>,
+                 "anchor_date": "YYYY-MM-DD", "until": <unix-время>,
+                 "misfire": "run_late|merge|skip|catch_up"}}
              | {{"kind": "event", "event": "<вид события>"}},
   "limits": {{"max_runs": <целое>}},
   "starts_at": <unix-время, необязательно>,
@@ -74,9 +82,17 @@ SHOP_TASK_PLAN_SYSTEM_PROMPT = """Ты — планировщик поручен
 2. action: "tool" — один вызов инструмента; "deliver" — готовый текст в чат;
    "behavior" — временная смена характера; "loop" — исследование с инструментами
    до финального ответа (сам доставляет текст один раз).
-3. trigger.kind ровно из: at, interval, event.
+3. trigger.kind ровно из: at, interval, calendar, event.
    • at: один запуск в at.
-   • interval: обязательны every и until (или max_runs).
+   • interval: обязательны every и until (или max_runs). weekdays — необязательный
+     список локальных дней недели (0=понедельник … 6=воскресенье) для «по будням»;
+     вместе с weekdays указывай tz — зону чата из контекста.
+   • calendar: календарное расписание по локальным настенным часам.
+     daily — каждый день в at; weekly — weekday+at; monthly — monthday+at
+     (день сверх длины месяца подтягивается к последнему дню); yearly — месяц и
+     день берутся из anchor_date, время из at. anchor_date — локальная дата
+     первого возможного запуска. tz — ТОЛЬКО зона чата из контекста. Нужен until
+     (или expires_at/max_runs).
    • event: обязательны event и граница (expires_at или max_runs).
      event — один вид из: message, photo, video, animation, voice,
      video_note, document, sticker.
@@ -90,11 +106,22 @@ SHOP_TASK_PLAN_SYSTEM_PROMPT = """Ты — планировщик поручен
    behavior.target_user_id задавай, когда стиль адресован одному участнику;
    без него стиль действует на весь чат. Для адресного стиля укажи
    targets.addressed_user_id и target_user_id: {{"$ref": "targets.addressed_user_id"}}.
-5. Время — unix-секунды UTC. Не ставь момент в прошлом.
-6. targets.addressed_user_id — только если поручение адресовано конкретному
+5. Время — unix-секунды UTC, настенное время calendar — в зоне чата.
+   Не ставь момент в прошлом.
+6. misfire — что делать, если бот был недоступен и слот пропущен:
+   run_late — один запуск после восстановления (важный разовый результат);
+   merge — один запуск с числом пропусков (лента курсов/погоды);
+   skip — не запускать пропущенный слот (будильник, оповещение);
+   catch_up — обработать каждый пропущенный слот по одному. Если не указано,
+   для at используется run_late, для interval — merge, для calendar — skip.
+7. targets.addressed_user_id — только если поручение адресовано конкретному
    участнику; chat_id, grant, оплату и scope не указывай.
-7. preview заполняй по-русски кратко, без выдуманных условий.
-8. Если поручение нельзя выразить этим планом — верни {{"refuse": "<причина>"}}.
+8. Для курсов, погоды, новостей, цен и поиска на каждом запуске получай
+   свежие данные инструментом или loop; не вставляй однажды полученное
+   значение в deliver. Если источник недоступен — честно сообщи об ошибке,
+   не выдумывай значение.
+9. preview заполняй по-русски кратко, без выдуманных условий.
+10. Если поручение нельзя выразить этим планом — верни {{"refuse": "<причина>"}}.
 
 Ссылки на значение ($ref, только целым значением, без склейки строк):
 {{"$ref": "<источник>"}}. Разрешённые источники:
@@ -238,9 +265,17 @@ def _plan_expiry(order, expires_at: int | None, now: int) -> int | None:
 
 
 def parse_plan(raw: Any, *, allowed_tools: Iterable[str] | set[str] | None,
-               now: int, default_expires_at: int | None = None
+               now: int, default_expires_at: int | None = None,
+               timezone: str = ""
                ) -> dict | None:
-    """Validate a model plan against the v54 contract.  Never throws."""
+    """Validate a model plan against the v54 contract.  Never throws.
+
+    ``timezone`` is the *resolved chat zone* supplied by server code. The
+    model may never choose a timezone (§8): for a calendar trigger (or an
+    interval with ``weekdays``) the trigger's ``tz`` is overwritten with this
+    value, and a missing/invalid chat zone refuses the plan instead of
+    guessing.
+    """
     payload = _extract_json(raw)
     if payload is None:
         return None
@@ -248,11 +283,31 @@ def parse_plan(raw: Any, *, allowed_tools: Iterable[str] | set[str] | None,
         payload = dict(payload["plan"])
     if payload.get("refuse"):
         return None
+    trigger = payload.get("trigger")
+    if isinstance(trigger, Mapping):
+        kind = str(trigger.get("kind") or "")
+        needs_zone = kind == managed_directives.TRIGGER_CALENDAR \
+            or (kind == managed_directives.TRIGGER_INTERVAL
+                and trigger.get("weekdays") is not None)
+        if needs_zone:
+            if not schedule_calendar.valid_timezone(timezone):
+                logger.info("[shop-task-plan] calendar plan without a chat "
+                            "timezone")
+                return None
+            trigger = dict(trigger)
+            if kind == managed_directives.TRIGGER_CALENDAR \
+                    and trigger.get("anchor_date") is None \
+                    and str(trigger.get("freq") or "") != "yearly":
+                # The server knows the chat-local date; the model cannot
+                # choose a zone. A missing anchor means "start from today".
+                zone = zoneinfo.ZoneInfo(timezone)
+                trigger["anchor_date"] = datetime.fromtimestamp(
+                    int(now), tz=zone).date().isoformat()
+            trigger["tz"] = str(timezone).strip()
     allowed = {str(name) for name in (allowed_tools or ()) if str(name)}
     allowed = {name for name in allowed
                if managed_directives.is_safe_loop_tool(name)}
     steps = payload.get("steps")
-    trigger = payload.get("trigger")
     limits = payload.get("limits")
     clean_trigger, reason = managed_directives._validate_trigger(trigger)
     if clean_trigger is None:
@@ -301,6 +356,13 @@ def parse_plan(raw: Any, *, allowed_tools: Iterable[str] | set[str] | None,
     if not managed_directives._behavior_has_bound(clean_steps, expires_at):
         logger.info("[shop-task-plan] behavior has no end")
         return None
+    # Freeze the misfire policy into the plan (per-plan semantics, §9). The
+    # runtime also defaults for older rows that predate the field.
+    if clean_trigger.get("kind") in (managed_directives.TRIGGER_INTERVAL,
+                                     managed_directives.TRIGGER_CALENDAR):
+        clean_trigger.setdefault(
+            "misfire",
+            schedule_calendar.DEFAULT_MISFIRE[clean_trigger["kind"]])
     return {
         "steps": clean_steps,
         "trigger": clean_trigger,
@@ -323,12 +385,16 @@ def _plan_expiry_from_values(expires_at: int | None,
 
 
 async def compile_plan(*, llm, order, text: str, tools: Iterable[Mapping] | None,
-                       now: int) -> dict | None:
+                       now: int, timezone: str = "") -> dict | None:
     """One bounded model call → validated plan, or ``None``.
 
     The caller must treat ``None`` as an honest pre-execution failure.  No
     retries, no hidden fallback scenarios: a second attempt would only fake
     determinism the model does not have.
+
+    ``timezone`` is the resolved chat zone, injected into the prompt as the
+    only allowed calendar zone (§8). Without a valid zone a calendar plan is
+    refused rather than guessed.
     """
     if llm is None:
         return None
@@ -338,8 +404,10 @@ async def compile_plan(*, llm, order, text: str, tools: Iterable[Mapping] | None
     allowed = set(catalog)
     system = SHOP_TASK_PLAN_SYSTEM_PROMPT.format(
         tools=_catalog_text(catalog))
+    local_line = _local_time_line(int(now), timezone)
     user = (
         f"Сейчас (unix): {int(now)}\n"
+        f"{local_line}"
         f"Чат: {getattr(order, 'chat_id', None)}\n"
         f"Покупатель: {getattr(order, 'buyer_user_id', None)}\n"
         f"Поручение: {text}"
@@ -359,7 +427,17 @@ async def compile_plan(*, llm, order, text: str, tools: Iterable[Mapping] | None
         return None
     default_expires = _plan_expiry(order, None, int(now))
     return parse_plan(raw, allowed_tools=allowed, now=int(now),
-                      default_expires_at=default_expires)
+                      default_expires_at=default_expires, timezone=timezone)
+
+
+def _local_time_line(now: int, timezone: str) -> str:
+    """Server-supplied chat wall clock (never a model-chosen zone)."""
+    if not schedule_calendar.valid_timezone(timezone):
+        return "Локальное время чата: неизвестно; календарные планы запрещены.\n"
+    zone = zoneinfo.ZoneInfo(timezone)
+    local = datetime.fromtimestamp(int(now), tz=zone)
+    return (f"Локальное время чата: {local:%Y-%m-%d %H:%M} ({timezone}), "
+            f"день недели {local.weekday()} (0=понедельник).\n")
 
 
 Compiler = Callable[..., Awaitable[Mapping | None]]
@@ -384,8 +462,19 @@ def build_llm_compiler(llm, *, tools_provider=None) -> Compiler:
                                "order=%s", getattr(order, "order_id", "-"),
                                exc_info=True)
                 return None
+        chat_id = getattr(order, "chat_id", None)
+        chat_zone = ""
+        try:
+            from services import chat_clock
+            if chat_id is not None:
+                chat_zone, _source, _cv = await chat_clock.resolve_chat_timezone(
+                    chat_id)
+        except Exception:      # noqa: BLE001 — no zone, no calendar plan
+            logger.warning("[shop-task-plan] chat timezone failed | order=%s",
+                           getattr(order, "order_id", "-"), exc_info=True)
+            chat_zone = ""
         plan = await compile_plan(llm=llm, order=order, text=text,
-                                  tools=tools, now=now)
+                                  tools=tools, now=now, timezone=chat_zone)
         return plan
 
     return _compile

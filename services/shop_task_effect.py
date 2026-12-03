@@ -30,6 +30,7 @@ from datetime import datetime, timezone
 from typing import Awaitable, Callable, Mapping, Protocol
 
 from services import managed_directives
+from services import schedule_calendar
 from services import shop_catalog
 from services.shop_catalog import AuthorizationSource, ProductKey
 from services.shop_execution import (
@@ -136,7 +137,12 @@ def trigger_label(trigger: Mapping | None) -> str:
         return "В назначенный срок"
     if kind == managed_directives.TRIGGER_INTERVAL:
         every = _int_ts(trig.get("every")) or 0
+        if trig.get("weekdays"):
+            return schedule_calendar.describe_trigger(trig)
         return f"Повтор каждые {every} с"
+    if kind == managed_directives.TRIGGER_CALENDAR:
+        return schedule_calendar.describe_trigger(trig) \
+            or "Календарное расписание"
     if kind == managed_directives.TRIGGER_EVENT:
         event = trig.get("event") or "*"
         return f"По событию: {event}"
@@ -158,6 +164,8 @@ def preview(order: Order, plan: Mapping | None = None) -> dict:
     targets = chosen.get("targets") if isinstance(
         chosen.get("targets"), Mapping) else {}
     expires = _int_ts(chosen.get("expires_at"))
+    until = _int_ts(trigger.get("until"))
+    term_end = expires if expires is not None else until
     duration = int(quote.duration_seconds) if quote is not None else 0
     price = int(quote.actual_price_xtr) if quote is not None else 0
     addressed = bool(targets.get("addressed_user_id")
@@ -167,15 +175,20 @@ def preview(order: Order, plan: Mapping | None = None) -> dict:
         # No technical IDs in the human preview: a participant addressed by
         # numeric id is described as a participant, never as `12345`.
         who = "Участник" if addressed else "В этом чате"
-    return {
+    starts = _int_ts(chosen.get("starts_at"))
+    if starts is None and quote is not None:
+        starts = _int_ts(getattr(quote, "frozen_at", None))
+    estimate = schedule_calendar.estimate_runs(
+        trigger, starts_at=starts, expires_at=term_end)
+    view = {
         "product": ProductKey.TASK.value,
         "what": str(plan_preview.get("what") or source),
         "who": str(who),
         "when": str(plan_preview.get("when") or trigger_label(trigger)),
         "end_condition": str(
             plan_preview.get("end")
-            or (f"До {datetime.fromtimestamp(expires, tz=timezone.utc):%d.%m.%Y %H:%M UTC}"
-                if expires else
+            or (f"До {datetime.fromtimestamp(term_end, tz=timezone.utc):%d.%m.%Y %H:%M UTC}"
+                if term_end else
                 (f"Не более {limits.get('max_runs')} запусков"
                  if limits.get("max_runs") else "По завершении шагов"))),
         "price_xtr": price,
@@ -185,6 +198,10 @@ def preview(order: Order, plan: Mapping | None = None) -> dict:
             "остановка прекращают будущие шаги. Отзыв полномочий "
             "останавливает исполнение."),
     }
+    # §7 scale estimate: presentation only, never a cap or a price change.
+    if int(estimate.get("count") or 0) > 1:
+        view["estimate"] = str(estimate.get("label") or "")
+    return view
 
 
 async def _directive_for_order(db, order: Order):

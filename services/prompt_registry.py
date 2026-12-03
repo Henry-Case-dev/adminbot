@@ -412,7 +412,7 @@ FACTORY_REVISION_LABELS: dict[str, str] = {
     "direct.tool_finalize": "tool-finalize-g1",
     # SHOP-EXEC (2.58.297): постоянная системная инструкция планировщика
     # купленного поручения (free text → typed v54 plan).
-    "shop.task_plan": "shop-task-plan-02",
+    "shop.task_plan": "shop-task-plan-03",
     "shop.moderation.intent": "shop-moderation-intent-01",
     # SHOP-NATURAL-PURCHASE-01: semantic detection of a purchase intent in
     # ordinary dialogue (no price/order authority).
@@ -601,7 +601,7 @@ FACTORY_REVISION_SEALS: dict[str, tuple[str, str]] = {
     # SMART-EXECUTION-RELIABILITY-01 §G: заводская редакция финальной фазы.
     "direct.tool_finalize": ("tool-finalize-g1", "8edac2662468"),
     # SHOP-EXEC (2.58.297): shop task-plan compiler instruction.
-    "shop.task_plan": ("shop-task-plan-02", "759580ba1a86"),
+    "shop.task_plan": ("shop-task-plan-03", "8be71c171763"),
     "shop.moderation.intent": ("shop-moderation-intent-01", "2867769c038b"),
     "shop.natural_purchase.intent": ("shop-natural-purchase-intent-01",
                                      "73485d58f344"),
@@ -3151,7 +3151,10 @@ def factory_set_fingerprint() -> str:
 #: ``dd1012fccc71`` (SHOP-NATURAL-PURCHASE-01: +shop.natural_purchase.intent);
 #: SHOP-AGENTIC (merged): полная поверхность триггеров, шаги behavior/loop и
 #: грамматика $ref в ``shop.task_plan`` -> pin recomputed on the merged tree.
-FACTORY_SET_SHA256_12 = "85b74669f5ab"
+#: SHOP-SCHEDULE-CALENDAR-01: calendar/weekdays/misfire, the server-provided
+#: chat wall clock and the fresh-data rule added to ``shop.task_plan`` -> pin
+#: recomputed on this slice.
+FACTORY_SET_SHA256_12 = "7a7ba6baf76c"
 
 
 
