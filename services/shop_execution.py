@@ -1381,6 +1381,15 @@ class ShopOrderExecuteWorker:
                     if was_directive:
                         await self._fail_order_safe(order.order_id,
                                                     "directive_missing")
+                        # An accepted task that lost its directive is closed
+                        # without a delivery; tell the buyer instead of a
+                        # silent cancel (only once the terminal write landed).
+                        fresh = self._store.get(order.order_id)
+                        if fresh is not None and fresh.status in (
+                                OrderStatus.FAILED, OrderStatus.CANCELLED):
+                            await self._notify_task_failure(
+                                fresh, reason="directive_missing",
+                                attention=fresh.status is OrderStatus.FAILED)
                         settled.append(order.order_id)
                     continue
                 outcome = await self.settle_directive(directive)

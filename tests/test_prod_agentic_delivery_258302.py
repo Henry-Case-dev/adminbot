@@ -26,7 +26,7 @@ from services import shop_task_plan as planner
 from services.database import DatabaseService
 from services.llm_client import LLMChatResult
 from services.shop_catalog import ProductKey
-from services.shop_orders import OrderStatus
+from services.shop_orders import FinancialState, OrderStatus
 from services.shop_task_effect import TaskEffect
 from tests.test_shop_agentic_execution import (
     CHAT as AGENT_CHAT,
@@ -46,6 +46,7 @@ from tests.test_shop_personality_task_effects import (
     Stack,
     TOOLS,
     _worker_stack,
+    settings_values,
 )
 
 NOW_TS = int(NOW.timestamp())
@@ -289,6 +290,161 @@ async def test_failed_terminal_task_notifies_buyer_instead_of_silent_cancel(
         await worker.settle_task_orders()
         assert stack.store.get(order.order_id).status is OrderStatus.CANCELLED
         assert notices == [(order.order_id, "directive_expired", False)]
+    finally:
+        worker.close()
+        await stack.db.close()
+        stack.store.close()
+
+
+@pytest.mark.asyncio
+async def test_multi_deliver_rechecks_gate_before_each_message(db):
+    """RV-PAD-01: a stop committed after message 1 must stop messages 2-3."""
+    from services import action_grants as grants
+
+    grant = await _issue(db)
+    created = await _create(
+        db, grant,
+        steps=[{"action": "deliver", "text": ["one", "two", "three"]}])
+    assert created.ok, created.reason_code
+    sent: list[str] = []
+
+    class StoppingSender:
+        async def __call__(self, chat_id, text, reply_to):
+            sent.append(text)
+            if len(sent) == 1:
+                await grants.engage_emergency_stop(
+                    db, scope_key=grants.scope_key_for(AGENT_CHAT),
+                    admin_verified=True, now=AGENT_NOW)
+            return 9000 + len(sent)
+
+    executor = md.build_tool_executor(
+        FakeRouter(), None, sender=StoppingSender(), db=db,
+        now_fn=lambda: AGENT_NOW)
+    result = await md.DirectiveRunner(
+        db, executor=executor, worker_id="p1-gate").run_once(now=AGENT_NOW)
+    assert sent == ["one"], sent
+    assert result.state == md.STATE_FAILED
+    final = await md.get_directive(db, created.directive.directive_id)
+    assert md.outcome_unknown(final) is True
+    assert final.last_error == "delivery_unknown"
+
+
+@pytest.mark.asyncio
+async def test_partial_multi_deliver_is_durable_unknown_no_auto_refund(
+        tmp_path):
+    """RV-PAD-03: 1-of-3 sent + stop_on_failure=false must be attention."""
+    from services.shop_execution import ShopEffectRegistry, ShopOrderExecuteWorker
+    from services.shop_runtime import TaskJobExecutionQueue
+
+    stack = await Stack(tmp_path, values=settings_values(task=100)).init()
+    plan = {"steps": [{"action": "deliver", "text": ["a", "b", "c"]}],
+            "trigger": {"kind": "at", "at": NOW_TS + 60},
+            "limits": {"max_runs": 1, "stop_on_failure": False}}
+    order, grant = await stack.order(
+        ProductKey.TASK, target={"text": "частично", "plan": plan},
+        duration=3600)
+    queue = TaskJobExecutionQueue(stack.db, stack.grants)
+    effects = ShopEffectRegistry()
+    effects.register(ProductKey.TASK,
+                     TaskEffect(db=stack.db, now_fn=lambda: NOW).handler)
+    worker = ShopOrderExecuteWorker(
+        store=stack.store, orders=stack.orders, grants=stack.grants,
+        effects=effects, db=stack.db, now_fn=lambda: NOW)
+    sent: list[str] = []
+
+    class FailSecond:
+        async def __call__(self, chat_id, text, reply_to):
+            sent.append(text)
+            if len(sent) == 2:
+                return None
+            return 9000 + len(sent)
+
+    executor = md.build_tool_executor(
+        FakeRouter(), None, sender=FailSecond(), db=stack.db,
+        now_fn=lambda: NOW_TS)
+    runner = md.DirectiveRunner(
+        stack.db, executor=executor, worker_id="p3-partial",
+        settlement=worker.settle_directive)
+    try:
+        await queue.enqueue(stack.store.get(order.order_id), grant)
+        await worker.tick()
+        await runner.run_due(now=NOW_TS + 61)
+        assert sent == ["a", "b"], sent
+        (directive,) = await md.list_by_order(stack.db, order.order_id)
+        assert md.outcome_unknown(directive) is True
+        failed = stack.store.get(order.order_id)
+        assert failed.status is OrderStatus.FAILED
+        assert failed.financial_state is FinancialState.REFUND_ATTENTION
+        assert failed.refund is not None and failed.refund.status == "attention"
+    finally:
+        worker.close()
+        await stack.db.close()
+        stack.store.close()
+
+
+@pytest.mark.parametrize("count,expected", [(0, 0), (1, 1), (20, 20),
+                                            (21, 20), (50, 20)])
+def test_separate_messages_are_bounded(count, expected):
+    text = "\n\n".join(f"p{index}" for index in range(count))
+    parts = md._split_separate_messages(text)
+    assert len(parts) == expected
+
+
+@pytest.mark.asyncio
+async def test_loop_separate_fifty_paragraphs_is_bounded(db):
+    grant = await _issue(db)
+    created = await _create(
+        db, grant,
+        steps=[{"action": "loop", "goal": "много фактов",
+                "tools": ["execute_web_search"], "separate": True}])
+    assert created.ok, created.reason_code
+    text = "\n\n".join(f"p{index}" for index in range(50))
+    sender = FakeSender()
+    executor = md.build_tool_executor(
+        FakeRouter("ok"), None, sender=sender, db=db,
+        llm=LoopLLM([_final(text)]), now_fn=lambda: AGENT_NOW)
+    result = await md.DirectiveRunner(
+        db, executor=executor, worker_id="p1-cap").run_once(now=AGENT_NOW)
+    assert result.ok, result.reason_code
+    assert len(sender.sent) == md.MAX_DELIVER_MESSAGES
+
+
+@pytest.mark.asyncio
+async def test_directive_missing_notifies_buyer(tmp_path, monkeypatch):
+    """Residual RV-PAD-R1: a missing directive must not close silently."""
+    from services.shop_execution import ShopEffectRegistry, ShopOrderExecuteWorker
+    from services.shop_runtime import TaskJobExecutionQueue
+
+    stack = await Stack(tmp_path).init()
+    plan = {"steps": [{"action": "deliver", "text": "готово"}],
+            "trigger": {"kind": "at", "at": NOW_TS + 60},
+            "limits": {"max_runs": 1}}
+    order, grant = await stack.order(
+        ProductKey.TASK, target={"text": "потеря", "plan": plan}, duration=0)
+    queue = TaskJobExecutionQueue(stack.db, stack.grants)
+    effects = ShopEffectRegistry()
+    effects.register(ProductKey.TASK,
+                     TaskEffect(db=stack.db, now_fn=lambda: NOW).handler)
+    notices = []
+
+    async def notifier(failed_order, *, reason, attention):
+        notices.append(reason)
+
+    worker = ShopOrderExecuteWorker(
+        store=stack.store, orders=stack.orders, grants=stack.grants,
+        effects=effects, db=stack.db, now_fn=lambda: NOW,
+        notifier=notifier)
+    try:
+        await queue.enqueue(stack.store.get(order.order_id), grant)
+        await worker.tick()
+
+        async def missing(_order):
+            return None, True
+
+        monkeypatch.setattr(worker, "_task_directive", missing)
+        await worker.settle_task_orders()
+        assert stack.store.get(order.order_id).status is OrderStatus.CANCELLED
+        assert notices == ["directive_missing"]
     finally:
         worker.close()
         await stack.db.close()

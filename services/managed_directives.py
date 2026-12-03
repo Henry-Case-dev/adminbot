@@ -2938,6 +2938,53 @@ class _GatedLoopRouter:
         return await self._inner.dispatch(name, arguments, ctx)
 
 
+def _step_live_gate(ctx, *, db, now_fn):
+    """Durable per-send gate for any delivery step, or ``None`` without a store.
+
+    A multi-message batch is several external effects; a cancel/stop/revoke
+    committed between them must stop the remaining messages. This reuses the
+    exact checks the loop already applies before each send (directive state,
+    expiry, emergency stop, managed-action gate, grant generation). ``inner``
+    is unused because only ``assert_live`` is called.
+    """
+    if db is None:
+        return None
+    # Use the claimed run's server instant when the runner provided it: every
+    # check of one occurrence then shares one clock (deterministic in tests and
+    # consistent with the pre-step gate). Fall back to the injected clock.
+    instant = int(getattr(ctx, "now", 0) or 0)
+    clock = (lambda: instant) if instant else now_fn
+    return _GatedLoopRouter(
+        None, db=db, action_ref=(ctx.action_ref or ctx.action_key),
+        scope_key=ctx.scope_key, grant_id=ctx.grant_id,
+        grant_generation=ctx.grant_generation, expires_at=ctx.expires_at,
+        directive_id=ctx.directive_id,
+        directive_generation=ctx.directive_generation,
+        directive_revision=ctx.directive_revision,
+        declared_tools=frozenset(), now_fn=clock)
+
+
+def _split_separate_messages(text, limit: int = MAX_DELIVER_MESSAGES
+                             ) -> list[str]:
+    """Split a loop answer into per-message paragraphs, capped at ``limit``.
+
+    Only an explicit ``separate: true`` plan reaches here. Blank lines are the
+    message boundary; empty parts are dropped. The cap is the same hard bound
+    as ``deliver`` so a long answer can never emit an unbounded flood. An
+    empty/whitespace answer yields no parts (the caller keeps the single
+    already-stripped text).
+    """
+    parts = [part.strip() for part in re.split(r"\n\s*\n", str(text or ""))]
+    parts = [part for part in parts if part]
+    bounded = max(1, int(limit or MAX_DELIVER_MESSAGES))
+    if len(parts) > bounded:
+        logger.warning(
+            "[managed-directives] separate delivery truncated | parts=%s | "
+            "limit=%s", len(parts), bounded)
+        parts = parts[:bounded]
+    return parts
+
+
 def _loop_data_block(ctx) -> str:
     """User-role data facts for a loop (ids/results only, never prompts)."""
     lines: list[str] = []
@@ -3013,8 +3060,33 @@ def build_tool_executor(tool_router, bot, *, sender=None, db=None, llm=None,
                 # addressed participant is not silently dropped.
                 reply_to = _int_or_none(
                     (ctx.targets or {}).get("reply_to_message_id"))
+            # A multi-message batch is several external effects. Re-check the
+            # durable cancel/stop/grant gate before EVERY send (the runner only
+            # checked once before the executor), so a stop committed between
+            # messages cannot leak the rest of the batch.
+            gate = _step_live_gate(ctx, db=db, now_fn=now_fn)
             sent_ids: list[int] = []
             for message_text in texts:
+                if gate is not None:
+                    try:
+                        await gate.assert_live()
+                    except _LoopBlocked as exc:
+                        logger.warning(
+                            "[managed-directives] delivery blocked | "
+                            "directive=%s | step=%s | reason=%s",
+                            ctx.directive_id, ctx.step_index, exc.reason)
+                        if sent_ids:
+                            # Part of the batch is already out: the external
+                            # effect is partial/unknown, never a clean failure.
+                            return {"ok": False,
+                                    "reason": "delivery_unknown",
+                                    "outcome_unknown": True,
+                                    "result": {
+                                        "delivered_count": len(sent_ids),
+                                        "message_ids": list(sent_ids)}}
+                        return {"ok": False, "reason": exc.reason,
+                                "result": {"delivered_count": 0,
+                                           "message_ids": []}}
                 try:
                     sent = await sender(int(ctx.chat_id), message_text,
                                         reply_to)
@@ -3025,11 +3097,11 @@ def build_tool_executor(tool_router, bot, *, sender=None, db=None, llm=None,
                         exc_info=True)
                     sent = None
                 if not sent:
-                    # Some of a multi-message batch may already be out: the
-                    # external effect is then unknown, never a clean failure.
-                    reason = ("delivery_unknown" if sent_ids
-                              else "delivery_failed")
-                    return {"ok": False, "reason": reason,
+                    partial = bool(sent_ids)
+                    return {"ok": False,
+                            "reason": ("delivery_unknown" if partial
+                                       else "delivery_failed"),
+                            "outcome_unknown": partial,
                             "result": {"delivered_count": len(sent_ids),
                                        "message_ids": list(sent_ids)}}
                 message_id = _message_id_of(sent)
@@ -3289,8 +3361,7 @@ async def _execute_loop(step, ctx, *, tool_router, bot, llm, sender,
     # plan flag, never an inference from the text.
     texts = [text]
     if bool(step.get("separate")):
-        parts = [part.strip() for part in re.split(r"\n\s*\n", text)]
-        parts = [part for part in parts if part]
+        parts = _split_separate_messages(text)
         if parts:
             texts = parts
     # The final text is a real external effect. The last LLM generation can
@@ -3305,9 +3376,13 @@ async def _execute_loop(step, ctx, *, tool_router, bot, llm, sender,
                 "[managed-directives] loop final delivery blocked | "
                 "directive=%s | step=%s | reason=%s", ctx.directive_id,
                 ctx.step_index, exc.reason)
+            if sent_ids:
+                return {"ok": False, "reason": "delivery_unknown",
+                        "outcome_unknown": True,
+                        "result": {"delivered_count": len(sent_ids),
+                                   "message_ids": list(sent_ids)}}
             return {"ok": False, "reason": REASON_LOOP_DELIVERY_BLOCKED,
-                    "result": {"delivered_count": len(sent_ids),
-                               "message_ids": list(sent_ids)}}
+                    "result": {"delivered_count": 0, "message_ids": []}}
         try:
             sent = await sender(int(ctx.chat_id), message_text, reply_to)
         except Exception:
@@ -3315,8 +3390,11 @@ async def _execute_loop(step, ctx, *, tool_router, bot, llm, sender,
                            "directive=%s", ctx.directive_id, exc_info=True)
             sent = None
         if not sent:
-            reason = "delivery_unknown" if sent_ids else "delivery_failed"
-            return {"ok": False, "reason": reason,
+            partial = bool(sent_ids)
+            return {"ok": False,
+                    "reason": ("delivery_unknown" if partial
+                               else "delivery_failed"),
+                    "outcome_unknown": partial,
                     "result": {"delivered_count": len(sent_ids),
                                "message_ids": list(sent_ids)}}
         message_id = _message_id_of(sent)
@@ -3874,7 +3952,19 @@ class DirectiveRunner:
                 outcome = {"ok": False, "reason": "executor_error"}
             ok = bool(outcome.get("ok"))
             await _finish_action(self.db, action_ref, ok=ok, now=ts)
-            step_state = STEP_DONE if ok else STEP_FAILED
+            reason = _clean(outcome.get("reason") or "step_failed", 128)
+            # A partial external effect (some messages already sent, a later
+            # send/stop failed) is durable-unknown regardless of the plan's
+            # ``stop_on_failure``: ``complete_step`` then persists
+            # ``_outcome_unknown`` so settlement requires attention and never
+            # auto-refunds a partially delivered order.
+            outcome_unknown = bool(outcome.get("outcome_unknown")) or (
+                not ok and reason in ("delivery_unknown",
+                                      REASON_DIRECTIVE_STEP_OUTCOME_UNKNOWN))
+            if outcome_unknown:
+                step_state = STEP_UNKNOWN
+            else:
+                step_state = STEP_DONE if ok else STEP_FAILED
             result = outcome.get("result")
             if not isinstance(result, Mapping):
                 result = {}
@@ -3884,8 +3974,7 @@ class DirectiveRunner:
                 expected_revision=directive.revision,
                 occurrence=occurrence, step_index=step_index,
                 step_state=step_state,
-                reason="" if ok else _clean(
-                    outcome.get("reason") or "step_failed", 128),
+                reason="" if ok else reason,
                 result=dict(result), event_key=event_key, now=ts)
             if not completed.ok:
                 break

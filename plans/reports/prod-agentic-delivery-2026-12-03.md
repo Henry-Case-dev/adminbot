@@ -93,23 +93,30 @@ worktree от этой точки, master не трогался).
   multi-message отправке повторный claim помечает шаг `unknown`, повторной
   отправки нет; settlement не делает автоматический refund после внешнего
   эффекта.
-* Stop/cancel: `loop.separate` и multi-deliver повторяют `assert_live`/
-  `managed_action_gate` перед каждой отправкой; emergency stop/revoke работают.
+* Stop/cancel: **r2 correction** — multi-deliver теперь повторяет durable-gate
+  (`assert_live`: state/expiry/emergency-stop/managed-action/grant) перед
+  КАЖДОЙ отправкой и останавливает остаток батча при stop/cancel между
+  сообщениями; r1-утверждение, что это уже было, было неверным (см. §6).
+  `loop.separate` такие проверки делал и сохраняет. Emergency stop/revoke
+  работают.
 * DDL/схема не менялись; Stars-пути не затронуты.
 
 ## 3. Проверки
 
-* Новый файл: `tests/test_prod_agentic_delivery_258302.py` — 9 тестов, все
-  зелёные; RED до фикса зафиксирован (6/6 нужных тестов падали).
+* Новый файл: `tests/test_prod_agentic_delivery_258302.py` — **18 тестов**
+  (r2), все зелёные. RED на родине: 9/9 исходных тестов падали на `a1d2f2bf7`
+  (см. independent review §4); для трёх r2-находок RED подтверждён на
+  r1-кандидате `58ba2700f` — 8 падений (2 assertion + 5 parametrized split +
+  50→50), затем GREEN на r2.
 * `tests/test_prod_agentic_delivery_258302.py`,
   `test_action_grants`, `test_shop_agentic_execution`, `test_shop_task_delivery_state`,
   `test_shop_personality_task_effects`, `test_managed_directives`,
   `test_schedule_calendar`, `test_shop_panel`, `test_shop_panel_lifecycle_58`,
   `test_shop_ui_backend`, `test_shop_dynamic_panel`, `test_p0_prompts_core`,
   `test_expression_isolation_followup`, `test_soul1_registry_completeness`
-  (кроме одного pre-existing pointer-теста): **330 passed, 1 deselected**.
+  (кроме одного pre-existing pointer-теста): **339 passed, 1 deselected**.
 * Широкий прогон `-k "shop or directive or schedule_calendar or action_grant"`
-  (без `test_shop_union_grants`): **784 passed**, 1 pre-existing failure
+  (без `test_shop_union_grants`): **785 passed**, 1 pre-existing failure
   (`test_shop_durable.py::test_shop_moderation_grant_union_with_real_action_grants`).
 * `python -m compileall` (изменённые файлы) — OK. `git diff --check` — OK.
 
@@ -153,6 +160,91 @@ worktree от базового commit):**
 * `services/shop_execution.py` — notifier для терминального провала.
 * `bot.py` — проводка `_shop_task_failure_notifier`.
 * `services/prompt_registry.py` — новые pin/метка.
-* `tests/test_prod_agentic_delivery_258302.py` — 9 characterization/regression.
+* `tests/test_prod_agentic_delivery_258302.py` — 18 characterization/regression.
 * `tests/test_p0_prompts_core.py`, `tests/test_expression_isolation_followup.py` —
   пересчёт pin.
+
+## 6. r2 corrective — независимое ревью (RV-PAD-01/02/03)
+
+**Review:** `plans/reports/review-prod-agentic-delivery-2026-12-03.md`
+(кандидат `58ba2700f`, вердикт NEEDS_FIXES). Все три блокирующие находки
+исправлены; freeze-report r1 в части per-send gate был неверен — исправлено в §2.
+
+### RV-PAD-01 — multi-deliver не перепроверял live-gate между сообщениями
+
+**Причина.** `deliver` отправлял батч в цикле без повторной durable-проверки;
+runner проверял gate один раз до вызова executor. `loop.separate` проверял
+перед каждой отправкой, `deliver` — нет.
+
+**RED (на `58ba2700f`).** `test_multi_deliver_rechecks_gate_before_each_message`:
+`assert ['one','two','three'] == ['one']` — emergency stop после первого
+сообщения не остановил остаток.
+
+**Fix.** `_step_live_gate(ctx, ...)` переиспользует `_GatedLoopRouter.assert_live`
+(directive state/generation/revision, expiry, emergency stop, managed-action
+gate, grant generation) и вызывается перед КАЖДЫМ `sender` в `deliver`.
+Блокировка до первой отправки → чистый отказ; после ≥1 отправки →
+`delivery_unknown` + `outcome_unknown: True` с уже отправленными `message_ids`.
+Для консистентности и детерминизма gate использует `ctx.now` (серверное
+мгновение claimed run), затем `now_fn`.
+
+### RV-PAD-02 — `loop.separate` не был ограничен по числу сообщений
+
+**Причина.** `re.split` по пустым строкам не ограничивал `parts`; 50 абзацев →
+50 сообщений при `MAX_DELIVER_MESSAGES=20`.
+
+**RED (на `58ba2700f`).** `test_separate_messages_are_bounded[0/1/20/21/50]` и
+`test_loop_separate_fifty_paragraphs_is_bounded`: helper отсутствовал, 50→50.
+
+**Fix.** `_split_separate_messages(text, limit=MAX_DELIVER_MESSAGES)` — единый
+splitter; усечение до лимита с WARNING-логом; пустой текст → 0 частей.
+`loop.separate` использует его, поэтому батч не может превысить cap.
+
+### RV-PAD-03 — частичная доставка при `stop_on_failure: false` авто-refund'илась
+
+**Причина.** При `stop_on_failure=False` последний шаг `deliver`, вернувший
+`ok=False`, завершал occurrence как `completed`, `last_error=''`,
+`outcome_unknown=False` → `settle_directive` делал `_fail_order(refund_attention=False)`
+и ставил полный refund платного заказа после уже отправленных сообщений.
+
+**RED (на `58ba2700f`).** `test_partial_multi_deliver_is_durable_unknown_no_auto_refund`:
+`outcome_unknown(directive)` = False (и `last_error=''`).
+
+**Fix.** Частичный исход помечается `outcome_unknown: True` (deliver и loop).
+Engine (`_run_claim_inner`) маппит `outcome_unknown`/`delivery_unknown` в
+`STEP_UNKNOWN`; `complete_step` durable-пишет `_outcome_unknown` НЕЗАВИСИМО от
+`stop_on_failure`, поэтому `settle_directive` требует `refund_attention` и
+никогда не делает автоматический refund частично доставленного платного заказа.
+GREEN: заказ `FAILED` + `REFUND_ATTENTION`, refund `attention`.
+
+### RV-PAD-R1 — прочие silent-cancel пути
+
+* **Закрыто cheaply/safely:** `settle_task_orders` путь `directive_missing`
+  теперь после терминального перехода отправляет то же buyer-visible
+  уведомление (тест `test_directive_missing_notifies_buyer`).
+* **Осознанно НЕ расширялось (известный non-blocking gap, по рекомендации
+  ревью):** общие пути `_execute_job` (`services/shop_execution.py`):
+  `execution_timeout` (~633), `execution_error` (~643), mismatch (~725),
+  checkpoint-unreadable (~757), delivery-record-failed (~774/777), unknown (~784),
+  checkpoint-unwritable (~801/839), gate/claim отказа (~809/818/824/831),
+  `executor_unavailable` (~867), effect-failed (~872/880), delivery-record-failed
+  (~954/957), `execution_orphaned` (~1115). Они вызывают `_fail_order` без
+  уведомления; это pre-existing класс вне корневой причины live-P2, и
+  универсальное уведомление там рискует неверной формулировкой для не-`task`
+  продуктов. Зафиксировано как backlog.
+
+### r2 evidence
+
+* RED на `58ba2700f` (временный detached worktree + копия нового теста):
+  8 падений (gate `['one','two','three']==['one']`; partial
+  `outcome_unknown False`; split 0/1/20/21/50; 50→50). GREEN на r2 — 18/18.
+* Targeted (14 файлов): **339 passed, 1 deselected** (pre-existing pointer).
+* Broad `-k "shop or directive or schedule_calendar or action_grant"`
+  (без `test_shop_union_grants`): **785 passed**, 1 pre-existing failure
+  (`test_shop_durable::test_shop_moderation_grant_union_with_real_action_grants`).
+* `compileall` изменённых файлов — exit 0; `git diff --check` — exit 0.
+* Схема/DDL не менялись; Stars не затронуты; live-send не выполнялся; deploy
+  не выполнялся.
+
+**r2 candidate:** см. коммит на `fix/prod-agentic-delivery-2026-12-03`
+(ответ содержит точный hash).
