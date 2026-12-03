@@ -76,6 +76,7 @@ from tools.telegram_e2e.errors import (
     BrowserUnavailable,
     ForbiddenAction,
     ForbiddenNavigation,
+    GatewayUnavailable,
     SafetyError,
     ScenarioError,
     TransportRetired,
@@ -1275,6 +1276,14 @@ class _ServeRuntime:
     async def execute(self, op, args):
         if op == "ping":
             return {"pong": True}
+        if op == "auth_status":
+            return {
+                "authorized": False,
+                "page_authenticated": False,
+                "state": "transport_unavailable",
+                "reason": "transient_network",
+                "identity": {"verified": False},
+            }
         return {"ok": True}
 
 
@@ -1487,3 +1496,103 @@ def test_endpoint_state_file_roundtrip_and_guards(tmp_path, monkeypatch):
         is True
     )
     assert read_endpoint(path) is None
+
+
+# ---------------------------------------------------------------------------
+# Media staging without env and check-with-fallback
+# ---------------------------------------------------------------------------
+
+
+def test_stage_upload_defaults_to_canonical_uploads_dir(
+    tmp_path, monkeypatch
+):
+    from tools.telegram_e2e.browser import DEFAULT_UPLOADS_DIR
+    from tools.telegram_e2e.gateway_client import GatewayClient
+
+    monkeypatch.delenv("ADMINBOT_E2E_UPLOADS", raising=False)
+    client = GatewayClient(mode="local", timeout=5.0)
+    assert client._local_uploads == DEFAULT_UPLOADS_DIR
+
+    source = tmp_path / "shot.png"
+    source.write_bytes(b"\x89PNG-fake")
+    staged = client.stage_upload(source)
+    try:
+        target = Path(staged)
+        assert target.parent == DEFAULT_UPLOADS_DIR
+        assert target.read_bytes() == b"\x89PNG-fake"
+    finally:
+        Path(staged).unlink(missing_ok=True)
+
+
+def test_stage_upload_env_override_wins(tmp_path, monkeypatch):
+    from tools.telegram_e2e.gateway_client import GatewayClient
+
+    override = tmp_path / "custom-uploads"
+    monkeypatch.setenv("ADMINBOT_E2E_UPLOADS", str(override))
+    source = tmp_path / "shot.png"
+    source.write_bytes(b"\x89PNG-fake")
+
+    client = GatewayClient(mode="local", timeout=5.0)
+    assert client._local_uploads == override
+    staged = client.stage_upload(source)
+    assert Path(staged).parent == override.resolve()
+    assert Path(staged).read_bytes() == b"\x89PNG-fake"
+
+
+def test_stage_upload_invalid_uploads_path_is_typed(
+    tmp_path, monkeypatch
+):
+    from tools.telegram_e2e.gateway_client import GatewayClient
+
+    bad = tmp_path / "uploads-file"
+    bad.write_bytes(b"not a directory")
+    monkeypatch.setenv("ADMINBOT_E2E_UPLOADS", str(bad))
+    source = tmp_path / "shot.png"
+    source.write_bytes(b"\x89PNG-fake")
+
+    client = GatewayClient(mode="local", timeout=5.0)
+    with pytest.raises(GatewayUnavailable) as excinfo:
+        client.stage_upload(source)
+    assert "uploads" in str(excinfo.value)
+
+
+def test_non_loopback_endpoint_env_is_a_typed_error(monkeypatch):
+    from tools.telegram_e2e.gateway_client import GatewayClient
+
+    monkeypatch.setenv("ADMINBOT_E2E_TCP", "10.0.0.5:8799")
+    with pytest.raises(GatewayUnavailable):
+        GatewayClient(mode="local")
+
+
+@pytest.mark.asyncio
+async def test_check_busy_branch_uses_published_endpoint_on_fallback(
+    tmp_path, monkeypatch, capsys
+):
+    from tools.telegram_e2e import browser_gateway
+
+    blocker = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    blocker.bind(("127.0.0.1", 0))
+    blocker.listen(1)
+    busy_port = int(blocker.getsockname()[1])
+    endpoint_file = tmp_path / "state" / "endpoint.json"
+    config = replace(
+        _config(_workspace_profile("check-fallback"), tmp_path),
+        tcp_port=busy_port,
+        endpoint_file=endpoint_file,
+    )
+    monkeypatch.setattr(browser_gateway, "BrowserRuntime", _ServeRuntime)
+    task = asyncio.create_task(browser_gateway.serve(config))
+    try:
+        published = await _wait_for_published_endpoint(endpoint_file)
+        assert published.port != busy_port
+        capsys.readouterr()  # drop the startup JSON
+        rc = await asyncio.to_thread(browser_gateway._run_check, config)
+        payload = json.loads(capsys.readouterr().out)
+    finally:
+        await _stop_serve_task(task)
+        blocker.close()
+    # 5 = a real auth_status response (transport_unavailable); 6 would be the
+    # old "runner_active" path that dialled the busy configured port.
+    assert rc == 5
+    assert payload.get("ok") is True
+    assert payload.get("result", {}).get("state") == "transport_unavailable"

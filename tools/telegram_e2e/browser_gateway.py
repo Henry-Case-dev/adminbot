@@ -86,6 +86,7 @@ from tools.telegram_e2e.endpoint import (
     clear_endpoint,
     endpoint_file_path,
     parse_tcp_endpoint,
+    read_endpoint,
     write_endpoint,
 )
 from tools.telegram_e2e.errors import (
@@ -1522,6 +1523,16 @@ def _runner_client(config: BrowserGatewayConfig) -> GatewayClient:
         return GatewayClient(
             mode="local",
             local_socket=config.socket_path,
+            timeout=10.0,
+        )
+    # A live runner may have fallen back to another loopback port; its
+    # publication is the authoritative endpoint while the lock is held.
+    published = read_endpoint(config.endpoint_file or endpoint_file_path())
+    if published is not None:
+        return GatewayClient(
+            mode="local",
+            tcp_host=published.host,
+            tcp_port=published.port,
             timeout=10.0,
         )
     return GatewayClient(

@@ -16,6 +16,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+from tools.telegram_e2e.browser import DEFAULT_UPLOADS_DIR
 from tools.telegram_e2e.endpoint import parse_tcp_endpoint, read_endpoint
 from tools.telegram_e2e.errors import (
     GatewayUnavailable,
@@ -98,15 +99,7 @@ class GatewayClient:
         self.timeout = max(1.0, float(timeout))
         self.owner = owner or os.getenv("ADMINBOT_E2E_OWNER") or "agent"
         self._lock = threading.RLock()
-        self._local_uploads = (
-            Path(local_uploads).expanduser()
-            if local_uploads is not None
-            else (
-                Path(os.getenv("ADMINBOT_E2E_UPLOADS")).expanduser()
-                if os.getenv("ADMINBOT_E2E_UPLOADS")
-                else None
-            )
-        )
+        self._local_uploads = self._resolve_uploads(local_uploads)
         if local_socket is not None:
             self._socket_path = Path(local_socket).expanduser()
             self._tcp_host = None
@@ -126,6 +119,18 @@ class GatewayClient:
             ) = _resolve_local_endpoint_detail()
 
     # -- public API --------------------------------------------------------
+
+    @staticmethod
+    def _resolve_uploads(
+        explicit: str | os.PathLike[str] | None,
+    ) -> Path:
+        """Explicit argument -> env override -> canonical default uploads."""
+        if explicit is not None:
+            return Path(explicit).expanduser()
+        env = os.getenv("ADMINBOT_E2E_UPLOADS", "").strip()
+        if env:
+            return Path(env).expanduser()
+        return DEFAULT_UPLOADS_DIR
 
     def describe(self) -> dict[str, Any]:
         return {
@@ -227,11 +232,6 @@ class GatewayClient:
 
     def _stage_local(self, path: Path) -> str:
         uploads = self._local_uploads
-        if uploads is None:
-            raise GatewayUnavailable(
-                "local mode needs ADMINBOT_E2E_UPLOADS pointing at the "
-                "gateway uploads directory"
-            )
         try:
             resolved = path.resolve()
             uploads_resolved = uploads.resolve()
@@ -239,9 +239,20 @@ class GatewayClient:
                 return str(resolved)
         except OSError:
             pass
-        uploads.mkdir(parents=True, exist_ok=True)
-        target = uploads / _safe_filename(path.name)
-        shutil.copy2(path, target)
+        try:
+            if uploads.exists() and not uploads.is_dir():
+                raise GatewayUnavailable(
+                    "the local uploads path is not a directory"
+                )
+            uploads.mkdir(parents=True, exist_ok=True)
+            target = uploads / _safe_filename(path.name)
+            shutil.copy2(path, target)
+        except GatewayUnavailable:
+            raise
+        except OSError as exc:
+            raise GatewayUnavailable(
+                "the local uploads directory is not usable"
+            ) from exc
         return str(target.resolve())
 
     # -- SSH transport -----------------------------------------------------
