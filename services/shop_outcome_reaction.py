@@ -19,9 +19,15 @@ contour and let the model reinterpret facts.  The contract here is:
   writers;
 * the model receives one JSON object with structured server facts only — no
   user phrase, no order id, no links;
-* the reply is accepted only if it introduces no number/amount/link that is
-  absent from the trusted facts; otherwise nothing is sent and the existing
-  deterministic report remains.
+* the reply is accepted only if it introduces no explicit financial/numeric
+  claim (digit, or a word number in a money/sign/fraction/clause-tail/compound
+  quantity role inside its own clause) absent from the trusted facts and no
+  link; a single numeral word used as an idiom quantifier is not parsed as
+  money;
+* the LLM transport owns timeout, total budget, backoff and retries
+  (``LLMClient.generate_background`` with ``None`` overrides).  This optional
+  line adds no local budget; it is rendered after the deterministic report, so
+  a slow or failed model never changes an order or delays required text.
 
 Fail-open: any LLM/composer/transport problem returns ``sent=False`` and never
 produces a substituted template.
@@ -135,8 +141,9 @@ class ChatComposerPort(Protocol):
 
 class BackgroundLLMPort(Protocol):
     async def generate_background(self, messages: list[dict[str, str]], *,
-                                  purpose: str, deadline: float,
-                                  max_attempts: int) -> str: ...
+                                  purpose: str,
+                                  deadline: float | None = None,
+                                  max_attempts: int | None = None) -> str: ...
 
 
 @dataclass(frozen=True)
@@ -333,16 +340,108 @@ def _parse_numeral_run(tokens: list[re.Match], start: int):
     return total + current, index
 
 
+#: Sentence terminators for the formal clause scan.  A numeral is judged inside
+#: its own clause, so a following sentence cannot turn a wrong sum into speech.
+_CLAUSE_TERMINATORS = frozenset(".!?…;:\n")
+
+#: Unicode letter word (no digits/underscore): used only to find the next word
+#: after a numeral.  It is a character-class predicate, not a word list.
+_LETTER_WORD_RE = re.compile(r"[^\W\d_]+", re.UNICODE)
+
+
+def _clause_bounds(text: str, at: int) -> tuple[int, int]:
+    """Offsets of the sentence clause containing ``at`` (terminator included)."""
+    start = 0
+    for index in range(at - 1, -1, -1):
+        if text[index] in _CLAUSE_TERMINATORS:
+            start = index + 1
+            break
+    end = len(text)
+    for index in range(at, len(text)):
+        if text[index] in _CLAUSE_TERMINATORS:
+            end = index + 1
+            break
+    return start, end
+
+
+def _next_word_in_clause(text: str, at: int, clause_end: int
+                         ) -> re.Match | None:
+    """First letter word after ``at`` within the clause.
+
+    Skips any non-letter (punctuation, emoji, spaces, brackets, digits), so
+    ``двести пятьдесят, долларов`` and ``двести пятьдесят (долларов)`` reach
+    the same compound rule.
+    """
+    cursor = at
+    while cursor < clause_end and not text[cursor].isalpha():
+        cursor += 1
+    if cursor >= clause_end:
+        return None
+    return _LETTER_WORD_RE.match(text, cursor)
+
+
+def _numeral_run_is_explicit_expression(text: str, start: int, end: int,
+                                        markers: list[re.Match],
+                                        token_count: int) -> bool:
+    """True when a word-form number is an explicit numeric expression.
+
+    A numeral in ordinary speech ("один момент", "сто раз спасибо") is not a
+    numeric claim and must not be validated as money.  Explicit numeric roles
+    use the same formal grammar as the digit path below, evaluated inside the
+    numeral's own clause:
+
+    * an adjacent currency marker (money role);
+    * a sign word before it or a trailing "(минус)";
+    * a formal fraction after it (``с половиной``/``с четвертью``/decimal);
+    * a clause tail — only non-alphanumeric characters follow (punctuation,
+      emoji, spaces, brackets), e.g. ``Списано двести пятьдесят 🙂``;
+    * a compound numeral (two or more numeral words) followed by a word that
+      is not a time unit, e.g. ``двести пятьдесят, долларов``.
+
+    A single numeral word followed by a noun stays ordinary speech ("тысяча
+    извинений", "ноль проблем").  No word lists, currency tables or meaning
+    are involved: a new phrasing needs no code change.
+    """
+    clause_start, clause_end = _clause_bounds(text, start)
+    if _SIGN_PREFIX_RE.search(text[clause_start:start]) is not None:
+        return True
+    if _TRAILING_MINUS_RE.match(text[end:clause_end]) is not None:
+        return True
+    if _fraction_after(text[:clause_end], end) is not None:
+        return True
+    if all(not char.isalnum() for char in text[end:clause_end]):
+        return True
+    if token_count >= 2:
+        following = _next_word_in_clause(text, end, clause_end)
+        if following is not None and _TIME_UNIT_RE.match(
+                text[following.start():clause_end]) is None:
+            return True
+    for marker in markers:
+        if marker.start() < clause_start or marker.end() > clause_end:
+            continue
+        if start <= marker.start() and marker.end() <= end:
+            return True
+        if marker.end() <= start \
+                and _ADJACENT_GAP_RE.match(text[marker.end():start]):
+            return True
+        if end <= marker.start() \
+                and _ADJACENT_GAP_RE.match(text[end:marker.start()]):
+            return True
+    return False
+
+
 def normalize_numeral_words(text: str) -> str:
     """Replace word-form Russian cardinals with their digit value.
 
-    Formal grammar only; this is the same numeric role check as digits.  It
-    prevents a word-form amount from bypassing the money guard without adding
-    any semantic phrase matching.
+    Only explicit numeric expressions are converted (money marker, sign,
+    formal fraction); a plain numeral in free speech stays a word.  This keeps
+    the money role check without treating ordinary reactions as financial
+    claims.  Digits are always checked by ``validate_reply`` independently.
     """
     tokens = list(_WORD_RE.finditer(text))
     if not tokens:
         return text
+    markers = list(_MONEY_MARKER_RE.finditer(text))
     out: list[str] = []
     last = 0
     index = 0
@@ -353,6 +452,12 @@ def normalize_numeral_words(text: str) -> str:
             continue
         first = tokens[index]
         final = tokens[next_index - 1]
+        if not _numeral_run_is_explicit_expression(
+                text, first.start(), final.end(), markers,
+                next_index - index):
+            # Ordinary speech numeral: leave it untouched.
+            index = next_index
+            continue
         out.append(text[last:first.start()])
         out.append(str(value))
         last = final.end()
@@ -557,7 +662,10 @@ def validate_reply(reply: str, facts: OutcomeFacts) -> str:
     """Empty string = accepted; otherwise a typed rejection reason.
 
     This is deterministic validation of structured output, not semantic
-    recognition.  Word-form cardinals are normalised by formal grammar, then
+    recognition.  Word-form cardinals are normalised inside an explicit numeric
+    role (currency marker, sign, formal fraction, clause-tail standalone number,
+    compound numeral + noun), judged inside the numeral's own clause; a single
+    idiom quantifier ("тысяча извинений") stays ordinary speech.  Digits are
     checked by role:
 
     * a number next to a currency marker (``★``/Stars/XTR/rouble) must equal
@@ -631,9 +739,12 @@ async def compose_outcome(chat_id: int, facts: OutcomeFacts, *,
          "content": json.dumps(facts.as_payload(), ensure_ascii=False)},
     ]
     try:
+        # Transport policy owns timeout/total budget/backoff/attempts
+        # (generate_background: None → hot-config models.llm_*).  This optional
+        # line sets no local budget; it runs after the deterministic report.
         raw = await llm.generate_background(
             messages, purpose="shop_outcome_reaction",
-            deadline=8.0, max_attempts=1)
+            deadline=None, max_attempts=None)
     except Exception:      # noqa: BLE001 — fail-open, no substituted text
         logger.info("[shop-reaction] outcome LLM unavailable | kind=%s",
                     facts.kind, exc_info=True)

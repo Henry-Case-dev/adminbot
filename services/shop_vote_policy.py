@@ -16,12 +16,16 @@ contract (``plans/reports/adaptive-voting-contracts-2026-12-04.md`` r5,
   are typed fields: capability ids, integer durations, structured roster
   facts, capability classes and owner settings. A new phrasing must not need a
   code change.
-* **Bounded repair.** Invalid model output is fed back through the existing
-  ``direct_l1.build_repair_messages`` contour and ``L1_MAX_CALLS_PER_LEG``
-  bound (one primary call + up to two corrections). A blind identical repeat
-  stops immediately. On an unavailable model the configured safe fallback is
-  used; after invalid output light/moderate may use class defaults while
-  serious/severe are never published from a model mistake.
+* **Bounded repair, transport-owned retries.** Invalid model output is fed
+  back through the existing ``direct_l1.build_repair_messages`` contour and a
+  local deterministic repair bound (``SHOP_VOTE_PLAN_MAX_REPAIRS``: one primary
+  call + up to two *different* corrections). A blind identical repeat stops
+  immediately as ``no_progress``. Timeout, total budget, backoff and the
+  number of transport attempts stay owned by ``LLMClient``; the planner never
+  repeats a transport failure and does not import the unrelated
+  ``L1_MAX_CALLS_PER_LEG`` ladder. On an unavailable model the configured safe
+  fallback is used; after invalid output light/moderate may use class defaults
+  while serious/severe are never published from a model mistake.
 * **v1 early completion is off.** ``EARLY_COMPLETION_SUPPORTED = False`` and
   ``early_completion=true`` is rejected with ``early_completion_unprovable``;
   only ``closes_at`` decides. This is the explicitly deferred contract, not a
@@ -92,6 +96,13 @@ TARGET_SCOPES = ("member", "message", "chat")
 #: v1 contract: only ``closes_at`` decides. Kept as an explicit flag so a
 #: future closed-electorate proof can flip it once it is provable.
 EARLY_COMPLETION_SUPPORTED = False
+
+#: Deterministic repair loop protection: one primary semantic call plus at
+#: most two *different* correction calls. An identical failure stops earlier
+#: as ``no_progress``. This is reliability/cycle protection for the repair
+#: loop, not a provider or product quota: transport timeout/retries/backoff
+#: remain owned by ``LLMClient`` and are never repeated here.
+SHOP_VOTE_PLAN_MAX_REPAIRS = 2
 
 # ── rejection / repair codes (protocol values, not user text) ──────────────
 REASON_PLANNER_INVALID = "planner_invalid"
@@ -1602,21 +1613,6 @@ SYSTEM_PROMPT = """Ты — планировщик условий коллект
 """
 
 
-def _transient_error(exc: BaseException) -> bool:
-    try:
-        from services import llm_client as _llm
-    except Exception:      # pragma: no cover - import guard
-        return False
-    return isinstance(exc, (
-        _llm.LLMTimeoutError, _llm.LLMRateLimitError, _llm.LLMServerError,
-        _llm.LLMTransportError, _llm.LLMBadResponseError))
-
-
-def _plan_call_budget() -> int:
-    from services import direct_l1 as _planner
-    return max(2, int(_planner.L1_MAX_CALLS_PER_LEG))
-
-
 def _repair_messages(messages: list[dict], raw: Any, detail: str
                      ) -> list[dict] | None:
     try:
@@ -1732,7 +1728,7 @@ class VotePolicyPlanner:
             messages = _messages(plan_input)
         except (TypeError, ValueError):
             return PlannerOutcome(reason=REASON_INPUT_INVALID)
-        max_calls = _plan_call_budget()
+        max_calls = 1 + SHOP_VOTE_PLAN_MAX_REPAIRS
         attempts = 0
         repaired = False
         last_signature: tuple[tuple[str, str], ...] | None = None
@@ -1746,16 +1742,14 @@ class VotePolicyPlanner:
                 raw = await _call_policy_model(
                     self._llm, messages,
                     chat_id=chat_id if chat_id is not None else self._chat_id)
-            except Exception as exc:      # noqa: BLE001 — classified below
-                if _transient_error(exc) and attempts < max_calls:
-                    logger.warning(
-                        "[shop-vote-policy] transient model failure | "
-                        "class=%s | attempt=%s | error=%s",
-                        class_key, attempts, type(exc).__name__)
-                    continue
+            except Exception as exc:      # noqa: BLE001 — transport already retried
+                # The transport owns retries/backoff/timeout/total budget.
+                # Repeating the identical call here would multiply its policy
+                # (and paid calls); an exhausted policy is an honest provider
+                # failure for this plan.
                 logger.warning(
                     "[shop-vote-policy] model unavailable | class=%s | "
-                    "attempt=%s", class_key, attempts, exc_info=True)
+                    "error=%s", class_key, type(exc).__name__, exc_info=True)
                 return self._fallback(
                     "unavailable", class_key, plan_input, bounds,
                     attempts=attempts, issues=(
