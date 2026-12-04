@@ -157,11 +157,50 @@ previous candidate `6a6049529` in a detached temporary worktree (then removed):
   rows (`9001` and `9002`) and no deletion.
 
 After the corrective the same five tests **pass**, and the whole file is
-**19 passed**.
+**24 passed**.
+
+## Corrective R3 on `ca1138ac5` (review r2 F3/F4)
+
+Five new tests were added for the second review round and run on
+`ca1138ac5` in a detached temporary worktree (then removed):
+
+```
+4 failed, 1 passed, 19 deselected
+```
+
+- `test_done_card_survives_concurrent_start_during_edit` — F3 RED: the
+  post-edit guard retired the done card `4242` when a new active draft appeared
+  during the edit.
+- `test_pending_input_during_first_send_keeps_valid_draft` — F4 RED: a blocked
+  first prompt plus a user description saved a valid `preview`, but the late
+  send CAS conflict made `_handle_start` cancel it (`get()` → `None`).
+- `test_clear_and_claim_bump_revision_and_reject_stale_save` — RED on
+  `ca1138ac5`: `clear_session_window` did not advance `revision`, so a stale
+  save could restore the cleared `session_message_id`.
+- `test_sqlite_claim_cas_and_revision` — RED on `ca1138ac5`: SQLite
+  `claim_draft_window` did not advance `revision`.
+- `test_repair_legacy_duplicate_active_drafts` — already passed on
+  `ca1138ac5` (it locks the repair behaviour in a committed test rather than
+  only the reviewer probe).
+
+After the R3 corrective all five pass; the whole file is **24 passed**.
+
+**F3 fix:** the post-edit guard now never retires a terminal card
+(`_TERMINAL_DRAFT_STAGES`); done/purchase/refund confirmations stay in the chat
+even when a new checkout starts during the edit. Only a stale non-terminal
+checkout window is retired.
+
+**F4 fix:** `_send_session_message` returns `SendOutcome(ok, reason)` with
+`superseded`, `revision_conflict` and `transport_error`.
+`_handle_start`/`execute_service_request` no longer `pop` on a CAS conflict:
+a same-token revision conflict keeps the draft and its preview, a transport
+error keeps the draft resumable via `/shop`, and only a confirmed supersede is
+reported as stale. The late prompt window is still deleted.
 
 ## GREEN scenarios
 
-`tests/test_shop_window_lifecycle_02.py` — **19 passed** (13 original + 5 F1/F2 + 1 sweep-CAS)
+`tests/test_shop_window_lifecycle_02.py` — **24 passed**
+(13 original + 5 F1/F2 + 1 sweep-CAS + 5 R3 F3/F4/revision/claim/repair)
 
 | Scenario | Messages before → after | Deleted / deactivated | Draft resume |
 | --- | --- | --- | --- |
@@ -180,17 +219,21 @@ After the corrective the same five tests **pass**, and the whole file is
 | Late SQLite render/save after other connection (F2) | no send/edit | none | old row stays `superseded=1`; only B active |
 | Two SQLite connections create concurrently (F2) | one active row | none | partial unique index enforces it |
 | Blocked first start after second start (F2) | late window created then deleted | late window deleted | one active row, second window kept |
+| Blocked first send + pending description (F4) | prompt window removed, preview kept | late prompt deleted | same draft `preview`, description + preview id preserved |
+| Done card + concurrent start during edit (F3) | done card kept | none | done row/message id unchanged; newer draft active |
+| clear/claim revision bump | cleared id cannot be restored by stale save | none | `revision+1`, stale `save` → `None` |
+| Legacy duplicate repair | one newest active row, terminal/other users untouched | none | v61 index present, text preserved |
 | Close shop with parallel checkout | main + checkout removed | both deleted | draft `preview` kept, `session_message_id=None` |
 | Schema v61 fresh + v60 copy | additive table, unique index and one migration row | no existing row touched | drafts preserved |
 
 ### Existing tests and metrics
 
-- New file `tests/test_shop_window_lifecycle_02.py`: **19 passed**.
+- New file `tests/test_shop_window_lifecycle_02.py`: **24 passed**.
 - Reviewer key set (`test_shop_claims_conflict`, `test_shop_panel`,
-  `test_shop_dynamic_panel`, `test_shop_window_lifecycle_02`): **97 passed**.
-- Focused shop/panel/draft/CAS/migration set (12 files): **258 passed**.
+  `test_shop_dynamic_panel`, `test_shop_window_lifecycle_02`): **102 passed**.
+- Focused shop/panel/draft/CAS/migration set (12 files): **264 passed**.
 - All `tests/test_shop*.py` (40 files):
-  **1046 passed, 31 failed**.
+  **1051 passed, 31 failed**.
 - The same 31 failures are **base-identical on `6d1e66862`** (verified in a
   detached temporary worktree, then removed). Root cause is pre-existing
   `ActionGrantsPort.issue_for_order` returning `None` for the affected
@@ -234,15 +277,27 @@ asserted, so the exact head pin does not mask the older contracts.
   retires a parallel checkout window. `Закрыть` on a checkout card closes only
   that card; the main shop remains reachable. Both keep the durable draft. This
   is the explicit semantic; no new product decision was invented.
-- **Terminal cards (F6).** A successful purchase/status card is kept as the
-  payment/result confirmation required by §6; cancelled checkout windows are
-  removed (or left as text without a keyboard). Free-service completion cards
-  are the task result, not a payment confirmation, and are kept for the same
-  §6 reason.
-- **Sweep CAS (F3).** The sweep no longer deletes by snapshot: it atomically
+- **Terminal cards (F3 r2).** The post-edit guard never removes a terminal
+  `done`/purchase/refund card; a successful purchase/status card is kept as the
+  payment/result confirmation required by §6. Cancelled checkout windows are
+  removed (or left as text without a keyboard) by the explicit cancel path,
+  not by the guard. Free-service completion cards are the task result and are
+  kept for the same §6 reason.
+- **Sweep CAS (F3 r1).** The sweep no longer deletes by snapshot: it atomically
   claims a window only if the message id and expiry are unchanged, and a draft
   window only if the id and `updated_at` are unchanged. A concurrent button
   press wins and the window is left alive.
-- **Pins (F4).** `test_shop_claims_conflict.py` and the v61 tests now pin exact
-  head `user_version == 61` while still asserting the v58/v59 rows and index
-  shape explicitly.
+- **Revision seam (r2).** `clear_session_window` and `claim_draft_window` now
+  increment `revision`, so a stale `save()` holding the old revision cannot
+  restore a cleared `session_message_id`.
+- **`_handle_back` / `_handle_recover` (r2).** Back cancels only the clicked
+  token, not any newer active draft. An old superseded-token resume is rejected
+  when the newer active draft already has material user data; an empty newer
+  draft may still be replaced by explicit resume.
+- **Repair test (r2).** `test_repair_legacy_duplicate_active_drafts` now locks
+  the legacy duplicate repair in the committed suite: newest row active,
+  older duplicates superseded, done/cancelled/other-user rows untouched,
+  unique index present, text preserved.
+- **Pins (F4 r1).** `test_shop_claims_conflict.py` and the v61 tests now pin
+  exact head `user_version == 61` while still asserting the v58/v59 rows and
+  index shape explicitly.

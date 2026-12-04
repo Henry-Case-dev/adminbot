@@ -533,6 +533,7 @@ class SessionStore:
                     and int(session.session_message_id) != int(message_id):
                 return
             session.session_message_id = None
+            session.revision = int(session.revision or 0) + 1
 
     def claim_draft_window(self, token: str, message_id: int,
                            now: datetime | None = None) -> bool:
@@ -550,6 +551,7 @@ class SessionStore:
             if session.updated_at is None or session.updated_at > cutoff:
                 return False
             session.session_message_id = None
+            session.revision = int(session.revision or 0) + 1
             return True
 
     def clear(self) -> None:
@@ -990,13 +992,14 @@ class SQLitePanelDraftStore(SessionStore):
             if message_id is None:
                 self._conn.execute(
                     f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} "
-                    "SET session_message_id=NULL WHERE token=?",
+                    "SET session_message_id=NULL, revision=revision+1 "
+                    "WHERE token=?",
                     (str(token),))
             else:
                 self._conn.execute(
                     f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} "
-                    "SET session_message_id=NULL WHERE token=? "
-                    "AND session_message_id=?",
+                    "SET session_message_id=NULL, revision=revision+1 "
+                    "WHERE token=? AND session_message_id=?",
                     (str(token), int(message_id)))
             self._conn.commit()
 
@@ -1007,7 +1010,7 @@ class SQLitePanelDraftStore(SessionStore):
         with self.atomic():
             cursor = self._conn.execute(
                 f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} "
-                "SET session_message_id=NULL "
+                "SET session_message_id=NULL, revision=revision+1 "
                 "WHERE token=? AND session_message_id=? AND updated_at<=? "
                 "AND stage NOT IN ('done', 'cancelled')",
                 (str(token), int(message_id), cutoff))

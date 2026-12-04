@@ -68,6 +68,9 @@ class ControlledBot(FakeBot):
         self.block_next_send = False
         self.send_entered = asyncio.Event()
         self.send_release = asyncio.Event()
+        self.block_edit_ids: set[int] = set()
+        self.edit_entered = asyncio.Event()
+        self.edit_release = asyncio.Event()
 
     async def send_message(self, **kwargs):
         if self.block_next_send:
@@ -78,6 +81,10 @@ class ControlledBot(FakeBot):
 
     async def edit_message_text(self, **kwargs):
         message_id = int(kwargs.get("message_id", 0) or 0)
+        if message_id in self.block_edit_ids:
+            self.block_edit_ids.discard(message_id)
+            self.edit_entered.set()
+            await self.edit_release.wait()
         if self.fail_edit_all or message_id in self.fail_edit_ids:
             raise RuntimeError("Bad Request: message can't be edited")
         return await super().edit_message_text(**kwargs)
@@ -680,3 +687,205 @@ async def test_sqlite_concurrent_start_retires_late_window(tmp_path):
         assert store.get(CHAT, BUYER).token == current.token
     finally:
         store.close()
+
+
+@pytest.mark.asyncio
+async def test_sqlite_claim_cas_and_revision(tmp_path):
+    """F3/non-blocking r2: SQLite claims re-check state and bump revision."""
+    clock = [NOW]
+    store = SQLitePanelDraftStore(str(tmp_path / "panel.db"),
+                                  now_fn=lambda: clock[0])
+    try:
+        store.register_window(CHAT, BUYER, 720, kind="main")
+        clock[0] = NOW + timedelta(hours=2)
+        snapshot = store.expired_windows(clock[0])
+        assert len(snapshot) == 1
+        assert store.touch_window(CHAT, BUYER, 720, kind="main") is True
+        assert store.claim_expired_window(CHAT, BUYER, 720, clock[0]) is None
+        assert store.window(CHAT, BUYER).message_id == 720
+
+        clock[0] = NOW + timedelta(hours=3)
+        session = store.create(
+            chat_id=CHAT, user_id=BUYER, product_key=ProductKey.PERSONALITY,
+            duration_seconds=3600, stage="preview", panel_message_id=500)
+        session.session_message_id = 721
+        assert store.save(session) is not None
+        before = store.by_token_any(session.token).revision
+        clock[0] = NOW + timedelta(hours=5)
+        assert store.claim_draft_window(session.token, 721, clock[0]) is True
+        after = store.by_token_any(session.token)
+        assert after is not None and after.session_message_id is None
+        assert after.revision == before + 1
+    finally:
+        store.close()
+
+
+@pytest.mark.asyncio
+async def test_done_card_survives_concurrent_start_during_edit(tmp_path):
+    """F3: a payment/result confirmation is never retired by the edit guard."""
+    stack = _stack()
+    store = _durable(stack, tmp_path / "panel.db")
+    try:
+        done = store.create(
+            chat_id=CHAT, user_id=BUYER, product_key=ProductKey.PERSONALITY,
+            duration_seconds=3600, stage="done", panel_message_id=500)
+        done.session_message_id = 4242
+        assert store.save(done) is not None
+        done = store.by_token_any(done.token)
+
+        stack.bot.block_edit_ids.add(4242)
+        task = asyncio.create_task(panel_handler._edit_session_message(
+            stack.bot, done, panel.PanelView("Готово")))
+        await asyncio.wait_for(stack.bot.edit_entered.wait(), timeout=5)
+
+        # A new checkout starts while the done-card edit is still in flight.
+        newer = store.create(
+            chat_id=CHAT, user_id=BUYER, product_key=ProductKey.TASK,
+            duration_seconds=0, stage="awaiting_description",
+            panel_message_id=500)
+        assert newer.token != done.token
+        stack.bot.edit_release.set()
+        assert await asyncio.wait_for(task, timeout=5) is True
+
+        assert (CHAT, 4242) not in stack.bot.deleted
+        saved = store.by_token_any(done.token)
+        assert saved is not None and saved.stage == "done"
+        assert saved.session_message_id == 4242
+        assert store.get(CHAT, BUYER).token == newer.token
+    finally:
+        store.close()
+
+
+@pytest.mark.asyncio
+async def test_pending_input_during_first_send_keeps_valid_draft(tmp_path):
+    """F4: a CAS revision conflict with the same live draft must not cancel it."""
+    stack = _stack()
+    store = _durable(stack, tmp_path / "panel.db")
+    try:
+        stack.bot.block_next_send = True
+        first_task = asyncio.create_task(panel_handler.shop_panel_callback(
+            FakeCallback("sp:start:personality:3600", bot=stack.bot)))
+        await asyncio.wait_for(stack.bot.send_entered.wait(), timeout=5)
+
+        # The user types the description while the first prompt send is blocked.
+        await panel_handler.shop_panel_pending_input(
+            FakeMessage("Будь дерзким", bot=stack.bot))
+        during = store.get(CHAT, BUYER)
+        assert during is not None and during.stage == "preview"
+        preview_id = during.session_message_id
+        assert preview_id is not None
+        token = during.token
+
+        stack.bot.send_release.set()
+        await asyncio.wait_for(first_task, timeout=5)
+
+        current = store.get(CHAT, BUYER)
+        assert current is not None and current.token == token
+        assert current.stage == "preview"
+        assert current.description == "Будь дерзким"
+        assert current.session_message_id == preview_id
+        deleted_ids = [message_id for _chat, message_id in stack.bot.deleted]
+        assert preview_id not in deleted_ids
+        assert stack.store.list_by_user(BUYER) == []
+    finally:
+        store.close()
+
+
+@pytest.mark.asyncio
+async def test_clear_and_claim_bump_revision_and_reject_stale_save(tmp_path):
+    """clear/claim are CAS writes too; a stale save cannot restore the id."""
+    stack = _stack()
+    path = tmp_path / "panel.db"
+    store = _durable(stack, path)
+    try:
+        session = store.create(
+            chat_id=CHAT, user_id=BUYER, product_key=ProductKey.PERSONALITY,
+            duration_seconds=3600, stage="preview", panel_message_id=500)
+        session.session_message_id = 710
+        assert store.save(session) is not None
+        stale = store.by_token_any(session.token)
+        assert stale is not None
+        before = stale.revision
+
+        assert store.clear_session_window(session.token, 710) is None
+        after = store.by_token_any(session.token)
+        assert after is not None and after.revision == before + 1
+        assert after.session_message_id is None
+        assert store.save(stale) is None
+        assert store.by_token_any(session.token).session_message_id is None
+    finally:
+        store.close()
+
+
+@pytest.mark.asyncio
+async def test_repair_legacy_duplicate_active_drafts(tmp_path):
+    """v61 repair keeps the newest active row and leaves terminal rows alone."""
+    import sqlite3
+    from services.database import DatabaseService
+    from services.shop_panel_store import (
+        SHOP_PANEL_DRAFTS_TABLE,
+        SHOP_PANEL_WINDOWS_SCHEMA_VERSION,
+        SHOP_PANEL_WINDOWS_TABLE,
+    )
+
+    path = str(tmp_path / "legacy.db")
+    seed = DatabaseService(path)
+    await seed.initialize()
+    await seed.close()
+    with sqlite3.connect(path) as conn:
+        conn.execute("DROP INDEX IF EXISTS idx_shop_panel_drafts_one_active")
+        conn.execute(f"DROP TABLE IF EXISTS {SHOP_PANEL_WINDOWS_TABLE}")
+        conn.execute("DELETE FROM schema_migrations WHERE version=?",
+                     (SHOP_PANEL_WINDOWS_SCHEMA_VERSION,))
+        conn.execute("PRAGMA user_version = 60")
+        base = (CHAT, BUYER, "personality", 3600, "preview")
+        rows = [
+            ("A", *base, "old", 0, 1000),
+            ("B", *base, "newest", 0, 2000),
+            ("C", *base, "middle", 0, 1500),
+            ("D", CHAT, BUYER, "personality", 3600, "done", "done", 0, 3000),
+            ("E", CHAT, BUYER, "personality", 3600, "cancelled", "cancel", 1,
+             3000),
+            ("F", CHAT, OTHER, "personality", 3600, "preview", "other", 0,
+             3000),
+        ]
+        for token, chat, user, product, duration, stage, text, sup, updated \
+                in rows:
+            conn.execute(
+                f"INSERT INTO {SHOP_PANEL_DRAFTS_TABLE} "
+                "(token, chat_id, user_id, product_key, duration_seconds, "
+                "stage, description, image_file_id, reply_target_json, "
+                "preview_text, order_id, intake_session_id, panel_message_id, "
+                "session_message_id, revision, superseded, expires_at, "
+                "created_at, updated_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, NULL, '{}', '', '', '', 500, "
+                "NULL, 1, ?, 9999999999, ?, ?)",
+                (token, chat, user, product, duration, stage, text, sup,
+                 updated, updated))
+        conn.commit()
+
+    upgraded = DatabaseService(path)
+    await upgraded.initialize()
+    try:
+        with sqlite3.connect(path) as conn:
+            assert conn.execute(
+                "PRAGMA user_version").fetchone()[0] == 61
+            active = conn.execute(
+                f"SELECT token FROM {SHOP_PANEL_DRAFTS_TABLE} "
+                "WHERE chat_id=? AND user_id=? AND superseded=0 "
+                "AND stage NOT IN ('done','cancelled')",
+                (CHAT, BUYER)).fetchall()
+            assert [row[0] for row in active] == ["B"]
+            flags = dict(conn.execute(
+                f"SELECT token, superseded FROM {SHOP_PANEL_DRAFTS_TABLE} "
+                "WHERE token IN ('A','B','C','D','E','F')").fetchall())
+            assert flags["A"] == 1 and flags["B"] == 0 and flags["C"] == 1
+            assert flags["D"] == 0 and flags["E"] == 1 and flags["F"] == 0
+            assert conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='index' "
+                "AND name='idx_shop_panel_drafts_one_active'").fetchone()
+            assert conn.execute(
+                f"SELECT description FROM {SHOP_PANEL_DRAFTS_TABLE} "
+                "WHERE token='B'").fetchone()[0] == "newest"
+    finally:
+        await upgraded.close()
