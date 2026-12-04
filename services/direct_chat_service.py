@@ -302,6 +302,56 @@ from services import evidence_policy as _evp
 
 logger = logging.getLogger(__name__)
 
+#: LP-REQUEST-KIND-01 (05.12.2026): honest clarification for a malformed/
+#: unknown request category or unknown service id (contract B.1/B.2). This is
+#: a protocol message about the absent decision, not a phrase matcher: code
+#: never guesses the category from the text.
+SERVICE_REQUEST_CLARIFY_PHRASE = (
+    "Уточни, пожалуйста: это обычное поручение или управляемая услуга "
+    "магазина? Без понятной категории я ничего не запускаю и не списываю.")
+
+#: LP-REQUEST-KIND-01 / contract B.2: a paid/managed request that cannot be
+#: started must end in a server refusal, never in a free Writer answer that
+#: pretends the action happened.
+SERVICE_REQUEST_UNAVAILABLE_PHRASE = (
+    "Сейчас не могу запустить это оформление. Ничего не исполнено и не "
+    "списано — попробуй ещё раз чуть позже.")
+
+#: Contract B.2: `admin_action` exists only over the existing moderation
+#: vote/grant lifecycle (`shop_votes`/`action_grants`). The plan text is not an
+#: authority; if that server path cannot start, the turn is refused here.
+ADMIN_ACTION_UNAVAILABLE_PHRASE = (
+    "Административное действие исполняется только существующим голосованием "
+    "и грантом модерации. Сейчас запустить его не удалось — ничего не "
+    "исполнено и не списано.")
+
+#: Contract B.2: `disallowed` means the server executes nothing. A fixed
+#: protocol refusal keeps the Writer from narrating a non-existent effect.
+DISALLOWED_REQUEST_PHRASE = (
+    "Это действие я не выполняю. Ничего не запущено и не списано.")
+
+
+def _ignore_autonomous_service_plan(plan, chat_id: int):
+    """Contract F10: an initiative plan never starts a shop/admin path.
+
+    The same L1Plan is reused by initiative; `managed_service` and
+    `admin_action` there are ignored (never a session/order/vote) and logged,
+    then degraded to ordinary so no downstream path can treat them as a
+    purchase or an executed admin action.
+    """
+    if plan is not None and str(getattr(plan, "request_kind", "")) in (
+            _l1.REQUEST_KIND_MANAGED_SERVICE,
+            _l1.REQUEST_KIND_ADMIN_ACTION):
+        logger.warning(
+            "[direct] service_request_ignored_autonomous | chat=%s", chat_id)
+        plan.request_kind = _l1.REQUEST_KIND_ORDINARY
+        plan.request_kind_source = _l1.REQUEST_KIND_SOURCE_DEGRADED
+        plan.service_id = ""
+        plan.service_params = None
+    return plan
+
+
+
 
 def _exc_brief(exc: BaseException, limit: int = 200) -> str:
     """EVOL-013: класс + однострочное ограниченное сообщение исключения
@@ -5502,7 +5552,7 @@ class DirectChatService:
                  bot_id: int | None = None, bot_username: str | None = None,
                  breaker=None, cache=None, tool_router=None,
                  chat_lore_cache=None, concurrency_pool=None,
-                 natural_purchase=None) -> None:
+                 pending_session=None, service_request=None) -> None:
         self.memory = memory
         self.db = db
         self.llm = llm
@@ -5544,10 +5594,13 @@ class DirectChatService:
         # опциональный ChatLoreCache (None → выключено → старое поведение;
         # тесты и вызовы без инжекта не меняются; spec §3.9).
         self.chat_lore_cache = chat_lore_cache
-        # SHOP-NATURAL-PURCHASE-01: optional semantic hook. Receives
-        # (bot, message, raw_user_text) and returns True when the shop already
-        # answered (offer/clarification). None keeps the old behaviour.
-        self.natural_purchase = natural_purchase
+        # LP-REQUEST-KIND-01 / contract P6a-P6b: two DI hooks replace the old
+        # pre-L1 semantic classifier. `pending_session(bot, message, text)`
+        # only continues an already-open checkout session (state, not intent);
+        # `service_request(plan, message)` executes the post-L1
+        # `managed_service` category. None keeps ordinary behaviour.
+        self.pending_session = pending_session
+        self.service_request = service_request
         self._lore_cache_errors = 0       # дедуп WARNING (раз в 50 попыток)
         # ASAP-VISION-SYNC-01 §5/§3.5: Direct регистрирует ЕДИНСТВЕННЫЙ
         # обработчик возобновления отложенных медиа-запросов; его вызывает
@@ -6006,16 +6059,15 @@ class DirectChatService:
                          message.message_id)
             self._mark_turn_text_replied(chat_id)     # F6: текст в ходе есть
             return
-        # SHOP-NATURAL-PURCHASE-01: обычная адресованная просьба о
-        # управляемой/платной возможности сначала получает предложение
-        # checkout'а. Хук fail-open: «не покупка» или ошибка продолжают
-        # обычный ответ; сам он ничего не оплачивает и не исполняет.
-        if self.natural_purchase is not None and raw_query:
+        # LP-REQUEST-KIND-01 / contract P6a: pre-L1 only continues an already
+        # open checkout session (state, not a second semantic classification).
+        # The category itself now comes from the L1 plan below (P6b).
+        if self.pending_session is not None and raw_query:
             try:
-                handled = await self.natural_purchase(
+                handled = await self.pending_session(
                     bot, message, raw_query)
             except Exception:      # noqa: BLE001 — диалог не рвём
-                logger.warning("[direct] natural purchase hook failed",
+                logger.warning("[direct] pending session hook failed",
                                exc_info=True)
                 handled = False
             if handled:
@@ -6867,6 +6919,114 @@ class DirectChatService:
                     _l1_action = "reply"
                     l1_plan.action = "reply"
                     l1_meta["override"] = "explicit_request"
+                # ── LP-REQUEST-KIND-01 / contract P6b (F10/F11): post-L1
+                # `managed_service`/`admin_action` branch. The category and its
+                # source are classified BEFORE the action matrix: only a plan
+                # decided by the model (llm|repair) may reach the existing shop
+                # paths. A low-confidence `silent` on such a request is
+                # demoted to `reply` so the executor (not the Writer) handles
+                # it; any other action (react/send/tool/high-confidence
+                # silent) is refused deterministically. Thus an unexecuted
+                # admin/managed turn can never fall through to a free Writer
+                # answer (R3-B1). `managed_service` goes through the catalog
+                # checkout; `admin_action` goes through the existing
+                # moderation lifecycle (`shop_votes` → `action_grants`, no
+                # plan-granted authority). A degraded category (explicitly
+                # invalid value or unknown service_id) gets one honest
+                # clarification instead of silently choosing a free or paid
+                # path. F10: this branch exists only in an addressed Direct
+                # turn; initiative plans never call it.
+                _req_kind = str(getattr(l1_plan, "request_kind",
+                                        _l1.REQUEST_KIND_ORDINARY) or "")
+                _req_source = str(getattr(l1_plan, "source", "") or "")
+                _req_model_decided = _req_source in ("llm", "repair")
+                _req_is_service = _req_kind in (
+                    _l1.REQUEST_KIND_MANAGED_SERVICE,
+                    _l1.REQUEST_KIND_ADMIN_ACTION)
+                if _req_is_service:
+                    _req_refusal = (
+                        ADMIN_ACTION_UNAVAILABLE_PHRASE
+                        if _req_kind == _l1.REQUEST_KIND_ADMIN_ACTION
+                        else SERVICE_REQUEST_UNAVAILABLE_PHRASE)
+                    if not _req_model_decided:
+                        # A service/admin category that did not come from the
+                        # model plan cannot authorize anything at all.
+                        await _reply(bot, chat_id, _req_refusal,
+                                     message.message_id)
+                        self._mark_turn_text_replied(chat_id)
+                        _ttrace.note_stop(
+                            correlation_id, "refuse",
+                            ("admin_action_untrusted_source"
+                             if _req_kind == _l1.REQUEST_KIND_ADMIN_ACTION
+                             else "service_request_untrusted_source"))
+                        return
+                    if _l1_action == "silent" and (
+                            l1_plan.confidence_bucket == "low"):
+                        # A low-confidence silence is not a decided answer for
+                        # a paid/admin request: demote it to a real reply so
+                        # the existing server path (not the Writer) decides.
+                        l1_meta["override"] = "low_confidence_silent_demote"
+                        _l1_action = "reply"
+                        l1_plan.action = "reply"
+                    if _l1_action != "reply":
+                        # Nothing is executed; the Writer must not narrate an
+                        # effect that never happened.
+                        await _reply(bot, chat_id, _req_refusal,
+                                     message.message_id)
+                        self._mark_turn_text_replied(chat_id)
+                        _ttrace.note_stop(correlation_id, "refuse",
+                                          "service_request_action")
+                        return
+                    handled = False
+                    if self.service_request is not None:
+                        try:
+                            handled = await self.service_request(
+                                l1_plan, message)
+                        except Exception:      # noqa: BLE001 — ход не рвём
+                            logger.warning(
+                                "[direct] service request branch failed | "
+                                "chat=%s", chat_id, exc_info=True)
+                            handled = False
+                    else:
+                        logger.warning(
+                            "[direct] %s without executor | chat=%s",
+                            _req_kind, chat_id)
+                    if handled:
+                        self._mark_turn_text_replied(chat_id)
+                        _ttrace.note_stop(correlation_id, _req_kind,
+                                          "service_request")
+                        return
+                    # Fail closed: an unexecutable paid/admin request must not
+                    # fall through to the Writer as an ordinary free answer.
+                    await _reply(bot, chat_id, _req_refusal,
+                                 message.message_id)
+                    self._mark_turn_text_replied(chat_id)
+                    _ttrace.note_stop(correlation_id, "refuse",
+                                      "service_request_unavailable")
+                    return
+                if _req_kind == _l1.REQUEST_KIND_DISALLOWED:
+                    # Contract B.2: nothing is executed for `disallowed`; do
+                    # not let the Writer narrate an effect that never happened,
+                    # whichever action the plan chose (reply/silent/react).
+                    await _reply(bot, chat_id, DISALLOWED_REQUEST_PHRASE,
+                                 message.message_id)
+                    self._mark_turn_text_replied(chat_id)
+                    _ttrace.note_stop(correlation_id, "refuse", "disallowed")
+                    return
+                if bool(getattr(l1_plan, "request_kind_is_degraded",
+                                  lambda: False)()):
+                    # The model named a category but the value (or its
+                    # service_id) is not valid: fail closed with a clear
+                    # question. No charge, no managed start, no silent free
+                    # answer by the Writer.
+                    l1_meta["request_kind_degraded"] = "1"
+                    await _reply(bot, chat_id,
+                                 SERVICE_REQUEST_CLARIFY_PHRASE,
+                                 message.message_id)
+                    self._mark_turn_text_replied(chat_id)
+                    _ttrace.note_stop(correlation_id, "clarify",
+                                      "request_kind_degraded")
+                    return
                 # §7: L1-решение этого хода — в трассу (план, не речь).
                 _ttrace.note_l1(
                     correlation_id, action=str(_l1_action or ""),
@@ -21982,6 +22142,7 @@ async def handle_initiative(*, bot, chat_id: int, situation, candidates,        
             # и доставку; транспорт не подменяет).
             l1_plan = await writer_service.plan_initiative_decision(
                 chat_id, intent_row or {}, correlation_id=correlation_id)
+            l1_plan = _ignore_autonomous_service_plan(l1_plan, chat_id)
             if l1_plan is None:
                 await _f6_plan_next_check(db, decision)
                 _mca_intents.note_decision(
@@ -22096,6 +22257,7 @@ async def handle_initiative(*, bot, chat_id: int, situation, candidates,        
                     pass
             l1_plan = await writer_service.plan_initiative_decision(
                 chat_id, intent_row or {}, correlation_id=correlation_id)
+            l1_plan = _ignore_autonomous_service_plan(l1_plan, chat_id)
             if l1_plan is not None and \
                     getattr(l1_plan, "action", "") == "react":
                 # L1D: переоценка на свежем контексте выбрала реакцию —

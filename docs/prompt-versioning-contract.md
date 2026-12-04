@@ -244,7 +244,9 @@ Grep-аудит `audit_unregistered_prompt_constants(root)` (эвристика 
 зарегистрированных постоянных промпта (`shop.task_plan`,
 `shop.moderation.intent`), а SHOP-NATURAL-PURCHASE-01 добавил
 `services/shop_natural_purchase.py` и блок `shop.natural_purchase.intent`
-(365 файлов / 84 кандидата / 82 закрыто). Сборка 2.58.298 добавила ещё
+(365 файлов / 84 кандидата / 82 закрыто). LP-REQUEST-KIND-01 (05.12.2026, P6d)
+удалил этот модуль и блок: запись выше — исторический замер, в текущем дереве
+их нет (см. актуальный пин `test_grep_audit_counts_are_stable`). Сборка 2.58.298 добавила ещё
 `services/shop_panel_store.py` (durable drafts, prompt-констант нет),
 SHOP-CONFLICT-MODEL-01 — `services/shop_claims.py` (claim/conflict model,
 prompt-констант нет), а SHOP-AUCTION-01 — `services/shop_auction.py`
@@ -263,7 +265,8 @@ prompt-констант нет), а SHOP-AUCTION-01 — `services/shop_auction.p
 `services/shop_participation.py`, IMG-SIM-01 — `services/image_provider_sim.py`
 (prompt-констант нет), LP-VOTING-NOTIFY-01 — `services/shop_vote_notify.py`,
 LP-VOTING-LIFECYCLE-01 — `services/shop_vote_conditions.py` (prompt-констант
-нет) — итог дерева 375 файлов / 87 кандидатов / 85 закрыто.
+нет); LP-REQUEST-KIND-01 удалил `services/shop_natural_purchase.py` с legacy-
+классификатором (P6d) — итог дерева 374 файла / 87 кандидатов / 85 закрыто.
 Базовые 312 файлов /
 76 кандидатов относились к линии до
 SELF-DIAG-01 и SMART-EXECUTION-RELIABILITY-01; §G добавил один

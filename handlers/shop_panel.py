@@ -21,8 +21,12 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from handlers.shop import get_shop_service
 from services import shop_panel as panel
-from services import shop_natural_purchase as natural
-from services.shop_catalog import ProductKey, duration_is_representable
+from services.direct_l1 import REQUEST_KIND_ADMIN_ACTION
+from services.shop_catalog import (
+    NATURAL_PRODUCT_VALUES,
+    ProductKey,
+    duration_is_representable,
+)
 from services.shop_orders import (
     ACTIVE_SESSION_CANCELLED_REASON,
     IllegalTransition,
@@ -52,7 +56,6 @@ INTAKE_PRODUCTS = frozenset({ProductKey.MODERATION,
 
 shop_panel_router = Router(name="shop_panel")
 _panel_service: ShopPaymentService | None = None
-_natural_llm = None
 _sessions = panel.SessionStore()
 
 #: Callback kinds that address one durable draft by token.
@@ -78,17 +81,18 @@ class PanelUnavailable(Exception):
 
 
 def setup_shop_panel(service: ShopPaymentService,
-                     *, store=None, llm=None) -> None:
-    """Wire the panel service, the durable draft store and the natural lane.
+                     *, store=None) -> None:
+    """Wire the panel service and the durable checkout-draft store.
 
-    ``store`` is the restart-safe checkout-draft store (interface lifecycle);
-    ``llm`` is only the semantic purchase extractor (natural purchase). Both
-    may be absent so unit callers keep a plain in-memory panel.
+    The panel does not classify a purchase: the model's L1 plan carries
+    ``request_kind``/``service_id`` and the moderation intent lane of an
+    already-started order lives in ``handlers.shop_votes``. ``store`` is the
+    restart-safe checkout-draft store (interface lifecycle); it may be absent
+    so unit callers keep a plain in-memory panel.
     """
-    global _panel_service, _sessions, _natural_llm
+    global _panel_service, _sessions
     _panel_service = service
     _sessions = store if store is not None else panel.SessionStore()
-    _natural_llm = llm
 
 
 def get_shop_panel_service() -> ShopPaymentService | None:
@@ -97,10 +101,8 @@ def get_shop_panel_service() -> ShopPaymentService | None:
 
 def reset_shop_panel_state() -> None:
     """Тестовый/сервисный сброс короткоживущих сессий и поверхностей."""
-    global _natural_llm
     _sessions.clear()
     _ACTIVE_SURFACES.clear()
-    _natural_llm = None
 
 
 def _get_intake():
@@ -765,18 +767,18 @@ def _extract_image_file_id(message: types.Message) -> str | None:
 
 
 # ---------------------------------------------------------------------------
-# semantic natural purchase (SHOP-NATURAL-PURCHASE-01)
+# shop service request (contract P6a/P6b): state continuation pre-L1 and the
+# post-L1 `managed_service` executor. No semantic classification lives here.
 # ---------------------------------------------------------------------------
-async def try_natural_purchase(bot, message, text: str) -> bool:
-    """Распознать покупку в обычной реплике и показать checkout.
+async def try_pending_session(bot, message, text: str) -> bool:
+    """Pre-L1: continue an ALREADY OPEN checkout session (state, not intent).
 
-    Возвращает True, если сообщение обработано магазином (предложение/вопрос/
-    отказ) и обычный ответ бота не нужен. Ничего не платит и не исполняет:
-    заказ создаётся только кнопкой подтверждения в существующей сессии.
+    The model's category arrives later in the L1 plan; this pre-L1 hook only
+    consumes the user's answer to a question the shop already asked
+    (description/duration/image). It never classifies a new request.
     """
     service = get_shop_panel_service()
-    llm = _natural_llm
-    if service is None or llm is None or not natural.enabled():
+    if service is None:
         return False
     user = getattr(message, "from_user", None)
     chat = getattr(message, "chat", None)
@@ -785,47 +787,72 @@ async def try_natural_purchase(bot, message, text: str) -> bool:
     if bot is not None and int(getattr(user, "id", 0)) == int(
             getattr(bot, "id", 0) or 0):
         return False
+    body = str(getattr(message, "text", None) or text or "").strip()
+    session = _sessions.peek(int(chat.id), int(user.id))
+    if session is None:
+        return False
+    return await _consume_pending_session(message, session, body)
+
+
+async def execute_service_request(plan, message) -> bool:
+    """Post-L1: start the existing shop checkout for a `managed_service` plan.
+
+    Input is the validated structured plan (`service_id` / `service_params`),
+    not a second semantic detector. Returns True when the shop already handled
+    the turn (offer / clarification / refusal); nothing is charged or executed
+    until the buyer confirms in the existing panel session.
+    """
+    service = get_shop_panel_service()
+    if service is None:
+        return False
+    user = getattr(message, "from_user", None)
+    chat = getattr(message, "chat", None)
+    if user is None or chat is None:
+        return False
     user_id = int(user.id)
     chat_id = int(chat.id)
-    body = str(getattr(message, "text", None) or text or "").strip()
-    # Follow-up to an already open personal session (duration/description/
-    # image) must win over a fresh classification and over the normal LLM.
-    session = _sessions.peek(chat_id, user_id)
-    if session is not None and await _consume_pending_session(
-            message, session, body):
-        return True
-    reply = _reply_target(message)
-    detected = await natural.detect_purchase(
-        llm, body, chat_is_group=chat_id < 0, has_reply=reply is not None,
-        reply_author=({"name": reply.name, "username": reply.username}
-                      if reply is not None else None))
-    if detected is None:
-        return False
-    product = _natural_product(detected.product_key)
+    if str(getattr(plan, "request_kind", "") or "") == \
+            REQUEST_KIND_ADMIN_ACTION:
+        # Contract B.2: the only implemented admin effect is the existing
+        # moderation vote/grant lifecycle (`shop_votes` → `action_grants`).
+        # The plan cannot grant authority and the text is not a permission:
+        # this call only starts the same durable moderation checkout/vote as
+        # the `/shop` path, and `action_grants` applies the real effect in its
+        # own runtime. Any future model-callable admin tool must carry an
+        # explicit `auth_class` tag; none is reachable from here.
+        product = ProductKey.MODERATION
+    else:
+        product = _natural_product(
+            str(getattr(plan, "service_id", "") or ""))
     if product is None:
         return False
-    if (detected.duration_seconds is not None
-            and not duration_is_representable(detected.duration_seconds)):
+    params = getattr(plan, "service_params", None)
+    raw_seconds = (getattr(params, "duration_seconds", None)
+                   if params is not None else None)
+    description = (str(getattr(params, "description", "") or "")
+                   if params is not None else "")
+    body = str(getattr(message, "text", None) or "").strip()
+    if raw_seconds is not None and not duration_is_representable(raw_seconds):
         # Never persist an unrepresentable term in the SQLite panel draft just
         # to fail later at grant/order time. This is a storage/format guard.
         await _reply(message, "Такой срок слишком велик. Назовите реальный срок.")
         return True
     if product in INTAKE_PRODUCTS:
         # Same durable intake and same panel callbacks as /shop: the
-        # moderation executor stays the single execution path.
+        # moderation executor stays the single execution path. The moderation
+        # intent parser is the plan of an already-started order (contract E5).
         session = _sessions.create(
             chat_id=chat_id, user_id=user_id, product_key=product,
-            duration_seconds=detected.duration_seconds,
+            duration_seconds=raw_seconds,
             stage="awaiting_description",
             panel_message_id=getattr(message, "message_id", None))
-        await _handle_intake_describe(message, session, body)
+        await _handle_intake_describe(message, session,
+                                      description or body)
         return True
-    description = detected.description
     if product is ProductKey.TASK and not description.strip():
         # A task is the user's own wording; never invent a shorter paraphrase.
         description = body
-    duration = _resolve_natural_duration(
-        service, product, detected.duration_seconds)
+    duration = _resolve_natural_duration(service, product, raw_seconds)
     if duration is None:
         # Only when the catalog has real tiers and the request did not name a
         # valid one: ask for the term instead of silently picking a tariff.
@@ -858,10 +885,9 @@ def _natural_product(value: str) -> ProductKey | None:
         product = ProductKey(str(value))
     except (TypeError, ValueError):
         return None
-    if product not in (ProductKey.PERSONALITY, ProductKey.TASK,
-                       ProductKey.MODERATION, ProductKey.IMAGE_GENERATION):
-        return None
-    return product
+    # F9: `shop_catalog.NATURAL_PRODUCTS` is the single source of truth for
+    # the service ids the L1 plan may name.
+    return product if product.value in NATURAL_PRODUCT_VALUES else None
 
 
 def _resolve_natural_duration(service, product: ProductKey,
@@ -2516,5 +2542,6 @@ __all__ = [
     "reset_shop_panel_state",
     "setup_shop_panel",
     "shop_panel_router",
-    "try_natural_purchase",
+    "try_pending_session",
+    "execute_service_request",
 ]

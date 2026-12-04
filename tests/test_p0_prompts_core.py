@@ -203,8 +203,11 @@ def test_factory_fingerprint_and_labels_after_p0_changes():
     # 2.58.308 registry: 2ab692443855. Release 2.58.309 merges
     # LP-VOTING-POLICY-01 (shop.vote_policy), IMG-ERROR-CLASS-01 (three
     # image-failure templates) and LP-PLAN-INTERVAL-FORM-01 (shop.task_plan
-    # repetition contract) -> set pin recomputed once: 7e7936b59928.
-    assert pr.FACTORY_SET_SHA256_12 == "7e7936b59928"
+    # repetition contract). LP-REQUEST-KIND-01 changes direct.base.l1_planner
+    # (request-category schema/rules) and removes the legacy
+    # shop.natural_purchase.intent block (P6d) -> set pin recomputed once on
+    # the assembled 2.58.310 registry.
+    assert pr.FACTORY_SET_SHA256_12 == "8f21a09026c2"
     # Пин — литерал (сторожевая функция): он обязан совпадать с фактической
     # печатью набора, иначе будущая неучтённая правка канона пройдёт молча.
     assert pr.FACTORY_SET_SHA256_12 == pr.factory_set_fingerprint()

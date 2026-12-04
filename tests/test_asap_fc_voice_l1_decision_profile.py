@@ -628,7 +628,14 @@ def test_canon_revision_keeps_deployed_bytes_as_rollback_target():
     # LP-ARCH A (04.12.2026): сначала снимается форма доставки (абзац + две
     # строки схемы) → байты SC0, затем правило 4 SC12 → P0GM.
     # LEXR-1: перед этим снимается предложение формы из правила 8 → SC13.
-    sc13 = CANON.replace(
+    # LP-REQUEST-KIND-01 (05.12.2026): снимается категория запроса (абзац +
+    # три строки схемы) → байты SC14, затем предложение формы правила 8 → SC13.
+    sc14 = CANON.replace(
+        cp._DIRECT_L1_REQUEST_KIND_SCHEMA_NEW,
+        cp._DIRECT_L1_REQUEST_KIND_SCHEMA_OLD, 1).replace(
+        cp._DIRECT_L1_REQUEST_KIND, "")
+    assert cp.PREV_DIRECT_L1_PLANNER_SC14 == sc14
+    sc13 = sc14.replace(
         cp._DIRECT_L1_PLANNER_RULES_SC13,
         cp._DIRECT_L1_PLANNER_RULES_SC12)
     assert cp.PREV_DIRECT_L1_PLANNER_SC13 == sc13
@@ -688,7 +695,10 @@ def test_migration_and_rollback_only_match_exact_deployed_bytes():
         pm.ROLLBACK_MIGRATIONS["prompts.direct_l1_planner_system_prompt"])
     # LP-ARCH A: активные байты откатываются на SC13, затем SC13 → SC12,
     # затем SC12 → SC0.
-    assert rollback[CANON] == cp.PREV_DIRECT_L1_PLANNER_SC13
+    # LP-REQUEST-KIND-01: активные байты откатываются на SC14, затем SC13.
+    assert rollback[CANON] == cp.PREV_DIRECT_L1_PLANNER_SC14
+    assert rollback[cp.PREV_DIRECT_L1_PLANNER_SC14] == \
+        cp.PREV_DIRECT_L1_PLANNER_SC13
     assert rollback[cp.PREV_DIRECT_L1_PLANNER_SC13] == \
         cp.PREV_DIRECT_L1_PLANNER_SC12
     assert rollback[cp.PREV_DIRECT_L1_PLANNER_SC12] == \
@@ -708,10 +718,8 @@ def test_migration_and_rollback_only_match_exact_deployed_bytes():
     # печать и метка заводской ревизии согласованы с активными байтами
     assert pr.seal_integrity() == {}
     label, sealed = pr.FACTORY_REVISION_SEALS["direct.base.l1_planner"]
-    # LP-ARCH A (04.12.2026): форма доставки — метка
-    # l1-planner-explicit-form; прежняя l1-planner-social-selection осталась
-    # в слепке PREV_DIRECT_L1_PLANNER_SC12.
-    assert label == "l1-planner-explicit-form"
+    # LP-REQUEST-KIND-01 (05.12.2026): метка — ревизия категории запроса.
+    assert label == "l1-planner-request-kind"
     assert sealed == pr.sha12(CANON)
     assert pr.sealed_factory_revision("direct.base.l1_planner").endswith(
         pr.sha12(label))

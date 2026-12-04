@@ -249,9 +249,11 @@ def test_fingerprint_constant_matches_recomputed_registry():
     # set pin recomputed once on the merged 2.58.308 registry: 2ab692443855.
     # LP-VOTING-POLICY-01 registers shop.vote_policy; IMG-ERROR-CLASS-01
     # registers three image-failure templates; LP-PLAN-INTERVAL-FORM-01 states
-    # the shop.task_plan repetition contract -> set pin recomputed once on the
-    # merged 2.58.309 registry: 7e7936b59928.
-    assert pr.FACTORY_SET_SHA256_12 == "7e7936b59928"
+    # the shop.task_plan repetition contract. LP-REQUEST-KIND-01 (2026-12-05)
+    # changes direct.base.l1_planner (request-category schema/rules) and removes
+    # the legacy shop.natural_purchase.intent block (P6d) -> set pin recomputed
+    # once on the assembled 2.58.310 registry.
+    assert pr.FACTORY_SET_SHA256_12 == "8f21a09026c2"
     # Пин — литерал сторожевой функции; вторая проверка сверяет его с
     # фактической печатью набора (неучтённая правка канона не пройдёт молча).
     assert pr.FACTORY_SET_SHA256_12 == pr.factory_set_fingerprint()

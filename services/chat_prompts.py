@@ -1785,6 +1785,42 @@ _DIRECT_L1_PLANNER_RULES_SC13 = _DIRECT_L1_PLANNER_RULES_SC12.replace(
 DIRECT_L1_PLANNER_SYSTEM_PROMPT = PREV_DIRECT_L1_PLANNER_SC13.replace(
     _DIRECT_L1_PLANNER_RULES_SC12, _DIRECT_L1_PLANNER_RULES_SC13)
 
+# ── LP-REQUEST-KIND-01 (05.12.2026, contract B.1/P2) ────────────────────────
+# Категория запроса в ТОЙ ЖЕ схеме L1 + ровно один абзац семантики. Решение
+# принимает модель; сервер детерминированно нормализует
+# (`direct_l1.normalize_l1_plan`) и маршрутизирует. Цена/права/идентификаторы
+# в поля не входят. Никаких списков фраз: новые формулировки не требуют
+# правки кода. Предыдущие байты (SC13) — ступень отката ADR-1013-3.
+PREV_DIRECT_L1_PLANNER_SC14 = DIRECT_L1_PLANNER_SYSTEM_PROMPT
+_DIRECT_L1_REQUEST_KIND_SCHEMA_OLD = ' "reply_to_part": "first|each"}'
+_DIRECT_L1_REQUEST_KIND_SCHEMA_NEW = (
+    ' "reply_to_part": "first|each",\n'
+    ' "request_kind": "ordinary|deferred_self|managed_service|'
+    'admin_action|disallowed",\n'
+    ' "service_id": "personality|task|moderation|'
+    'image_generation|null",\n'
+    ' "service_params": {"description": "", '
+    '"duration_seconds": null}}')
+_DIRECT_L1_REQUEST_KIND = """
+
+КАТЕГОРИЯ ЗАПРОСА (request_kind)
+request_kind - что человек просит по смыслу, а не по форме исполнения. Отложенность, периодичность или длительность сами по себе НЕ делают поручение платным.
+- "ordinary" - обычный ответ или поручение, которое ты выполняешь в разговоре своими инструментами: поиск, анализ истории, сбор ссылок, разовая просьба, одноразовое напоминание или одноразовое адресное поздравление (в том числе отложенное на конкретный момент). Это бесплатно и не является магазинной услугой. Разовая генерация изображения в рамках обычного запроса - тоже обычный запрос; штатные условия доступа к инструменту сохраняются;
+- "deferred_self" - только твой собственный отложенный follow-up или возврат к теме; это не пользовательское поручение и не платная услуга;
+- "managed_service" - платная управляемая услуга магазина: продолжительное управление поведением бота, регулярная публикация в общий чат, систематическое вмешательство в общение участников, временная смена личности, покупка пакета генераций изображений;
+- "admin_action" - административное действие против участника; оно исполняется только существующей платной услугой модерации через голосование и грант, а не обычным ответом;
+- "disallowed" - просьба, которую ты не выполняешь.
+Для "managed_service" заполни service_id (personality, task, moderation или image_generation) и service_params (description - свободная суть словами человека, duration_seconds - срок в секундах или null). В service_params нет цены, суммы, валюты, order id, grant, chat или user id: цену и права сервер берёт из каталога сам.
+Для остальных категорий service_id и service_params не заполняй.
+Разовая личная просьба о напоминании - это "ordinary"; если у тебя нет механизма таймера, честно скажи, что не можешь обещать напоминание, и не превращай её в платную услугу.
+Если категория по смыслу неоднозначна, используй существующее поле needs_clarification=true и один clarification_target, а не угадывай."""
+DIRECT_L1_PLANNER_SYSTEM_PROMPT = (
+    PREV_DIRECT_L1_PLANNER_SC14
+    .replace(_DIRECT_L1_REQUEST_KIND_SCHEMA_OLD,
+             _DIRECT_L1_REQUEST_KIND_SCHEMA_NEW, 1)
+    + _DIRECT_L1_REQUEST_KIND)
+
+
 # ── SELF-DIAG-01 corrective (13.11.2026, owner input §1/§3/§4) ───────────────
 # Функциональное дополнение к L1 (НЕ переписывает канон/личность; базовые
 # байты `DIRECT_L1_PLANNER_SYSTEM_PROMPT` остаются неизменными). Подключается

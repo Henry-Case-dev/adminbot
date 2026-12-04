@@ -85,7 +85,9 @@ def test_rule7_distinguishes_product_from_material():
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_P0GM) == "ce6931304b24"
     # LP-ARCH A (04.12.2026): активные байты = SC12 + форма доставки.
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC12) == "8e6536a6226d"
-    assert _sha12(cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) == "1d3fac099fb2"
+    # LP-REQUEST-KIND-01 (05.12.2026): активные байты = SC14 + категория.
+    assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC14) == "1d3fac099fb2"
+    assert _sha12(cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) == "9c0468a30fd4"
     assert cp.PREV_DIRECT_L1_PLANNER_EVR6 != canon
 
 
@@ -285,11 +287,12 @@ def test_canon_ladder_has_p0gm_step():
     from services import prompt_migrations as pm
     key = "prompts.direct_l1_planner_system_prompt"
     steps = pm.PROMPT_MIGRATIONS[key]
-    # LP-ARCH A (04.12.2026): верхняя ступень — байты SC13 (2.58.305 +
-    # форма доставки) на активный канон; LEXR-1 добавил предложение формы,
-    # ступень SC12 (2.58.305) сохранена ниже в стеке.
-    assert steps[0] == (cp.PREV_DIRECT_L1_PLANNER_SC13,
+    # LP-REQUEST-KIND-01 (05.12.2026): верхняя ступень — байты SC14
+    # (форма доставки без категории) на активный канон; ниже — прежний стек.
+    assert steps[0] == (cp.PREV_DIRECT_L1_PLANNER_SC14,
                         cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT)
+    assert (cp.PREV_DIRECT_L1_PLANNER_SC13,
+            cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) in steps
     assert (cp.PREV_DIRECT_L1_PLANNER_SC12,
             cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) in steps
     assert (cp.PREV_DIRECT_L1_PLANNER_SC0,
@@ -300,14 +303,16 @@ def test_canon_ladder_has_p0gm_step():
             cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) in steps
     rollback = pm.ROLLBACK_MIGRATIONS[key]
     assert rollback[0] == (cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT,
+                           cp.PREV_DIRECT_L1_PLANNER_SC14)
+    assert rollback[1] == (cp.PREV_DIRECT_L1_PLANNER_SC14,
                            cp.PREV_DIRECT_L1_PLANNER_SC13)
-    assert rollback[1] == (cp.PREV_DIRECT_L1_PLANNER_SC13,
+    assert rollback[2] == (cp.PREV_DIRECT_L1_PLANNER_SC13,
                            cp.PREV_DIRECT_L1_PLANNER_SC12)
-    assert rollback[2] == (cp.PREV_DIRECT_L1_PLANNER_SC12,
+    assert rollback[3] == (cp.PREV_DIRECT_L1_PLANNER_SC12,
                            cp.PREV_DIRECT_L1_PLANNER_SC0)
-    assert rollback[3] == (cp.PREV_DIRECT_L1_PLANNER_SC0,
+    assert rollback[4] == (cp.PREV_DIRECT_L1_PLANNER_SC0,
                            cp.PREV_DIRECT_L1_PLANNER_P0GM)
-    assert rollback[4] == (cp.PREV_DIRECT_L1_PLANNER_P0GM,
+    assert rollback[5] == (cp.PREV_DIRECT_L1_PLANNER_P0GM,
                            cp.PREV_DIRECT_L1_PLANNER_EVR6)
-    assert rollback[5] == (cp.PREV_DIRECT_L1_PLANNER_EVR6,
+    assert rollback[6] == (cp.PREV_DIRECT_L1_PLANNER_EVR6,
                            cp.PREV_DIRECT_L1_PLANNER_EVR5)

@@ -184,6 +184,20 @@ class ProductKey(str, Enum):
     IMAGE_GENERATION = "image_generation"
 
 
+#: LP-REQUEST-KIND-01 (05.12.2026, contract B.1/F9): товары, которые можно
+#: начать из обычного диалога категорией `managed_service`. Это единственный
+#: источник истины для `service_id` L1-плана; классификатор напоминаний
+#: (legacy `shop_natural_purchase`) больше не владеет этим набором.
+NATURAL_PRODUCTS = frozenset({
+    ProductKey.PERSONALITY,
+    ProductKey.TASK,
+    ProductKey.MODERATION,
+    ProductKey.IMAGE_GENERATION,
+})
+#: Значения для сверки со строкой из плана (без Enum-объектов).
+NATURAL_PRODUCT_VALUES = frozenset(item.value for item in NATURAL_PRODUCTS)
+
+
 class ProductScope(str, Enum):
     CHAT = "chat"
     GLOBAL = "global"

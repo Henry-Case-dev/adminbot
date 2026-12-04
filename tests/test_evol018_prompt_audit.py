@@ -110,9 +110,11 @@ def test_grep_audit_counts_are_stable():
     # services/image_provider_sim.py (no prompt constants). The approved
     # LP-VOTING-NOTIFY-01 adds services/shop_vote_notify.py and
     # LP-VOTING-LIFECYCLE-01 adds services/shop_vote_conditions.py (neither
-    # declares a prompt). Measured on the assembled tree: 375 files / 87
-    # candidates / 85 closed / 2 allowlist / 0 outside.
-    assert files == 375, (
+    # declares a prompt). LP-REQUEST-KIND-01 (05.12.2026, P6d) removes
+    # services/shop_natural_purchase.py with the legacy pre-L1 classifier.
+    # Measured on the assembled 2.58.310 tree: 374 files / 87 candidates /
+    # 85 closed / 2 allowlist / 0 outside.
+    assert files == 374, (
         f"файлов под аудитом {files}: обновите §5 контракта и этот пин")
     assert files < pr._AUDIT_TREE_MAX_FILES, (
         "потолок _AUDIT_TREE_MAX_FILES срезает обход — «294 файла» тогда "
@@ -162,7 +164,9 @@ def test_grep_audit_counts_are_stable():
     # assembled 2.58.308 tree is 370 files / 86 candidates / 84 closed /
     # 2 allowlist / 0 outside. Release 2.58.309 adds three service modules
     # (two without prompt constants) and one declared shop prompt ->
-    # 373 / 87 / 85 / 2 / 0.
+    # 373 / 87 / 85 / 2 / 0. LP-REQUEST-KIND-01 removes
+    # services/shop_natural_purchase.py and its declared prompt (P6d) ->
+    # assembled 2.58.310 tree: 374 / 87 / 85 / 2 / 0.
     assert len(every) == 87, (
         f"кандидатов {len(every)}: обновите §5 контракта и этот пин")
     assert len(every) - len(after_allowlist) == 2, (
