@@ -1,4 +1,5 @@
 # Независимое review: Adaptive Voting Engine — контракты
+> **r5 (кандидат `9e7884a601e3aab8769a402984a43540263c4fe4`) — итоговый вердикт: APPROVED (0 блокеров; non-blocking ниже).** R4-01/R4-02 закрыты: `BEFORE UPDATE` victim-guard и `poll_id` immutable проверены на точной схеме v55 + r5-триггерах при `recursive_triggers=OFF/ON`; прежние эксплойты и legacy-vs-legacy `UPDATE OR REPLACE` аварийны, обе строки целы; легитимные `create`/`mark_published`/`transition`/`finalize` не сломаны. Residual `INSERT OR REPLACE`/`DELETE` legacy — осознанный и ограниченный §0.3. Матрица и non-blocking — в разделе «r5 verification» в конце; r3/r4-вердикты сохранены.
 > **r4 (кандидат `3a9e08a6f8035e0998f000048e2ec356d2075e58`) — итоговый вердикт: NEEDS_FIXES.** R3-01/R3-02 закрыты на проверенных INSERT/DELETE/UPDATE-путях, но остаются два воспроизводимых обхода: `UPDATE OR REPLACE` из legacy-строки (R4-01) и незащищённый `poll_id` (R4-02) удаляют v60-строку при `PRAGMA recursive_triggers=OFF`. Подробности и матрица реальных SQLite-прогонов — в разделе «r4 verification» в конце файла; r3-вердикт сохранён ниже.
 
 > **r3 (кандидат `69cf3f4691340b85e13d2f589fa556d24c9d3d52`) — итоговый вердикт: NEEDS_FIXES.** R2-01/02/03/05/06 закрыты; **R2-04 не закрыт**: два воспроизводимых обхода DB-гарантии (R3-01/R3-02). Подробности — в разделе «r3 verification» в конце файла; предыдущие разделы — история r1/r2.
@@ -439,3 +440,87 @@ R2-01/02/03/05/06 закрыты; **R2-04 не закрыт**: DB-гаранти
 **R3-01/R3-02 закрыты на проверенных INSERT/DELETE/UPDATE-путях** (#1–#15), включая оба прежних эксплойта, `UPDATE vote_id`, in-place L→v60, `ON CONFLICT DO UPDATE`, legacy-vs-legacy `OR IGNORE` и легитимные `create`/`mark_published`/`transition`.
 
 **Но DB-гарантия всё ещё не полная:** `UPDATE OR REPLACE` из legacy-строки (#16–#18) и незащищённый `poll_id` (#19–#20) удаляют/перепривязывают v60-строку при `recursive_triggers=OFF`; при `ON` спасает `no_delete`, то есть защита зависит от pragma, хотя r4 заявляет обратное. Нужны victim-guard на `BEFORE UPDATE` и отдельная защита `poll_id` (first-set только в `publishing`) + тесты #16–#20 при OFF/ON. До этого r4 не является acceptance-контрактом.
+
+
+---
+
+# r5 verification (candidate `9e7884a601e3aab8769a402984a43540263c4fe4`)
+
+Дата: 2026-12-05. Вердикт r5: **APPROVED** (0 блокеров; non-blocking/residual ниже).
+Кандидат: `plans/reports/adaptive-voting-contracts-2026-12-04.md` @ `9e7884a6` (docs-only, +123/-27; продукт/тесты/миграции не менялись). Предыдущий review r4: `dd2ddebff`; owner source и линия `release-2-58-307` @ `0290fe3fe` — без изменений. Проверялись R4-01/R4-02, новые обходы, легитимные runtime-пути, заявленные дополнительные пункты и residual'ы; R2-01…R2-06 повторно не пересматривались.
+
+## 1. Реально прогнанные SQLite-сценарии
+
+Создана временная БД `sqlite3` (Python) с точной схемой `shop_votes` v55 (`SHOP_VOTES_DDL` + `SHOP_VOTES_INDEX_DDL`) и v60-колонками; применены **точные шесть** триггеров r5 §5.1. Каждый сценарий выполнен при `PRAGMA recursive_triggers=OFF` (базовый) и `ON`; результат одинаков, если не указано иное.
+
+| # | Сценарий | Результат |
+|---|---|---|
+| 1 | `INSERT OR REPLACE` W по тому же `(order_id, revision, kind)` | ABORT `vote_duplicate_insert`; V цела |
+| 2 | `INSERT OR REPLACE` W по тому же `poll_id` | ABORT; V и `poll_id` целы |
+| 3 | `INSERT OR REPLACE` нового legacy поверх V | ABORT; V цела |
+| 4 | `INSERT OR REPLACE` нового v60 поверх L | ABORT; L цела |
+| 5 | legacy-vs-legacy `INSERT OR IGNORE` | без исключения, строка не изменилась |
+| 6 | legacy-vs-legacy `INSERT OR REPLACE` | **ALLOWED** (residual §0.3; обе rec) |
+| 7 | свежий v60 `INSERT`/`INSERT OR IGNORE` | ALLOWED |
+| 8 | `DELETE` V | ABORT `vote_policy_no_delete` |
+| 9 | `UPDATE vote_id` V | ABORT `vote_policy_immutable` |
+| 10 | in-place `UPDATE` L→v60 (policy columns) | ABORT (`NEW`-условие) |
+| 11 | `UPDATE policy_json`/`chat_id` V | ABORT |
+| 12 | `UPDATE state='finalizing'` V | ALLOWED |
+| 13 | `mark_published` V (publishing→open, первый `poll_id`/`closes_at`) | ALLOWED |
+| 13b | legacy `mark_published` (publishing→open, first `poll_id`) | ALLOWED |
+| 14 | `INSERT ... ON CONFLICT(vote_id) DO UPDATE` v60 | ABORT `vote_duplicate_insert` |
+| 15 | `INSERT ... ON CONFLICT(order_id,revision,kind) DO UPDATE` другим `vote_id` | ABORT |
+| 16 | **`UPDATE OR REPLACE` L SET `vote_id='V'`** | ABORT `vote_key_collision`; L и V целы |
+| 17 | **`UPDATE OR REPLACE` L SET `order_id/revision/kind` V** | ABORT `vote_key_collision`; L и V целы |
+| 18 | **`UPDATE OR REPLACE` L SET `poll_id='P1'`** (L open) | ABORT `vote_poll_id_immutable`; L и V целы |
+| 18b | `UPDATE OR REPLACE` L в `publishing` (first-set) на `poll_id` V | ABORT `vote_key_collision`; обе целы |
+| 18c | `UPDATE OR REPLACE` L в `publishing` (first-set) на свободный `poll_id` | ALLOWED (legacy publish) |
+| 19 | **`UPDATE OR REPLACE` V2 SET `poll_id='P1'`** | ABORT `vote_poll_id_immutable`; V и V2 целы |
+| 19b | `UPDATE OR REPLACE` V2 в `publishing` NULL → V poll P1 | ABORT `vote_key_collision`; обе целы |
+| 20 | `UPDATE` V SET `poll_id='P9'` в `open` | ABORT `vote_poll_id_immutable` |
+| 21 | `UPDATE` V SET `poll_id='P1'` (no-op) | ALLOWED |
+| 22 | `UPDATE` V SET `poll_id=NULL` | ABORT |
+| 23 | first-set `poll_id` в `publishing` | ALLOWED |
+| 24 | second-set `poll_id` в `publishing` (уже `P1`) | ABORT |
+| 25 | `UPDATE OR REPLACE` L на ключи legacy L2 по `vote_id`/`order` | ABORT `vote_key_collision`; обе целы |
+| 26 | `INSERT OR REPLACE` нового legacy поверх V по `poll_id` | ABORT `vote_duplicate_insert` |
+| 27 | `INSERT OR REPLACE` нового v60 поверх L по `poll_id` | ABORT `vote_duplicate_insert` |
+| 28 | `UPDATE` V `valid_until` first-set в `publishing` | ALLOWED; second-set — ABORT `vote_timing_immutable` |
+| 29 | `UPDATE` legacy `vote_id`/`order_id` на **свободное** значение | **ALLOWED** (legacy-строка не защищена; residual precision) |
+| 30 | `UPDATE` legacy `poll_id` в `open` | ABORT `vote_poll_id_immutable` |
+| 31 | duplicate v60 `INSERT OR IGNORE` | ABORT `vote_duplicate_insert` (create должен поймать → False) |
+| 32 | `UPDATE` V `notified_at`/`notification_json`/`reminded_at`/`pinned_message_id` | ALLOWED |
+| 33 | `UPDATE` V `result_json`/`failure_reason`/`execution_ref`/`baseline_json`/`role_until`/`updated_at` | ALLOWED |
+
+**Ключевой вывод:** `shop_votes_no_key_collision` — `BEFORE UPDATE OF vote_id, order_id, revision, kind, poll_id`, `WHEN EXISTS (... o.vote_id <> OLD.vote_id AND (o.vote_id=NEW.vote_id OR o.(order_id,revision,kind)=NEW... OR NEW.poll_id...))` — срабатывает до разрешения `UPDATE OR REPLACE`, поэтому victim-строка ещё существует и `RAISE(ABORT, 'vote_key_collision')` не даёт её удалить. Это подтверждено #16–#19/#25 при `recursive_triggers=OFF`: без guard'а (r4) эти сценарии удаляли V, с r5 — ABORT и обе строки целы; при `ON` результат тот же. `shop_votes_poll_id_immutable` (`BEFORE UPDATE OF poll_id`; `WHEN NOT (NEW.poll_id IS OLD.poll_id OR (OLD.state='publishing' AND (OLD.poll_id IS NULL OR OLD.poll_id='') AND NEW.poll_id IS NOT NULL AND NEW.poll_id <> ''))`) даёт #21–#24/#30. `no_delete`/pragma не используются для UPDATE-REPLACE.
+
+## 2. Легитимные runtime-пути (release-2-58-307)
+
+По `services/shop_votes.py` v55/v60:
+- `ShopVoteStore.create` — `INSERT OR IGNORE`; свежий v60 (#7) и legacy-vs-legacy (#5) работают; duplicate v60 (#31) аварийный, контракт требует поймать `vote_duplicate_insert` и вернуть `False` (§5.1).
+- `mark_published` — `UPDATE ... SET state, poll_id, message_id, control_message_id, closes_at, updated_at`; #13/#13b ALLOWED, first-set `poll_id`/`closes_at` разрешён в `publishing`; повторная установка тайминга/`poll_id` — ABORT (immutability).
+- `transition` — `state/updated_at/result_json/failure_reason/execution_ref/baseline_json/role_until`; #12/#33 ALLOWED (эти поля не в `UPDATE OF` guard'ов).
+- `record_poll_closed` — `result_json/updated_at`; `set_control_message` — `control_message_id/updated_at`; не задеты.
+- `finalize`/`_finalize` — CAS `open→finalizing` (state), `_finish_finalizing` — state/result/failure; #12/#33 показывают, что guard не блокирует.
+- В `ShopVoteStore` нет `UPDATE ... FROM`/коррелированных подзапросов; runtime использует простые `UPDATE ... WHERE`; `no_key_collision` — `BEFORE UPDATE`-триггер, поэтому `UPDATE ... FROM` (если появится) тоже попадёт под него; отдельный `UPDATE ... FROM` не нужен.
+
+## 3. Дополнительные заявленные пункты
+
+- **`known_bots`/`return_bots`.** Проверено фактически: `.venv` — `aiogram 3.31.0`, `requirements.txt:1` — `aiogram>=3.31.0,<4.0.0`; `inspect.signature(Bot.get_chat_administrators)` содержит `return_bots: bool | None = None`. Bot API docs: `return_bots` optional, default `False`, «bots other than the current bot are omitted». §2.1 теперь использует `getChatAdministrators(..., return_bots=True)`, `confirmed_people` — `User.is_bot=false`, `known_bots` — `is_bot=true` без текущего бота. **По существу закрыто.** Non-blocking: §0.3 пишет «установлен 3.29.1» — фактически 3.31.0/floor `>=3.31.0`; поправить версию в тексте (на вывод не влияет).
+- **Единый finalize grace.** §2.6/§4.3/§7/§2.7 используют `shop.votes.notify.finalize_grace_seconds`; `notify_finalize_grace_seconds` не осталось. §2.6/§4.3 явно включают пустой outbox («notify-строк нет вовсе»); §2.7 задаёт basis/scope/границу (`notification_undelivered`+refund/attention). **Закрыто.**
+- **`already_restricted` после публикации.** V15 — серверная pre-publish проверка (без поля model policy); §7-строка прямо говорит «ограничение появилось после публикации; pre-publish — V15»; `decide_refund` reason override из r4 сохраняется. **Закрыто.**
+
+## 4. Residual'ы и пределы
+
+- **Early completion** — deferred, validator отклоняет, lifecycle не закрывает; как в r3/r4, явно и обоснованно. Приемлемо.
+- **Legacy-vs-legacy `INSERT OR REPLACE`/прямой `DELETE`** — §0.3: v55 не давал гарантии; v60-lifecycle legacy не переписывает; риск — ручной SQL/дефект; pre-check `SELECT count(*) ... state IN ('publishing','open','finalizing','approved','executing')` и план (дождаться/`cancel`/admin stop/drain) — процедурный, не DB-гарантия. Для заявленного риска достаточен, если выполняется в runbook до legacy-замены/восстановления. **Осознанный residual, не скрытый v60-обход.** Non-blocking precision: `no_key_collision` блокирует только коллизии; свободная смена `vote_id`/`order_id`/`kind`/`revision` у **legacy**-строки разрешена (#29) — это тоже часть «legacy не защищён», стоит добавить в §0.3; v60 не затронут.
+- **`known_bots` lower bound** — Bot API не перечисляет не-админских ботов; граница нижняя, `voter_upper_bound` остаётся верхней оценкой; консервативно. Приемлемо.
+- **Fail-closed serious/severe notifications** — 0 `sent` (включая пустой outbox) → `notification_undelivered`+refund/attention; частичная доставка → `coverage_partial`. Это исправление, а не residual-дефект. Приемлемо.
+- **`valid_count`** — диагностический, не approval; membership-проверка; приемлемо.
+- **Лимиты/эвристики:** новых придуманных лимитов нет; `shop.votes.notify.finalize_grace_seconds` (120) имеет basis/scope/границу в §2.7; `rationale` 4096 — физический лимит Telegram, только отображение; `User.is_bot`/membership — формальные проверки, не лексические словари/регексы.
+- **Non-blocking test precision:** для пересекающихся случаев (#18/#19/#25) SQLite может сообщить `vote_key_collision` или `vote_poll_id_immutable` в зависимости от порядка BEFORE-триггеров; oracle должен проверять ABORT + обе строки целы + state/ballots не изменены, а не конкретный код, если порядок не зафиксирован. На поведение не влияет.
+
+## 5. Итог r5
+
+R4-01/R4-02 **закрыты**: `UPDATE OR REPLACE` любой строки по `vote_id`/`(order_id,revision,kind)`/`poll_id` аварийно завершается в `BEFORE UPDATE` до удаления victim-строки, не зависит от `PRAGMA recursive_triggers`; `poll_id` first-set только в `publishing`, no-op разрешён, смена/очистка/повтор — ABORT; legacy `mark_published` и легитимные `create`/`transition`/`finalize` не сломаны. Дополнительные пункты (`return_bots=True`, единый grace, `already_restricted` post-publish) закрыты по существу; residual legacy-vs-legacy `INSERT OR REPLACE`/`DELETE` — осознанный, ограниченный и с планом §0.3. **0 блокеров; APPROVED.**
