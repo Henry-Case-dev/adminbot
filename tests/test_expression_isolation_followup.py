@@ -247,8 +247,11 @@ def test_fingerprint_constant_matches_recomputed_registry():
     # RESOLUTION-01 adds the roster refs to shop.moderation.intent; LP-ARCH A/A.5
     # adds the explicit answer-form sentence to direct.base.l1_planner ->
     # set pin recomputed once on the merged 2.58.308 registry: 2ab692443855.
-    # LP-VOTING-POLICY-01 registers shop.vote_policy -> fea0d773b465.
-    assert pr.FACTORY_SET_SHA256_12 == "fea0d773b465"
+    # LP-VOTING-POLICY-01 registers shop.vote_policy; IMG-ERROR-CLASS-01
+    # registers three image-failure templates; LP-PLAN-INTERVAL-FORM-01 states
+    # the shop.task_plan repetition contract -> set pin recomputed once on the
+    # merged 2.58.309 registry: 7e7936b59928.
+    assert pr.FACTORY_SET_SHA256_12 == "7e7936b59928"
     # Пин — литерал сторожевой функции; вторая проверка сверяет его с
     # фактической печатью набора (неучтённая правка канона не пройдёт молча).
     assert pr.FACTORY_SET_SHA256_12 == pr.factory_set_fingerprint()

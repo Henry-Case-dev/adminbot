@@ -103,10 +103,14 @@ def test_grep_audit_counts_are_stable():
     # SMART-EXECUTION-RELIABILITY-01 (S13–S16, H и вспомогательные модули):
     # фактических файлов под аудитом 323 (пин 312 честно падал на ветке,
     # см. §5 docs/prompt-versioning-contract.md).
-    # LP-VOTING-POLICY-01 adds services/shop_vote_policy.py and one declared
-    # prompt (shop.vote_policy): 370 -> 371 files, 86 -> 87 candidates,
-    # 84 -> 85 closed, 2 allowlist, 0 outside.
-    assert files == 371, (
+    # Release 2.58.309 merged set: LP-VOTING-POLICY-01 adds
+    # services/shop_vote_policy.py and one declared prompt (shop.vote_policy)
+    # -> +1 candidate; LP-VOTING-PROFILE-01 adds
+    # services/shop_participation.py and IMG-SIM-01 adds
+    # services/image_provider_sim.py (no prompt constants). Measured on the
+    # assembled tree: 370 + 3 = 373 files / 87 candidates / 85 closed /
+    # 2 allowlist / 0 outside.
+    assert files == 373, (
         f"файлов под аудитом {files}: обновите §5 контракта и этот пин")
     assert files < pr._AUDIT_TREE_MAX_FILES, (
         "потолок _AUDIT_TREE_MAX_FILES срезает обход — «294 файла» тогда "
@@ -154,8 +158,9 @@ def test_grep_audit_counts_are_stable():
     # LP-ARCH A.5 adds one more `DIRECT_L1_PLANNER_SYSTEM_PROMPT` reassignment
     # (SC13 = previous active bytes with the explicit answer-form rule), so the
     # assembled 2.58.308 tree is 370 files / 86 candidates / 84 closed /
-    # 2 allowlist / 0 outside. LP-VOTING-POLICY-01 then adds one declared
-    # shop prompt -> 371 / 87 / 85 / 2 / 0.
+    # 2 allowlist / 0 outside. Release 2.58.309 adds three service modules
+    # (two without prompt constants) and one declared shop prompt ->
+    # 373 / 87 / 85 / 2 / 0.
     assert len(every) == 87, (
         f"кандидатов {len(every)}: обновите §5 контракта и этот пин")
     assert len(every) - len(after_allowlist) == 2, (

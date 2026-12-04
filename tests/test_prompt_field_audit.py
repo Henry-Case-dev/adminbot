@@ -303,18 +303,20 @@ def test_registry_snapshot_counts_are_stable():
     # Editable pre-confirmation: +shop.moderation.edit_intent (with text,
     # seal and label) -> 118/117/117/108; pg blocks unchanged (40), so
     # code-only blocks 77 -> 78.
-    # IMG-ERROR-CLASS-01 (05.12.2026): +3 managed image-failure templates
-    # (`payment_required`/`authorization`/`rate_limited`), each with text,
-    # seal and `pg_key` -> 121/120/120; labels stay 108; pg blocks 40 -> 43;
-    # code-only blocks stay 78.
-    assert len(blocks) == 121, (
+    # Release 2.58.309 merged set: LP-VOTING-POLICY-01 adds one code block
+    # with text + label (`shop.vote_policy`) and IMG-ERROR-CLASS-01 adds three
+    # managed image-failure templates (`payment_required`/`authorization`/
+    # `rate_limited`), each with text, seal and `pg_key`. Combined:
+    # 118 + 1 + 3 = 122 blocks; 117 + 1 + 3 = 121 with text/seals;
+    # labels 108 + 1 = 109; pg blocks 40 + 3 = 43; code-only 78 + 1 = 79.
+    assert len(blocks) == 122, (
         f"блоков {len(blocks)}: обновите §2 контракта и этот пин")
-    assert len(with_text) == 120, len(with_text)
-    assert len(pr.FACTORY_REVISION_SEALS) == 120
-    assert len(pr.FACTORY_REVISION_LABELS) == 108, (
+    assert len(with_text) == 121, len(with_text)
+    assert len(pr.FACTORY_REVISION_SEALS) == 121
+    assert len(pr.FACTORY_REVISION_LABELS) == 109, (
         len(pr.FACTORY_REVISION_LABELS))
     assert len(_pg_blocks()) == 43
-    assert len([b for b in blocks if not b.pg_key]) == 78
+    assert len([b for b in blocks if not b.pg_key]) == 79
 
 
 # ═══════════════════════════════════════════════════════════════════════════

@@ -415,7 +415,11 @@ FACTORY_REVISION_LABELS: dict[str, str] = {
     # SHOP-REPLAN-RECOVERY-01 (2026-12-04): адресат через общий resolver-ref,
     # типизированный needs для недостающего параметра, $ref на любой
     # предыдущий шаг (message_ids).
-    "shop.task_plan": "shop-task-plan-05",
+    # LP-PLAN-INTERVAL-FORM-01 (2026-12-05): повтор выражается одним
+    # deliver-шагом и запусками интервального/календарного триггера, а не
+    # дублирующимися шагами одного запуска; компилятор отвергает структурно
+    # идентичные deliver-шаги как неоднозначные.
+    "shop.task_plan": "shop-task-plan-06",
     # LP-VOTING-POLICY-01 (2026-12-04): semantic selection of collective
     # decision conditions; class/quorum/electorate math stays in code.
     "shop.vote_policy": "shop-vote-policy-01",
@@ -626,7 +630,7 @@ FACTORY_REVISION_SEALS: dict[str, tuple[str, str]] = {
     # ADDRESSEE-RESOLUTION-01: roster refs / explicit target fields in the
     # moderation intent → its own label/seal pair.
     # EDITABLE-PRECONFIRM: one-field correction prompt → its own pair.
-    "shop.task_plan": ("shop-task-plan-05", "02654a5d4149"),
+    "shop.task_plan": ("shop-task-plan-06", "3602b697b418"),
     # LP-VOTING-POLICY-01: the policy planner canon; seal is sha12 of
     # services.shop_vote_policy.SYSTEM_PROMPT.
     "shop.vote_policy": ("shop-vote-policy-01", "0a1ea8cff5af"),
@@ -3273,12 +3277,18 @@ def factory_set_fingerprint() -> str:
 #: byte-identical to 2.58.307.
 #: LP-VOTING-POLICY-01 (2026-12-04): registered ``shop.vote_policy`` (the
 #: structured collective-decision planner; class/quorum/electorate remain
-#: code) -> ``fea0d773b465``; every other canon byte-identical.
+#: code).
 #: IMG-ERROR-CLASS-01 (2026-12-05): registered three managed image-failure
 #: templates by real external outcome — ``payment_required`` (402),
-#: ``authorization`` (401/403), ``rate_limited`` (429); combined-set pin is
-#: recomputed once after all prompt-changing merges in this release.
-FACTORY_SET_SHA256_12 = "ee1e0cea368b"
+#: ``authorization`` (401/403), ``rate_limited`` (429).
+#: LP-PLAN-INTERVAL-FORM-01 (2026-12-05): ``shop.task_plan`` states the
+#: repetition contract explicitly (one deliver step, trigger interval/calendar
+#: plus max_runs/until; never N identical deliver steps in one run) and the
+#: compiler rejects structurally identical deliver steps as ambiguous
+#: (``steps_ambiguous``, existing repair contour) -> label
+#: ``shop-task-plan-06`` / seal ``3602b697b418``.
+#: Release 2.58.309 set pin is recomputed once from the merged registry below.
+FACTORY_SET_SHA256_12 = "7e7936b59928"
 
 
 

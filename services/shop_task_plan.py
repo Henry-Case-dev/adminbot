@@ -70,6 +70,7 @@ REASON_CLARIFICATION = "clarification"
 REASON_CLARIFICATION_INVALID = "clarification_invalid"
 REASON_TRIGGER_INVALID = "trigger_invalid"
 REASON_STEPS_INVALID = "steps_invalid"
+REASON_STEPS_AMBIGUOUS = "steps_ambiguous"
 REASON_TOOL_NOT_ANNOUNCED = "tool_not_announced"
 REASON_LIMITS_INVALID = "limits_invalid"
 REASON_EXPIRES_INVALID = "expires_invalid"
@@ -247,11 +248,20 @@ SHOP_TASK_PLAN_SYSTEM_PROMPT = """Ты — планировщик поручен
    структурно: "deliver" с массивом text (по одному элементу на сообщение)
    либо "loop" с "separate": true (финальный текст делится по пустым строкам).
    Не склеивай несколько отдельных сообщений в один текст.
+   Повторяющееся во времени действие («каждую минуту», «N раз», «до срока»)
+   выражай ОДНИМ deliver-шагом и триггером: повтор задают запуски
+   trigger.kind=interval/calendar (или event), а их число/границу —
+   limits.max_runs / until / expires_at. Не дублируй одинаковые deliver-шаги,
+   чтобы изобразить повтор: каждый запуск исполняет все шаги плана, поэтому
+   два одинаковых шага дадут две доставки в одном запуске. Если за один запуск
+   действительно нужны несколько одинаковых сообщений, это один deliver с
+   массивом text.
 3. trigger.kind ровно из: at, interval, calendar, event.
    • at: один запуск в at.
    • interval: обязательны every и until (или max_runs). weekdays — необязательный
      список локальных дней недели (0=понедельник … 6=воскресенье) для «по будням»;
-     вместе с weekdays указывай tz — зону чата из контекста.
+     вместе с weekdays указывай tz — зону чата из контекста. Повтор одного и
+     того же текста — один deliver-шаг; max_runs=N даёт N запусков.
    • calendar: календарное расписание по локальным настенным часам.
      daily — каждый день в at; weekly — weekday+at; monthly — monthday+at
      (день сверх длины месяца подтягивается к последнему дню); yearly — месяц и
@@ -584,6 +594,45 @@ def _step_schema_detail(steps: Any) -> str:
             "ответа (tool/deliver/behavior/loop) и допустимыми ключами.")
 
 
+def _identical_delivery_steps(steps: Any) -> tuple[int, int] | None:
+    """Indices of the first two structurally identical ``deliver`` steps.
+
+    This is a structural check, not text understanding: two separate deliver
+    steps with the same cleaned payload describe the same message twice in one
+    run.  A repeated action belongs to the trigger (interval/calendar/event +
+    ``limits.max_runs``), and several parts of one answer belong to a single
+    deliver step's ``text`` list.  Either way the duplicate step objects are
+    ambiguous and the planner gets the existing bounded repair.
+    """
+    seen: dict[str, int] = {}
+    for index, step in enumerate(steps or ()):
+        if not isinstance(step, Mapping):
+            continue
+        if str(step.get("action") or "tool").strip() != "deliver":
+            continue
+        try:
+            signature = json.dumps(
+                step, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+        except (TypeError, ValueError):      # pragma: no cover - cleaned data
+            continue
+        first = seen.get(signature)
+        if first is not None:
+            return first, index
+        seen[signature] = index
+    return None
+
+
+def _duplicate_delivery_detail(pair: tuple[int, int]) -> str:
+    first, second = pair
+    return (
+        f"steps[{first}] и steps[{second}] — идентичные deliver-шаги. "
+        "Повторяющееся во времени действие выражай одним deliver-шагом и "
+        "триггером interval/calendar с limits.max_runs (или until/expires_at): "
+        "число запусков задаёт повтор, а не число одинаковых шагов одного "
+        "запуска. Если за один запуск действительно нужны несколько одинаковых "
+        "сообщений, объедини их в один deliver с массивом text.")
+
+
 def _trigger_detail(trigger: Any, reason: str, now: int) -> str:
     if not isinstance(trigger, Mapping):
         return ("trigger должен быть объектом с kind: at|interval|calendar|"
@@ -742,6 +791,13 @@ def validate_plan(raw: Any, *, allowed_tools: Iterable[str] | set[str] | None,
         logger.info("[shop-task-plan] tool not announced")
         return PlanValidation(reason=REASON_TOOL_NOT_ANNOUNCED,
                               detail=announcement, repairable=True)
+    duplicate = _identical_delivery_steps(clean_steps)
+    if duplicate is not None:
+        logger.info("[shop-task-plan] identical deliver steps | indices=%s",
+                    duplicate)
+        return PlanValidation(reason=REASON_STEPS_AMBIGUOUS,
+                              detail=_duplicate_delivery_detail(duplicate),
+                              repairable=True)
     clean_limits, reason = managed_directives._validate_limits(limits)
     if clean_limits is None:
         logger.info("[shop-task-plan] limits rejected | reason=%s", reason)
