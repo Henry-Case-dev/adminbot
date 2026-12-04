@@ -133,6 +133,96 @@ async def test_planned_image_generation_executes_real_tool_once_and_delivers(
     assert rext.media_writer_needed(plan.to_response_plan(), result) is False
 
 
+def _active_tool_names(*, image_generation: bool) -> set:
+    from services import tool_schemas
+    return {schema["function"]["name"]
+            for schema in tool_schemas.active_tools(
+                True, image_generation) if schema.get("function")}
+
+
+def test_missing_generate_image_is_typed_unsupported():
+    """R-2 RED on previous candidate: a bare limitation instead of a typed
+    ``unsupported`` entry made ``run_simple_tools`` return None."""
+    plan = _plan("image_generation")
+    steps, limitations = dx.derive_simple_steps(
+        plan, query="изобрази маяк", ctx=_ctx(), announced=set())
+
+    assert steps == []
+    entries = [item for item in limitations.unsupported
+               if item.get("tool") == "generate_image"]
+    assert entries, limitations.unsupported
+    assert entries[0]["reason"] == "tool_absent"
+    assert entries[0]["capability"] == "image_generation"
+    assert "инструмент не активен" in entries[0]["message"]
+
+
+def test_disabled_generate_image_is_typed_unsupported():
+    """When the image module is off, generate_image is absent from the
+    announced set; the plan must still surface the factual reason."""
+    announced = _active_tool_names(image_generation=False)
+    assert "generate_image" not in announced
+
+    plan = _plan("image_generation")
+    steps, limitations = dx.derive_simple_steps(
+        plan, query="изобрази маяк", ctx=_ctx(), announced=announced)
+
+    assert steps == []
+    entries = [item for item in limitations.unsupported
+               if item.get("tool") == "generate_image"]
+    assert entries, limitations.unsupported
+    assert entries[0]["reason"] == "tool_absent"
+
+
+@pytest.mark.asyncio
+async def test_missing_generate_image_reaches_writer_as_typed_unsupported(
+        monkeypatch):
+    calls: list = []
+
+    async def _run(*_args, **_kwargs):
+        calls.append(True)
+        raise AssertionError("generate_image must not execute when absent")
+
+    monkeypatch.setattr(ig, "run_image_request", _run)
+    plan = _plan("image_generation")
+    result = await dx.run_simple_tools(
+        plan=plan, router=_router(_MediaDb()), ctx=_ctx(query="изобрази маяк"),
+        query="изобрази маяк", chat_id=CHAT, correlation_id="img-gen-missing",
+        announced=set())
+
+    assert result is not None
+    src = result.evidence_sources[0]
+    assert src.tool == "generate_image"
+    assert src.status == "unsupported"
+    assert src.error_code == "tool_absent"
+    assert calls == []
+    pack = dx.build_evidence_pack(result, plan)
+    assert any("generate_image" in line and "tool_absent" in line
+               for line in pack.limitations), pack.limitations
+
+
+@pytest.mark.asyncio
+async def test_disabled_generate_image_reaches_writer_as_module_disabled(
+        monkeypatch):
+    async def _disabled(_chat_id=None):
+        return False
+
+    monkeypatch.setattr(ig, "resolve_module_enabled", _disabled)
+    announced = _active_tool_names(image_generation=False)
+    plan = _plan("image_generation")
+    result = await dx.run_simple_tools(
+        plan=plan, router=_router(_MediaDb()), ctx=_ctx(query="изобрази маяк"),
+        query="изобрази маяк", chat_id=CHAT, correlation_id="img-gen-off",
+        announced=announced)
+
+    assert result is not None
+    src = result.evidence_sources[0]
+    assert src.tool == "generate_image"
+    assert src.status == "unsupported"
+    assert src.error_code == "module_disabled"
+    assert "модуль изображений выключен" in src.content
+
+
+
 # ── F-2: every album frame / reply image is passed to the edit tool ────────
 
 
@@ -316,3 +406,34 @@ async def test_direct_turn_waits_for_album_before_media_resolution(
     assert db.assets.get((CHAT, 398)), "caption frame not registered"
     assert db.assets.get((CHAT, 399)), "second album frame not registered"
     assert seen["late"], "readiness ran before the second album frame"
+
+
+@pytest.mark.asyncio
+async def test_non_string_media_group_id_never_triggers_album_wait(
+        monkeypatch):
+    """R-1 regression: a truthy non-str test double is not a Telegram album.
+
+    The previous candidate stringified ``MagicMock.media_group_id`` and
+    waited up to 1 s before lock/LLM, breaking 5 direct-chat and 4
+    concurrency tests.  Only the real Bot API ``str`` is an album.
+    """
+    monkeypatch.setattr(mca_gates, "vision_enabled", lambda: True)
+    waited: list = []
+
+    async def _wait(*_args, **_kwargs):
+        waited.append(True)
+
+    async def _prepare(*_args, **_kwargs):
+        return None
+
+    monkeypatch.setattr(media_readiness, "await_album_registration", _wait)
+    monkeypatch.setattr(media_readiness, "prepare_media_evidence", _prepare)
+
+    message = _photo_message(501, caption="что на фото?")
+    message.media_group_id = object()          # truthy, but not a str
+    message.reply_to_message = None
+
+    await _direct_service(_RegistryDb())._prepare_turn_media_evidence(
+        CHAT, message, query="что на фото?")
+
+    assert waited == [], "non-str media_group_id must not be treated as album"

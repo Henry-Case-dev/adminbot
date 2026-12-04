@@ -632,6 +632,7 @@ def derive_simple_steps(plan, *, query: str, reply_text: str = "",
                 index += 1
                 steps.append({
                     "step_id": f"image_{index}", "tool": "generate_image",
+                    "capability": cap,
                     "arguments": {"prompt": prompt},
                     "depends_on": [], "failure_policy": "optional"})
                 continue
@@ -670,6 +671,7 @@ def derive_simple_steps(plan, *, query: str, reply_text: str = "",
                 index += 1
                 steps.append({"step_id": f"edit_{index}",
                               "tool": "edit_image",
+                              "capability": cap,
                               "arguments": {"prompt": prompt},
                               "depends_on": [], "failure_policy": "optional"})
                 continue
@@ -830,8 +832,23 @@ def derive_simple_steps(plan, *, query: str, reply_text: str = "",
         for step in list(steps):
             if step["tool"] not in allowed:
                 steps.remove(step)
-                limitations.append(
-                    f"{step['tool']}: инструмент не активен — не исполнено")
+                text = (f"{step['tool']}: инструмент не активен — "
+                        f"не исполнено")
+                limitations.append(text)
+                # R-2 (IMG-ACTION-ROUTER-01 r2): planned media action whose
+                # tool is missing/disabled must not vanish into a bare text
+                # limitation (run_simple_tools would return None and the
+                # Writer would lose the factual cause). Keep a typed
+                # unsupported source (same contract as source_code's
+                # tool_absent) so the trace and the Writer see WHY nothing
+                # ran. Non-capability steps keep their previous behaviour.
+                capability = str(step.get("capability") or "")
+                if capability:
+                    limitations.unsupported.append({
+                        "capability": capability,
+                        "tool": step["tool"],
+                        "reason": "tool_absent",
+                        "message": text})
         # Технический запрет сети (человек сказал «не ищи», шаг уже прочитан,
         # либо в запросе не осталось терминов) действует на уровне ШАГОВ —
         # единственного исполнителя, — а не только на уровне статуса. Иначе
@@ -1105,6 +1122,40 @@ async def resolve_chain_limits_for(chat_id):
     return await _resolve_chain_limits(chat_id)
 
 
+async def _refine_unavailable_media_reason(unsupported, limitations, *,
+                                           chat_id) -> None:
+    """R-2: уточнить ``tool_absent`` до фактического ``module_disabled``.
+
+    Инструмент может отсутствовать в announced-наборе потому, что модуль
+    изображений выключен. Реестр модуля — единственный источник этого
+    факта; читаем его только на пути «media-tool не активен». Ничего не
+    исполняем и не бросаем. ``unsupported``/``limitations`` мутируются
+    in-place, чтобы Writer и трасса получили фактическую причину."""
+    media_tools = {"generate_image", "edit_image"}
+    pending = [item for item in unsupported
+               if str(item.get("reason") or "") == "tool_absent"
+               and str(item.get("tool") or "") in media_tools]
+    if not pending:
+        return
+    try:
+        from services import image_generation as _ig
+        enabled = await _ig.resolve_module_enabled(chat_id)
+    except Exception:      # причина остаётся честным tool_absent
+        return
+    if enabled is not False:
+        return
+    for item in pending:
+        old = str(item.get("message") or "")
+        item["reason"] = "module_disabled"
+        item["message"] = (f"{item['tool']}: модуль изображений выключен — "
+                           f"не исполнено")
+        try:
+            index = limitations.index(old)
+        except ValueError:
+            continue
+        limitations[index] = item["message"]
+
+
 async def run_simple_tools(*, plan, router, ctx, query: str, chat_id,
                            correlation_id, announced=(), addressee: str = "",
                            reply_text: str = "",
@@ -1135,7 +1186,10 @@ async def run_simple_tools(*, plan, router, ctx, query: str, chat_id,
         # as machine entries. They must not vanish: each becomes an explicit
         # step result (EvidenceSource status=unsupported) even when there are
         # no executable steps at all.
-        unsupported = tuple(getattr(limitations, "unsupported", ()) or ())
+        unsupported = [dict(item) for item in
+                       (getattr(limitations, "unsupported", ()) or ())]
+        await _refine_unavailable_media_reason(
+            unsupported, limitations, chat_id=chat_id)
         if not steps and not unsupported:
             for line in limitations:
                 logger.info("[direct-exec] simple skip | %s", line)
