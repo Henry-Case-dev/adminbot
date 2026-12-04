@@ -324,9 +324,10 @@ class ImageProviderAdapter:
     async def discover_models(self) -> list[dict] | None:
         return None                     # honest: нет верифицированного каталога
 
-    async def discover_capabilities(self, model: str):
+    async def discover_capabilities(self, model: str, chat_id=None):
         """`ImageModelCapabilities` по capability-цепочке image_capabilities
-        (§21: unknown остаётся честным unknown)."""
+        (§21: unknown остаётся честным unknown). ``chat_id`` — фактический чат
+        операции для fail-closed discovery симулятора (IMG-SIM-01)."""
         try:
             from services import image_capabilities as cap
             return cap.resolve_capabilities(self.name, self.base_url,
@@ -336,10 +337,11 @@ class ImageProviderAdapter:
 
     # execution ------------------------------------------------------------
     async def submit_generation(self, *, prompt: str, model: str,
-                                timeout=None) -> MediaSubmitResult:
+                                timeout=None, chat_id=None) -> MediaSubmitResult:
         started = time.monotonic()
         try:
             from services import image_generation as ig
+            from services import image_provider_sim as _sim
             get_mode = bool(getattr(settings, "IMAGE_GET_MODE", False))
             key = ig._resolve_str(ig.KEY_API_KEY,
                                   getattr(settings, "IMAGE_API_KEY", "") or "")
@@ -350,16 +352,17 @@ class ImageProviderAdapter:
                 effective_timeout = resolve_windows(
                     self.name, model, OPERATION_GENERATE,
                     remote_progress=self.remote_progress).httpx_timeout()
-            if get_mode:
-                content = await ig._generate_get(
-                    ig._host_from_base(self.base_url), model, prompt,
-                    timeout if effective_timeout is None
-                    else effective_timeout, max_bytes)
-            else:
-                content = await ig._generate_post(
-                    self.base_url, model, prompt, key,
-                    timeout if effective_timeout is None
-                    else effective_timeout, max_bytes)
+            with _sim.operation_chat(chat_id):
+                if get_mode:
+                    content = await ig._generate_get(
+                        ig._host_from_base(self.base_url), model, prompt,
+                        timeout if effective_timeout is None
+                        else effective_timeout, max_bytes)
+                else:
+                    content = await ig._generate_post(
+                        self.base_url, model, prompt, key,
+                        timeout if effective_timeout is None
+                        else effective_timeout, max_bytes)
             return MediaSubmitResult(
                 ok=True, content=content, reason="ok",
                 remote_progress=self.remote_progress,
@@ -433,14 +436,16 @@ class NanoGPTImageAdapter(ImageProviderAdapter):
         except Exception:
             return None
 
-    async def discover_capabilities(self, model: str):
+    async def discover_capabilities(self, model: str, chat_id=None):
         """§21/Q4: discovery вызывается автоматически — каталог NanoGPT
         реально fetch'ится (TTL-кеш image_capabilities), без переданного
         готового dict."""
         # IMG-SIM-01: capability discovery — тоже внешняя стадия провайдера;
-        # при активном edit-контексте не ходим в сеть.
+        # при активном edit-контексте, совпадающем по chat_id, не ходим в
+        # сеть; при потере/чужом контексте — fail-closed без клиента.
         from services import image_provider_sim as _sim
-        sim_caps = _sim.discovery_capabilities(self.name, model)
+        sim_caps = _sim.discovery_capabilities(self.name, model,
+                                               chat_id=chat_id)
         if sim_caps is not None:
             return sim_caps
         try:
@@ -462,9 +467,9 @@ class NanoGPTImageAdapter(ImageProviderAdapter):
         except Exception:
             return None
 
-    async def _discover_endpoints(self, model: str) -> dict | None:
+    async def _discover_endpoints(self, model: str, chat_id=None) -> dict | None:
         from services import image_provider_sim as _sim
-        sim_endpoints = _sim.discovery_endpoints(model)
+        sim_endpoints = _sim.discovery_endpoints(model, chat_id=chat_id)
         if sim_endpoints is not None:
             return sim_endpoints
         try:
@@ -860,7 +865,7 @@ async def maybe_media_fallback(prompt: str, *, chat_id: int | None,
     effective = windows.httpx_timeout() if media_policy_enabled() else None
     compiled = prompt
     try:
-        caps = await adapter.discover_capabilities(model)
+        caps = await adapter.discover_capabilities(model, chat_id=chat_id)
         limit = getattr(caps, "prompt_limit", None) if caps else None
         if limit is not None and getattr(limit, "known", False) and \
                 limit.value and len(compiled) > int(limit.value):
@@ -878,7 +883,8 @@ async def maybe_media_fallback(prompt: str, *, chat_id: int | None,
     result = await adapter.submit_generation(
         prompt=compiled, model=model,
         timeout=(effective if effective is not None
-                 else windows.total_deadline))
+                 else windows.total_deadline),
+        chat_id=chat_id)
     record_media_outcome(adapter.name, model, operation,
                          ok=bool(result.ok),
                          duration_s=(result.latency_ms / 1000.0

@@ -46,6 +46,9 @@ IMAGE_CONTEXT_RESOLVED = "IMAGE_CONTEXT_RESOLVED"
 IMAGE_GENERATION_START = "IMAGE_GENERATION_START"
 IMAGE_GENERATION_COMPLETE = "IMAGE_GENERATION_COMPLETE"
 IMAGE_GENERATION_FAILED = "IMAGE_GENERATION_FAILED"
+# IMG-SIM-01: per-call observability of the isolated external image provider
+# simulator (R17-safe: scenario/id/hash/model/size only, never prompt/bytes).
+IMAGE_PROVIDER_SIMULATED = "IMAGE_PROVIDER_SIMULATED"
 
 # 8 F0.3 ANTI_CLICHE_*-событий (воркер; в чат-граф не форсируются, D11).
 ANTI_CLICHE_UPDATE_START = "ANTI_CLICHE_UPDATE_START"
@@ -133,9 +136,13 @@ DIRECT_L1_EVENT_TYPES = frozenset({L1_PLAN, L1_CAPABILITY_REJECTED})
 ACTION_EVENT_TYPES = frozenset({
     ACTION_PRODUCED, ACTION_DELIVERED, ACTION_BIND_SKIPPED, ACTION_BOUND,
     ACTION_POLICY})
+# IMG-SIM-01: аддитивное событие изолированного симулятора изображений
+# (40→41). R17-safe поля: сценарий/id/хеш/модель/размер.
+SIM_EVENT_TYPES = frozenset({IMAGE_PROVIDER_SIMULATED})
 AGENTIC_EVENT_TYPES = frozenset(
     CORE_EVENT_TYPES | ANTI_CLICHE_EVENT_TYPES | DIRECT_EVENT_TYPES
-    | BUDGET_EVENT_TYPES | DIRECT_L1_EVENT_TYPES | ACTION_EVENT_TYPES)
+    | BUDGET_EVENT_TYPES | DIRECT_L1_EVENT_TYPES | ACTION_EVENT_TYPES
+    | SIM_EVENT_TYPES)
 
 # ── R17-whitelist полей (D5) ────────────────────────────────────────────────
 # Общие R17-safe поля, допустимые у любого события.
@@ -174,6 +181,11 @@ EVENT_FIELDS = {
     IMAGE_GENERATION_START: frozenset({"source", "prompt_chars"}),
     IMAGE_GENERATION_COMPLETE: frozenset({"source", "duration_ms"}),
     IMAGE_GENERATION_FAILED: frozenset({"source", "reason_class"}),
+    # IMG-SIM-01: R17-safe provider-call facts (no prompt/bytes/URL).
+    IMAGE_PROVIDER_SIMULATED: frozenset({
+        "operation", "scenario", "provider_call_id", "prompt_sha256",
+        "model", "references", "response_form", "width", "height",
+        "image_format", "source"}),
     ANTI_CLICHE_UPDATE_START: _ANTI_CLICHE_EXTRA,
     ANTI_CLICHE_MODEL_REQUEST: _ANTI_CLICHE_EXTRA,
     ANTI_CLICHE_MODEL_RESPONSE: _ANTI_CLICHE_EXTRA,

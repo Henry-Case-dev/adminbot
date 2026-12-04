@@ -1002,12 +1002,16 @@ def _resolve_dynamic(provider: str, base_url: str, model: str, *,
     return caps
 
 
-async def _discover_live(base_url: str, model: str):
-    """Одна live-discovery попытка провайдера (fail-open → None)."""
+async def _discover_live(base_url: str, model: str, *, chat_id=None):
+    """Одна live-discovery попытка провайдера (fail-open → None).
+
+    IMG-SIM-01: ``chat_id`` — фактический чат операции; при включённой
+    симуляции discovery с потерянным/чужим контекстом fail-closed (исключение
+    ловится ниже → None), без реального сетевого клиента."""
     try:
         from services.media_execution import detect_adapter
         adapter = detect_adapter(base_url)
-        return await adapter.discover_capabilities(model)
+        return await adapter.discover_capabilities(model, chat_id=chat_id)
     except Exception:
         logger.warning("[image_caps] auto discovery failed — conservative "
                        "unknown | model=%s", str(model or "")[:60])
@@ -1016,7 +1020,8 @@ async def _discover_live(base_url: str, model: str):
 
 async def resolve_capabilities_auto(provider: str, base_url: str, model: str,
                                     *, refresh: bool = False,
-                                    operation: str | None = None
+                                    operation: str | None = None,
+                                    chat_id: int | None = None
                                     ) -> ImageModelCapabilities:
     """ASAP-3.2 (T-4196, §21/Q4): discovery вызывается АВТОМАТИЧЕСКИ.
 
@@ -1061,7 +1066,7 @@ async def resolve_capabilities_auto(provider: str, base_url: str, model: str,
                 or cached.image_edit in (TRUE, FALSE)
                 or cached.source not in (SOURCE_UNKNOWN, SOURCE_DISCOVERY)):
             return _apply_manual(cached, provider, base_url, model, operation)
-    caps = await _discover_live(base_url, model)
+    caps = await _discover_live(base_url, model, chat_id=chat_id)
     if caps is None:
         caps = conservative_unknown()
     _discovery_put(key, caps)
@@ -1071,7 +1076,8 @@ async def resolve_capabilities_auto(provider: str, base_url: str, model: str,
 
 async def resolve_capabilities_verified(provider: str, base_url: str,
                                         model: str, *, refresh: bool = False,
-                                        operation: str | None = None
+                                        operation: str | None = None,
+                                        chat_id: int | None = None
                                         ) -> ImageModelCapabilities:
     """AR-C3: verified capabilities для capability-gate И исполнения.
 
@@ -1102,7 +1108,7 @@ async def resolve_capabilities_verified(provider: str, base_url: str,
         _DISCOVERY_CACHE.pop(key, None)
     discovered = _discovery_get(key)
     if discovered is None:
-        discovered = await _discover_live(base_url, model)
+        discovered = await _discover_live(base_url, model, chat_id=chat_id)
         if discovered is None:
             discovered = conservative_unknown()
         _discovery_put(key, discovered)

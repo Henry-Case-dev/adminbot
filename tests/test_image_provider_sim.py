@@ -18,6 +18,7 @@ These are level-A contract tests (real handlers, simulated provider bytes).
 from __future__ import annotations
 
 import base64
+import json
 import pathlib
 from unittest.mock import AsyncMock
 
@@ -25,9 +26,12 @@ import httpx
 import pytest
 
 from config.settings import Settings
+from services import agentic_events as ae
 from services import cover_style_edit as cse
+from services import execution_graph_source as egs
 from services import image_generation as ig
 from services import image_provider_sim as sim
+from services import media_execution as me
 
 
 # ── fixtures ───────────────────────────────────────────────────────────────
@@ -64,15 +68,20 @@ def gen_env(monkeypatch):
 
 @pytest.fixture
 def no_network(monkeypatch):
-    """Any real httpx client construction is a failure (no paid fallback)."""
+    """Any real httpx client construction is recorded and then fails."""
+    attempts: list[str] = []
+
     def _bomb(*args, **kwargs):
+        attempts.append("AsyncClient")
         raise AssertionError("real network client was constructed")
+
     monkeypatch.setattr(httpx, "AsyncClient", _bomb)
-    return _bomb
+    return attempts
 
 
 def _activate(op="generate", **kwargs):
     kwargs.setdefault("model", "sim-model")
+    kwargs.setdefault("chat_id", 1)
     return sim.activate(sim.SimulationContext(operation=op, **kwargs))
 
 
@@ -129,7 +138,7 @@ class TestProductionRouteUnchanged:
                                                      tmp_path):
         calls = []
 
-        async def fake_post(url, payload, headers, timeout):
+        async def fake_post(url, payload, headers, timeout, chat_id=None):
             calls.append((url, payload))
             return httpx.Response(
                 200, content=sim.png_bytes(8, 8, color=(1, 1, 1)),
@@ -140,7 +149,7 @@ class TestProductionRouteUnchanged:
         base = _write_png(tmp_path, "base.png", 20, 20)
         res = await cse.edit_image("x", base_image_path=base,
                                    reference_paths=[], base_url="https://x/v1",
-                                   model="m")
+                                   model="m", chat_id=1)
         assert res.ok and calls and sim.calls() == []
 
 
@@ -246,7 +255,7 @@ class TestGeneration:
         try:
             adapter = detect_adapter("https://sim.invalid/v1")
             res = await adapter.submit_generation(
-                prompt="кот", model="sim-model")
+                prompt="кот", model="sim-model", chat_id=1)
         finally:
             sim.deactivate(token)
         assert res.ok and res.content
@@ -333,7 +342,7 @@ class TestEdit:
             res = await cse.edit_image(
                 "сделай синим", base_image_path=base,
                 reference_paths=[ref1, ref2], base_url="https://sim.invalid/v1",
-                model="sim-model")
+                model="sim-model", chat_id=1)
         finally:
             sim.deactivate(token)
         assert res.ok and res.content
@@ -360,7 +369,8 @@ class TestEdit:
         try:
             res = await cse.edit_image(
                 "x", base_image_path=base, reference_paths=[],
-                base_url="https://sim.invalid/v1", model="sim-model")
+                base_url="https://sim.invalid/v1", model="sim-model",
+                chat_id=1)
         finally:
             sim.deactivate(token)
         assert res.ok and res.content
@@ -374,7 +384,8 @@ class TestEdit:
         try:
             res = await cse.edit_image(
                 "x", base_image_path=base, reference_paths=[ref],
-                base_url="https://sim.invalid/v1", model="sim-model")
+                base_url="https://sim.invalid/v1", model="sim-model",
+                chat_id=1)
         finally:
             sim.deactivate(token)
         assert res.ok is False
@@ -388,7 +399,8 @@ class TestEdit:
         try:
             res = await cse.edit_image(
                 "x", base_image_path=base, reference_paths=[],
-                base_url="https://sim.invalid/v1", model="sim-model")
+                base_url="https://sim.invalid/v1", model="sim-model",
+                chat_id=1)
         finally:
             sim.deactivate(token)
         assert res.ok is True
@@ -402,7 +414,8 @@ class TestEdit:
         try:
             res = await cse.edit_image(
                 "x", base_image_path=base, reference_paths=[],
-                base_url="https://sim.invalid/v1", model="sim-model")
+                base_url="https://sim.invalid/v1", model="sim-model",
+                chat_id=1)
         finally:
             sim.deactivate(token)
         # edit_image returns the empty download; the tool layer rejects it as
@@ -418,7 +431,8 @@ class TestEdit:
         try:
             adapter = detect_adapter("https://sim.invalid/v1")
             res = await adapter.submit_edit(
-                prompt="x", model="sim-model", image_paths=[base])
+                prompt="x", model="sim-model", image_paths=[base],
+                chat_id=1)
         finally:
             sim.deactivate(token)
         assert res.ok and res.content
@@ -441,16 +455,18 @@ class TestFailClosed:
         assert res.ok is False
         assert res.reason == "simulation_context_lost"
         assert sim.calls() == []
+        assert no_network == []
 
     @pytest.mark.asyncio
     async def test_edit_no_paid_fallback(self, sim_on, no_network, tmp_path):
         base = _write_png(tmp_path, "base.png", 20, 20)
         res = await cse.edit_image(
             "x", base_image_path=base, reference_paths=[],
-            base_url="https://sim.invalid/v1", model="sim-model")
+            base_url="https://sim.invalid/v1", model="sim-model", chat_id=1)
         assert res.ok is False
         assert res.reason == "simulation_context_lost"
         assert sim.calls() == []
+        assert no_network == []
 
     @pytest.mark.asyncio
     async def test_wrong_operation_context_is_lost(self, sim_on, gen_env,
@@ -462,6 +478,7 @@ class TestFailClosed:
             sim.deactivate(token)
         assert res.reason == "simulation_context_lost"
         assert sim.calls() == []
+        assert no_network == []
 
 
 # ── scenario is trusted context, never the prompt ──────────────────────────
@@ -501,7 +518,8 @@ class TestDurableContext:
         monkeypatch.setattr(Settings, "IMAGE_PROVIDER_SIMULATION_STATE",
                             str(state))
         token = sim.activate(sim.SimulationContext(
-            operation="generate", scenario="success", width=16, height=16))
+            operation="generate", scenario="success", width=16, height=16,
+            chat_id=1))
         try:
             # Simulate a process restart: the in-process contextvar is gone,
             # the durable trusted marker remains.
@@ -653,3 +671,133 @@ class TestFinance:
             assert sim.calls() == []
         finally:
             sim.deactivate(token)
+
+
+# ── review r2 blockers: B1 discovery fail-closed, B2 chat scope, B3 event ───
+class TestReviewBlockers:
+    @pytest.mark.asyncio
+    async def test_fallback_discovery_fail_closed_no_network(
+            self, sim_on, monkeypatch, no_network):
+        """B1: IMAGE_FALLBACK_* + NanoGPT must not build a network client."""
+        monkeypatch.setattr(Settings, "IMAGE_FALLBACK_BASE_URL",
+                            "https://nano-gpt.com/api/v1")
+        monkeypatch.setattr(Settings, "IMAGE_FALLBACK_MODEL",
+                            "fallback-model")
+        result = await me.maybe_media_fallback(
+            "кот", chat_id=1, primary_reason="http_500",
+            operation="generate")
+        assert result is None or result.ok is False
+        if result is not None:
+            assert result.reason == "simulation_context_lost"
+        assert sim.calls() == []
+        assert no_network == []
+
+    @pytest.mark.asyncio
+    async def test_edit_route_discovery_fail_closed_no_network(
+            self, sim_on, no_network, tmp_path):
+        """B1: NanoGPT route discovery must not build a network client."""
+        cse._ROUTE_CACHE.clear()
+        base = _write_png(tmp_path, "base.png", 20, 20)
+        res = await cse.edit_image(
+            "x", base_image_path=base, reference_paths=[],
+            base_url="https://nano-gpt.com/api/v1",
+            model="qwen-image-3-pro", chat_id=1)
+        assert res.ok is False
+        assert res.reason in ("route_unverified", "simulation_context_lost")
+        assert sim.calls() == []
+        assert no_network == []
+
+    @pytest.mark.asyncio
+    async def test_foreign_chat_generation_fails_closed(
+            self, sim_on, gen_env, no_network):
+        """B2: a context for «Тестовая» must not serve chat 123456789."""
+        token = _activate(chat_id=-1005778012842)
+        try:
+            res = await ig.generate("кот", chat_id=123456789)
+        finally:
+            sim.deactivate(token)
+        assert res.ok is False
+        assert res.reason == "simulation_context_lost"
+        assert sim.calls() == []
+        assert no_network == []
+
+    @pytest.mark.asyncio
+    async def test_matching_chat_generation_succeeds(self, sim_on, gen_env):
+        token = _activate(chat_id=-1005778012842, width=8, height=8)
+        try:
+            res = await ig.generate("кот", chat_id=-1005778012842)
+        finally:
+            sim.deactivate(token)
+        assert res.ok and sim._image_size(res.content) == (8, 8)
+
+    def test_intercept_requires_matching_chat(self, sim_on):
+        token = _activate(chat_id=1)
+        try:
+            with pytest.raises(sim.SimulationContextLost):
+                sim.intercept(sim.OPERATION_GENERATE, chat_id=2)
+            with pytest.raises(sim.SimulationContextLost):
+                sim.intercept(sim.OPERATION_GENERATE)
+            assert sim.intercept(sim.OPERATION_GENERATE, chat_id=1) is not None
+        finally:
+            sim.deactivate(token)
+
+    def test_unscoped_context_is_rejected(self, sim_on):
+        token = sim.activate(sim.SimulationContext(
+            operation="generate", scenario="success", chat_id=None))
+        try:
+            with pytest.raises(sim.SimulationContextLost):
+                sim.intercept(sim.OPERATION_GENERATE, chat_id=1)
+        finally:
+            sim.deactivate(token)
+
+    @pytest.mark.asyncio
+    async def test_foreign_chat_edit_fails_closed(self, sim_on, no_network,
+                                                  tmp_path):
+        base = _write_png(tmp_path, "base.png", 20, 20)
+        token = _activate("edit", chat_id=-1005778012842)
+        try:
+            res = await cse.edit_image(
+                "x", base_image_path=base, reference_paths=[],
+                base_url="https://sim.invalid/v1", model="sim-model",
+                chat_id=123456789)
+        finally:
+            sim.deactivate(token)
+        assert res.ok is False
+        assert res.reason == "simulation_context_lost"
+        assert sim.calls() == []
+        assert no_network == []
+
+
+class TestObservability:
+    def test_event_type_registered(self):
+        assert "IMAGE_PROVIDER_SIMULATED" in ae.AGENTIC_EVENT_TYPES
+        assert "IMAGE_PROVIDER_SIMULATED" in ae.EVENT_FIELDS
+
+    @pytest.mark.asyncio
+    async def test_event_emitted_with_safe_fields(self, sim_on, gen_env):
+        """B3: the event is actually stored, with R17-safe fields only."""
+        egs.reset()
+        token = _activate(width=8, height=8, run_id="sim-run-1", chat_id=1)
+        try:
+            res = await ig.generate("кот", chat_id=1,
+                                    correlation_id="sim-run-1")
+        finally:
+            sim.deactivate(token)
+        assert res.ok
+        events = egs.get_agentic_events("sim-run-1")
+        matches = [e for e in events
+                   if e.get("event") == "IMAGE_PROVIDER_SIMULATED"]
+        assert len(matches) == 1
+        ev = matches[0]
+        assert ev["scenario"] == "success"
+        assert ev["operation"] == "generate"
+        assert str(ev["provider_call_id"]).startswith("sim_")
+        assert len(str(ev["prompt_sha256"])) == 64
+        assert ev["references"] == 0
+        assert ev["width"] == 8 and ev["height"] == 8
+        assert ev["source"] == "simulated"
+        dumped = json.dumps(ev, ensure_ascii=False)
+        assert "кот" not in dumped
+        assert "prompt" not in ev
+        assert "content" not in ev
+        egs.reset()

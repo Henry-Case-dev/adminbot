@@ -222,6 +222,9 @@ _AGENTIC_EVENT_FIELDS = frozenset({
     "arg", "from_step", "output", "type", "ref_kind", "ref_id", "producer",
     "origin", "allowed", "policy", "auth_class", "capability",
     "input_kinds", "input_ids", "provenance", "source_message_id",
+    # IMG-SIM-01: provider-call facts (R17-safe enums/ids/hashes/sizes).
+    "operation", "scenario", "provider_call_id", "prompt_sha256",
+    "references", "response_form", "width", "height", "image_format",
 })
 
 

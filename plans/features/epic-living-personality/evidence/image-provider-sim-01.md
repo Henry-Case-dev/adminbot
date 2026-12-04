@@ -67,7 +67,9 @@ prompt sha256, model, params, reference sha256/order and metadata; an
 - **RED on base `9c4caa67e`** (separate detached worktree, same test file):
   `ImportError: cannot import name 'image_provider_sim' from 'services'` —
   collection error, 1 error.
-- **GREEN on candidate:** `tests/test_image_provider_sim.py` — **48 passed**.
+- **GREEN on candidate:** `tests/test_image_provider_sim.py` — **57 passed**
+  (r2; the initial r1 candidate had 48; the r2 review-blocker tests are
+  included).
 - Existing related suites: `test_image_generation_round1023.py` (excluding
   the pre-existing repo-wide secret scan) **57 passed, 1 deselected**;
   `test_ar_c3_image_edit_capability.py`, `test_cfg02c_image_isolation.py`,
@@ -102,7 +104,56 @@ Read-only only; **0 paid generation calls**.
 - **Cost of this check:** 0 USD (models/balance endpoints are read-only, no
   generation).
 
-## 6. Honest gaps / remaining integration
+## 6. r2 — independent review `748eff9a` blockers (B1–B3)
+
+All three blockers reproduced and fixed; RED proven on the pre-fix candidate
+`728fc30`, GREEN on this candidate.
+
+- **B1 (discovery fail-closed).** Discovery is now part of the same trusted
+  boundary. With `IMAGE_PROVIDER_SIMULATION_ENABLED=true` and a
+  missing/foreign context, `discovery_capabilities`/`discovery_endpoints`
+  raise `SimulationContextLost` instead of falling through to a real
+  `httpx.AsyncClient`. `chat_id` is threaded into
+  `NanoGPTImageAdapter.discover_capabilities/_discover_endpoints`,
+  `resolve_edit_route`, `resolve_capabilities_auto/verified`, and
+  `maybe_media_fallback`; `submit_generation` runs under `operation_chat`.
+  Tests: `IMAGE_FALLBACK_BASE_URL=https://nano-gpt.com/api/v1` fallback and
+  NanoGPT edit-route discovery with a recording `httpx.AsyncClient` bomb;
+  assert zero client attempts.
+- **B2 (chat scope).** `SimulationContext.chat_id` is now enforced:
+  `intercept(operation, chat_id)` compares it with the actual operation chat
+  (explicit or `operation_chat` contextvar); missing context, unscoped
+  context, or a foreign chat is `simulation_context_lost`. Generation and
+  probe bind the actual chat around the provider call; edit/discovery pass it
+  explicitly. Tests: context for «Тестовая» (`-1005778012842`) on
+  `chat_id=123456789` fails closed for generation and edit; matching chat
+  succeeds; direct `intercept` and unscoped-context cases.
+- **B3 (observability).** `IMAGE_PROVIDER_SIMULATED` is registered in the
+  existing closed enum (`AGENTIC_EVENT_TYPES`/`EVENT_FIELDS`) and in
+  `execution_graph_source._AGENTIC_EVENT_FIELDS`; the event is now actually
+  emitted and stored. Fields are R17-safe (`operation`, `scenario`,
+  `provider_call_id`, `prompt_sha256`, `model`, `references`, `response_form`,
+  `width`, `height`, `image_format`, `source=simulated`). Test reads the
+  stored event and asserts no raw prompt/content. Existing enum-count oracle
+  updated 40→41.
+
+### r2 test results
+
+- RED on pre-fix `728fc30` (detached worktree, same updated tests,
+  `-k "TestReviewBlockers or TestObservability"`): **8 failed, 1 passed** —
+  B1 fallback/route network clients, B2 foreign-chat succeeds, B3 event
+  missing/type unregistered.
+- GREEN on candidate (same selection): **9 passed**.
+- `tests/test_image_provider_sim.py`: **57 passed**.
+- 9 related suites (agentic events, image generation, AR-C3 edit,
+  CFG-02C isolation, shop image effect, daily limit, freq limits, direct
+  edit derivation, image credits): **294 passed, 1 deselected** (the
+  pre-existing repo-wide secret scan).
+- 10 media/cover suites: **213 passed**.
+- Focused 5-suite run (sim, agentic events, AR-C3, direct edit,
+  media execution): **160 passed**.
+
+## 7. Honest gaps / remaining integration
 
 - Level B live Telegram acceptance through the canonical «Тестовая» chat was
   **not** run in this Builder slice. It needs the bot process to run with

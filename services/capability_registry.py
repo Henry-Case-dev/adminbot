@@ -614,7 +614,7 @@ async def _build_image_edit(chat_id: int | None, now: float | None = None
             or "") or "").strip()
         caps = await cap.resolve_capabilities_verified(
             ig._provider_from_url(base_url), base_url,
-            model, operation=cap.OPERATION_EDIT)
+            model, operation=cap.OPERATION_EDIT, chat_id=chat_id)
         edit_known = str(getattr(caps, "image_edit", "") or "")
     except Exception:      # pragma: no cover - fail-open → unknown
         edit_known = ""

@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import contextlib
 import contextvars
 import hashlib
 import json
@@ -244,8 +245,43 @@ class SimulatedCall:
 
 _ACTIVE: contextvars.ContextVar[dict[str, SimulationContext] | None] = (
     contextvars.ContextVar("image_provider_sim_context", default=None))
+#: Actual chat_id of the current provider operation (set at the operation
+#: entry; contextvars propagate to background/child tasks).
+_CURRENT_CHAT_ID: contextvars.ContextVar[int | None] = contextvars.ContextVar(
+    "image_provider_sim_chat_id", default=None)
 _DURABLE_CACHE: dict[str, Any] = {"mtime": None, "contexts": None}
 _CALLS: list[SimulatedCall] = []
+
+
+@contextlib.contextmanager
+def operation_chat(chat_id):
+    """Bind the actual chat_id of the provider operation (trusted call site).
+
+    The simulator context is chat-scoped (B2): a context activated for the
+    canonical test chat must never serve a different chat."""
+    try:
+        value = int(chat_id) if chat_id is not None else None
+    except (TypeError, ValueError):
+        value = None
+    token = _CURRENT_CHAT_ID.set(value)
+    try:
+        yield value
+    finally:
+        _CURRENT_CHAT_ID.reset(token)
+
+
+def current_chat_id() -> int | None:
+    return _CURRENT_CHAT_ID.get()
+
+
+def _chat_matches(ctx: SimulationContext, chat_id) -> bool:
+    """Strict chat scoping: unscoped context or unscoped call is a mismatch."""
+    if ctx.chat_id is None or chat_id is None:
+        return False
+    try:
+        return int(ctx.chat_id) == int(chat_id)
+    except (TypeError, ValueError):
+        return False
 
 
 def simulation_enabled() -> bool:
@@ -355,16 +391,22 @@ def current(operation: str) -> SimulationContext | None:
     return (mapping or {}).get(str(operation or ""))
 
 
-def intercept(operation: str):
+def intercept(operation: str, chat_id=None):
     """Return a session for an active simulation, else ``None``.
 
-    Raises ``SimulationContextLost`` when the server flag is ON but the trusted
-    context for this operation is missing (fail closed, never paid API).
+    ``chat_id`` is the ACTUAL chat of the provider operation (explicit or from
+    ``operation_chat``). The trusted context must be scoped to that chat;
+    missing context, unscoped context, or a foreign chat is fail-closed —
+    never a paid API call.
     """
     if not simulation_enabled():
         return None
+    if chat_id is None:
+        chat_id = current_chat_id()
     ctx = current(operation)
     if ctx is None:
+        raise SimulationContextLost(operation)
+    if not _chat_matches(ctx, chat_id):
         raise SimulationContextLost(operation)
     return SimulatorSession(ctx)
 
@@ -673,9 +715,9 @@ def _emit_call_event(call: SimulatedCall, *, run_id: str,
             provider_call_id=call.provider_call_id,
             prompt_sha256=call.prompt_sha256, model=call.model,
             references=len(call.reference_sha256),
-            reference_sha256=list(call.reference_sha256),
             response_form=call.response_form, width=call.width,
-            height=call.height, image_format=call.image_format)
+            height=call.height, image_format=call.image_format,
+            source="simulated")
     except Exception:      # pragma: no cover - observability is fail-open
         pass
 
@@ -868,13 +910,19 @@ class SimulatorSession:
 
 
 # ── provider discovery (external metadata) ─────────────────────────────────
-def discovery_capabilities(provider: str, model: str):
-    """Simulated capability metadata for the active edit context (or None)."""
+def discovery_capabilities(provider: str, model: str, chat_id=None):
+    """Simulated capability metadata for the active edit context (or None).
+
+    With simulation ON but no valid, chat-matched edit context this is a
+    hard fail-closed: discovery must not create a real network client.
+    """
     if not simulation_enabled():
         return None
+    if chat_id is None:
+        chat_id = current_chat_id()
     ctx = current(OPERATION_EDIT)
-    if ctx is None:
-        return None
+    if ctx is None or not _chat_matches(ctx, chat_id):
+        raise SimulationContextLost(OPERATION_EDIT)
     try:
         from services import image_capabilities as cap
         entry = {
@@ -902,13 +950,18 @@ def discovery_capabilities(provider: str, model: str):
         return None
 
 
-def discovery_endpoints(model: str) -> dict | None:
-    """Simulated endpoint metadata for the active edit context (or None)."""
+def discovery_endpoints(model: str, chat_id=None) -> dict | None:
+    """Simulated endpoint metadata for the active edit context (or None).
+
+    Same fail-closed rule as ``discovery_capabilities``.
+    """
     if not simulation_enabled():
         return None
+    if chat_id is None:
+        chat_id = current_chat_id()
     ctx = current(OPERATION_EDIT)
-    if ctx is None:
-        return None
+    if ctx is None or not _chat_matches(ctx, chat_id):
+        raise SimulationContextLost(OPERATION_EDIT)
     return {
         "id": str(model or ""),
         "endpoints": [{

@@ -228,16 +228,22 @@ def _route_cache_key(base_url: str, model: str) -> tuple:
             str(model or "").strip().lower())
 
 
-async def _discover_endpoints_for_route(base_url: str, model: str) -> dict | None:
+async def _discover_endpoints_for_route(base_url: str, model: str,
+                                        chat_id: int | None = None
+                                        ) -> dict | None:
     """Endpoint metadata модели через provider-адаптер (единственный
-    подтверждённый route-discovery; НЕ выдумываем)."""
+    подтверждённый route-discovery; НЕ выдумываем).
+
+    IMG-SIM-01: при включённой симуляции discovery с чужим/потерянным
+    контекстом fail-closed (исключение ловится ниже → `unverified`), без
+    реального сетевого клиента."""
     try:
         from services.media_execution import detect_adapter
         adapter = detect_adapter(base_url)
         discover = getattr(adapter, "_discover_endpoints", None)
         if discover is None:
             return None
-        return await discover(model)
+        return await discover(model, chat_id=chat_id)
     except Exception:
         return None
 
@@ -277,12 +283,14 @@ def json_dumps_safe(value) -> str:
 
 
 async def resolve_edit_route(base_url: str, model: str, *,
-                             endpoints: dict | None = None) -> str:
+                             endpoints: dict | None = None,
+                             chat_id: int | None = None) -> str:
     """T-4812: resolved route по discovered endpoint-metadata.
 
     Только NanoGPT (верифицированный контракт обеих веток); иные провайдеры →
     legacy `{base_url}/images`. Нет подтверждения → `unverified` (fail-soft
-    Base Cover). TTL-кеш по base_url+model."""
+    Base Cover). TTL-кеш по base_url+model. ``chat_id`` — фактический чат
+    операции для fail-closed discovery симулятора (IMG-SIM-01)."""
     if not provider_routes_enabled():
         return ROUTE_LEGACY
     from services.model_capacity import detect_provider_class
@@ -295,7 +303,8 @@ async def resolve_edit_route(base_url: str, model: str, *,
     if cached is not None and (now - cached[0]) <= _ROUTE_TTL_SECONDS:
         return cached[1]
     if endpoints is None:
-        endpoints = await _discover_endpoints_for_route(base_url, model)
+        endpoints = await _discover_endpoints_for_route(base_url, model,
+                                                        chat_id=chat_id)
     route = _classify_route_from_endpoints(endpoints)
     _ROUTE_CACHE[key] = (now, route)
     return route
@@ -324,21 +333,23 @@ def extract_edit_error(resp, *, route: str, model: str) -> dict:
 
 
 async def _post_json(url: str, payload: dict, headers: dict,
-                     timeout: float) -> httpx.Response:
+                     timeout: float, chat_id: int | None = None
+                     ) -> httpx.Response:
     """Единая точка сетевого POST (мок в тестах).
 
     IMG-SIM-01: граница подмены — ровно внешний POST провайдера; при активном
-    доверенном контексте ответ отдаёт изолированный симулятор. Потеря
-    контекста → fail-closed без платного вызова."""
-    session = image_sim.intercept(image_sim.OPERATION_EDIT)
+    доверенном контексте, СОВПАДАЮЩЕМ по chat_id, ответ отдаёт изолированный
+    симулятор. Потеря/чужой контекст → fail-closed без платного вызова."""
+    session = image_sim.intercept(image_sim.OPERATION_EDIT, chat_id=chat_id)
     if session is not None:
         return await session.edit_request(url, payload)
     async with httpx.AsyncClient(timeout=timeout) as client:
         return await client.post(url, json=payload, headers=headers or {})
 
 
-async def _get_bytes(url: str, timeout: float) -> bytes:
-    session = image_sim.intercept(image_sim.OPERATION_EDIT)
+async def _get_bytes(url: str, timeout: float,
+                     chat_id: int | None = None) -> bytes:
+    session = image_sim.intercept(image_sim.OPERATION_EDIT, chat_id=chat_id)
     if session is not None:
         return await session.download(url)
     async with httpx.AsyncClient(timeout=timeout) as client:
@@ -460,7 +471,8 @@ async def edit_image(prompt: str, *, base_image_path: str | None,
     resolved_route = route
     if resolved_route is None:
         resolved_route = await resolve_edit_route(base_url, model,
-                                                  endpoints=endpoints)
+                                                  endpoints=endpoints,
+                                                  chat_id=chat_id)
     edit_meta: dict = {"route": resolved_route}
     if resolved_route == ROUTE_UNVERIFIED:
         # Честный fail-soft: Base Cover публикуется, API не вызывается вслепую.
@@ -483,8 +495,20 @@ async def edit_image(prompt: str, *, base_image_path: str | None,
         return EditResult(ok=False, reason="no_input_images", model=model,
                           provider=_provider(base_url), meta=edit_meta)
     timeout = _timeout(operation, base_url, model)
-    post = transport or _post_json
-    getter = downloader or _get_bytes
+    # IMG-SIM-01 (B2): default transport carries the ACTUAL chat_id into the
+    # provider seam; injected test transports keep their existing contract.
+    if transport is not None:
+        post = transport
+    else:
+        async def post(url, payload, headers, timeout):
+            return await _post_json(url, payload, headers, timeout,
+                                    chat_id=chat_id)
+
+    if downloader is not None:
+        getter = downloader
+    else:
+        async def getter(url, timeout):
+            return await _get_bytes(url, timeout, chat_id=chat_id)
     provider = _provider(base_url)
     started = time.monotonic()
 
