@@ -14,6 +14,7 @@ Contract under test (not implementation details):
 """
 from __future__ import annotations
 
+import asyncio
 import datetime
 from types import SimpleNamespace
 
@@ -167,6 +168,59 @@ async def test_deferred_free_task_survives_restart_and_runs_once(db):
 
 
 @pytest.mark.asyncio
+async def test_expired_lease_never_runs_free_step_twice(db):
+    """B1: two runners, lease expires while A is still inside the step.
+
+    A already crossed the durable ``executing`` marker. B must resolve the
+    step as an honest unknown and never call its executor; A may finish, but
+    it can no longer complete/duplicate the step. Exactly one executor run.
+    """
+    started = asyncio.Event()
+    release = asyncio.Event()
+    calls = {"A": 0, "B": 0}
+
+    class BlockingExecutor:
+        def __init__(self, name):
+            self.name = name
+
+        async def __call__(self, step, ctx):
+            calls[self.name] += 1
+            if self.name == "A":
+                started.set()
+                await release.wait()
+            return {"ok": True, "delivered": True}
+
+    created = await md.create_free_directive(
+        db, owner_user_id=USER, chat_id=CHAT,
+        steps=[{"action": "loop", "goal": "разбери историю",
+                "tools": ["get_recent_history"]}],
+        trigger={"kind": "at", "at": NOW}, now=NOW)
+    assert created.ok
+    runner_a = md.DirectiveRunner(
+        db, executor=BlockingExecutor("A"), worker_id="A",
+        lease_seconds=1, clock=lambda: NOW)
+    task_a = asyncio.create_task(runner_a.run_due(now=NOW))
+    await asyncio.wait_for(started.wait(), timeout=5)
+    # A owns the step and its durable executing marker is committed. Let the
+    # 1-second logical lease expire, then a second worker claims the directive.
+    runner_b = md.DirectiveRunner(
+        db, executor=BlockingExecutor("B"), worker_id="B",
+        lease_seconds=1, clock=lambda: NOW)
+    result_b = await runner_b.run_due(now=NOW + 2)
+    release.set()
+    result_a = await asyncio.wait_for(task_a, timeout=5)
+
+    assert calls == {"A": 1, "B": 0}, calls
+    assert len(result_b) == 1
+    assert result_b[0].reason_code == md.REASON_DIRECTIVE_STEP_OUTCOME_UNKNOWN
+    assert result_a and result_a[0].state in (md.STATE_FAILED,
+                                              md.STATE_COMPLETED)
+    # The durable step is terminal and never executes again.
+    assert await runner_b.run_due(now=NOW + 10) == []
+    assert calls == {"A": 1, "B": 0}
+
+
+@pytest.mark.asyncio
 async def test_duplicate_submission_is_idempotent(db):
     recorder = Recorder()
     kwargs = dict(
@@ -200,6 +254,89 @@ async def test_immediate_delivery_keeps_chat_and_addressed_reply(db):
         created.directive.directive_id, now=NOW)
     assert run.ok and run.state == md.STATE_COMPLETED
     assert sender.sent == [(CHAT, "Аня, с днём рождения!", 9001)]
+
+
+@pytest.mark.asyncio
+async def test_retry_at_next_second_uses_same_immediate_directive(db):
+    """Non-blocking: per-turn retry must not create a second immediate send."""
+    sender = Sender()
+    executor = md.build_tool_executor(None, bot=None, sender=sender, db=db)
+    free_tasks.setup(db, executor=executor, sender=sender,
+                     active_tools=lambda chat_id: (), clock=lambda: NOW)
+    try:
+        plan = _plan(_task(text="сейчас"))
+        first = await free_tasks.submit_plan(
+            plan, _message(), chat_id=CHAT, snapshot=_snapshot(), now=NOW)
+        second = await free_tasks.submit_plan(
+            plan, _message(), chat_id=CHAT, snapshot=_snapshot(), now=NOW + 1)
+        assert first[free_tasks.DIRECTIVE_ID] == \
+            second[free_tasks.DIRECTIVE_ID]
+        assert len(sender.sent) == 1
+        cursor = await db.db.execute(
+            "SELECT COUNT(*) AS c FROM action_directives")
+        assert int((await cursor.fetchone())["c"]) == 1
+    finally:
+        free_tasks.reset()
+
+
+@pytest.mark.asyncio
+async def test_immediate_clean_failure_does_not_suppress_writer(db):
+    """B2: a failed sender without a delivered part must leave Writer work."""
+
+    class FailingSender:
+        def __init__(self):
+            self.calls = 0
+
+        async def __call__(self, chat_id, text, reply_to=None):
+            self.calls += 1
+            raise RuntimeError("telegram unavailable")
+
+    sender = FailingSender()
+    executor = md.build_tool_executor(None, bot=None, sender=sender, db=db)
+    free_tasks.setup(db, executor=executor, sender=sender,
+                     active_tools=lambda chat_id: (), clock=lambda: NOW)
+    try:
+        result = await free_tasks.submit_plan(
+            _plan(_task(text="купить хлеб")), _message(),
+            chat_id=CHAT, snapshot=_snapshot(), now=NOW)
+        assert result[free_tasks.HANDLED]
+        assert result[free_tasks.SUPPRESS_WRITER] is False
+        assert result[free_tasks.REASON] == "failed"
+        assert sender.calls == 1
+        final = await md.get_directive(db, result[free_tasks.DIRECTIVE_ID])
+        assert final is not None and final.state == md.STATE_FAILED
+        assert not md.delivery_confirmed(final)
+    finally:
+        free_tasks.reset()
+
+
+@pytest.mark.asyncio
+async def test_long_text_is_split_not_truncated_and_newlines_survive(db):
+    """B3: 5000 chars reach the delivery splitter; \\n is not collapsed."""
+    long_text = ("a" * 99 + "\n") * 49 + "a" * 100  # 5000 chars
+    assert len(long_text) == 5000
+    plan = l1.normalize_l1_plan({
+        "action": "reply", "request_kind": "ordinary",
+        "free_task": {"needed": True, "kind": "reminder",
+                      "text": long_text}})
+    assert plan is not None and plan.free_task is not None
+    assert len(plan.free_task.text) == 5000
+    assert "\n" in plan.free_task.text
+
+    sender = Sender()
+    executor = md.build_tool_executor(None, bot=None, sender=sender, db=db)
+    free_tasks.setup(db, executor=executor, sender=sender,
+                     active_tools=lambda chat_id: (), clock=lambda: NOW)
+    try:
+        result = await free_tasks.submit_plan(
+            plan, _message(), chat_id=CHAT, snapshot=_snapshot(), now=NOW)
+        assert result[free_tasks.SUPPRESS_WRITER] is True
+    finally:
+        free_tasks.reset()
+    assert len(sender.sent) >= 2, sender.sent
+    delivered_a = sum(text.count("a") for _, text, _ in sender.sent)
+    assert delivered_a == 49 * 99 + 100
+    assert any("\n" in text for _, text, _ in sender.sent)
 
 
 @pytest.mark.asyncio

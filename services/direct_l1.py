@@ -137,8 +137,6 @@ FREE_TASK_REMINDER = "reminder"
 FREE_TASK_ADDRESSED = "addressed"
 FREE_TASK_ANALYSIS = "analysis"
 FREE_TASK_COMPOSITE = "composite"
-#: Сообщение — физический предел Telegram (не продуктовый кап).
-FREE_TASK_TEXT_MAX = SERVICE_DESCRIPTION_MAX
 #: Цель хода — короткая фраза (тот же порядок, что FINAL_GOAL_MAX).
 FREE_TASK_GOAL_MAX = 200
 #: Локальное время чата: компоненты, а не свободная строка. Сутки — 24*60,
@@ -1068,6 +1066,22 @@ def _bounded_int(value, *, minimum: int, maximum: int) -> int | None:
     return number
 
 
+def _normalize_delivery_text(value) -> str:
+    """Normalize spacing WITHOUT losing content or line breaks.
+
+    Telegram's 4096-character ceiling is a per-message physical limit, handled
+    by the existing delivery splitter (``managed_directives._deliver_parts``),
+    never by truncating the user's task here. Spaces/tabs are collapsed, line
+    breaks are preserved so the delivery layer can split at real boundaries.
+    """
+    if not isinstance(value, str):
+        return ""
+    text = value.replace("\r\n", "\n").replace("\r", "\n")
+    lines = [re.sub(r"[^\S\n]+", " ", line).strip()
+             for line in text.split("\n")]
+    return "\n".join(lines).strip()
+
+
 def normalize_free_task(raw) -> "FreeTask | None":
     """Разобрать optional-поле ``free_task`` (никогда не бросает).
 
@@ -1085,14 +1099,14 @@ def normalize_free_task(raw) -> "FreeTask | None":
     text = ""
     raw_text = raw.get("text")
     if isinstance(raw_text, str) and raw_text.strip():
-        text = _WS_RE.sub(" ", raw_text).strip()[:FREE_TASK_TEXT_MAX]
+        text = _normalize_delivery_text(raw_text)
     parts: list[str] = []
     raw_parts = raw.get("parts")
     if isinstance(raw_parts, (list, tuple)):
         for item in raw_parts:
             if not isinstance(item, str):
                 continue
-            part = _WS_RE.sub(" ", item).strip()[:FREE_TASK_TEXT_MAX]
+            part = _normalize_delivery_text(item)
             if part:
                 parts.append(part)
     if parts:
@@ -4314,7 +4328,7 @@ __all__ = [
     "ServiceParams", "normalize_request_kind", "normalize_service_params",
     "normalize_service_request", "FREE_TASK_KINDS", "FREE_TASK_MESSAGE",
     "FREE_TASK_REMINDER", "FREE_TASK_ADDRESSED", "FREE_TASK_ANALYSIS",
-    "FREE_TASK_COMPOSITE", "FREE_TASK_TEXT_MAX", "FREE_TASK_GOAL_MAX",
+    "FREE_TASK_COMPOSITE", "FREE_TASK_GOAL_MAX",
     "FreeTask", "normalize_free_task",
     "build_repair_messages", "confidence_bucket", "direct_l1_enabled",
     "l1_fallback_enabled", "l1_context_tokens", "l1_timeout_seconds",

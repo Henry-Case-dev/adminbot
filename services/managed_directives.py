@@ -628,6 +628,11 @@ class DirectiveStepContext:
     #: (cancel/stop/re-claim), in which case the executor stops before the next
     #: external effect.
     checkpoint: Callable | None = None
+    #: FREE-TASK-EXECUTION-01: durable ownership guard for every tool call and
+    #: every delivery part of a free step. It renews the step/directive lease
+    #: only while THIS worker owns the running step and returns ``False`` after
+    #: a reclaim/cancel. A stale worker stops before the next external effect.
+    lease_guard: Callable | None = None
 
 
 def _directive_from_row(row) -> ManagedDirective | None:
@@ -1892,7 +1897,8 @@ async def create_free_directive(
     limits_json = _json_dump(clean_limits)
     targets_json = _json_dump(targets)
     ref = _clean(intent_id)
-    idem = _clean(idempotency_key, 256) or _idempotency_material(
+    explicit_idem = _clean(idempotency_key, 256)
+    idem = explicit_idem or _idempotency_material(
         owner=owner, chat=chat, source_kind=SOURCE_FREE, ref=ref,
         revision=1, steps_json=steps_json, trigger_json=trigger_json,
         limits_json=limits_json, targets_json=targets_json,
@@ -1941,11 +1947,13 @@ async def create_free_directive(
     if directive is None:
         return DirectiveResult(
             False, reason_code=REASON_DIRECTIVE_STORE_UNAVAILABLE)
+    trigger_mismatch = (not explicit_idem and
+                        _json_dump(directive.trigger) != trigger_json)
     if directive.source_kind != SOURCE_FREE or directive.grant_id \
             or directive.owner_user_id != owner \
             or directive.chat_id != chat \
             or _json_dump(list(directive.steps)) != steps_json \
-            or _json_dump(directive.trigger) != trigger_json \
+            or trigger_mismatch \
             or _json_dump(directive.targets) != targets_json:
         return DirectiveResult(
             False, directive=directive,
@@ -2711,15 +2719,46 @@ async def _drop_event_occurrence(
         return False
 
 
+def _free_step_resumable(result) -> bool:
+    """True when a reclaimed free step may resume without repeating an effect.
+
+    A confirmed multi-part delivery cursor or a durably generated loop text is
+    resumable. An ``in_flight`` send is ambiguous (the effect may already have
+    happened) and is never resumed; every other ``executing`` marker is an
+    at-most-once decision that must resolve as unknown, not run again.
+    """
+    if not isinstance(result, Mapping):
+        return False
+    loop_text = result.get("loop_text")
+    if isinstance(loop_text, str) and loop_text.strip():
+        return True
+    progress = result.get(_DELIVERY_PROGRESS_KEY)
+    if not isinstance(progress, Mapping):
+        return False
+    if progress.get("in_flight") is not None:
+        return False
+    cursor = _int_or_none(progress.get("cursor"))
+    total = _int_or_none(progress.get("total"))
+    return (cursor is not None and total is not None
+            and 0 <= cursor <= total and total >= 1)
+
+
 async def claim_step(db, *, directive_id, expected_generation,
                      expected_revision, occurrence, step_index, action_key,
                      worker_id: str, lease_seconds: int = _DEFAULT_LEASE_SECONDS,
-                     now=None) -> tuple[bool, str, dict | None]:
+                     now=None, free_task: bool = False
+                     ) -> tuple[bool, str, dict | None]:
     """Claim one pending step; only one worker can own it at a time.
 
     The term check is the runner's own ``_run_expired`` rule (DEF-1), so a
     boundary interval occurrence admitted by the runner is also claimable and
     a genuinely missed slot is never claimable through the grace.
+
+    FREE-TASK-EXECUTION-01: a free step that already carries the durable
+    ``executing`` marker is at-most-once. If its lease expired and there is no
+    resumable delivery/loop checkpoint, a second worker must NOT run it again;
+    it gets ``step_outcome_unknown`` and the runner records an honest unknown.
+    This is the free equivalent of grant consumption for the paid path.
     """
     ts = _now(now)
     lease = max(1, int(lease_seconds))
@@ -2736,9 +2775,9 @@ async def claim_step(db, *, directive_id, expected_generation,
         if _run_expired(row, now=ts):
             return False, REASON_DIRECTIVE_STATE_INVALID, None
         cursor = await conn.execute(
-            "SELECT state, action_key, lease_until FROM %s WHERE "
-            "directive_id=? AND revision=? AND occurrence=? AND step_index=?"
-            % ACTION_DIRECTIVE_STEPS_TABLE,
+            "SELECT state, action_key, lease_until, result_json FROM %s "
+            "WHERE directive_id=? AND revision=? AND occurrence=? "
+            "AND step_index=?" % ACTION_DIRECTIVE_STEPS_TABLE,
             (directive_id, int(expected_revision), int(occurrence),
              int(step_index)))
         existing = await cursor.fetchone()
@@ -2753,6 +2792,15 @@ async def claim_step(db, *, directive_id, expected_generation,
             if state == STEP_RUNNING and existing_lease is not None \
                     and existing_lease > ts:
                 return False, REASON_DIRECTIVE_STEP_BUSY, None
+            if free_task and state == STEP_RUNNING:
+                previous = _json_load(_row_get(existing, "result_json", 3), {})
+                if isinstance(previous, Mapping) \
+                        and previous.get("executing") is True \
+                        and not _free_step_resumable(previous):
+                    # The previous worker may already have produced the
+                    # external effect. Never call the executor again.
+                    return (False, REASON_DIRECTIVE_STEP_OUTCOME_UNKNOWN,
+                            None)
             update = await conn.execute(
                 "UPDATE %s SET state=?, reason='', lease_owner=?, "
                 "lease_until=?, updated_at=? WHERE directive_id=? AND "
@@ -2781,6 +2829,84 @@ async def claim_step(db, *, directive_id, expected_generation,
         return await _write(db, op, op_name="directive_claim_step")
     except DirectiveStoreUnavailable:
         return False, REASON_DIRECTIVE_STORE_UNAVAILABLE, None
+
+
+async def renew_step_lease(
+        db, *, directive_id, expected_generation, expected_revision,
+        occurrence, step_index, worker_id: str, lease_seconds: int,
+        now=None, lease_now=None) -> bool:
+    """Renew a free step's ownership only while this worker still owns it.
+
+    Both the step row and the directive lease are renewed in one transaction.
+    ``False`` means the step was completed/reclaimed/cancelled or the directive
+    moved on; the stale executor must stop before its next external effect.
+    """
+    ts = _now(now)
+    lease_ts = _now(lease_now) if lease_now is not None else ts
+    lease_until = lease_ts + max(1, int(lease_seconds))
+
+    async def op(conn):
+        update = await conn.execute(
+            "UPDATE %s SET lease_until=?, updated_at=? WHERE directive_id=? "
+            "AND revision=? AND occurrence=? AND step_index=? AND state=? "
+            "AND lease_owner=?" % ACTION_DIRECTIVE_STEPS_TABLE,
+            (lease_until, ts, _clean(directive_id), int(expected_revision),
+             int(occurrence), int(step_index), STEP_RUNNING, str(worker_id)))
+        if int(update.rowcount or 0) != 1:
+            return False
+        await conn.execute(
+            "UPDATE %s SET lease_until=?, updated_at=? WHERE directive_id=? "
+            "AND generation=? AND revision=? AND state=? AND lease_owner=?" % (
+                ACTION_DIRECTIVES_TABLE),
+            (lease_until, ts, _clean(directive_id), int(expected_generation),
+             int(expected_revision), STATE_ACTIVE, str(worker_id)))
+        return True
+
+    try:
+        return bool(await _write(db, op, op_name="directive_step_renew"))
+    except DirectiveStoreUnavailable:
+        return False
+
+
+@contextlib.asynccontextmanager
+async def step_lease_heartbeat(renew, *, lease_seconds: int):
+    """Keep a long free step owned while its executor runs.
+
+    ``renew`` is the same durable ownership check the loop/delivery gates use.
+    A generation phase (LLM call) has no per-tool hook, so this heartbeat
+    prevents another runner from reclaiming the step before the next tool or
+    delivery checkpoint. It stops immediately when ownership is lost.
+    """
+    interval = max(0.05, float(max(1, int(lease_seconds))) / 3.0)
+    stop = asyncio.Event()
+
+    async def _beat():
+        while True:
+            try:
+                await asyncio.wait_for(stop.wait(), timeout=interval)
+                return
+            except asyncio.TimeoutError:
+                pass
+            try:
+                if not await renew():
+                    return
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                logger.warning(
+                    "[managed-directives] free lease heartbeat failed",
+                    exc_info=True)
+                return
+
+    task = asyncio.create_task(_beat(), name="free-step-lease")
+    try:
+        yield
+    finally:
+        stop.set()
+        if not task.done():
+            task.cancel()
+        with contextlib.suppress(asyncio.CancelledError, Exception):
+            await task
 
 
 async def _mark_step_attempt(
@@ -3469,9 +3595,11 @@ class _GatedLoopRouter:
                  expires_at: int | None, directive_id: str = "",
                  directive_generation: int = 0, directive_revision: int = 0,
                  declared_tools=frozenset(), now_fn=None,
-                 expires_grace_seconds: int = 0, free_task: bool = False):
+                 expires_grace_seconds: int = 0, free_task: bool = False,
+                 step_lease_guard=None):
         self._inner = inner
         self._free_task = bool(free_task)
+        self._step_lease_guard = step_lease_guard
         self._db = db
         self._action_ref = action_ref
         self._scope_key = scope_key
@@ -3515,6 +3643,15 @@ class _GatedLoopRouter:
             raise
         except Exception:
             raise _LoopBlocked(REASON_LOOP_GATE_UNAVAILABLE)
+        if self._step_lease_guard is not None:
+            try:
+                owned = await self._step_lease_guard()
+            except _LoopBlocked:
+                raise
+            except Exception:
+                raise _LoopBlocked(REASON_LOOP_GATE_UNAVAILABLE)
+            if not owned:
+                raise _LoopBlocked("step_lease_lost")
         if self._free_task:
             # A grantless free task has no managed-action/grant authority to
             # re-check. Directive liveness, expiry and the emergency stop above
@@ -3583,7 +3720,8 @@ def _step_live_gate(ctx, *, db, now_fn):
         directive_generation=ctx.directive_generation,
         directive_revision=ctx.directive_revision,
         declared_tools=frozenset(), now_fn=clock,
-        free_task=bool(getattr(ctx, "free_task", False)))
+        free_task=bool(getattr(ctx, "free_task", False)),
+        step_lease_guard=getattr(ctx, "lease_guard", None))
 
 
 def _split_separate_messages(text) -> list[str]:
@@ -4191,7 +4329,8 @@ async def _finish_loop_delivery(step, ctx, *, sender, db, now_fn, text,
             directive_generation=ctx.directive_generation,
             directive_revision=ctx.directive_revision,
             declared_tools=frozenset(), now_fn=clock,
-            free_task=bool(getattr(ctx, "free_task", False)))
+            free_task=bool(getattr(ctx, "free_task", False)),
+            step_lease_guard=getattr(ctx, "lease_guard", None))
     # An explicit "each item in its own message" plan asks the loop to deliver
     # its final answer as a batch separated by blank lines. This is an explicit
     # plan flag, never an inference from the text.
@@ -4297,7 +4436,8 @@ async def _execute_loop(step, ctx, *, tool_router, bot, llm, sender,
         directive_generation=ctx.directive_generation,
         directive_revision=ctx.directive_revision,
         declared_tools=frozenset(declared), now_fn=clock,
-        free_task=bool(getattr(ctx, "free_task", False)))
+        free_task=bool(getattr(ctx, "free_task", False)),
+        step_lease_guard=getattr(ctx, "lease_guard", None))
     try:
         result = await chat_with_tools(
             llm, messages, tools=tools, router=proxy, ctx=loop_ctx,
@@ -4636,7 +4776,9 @@ class DirectiveRunner:
             await self._audit_misfire(directive, misfire=misfire, now=ts)
         _emit("started", directive, state=STATE_ACTIVE)
         steps_run = 0
+        free_outcome_unknown = False
         occurrence = int(directive.run_count)
+        is_free_directive = str(directive.source_kind) == SOURCE_FREE
         for step_index in range(len(directive.steps)):
             # Re-read through a separate short read: lifecycle operations and
             # the previous step may have changed the directive.
@@ -4668,9 +4810,31 @@ class DirectiveRunner:
                 expected_revision=directive.revision,
                 occurrence=occurrence, step_index=step_index,
                 action_key=action_key, worker_id=self.worker_id,
-                lease_seconds=self.lease_seconds, now=ts)
+                lease_seconds=self.lease_seconds, now=ts,
+                free_task=is_free_directive)
             if not claimed:
                 if reason in STEP_TERMINAL:
+                    continue
+                if is_free_directive \
+                        and reason == REASON_DIRECTIVE_STEP_OUTCOME_UNKNOWN:
+                    # A previous worker already crossed the durable executing
+                    # marker. Never run the executor here; record the honest
+                    # at-most-once unknown and stop the occurrence per policy.
+                    completed = await complete_step(
+                        self.db, directive_id=directive_id,
+                        expected_generation=directive.generation,
+                        expected_revision=directive.revision,
+                        occurrence=occurrence, step_index=step_index,
+                        step_state=STEP_UNKNOWN,
+                        reason=REASON_DIRECTIVE_STEP_OUTCOME_UNKNOWN,
+                        event_key=event_key, now=ts)
+                    if not completed.ok:
+                        break
+                    free_outcome_unknown = True
+                    steps_run += 1
+                    if not completed.directive or \
+                            completed.directive.state != STATE_ACTIVE:
+                        break
                     continue
                 break
             # Re-read the claimed row: a previous attempt may have left durable
@@ -4732,11 +4896,23 @@ class DirectiveRunner:
                         reason=REASON_DIRECTIVE_CHANGED,
                         event_key=event_key, now=ts)
                     break
-                await _mark_step_attempt(
+                marked = await _mark_step_attempt(
                     self.db, directive_id=directive_id,
                     expected_revision=directive.revision,
                     occurrence=occurrence, step_index=step_index,
                     action_key=action_key, worker_id=self.worker_id, now=ts)
+                if not marked:
+                    # We no longer own this step (reclaim/cancel/edit). Do not
+                    # call the executor; leave the row to its real owner.
+                    await complete_step(
+                        self.db, directive_id=directive_id,
+                        expected_generation=directive.generation,
+                        expected_revision=directive.revision,
+                        occurrence=occurrence, step_index=step_index,
+                        step_state=STEP_SKIPPED,
+                        reason=REASON_DIRECTIVE_STEP_BUSY,
+                        event_key=event_key, now=ts)
+                    break
                 if await self._check_scope_stopped(effective_scope):
                     await complete_step(
                         self.db, directive_id=directive_id,
@@ -4758,6 +4934,16 @@ class DirectiveRunner:
                         worker_id=self.worker_id,
                         lease_seconds=self.lease_seconds,
                         payload=payload, now=ts,
+                        lease_now=self._lease_clock())
+
+                async def _free_lease_guard():
+                    return await renew_step_lease(
+                        self.db, directive_id=directive_id,
+                        expected_generation=directive.generation,
+                        expected_revision=directive.revision,
+                        occurrence=occurrence, step_index=step_index,
+                        worker_id=self.worker_id,
+                        lease_seconds=self.lease_seconds, now=ts,
                         lease_now=self._lease_clock())
 
                 free_ctx = DirectiveStepContext(
@@ -4788,11 +4974,20 @@ class DirectiveRunner:
                     # confirmed part is never re-sent, an in-flight part
                     # resolves as an honest unknown.
                     resume_result=(dict(prior_result) if prior_result else None),
-                    checkpoint=_free_checkpoint, free_task=True)
+                    checkpoint=_free_checkpoint, free_task=True,
+                    lease_guard=_free_lease_guard)
                 try:
-                    outcome = await self.executor(step, free_ctx)
+                    # The heartbeat covers the LLM-generation phase (no
+                    # per-tool hook there); every tool dispatch and every
+                    # delivery part additionally calls the same guard.
+                    async with step_lease_heartbeat(
+                            _free_lease_guard,
+                            lease_seconds=self.lease_seconds):
+                        outcome = await self.executor(step, free_ctx)
                     if not isinstance(outcome, Mapping):
                         outcome = {"ok": False, "reason": "executor_error"}
+                except asyncio.CancelledError:
+                    raise
                 except BaseException:
                     logger.warning(
                         "[managed-directives] free executor raised | "
@@ -5067,11 +5262,12 @@ class DirectiveRunner:
                              worker_id=self.worker_id, now=ts)
         final_state = final.state if final else ""
         blocked = final_state == STATE_STOPPED
+        reason_code = ("emergency_stop" if blocked else
+                       (REASON_DIRECTIVE_STEP_OUTCOME_UNKNOWN
+                        if free_outcome_unknown else ""))
         return DirectiveRunResult(
             True, directive_id=directive_id, state=final_state,
-            steps_run=steps_run,
-            reason_code=("emergency_stop" if blocked else ""),
-            blocked=blocked)
+            steps_run=steps_run, reason_code=reason_code, blocked=blocked)
 
     async def _execute_claims(self, claims, *, now: int
                               ) -> list[DirectiveRunResult]:
@@ -5349,7 +5545,8 @@ __all__ = [
     "pause_directive", "resume_directive", "cancel_directive",
     "expire_directive", "list_directives", "list_for_chat", "list_by_order",
     "get_step",
-    "claim_due", "claim_directive", "claim_step", "complete_step",
+    "claim_due", "claim_directive", "claim_step", "renew_step_lease",
+    "step_lease_heartbeat", "complete_step",
     "event_matches",
     "notify_event", "build_tool_executor", "DirectiveRunner",
     "start_scheduler", "stop_scheduler", "scheduler_running",

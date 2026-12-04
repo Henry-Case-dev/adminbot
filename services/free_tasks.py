@@ -22,6 +22,7 @@ Deliberate boundaries:
 """
 from __future__ import annotations
 
+import hashlib
 import logging
 import time
 from typing import Any
@@ -200,6 +201,33 @@ async def build_steps(task, plan, *, chat_id: int, goal: str = ""
              "tools": list(names)}]
 
 
+def _stable_key(*, chat_id, message, plan, task, due: int) -> str:
+    """Per-turn idempotency key independent of the attempt timestamp.
+
+    A retry of the same turn (same message id) must return the same durable
+    directive even when ``now`` moved by a second. A new user message gets a
+    new id and therefore a new task. Content/due targets are part of the key,
+    so an edited/replanned task is not silently collapsed into an old one.
+    """
+    message_id = getattr(message, "message_id", None)
+    parts = [
+        "free1", str(int(chat_id)),
+        str(message_id if message_id is not None else ""),
+        str(getattr(task, "kind", "") or ""),
+        str(getattr(task, "text", "") or ""),
+        "\u241f".join(str(p) for p in (getattr(task, "parts", ()) or ())),
+        str(getattr(task, "goal", "") or ""),
+        str(getattr(task, "due_day_offset", "") or ""),
+        str(getattr(task, "due_hour", "") or ""),
+        str(getattr(task, "due_minute", "") or ""),
+        str(getattr(task, "capabilities", ()) or ()),
+        str(getattr(plan, "target_message_id", "") or ""),
+        str(getattr(plan, "target_user_id", "") or ""),
+    ]
+    return "free1:" + hashlib.sha256(
+        "|".join(parts).encode("utf-8")).hexdigest()
+
+
 async def _owner_id(message, chat_id: int) -> int:
     try:
         from_user = getattr(message, "from_user", None)
@@ -264,11 +292,13 @@ async def submit_plan(plan, message, *, chat_id: int, snapshot=None,
             and target_user > 0:
         targets["addressed_user_id"] = int(target_user)
     owner = await _owner_id(message, chat_id)
+    idempotency_key = _stable_key(
+        chat_id=int(chat_id), message=message, plan=plan, task=task, due=due)
     result = await _md.create_free_directive(
         _state["db"], owner_user_id=owner, chat_id=int(chat_id),
         steps=steps, trigger={"kind": _md.TRIGGER_AT, "at": int(due)},
         source_text=_source_text(message), targets=targets,
-        now=ts)
+        idempotency_key=idempotency_key, now=ts)
     if not result.ok or result.directive is None:
         logger.warning("[free-task] create failed | chat=%s | reason=%s",
                        chat_id, result.reason_code)
@@ -288,15 +318,38 @@ async def submit_plan(plan, message, *, chat_id: int, snapshot=None,
                 DIRECTIVE_ID: directive.directive_id,
                 REASON: "runner_unavailable"}
     run = await runner.run_directive(directive.directive_id, now=ts)
-    # Suppress the Writer only when the effect is complete or its partial
-    # outcome is explicitly unknown (a second text could duplicate a delivered
-    # part). A clean failed run with no external effect lets the Writer answer
-    # honestly instead of leaving the user with silence.
-    suppress = bool(run.ok) or run.state == _md.STATE_COMPLETED \
-        or str(run.reason_code or "") == "delivery_unknown"
+    # ``run.ok`` only means "the claim was executed", not "the effect was
+    # delivered". Decide from the durable final state:
+    # * completed delivery -> suppress the Writer (no duplicate answer);
+    # * partial delivery / honest unknown -> suppress (a second send could
+    #   duplicate a part; the durable state already owns the outcome);
+    # * clean failure with no external effect -> do NOT suppress, the Writer
+    #   must answer the user honestly instead of leaving them in silence.
+    final = await _md.get_directive(_state["db"], directive.directive_id)
+    completed = bool(
+        final is not None and run.state == _md.STATE_COMPLETED
+        and _md.delivery_confirmed(final))
+    partial_unknown = bool(
+        final is not None and (
+            _md.outcome_unknown(final)
+            or str(final.last_error or "") in (
+                "delivery_unknown",
+                _md.REASON_DIRECTIVE_STEP_OUTCOME_UNKNOWN)))
+    partial_delivered = bool(final is not None
+                             and int(final.completed_steps or 0) > 0)
+    suppress = completed or partial_unknown or partial_delivered
+    if completed:
+        reason = "delivered"
+    elif partial_unknown:
+        reason = "outcome_unknown"
+    elif partial_delivered:
+        reason = "partial_delivery"
+    elif run.state == _md.STATE_FAILED:
+        reason = "failed"
+    else:
+        reason = run.reason_code or run.state or "executed"
     return {HANDLED: True, IMMEDIATE: True, SUPPRESS_WRITER: suppress,
-            DIRECTIVE_ID: directive.directive_id,
-            REASON: run.reason_code or run.state or "executed"}
+            DIRECTIVE_ID: directive.directive_id, REASON: reason}
 
 
 __all__ = [

@@ -97,6 +97,69 @@ Commands (worktree): `py -3 -m pytest ...`
   clean base too).
 * `python -m compileall` on all changed modules and `git diff --check`: OK.
 
+## r1 corrective (review 720324718, B1/B2/B3)
+
+### B1 — exactly-once under an expired lease
+
+- `claim_step(..., free_task=True)` now reads the durable `executing` marker.
+  If a free step is `running` with an expired lease and no resumable
+  delivery/loop cursor, a second worker gets
+  `step_outcome_unknown` and resolves it as `STEP_UNKNOWN` **without calling
+  the executor**. A resumable cursor (`delivery.cursor` without `in_flight`
+  or a saved `loop_text`) is the only allowed reclaim.
+- `renew_step_lease` and `step_lease_heartbeat` renew both the step and
+  directive leases while the executor runs (including the LLM-generation
+  phase). Every free `_GatedLoopRouter` tool dispatch and every
+  `_deliver_parts` send calls the same `lease_guard`; a stale worker stops
+  before the next effect.
+- Free runner checks `_mark_step_attempt`; if the worker no longer owns the
+  step, it does not execute and leaves the row to its owner.
+- RED on `1a5e31c1d`: `test_expired_lease_never_runs_free_step_twice` →
+  `{'A': 1, 'B': 1}`. GREEN now: exactly one executor run
+  (`{'A': 1, 'B': 0}`), B reason `directive_step_outcome_unknown`; further
+  ticks execute nothing. Deferred restart test remains green.
+
+### B2 — clean immediate failure leaves Writer work
+
+- `submit_plan` no longer treats `DirectiveRunResult.ok` as delivery. It reads
+  the durable final directive and suppresses the Writer only for
+  `STATE_COMPLETED` + `delivery_confirmed`, a partial delivery, or an honest
+  outcome-unknown. A clean `STATE_FAILED` with zero completed steps returns
+  `suppress_writer=False`.
+- RED on `1a5e31c1d`: failing sender → `suppress_writer=True`, no message.
+  GREEN now: `suppress_writer=False`, `reason="failed"`, directive
+  `state=failed`, sender attempted once; successful immediate still suppresses
+  Writer and sends once.
+
+### B3 — no truncation and newline preservation
+
+- `normalize_free_task` no longer uses the 4096 service-description cap for
+  delivery text. `_normalize_delivery_text` collapses spaces/tabs but keeps
+  `\n`/parts intact; the existing `_deliver_parts` / `_split_platform_message`
+  splits a >4096 message into Telegram-sized physical messages.
+- RED on `1a5e31c1d`: 5000-char text → 4096 (904 lost). GREEN now: 5000 chars
+  retained, delivered as 2 physical messages, all `a` content and internal
+  newlines preserved.
+
+### Non-blocking fix
+
+- Per-turn `free1:<sha256>` idempotency key (chat/message id/kind/content/due
+  components/targets) makes a retry at `now+1` return the same immediate
+  directive; no second send. `test_retry_at_next_second...` proves it (RED on
+  `1a5e31c1d`: two directive ids, two sends).
+
+### r1 metrics
+
+- `tests/test_free_task_execution.py` — **19 passed** (15 old + 4 new
+  blocker/non-blocking tests).
+- `tests/test_managed_directives.py` — **41 passed**.
+- `test_evol018_prompt_audit.py` + `test_prompt_migrations.py` — **51 passed**.
+- Direct/Chat/Shop — **357 passed**.
+- Managed/Shop/Action — **207 passed, 2 pre-existing** (`test_failed_part...`,
+  `test_shop_preview...`; same on clean `6d1e66862`).
+- Prompt/byte — **275 passed, 2 pre-existing** (`test_33...`, `test_24...`;
+  same on clean `6d1e66862`).
+
 ## Honest gaps
 
 1. Live Telegram E2E was not run in this unit (Reviewer owns live acceptance
