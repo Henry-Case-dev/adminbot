@@ -1243,12 +1243,20 @@ async def _consume_budget(chat_id: int | None) -> bool:
     per-chat не тратится. PG down → fail-open True.
 
     CFG-02C: это контур ПОЛЬЗОВАТЕЛЬСКИХ генераций (`user_image`); обложки
-    Summary списываются отдельно (`_cover_charge`, только shared)."""
+    Summary списываются отдельно (`_cover_charge`, только shared).
+
+    IMG-SIM-ISOLATION-01: a simulated provider call never reaches the paid
+    provider, so it must not consume the shared ``global`` provider-call cap
+    (that would let a test run block ordinary users).  The chat-scoped user
+    quota still runs for the actual test chat."""
+    simulated = _is_simulated_generation(chat_id)
     try:
         from services import worker_budget
-        ok = await worker_budget.consume(
-            None, scope="global", metric=worker_budget.METRIC_IMAGE_CALLS,
-            amount=1)
+        ok = True
+        if not simulated:
+            ok = await worker_budget.consume(
+                None, scope="global", metric=worker_budget.METRIC_IMAGE_CALLS,
+                amount=1)
         if ok and chat_id is not None:
             ok = await worker_budget.consume(
                 None, scope=f"chat:{chat_id}",
@@ -1273,7 +1281,19 @@ async def _consume_cover_shared_budget() -> bool:
         return True
 
 
-async def _consume_paid_shared_budget() -> bool:
+def _is_simulated_generation(chat_id: int | None) -> bool:
+    """IMG-SIM-ISOLATION-01: is this generation a test operation?
+
+    Includes a fail-closed lost test context: neither a synthetic success nor
+    a lost test attempt may touch production finance/estimator state."""
+    try:
+        from services import image_provider_sim as _sim
+        return _sim.test_operation(_sim.OPERATION_GENERATE, chat_id=chat_id)
+    except Exception:      # pragma: no cover - simulator must not break budget
+        return False
+
+
+async def _consume_paid_shared_budget(chat_id: int | None = None) -> bool:
     """Оплаченная shop-генерация: ТОЛЬКО shared provider-budget.
 
     Подтверждённая оплата/zero/admin — право на одну генерацию: личная
@@ -1282,7 +1302,12 @@ async def _consume_paid_shared_budget() -> bool:
     (``METRIC_IMAGE_CALLS``, глобальный дневной потолок), иначе shared-лимит
     перестаёт действовать для платных продаж. Fail-open, как у остальных
     budget-контуров: недоступность PG не отменяет уже оплаченную услугу.
+
+    IMG-SIM-ISOLATION-01: a simulated test call does not touch the paid
+    provider, so it is not charged to the production global cap.
     """
+    if _is_simulated_generation(chat_id):
+        return True
     try:
         from services import worker_budget
         return await worker_budget.consume(
@@ -1293,14 +1318,19 @@ async def _consume_paid_shared_budget() -> bool:
         return True
 
 
-async def _release_paid_shared_budget() -> None:
+async def _release_paid_shared_budget(chat_id: int | None = None) -> None:
     """F4: вернуть shared-инкремент, если платный provider-call не состоялся.
 
     ``_consume_paid_shared_budget`` списывает один shared-вызов; при отказе
     провайдера (результат не создан) это списание откатывается тем же
     примитивом, что и reserve-release, а не остаётся израсходованным
     навсегда. Best-effort: ошибка бюджета не меняет исход генерации.
+
+    IMG-SIM-ISOLATION-01: nothing was consumed for a simulated call, so
+    nothing is released either.
     """
+    if _is_simulated_generation(chat_id):
+        return
     try:
         from services import worker_budget
         await worker_budget.release_consumption(
@@ -1970,7 +2000,9 @@ async def _generate_image_verbose_inner(prompt: str, *, chat_id: int | None,
             # Дедлайн ПОПЫТКИ (POST + скачивание) — транзиентный отказ.
             last_reason = "timeout"
         duration_s = (time.monotonic() - started) if windows else None
-        if windows is not None:
+        # IMG-SIM-ISOLATION-01: simulated responses have synthetic latency and
+        # must not teach the production adaptive estimator.
+        if windows is not None and not _is_simulated_generation(chat_id):
             # §26: estimator — ТОЛЬКО успешные длительности; timeout/failure
             # — отдельные reliability signals (петлю «timeout → рост» не
             # создаём).
@@ -2691,7 +2723,7 @@ async def produce_artifact(bot, chat_id: int, prompt: str, *,
         # Один paid provider-call; никакого второго контура генерации.
         # F4: реальный вызов учитывается в shared provider-budget (global),
         # но НЕ в личной free/credit-квоте покупателя.
-        if not await _consume_paid_shared_budget():
+        if not await _consume_paid_shared_budget(chat_id):
             _emit_image("failed", reason_code="shared_budget",
                         chat_id=chat_id)
             logger.info("[image] paid shared budget denied | chat=%s",
@@ -2706,7 +2738,7 @@ async def produce_artifact(bot, chat_id: int, prompt: str, *,
         if not result.ok:
             # F4: провайдер ничего не произвёл — вернуть shared-списание,
             # иначе неудачная платная попытка навсегда съедает общий бюджет.
-            await _release_paid_shared_budget()
+            await _release_paid_shared_budget(chat_id)
             _emit_image("failed", reason_code=_image_reason_code(result.reason),
                         chat_id=chat_id,
                         duration_ms=int((time.monotonic() - started) * 1000))

@@ -119,10 +119,18 @@ def _timeout(operation: str = "edit", base_url: str = "", model: str = ""
 
 def record_edit_outcome(operation: str, base_url: str, model: str, *,
                         ok: bool, duration_s: float | None = None,
-                        timeout: bool = False) -> None:
+                        timeout: bool = False, chat_id: int | None = None
+                        ) -> None:
     """§26: наблюдение исхода edit/preview → estimator политики (успешные
-    длительности; timeout/failure — отдельные reliability signals)."""
+    длительности; timeout/failure — отдельные reliability signals).
+
+    IMG-SIM-ISOLATION-01: a simulated provider response must not teach the
+    production adaptive estimator; the context is chat-scoped and checked
+    here."""
     try:
+        from services import image_provider_sim as _sim
+        if _sim.test_operation(_sim.OPERATION_EDIT, chat_id=chat_id):
+            return
         from services.media_execution import (OPERATION_EDIT,
                                               OPERATION_PREVIEW,
                                               record_media_outcome)
@@ -306,11 +314,16 @@ async def resolve_edit_route(base_url: str, model: str, *,
         endpoints = await _discover_endpoints_for_route(base_url, model,
                                                         chat_id=chat_id)
     route = _classify_route_from_endpoints(endpoints)
-    # IMG-SIM-01 (B4): a fail-closed simulated discovery is context-dependent
-    # (chat-scoped). Caching ROUTE_UNVERIFIED in the global (base_url, model)
-    # cache would poison later valid scoped calls; retry discovery instead.
-    # Production OFF keeps the previous behaviour (honest failure cached).
-    if not (image_sim.simulation_enabled() and route == ROUTE_UNVERIFIED):
+    # IMG-SIM-01/IMG-SIM-ISOLATION-01 (B4): a fail-closed simulated discovery
+    # is context-dependent (chat-scoped) and must not be cached.  A simulated
+    # SUCCESSFUL route is synthetic provider metadata too: caching it in the
+    # global (base_url, model) cache would serve test state to ordinary users.
+    # Never write the global route cache from a simulated operation; ordinary
+    # chats and production OFF keep the existing behaviour.
+    simulated = image_sim.simulated_operation(image_sim.OPERATION_EDIT,
+                                               chat_id=chat_id)
+    if not simulated and not (image_sim.simulation_enabled()
+                              and route == ROUTE_UNVERIFIED):
         _ROUTE_CACHE[key] = (now, route)
     return route
 
@@ -553,7 +566,7 @@ async def edit_image(prompt: str, *, base_image_path: str | None,
                 if content is not None:
                     record_edit_outcome(operation, base_url, model, ok=True,
                                         duration_s=time.monotonic()
-                                        - attempt_started)
+                                        - attempt_started, chat_id=chat_id)
                     return EditResult(
                         ok=True, content=content, reason="ok", model=model,
                         provider=provider, meta=edit_meta,
@@ -610,7 +623,8 @@ async def edit_image(prompt: str, *, base_image_path: str | None,
         _ms(started))
     record_edit_outcome(operation, base_url, model, ok=False,
                         duration_s=time.monotonic() - started,
-                        timeout=(last_reason == "timeout"))
+                        timeout=(last_reason == "timeout"),
+                        chat_id=chat_id)
     return EditResult(ok=False, reason=last_reason, model=model,
                       provider=provider, meta=edit_meta, latency_ms=_ms(started))
 

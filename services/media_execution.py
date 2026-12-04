@@ -417,14 +417,13 @@ class NanoGPTImageAdapter(ImageProviderAdapter):
     name = "nanogpt"
 
     async def discover_models(self, chat_id=None) -> list[dict] | None:
-        # IMG-SIM-01 (B4): direct catalog calls outside the execution path must
-        # not create a real client while simulation is ON. Without a valid,
-        # chat-matched edit context this is fail-closed; with one, return the
-        # synthetic catalog entry (no network).
+        # IMG-SIM-01 (B4/IMG-SIM-ISOLATION-01): direct catalog calls outside
+        # the execution path must not create a real client while simulation is
+        # ON.  A TEST operation without a chat-matched edit context is
+        # fail-closed; a concrete ordinary chat uses real discovery.
         from services import image_provider_sim as _sim
-        if _sim.simulation_enabled():
-            if not _sim.context_valid(_sim.OPERATION_EDIT, chat_id=chat_id):
-                raise _sim.SimulationContextLost(_sim.OPERATION_EDIT)
+        state = _sim.scope_state(_sim.OPERATION_EDIT, chat_id=chat_id)
+        if state == "simulate":
             ctx = _sim.current(_sim.OPERATION_EDIT)
             return [{
                 "id": str((ctx.model if ctx else "") or ""),
@@ -436,6 +435,8 @@ class NanoGPTImageAdapter(ImageProviderAdapter):
                     "max_input_images": int(
                         (ctx.max_input_images if ctx else 8) or 8)},
             }]
+        if state == "lost":
+            raise _sim.SimulationContextLost(_sim.OPERATION_EDIT)
         try:
             import httpx
             root = self.base_url or "https://nano-gpt.com/api/v1"
@@ -469,7 +470,7 @@ class NanoGPTImageAdapter(ImageProviderAdapter):
             return sim_caps
         try:
             from services import image_capabilities as cap
-            models = await self.discover_models()
+            models = await self.discover_models(chat_id=chat_id)
             entry = None
             for item in models or []:
                 if isinstance(item, dict) and \
@@ -479,7 +480,8 @@ class NanoGPTImageAdapter(ImageProviderAdapter):
             if entry is None:
                 return cap.resolve_capabilities(self.name, self.base_url,
                                                 str(model or ""))
-            endpoints = await self._discover_endpoints(model)
+            endpoints = await self._discover_endpoints(model,
+                                                       chat_id=chat_id)
             return cap.resolve_capabilities(
                 self.name, self.base_url, str(model or ""),
                 discovery=entry, endpoints=endpoints)
@@ -904,11 +906,20 @@ async def maybe_media_fallback(prompt: str, *, chat_id: int | None,
         timeout=(effective if effective is not None
                  else windows.total_deadline),
         chat_id=chat_id)
-    record_media_outcome(adapter.name, model, operation,
-                         ok=bool(result.ok),
-                         duration_s=(result.latency_ms / 1000.0
-                                     if result.ok else None),
-                         timeout=(result.reason == "timeout"))
+    # IMG-SIM-ISOLATION-01: never teach the production estimator from a
+    # simulated provider response.
+    try:
+        from services import image_provider_sim as _sim
+        simulated = _sim.test_operation(_sim.OPERATION_GENERATE,
+                                        chat_id=chat_id)
+    except Exception:      # pragma: no cover - defensive
+        simulated = False
+    if not simulated:
+        record_media_outcome(adapter.name, model, operation,
+                             ok=bool(result.ok),
+                             duration_s=(result.latency_ms / 1000.0
+                                         if result.ok else None),
+                             timeout=(result.reason == "timeout"))
     return result
 
 

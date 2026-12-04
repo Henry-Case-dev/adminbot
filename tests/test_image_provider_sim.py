@@ -26,6 +26,7 @@ import httpx
 import pytest
 
 from config.settings import Settings
+from config.test_environment import TEST_CHAT_ID
 from services import agentic_events as ae
 from services import cover_style_edit as cse
 from services import execution_graph_source as egs
@@ -80,10 +81,66 @@ def no_network(monkeypatch):
     return attempts
 
 
+TEST_CHAT = int(TEST_CHAT_ID)
+ORDINARY_CHAT = 123456789
+
+
 def _activate(op="generate", **kwargs):
     kwargs.setdefault("model", "sim-model")
     kwargs.setdefault("chat_id", 1)
     return sim.activate(sim.SimulationContext(operation=op, **kwargs))
+
+
+def _real_client(monkeypatch, *, payload: dict, content: bytes | None = None):
+    """Install a fake REAL provider client and record every network attempt.
+
+    Used to prove an ordinary user chat still leaves the simulator and reaches
+    the provider seam when the global simulation flag is ON.
+    """
+    calls: list[tuple] = []
+
+    class _FakeClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *exc):
+            return False
+
+        def _response(self, method, url):
+            if content is not None:
+                return httpx.Response(
+                    200, content=content,
+                    headers={"content-type": "image/png"},
+                    request=httpx.Request(method, url))
+            body = json.dumps(payload).encode()
+            return httpx.Response(
+                200, content=body,
+                headers={"content-type": "application/json"},
+                request=httpx.Request(method, url))
+
+        async def request(self, method, url, **kwargs):
+            calls.append(("request", method, url))
+            return self._response(method, url)
+
+        async def post(self, url, **kwargs):
+            calls.append(("post", "POST", url))
+            return self._response("POST", url)
+
+        async def get(self, url, **kwargs):
+            calls.append(("get", "GET", url))
+            return self._response("GET", url)
+
+    monkeypatch.setattr(httpx, "AsyncClient", _FakeClient)
+    return calls
+
+
+def _generation_payload(width=8, height=8):
+    png = sim.png_bytes(width, height, color=(3, 5, 7))
+    return {"created": 1, "data": [
+        {"b64_json": base64.b64encode(png).decode()}]}
 
 
 def _write_png(tmp_path, name, width, height):
@@ -452,7 +509,9 @@ class TestFailClosed:
     @pytest.mark.asyncio
     async def test_generate_no_paid_fallback(self, sim_on, gen_env,
                                              no_network):
-        res = await ig.generate("кот", chat_id=1)
+        # Canonical «Тестовая» is the test scope: losing its context must fail
+        # closed, never fall through to the paid provider.
+        res = await ig.generate("кот", chat_id=TEST_CHAT)
         assert res.ok is False
         assert res.reason == "simulation_context_lost"
         assert sim.calls() == []
@@ -463,7 +522,8 @@ class TestFailClosed:
         base = _write_png(tmp_path, "base.png", 20, 20)
         res = await cse.edit_image(
             "x", base_image_path=base, reference_paths=[],
-            base_url="https://sim.invalid/v1", model="sim-model", chat_id=1)
+            base_url="https://sim.invalid/v1", model="sim-model",
+            chat_id=TEST_CHAT)
         assert res.ok is False
         assert res.reason == "simulation_context_lost"
         assert sim.calls() == []
@@ -588,11 +648,11 @@ def fin_env(gen_env, monkeypatch, tmp_path):
     async def settle(idem_key, chat_id, **kwargs):
         ledger["settle"].append((idem_key, chat_id, kwargs))
 
-    async def paid_consume():
+    async def paid_consume(*args, **kwargs):
         ledger["paid_consume"] += 1
         return True
 
-    async def paid_release():
+    async def paid_release(*args, **kwargs):
         ledger["paid_release"] += 1
 
     monkeypatch.setattr(ig, "_reserve_or_consume", reserve)
@@ -644,18 +704,54 @@ class TestFinance:
             sim.deactivate(token)
 
     @pytest.mark.asyncio
-    async def test_paid_shared_budget_released_on_failure(self, sim_on,
-                                                          fin_env):
+    async def test_simulated_paid_shared_budget_not_charged(
+            self, sim_on, gen_env, monkeypatch):
+        """A simulated call never reaches the paid provider global cap."""
+        budget_calls: list[str] = []
+
+        async def consume(pg, scope, metric, amount=1):
+            budget_calls.append(scope)
+            return True
+
+        async def release(pg, scope, metric):
+            budget_calls.append("release:" + str(scope))
+
+        monkeypatch.setattr("services.worker_budget.consume", consume)
+        monkeypatch.setattr("services.worker_budget.release_consumption",
+                            release)
         token = _activate(scenario=sim.SCENARIO_402)
         try:
             production = await ig.produce_artifact(
                 None, 1, "кот", payment_entitlement=True, db=None)
             assert production.result.ok is False
-            assert fin_env["paid_consume"] == 1
-            assert fin_env["paid_release"] == 1
-            assert fin_env["reserve"] == []     # no personal free quota used
+            assert budget_calls == []           # no shared cap touched
         finally:
             sim.deactivate(token)
+
+    @pytest.mark.asyncio
+    async def test_real_paid_shared_budget_released_on_failure(
+            self, monkeypatch):
+        """Production OFF keeps consume→release for a failed paid call."""
+        calls = []
+
+        async def consume(*args, **kwargs):
+            calls.append("consume")
+            return True
+
+        async def release(*args, **kwargs):
+            calls.append("release")
+
+        async def failed(prompt, **kwargs):
+            return ig.GenerationResult(ok=False, reason="http_402")
+
+        monkeypatch.setattr(ig, "_consume_paid_shared_budget", consume)
+        monkeypatch.setattr(ig, "_release_paid_shared_budget", release)
+        monkeypatch.setattr(ig, "generate", failed)
+        production = await ig.produce_artifact(
+            None, ORDINARY_CHAT, "кот", user_id=None,
+            payment_entitlement=True, db=None)
+        assert production.result.ok is False
+        assert calls == ["consume", "release"]
 
     @pytest.mark.asyncio
     async def test_idempotent_replay_has_no_provider_call(self, sim_on,
@@ -686,7 +782,7 @@ class TestReviewBlockers:
         monkeypatch.setattr(Settings, "IMAGE_FALLBACK_MODEL",
                             "fallback-model")
         result = await me.maybe_media_fallback(
-            "кот", chat_id=1, primary_reason="http_500",
+            "кот", chat_id=TEST_CHAT, primary_reason="http_500",
             operation="generate")
         assert result is None or result.ok is False
         if result is not None:
@@ -703,43 +799,51 @@ class TestReviewBlockers:
         res = await cse.edit_image(
             "x", base_image_path=base, reference_paths=[],
             base_url="https://nano-gpt.com/api/v1",
-            model="qwen-image-3-pro", chat_id=1)
+            model="qwen-image-3-pro", chat_id=TEST_CHAT)
         assert res.ok is False
         assert res.reason in ("route_unverified", "simulation_context_lost")
         assert sim.calls() == []
         assert no_network == []
 
     @pytest.mark.asyncio
-    async def test_foreign_chat_generation_fails_closed(
-            self, sim_on, gen_env, no_network):
-        """B2: a context for «Тестовая» must not serve chat 123456789."""
-        token = _activate(chat_id=-1005778012842)
+    async def test_foreign_chat_generation_uses_real_provider(
+            self, sim_on, gen_env, monkeypatch):
+        """IMG-SIM-ISOLATION-01: a «Тестовая» context must not block another
+        chat — the ordinary chat reaches the real provider."""
+        token = _activate(chat_id=TEST_CHAT)
+        calls = _real_client(monkeypatch, payload=_generation_payload())
         try:
-            res = await ig.generate("кот", chat_id=123456789)
+            res = await ig.generate("кот", chat_id=ORDINARY_CHAT)
         finally:
             sim.deactivate(token)
-        assert res.ok is False
-        assert res.reason == "simulation_context_lost"
-        assert sim.calls() == []
-        assert no_network == []
+        assert res.ok and sim._image_size(res.content) == (8, 8)
+        assert calls                                       # real provider used
+        assert sim.calls() == []                           # no simulation
 
     @pytest.mark.asyncio
     async def test_matching_chat_generation_succeeds(self, sim_on, gen_env):
-        token = _activate(chat_id=-1005778012842, width=8, height=8)
+        token = _activate(chat_id=TEST_CHAT, width=8, height=8)
         try:
-            res = await ig.generate("кот", chat_id=-1005778012842)
+            res = await ig.generate("кот", chat_id=TEST_CHAT)
         finally:
             sim.deactivate(token)
         assert res.ok and sim._image_size(res.content) == (8, 8)
 
-    def test_intercept_requires_matching_chat(self, sim_on):
-        token = _activate(chat_id=1)
+    def test_intercept_scope_classification(self, sim_on):
+        token = _activate(chat_id=TEST_CHAT)
         try:
-            with pytest.raises(sim.SimulationContextLost):
-                sim.intercept(sim.OPERATION_GENERATE, chat_id=2)
+            # Test operation (matched or lost) is simulated/fail-closed.
+            assert sim.intercept(sim.OPERATION_GENERATE,
+                                 chat_id=TEST_CHAT) is not None
             with pytest.raises(sim.SimulationContextLost):
                 sim.intercept(sim.OPERATION_GENERATE)
-            assert sim.intercept(sim.OPERATION_GENERATE, chat_id=1) is not None
+            # A concrete ordinary chat is never blocked.
+            assert sim.intercept(sim.OPERATION_GENERATE,
+                                 chat_id=ORDINARY_CHAT) is None
+            assert sim.scope_state(sim.OPERATION_GENERATE,
+                                   chat_id=ORDINARY_CHAT) == "real"
+            assert sim.scope_state(sim.OPERATION_GENERATE,
+                                   chat_id=TEST_CHAT) == "simulate"
         finally:
             sim.deactivate(token)
 
@@ -747,27 +851,178 @@ class TestReviewBlockers:
         token = sim.activate(sim.SimulationContext(
             operation="generate", scenario="success", chat_id=None))
         try:
+            # An unscoped trusted context cannot be matched; an unscoped or
+            # canonical-test call fails closed, but a concrete ordinary chat
+            # is still never blocked.
             with pytest.raises(sim.SimulationContextLost):
-                sim.intercept(sim.OPERATION_GENERATE, chat_id=1)
+                sim.intercept(sim.OPERATION_GENERATE)
+            assert sim.intercept(sim.OPERATION_GENERATE,
+                                 chat_id=ORDINARY_CHAT) is None
+            with pytest.raises(sim.SimulationContextLost):
+                sim.intercept(sim.OPERATION_GENERATE, chat_id=TEST_CHAT)
         finally:
             sim.deactivate(token)
 
     @pytest.mark.asyncio
-    async def test_foreign_chat_edit_fails_closed(self, sim_on, no_network,
-                                                  tmp_path):
+    async def test_foreign_chat_edit_uses_real_provider(
+            self, sim_on, monkeypatch, tmp_path):
         base = _write_png(tmp_path, "base.png", 20, 20)
-        token = _activate("edit", chat_id=-1005778012842)
+        token = _activate("edit", chat_id=TEST_CHAT)
+        png = sim.png_bytes(16, 12, color=(9, 9, 9))
+        calls = _real_client(
+            monkeypatch, payload={"data": [
+                {"b64_json": base64.b64encode(png).decode()}]})
         try:
             res = await cse.edit_image(
                 "x", base_image_path=base, reference_paths=[],
                 base_url="https://sim.invalid/v1", model="sim-model",
-                chat_id=123456789)
+                chat_id=ORDINARY_CHAT)
         finally:
             sim.deactivate(token)
-        assert res.ok is False
-        assert res.reason == "simulation_context_lost"
+        assert res.ok and res.content
+        assert calls
         assert sim.calls() == []
-        assert no_network == []
+
+
+# ── IMG-SIM-ISOLATION-01: ordinary chats never blocked by a test run ───────
+class TestOrdinaryChatIsolation:
+    """Global flag ON must not turn a foreign test context into a user block."""
+
+    def test_flag_on_without_context_ordinary_chat_is_real(self, sim_on):
+        assert sim.scope_state(sim.OPERATION_GENERATE,
+                               chat_id=ORDINARY_CHAT) == "real"
+        assert sim.intercept(sim.OPERATION_GENERATE,
+                             chat_id=ORDINARY_CHAT) is None
+
+    def test_flag_on_without_context_test_chat_fails_closed(self, sim_on):
+        assert sim.scope_state(sim.OPERATION_GENERATE,
+                               chat_id=TEST_CHAT) == "lost"
+        with pytest.raises(sim.SimulationContextLost):
+            sim.intercept(sim.OPERATION_GENERATE, chat_id=TEST_CHAT)
+
+    @pytest.mark.asyncio
+    async def test_scoped_test_context_does_not_block_ordinary_generation(
+            self, sim_on, gen_env, monkeypatch):
+        token = _activate(chat_id=TEST_CHAT, width=8, height=8)
+        calls = _real_client(monkeypatch, payload=_generation_payload())
+        try:
+            res = await ig.generate("кот", chat_id=ORDINARY_CHAT)
+        finally:
+            sim.deactivate(token)
+        assert res.ok and sim._image_size(res.content) == (8, 8)
+        assert calls
+        assert sim.calls() == []
+
+    @pytest.mark.asyncio
+    async def test_test_chat_generation_is_simulated(self, sim_on, gen_env,
+                                                     monkeypatch):
+        calls = _real_client(monkeypatch, payload=_generation_payload(2, 2))
+        token = _activate(chat_id=TEST_CHAT, width=8, height=8)
+        try:
+            res = await ig.generate("кот", chat_id=TEST_CHAT)
+        finally:
+            sim.deactivate(token)
+        assert res.ok and sim._image_size(res.content) == (8, 8)
+        assert b"TEST/SIMULATED" in res.content     # synthetic marker intact
+        assert calls == []
+        assert sim.calls() and sim.calls()[0].operation == "generate"
+
+    @pytest.mark.asyncio
+    async def test_ordinary_discovery_capabilities_uses_real_provider(
+            self, sim_on, monkeypatch):
+        seen: list[str] = []
+
+        class _FakeClient:
+            def __init__(self, *args, **kwargs):
+                pass
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *exc):
+                return False
+
+            async def get(self, url, params=None):
+                seen.append(url)
+                if "image-models" in url:
+                    body = {"data": [{
+                        "id": "sim-model",
+                        "capabilities": {"image_generation": True,
+                                         "image_to_image": True},
+                        "supported_parameters": {"max_input_images": 3}}]}
+                else:
+                    body = {"id": "sim-model", "endpoints": [{
+                        "path": "/images/edits", "method": "POST",
+                        "input_reference_constraints": {"max_items": 3}}]}
+                return httpx.Response(
+                    200, content=json.dumps(body).encode(),
+                    headers={"content-type": "application/json"},
+                    request=httpx.Request("GET", url))
+
+        monkeypatch.setattr(httpx, "AsyncClient", _FakeClient)
+        token = _activate("edit", chat_id=TEST_CHAT, model="sim-model")
+        try:
+            adapter = me.detect_adapter("https://nano-gpt.com/api/v1")
+            caps = await adapter.discover_capabilities(
+                "sim-model", chat_id=ORDINARY_CHAT)
+        finally:
+            sim.deactivate(token)
+        assert caps is not None and caps.image_edit == icap.TRUE
+        assert len(seen) == 2                       # real catalog + endpoints
+
+    @pytest.mark.asyncio
+    async def test_simulated_budget_skips_global_shared_cap(self, sim_on,
+                                                            monkeypatch):
+        scopes: list[str] = []
+
+        async def consume(pg, scope, metric, amount=1):
+            scopes.append(scope)
+            return True
+
+        monkeypatch.setattr("services.worker_budget.consume", consume)
+        token = _activate("generate", chat_id=TEST_CHAT)
+        try:
+            ok = await ig._consume_budget(TEST_CHAT)
+        finally:
+            sim.deactivate(token)
+        assert ok is True
+        # Chat quota still runs for the real test chat; the shared provider
+        # cap is NOT charged because no paid provider call happened.
+        assert scopes == [f"chat:{TEST_CHAT}"]
+
+    @pytest.mark.asyncio
+    async def test_lost_test_context_skips_global_shared_cap(self, sim_on,
+                                                             monkeypatch):
+        scopes: list[str] = []
+
+        async def consume(pg, scope, metric, amount=1):
+            scopes.append(scope)
+            return True
+
+        monkeypatch.setattr("services.worker_budget.consume", consume)
+        # No trusted context: canonical test chat is fail-closed, and a
+        # fail-closed test attempt still must not charge the shared cap.
+        ok = await ig._consume_budget(TEST_CHAT)
+        assert ok is True
+        assert scopes == [f"chat:{TEST_CHAT}"]
+
+    @pytest.mark.asyncio
+    async def test_ordinary_budget_keeps_global_shared_cap(self, sim_on,
+                                                           monkeypatch):
+        scopes: list[str] = []
+
+        async def consume(pg, scope, metric, amount=1):
+            scopes.append(scope)
+            return True
+
+        monkeypatch.setattr("services.worker_budget.consume", consume)
+        token = _activate("generate", chat_id=TEST_CHAT)
+        try:
+            ok = await ig._consume_budget(ORDINARY_CHAT)
+        finally:
+            sim.deactivate(token)
+        assert ok is True
+        assert scopes == ["global", f"chat:{ORDINARY_CHAT}"]
 
 
 class TestObservability:
@@ -843,11 +1098,14 @@ class TestCacheIsolation:
         finally:
             sim.deactivate(token)
         assert scoped == cse.ROUTE_IMAGE_EDITS
-        assert cse._ROUTE_CACHE[self._route_key()][1] == cse.ROUTE_IMAGE_EDITS
+        # Simulated route metadata is synthetic test state: never cached in
+        # the shared production route cache.
+        assert self._route_key() not in cse._ROUTE_CACHE
         assert no_network == []
 
     @pytest.mark.asyncio
-    async def test_route_scoped_result_reused(self, sim_on, no_network):
+    async def test_simulated_route_not_reused_by_unscoped(self, sim_on,
+                                                          no_network):
         token = _activate("edit", chat_id=1)
         try:
             first = await cse.resolve_edit_route(
@@ -855,10 +1113,11 @@ class TestCacheIsolation:
         finally:
             sim.deactivate(token)
         assert first == cse.ROUTE_IMAGE_EDITS
-        # Provider-level route metadata may be reused by an unscoped call:
-        # no chat data, no network, no re-discovery.
+        # No simulated route was written globally; an unscoped call without a
+        # context is fail-closed (unverified), never a cached test artifact.
         again = await cse.resolve_edit_route(self.BASE, self.MODEL)
-        assert again == cse.ROUTE_IMAGE_EDITS
+        assert again == cse.ROUTE_UNVERIFIED
+        assert self._route_key() not in cse._ROUTE_CACHE
         assert no_network == []
 
     @pytest.mark.asyncio
@@ -883,7 +1142,8 @@ class TestCacheIsolation:
         assert no_network == []
 
     @pytest.mark.asyncio
-    async def test_capability_scoped_result_reused(self, sim_on, no_network):
+    async def test_simulated_capability_not_reused_globally(self, sim_on,
+                                                            no_network):
         token = _activate("edit", chat_id=1)
         try:
             first = await icap.resolve_capabilities_verified(
@@ -892,11 +1152,14 @@ class TestCacheIsolation:
         finally:
             sim.deactivate(token)
         assert first.image_edit == icap.TRUE
-        assert icap._discovery_get(self._caps_key()) is not None
+        # Synthetic capabilities must not enter the shared discovery cache.
+        assert icap._discovery_get(self._caps_key()) is None
+        # An unscoped call without a context is fail-closed (honest unknown),
+        # not a cached simulated "yes".
         again = await icap.resolve_capabilities_verified(
             "nanogpt", self.BASE, self.MODEL,
             operation=icap.OPERATION_EDIT)
-        assert again.image_edit == icap.TRUE
+        assert again.image_edit == icap.UNKNOWN
         assert no_network == []
 
     @pytest.mark.asyncio
@@ -912,6 +1175,50 @@ class TestCacheIsolation:
             sim.deactivate(token)
         assert models and models[0]["id"] == self.MODEL
         assert no_network == []
+
+    @pytest.mark.asyncio
+    async def test_ordinary_real_discovery_is_cached_with_flag_on(
+            self, sim_on, monkeypatch):
+        async def fake(*args, **kwargs):
+            return icap.parse_discovery({
+                "id": self.MODEL,
+                "capabilities": {"image_generation": True,
+                                 "image_to_image": True},
+                "supported_parameters": {"max_input_images": 4}})
+
+        monkeypatch.setattr(icap, "_discover_live", fake)
+        token = _activate("edit", chat_id=TEST_CHAT)
+        try:
+            caps = await icap.resolve_capabilities_auto(
+                "nanogpt", self.BASE, self.MODEL,
+                operation=icap.OPERATION_EDIT, chat_id=ORDINARY_CHAT)
+        finally:
+            sim.deactivate(token)
+        assert caps.image_edit == icap.TRUE
+        # Real provider metadata for a user chat keeps the normal cache.
+        assert icap._discovery_get(self._caps_key()) is not None
+
+    @pytest.mark.asyncio
+    async def test_simulated_discovery_is_not_cached(self, sim_on,
+                                                     monkeypatch):
+        async def fake(*args, **kwargs):
+            return icap.parse_discovery({
+                "id": self.MODEL,
+                "capabilities": {"image_generation": True,
+                                 "image_to_image": True},
+                "supported_parameters": {"max_input_images": 4}})
+
+        monkeypatch.setattr(icap, "_discover_live", fake)
+        token = _activate("edit", chat_id=TEST_CHAT)
+        try:
+            caps = await icap.resolve_capabilities_auto(
+                "nanogpt", self.BASE, self.MODEL,
+                operation=icap.OPERATION_EDIT, chat_id=TEST_CHAT)
+        finally:
+            sim.deactivate(token)
+        assert caps.image_edit == icap.TRUE
+        # Synthetic test metadata never enters the shared discovery cache.
+        assert icap._discovery_get(self._caps_key()) is None
 
     @pytest.mark.asyncio
     async def test_sim_off_still_caches_unverified_route(self, monkeypatch):
