@@ -415,7 +415,11 @@ FACTORY_REVISION_LABELS: dict[str, str] = {
     # SHOP-REPLAN-RECOVERY-01 (2026-12-04): адресат через общий resolver-ref,
     # типизированный needs для недостающего параметра, $ref на любой
     # предыдущий шаг (message_ids).
-    "shop.task_plan": "shop-task-plan-05",
+    # LP-PLAN-INTERVAL-FORM-01 (2026-12-05): повтор выражается одним
+    # deliver-шагом и запусками интервального/календарного триггера, а не
+    # дублирующимися шагами одного запуска; компилятор отвергает структурно
+    # идентичные deliver-шаги как неоднозначные.
+    "shop.task_plan": "shop-task-plan-06",
     # ADDRESSEE-RESOLUTION-01 (2026-12-04): реестр участников и точное
     # разрешение адресата вместо reply-only.
     "shop.moderation.intent": "shop-moderation-intent-02",
@@ -619,7 +623,7 @@ FACTORY_REVISION_SEALS: dict[str, tuple[str, str]] = {
     # ADDRESSEE-RESOLUTION-01: roster refs / explicit target fields in the
     # moderation intent → its own label/seal pair.
     # EDITABLE-PRECONFIRM: one-field correction prompt → its own pair.
-    "shop.task_plan": ("shop-task-plan-05", "02654a5d4149"),
+    "shop.task_plan": ("shop-task-plan-06", "3602b697b418"),
     "shop.moderation.intent": ("shop-moderation-intent-02", "183dbd4b7540"),
     "shop.moderation.edit_intent": ("shop-moderation-edit-intent-01",
                                     "a6e3755a7738"),
@@ -3205,7 +3209,13 @@ def factory_set_fingerprint() -> str:
 #: canon. The set pin is recomputed once on the merged 2.58.308 registry:
 #: ``factory_set_fingerprint()`` -> ``2ab692443855``; every other canon stays
 #: byte-identical to 2.58.307.
-FACTORY_SET_SHA256_12 = "2ab692443855"
+#: LP-PLAN-INTERVAL-FORM-01 (2026-12-05): ``shop.task_plan`` states the
+#: repetition contract explicitly (one deliver step, trigger interval/calendar
+#: plus max_runs/until; never N identical deliver steps in one run) and the
+#: compiler rejects structurally identical deliver steps as ambiguous
+#: (``steps_ambiguous``, existing repair contour) -> label
+#: ``shop-task-plan-06`` / seal ``3602b697b418``; set pin ``f1aabfd7a88b``.
+FACTORY_SET_SHA256_12 = "f1aabfd7a88b"
 
 
 
