@@ -363,14 +363,19 @@ to "fix" it.
 
 Policy and invariants: `AGENTS.md` → «Симуляция внешней генерации изображений
 при тестировании»; requirement source:
-`plans/owner_inputs/2026-12-05-image-provider-test-simulation.md` (§12, §14,
-same directive for the paid-call cap). This runbook only explains how to apply
-it with the existing runner.
+`plans/owner_inputs/2026-12-05-image-provider-test-simulation.md` (§9, §10,
+§12, §14). This section clarifies item 4 (real integrations) of the
+`AGENTS.md` rule «Гибридная инженерная приёмка: реальные интеграции, симуляция
+и управляемое время» for image generation only. It explains how to apply the
+policy with the existing runner.
 
-**Where it is enabled.** Only trusted server-side test configuration at the
-external image generator adapter boundary (`services/image_generation.py`;
-settings source `config/settings.py`, env-only) may switch the simulator on.
-There is no user-visible switch: a chat message, inline callback, Mini App
+**Where it is enabled (target boundary).** The planned simulator is switched on
+only by trusted server-side test configuration at the external image generator
+adapter boundary (`services/image_generation.py`; settings source
+`config/settings.py`, env-only). This is the **target boundary for the upcoming
+simulator implementation** (IMG-SIM-01): no such switch exists in the current
+tree yet, so treat these paths as the design location, not as an existing flag.
+There must be no user-visible switch: a chat message, inline callback, Mini App
 setting, prompt injection or an ordinary user action must never activate it.
 The production image route stays unchanged; verify it is still the real
 provider after any test run that used simulation.
@@ -398,19 +403,22 @@ not add a second harness, map, registry or gate for this.
 the simulator cannot prove reliably, and only with previously obtained current
 evidence taken into account. The whole current acceptance is limited to **at
 most three paid image-generator requests in total**; the count is shared by all
-agents and is not reset by a session, agent, worktree or runner restart. When
-the limit is exhausted, stop paid calls and record the remaining properties as
-unverified. Never pay for a check whose result does not depend on image
-quality.
+agents and is not reset by a session, agent, worktree or runner restart. Count
+actual external API calls, not only successfully returned images. Three is an
+upper bound, not a mandatory programme: do not run all three automatically, and
+any additional paid call beyond the limit requires separate justification to
+the owner. When the limit is exhausted, stop paid calls and record the
+remaining properties as unverified. Never pay for a check whose result does not
+depend on image quality.
 
 **Evidence.** Use the existing Action Runtime Inspector, logs and evidence
 infrastructure; do not build a new analytics subsystem. A live report must let
 a reviewer establish: the actual user request, that the real semantic model and
-router were used, the plan/tools, the generation route (simulator or real
-provider), the simulated generation count, the paid call count/purpose and the
-confirmed cost when available (otherwise explicitly unknown), the delivery
-result and the financial result where applicable. Never present an estimate as
-a confirmed charge.
+router were used, the built plan, the **selected capabilities**, the **executed
+actions**, the generation route (simulator or real provider), the simulated
+generation count, the paid call count/purpose and the confirmed cost when
+available (otherwise explicitly unknown), the delivery result and the financial
+result where applicable. Never present an estimate as a confirmed charge.
 
 ## 7. Telethon retirement
 

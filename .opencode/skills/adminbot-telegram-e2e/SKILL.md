@@ -487,8 +487,8 @@ fake page is not evidence that a live browser send worked.
 
 The full rule is in `AGENTS.md` → «Симуляция внешней генерации изображений при
 тестировании» (source:
-`plans/owner_inputs/2026-12-05-image-provider-test-simulation.md`). Applied to
-this runner:
+`plans/owner_inputs/2026-12-05-image-provider-test-simulation.md`, §9, §10,
+§12, §14). Applied to this runner:
 
 - Live image acceptance simulates **only** the external image
   generation/editing stage; the LLM, Vision, embeddings, memory, planning,
