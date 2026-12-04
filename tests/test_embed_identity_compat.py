@@ -941,8 +941,6 @@ async def test_canary_03_probe_records_actual_metadata(ctx):
     meta = probe["metadata"]
     assert meta["model"] == "Models/gemini-embedding-001", \
         "модель фиксируется из ответа, а не из конфига"
-    assert ecp._normalized_model_name(meta["model"]) == \
-        ecp._normalized_model_name(MODEL)
     assert meta["model_expected"] == MODEL
     assert meta["model_known"] is True
     assert meta["revision"] == "2026-09-01" and meta["revision_known"] is True
@@ -960,9 +958,10 @@ async def test_canary_03_probe_records_actual_metadata(ctx):
 
 
 @pytest.mark.asyncio
-async def test_canary_03_explicit_model_mismatch_is_incompatible(ctx):
-    """Явное несовпадение фактической модели с заявленной — incompatible
-    ДО числовых метрик (имя модели не «переспорить» совпадением векторов)."""
+async def test_canary_03_provider_model_id_is_informational(ctx):
+    """MODEL-PROVIDER-COMPATIBILITY: другой/версионный id модели в ответе —
+    справочная информация. Тот же функциональный результат (векторы, KNN)
+    остаётся compatible, adopt не блокируется именем модели."""
     docs = _docs()
     await _seed(ctx, docs)
     old_fp, new_fp = _gateway_swap(ctx)
@@ -973,17 +972,33 @@ async def test_canary_03_explicit_model_mismatch_is_incompatible(ctx):
                              params={})
 
     probe = await ecp.compat_probe(ctx.db, INDEX, embed_fn=_answer())
-    assert probe["verdict"] == ecp.STATE_INCOMPATIBLE
-    assert probe["reason_code"] == "model_mismatch"
+    assert probe["verdict"] == ecp.STATE_COMPATIBLE
+    assert probe["reason_code"] == ""
     assert probe["metadata"]["model"] == OTHER_MODEL
     assert probe["metadata"]["model_expected"] == MODEL
 
     result = await _ensure(ctx, new_fp, _answer())
-    assert result["state"] == ecp.STATE_INCOMPATIBLE
-    assert result["reason_code"] == "model_mismatch"
-    assert await ctx.db.get_active_embedding_generation(INDEX) is None
-    assert await _count(ctx.db, "SELECT COUNT(*) AS c FROM graph_facts_vec") \
-        == len(docs)
+    assert result["state"] == ecp.STATE_COMPATIBLE
+    assert result["serviceable"] is True
+    assert result["canary"]["metadata"]["model"] == OTHER_MODEL
+
+
+@pytest.mark.asyncio
+async def test_canary_03_numeric_divergence_still_blocks(ctx):
+    """Функциональная проверка сохранена: реально другое векторное
+    пространство (низкий cosine/KNN) по-прежнему incompatible — уже не по
+    имени модели, а по фактическому результату."""
+    docs = _docs()
+    await _seed(ctx, docs)
+    old_fp, _new_fp = _gateway_swap(ctx)
+    await _register_generation(ctx, old_fp)
+
+    answer = _MetaEmbedder(answer_model=OTHER_MODEL, revision="rev-x",
+                           params={}, cos_sequence=[0.05])
+    probe = await ecp.compat_probe(ctx.db, INDEX, embed_fn=answer)
+    assert probe["verdict"] == ecp.STATE_INCOMPATIBLE
+    assert probe["reason_code"] in {"numeric_divergence", "low_hit5"}
+    assert probe["reason_code"] != "model_mismatch"
 
 
 @pytest.mark.asyncio

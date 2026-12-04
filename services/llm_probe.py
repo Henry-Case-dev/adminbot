@@ -26,9 +26,14 @@ MODEL-ROUTING-UX-01: помимо legacy-блоков probe принимает �
 ``service_reserve`` (и алиасы service/direct/answers), произвольные
 ``connection:<id>`` и индивидуальные текстовые задачи (``task:<id>`` /
 ``task:<id>:reserve``). Ключ service-профиля резолвится оттуда же, без
-отдельного списка секретов. 2xx без валидного JSON/choices/content/embedding
-или с другой возвращённой моделью — НЕ успех (`invalid_response`/
-`empty_response`/`model_mismatch`).
+отдельного списка секретов. 2xx без валидного JSON/choices/content/embedding —
+НЕ успех (`invalid_response`/`empty_response`).
+
+MODEL-PROVIDER-COMPATIBILITY (2026-12-05): идентификатор модели стороннего
+провайдера — непрозрачный параметр API. Ответное поле ``model`` справочное:
+алиас, версия, внутренний id, балансировка или его отсутствие не влияют на
+доступность подключения. Успех определяется только функциональным контрактом
+ответа (валидный JSON/choices/content/embedding нужной размерности).
 """
 import logging
 
@@ -305,9 +310,10 @@ async def probe_openai(base_url: str, api_key: str = "", model: str = "",
         chat-модель whisper не поддерживает, поэтому chat-probe всегда падал).
 
     Возвращает ``{ok, status, http_status, latency_ms[, error]}`` со статусами
-    ``ok | error | timeout | unreachable | not_configured | invalid_response |
-    empty_response | model_mismatch``. Секреты не возвращаются (R17): тело
-    ошибки санитизируется; 2xx без валидного содержимого не считается успехом."""
+    ``ok | reasoning_only | error | timeout | unreachable | not_configured |
+    invalid_response | empty_response``. Секреты не возвращаются (R17): тело
+    ошибки санитизируется; 2xx без валидного содержимого не считается успехом.
+    Ответный ``model`` — только справочное поле и не влияет на ``ok``."""
     import time
     started = time.monotonic()
 
@@ -379,19 +385,11 @@ async def probe_openai(base_url: str, api_key: str = "", model: str = "",
         if not isinstance(data, dict):
             return _res(False, "invalid_response", resp.status_code,
                         "провайдер вернул неожиданный ответ")
+        # MODEL-PROVIDER-COMPATIBILITY: returned `model` is provider metadata
+        # (alias/version/internal id/absent). It is passed through for
+        # diagnostics only and never gates the functional result below.
         returned = data.get("model")
         returned_model = str(returned).strip() if returned else ""
-
-        def _mismatch():
-            if returned_model and requested and returned_model != requested:
-                shown_returned = sanitize_error(returned_model, None)
-                shown_requested = sanitize_error(requested, None)
-                return _res(
-                    False, "model_mismatch", resp.status_code,
-                    f"провайдер вернул модель {shown_returned}, "
-                    f"запрошена {shown_requested}",
-                    requested_model=requested, returned_model=returned_model)
-            return None
 
         if kind == "embeddings":
             entries = data.get("data")
@@ -406,9 +404,6 @@ async def probe_openai(base_url: str, api_key: str = "", model: str = "",
             if not isinstance(vec, list) or not vec:
                 return _res(False, "empty_response", resp.status_code,
                             "в ответе нет эмбеддинга")
-            mismatch = _mismatch()
-            if mismatch is not None:
-                return mismatch
             out = _res(True, "ok", resp.status_code)
             # D11 (asap5-final-fixes, T-5257, 13C.3): фактическая размерность
             # из ответа probe — вход классификации совместимости. R17: только
@@ -435,13 +430,10 @@ async def probe_openai(base_url: str, api_key: str = "", model: str = "",
             # output-бюджет на reasoning и вернуть content=None с
             # finish_reason=length. Эндпоинт/модель/ключ при этом рабочие —
             # сообщаем честный non-fatal статус reasoning_only, но НЕ выдаём
-            # его за ok-контент. Реальная ошибка провайдера, чужая модель и
-            # пустой ответ без reasoning остаются ошибкой.
+            # его за ok-контент. Реальная ошибка провайдера и пустой ответ
+            # без reasoning остаются ошибкой.
             if isinstance(message, dict) and _has_reasoning_evidence(
                     message, data):
-                mismatch = _mismatch()
-                if mismatch is not None:
-                    return mismatch
                 out = _res(True, "reasoning_only", resp.status_code)
                 note = ("ответ без финального content: модель вернула "
                         "только reasoning")
@@ -455,9 +447,6 @@ async def probe_openai(base_url: str, api_key: str = "", model: str = "",
                 return out
             return _res(False, "empty_response", resp.status_code,
                         "в ответе нет содержимого")
-        mismatch = _mismatch()
-        if mismatch is not None:
-            return mismatch
         out = _res(True, "ok", resp.status_code)
         out["requested_model"] = requested
         if returned_model:
