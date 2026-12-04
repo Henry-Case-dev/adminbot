@@ -387,6 +387,55 @@ async def _assets_for_message(db, chat_id: int, tg_message_id: int) -> list:
             if str(a.get("asset_kind") or "") in mca_vision.SUPPORTED_ASSET_KINDS]
 
 
+#: IMG-ACTION-ROUTER-01 F-2: Telegram доставляет элементы одного media group
+#: отдельными updates, а direct-ход стартует на кадре с подписью. Без короткого
+#: ожидания второй кадр ещё не в durable-реестре, и альбом схлопывается в
+#: «одно фото». Это reliability-окно (регистрация уже пришедших элементов
+#: группы), не продуктовый лимит и не квота: после окна работаем с фактически
+#: сохранёнными кадрами и честно сообщаем о неполноте.
+ALBUM_JOIN_WAIT_SECONDS = 1.0
+ALBUM_JOIN_POLL_SECONDS = 0.05
+
+
+async def await_album_registration(db, *, chat_id: int, media_group_id: str,
+                                   wait_seconds: float | None = None) -> list:
+    """Дождаться durable-регистрации кадров текущего media group.
+
+    Быстрый путь — один SELECT: если в реестре уже ≥2 кадра, ожидания нет.
+    Иначе bounded-окно (``wait_seconds``/``ALBUM_JOIN_WAIT_SECONDS``) до
+    появления всех id, известных same-turn ``media_group_buffer``, либо
+    минимум второго кадра. Возвращает фактически сохранённые активы группы
+    (никогда не выдумывает отсутствующие). Никогда не бросает.
+    """
+    group = str(media_group_id or "")
+    if db is None or not group:
+        return []
+    deadline = time.monotonic() + max(
+        0.0, float(wait_seconds if wait_seconds is not None
+                   else ALBUM_JOIN_WAIT_SECONDS))
+    while True:
+        assets = await _assets_for_group(db, chat_id, group)
+        seen = {int(a.get("tg_message_id") or 0) for a in assets}
+        seen.discard(0)
+        expected: set[int] = set()
+        try:
+            from services.media_group_buffer import get_media_group_ids
+            expected = {int(value) for value in
+                        (get_media_group_ids(group) or ())}
+        except Exception:      # наблюдательный fast-path не рвёт ожидание
+            expected = set()
+        target = max(2, len(expected))
+        if len(seen) >= target:
+            return assets
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return assets
+        try:
+            await asyncio.sleep(min(ALBUM_JOIN_POLL_SECONDS, remaining))
+        except asyncio.CancelledError:
+            raise
+
+
 async def _assets_for_group(db, chat_id: int, media_group_id: str) -> list:
     """Активы всех сообщений media group (альбом — целиком, §3)."""
     if db is None or not media_group_id:

@@ -16111,6 +16111,27 @@ class DirectChatService:
                             "[direct] pending intent register failed",
                             exc_info=True)
                 return None
+            # IMG-ACTION-ROUTER-01 F-2 (live IMG-SIM-ACCEPT-01): элементы
+            # одного media group приходят отдельными updates. Ход стартует
+            # на кадре с подписью, поэтому без короткого ожидания readiness
+            # видел только первый кадр и альбом схлопывался в «одно фото».
+            # Это bounded reliability-окно регистрации УЖЕ пришедших кадров,
+            # не продуктовая квота; после него работаем с фактическим реестром.
+            # Только реальный строковый media_group_id (Telegram Bot API) и
+            # только после подтверждённой media-dependence: тестовые/иные
+            # truthy объекты не становятся альбомом и не задерживают lock/LLM.
+            _raw_group_id = getattr(message, "media_group_id", None)
+            _group_id = (_raw_group_id
+                         if isinstance(_raw_group_id, str) else "")
+            if _group_id and own_media and mca_gates.vision_enabled():
+                try:
+                    await media_readiness.await_album_registration(
+                        db, chat_id=int(chat_id), media_group_id=_group_id)
+                except asyncio.CancelledError:
+                    raise
+                except Exception:
+                    logger.debug("[direct] album registration wait failed",
+                                 exc_info=True)
             author = getattr(message, "from_user", None)
             author_user_id = getattr(author, "id", None)
             author_name = str(getattr(author, "first_name", "") or "")
