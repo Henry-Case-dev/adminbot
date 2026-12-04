@@ -330,6 +330,73 @@ def test_word_form_amount_is_normalised_by_role():
         "untrusted_number"
 
 
+@pytest.mark.parametrize("reply", [
+    "Списано -200 ★.",
+    "Списано −200 ★.",
+    "Списано –200 ★.",
+    "Списано минус 200 ★.",
+    "Списано минус двести ★.",
+    "Списано 200 с половиной ★.",
+    "Списано двести с половиной ★.",
+    "Списано 200,5 ★.",
+    "Списано 200.5 ★.",
+    "Списано 200 с четвертью ★.",
+    "Списано 200 целых 5 десятых ★.",
+    "Списано 200 ★ (минус).",
+])
+def test_signed_or_fractional_amount_is_rejected(reply):
+    order = _order(product=ProductKey.PERSONALITY, status=OrderStatus.PAID,
+                   price=200, duration=86400, tier_label="24 часа",
+                   payment=_paid(200))
+    facts = reaction.facts_for_order(order, reaction.OUTCOME_PURCHASED)
+    assert reaction.validate_reply(reply, facts) == "untrusted_amount"
+
+
+def test_positive_and_zero_fraction_equivalent_amount_is_allowed():
+    order = _order(product=ProductKey.PERSONALITY, status=OrderStatus.PAID,
+                   price=200, payment=_paid(200))
+    facts = reaction.facts_for_order(order, reaction.OUTCOME_PURCHASED)
+    assert reaction.validate_reply("Списано +200 ★.", facts) == ""
+    assert reaction.validate_reply("Списано 200,0 ★.", facts) == ""
+    assert reaction.validate_reply("Списано 200.00 ★.", facts) == ""
+
+
+@pytest.mark.parametrize("reply", [
+    "См. example.com",
+    "См. evil.ru",
+    "См. www.evil.com",
+    "См. //evil.com",
+    "См. tg://resolve?domain=x",
+    "См. http://evil.com",
+    "См. 127.0.0.1",
+])
+def test_link_and_host_syntax_is_rejected(reply):
+    order = _order(product=ProductKey.PERSONALITY, status=OrderStatus.PAID,
+                   price=200, payment=_paid(200))
+    facts = reaction.facts_for_order(order, reaction.OUTCOME_PURCHASED)
+    assert reaction.validate_reply(reply, facts) == "untrusted_link"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("reply,reason", [
+    ("Списано -200 ★.", "untrusted_amount"),
+    ("Списано двести с половиной ★.", "untrusted_amount"),
+    ("См. example.com", "untrusted_link"),
+])
+async def test_sign_fraction_and_link_are_not_sent_end_to_end(reply, reason):
+    order = _order(product=ProductKey.PERSONALITY, status=OrderStatus.PAID,
+                   price=200, duration=86400, tier_label="24 часа",
+                   payment=_paid(200))
+    llm = FakeLLM(_json_reply(reply))
+    bot = FakeBot()
+    result = await reaction.react_to_outcome(
+        bot, order, reaction.OUTCOME_PURCHASED, llm=llm,
+        composer=FakeComposer())
+    assert result.sent is False
+    assert result.reason == reason
+    assert bot.sent == []
+
+
 def test_money_marker_without_number_is_not_a_numeric_claim():
     order = _order(product=ProductKey.PERSONALITY, status=OrderStatus.PAID,
                    price=200, payment=_paid(200))

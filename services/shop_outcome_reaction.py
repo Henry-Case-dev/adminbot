@@ -32,6 +32,7 @@ import json
 import logging
 import re
 from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
 from typing import Any, Mapping, Protocol
 
 from services import shop_catalog
@@ -108,6 +109,17 @@ _NUMERAL_SCALES = {
 }
 _WORD_RE = re.compile(r"[а-яё]+", re.IGNORECASE)
 
+#: Formal URL/host syntax (scheme, scheme-relative, www, bare domain, IPv4).
+#: No domain blocklist and no semantic words: only what parses as a link/host.
+_SCHEME_RE = re.compile(r"\b[a-z][a-z0-9+.-]*://", re.IGNORECASE)
+_SCHEME_RELATIVE_RE = re.compile(r"(?<!:)//\S", re.IGNORECASE)
+_WWW_RE = re.compile(r"(?<![a-z0-9])www\.", re.IGNORECASE)
+_DOMAIN_RE = re.compile(
+    r"(?<![a-z0-9-])(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+"
+    r"(?:[a-z]{2,63}|xn--[a-z0-9-]{2,59})(?![a-z0-9-])",
+    re.IGNORECASE)
+_IPV4_RE = re.compile(r"(?<!\d)(?:\d{1,3}\.){3}\d{1,3}(?!\d)")
+
 
 class ChatComposerPort(Protocol):
     async def __call__(self, **kwargs) -> tuple[str, Any]: ...
@@ -152,6 +164,16 @@ class OutcomeFacts:
     def amount_numbers(self) -> frozenset[str]:
         """Digits of the trusted money label only (empty for no amount)."""
         return frozenset(_TRUSTED_NUMBER_RE.findall(self.amount_label))
+
+    def amount_values(self) -> frozenset[Decimal]:
+        """Signed/decimal values of the trusted money label."""
+        values: set[Decimal] = set()
+        for number in self.amount_numbers():
+            try:
+                values.add(Decimal(number))
+            except InvalidOperation:
+                continue
+        return frozenset(values)
 
     def context_numbers(self) -> frozenset[str]:
         return frozenset(_TRUSTED_NUMBER_RE.findall(
@@ -331,9 +353,79 @@ _TIME_UNIT_RE = re.compile(
     r"месяц|месяца|месяцев|год|года|лет)(?![а-яёa-z])",
     re.IGNORECASE)
 
+#: Formal sign/fraction operators of a money expression.
+_SIGN_PREFIX_RE = re.compile(
+    r"(?:(?P<sym>[-−–+])\s*|(?<![а-яё])(?P<word>минус|плюс)\s*)$",
+    re.IGNORECASE)
+_TRAILING_MINUS_RE = re.compile(r"^\s*\(\s*минус\s*\)", re.IGNORECASE)
+_DECIMAL_FRACTION_RE = re.compile(r"^\s*[,.]\s*(?P<digits>\d+)")
+_WORD_FRACTION_RE = re.compile(
+    r"^\s+с\s+(?P<part>половиной|четвертью)", re.IGNORECASE)
+_TENTH_FRACTION_RE = re.compile(
+    r"^\s+целых\s+(?P<num>\d+)\s+(?P<scale>десятых|сотых|тысячных)",
+    re.IGNORECASE)
 
-def _money_adjacent_numbers(text: str) -> tuple[set[tuple[int, int]], str]:
-    """Return validated money-number spans and a rejection reason.
+
+def _expand_money_expression(text: str, match: re.Match
+                             ) -> tuple[int, int, Decimal]:
+    """Expand one digit into a signed/decimal money expression.
+
+    ``-200``, ``−200``, ``–200``, ``минус 200``, ``+200``, ``200,5``,
+    ``200.5``, ``200 с половиной``, ``200 с четвертью`` and
+    ``200 целых 5 десятых`` are one formal expression.  The comparison is a
+    Decimal value, so no extra numeric fact can hide in a sign/fraction.
+    """
+    start, end = match.start(), match.end()
+    integer = Decimal(match.group(0))
+    sign = Decimal(1)
+    prefix = text[:start]
+    sign_match = _SIGN_PREFIX_RE.search(prefix)
+    if sign_match is not None:
+        start = sign_match.start()
+        token = (sign_match.group("sym") or sign_match.group("word")
+                 or "").lower()
+        if token in ("-", "−", "–", "минус"):
+            sign = Decimal(-1)
+    fraction = Decimal(0)
+    rest = text[end:]
+    decimal_match = _DECIMAL_FRACTION_RE.match(rest)
+    if decimal_match is not None:
+        fraction = Decimal("0." + decimal_match.group("digits"))
+        end += decimal_match.end()
+    else:
+        word_match = _WORD_FRACTION_RE.match(rest)
+        if word_match is not None:
+            fraction = (Decimal("0.5")
+                        if word_match.group("part").lower() == "половиной"
+                        else Decimal("0.25"))
+            end += word_match.end()
+        else:
+            tenth_match = _TENTH_FRACTION_RE.match(rest)
+            if tenth_match is not None:
+                scale = {"десятых": 10, "сотых": 100,
+                         "тысячных": 1000}[tenth_match.group("scale").lower()]
+                fraction = Decimal(int(tenth_match.group("num"))) / scale
+                end += tenth_match.end()
+    trailing = _TRAILING_MINUS_RE.match(text[end:])
+    if trailing is not None:
+        sign = Decimal(-1)
+        end += trailing.end()
+    return start, end, (integer + fraction) * sign
+
+
+def _is_money_integer_start(text: str, match: re.Match) -> bool:
+    """True if this digit begins a money integer, not a fraction component."""
+    prefix = text[:match.start()]
+    if prefix and (prefix[-1].isdigit() or prefix[-1] in ".,"):
+        return False
+    # Digits inside "200 целых 5 десятых" belong to the same expression.
+    if re.search(r"(?<![а-яё])(?:целых|с)\s+$", prefix, re.IGNORECASE):
+        return False
+    return True
+
+
+def _money_expressions(text: str) -> list[tuple[int, int, Decimal]]:
+    """Money-role expressions adjacent to a currency marker.
 
     A number is in the money role only when it is genuinely adjacent to a
     currency marker (spaces or one currency word between, not an arbitrary
@@ -341,34 +433,45 @@ def _money_adjacent_numbers(text: str) -> tuple[set[tuple[int, int]], str]:
     separately, so "действует 24 часа" stays valid while "Списано 24 ★" for a
     200 ★ purchase is rejected.
     """
-    spans: set[tuple[int, int]] = set()
+    expressions: dict[tuple[int, int], Decimal] = {}
     markers = list(_MONEY_MARKER_RE.finditer(text))
-    if not markers:
-        return spans, ""
     for marker in markers:
-        before = list(_TRUSTED_NUMBER_RE.finditer(text[:marker.start()]))
+        before = [candidate for candidate in
+                  _TRUSTED_NUMBER_RE.finditer(text[:marker.start()])
+                  if _is_money_integer_start(text, candidate)]
         after = _TRUSTED_NUMBER_RE.search(text[marker.end():])
         chosen = None
-        chosen_start = chosen_end = 0
         if before:
             candidate = before[-1]
-            gap = text[candidate.end():marker.start()]
-            if _ADJACENT_GAP_RE.match(gap):
-                chosen = candidate
-                chosen_start, chosen_end = candidate.start(), candidate.end()
+            start, end, value = _expand_money_expression(text, candidate)
+            if _ADJACENT_GAP_RE.match(text[end:marker.start()]):
+                chosen = (start, end, value)
         if chosen is None and after is not None:
-            candidate = after
-            gap = text[marker.end():marker.end() + candidate.start()]
-            if _ADJACENT_GAP_RE.match(gap):
-                chosen = candidate
-                chosen_start = marker.end() + candidate.start()
-                chosen_end = marker.end() + candidate.end()
-        if chosen is None:
-            # A bare currency symbol is not a numeric claim; digits elsewhere
-            # still go through the context/amount check below.
-            continue
-        spans.add((chosen_start, chosen_end))
-    return spans, ""
+            candidate = _TRUSTED_NUMBER_RE.match(
+                text, marker.end() + after.start())
+            if candidate is not None:
+                start, end, value = _expand_money_expression(text, candidate)
+                if _ADJACENT_GAP_RE.match(text[marker.end():start]):
+                    chosen = (start, end, value)
+        if chosen is not None:
+            # "200 ★ (минус)" — a sign written after the amount is the same
+            # formal negative value, not a harmless aside.
+            trailing = _TRAILING_MINUS_RE.match(text[marker.end():])
+            if trailing is not None:
+                chosen = (chosen[0], marker.end() + trailing.end(),
+                          -chosen[2])
+            expressions[(chosen[0], chosen[1])] = chosen[2]
+    return [(start, end, value)
+            for (start, end), value in expressions.items()]
+
+
+def _contains_link(text: str) -> bool:
+    """Formal URL/host syntax check (no semantic words/blocklist)."""
+    return bool(_SCHEME_RE.search(text)
+                or _SCHEME_RELATIVE_RE.search(text)
+                or _WWW_RE.search(text)
+                or _DOMAIN_RE.search(text)
+                or _IPV4_RE.search(text))
 
 
 def validate_reply(reply: str, facts: OutcomeFacts) -> str:
@@ -390,20 +493,20 @@ def validate_reply(reply: str, facts: OutcomeFacts) -> str:
         return "empty_reply"
     if "\n" in text or "\r" in text:
         return "multiline_reply"
-    lowered = text.lower()
-    if "http://" in lowered or "https://" in lowered or "t.me/" in lowered:
+    if _contains_link(text):
         return "untrusted_link"
     text = normalize_numeral_words(text)
     amount_numbers = facts.amount_numbers()
+    amount_values = facts.amount_values()
     context_numbers = facts.context_numbers()
-    money_spans, money_reason = _money_adjacent_numbers(text)
-    if money_reason:
-        return money_reason
+    money_expressions = _money_expressions(text)
+    money_spans = [(start, end) for start, end, _value in money_expressions]
+    for _start, _end, value in money_expressions:
+        if not amount_values or value not in amount_values:
+            return "untrusted_amount"
     for match in _TRUSTED_NUMBER_RE.finditer(text):
-        span = (match.start(), match.end())
-        if span in money_spans:
-            if match.group(0) not in amount_numbers:
-                return "untrusted_amount"
+        if any(start <= match.start() and match.end() <= end
+               for start, end in money_spans):
             continue
         if match.group(0) in amount_numbers:
             continue

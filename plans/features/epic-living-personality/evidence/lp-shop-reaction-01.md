@@ -82,7 +82,7 @@ ERROR collecting ... ImportError: cannot import name 'shop_outcome_reaction'
 
 ```
 pytest tests/test_shop_outcome_reaction.py
-28 passed
+51 passed
 ```
 
 Покрыто: все 4 kind проходят через `compose_outcome` с `writer="shop_outcome"` и
@@ -98,8 +98,8 @@ pytest tests/test_shop_outcome_reaction.py
 
 | Набор | Результат |
 |---|---|
-| `tests/test_shop_outcome_reaction.py` | **28 passed** |
-| `tests/test_evol018_prompt_audit.py` | **4 passed** (пины/аудит обновлены) |
+| `tests/test_shop_outcome_reaction.py` | **51 passed** |
+| `tests/test_evol018_prompt_audit.py` | **11 passed** (пины/аудит обновлены) |
 | `tests/test_prompt_field_audit.py` | 5 passed / 1 pre-existing failure (`direct.base.synthesizer` surface, был до кандидата) |
 | `tests/test_expression_isolation_followup.py`, `test_p0_prompts_core.py` | passed |
 | `test_direct_chat_prompts` + `test_shop_panel` + `test_shop_panel_lifecycle_58` | **98 passed** |
@@ -156,7 +156,45 @@ pre-existing, зафиксированы в отчёте релиза 2.58.308.
 - **N5.** `close()`/`stop()` отменяют pending `_outcome_tasks`; реакции
   необязательны и не переживают event loop worker'а.
 
-## 8. Честные пробелы
+## 8. R3: закрытие F1-r2a (знак/дробь) и F2 (URL/host)
+
+**F1-r2a.** Денежное выражение теперь включает формальный знак и дробь:
+`-200`, `−200`, `–200`, `+200`, `минус 200`, `плюс 200`, `200,5`, `200.5`,
+`200 с половиной`, `200 с четвертью`, `200 целых 5 десятых`, а также
+`200 ★ (минус)`. Значение парсится в `Decimal` и сравнивается с
+`amount_values()` доверенного `amount_label`; любое расхождение — отказ.
+
+| Реплика (facts 200 ★ / 24 ч) | r2 (RED) | r3 (GREEN) |
+|---|---|---|
+| `Списано -200 ★.` / `−200` / `–200` | `''` (отправлено) | `untrusted_amount` |
+| `Списано минус 200 ★.` / `минус двести ★.` | `''` | `untrusted_amount` |
+| `Списано 200 с половиной ★.` / `двести с половиной ★.` | `''` | `untrusted_amount` |
+| `Списано 200,5 ★.` / `200.5 ★.` | `''` | `untrusted_amount` |
+| `Списано 200 с четвертью ★.` / `200 целых 5 десятых ★.` | `''` | `untrusted_amount` |
+| `Списано 200 ★ (минус).` | `''` | `untrusted_amount` |
+| `Списано +200 ★.` / `200,0 ★.` / `200.00 ★.` | `''` | `''` (эквивалент 200) |
+| `Списано 200 ★.` / `Действует 24 часа.` | `''` | `''` |
+
+End-to-end fake LLM/composer/bot: `-200 ★`, `двести с половиной ★`,
+`example.com` → `sent=False`, `bot.sent=[]`.
+
+**F2.** Формальная проверка URL/хоста без списка доменов:
+`scheme://` (любая схема, включая `tg://`), scheme-relative `//`, `www.`,
+bare domain с TLD (`example.com`, `evil.ru`), IPv4. Смысловые слова не
+используются.
+
+| Реплика | r2 (RED) | r3 (GREEN) |
+|---|---|---|
+| `См. example.com` / `evil.ru` / `www.evil.com` | `''` (отправлено) | `untrusted_link` |
+| `См. //evil.com` | `''` | `untrusted_link` |
+| `См. tg://resolve?domain=x` | `''` | `untrusted_link` |
+| `См. 127.0.0.1` | `''` | `untrusted_link` |
+
+Fail-open сохранён: при отказе `react_to_outcome` возвращает `sent=False`,
+заказ/платёж/панель не меняются. Промпт-блок, печати и счётчики не менялись
+(`459b78e595cd`, `cd3e8a680f01`).
+
+## 9. Честные пробелы
 
 - Нет live Telegram E2E: сообщение не отправлялось, реальный LLM/Telegram не
   вызывались; проверены реальные обработчики/структуры с fake LLM/composer/bot.
