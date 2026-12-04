@@ -1086,3 +1086,131 @@ async def test_publish_replay_keeps_one_notification_plan(tmp_path):
             == len(rows)
     finally:
         _close(stack)
+
+
+# ── B4: invalid bool fields cannot open the hard gate ─────────────────
+@pytest.mark.asyncio
+@pytest.mark.parametrize("value", ["no", 0])
+async def test_invalid_require_minimum_keeps_hard_gate_closed(tmp_path, value):
+    """A non-bool require_minimum is invalid, not `false`.
+
+    ``from_mapping`` coerces ``"no"``/``0`` to ``False`` while marking the
+    policy invalid.  The hard gate must still fail closed: an invalid policy
+    cannot prove that the serious notification minimum was waived.
+    """
+    store = _store(tmp_path / f"invalid-min-{value}.db")
+    vote = _make_vote(
+        vote_id=f"invalid-min-{value}", severity="serious",
+        minimum="known_members", intent={"target_user_id": None})
+    mapping = {"severity": "serious", "minimum": "known_members",
+               "allow_pin": False, "pin_important": False,
+               "reminder_strategy": REMINDER_NONE,
+               "require_minimum": value, "eligible_voters": 5}
+    vote = _with_notification(vote, mapping)
+    store.create(vote)
+    try:
+        policy = NotificationPolicy.from_mapping(
+            mapping, vote=vote, settings=lambda _key, default: default)
+        assert policy is not None
+        assert policy.valid is False
+        assert policy.enabled is False
+        assert "require_minimum" in policy.invalid_reason
+        assert policy.require_minimum is False      # coerced, yet invalid
+        assert policy.block_on_undelivered is True
+        notifier = ShopVoteNotifier(store=store, bot=FakeBot(),
+                                    db=MetaDb([]), now_fn=_now, settings={},
+                                    timezone_resolver=lambda _chat: "UTC")
+        await notifier.on_published(vote, now=1000)
+        assert store.notification_rows(vote.vote_id) == []
+        assert notifier.finalize_gate(vote, now=1000) == "wait"
+        assert notifier.finalize_gate(
+            vote, now=int(vote.closes_at) + 121) == "undelivered"
+    finally:
+        store.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("value", ["no", 0])
+async def test_invalid_require_minimum_cannot_execute_vote(tmp_path, value):
+    """B4 end-to-end: an approving poll still fails closed on invalid policy."""
+    bot = FakeBot()
+    stack = _lifecycle_stack(tmp_path, bot=bot, db=MetaDb([]))
+    try:
+        order = make_order(stack, product=ProductKey.PERSONALITY_VOTE,
+                           paid=True, duration=86400)
+        result = await stack.lifecycle.publish_personality(
+            order=order, grant_id=f"grant:{order.order_id}",
+            proposal_text="новая личность",
+            notification_policy={
+                "severity": "serious", "minimum": "known_members",
+                "allow_pin": False, "pin_important": False,
+                "reminder_strategy": "none", "require_minimum": value,
+                "eligible_voters": 5})
+        assert result.ok
+        vote = stack.store.get(result.vote_id)
+        assert vote.notification["require_minimum"] == value
+        assert stack.store.notification_rows(vote.vote_id) == []
+        for user_id in (101, 102, 103):
+            assert stack.lifecycle.record_ballot(
+                vote.poll_id, user_id=user_id, option_ids=[0],
+                update_order=_now())
+        bot.native_total = 3
+        CLOCK["now"] = int(vote.closes_at) + 121
+        assert await stack.lifecycle.finalize_vote(vote.vote_id) is True
+        fresh = stack.store.get(vote.vote_id)
+        assert fresh.state == votes.VOTE_FAILED
+        assert fresh.failure_reason == "notification_undelivered"
+    finally:
+        _close(stack)
+        CLOCK["now"] = 1_800_000_000
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("mapping", [
+    {"minimum": "known_members", "require_minimum": True,
+     "eligible_voters": 5},
+    {"severity": "urgent", "minimum": "known_members",
+     "require_minimum": True, "eligible_voters": 5},
+])
+async def test_poll_without_recognised_severity_fails_closed(
+        tmp_path, mapping):
+    """Missing/unknown severity is not provably light; fail closed, not open."""
+    store = _store(tmp_path / "unresolved-severity.db")
+    vote = _with_notification(
+        _make_vote(vote_id="unresolved-severity", severity="serious",
+                   minimum="known_members", intent={"target_user_id": None}),
+        mapping)
+    store.create(vote)
+    try:
+        assert NotificationPolicy.from_mapping(
+            mapping, vote=vote, settings=lambda _key, default: default) is None
+        notifier = ShopVoteNotifier(store=store, bot=FakeBot(),
+                                    db=MetaDb([]), now_fn=_now, settings={},
+                                    timezone_resolver=lambda _chat: "UTC")
+        assert notifier.finalize_gate(vote, now=1000) == "wait"
+        assert notifier.finalize_gate(
+            vote, now=int(vote.closes_at) + 121) == "undelivered"
+    finally:
+        store.close()
+
+
+@pytest.mark.parametrize("mapping", [
+    {"severity": "light", "minimum": "none", "enabled": False},
+    {"severity": "light", "minimum": "none", "pin_important": "yes"},
+])
+def test_light_poll_stays_silent_when_policy_is_disabled(tmp_path, mapping):
+    """§2.6: light is silent by contract even if the policy is invalid/off."""
+    store = _store(tmp_path / "light-disabled.db")
+    try:
+        policy = NotificationPolicy.from_mapping(
+            mapping, settings=lambda _key, default: default)
+        assert policy is not None
+        assert policy.severity == "light"
+        assert policy.enabled is False
+        notifier = ShopVoteNotifier(store=store, bot=FakeBot(),
+                                    db=MetaDb([]), now_fn=_now, settings={},
+                                    timezone_resolver=lambda _chat: "UTC")
+        assert notifier.poll_disable_notification(
+            mapping, chat_id=CHAT, now=1000) is True
+    finally:
+        store.close()

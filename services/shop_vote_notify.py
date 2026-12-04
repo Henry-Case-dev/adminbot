@@ -141,6 +141,13 @@ def _as_text(value: Any, default: str = "") -> str:
     return text or default
 
 
+def _severity_of(mapping: Mapping[str, Any] | None) -> str:
+    """Formal severity field of a structured notification policy."""
+    if not isinstance(mapping, Mapping) or not mapping:
+        return ""
+    return _as_text(mapping.get("severity") or mapping.get("class")).lower()
+
+
 @dataclass(frozen=True)
 class NotificationPolicy:
     """Structured notification policy frozen for one vote."""
@@ -175,7 +182,11 @@ class NotificationPolicy:
 
     @property
     def block_on_undelivered(self) -> bool:
-        return bool(self.hard_minimum and self.require_minimum)
+        # An invalid policy cannot prove that the hard minimum was waived:
+        # e.g. ``require_minimum: "no"`` is coerced to False but stays
+        # invalid.  Only a valid explicit ``false`` may open the gate.
+        return bool(self.hard_minimum
+                    and (self.require_minimum or not self.valid))
 
     @classmethod
     def from_vote(cls, vote: VoteRecord, *,
@@ -192,8 +203,7 @@ class NotificationPolicy:
                      settings: Callable[[str, Any], Any] | None = None
                      ) -> "NotificationPolicy | None":
         read = settings or _default_setting
-        severity = _as_text(mapping.get("severity")
-                            or mapping.get("class")).lower()
+        severity = _severity_of(mapping)
         if severity not in SEVERITIES:
             return None
         invalid: list[str] = []
@@ -649,15 +659,44 @@ class ShopVoteNotifier:
                 "reminders_planned": planned_reminders,
                 "sent": sent, "failed": failed, "retried": retried}
 
+    def _deadline_gate(self, vote: VoteRecord, grace_seconds: int, *,
+                       now: int | None = None) -> str:
+        moment = int(now if now is not None else self._now())
+        deadline = int(vote.closes_at or 0) + int(grace_seconds)
+        return "undelivered" if moment >= deadline else "wait"
+
     def finalize_gate(self, vote: VoteRecord, *,
                       now: int | None = None) -> str:
-        """Return ``ok`` / ``wait`` / ``undelivered`` for the approval gate."""
-        policy = self._policy(vote)
-        if policy is None or not policy.block_on_undelivered:
-            return "ok"
+        """Return ``ok`` / ``wait`` / ``undelivered`` for the approval gate.
+
+        A non-empty structured policy without a recognised severity cannot be
+        proven to be a light/moderate one, so the poll gate fails closed after
+        the grace window.  The integrator must pass the policy's severity
+        (derived deterministically from capability + effect); this module never
+        infers a class from text.
+        """
         if decision_mode_of(vote.intent) != DECISION_POLL:
             return "ok"
-        summary = self._store.notification_summary(vote.vote_id, STEP_NOTIFY)
+        notification = vote.notification
+        policy = self._policy(vote)
+        if policy is None:
+            if isinstance(notification, Mapping) and notification \
+                    and _severity_of(notification) not in SEVERITIES:
+                logger.warning(
+                    "[shop-vote-notify] notification policy has no recognised "
+                    "severity; failing approval closed | vote=%s",
+                    vote.vote_id)
+                grace = _as_int(
+                    notification.get("finalize_grace_seconds"),
+                    self._setting(
+                        "shop.votes.notify.finalize_grace_seconds",
+                        _SETTING_DEFAULTS[
+                            "shop.votes.notify.finalize_grace_seconds"]),
+                    minimum=0)
+                return self._deadline_gate(vote, grace, now=now)
+            return "ok"
+        if not policy.block_on_undelivered:
+            return "ok"
         rows = self._store.notification_rows(vote.vote_id, STEP_NOTIFY)
         delivered_mention = any(
             str(row["state"]) == "sent"
@@ -668,18 +707,9 @@ class ShopVoteNotifier:
             # is reported with an explicit coverage gap, never as full
             # delivery. A plain row does not satisfy a hard minimum.
             return "ok"
-        if summary["sent"] > 0:
-            # Only a plain row exists: hard minimum was not delivered.
-            moment = int(now if now is not None else self._now())
-            deadline = int(vote.closes_at or 0) + int(
-                policy.finalize_grace_seconds)
-            return "undelivered" if moment >= deadline else "wait"
-        moment = int(now if now is not None else self._now())
-        deadline = int(vote.closes_at or 0) + int(
-            policy.finalize_grace_seconds)
-        if moment < deadline:
-            return "wait"
-        return "undelivered"
+        # Only a plain row at most: the hard minimum was not delivered.
+        return self._deadline_gate(
+            vote, policy.finalize_grace_seconds, now=now)
 
     def coverage_for(self, vote_id: str) -> dict[str, Any]:
         vote = self._store.get(vote_id)
@@ -772,11 +802,14 @@ class ShopVoteNotifier:
         policy = NotificationPolicy.from_mapping(
             notification,
             settings=lambda key, default: self._setting(key, default))
-        if policy is None or not policy.enabled:
+        if policy is None:
             return False
         if policy.severity == SEVERITY_LIGHT:
-            # §2.6: a light poll is published silently by contract.
+            # §2.6: a light poll is published silently by contract, even when
+            # the surrounding notification policy is disabled or invalid.
             return True
+        if not policy.enabled:
+            return False
         if policy.severity != SEVERITY_MODERATE:
             return False
         moment = int(now if now is not None else self._now())
@@ -990,8 +1023,7 @@ class ShopVoteNotifier:
             effective = fallback if recipients else STRATEGY_NONE
         if not recipients:
             effective = STRATEGY_NONE
-        if (not recipients and policy.hard_minimum
-                and policy.require_minimum):
+        if not recipients and policy.block_on_undelivered:
             # Hard minimum is unreachable: do not manufacture a plain
             # "delivered" row. The finalize gate must fail closed.
             return {"skip": True, "reason": "notification_unavailable",
