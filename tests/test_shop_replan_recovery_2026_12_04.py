@@ -30,7 +30,7 @@ import pytest_asyncio
 from services import managed_directives as md
 from services import shop_task_plan as planner
 from services.database import DatabaseService
-from services.llm_client import LLMTimeoutError
+from services.llm_client import LLMBadResponseError, LLMTimeoutError
 from services.shop_catalog import ProductKey
 from services.shop_execution import ShopEffectFailed
 from services.shop_orders import FinancialState, OrderStatus
@@ -191,6 +191,37 @@ async def test_transient_failure_is_not_duplicated_by_the_planner(tmp_path):
     assert outcome.attempts == 1
     assert len(llm.calls) == 1
     assert outcome.plan is None
+
+
+@pytest.mark.asyncio
+async def test_malformed_response_is_not_repeated_blindly(tmp_path):
+    """NB-2: a malformed HTTP 200 is an honest provider error, not a retry.
+
+    Neither the transport (``_post`` does not retry a bad 200) nor the planner
+    may repeat the identical prompt: an identical malformed answer cannot be
+    repaired by resending it. The planner returns ``provider_error`` after one
+    semantic call; the caller decides about any changed-prompt continuation.
+    """
+    stack = await Stack(tmp_path).init()
+    order, _grant = await stack.order(
+        ProductKey.TASK, target={"text": "сделай отчёт"}, duration=0)
+    llm = SequencedLLM([LLMBadResponseError("malformed 200"), _plan()])
+    try:
+        outcome = await planner.compile_plan_outcome(
+            llm=llm, order=order, text="сделай отчёт", tools=TOOLS,
+            now=NOW_TS)
+    finally:
+        await stack.db.close()
+        stack.store.close()
+    assert not outcome.ok
+    assert outcome.reason == planner.REASON_PROVIDER_ERROR
+    assert outcome.attempts == 1
+    assert len(llm.calls) == 1
+    assert outcome.plan is None
+    # The planner adds no per-call deadline/attempt cap of its own; the
+    # interactive moderation setting is not a planner/background limit.
+    assert "deadline" not in llm.calls[0][1]
+    assert "max_attempts" not in llm.calls[0][1]
 
 
 @pytest.mark.asyncio

@@ -5,11 +5,15 @@
 """
 from __future__ import annotations
 
+import asyncio
+import time
 from types import SimpleNamespace
 
+import httpx
 import pytest
 
 from services import shop_moderation_intent as mi
+from services.llm_client import LLMClient
 
 CHAT = -1005778012842
 BUYER = 7001
@@ -105,26 +109,79 @@ def test_parse_llm_intent_asks_only_for_missing_parameters():
 
 
 @pytest.mark.asyncio
-async def test_parse_intent_delegates_timeout_and_retries_to_transport():
-    """No local deadline/attempt budget: the client's policy owns recovery."""
+async def test_parse_intent_uses_interactive_deadline_and_transport_retries():
+    """Interactive parse is bounded by the named setting, not by attempts."""
     llm = FakeLLM('{"capability": "kick"}')
     parsed = await mi.parse_intent(llm, "исключи Лёху")
     assert parsed.capability == mi.CAP_KICK
     call = llm.calls[0]
     assert call["purpose"] == "shop_moderation_intent"
-    assert call["deadline"] is None
-    assert call["attempts"] is None
+    assert call["deadline"] == pytest.approx(
+        mi.settings.SHOP_MODERATION_INTENT_DEADLINE_SECONDS)
+    assert call["attempts"] is None      # retries/backoff stay transport-owned
 
 
 @pytest.mark.asyncio
-async def test_parse_edit_intent_delegates_timeout_and_retries_to_transport():
+async def test_parse_edit_intent_uses_interactive_deadline_and_transport_retries():
     llm = FakeLLM('{"capability": "mute", "duration_seconds": 3600}')
     parsed = await mi.parse_edit_intent(llm, "на час", field="duration")
     assert parsed.capability == mi.CAP_MUTE
     assert parsed.duration_seconds == 3600
     call = llm.calls[0]
-    assert call["deadline"] is None
+    assert call["deadline"] == pytest.approx(
+        mi.settings.SHOP_MODERATION_INTENT_DEADLINE_SECONDS)
     assert call["attempts"] is None
+
+
+@pytest.mark.asyncio
+async def test_interactive_deadline_is_configurable(monkeypatch):
+    """The bound is a documented setting, not a magic constant."""
+    monkeypatch.setattr(mi, "settings", type(mi.settings)(
+        SHOP_MODERATION_INTENT_DEADLINE_SECONDS=3.5))
+    llm = FakeLLM('{"capability": "kick"}')
+    await mi.parse_intent(llm, "исключи Лёху")
+    assert llm.calls[0]["deadline"] == pytest.approx(3.5)
+
+
+@pytest.mark.asyncio
+async def test_stalled_transport_is_bounded_by_interactive_deadline(monkeypatch):
+    """A stalled provider ends as `llm_unavailable`, not the 360 s total budget.
+
+    Real ``LLMClient``/``_post`` path with the default 2 retries and 180 s
+    per-request timeout; only the interactive deadline is scaled down.
+    """
+    attempts = {"n": 0}
+
+    async def handler(request):
+        attempts["n"] += 1
+        await asyncio.sleep(5.0)
+        return httpx.Response(
+            200, json={"choices": [{"message": {"content": "{}"}}]},
+            request=request)
+
+    transport = httpx.MockTransport(handler)
+    original = httpx.AsyncClient
+
+    def factory(**kwargs):
+        return original(transport=transport, **kwargs)
+
+    monkeypatch.setattr("services.llm_client.httpx.AsyncClient", factory)
+    monkeypatch.setattr(mi, "settings", type(mi.settings)(
+        SHOP_MODERATION_INTENT_DEADLINE_SECONDS=0.15))
+    client = LLMClient("https://api.test/v1", "test-key", "chat-model",
+                       "embed-model")
+    client.backoff_base = 0
+
+    started = time.monotonic()
+    with pytest.raises(mi.IntentError) as exc:
+        await mi.parse_intent(client, "заткни Лёху на час")
+    elapsed = time.monotonic() - started
+
+    assert exc.value.reason_code == "llm_unavailable"
+    assert elapsed < 2.0, f"waited {elapsed:.2f}s (total budget is 360s)"
+    # The deadline interrupts the first stalled request; there is no point
+    # starting the configured retries after the interactive budget is gone.
+    assert attempts["n"] == 1
 
 
 # ── цель только из reply ──────────────────────────────────────────────────

@@ -474,6 +474,17 @@ class Settings:
     # следующем вызове; Summary supervisor передаёт собственный per-call
     # бюджет и этот ключ не использует.
     LLM_TOTAL_BUDGET: float = _env_float_min("LLM_TOTAL_BUDGET", 360.0, 1.0)
+    # Интерактивный предел семантического разбора модерации чата
+    # (`shop_moderation_intent.parse_intent`/`parse_edit_intent`). Это UX-граница
+    # ОДНОГО интерактивного вызова, а не продуктовый лимит и не транспортный
+    # бюджет: по её истечении пользователь получает предсказуемый
+    # `llm_unavailable`. Таймаут одного HTTP-ответа, общий бюджет одной попытки,
+    # backoff и число повторов остаются за политикой транспорта
+    # (LLM_TIMEOUT/LLM_TOTAL_BUDGET/LLM_MAX_RETRIES). Фоновые вызовы и
+    # планировщик эту настройку не используют. 20 с — прежний UX-предел,
+    # сохранённый как задокументированный дефолт, а не как скрытая константа.
+    SHOP_MODERATION_INTENT_DEADLINE_SECONDS: float = _env_float_min(
+        "SHOP_MODERATION_INTENT_DEADLINE_SECONDS", 20.0, 1.0)
     # ── LLM Circuit Breaker + Fallback (Epic 53, Section 62.6) ──
     # CB: скоуп ТОЛЬКО direct_chat (обёртка в direct_chat_service; llm_client
     # о CB не знает). Порог транзиентных фейлов подряд (5xx/транспорт/таймаут)
