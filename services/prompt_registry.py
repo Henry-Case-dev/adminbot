@@ -575,6 +575,10 @@ FACTORY_REVISION_SEALS: dict[str, tuple[str, str]] = {
     # managed_message): печать содержимого всё равно обязательна.
     "message.image_failure.disabled": ("", "b5c8b4fc09d5"),
     "message.image_failure.not_configured": ("", "ad4dadc0f7ec"),
+    # IMG-ERROR-CLASS-01: классы по фактическому исходу внешнего вызова.
+    "message.image_failure.payment_required": ("", "f3ca0640a55f"),
+    "message.image_failure.authorization": ("", "955e0bdcc68c"),
+    "message.image_failure.rate_limited": ("", "527f0ef27e01"),
     "message.image_failure.temporarily_unavailable": ("", "9cf3b1b488ad"),
     "message.image_failure.quota_exhausted": ("", "f435901ca31c"),
     "message.image_failure.unsupported": ("", "9dec2c9d140c"),
@@ -1394,8 +1398,51 @@ _CODE_BLOCKS: tuple[PromptBlockSpec, ...] = (
        "managed_message/image_failure", owner_lane="W10", speech=True,
        migration="managed_message", ui="catalog_pending",
        pg_key="content.image_failure.not_configured",
-       note="Выбирается по статусу `not_configured` и по реальным кодам "
-            "`unauthorized`/`forbidden`/`payment_required`."),
+       note="Только реальное отсутствие ключа/модели (`provider_unconfigured`/"
+            "`key_absent`/`model_absent`) или статус `not_configured`. "
+            "HTTP 402/401/403 больше НЕ схлопываются сюда (IMG-ERROR-CLASS-01)."),
+    # IMG-ERROR-CLASS-01 (2026-12-05): классы по ФАКТИЧЕСКОМУ исходу внешнего
+    # вызова — провайдер отвечает, но недоступен по оплате/авторизации/частоте;
+    # не «не подключён» и не «провайдер прилёг».
+    _b("message.image_failure.payment_required",
+       "Ответ пользователю, когда провайдер доступен, но на его счёте нет "
+       "средств (HTTP 402): честно про оплату/баланс, без суммы и ключей.",
+       "message", "global_chat",
+       "services.chat_prompts.IMAGE_FAILURE_PAYMENT_REQUIRED_TEXT",
+       ("image_generation.maybe_handle_keyword", "tool_router._generate_image",
+        "capability_registry.failure_code_for_reason",
+        "tests/test_img_error_class_01.py"),
+       "managed_message/image_failure", owner_lane="W10", speech=True,
+       migration="managed_message", ui="catalog_pending",
+       pg_key="content.image_failure.payment_required",
+       note="Выбирается по реальному коду `payment_required`/`http_402` "
+            "(провайдер отвечает, пуст его счёт)."),
+    _b("message.image_failure.authorization",
+       "Ответ пользователю, когда провайдер отверг ключ/доступ (HTTP 401/403) "
+       "— честно про авторизацию, без значения ключа.",
+       "message", "global_chat",
+       "services.chat_prompts.IMAGE_FAILURE_AUTHORIZATION_TEXT",
+       ("image_generation.maybe_handle_keyword", "tool_router._generate_image",
+        "capability_registry.failure_code_for_reason",
+        "tests/test_img_error_class_01.py"),
+       "managed_message/image_failure", owner_lane="W10", speech=True,
+       migration="managed_message", ui="catalog_pending",
+       pg_key="content.image_failure.authorization",
+       note="Выбирается по реальным кодам `unauthorized`/`forbidden`/"
+            "`http_401`/`http_403` (провайдер доступен, но не пускает)."),
+    _b("message.image_failure.rate_limited",
+       "Ответ пользователю, когда провайдер ограничил частоту запросов "
+       "(HTTP 429) — честно про паузу, не про суточную квоту чата.",
+       "message", "global_chat",
+       "services.chat_prompts.IMAGE_FAILURE_RATE_LIMITED_TEXT",
+       ("image_generation.maybe_handle_keyword", "tool_router._generate_image",
+        "capability_registry.failure_code_for_reason",
+        "tests/test_img_error_class_01.py"),
+       "managed_message/image_failure", owner_lane="W10", speech=True,
+       migration="managed_message", ui="catalog_pending",
+       pg_key="content.image_failure.rate_limited",
+       note="Выбирается по реальным кодам `rate_limited`/`http_429` (лимит "
+            "частоты на стороне провайдера)."),
     _b("message.image_failure.temporarily_unavailable",
        "Ответ пользователю при временном сбое провайдера (таймаут/сеть/5xx).",
        "message", "global_chat",
@@ -3205,7 +3252,12 @@ def factory_set_fingerprint() -> str:
 #: canon. The set pin is recomputed once on the merged 2.58.308 registry:
 #: ``factory_set_fingerprint()`` -> ``2ab692443855``; every other canon stays
 #: byte-identical to 2.58.307.
-FACTORY_SET_SHA256_12 = "2ab692443855"
+#: IMG-ERROR-CLASS-01 (2026-12-05): registered three managed image-failure
+#: templates by real external outcome — ``payment_required`` (402),
+#: ``authorization`` (401/403), ``rate_limited`` (429). Set pin recomputed:
+#: ``factory_set_fingerprint()`` -> ``ee1e0cea368b``; all other canons stay
+#: byte-identical.
+FACTORY_SET_SHA256_12 = "ee1e0cea368b"
 
 
 

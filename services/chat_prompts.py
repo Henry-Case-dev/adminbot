@@ -1999,6 +1999,24 @@ IMAGE_FAILURE_DISABLED_TEXT = (
 IMAGE_FAILURE_NOT_CONFIGURED_TEXT = (
     "Картинку бы изобразил, но генератор не подключён - доступа к "
     "провайдеру нет. Это вопрос к хозяину бота, не к моей фантазии.")
+# IMG-ERROR-CLASS-01 (2026-12-05): провайдер ОТВЕЧАЕТ, но его счёт пуст
+# (HTTP 402 `payment_required`). Это не «не подключён» и не «не умею»:
+# честно называем оплату/баланс, без суммы счёта и без ключей (R17).
+IMAGE_FAILURE_PAYMENT_REQUIRED_TEXT = (
+    "Картинку сейчас не нарисую: провайдер отвечает, но на его счёте нет "
+    "денег на генерацию. Это к хозяину бота - пусть пополнит счёт, а не "
+    "твоя вина.")
+# IMG-ERROR-CLASS-01: 401/403 — провайдер отверг ключ/доступ (не «нет
+# подключения»): честно про авторизацию, без значений ключей.
+IMAGE_FAILURE_AUTHORIZATION_TEXT = (
+    "Генератор отвечает, но не пускает: ключ доступа к провайдеру не "
+    "принят. Это к хозяину бота - ключ надо поправить, я его сам не починю.")
+# IMG-ERROR-CLASS-01: 429 — провайдер просит не частить (не суточная квота
+# чата и не «провайдер прилёг»): честно про частоту запросов.
+IMAGE_FAILURE_RATE_LIMITED_TEXT = (
+    "Генератор доступен, но просит не частить: слишком много запросов "
+    "подряд. Подожди пару минут и попробуй снова - картинка никуда не "
+    "денется.")
 IMAGE_FAILURE_TEMPORARY_TEXT = (
     "Генератор сейчас не отвечает - это не «не умею», это провайдер "
     "прилёг. Через пару минут попробуй ещё раз, и мем случится.")
@@ -2026,6 +2044,10 @@ IMAGE_FAILURE_FREQ_TEXT = (
 IMAGE_FAILURE_TEMPLATES: dict[str, str] = {
     "disabled": IMAGE_FAILURE_DISABLED_TEXT,
     "not_configured": IMAGE_FAILURE_NOT_CONFIGURED_TEXT,
+    # IMG-ERROR-CLASS-01: классы по РЕАЛЬНОМУ исходу внешнего вызова.
+    "payment_required": IMAGE_FAILURE_PAYMENT_REQUIRED_TEXT,
+    "authorization": IMAGE_FAILURE_AUTHORIZATION_TEXT,
+    "rate_limited": IMAGE_FAILURE_RATE_LIMITED_TEXT,
     "temporarily_unavailable": IMAGE_FAILURE_TEMPORARY_TEXT,
     "quota_exhausted": IMAGE_FAILURE_QUOTA_TEXT,
     "unsupported": IMAGE_FAILURE_UNSUPPORTED_TEXT,

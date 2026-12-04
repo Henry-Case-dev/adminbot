@@ -616,8 +616,8 @@ class TestErrors:
     @pytest.mark.asyncio
     async def test_keyword_fallback_block(self, monkeypatch):
         """SOUL-1 W10 (SOUL-AMD.5.15): текст отказа — управляемый Factory
-        Default по РЕАЛЬНОМУ коду (`unauthorized` → not_configured), а не
-        захардкоженная фраза «на все случаи»."""
+        Default по РЕАЛЬНОМУ коду (`unauthorized` → authorization,
+        IMG-ERROR-CLASS-01), а не захардкоженная фраза «на все случаи»."""
         from services import capability_registry as caps
         monkeypatch.setattr(ig, "generate_and_send", AsyncMock(return_value=(
             ig.GenerationResult(ok=False, reason="unauthorized"))))
@@ -625,7 +625,7 @@ class TestErrors:
         block = await ig.maybe_handle_keyword(ctx, "Бот, нарисуй кота")
         assert 'status="error"' in block
         text, block_id, _src = caps.failure_message_for_reason("unauthorized")
-        assert block_id == "message.image_failure.not_configured"
+        assert block_id == "message.image_failure.authorization"
         assert text in block
         # Ложная фраза «я не умею рисовать» в пользовательский путь не вернулась.
         assert ig.IMAGE_GENERATION_FALLBACK_PHRASE not in block

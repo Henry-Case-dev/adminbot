@@ -65,6 +65,7 @@ NON_CATALOG_SURFACES: dict[str, str] = {
     # возможностей; в истории версий доступны read-only
     **{f"content.image_failure.{code}": "managed_message" for code in (
         "delivery_failed", "disabled", "freq_limited", "not_configured",
+        "payment_required", "authorization", "rate_limited",
         "quota_exhausted", "temporarily_unavailable", "unknown", "unsupported")},
     "content.image_request_clarify": "managed_message",
 }

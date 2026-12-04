@@ -1282,16 +1282,21 @@ _FAILURE_CODE_BY_REASON: dict[str, str] = {
     "financial_limit_disabled": "disabled",
     "module_disabled": "disabled",
     "image_module_off": "disabled",
-    "unauthorized": "not_configured",
-    "forbidden": "not_configured",
-    "payment_required": "not_configured",
+    # IMG-ERROR-CLASS-01: 401/403 — провайдер ОТВЕЧАЕТ, но отверг доступ;
+    # это не «не подключён» (ключ/модель есть, вызов дошёл до провайдера).
+    "unauthorized": "authorization",
+    "forbidden": "authorization",
+    # IMG-ERROR-CLASS-01: HTTP 402 — провайдер доступен, но на его счёте нет
+    # средств. Отдельный честный класс, а не `not_configured`.
+    "payment_required": "payment_required",
+    # IMG-ERROR-CLASS-01: 429 — лимит частоты на стороне провайдера.
+    "rate_limited": "rate_limited",
     "provider_unconfigured": "not_configured",
     "key_absent": "not_configured",
     "model_absent": "not_configured",
     "timeout": "temporarily_unavailable",
     "network": "temporarily_unavailable",
     "unreachable": "temporarily_unavailable",
-    "rate_limited": "temporarily_unavailable",
     "bad_gateway": "temporarily_unavailable",
     "unavailable": "temporarily_unavailable",
     "provider_unavailable": "temporarily_unavailable",
@@ -1317,8 +1322,11 @@ def failure_code_for_status(status: str) -> str:
 def failure_code_for_reason(reason: str, *, status: str = "") -> str:
     """Реальный код отказа генерации → класс шаблона.
 
-    HTTP-классы (`http_5xx`/`http_4xx`) и транзиентные причины разводятся
-    честно: 5xx/429 → временная недоступность, 401/403 → не настроено."""
+    IMG-ERROR-CLASS-01: класс берётся из ФАКТИЧЕСКОГО исхода внешнего вызова,
+    а не из догадки: 402/`payment_required` → оплата/баланс провайдера,
+    401/403 → авторизация, 429 → лимит частоты, 5xx/сеть/таймаут → временная
+    недоступность. `not_configured` остаётся только реальному отсутствию
+    ключа/модели (`provider_unconfigured`/`key_absent`/`model_absent`)."""
     raw = str(reason or "").strip()
     if raw in _FAILURE_CODE_BY_REASON:
         return _FAILURE_CODE_BY_REASON[raw]
@@ -1327,9 +1335,13 @@ def failure_code_for_reason(reason: str, *, status: str = "") -> str:
             code = int(raw.split("_", 1)[1])
         except (IndexError, ValueError):
             code = 0
-        if code in (401, 402, 403):
-            return "not_configured"
-        if code == 429 or code >= 500:
+        if code in (401, 403):
+            return "authorization"
+        if code == 402:
+            return "payment_required"
+        if code == 429:
+            return "rate_limited"
+        if code >= 500:
             return "temporarily_unavailable"
         if code >= 400:
             return "unsupported"

@@ -303,13 +303,17 @@ def test_registry_snapshot_counts_are_stable():
     # Editable pre-confirmation: +shop.moderation.edit_intent (with text,
     # seal and label) -> 118/117/117/108; pg blocks unchanged (40), so
     # code-only blocks 77 -> 78.
-    assert len(blocks) == 118, (
+    # IMG-ERROR-CLASS-01 (05.12.2026): +3 managed image-failure templates
+    # (`payment_required`/`authorization`/`rate_limited`), each with text,
+    # seal and `pg_key` -> 121/120/120; labels stay 108; pg blocks 40 -> 43;
+    # code-only blocks stay 78.
+    assert len(blocks) == 121, (
         f"блоков {len(blocks)}: обновите §2 контракта и этот пин")
-    assert len(with_text) == 117, len(with_text)
-    assert len(pr.FACTORY_REVISION_SEALS) == 117
+    assert len(with_text) == 120, len(with_text)
+    assert len(pr.FACTORY_REVISION_SEALS) == 120
     assert len(pr.FACTORY_REVISION_LABELS) == 108, (
         len(pr.FACTORY_REVISION_LABELS))
-    assert len(_pg_blocks()) == 40
+    assert len(_pg_blocks()) == 43
     assert len([b for b in blocks if not b.pg_key]) == 78
 
 
