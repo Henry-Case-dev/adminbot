@@ -205,9 +205,10 @@ def test_factory_fingerprint_and_labels_after_p0_changes():
     # image-failure templates) and LP-PLAN-INTERVAL-FORM-01 (shop.task_plan
     # repetition contract). LP-REQUEST-KIND-01 changes direct.base.l1_planner
     # (request-category schema/rules) and removes the legacy
-    # shop.natural_purchase.intent block (P6d) -> set pin recomputed once on
-    # the assembled 2.58.310 registry.
-    assert pr.FACTORY_SET_SHA256_12 == "8f21a09026c2"
+    # shop.natural_purchase.intent block (P6d); LP-SHOP-REACTION-01 adds
+    # shop.outcome.reaction -> set pin recomputed once on the assembled
+    # 2.58.310 registry.
+    assert pr.FACTORY_SET_SHA256_12 == "bd9e3f3cd932"
     # Пин — литерал (сторожевая функция): он обязан совпадать с фактической
     # печатью набора, иначе будущая неучтённая правка канона пройдёт молча.
     assert pr.FACTORY_SET_SHA256_12 == pr.factory_set_fingerprint()

@@ -1364,11 +1364,12 @@ async def on_startup():
             # SHOP-NATIVE-PANEL: real personal image-credit balance surface.
             image_credits_db=db,
         )
-        setup_shop(_shop_service)
+        setup_shop(_shop_service, llm=_llm_client)
         # SHOP-NATIVE-PANEL: primary Telegram surface; the same ShopPaymentService,
         # without a second payment path, catalog or execution scheduler.
         from handlers.shop_panel import setup_shop_panel as _setup_shop_panel
-        _setup_shop_panel(_shop_service, store=_shop_panel_store)
+        _setup_shop_panel(_shop_service, store=_shop_panel_store,
+                          llm=_llm_client)
         # ── SHOP-AVATAR-SLICE (EPIC-LIVING-PERSONALITY §8.2-8.3) — begin ──
         if _avatar_store is not None and _avatar_assets is not None \
                 and _avatar_profile is not None:
@@ -1432,6 +1433,22 @@ async def on_startup():
                     new_order_id=replacement.new_order_id))
             return handled
 
+        async def _shop_outcome_notifier(order, kind: str) -> None:
+            """Optional personality line next to a shop outcome event.
+
+            The deterministic panel/support report already exists; this only
+            adds the in-character line through the dedicated prompt contour.
+            It runs as a background task outside the execution transaction, so
+            a slow or failed model never changes an order.
+            """
+            from services import shop_outcome_reaction as _outcome_reaction
+            try:
+                await _outcome_reaction.react_to_outcome(
+                    bot, order, kind, llm=_llm_client)
+            except Exception:      # noqa: BLE001 — reaction is optional
+                logger.info("[shop] outcome reaction failed | kind=%s",
+                            kind, exc_info=True)
+
         async def _shop_task_failure_notifier(order, *, reason: str,
                                               attention: bool) -> None:
             """Buyer-visible notice: an accepted task failed without delivery.
@@ -1459,6 +1476,7 @@ async def on_startup():
             pending_guard=_shop_pending_guard,
             supersede_handler=_shop_supersede,
             notifier=_shop_task_failure_notifier,
+            outcome_notifier=_shop_outcome_notifier,
             extra_maintainers=(_personality_effect.maintain,))
         _shop_execute_worker.start()
         # A purchased task's plan is not its delivery. The directive runner

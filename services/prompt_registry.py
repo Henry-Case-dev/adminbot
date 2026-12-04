@@ -430,6 +430,10 @@ FACTORY_REVISION_LABELS: dict[str, str] = {
     "shop.moderation.edit_intent": "shop-moderation-edit-intent-01",
     # LP-REQUEST-KIND-01 (05.12.2026): ``shop.natural_purchase.intent``
     # removed with the legacy pre-L1 classifier (contract P6d).
+    # LP-SHOP-REACTION-01: separate channel-contract task for the personality
+    # line next to a structured shop outcome. Character/Core/Style still come
+    # from the existing speech composer.
+    "shop.outcome.reaction": "shop-outcome-reaction-01",
 }
 
 
@@ -643,6 +647,9 @@ FACTORY_REVISION_SEALS: dict[str, tuple[str, str]] = {
                                     "a6e3755a7738"),
     # LP-REQUEST-KIND-01 (05.12.2026): legacy ``shop.natural_purchase.intent``
     # seal removed with its prompt block (contract P6d).
+    # LP-SHOP-REACTION-01: dedicated outcome-reaction task (facts-only JSON
+    # input, one in-character line, no invented numbers/refund promises).
+    "shop.outcome.reaction": ("shop-outcome-reaction-01", "459b78e595cd"),
 }
 
 #: Явные исключения grep-аудита EVOL-018 (контракт §1.7 п.4): имя константы
@@ -2199,6 +2206,22 @@ _CODE_BLOCKS: tuple[PromptBlockSpec, ...] = (
     # ``shop.natural_purchase.intent`` block was removed together with its
     # pre-L1 semantic classifier (contract P6d). The request category now
     # arrives in the single L1 plan, so there is no second semantic contour.
+    # LP-SHOP-REACTION-01: the personality line next to a shop outcome is its
+    # own channel-contract task.  It receives a structured outcome payload
+    # (kind/product/status/optional amount/duration) and the existing speech
+    # composer supplies Core/Expression/Style; the generic Direct prompt is
+    # not involved.  The deterministic panel/support text remains the source
+    # of truth.
+    declare_prompt(
+        block_id="shop.outcome.reaction",
+        purpose="Одна живая реплика характера рядом с исходом заказа магазина "
+                "(покупка/запуск/завершение/возврат-внимание) строго по "
+                "структурированным серверным фактам.",
+        family="shop", scope="code",
+        code_source="services.shop_outcome_reaction.SYSTEM_PROMPT",
+        consumers=("shop_outcome_reaction.py:compose_outcome",),
+        composition_point="shop/outcome_reaction",
+        migration="factory", owner_lane="W-SHOP-01", speech=True),
     # EVOL §5 (W5, 31.10.2026; review-fix B1/B2): блок
     # ``factcheck.critique.directive`` больше НЕ объявляется здесь — он стал
     # PG-управляемым промптом каталога (``prompts.factcheck_critique_directive``)
@@ -3287,9 +3310,11 @@ def factory_set_fingerprint() -> str:
 #: request-category schema + rules paragraph, and the legacy
 #: ``shop.natural_purchase.intent`` block is removed (contract P6d); r3 also
 #: names the existing moderation vote/grant service in the admin_action
-#: wording. Release 2.58.310 set pin is recomputed once from the merged
-#: registry below.
-FACTORY_SET_SHA256_12 = "8f21a09026c2"
+#: wording.
+#: LP-SHOP-REACTION-01 (2026-12-05) adds the registered
+#: ``shop.outcome.reaction`` task. Release 2.58.310 set pin is recomputed once
+#: from the merged registry below.
+FACTORY_SET_SHA256_12 = "bd9e3f3cd932"
 
 
 

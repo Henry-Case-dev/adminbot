@@ -27,6 +27,7 @@ from services.shop_avatar_effect import (
     AvatarPurchaseError,
     AvatarSourceMissing,
 )
+from services import shop_outcome_reaction as outcome_reaction
 from services.shop_orders import OrderStatus
 from services.shop_service import (
     AdminRequired,
@@ -45,11 +46,35 @@ logger = logging.getLogger(__name__)
 
 shop_router = Router(name="shop")
 _shop_service: ShopPaymentService | None = None
+_reaction_llm = None
 
 
-def setup_shop(service: ShopPaymentService) -> None:
-    global _shop_service
+def setup_shop(service: ShopPaymentService, *, llm=None) -> None:
+    global _shop_service, _reaction_llm
     _shop_service = service
+    _reaction_llm = llm
+
+
+async def _react_to_purchase(message, order) -> None:
+    """Optional in-character line after a confirmed purchase.
+
+    The deterministic payment text was already sent; this only adds the
+    personality line.  Invoice-only checkouts are skipped by
+    ``purchase_confirmed``; a replayed payment update never triggers a second
+    line because the caller checks ``notify``.
+    """
+    if order is None or _reaction_llm is None \
+            or not outcome_reaction.purchase_confirmed(order):
+        return
+    bot = getattr(message, "bot", None)
+    if bot is None:
+        return
+    try:
+        await outcome_reaction.react_to_outcome(
+            bot, order, outcome_reaction.OUTCOME_PURCHASED,
+            llm=_reaction_llm)
+    except Exception:      # noqa: BLE001 — reaction is optional
+        logger.info("[shop] outcome reaction skipped", exc_info=True)
 
 
 def get_shop_service() -> ShopPaymentService | None:
@@ -115,6 +140,8 @@ async def shop_successful_payment(message: types.Message) -> None:
         return
     if result.notify:
         await _reply(message, _payment_user_text(result))
+        if result.outcome in ("credited", "replayed") and result.enqueued:
+            await _react_to_purchase(message, result.order)
 
 
 @shop_router.message(Command("shop"))
@@ -207,6 +234,8 @@ async def shop_command(message: types.Message) -> None:
         await _reply(message, _checkout_rejection_text(exc))
         return
     await _reply(message, _purchase_text(result))
+    if result.free_result is not None and result.free_result.enqueued:
+        await _react_to_purchase(message, result.free_result.order)
 
 
 async def _avatar_checkout(message: types.Message, *, hours: int | None,

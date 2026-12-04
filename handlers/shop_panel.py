@@ -21,6 +21,7 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from handlers.shop import get_shop_service
 from services import shop_panel as panel
+from services import shop_outcome_reaction as outcome_reaction
 from services.direct_l1 import REQUEST_KIND_ADMIN_ACTION
 from services.shop_catalog import (
     NATURAL_PRODUCT_VALUES,
@@ -57,6 +58,10 @@ INTAKE_PRODUCTS = frozenset({ProductKey.MODERATION,
 shop_panel_router = Router(name="shop_panel")
 _panel_service: ShopPaymentService | None = None
 _sessions = panel.SessionStore()
+#: Optional LLM for the shop outcome-reaction contour (LP-SHOP-REACTION-01).
+#: The model's L1 plan classifies requests; this client is only the
+#: in-character line next to a confirmed shop outcome and never authorizes.
+_natural_llm = None
 
 #: Callback kinds that address one durable draft by token.
 _SESSION_ACTIONS = frozenset({
@@ -81,18 +86,20 @@ class PanelUnavailable(Exception):
 
 
 def setup_shop_panel(service: ShopPaymentService,
-                     *, store=None) -> None:
-    """Wire the panel service and the durable checkout-draft store.
+                     *, store=None, llm=None) -> None:
+    """Wire the panel service, the durable draft store and the reaction client.
 
     The panel does not classify a purchase: the model's L1 plan carries
     ``request_kind``/``service_id`` and the moderation intent lane of an
     already-started order lives in ``handlers.shop_votes``. ``store`` is the
-    restart-safe checkout-draft store (interface lifecycle); it may be absent
-    so unit callers keep a plain in-memory panel.
+    restart-safe checkout-draft store (interface lifecycle); ``llm`` is only
+    the optional outcome-reaction client. Both may be absent so unit callers
+    keep a plain in-memory panel.
     """
-    global _panel_service, _sessions
+    global _panel_service, _sessions, _natural_llm
     _panel_service = service
     _sessions = store if store is not None else panel.SessionStore()
+    _natural_llm = llm
 
 
 def get_shop_panel_service() -> ShopPaymentService | None:
@@ -101,8 +108,10 @@ def get_shop_panel_service() -> ShopPaymentService | None:
 
 def reset_shop_panel_state() -> None:
     """Тестовый/сервисный сброс короткоживущих сессий и поверхностей."""
+    global _natural_llm
     _sessions.clear()
     _ACTIVE_SURFACES.clear()
+    _natural_llm = None
 
 
 def _get_intake():
@@ -1215,6 +1224,12 @@ async def _handle_intake_confirm(callback, service, user_id: int,
                                 panel.intake_view(session, outcome))
     await _answer(callback, outcome.text[:190] if outcome.text else None,
                   alert=outcome.status != INTAKE_PURCHASED)
+    if outcome.status == INTAKE_PURCHASED and outcome.order_id:
+        try:
+            order = service.orders.store.get(outcome.order_id)
+        except Exception:      # noqa: BLE001 — reaction stays optional
+            order = None
+        await _react_to_purchase(callback.bot, order)
 
 
 async def _handle_intake_edit(callback, service, user_id: int, chat_id: int,
@@ -1715,6 +1730,7 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
     await _edit_session_message(callback.bot, session,
                                 panel.purchase_view(result))
     await _answer(callback)
+    await _react_to_purchase(callback.bot, result.order)
 
 
 async def _handle_edit(callback, service, user_id: int, chat_id: int,
@@ -2301,6 +2317,24 @@ def _bot_of(target):
         message = getattr(target, "message", None)
         bot = getattr(message, "bot", None)
     return bot
+
+
+async def _react_to_purchase(bot, order) -> None:
+    """Optional in-character line after a confirmed purchase.
+
+    Only a real payment fact or a free authorization qualifies; an invoice
+    awaiting payment stays a checkout and is not announced as a purchase.  The
+    deterministic panel text above is already shown and is never replaced.
+    """
+    if order is None or _natural_llm is None \
+            or not outcome_reaction.purchase_confirmed(order):
+        return
+    try:
+        await outcome_reaction.react_to_outcome(
+            bot, order, outcome_reaction.OUTCOME_PURCHASED,
+            llm=_natural_llm)
+    except Exception:      # noqa: BLE001 — reaction is optional
+        logger.info("[shop-panel] outcome reaction skipped", exc_info=True)
 
 
 async def _character_name(target) -> str | None:

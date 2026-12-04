@@ -306,9 +306,11 @@ def test_registry_snapshot_counts_are_stable():
     # Release 2.58.309 merged set: LP-VOTING-POLICY-01 adds one code block
     # with text + label (`shop.vote_policy`) and IMG-ERROR-CLASS-01 adds three
     # managed image-failure templates (`payment_required`/`authorization`/
-    # `rate_limited`), each with text, seal and `pg_key`. Combined:
-    # 118 + 1 + 3 = 122 blocks; 117 + 1 + 3 = 121 with text/seals;
-    # labels 108 + 1 = 109; pg blocks 40 + 3 = 43; code-only 78 + 1 = 79.
+    # `rate_limited`), each with text, seal and `pg_key`. LP-REQUEST-KIND-01
+    # removes the legacy `shop.natural_purchase.intent` block (P6d), and
+    # LP-SHOP-REACTION-01 adds `shop.outcome.reaction` (text, seal, label; no
+    # pg_key). Combined: 122 blocks; 121 with text/seals; labels 109; pg blocks
+    # 43; code-only 79.
     assert len(blocks) == 122, (
         f"блоков {len(blocks)}: обновите §2 контракта и этот пин")
     assert len(with_text) == 121, len(with_text)

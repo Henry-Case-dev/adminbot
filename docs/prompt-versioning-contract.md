@@ -65,9 +65,13 @@
   `FACTORY_SET_SHA256_12`.
 
 Фактическое состояние реестра на этом кандидате (сверено кодом, не «на глаз»):
+Фактическое состояние реестра на этом кандидате (сверено кодом, не «на глаз»):
 122 блока, 121 с заводским текстом и печатью, 109 меток, 43 блока с `pg_key`
 (42 ключа: `character.core` — документ из двух блоков-полей), 79 code-only блоков
-без `pg_key`.
+без `pg_key`. LP-REQUEST-KIND-01 удалил legacy-блок
+`shop.natural_purchase.intent`, а LP-SHOP-REACTION-01 добавил один code-only
+блок `shop.outcome.reaction` (отдельная задача реакции на структурированный
+исход магазина).
 
 Отдельная миграция «по имени ключа» запрещена: заводская ревизия новой
 декларации входит в стандартный релизный путь (§3.2).
@@ -266,7 +270,10 @@ prompt-констант нет), а SHOP-AUCTION-01 — `services/shop_auction.p
 (prompt-констант нет), LP-VOTING-NOTIFY-01 — `services/shop_vote_notify.py`,
 LP-VOTING-LIFECYCLE-01 — `services/shop_vote_conditions.py` (prompt-констант
 нет); LP-REQUEST-KIND-01 удалил `services/shop_natural_purchase.py` с legacy-
-классификатором (P6d) — итог дерева 374 файла / 87 кандидатов / 85 закрыто.
+классификатором (P6d); LP-SHOP-REACTION-01 добавил
+`services/shop_outcome_reaction.py` и зарегистрированный блок
+`shop.outcome.reaction` — итог дерева 375 файлов / 88 кандидатов / 86 закрыто
+/ 2 allowlist / 0 вне реестра.
 Базовые 312 файлов /
 76 кандидатов относились к линии до
 SELF-DIAG-01 и SMART-EXECUTION-RELIABILITY-01; §G добавил один
