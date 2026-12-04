@@ -483,9 +483,10 @@ class ChainResult(ToolLoopResult):
 # evidence-политики и явная поисковая команда (``handlers/search.py``,
 # реестр команд) — она обрабатывается своим маршрутом и сюда не попадает.
 
-# capability → (tool, args_builder). Только безопасные read-only/media
-# деривации; side-effect generate_image дет. НЕ запускается (пре-гейт
-# владеет генерацией) — честное ограничение в limitations.
+# capability → (tool, args_builder). Безопасные read-only/media деривации.
+# IMG-ACTION-ROUTER-01: image_generation/image_edit тоже деривируются
+# исполняемыми шагами (это запрошенное действие, а не side effect, которым
+# владеет отдельный пре-гейт); исполнение идёт штатным tool/runtime-путём.
 _QUERY_CAPS: dict[str, tuple[str, ...]] = {
     "web_search": ("execute_web_search",),
     "chat_history": ("get_recent_history",),
@@ -608,8 +609,31 @@ def derive_simple_steps(plan, *, query: str, reply_text: str = "",
                         "failure_policy": "optional"})
                 continue
             if cap == "image_generation":
-                limitations.append(
-                    f"{cap}: дет. запуск запрещён (side-effect) — не исполнено")
+                # IMG-ACTION-ROUTER-01 F-1 (live IMG-SIM-ACCEPT-01): L1
+                # planned image_generation and the tool was announced, but
+                # this branch only added a 'side-effect' limitation, so the
+                # plan produced no executable step and the Writer answered
+                # "генератор не подключён" while the generator was ready.
+                # Generation IS the requested action: dispatch the EXISTING
+                # generate_image tool through the same router/authorization/
+                # budget/artifact/delivery path as every other tool. No second
+                # implementation, no text substitute. If the tool is absent
+                # from the runtime set, the final filter below records the
+                # honest limitation; if it is disabled, the tool returns the
+                # actual typed error.
+                prompt = q
+                if not prompt:
+                    text = f"{cap}: пустой запрос генерации — не исполнено"
+                    limitations.append(text)
+                    limitations.unsupported.append({
+                        "capability": cap, "tool": "generate_image",
+                        "reason": "empty_prompt", "message": text})
+                    continue
+                index += 1
+                steps.append({
+                    "step_id": f"image_{index}", "tool": "generate_image",
+                    "arguments": {"prompt": prompt},
+                    "depends_on": [], "failure_policy": "optional"})
                 continue
             if cap == "media_download":
                 if has_image_edit:

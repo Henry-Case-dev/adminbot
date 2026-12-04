@@ -8626,6 +8626,100 @@ class ToolRouter:
                 specs.append(spec)
         return specs, ""
 
+    async def _edit_reply_parent_id(self, db, chat_id: int,
+                                    message_id) -> int | None:
+        """Telegram-id сообщения, на которое отвечает ``message_id``.
+
+        Структурная связь из durable ``smart_messages.reply_to_id`` (не
+        текстовый разбор): IMG-ACTION-ROUTER-01 F-2 — при ответе на фото,
+        которое само отвечает на предыдущее фото, «раньше названный» кадр
+        является реальным reference'ом текущего edit-действия. Нет
+        БД/строки/связи → None (ничего не выдумываем)."""
+        if db is None or not message_id:
+            return None
+        getter = getattr(db, "get_smart_message_by_tg_id", None)
+        if getter is None:
+            return None
+        try:
+            from services.database import row_get
+            row = await getter(int(chat_id), int(message_id))
+        except Exception:
+            return None
+        if row is None:
+            return None
+        try:
+            parent = int(row_get(row, "reply_to_id") or 0)
+        except (TypeError, ValueError):
+            return None
+        return parent or None
+
+    async def _edit_context_reference_specs(self, db, ctx, base_specs) -> list:
+        """Все структурно приложенные к ходу изображения-референсы.
+
+        AR-C3/IMG-ACTION-ROUTER-01 F-2: источник edit-а не исчерпывается
+        одним вложением. В reference-набор входят:
+          * replied-сообщение пользователя (если база — своё фото);
+          * его ближайший media-родитель по durable reply-цепочке (случай
+            «используй фото из более раннего сообщения» при ответе на кадр,
+            который сам является ответом);
+          * каждый кадр альбома этих сообщений (``_edit_target_specs`` уже
+            разворачивает media_group целиком).
+        Порядок стабилен (ближайшие сначала), дубликаты убирает ``_take``
+        вызывающего. Никогда не бросает."""
+        try:
+            base_ids: set[int] = set()
+            for spec in base_specs or ():
+                try:
+                    value = int(spec.get("tg_message_id") or 0)
+                except (TypeError, ValueError):
+                    value = 0
+                if value:
+                    base_ids.add(value)
+            candidates: list[int] = []
+            for attr in ("reply_source_message_id", "reply_to_message_id",
+                         "media_target_message_id"):
+                raw = getattr(ctx, attr, None)
+                try:
+                    value = int(raw) if raw is not None else 0
+                except (TypeError, ValueError):
+                    value = 0
+                if value and value not in candidates:
+                    candidates.append(value)
+            specs: list[dict] = []
+            seen_ids: set[int] = set(base_ids)
+            for message_id in candidates:
+                if message_id in seen_ids:
+                    continue
+                found = await self._edit_target_specs(db, ctx.chat_id,
+                                                      message_id)
+                if not found:
+                    continue
+                specs.extend(found)
+                seen_ids.add(message_id)
+            # Ответ на фото, которое само отвечает на предыдущее фото:
+            # предыдущий кадр — структурный reference, а не догадка по словам.
+            reply_src = getattr(ctx, "reply_source_message_id", None)
+            try:
+                reply_src_id = int(reply_src) if reply_src is not None else 0
+            except (TypeError, ValueError):
+                reply_src_id = 0
+            if reply_src_id and reply_src_id in base_ids:
+                parent = await self._edit_reply_parent_id(
+                    db, ctx.chat_id, reply_src_id)
+                if parent and parent not in seen_ids:
+                    found = await self._edit_target_specs(
+                        db, ctx.chat_id, parent)
+                    if found:
+                        specs.extend(found)
+                        seen_ids.add(parent)
+            return specs
+        except asyncio.CancelledError:
+            raise
+        except Exception:      # наблюдательный резолв не рвёт edit
+            logger.debug("[tools] edit context refs resolve failed",
+                         exc_info=True)
+            return []
+
     async def _prepare_edit_source(self, ctx, spec: dict) -> str | None:
         """Источник → временный файл с реальным суффиксом (byte-exact)."""
         import os
@@ -8790,6 +8884,13 @@ class ToolRouter:
             db, ctx.chat_id, references)
         if ref_error:
             return _err(ref_error, "Дополнительные изображения недоступны")
+        # IMG-ACTION-ROUTER-01 F-2: к явным references добавляются все
+        # структурно приложенные к ходу изображения (reply-медиа, его
+        # альбом/reply-родитель). Одно вложение больше не считается полным
+        # набором исходников. Дедуп ниже не пропускает ни базу, ни её
+        # альбом-кадры повторно.
+        context_ref_specs = await self._edit_context_reference_specs(
+            db, ctx, base_specs)
         base_spec = base_specs[0]
         # Дедупликация по идентичности актива (asset_id и/или sha256, AR-C3):
         # база НИКОГДА не считается дополнительным референсом, а тот же байт,
@@ -8814,7 +8915,8 @@ class ToolRouter:
 
         _take(base_spec)
         reference_specs: list[dict] = []
-        for spec in list(base_specs[1:]) + list(ref_specs):
+        for spec in list(base_specs[1:]) + list(ref_specs) \
+                + list(context_ref_specs):
             if _take(spec):
                 reference_specs.append(spec)
         media_refs = [self._edit_media_ref(spec, int(ctx.chat_id))

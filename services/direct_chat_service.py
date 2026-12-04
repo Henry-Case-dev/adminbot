@@ -16067,6 +16067,22 @@ class DirectChatService:
             own_media = bool(_mv.extract_image_assets(message))
             reply_media = (bool(_mv.extract_image_assets(reply))
                            if reply is not None else False)
+            # IMG-ACTION-ROUTER-01 F-2 (live IMG-SIM-ACCEPT-01): элементы
+            # одного media group приходят отдельными updates. Ход стартует
+            # на кадре с подписью, поэтому без короткого ожидания readiness
+            # видел только первый кадр и альбом схлопывался в «одно фото».
+            # Это bounded reliability-окно регистрации УЖЕ пришедших кадров,
+            # не продуктовая квота; после него работаем с фактическим реестром.
+            _group_id = str(getattr(message, "media_group_id", "") or "")
+            if _group_id and own_media and mca_gates.vision_enabled():
+                try:
+                    await media_readiness.await_album_registration(
+                        db, chat_id=int(chat_id), media_group_id=_group_id)
+                except asyncio.CancelledError:
+                    raise
+                except Exception:
+                    logger.debug("[direct] album registration wait failed",
+                                 exc_info=True)
             explicit_reference = ""
             for marker in extra_markers or ():
                 text = str(marker or "")
