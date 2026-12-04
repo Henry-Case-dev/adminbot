@@ -1,4 +1,6 @@
-﻿# Независимое review: Adaptive Voting Engine — контракты
+# Независимое review: Adaptive Voting Engine — контракты
+
+> **r3 (кандидат `69cf3f4691340b85e13d2f589fa556d24c9d3d52`) — итоговый вердикт: NEEDS_FIXES.** R2-01/02/03/05/06 закрыты; **R2-04 не закрыт**: два воспроизводимых обхода DB-гарантии (R3-01/R3-02). Подробности — в разделе «r3 verification» в конце файла; предыдущие разделы — история r1/r2.
 
 Дата: 2026-12-04. Вердикт: **NEEDS_FIXES**.
 Кандидат: `plans/reports/adaptive-voting-contracts-2026-12-04.md` @ `0ce531001` (main checkout, docs-only).
@@ -286,3 +288,65 @@ Grounding: `release-2-58-307` @ `0290fe3fe`; фактическая линия p
 Остаются блокеры: **R2-01** (partial/new electorate vs V2/oracle), **R2-02** (`finalize_vote`/self-close), **R2-03** (drain early/refund), **R2-04** (DELETE/REPLACE/quote/hash-write), **R2-05** (duplicate-window/moderate-min), плюс **R2-06** (valid_count bounded, неблокирующее). До их исправления r2 не является acceptance-контрактом.
 
 Отдельно: `EARLY_COMPLETION_SUPPORTED=False` — **заявленное** сужение owner §11 (раннее завершение в v1 не поддерживается). Оно обосновано Bot API (закрытый электорат/revote/pre-close total) и допускается owner §11.2 «при необходимости дождаться штатного завершения», но §11.1 в v1 не поставлен; это нужно явно записать как deferred capability, а не как выполненное требование. Скрытым лимитом это не является, поскольку основание/область/поведение указаны.
+
+
+---
+
+# r3 verification (candidate `69cf3f4691340b85e13d2f589fa556d24c9d3d52`)
+
+Дата: 2026-12-04. Вердикт r3: **NEEDS_FIXES**.
+Кандидат: `plans/reports/adaptive-voting-contracts-2026-12-04.md` @ `69cf3f4` (docs-only; продукт, тесты, миграции не менялись). Предыдущий review r2: `1b2eefd2a`; r3 отвечает на R2-01…R2-06 (§0.1).
+Owner source: `plans/owner_inputs/2026-12-04-adaptive-voting-engine.md` (полный текст, §4.2/§17 сверены).
+Grounding: `release-2-58-307` @ `0290fe3fe`. В `master` (этот docs-коммит) модулей `services/shop_vote*.py` нет; все ссылки на код ниже — из 307, как и заявлено в шапке контракта.
+
+## Независимо проверено (код, а не декларации)
+
+| Что | Факт в 307 |
+|---|---|
+| R2-02 guard | `ShopVoteLifecycle.finalize_vote` — публичный метод, вызывает `_finalize` без проверки `closes_at`; `_stop_poll` при self-close (`stopPoll` бросил, `now >= closes_at`) возвращает `total_voter_count=None`; `_finish_finalizing` при `None` пропускает `native_total != recorded` и делает tally. r3 §4.3 закрывает это guard-ом/grace; oracle §17.4 «self-close» теперь RED против r1. **R2-02 закрыт.** |
+| R2-01 источники | `users_meta` — per-chat (`PRIMARY KEY (chat_id,user_id)`), заполняется по сообщениям (`touch_user_meta`); `get_active_participants` — `smart_messages(chat_id,timestamp)`; `count_eligible_voters` = `getChatMemberCount-1`; `get_chat_administrators`/`get_chat_member` реально используются (`fetch_chat_owner`, `verify_target`). `confirmed_people`/`identity_coverage`/`roster_quality`/gate §2.1/§2.3/V2 опираются на существующие источники. **R2-01 закрыт** (оговорки ниже). |
+| R2-03 drain | Gate §5.3 включает `policy_schema_version>=60 OR policy_json<>'' OR policy_hash<>''`; matrix полная (publishing/open/finalizing/approved/executing/повреждённая v60/терминальные/legacy), open не tally-ится; `ROLLBACK_DRAIN` FULL + STOP; `ADMIN_EMERGENCY_STOP` отдельно. `RefundScenario`/`RefundReason` допускают аддитивное расширение (`shop_orders`). **R2-03 закрыт.** |
+| R2-04 триггеры | В реальном SQLite (схема v55 + триггеры §5.1) same-vote_id `INSERT OR IGNORE/REPLACE/UPSERT`, `DELETE`, `UPDATE policy` и повторная запись timing дают `RAISE(ABORT)`; legacy `OR IGNORE` не ломается. **Но REPLACE по другому unique-ключу и `UPDATE vote_id` проходят — R3-01/R3-02, R2-04 не закрыт.** |
+| R2-05 notify | Чанкование 4096/бюджет 3800; outbox по чанкам; `mention_batch` at-most-once (stale sending → failed+attention); plain bounded retry; FloodWait `next_attempt_at`; pacing ~20/мин; moderate-min non-blocking; quiet hours только light/moderate. **R2-05 закрыт** (оговорка ниже). |
+| R2-06 valid_count | Точный проход, cursor по `user_id`, `complete/checked/total/unknown_reason`, граница = число бюллетеней, не cap; `_tally` и `valid_count` используют одну membership-проверку. **R2-06 закрыт** (оговорка ниже). |
+| Owner §4.2/§17 | Иллюстративные числа §4.2 не прошиты; §17.1–§17.6 покрыты; class defaults — owner-editable policy; early completion явно deferred (не выдан за реализованный). AVC-12: 307 действительно без `delivery_shape`/`reply_to_part`/`request_kind` (0 совпадений), `response_extent.py` содержит `explicit_separate_messages`; prepay merge-base `ff9988199`; 308 существует. |
+| Миграция | Head v59 (`_SCHEMA_VERSION_SHOP_CLAIMS=59`); v60 свободен; `ensure_schema`/`MigrationStep` — существующие точки. |
+| Prompt | `declare_prompt` принимает `code_source/consumers/composition_point/migration/owner_lane/speech`; `TEXT_TASKS` — 7-tuple. Декларации §2.9 совместимы. |
+
+## Блокеры r3
+
+### R3-01 (blocking, R2-04). REPLACE по другому unique-ключу обходит защиту v60-строки
+**Где:** §2.5 (`shop_votes_no_duplicate_insert` — «если строка с таким `vote_id` уже существует»), §5.1 DDL, §6/§17.4 «подменить/удалить строку v60».
+
+**Факт (точная схема v55 + триггеры §5.1, SQLite 3):** таблица имеет существующий `idx_shop_votes_order_revision UNIQUE(order_id, revision, kind)` и `idx_shop_votes_poll UNIQUE(poll_id) WHERE poll_id <> ''`. При существующей v60-строке `('V','O',1,'moderation','open','P1')`:
+- `INSERT OR REPLACE ... VALUES('W','O',1,'moderation','approved', ...)` — **проходит**: BEFORE INSERT не срабатывает (`vote_id` другой), REPLACE удаляет `V` по unique-индексу, `shop_votes_no_delete` не срабатывает (delete-триггеры REPLACE по умолчанию выключены без `recursive_triggers` — это признаёт сам §2.5), остаётся `W/approved`;
+- `INSERT OR REPLACE ... VALUES('W','O2',2,'moderation','approved','P1', ...)` — **проходит** по `idx_shop_votes_poll`, хотя `vote_id/order/revision/kind` другие.
+
+**Почему это важно:** `load_verified_policy` проверяет policy/hash/quote; если policy скопирована (тот же `policy_id`), проверка проходит, а строка/идентичность/бюллетени заменены; `state`/`result` нового ряда можно выставить `approved`. Тест §17.4 с **тем же** `vote_id` даст ABORT и этот путь не поймает — green test при неверном контракте.
+
+**Оговорка:** текущий `ShopVoteStore.create` использует `INSERT OR IGNORE`, поэтому обычный путь 307 REPLACE не вызывает. Дефект — в заявленной DB-гарантии и в oracle §17.4 (recovery/defect/ручной SQL), а не в текущем вызове.
+
+**Требуемое исправление:** в `shop_votes_no_duplicate_insert` проверять все unique-ключи, которые могут заменить защищённую строку: `vote_id`, `(order_id, revision, kind)`, непустой `poll_id`; abort, если новая или существующая строка — v60. Тест: REPLACE с **другим** `vote_id` при том же `(order_id, revision, kind)` и отдельно при том же `poll_id` → ABORT, строка и её state не изменились.
+
+### R3-02 (blocking, R2-04). `UPDATE vote_id` v60-строки разрешён
+**Где:** §2.5 (`shop_votes_policy_immutable` — `UPDATE OF policy_json, ..., revision`; `vote_id` отсутствует), §6/§17.4.
+
+**Факт:** `UPDATE shop_votes SET vote_id='W' WHERE vote_id='V'` для v60-строки **проходит** (проверено); `vote_id` — PK и идентичность голосования, но не защищён ни одним триггером. Это переименовывает строку, осиротяет `shop_vote_ballots(vote_id)` и открывает REPLACE-путь R3-01; `load_verified_policy` для переименованной строки по-прежнему проходит (policy не менялась).
+
+**Требуемое исправление:** добавить `vote_id` в `UPDATE OF` immutable-триггера (или отдельный `BEFORE UPDATE OF vote_id` с тем же WHEN) и тест `UPDATE vote_id` → ABORT.
+
+## Non-blocking (исправить при реализации; не блокируют r3)
+
+1. **`policy_hash`/`policy_id` — circular.** §2.5: `create` canonicalizes `policy_json`, computes hash, затем `policy_json.policy_id = policy_hash`; `load_verified_policy` требует recomputed hash == `policy_id`. Явно зафиксировать, что hash считается по canonical JSON **без** `policy_id` (иначе проверка самоссылочна/нереализуема). §2.5.
+2. **`valid_count` и retracted.** §2.8 называет общей только `membership_valid(user_id)`, но `_tally` сначала фильтрует `not b.retracted`. Указать, что `valid`/`checked`/`recorded` исключают retracted/пустые бюллетени, `total` считает все строки, и добавить §17.5 «отзыв голоса» в oracle `valid_count` (сейчас проверяется только tally `valid`).
+3. **`known_bots` source.** §2.1: боты подтверждаются `getChatMember`, но источник кандидатов не задан (`users_meta` не содержит `is_bot`; `getChatMember` требует id). По умолчанию `known_bots=None`/`voter_upper_bound=eligible`, пока боты не подтверждены; §17.1 «много ботов» нужен конкретный источник.
+4. **`confirmed_people` — исторический ростер.** `users_meta` хранит ушедших; §2.1 честно называет это снимком, не членством. Гейт может пройти по устаревшим идентичностям; зафиксировать это и/или ограничить `identity_coverage` 0..1 (формула может дать >1 при confirmed>eligible). Ложного approval не даёт (size-based quorum остаётся), но смысл гейта нужно назвать точно.
+5. **Serious/severe notification terminal failure.** §2.6: все чанки failed → attention, `notified_at` NULL, но голосование может одобриться/исполниться без доставленных уведомлений. Зафиксировать следствие (продолжать с `coverage_partial` + attention или fail/refund) и oracle; owner §7.1/§7.3.
+6. **V15 `already_restricted` (pre-existing).** §2.4 V15 требует, чтобы policy зафиксировала `already_restricted=refund_noop`, но в `vote_plan/v1` (§2.2) и `vote_policy/v1` (§2.5) такого поля нет; §7 обрабатывает это на execution через `existing_restriction_state`. Либо добавить поле/серверный input, либо сделать V15 серверным pre-publish отказом и согласовать с §7.
+7. **`rationale <= 500`.** V13 не даёт основания и кода для слишком длинного rationale (`rationale_missing`/`parameters_contradict` не описывают длину). Указать основание и поведение на границе (reject-код/детерминированное усечение) по таксономии лимитов.
+8. **`decide_refund` reason override.** §7 использует `SYSTEM_DELIVERY_FAILURE` + `ALREADY_RESTRICTED`/`ACTION_CONFLICT`, но `shop_orders._FULL_SCENARIOS` ключуется сценарием (`SYSTEM_DELIVERY_FAILURE -> SYSTEM_FAILURE_CONTRACT_UNMET`). Нужен `reason`-параметр или отдельные сценарии, иначе новые reason-коды недостижимы.
+9. **Admin cancel states.** §4.3 запрещает buyer-cancel в `finalizing`, но текущий `cancel()` допускает buyer и admin в `publishing/open/finalizing/approved`; явно указать, что admin emergency stop остаётся доступен в `finalizing`/`approved` (owner §14), а buyer — нет.
+
+## Итог r3
+
+R2-01/02/03/05/06 закрыты; **R2-04 не закрыт**: DB-гарантия «подменить/удалить v60-строку» обходится REPLACE по `(order_id, revision, kind)`/`poll_id` (R3-01) и `UPDATE vote_id` (R3-02). До исправления DDL и тестов (включая тест с **другим** `vote_id`) r3 не является acceptance-контрактом. Остальные замечания — non-blocking и не требуют отдельного цикла до старта builders.
