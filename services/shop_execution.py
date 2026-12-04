@@ -35,6 +35,11 @@ from typing import Awaitable, Callable, Mapping, Protocol
 
 from services.shop_catalog import ProductKey, ProductScope
 from services.shop_grants import ConsumeOutcome
+from services.shop_outcome_reaction import (
+    OUTCOME_COMPLETED,
+    OUTCOME_REFUND_ATTENTION,
+    OUTCOME_STARTED,
+)
 from services.shop_orders import (
     Order,
     OrderService,
@@ -342,6 +347,7 @@ class ShopOrderExecuteWorker:
                  extra_maintainers: tuple | list = (),
                  supersede_handler=None,
                  notifier=None,
+                 outcome_notifier=None,
                  now_fn=None) -> None:
         self._store = store
         self._orders = orders
@@ -350,6 +356,12 @@ class ShopOrderExecuteWorker:
         self._jobs = TaskJobStore(db)
         self._db = db
         self._supersede_handler = supersede_handler
+        #: Optional in-character line next to a real shop outcome event.  It
+        #: runs outside the execution job/transaction (background task), so a
+        #: slow/failed LLM can never delay or fail settlement.  The
+        #: deterministic panel/report text is the source of truth.
+        self._outcome_notifier = outcome_notifier
+        self._outcome_tasks: set = set()
         #: Optional buyer-facing notice for a task that reached a terminal
         #: directive state without delivering (live defect P2: an accepted
         #: task must never be cancelled silently). It is not a second delivery
@@ -420,6 +432,47 @@ class ShopOrderExecuteWorker:
             pass
         finally:
             self.close()
+
+    # --- optional shop-outcome reaction ---------------------------------
+    def _notify_outcome(self, order: Order | None, kind: str) -> None:
+        """Schedule one optional personality line outside the job transaction.
+
+        Never awaited by execution/settlement: a slow or broken LLM must not
+        extend a job lease or change an order outcome.  Delivery is
+        best-effort; the deterministic factual report already exists.
+        """
+        notifier = self._outcome_notifier
+        if notifier is None or order is None or not kind:
+            return
+        try:
+            result = notifier(order, kind)
+        except Exception:      # noqa: BLE001 — optional, never blocks
+            logger.info("[shop] outcome notifier failed to start | order=%s",
+                        getattr(order, "order_id", "-"), exc_info=True)
+            return
+        if not inspect.isawaitable(result):
+            return
+        try:
+            task = asyncio.create_task(result)
+        except RuntimeError:   # no running loop (sync tests/tooling)
+            return
+        self._outcome_tasks.add(task)
+
+        def _done(finished) -> None:
+            self._outcome_tasks.discard(finished)
+            try:
+                finished.exception()
+            except (asyncio.CancelledError, Exception):  # noqa: BLE001
+                logger.info("[shop] outcome notifier failed | order=%s",
+                            getattr(order, "order_id", "-"), exc_info=True)
+
+        task.add_done_callback(_done)
+
+    async def flush_outcome_notifications(self) -> None:
+        """Await outstanding optional reactions (tests/shutdown only)."""
+        while self._outcome_tasks:
+            pending = tuple(self._outcome_tasks)
+            await asyncio.gather(*pending, return_exceptions=True)
 
     async def _loop(self) -> None:
         try:
@@ -819,11 +872,14 @@ class ShopOrderExecuteWorker:
             return ShopExecutionResult(job_id, order_id, "failed",
                                        "claim_lost")
 
+        was_executing = order.status is OrderStatus.EXECUTING
         order = await self._start_execution_if_needed(order, job_id)
         if order is None:
             await self._fail_order(order_id, "execution_start_failed")
             return ShopExecutionResult(job_id, order_id, "failed",
                                        "execution_start_failed")
+        if not was_executing:
+            self._notify_outcome(order, OUTCOME_STARTED)
 
         consumed = await self._grants.consume_for_action(grant_id, action_key)
         if not consumed.ok:
@@ -1194,6 +1250,20 @@ class ShopOrderExecuteWorker:
                            order_id, exc_info=True)
             return False
 
+    @staticmethod
+    def _delivery_outcome_kind(order: Order) -> str:
+        """Personality line for a delivery transition.
+
+        A delivered long-lived session (personality/avatar) is the *start* of
+        the paid window, not its completion; completion of such sessions is
+        enforced by the effect reader/expiry, and this worker must not claim
+        otherwise.  One-shot products (task/image/moderation/vote) are really
+        completed by the delivery transition.
+        """
+        if order.product_key in (ProductKey.PERSONALITY, ProductKey.AVATAR):
+            return ""
+        return OUTCOME_COMPLETED
+
     async def _confirm_delivery(self, order_id: str, *,
                                 execution_ref: str,
                                 attempts: int = 3) -> bool:
@@ -1204,11 +1274,20 @@ class ShopOrderExecuteWorker:
         ``mark_delivered`` из ссылки на receipt/артефакт. Только после
         исчерпания попыток вызывающий фиксирует ``refund_attention``.
         """
+        previous = self._store.get(order_id)
+        already_delivered = (previous is not None
+                             and previous.status is OrderStatus.DELIVERED)
         for _ in range(max(1, int(attempts))):
             if await self._ensure_delivered(
                     order_id, execution_ref=execution_ref):
                 self._resolve_delivery_hold(
                     order_id, self._payment_charge_id(order_id))
+                if not already_delivered:
+                    fresh = self._store.get(order_id)
+                    if fresh is not None:
+                        kind = self._delivery_outcome_kind(fresh)
+                        if kind:
+                            self._notify_outcome(fresh, kind)
                 return True
             fresh = self._store.get(order_id)
             if fresh is not None and fresh.status is OrderStatus.DELIVERED:
@@ -1830,6 +1909,7 @@ class ShopOrderExecuteWorker:
                                order_id, exc_info=True)
             return
         moment = self._now()
+        attention_written = False
         atomic = getattr(self._store, "atomic", None)
         context = atomic() if callable(atomic) else _NullContext()
         try:
@@ -1882,6 +1962,7 @@ class ShopOrderExecuteWorker:
                     order_id, charge_id)
                 explicit_attention = refund_attention
                 refund_attention = refund_attention or hold_active
+                attention_written = bool(refund_attention)
                 if refund_attention:
                     # On an automatic path (sweep/timeout) the durable hold is
                     # already the non-processable ledger fact; reuse it instead
@@ -1901,6 +1982,13 @@ class ShopOrderExecuteWorker:
             logger.warning("[shop] paid failure transaction failed | order=%s",
                            order_id, exc_info=True)
             raise
+        if attention_written:
+            # A refund/attention outcome is a distinct shop event; the
+            # deterministic failure notice (if any) was already sent by the
+            # caller.  This only adds the optional in-character line.
+            fresh = self._store.get(order_id)
+            if fresh is not None:
+                self._notify_outcome(fresh, OUTCOME_REFUND_ATTENTION)
 
     def _payment_charge_id(self, order_id: str) -> str | None:
         order = self._store.get(order_id)

@@ -103,7 +103,7 @@ def test_grep_audit_counts_are_stable():
     # SMART-EXECUTION-RELIABILITY-01 (S13–S16, H и вспомогательные модули):
     # фактических файлов под аудитом 323 (пин 312 честно падал на ветке,
     # см. §5 docs/prompt-versioning-contract.md).
-    assert files == 370, (
+    assert files == 371, (
         f"файлов под аудитом {files}: обновите §5 контракта и этот пин")
     assert files < pr._AUDIT_TREE_MAX_FILES, (
         "потолок _AUDIT_TREE_MAX_FILES срезает обход — «294 файла» тогда "
@@ -152,12 +152,15 @@ def test_grep_audit_counts_are_stable():
     # (SC13 = previous active bytes with the explicit answer-form rule), so the
     # assembled 2.58.308 tree is 370 files / 86 candidates / 84 closed /
     # 2 allowlist / 0 outside.
-    assert len(every) == 86, (
+    # LP-SHOP-REACTION-01 adds services/shop_outcome_reaction.py and its
+    # declared shop.outcome.reaction prompt: 371 files / 87 candidates /
+    # 85 closed / 2 allowlist / 0 outside.
+    assert len(every) == 87, (
         f"кандидатов {len(every)}: обновите §5 контракта и этот пин")
     assert len(every) - len(after_allowlist) == 2, (
         "кандидатов в allowlist "
         f"{len(every) - len(after_allowlist)}: обновите §5 и этот пин")
-    assert len(after_allowlist) == 84, (
+    assert len(after_allowlist) == 85, (
         f"закрыто code_source {len(after_allowlist)}: обновите §5 и этот пин")
     assert outside == [], (
         "кандидаты вне реестра: " + repr(outside))

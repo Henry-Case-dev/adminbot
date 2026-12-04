@@ -303,14 +303,16 @@ def test_registry_snapshot_counts_are_stable():
     # Editable pre-confirmation: +shop.moderation.edit_intent (with text,
     # seal and label) -> 118/117/117/108; pg blocks unchanged (40), so
     # code-only blocks 77 -> 78.
-    assert len(blocks) == 118, (
+    # LP-SHOP-REACTION-01: +shop.outcome.reaction (with text, seal, label;
+    # no pg_key) -> 119/118/118/109; pg blocks unchanged (40), code-only 79.
+    assert len(blocks) == 119, (
         f"блоков {len(blocks)}: обновите §2 контракта и этот пин")
-    assert len(with_text) == 117, len(with_text)
-    assert len(pr.FACTORY_REVISION_SEALS) == 117
-    assert len(pr.FACTORY_REVISION_LABELS) == 108, (
+    assert len(with_text) == 118, len(with_text)
+    assert len(pr.FACTORY_REVISION_SEALS) == 118
+    assert len(pr.FACTORY_REVISION_LABELS) == 109, (
         len(pr.FACTORY_REVISION_LABELS))
     assert len(_pg_blocks()) == 40
-    assert len([b for b in blocks if not b.pg_key]) == 78
+    assert len([b for b in blocks if not b.pg_key]) == 79
 
 
 # ═══════════════════════════════════════════════════════════════════════════

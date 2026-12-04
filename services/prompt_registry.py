@@ -424,6 +424,10 @@ FACTORY_REVISION_LABELS: dict[str, str] = {
     # SHOP-NATURAL-PURCHASE-01: semantic detection of a purchase intent in
     # ordinary dialogue (no price/order authority).
     "shop.natural_purchase.intent": "shop-natural-purchase-intent-01",
+    # LP-SHOP-REACTION-01: separate channel-contract task for the personality
+    # line next to a structured shop outcome. Character/Core/Style still come
+    # from the existing speech composer.
+    "shop.outcome.reaction": "shop-outcome-reaction-01",
 }
 
 
@@ -625,6 +629,9 @@ FACTORY_REVISION_SEALS: dict[str, tuple[str, str]] = {
                                     "a6e3755a7738"),
     "shop.natural_purchase.intent": ("shop-natural-purchase-intent-01",
                                      "73485d58f344"),
+    # LP-SHOP-REACTION-01: dedicated outcome-reaction task (facts-only JSON
+    # input, one in-character line, no invented numbers/refund promises).
+    "shop.outcome.reaction": ("shop-outcome-reaction-01", "459b78e595cd"),
 }
 
 #: Явные исключения grep-аудита EVOL-018 (контракт §1.7 п.4): имя константы
@@ -2133,6 +2140,22 @@ _CODE_BLOCKS: tuple[PromptBlockSpec, ...] = (
         consumers=("shop_natural_purchase.py:detect_purchase",),
         composition_point="shop/natural_purchase_intent",
         migration="factory", owner_lane="W-SHOP-01", speech=False),
+    # LP-SHOP-REACTION-01: the personality line next to a shop outcome is its
+    # own channel-contract task.  It receives a structured outcome payload
+    # (kind/product/status/optional amount/duration) and the existing speech
+    # composer supplies Core/Expression/Style; the generic Direct prompt is
+    # not involved.  The deterministic panel/support text remains the source
+    # of truth.
+    declare_prompt(
+        block_id="shop.outcome.reaction",
+        purpose="Одна живая реплика характера рядом с исходом заказа магазина "
+                "(покупка/запуск/завершение/возврат-внимание) строго по "
+                "структурированным серверным фактам.",
+        family="shop", scope="code",
+        code_source="services.shop_outcome_reaction.SYSTEM_PROMPT",
+        consumers=("shop_outcome_reaction.py:compose_outcome",),
+        composition_point="shop/outcome_reaction",
+        migration="factory", owner_lane="W-SHOP-01", speech=True),
     # EVOL §5 (W5, 31.10.2026; review-fix B1/B2): блок
     # ``factcheck.critique.directive`` больше НЕ объявляется здесь — он стал
     # PG-управляемым промптом каталога (``prompts.factcheck_critique_directive``)
@@ -3205,7 +3228,9 @@ def factory_set_fingerprint() -> str:
 #: canon. The set pin is recomputed once on the merged 2.58.308 registry:
 #: ``factory_set_fingerprint()`` -> ``2ab692443855``; every other canon stays
 #: byte-identical to 2.58.307.
-FACTORY_SET_SHA256_12 = "2ab692443855"
+#: LP-SHOP-REACTION-01 (2026-12-05) adds the registered
+#: ``shop.outcome.reaction`` task -> ``cd3e8a680f01``.
+FACTORY_SET_SHA256_12 = "cd3e8a680f01"
 
 
 

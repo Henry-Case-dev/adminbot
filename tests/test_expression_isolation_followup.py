@@ -247,7 +247,8 @@ def test_fingerprint_constant_matches_recomputed_registry():
     # RESOLUTION-01 adds the roster refs to shop.moderation.intent; LP-ARCH A/A.5
     # adds the explicit answer-form sentence to direct.base.l1_planner ->
     # set pin recomputed once on the merged 2.58.308 registry: 2ab692443855.
-    assert pr.FACTORY_SET_SHA256_12 == "2ab692443855"
+    # LP-SHOP-REACTION-01 adds shop.outcome.reaction -> cd3e8a680f01.
+    assert pr.FACTORY_SET_SHA256_12 == "cd3e8a680f01"
     # Пин — литерал сторожевой функции; вторая проверка сверяет его с
     # фактической печатью набора (неучтённая правка канона не пройдёт молча).
     assert pr.FACTORY_SET_SHA256_12 == pr.factory_set_fingerprint()
