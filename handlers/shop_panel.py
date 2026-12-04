@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Mapping
 from datetime import datetime, timezone
 from typing import Any
 
@@ -30,7 +31,10 @@ from services.shop_orders import (
     RefundRequiredError,
 )
 from services.shop_service import PaymentConfigError, ShopPaymentService
-from services.shop_task_plan import PlanClarificationRequired
+from services.shop_task_plan import (
+    PlanClarification,
+    PlanClarificationRequired,
+)
 from services.shop_moderation_intake import (
     STATUS_CANCELLED as INTAKE_CANCELLED,
     STATUS_CLARIFICATION as INTAKE_CLARIFICATION,
@@ -984,17 +988,22 @@ async def _recompile_clarified_task(target, session: panel.PanelSession,
         _sessions.save(session)
         return await _render_session_preview(target, session, mention=False)
     try:
-        await service.compile_task_plan(
+        plan = await service.compile_task_plan(
             chat_id=session.chat_id, text=session.description,
             duration_seconds=session.duration_seconds,
             buyer_user_id=session.user_id)
     except PlanClarificationRequired as exc:
+        panel.set_session_task_plan_error(
+            session, kind="clarification", parameter=exc.parameter,
+            question=exc.question)
         offer = await _clarification_offer(service, session)
         await _ask_task_clarification(target, session, offer, exc)
         return True
     except Exception:      # noqa: BLE001 — honest retry, never a silent plan
         logger.warning("[shop-panel] clarification recompile failed",
                        exc_info=True)
+        panel.set_session_task_plan_error(
+            session, kind="unavailable", reason="task_plan_unavailable")
         session.stage = "preview"
         _sessions.save(session)
         view, _offer, _error = await panel.preview_for_session(service, session)
@@ -1007,6 +1016,8 @@ async def _recompile_clarified_task(target, session: panel.PanelSession,
                       "попробуйте подтвердить ещё раз.")
         await _edit_session_message(target, session, view)
         return True
+    if isinstance(plan, Mapping) and plan:
+        panel.set_session_task_plan(session, plan)
     session.stage = "preview"
     _sessions.save(session)
     if not await _render_session_preview(target, session, mention=False):
@@ -1523,7 +1534,8 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
     if session.product_key is ProductKey.AVATAR and not session.image_file_id:
         await _answer(callback, "Сначала пришлите изображение.")
         return
-    view, offer, error = await panel.preview_for_session(service, session)
+    view, offer, error = await panel.preview_for_session(
+        service, session, task_plan=panel.session_task_plan(session))
     if error is not None:
         await _edit_session_message(callback.bot, session,
                                     panel.unavailable_session_view(session,
@@ -1537,6 +1549,18 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
         else:
             await _answer(callback, "Услуга временно недоступна. "
                                     "Звёзды не списаны.", alert=True)
+        return
+    # SHOP-PREVIEW-TERM-01: a long-open preview may outlive its plan's absolute
+    # bound. Never charge a schedule the buyer did not see; re-render it first.
+    cached_plan = panel.session_task_plan(session)
+    if cached_plan is not None and not panel.task_plan_is_current(cached_plan):
+        panel.clear_session_task_plan(session)
+        _sessions.save(session)
+        await _render_session_preview(callback.bot, session, mention=False)
+        await _answer(callback,
+                      "Условия поручения обновились. Проверьте новую карточку "
+                      "и подтвердите ещё раз. Звёзды не списаны.",
+                      alert=True)
         return
     # Editable-preconfirmation: the clicked card is only valid for the exact
     # material state it showed. Any edit updates the same card and this
@@ -1565,30 +1589,55 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
     # claimed section and never creates an order; the exact plan is passed to
     # start_purchase so the claimed section does not wait on the model and a
     # re-entry cannot re-plan a different task.
-    task_plan = None
+    session.duration_seconds = int(offer.duration_seconds)
+    task_plan = panel.session_task_plan(session)
+    if task_plan is not None and not panel.task_plan_is_current(task_plan):
+        panel.clear_session_task_plan(session)
+        task_plan = None
     if session.product_key is ProductKey.TASK \
             and service.task_planner_available():
-        try:
-            task_plan = await service.compile_task_plan(
-                chat_id=chat_id, text=session.description,
-                duration_seconds=int(offer.duration_seconds),
-                buyer_user_id=user_id)
-        except PlanClarificationRequired as exc:
+        plan_error = panel.session_task_plan_error(
+            session, duration_seconds=int(offer.duration_seconds))
+        if plan_error is not None \
+                and str(plan_error.get("kind") or "") == "clarification":
+            exc = PlanClarificationRequired(PlanClarification(
+                str(plan_error.get("parameter") or ""),
+                str(plan_error.get("question") or "")))
             await _ask_task_clarification(callback.bot, session, offer, exc)
             await _answer(callback,
                           "Нужно уточнить одну деталь. Ответьте обычным "
                           "сообщением — звёзды не списаны.")
             return
-        except Exception as exc:      # noqa: BLE001 — honest pre-claim refusal
-            message = panel.checkout_error_text(exc)
-            retry_view, _, _ = await panel.preview_for_session(service, session)
-            if retry_view is not None:
-                retry_view = panel.with_notice(retry_view, message)
-            else:
-                retry_view = panel.unavailable_session_view(session, message)
-            await _edit_session_message(callback.bot, session, retry_view)
-            await _answer(callback, message, alert=True)
-            return
+        if task_plan is None:
+            try:
+                task_plan = await service.compile_task_plan(
+                    chat_id=chat_id, text=session.description,
+                    duration_seconds=int(offer.duration_seconds),
+                    buyer_user_id=user_id)
+            except PlanClarificationRequired as exc:
+                panel.set_session_task_plan_error(
+                    session, kind="clarification",
+                    parameter=exc.parameter, question=exc.question)
+                _sessions.save(session)
+                await _ask_task_clarification(callback.bot, session, offer, exc)
+                await _answer(callback,
+                              "Нужно уточнить одну деталь. Ответьте обычным "
+                              "сообщением — звёзды не списаны.")
+                return
+            except Exception as exc:  # noqa: BLE001 — honest pre-claim refusal
+                message = panel.checkout_error_text(exc)
+                retry_view, _, _ = await panel.preview_for_session(
+                    service, session,
+                    task_plan=panel.session_task_plan(session))
+                if retry_view is not None:
+                    retry_view = panel.with_notice(retry_view, message)
+                else:
+                    retry_view = panel.unavailable_session_view(session, message)
+                await _edit_session_message(callback.bot, session, retry_view)
+                await _answer(callback, message, alert=True)
+                return
+            if isinstance(task_plan, Mapping) and task_plan:
+                panel.set_session_task_plan(session, task_plan)
     # CAS on the durable draft: only one confirm may create an order.
     if not _sessions.claim_confirm(session.token):
         fresh = _sessions.by_token(session.token, chat_id, user_id)
@@ -1624,7 +1673,9 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
         _sessions.release_claim(session.token)
         session.stage = "preview"
         message = panel.checkout_error_text(exc)
-        retry_view, _, _ = await panel.preview_for_session(service, session)
+        retry_view, _, _ = await panel.preview_for_session(
+            service, session,
+            task_plan=panel.session_task_plan(session))
         if retry_view is not None:
             retry_view = panel.with_notice(retry_view, message)
         else:
@@ -2324,6 +2375,58 @@ class _SimpleSource:
         self.chat_id = chat_id
 
 
+async def _ensure_task_plan(service, session: panel.PanelSession):
+    """Best-effort plan for the preview, cached for the exact shown terms.
+
+    The preview must show the real periodic/term shape of a task, so the plan
+    is compiled through the same planner seat the paid effect and confirmation
+    use.  A clarification/failure is remembered for this exact text/term (and
+    retried only on an explicit confirmation, where the existing asking/refusal
+    path applies); it is never turned into a guessed term.
+    """
+    if session.product_key is not ProductKey.TASK:
+        return None
+    if not str(session.description or "").strip():
+        return None
+    planner = getattr(service, "task_planner_available", None)
+    if not callable(planner) or not planner():
+        return None
+    cached = panel.session_task_plan(session)
+    if cached is not None:
+        if panel.task_plan_is_current(cached):
+            return cached
+        panel.clear_session_task_plan(session)
+        _sessions.save(session)
+    if panel.session_task_plan_error(session) is not None:
+        return None
+    try:
+        plan = await service.compile_task_plan(
+            chat_id=session.chat_id, text=session.description,
+            duration_seconds=session.duration_seconds,
+            buyer_user_id=session.user_id)
+    except PlanClarificationRequired as exc:
+        panel.set_session_task_plan_error(
+            session, kind="clarification", parameter=exc.parameter,
+            question=exc.question)
+        _sessions.save(session)
+        return None
+    except Exception as exc:      # noqa: BLE001 — honest fallback, no guess
+        logger.info("[shop-panel] preview task plan unavailable | %s",
+                    type(exc).__name__)
+        panel.set_session_task_plan_error(
+            session, kind="unavailable", reason=type(exc).__name__)
+        _sessions.save(session)
+        return None
+    if isinstance(plan, Mapping) and plan:
+        panel.set_session_task_plan(session, plan)
+        _sessions.save(session)
+        return dict(plan)
+    panel.set_session_task_plan_error(
+        session, kind="unavailable", reason="task_plan_unavailable")
+    _sessions.save(session)
+    return None
+
+
 async def _render_session_preview(target, session: panel.PanelSession, *,
                                   mention: bool) -> bool:
     service = get_shop_panel_service()
@@ -2331,8 +2434,10 @@ async def _render_session_preview(target, session: panel.PanelSession, *,
         return await _edit_session_message(
             target, session,
             panel.unavailable_session_view(session, "магазин недоступен"))
+    task_plan = await _ensure_task_plan(service, session)
     try:
-        view, offer, error = await panel.preview_for_session(service, session)
+        view, offer, error = await panel.preview_for_session(
+            service, session, task_plan=task_plan)
     except PaymentConfigError:
         return await _edit_session_message(
             target, session,

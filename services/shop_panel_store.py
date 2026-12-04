@@ -80,6 +80,10 @@ TERMINAL_STAGES = frozenset({"done", "cancelled"})
 
 _ACTIVE_WHERE = "superseded = 0 AND stage NOT IN ('done', 'cancelled')"
 
+#: Reserved key inside the existing ``reply_target_json`` blob.  It keeps the
+#: pre-payment task plan/outcome durable without a new column or migration.
+_TASK_PLAN_STATE_KEY = "_task_plan_state"
+
 
 @dataclass
 class PanelSession:
@@ -102,6 +106,10 @@ class PanelSession:
     revision: int = 1
     superseded: bool = False
     preview_text: str = ""
+    #: SHOP-PREVIEW-TERM-01: pre-payment plan/outcome cached for the shown
+    #: preview and reused at confirmation.  Persisted inside the existing
+    #: ``reply_target_json`` blob under a reserved key, so no DDL is added.
+    task_plan_state: dict | None = None
 
 
 def _as_utc(moment: datetime | None) -> datetime | None:
@@ -131,6 +139,17 @@ def _loads(value, fallback):
     except (TypeError, ValueError):
         return fallback
     return parsed if isinstance(parsed, type(fallback)) else fallback
+
+
+def _session_reply_blob(session: PanelSession) -> dict:
+    """Persist ``reply_target`` plus the reserved task-plan cache key."""
+    data = dict(session.reply_target or {})
+    state = session.task_plan_state
+    if isinstance(state, dict) and state:
+        data[_TASK_PLAN_STATE_KEY] = state
+    else:
+        data.pop(_TASK_PLAN_STATE_KEY, None)
+    return data
 
 
 class SessionStore:
@@ -361,6 +380,13 @@ class SQLitePanelDraftStore(SessionStore):
     # ── row mapping ────────────────────────────────────────────────────
     @staticmethod
     def _row_to_session(row: sqlite3.Row) -> PanelSession:
+        reply_target = _loads(row["reply_target_json"], {})
+        task_plan_state = None
+        if isinstance(reply_target, dict):
+            reply_target = dict(reply_target)
+            stored = reply_target.pop(_TASK_PLAN_STATE_KEY, None)
+            if isinstance(stored, dict):
+                task_plan_state = stored
         return PanelSession(
             token=str(row["token"]),
             chat_id=int(row["chat_id"]),
@@ -379,13 +405,14 @@ class SQLitePanelDraftStore(SessionStore):
                            if row["image_file_id"] else None),
             order_id=str(row["order_id"] or ""),
             intake_session_id=str(row["intake_session_id"] or ""),
-            reply_target=_loads(row["reply_target_json"], {}),
+            reply_target=reply_target,
             created_at=_moment(row["created_at"]),
             updated_at=_moment(row["updated_at"]),
             expires_at=_moment(row["expires_at"]),
             revision=int(row["revision"] or 1),
             superseded=bool(row["superseded"]),
             preview_text=str(row["preview_text"] or ""),
+            task_plan_state=task_plan_state,
         )
 
     def _expire_due(self) -> None:
@@ -495,7 +522,8 @@ class SQLitePanelDraftStore(SessionStore):
                 "expires_at=?, updated_at=? WHERE token=?",
                 (session.duration_seconds, session.stage,
                  session.description or "", session.image_file_id,
-                 json.dumps(session.reply_target or {}, ensure_ascii=False),
+                 json.dumps(_session_reply_blob(session),
+                            ensure_ascii=False),
                  session.preview_text or "", session.order_id or "",
                  session.intake_session_id or "", session.panel_message_id,
                  session.session_message_id, int(session.revision),

@@ -65,8 +65,8 @@
   `FACTORY_SET_SHA256_12`.
 
 Фактическое состояние реестра на этом кандидате (сверено кодом, не «на глаз»):
-121 блок, 120 с заводским текстом и печатью, 108 меток, 43 блока с `pg_key`
-(38 ключей: `character.core` — документ из двух блоков-полей), 78 code-only блока
+122 блока, 121 с заводским текстом и печатью, 109 меток, 43 блока с `pg_key`
+(42 ключа: `character.core` — документ из двух блоков-полей), 79 code-only блоков
 без `pg_key`.
 
 Отдельная миграция «по имени ключа» запрещена: заводская ревизия новой
@@ -259,8 +259,10 @@ prompt-констант нет), а SHOP-AUCTION-01 — `services/shop_auction.p
 `_DIRECT_L1_PLANNER_RULES_SC13` и ещё одно присваивание активного канона
 (предыдущие байты правила 8). LP-VOTING-POLICY-01 добавил
 `services/shop_vote_policy.py` и один зарегистрированный кандидат
-(`SYSTEM_PROMPT`, блок `shop.vote_policy`) — итог дерева 371 файл /
-87 кандидатов / 85 закрыто. Базовые 312 файлов /
+(`SYSTEM_PROMPT`, блок `shop.vote_policy`), LP-VOTING-PROFILE-01 —
+`services/shop_participation.py`, IMG-SIM-01 — `services/image_provider_sim.py`
+(prompt-констант нет) — итог дерева 373 файла / 87 кандидатов / 85 закрыто.
+Базовые 312 файлов /
 76 кандидатов относились к линии до
 SELF-DIAG-01 и SMART-EXECUTION-RELIABILITY-01; §G добавил один
 зарегистрированный кандидат (`services.tool_loop.TOOL_FINALIZE_PROMPT`, блок

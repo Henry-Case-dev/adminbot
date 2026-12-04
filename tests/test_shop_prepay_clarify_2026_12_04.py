@@ -48,7 +48,8 @@ NOW_TS = int(NOW.timestamp())
 
 VALID_PLAN = {
     "steps": [{"action": "deliver", "text": "готово"}],
-    "trigger": {"kind": "at", "at": NOW_TS + 600},
+    # Far future so the preview-cached plan is reusable at confirmation.
+    "trigger": {"kind": "at", "at": NOW_TS + 10 * 365 * 86400},
     "limits": {"max_runs": 1},
     "expires_at": None,
     "starts_at": None,
@@ -156,7 +157,7 @@ async def test_each_needs_kind_asks_before_order_then_answer_charges(
     stack = _task_stack()
     planner_stub = _setup(
         stack, [needs(parameter, f"Нужен параметр {parameter}?"),
-                VALID_PLAN, VALID_PLAN])
+                VALID_PLAN])
     try:
         session = await _open_task_preview(stack)
         token = session.token
@@ -194,7 +195,9 @@ async def test_each_needs_kind_asks_before_order_then_answer_charges(
         assert len(stack.bot.invoices) == 1
         frozen = orders[0].quote.terms["target"]["plan"]
         assert frozen["trigger"]["kind"] == "at"
-        assert len(planner_stub.calls) == 3
+        # The preview compiled the clarification outcome and the recompiled
+        # plan; confirmation reuses that exact plan instead of a third call.
+        assert len(planner_stub.calls) == 2
     finally:
         stack.store.close()
 
@@ -239,14 +242,16 @@ async def test_cancel_mid_question_creates_no_order_and_replaces_card():
 @pytest.mark.asyncio
 async def test_impossible_plan_fails_before_payment_without_order():
     stack = _task_stack()
-    planner_stub = _setup(stack, [None])
+    # Preview tries once for the term; a failed preview attempt is not cached,
+    # so the explicit confirmation retries and fails closed before payment.
+    planner_stub = _setup(stack, [None, None])
     try:
         session = await _open_task_preview(stack, "Сделай невозможное")
         await panel_handler.shop_panel_callback(
             FakeCallback(f"sp:c:{session.token}", bot=stack.bot))
         assert _orders(stack) == []
         assert stack.bot.invoices == []
-        assert len(planner_stub.calls) == 1
+        assert len(planner_stub.calls) == 2
         assert "Не удалось собрать поручение" in _last_card(stack)["text"]
     finally:
         stack.store.close()
