@@ -111,6 +111,20 @@ class SendOutcome:
         return self.ok
 
 
+def _delivery_outcome(session: panel.PanelSession,
+                      ok: bool) -> SendOutcome:
+    """Classify a render/send failure from the current durable state."""
+    if ok:
+        return SendOutcome(True, "sent")
+    fresh = _sessions.by_token_any(session.token)
+    active = _sessions.get(session.chat_id, session.user_id)
+    if fresh is None or (fresh.superseded
+                         and fresh.stage not in _TERMINAL_DRAFT_STAGES) \
+            or (active is not None and active.token != session.token):
+        return SendOutcome(False, "superseded")
+    return SendOutcome(False, "transport_error")
+
+
 def setup_shop_panel(service: ShopPaymentService,
                      *, store=None, llm=None) -> None:
     """Wire the panel service, the durable draft store and the reaction client.
@@ -786,12 +800,15 @@ async def _handle_start(callback, service, user_id: int, chat_id: int,
     _register_main_window(chat_id, user_id,
                           getattr(callback.message, "message_id", None))
     if stage == "preview":
-        ok = await _render_session_preview(callback, session, mention=False)
-        if not ok:
+        outcome = await _render_session_preview_outcome(
+            callback, session, mention=False)
+        if not outcome:
             current = _sessions.get(chat_id, user_id)
-            if current is not None and current.token == session.token:
-                # A legitimate concurrent save of this same draft; keep it.
-                await _answer(callback)
+            if current is not None and current.token == session.token \
+                    and outcome.reason != "superseded":
+                await _answer(callback, "Не удалось отправить окно "
+                                        "оформления. Откройте /shop, чтобы "
+                                        "продолжить.", alert=True)
             else:
                 await _answer(callback, "Оформление устарело. Откройте /shop "
                                         "заново.", alert=True)
@@ -922,6 +939,19 @@ async def try_pending_session(bot, message, text: str) -> bool:
     return await _consume_pending_session(message, session, body)
 
 
+async def _report_execute_outcome(message, session: panel.PanelSession,
+                                  outcome: SendOutcome) -> bool:
+    """Translate a checkout-window failure into a visible /shop path."""
+    if outcome:
+        return True
+    current = _sessions.get(session.chat_id, session.user_id)
+    same = current is not None and current.token == session.token
+    if same and outcome.reason != "superseded":
+        await _reply(message, "Не удалось отправить окно оформления. "
+                              "Откройте /shop, чтобы продолжить.")
+    return current is not None
+
+
 async def execute_service_request(plan, message) -> bool:
     """Post-L1: start the existing shop checkout for a `managed_service` plan.
 
@@ -978,9 +1008,9 @@ async def execute_service_request(plan, message) -> bool:
         if previous is not None:
             await _retire_message(_bot_of(message), previous.chat_id,
                                   previous.session_message_id)
-        await _handle_intake_describe(message, session,
-                                      description or body)
-        return True
+        outcome = await _handle_intake_describe(message, session,
+                                                description or body)
+        return await _report_execute_outcome(message, session, outcome)
     if product is ProductKey.TASK and not description.strip():
         # A task is the user's own wording; never invent a shorter paraphrase.
         description = body
@@ -1003,24 +1033,14 @@ async def execute_service_request(plan, message) -> bool:
                               previous.session_message_id)
     session.description = description.strip() if description else ""
     if stage == "preview":
-        outcome = await _render_session_preview(message, session, mention=False)
-        sent = outcome
+        sent = await _render_session_preview_outcome(
+            message, session, mention=False)
     elif stage == "awaiting_duration":
-        sent = await _send_duration_choice(message, session)
+        sent = await _send_duration_choice_outcome(message, session)
     else:
         sent = await _send_session_message(
             message, session, panel.prompt_view(session), mention=False)
-    if not sent:
-        # Never cancel a same-token draft on a legitimate CAS/transport
-        # conflict; only report whether any checkout still exists.
-        if getattr(sent, "reason", "") == "transport_error":
-            await _reply(message, "Не удалось отправить оформление. "
-                                  "Откройте /shop, чтобы продолжить.")
-        current = _sessions.get(chat_id, user_id)
-        if current is not None and current.token == session.token:
-            return True
-        return current is not None
-    return True
+    return await _report_execute_outcome(message, session, sent)
 
 
 def _natural_product(value: str) -> ProductKey | None:
@@ -1056,23 +1076,31 @@ def _resolve_natural_duration(service, product: ProductKey,
     return int(raw_seconds)
 
 
-async def _send_duration_choice(target, session: panel.PanelSession) -> bool:
+async def _send_duration_choice_outcome(
+        target, session: panel.PanelSession) -> SendOutcome:
     service = get_shop_panel_service()
     if service is None:
-        return await _edit_session_message(
+        ok = await _edit_session_message(
             target, session,
             panel.unavailable_session_view(session, "магазин недоступен"))
+        return _delivery_outcome(session, ok)
     try:
         views = await _load_views(service, session.user_id, session.chat_id)
     except PanelUnavailable as exc:
-        return await _edit_session_message(
+        ok = await _edit_session_message(
             target, session,
             panel.unavailable_session_view(session, str(exc)))
+        return _delivery_outcome(session, ok)
     view = next((item for item in views
                  if item.product.key is session.product_key), None)
     offers = list(view.offers) if view is not None else []
-    return await _edit_session_message(
+    ok = await _edit_session_message(
         target, session, panel.duration_choice_view(session, offers))
+    return _delivery_outcome(session, ok)
+
+
+async def _send_duration_choice(target, session: panel.PanelSession) -> bool:
+    return bool(await _send_duration_choice_outcome(target, session))
 
 
 async def _consume_pending_session(message, session: panel.PanelSession,
@@ -1255,14 +1283,14 @@ def _session_reply_target(session: panel.PanelSession):
 
 
 async def _handle_intake_describe(message, session: panel.PanelSession,
-                                  text: str) -> None:
+                                  text: str) -> SendOutcome:
     intake = _get_intake()
     if intake is None:
-        await _edit_session_message(
+        ok = await _edit_session_message(
             message, session,
             panel.unavailable_session_view(session,
                                            "сервис предложений недоступен"))
-        return
+        return _delivery_outcome(session, ok)
     reply = _reply_target(message)
     if reply is not None and not getattr(reply, "is_bot", False):
         session.reply_target = {
@@ -1283,11 +1311,11 @@ async def _handle_intake_describe(message, session: panel.PanelSession,
             duration_seconds=session.duration_seconds)
     except Exception:      # noqa: BLE001 — no stack trace to chat
         logger.warning("[shop-panel] intake describe failed", exc_info=True)
-        await _edit_session_message(
+        ok = await _edit_session_message(
             message, session,
             panel.unavailable_session_view(session,
                                            "не удалось разобрать действие"))
-        return
+        return _delivery_outcome(session, ok)
     if outcome.session_id:
         session.intake_session_id = outcome.session_id
     if outcome.status == INTAKE_PREVIEW:
@@ -1302,9 +1330,10 @@ async def _handle_intake_describe(message, session: panel.PanelSession,
     if _sessions.save(session) is None:
         logger.info("[shop-panel] stale intake describe save ignored | "
                     "token=%s", session.token)
-        return
-    await _edit_session_message(message, session,
-                                panel.intake_view(session, outcome))
+        return _delivery_outcome(session, False)
+    ok = await _edit_session_message(message, session,
+                                    panel.intake_view(session, outcome))
+    return _delivery_outcome(session, ok)
 
 
 async def _handle_intake_confirm(callback, service, user_id: int,
@@ -3056,8 +3085,9 @@ async def _ensure_task_plan(service, session: panel.PanelSession):
     return None
 
 
-async def _render_session_preview(target, session: panel.PanelSession, *,
-                                  mention: bool) -> bool:
+async def _render_session_preview_outcome(
+        target, session: panel.PanelSession, *,
+        mention: bool) -> SendOutcome:
     service = get_shop_panel_service()
     fresh = _sessions.by_token_any(session.token)
     active = _sessions.get(session.chat_id, session.user_id)
@@ -3065,30 +3095,34 @@ async def _render_session_preview(target, session: panel.PanelSession, *,
             or (active is not None and active.token != session.token):
         logger.info("[shop-panel] stale preview ignored | token=%s",
                     session.token)
-        return False
+        return SendOutcome(False, "superseded")
     if service is None:
-        return await _edit_session_message(
+        ok = await _edit_session_message(
             target, session,
             panel.unavailable_session_view(session, "магазин недоступен"))
+        return _delivery_outcome(session, ok)
     task_plan = await _ensure_task_plan(service, session)
     try:
         view, offer, error = await panel.preview_for_session(
             service, session, task_plan=task_plan)
     except PaymentConfigError:
-        return await _edit_session_message(
+        ok = await _edit_session_message(
             target, session,
             panel.unavailable_session_view(session,
                                            "платёжная система не настроена"))
+        return _delivery_outcome(session, ok)
     except Exception:      # noqa: BLE001
         logger.warning("[shop-panel] preview failed", exc_info=True)
-        return await _edit_session_message(
+        ok = await _edit_session_message(
             target, session,
             panel.unavailable_session_view(session,
                                            "не удалось проверить условия"))
+        return _delivery_outcome(session, ok)
     if error is not None or view is None:
-        return await _edit_session_message(
+        ok = await _edit_session_message(
             target, session,
             panel.unavailable_session_view(session, error or "товар недоступен"))
+        return _delivery_outcome(session, ok)
     if offer is not None:
         session.duration_seconds = int(offer.duration_seconds)
     session.preview_text = view.text
@@ -3096,8 +3130,15 @@ async def _render_session_preview(target, session: panel.PanelSession, *,
     if _sessions.save(session) is None:
         logger.info("[shop-panel] stale preview save ignored | token=%s",
                     session.token)
-        return False
-    return await _edit_session_message(target, session, view)
+        return _delivery_outcome(session, False)
+    ok = await _edit_session_message(target, session, view)
+    return _delivery_outcome(session, ok)
+
+
+async def _render_session_preview(target, session: panel.PanelSession, *,
+                                  mention: bool) -> bool:
+    return bool(await _render_session_preview_outcome(
+        target, session, mention=mention))
 
 
 async def _send_private(callback, view: panel.PanelView):

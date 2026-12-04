@@ -24,6 +24,7 @@ import sqlite3
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
+from types import SimpleNamespace
 
 import pytest
 
@@ -42,6 +43,7 @@ from tests.test_shop_panel import (
     FakeMessage,
     add_effect,
     flat_data,
+    make_intake,
     make_stack,
     settings_values,
 )
@@ -899,6 +901,48 @@ async def test_clear_and_claim_bump_revision_and_reject_stale_save(tmp_path):
         assert store.save(stale) is None
         assert store.by_token_any(session.token).session_message_id is None
     finally:
+        store.close()
+
+
+@pytest.mark.parametrize("service_id,description,duration,expected_stage", [
+    ("personality", "Будь дерзким", 3600, "preview"),
+    ("personality", "Будь дерзким", None, "awaiting_duration"),
+    ("moderation", "Заткнуть Лёху", 3600, "awaiting_description"),
+])
+@pytest.mark.asyncio
+async def test_execute_service_request_reports_transport_failure(
+        tmp_path, service_id, description, duration, expected_stage):
+    """F6: preview, duration and intake transport failures are not silent."""
+    effects = ShopEffectRegistry()
+    add_effect(effects)
+    add_effect(effects, ProductKey.MODERATION)
+    values = settings_values()
+    values["shop.products.task.price_xtr"] = 0
+    stack = _stack(effects=effects, values=values)
+    store = _durable(stack, tmp_path / "panel.db")
+    make_intake(stack)
+    try:
+        stack.bot.fail_send_count = 2
+        message = FakeMessage("бот, оформи", bot=stack.bot, message_id=900)
+        plan = SimpleNamespace(
+            request_kind="managed_service", service_id=service_id,
+            service_params=SimpleNamespace(
+                description=description, duration_seconds=duration))
+        result = await panel_handler.execute_service_request(plan, message)
+        assert result is True
+        assert any("/shop" in text for text, _kwargs in message.answers), \
+            (service_id, message.answers)
+        draft = store.get(CHAT, BUYER)
+        assert draft is not None and draft.stage == expected_stage
+        assert draft.session_message_id is None
+        assert stack.bot.sent == []
+        # Draft is resumable through /shop.
+        home = _message("/shop", message_id=901, bot=stack.bot)
+        await panel_handler.open_shop_panel(home)
+        assert f"sp:r:{draft.token}" in flat_data(home)
+    finally:
+        if getattr(stack, "intake_store", None) is not None:
+            stack.intake_store.close()
         store.close()
 
 

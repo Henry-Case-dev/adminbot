@@ -202,6 +202,32 @@ worktree (then removed):
   `4242` was deleted on the same exception path, violating §6.
 
 After the R4 corrective both pass; the whole file is **26 passed** (24 + 2 F5).
+**R5/F6** then added three parametrized execute-transport tests, bringing the
+file to **29 passed**.
+
+## Corrective R5 on `bafa19c3c` (review r4 F6)
+
+Three parametrized `execute_service_request` transport tests were added and run
+on `bafa19c3c` in a detached temporary worktree (then removed):
+
+```
+3 failed, 26 deselected
+```
+
+- preview plan (`personality` 3600) → no reply, `answers=[]`;
+- awaiting-duration plan (`personality` None) → no reply, `answers=[]`;
+- intake plan (`moderation`) → no reply, `answers=[]`.
+
+After the R5 corrective all three pass.
+
+**F6 fix:** `_render_session_preview_outcome` and
+`_send_duration_choice_outcome` return `SendOutcome`; `_handle_intake_describe`
+returns the delivery outcome for the intake branch. `execute_service_request`
+uses one `_report_execute_outcome` helper for preview, duration, intake and
+awaiting-description: any non-ok outcome for the current token replies with
+«Не удалось отправить окно оформления. Откройте /shop, чтобы продолжить.» and
+keeps the resumable draft. The earlier empty `_answer` in `_handle_start`'s
+preview branch now shows the same text.
 
 **F5 fix:** `_edit_session_message` no longer retires the old window before the
 replacement is delivered.
@@ -238,8 +264,8 @@ reported as stale. The late prompt window is still deleted.
 
 ## GREEN scenarios
 
-`tests/test_shop_window_lifecycle_02.py` — **26 passed**
-(13 original + 5 F1/F2 + 1 sweep-CAS + 5 R3 F3/F4/revision/claim/repair + 2 F5)
+`tests/test_shop_window_lifecycle_02.py` — **29 passed**
+(13 original + 5 F1/F2 + 1 sweep-CAS + 5 R3 F3/F4/revision/claim/repair + 2 F5 + 3 F6)
 
 | Scenario | Messages before → after | Deleted / deactivated | Draft resume |
 | --- | --- | --- | --- |
@@ -262,6 +288,7 @@ reported as stale. The late prompt window is still deleted.
 | Done card + concurrent start during edit (F3) | done card kept | none | done row/message id unchanged; newer draft active |
 | Preview edit fail + both sends fail (F5) | old preview kept, keyboard removed | none (old message not deleted) | `session_message_id=None`, `window_lost=True`, revision+1; `/shop` resume reopens the preview |
 | Done edit fail + both sends fail (F5) | done card kept | none (keyboard removed only) | done row/sid 4242 unchanged; confirmation preserved |
+| execute_service_request transport fail: preview/duration/intake (F6) | no window created | none | draft preserved (`sid=None`, stage kept), user gets `/shop` continuation reply, `/shop` resume works |
 | clear/claim revision bump | cleared id cannot be restored by stale save | none | `revision+1`, stale `save` → `None` |
 | Legacy duplicate repair | one newest active row, terminal/other users untouched | none | v61 index present, text preserved |
 | Close shop with parallel checkout | main + checkout removed | both deleted | draft `preview` kept, `session_message_id=None` |
@@ -269,18 +296,16 @@ reported as stale. The late prompt window is still deleted.
 
 ### Existing tests and metrics
 
-- New file `tests/test_shop_window_lifecycle_02.py`: **26 passed**.
+- New file `tests/test_shop_window_lifecycle_02.py`: **29 passed**.
 - Reviewer key set (`test_shop_claims_conflict`, `test_shop_panel`,
-  `test_shop_dynamic_panel`, `test_shop_window_lifecycle_02`): **104 passed**.
+  `test_shop_dynamic_panel`, `test_shop_window_lifecycle_02`): **107 passed**.
 - Focused 12-file set from the R2 report
   (`panel`, `dynamic_panel`, `claims_conflict`, `window_lifecycle`,
   `natural_purchase`, `editable_preview`, `preview_term`, `durable`,
   `panel_lifecycle_58`, `release_258298`, `release_258297`, `union_grants`):
-  **265 passed**. The earlier evidence figure 264 was a different 12-file
-  selection; the R2 report's set was 263 at ca1138ac5 (258 + 5 R3) and is 265
-  with the two F5 tests.
+  **268 passed**.
 - All `tests/test_shop*.py` (40 files):
-  **1053 passed, 31 failed**.
+  **1056 passed, 31 failed**.
 - The same 31 failures are **base-identical on `6d1e66862`** (verified in a
   detached temporary worktree, then removed). Root cause is pre-existing
   `ActionGrantsPort.issue_for_order` returning `None` for the affected
@@ -351,6 +376,11 @@ asserted, so the exact head pin does not mask the older contracts.
   `revision+1`, `window_lost` is persisted, and the user is told to continue
   from `/shop`. Terminal `done`/`cancelled` cards are never retired on this
   path; only their keyboard is removed.
+- **execute_service_request failures (F6).** Preview, duration, intake and
+  awaiting-description all return `SendOutcome`; any non-ok outcome for the
+  current token replies with the `/shop` continuation text and keeps the
+  draft. `_handle_start` preview failure also shows text instead of an empty
+  callback answer.
 - **Pins (F4 r1).** `test_shop_claims_conflict.py` and the v61 tests now pin
   exact head `user_version == 61` while still asserting the v58/v59 rows and
   index shape explicitly.
