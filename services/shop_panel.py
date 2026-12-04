@@ -377,6 +377,216 @@ def _plural(value: int, one: str, few: str, many: str) -> str:
     return many
 
 
+#: SHOP-PREVIEW-TERM-01 — the preview's "term" line is shown from the compiled
+#: plan, not from a task tariff's zero duration.  These helpers read only
+#: structured plan fields; they never parse the user's natural-language text.
+def _plan_int(value) -> int | None:
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        return None
+    return number if number > 0 else None
+
+
+def _cadence_label(seconds: int) -> str:
+    if seconds % 86400 == 0:
+        count = seconds // 86400
+        if count == 1:
+            return "каждый день"
+        return f"каждые {count} {_plural(count, 'день', 'дня', 'дней')}"
+    if seconds % 3600 == 0:
+        count = seconds // 3600
+        if count == 1:
+            return "каждый час"
+        return f"каждые {count} {_plural(count, 'час', 'часа', 'часов')}"
+    if seconds % 60 == 0:
+        count = seconds // 60
+        if count == 1:
+            return "каждую минуту"
+        return f"каждые {count} {_plural(count, 'минуту', 'минуты', 'минут')}"
+    return f"каждые {seconds} {_plural(seconds, 'секунду', 'секунды', 'секунд')}"
+
+
+def _runs_label(count: int) -> str:
+    return f"{count} {_plural(count, 'раз', 'раза', 'раз')}"
+
+
+def _until_label(moment: int) -> str:
+    stamp = datetime.fromtimestamp(int(moment), tz=timezone.utc)
+    return f"до {stamp:%d.%m %H:%M} UTC"
+
+
+def _plan_bound_label(plan: Mapping, trigger: Mapping) -> str:
+    limits = plan.get("limits")
+    max_runs = _plan_int(limits.get("max_runs")) \
+        if isinstance(limits, Mapping) else None
+    if max_runs is not None:
+        return _runs_label(max_runs)
+    until = _plan_int(trigger.get("until")) \
+        or _plan_int(plan.get("expires_at"))
+    return _until_label(until) if until is not None else ""
+
+
+def task_plan_term(plan) -> str | None:
+    """Human term for a periodic plan; ``None`` for a one-off/unknown plan.
+
+    Only validated structured fields are used (trigger kind/every/freq/at,
+    limits.max_runs, until/expires_at).  A task's natural-language description
+    is never inspected here.
+    """
+    if not isinstance(plan, Mapping):
+        return None
+    trigger = plan.get("trigger")
+    if not isinstance(trigger, Mapping):
+        return None
+    kind = str(trigger.get("kind") or "")
+    bound = _plan_bound_label(plan, trigger)
+    if kind == "interval":
+        every = _plan_int(trigger.get("every"))
+        if every is None:
+            return None
+        base = _cadence_label(every)
+    elif kind == "calendar":
+        freq = str(trigger.get("freq") or "")
+        at = str(trigger.get("at") or "").strip()
+        if freq == "daily":
+            base = f"ежедневно в {at}" if at else "ежедневно"
+        elif freq == "weekly":
+            raw_weekday = trigger.get("weekday")
+            weekdays = ("понедельникам", "вторникам", "средам",
+                        "четвергам", "пятницам", "субботам",
+                        "воскресеньям")
+            weekday = (raw_weekday if isinstance(raw_weekday, int)
+                       and not isinstance(raw_weekday, bool)
+                       and 0 <= raw_weekday <= 6 else None)
+            if weekday is not None:
+                base = (f"по {weekdays[weekday]} в {at}" if at
+                        else f"по {weekdays[weekday]}")
+            else:
+                base = "еженедельно"
+        elif freq == "monthly":
+            monthday = _plan_int(trigger.get("monthday"))
+            base = (f"ежемесячно {monthday} числа в {at}" if monthday and at
+                    else "ежемесячно")
+        elif freq == "yearly":
+            base = f"ежегодно в {at}" if at else "ежегодно"
+        else:
+            base = "по расписанию"
+    elif kind == "event":
+        # The trigger's formal event id (``message``/``photo``/…) is an
+        # execution protocol value, not a user-facing term.
+        base = "по событию"
+    else:
+        return None
+    return f"{base}, {bound}" if bound else base
+
+
+def task_plan_is_current(plan, *, now: int | None = None) -> bool:
+    """A cached plan is reusable only while its absolute bounds are future.
+
+    The preview can live for a while (panel TTL) while a one-off ``at`` or an
+    ``until``/``expires_at`` bound can already have passed.  Such a plan must
+    be recompiled at confirmation, not frozen as a stale schedule.
+    """
+    if not isinstance(plan, Mapping):
+        return False
+    trigger = plan.get("trigger")
+    if not isinstance(trigger, Mapping):
+        return False
+    moment = int(now if now is not None
+                 else datetime.now(timezone.utc).timestamp())
+    if str(trigger.get("kind") or "") == "at":
+        at = _plan_int(trigger.get("at"))
+        return at is not None and at > moment
+    until = _plan_int(trigger.get("until")) or _plan_int(plan.get("expires_at"))
+    return until is None or until > moment
+
+
+def clear_session_task_plan(session: "PanelSession") -> None:
+    session.task_plan_state = None
+
+
+def _task_term_text(offer: Offer, plan) -> str:
+    """Task term from the plan; honest fallback when no plan is known.
+
+    * periodic plan -> its interval/periodic label;
+    * one-off plan -> previous ``разово``;
+    * no plan, but a real paid term was chosen -> that term (unchanged);
+    * no plan at all -> an explicit "defined by the task plan" state instead
+      of falsely claiming the order is one-off.
+    """
+    term = task_plan_term(plan)
+    if term:
+        return term
+    duration = int(getattr(offer, "duration_seconds", 0) or 0)
+    if duration > 0:
+        return duration_label(duration)
+    if isinstance(plan, Mapping) and plan:
+        return "разово"
+    return "по плану поручения"
+
+
+def session_task_plan_key(session: "PanelSession", *,
+                          duration_seconds: int | None = None) -> str:
+    duration = (int(session.duration_seconds or 0)
+                if duration_seconds is None else int(duration_seconds or 0))
+    payload = {"text": str(session.description or ""),
+               "duration_seconds": duration}
+    raw = json.dumps(payload, sort_keys=True, ensure_ascii=False,
+                     separators=(",", ":"))
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16]
+
+
+def session_task_plan(session: "PanelSession", *,
+                      duration_seconds: int | None = None) -> dict | None:
+    """Cached plan only when it belongs to the current text/term."""
+    state = session.task_plan_state
+    if not isinstance(state, Mapping):
+        return None
+    if state.get("key") != session_task_plan_key(
+            session, duration_seconds=duration_seconds):
+        return None
+    plan = state.get("plan")
+    return dict(plan) if isinstance(plan, Mapping) else None
+
+
+def session_task_plan_error(session: "PanelSession", *,
+                            duration_seconds: int | None = None) -> dict | None:
+    state = session.task_plan_state
+    if not isinstance(state, Mapping):
+        return None
+    if state.get("key") != session_task_plan_key(
+            session, duration_seconds=duration_seconds):
+        return None
+    error = state.get("error")
+    return dict(error) if isinstance(error, Mapping) else None
+
+
+def set_session_task_plan(session: "PanelSession", plan: Mapping) -> None:
+    session.task_plan_state = {
+        "key": session_task_plan_key(session),
+        "plan": dict(plan),
+    }
+
+
+def set_session_task_plan_error(session: "PanelSession", *, kind: str,
+                                parameter: str = "", question: str = "",
+                                reason: str = "") -> None:
+    error = {"kind": str(kind or "unavailable")}
+    if parameter:
+        error["parameter"] = str(parameter)
+    if question:
+        error["question"] = str(question)
+    if reason:
+        error["reason"] = str(reason)
+    session.task_plan_state = {
+        "key": session_task_plan_key(session),
+        "error": error,
+    }
+
+
 def product_label(key: ProductKey | str) -> str:
     try:
         parsed = key if isinstance(key, ProductKey) else ProductKey(str(key))
@@ -1277,6 +1487,12 @@ def session_target(session: PanelSession) -> dict:
     elif session.product_key in (ProductKey.PERSONALITY, ProductKey.TASK):
         if session.description:
             target["text"] = session.description
+        if session.product_key is ProductKey.TASK:
+            # The shown preview and the confirmed order use the same compiled
+            # plan; it is never re-derived from the natural-language text.
+            plan = session_task_plan(session)
+            if plan:
+                target["plan"] = plan
     elif session.product_key in (ProductKey.MODERATION,
                                  ProductKey.PERSONALITY_VOTE):
         if session.description:
@@ -1346,7 +1562,8 @@ def prompt_view(session: PanelSession) -> PanelView:
 def preview_view(session: PanelSession, offer: Offer, *,
                  viewer_user_id: int | None = None,
                  notice: str | None = None,
-                 allow_confirm: bool = True) -> PanelView:
+                 allow_confirm: bool = True,
+                 task_plan: Mapping | None = None) -> PanelView:
     key = session.product_key
     emoji, label, _, _ = PRODUCT_UI.get(key, ("🛒", "Товар", "", ""))
     lines = [f"{emoji} <b>{escape(label)}</b>"]
@@ -1378,6 +1595,8 @@ def preview_view(session: PanelSession, offer: Offer, *,
         if key is ProductKey.MODERATION:
             lines.append("Тариф услуги: "
                          f"{escape(duration_label(offer.duration_seconds))}")
+        elif key is ProductKey.TASK:
+            lines.append(f"Срок: {escape(_task_term_text(offer, task_plan))}")
         else:
             lines.append(
                 f"Срок: {escape(duration_label(offer.duration_seconds))}")
@@ -1476,7 +1695,8 @@ def clarification_view(session: PanelSession, offer: Offer | None,
     if offer is not None:
         view = preview_view(session, offer,
                             viewer_user_id=session.user_id,
-                            notice=prompt, allow_confirm=False)
+                            notice=prompt, allow_confirm=False,
+                            task_plan=session_task_plan(session))
         text = (f"{view.text}\n\nОтветьте обычным сообщением — я пересоберу "
                 "поручение и покажу подтверждение. Звёзды пока не списаны.")
         return PanelView(text, view.rows)
@@ -1738,7 +1958,8 @@ def with_notice(view: PanelView, notice: str) -> PanelView:
 
 
 async def preview_for_session(
-        service: ShopPaymentService, session: PanelSession
+        service: ShopPaymentService, session: PanelSession, *,
+        task_plan: Mapping | None = None,
 ) -> tuple[PanelView | None, Offer | None, str | None]:
     """Пересчитать карточку по актуальному каталогу и typed target сессии."""
     provider = getattr(service, "context_provider", None)
@@ -1766,7 +1987,8 @@ async def preview_for_session(
         reason = _reasons_text(offer.reasons)
         return unavailable_session_view(session, reason or None), None, None
     return preview_view(session, offer,
-                        viewer_user_id=session.user_id), offer, None
+                        viewer_user_id=session.user_id,
+                        task_plan=task_plan), offer, None
 
 
 # ---------------------------------------------------------------------------
@@ -2367,6 +2589,7 @@ __all__ = [
     "confirmation_fingerprint",
     "cta_label",
     "cancelled_session_view",
+    "clear_session_task_plan",
     "duration_choice_view",
     "expired_view",
     "duration_label",
@@ -2398,8 +2621,15 @@ __all__ = [
     "purchase_view",
     "purchases_text",
     "session_target",
+    "session_task_plan",
+    "session_task_plan_error",
+    "session_task_plan_key",
+    "set_session_task_plan",
+    "set_session_task_plan_error",
     "shop_title",
     "status_text",
+    "task_plan_is_current",
+    "task_plan_term",
     "stoppable_session",
     "superseded_view",
     "unavailable_session_view",
