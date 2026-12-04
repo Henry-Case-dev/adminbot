@@ -103,7 +103,10 @@ def test_grep_audit_counts_are_stable():
     # SMART-EXECUTION-RELIABILITY-01 (S13–S16, H и вспомогательные модули):
     # фактических файлов под аудитом 323 (пин 312 честно падал на ветке,
     # см. §5 docs/prompt-versioning-contract.md).
-    assert files == 370, (
+    # LP-REQUEST-KIND-01 (05.12.2026, P6d): services/shop_natural_purchase.py
+    # removed with the legacy pre-L1 classifier -> 369 files; the L1 planner
+    # keeps one reassignment, so candidates/closed stay 86/84.
+    assert files == 369, (
         f"файлов под аудитом {files}: обновите §5 контракта и этот пин")
     assert files < pr._AUDIT_TREE_MAX_FILES, (
         "потолок _AUDIT_TREE_MAX_FILES срезает обход — «294 файла» тогда "

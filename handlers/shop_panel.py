@@ -20,7 +20,6 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from handlers.shop import get_shop_service
 from services import shop_panel as panel
-from services import shop_natural_purchase as natural
 from services.shop_catalog import ProductKey, duration_is_representable
 from services.shop_orders import (
     ACTIVE_SESSION_CANCELLED_REASON,
@@ -761,18 +760,18 @@ def _extract_image_file_id(message: types.Message) -> str | None:
 
 
 # ---------------------------------------------------------------------------
-# semantic natural purchase (SHOP-NATURAL-PURCHASE-01)
+# shop service request (contract P6a/P6b): state continuation pre-L1 and the
+# post-L1 `managed_service` executor. No semantic classification lives here.
 # ---------------------------------------------------------------------------
-async def try_natural_purchase(bot, message, text: str) -> bool:
-    """Распознать покупку в обычной реплике и показать checkout.
+async def try_pending_session(bot, message, text: str) -> bool:
+    """Pre-L1: continue an ALREADY OPEN checkout session (state, not intent).
 
-    Возвращает True, если сообщение обработано магазином (предложение/вопрос/
-    отказ) и обычный ответ бота не нужен. Ничего не платит и не исполняет:
-    заказ создаётся только кнопкой подтверждения в существующей сессии.
+    The model's category arrives later in the L1 plan; this pre-L1 hook only
+    consumes the user's answer to a question the shop already asked
+    (description/duration/image). It never classifies a new request.
     """
     service = get_shop_panel_service()
-    llm = _natural_llm
-    if service is None or llm is None or not natural.enabled():
+    if service is None:
         return False
     user = getattr(message, "from_user", None)
     chat = getattr(message, "chat", None)
@@ -781,52 +780,60 @@ async def try_natural_purchase(bot, message, text: str) -> bool:
     if bot is not None and int(getattr(user, "id", 0)) == int(
             getattr(bot, "id", 0) or 0):
         return False
+    body = str(getattr(message, "text", None) or text or "").strip()
+    session = _sessions.peek(int(chat.id), int(user.id))
+    if session is None:
+        return False
+    return await _consume_pending_session(message, session, body)
+
+
+async def execute_service_request(plan, message) -> bool:
+    """Post-L1: start the existing shop checkout for a `managed_service` plan.
+
+    Input is the validated structured plan (`service_id` / `service_params`),
+    not a second semantic detector. Returns True when the shop already handled
+    the turn (offer / clarification / refusal); nothing is charged or executed
+    until the buyer confirms in the existing panel session.
+    """
+    service = get_shop_panel_service()
+    if service is None:
+        return False
+    user = getattr(message, "from_user", None)
+    chat = getattr(message, "chat", None)
+    if user is None or chat is None:
+        return False
     user_id = int(user.id)
     chat_id = int(chat.id)
-    body = str(getattr(message, "text", None) or text or "").strip()
-    # Follow-up to an already open personal session (duration/description/
-    # image) must win over a fresh classification and over the normal LLM.
-    session = _sessions.peek(chat_id, user_id)
-    if session is not None and await _consume_pending_session(
-            message, session, body):
-        return True
-    reply = _reply_target(message)
-    detected = await natural.detect_purchase(
-        llm, body, chat_is_group=chat_id < 0, has_reply=reply is not None,
-        reply_author=({"name": reply.name, "username": reply.username}
-                      if reply is not None else None))
-    if detected is None:
-        return False
-    # LP-REQUEST-KIND-01: the classifier only returns managed_service for a
-    # real purchase. Re-check here so the execution layer never starts a paid
-    # checkout (or a free run) from a category it did not accept.
-    if detected.request_kind != natural.REQUEST_KIND_MANAGED_SERVICE:
-        return False
-    product = _natural_product(detected.product_key)
+    product = _natural_product(str(getattr(plan, "service_id", "") or ""))
     if product is None:
         return False
-    if (detected.duration_seconds is not None
-            and not duration_is_representable(detected.duration_seconds)):
+    params = getattr(plan, "service_params", None)
+    raw_seconds = (getattr(params, "duration_seconds", None)
+                   if params is not None else None)
+    description = (str(getattr(params, "description", "") or "")
+                   if params is not None else "")
+    body = str(getattr(message, "text", None) or "").strip()
+    if raw_seconds is not None and not duration_is_representable(raw_seconds):
         # Never persist an unrepresentable term in the SQLite panel draft just
         # to fail later at grant/order time. This is a storage/format guard.
         await _reply(message, "Такой срок слишком велик. Назовите реальный срок.")
         return True
     if product in INTAKE_PRODUCTS:
         # Same durable intake and same panel callbacks as /shop: the
-        # moderation executor stays the single execution path.
+        # moderation executor stays the single execution path. The moderation
+        # intent parser is the plan of an already-started order (contract E5).
         session = _sessions.create(
             chat_id=chat_id, user_id=user_id, product_key=product,
-            duration_seconds=detected.duration_seconds,
+            duration_seconds=raw_seconds,
             stage="awaiting_description",
             panel_message_id=getattr(message, "message_id", None))
-        await _handle_intake_describe(message, session, body)
+        await _handle_intake_describe(message, session,
+                                      description or body)
         return True
-    description = detected.description
     if product is ProductKey.TASK and not description.strip():
         # A task is the user's own wording; never invent a shorter paraphrase.
         description = body
-    duration = _resolve_natural_duration(
-        service, product, detected.duration_seconds)
+    duration = _resolve_natural_duration(service, product, raw_seconds)
     if duration is None:
         # Only when the catalog has real tiers and the request did not name a
         # valid one: ask for the term instead of silently picking a tariff.
@@ -2416,5 +2423,6 @@ __all__ = [
     "reset_shop_panel_state",
     "setup_shop_panel",
     "shop_panel_router",
-    "try_natural_purchase",
+    "try_pending_session",
+    "execute_service_request",
 ]

@@ -82,6 +82,7 @@ from services.chat_prompts import (
     PREV_DIRECT_L1_PLANNER_SC0,
     PREV_DIRECT_L1_PLANNER_SC12,
     PREV_DIRECT_L1_PLANNER_SC13,
+    PREV_DIRECT_L1_PLANNER_SC14,
     PREV_CHAT_W2_SYSTEM_PROMPT,
     CORE_REAL_EVENTS_PARAGRAPH,
     CORE_FREE_SPEECH_PARAGRAPH,
@@ -274,6 +275,11 @@ PROMPT_MIGRATIONS: dict[str, list[tuple[str, str]]] = {
     # ace6246bd360 (deploy-миграция 07:26) — на рестарте уедет на новый
     # канон этой ступенью.
     "prompts.direct_l1_planner_system_prompt": [
+        # LP-REQUEST-KIND-01 (05.12.2026): активный канон с категорией запроса
+        # (request_kind/service_id/service_params в схеме + абзац) ведёт на
+        # прежние активные байты (ревизия SC14, форма доставки без категории).
+        # Только точное совпадение байт; кастом владельца ступень не трогает.
+        (PREV_DIRECT_L1_PLANNER_SC14, DIRECT_L1_PLANNER_SYSTEM_PROMPT),
         # LEXR-1 (04.12.2026): активный канон с явной формой ответа в
         # правиле 8 -> прежние активные байты ревизии SC13 (форма доставки,
         # без предложения о compact/micro/one_word). Только точное
@@ -638,10 +644,15 @@ ROLLBACK_MIGRATIONS: dict[str, list[tuple[str, str]]] = {
     # в правиле 4 — на активные байты ред.5 (PREV_..._PA5W2 = канон W1);
     # стек прежних ступеней цел (ADR-1013-3).
     "prompts.direct_l1_planner_system_prompt": [
+        # верхняя ступень (LP-REQUEST-KIND-01, 05.12.2026): активный канон с
+        # категорией запроса -> прежние активные байты SC14 (без категории);
+        # ниже — прежняя цепочка.
+        (DIRECT_L1_PLANNER_SYSTEM_PROMPT,
+         PREV_DIRECT_L1_PLANNER_SC14),
         # верхняя ступень (LEXR-1, 04.12.2026): активный канон с явной формой
         # ответа -> байты SC13 (форма доставки, без предложения правила 8);
         # ниже — прежняя цепочка.
-        (DIRECT_L1_PLANNER_SYSTEM_PROMPT,
+        (PREV_DIRECT_L1_PLANNER_SC14,
          PREV_DIRECT_L1_PLANNER_SC13),
         # верхняя ступень (LP-ARCH A, 04.12.2026): SC13 -> байты прода
         # 2.58.305 (ревизия SC12, без двух полей и абзаца формы доставки).

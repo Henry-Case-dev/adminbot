@@ -101,6 +101,29 @@ L1_DELIVERY_SHAPES = ("single", "multi")
 #: семантикой `send_chunked_reply`, "each" — к каждой части.
 L1_REPLY_PARTS = ("first", "each")
 
+# ── LP-REQUEST-KIND-01 (05.12.2026, contract B.1/P1) ────────────────────────
+# Категория запроса — РЕШЕНИЕ модели в том же L1-плане. Код только валидирует
+# закрытое множество и маршрутизирует; словарей/списков фраз здесь нет.
+# Отсутствие поля → "ordinary" (обратная совместимость, ничего управляемого
+# не запускается). Явно невалидное значение → "ordinary" с маркером
+# `request_kind_source="degraded"` (вызывающий обязан дать честное уточнение,
+# а не тихо выбрать платный/бесплатный путь).
+L1_REQUEST_KINDS = ("ordinary", "deferred_self", "managed_service",
+                    "admin_action", "disallowed")
+REQUEST_KIND_ORDINARY = "ordinary"
+REQUEST_KIND_DEFERRED_SELF = "deferred_self"
+REQUEST_KIND_MANAGED_SERVICE = "managed_service"
+REQUEST_KIND_ADMIN_ACTION = "admin_action"
+REQUEST_KIND_DISALLOWED = "disallowed"
+#: Источник значения категории: мнение модели, безопасный дефолт или
+#: деградация невалидного id/значения.
+REQUEST_KIND_SOURCE_LLM = "llm"
+REQUEST_KIND_SOURCE_DEFAULT = "default"
+REQUEST_KIND_SOURCE_DEGRADED = "degraded"
+#: Физический предел Telegram для текста сообщения (не искусственный кап).
+SERVICE_DESCRIPTION_MAX = 4096
+
+
 RESPONSE_ACT_MAX = 32      # §1.3: открытый словарь, ≤32
 TONE_MAX = 24              # §1.3: открытый словарь, ≤24
 CAPABILITIES_MAX = 8       # bounded список возможностей
@@ -502,6 +525,18 @@ _WS_SEP_RE = re.compile(r"[\s\-]+")
 # ── §1.3: L1Plan ─────────────────────────────────────────────────────────────
 
 
+@dataclass(frozen=True)
+class ServiceParams:
+    """Свободные параметры управляемой услуги (без цены/прав/идентификаторов).
+
+    ``duration_seconds`` — пожелание пользователя; сервер сводит его к
+    реальному тарифу. Только эти два поля разрешены схемой (contract B.1).
+    """
+
+    description: str = ""
+    duration_seconds: int | None = None
+
+
 @dataclass
 class L1Plan:
     """Семантический план ответа (§1.3). Internal metadata — в wire-JSON
@@ -590,6 +625,22 @@ class L1Plan:
     # первое про число сообщений, второе про канал.
     delivery_shape: str = "single"          # single | multi
     reply_to_part: str = "first"            # first | each
+    # ── LP-REQUEST-KIND-01 (05.12.2026, contract B.1/P1): категория запроса и
+    # служебные поля ТОЛЬКО для `managed_service`. Цена/сумма/валюта/order id/
+    # grant/chat/user id сюда не входят — их нет в схеме, нормализатор их
+    # отбрасывает; цена и права читаются сервером из `shop_catalog`.
+    request_kind: str = REQUEST_KIND_ORDINARY
+    request_kind_source: str = REQUEST_KIND_SOURCE_DEFAULT
+    service_id: str = ""
+    service_params: "ServiceParams | None" = None
+
+    def wants_managed_service(self) -> bool:
+        """Категория платной управляемой услуги (решение модели, не право)."""
+        return self.request_kind == REQUEST_KIND_MANAGED_SERVICE
+
+    def request_kind_is_degraded(self) -> bool:
+        """Категория была явно невалидной: нужен честный вопрос, не догадка."""
+        return self.request_kind_source == REQUEST_KIND_SOURCE_DEGRADED
 
     def is_longform(self) -> bool:
         return self.extent in LONGFORM_L1_EXTENTS
@@ -893,6 +944,81 @@ def plan_delivery_is_multi(plan) -> bool:
         return False
 
 
+def normalize_request_kind(data) -> tuple[str, str]:
+    """LP-REQUEST-KIND-01: категория запроса → ``(kind, source)``.
+
+    Никогда не бросает. Отсутствие поля → ``("ordinary", "default")``
+    (обратная совместимость). Явно невалидное значение → ``("ordinary",
+    "degraded")`` — вызывающий обязан дать честное уточнение, а не молча
+    выбрать путь.
+    """
+    if not isinstance(data, dict):
+        return REQUEST_KIND_ORDINARY, REQUEST_KIND_SOURCE_DEFAULT
+    raw = data.get("request_kind")
+    if raw is None:
+        # Contract B.1: absence -> ordinary (backward compatible; nothing
+        # managed starts). But service fields without a category are an
+        # ambiguous protocol shape, not a plain ordinary request: fail closed
+        # with an honest clarification instead of silently choosing a path.
+        if data.get("service_id") or data.get("service_params") is not None:
+            return REQUEST_KIND_ORDINARY, REQUEST_KIND_SOURCE_DEGRADED
+        return REQUEST_KIND_ORDINARY, REQUEST_KIND_SOURCE_DEFAULT
+    kind = _closed(raw, L1_REQUEST_KINDS, "")
+    if not kind:
+        return REQUEST_KIND_ORDINARY, REQUEST_KIND_SOURCE_DEGRADED
+    return kind, REQUEST_KIND_SOURCE_LLM
+
+
+def normalize_service_params(raw) -> "ServiceParams | None":
+    """Свободные параметры услуги: только description/duration_seconds.
+
+    Неизвестные ключи (цена, сумма, валюта, order id, grant, chat/user id)
+    отбрасываются. Нет ни описания, ни срока → ``None``.
+    """
+    if not isinstance(raw, dict):
+        return None
+    text = ""
+    description = raw.get("description")
+    if isinstance(description, str) and description.strip():
+        text = _WS_RE.sub(" ", description).strip()[:SERVICE_DESCRIPTION_MAX]
+    duration = _optional_positive_int(raw.get("duration_seconds"))
+    if not text and duration is None:
+        return None
+    return ServiceParams(description=text, duration_seconds=duration)
+
+
+def normalize_service_request(data, plan: "L1Plan") -> None:
+    """Заполнить/проверить service_id/service_params категории managed_service.
+
+    ``service_id`` берётся из единственного источника истины
+    ``shop_catalog.NATURAL_PRODUCTS``. Неизвестный/пустой id деградирует
+    категорию до ``ordinary`` с маркером degraded (честный ответ), а не
+    запускает платёж. Никогда не бросает.
+    """
+    if plan.request_kind != REQUEST_KIND_MANAGED_SERVICE:
+        plan.service_id = ""
+        plan.service_params = None
+        return
+    try:
+        from services import shop_catalog as _catalog
+    except Exception:      # pragma: no cover - защитная ветка
+        plan.request_kind = REQUEST_KIND_ORDINARY
+        plan.request_kind_source = REQUEST_KIND_SOURCE_DEGRADED
+        plan.service_id = ""
+        plan.service_params = None
+        return
+    service_id = str(data.get("service_id") or "").strip().lower()
+    allowed = getattr(_catalog, "NATURAL_PRODUCT_VALUES", frozenset())
+    if service_id not in allowed:
+        plan.request_kind = REQUEST_KIND_ORDINARY
+        plan.request_kind_source = REQUEST_KIND_SOURCE_DEGRADED
+        plan.service_id = ""
+        plan.service_params = None
+        return
+    plan.service_id = service_id
+    plan.service_params = normalize_service_params(data.get("service_params"))
+
+
 def normalize_l1_plan(data) -> L1Plan | None:
     """Нормализация L1 JSON → :class:`L1Plan` (§1.3).
 
@@ -1018,6 +1144,12 @@ def normalize_l1_plan(data) -> L1Plan | None:
                                   L1_DELIVERY_SHAPES, "single")
     plan.reply_to_part = _closed(data.get("reply_to_part"),
                                  L1_REPLY_PARTS, "first")
+    # ── LP-REQUEST-KIND-01 (05.12.2026): категория запроса. Отсутствие поля →
+    # ordinary; явно невалидное → ordinary+degraded (честный вопрос у
+    # вызывающего); managed_service требует известный service_id из
+    # shop_catalog, иначе деградация до ordinary (contract B.1).
+    plan.request_kind, plan.request_kind_source = normalize_request_kind(data)
+    normalize_service_request(data, plan)
     target = data.get("clarification_target")
     if isinstance(target, str) and target.strip():
         plan.clarification_target = target.strip()[:CLARIFY_TARGET_MAX]
@@ -3998,6 +4130,13 @@ __all__ = [
     "parse_l1_plan", "reply_binding_requested", "L1_PROFILE_SECTION",
     "plan_delivery_is_semantic",
     "L1_DELIVERY_SHAPES", "L1_REPLY_PARTS", "plan_delivery_is_multi",
+    "L1_REQUEST_KINDS", "REQUEST_KIND_ORDINARY",
+    "REQUEST_KIND_DEFERRED_SELF", "REQUEST_KIND_MANAGED_SERVICE",
+    "REQUEST_KIND_ADMIN_ACTION", "REQUEST_KIND_DISALLOWED",
+    "REQUEST_KIND_SOURCE_LLM", "REQUEST_KIND_SOURCE_DEFAULT",
+    "REQUEST_KIND_SOURCE_DEGRADED", "SERVICE_DESCRIPTION_MAX",
+    "ServiceParams", "normalize_request_kind", "normalize_service_params",
+    "normalize_service_request",
     "build_repair_messages", "confidence_bucket", "direct_l1_enabled",
     "l1_fallback_enabled", "l1_context_tokens", "l1_timeout_seconds",
     "l1_max_output_tokens", "l1_temperature", "resolve_l1_model",

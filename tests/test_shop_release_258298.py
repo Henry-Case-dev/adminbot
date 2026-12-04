@@ -26,7 +26,7 @@ from services.shop_panel_store import (
 from tests.test_shop_natural_purchase import (
     RoutedLLM,
     _effects,
-    detection_json,
+    make_service_plan,
 )
 from tests.test_shop_panel import (
     BUYER,
@@ -55,15 +55,15 @@ def _isolate_panel():
 async def test_natural_duration_draft_survives_restart_then_confirms_once(
         tmp_path):
     stack = make_stack(effects=_effects(), values=settings_values())
-    llm = RoutedLLM(detection_json("personality", description="злым",
-                                   duration=None))
+    llm = RoutedLLM()
     path = tmp_path / "drafts.db"
     first = SQLitePanelDraftStore(str(path), now_fn=lambda: NOW)
     panel_handler.setup_shop_panel(stack.service, store=first, llm=llm)
     try:
         message = FakeMessage("бот, стань злым", bot=stack.bot, message_id=801)
-        assert await panel_handler.try_natural_purchase(
-            stack.bot, message, message.text) is True
+        plan = make_service_plan("personality", description="злым",
+                                 duration_seconds=None)
+        assert await panel_handler.execute_service_request(plan, message) is True
         session = first.peek(CHAT, BUYER)
         assert session is not None and session.stage == "awaiting_duration"
         # The recognised description is in the durable row, not only in memory.
@@ -109,15 +109,15 @@ async def test_superseded_awaiting_duration_resume_reoffers_terms_then_confirms(
         tmp_path):
     """«Продолжить» on a superseded term question must not default the term."""
     stack = make_stack(effects=_effects(), values=settings_values())
-    llm = RoutedLLM(detection_json("personality", description="злым",
-                                   duration=None))
+    llm = RoutedLLM()
     store = SQLitePanelDraftStore(str(tmp_path / "drafts.db"),
                                   now_fn=lambda: NOW)
     panel_handler.setup_shop_panel(stack.service, store=store, llm=llm)
     try:
         message = FakeMessage("бот, стань злым", bot=stack.bot, message_id=811)
-        assert await panel_handler.try_natural_purchase(
-            stack.bot, message, message.text) is True
+        plan = make_service_plan("personality", description="злым",
+                                 duration_seconds=None)
+        assert await panel_handler.execute_service_request(plan, message) is True
         old = store.peek(CHAT, BUYER)
         assert old is not None and old.stage == "awaiting_duration"
         token = old.token
@@ -169,16 +169,16 @@ async def test_expired_awaiting_duration_refresh_asks_terms_not_silent_default(
         tmp_path):
     """«Обновить» after expiry must ask the real term, never use a default."""
     stack = make_stack(effects=_effects(), values=settings_values())
-    llm = RoutedLLM(detection_json("personality", description="злым",
-                                   duration=None))
+    llm = RoutedLLM()
     clock = [NOW]
     store = SQLitePanelDraftStore(str(tmp_path / "drafts.db"),
                                   now_fn=lambda: clock[0])
     panel_handler.setup_shop_panel(stack.service, store=store, llm=llm)
     try:
         message = FakeMessage("бот, стань злым", bot=stack.bot, message_id=812)
-        assert await panel_handler.try_natural_purchase(
-            stack.bot, message, message.text) is True
+        plan = make_service_plan("personality", description="злым",
+                                 duration_seconds=None)
+        assert await panel_handler.execute_service_request(plan, message) is True
         session = store.peek(CHAT, BUYER)
         assert session is not None and session.stage == "awaiting_duration"
         token = session.token
@@ -239,8 +239,7 @@ async def test_expired_intake_draft_with_tiers_resumes_intake_preview(tmp_path):
     ]
     stack = make_stack(effects=_effects(), values=values)
     make_intake(stack)
-    llm = RoutedLLM(detection_json(
-        "moderation", description="заткнуть Лёху", duration=None))
+    llm = RoutedLLM()
     clock = [NOW]
     store = SQLitePanelDraftStore(str(tmp_path / "drafts.db"),
                                   now_fn=lambda: clock[0])
@@ -251,8 +250,9 @@ async def test_expired_intake_draft_with_tiers_resumes_intake_preview(tmp_path):
         target.from_user.username = "u5005"
         message = FakeMessage("бот, заткни Лёху на день", bot=stack.bot,
                               message_id=813, reply_to_message=target)
-        assert await panel_handler.try_natural_purchase(
-            stack.bot, message, message.text) is True
+        plan = make_service_plan("moderation", description="заткнуть Лёху",
+                                 duration_seconds=None)
+        assert await panel_handler.execute_service_request(plan, message) is True
         session = store.peek(CHAT, BUYER)
         assert session is not None and session.stage == "intake_preview"
         assert session.intake_session_id

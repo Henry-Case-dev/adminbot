@@ -208,7 +208,9 @@ def test_l1_prev_p0cs2_is_previous_active_bytes():
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_P0GM) == "ce6931304b24"
     # LP-ARCH A (04.12.2026): активные байты — SC12 + форма доставки.
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC12) == "8e6536a6226d"
-    assert _sha12(cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) == "1d3fac099fb2"
+    # LP-REQUEST-KIND-01 (05.12.2026): активные байты — SC14 + категория.
+    assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC14) == "1d3fac099fb2"
+    assert _sha12(cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) == "7ffa55a04dbb"
     # усиление не отменило прежние ветки
     assert "response_act=research" in prev2
     # ступень вперёд и цель отката указывают на новый слепок
@@ -241,8 +243,12 @@ def test_l1_prev_p0cs2_is_previous_active_bytes():
     # LEXR-1 (04.12.2026): верхняя ступень снимает ТОЛЬКО предложение формы
     # из правила 8 -> SC13; LP-ARCH A снимает форму доставки -> SC12;
     # далее прежний стек.
-    assert rollback[:15] == [
+    # LP-REQUEST-KIND-01 (05.12.2026): верхняя ступень снимает категорию
+    # запроса -> SC14; далее прежний стек (LEXR-1 -> SC13, LP-ARCH A -> SC12).
+    assert rollback[:16] == [
         (cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT,
+         cp.PREV_DIRECT_L1_PLANNER_SC14),
+        (cp.PREV_DIRECT_L1_PLANNER_SC14,
          cp.PREV_DIRECT_L1_PLANNER_SC13),
         (cp.PREV_DIRECT_L1_PLANNER_SC13,
          cp.PREV_DIRECT_L1_PLANNER_SC12),

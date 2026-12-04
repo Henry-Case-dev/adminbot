@@ -1785,6 +1785,42 @@ _DIRECT_L1_PLANNER_RULES_SC13 = _DIRECT_L1_PLANNER_RULES_SC12.replace(
 DIRECT_L1_PLANNER_SYSTEM_PROMPT = PREV_DIRECT_L1_PLANNER_SC13.replace(
     _DIRECT_L1_PLANNER_RULES_SC12, _DIRECT_L1_PLANNER_RULES_SC13)
 
+# ── LP-REQUEST-KIND-01 (05.12.2026, contract B.1/P2) ────────────────────────
+# Категория запроса в ТОЙ ЖЕ схеме L1 + ровно один абзац семантики. Решение
+# принимает модель; сервер детерминированно нормализует
+# (`direct_l1.normalize_l1_plan`) и маршрутизирует. Цена/права/идентификаторы
+# в поля не входят. Никаких списков фраз: новые формулировки не требуют
+# правки кода. Предыдущие байты (SC13) — ступень отката ADR-1013-3.
+PREV_DIRECT_L1_PLANNER_SC14 = DIRECT_L1_PLANNER_SYSTEM_PROMPT
+_DIRECT_L1_REQUEST_KIND_SCHEMA_OLD = ' "reply_to_part": "first|each"}'
+_DIRECT_L1_REQUEST_KIND_SCHEMA_NEW = (
+    ' "reply_to_part": "first|each",\n'
+    ' "request_kind": "ordinary|deferred_self|managed_service|'
+    'admin_action|disallowed",\n'
+    ' "service_id": "personality|task|moderation|'
+    'image_generation|null",\n'
+    ' "service_params": {"description": "", '
+    '"duration_seconds": null}}')
+_DIRECT_L1_REQUEST_KIND = """
+
+КАТЕГОРИЯ ЗАПРОСА (request_kind)
+request_kind - что человек просит по смыслу:
+- "ordinary" - обычный ответ, поручение или разовая просьба, которую ты выполняешь сразу в разговоре своими инструментами; бесплатно, без магазина;
+- "deferred_self" - только твой собственный отложенный follow-up или возврат к теме, а не пользовательский таймер и не напоминание;
+- "managed_service" - платная управляемая услуга магазина: временная смена характера, длительное или периодическое управление поведением, модерация участника, покупка пакета генераций изображений;
+- "admin_action" - административное действие против участника, которое исполняется существующим голосованием и грантом;
+- "disallowed" - просьба, которую ты не выполняешь.
+Для "managed_service" заполни service_id (personality, task, moderation или image_generation) и service_params (description - свободная суть словами человека, duration_seconds - срок в секундах или null). В service_params нет цены, суммы, валюты, order id, grant, chat или user id: цену и права сервер берёт из каталога сам.
+Для остальных категорий service_id и service_params не заполняй.
+Бесплатного пользовательского напоминания в продукте нет: личная просьба о напоминании - это "ordinary" с честным ответом, что таймера нет; не обещай напомнить и не превращай её в платную услугу.
+Если категория по смыслу неоднозначна, используй существующее поле needs_clarification=true и один clarification_target, а не угадывай."""
+DIRECT_L1_PLANNER_SYSTEM_PROMPT = (
+    PREV_DIRECT_L1_PLANNER_SC14
+    .replace(_DIRECT_L1_REQUEST_KIND_SCHEMA_OLD,
+             _DIRECT_L1_REQUEST_KIND_SCHEMA_NEW, 1)
+    + _DIRECT_L1_REQUEST_KIND)
+
+
 # ── SELF-DIAG-01 corrective (13.11.2026, owner input §1/§3/§4) ───────────────
 # Функциональное дополнение к L1 (НЕ переписывает канон/личность; базовые
 # байты `DIRECT_L1_PLANNER_SYSTEM_PROMPT` остаются неизменными). Подключается

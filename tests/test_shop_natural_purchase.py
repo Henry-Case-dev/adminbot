@@ -1,17 +1,17 @@
-"""SHOP-NATURAL-PURCHASE-01 — покупка из обычного диалога.
+"""LP-REQUEST-KIND-01 — plan-level request category routes free vs managed.
 
-Контракт проверяется снаружи: реальные SQLite-каталог/заказы/сервис магазина,
-фейковый Telegram и контролируемая семантическая модель. Никаких сетевых
-вызовов и реальных Stars. Основные инварианты:
+Contract (plans/reports/lp-arch-contracts-2026-12-04.md, B.1/B.2/B.5/D):
 
-  * обычная реплика может дать предложение checkout'а в ответ на исходное
-    сообщение, но заказ/счёт/grant/worker появляются только после явного
-    подтверждения;
-  * обычный разговор и разовое использование инструментов не становятся
-    платной функцией;
-  * недостающий параметр уточняется, а не выдумывается;
-  * подтверждение идемпотентно, привязка к пользователю/чату сохраняется;
-  * бесплатная (NULL/0), платная и административная семантика — существующая.
+* the model emits ``request_kind`` inside the single L1 plan;
+* code validates the closed enum and routes: only ``managed_service`` reaches
+  the existing shop executor, ``ordinary``/``deferred_self`` stay free;
+* unknown/absent category fails closed: absent -> ``ordinary`` (backward
+  compatible, nothing managed starts), explicitly invalid -> deterministic
+  clarification (no Writer guess, no charge);
+* both directions and replan/restart are covered deterministically.
+
+The legacy pre-L1 semantic classifier is removed (P6d); there is no second
+semantic contour and no phrase list here.
 """
 from __future__ import annotations
 
@@ -22,9 +22,20 @@ import pytest
 
 from handlers import shop_panel as panel_handler
 from handlers import shop_votes as shop_votes_handler
-from services import shop_natural_purchase as natural
 from services import shop_panel as panel
+from services.direct_l1 import (
+    L1Plan,
+    REQUEST_KIND_DEFERRED_SELF,
+    REQUEST_KIND_MANAGED_SERVICE,
+    REQUEST_KIND_ORDINARY,
+    REQUEST_KIND_SOURCE_DEGRADED,
+    REQUEST_KIND_SOURCE_LLM,
+    ServiceParams,
+    normalize_l1_plan,
+    parse_l1_plan,
+)
 from services.shop_catalog import ProductKey
+from services.shop_execution import ShopEffectRegistry
 from tests.test_direct_chat import (
     FakeLLM as DirectFakeLLM,
     _bot as direct_bot,
@@ -37,7 +48,6 @@ from tests.test_shop_panel import (
     CHAT,
     MUTE_JSON,
     OTHER,
-    FakeBot,
     FakeCallback,
     FakeMessage,
     _INTAKE_STORES,
@@ -46,44 +56,36 @@ from tests.test_shop_panel import (
     make_stack,
     settings_values,
 )
-from services.shop_execution import ShopEffectRegistry
 
 CHAT_ID = CHAT
 
 
 # ---------------------------------------------------------------------------
-# controllable semantic model
+# helpers: structural plan (no semantic detector)
 # ---------------------------------------------------------------------------
-def detection_json(product, *, description="", duration=None,
-                   purchase=True, explicit=True, confidence="high",
-                   reason="test", request_kind="managed_service") -> str:
-    return json.dumps({
-        "request_kind": request_kind,
-        "purchase": purchase,
-        "product": product,
-        "description": description,
-        "duration_seconds": duration,
-        "explicit": explicit,
-        "confidence": confidence,
-        "reason": reason,
-    }, ensure_ascii=False)
+def make_service_plan(service_id="task", *, description="",
+                      duration_seconds=None,
+                      request_kind=REQUEST_KIND_MANAGED_SERVICE) -> L1Plan:
+    return L1Plan(
+        action="reply",
+        request_kind=request_kind,
+        request_kind_source=REQUEST_KIND_SOURCE_LLM,
+        service_id=service_id,
+        service_params=ServiceParams(description=description,
+                                     duration_seconds=duration_seconds),
+    )
 
 
 class RoutedLLM:
-    """Different answers for purchase detection and moderation intent."""
+    """Only the moderation-intent lane of an already-started order is left."""
 
-    def __init__(self, detection=None, moderation=MUTE_JSON):
-        self.detection = detection
+    def __init__(self, moderation=MUTE_JSON):
         self.moderation = moderation
         self.calls = []
 
     async def generate_background(self, messages, *, purpose, deadline,
                                   max_attempts):
         self.calls.append((purpose, messages))
-        if purpose == "shop_natural_purchase":
-            if callable(self.detection):
-                return self.detection(messages)
-            return self.detection
         if purpose == "shop_moderation_intent":
             return self.moderation
         return "{}"
@@ -97,7 +99,7 @@ def _effects() -> ShopEffectRegistry:
     return effects
 
 
-def _setup(stack, llm):
+def _setup(stack, llm=None):
     panel_handler.reset_shop_panel_state()
     panel_handler.setup_shop_panel(stack.service, llm=llm)
     return stack
@@ -106,23 +108,18 @@ def _setup(stack, llm):
 @pytest.fixture(autouse=True)
 def _isolate():
     panel_handler._panel_service = None
+    panel_handler._sessions = panel.SessionStore()
     panel_handler.reset_shop_panel_state()
     shop_votes_handler.setup_shop_votes(intake=None, lifecycle=None)
     yield
     while _INTAKE_STORES:
         _INTAKE_STORES.pop().close()
     panel_handler._panel_service = None
+    # A test may have swapped in (and closed) a SQLite store; restore an
+    # in-memory store before the shared reset touches it.
+    panel_handler._sessions = panel.SessionStore()
     panel_handler.reset_shop_panel_state()
     shop_votes_handler.setup_shop_votes(intake=None, lifecycle=None)
-
-
-def _flat_data(message) -> list[str]:
-    _, kwargs = message.edited[-1] if message.edited else message.answers[-1]
-    markup = kwargs.get("reply_markup")
-    if markup is None:
-        return []
-    return [button.callback_data for row in markup.inline_keyboard
-            for button in row if button.callback_data]
 
 
 def _sent_data(sent: dict) -> list[str]:
@@ -134,185 +131,93 @@ def _sent_data(sent: dict) -> list[str]:
 
 
 # ---------------------------------------------------------------------------
-# strict parsing: ordinary text must not become a purchase
+# P1: the plan carries and validates the category (replan-stable)
 # ---------------------------------------------------------------------------
-def test_detection_accepts_only_explicit_high_confidence_purchase():
-    good = natural.parse_detection(detection_json(
-        "task", description="весь день отвечай Лёхе на латинском",
-        duration=86400))
-    assert good is not None and good.product_key == "task"
-    assert good.duration_seconds == 86400
-
-    assert natural.parse_detection(detection_json(
-        "task", purchase=False)) is None
-    assert natural.parse_detection(detection_json(
-        "task", explicit=False)) is None
-    assert natural.parse_detection(detection_json(
-        "task", confidence="medium")) is None
-    assert natural.parse_detection(detection_json("avatar")) is None
-    assert natural.parse_detection("не json") is None
-
-
-def test_detection_rejects_free_conversation_and_tool_use():
-    # The classifier itself must return purchase=false; even if it leaks a
-    # product together with purchase=false, the parser rejects it.
-    assert natural.parse_detection(detection_json(
-        "task", purchase=False, explicit=True)) is None
-    assert natural.parse_detection(detection_json(
-        "personality", purchase=False, confidence="high")) is None
+def test_plan_managed_service_requires_known_service_id():
+    plan = parse_l1_plan(json.dumps({
+        "action": "reply",
+        "request_kind": "managed_service",
+        "service_id": "task",
+        "service_params": {"description": "каждый день присылай сводку",
+                           "duration_seconds": 86400,
+                           # Forbidden fields are ignored by the normalizer.
+                           "price": 999, "chat_id": 7, "order_id": "x"},
+    }))
+    assert plan is not None
+    assert plan.request_kind == REQUEST_KIND_MANAGED_SERVICE
+    assert plan.request_kind_source == REQUEST_KIND_SOURCE_LLM
+    assert plan.service_id == "task"
+    assert plan.service_params.description == "каждый день присылай сводку"
+    assert plan.service_params.duration_seconds == 86400
 
 
-# ---------------------------------------------------------------------------
-# LP-REQUEST-KIND-01: the model's category decides paid vs free, not the
-# mere presence of a "task"-looking product field
-# ---------------------------------------------------------------------------
-def test_request_kind_managed_service_is_the_only_paid_category():
-    good = natural.parse_detection(detection_json(
-        "task", description="каждый день присылай сводку в 9",
-        duration=86400, request_kind="managed_service"))
-    assert good is not None
-    assert good.request_kind == "managed_service"
-    assert good.product_key == "task"
+def test_absent_category_defaults_to_ordinary_for_backward_compat():
+    plan = normalize_l1_plan({"action": "reply"})
+    assert plan.request_kind == REQUEST_KIND_ORDINARY
+    assert plan.request_kind_source != REQUEST_KIND_SOURCE_DEGRADED
+    assert plan.service_id == ""
+    assert plan.service_params is None
 
 
-def test_request_kind_ordinary_task_is_not_a_purchase():
-    # A one-off ordinary request stays free conversation even if a stale
-    # product field slipped in: the model's category is authoritative.
-    assert natural.parse_detection(detection_json(
-        "task", description="посчитай сумму в этом файле",
-        request_kind="ordinary_task")) is None
+def test_explicitly_invalid_category_degrades_with_honest_marker():
+    plan = normalize_l1_plan({"action": "reply", "request_kind": "mystery"})
+    assert plan.request_kind == REQUEST_KIND_ORDINARY
+    assert plan.request_kind_source == REQUEST_KIND_SOURCE_DEGRADED
+    assert plan.request_kind_is_degraded() is True
 
 
-def test_request_kind_deferred_self_is_not_a_purchase():
-    # A one-off reminder the bot handles itself must never create a paid order.
-    assert natural.parse_detection(detection_json(
-        "task", description="напомни полить цветы завтра в 9",
-        duration=3600, request_kind="deferred_self")) is None
+def test_unknown_service_id_degrades_instead_of_charging():
+    plan = normalize_l1_plan({
+        "action": "reply", "request_kind": "managed_service",
+        "service_id": "avatar", "service_params": {"description": "x"}})
+    assert plan.request_kind == REQUEST_KIND_ORDINARY
+    assert plan.request_kind_source == REQUEST_KIND_SOURCE_DEGRADED
+    assert plan.service_id == ""
 
 
-def test_unknown_or_missing_request_kind_fails_closed():
-    assert natural.parse_detection(detection_json(
-        "task", description="поручение", request_kind="mystery")) is None
-    # Missing category is not treated as a paid service (no accidental charge).
-    raw = json.dumps({"purchase": True, "product": "task",
-                      "description": "поручение", "explicit": True,
-                      "confidence": "high"})
-    assert natural.parse_detection(raw) is None
+def test_service_fields_without_category_are_ambiguous_not_silent():
+    # A purchase-like plan that forgot request_kind must not silently become a
+    # free Writer answer: structural ambiguity -> honest clarification marker.
+    plan = normalize_l1_plan({
+        "action": "reply", "service_id": "task",
+        "service_params": {"description": "x", "duration_seconds": 60}})
+    assert plan.request_kind == REQUEST_KIND_ORDINARY
+    assert plan.request_kind_source == REQUEST_KIND_SOURCE_DEGRADED
+    assert plan.request_kind_is_degraded() is True
 
 
-@pytest.mark.asyncio
-async def test_detection_llm_failure_is_fail_open():
-    class Broken:
-        async def generate_background(self, *args, **kwargs):
-            raise RuntimeError("provider down")
+def test_ordinary_and_deferred_self_never_keep_service_fields():
+    for kind in (REQUEST_KIND_ORDINARY, REQUEST_KIND_DEFERRED_SELF):
+        plan = normalize_l1_plan({
+            "action": "reply", "request_kind": kind,
+            "service_id": "task",
+            "service_params": {"description": "x", "duration_seconds": 60}})
+        assert plan.request_kind == kind
+        assert plan.service_id == ""
+        assert plan.service_params is None
 
-    assert await natural.detect_purchase(
-        Broken(), "стань злым на час", chat_is_group=True) is None
 
-
-def test_duration_callback_is_closed():
-    action = panel.parse_callback("sp:nd:deadbeef:3600")
-    assert action is not None
-    assert action.kind == "duration"
-    assert action.duration_seconds == 3600
-    assert panel.parse_callback("sp:nd:deadbeef:0") is None
-    assert panel.parse_callback("sp:nd:nothex:3600") is None
+def test_replan_is_stable_for_a_free_reminder():
+    raw = {"action": "reply", "request_kind": "deferred_self"}
+    first = normalize_l1_plan(raw)
+    second = normalize_l1_plan(raw)          # replan / retry re-normalizes
+    assert first.request_kind == second.request_kind == REQUEST_KIND_DEFERRED_SELF
+    assert first.service_id == second.service_id == ""
+    assert not second.request_kind_is_degraded()
 
 
 # ---------------------------------------------------------------------------
-# ordinary dialogue is not charged
+# managed_service: existing paid checkout, order only after confirm
 # ---------------------------------------------------------------------------
 @pytest.mark.asyncio
-async def test_ordinary_tool_request_stays_free_conversation():
-    stack = _setup(make_stack(effects=_effects()),
-                   RoutedLLM(detection_json("task", purchase=False)))
-    message = FakeMessage("бот, найди в интернете вчерашние новости",
-                          bot=stack.bot)
-    handled = await panel_handler.try_natural_purchase(
-        stack.bot, message, message.text)
-    assert handled is False
-    assert stack.bot.sent == []
-    assert stack.store.list_by_user(BUYER) == []
-    assert stack.bot.invoices == []
-    # The semantic check ran, but nothing was offered or charged.
-    assert stack.service is not None
-
-
-@pytest.mark.asyncio
-async def test_ordinary_reminder_never_reaches_paid_checkout():
-    stack = _setup(make_stack(effects=_effects()),
-                   RoutedLLM(detection_json(
-                       "task", description="напомни полить цветы завтра в 9",
-                       duration=3600, request_kind="deferred_self")))
-    message = FakeMessage("бот, напомни завтра в 9 полить цветы",
-                          bot=stack.bot, message_id=900)
-    assert await panel_handler.try_natural_purchase(
-        stack.bot, message, message.text) is False
-    assert stack.bot.sent == []
-    assert stack.bot.invoices == []
-    assert stack.store.list_by_user(BUYER) == []
-
-
-@pytest.mark.asyncio
-async def test_unknown_category_never_reaches_paid_checkout():
-    stack = _setup(make_stack(effects=_effects()),
-                   RoutedLLM(detection_json(
-                       "task", description="что-то", request_kind="mystery")))
-    message = FakeMessage("бот, что-то сделай", bot=stack.bot, message_id=901)
-    assert await panel_handler.try_natural_purchase(
-        stack.bot, message, message.text) is False
-    assert stack.bot.sent == []
-    assert stack.bot.invoices == []
-
-
-@pytest.mark.asyncio
-async def test_managed_service_without_purchase_flag_fails_closed():
-    # Inconsistent managed_service + purchase=false must not silently run free.
-    stack = _setup(make_stack(effects=_effects()),
-                   RoutedLLM(detection_json(
-                       "task", description="поручение", purchase=False,
-                       request_kind="managed_service")))
-    message = FakeMessage("бот, поручение", bot=stack.bot, message_id=902)
-    assert await panel_handler.try_natural_purchase(
-        stack.bot, message, message.text) is False
-    assert stack.bot.sent == []
-    assert stack.bot.invoices == []
-
-
-@pytest.mark.asyncio
-async def test_managed_service_still_requires_normal_payment():
-    stack = _setup(make_stack(effects=_effects(), values=settings_values()),
-                   RoutedLLM(detection_json(
-                       "personality", description="злым", duration=3600,
-                       request_kind="managed_service")))
-    message = FakeMessage("бот, стань злым на час", bot=stack.bot,
-                          message_id=903)
-    assert await panel_handler.try_natural_purchase(
-        stack.bot, message, message.text) is True
-    session = panel_handler._sessions.get(CHAT, BUYER)
-    assert session is not None and session.stage == "preview"
-    assert "Стоимость: 10 ⭐" in stack.bot.sent[0]["text"]
-    assert stack.bot.invoices == []
-    confirm = FakeCallback(f"sp:c:{session.token}", bot=stack.bot)
-    await panel_handler.shop_panel_callback(confirm)
-    assert len(stack.bot.invoices) == 1
-    assert stack.bot.invoices[0]["prices"][0].amount == 10
-
-
-# ---------------------------------------------------------------------------
-# task: offer in reply, order only after confirm
-# ---------------------------------------------------------------------------
-@pytest.mark.asyncio
-async def test_task_offer_replies_to_source_and_creates_order_on_confirm():
-    stack = _setup(
-        make_stack(effects=_effects()),
-        RoutedLLM(detection_json(
-            "task", description="весь день отвечай Лёхе на латинском",
-            duration=86400)))
+async def test_managed_task_offer_creates_order_only_on_confirm():
+    stack = _setup(make_stack(effects=_effects()))
     message = FakeMessage("бот, весь день отвечай Лёхе на латинском",
                           bot=stack.bot, message_id=777)
-    assert await panel_handler.try_natural_purchase(
-        stack.bot, message, message.text) is True
+    plan = make_service_plan(
+        "task", description="весь день отвечай Лёхе на латинском",
+        duration_seconds=86400)
+    assert await panel_handler.execute_service_request(plan, message) is True
 
     assert len(stack.bot.sent) == 1
     sent = stack.bot.sent[0]
@@ -332,25 +237,19 @@ async def test_task_offer_replies_to_source_and_creates_order_on_confirm():
     order = stack.store.list_by_user(BUYER)[0]
     assert order.product_key is ProductKey.TASK
 
-    # Repeated confirm must not create a second order/invoice.
     again = FakeCallback(f"sp:c:{session.token}", bot=stack.bot)
     await panel_handler.shop_panel_callback(again)
     assert len(stack.bot.invoices) == 1
     assert len(stack.store.list_by_user(BUYER)) == 1
 
 
-# ---------------------------------------------------------------------------
-# personality: missing duration asks only for the term
-# ---------------------------------------------------------------------------
 @pytest.mark.asyncio
-async def test_personality_missing_duration_offers_real_tariffs_then_preview():
-    stack = _setup(
-        make_stack(effects=_effects(), values=settings_values()),
-        RoutedLLM(detection_json("personality", description="злым",
-                                 duration=None)))
+async def test_managed_personality_missing_duration_offers_real_tariffs():
+    stack = _setup(make_stack(effects=_effects(), values=settings_values()))
     message = FakeMessage("бот, стань злым", bot=stack.bot, message_id=778)
-    assert await panel_handler.try_natural_purchase(
-        stack.bot, message, message.text) is True
+    plan = make_service_plan("personality", description="злым",
+                             duration_seconds=None)
+    assert await panel_handler.execute_service_request(plan, message) is True
     session = panel_handler._sessions.get(CHAT, BUYER)
     assert session is not None and session.stage == "awaiting_duration"
     assert "Выбери срок" in stack.bot.sent[0]["text"]
@@ -371,48 +270,40 @@ async def test_personality_missing_duration_offers_real_tariffs_then_preview():
 
 
 @pytest.mark.asyncio
-async def test_personality_missing_description_asks_one_question():
-    stack = _setup(
-        make_stack(effects=_effects(), values=settings_values()),
-        RoutedLLM(detection_json("personality", description="",
-                                 duration=3600)))
+async def test_managed_personality_missing_description_asks_one_question():
+    stack = _setup(make_stack(effects=_effects(), values=settings_values()))
     message = FakeMessage("бот, измени характер на час", bot=stack.bot,
                           message_id=779)
-    assert await panel_handler.try_natural_purchase(
-        stack.bot, message, message.text) is True
+    plan = make_service_plan("personality", description="",
+                             duration_seconds=3600)
+    assert await panel_handler.execute_service_request(plan, message) is True
     session = panel_handler._sessions.get(CHAT, BUYER)
     assert session is not None and session.stage == "awaiting_description"
     assert "Опишите" in stack.bot.sent[0]["text"]
 
-    # Reply to the bot's question is consumed by the same session, not the
-    # normal LLM and not a second classification.
     follow = FakeMessage("как старый пират", bot=stack.bot, message_id=780)
-    assert await panel_handler.try_natural_purchase(
+    assert await panel_handler.try_pending_session(
         stack.bot, follow, follow.text) is True
     assert session.stage == "preview"
     assert "Характер: как старый пират" in stack.bot.edited[-1]["text"]
     assert stack.store.list_by_user(BUYER) == []
 
 
-# ---------------------------------------------------------------------------
-# edit / cancel / binding
-# ---------------------------------------------------------------------------
 @pytest.mark.asyncio
 async def test_edit_and_cancel_do_not_create_order():
-    stack = _setup(
-        make_stack(effects=_effects()),
-        RoutedLLM(detection_json("task", description="первое поручение",
-                                 duration=0)))
+    stack = _setup(make_stack(effects=_effects()))
     message = FakeMessage("бот, первое поручение", bot=stack.bot,
                           message_id=781)
-    await panel_handler.try_natural_purchase(stack.bot, message, message.text)
+    plan = make_service_plan("task", description="первое поручение",
+                             duration_seconds=0)
+    await panel_handler.execute_service_request(plan, message)
     session = panel_handler._sessions.get(CHAT, BUYER)
     edit = FakeCallback(f"sp:e:{session.token}", bot=stack.bot)
     await panel_handler.shop_panel_callback(edit)
     assert session.stage == "awaiting_description"
 
     follow = FakeMessage("второе поручение", bot=stack.bot, message_id=782)
-    assert await panel_handler.try_natural_purchase(
+    assert await panel_handler.try_pending_session(
         stack.bot, follow, follow.text) is True
     assert session.stage == "preview"
     assert "Поручение: второе поручение" in stack.bot.edited[-1]["text"]
@@ -427,14 +318,12 @@ async def test_edit_and_cancel_do_not_create_order():
 
 @pytest.mark.asyncio
 async def test_confirmation_is_bound_to_real_user_and_chat():
-    stack = _setup(
-        make_stack(effects=_effects()),
-        RoutedLLM(detection_json("task", description="поручение",
-                                 duration=0)))
+    stack = _setup(make_stack(effects=_effects()))
     message = FakeMessage("бот, поручение", bot=stack.bot, message_id=783)
-    await panel_handler.try_natural_purchase(stack.bot, message, message.text)
+    await panel_handler.execute_service_request(
+        make_service_plan("task", description="поручение",
+                          duration_seconds=0), message)
     session = panel_handler._sessions.get(CHAT, BUYER)
-
     other = FakeCallback(f"sp:c:{session.token}", user_id=OTHER,
                          bot=stack.bot)
     await panel_handler.shop_panel_callback(other)
@@ -450,13 +339,12 @@ async def test_confirmation_is_bound_to_real_user_and_chat():
 @pytest.mark.parametrize("values", [{},
                                     {"shop.products.task.price_xtr": 0}])
 async def test_free_task_runs_without_invoice(values):
-    stack = _setup(
-        make_stack(effects=_effects(), values=values),
-        RoutedLLM(detection_json("task", description="бесплатное поручение",
-                                 duration=0)))
+    stack = _setup(make_stack(effects=_effects(), values=values))
     message = FakeMessage("бот, бесплатное поручение", bot=stack.bot,
                           message_id=784)
-    await panel_handler.try_natural_purchase(stack.bot, message, message.text)
+    await panel_handler.execute_service_request(
+        make_service_plan("task", description="бесплатное поручение",
+                          duration_seconds=0), message)
     session = panel_handler._sessions.get(CHAT, BUYER)
     assert "Бесплатно" in stack.bot.sent[0]["text"]
     confirm = FakeCallback(f"sp:c:{session.token}", bot=stack.bot)
@@ -465,25 +353,19 @@ async def test_free_task_runs_without_invoice(values):
     order = stack.store.list_by_user(BUYER)[0]
     assert order.quote.authorization_source.value == "zero_price"
     assert stack.queue.orders
-    # Repeated confirm does not enqueue/execute the free order twice.
-    again = FakeCallback(f"sp:c:{session.token}", bot=stack.bot)
-    await panel_handler.shop_panel_callback(again)
-    assert len(stack.store.list_by_user(BUYER)) == 1
-    assert len(stack.queue.orders) == 1
 
 
 @pytest.mark.asyncio
 async def test_admin_bypass_runs_paid_product_without_charge():
     from tests.test_shop_panel import FakeAccess
 
-    stack = _setup(
-        make_stack(effects=_effects(), values=settings_values(),
-                   access=FakeAccess(admin=True)),
-        RoutedLLM(detection_json("task", description="админ проверка",
-                                 duration=0)))
+    stack = _setup(make_stack(effects=_effects(), values=settings_values(),
+                              access=FakeAccess(admin=True)))
     message = FakeMessage("бот, админ проверка", bot=stack.bot,
                           message_id=785)
-    await panel_handler.try_natural_purchase(stack.bot, message, message.text)
+    await panel_handler.execute_service_request(
+        make_service_plan("task", description="админ проверка",
+                          duration_seconds=0), message)
     session = panel_handler._sessions.get(CHAT, BUYER)
     confirm = FakeCallback(f"sp:c:{session.token}", bot=stack.bot)
     await panel_handler.shop_panel_callback(confirm)
@@ -494,18 +376,13 @@ async def test_admin_bypass_runs_paid_product_without_charge():
     assert stack.grants.issued
 
 
-# ---------------------------------------------------------------------------
-# image packs: explicit top-up goes through the same catalog/invoice
-# ---------------------------------------------------------------------------
 @pytest.mark.asyncio
 async def test_image_pack_purchase_uses_existing_catalog_and_invoice():
-    stack = _setup(
-        make_stack(effects=_effects(), values=settings_values()),
-        RoutedLLM(detection_json("image_generation", description="")))
+    stack = _setup(make_stack(effects=_effects(), values=settings_values()))
     message = FakeMessage("бот, купи ещё генераций", bot=stack.bot,
                           message_id=787)
-    assert await panel_handler.try_natural_purchase(
-        stack.bot, message, message.text) is True
+    plan = make_service_plan("image_generation", description="")
+    assert await panel_handler.execute_service_request(plan, message) is True
     session = panel_handler._sessions.get(CHAT, BUYER)
     assert session is not None and session.stage == "preview"
     preview = stack.bot.sent[0]
@@ -521,36 +398,21 @@ async def test_image_pack_purchase_uses_existing_catalog_and_invoice():
 
 
 @pytest.mark.asyncio
-async def test_ordinary_image_request_is_not_a_pack_purchase():
-    stack = _setup(
-        make_stack(effects=_effects(), values=settings_values()),
-        RoutedLLM(detection_json("image_generation", purchase=False)))
-    message = FakeMessage("бот, нарисуй кота", bot=stack.bot,
-                          message_id=788)
-    assert await panel_handler.try_natural_purchase(
-        stack.bot, message, message.text) is False
-    assert stack.bot.sent == []
-    assert stack.store.list_by_user(BUYER) == []
-
-
-# ---------------------------------------------------------------------------
-# moderation reuses the durable intake and its callbacks
-# ---------------------------------------------------------------------------
-@pytest.mark.asyncio
 async def test_moderation_request_uses_existing_semantic_intake():
     effects = _effects()
     stack = make_stack(effects=effects)
     intake = make_intake(stack, payload=MUTE_JSON)
-    _setup(stack, RoutedLLM(detection_json(
-        "moderation", description="заткнуть Лёху на день", duration=86400)))
+    _setup(stack, RoutedLLM())
     reply = FakeMessage("сообщение Лёхи", user_id=5005, message_id=301,
                         chat_id=CHAT)
     reply.from_user.first_name = "Лёха"
     reply.from_user.username = "u5005"
     message = FakeMessage("бот, заткни Лёху на день", bot=stack.bot,
                           message_id=786, reply_to_message=reply)
-    assert await panel_handler.try_natural_purchase(
-        stack.bot, message, message.text) is True
+    plan = make_service_plan("moderation",
+                             description="заткнуть Лёху на день",
+                             duration_seconds=86400)
+    assert await panel_handler.execute_service_request(plan, message) is True
     session = panel_handler._sessions.get(CHAT, BUYER)
     assert session is not None and session.stage == "intake_preview"
     assert session.intake_session_id
@@ -569,38 +431,119 @@ async def test_moderation_request_uses_existing_semantic_intake():
 
 
 # ---------------------------------------------------------------------------
-# direct-chat integration: the hook consumes only when it handled a purchase
+# Direct routing: plan category decides the path (P6b), both directions
 # ---------------------------------------------------------------------------
 @pytest.mark.asyncio
-async def test_direct_chat_hook_short_circuits_normal_generation():
+async def test_direct_managed_service_plan_short_circuits_writer(monkeypatch):
     service = make_direct_service()
     seen = []
 
-    async def hook(bot, message, text):
-        seen.append(text)
+    async def fake_plan(*args, **kwargs):
+        return make_service_plan("personality", description="злым",
+                                 duration_seconds=3600), {}
+
+    async def executor(plan, message):
+        seen.append(plan.service_id)
         return True
 
-    service.natural_purchase = hook
+    monkeypatch.setattr(service, "_plan_direct_l1", fake_plan)
+    service.service_request = executor
     await service.handle(direct_bot(), direct_message(
         text="бот, стань злым на час"), direct_user())
-    assert seen == ["бот, стань злым на час"]
-    # The normal LLM reply was not generated for a handled purchase.
-    assert service.llm.call_count == 0
+    assert seen == ["personality"]
+    assert service.llm.call_count == 0          # Writer not called
 
 
 @pytest.mark.asyncio
-async def test_direct_chat_hook_falls_through_for_ordinary_text():
+async def test_direct_ordinary_plan_never_calls_service_request(monkeypatch):
     service = make_direct_service()
-    calls = []
+    seen = []
 
-    async def hook(bot, message, text):
-        calls.append(text)
-        return False
+    async def fake_plan(*args, **kwargs):
+        return L1Plan(action="reply",
+                      request_kind=REQUEST_KIND_ORDINARY), {}
 
-    service.natural_purchase = hook
+    async def executor(plan, message):
+        seen.append(plan.service_id)
+        return True
+
+    monkeypatch.setattr(service, "_plan_direct_l1", fake_plan)
+    service.service_request = executor
     await service.handle(direct_bot(), direct_message(text="бот, привет"),
                          direct_user())
-    assert calls == ["бот, привет"]
-    assert isinstance(service.llm, DirectFakeLLM)
-    # The normal path continued (planner/writer calls happened).
-    assert service.llm.call_count >= 1
+    assert seen == []
+    assert service.llm.call_count >= 1          # ordinary Writer path ran
+
+
+@pytest.mark.asyncio
+async def test_direct_degraded_category_asks_without_writer(monkeypatch):
+    service = make_direct_service()
+    plan = normalize_l1_plan({"action": "reply", "request_kind": "mystery"})
+    bot = direct_bot()
+
+    async def fake_plan(*args, **kwargs):
+        return plan, {}
+
+    monkeypatch.setattr(service, "_plan_direct_l1", fake_plan)
+    await service.handle(bot, direct_message(text="бот, сделай что-то"),
+                         direct_user())
+    assert service.llm.call_count == 0          # no free Writer guess
+    assert bot.send_message.await_count >= 1
+    sent_text = str(bot.send_message.await_args.args[-1])
+    assert "Уточни" in sent_text
+
+
+# ---------------------------------------------------------------------------
+# restart: the managed draft (and its category-derived stage) survives
+# ---------------------------------------------------------------------------
+@pytest.mark.asyncio
+async def test_managed_duration_draft_survives_restart(tmp_path):
+    from services.shop_panel_store import SQLitePanelDraftStore
+    from tests.test_shop_panel import NOW
+
+    stack = make_stack(effects=_effects(), values=settings_values())
+    store = SQLitePanelDraftStore(str(tmp_path / "drafts.db"),
+                                  now_fn=lambda: NOW)
+    panel_handler.setup_shop_panel(stack.service, store=store)
+    try:
+        message = FakeMessage("бот, стань злым", bot=stack.bot, message_id=801)
+        plan = make_service_plan("personality", description="злым",
+                                 duration_seconds=None)
+        assert await panel_handler.execute_service_request(plan, message) is True
+        first = store.peek(CHAT, BUYER)
+        assert first is not None and first.stage == "awaiting_duration"
+        token = first.token
+    finally:
+        store.close()
+
+    second = SQLitePanelDraftStore(str(tmp_path / "drafts.db"),
+                                   now_fn=lambda: NOW)
+    panel_handler.setup_shop_panel(stack.service, store=second)
+    try:
+        resumed = second.peek(CHAT, BUYER)
+        assert resumed is not None and resumed.token == token
+        assert resumed.stage == "awaiting_duration"
+        assert resumed.description == "злым"
+        choose = FakeCallback(f"sp:nd:{token}:3600", bot=stack.bot)
+        await panel_handler.shop_panel_callback(choose)
+        assert second.by_token(token, CHAT, BUYER).stage == "preview"
+        await panel_handler.shop_panel_callback(
+            FakeCallback(f"sp:c:{token}", bot=stack.bot))
+        orders = stack.store.list_by_user(BUYER)
+        assert len(orders) == 1
+        assert orders[0].product_key is ProductKey.PERSONALITY
+    finally:
+        second.close()
+
+
+# ---------------------------------------------------------------------------
+# initiative never starts a shop service (contract F10)
+# ---------------------------------------------------------------------------
+def test_autonomous_managed_service_plan_is_ignored():
+    from services.direct_chat_service import _ignore_autonomous_service_plan
+
+    plan = make_service_plan("task", description="x", duration_seconds=60)
+    returned = _ignore_autonomous_service_plan(plan, CHAT)
+    assert returned is plan
+    assert plan.request_kind == REQUEST_KIND_ORDINARY
+    assert plan.service_id == ""

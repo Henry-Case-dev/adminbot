@@ -217,7 +217,7 @@ FACTORY_REVISION_LABELS: dict[str, str] = {
     # LP-12-B (01.12.2026, §12.1): ревизия SC12 — правило 4 получает пять
     # смысловых приоритетов источников; прочие правила/секции/схема и тексты
     # владельца байт-в-байт. Прежние байты — PREV_DIRECT_L1_PLANNER_SC0.
-    "direct.base.l1_planner": "l1-planner-explicit-form",
+    "direct.base.l1_planner": "l1-planner-request-kind",
     # Режимы вербализатора (легаси-совместимость)
     "verbilizer.mode.casual": "mode-r1023",
     "verbilizer.mode.serious": "mode-r1023",
@@ -421,13 +421,8 @@ FACTORY_REVISION_LABELS: dict[str, str] = {
     "shop.moderation.intent": "shop-moderation-intent-02",
     # Editable pre-confirmation: one-field correction of the shown proposal.
     "shop.moderation.edit_intent": "shop-moderation-edit-intent-01",
-    # SHOP-NATURAL-PURCHASE-01: semantic detection of a purchase intent in
-    # ordinary dialogue (no price/order authority).
-    # LP-REQUEST-KIND-01 (2026-12-05): the same structured object now carries
-    # the model-chosen request_kind (ordinary_task | deferred_self |
-    # managed_service); only managed_service may buy. Text changed -> label
-    # bumped together with the seal.
-    "shop.natural_purchase.intent": "shop-natural-purchase-intent-02",
+    # LP-REQUEST-KIND-01 (05.12.2026): ``shop.natural_purchase.intent``
+    # removed with the legacy pre-L1 classifier (contract P6d).
 }
 
 
@@ -460,8 +455,12 @@ FACTORY_REVISION_SEALS: dict[str, tuple[str, str]] = {
     # короткое семантическое предложение: compact/micro, one_word) —
     # метка l1-planner-explicit-form, печать 1d3fac099fb2. Прежние байты —
     # PREV_DIRECT_L1_PLANNER_SC13.
-    "direct.base.l1_planner": ("l1-planner-explicit-form",
-                               "1d3fac099fb2"),
+    # ── LP-REQUEST-KIND-01 (05.12.2026): категория запроса в схеме L1
+    # (request_kind/service_id/service_params) + абзац семантики — метка
+    # l1-planner-request-kind, печать 7ffa55a04dbb. Прежние байты —
+    # PREV_DIRECT_L1_PLANNER_SC14.
+    "direct.base.l1_planner": ("l1-planner-request-kind",
+                               "7ffa55a04dbb"),
     "verbilizer.mode.casual": ("mode-r1023", "60feacddfea8"),
     "verbilizer.mode.serious": ("mode-r1023", "0ffb292caf70"),
     "verbilizer.mode.deep_research": ("mode-no-meta-lexical", "81721f7406a9"),
@@ -627,8 +626,8 @@ FACTORY_REVISION_SEALS: dict[str, tuple[str, str]] = {
     "shop.moderation.intent": ("shop-moderation-intent-02", "183dbd4b7540"),
     "shop.moderation.edit_intent": ("shop-moderation-edit-intent-01",
                                     "a6e3755a7738"),
-    "shop.natural_purchase.intent": ("shop-natural-purchase-intent-02",
-                                     "735d50f99ecc"),
+    # LP-REQUEST-KIND-01 (05.12.2026): legacy ``shop.natural_purchase.intent``
+    # seal removed with its prompt block (contract P6d).
 }
 
 #: Явные исключения grep-аудита EVOL-018 (контракт §1.7 п.4): имя константы
@@ -2125,18 +2124,10 @@ _CODE_BLOCKS: tuple[PromptBlockSpec, ...] = (
         consumers=("shop_moderation_intent.py:parse_edit_intent",),
         composition_point="shop/moderation_edit_intent",
         migration="factory", owner_lane="W-SHOP-01", speech=False),
-    # SHOP-NATURAL-PURCHASE-01: ordinary-dialogue purchase intent detection.
-    # Only classifies the approved product and free-text parameters; prices,
-    # orders, grants and execution stay in the existing shop service.
-    declare_prompt(
-        block_id="shop.natural_purchase.intent",
-        purpose="Распознавание просьбы о покупке в обычном диалоге: товар и "
-                "свободные параметры, без цены/заказа/авторизации.",
-        family="shop", scope="code",
-        code_source="services.shop_natural_purchase._SYSTEM_PROMPT",
-        consumers=("shop_natural_purchase.py:detect_purchase",),
-        composition_point="shop/natural_purchase_intent",
-        migration="factory", owner_lane="W-SHOP-01", speech=False),
+    # LP-REQUEST-KIND-01 (05.12.2026): the legacy
+    # ``shop.natural_purchase.intent`` block was removed together with its
+    # pre-L1 semantic classifier (contract P6d). The request category now
+    # arrives in the single L1 plan, so there is no second semantic contour.
     # EVOL §5 (W5, 31.10.2026; review-fix B1/B2): блок
     # ``factcheck.critique.directive`` больше НЕ объявляется здесь — он стал
     # PG-управляемым промптом каталога (``prompts.factcheck_critique_directive``)
@@ -3209,11 +3200,11 @@ def factory_set_fingerprint() -> str:
 #: canon. The set pin is recomputed once on the merged 2.58.308 registry:
 #: ``factory_set_fingerprint()`` -> ``2ab692443855``; every other canon stays
 #: byte-identical to 2.58.307.
-#: LP-REQUEST-KIND-01 (2026-12-05): only ``shop.natural_purchase.intent``
-#: changed (model-chosen request_kind category); label/seal bumped together.
-#: Set pin recomputed on this branch: ``9cd2d709523d``. Every other canon stays
-#: byte-identical to 2.58.308.
-FACTORY_SET_SHA256_12 = "9cd2d709523d"
+#: LP-REQUEST-KIND-01 (2026-12-05): ``direct.base.l1_planner`` gains the
+#: request-category schema + rules paragraph, and the legacy
+#: ``shop.natural_purchase.intent`` block is removed (contract P6d). Set pin
+#: recomputed: ``3a34bd4084a9``; every other canon stays byte-identical.
+FACTORY_SET_SHA256_12 = "3a34bd4084a9"
 
 
 
