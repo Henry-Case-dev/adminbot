@@ -74,6 +74,9 @@ STEP_NOTIFY = "notify"
 STEP_REMINDER = "reminder"
 DELIVERY_PLAIN = "plain"
 DELIVERY_MENTION_BATCH = "mention_batch"
+REMINDER_NONE = "none"
+REMINDER_ONCE = "once_before_close"
+REMINDER_STRATEGIES = (REMINDER_NONE, REMINDER_ONCE)
 
 #: Telegram Bot API physical message limit is 4096 characters.  The safe
 #: packing budget keeps room for the neutral preamble and entity overhead.
@@ -161,6 +164,10 @@ class NotificationPolicy:
     opens_at: int = 0
     addressee_user_id: int | None = None
     addressee_username: str = ""
+    pin_important: bool = False
+    reminder_strategy: str = REMINDER_NONE
+    valid: bool = True
+    invalid_reason: str = ""
 
     @property
     def hard_minimum(self) -> bool:
@@ -189,17 +196,26 @@ class NotificationPolicy:
                             or mapping.get("class")).lower()
         if severity not in SEVERITIES:
             return None
+        invalid: list[str] = []
         class_minimum = _CLASS_MINIMUM[severity]
-        requested = _as_text(mapping.get("minimum")
-                             or mapping.get("strategy"),
-                             class_minimum).lower()
-        if requested == "broad":
-            requested = STRATEGY_BROAD_CHAT
-        if requested == "plain":
-            # Delivery kind used by the outbox for a message without mentions.
-            requested = STRATEGY_NONE
-        if requested not in STRATEGIES:
+        requested_raw = mapping.get("strategy")
+        if requested_raw is None:
+            requested_raw = mapping.get("notification_strategy")
+        if requested_raw is None:
+            requested_raw = mapping.get("minimum")
+        if requested_raw is None:
             requested = class_minimum
+        else:
+            requested = _as_text(requested_raw).lower()
+            if requested == "broad":
+                requested = STRATEGY_BROAD_CHAT
+            if requested == "plain":
+                # Delivery kind used by the outbox for a message without
+                # mentions; the policy vocabulary is the contract's `none`.
+                requested = STRATEGY_NONE
+            if requested not in STRATEGIES:
+                invalid.append("notification_strategy")
+                requested = class_minimum
         # The class minimum is a floor: a policy cannot lower it.
         if _STRATEGY_RANK[requested] < _STRATEGY_RANK[class_minimum]:
             requested = class_minimum
@@ -240,6 +256,27 @@ class NotificationPolicy:
             else:
                 keyword[key] = read(f"shop.votes.notify.{key}",
                                     defaults[f"shop.votes.notify.{key}"])
+        for key in ("enabled", "allow_mass_mentions", "allow_pin",
+                    "require_minimum", "reminder_allowed"):
+            if key in mapping and not isinstance(mapping[key], bool):
+                invalid.append(key)
+        pin_important = False
+        if "pin_important" in mapping:
+            raw_pin = mapping["pin_important"]
+            if isinstance(raw_pin, bool):
+                pin_important = raw_pin
+            else:
+                invalid.append("pin_important")
+        reminder_strategy = REMINDER_NONE
+        if "reminder_strategy" in mapping:
+            raw_reminder = _as_text(mapping["reminder_strategy"]).lower()
+            if raw_reminder in REMINDER_STRATEGIES:
+                reminder_strategy = raw_reminder
+            else:
+                invalid.append("reminder_strategy")
+        quiet_text = _as_text(keyword["quiet_hours"])
+        if quiet_text and _parse_quiet_hours(quiet_text) is None:
+            invalid.append("quiet_hours")
         eligible = mapping.get("eligible_voters")
         if eligible is None and vote is not None:
             eligible = vote.intent.get("eligible_voters")
@@ -271,6 +308,7 @@ class NotificationPolicy:
             opens_at = 0
         if opens_at <= 0 and vote is not None:
             opens_at = int(vote.created_at or 0)
+        invalid_reason = ",".join(dict.fromkeys(invalid))
         return cls(
             severity=severity,
             minimum=requested,
@@ -283,7 +321,7 @@ class NotificationPolicy:
             require_minimum=_as_bool(
                 keyword["require_minimum"],
                 defaults["shop.votes.notify.require_minimum"]),
-            enabled=_as_bool(
+            enabled=bool(not invalid) and _as_bool(
                 keyword["enabled"], defaults["shop.votes.notify.enabled"]),
             reminder_allowed=_as_bool(
                 keyword["reminder_allowed"],
@@ -300,7 +338,7 @@ class NotificationPolicy:
                 keyword["recent_window_seconds"],
                 defaults["shop.votes.notify.recent_window_seconds"],
                 minimum=1),
-            quiet_hours=_as_text(keyword["quiet_hours"]),
+            quiet_hours=quiet_text,
             max_attempts=_as_int(
                 keyword["max_attempts"],
                 defaults["shop.votes.notify.max_attempts"], minimum=1),
@@ -320,6 +358,10 @@ class NotificationPolicy:
             opens_at=opens_at,
             addressee_user_id=addressee_id,
             addressee_username=addressee_username,
+            pin_important=pin_important,
+            reminder_strategy=reminder_strategy,
+            valid=not invalid,
+            invalid_reason=invalid_reason,
         )
 
 
@@ -502,7 +544,10 @@ class ShopVoteNotifier:
                               now: int | None = None) -> int:
         moment = int(now if now is not None else self._now())
         policy = self._policy(vote)
-        if policy is None or not policy.reminder_allowed:
+        if policy is None or not policy.enabled:
+            return 0
+        if (policy.reminder_strategy != REMINDER_ONCE
+                or not policy.reminder_allowed):
             return 0
         if decision_mode_of(vote.intent) != DECISION_POLL:
             return 0
@@ -613,10 +658,22 @@ class ShopVoteNotifier:
         if decision_mode_of(vote.intent) != DECISION_POLL:
             return "ok"
         summary = self._store.notification_summary(vote.vote_id, STEP_NOTIFY)
-        if summary["sent"] > 0:
-            # Partial delivery is enough: the result is reported with an
-            # explicit coverage gap, never as full delivery.
+        rows = self._store.notification_rows(vote.vote_id, STEP_NOTIFY)
+        delivered_mention = any(
+            str(row["state"]) == "sent"
+            and str(row["delivery_kind"]) == DELIVERY_MENTION_BATCH
+            for row in rows)
+        if delivered_mention:
+            # Partial delivery of a real mention batch is enough: the result
+            # is reported with an explicit coverage gap, never as full
+            # delivery. A plain row does not satisfy a hard minimum.
             return "ok"
+        if summary["sent"] > 0:
+            # Only a plain row exists: hard minimum was not delivered.
+            moment = int(now if now is not None else self._now())
+            deadline = int(vote.closes_at or 0) + int(
+                policy.finalize_grace_seconds)
+            return "undelivered" if moment >= deadline else "wait"
         moment = int(now if now is not None else self._now())
         deadline = int(vote.closes_at or 0) + int(
             policy.finalize_grace_seconds)
@@ -683,12 +740,12 @@ class ShopVoteNotifier:
         except Exception:      # noqa: BLE001 - honest UTC fallback
             return "UTC"
 
-    def _in_quiet_hours(self, vote: VoteRecord, policy: NotificationPolicy,
-                        moment: int) -> bool:
+    def _quiet_at(self, chat_id: int, policy: NotificationPolicy,
+                  moment: int) -> bool:
         window = _parse_quiet_hours(policy.quiet_hours)
         if window is None:
             return False
-        zone = self._timezone(int(vote.chat_id))
+        zone = self._timezone(int(chat_id))
         try:
             from zoneinfo import ZoneInfo
             local = datetime.fromtimestamp(int(moment), tz=ZoneInfo(zone))
@@ -701,6 +758,29 @@ class ShopVoteNotifier:
         if start < end:
             return start <= minute < end
         return minute >= start or minute < end
+
+    def _in_quiet_hours(self, vote: VoteRecord, policy: NotificationPolicy,
+                        moment: int) -> bool:
+        return self._quiet_at(int(vote.chat_id), policy, moment)
+
+    def poll_disable_notification(self, notification: Mapping[str, Any]
+                                  | None, *, chat_id: int,
+                                  now: int | None = None) -> bool:
+        """Contract §2.6: quiet hours silence the poll only for light/moderate."""
+        if not isinstance(notification, Mapping) or not notification:
+            return False
+        policy = NotificationPolicy.from_mapping(
+            notification,
+            settings=lambda key, default: self._setting(key, default))
+        if policy is None or not policy.enabled:
+            return False
+        if policy.severity == SEVERITY_LIGHT:
+            # §2.6: a light poll is published silently by contract.
+            return True
+        if policy.severity != SEVERITY_MODERATE:
+            return False
+        moment = int(now if now is not None else self._now())
+        return self._quiet_at(int(chat_id), policy, moment)
 
     async def _meta_rows(self, vote: VoteRecord) -> list[dict]:
         if self._db is None:
@@ -825,9 +905,14 @@ class ShopVoteNotifier:
                     vote.vote_id, {"reminder": {"skipped": True,
                                                 "reason": reason}})
             else:
-                self._store.merge_notification_json(vote.vote_id, {
-                    "coverage": {"gap": True, "gap_reason": reason,
-                                 "strategy_used": STRATEGY_NONE}})
+                coverage = dict(composed.get("coverage") or {})
+                coverage.setdefault("gap", True)
+                coverage.setdefault("gap_reason", reason)
+                coverage.setdefault("strategy_used", STRATEGY_NONE)
+                coverage.setdefault("severity", policy.severity)
+                coverage.setdefault("strategy_requested", policy.minimum)
+                self._store.merge_notification_json(
+                    vote.vote_id, {"coverage": coverage})
             self._store.record_event(
                 vote.vote_id, f"{step}_skipped", actor="system",
                 detail=reason)
@@ -870,7 +955,10 @@ class ShopVoteNotifier:
                        policy: NotificationPolicy, moment: int
                        ) -> dict[str, Any]:
         if not policy.enabled:
-            return {"skip": True, "reason": "notifications_disabled"}
+            reason = ("invalid_policy:" + policy.invalid_reason
+                      if policy.invalid_reason else "notifications_disabled")
+            return {"skip": True, "reason": reason,
+                    "coverage": _skip_coverage(policy, reason)}
         strategy = policy.minimum
         quiet = self._in_quiet_hours(vote, policy, moment)
         gap_reason = ""
@@ -902,6 +990,14 @@ class ShopVoteNotifier:
             effective = fallback if recipients else STRATEGY_NONE
         if not recipients:
             effective = STRATEGY_NONE
+        if (not recipients and policy.hard_minimum
+                and policy.require_minimum):
+            # Hard minimum is unreachable: do not manufacture a plain
+            # "delivered" row. The finalize gate must fail closed.
+            return {"skip": True, "reason": "notification_unavailable",
+                    "coverage": _skip_coverage(
+                        policy, "notification_unavailable", stats=stats,
+                        quiet=quiet)}
         delivery_kind = (DELIVERY_MENTION_BATCH if recipients
                          else DELIVERY_PLAIN)
         base = NOTIFY_TEXT if step == STEP_NOTIFY else REMINDER_TEXT
@@ -927,11 +1023,11 @@ class ShopVoteNotifier:
             gap_reason = gap_reason or "mass_mentions_disallowed"
         pin = bool(
             policy.allow_pin
+            and policy.pin_important
             and policy.severity in _HARD_CLASSES
-            and recipients
-            and not quiet)
+            and recipients)
         disable_notification = bool(
-            policy.severity in (SEVERITY_LIGHT, SEVERITY_MODERATE))
+            quiet and policy.severity in (SEVERITY_LIGHT, SEVERITY_MODERATE))
         coverage = {
             "severity": policy.severity,
             "strategy_requested": policy.minimum,
@@ -946,6 +1042,8 @@ class ShopVoteNotifier:
             "quiet_hours": quiet,
             "disable_notification": disable_notification,
             "pin": pin,
+            "pin_important": policy.pin_important,
+            "reminder_strategy": policy.reminder_strategy,
             "step": step,
             "planned_at": int(moment),
         }
@@ -1081,6 +1179,28 @@ def _json_loads(raw: Any, default: Any) -> Any:
     return value if isinstance(value, type(default)) else default
 
 
+def _skip_coverage(policy: "NotificationPolicy", reason: str, *,
+                   stats: Mapping[str, Any] | None = None,
+                   quiet: bool = False) -> dict[str, Any]:
+    return {
+        "severity": policy.severity,
+        "strategy_requested": policy.minimum,
+        "strategy_used": STRATEGY_NONE,
+        "delivery_kind": DELIVERY_PLAIN,
+        "recipients": 0,
+        "recipient_ids": [],
+        "eligible_voters": policy.eligible_voters,
+        "roster": dict(stats or {}),
+        "gap": True,
+        "gap_reason": reason,
+        "quiet_hours": bool(quiet),
+        "disable_notification": False,
+        "pin": False,
+        "pin_important": policy.pin_important,
+        "reminder_strategy": policy.reminder_strategy,
+    }
+
+
 def _parse_quiet_hours(value: str) -> tuple[int, int] | None:
     text = str(value or "").strip()
     if not text or "-" not in text:
@@ -1100,6 +1220,7 @@ def _parse_quiet_hours(value: str) -> tuple[int, int] | None:
 __all__ = [
     "DELIVERY_MENTION_BATCH", "DELIVERY_PLAIN", "MESSAGE_CHAR_LIMIT",
     "MESSAGE_SAFE_BUDGET", "NOTIFY_TEXT", "NotificationPolicy",
+    "REMINDER_NONE", "REMINDER_ONCE", "REMINDER_STRATEGIES",
     "REMINDER_TEXT", "Recipient", "SEVERITIES", "SEVERITY_LIGHT",
     "SEVERITY_MODERATE", "SEVERITY_SERIOUS", "SEVERITY_SEVERE",
     "STRATEGIES", "STRATEGY_BROAD_CHAT", "STRATEGY_KNOWN_MEMBERS",

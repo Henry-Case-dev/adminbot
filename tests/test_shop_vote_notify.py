@@ -21,10 +21,13 @@ from services.shop_store import SQLiteShopStore
 from services.shop_vote_lifecycle import ShopVoteLifecycle
 from services.shop_vote_notify import (
     NOTIFY_TEXT,
+    REMINDER_NONE,
+    REMINDER_ONCE,
     REMINDER_TEXT,
     STRATEGY_KNOWN_MEMBERS,
     STRATEGY_NONE,
     STRATEGY_RECENTLY_ACTIVE,
+    NotificationPolicy,
     ShopVoteNotifier,
 )
 from services.shop_votes import ShopVoteStore
@@ -157,11 +160,15 @@ class MetaDb:
 def _make_vote(*, vote_id="vote-1", severity="severe",
                minimum="broad_chat", chat_id=CHAT, now=1000,
                closes_at=1600, intent=None, notification=True,
-               eligible=10):
+               eligible=10, pin_important=False,
+               reminder_strategy="none"):
     mapping = None
     if notification:
         mapping = {"severity": severity, "minimum": minimum,
-                   "allow_pin": False, "reminder_allowed": True,
+                   "allow_pin": pin_important,
+                   "pin_important": pin_important,
+                   "reminder_allowed": True,
+                   "reminder_strategy": reminder_strategy,
                    "eligible_voters": eligible}
     base_intent = {"decision_mode": "poll", "target_user_id": TARGET,
                    "eligible_voters": eligible}
@@ -175,6 +182,10 @@ def _make_vote(*, vote_id="vote-1", severity="severe",
         poll_id=f"poll-{vote_id}", message_id=1,
         closes_at=int(closes_at), created_at=int(now), updated_at=int(now),
         notification=(mapping if mapping is not None else {}))
+
+
+def _with_notification(vote, mapping):
+    return votes.VoteRecord(**{**vote.__dict__, "notification": dict(mapping)})
 
 
 def _store(path):
@@ -207,7 +218,7 @@ async def test_light_uses_one_plain_silent_message_and_no_entities(tmp_path):
         assert message["chat_id"] == vote.chat_id
         assert message["text"] == NOTIFY_TEXT
         assert not message.get("entities")
-        assert message["disable_notification"] is True
+        assert message["disable_notification"] is False
         coverage = notifier.coverage_for(vote.vote_id)
         assert coverage["strategy_used"] == STRATEGY_NONE
         assert coverage["gap"] is False
@@ -287,7 +298,9 @@ async def test_severe_broad_includes_addressee_and_pins_once(tmp_path):
     vote = votes.VoteRecord(**{
         **vote.__dict__,
         "notification": {"severity": "severe", "minimum": "broad_chat",
-                         "allow_pin": True, "reminder_allowed": False,
+                         "allow_pin": True, "pin_important": True,
+                         "reminder_strategy": "none",
+                         "reminder_allowed": False,
                          "eligible_voters": 3}})
     store.create(vote)
     db = MetaDb([{"user_id": 1, "last_seen": 900}])
@@ -311,7 +324,7 @@ async def test_quiet_hours_plain_for_moderate_but_severe_notifies(tmp_path):
     moderate = _make_vote(severity="moderate", minimum="recently_active",
                           vote_id="quiet-mod")
     severe = _make_vote(severity="severe", minimum="broad_chat",
-                        vote_id="quiet-sev")
+                        vote_id="quiet-sev", pin_important=True)
     store = _store(tmp_path / "quiet.db")
     store.create(moderate)
     store.create(severe)
@@ -336,6 +349,8 @@ async def test_quiet_hours_plain_for_moderate_but_severe_notifies(tmp_path):
         await notifier.tick(limit=10, now=1003)
         mention = [item for item in bot.messages if item.get("entities")]
         assert mention and mention[0]["disable_notification"] is False
+        assert len(bot.pins) == 1
+        assert notifier.coverage_for(severe.vote_id)["pin"] is True
     finally:
         store.close()
 
@@ -357,6 +372,166 @@ async def test_unverified_addressee_is_never_invented(tmp_path):
                    for item in message["entities"])
         coverage = notifier.coverage_for(vote.vote_id)
         assert coverage["gap"] is True
+    finally:
+        store.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("severity,minimum", [
+    ("serious", "known_members"),
+    ("severe", "broad_chat"),
+])
+async def test_hard_minimum_zero_recipients_fails_closed(
+        tmp_path, severity, minimum):
+    """B1: no verified recipients must not produce a plain `sent` row."""
+    store = _store(tmp_path / f"hard-{severity}.db")
+    vote = _make_vote(
+        vote_id=f"hard-{severity}", severity=severity, minimum=minimum,
+        intent={"target_user_id": None})
+    vote = _with_notification(vote, {
+        "severity": severity, "minimum": minimum,
+        "allow_pin": False, "pin_important": False,
+        "reminder_allowed": False, "reminder_strategy": REMINDER_NONE,
+        "require_minimum": True, "eligible_voters": 5})
+    store.create(vote)
+    bot = FakeBot()
+    try:
+        notifier = ShopVoteNotifier(store=store, bot=bot, db=MetaDb([]),
+                                    now_fn=_now, settings={},
+                                    timezone_resolver=lambda _chat: "UTC")
+        report = await notifier.on_published(vote, now=1000)
+        assert report["planned"] == 0
+        assert store.notification_rows(vote.vote_id) == []
+        coverage = notifier.coverage_for(vote.vote_id)
+        assert coverage["strategy_used"] == STRATEGY_NONE
+        assert coverage["gap_reason"] == "notification_unavailable"
+        await notifier.tick(limit=10, now=1000)
+        assert bot.messages == []
+        assert notifier.finalize_gate(vote, now=1000) == "wait"
+        assert notifier.finalize_gate(vote, now=int(vote.closes_at) + 121) == "undelivered"
+    finally:
+        store.close()
+
+
+@pytest.mark.asyncio
+async def test_pin_requires_pin_important_policy(tmp_path):
+    """B3: allow_pin alone is not enough; pin_important=false suppresses."""
+    store = _store(tmp_path / "pin-false.db")
+    vote = _make_vote(vote_id="pin-false", severity="serious",
+                      minimum="known_members", pin_important=False)
+    vote = _with_notification(vote, {
+        "severity": "serious", "minimum": "known_members",
+        "allow_pin": True, "pin_important": False,
+        "reminder_strategy": REMINDER_NONE,
+        "eligible_voters": 2})
+    store.create(vote)
+    bot = FakeBot(members={TARGET: "member"})
+    try:
+        notifier, _report = await _plan_and_send(store, vote, bot,
+                                                 MetaDb([]))
+        assert bot.pins == []
+        assert notifier.coverage_for(vote.vote_id)["pin"] is False
+    finally:
+        store.close()
+
+
+@pytest.mark.asyncio
+async def test_pin_important_true_pins_hard_class(tmp_path):
+    store = _store(tmp_path / "pin-true.db")
+    vote = _make_vote(vote_id="pin-true", severity="serious",
+                      minimum="known_members", pin_important=True)
+    vote = _with_notification(vote, {
+        "severity": "serious", "minimum": "known_members",
+        "allow_pin": True, "pin_important": True,
+        "reminder_strategy": REMINDER_NONE,
+        "eligible_voters": 2})
+    store.create(vote)
+    bot = FakeBot(members={TARGET: "member"})
+    try:
+        notifier, _report = await _plan_and_send(store, vote, bot,
+                                                 MetaDb([]))
+        assert len(bot.pins) == 1
+        assert notifier.coverage_for(vote.vote_id)["pin"] is True
+    finally:
+        store.close()
+
+
+@pytest.mark.asyncio
+async def test_reminder_strategy_none_blocks_reminder(tmp_path):
+    """B3: reminder_strategy=none wins over the global reminder flag."""
+    store = _store(tmp_path / "no-reminder.db")
+    vote = _make_vote(vote_id="no-reminder", closes_at=2200,
+                      reminder_strategy="none")
+    store.create(vote)
+    bot = FakeBot(members={1: "member", TARGET: "member"})
+    try:
+        notifier = ShopVoteNotifier(store=store, bot=bot, db=MetaDb([]),
+                                    now_fn=_now, settings={
+                                        "shop.votes.notify.reminder_allowed":
+                                        True},
+                                    timezone_resolver=lambda _chat: "UTC")
+        await notifier.on_published(vote, now=1000)
+        assert await notifier.ensure_reminder(
+            store.get(vote.vote_id), now=1300) == 0
+        assert store.notification_rows(vote.vote_id, "reminder") == []
+    finally:
+        store.close()
+
+
+@pytest.mark.asyncio
+async def test_notification_strategy_alias_is_read_from_policy(tmp_path):
+    """B3: POLICY uses notification_strategy, contract uses strategy."""
+    store = _store(tmp_path / "alias.db")
+    vote = _make_vote(vote_id="alias", notification=False)
+    vote = _with_notification(vote, {
+        "severity": "moderate", "notification_strategy": "recently_active",
+        "pin_important": False, "reminder_strategy": "none",
+        "eligible_voters": 1})
+    store.create(vote)
+    bot = FakeBot(members={1: "member"})
+    db = MetaDb([{"user_id": 1, "last_seen": 900}])
+    try:
+        notifier, _report = await _plan_and_send(
+            store, vote, bot, db,
+            settings={"shop.votes.notify.recent_window_seconds": 300})
+        coverage = notifier.coverage_for(vote.vote_id)
+        assert coverage["strategy_requested"] == STRATEGY_RECENTLY_ACTIVE
+        assert coverage["strategy_used"] == STRATEGY_RECENTLY_ACTIVE
+    finally:
+        store.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("field,value", [
+    ("notification_strategy", "urgency_high"),
+    ("pin_important", "yes"),
+    ("reminder_strategy", "later"),
+    ("quiet_hours", "99:99-00:00"),
+])
+async def test_unknown_policy_values_fail_closed(tmp_path, field, value):
+    """B3: unknown structured values are not guessed; hard gate fails."""
+    store = _store(tmp_path / f"invalid-{field}.db")
+    vote = _make_vote(vote_id=f"invalid-{field}", notification=False)
+    mapping = {"severity": "serious", "minimum": "known_members",
+               "allow_pin": True, "pin_important": True,
+               "reminder_strategy": "none", "eligible_voters": 2}
+    mapping[field] = value
+    vote = _with_notification(vote, mapping)
+    store.create(vote)
+    bot = FakeBot(members={TARGET: "member"})
+    try:
+        policy = NotificationPolicy.from_mapping(
+            mapping, vote=vote, settings=lambda _key, default: default)
+        assert policy is not None and policy.valid is False
+        assert field in policy.invalid_reason
+        notifier = ShopVoteNotifier(store=store, bot=bot, db=MetaDb([]),
+                                    now_fn=_now, settings={},
+                                    timezone_resolver=lambda _chat: "UTC")
+        await notifier.on_published(vote, now=1000)
+        assert store.notification_rows(vote.vote_id) == []
+        await notifier.tick(limit=10, now=1000)
+        assert bot.messages == []
+        assert notifier.finalize_gate(vote, now=int(vote.closes_at) + 121) == "undelivered"
     finally:
         store.close()
 
@@ -501,7 +676,8 @@ async def test_terminal_vote_cancels_pending_without_sending(tmp_path):
 @pytest.mark.asyncio
 async def test_reminder_is_planned_once_for_long_poll(tmp_path):
     store = _store(tmp_path / "remind.db")
-    long_vote = _make_vote(vote_id="long", closes_at=2200)
+    long_vote = _make_vote(vote_id="long", closes_at=2200,
+                           reminder_strategy="once_before_close")
     short_vote = _make_vote(vote_id="short", closes_at=1500)
     store.create(long_vote)
     store.create(short_vote)
@@ -657,7 +833,7 @@ async def test_stale_plain_message_is_reclaimed_and_sent_once(tmp_path):
 
 
 # ── lifecycle integration ─────────────────────────────────────────────
-def _lifecycle_stack(tmp_path, *, bot, db):
+def _lifecycle_stack(tmp_path, *, bot, db, settings=None):
     path = str(tmp_path / "lifecycle.db")
     conn = sqlite3.connect(path)
     votes.ensure_schema(conn)
@@ -672,7 +848,7 @@ def _lifecycle_stack(tmp_path, *, bot, db):
     grants = FakeGrants()
     persona = FakePersona()
     notifier = ShopVoteNotifier(store=store, bot=bot, db=db, now_fn=_now,
-                                settings={},
+                                settings=settings or {},
                                 timezone_resolver=lambda _chat: "UTC")
     lifecycle = ShopVoteLifecycle(
         store=store, orders=orders, bot=bot, grants=grants, db=None,
@@ -762,6 +938,103 @@ async def test_partial_delivery_allows_approval_with_coverage_partial(
         assert fresh.result.get("coverage_partial") is True
     finally:
         _close(stack)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("severity,minimum", [
+    ("light", "none"),
+    ("moderate", "recently_active"),
+])
+async def test_quiet_hours_silence_poll_for_light_moderate(
+        tmp_path, severity, minimum):
+    """B2: quiet hours must silence the poll itself for light/moderate."""
+    bot = FakeBot(members={TARGET: "member"})
+    settings = {"shop.votes.notify.quiet_hours": "00:00-23:59",
+                "shop.votes.notify.allow_pin": False}
+    stack = _lifecycle_stack(tmp_path, bot=bot, db=MetaDb([]),
+                             settings=settings)
+    try:
+        _order, result = await _publish(stack, notification={
+            "severity": severity, "minimum": minimum,
+            "allow_pin": False, "pin_important": False,
+            "reminder_strategy": "none", "eligible_voters": 1})
+        assert result.ok
+        assert bot.polls[-1]["disable_notification"] is True
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_light_poll_is_silent_outside_quiet(tmp_path):
+    """§2.6: light poll is silent by contract, not only in quiet hours."""
+    bot = FakeBot(members={TARGET: "member"})
+    stack = _lifecycle_stack(tmp_path, bot=bot, db=MetaDb([]))
+    try:
+        _order, result = await _publish(stack, notification={
+            "severity": "light", "minimum": "none",
+            "allow_pin": False, "pin_important": False,
+            "reminder_strategy": "none", "eligible_voters": 1})
+        assert result.ok
+        assert bot.polls[-1]["disable_notification"] is True
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_quiet_hours_does_not_silence_serious_or_block_pin(tmp_path):
+    """B2: serious/severe keep normal notification and pin during quiet."""
+    bot = FakeBot(members={TARGET: "member"})
+    settings = {"shop.votes.notify.quiet_hours": "00:00-23:59"}
+    stack = _lifecycle_stack(tmp_path, bot=bot, db=MetaDb([]),
+                             settings=settings)
+    try:
+        _order, result = await _publish(stack, notification={
+            "severity": "serious", "minimum": "known_members",
+            "allow_pin": True, "pin_important": True,
+            "reminder_strategy": "none", "require_minimum": True,
+            "eligible_voters": 1})
+        assert result.ok
+        assert bot.polls[-1]["disable_notification"] is False
+        await stack.notifier.tick(limit=10, now=_now())
+        assert len(bot.pins) == 1
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("severity,minimum", [
+    ("serious", "known_members"),
+    ("severe", "broad_chat"),
+])
+async def test_hard_minimum_zero_recipients_is_not_executed(
+        tmp_path, severity, minimum):
+    """B1 end-to-end: no verified roster -> VOTE_FAILED, never executed."""
+    bot = FakeBot()
+    stack = _lifecycle_stack(tmp_path, bot=bot, db=MetaDb([]))
+    try:
+        order = make_order(stack, product=ProductKey.PERSONALITY_VOTE,
+                           paid=True, duration=86400)
+        result = await stack.lifecycle.publish_personality(
+            order=order, grant_id=f"grant:{order.order_id}",
+            proposal_text="новая личность",
+            notification_policy={
+                "severity": severity, "minimum": minimum,
+                "allow_pin": False, "pin_important": False,
+                "reminder_strategy": "none", "require_minimum": True,
+                "eligible_voters": 5})
+        assert result.ok
+        vote = stack.store.get(result.vote_id)
+        assert stack.store.notification_rows(vote.vote_id) == []
+        await stack.notifier.tick(limit=10, now=_now())
+        assert all(NOTIFY_TEXT not in item["text"] for item in bot.messages)
+        CLOCK["now"] = int(vote.closes_at) + 121
+        assert await stack.lifecycle.finalize_vote(vote.vote_id) is True
+        fresh = stack.store.get(vote.vote_id)
+        assert fresh.state == votes.VOTE_FAILED
+        assert fresh.failure_reason == "notification_undelivered"
+    finally:
+        _close(stack)
+        CLOCK["now"] = 1_800_000_000
 
 
 @pytest.mark.asyncio

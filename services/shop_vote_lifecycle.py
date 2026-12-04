@@ -489,11 +489,23 @@ class ShopVoteLifecycle:
                                      reason="checkpoint_unwritable")
 
         try:
+            poll_silent = False
+            if self._notifier is not None and notification_policy:
+                silent_check = getattr(
+                    self._notifier, "poll_disable_notification", None)
+                if callable(silent_check):
+                    try:
+                        poll_silent = bool(silent_check(
+                            notification_policy, chat_id=chat_id,
+                            now=moment))
+                    except Exception:      # noqa: BLE001 — poll важнее
+                        poll_silent = False
             message = await self._bot.send_poll(
                 chat_id=chat_id, question=row.question,
                 options=["За", "Против"], is_anonymous=False,
                 type="regular", allows_multiple_answers=False,
-                open_period=int(policy.poll_seconds))
+                open_period=int(policy.poll_seconds),
+                disable_notification=poll_silent)
         except Exception as exc:      # noqa: BLE001 — честный исход
             logger.warning("[shop-vote] send_poll failed | order=%s | "
                            "error=%s", order.order_id, exc.__class__.__name__)
