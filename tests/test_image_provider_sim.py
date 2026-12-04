@@ -29,6 +29,7 @@ from config.settings import Settings
 from services import agentic_events as ae
 from services import cover_style_edit as cse
 from services import execution_graph_source as egs
+from services import image_capabilities as icap
 from services import image_generation as ig
 from services import image_provider_sim as sim
 from services import media_execution as me
@@ -540,6 +541,7 @@ class TestIsolation:
         "services/image_generation.py",
         "services/cover_style_edit.py",
         "services/media_execution.py",
+        "services/image_capabilities.py",
     }
 
     def test_no_user_activation_path(self):
@@ -801,3 +803,135 @@ class TestObservability:
         assert "prompt" not in ev
         assert "content" not in ev
         egs.reset()
+
+
+# ── review r3 blocker B4: fail-closed discovery must not poison caches ─────
+class TestCacheIsolation:
+    BASE = "https://nano-gpt.com/api/v1"
+    MODEL = "r3-cache-model"
+
+    def _route_key(self):
+        return cse._route_cache_key(self.BASE, self.MODEL)
+
+    def _caps_key(self):
+        return icap._cache_key("nanogpt", self.BASE, self.MODEL)
+
+    @pytest.fixture(autouse=True)
+    def _clean_caches(self, monkeypatch):
+        from services import hot_config as hot
+        monkeypatch.setattr(Settings, "COVER_STYLE_PROVIDER_ROUTES_ENABLED",
+                            True)
+        cse._ROUTE_CACHE.clear()
+        icap.reset_cache()
+        hot.set_config_cache(None)
+        yield
+        cse._ROUTE_CACHE.clear()
+        icap.reset_cache()
+        hot.set_config_cache(None)
+
+    @pytest.mark.asyncio
+    async def test_route_unscoped_failclosed_then_scoped_works(
+            self, sim_on, no_network):
+        """B4: unscoped fail-closed discovery must not cache `unverified`."""
+        unscoped = await cse.resolve_edit_route(self.BASE, self.MODEL)
+        assert unscoped == cse.ROUTE_UNVERIFIED
+        assert self._route_key() not in cse._ROUTE_CACHE
+        token = _activate("edit", chat_id=1)
+        try:
+            scoped = await cse.resolve_edit_route(
+                self.BASE, self.MODEL, chat_id=1)
+        finally:
+            sim.deactivate(token)
+        assert scoped == cse.ROUTE_IMAGE_EDITS
+        assert cse._ROUTE_CACHE[self._route_key()][1] == cse.ROUTE_IMAGE_EDITS
+        assert no_network == []
+
+    @pytest.mark.asyncio
+    async def test_route_scoped_result_reused(self, sim_on, no_network):
+        token = _activate("edit", chat_id=1)
+        try:
+            first = await cse.resolve_edit_route(
+                self.BASE, self.MODEL, chat_id=1)
+        finally:
+            sim.deactivate(token)
+        assert first == cse.ROUTE_IMAGE_EDITS
+        # Provider-level route metadata may be reused by an unscoped call:
+        # no chat data, no network, no re-discovery.
+        again = await cse.resolve_edit_route(self.BASE, self.MODEL)
+        assert again == cse.ROUTE_IMAGE_EDITS
+        assert no_network == []
+
+    @pytest.mark.asyncio
+    async def test_capability_unscoped_failclosed_then_scoped_works(
+            self, sim_on, no_network):
+        """B4: fail-closed sim auto-discovery must not cache conservative."""
+        unscoped = await icap.resolve_capabilities_auto(
+            "nanogpt", self.BASE, self.MODEL,
+            operation=icap.OPERATION_EDIT)
+        assert unscoped.image_edit == icap.UNKNOWN
+        assert icap._discovery_get(self._caps_key()) is None
+        token = _activate("edit", chat_id=1)
+        try:
+            scoped = await icap.resolve_capabilities_verified(
+                "nanogpt", self.BASE, self.MODEL,
+                operation=icap.OPERATION_EDIT, chat_id=1)
+        finally:
+            sim.deactivate(token)
+        assert scoped.image_edit == icap.TRUE
+        assert scoped.max_input_images == 8
+        assert scoped.references_available == 7
+        assert no_network == []
+
+    @pytest.mark.asyncio
+    async def test_capability_scoped_result_reused(self, sim_on, no_network):
+        token = _activate("edit", chat_id=1)
+        try:
+            first = await icap.resolve_capabilities_verified(
+                "nanogpt", self.BASE, self.MODEL,
+                operation=icap.OPERATION_EDIT, chat_id=1)
+        finally:
+            sim.deactivate(token)
+        assert first.image_edit == icap.TRUE
+        assert icap._discovery_get(self._caps_key()) is not None
+        again = await icap.resolve_capabilities_verified(
+            "nanogpt", self.BASE, self.MODEL,
+            operation=icap.OPERATION_EDIT)
+        assert again.image_edit == icap.TRUE
+        assert no_network == []
+
+    @pytest.mark.asyncio
+    async def test_direct_discover_models_failclosed(self, sim_on, no_network):
+        adapter = me.NanoGPTImageAdapter(self.BASE)
+        with pytest.raises(sim.SimulationContextLost):
+            await adapter.discover_models()
+        assert no_network == []
+        token = _activate("edit", chat_id=1, model=self.MODEL)
+        try:
+            models = await adapter.discover_models(chat_id=1)
+        finally:
+            sim.deactivate(token)
+        assert models and models[0]["id"] == self.MODEL
+        assert no_network == []
+
+    @pytest.mark.asyncio
+    async def test_sim_off_still_caches_unverified_route(self, monkeypatch):
+        # Production OFF: the previous "cache honest failure" behaviour stays.
+        async def _none(*args, **kwargs):
+            return None
+
+        monkeypatch.setattr(cse, "_discover_endpoints_for_route", _none)
+        route = await cse.resolve_edit_route(self.BASE, self.MODEL)
+        assert route == cse.ROUTE_UNVERIFIED
+        assert cse._ROUTE_CACHE[self._route_key()][1] == cse.ROUTE_UNVERIFIED
+
+    @pytest.mark.asyncio
+    async def test_sim_off_still_caches_conservative_unknown(self, monkeypatch):
+        async def _none(*args, **kwargs):
+            return None
+
+        monkeypatch.setattr(icap, "_discover_live", _none)
+        caps = await icap.resolve_capabilities_auto(
+            "nanogpt", self.BASE, self.MODEL,
+            operation=icap.OPERATION_EDIT)
+        assert caps.image_edit == icap.UNKNOWN
+        assert icap._discovery_get(self._caps_key()) is not None

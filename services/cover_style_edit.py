@@ -306,7 +306,12 @@ async def resolve_edit_route(base_url: str, model: str, *,
         endpoints = await _discover_endpoints_for_route(base_url, model,
                                                         chat_id=chat_id)
     route = _classify_route_from_endpoints(endpoints)
-    _ROUTE_CACHE[key] = (now, route)
+    # IMG-SIM-01 (B4): a fail-closed simulated discovery is context-dependent
+    # (chat-scoped). Caching ROUTE_UNVERIFIED in the global (base_url, model)
+    # cache would poison later valid scoped calls; retry discovery instead.
+    # Production OFF keeps the previous behaviour (honest failure cached).
+    if not (image_sim.simulation_enabled() and route == ROUTE_UNVERIFIED):
+        _ROUTE_CACHE[key] = (now, route)
     return route
 
 

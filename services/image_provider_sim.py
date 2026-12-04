@@ -391,6 +391,19 @@ def current(operation: str) -> SimulationContext | None:
     return (mapping or {}).get(str(operation or ""))
 
 
+def context_valid(operation: str, chat_id=None) -> bool:
+    """True — simulation is ON and a chat-matched context exists.
+
+    Used by cache/ discovery guards (B4): results produced without a valid
+    context are fail-closed and must not be cached globally."""
+    if not simulation_enabled():
+        return False
+    if chat_id is None:
+        chat_id = current_chat_id()
+    ctx = current(operation)
+    return ctx is not None and _chat_matches(ctx, chat_id)
+
+
 def intercept(operation: str, chat_id=None):
     """Return a session for an active simulation, else ``None``.
 
@@ -981,6 +994,7 @@ __all__ = [
     "FORM_URL", "SimulationContext", "SimulatedCall", "SimulationContextLost",
     "SimulatedProviderError", "is_context_lost", "simulation_enabled",
     "activate", "deactivate", "current", "intercept", "calls", "reset",
+    "operation_chat", "current_chat_id", "context_valid",
     "png_bytes", "jpeg_bytes", "synthetic_image", "discovery_capabilities",
     "discovery_endpoints",
 ]

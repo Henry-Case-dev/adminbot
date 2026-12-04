@@ -153,7 +153,48 @@ All three blockers reproduced and fixed; RED proven on the pre-fix candidate
 - Focused 5-suite run (sim, agentic events, AR-C3, direct edit,
   media execution): **160 passed**.
 
-## 7. Honest gaps / remaining integration
+## 7. r3 — r2 review `8c8516d4` blocker B4 (cache isolation)
+
+**Mechanism chosen:** do not cache fail-closed simulated discovery results.
+The cache keys stay `(base_url, model)` / provider+base_url+model (no chat in
+the key) because the cached values are provider/model metadata, not chat
+data. The problem was that a context-dependent fail-closed result was stored
+globally.
+
+- `cover_style_edit.resolve_edit_route`: `ROUTE_UNVERIFIED` is **not** cached
+  while `simulation_enabled()` is true (retry discovery next call). A real
+  scoped discovery still caches `image_edits`. Production OFF keeps the old
+  "cache honest failure" behaviour.
+- `image_capabilities.resolve_capabilities_auto` /
+  `resolve_capabilities_verified`: a `None` from `_discover_live` under
+  simulation ON is fail-closed and is **not** written to `_DISCOVERY_CACHE`;
+  the caller gets a conservative unknown for that call only. A valid scoped
+  call discovers and caches the real capabilities. Production OFF keeps the
+  existing cache-on-failure behaviour.
+- `NanoGPTImageAdapter.discover_models(chat_id=None)` now uses the same
+  mechanism for direct catalog calls outside the execution path: with a
+  valid chat-matched edit context it returns the synthetic catalog without a
+  client; otherwise it raises `SimulationContextLost` (no network).
+- No production change when the flag is OFF; no user activation; no limits.
+
+### r3 test results
+
+- RED on pre-fix `c7402146` (detached worktree, updated tests,
+  `-k "TestCacheIsolation"`): **3 failed, 4 passed** — route cache poisoned
+  (`unverified` after unscoped), capability cache poisoned (conservative
+  unknown after unscoped), direct `discover_models` built an `AsyncClient`.
+- GREEN on candidate (same selection): **7 passed**.
+- `tests/test_image_provider_sim.py`: **64 passed**.
+- 10-file related batch: **358 passed** total across two batches
+  (213 + 145; one pre-existing repo-wide secret scan deselected; the
+  second batch's exit code 1 is the pre-existing `aiosqlite` warning on
+  stderr, not a test failure).
+- AR-C3 + 9 media/cover suites: **216 passed**.
+- OFF-behaviour guards: `test_sim_off_still_caches_unverified_route` and
+  `test_sim_off_still_caches_conservative_unknown` pass, proving production
+  OFF still caches honest failures.
+
+## 8. Honest gaps / remaining integration
 
 - Level B live Telegram acceptance through the canonical «Тестовая» chat was
   **not** run in this Builder slice. It needs the bot process to run with

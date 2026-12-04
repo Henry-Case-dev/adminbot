@@ -1069,7 +1069,15 @@ async def resolve_capabilities_auto(provider: str, base_url: str, model: str,
     caps = await _discover_live(base_url, model, chat_id=chat_id)
     if caps is None:
         caps = conservative_unknown()
-    _discovery_put(key, caps)
+        # IMG-SIM-01 (B4): with simulation ON, None means the trusted context
+        # was missing/foreign (fail-closed). That result is context-dependent
+        # and must not poison the global discovery cache; a later valid
+        # scoped call must be able to discover again.
+        from services import image_provider_sim as _sim
+        if not _sim.simulation_enabled():
+            _discovery_put(key, caps)
+    else:
+        _discovery_put(key, caps)
     return _apply_manual(_merge_caps(caps, cached), provider, base_url, model,
                          operation)
 
@@ -1111,7 +1119,13 @@ async def resolve_capabilities_verified(provider: str, base_url: str,
         discovered = await _discover_live(base_url, model, chat_id=chat_id)
         if discovered is None:
             discovered = conservative_unknown()
-        _discovery_put(key, discovered)
+            # IMG-SIM-01 (B4): fail-closed sim discovery is chat-dependent;
+            # never store its conservative unknown globally.
+            from services import image_provider_sim as _sim
+            if not _sim.simulation_enabled():
+                _discovery_put(key, discovered)
+        else:
+            _discovery_put(key, discovered)
     auto = _apply_manual(_merge_caps(discovered, _cache_get(key)), provider,
                          base_url, model, operation)
     if auto.image_edit in (TRUE, FALSE):

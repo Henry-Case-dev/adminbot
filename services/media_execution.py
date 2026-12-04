@@ -416,7 +416,26 @@ class NanoGPTImageAdapter(ImageProviderAdapter):
 
     name = "nanogpt"
 
-    async def discover_models(self) -> list[dict] | None:
+    async def discover_models(self, chat_id=None) -> list[dict] | None:
+        # IMG-SIM-01 (B4): direct catalog calls outside the execution path must
+        # not create a real client while simulation is ON. Without a valid,
+        # chat-matched edit context this is fail-closed; with one, return the
+        # synthetic catalog entry (no network).
+        from services import image_provider_sim as _sim
+        if _sim.simulation_enabled():
+            if not _sim.context_valid(_sim.OPERATION_EDIT, chat_id=chat_id):
+                raise _sim.SimulationContextLost(_sim.OPERATION_EDIT)
+            ctx = _sim.current(_sim.OPERATION_EDIT)
+            return [{
+                "id": str((ctx.model if ctx else "") or ""),
+                "object": "model",
+                "capabilities": {"image_generation": True,
+                                 "image_to_image": True,
+                                 "inpainting": True},
+                "supported_parameters": {
+                    "max_input_images": int(
+                        (ctx.max_input_images if ctx else 8) or 8)},
+            }]
         try:
             import httpx
             root = self.base_url or "https://nano-gpt.com/api/v1"
