@@ -23,7 +23,7 @@ import contextlib
 import logging
 import uuid
 from collections.abc import Mapping as MappingABC
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from typing import Any, Mapping, Protocol
 
@@ -704,6 +704,7 @@ class ShopPaymentService:
                              expected_conflict=None,
                              expected_price_xtr: int | None = None,
                              task_plan=None,
+                             vote_policy: Mapping[str, Any] | None = None,
                              now: datetime | None = None) -> PurchaseResult:
         """Явный checkout из чата: quote -> invoice или authorized_unpaid.
 
@@ -729,6 +730,10 @@ class ShopPaymentService:
         context = await self._context_for_product(
             spec.key, user_id=user_id, chat_id=chat_id,
             duration_seconds=duration_seconds, target=target)
+        if vote_policy is not None:
+            # The intake froze this record before the card was confirmed; the
+            # quote carries it so the executor/lifecycle cannot re-plan.
+            context = replace(context, vote_policy=dict(vote_policy))
         offer = self.catalog.evaluate(
             spec.key, context, duration_seconds=duration_seconds)
         self._assert_expected_bid(spec.key, offer, expected_conflict,

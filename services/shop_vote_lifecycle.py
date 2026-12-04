@@ -30,6 +30,8 @@ from typing import Any, Awaitable, Callable, Mapping, Protocol, Sequence
 
 from services import shop_votes as votes
 from services import shop_moderation_intent as moderation
+from services import hot_config as hot
+from services import shop_vote_conditions as conditions
 from services.shop_catalog import (
     MODERATION_MIN_DURATION_SECONDS,
     ProductKey,
@@ -37,13 +39,16 @@ from services.shop_catalog import (
 from services.shop_orders import (
     Order,
     OrderStatus,
+    RefundReason,
     RefundRecord,
     RefundScenario,
     decide_refund,
 )
 from services.shop_votes import (
     DECISION_OWNER_CONFIRMATION,
+    DECISION_OWNER_DIRECT,
     DECISION_POLL,
+    DECISION_UNPUBLISHABLE,
     KIND_MODERATION,
     KIND_PERSONALITY,
     OPTION_NO,
@@ -79,6 +84,23 @@ PUBLISHING_STALE_SECONDS = 120
 FINALIZING_STALE_SECONDS = 60
 APPROVED_RETRY_SECONDS = 60
 EXECUTION_WINDOW_SECONDS = 900
+#: Engineering wait for the authoritative ``poll`` update after a self-close.
+#: Basis: Bot API delivery + one worker tick; scope: v60 only; boundary:
+#: ``VOTE_FAILED incomplete_ballots`` + refund/attention (never an invented
+#: total).  Owner-configurable through the same key as NOTIFY's contract.
+SELF_CLOSE_GRACE_SECONDS = 120
+
+
+def _self_close_grace_seconds() -> int:
+    raw = hot.get("shop.votes.finalize.self_close_grace_seconds",
+                  SELF_CLOSE_GRACE_SECONDS)
+    if isinstance(raw, bool):
+        return SELF_CLOSE_GRACE_SECONDS
+    try:
+        value = int(raw)
+    except (TypeError, ValueError):
+        return SELF_CLOSE_GRACE_SECONDS
+    return value if value >= 0 else SELF_CLOSE_GRACE_SECONDS
 EXECUTING_STALE_SECONDS = 60
 SESSION_PURGE_SECONDS = 30 * 86400
 CLEANUP_REASON_LIMIT = 120
@@ -252,6 +274,7 @@ class ShopVoteLifecycle:
     def __init__(self, *, store: votes.ShopVoteStore, orders, bot,
                  grants: GrantsPort, db=None,
                  persona: PersonaPort | None = None,
+                 notifier=None,
                  now_fn: Callable[[], int] | None = None) -> None:
         self._store = store
         self._orders = orders
@@ -259,6 +282,7 @@ class ShopVoteLifecycle:
         self._grants = grants
         self._db = db
         self._persona = persona or BotPersonaPort()
+        self._notifier = notifier
         self._now = now_fn or _now
 
     @property
@@ -266,10 +290,19 @@ class ShopVoteLifecycle:
         """Durable vote store (read-only access for admin diagnostics)."""
         return self._store
 
+    @property
+    def notifier(self):
+        """Notification coordinator wired into this lifecycle (or None)."""
+        return self._notifier
+
     # ── publication ────────────────────────────────────────────────────
     async def publish_moderation(self, *, order: Order, grant_id: str,
                                  intent: moderation.IntentDraft,
                                  target_facts: moderation.TargetFacts,
+                                 notification_policy: Mapping[str, Any]
+                                 | None = None,
+                                 policy_document: Mapping[str, Any]
+                                 | None = None,
                                  before_send: Callable[[str], Awaitable[bool]]
                                  | None = None) -> PublishResult:
         return await self._publish(
@@ -278,10 +311,16 @@ class ShopVoteLifecycle:
                 intent),
             proposal_text=intent.proposal_text,
             question_fallback="Применить предложенное действие?",
-            before_send=before_send, target_facts=target_facts)
+            before_send=before_send, target_facts=target_facts,
+            notification_policy=notification_policy,
+            policy_document=policy_document)
 
     async def publish_personality(self, *, order: Order, grant_id: str,
                                   proposal_text: str,
+                                  notification_policy: Mapping[str, Any]
+                                  | None = None,
+                                  policy_document: Mapping[str, Any]
+                                  | None = None,
                                   before_send: Callable[[str], Awaitable[bool]]
                                   | None = None) -> PublishResult:
         duration = int(order.quote.duration_seconds) if order.quote else 0
@@ -292,12 +331,18 @@ class ShopVoteLifecycle:
             intent={"kind": "personality", "duration_seconds": duration},
             question=question, proposal_text=proposal_text,
             question_fallback="Принять предложенную личность?",
-            before_send=before_send, target_facts=None)
+            before_send=before_send, target_facts=None,
+            notification_policy=notification_policy,
+            policy_document=policy_document)
 
     async def _publish(self, *, order: Order, grant_id: str, kind: str,
                        intent: Mapping[str, Any], question: str,
                        proposal_text: str, question_fallback: str,
-                       before_send, target_facts) -> PublishResult:
+                       before_send, target_facts,
+                       notification_policy: Mapping[str, Any]
+                       | None = None,
+                       policy_document: Mapping[str, Any]
+                       | None = None) -> PublishResult:
         quote = order.quote
         if quote is None or order.chat_id is None:
             return PublishResult(False, reason="order_invalid")
@@ -314,22 +359,82 @@ class ShopVoteLifecycle:
                 True, vote_id=existing.vote_id,
                 ref=f"{VOTE_REF_PREFIX}{existing.vote_id}", duplicate=True)
 
-        policy = vote_policy()
         decision = await self._decision_facts(
             chat_id, initiator_user_id=int(order.buyer_user_id))
-        mode = DECISION_POLL
-        if (policy.microgroup_owner_confirmation and decision is not None
-                and decision.microgroup and decision.owner_known):
-            mode = DECISION_OWNER_CONFIRMATION
-        effective_quorum, quorum_source = resolve_quorum(
-            policy.quorum,
-            (decision.eligible_voters if decision is not None else None),
-            adaptive=policy.adaptive_quorum)
+        fixation = None
+        limits: dict[str, Any] = {}
+        if policy_document:
+            fixation = (dict(policy_document)
+                        if conditions.verify_policy(policy_document) else None)
+            if fixation is None:
+                return PublishResult(False, reason="policy_unavailable")
+            snapshot = (quote.terms.get("vote_policy_snapshot")
+                        if isinstance(quote.terms, Mapping) else None)
+            if isinstance(snapshot, Mapping) and snapshot:
+                if str(snapshot.get("policy_id") or "") != str(
+                        fixation.get("policy_id") or ""):
+                    return PublishResult(False, reason="policy_unavailable")
+            limits = conditions.limits_from_policy(fixation)
+            mode = conditions.lifecycle_decision_mode(
+                limits.get("decision_mode"))
+            if mode == DECISION_UNPUBLISHABLE:
+                return PublishResult(False, reason="unpublishable")
+            if mode == DECISION_OWNER_DIRECT and (
+                    decision is None or not decision.initiator_is_owner):
+                # Owner-direct is only for a verified chat creator; an
+                # ordinary initiator never receives the bypass.
+                return PublishResult(False, reason="unpublishable")
+            if (decision is not None and decision.microgroup
+                    and mode != DECISION_OWNER_CONFIRMATION):
+                return PublishResult(False, reason="small_chat_mode_invalid")
+            poll_seconds = int(limits.get("poll_seconds") or 0)
+            effective_quorum = int(limits.get("quorum") or 0)
+            if poll_seconds <= 0 or effective_quorum < 0:
+                return PublishResult(False, reason="policy_unavailable")
+            approval = dict(limits.get("threshold") or {})
+            min_open = int(limits.get("minimum_open_seconds") or 0)
+            early_allowed = bool(limits.get("early_completion"))
+            validity = int(limits.get("validity_seconds") or 0)
+            policy = SimpleNamespace(
+                poll_seconds=poll_seconds, quorum=effective_quorum,
+                cleanup_guaranteed=(poll_seconds
+                                    <= votes.MESSAGE_DELETE_WINDOW_SECONDS))
+            quorum_source = "policy"
+            notification_policy = dict(
+                notification_policy
+                or conditions.notification_policy_for_document(fixation))
+        else:
+            # Explicitly marked legacy path: no fixation record.  The fixed
+            # settings are a compatibility fallback, never the adaptive main
+            # path.  New intake purchases always carry a v60 document.
+            policy = vote_policy()
+            mode = DECISION_POLL
+            if (policy.microgroup_owner_confirmation and decision is not None
+                    and decision.microgroup and decision.owner_known):
+                mode = DECISION_OWNER_CONFIRMATION
+            effective_quorum, quorum_source = resolve_quorum(
+                policy.quorum,
+                (decision.eligible_voters if decision is not None else None),
+                adaptive=policy.adaptive_quorum)
+            approval = {"numerator": 1, "denominator": 2,
+                        "comparison": "strictly_greater"}
+            min_open = 0
+            early_allowed = False
+            validity = 0
+            notification_policy = dict(notification_policy or {})
         stored_intent = dict(intent)
         stored_intent["decision_mode"] = mode
         stored_intent["configured_quorum"] = int(policy.quorum)
         stored_intent["effective_quorum"] = int(effective_quorum)
         stored_intent["quorum_source"] = quorum_source
+        stored_intent["approval"] = dict(approval)
+        stored_intent["minimum_open_seconds"] = int(min_open)
+        stored_intent["early_completion"] = bool(early_allowed)
+        stored_intent["proposal_validity_seconds"] = int(validity)
+        if fixation is not None:
+            stored_intent["policy_id"] = str(fixation.get("policy_id") or "")
+        else:
+            stored_intent["legacy_fixed_policy"] = True
         if decision is not None:
             stored_intent["initiator_is_owner"] = decision.initiator_is_owner
             if decision.eligible_voters is not None:
@@ -343,9 +448,34 @@ class ShopVoteLifecycle:
         moment = self._now()
         scope_key = ("global" if quote.scope.value == "global"
                      else f"chat:{chat_id}")
-        if mode == DECISION_OWNER_CONFIRMATION and decision.initiator_is_owner:
-            # Владелец сам подтвердил действие в предпросмотре: отдельного
-            # опроса нет, но исполнение идёт тем же путём grant/action.
+        if fixation is not None:
+            fixation = dict(fixation)
+            fixation["proposal_id"] = vote_id
+            fixation["order_ref"] = {
+                "order_id": order.order_id,
+                "quote_id": quote.quote_id,
+                "quote_revision": int(quote.revision),
+                "grant_id": str(grant_id),
+            }
+            # Linkage is outside the condition hash; policy_id stays the one
+            # verified from the quote snapshot.
+        policy_columns = {
+            "policy": fixation or {},
+            "policy_hash": (str(fixation.get("policy_id") or "")
+                            if fixation else ""),
+            "policy_schema_version": (60 if fixation else 0),
+            "opens_at": int(moment),
+            "valid_until": (int(moment) + int(validity)
+                            if fixation and int(validity) > 0 else None),
+        }
+        owner_confirmed = bool(
+            decision is not None and decision.initiator_is_owner)
+        if (mode in (DECISION_OWNER_CONFIRMATION, DECISION_OWNER_DIRECT)
+                and owner_confirmed):
+            # Владелец сам подтвердил действие в предпросмотре (microgroup)
+            # либо verified creator действует напрямую при недостижимом
+            # кворуме: отдельного опроса нет, но исполнение идёт тем же путём
+            # grant/action.  Обычный инициатор сюда не попадает.
             confirmed = {
                 "decision_mode": mode,
                 "confirmed_by": int(decision.owner_user_id),
@@ -367,7 +497,10 @@ class ShopVoteLifecycle:
                 description="",
                 proposal_text=str(proposal_text or "")[:4000],
                 closes_at=0, created_at=moment, updated_at=moment,
-                result=confirmed)
+                result=confirmed,
+                notification=(dict(notification_policy)
+                              if notification_policy else {}),
+                **policy_columns)
             if not self._store.create(row):
                 again = self._store.find_by_order(
                     order.order_id, int(quote.revision), kind)
@@ -411,7 +544,10 @@ class ShopVoteLifecycle:
             description="", proposal_text=str(proposal_text or "")[:4000],
             closes_at=(int(moment) + int(policy.poll_seconds)
                        if owner_mode else 0),
-            created_at=moment, updated_at=moment)
+            created_at=moment, updated_at=moment,
+            notification=(dict(notification_policy)
+                          if notification_policy else {}),
+            **policy_columns)
         if not self._store.create(row):
             again = self._store.find_by_order(
                 order.order_id, int(quote.revision), kind)
@@ -470,11 +606,23 @@ class ShopVoteLifecycle:
                                      reason="checkpoint_unwritable")
 
         try:
+            poll_silent = False
+            if self._notifier is not None and notification_policy:
+                silent_check = getattr(
+                    self._notifier, "poll_disable_notification", None)
+                if callable(silent_check):
+                    try:
+                        poll_silent = bool(silent_check(
+                            notification_policy, chat_id=chat_id,
+                            now=moment))
+                    except Exception:      # noqa: BLE001 — poll важнее
+                        poll_silent = False
             message = await self._bot.send_poll(
                 chat_id=chat_id, question=row.question,
                 options=["За", "Против"], is_anonymous=False,
                 type="regular", allows_multiple_answers=False,
-                open_period=int(policy.poll_seconds))
+                open_period=int(policy.poll_seconds),
+                disable_notification=poll_silent)
         except Exception as exc:      # noqa: BLE001 — честный исход
             logger.warning("[shop-vote] send_poll failed | order=%s | "
                            "error=%s", order.order_id, exc.__class__.__name__)
@@ -498,7 +646,8 @@ class ShopVoteLifecycle:
         closes_at = int(moment) + int(policy.poll_seconds)
         published = self._store.mark_published(
             vote_id, poll_id=poll_id, message_id=message_id,
-            closes_at=closes_at)
+            closes_at=closes_at, opens_at=int(moment),
+            valid_until=policy_columns.get("valid_until"))
         if not published:
             # Другой публикатор уже подтвердил этот заказ: дубликат опроса
             # не остаётся в чате.
@@ -508,6 +657,18 @@ class ShopVoteLifecycle:
             return PublishResult(
                 False, vote_id=winner.vote_id if winner else vote_id,
                 reason="duplicate_poll", duplicate=True)
+
+        if self._notifier is not None:
+            fresh = self._store.get(vote_id)
+            if fresh is not None:
+                try:
+                    await self._notifier.on_published(fresh, now=moment)
+                except Exception:      # noqa: BLE001 - gate stays fail-closed
+                    logger.warning("[shop-vote] notification planning failed "
+                                   "| vote=%s", vote_id, exc_info=True)
+                    self._store.record_event(
+                        vote_id, "notification_plan_failed", actor="system",
+                        detail="planner_exception")
 
         control_id = await self._send_control(
             vote_id, kind=kind, intent=stored_intent,
@@ -598,6 +759,9 @@ class ShopVoteLifecycle:
                         "владелец группы",
                         f"владелец группы{owner_tag}", 1)
             else:
+                approval = (intent.get("approval")
+                            if isinstance(intent.get("approval"),
+                                          Mapping) else {})
                 text = moderation.build_terms_text(
                     draft, quorum=int(policy.quorum),
                     poll_seconds=int(policy.poll_seconds),
@@ -605,7 +769,9 @@ class ShopVoteLifecycle:
                     cleanup_guaranteed=policy.cleanup_guaranteed,
                     free=is_free,
                     effective_quorum=effective_quorum,
-                    eligible_voters=eligible_voters)
+                    eligible_voters=eligible_voters,
+                    approval_text=(conditions.threshold_text(approval)
+                                   if approval else ""))
         else:
             if owner_mode:
                 duration = 0
@@ -624,11 +790,17 @@ class ShopVoteLifecycle:
             else:
                 effective = (int(policy.quorum) if effective_quorum is None
                              else int(effective_quorum))
+                approval = (intent.get("approval")
+                            if isinstance(intent.get("approval"),
+                                          Mapping) else {})
+                approval_text = (conditions.threshold_text(approval)
+                                 if approval else "строгое большинство «За»")
                 quorum_text = (f"Кворум: {effective} действительных голоса"
                                if eligible_voters is None else
                                f"Кворум: {effective} из "
                                f"{int(eligible_voters)} участников с правом "
                                "голоса")
+                quorum_text = f"{quorum_text}; одобрение: {approval_text}"
                 refund_text = ("Оплата не списывалась: возврат Stars не "
                                "требуется." if is_free else
                                "Если голосование не пройдёт, оплата не "
@@ -670,10 +842,9 @@ class ShopVoteLifecycle:
         vote = self._store.find_by_poll(str(poll_id or ""))
         if vote is None:
             return False
-        if vote.state != VOTE_OPEN:
-            # Позднее событие/чужой опрос не принимаются (§7.3.5).
-            return False
-        return self._store.record_ballot(
+        # The state check and the UPSERT are one store transaction, so a
+        # ballot cannot slip in after open→finalizing CAS.
+        return self._store.record_ballot_open(
             vote.vote_id, int(user_id), option_ids,
             update_order=int(update_order))
 
@@ -690,19 +861,82 @@ class ShopVoteLifecycle:
         vote = self._store.get(vote_id)
         if vote is None:
             return False
+        if conditions.is_v60(vote):
+            if vote.state == VOTE_PUBLISHING:
+                return False
+            if vote.state == VOTE_OPEN:
+                closes_at = int(vote.closes_at or 0)
+                if closes_at <= 0 or self._now() < closes_at:
+                    self._store.record_event(
+                        vote_id, "finalize_early_denied", actor="system",
+                        detail=f"now={self._now()} closes_at={closes_at}")
+                    return False
         return await self._finalize(vote)
 
+    def early_completion_proof(self, vote: VoteRecord) -> tuple[bool, str]:
+        """Conservative early-close proof; v1 never asserts immovability.
+
+        All three facts must hold: the frozen policy allows early completion,
+        the minimum open period has elapsed, and the outcome cannot be changed
+        by any remaining *allowed* action.  Telegram exposes neither a closed
+        electorate (new members may join and vote) nor a ban on changing or
+        retracting an existing ballot, so the last fact cannot be proven; the
+        result is ``(False, "revote_or_electorate_not_closed")``.  The method
+        exists so a future closed-electorate implementation has one explicit
+        seam instead of silently closing early.
+        """
+        document = self._verified_policy(vote)
+        if document is None:
+            return False, "legacy"
+        limits = conditions.limits_from_policy(document)
+        if not limits.get("early_completion"):
+            return False, "not_allowed_by_policy"
+        opens_at = int(vote.opens_at or 0)
+        minimum = int(limits.get("minimum_open_seconds") or 0)
+        if opens_at <= 0 or self._now() < opens_at + minimum:
+            return False, "minimum_open_not_elapsed"
+        return False, "revote_or_electorate_not_closed"
+
     async def _finalize(self, vote: VoteRecord) -> bool:
+        gate = self._notification_gate(vote)
+        if gate == "wait":
+            return False
         if not self._store.transition(
                 vote.vote_id, expected=(VOTE_OPEN,), state=VOTE_FINALIZING):
             return False
         self._store.record_event(vote.vote_id, "finalizing",
                                  actor="system")
+        if self._notifier is not None:
+            cancel = getattr(self._notifier, "cancel", None)
+            if callable(cancel):
+                try:
+                    await cancel(vote.vote_id, reason="vote_finalizing")
+                except Exception:      # noqa: BLE001 — poll already closed
+                    logger.warning("[shop-vote] notification cancel failed | "
+                                   "vote=%s", vote.vote_id, exc_info=True)
+        if gate == "undelivered":
+            await self._fail_notification(vote)
+            return True
         return await self._finish_finalizing(vote)
 
     async def _finish_finalizing(self, vote: VoteRecord) -> bool:
         """Финализация из durable ``finalizing`` (в т.ч. после рестарта)."""
         fresh = self._store.get(vote.vote_id) or vote
+        if fresh.v60 and self._verified_policy(fresh) is None:
+            # Tampered/unreadable fixation record: never tally or execute.
+            await self._fail_undecidable(
+                fresh, reason="policy_unavailable",
+                result={"reason": "policy_unavailable"})
+            return True
+        if self._notifier is not None:
+            # Crash between open→finalizing and the gate must not approve a
+            # serious/severe poll without a delivered notification.
+            gate = self._notification_gate(fresh)
+            if gate == "wait":
+                return False
+            if gate == "undelivered":
+                await self._fail_notification(fresh)
+                return True
         if self._decision_mode(fresh) == DECISION_OWNER_CONFIRMATION:
             # Микрогруппа: опроса нет. Истёкшее окно подтверждения — это
             # отсутствие разрешения, а не автоматическое одобрение.
@@ -719,6 +953,12 @@ class ShopVoteLifecycle:
                 "self_closed" if getattr(poll, "self_closed", False)
                 else ("closed_update" if not stopped else "stop_poll"))
         if reason:
+            if conditions.is_v60(fresh) and reason in (
+                    "poll_unavailable", "poll_not_closed"):
+                result["reason"] = reason
+                await self._fail_undecidable(
+                    fresh, reason=reason, result=result)
+                return True
             await self._reject(fresh, reason=reason, result=result)
             return True
         native_total = getattr(poll, "total_voter_count", None)
@@ -727,23 +967,71 @@ class ShopVoteLifecycle:
         result["native_total"] = (int(native_total)
                                   if native_total is not None else None)
         result["recorded"] = len(counted)
+        if native_total is None and conditions.is_v60(fresh):
+            # v60 never tallies an unproven total.  Wait (durably, still
+            # ``finalizing``) for the authoritative closed update up to the
+            # grace window, then fail honestly with refund/attention.
+            closes_at = int(fresh.closes_at or 0)
+            grace = _self_close_grace_seconds()
+            if closes_at > 0 and int(self._now()) < closes_at + grace:
+                self._store.record_event(
+                    fresh.vote_id, "awaiting_closed_total", actor="system",
+                    detail=f"until={closes_at + grace}")
+                return False
+            result["reason"] = "incomplete_ballots"
+            await self._fail_undecidable(
+                fresh, reason="incomplete_ballots", result=result)
+            return True
         if native_total is not None and int(native_total) != len(counted):
             # Пропущенные poll_answer (рестарт/сбой) нельзя восстановить по
             # агрегатам: идентичность голосующих недоказуема. Проверка
             # применима только к достоверно известному native total;
             # самозакрывшийся опрос без snapshot tally-ится по durable
             # бюллетеням.
+            if conditions.is_v60(fresh):
+                result["reason"] = "incomplete_ballots"
+                await self._fail_undecidable(
+                    fresh, reason="incomplete_ballots", result=result)
+                return True
             await self._reject(fresh, reason="incomplete_ballots",
                                result=result)
             return True
         tally, tally_reason = await self._tally(fresh, counted)
         result.update(tally)
         if tally_reason:
-            await self._reject(fresh, reason=tally_reason, result=result)
+            result = dict(result)
+            result["reason"] = tally_reason
+            if conditions.is_v60(fresh) and tally_reason in (
+                    "membership_unverified", "incomplete_ballots"):
+                await self._fail_undecidable(
+                    fresh, reason=tally_reason, result=result)
+                return True
+            # Public terminal reason stays the historical "vote_not_passed";
+            # the structured tally reason (quorum_short/tie/threshold) is
+            # preserved in the durable result.
+            terminal_reason = ("vote_not_passed"
+                               if tally_reason in ("quorum_short", "tie")
+                               else tally_reason)
+            await self._reject(fresh, reason=terminal_reason, result=result)
             return True
         if not tally.get("approved"):
             await self._reject(fresh, reason="vote_not_passed", result=result)
             return True
+        if self._notifier is not None:
+            coverage_getter = getattr(self._notifier, "coverage_for", None)
+            if callable(coverage_getter):
+                try:
+                    coverage = dict(coverage_getter(fresh.vote_id) or {})
+                except Exception:      # noqa: BLE001 — результат важнее
+                    coverage = {}
+                if coverage.get("partial"):
+                    result["coverage_partial"] = True
+                    result["notification"] = coverage
+                    self._store.record_event(
+                        fresh.vote_id, "notification_coverage_partial",
+                        actor="system",
+                        detail=str(coverage.get("gap_reason") or
+                                   "partial_delivery")[:120])
         if not self._store.transition(
                 fresh.vote_id, expected=(VOTE_FINALIZING,),
                 state=VOTE_APPROVED, result=result):
@@ -751,6 +1039,56 @@ class ShopVoteLifecycle:
         self._store.record_event(fresh.vote_id, "approved", actor="system")
         await self._execute_approved(fresh, result)
         return True
+
+    def _notification_gate(self, vote: VoteRecord) -> str:
+        if self._notifier is None:
+            return "ok"
+        gate = getattr(self._notifier, "finalize_gate", None)
+        if not callable(gate):
+            return "ok"
+        try:
+            return str(gate(vote, now=self._now()))
+        except Exception:      # noqa: BLE001 — нет доказательства доставки
+            logger.warning("[shop-vote] notification gate failed | vote=%s",
+                           vote.vote_id, exc_info=True)
+            closes_at = int(getattr(vote, "closes_at", 0) or 0)
+            if closes_at and self._now() >= closes_at + 120:
+                return "undelivered"
+            return "wait"
+
+    async def _fail_notification(self, vote: VoteRecord) -> None:
+        """Serious/severe without any delivered notification: no approval."""
+        fresh = self._store.get(vote.vote_id) or vote
+        coverage: dict[str, Any] = {}
+        coverage_getter = getattr(self._notifier, "coverage_for", None)
+        if callable(coverage_getter):
+            try:
+                coverage = dict(coverage_getter(fresh.vote_id) or {})
+            except Exception:      # noqa: BLE001 — итог уже fail-closed
+                coverage = {}
+        result = {"decision_mode": self._decision_mode(fresh),
+                  "reason": "notification_undelivered",
+                  "notification": coverage}
+        if not self._store.transition(
+                fresh.vote_id, expected=(VOTE_FINALIZING,),
+                state=VOTE_FAILED, result=result,
+                failure_reason="notification_undelivered"):
+            return
+        self._store.record_event(fresh.vote_id, "notification_undelivered",
+                                 actor="system",
+                                 detail="no chunk delivered")
+        await self._cleanup_poll(fresh)
+        order = _order_of(self._orders, fresh.order_id)
+        if order is not None:
+            self._refund(
+                order, scenario=RefundScenario.SYSTEM_DELIVERY_FAILURE,
+                reason="notification_undelivered", attention=True)
+            free = order.payment is None
+            tail = ("Оплата не списывалась." if free else
+                    "Оплата будет проверена для возврата.")
+            await self._announce(
+                fresh, "Голосование остановлено: не удалось обеспечить "
+                       f"обязательное уведомление участников. {tail}")
 
     async def _stop_poll(self, vote: VoteRecord
                          ) -> tuple[str, Any | None, bool]:
@@ -813,7 +1151,24 @@ class ShopVoteLifecycle:
 
     async def _tally(self, vote: VoteRecord, ballots: Sequence[votes.Ballot]
                      ) -> tuple[dict, str]:
-        policy = vote_policy()
+        document = self._verified_policy(vote)
+        if document is not None:
+            fixed = conditions.limits_from_policy(document)
+            frozen_quorum = int(fixed.get("quorum") or 0)
+            frozen_threshold = dict(fixed.get("threshold") or {})
+            frozen_electorate = (document.get("electorate")
+                                 if isinstance(document.get("electorate"),
+                                               Mapping) else {})
+            frozen_eligible = frozen_electorate.get("eligible_voters")
+        else:
+            # Explicit legacy fallback: the fixed global settings are used
+            # only for rows that carry no fixation record.
+            legacy = vote_policy()
+            frozen_quorum = int(legacy.quorum)
+            frozen_threshold = {"numerator": 1, "denominator": 2,
+                                "comparison": "strictly_greater"}
+            frozen_eligible = None
+            document = None
         bot_id = getattr(self._bot, "id", None)
         if bot_id is None:
             me = getattr(self._bot, "me", None)
@@ -852,27 +1207,129 @@ class ShopVoteLifecycle:
         valid = yes + no
         eligible_voters = await moderation.count_eligible_voters(
             self._bot, chat_id=int(vote.chat_id))
-        effective, quorum_source = resolve_quorum(
-            policy.quorum, eligible_voters, adaptive=policy.adaptive_quorum)
-        # Строгое большинство сохраняется и при адаптивном кворуме.
-        approved = valid >= int(effective) and yes > no
+        if document is not None:
+            # Frozen v60 conditions: quorum and threshold never move after
+            # publication and never use floating point/rounding.
+            effective = int(frozen_quorum)
+            quorum_source = "policy"
+            quorum_met = valid >= effective
+            threshold_met = conditions.approval_holds(
+                frozen_threshold, yes, no)
+            approved = bool(quorum_met and threshold_met)
+            if approved:
+                tally_reason = ""
+            elif not quorum_met:
+                tally_reason = "quorum_short"
+            elif yes == no:
+                tally_reason = "tie"
+            else:
+                tally_reason = "vote_not_passed"
+            frozen = frozen_eligible if isinstance(frozen_eligible, int) else (
+                eligible_voters)
+        else:
+            # Explicit legacy fallback (no fixation record).
+            effective, quorum_source = resolve_quorum(
+                legacy.quorum, eligible_voters,
+                adaptive=legacy.adaptive_quorum)
+            quorum_met = valid >= int(effective)
+            approved = bool(quorum_met and yes > no)
+            frozen = eligible_voters
+            if approved:
+                tally_reason = ""
+            elif not quorum_met:
+                tally_reason = "quorum_short"
+            elif yes == no:
+                tally_reason = "tie"
+            else:
+                tally_reason = "vote_not_passed"
         return ({"yes": yes, "no": no, "valid": valid,
                  "eligible": len(eligible),
-                 "eligible_voters": eligible_voters,
-                 "configured_quorum": int(policy.quorum),
+                 "eligible_voters": frozen,
+                 "configured_quorum": int(frozen_quorum),
                  "quorum": int(effective),
                  "quorum_source": quorum_source,
-                 "approved": bool(approved)}, "")
+                 "approval": frozen_threshold,
+                 "approved": bool(approved)}, tally_reason)
 
     # ── outcomes ───────────────────────────────────────────────────────
+    def _verified_policy(self, vote: VoteRecord) -> dict | None:
+        """Frozen conditions or ``None`` for an explicitly legacy row."""
+        if not conditions.is_v60(vote):
+            return None
+        document = self._store.load_verified_policy(vote)
+        if document is None:
+            return None
+        if document.get("proposal_id") not in (None, "", vote.vote_id):
+            return None
+        linkage = document.get("order_ref")
+        if isinstance(linkage, Mapping):
+            if linkage.get("order_id") not in (None, "", vote.order_id):
+                return None
+            if linkage.get("grant_id") not in (None, "", vote.grant_id):
+                return None
+        return document
+
     def _decision_mode(self, vote: VoteRecord) -> str:
         mode = decision_mode_of(vote.intent)
         if mode == DECISION_POLL:
             mode = decision_mode_of(vote.result)
         return mode
 
+    async def _fail_undecidable(self, vote: VoteRecord, *, reason: str,
+                                result: Mapping[str, Any]) -> None:
+        """VOTE_FAILED for a v60 outcome that could not be determined.
+
+        ``_reject`` is the "vote did not pass" path; an unproven total or
+        missing fixation record is a system failure and must not be announced
+        as a lost vote.  Refund follows ``SYSTEM_DELIVERY_FAILURE``.
+        """
+        if not self._store.transition(
+                vote.vote_id, expected=(VOTE_FINALIZING,),
+                state=VOTE_FAILED, result=dict(result),
+                failure_reason=reason):
+            return
+        self._store.record_event(vote.vote_id, "failed", actor="system",
+                                 detail=reason)
+        if self._notifier is not None:
+            cancel = getattr(self._notifier, "cancel", None)
+            if callable(cancel):
+                try:
+                    await cancel(vote.vote_id, reason="vote_failed")
+                except Exception:      # noqa: BLE001
+                    pass
+        await self._cleanup_poll(vote)
+        order = _order_of(self._orders, vote.order_id)
+        if order is not None:
+            # T14.13/§4.3: an undecidable outcome is a system failure, not a
+            # lost vote.  It goes to the refund-attention lane (no automatic
+            # double refund); the admin/reconciliation path owns the money.
+            self._refund(
+                order, scenario=RefundScenario.SYSTEM_DELIVERY_FAILURE,
+                reason=reason, attention=True)
+            tail = ("Оплата не списывалась." if order.payment is None else
+                    "Оплата будет проверена для возврата.")
+            await self._announce(
+                vote, "Не удалось достоверно завершить голосование. "
+                      f"{tail}")
+
     async def _reject(self, vote: VoteRecord, *, reason: str,
                       result: Mapping[str, Any]) -> None:
+        if self._notifier is not None:
+            coverage_getter = getattr(self._notifier, "coverage_for", None)
+            if callable(coverage_getter):
+                try:
+                    coverage = dict(coverage_getter(vote.vote_id) or {})
+                except Exception:      # noqa: BLE001 — исход важнее
+                    coverage = {}
+                if coverage.get("partial"):
+                    result = dict(result)
+                    result["coverage_partial"] = True
+                    result["notification"] = coverage
+                    self._store.record_event(
+                        vote.vote_id, "notification_coverage_partial",
+                        actor="system",
+                        detail=str(coverage.get("gap_reason") or
+                                   "partial_delivery")[:120])
         if not self._store.transition(
                 vote.vote_id, expected=(VOTE_FINALIZING,),
                 state=VOTE_REJECTED, result=result,
@@ -880,6 +1337,14 @@ class ShopVoteLifecycle:
             return
         self._store.record_event(vote.vote_id, "rejected", actor="system",
                                  detail=reason)
+        if self._notifier is not None:
+            cancel = getattr(self._notifier, "cancel", None)
+            if callable(cancel):
+                try:
+                    await cancel(vote.vote_id, reason="vote_rejected")
+                except Exception:      # noqa: BLE001 — решение уже durable
+                    logger.warning("[shop-vote] notification cancel failed | "
+                                   "vote=%s", vote.vote_id, exc_info=True)
         await self._cleanup_poll(vote)
         if self._decision_mode(vote) == DECISION_OWNER_CONFIRMATION:
             await self._grants.revoke_grant(vote.grant_id, "owner_rejected")
@@ -895,6 +1360,24 @@ class ShopVoteLifecycle:
             free = order.payment is None
             owner_mode = (self._decision_mode(vote)
                           == DECISION_OWNER_CONFIRMATION)
+            undecidable = reason in (
+                "incomplete_ballots", "membership_unverified",
+                "poll_unavailable", "poll_not_closed", "policy_unavailable",
+                "notification_undelivered")
+            if undecidable:
+                # The service was not delivered and the outcome is not
+                # proven: system refund + attention, not "vote lost".
+                self._refund(
+                    order, scenario=RefundScenario.SYSTEM_DELIVERY_FAILURE,
+                    reason=f"vote_{reason}", attention=False)
+                tail = ("Оплата не списывалась." if free else
+                        "Оплата будет проверена для возврата.")
+                lead = ("Голосование остановлено: не удалось обеспечить "
+                        "обязательное уведомление участников."
+                        if reason == "notification_undelivered" else
+                        "Не удалось достоверно определить итог голосования.")
+                await self._announce(vote, f"{lead} {tail}")
+                return
             if vote.kind == KIND_MODERATION:
                 # Для бесплатного заказа _refund безопасно отменяет его без
                 # обещания возврата Stars.
@@ -952,8 +1435,22 @@ class ShopVoteLifecycle:
                                   f"голосования. Новая личность не "
                                   f"применяется; {tail}")
 
+    def _validity_expired(self, vote: VoteRecord) -> bool:
+        if not conditions.is_v60(vote):
+            return False
+        valid_until = vote.valid_until
+        return bool(valid_until) and int(self._now()) > int(valid_until)
+
     async def _execute_approved(self, vote: VoteRecord,
                                 result: Mapping[str, Any]) -> bool:
+        if self._validity_expired(vote):
+            # A short-lived proposal that waited through a long idle/restart
+            # is not executed hours later; the paid action is refunded.
+            await self._fail_execution(
+                vote, "proposal_expired", result,
+                refund_scenario=RefundScenario.PROPOSAL_EXPIRED,
+                refund_reason_override=RefundReason.PROPOSAL_EXPIRED)
+            return False
         action_ref = f"{VOTE_REF_PREFIX}{vote.vote_id}:execute"
         registered = await self._grants.register_managed_action(
             action_ref, vote.grant_id, vote.scope_key)
@@ -987,8 +1484,34 @@ class ShopVoteLifecycle:
 
     async def _apply_moderation(self, vote: VoteRecord,
                                 result: Mapping[str, Any], now: int) -> bool:
+        execution_intent = dict(vote.intent)
+        document = self._verified_policy(vote)
+        if document is not None:
+            effect = (document.get("effect")
+                      if isinstance(document.get("effect"), Mapping) else {})
+            target = (document.get("target")
+                      if isinstance(document.get("target"), Mapping) else {})
+            canonical = {
+                "capability": str(effect.get("capability") or ""),
+                "duration_seconds": effect.get("duration_seconds"),
+                "cadence": effect.get("cadence"),
+                "target_user_id": target.get("user_id"),
+                "target_message_id": target.get("message_id"),
+            }
+            mirror = {
+                "capability": str(vote.intent.get("capability") or ""),
+                "duration_seconds": vote.intent.get("duration_seconds"),
+                "cadence": vote.intent.get("cadence"),
+                "target_user_id": vote.intent.get("target_user_id"),
+                "target_message_id": vote.intent.get("message_id"),
+            }
+            if canonical != mirror:
+                await self._fail_execution(
+                    vote, "policy_effect_mismatch", result)
+                return False
+            execution_intent.update(canonical)
         try:
-            intent = moderation.validate_frozen_intent(vote.intent)
+            intent = moderation.validate_frozen_intent(execution_intent)
         except moderation.IntentError as exc:
             await self._fail_execution(vote, exc.reason_code, result)
             return False
@@ -1019,7 +1542,33 @@ class ShopVoteLifecycle:
         # A stale ``now`` could already put a 60 s term inside Telegram's
         # "less than 30 s => permanent" window.
         send_now = self._now()
-        until_ts = _duration_until(vote.intent, send_now)
+        restriction = await moderation.existing_restriction_state(
+            self._bot, chat_id=int(vote.chat_id),
+            user_id=intent.target_user_id, capability=intent.capability,
+            duration_seconds=intent.duration_seconds, now=int(send_now))
+        if restriction == "unknown":
+            await self._fail_execution(
+                vote, "membership_unverified", result, attention=True)
+            return False
+        if restriction == "equal_or_stronger":
+            self._store.transition(
+                vote.vote_id, expected=(VOTE_EXECUTING,), state=VOTE_FAILED,
+                result=dict(result), failure_reason="already_restricted")
+            self._store.record_event(vote.vote_id, "execution_failed",
+                                     actor="system",
+                                     detail="already_restricted")
+            await self._cleanup_poll(vote)
+            order = _order_of(self._orders, vote.order_id)
+            if order is not None:
+                self._refund(
+                    order, scenario=RefundScenario.SYSTEM_DELIVERY_FAILURE,
+                    reason="already_restricted", attention=False,
+                    reason_override=RefundReason.ALREADY_RESTRICTED)
+                await self._announce(
+                    vote, "Участник уже находится под этим ограничением. "
+                          "Действие не повторялось; оплата возвращается.")
+            return False
+        until_ts = _duration_until(execution_intent, send_now)
         if (until_ts is not None
                 and until_ts - send_now < MODERATION_MIN_DURATION_SECONDS):
             # A legacy/frozen intent below the safe minimum must never be sent:
@@ -1028,7 +1577,7 @@ class ShopVoteLifecycle:
             await self._fail_execution(vote, "duration_too_short", result)
             return False
         outcome = await moderation.execute_capability(
-            self._bot, chat_id=int(vote.chat_id), intent=vote.intent,
+            self._bot, chat_id=int(vote.chat_id), intent=execution_intent,
             until_ts=until_ts)
         if not outcome.ok:
             await self._fail_execution(vote, outcome.reason, result)
@@ -1083,10 +1632,19 @@ class ShopVoteLifecycle:
             await self._fail_execution(vote, "persona_unavailable", result)
             return False
         duration = 0
-        try:
-            duration = int(vote.intent.get("duration_seconds") or 0)
-        except (TypeError, ValueError):
-            duration = 0
+        document = self._verified_policy(vote)
+        if document is not None:
+            effect = (document.get("effect")
+                      if isinstance(document.get("effect"), Mapping) else {})
+            try:
+                duration = int(effect.get("duration_seconds") or 0)
+            except (TypeError, ValueError):
+                duration = 0
+        else:
+            try:
+                duration = int(vote.intent.get("duration_seconds") or 0)
+            except (TypeError, ValueError):
+                duration = 0
         # Baseline durable ДО применения: рестарт между записью и переходом
         # не теряет точку восстановления.
         baseline = {"overrides": current, "updated_at": updated_at,
@@ -1107,16 +1665,21 @@ class ShopVoteLifecycle:
             await self._fail_execution(vote, reason, result)
             return False
         baseline["applied_token"] = applied_token
+        # §3: the paid role term starts at the *actual apply time*, after the
+        # persona write, not when the execution attempt began.  A slow write
+        # must not silently shorten the purchased term.
+        apply_now = self._now()
         if not self._store.transition(
                 vote.vote_id, expected=(VOTE_EXECUTING,),
                 state=VOTE_EXECUTED, result=dict(result),
                 execution_ref=f"persona:{vote.chat_id}",
                 baseline=baseline,
-                role_until=(int(now) + duration if duration > 0 else None)):
+                role_until=(int(apply_now) + duration
+                            if duration > 0 else None)):
             return False
         self._store.record_event(vote.vote_id, "role_activated",
                                  actor="system",
-                                 detail=f"until={int(now) + duration}")
+                                 detail=f"until={int(apply_now) + duration}")
         self._complete_delivery(vote, f"persona:{vote.chat_id}")
         if self._decision_mode(vote) == DECISION_OWNER_CONFIRMATION:
             await self._announce(
@@ -1151,9 +1714,38 @@ class ShopVoteLifecycle:
                            order.order_id, exc_info=True)
             return False
 
+    async def _expire_proposal(self, vote: VoteRecord) -> bool:
+        """Proposal validity elapsed before a decision: honest terminal."""
+        if not self._store.transition(
+                vote.vote_id,
+                expected=(VOTE_OPEN, VOTE_FINALIZING, VOTE_APPROVED),
+                state=VOTE_FAILED,
+                result={"reason": "proposal_expired",
+                        "valid_until": vote.valid_until},
+                failure_reason="proposal_expired"):
+            return False
+        self._store.record_event(vote.vote_id, "proposal_expired",
+                                 actor="system",
+                                 detail=f"valid_until={vote.valid_until}")
+        await self._cleanup_poll(vote)
+        order = _order_of(self._orders, vote.order_id)
+        if order is not None:
+            self._refund(
+                order, scenario=RefundScenario.PROPOSAL_EXPIRED,
+                reason="proposal_expired",
+                reason_override=RefundReason.PROPOSAL_EXPIRED)
+            tail = ("Оплата не списывалась." if order.payment is None else
+                    "Оплата возвращается.")
+            await self._announce(
+                vote, f"Предложение утратило актуальность до исполнения. {tail}")
+        return True
+
     async def _fail_execution(self, vote: VoteRecord, reason: str,
                               result: Mapping[str, Any], *,
-                              attention: bool = False) -> None:
+                              attention: bool = False,
+                              refund_scenario: RefundScenario | None = None,
+                              refund_reason_override: RefundReason | None = None
+                              ) -> None:
         self._store.transition(
             vote.vote_id, expected=(VOTE_APPROVED, VOTE_EXECUTING),
             state=VOTE_FAILED,
@@ -1167,9 +1759,14 @@ class ShopVoteLifecycle:
         owner_mode = (self._decision_mode(vote)
                       == DECISION_OWNER_CONFIRMATION)
         free = order.payment is None
+        scenario = refund_scenario or (
+            RefundScenario.SYSTEM_DELIVERY_FAILURE
+            if vote.kind == KIND_MODERATION
+            else RefundScenario.ACTIVATION_FAILED)
         if vote.kind == KIND_MODERATION:
-            self._refund(order, scenario=RefundScenario.SYSTEM_DELIVERY_FAILURE,
-                         reason=f"execution_{reason}", attention=attention)
+            self._refund(order, scenario=scenario,
+                         reason=f"execution_{reason}", attention=attention,
+                         reason_override=refund_reason_override)
             if owner_mode:
                 lead = "Действие подтверждено владельцем, но не выполнено."
             else:
@@ -1184,8 +1781,9 @@ class ShopVoteLifecycle:
         else:
             # Публикация состоялась, роль не применена по технической причине:
             # это недоставка — возврат (§8.1).
-            self._refund(order, scenario=RefundScenario.ACTIVATION_FAILED,
-                         reason=f"activation_{reason}", attention=attention)
+            self._refund(order, scenario=scenario,
+                         reason=f"activation_{reason}", attention=attention,
+                         reason_override=refund_reason_override)
             if owner_mode:
                 lead = ("Владелец подтвердил личность, но она не применена.")
             else:
@@ -1207,6 +1805,17 @@ class ShopVoteLifecycle:
             return CancelResult(False, "not_found")
         if not admin and int(actor_user_id) != int(vote.buyer_user_id):
             return CancelResult(False, "not_owner")
+        if conditions.is_v60(vote) and not admin:
+            # §4.3: buyer-cancel is allowed in publishing/open before
+            # ``closes_at`` and in approved before execution.  Once the poll
+            # has closed (or counting/effect started), only the admin stop or
+            # reconciliation may terminate it.
+            if vote.state in (VOTE_FINALIZING, VOTE_EXECUTING):
+                return CancelResult(False, "not_cancellable")
+            if vote.state == VOTE_OPEN:
+                closes_at = int(vote.closes_at or 0)
+                if closes_at <= 0 or int(self._now()) >= closes_at:
+                    return CancelResult(False, "not_cancellable")
         if not self._store.transition(
                 vote.vote_id, expected=(VOTE_PUBLISHING, VOTE_OPEN,
                                         VOTE_FINALIZING, VOTE_APPROVED),
@@ -1215,6 +1824,14 @@ class ShopVoteLifecycle:
         self._store.record_event(
             vote.vote_id, "cancelled", actor=("admin" if admin else "buyer"),
             detail=str(reason)[:120])
+        if self._notifier is not None:
+            cancel = getattr(self._notifier, "cancel", None)
+            if callable(cancel):
+                try:
+                    await cancel(vote.vote_id, reason="vote_cancelled")
+                except Exception:      # noqa: BLE001 — отмена уже durable
+                    logger.warning("[shop-vote] notification cancel failed | "
+                                   "vote=%s", vote.vote_id, exc_info=True)
         await self._grants.revoke_grant(vote.grant_id, "vote_cancelled")
         await self._cleanup_poll(vote)
         order = _order_of(self._orders, vote.order_id)
@@ -1374,6 +1991,14 @@ class ShopVoteLifecycle:
         неизвестен, поэтому без слепого повтора: attention/возврат.
         """
         now = self._now()
+        expired: list[str] = []
+        for vote in self._store.due_validity(now, limit=limit):
+            try:
+                if await self._expire_proposal(vote):
+                    expired.append(vote.vote_id)
+            except Exception:      # noqa: BLE001 — другие голоса важны
+                logger.warning("[shop-vote] validity expiry failed | vote=%s",
+                               vote.vote_id, exc_info=True)
         finalizing: list[str] = []
         for vote in self._store.stale_finalizing(
                 now - FINALIZING_STALE_SECONDS, limit=limit):
@@ -1391,6 +2016,11 @@ class ShopVoteLifecycle:
                     await self._fail_execution(
                         vote, "execution_window_expired",
                         dict(vote.result or {}))
+                elif self._validity_expired(vote):
+                    await self._fail_execution(
+                        vote, "proposal_expired", dict(vote.result or {}),
+                        refund_scenario=RefundScenario.PROPOSAL_EXPIRED,
+                        refund_reason_override=RefundReason.PROPOSAL_EXPIRED)
                 else:
                     await self._execute_approved(vote,
                                                  dict(vote.result or {}))
@@ -1410,7 +2040,8 @@ class ShopVoteLifecycle:
         settled = self.reconcile_orders(limit=limit)
         expired_sessions = self._store.expire_sessions(now)
         purged = self._store.purge_sessions(now - SESSION_PURGE_SECONDS)
-        return {"finalizing": finalizing, "approved": approved,
+        return {"expired": expired, "finalizing": finalizing,
+                "approved": approved,
                 "executing": executing, "settled": settled,
                 "sessions_expired": expired_sessions,
                 "sessions_purged": purged}
@@ -1641,8 +2272,10 @@ class ShopVoteLifecycle:
 
     # ── money ──────────────────────────────────────────────────────────
     def _refund(self, order: Order, *, scenario: RefundScenario, reason: str,
-                attention: bool = False) -> None:
-        decision = decide_refund(scenario, order)
+                attention: bool = False,
+                reason_override: RefundReason | None = None) -> None:
+        decision = decide_refund(scenario, order,
+                                 reason_override=reason_override)
         if order.payment is None:
             self._cancel_free(order, reason)
             return
@@ -1826,13 +2459,23 @@ class ShopVoteLifecycleWorker:
 
     async def tick(self) -> dict:
         finalized = await self._lifecycle.finalize_due(limit=self._batch)
+        notifications = {}
+        notifier = getattr(self._lifecycle, "notifier", None)
+        if notifier is not None:
+            try:
+                notifications = await notifier.tick(
+                    limit=self._batch, now=self._now())
+            except Exception:      # noqa: BLE001 — цикл не умирает
+                logger.warning("[shop-vote] notification tick failed",
+                               exc_info=True)
         recovered = await self._lifecycle.recover_stale(limit=self._batch)
         stopped = await self._lifecycle.cancel_stopped(limit=self._batch)
         roles = await self._lifecycle.expire_roles(limit=self._batch)
         rules = await self._lifecycle.expire_rules(limit=self._batch)
         stale = await self._lifecycle.resolve_stale_publishing(
             limit=self._batch)
-        return {"finalized": finalized, "recovered": recovered,
+        return {"finalized": finalized, "notifications": notifications,
+                "recovered": recovered,
                 "stopped": stopped, "roles": roles, "rules": rules,
                 "stale": stale}
 

@@ -1,0 +1,858 @@
+"""LP-VOTING-LIFECYCLE-01 — adaptive v60 vote lifecycle.
+
+Contract-first tests: real ``ShopVoteStore``/``ShopVoteLifecycle``/
+``vote_simulation`` graph, controllable time, exact integer tally, frozen
+conditions and the §14 outcomes that this slice owns.  No user text is parsed
+here; policy documents are built from the deterministic planner/validator.
+"""
+from __future__ import annotations
+
+import asyncio
+import json
+import sqlite3
+import time
+from dataclasses import replace
+from types import SimpleNamespace
+
+import pytest
+
+from services import shop_moderation_intent as moderation
+from services import shop_vote_conditions as conditions
+from services import shop_vote_lifecycle as lifecycle_mod
+from services import shop_vote_policy as policy
+from services import shop_votes as votes
+from services.shop_moderation_intake import ShopModerationIntake
+from services.shop_vote_notify import ShopVoteNotifier
+from services.shop_catalog import ProductKey
+from tests.support import vote_simulation as sim
+
+
+def profile(*, eligible: int = 5, participant: int = 6,
+            confirmed: int = 4, bots: int = 0,
+            active_votes: list | None = None) -> dict:
+    return {
+        "eligible_voters": eligible,
+        "eligible_source": "chat_member_count",
+        "confirmed_people": confirmed,
+        "known_bots": bots,
+        "unaccounted_people": max(0, eligible - confirmed - bots),
+        "voter_upper_bound": max(0, eligible - bots),
+        "identity_coverage": (confirmed / eligible if eligible else 0.0),
+        "roster_quality": "partial",
+        "participant_count": participant,
+        "restricted_members": 0,
+        "active_1h": 3, "active_24h": 4, "active_7d": 5, "active_30d": 5,
+        "regular_participants": 3,
+        "hourly_activity": [0] * 24,
+        "weekday_activity": [0] * 7,
+        "votes_observed": 1,
+        "typical_turnout": 0.5,
+        "typical_first_vote_seconds": 30.0,
+        "last_vote_at": 1,
+        "active_votes": list(active_votes or ()),
+        "data_quality": "partial",
+        "confidence": 0.6,
+        "unknown_reasons": [],
+        "sources": ["chat_member_count", "users_meta"],
+        "computed_at": 1,
+        "window_days": 30,
+    }
+
+
+def make_plan(*, class_key: str = policy.CLASS_MODERATE,
+              eligible: int = 5, poll: int = 30, min_open: int = 5,
+              validity: int = 300, quorum: int | None = None,
+              urgency: str = "normal") -> policy.VotePlan:
+    plan = policy.class_defaults(
+        class_key, eligible_voters=eligible, urgency=urgency)
+    assert plan is not None
+    return replace(
+        plan, poll_duration_seconds=int(poll),
+        minimum_open_seconds=int(min_open),
+        proposal_validity_seconds=int(validity),
+        quorum=(int(quorum) if quorum is not None else plan.quorum))
+
+
+def make_document(*, class_key: str = policy.CLASS_MODERATE,
+                  capability: str = "mute", duration: int = 600,
+                  target: int | None = sim.DEFAULT_TARGET,
+                  eligible: int = 5, poll: int = 30, min_open: int = 5,
+                  validity: int = 300, quorum: int | None = None,
+                  decision_mode: str = policy.DECISION_POLL,
+                  scope: str = "member", profile_data: dict | None = None,
+                  initiator: int = sim.DEFAULT_BUYER) -> dict:
+    plan = make_plan(class_key=class_key, eligible=eligible, poll=poll,
+                     min_open=min_open, validity=validity, quorum=quorum)
+    intent = {
+        "capability": capability,
+        "duration_seconds": duration,
+        "target_user_id": target,
+        "target_username": (f"u{target}" if target is not None else ""),
+        "target_label": (f"U{target}" if target is not None else "чат"),
+        "target_message_id": None,
+        "target_scope": scope,
+    }
+    return conditions.build_policy_document(
+        plan=plan, class_key=class_key, intent=intent,
+        profile=profile_data or profile(eligible=eligible),
+        initiator_user_id=initiator, revision=1,
+        decision_mode=decision_mode)
+
+
+def _member(user_id: int, *, status: str = "member") -> dict:
+    return {int(user_id): status}
+
+
+# ── pure contract ──────────────────────────────────────────────────────────
+def test_policy_hash_binds_conditions_not_linkage():
+    document = make_document()
+    assert conditions.verify_policy(document)
+    assert document["policy_id"].startswith("sha256:")
+    tampered = dict(document)
+    tampered["quorum"] = int(tampered["quorum"]) + 1
+    assert not conditions.verify_policy(tampered)
+    linked = dict(document)
+    linked["proposal_id"] = "vote-1"
+    linked["order_ref"] = {"order_id": "o1"}
+    assert conditions.verify_policy(linked)
+
+
+def test_formal_policy_class_to_notify_severity_boundary():
+    expected = {
+        policy.CLASS_LIGHT: "light",
+        policy.CLASS_MODERATE: "moderate",
+        policy.CLASS_SERIOUS: "serious",
+        policy.CLASS_SEVERE: "severe",
+    }
+    for class_key, severity in expected.items():
+        document = make_document(class_key=class_key)
+        assert document["notification"]["severity"] == severity
+        assert document["notification"]["class"] == severity
+    # The POLICY enum name is normalised at the boundary; NOTIFY never sees
+    # the longer key and the exact class remains in the frozen record.
+    severe = make_document(class_key=policy.CLASS_SEVERE)
+    assert severe["consequence"]["class"] == "severe_irreversible"
+    assert severe["notification"]["severity"] == "severe"
+
+
+def test_approval_threshold_is_exact_integer_no_rounding():
+    half = {"numerator": 1, "denominator": 2,
+            "comparison": "strictly_greater"}
+    assert conditions.approval_holds(half, 1, 0)
+    assert not conditions.approval_holds(half, 1, 1)   # 50% is not > 50%
+    assert not conditions.approval_holds(half, 0, 0)
+    two_thirds = {"numerator": 2, "denominator": 3,
+                  "comparison": "strictly_greater"}
+    assert not conditions.approval_holds(two_thirds, 66, 34)   # 198 <= 200
+    assert conditions.approval_holds(two_thirds, 67, 33)       # 201 > 200
+    at_least = {"numerator": 2, "denominator": 3,
+                "comparison": "at_least"}
+    assert conditions.approval_holds(at_least, 67, 33)
+
+
+def test_plan_input_distinguishes_missing_data_from_missing_activity():
+    plan_input, reason = conditions.build_plan_input(
+        chat_id=sim.DEFAULT_CHAT, capability="mute", duration_seconds=600,
+        cadence=1, target_scope="member",
+        target_user_id=sim.DEFAULT_TARGET, target_present=True,
+        initiator_user_id=sim.DEFAULT_BUYER, initiator_is_owner=False,
+        profile=profile(eligible=5, confirmed=0), bot_rights={
+            "can_restrict_members": True}, now=100)
+    assert reason == ""
+    assert plan_input["roster"]["confirmed_people"] == 0
+    assert plan_input["roster"]["voter_upper_bound"] == 5
+    assert plan_input["participation"]["active_1h"] == 3
+    assert plan_input["action"]["server_consequence"]["class"] == "moderate"
+
+
+@pytest.mark.asyncio
+async def test_intake_uses_planner_and_freezes_a_verifiable_document(tmp_path):
+    stack = await _stack(tmp_path, member_count=6)
+    try:
+        llm = _PlannerLLM()
+        intake = ShopModerationIntake(
+            store=stack.vote_store, service=stack.service, llm=llm,
+            db=stack.db, now_fn=lambda: stack.clock["now"])
+        decision = await moderation.inspect_chat_decision(
+            stack.bot, chat_id=sim.DEFAULT_CHAT,
+            initiator_user_id=sim.DEFAULT_BUYER)
+        intent = moderation.IntentDraft(
+            capability="mute", target_user_id=sim.DEFAULT_TARGET,
+            target_label="U5005", target_username="u5005",
+            target_message_id=None, duration_seconds=600, cadence=1,
+            reason="", proposal_text="Ограничить U5005 на 10 минут")
+        plan, document, reason = await intake._plan_vote(
+            chat_id=sim.DEFAULT_CHAT, user_id=sim.DEFAULT_BUYER,
+            intent=intent, duration_seconds=600, decision=decision)
+        assert reason == ""
+        assert plan is not None and document is not None
+        assert llm.calls == 1
+        assert document["schema"] == conditions.SCHEMA_POLICY
+        assert conditions.verify_policy(document)
+        assert document["consequence"]["class"] == policy.CLASS_MODERATE
+        assert document["quorum"] == 3
+        assert document["poll"]["duration_seconds"] == 300
+        assert document["notification"]["severity"] == "moderate"
+        assert document["decision_mode"] == policy.DECISION_POLL
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_existing_restriction_is_a_server_capability_fact():
+    class _Bot:
+        async def get_chat_member(self, *, chat_id, user_id):
+            return SimpleNamespace(
+                status="restricted", is_member=True,
+                until_date=1700,
+                permissions=SimpleNamespace(can_send_messages=False))
+
+    equal = await moderation.existing_restriction_state(
+        _Bot(), chat_id=1, user_id=2, capability="mute",
+        duration_seconds=600, now=1000)
+    weaker = await moderation.existing_restriction_state(
+        _Bot(), chat_id=1, user_id=2, capability="mute",
+        duration_seconds=2000, now=1000)
+    assert equal == "equal_or_stronger"
+    assert weaker == "weaker"
+
+
+def test_owner_direct_only_for_verified_creator_under_unreachable_quorum():
+    plan_input, reason = conditions.build_plan_input(
+        chat_id=sim.DEFAULT_CHAT, capability="personality_change",
+        duration_seconds=None, cadence=1, target_scope="chat",
+        target_user_id=None, target_present=True,
+        initiator_user_id=sim.DEFAULT_OWNER, initiator_is_owner=True,
+        profile=profile(eligible=3, participant=4, confirmed=3),
+        bot_rights={"can_send_polls": True}, now=100)
+    assert reason == ""
+    mode = policy.resolve_decision_mode(
+        plan_input, required=7, voter_upper_bound=3, participant_count=4)
+    assert mode == policy.DECISION_OWNER_DIRECT
+    plan_input["action"]["initiator_is_owner"] = False
+    plan_input["initiator"]["initiator_is_owner"] = False
+    assert policy.resolve_decision_mode(
+        plan_input, required=7, voter_upper_bound=3,
+        participant_count=4) == policy.DECISION_UNPUBLISHABLE
+
+
+def test_active_vote_conflict_uses_the_same_opaque_target_key():
+    plan_input, reason = conditions.build_plan_input(
+        chat_id=sim.DEFAULT_CHAT, capability="mute", duration_seconds=600,
+        cadence=1, target_scope="member",
+        target_user_id=sim.DEFAULT_TARGET, target_present=True,
+        initiator_user_id=sim.DEFAULT_BUYER, initiator_is_owner=False,
+        profile=profile(), bot_rights={"can_restrict_members": True}, now=100)
+    assert reason == ""
+    target_key = plan_input["action"]["target_key"]
+    plan_input["active_votes"] = [
+        {"vote_id": "other", "target_key": target_key,
+         "target_scope": "member", "opens_at": 1, "closes_at": 2,
+         "state": "open"}]
+    plan = make_plan()
+    validation = policy.VotePolicyValidator().validate(plan, plan_input)
+    assert not validation.ok
+    assert any(issue.code == policy.REASON_CONFLICTING_VOTE
+               for issue in validation.issues)
+
+
+def test_already_restricted_target_is_rejected_by_validator():
+    plan_input, reason = conditions.build_plan_input(
+        chat_id=sim.DEFAULT_CHAT, capability="mute", duration_seconds=600,
+        cadence=1, target_scope="member",
+        target_user_id=sim.DEFAULT_TARGET, target_present=True,
+        initiator_user_id=sim.DEFAULT_BUYER, initiator_is_owner=False,
+        profile=profile(), bot_rights={"can_restrict_members": True}, now=100,
+        already_restricted=True)
+    assert reason == ""
+    plan = make_plan()
+    validation = policy.VotePolicyValidator().validate(plan, plan_input)
+    assert not validation.ok
+    assert any(issue.code == policy.REASON_ALREADY_RESTRICTED
+               for issue in validation.issues)
+
+
+# ── real store / lifecycle ─────────────────────────────────────────────────
+async def _stack(tmp_path, *, price: int = 0, member_count: int = 6,
+                 members: dict | None = None,
+                 owner: int | None = sim.DEFAULT_OWNER,
+                 persona=None):
+    return await sim.build_stack(
+        tmp_path, price=price, member_count=member_count,
+        members=members or {sim.DEFAULT_TARGET: "member",
+                            sim.DEFAULT_BUYER: "member"},
+        owner_id=owner, persona=persona)
+
+
+class _SlowPersona(sim.TestPersonaPort):
+    """Persona write takes virtual time; term must start after the write."""
+
+    def __init__(self, clock: dict[str, int]):
+        super().__init__()
+        self._clock = clock
+
+    async def write(self, chat_id, overrides, expected_updated_at):
+        self._clock["now"] += 100
+        return await super().write(chat_id, overrides, expected_updated_at)
+
+
+class _PlannerLLM:
+    """Controllable structured planner output (independent of user text)."""
+
+    def __init__(self, payload: dict | None = None):
+        self.payload = payload
+        self.calls = 0
+
+    async def generate_with_metadata(self, messages, **kwargs):
+        self.calls += 1
+        data = self.payload or {
+                "schema": "vote_plan/v1",
+                "urgency": "normal",
+                "impact": "moderate",
+                "reversibility": "high",
+                "poll_duration_seconds": 300,
+                "quorum": 3,
+                "approval_threshold": {
+                    "numerator": 1, "denominator": 2,
+                    "comparison": "strictly_greater"},
+                "minimum_open_seconds": 60,
+                "early_completion": False,
+                "notification_strategy": "recently_active",
+                "pin_important": False,
+                "reminder_strategy": "none",
+                "proposal_validity_seconds": 300,
+                "rationale": "Короткое обратимое действие.",
+            }
+        return SimpleNamespace(text=json.dumps(data, ensure_ascii=False))
+
+
+async def _publish_v60(stack, document, *, product=ProductKey.MODERATION,
+                       duration: int = 600, price: int = 0):
+    order = await sim.purchase(
+        stack, product, price=price, duration_seconds=duration,
+        target=(sim.moderation_target(duration_seconds=duration)
+                if product is ProductKey.MODERATION else
+                sim.personality_target(text="Новая личность")),
+        vote_policy=document)
+    await sim.publish_via_worker(stack)
+    return order, sim.latest_vote(stack, order.order_id)
+
+
+@pytest.mark.asyncio
+async def test_v60_publication_freezes_conditions_and_refuses_early_close(
+        tmp_path):
+    stack = await _stack(tmp_path, members={
+        sim.DEFAULT_TARGET: "member", sim.DEFAULT_BUYER: "member",
+        11: "member", 12: "member", 13: "member"})
+    try:
+        document = make_document(poll=30, min_open=5, validity=300)
+        order, vote = await _publish_v60(stack, document)
+        assert vote.state == votes.VOTE_OPEN
+        assert vote.policy_schema_version == 60
+        assert vote.policy_hash == document["policy_id"]
+        assert vote.closes_at - vote.opens_at == 30
+        assert vote.valid_until == vote.opens_at + 300
+        assert order.quote.terms["vote_policy_snapshot"]["policy_id"] == \
+            document["policy_id"]
+        # The production effect seam carried the frozen plan's notification
+        # policy (formal severity, not a re-inferred class).
+        assert vote.notification["severity"] == "moderate"
+        assert vote.notification["strategy"] == "recently_active"
+        for uid in (11, 12, 13):
+            await stack.cast(vote.vote_id, uid, votes.OPTION_YES)
+        # Early close is refused even with quorum and majority.
+        assert await stack.finalize(vote.vote_id) is False
+        assert stack.vote_store.get(vote.vote_id).state == votes.VOTE_OPEN
+        stack.advance(31)
+        assert await stack.lifecycle.finalize_due()
+        fresh = stack.vote_store.get(vote.vote_id)
+        assert fresh.state == votes.VOTE_EXECUTED
+        assert fresh.result["quorum_source"] == "policy"
+        assert fresh.result["quorum"] == document["quorum"]
+        assert len(stack.session.restricted) == 1
+        assert stack.session.restricted[0]["user_id"] == sim.DEFAULT_TARGET
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_v60_notification_outbox_is_planned_from_frozen_policy(tmp_path):
+    stack = await _stack(tmp_path, member_count=5, members={
+        sim.DEFAULT_TARGET: "member", sim.DEFAULT_BUYER: "member",
+        11: "member", 12: "member", 13: "member"})
+    try:
+        notifier = ShopVoteNotifier(
+            store=stack.vote_store, bot=stack.bot, db=stack.db)
+        stack.lifecycle._notifier = notifier
+        document = make_document(poll=30, min_open=5, validity=300)
+        order, vote = await _publish_v60(stack, document)
+        rows = stack.vote_store.notification_rows(vote.vote_id, "notify")
+        assert rows, "frozen notification policy was not planned"
+        assert vote.notification["severity"] == "moderate"
+        assert all(row["state"] == "pending" for row in rows)
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_v60_quorum_short_and_tie_are_rejected_without_execution(
+        tmp_path):
+    stack = await _stack(tmp_path, member_count=4, members={
+        sim.DEFAULT_TARGET: "member", sim.DEFAULT_BUYER: "member",
+        11: "member", 12: "member"})
+    try:
+        # Light: floor 2; 1 yes + 1 no reaches quorum but is a tie.
+        document = make_document(class_key=policy.CLASS_LIGHT,
+                                 duration=60, eligible=3, poll=10,
+                                 min_open=2, validity=30)
+        order, vote = await _publish_v60(stack, document, duration=60)
+        await stack.cast(vote.vote_id, 11, votes.OPTION_YES)
+        await stack.cast(vote.vote_id, 12, votes.OPTION_NO)
+        stack.advance(11)
+        await stack.lifecycle.finalize_due()
+        fresh = stack.vote_store.get(vote.vote_id)
+        assert fresh.state == votes.VOTE_REJECTED
+        assert fresh.result["reason"] == "tie"
+        assert fresh.result["yes"] == 1 and fresh.result["no"] == 1
+        assert stack.session.restricted == []
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_v60_change_retract_and_duplicate_are_counted_once(tmp_path):
+    stack = await _stack(tmp_path, member_count=5, members={
+        sim.DEFAULT_TARGET: "member", sim.DEFAULT_BUYER: "member",
+        11: "member", 12: "member", 13: "member"})
+    try:
+        document = make_document(class_key=policy.CLASS_LIGHT,
+                                 duration=60, eligible=4, poll=10,
+                                 min_open=2, validity=30, quorum=3)
+        order, vote = await _publish_v60(stack, document, duration=60)
+        await stack.cast(vote.vote_id, 11, votes.OPTION_YES)
+        await stack.cast(vote.vote_id, 12, votes.OPTION_YES)
+        await stack.cast(vote.vote_id, 13, votes.OPTION_YES)
+        # change one, retract another, replay the third (duplicate)
+        await stack.cast(vote.vote_id, 11, votes.OPTION_NO)
+        await stack.cast(vote.vote_id, 12, None)
+        await stack.cast(vote.vote_id, 13, votes.OPTION_YES)
+        stack.advance(11)
+        await stack.lifecycle.finalize_due()
+        fresh = stack.vote_store.get(vote.vote_id)
+        assert fresh.result["yes"] == 1
+        assert fresh.result["no"] == 1
+        assert fresh.result["valid"] == 2
+        assert fresh.state == votes.VOTE_REJECTED
+        assert fresh.result["reason"] == "quorum_short"
+        assert stack.session.restricted == []
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_v60_expired_validity_fails_before_any_effect(tmp_path):
+    stack = await _stack(tmp_path, price=75, member_count=5, members={
+        sim.DEFAULT_TARGET: "member", sim.DEFAULT_BUYER: "member",
+        11: "member", 12: "member", 13: "member"})
+    try:
+        document = make_document(class_key=policy.CLASS_LIGHT,
+                                 duration=60, eligible=4, poll=10,
+                                 min_open=2, validity=10, quorum=2)
+        order, vote = await _publish_v60(
+            stack, document, duration=60, price=75)
+        await stack.cast(vote.vote_id, 11, votes.OPTION_YES)
+        await stack.cast(vote.vote_id, 12, votes.OPTION_YES)
+        stack.advance(11)       # validity elapsed before finalization
+        await stack.lifecycle.finalize_due()
+        fresh = stack.vote_store.get(vote.vote_id)
+        assert fresh.state == votes.VOTE_FAILED
+        assert fresh.failure_reason == "proposal_expired"
+        assert stack.session.restricted == []
+        outbox = stack.shop_store.outbox_entries()
+        assert outbox and outbox[0].requires_refund is True
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_v60_concurrent_finalizers_execute_once(tmp_path):
+    stack = await _stack(tmp_path, member_count=5, members={
+        sim.DEFAULT_TARGET: "member", sim.DEFAULT_BUYER: "member",
+        11: "member", 12: "member", 13: "member"})
+    try:
+        document = make_document(class_key=policy.CLASS_LIGHT,
+                                 duration=60, eligible=4, poll=10,
+                                 min_open=2, validity=60, quorum=2)
+        order, vote = await _publish_v60(stack, document, duration=60)
+        await stack.cast(vote.vote_id, 11, votes.OPTION_YES)
+        await stack.cast(vote.vote_id, 12, votes.OPTION_YES)
+        stack.advance(11)
+        results = await asyncio.gather(
+            stack.lifecycle.finalize_vote(vote.vote_id),
+            stack.lifecycle.finalize_vote(vote.vote_id),
+            return_exceptions=True)
+        assert results.count(True) <= 1
+        assert len(stack.session.restricted) == 1
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_v60_restart_does_not_execute_twice(tmp_path):
+    stack = await _stack(tmp_path, member_count=5, members={
+        sim.DEFAULT_TARGET: "member", sim.DEFAULT_BUYER: "member",
+        11: "member", 12: "member", 13: "member"})
+    try:
+        document = make_document(class_key=policy.CLASS_LIGHT,
+                                 duration=60, eligible=4, poll=10,
+                                 min_open=2, validity=60, quorum=2)
+        order, vote = await _publish_v60(stack, document, duration=60)
+        await stack.cast(vote.vote_id, 11, votes.OPTION_YES)
+        await stack.cast(vote.vote_id, 12, votes.OPTION_YES)
+        stack.advance(11)
+        stack = await sim.restart(stack)
+        await stack.lifecycle.finalize_due()
+        assert stack.vote_store.get(vote.vote_id).state == votes.VOTE_EXECUTED
+        assert len(stack.session.restricted) == 1
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_v60_owner_confirmation_preserves_creator_only_approval(
+        tmp_path):
+    stack = await _stack(tmp_path, member_count=3, members={
+        sim.DEFAULT_TARGET: "member", sim.DEFAULT_BUYER: "member"},
+        owner=sim.DEFAULT_OWNER)
+    try:
+        document = make_document(
+            class_key=policy.CLASS_LIGHT, duration=60, eligible=2,
+            poll=10, min_open=2, validity=30,
+            decision_mode=policy.DECISION_MICROGROUP)
+        order, vote = await _publish_v60(stack, document, duration=60)
+        assert vote.state == votes.VOTE_OPEN
+        assert vote.intent["decision_mode"] == votes.DECISION_OWNER_CONFIRMATION
+        # Non-owner cannot self-approve.
+        denied = await stack.lifecycle.owner_decision(
+            vote.vote_id, actor_user_id=sim.DEFAULT_BUYER,
+            chat_id=sim.DEFAULT_CHAT, approve=True)
+        assert denied.ok is False and denied.reason == "not_owner"
+        approved = await stack.lifecycle.owner_decision(
+            vote.vote_id, actor_user_id=sim.DEFAULT_OWNER,
+            chat_id=sim.DEFAULT_CHAT, approve=True)
+        assert approved.ok is True and approved.executed is True
+        assert len(stack.session.restricted) == 1
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_legacy_purchase_is_explicitly_marked_fallback(tmp_path):
+    stack = await _stack(tmp_path, member_count=5)
+    try:
+        order = await sim.purchase(
+            stack, ProductKey.MODERATION, price=0, duration_seconds=600,
+            target=sim.moderation_target(duration_seconds=600))
+        await sim.publish_via_worker(stack)
+        vote = sim.latest_vote(stack, order.order_id)
+        assert vote.policy_schema_version == 0
+        assert vote.policy_hash == ""
+        assert vote.intent.get("legacy_fixed_policy") is True
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_v60_raised_two_thirds_threshold_rejects_60_percent(tmp_path):
+    stack = await _stack(tmp_path, member_count=8, members={
+        sim.DEFAULT_TARGET: "member", sim.DEFAULT_BUYER: "member",
+        11: "member", 12: "member", 13: "member", 14: "member",
+        15: "member"})
+    try:
+        document = make_document(
+            class_key=policy.CLASS_SERIOUS, duration=86400, eligible=7,
+            poll=30, min_open=5, validity=300, quorum=5,
+            profile_data=profile(eligible=7, participant=8, confirmed=6))
+        order, vote = await _publish_v60(stack, document, duration=86400)
+        for uid in (11, 12, 13):
+            await stack.cast(vote.vote_id, uid, votes.OPTION_YES)
+        for uid in (14, 15):
+            await stack.cast(vote.vote_id, uid, votes.OPTION_NO)
+        stack.advance(31)
+        await stack.lifecycle.finalize_due()
+        fresh = stack.vote_store.get(vote.vote_id)
+        assert fresh.state == votes.VOTE_REJECTED
+        assert fresh.result["valid"] == 5
+        assert fresh.result["yes"] == 3 and fresh.result["no"] == 2
+        assert fresh.result["reason"] == "vote_not_passed"
+        assert stack.session.restricted == []
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_v60_self_close_without_total_waits_then_fails_honestly(
+        tmp_path):
+    stack = await _stack(tmp_path, price=75, member_count=5, members={
+        sim.DEFAULT_TARGET: "member", sim.DEFAULT_BUYER: "member",
+        11: "member", 12: "member", 13: "member"})
+    try:
+        document = make_document(class_key=policy.CLASS_LIGHT,
+                                 duration=600, eligible=4, poll=10,
+                                 min_open=2, validity=300, quorum=2)
+        order, vote = await _publish_v60(
+            stack, document, duration=600, price=75)
+        await stack.cast(vote.vote_id, 11, votes.OPTION_YES)
+        await stack.cast(vote.vote_id, 12, votes.OPTION_YES)
+        stack.session.stop_poll_raises = True
+        stack.advance(11)
+        await stack.lifecycle.finalize_due()
+        assert stack.vote_store.get(vote.vote_id).state == \
+            votes.VOTE_FINALIZING
+        # Grace window has not elapsed: still waiting, never an invented total.
+        stack.advance(lifecycle_mod.FINALIZING_STALE_SECONDS + 1)
+        await stack.lifecycle.recover_stale()
+        assert stack.vote_store.get(vote.vote_id).state == \
+            votes.VOTE_FINALIZING
+        stack.advance(lifecycle_mod.SELF_CLOSE_GRACE_SECONDS)
+        await stack.lifecycle.recover_stale()
+        fresh = stack.vote_store.get(vote.vote_id)
+        assert fresh.state == votes.VOTE_FAILED
+        assert fresh.failure_reason == "incomplete_ballots"
+        assert fresh.result["reason"] == "incomplete_ballots"
+        assert stack.session.restricted == []
+        entries = stack.shop_store.entries_for_order(order.order_id)
+        assert any(getattr(entry.kind, "value", entry.kind)
+                   == "refund_attention" for entry in entries), entries
+        assert stack.shop_store.outbox_entries() == []
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_v60_buyer_cancel_and_lost_rights_never_execute(tmp_path):
+    stack = await _stack(tmp_path, member_count=5, members={
+        sim.DEFAULT_TARGET: "member", sim.DEFAULT_BUYER: "member",
+        11: "member", 12: "member"})
+    try:
+        document = make_document(class_key=policy.CLASS_LIGHT,
+                                 duration=600, eligible=4, poll=10,
+                                 min_open=2, validity=60, quorum=2)
+        order, vote = await _publish_v60(stack, document)
+        cancelled = await stack.lifecycle.cancel(
+            vote.vote_id, actor_user_id=sim.DEFAULT_BUYER)
+        assert cancelled.ok is True
+        assert stack.vote_store.get(vote.vote_id).state == votes.VOTE_CANCELLED
+    finally:
+        await stack.close()
+
+    (tmp_path / "rights").mkdir()
+    stack = await _stack(tmp_path / "rights", member_count=5, members={
+        sim.DEFAULT_TARGET: "member", sim.DEFAULT_BUYER: "member",
+        11: "member", 12: "member"})
+    try:
+        document = make_document(class_key=policy.CLASS_LIGHT,
+                                 duration=600, eligible=4, poll=10,
+                                 min_open=2, validity=60, quorum=2)
+        order, vote = await _publish_v60(stack, document)
+        await stack.cast(vote.vote_id, 11, votes.OPTION_YES)
+        await stack.cast(vote.vote_id, 12, votes.OPTION_YES)
+        stack.session.bot_can_restrict = False
+        stack.advance(11)
+        await stack.lifecycle.finalize_due()
+        fresh = stack.vote_store.get(vote.vote_id)
+        assert fresh.state == votes.VOTE_FAILED
+        assert fresh.failure_reason.startswith("target:bot_cannot_restrict")
+        assert stack.session.restricted == []
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_v60_buyer_cannot_cancel_poll_after_closes_at(tmp_path):
+    stack = await _stack(tmp_path, member_count=5, members={
+        sim.DEFAULT_TARGET: "member", sim.DEFAULT_BUYER: "member",
+        11: "member", 12: "member"})
+    try:
+        document = make_document(class_key=policy.CLASS_LIGHT,
+                                 duration=600, eligible=4, poll=10,
+                                 min_open=2, validity=60, quorum=2)
+        order, vote = await _publish_v60(stack, document)
+        await stack.cast(vote.vote_id, 11, votes.OPTION_YES)
+        await stack.cast(vote.vote_id, 12, votes.OPTION_NO)
+        stack.advance(11)       # poll has closed; worker has not finalized yet
+        denied = await stack.lifecycle.cancel(
+            vote.vote_id, actor_user_id=sim.DEFAULT_BUYER)
+        assert denied.ok is False
+        assert denied.reason == "not_cancellable"
+        assert stack.vote_store.get(vote.vote_id).state == votes.VOTE_OPEN
+        await stack.lifecycle.finalize_due()
+        fresh = stack.vote_store.get(vote.vote_id)
+        assert fresh.state == votes.VOTE_REJECTED
+        assert fresh.result["reason"] == "tie"
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_v60_native_total_mismatch_is_failed_with_attention(tmp_path):
+    stack = await _stack(tmp_path, price=75, member_count=5, members={
+        sim.DEFAULT_TARGET: "member", sim.DEFAULT_BUYER: "member",
+        11: "member", 12: "member"})
+    try:
+        document = make_document(class_key=policy.CLASS_LIGHT,
+                                 duration=600, eligible=4, poll=10,
+                                 min_open=2, validity=60, quorum=2)
+        order, vote = await _publish_v60(
+            stack, document, price=75)
+        await stack.cast(vote.vote_id, 11, votes.OPTION_YES)
+        await stack.cast(vote.vote_id, 12, votes.OPTION_YES)
+        # Telegram knows one more ballot than the durable event stream (lost
+        # poll_answer): total mismatch, not a losing vote.
+        stack.session.polls[vote.poll_id]["ballots"][99] = (0,)
+        stack.advance(11)
+        await stack.lifecycle.finalize_due()
+        fresh = stack.vote_store.get(vote.vote_id)
+        assert fresh.state == votes.VOTE_FAILED
+        assert fresh.failure_reason == "incomplete_ballots"
+        assert fresh.result["reason"] == "incomplete_ballots"
+        assert fresh.result["native_total"] == 3
+        assert fresh.result["recorded"] == 2
+        assert stack.session.restricted == []
+        entries = stack.shop_store.entries_for_order(order.order_id)
+        attention = [entry for entry in entries
+                     if getattr(entry.kind, "value", entry.kind)
+                     == "refund_attention"]
+        assert attention, entries
+        assert stack.shop_store.outbox_entries() == []
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_v60_personality_term_starts_after_persona_write(tmp_path):
+    persona = _SlowPersona({})
+    stack = await _stack(tmp_path, member_count=7, members={
+        sim.DEFAULT_TARGET: "member", sim.DEFAULT_BUYER: "member",
+        11: "member", 12: "member", 13: "member", 14: "member",
+        15: "member"}, persona=persona)
+    persona._clock = stack.clock
+    try:
+        document = make_document(
+            class_key=policy.CLASS_SERIOUS, capability="personality_change",
+            duration=86400, target=None, scope="chat", eligible=6,
+            poll=10, min_open=2, validity=60, quorum=5)
+        order, vote = await _publish_v60(
+            stack, document, product=ProductKey.PERSONALITY_VOTE,
+            duration=86400)
+        for uid in (11, 12, 13, 14, 15):
+            await stack.cast(vote.vote_id, uid, votes.OPTION_YES)
+        stack.advance(11)
+        before = int(stack.clock["now"])
+        await stack.lifecycle.finalize_due()
+        fresh = stack.vote_store.get(vote.vote_id)
+        assert fresh.state == votes.VOTE_EXECUTED
+        assert fresh.role_until == before + 100 + 86400
+        assert stack.persona.writes
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_v60_target_left_before_execution_refunds(tmp_path):
+    stack = await _stack(tmp_path, member_count=5, members={
+        sim.DEFAULT_TARGET: "member", sim.DEFAULT_BUYER: "member",
+        11: "member", 12: "member"})
+    try:
+        document = make_document(class_key=policy.CLASS_LIGHT,
+                                 duration=600, eligible=4, poll=10,
+                                 min_open=2, validity=60, quorum=2)
+        order, vote = await _publish_v60(stack, document)
+        await stack.cast(vote.vote_id, 11, votes.OPTION_YES)
+        await stack.cast(vote.vote_id, 12, votes.OPTION_YES)
+        stack.session.members[sim.DEFAULT_TARGET] = "left"
+        stack.advance(11)
+        await stack.lifecycle.finalize_due()
+        fresh = stack.vote_store.get(vote.vote_id)
+        assert fresh.state == votes.VOTE_FAILED
+        assert fresh.failure_reason == "target:target_not_member"
+        assert stack.session.restricted == []
+    finally:
+        await stack.close()
+
+
+# ── durability / immutability ─────────────────────────────────────────────
+def test_v60_rows_cannot_be_tampered_or_replaced(tmp_path):
+    path = str(tmp_path / "immutable.db")
+    document = make_document()
+    store = votes.ShopVoteStore(path)
+    try:
+        now = int(time.time())
+        record = votes.VoteRecord(
+            vote_id="v60", kind=votes.KIND_MODERATION, order_id="o1",
+            grant_id="g1", chat_id=sim.DEFAULT_CHAT,
+            scope_key=f"chat:{sim.DEFAULT_CHAT}",
+            buyer_user_id=sim.DEFAULT_BUYER, revision=1,
+            state=votes.VOTE_PUBLISHING, intent={"capability": "mute"},
+            question="q", created_at=now, updated_at=now,
+            policy=document, policy_hash=document["policy_id"],
+            policy_schema_version=60, opens_at=now)
+        assert store.create(record) is True
+        with pytest.raises(sqlite3.IntegrityError):
+            store._conn.execute(
+                "UPDATE shop_votes SET policy_json='{}' WHERE vote_id='v60'")
+        with pytest.raises(sqlite3.IntegrityError):
+            store._conn.execute("DELETE FROM shop_votes WHERE vote_id='v60'")
+        with pytest.raises(sqlite3.IntegrityError):
+            store._conn.execute(
+                "INSERT OR REPLACE INTO shop_votes (vote_id, kind, order_id, "
+                "grant_id, chat_id, scope_key, buyer_user_id, revision, state, "
+                "created_at, updated_at) VALUES "
+                "('v61','moderation','o1','g2',-1,'chat:-1',1,1,'open',1,1)")
+        assert store.get("v60") is not None
+        assert store.get("v61") is None
+    finally:
+        store.close()
+
+
+def test_v55_database_is_additively_upgraded_to_v60(tmp_path):
+    path = str(tmp_path / "v55.db")
+    conn = sqlite3.connect(path)
+    try:
+        # Build the v55 shape explicitly, then let ensure_schema add v60.
+        conn.execute(
+            "CREATE TABLE shop_votes (vote_id TEXT PRIMARY KEY, kind TEXT "
+            "NOT NULL, order_id TEXT NOT NULL, grant_id TEXT NOT NULL, "
+            "chat_id INTEGER NOT NULL, scope_key TEXT NOT NULL, "
+            "buyer_user_id INTEGER NOT NULL, revision INTEGER NOT NULL, "
+            "state TEXT NOT NULL, intent_json TEXT NOT NULL DEFAULT '{}', "
+            "question TEXT NOT NULL DEFAULT '', description TEXT NOT NULL "
+            "DEFAULT '', proposal_text TEXT NOT NULL DEFAULT '', poll_id TEXT, "
+            "message_id INTEGER, control_message_id INTEGER, closes_at INTEGER "
+            "NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, updated_at "
+            "INTEGER NOT NULL, result_json TEXT NOT NULL DEFAULT '{}', "
+            "execution_ref TEXT NOT NULL DEFAULT '', failure_reason TEXT NOT "
+            "NULL DEFAULT '', baseline_json TEXT NOT NULL DEFAULT '{}', "
+            "role_until INTEGER)")
+        conn.execute(
+            "CREATE TABLE shop_vote_ballots (vote_id TEXT NOT NULL, user_id "
+            "INTEGER NOT NULL, option_ids TEXT NOT NULL DEFAULT '[]', "
+            "update_order INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT "
+            "NULL, PRIMARY KEY (vote_id, user_id))")
+        conn.commit()
+    finally:
+        conn.close()
+    store = votes.ShopVoteStore(path)
+    try:
+        columns = {row[1] for row in store._conn.execute(
+            "PRAGMA table_info(shop_votes)")}
+        assert {"policy_json", "policy_hash", "policy_schema_version",
+                "opens_at", "valid_until"} <= columns
+        ballot_columns = {row[1] for row in store._conn.execute(
+            "PRAGMA table_info(shop_vote_ballots)")}
+        assert "first_cast_at" in ballot_columns
+        triggers = {row[0] for row in store._conn.execute(
+            "SELECT name FROM sqlite_master WHERE type='trigger'")}
+        assert "shop_votes_policy_immutable" in triggers
+    finally:
+        store.close()

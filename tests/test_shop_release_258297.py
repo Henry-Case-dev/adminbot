@@ -109,7 +109,7 @@ async def test_fresh_database_applies_54_55_56_57_in_order_once(tmp_path):
         assert set(VOTES_TABLES) <= tables
         assert set(CREDITS_TABLES) <= tables
         assert set(AVATAR_TABLES) <= tables
-        assert len(VOTES_TABLES) == 5 and len(VOTES_INDEXES) == 10
+        assert len(VOTES_TABLES) == 6 and len(VOTES_INDEXES) == 11
         assert len(CREDITS_TABLES) == 3 and len(CREDITS_INDEXES) == 2
         assert len(AVATAR_TABLES) == 2 and len(AVATAR_INDEXES) == 3
         assert set(VOTES_INDEXES) <= indexes

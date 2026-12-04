@@ -23,6 +23,7 @@ import json
 import sqlite3
 import threading
 import time
+import uuid
 from dataclasses import dataclass, field
 from typing import Any, Iterable, Mapping
 
@@ -30,12 +31,14 @@ from services import hot_config as hot
 
 SHOP_VOTES_SCHEMA_VERSION = 55
 SHOP_VOTES_MIGRATION_STEP_NAME = "shop_votes_v55"
+SHOP_VOTE_POLICY_MIGRATION_STEP_NAME = "shop_vote_policy_v60"
 
 SHOP_VOTES_TABLE = "shop_votes"
 SHOP_VOTE_BALLOTS_TABLE = "shop_vote_ballots"
 SHOP_VOTE_EVENTS_TABLE = "shop_vote_events"
 SHOP_MODERATION_RULES_TABLE = "shop_moderation_rules"
 SHOP_CHECKOUT_SESSIONS_TABLE = "shop_checkout_sessions"
+SHOP_VOTE_NOTIFICATIONS_TABLE = "shop_vote_notifications"
 
 # ── kinds / states ─────────────────────────────────────────────────────────
 KIND_MODERATION = "moderation"
@@ -106,6 +109,8 @@ MICROGROUP_MAX_PARTICIPANTS = 3
 #: Способ принятия решения. Хранится в intent/result durable-строки.
 DECISION_POLL = "poll"
 DECISION_OWNER_CONFIRMATION = "owner_confirmation"
+DECISION_OWNER_DIRECT = "owner_direct"
+DECISION_UNPUBLISHABLE = "unpublishable"
 
 OPTION_YES = 0
 OPTION_NO = 1
@@ -239,8 +244,10 @@ def decision_mode_of(record: Mapping[str, Any] | None) -> str:
     if not isinstance(record, Mapping):
         return DECISION_POLL
     value = str(record.get("decision_mode") or "").strip().lower()
-    return (DECISION_OWNER_CONFIRMATION if value == DECISION_OWNER_CONFIRMATION
-            else DECISION_POLL)
+    if value in (DECISION_OWNER_CONFIRMATION, DECISION_OWNER_DIRECT,
+                 DECISION_UNPUBLISHABLE):
+        return value
+    return DECISION_POLL
 
 
 def now_ts() -> int:
@@ -295,6 +302,21 @@ class VoteRecord:
     failure_reason: str = ""
     baseline: Mapping[str, Any] = field(default_factory=dict)
     role_until: int | None = None
+    notification: Mapping[str, Any] = field(default_factory=dict)
+    notified_at: int | None = None
+    reminded_at: int | None = None
+    pinned_message_id: int | None = None
+    #: v60 adaptive fixation record (empty for explicitly legacy rows).
+    policy: Mapping[str, Any] = field(default_factory=dict)
+    policy_hash: str = ""
+    policy_schema_version: int = 0
+    opens_at: int = 0
+    valid_until: int | None = None
+
+    @property
+    def v60(self) -> bool:
+        return (int(self.policy_schema_version or 0) >= 60
+                or bool(self.policy_hash) or bool(self.policy))
 
     @property
     def terminal(self) -> bool:
@@ -388,7 +410,16 @@ CREATE TABLE IF NOT EXISTS shop_votes (
     execution_ref       TEXT NOT NULL DEFAULT '',
     failure_reason      TEXT NOT NULL DEFAULT '',
     baseline_json       TEXT NOT NULL DEFAULT '{}',
-    role_until          INTEGER
+    role_until          INTEGER,
+    notification_json   TEXT NOT NULL DEFAULT '{}',
+    notified_at         INTEGER,
+    reminded_at         INTEGER,
+    pinned_message_id   INTEGER,
+    policy_json         TEXT NOT NULL DEFAULT '',
+    policy_hash         TEXT NOT NULL DEFAULT '',
+    policy_schema_version INTEGER NOT NULL DEFAULT 0,
+    opens_at            INTEGER NOT NULL DEFAULT 0,
+    valid_until         INTEGER
 )
 """
 
@@ -399,6 +430,7 @@ CREATE TABLE IF NOT EXISTS shop_vote_ballots (
     option_ids    TEXT NOT NULL DEFAULT '[]',
     update_order  INTEGER NOT NULL DEFAULT 0,
     updated_at    INTEGER NOT NULL,
+    first_cast_at INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (vote_id, user_id)
 )
 """
@@ -454,6 +486,37 @@ CREATE TABLE IF NOT EXISTS shop_checkout_sessions (
 )
 """
 
+#: Crash-safe notification outbox (EPIC-LIVING-PERSONALITY adaptive voting).
+#: One row per (vote, step, chunk); the chunk key makes at-most-once apply to
+#: every mass-mention message, not only to the whole step.  Additive DDL; the
+#: table lives in the same SQLite file and the same ``ShopVoteStore``.
+SHOP_VOTE_NOTIFICATIONS_DDL = """
+CREATE TABLE IF NOT EXISTS shop_vote_notifications (
+    vote_id         TEXT NOT NULL,
+    step            TEXT NOT NULL CHECK (step IN ('notify','reminder')),
+    chunk_index     INTEGER NOT NULL DEFAULT 0,
+    chunk_count     INTEGER NOT NULL DEFAULT 1,
+    chat_id         INTEGER NOT NULL,
+    delivery_kind   TEXT NOT NULL CHECK (delivery_kind IN ('plain','mention_batch')),
+    state           TEXT NOT NULL CHECK (state IN ('pending','sending','sent','failed','cancelled')),
+    attempt         INTEGER NOT NULL DEFAULT 0,
+    claim_token     TEXT NOT NULL DEFAULT '',
+    claimed_at      INTEGER,
+    next_attempt_at INTEGER,
+    sent_at         INTEGER,
+    message_id      INTEGER,
+    coverage_json   TEXT NOT NULL DEFAULT '{}',
+    last_error      TEXT NOT NULL DEFAULT '',
+    PRIMARY KEY (vote_id, step, chunk_index)
+)
+"""
+
+SHOP_VOTE_NOTIFICATIONS_INDEX_DDL = (
+    "CREATE INDEX IF NOT EXISTS idx_shop_vote_notifications_state "
+    "ON shop_vote_notifications(state, next_attempt_at)",
+)
+
+
 SHOP_VOTES_INDEX_DDL: tuple[str, ...] = (
     "CREATE UNIQUE INDEX IF NOT EXISTS idx_shop_votes_order_revision "
     "ON shop_votes(order_id, revision, kind)",
@@ -483,12 +546,149 @@ SHOP_VOTES_DDL_ALL: tuple[str, ...] = (
     SHOP_VOTE_EVENTS_DDL,
     SHOP_MODERATION_RULES_DDL,
     SHOP_CHECKOUT_SESSIONS_DDL,
-) + SHOP_VOTES_INDEX_DDL
+    SHOP_VOTE_NOTIFICATIONS_DDL,
+) + SHOP_VOTES_INDEX_DDL + SHOP_VOTE_NOTIFICATIONS_INDEX_DDL
+
+#: v60 adaptive-policy triggers.  They are created only after the additive
+#: columns exist (SQLite validates NEW/OLD column names at trigger creation).
+#: The matrix in ``plans/reports/adaptive-voting-contracts-2026-12-04.md``
+#: §5.1 is the contract for each guard; both INSERT-REPLACE and UPDATE-REPLACE
+#: are stopped *before* SQLite resolves the conflict, so a v60 row is never the
+#: victim and its ballots never become orphans.
+SHOP_VOTE_POLICY_TRIGGERS: tuple[str, ...] = (
+    """
+CREATE TRIGGER IF NOT EXISTS shop_votes_policy_immutable
+BEFORE UPDATE OF vote_id, policy_json, policy_hash,
+                 policy_schema_version, intent_json, order_id, grant_id,
+                 scope_key, buyer_user_id, chat_id, kind, revision
+ON shop_votes
+WHEN OLD.policy_json <> '' OR OLD.policy_hash <> ''
+  OR OLD.policy_schema_version >= 60
+  OR NEW.policy_json <> '' OR NEW.policy_hash <> ''
+  OR NEW.policy_schema_version >= 60
+BEGIN SELECT RAISE(ABORT, 'vote_policy_immutable'); END
+""",
+    """
+CREATE TRIGGER IF NOT EXISTS shop_votes_timing_immutable
+BEFORE UPDATE OF opens_at, closes_at, valid_until ON shop_votes
+WHEN (OLD.policy_json <> '' OR OLD.policy_hash <> ''
+      OR OLD.policy_schema_version >= 60) AND (
+  OLD.state <> 'publishing'
+  OR (NEW.opens_at <> OLD.opens_at AND OLD.opens_at > 0)
+  OR (NEW.closes_at <> OLD.closes_at AND OLD.closes_at > 0)
+  OR (NEW.valid_until IS NOT OLD.valid_until AND OLD.valid_until IS NOT NULL)
+)
+BEGIN SELECT RAISE(ABORT, 'vote_timing_immutable'); END
+""",
+    """
+CREATE TRIGGER IF NOT EXISTS shop_votes_no_delete
+BEFORE DELETE ON shop_votes
+WHEN OLD.policy_json <> '' OR OLD.policy_hash <> ''
+  OR OLD.policy_schema_version >= 60
+BEGIN SELECT RAISE(ABORT, 'vote_policy_no_delete'); END
+""",
+    """
+CREATE TRIGGER IF NOT EXISTS shop_votes_no_duplicate_insert
+BEFORE INSERT ON shop_votes
+WHEN EXISTS (
+  SELECT 1 FROM shop_votes AS o
+  WHERE (
+        o.vote_id = NEW.vote_id
+     OR (o.order_id = NEW.order_id AND o.revision = NEW.revision
+         AND o.kind = NEW.kind)
+     OR (NEW.poll_id IS NOT NULL AND NEW.poll_id <> ''
+         AND o.poll_id = NEW.poll_id)
+  )
+  AND (
+        NEW.policy_json <> '' OR NEW.policy_hash <> ''
+     OR NEW.policy_schema_version >= 60
+     OR o.policy_json <> '' OR o.policy_hash <> ''
+     OR o.policy_schema_version >= 60
+  )
+)
+BEGIN SELECT RAISE(ABORT, 'vote_duplicate_insert'); END
+""",
+    """
+CREATE TRIGGER IF NOT EXISTS shop_votes_no_key_collision
+BEFORE UPDATE OF vote_id, order_id, revision, kind, poll_id ON shop_votes
+WHEN EXISTS (
+  SELECT 1 FROM shop_votes AS o
+  WHERE o.vote_id <> OLD.vote_id
+    AND (
+          o.vote_id = NEW.vote_id
+       OR (o.order_id = NEW.order_id AND o.revision = NEW.revision
+           AND o.kind = NEW.kind)
+       OR (NEW.poll_id IS NOT NULL AND NEW.poll_id <> ''
+           AND o.poll_id = NEW.poll_id)
+    )
+)
+BEGIN SELECT RAISE(ABORT, 'vote_key_collision'); END
+""",
+    """
+CREATE TRIGGER IF NOT EXISTS shop_votes_poll_id_immutable
+BEFORE UPDATE OF poll_id ON shop_votes
+WHEN NOT (
+  NEW.poll_id IS OLD.poll_id
+  OR (OLD.state = 'publishing'
+      AND (OLD.poll_id IS NULL OR OLD.poll_id = '')
+      AND NEW.poll_id IS NOT NULL AND NEW.poll_id <> '')
+)
+BEGIN SELECT RAISE(ABORT, 'vote_poll_id_immutable'); END
+""",
+)
+
+SHOP_VOTES_SCHEMA_DDL_ALL: tuple[str, ...] = (
+    SHOP_VOTES_DDL_ALL + SHOP_VOTE_POLICY_TRIGGERS)
+
+
+#: Additive columns on ``shop_votes`` (adaptive voting r5/r60).  SQLite has no
+#: ``ADD COLUMN IF NOT EXISTS``; the guard is ``PRAGMA table_info`` so repeated
+#: ``ensure_schema`` calls are safe.  Notification columns are owned by
+#: LP-VOTING-NOTIFY-01 and are included here so one idempotent seam owns the
+#: complete additive schema.
+SHOP_VOTES_ADDITIVE_COLUMNS: tuple[tuple[str, str], ...] = (
+    ("notification_json", "TEXT NOT NULL DEFAULT '{}'"),
+    ("notified_at", "INTEGER"),
+    ("reminded_at", "INTEGER"),
+    ("pinned_message_id", "INTEGER"),
+    ("policy_json", "TEXT NOT NULL DEFAULT ''"),
+    ("policy_hash", "TEXT NOT NULL DEFAULT ''"),
+    ("policy_schema_version", "INTEGER NOT NULL DEFAULT 0"),
+    ("opens_at", "INTEGER NOT NULL DEFAULT 0"),
+    ("valid_until", "INTEGER"),
+)
+
+SHOP_VOTE_BALLOT_ADDITIVE_COLUMNS: tuple[tuple[str, str], ...] = (
+    ("first_cast_at", "INTEGER NOT NULL DEFAULT 0"),
+)
+
+_SHOP_VOTE_POLICY_INDEX_DDL = (
+    "CREATE INDEX IF NOT EXISTS idx_shop_votes_valid_until "
+    "ON shop_votes(state, valid_until)",
+)
+
+
+def _ensure_additive_columns(
+        conn: sqlite3.Connection, table: str,
+        columns: tuple[tuple[str, str], ...]) -> None:
+    existing = {str(row[1]) for row in conn.execute(
+        f"PRAGMA table_info({table})").fetchall()}
+    for name, ddl in columns:
+        if name not in existing:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {ddl}")
 
 
 def ensure_schema(conn: sqlite3.Connection) -> None:
-    """Идемпотентно создать v55-таблицы (миграция и тесты)."""
+    """Идемпотентно создать v55-таблицы и аддитивную v60-схему."""
     for statement in SHOP_VOTES_DDL_ALL:
+        conn.execute(statement)
+    _ensure_additive_columns(conn, SHOP_VOTES_TABLE,
+                             SHOP_VOTES_ADDITIVE_COLUMNS)
+    _ensure_additive_columns(conn, SHOP_VOTE_BALLOTS_TABLE,
+                             SHOP_VOTE_BALLOT_ADDITIVE_COLUMNS)
+    for statement in _SHOP_VOTE_POLICY_INDEX_DDL:
+        conn.execute(statement)
+    for statement in SHOP_VOTE_POLICY_TRIGGERS:
         conn.execute(statement)
 
 
@@ -497,7 +697,9 @@ _VOTE_COLUMNS = (
     "revision, state, intent_json, question, description, proposal_text, "
     "poll_id, message_id, control_message_id, closes_at, created_at, "
     "updated_at, result_json, execution_ref, failure_reason, baseline_json, "
-    "role_until"
+    "role_until, notification_json, notified_at, reminded_at, "
+    "pinned_message_id, policy_json, policy_hash, policy_schema_version, "
+    "opens_at, valid_until"
 )
 
 
@@ -530,6 +732,19 @@ def _vote_from_row(row: sqlite3.Row) -> VoteRecord:
         baseline=_loads(row["baseline_json"], {}),
         role_until=(int(row["role_until"])
                     if row["role_until"] is not None else None),
+        notification=_loads(row["notification_json"], {}),
+        notified_at=(int(row["notified_at"])
+                     if row["notified_at"] is not None else None),
+        reminded_at=(int(row["reminded_at"])
+                     if row["reminded_at"] is not None else None),
+        pinned_message_id=(int(row["pinned_message_id"])
+                           if row["pinned_message_id"] is not None else None),
+        policy=_loads(row["policy_json"], {}),
+        policy_hash=str(row["policy_hash"] or ""),
+        policy_schema_version=int(row["policy_schema_version"] or 0),
+        opens_at=int(row["opens_at"] or 0),
+        valid_until=(int(row["valid_until"])
+                     if row["valid_until"] is not None else None),
     )
 
 
@@ -578,21 +793,38 @@ class ShopVoteStore:
 
     # ── votes ──────────────────────────────────────────────────────────
     def create(self, vote: VoteRecord) -> bool:
-        """INSERT OR IGNORE по (order_id, revision, kind); True — создано."""
+        """Insert one fixation row; ``True`` only for the winning insert.
+
+        Legacy duplicates keep ``INSERT OR IGNORE`` semantics.  A v60
+        duplicate is stopped by ``shop_votes_no_duplicate_insert`` before
+        REPLACE conflict resolution; that abort is the store's "already
+        exists" signal, never a crash that could orphan ballots.
+        """
         with self.atomic():
-            cursor = self._conn.execute(
-                f"INSERT OR IGNORE INTO {SHOP_VOTES_TABLE} ({_VOTE_COLUMNS}) "
-                "VALUES (" + ",".join("?" * 24) + ")",
-                (vote.vote_id, vote.kind, vote.order_id, vote.grant_id,
-                 int(vote.chat_id), vote.scope_key, int(vote.buyer_user_id),
-                 int(vote.revision), vote.state, _json(dict(vote.intent)),
-                 vote.question, vote.description, vote.proposal_text,
-                 vote.poll_id or None, vote.message_id,
-                 vote.control_message_id, int(vote.closes_at),
-                 int(vote.created_at), int(vote.updated_at),
-                 _json(dict(vote.result)), vote.execution_ref,
-                 vote.failure_reason, _json(dict(vote.baseline)),
-                 vote.role_until))
+            try:
+                cursor = self._conn.execute(
+                    f"INSERT OR IGNORE INTO {SHOP_VOTES_TABLE} "
+                    f"({_VOTE_COLUMNS}) VALUES (" + ",".join("?" * 33) + ")",
+                    (vote.vote_id, vote.kind, vote.order_id, vote.grant_id,
+                     int(vote.chat_id), vote.scope_key, int(vote.buyer_user_id),
+                     int(vote.revision), vote.state, _json(dict(vote.intent)),
+                     vote.question, vote.description, vote.proposal_text,
+                     vote.poll_id or None, vote.message_id,
+                     vote.control_message_id, int(vote.closes_at),
+                     int(vote.created_at), int(vote.updated_at),
+                     _json(dict(vote.result)), vote.execution_ref,
+                     vote.failure_reason, _json(dict(vote.baseline)),
+                     vote.role_until, _json(dict(vote.notification)),
+                     vote.notified_at, vote.reminded_at,
+                     vote.pinned_message_id,
+                     (_json(dict(vote.policy)) if vote.policy else ""),
+                     str(vote.policy_hash or ""),
+                     int(vote.policy_schema_version or 0),
+                     int(vote.opens_at or 0), vote.valid_until))
+            except sqlite3.IntegrityError as exc:
+                if "vote_duplicate_insert" in str(exc):
+                    return False
+                raise
             return int(cursor.rowcount or 0) > 0
 
     def get(self, vote_id: str) -> VoteRecord | None:
@@ -620,20 +852,76 @@ class ShopVoteStore:
                 "WHERE poll_id=?", (str(poll_id),)).fetchone()
         return _vote_from_row(row) if row is not None else None
 
+    def load_verified_policy(self, vote: VoteRecord) -> dict | None:
+        """Return the frozen v60 record only when its condition hash holds.
+
+        ``None`` means legacy (no policy) or tampered/unreadable v60; callers
+        fail closed.  Linkage (order/grant/proposal) is checked against the
+        durable row/order separately.
+        """
+        from services import shop_vote_conditions as conditions
+        document = vote.policy
+        if not isinstance(document, Mapping) or not document:
+            return None
+        if str(document.get("policy_id") or "") != str(vote.policy_hash or ""):
+            return None
+        if not conditions.verify_policy(document):
+            return None
+        return dict(document)
+
+    def due_validity(self, now: int, *, limit: int = 20) -> list[VoteRecord]:
+        """Rejected/approved rows whose proposal validity has elapsed."""
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT {_VOTE_COLUMNS} FROM {SHOP_VOTES_TABLE} "
+                "WHERE state IN (?,?) AND valid_until IS NOT NULL "
+                "AND valid_until <= ? ORDER BY valid_until LIMIT ?",
+                (VOTE_APPROVED, VOTE_FINALIZING, int(now),
+                 int(limit))).fetchall()
+        return [_vote_from_row(row) for row in rows]
+
     def mark_published(self, vote_id: str, *, poll_id: str, message_id: int,
                        closes_at: int,
-                       control_message_id: int | None = None) -> bool:
-        """publishing → open (CAS): только победитель публикует poll."""
+                       control_message_id: int | None = None,
+                       opens_at: int | None = None,
+                       valid_until: int | None = None) -> bool:
+        """publishing → open (CAS): только победитель публикует poll.
+
+        v60 verifies the stored fixation record *before* the CAS; a tampered
+        or mismatched hash never publishes.  ``mark_published`` does not write
+        policy columns: it only first-sets ``poll_id`` and the timing fields,
+        which the v60 triggers make immutable afterwards.
+        """
+        from services import shop_vote_conditions as conditions
         with self.atomic():
+            row = self._conn.execute(
+                f"SELECT policy_json, policy_hash, opens_at, closes_at, "
+                f"valid_until FROM {SHOP_VOTES_TABLE} WHERE vote_id=?",
+                (str(vote_id),)).fetchone()
+            if row is None:
+                return False
+            raw_policy = str(row["policy_json"] or "")
+            stored_hash = str(row["policy_hash"] or "")
+            if (raw_policy and raw_policy not in ("", "{}")) or stored_hash:
+                document = _loads(raw_policy, {})
+                if (not conditions.verify_policy(document)
+                        or str(document.get("policy_id") or "") != stored_hash):
+                    return False
+            first_open = (int(opens_at)
+                          if opens_at is not None else int(row["opens_at"] or 0))
+            first_valid = (valid_until if valid_until is not None
+                           else row["valid_until"])
             cursor = self._conn.execute(
                 f"UPDATE {SHOP_VOTES_TABLE} SET state=?, poll_id=?, "
                 "message_id=?, control_message_id=COALESCE(?, "
-                "control_message_id), closes_at=?, updated_at=? "
-                "WHERE vote_id=? AND state=?",
+                "control_message_id), opens_at=?, closes_at=?, valid_until=?, "
+                "updated_at=? WHERE vote_id=? AND state=?",
                 (VOTE_OPEN, str(poll_id), int(message_id),
                  (int(control_message_id)
                   if control_message_id is not None else None),
-                 int(closes_at), self._now(), str(vote_id), VOTE_PUBLISHING))
+                 int(first_open), int(closes_at),
+                 (int(first_valid) if first_valid is not None else None),
+                 self._now(), str(vote_id), VOTE_PUBLISHING))
             return int(cursor.rowcount or 0) > 0
 
     def set_control_message(self, vote_id: str, message_id: int) -> bool:
@@ -786,7 +1074,8 @@ class ShopVoteStore:
                 "SUM(CASE WHEN b.option_ids IS NOT NULL "
                 "AND b.option_ids NOT IN ('[]', '') THEN 1 ELSE 0 END) "
                 "AS recorded, "
-                "MIN(b.updated_at) AS first_cast_at "
+                "MIN(COALESCE(NULLIF(b.first_cast_at, 0), "
+                "b.updated_at)) AS first_cast_at "
                 f"FROM {SHOP_VOTES_TABLE} v "
                 f"LEFT JOIN {SHOP_VOTE_BALLOTS_TABLE} b "
                 "ON b.vote_id = v.vote_id "
@@ -814,21 +1103,49 @@ class ShopVoteStore:
         moment = self._now()
         with self.atomic():
             row = self._conn.execute(
-                f"SELECT update_order FROM {SHOP_VOTE_BALLOTS_TABLE} "
+                f"SELECT update_order, first_cast_at "
+                f"FROM {SHOP_VOTE_BALLOTS_TABLE} "
                 "WHERE vote_id=? AND user_id=?",
                 (str(vote_id), int(user_id))).fetchone()
             if row is not None and int(row["update_order"]) > int(update_order):
                 return False
+            first_cast = (int(row["first_cast_at"] or 0)
+                          if row is not None else int(moment))
+            if row is not None and first_cast <= 0 and options:
+                first_cast = int(moment)
             self._conn.execute(
                 f"INSERT INTO {SHOP_VOTE_BALLOTS_TABLE} "
-                "(vote_id, user_id, option_ids, update_order, updated_at) "
-                "VALUES (?,?,?,?,?) ON CONFLICT(vote_id, user_id) DO UPDATE "
+                "(vote_id, user_id, option_ids, update_order, updated_at, "
+                "first_cast_at) VALUES (?,?,?,?,?,?) "
+                "ON CONFLICT(vote_id, user_id) DO UPDATE "
                 "SET option_ids=excluded.option_ids, "
                 "update_order=excluded.update_order, "
-                "updated_at=excluded.updated_at",
+                "updated_at=excluded.updated_at, "
+                "first_cast_at=CASE WHEN "
+                f"{SHOP_VOTE_BALLOTS_TABLE}.first_cast_at > 0 THEN "
+                f"{SHOP_VOTE_BALLOTS_TABLE}.first_cast_at "
+                "ELSE excluded.first_cast_at END",
                 (str(vote_id), int(user_id), _json(options),
-                 int(update_order), moment))
+                 int(update_order), moment, first_cast))
             return True
+
+    def record_ballot_open(self, vote_id: str, user_id: int,
+                           option_ids: Iterable[int], *,
+                           update_order: int = 0) -> bool:
+        """Atomic ``state='open'`` check plus UPSERT.
+
+        This closes the race between ``_finalize``'s ``open→finalizing`` CAS
+        and an incoming ``poll_answer``: after the CAS a late ballot is
+        rejected inside the same transaction that would have written it.
+        """
+        with self.atomic():
+            row = self._conn.execute(
+                f"SELECT state FROM {SHOP_VOTES_TABLE} WHERE vote_id=?",
+                (str(vote_id),)).fetchone()
+            if row is None or str(row["state"]) != VOTE_OPEN:
+                return False
+            return self.record_ballot(
+                vote_id, user_id, option_ids, update_order=update_order)
 
     def ballots(self, vote_id: str) -> list[Ballot]:
         with self._lock:
@@ -862,6 +1179,261 @@ class ShopVoteStore:
                 f"SELECT * FROM {SHOP_VOTE_EVENTS_TABLE} WHERE vote_id=? "
                 "ORDER BY event_id", (str(vote_id),)).fetchall()
         return [dict(row) for row in rows]
+
+    # ── notification outbox ────────────────────────────────────────────
+    def plan_notifications(self, rows: Iterable[Mapping[str, Any]]) -> int:
+        """Insert planned chunks; ``(vote_id, step, chunk_index)`` is the key.
+
+        Repeated planning (replay, restart, two concurrent publishers) never
+        creates a duplicate row, so a mass mention can be sent at most once.
+        """
+        inserted = 0
+        with self.atomic():
+            for row in rows:
+                cursor = self._conn.execute(
+                    f"INSERT INTO {SHOP_VOTE_NOTIFICATIONS_TABLE} "
+                    "(vote_id, step, chunk_index, chunk_count, chat_id, "
+                    "delivery_kind, state, attempt, coverage_json) "
+                    "VALUES (?,?,?,?,?,?, 'pending', 0, ?) "
+                    "ON CONFLICT(vote_id, step, chunk_index) DO NOTHING",
+                    (str(row["vote_id"]), str(row["step"]),
+                     int(row["chunk_index"]), int(row["chunk_count"]),
+                     int(row["chat_id"]), str(row["delivery_kind"]),
+                     _json(dict(row.get("coverage") or {}))))
+                inserted += int(cursor.rowcount or 0)
+        return inserted
+
+    def notification_rows(self, vote_id: str,
+                          step: str | None = None) -> list[dict]:
+        sql = (f"SELECT * FROM {SHOP_VOTE_NOTIFICATIONS_TABLE} "
+               "WHERE vote_id=?")
+        params: list[Any] = [str(vote_id)]
+        if step is not None:
+            sql += " AND step=?"
+            params.append(str(step))
+        sql += " ORDER BY step, chunk_index"
+        with self._lock:
+            return [dict(row) for row in
+                    self._conn.execute(sql, params).fetchall()]
+
+    def notification_summary(self, vote_id: str,
+                             step: str = "notify") -> dict[str, int]:
+        counts = {"rows": 0, "sent": 0, "pending": 0, "sending": 0,
+                  "failed": 0, "cancelled": 0}
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT state, COUNT(*) AS n FROM "
+                f"{SHOP_VOTE_NOTIFICATIONS_TABLE} WHERE vote_id=? AND step=? "
+                "GROUP BY state", (str(vote_id), str(step))).fetchall()
+        for row in rows:
+            state = str(row["state"])
+            count = int(row["n"])
+            counts["rows"] += count
+            if state in counts:
+                counts[state] = count
+        return counts
+
+    def recover_stale_notifications(self, stale_before: int) -> list[dict]:
+        """Resolve crashed ``sending`` rows.
+
+        A mass mention whose outcome is unknown is terminally failed (never
+        auto-repeated); a plain message is reclaimed as ``pending``.
+        """
+        failed: list[dict] = []
+        with self.atomic():
+            rows = self._conn.execute(
+                f"SELECT * FROM {SHOP_VOTE_NOTIFICATIONS_TABLE} "
+                "WHERE state='sending' AND COALESCE(claimed_at, 0) <= ?",
+                (int(stale_before),)).fetchall()
+            for row in rows:
+                if str(row["delivery_kind"]) == "mention_batch":
+                    self._conn.execute(
+                        f"UPDATE {SHOP_VOTE_NOTIFICATIONS_TABLE} SET "
+                        "state='failed', last_error='delivery_unknown', "
+                        "claim_token='', claimed_at=NULL "
+                        "WHERE vote_id=? AND step=? AND chunk_index=? "
+                        "AND state='sending'",
+                        (str(row["vote_id"]), str(row["step"]),
+                         int(row["chunk_index"])))
+                    failed.append(dict(row))
+                else:
+                    self._conn.execute(
+                        f"UPDATE {SHOP_VOTE_NOTIFICATIONS_TABLE} SET "
+                        "state='pending', claim_token='', claimed_at=NULL "
+                        "WHERE vote_id=? AND step=? AND chunk_index=? "
+                        "AND state='sending'",
+                        (str(row["vote_id"]), str(row["step"]),
+                         int(row["chunk_index"])))
+        return failed
+
+    def claim_notification(self, now: int, *,
+                           exclude_chat_ids: Iterable[int] = ()) -> dict | None:
+        """CAS-claim one due chunk, at most one per chat per call."""
+        excluded = {int(item) for item in exclude_chat_ids}
+        placeholders = ",".join("?" * len(excluded))
+        sql = (f"SELECT * FROM {SHOP_VOTE_NOTIFICATIONS_TABLE} "
+               "WHERE state='pending' "
+               "AND (next_attempt_at IS NULL OR next_attempt_at <= ?)")
+        params: list[Any] = [int(now)]
+        if excluded:
+            sql += f" AND chat_id NOT IN ({placeholders})"
+            params.extend(sorted(excluded))
+        sql += " ORDER BY COALESCE(next_attempt_at, 0), vote_id, step, chunk_index LIMIT 1"
+        with self.atomic():
+            row = self._conn.execute(sql, params).fetchone()
+            if row is None:
+                return None
+            token = uuid.uuid4().hex
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_VOTE_NOTIFICATIONS_TABLE} SET "
+                "state='sending', claim_token=?, claimed_at=?, "
+                "attempt=attempt+1 WHERE vote_id=? AND step=? AND "
+                "chunk_index=? AND state='pending'",
+                (token, int(now), str(row["vote_id"]), str(row["step"]),
+                 int(row["chunk_index"])))
+            if int(cursor.rowcount or 0) <= 0:
+                return None
+            fresh = self._conn.execute(
+                f"SELECT * FROM {SHOP_VOTE_NOTIFICATIONS_TABLE} "
+                "WHERE vote_id=? AND step=? AND chunk_index=?",
+                (str(row["vote_id"]), str(row["step"]),
+                 int(row["chunk_index"]))).fetchone()
+        return dict(fresh) if fresh is not None else None
+
+    def mark_notification_sent(self, vote_id: str, step: str,
+                               chunk_index: int, *, message_id: int,
+                               now: int) -> bool:
+        with self.atomic():
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_VOTE_NOTIFICATIONS_TABLE} SET "
+                "state='sent', sent_at=?, message_id=?, last_error='', "
+                "claim_token='', claimed_at=NULL WHERE vote_id=? AND step=? "
+                "AND chunk_index=? AND state='sending'",
+                (int(now), int(message_id), str(vote_id), str(step),
+                 int(chunk_index)))
+            return int(cursor.rowcount or 0) > 0
+
+    def retry_notification(self, vote_id: str, step: str, chunk_index: int,
+                           *, next_attempt_at: int, error: str) -> bool:
+        with self.atomic():
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_VOTE_NOTIFICATIONS_TABLE} SET "
+                "state='pending', next_attempt_at=?, last_error=?, "
+                "claim_token='', claimed_at=NULL WHERE vote_id=? AND step=? "
+                "AND chunk_index=? AND state='sending'",
+                (int(next_attempt_at), str(error)[:200], str(vote_id),
+                 str(step), int(chunk_index)))
+            return int(cursor.rowcount or 0) > 0
+
+    def fail_notification(self, vote_id: str, step: str, chunk_index: int,
+                          *, error: str) -> bool:
+        with self.atomic():
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_VOTE_NOTIFICATIONS_TABLE} SET "
+                "state='failed', last_error=?, claim_token='', claimed_at=NULL "
+                "WHERE vote_id=? AND step=? AND chunk_index=? "
+                "AND state IN ('pending','sending')",
+                (str(error)[:200], str(vote_id), str(step),
+                 int(chunk_index)))
+            return int(cursor.rowcount or 0) > 0
+
+    def cancel_notifications(self, vote_id: str, *,
+                             reason: str = "vote_terminal") -> int:
+        """Cancel not-yet-sent chunks; an in-flight send may still finish."""
+        with self.atomic():
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_VOTE_NOTIFICATIONS_TABLE} SET "
+                "state='cancelled', last_error=?, claim_token='', "
+                "claimed_at=NULL WHERE vote_id=? AND state='pending'",
+                (str(reason)[:200], str(vote_id)))
+            return int(cursor.rowcount or 0)
+
+    def cancel_notification_row(self, vote_id: str, step: str,
+                                chunk_index: int, *,
+                                reason: str = "vote_terminal") -> bool:
+        with self.atomic():
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_VOTE_NOTIFICATIONS_TABLE} SET "
+                "state='cancelled', last_error=?, claim_token='', "
+                "claimed_at=NULL WHERE vote_id=? AND step=? AND "
+                "chunk_index=? AND state IN ('pending','sending')",
+                (str(reason)[:200], str(vote_id), str(step),
+                 int(chunk_index)))
+            return int(cursor.rowcount or 0) > 0
+
+    def pace_notifications(self, chat_id: int, *, not_before: int) -> int:
+        """Per-chat Telegram pacing: delay the next chunk, do not drop it."""
+        with self.atomic():
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_VOTE_NOTIFICATIONS_TABLE} SET "
+                "next_attempt_at = CASE "
+                "WHEN next_attempt_at IS NULL OR next_attempt_at < ? "
+                "THEN ? ELSE next_attempt_at END "
+                "WHERE chat_id=? AND state='pending'",
+                (int(not_before), int(not_before), int(chat_id)))
+            return int(cursor.rowcount or 0)
+
+    def cancel_terminal_notifications(self, *,
+                                      reason: str = "vote_terminal") -> int:
+        """Cancel pending chunks for votes that are already terminal."""
+        with self.atomic():
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_VOTE_NOTIFICATIONS_TABLE} SET "
+                "state='cancelled', last_error=? "
+                "WHERE state='pending' AND vote_id IN (SELECT vote_id FROM "
+                f"{SHOP_VOTES_TABLE} WHERE state IN (?,?,?,?,?))",
+                (str(reason)[:200], VOTE_REJECTED, VOTE_EXECUTED,
+                 VOTE_CANCELLED, VOTE_FAILED, VOTE_EXPIRED))
+            return int(cursor.rowcount or 0)
+
+    def set_notification_marker(self, vote_id: str, *,
+                                notified_at: int | None = None,
+                                reminded_at: int | None = None,
+                                pinned_message_id: int | None = None) -> bool:
+        sets: list[str] = []
+        params: list[Any] = []
+        if notified_at is not None:
+            sets.append("notified_at=COALESCE(notified_at, ?)")
+            params.append(int(notified_at))
+        if reminded_at is not None:
+            sets.append("reminded_at=COALESCE(reminded_at, ?)")
+            params.append(int(reminded_at))
+        if pinned_message_id is not None:
+            sets.append("pinned_message_id=COALESCE(pinned_message_id, ?)")
+            params.append(int(pinned_message_id))
+        if not sets:
+            return False
+        params.append(str(vote_id))
+        with self.atomic():
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_VOTES_TABLE} SET {', '.join(sets)} "
+                "WHERE vote_id=?", params)
+            return int(cursor.rowcount or 0) > 0
+
+    def merge_notification_json(self, vote_id: str,
+                                patch: Mapping[str, Any]) -> bool:
+        with self.atomic():
+            row = self._conn.execute(
+                f"SELECT notification_json FROM {SHOP_VOTES_TABLE} "
+                "WHERE vote_id=?", (str(vote_id),)).fetchone()
+            if row is None:
+                return False
+            current = _loads(row["notification_json"], {})
+            if not isinstance(current, dict):
+                current = {}
+            current.update(dict(patch))
+            self._conn.execute(
+                f"UPDATE {SHOP_VOTES_TABLE} SET notification_json=? "
+                "WHERE vote_id=?", (_json(current), str(vote_id)))
+            return True
+
+    def open_votes_with_notifications(self) -> list[VoteRecord]:
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT {_VOTE_COLUMNS} FROM {SHOP_VOTES_TABLE} "
+                "WHERE state=? AND notification_json <> '{}' "
+                "ORDER BY closes_at", (VOTE_OPEN,)).fetchall()
+        return [_vote_from_row(row) for row in rows]
 
     # ── moderation rules ───────────────────────────────────────────────
     def create_rule(self, rule: ModerationRule) -> bool:
@@ -1121,7 +1693,8 @@ class ShopVoteStore:
 
 __all__ = [
     "Ballot", "CheckoutSession", "DECISION_OWNER_CONFIRMATION",
-    "DECISION_POLL", "DEFAULT_ADAPTIVE_QUORUM",
+    "DECISION_OWNER_DIRECT", "DECISION_POLL", "DECISION_UNPUBLISHABLE",
+    "DEFAULT_ADAPTIVE_QUORUM",
     "DEFAULT_MICROGROUP_OWNER_CONFIRMATION", "FINALIZABLE_STATES",
     "KIND_MODERATION", "KIND_PERSONALITY", "MAX_POLL_SECONDS",
     "MESSAGE_DELETE_WINDOW_SECONDS", "MICROGROUP_MAX_PARTICIPANTS",
@@ -1132,7 +1705,10 @@ __all__ = [
     "SHOP_MODERATION_RULES_TABLE", "SHOP_VOTES_DDL_ALL",
     "SHOP_VOTES_INDEX_DDL", "SHOP_VOTES_MIGRATION_STEP_NAME",
     "SHOP_VOTES_SCHEMA_VERSION", "SHOP_VOTES_TABLE", "SHOP_VOTE_BALLOTS_TABLE",
-    "SHOP_VOTE_EVENTS_TABLE", "ShopVoteStore", "TERMINAL_VOTE_STATES",
+    "SHOP_VOTE_EVENTS_TABLE", "SHOP_VOTE_NOTIFICATIONS_DDL",
+    "SHOP_VOTE_NOTIFICATIONS_TABLE", "SHOP_VOTE_POLICY_MIGRATION_STEP_NAME",
+    "SHOP_VOTE_POLICY_TRIGGERS", "SHOP_VOTES_ADDITIVE_COLUMNS",
+    "SHOP_VOTES_SCHEMA_DDL_ALL", "ShopVoteStore", "TERMINAL_VOTE_STATES",
     "VOTE_APPROVED", "VOTE_CANCELLED", "VOTE_EXECUTED", "VOTE_FAILED",
     "VOTE_FINALIZING", "VOTE_KINDS", "VOTE_OPEN", "VOTE_PUBLISHING",
     "VOTE_REJECTED", "VOTE_STATES", "VOTE_EXPIRED", "VotePolicy",

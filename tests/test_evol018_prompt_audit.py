@@ -107,10 +107,12 @@ def test_grep_audit_counts_are_stable():
     # services/shop_vote_policy.py and one declared prompt (shop.vote_policy)
     # -> +1 candidate; LP-VOTING-PROFILE-01 adds
     # services/shop_participation.py and IMG-SIM-01 adds
-    # services/image_provider_sim.py (no prompt constants). Measured on the
-    # assembled tree: 370 + 3 = 373 files / 87 candidates / 85 closed /
-    # 2 allowlist / 0 outside.
-    assert files == 373, (
+    # services/image_provider_sim.py (no prompt constants). The approved
+    # LP-VOTING-NOTIFY-01 adds services/shop_vote_notify.py and
+    # LP-VOTING-LIFECYCLE-01 adds services/shop_vote_conditions.py (neither
+    # declares a prompt). Measured on the assembled tree: 375 files / 87
+    # candidates / 85 closed / 2 allowlist / 0 outside.
+    assert files == 375, (
         f"файлов под аудитом {files}: обновите §5 контракта и этот пин")
     assert files < pr._AUDIT_TREE_MAX_FILES, (
         "потолок _AUDIT_TREE_MAX_FILES срезает обход — «294 файла» тогда "
