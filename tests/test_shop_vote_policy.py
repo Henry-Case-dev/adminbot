@@ -823,6 +823,63 @@ async def test_planner_unavailable_uses_class_defaults():
 
 
 @pytest.mark.asyncio
+async def test_planner_does_not_repeat_a_transport_failure():
+    """Transport owns retries/backoff; the planner makes one semantic call.
+
+    Repeating the identical call after LLMClient already exhausted its own
+    policy multiplies paid calls and latency.
+    """
+    llm = FakeLLM([LLMTimeoutError("timeout")] * 5)
+    outcome = await policy.VotePolicyPlanner(
+        llm=llm, bounds=BOUNDS, fallback_mode="class_defaults").plan(
+            planner_input(policy.CLASS_LIGHT))
+    assert outcome.ok, outcome.reason
+    assert outcome.attempts == 1
+    assert len(llm.calls) == 1
+
+
+@pytest.mark.asyncio
+async def test_planner_repair_bound_does_not_inherit_l1_budget(monkeypatch):
+    """The vote planner owns its deterministic repair bound.
+
+    It must not inherit ``direct_l1.L1_MAX_CALLS_PER_LEG`` from an unrelated
+    contour: an L1 value of 1 must not shorten the vote planner to a single
+    repair, and a large L1 value must not make it loop.
+    """
+    from services import direct_l1
+
+    monkeypatch.setattr(direct_l1, "L1_MAX_CALLS_PER_LEG", 1)
+    responses = [
+        json.dumps(plan_dict(policy.CLASS_LIGHT, quorum=1)),
+        json.dumps(plan_dict(policy.CLASS_LIGHT, poll=10)),
+        json.dumps(plan_dict(policy.CLASS_LIGHT, quorum=1)),
+    ]
+    llm = FakeLLM(responses)
+    outcome = await policy.VotePolicyPlanner(
+        llm=llm, bounds=BOUNDS, fallback_mode="class_defaults").plan(
+            planner_input(policy.CLASS_LIGHT))
+    assert outcome.fallback_used is True
+    assert outcome.attempts == 3
+    assert len(llm.calls) == 3
+
+
+@pytest.mark.asyncio
+async def test_planner_identical_failure_stops_before_the_repair_bound(
+        monkeypatch):
+    """Loop protection is separate from the repair cap: identical output stops."""
+    from services import direct_l1
+
+    monkeypatch.setattr(direct_l1, "L1_MAX_CALLS_PER_LEG", 99)
+    llm = FakeLLM(["not json"] * 10)
+    outcome = await policy.VotePolicyPlanner(
+        llm=llm, bounds=BOUNDS, fallback_mode="class_defaults").plan(
+            planner_input(policy.CLASS_LIGHT))
+    assert outcome.no_progress is True
+    assert outcome.attempts == 2
+    assert len(llm.calls) == 2
+
+
+@pytest.mark.asyncio
 async def test_planner_invalid_light_falls_back_but_serious_refuses():
     light_llm = FakeLLM(["not json"] * 5)
     light = await policy.VotePolicyPlanner(

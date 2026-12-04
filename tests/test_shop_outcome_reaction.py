@@ -230,6 +230,23 @@ async def test_every_kind_goes_through_the_dedicated_contour(kind,
 
 
 @pytest.mark.asyncio
+async def test_reaction_defers_timeout_and_retries_to_transport_policy():
+    """No local LLM budget: the transport owns timeout/backoff/retries.
+
+    The optional line is rendered after the deterministic report, so it must
+    not override ``models.llm_timeout``/``llm_total_budget``/``llm_max_retries``
+    with a local constant (audit 2026-12-05 §3).
+    """
+    order = _order(status=OrderStatus.EXECUTING)
+    llm = FakeLLM(_json_reply("Принял."))
+    await reaction.react_to_outcome(
+        FakeBot(), order, reaction.OUTCOME_STARTED, llm=llm,
+        composer=FakeComposer())
+    assert llm.calls[0]["deadline"] is None
+    assert llm.calls[0]["max_attempts"] is None
+
+
+@pytest.mark.asyncio
 async def test_model_receives_only_structured_payload_not_user_text():
     order = _order(status=OrderStatus.EXECUTING)
     llm = FakeLLM(_json_reply("Принял."))
@@ -326,8 +343,47 @@ def test_word_form_amount_is_normalised_by_role():
     # A word-form amount without a money marker has no established role; the
     # normalised digit is validated against the same trusted labels.
     assert reaction.validate_reply("Списано двести.", facts) == ""
-    assert reaction.validate_reply("Списано двадцать четыре.", facts) == \
-        "untrusted_number"
+    # A bare numeral word is ordinary speech (audit 2026-12-05 §3): it is not
+    # an explicit financial claim without a money marker/sign/fraction.
+    assert reaction.validate_reply("Списано двадцать четыре.", facts) == ""
+
+
+@pytest.mark.parametrize("reply", [
+    "Один момент, всё готово.",
+    "Одно место осталось.",
+    "Сто раз спасибо!",
+    "Тысяча извинений.",
+    "Ноль проблем.",
+    "Держи, всё на месте.",
+    "Спасибо, что выбрал нас!",
+])
+def test_free_personality_speech_is_not_treated_as_a_numeric_claim(reply):
+    """Ordinary speech numerals are not financial facts.
+
+    The model already receives structured server facts; the validator must
+    guard explicit money syntax, not attempt to parse every word of a free
+    reaction.
+    """
+    order = _order(product=ProductKey.PERSONALITY, status=OrderStatus.PAID,
+                   price=200, duration=86400, tier_label="24 часа",
+                   payment=_paid(200))
+    facts = reaction.facts_for_order(order, reaction.OUTCOME_PURCHASED)
+    assert reaction.validate_reply(reply, facts) == ""
+
+
+@pytest.mark.parametrize("reply", [
+    "Списано триста звёзд.",
+    "Списано двести с половиной.",
+    "Списано минус двести ★.",
+    "Списано двести с четвертью.",
+])
+def test_explicit_money_claim_is_still_rejected(reply):
+    """The narrowed guard keeps blocking explicit money/amount claims."""
+    order = _order(product=ProductKey.PERSONALITY, status=OrderStatus.PAID,
+                   price=200, duration=86400, tier_label="24 часа",
+                   payment=_paid(200))
+    facts = reaction.facts_for_order(order, reaction.OUTCOME_PURCHASED)
+    assert reaction.validate_reply(reply, facts) == "untrusted_amount"
 
 
 @pytest.mark.parametrize("reply", [

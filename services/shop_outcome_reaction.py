@@ -19,9 +19,13 @@ contour and let the model reinterpret facts.  The contract here is:
   writers;
 * the model receives one JSON object with structured server facts only — no
   user phrase, no order id, no links;
-* the reply is accepted only if it introduces no number/amount/link that is
-  absent from the trusted facts; otherwise nothing is sent and the existing
-  deterministic report remains.
+* the reply is accepted only if it introduces no explicit financial/numeric
+  claim (digit, or a word number in a money/sign/fraction role) absent from the
+  trusted facts and no link; ordinary speech numerals are not parsed as money;
+* the LLM transport owns timeout, total budget, backoff and retries
+  (``LLMClient.generate_background`` with ``None`` overrides).  This optional
+  line adds no local budget; it is rendered after the deterministic report, so
+  a slow or failed model never changes an order or delays required text.
 
 Fail-open: any LLM/composer/transport problem returns ``sent=False`` and never
 produces a substituted template.
@@ -135,8 +139,9 @@ class ChatComposerPort(Protocol):
 
 class BackgroundLLMPort(Protocol):
     async def generate_background(self, messages: list[dict[str, str]], *,
-                                  purpose: str, deadline: float,
-                                  max_attempts: int) -> str: ...
+                                  purpose: str,
+                                  deadline: float | None = None,
+                                  max_attempts: int | None = None) -> str: ...
 
 
 @dataclass(frozen=True)
@@ -333,16 +338,50 @@ def _parse_numeral_run(tokens: list[re.Match], start: int):
     return total + current, index
 
 
+def _numeral_run_is_explicit_expression(text: str, start: int, end: int,
+                                        markers: list[re.Match]) -> bool:
+    """True when a word-form number is an explicit numeric expression.
+
+    A numeral in ordinary speech ("один момент", "сто раз спасибо") is not a
+    numeric claim and must not be validated as money.  Only formal roles select
+    a number, using the same grammar as the digit path below:
+
+    * an adjacent currency marker (money role);
+    * a sign word before it or a trailing "(минус)";
+    * a formal fraction after it (``с половиной``/``с четвертью``/decimal).
+
+    No word lists or meaning are involved: a new phrasing needs no code change.
+    """
+    if _SIGN_PREFIX_RE.search(text[:start]) is not None:
+        return True
+    if _TRAILING_MINUS_RE.match(text[end:]) is not None:
+        return True
+    if _fraction_after(text, end) is not None:
+        return True
+    for marker in markers:
+        if start <= marker.start() and marker.end() <= end:
+            return True
+        if marker.end() <= start \
+                and _ADJACENT_GAP_RE.match(text[marker.end():start]):
+            return True
+        if end <= marker.start() \
+                and _ADJACENT_GAP_RE.match(text[end:marker.start()]):
+            return True
+    return False
+
+
 def normalize_numeral_words(text: str) -> str:
     """Replace word-form Russian cardinals with their digit value.
 
-    Formal grammar only; this is the same numeric role check as digits.  It
-    prevents a word-form amount from bypassing the money guard without adding
-    any semantic phrase matching.
+    Only explicit numeric expressions are converted (money marker, sign,
+    formal fraction); a plain numeral in free speech stays a word.  This keeps
+    the money role check without treating ordinary reactions as financial
+    claims.  Digits are always checked by ``validate_reply`` independently.
     """
     tokens = list(_WORD_RE.finditer(text))
     if not tokens:
         return text
+    markers = list(_MONEY_MARKER_RE.finditer(text))
     out: list[str] = []
     last = 0
     index = 0
@@ -353,6 +392,11 @@ def normalize_numeral_words(text: str) -> str:
             continue
         first = tokens[index]
         final = tokens[next_index - 1]
+        if not _numeral_run_is_explicit_expression(
+                text, first.start(), final.end(), markers):
+            # Ordinary speech numeral: leave it untouched.
+            index = next_index
+            continue
         out.append(text[last:first.start()])
         out.append(str(value))
         last = final.end()
@@ -557,8 +601,9 @@ def validate_reply(reply: str, facts: OutcomeFacts) -> str:
     """Empty string = accepted; otherwise a typed rejection reason.
 
     This is deterministic validation of structured output, not semantic
-    recognition.  Word-form cardinals are normalised by formal grammar, then
-    checked by role:
+    recognition.  Word-form cardinals are normalised only inside an explicit
+    numeric role (currency marker, sign, formal fraction); a numeral used as
+    ordinary speech is not a financial claim.  Digits are checked by role:
 
     * a number next to a currency marker (``★``/Stars/XTR/rouble) must equal
       the trusted ``amount_label``; duration/status digits can never stand in
@@ -631,9 +676,12 @@ async def compose_outcome(chat_id: int, facts: OutcomeFacts, *,
          "content": json.dumps(facts.as_payload(), ensure_ascii=False)},
     ]
     try:
+        # Transport policy owns timeout/total budget/backoff/attempts
+        # (generate_background: None → hot-config models.llm_*).  This optional
+        # line sets no local budget; it runs after the deterministic report.
         raw = await llm.generate_background(
             messages, purpose="shop_outcome_reaction",
-            deadline=8.0, max_attempts=1)
+            deadline=None, max_attempts=None)
     except Exception:      # noqa: BLE001 — fail-open, no substituted text
         logger.info("[shop-reaction] outcome LLM unavailable | kind=%s",
                     facts.kind, exc_info=True)
