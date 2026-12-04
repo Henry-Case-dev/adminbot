@@ -23,6 +23,7 @@ Deliberate boundaries:
 from __future__ import annotations
 
 import hashlib
+import json
 import logging
 import time
 from typing import Any
@@ -228,6 +229,85 @@ def _stable_key(*, chat_id, message, plan, task, due: int) -> str:
         "|".join(parts).encode("utf-8")).hexdigest()
 
 
+async def _delivered_any(db, final) -> bool:
+    """True only when a message was actually delivered for this directive.
+
+    ``completed_steps`` alone is not enough for a partially failed multi-part
+    delivery: the step can be ``unknown`` while the durable per-part cursor
+    already recorded ``sent_count > 0``/message ids. Only confirmed delivery
+    suppresses the Writer; an assumption/outcome-unknown does not.
+    """
+    if final is None:
+        return False
+    if final.state == _md.STATE_COMPLETED and _md.delivery_confirmed(final):
+        return True
+    try:
+        cursor = await db.db.execute(
+            "SELECT state, result_json FROM %s WHERE directive_id=? "
+            "AND revision=?" % _md.ACTION_DIRECTIVE_STEPS_TABLE,
+            (final.directive_id, int(final.revision)))
+        rows = await cursor.fetchall()
+    except Exception:
+        return False
+    for row in rows:
+        try:
+            raw = row["result_json"] if hasattr(row, "keys") else row[1]
+            data = json.loads(raw or "{}")
+        except Exception:
+            continue
+        if not isinstance(data, dict):
+            continue
+        # ``_delivery_result`` stores confirmed sends directly.
+        if data.get("delivered") is True or data.get("message_ids"):
+            return True
+        try:
+            if int(data.get("delivered_count") or 0) > 0:
+                return True
+        except (TypeError, ValueError):
+            pass
+        # A live/partial step may still carry the per-part progress envelope.
+        progress = data.get("delivery")
+        if isinstance(progress, dict):
+            try:
+                sent = int(progress.get("sent_count") or 0)
+            except (TypeError, ValueError):
+                sent = 0
+            if sent > 0 or progress.get("message_ids"):
+                return True
+    return False
+
+
+def _writer_decision(final, *, delivered_any: bool, run_reason: str,
+                     now: int) -> tuple[bool, str]:
+    """Durable final-state decision: suppress Writer only on confirmed facts.
+
+    * completed + delivery confirmed -> one delivered answer, suppress Writer;
+    * confirmed partial delivery -> suppress (do not duplicate a part);
+    * live lease (``lease_until > now``) -> background owner will deliver,
+      suppress to avoid a parallel answer;
+    * everything else (clean failure, expired/stale lease, outcome-unknown
+      without confirmed delivery) -> do NOT suppress; Writer answers honestly.
+    """
+    if final is None:
+        return False, run_reason or "no_directive"
+    state = str(getattr(final, "state", "") or "")
+    if state == _md.STATE_COMPLETED and delivered_any:
+        return True, "delivered"
+    if delivered_any:
+        return True, "partial_delivery"
+    lease_until = getattr(final, "lease_until", None)
+    try:
+        live = (lease_until is not None and int(lease_until) > int(now)
+                and bool(getattr(final, "lease_owner", "")))
+    except (TypeError, ValueError):
+        live = False
+    if state == _md.STATE_ACTIVE and live:
+        return True, "in_progress"
+    if state == _md.STATE_FAILED:
+        return False, "failed"
+    return False, run_reason or state or "executed"
+
+
 async def _owner_id(message, chat_id: int) -> int:
     try:
         from_user = getattr(message, "from_user", None)
@@ -294,11 +374,21 @@ async def submit_plan(plan, message, *, chat_id: int, snapshot=None,
     owner = await _owner_id(message, chat_id)
     idempotency_key = _stable_key(
         chat_id=int(chat_id), message=message, plan=plan, task=task, due=due)
+    runner = _state.get("runner")
+    # Immediate tasks are created ALREADY LEASED by the in-turn runner in the
+    # same INSERT transaction. The background ``claim_due`` therefore cannot
+    # steal the row between create and execution; if this process dies, the
+    # lease expires and the normal scheduler recovery applies.
+    claim_owner = (runner.worker_id
+                   if runner is not None and due <= ts else None)
+    claim_lease = (runner.lease_seconds if runner is not None else
+                   _md._DEFAULT_LEASE_SECONDS)
     result = await _md.create_free_directive(
         _state["db"], owner_user_id=owner, chat_id=int(chat_id),
         steps=steps, trigger={"kind": _md.TRIGGER_AT, "at": int(due)},
         source_text=_source_text(message), targets=targets,
-        idempotency_key=idempotency_key, now=ts)
+        idempotency_key=idempotency_key,
+        claim_worker_id=claim_owner, claim_lease_seconds=claim_lease, now=ts)
     if not result.ok or result.directive is None:
         logger.warning("[free-task] create failed | chat=%s | reason=%s",
                        chat_id, result.reason_code)
@@ -312,55 +402,32 @@ async def submit_plan(plan, message, *, chat_id: int, snapshot=None,
         return {HANDLED: True, DEFERRED: True, SUPPRESS_WRITER: False,
                 DIRECTIVE_ID: directive.directive_id,
                 REASON: "scheduled"}
-    runner = _state.get("runner")
     if runner is None:
         return {HANDLED: True, IMMEDIATE: True, SUPPRESS_WRITER: False,
                 DIRECTIVE_ID: directive.directive_id,
                 REASON: "runner_unavailable"}
-    run = await runner.run_directive(directive.directive_id, now=ts)
-    # ``run.ok`` only means "the claim was executed", not "the effect was
-    # delivered". Decide from the durable final state:
-    # * completed delivery -> suppress the Writer (no duplicate answer);
-    # * partial delivery / honest unknown -> suppress (a second send could
-    #   duplicate a part; the durable state already owns the outcome);
-    # * clean failure with no external effect -> do NOT suppress, the Writer
-    #   must answer the user honestly instead of leaving them in silence.
-    final = await _md.get_directive(_state["db"], directive.directive_id)
-    # The durable final state is authoritative, not the in-turn run result.
-    # A second submit of an already completed directive returns the same id and
-    # ``run_directive`` reports ``directive_no_due``; the Writer must still be
-    # suppressed because the delivery already happened.
-    completed = bool(
-        final is not None and final.state == _md.STATE_COMPLETED
-        and _md.delivery_confirmed(final))
-    partial_unknown = bool(
-        final is not None and (
-            _md.outcome_unknown(final)
-            or str(final.last_error or "") in (
-                "delivery_unknown",
-                _md.REASON_DIRECTIVE_STEP_OUTCOME_UNKNOWN)))
-    partial_delivered = bool(final is not None
-                             and int(final.completed_steps or 0) > 0)
-    # Narrow race: the background scheduler may claim the directive between
-    # create and the in-turn ``run_directive``. The durable lease owner is then
-    # delivering; suppress the Writer so the user gets exactly one answer.
-    in_progress = bool(
-        final is not None and final.state == _md.STATE_ACTIVE
-        and (final.lease_owner or final.lease_until is not None))
-    suppress = (completed or partial_unknown or partial_delivered
-                or in_progress)
-    if completed:
-        reason = "delivered"
-    elif partial_unknown:
-        reason = "outcome_unknown"
-    elif partial_delivered:
-        reason = "partial_delivery"
-    elif in_progress:
-        reason = "in_progress"
-    elif final is not None and final.state == _md.STATE_FAILED:
-        reason = "failed"
+    if result.created and str(directive.lease_owner) == runner.worker_id:
+        # Execute the claim created atomically above, using the existing
+        # runner path (no second claim, no scheduler race).
+        run = await runner.run_claim({
+            "directive_id": directive.directive_id,
+            "generation": directive.generation,
+            "revision": directive.revision,
+            "lease_until": directive.lease_until,
+        }, now=ts)
     else:
-        reason = run.reason_code or run.state or "executed"
+        run = await runner.run_directive(directive.directive_id, now=ts)
+    # ``run.ok`` only means "the claim was executed", not "the effect was
+    # delivered". Decide from the durable final state AND confirmed delivery:
+    # * completed/partial confirmed delivery -> suppress the Writer;
+    # * live lease (strictly future) -> background owner will answer;
+    # * clean failure / expired lease / unknown without confirmed delivery ->
+    #   do NOT suppress: the Writer must answer, never silence.
+    final = await _md.get_directive(_state["db"], directive.directive_id)
+    delivered_any = await _delivered_any(_state["db"], final)
+    suppress, reason = _writer_decision(
+        final, delivered_any=delivered_any,
+        run_reason=str(run.reason_code or run.state or ""), now=ts)
     return {HANDLED: True, IMMEDIATE: True, SUPPRESS_WRITER: suppress,
             DIRECTIVE_ID: directive.directive_id, REASON: reason}
 

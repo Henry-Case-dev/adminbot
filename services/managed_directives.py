@@ -1820,6 +1820,8 @@ async def create_free_directive(
         source_kind: str = SOURCE_FREE, intent_id=None, limits=None,
         targets=None, starts_at=None, expires_at=None,
         idempotency_key=None, actor_source: str = "server",
+        claim_worker_id: str | None = None,
+        claim_lease_seconds: int = _DEFAULT_LEASE_SECONDS,
         now: float | int | None = None) -> DirectiveResult:
     """Create a durable GRANTLESS free task in the same scheduler/store.
 
@@ -1904,6 +1906,14 @@ async def create_free_directive(
         limits_json=limits_json, targets_json=targets_json,
         expires_at=expires)
     directive_id = "md1_" + uuid.uuid4().hex
+    # Atomic create+claim for an immediate task: the row is inserted already
+    # leased by the in-turn worker, so the background ``claim_due`` cannot
+    # steal it between create and execution. If the process dies, the lease
+    # expires and the normal scheduler recovery applies.
+    claim_owner = (str(claim_worker_id)
+                   if claim_worker_id and int(due) <= ts else "")
+    claim_until = (ts + max(1, int(claim_lease_seconds))
+                   if claim_owner else None)
 
     async def op(conn):
         cursor = await conn.execute(
@@ -1916,12 +1926,13 @@ async def create_free_directive(
             "expires_at, lease_owner, lease_until, last_error, created_at, "
             "updated_at, idempotency_key) "
             "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,"
-            "'',NULL,'',?,?,?)" % ACTION_DIRECTIVES_TABLE,
+            "?,?,'',?,?,?)" % ACTION_DIRECTIVES_TABLE,
             (directive_id, owner, chat, scope_key,
              str(source_text or "").strip(), SOURCE_FREE, None, None,
              _clean(intent_id) or None, 1, 1, STATE_ACTIVE, "",
              trigger_json, steps_json, limits_json, targets_json, "", 0, 0,
-             0, 0, 0, "", int(due), starts, expires, ts, ts, idem))
+             0, 0, 0, "", int(due), starts, expires, claim_owner,
+             claim_until, ts, ts, idem))
         if int(cursor.rowcount or 0) > 0:
             await _audit(
                 conn, directive_id=directive_id, revision=1,

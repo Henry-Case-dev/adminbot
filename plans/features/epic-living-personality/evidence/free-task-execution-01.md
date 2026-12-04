@@ -215,6 +215,52 @@ Commands (worktree): `py -3 -m pytest ...`
 - Managed/Shop/Action — **207 passed, 2 pre-existing**.
 - Prompt/byte — **275 passed, 2 pre-existing**.
 
+## r3 corrective (review 9af7b051e, R3-B1)
+
+### Atomic immediate create+claim
+
+- `create_free_directive` gained `claim_worker_id`/`claim_lease_seconds`.
+  For an immediate task the INSERT writes `lease_owner=in-turn worker` and
+  `lease_until=now+lease` in the same transaction as the row. The in-turn
+  adapter executes that exact claim through the existing `run_claim`; there is
+  no second claim and no scheduler window.
+- The background `claim_due` cannot take the row while the in-turn lease is
+  live. If the process dies, the lease expires and the ordinary scheduler
+  recovery claims the same row; deferred restart semantics are unchanged.
+- RED on `f06358acb`: scheduler grabs the directive between create and
+  `run_directive`; in-turn `suppress_writer=True` (`reason='in_progress'`),
+  then a clean failing background sender leaves `sent=0`, `final=failed` —
+  user gets neither delivery nor Writer. GREEN: the background claim cannot
+  happen by construction; in-turn owns the row, and a clean in-turn failure
+  returns `suppress_writer=False` so the Writer answers.
+
+### Writer decision follows confirmed durable facts
+
+- `in_progress` now requires `lease_until > now` **and** a lease owner; an
+  expired lease does not suppress the Writer.
+- `_delivered_any` checks the durable step results for confirmed sends
+  (`message_ids`/`delivered_count`/delivery cursor), not `completed_steps`
+  alone. Writer suppression is now only:
+  completed + delivery confirmed, confirmed partial delivery, or a live
+  (strictly future) background lease.
+- A clean failure, expired/stale lease, or `outcome_unknown` without any
+  confirmed send lets the Writer answer. This closes the "assumption suppresses
+  Writer" branch; the at-most-once unknown may still duplicate in the rare
+  in-flight-crash case, which is the consciously accepted side of the
+  no-silence guarantee and is documented below.
+- Tests: partial send (one part delivered, second failed) →
+  `suppress_writer=True`, `reason='partial_delivery'`; unknown with zero
+  confirmed sends → `suppress_writer=False`; expired lease → no suppression.
+
+### r3 metrics
+
+- `tests/test_free_task_execution.py` — **26 passed**.
+- `tests/test_managed_directives.py` — **41 passed**.
+- `test_evol018_prompt_audit.py` + `test_prompt_migrations.py` — **51 passed**.
+- Direct/Chat/Shop — **357 passed**.
+- Managed/Shop/Action — **207 passed, 2 pre-existing**.
+- Prompt/byte — **275 passed, 2 pre-existing**.
+
 ## Honest gaps
 
 1. Live Telegram E2E was not run in this unit (Reviewer owns live acceptance
@@ -229,3 +275,8 @@ Commands (worktree): `py -3 -m pytest ...`
    carried by the existing L1 context addendum. If the runtime is not
    configured, the addendum is not injected and the model simply answers
    normally.
+5. At-most-once unknown without confirmed sends now lets the Writer answer
+   (no silence). If the process died after an in-flight Telegram send but
+   before the confirmation checkpoint, the Writer answer can duplicate that
+   rare unknown message. This is the deliberate side of the "never silence"
+   guarantee; there is no exactly-once delivery claim for that crash window.

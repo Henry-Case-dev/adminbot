@@ -324,39 +324,104 @@ async def test_complete_step_refuses_foreign_running_owner(db):
 
 
 @pytest.mark.asyncio
-async def test_scheduler_claim_before_in_turn_suppresses_writer(db, monkeypatch):
-    """Narrow race: background owns the directive; Writer must not duplicate."""
-    sender = Sender()
+async def test_immediate_create_holds_lease_so_background_cannot_steal(db):
+    """R3-B1: create+claim is atomic; background claim_due sees a live lease."""
+    started = asyncio.Event()
+    release = asyncio.Event()
+
+    class BlockingSender:
+        def __init__(self):
+            self.sent = []
+
+        async def __call__(self, chat_id, text, reply_to=None):
+            self.sent.append((chat_id, text))
+            started.set()
+            await release.wait()
+            return 1
+
+    sender = BlockingSender()
     executor = md.build_tool_executor(None, bot=None, sender=sender, db=db)
     free_tasks.setup(db, executor=executor, sender=sender,
                      active_tools=lambda chat_id: (), clock=lambda: NOW)
-    original = md.create_free_directive
-    claimed = {}
+    try:
+        task = asyncio.create_task(free_tasks.submit_plan(
+            _plan(_task(text="сейчас")), _message(),
+            chat_id=CHAT, snapshot=_snapshot(), now=NOW))
+        await asyncio.wait_for(started.wait(), timeout=5)
+        # The directive was inserted already leased by the in-turn worker;
+        # the background scheduler cannot claim it while execution is live.
+        assert await md.claim_due(db, now=NOW) == []
+        release.set()
+        result = await asyncio.wait_for(task, timeout=5)
+        assert result[free_tasks.SUPPRESS_WRITER] is True
+        assert len(sender.sent) == 1
+    finally:
+        free_tasks.reset()
 
-    async def create_then_claim(*args, **kwargs):
-        result = await original(*args, **kwargs)
-        if result.ok and result.directive is not None:
-            claim = await md.claim_directive(
-                db, result.directive.directive_id, now=NOW,
-                worker_id="bg", lease_seconds=30)
-            claimed.update(claim or {})
-        return result
 
-    monkeypatch.setattr(md, "create_free_directive", create_then_claim)
+def test_expired_lease_does_not_suppress_writer():
+    """R3-B1: in_progress requires a lease strictly newer than now."""
+    live = SimpleNamespace(state=md.STATE_ACTIVE, lease_owner="bg",
+                           lease_until=NOW + 1)
+    expired = SimpleNamespace(state=md.STATE_ACTIVE, lease_owner="bg",
+                              lease_until=NOW - 1)
+    assert free_tasks._writer_decision(
+        live, delivered_any=False, run_reason="", now=NOW) == (True,
+                                                               "in_progress")
+    assert free_tasks._writer_decision(
+        expired, delivered_any=False, run_reason="directive_no_due",
+        now=NOW) == (False, "directive_no_due")
+
+
+@pytest.mark.asyncio
+async def test_partial_confirmed_delivery_suppresses_writer(db):
+    """Writer suppression for partials must be backed by a sent part."""
+    calls = {"n": 0}
+
+    class FailSecond:
+        def __init__(self):
+            self.sent = []
+
+        async def __call__(self, chat_id, text, reply_to=None):
+            calls["n"] += 1
+            if calls["n"] == 2:
+                raise RuntimeError("second part failed")
+            self.sent.append((chat_id, text))
+            return 1
+
+    sender = FailSecond()
+    executor = md.build_tool_executor(None, bot=None, sender=sender, db=db)
+    free_tasks.setup(db, executor=executor, sender=sender,
+                     active_tools=lambda chat_id: (), clock=lambda: NOW)
+    try:
+        result = await free_tasks.submit_plan(
+            _plan(_task(parts=("часть 1", "часть 2"))), _message(),
+            chat_id=CHAT, snapshot=_snapshot(), now=NOW)
+        assert result[free_tasks.SUPPRESS_WRITER] is True
+        assert result[free_tasks.REASON] == "partial_delivery"
+        assert len(sender.sent) == 1
+    finally:
+        free_tasks.reset()
+
+
+@pytest.mark.asyncio
+async def test_unknown_without_confirmed_delivery_lets_writer_answer(db):
+    """An assumption/unknown with zero confirmed sends must not silence Writer."""
+    class UnknownExecutor:
+        async def __call__(self, step, ctx):
+            return {"ok": False, "reason": "delivery_unknown",
+                    "outcome_unknown": True}
+
+    free_tasks.setup(db, executor=UnknownExecutor(), sender=Sender(),
+                     active_tools=lambda chat_id: (), clock=lambda: NOW)
     try:
         result = await free_tasks.submit_plan(
             _plan(_task(text="сейчас")), _message(),
             chat_id=CHAT, snapshot=_snapshot(), now=NOW)
-        # In-turn runner lost the claim, but the durable owner is delivering:
-        # do not let the Writer answer in parallel.
-        assert result[free_tasks.SUPPRESS_WRITER] is True
-        assert result[free_tasks.REASON] == "in_progress"
-        assert sender.sent == []
-        bg = md.DirectiveRunner(
-            db, executor=executor, worker_id="bg", clock=lambda: NOW)
-        run = await bg.run_claim(claimed, now=NOW)
-        assert run.ok and run.state == md.STATE_COMPLETED
-        assert len(sender.sent) == 1
+        assert result[free_tasks.SUPPRESS_WRITER] is False
+        final = await md.get_directive(db, result[free_tasks.DIRECTIVE_ID])
+        assert final is not None and final.state == md.STATE_FAILED
+        assert not await free_tasks._delivered_any(db, final)
     finally:
         free_tasks.reset()
 
