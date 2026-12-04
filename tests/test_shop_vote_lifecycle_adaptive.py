@@ -275,12 +275,25 @@ def test_already_restricted_target_is_rejected_by_validator():
 # ── real store / lifecycle ─────────────────────────────────────────────────
 async def _stack(tmp_path, *, price: int = 0, member_count: int = 6,
                  members: dict | None = None,
-                 owner: int | None = sim.DEFAULT_OWNER):
+                 owner: int | None = sim.DEFAULT_OWNER,
+                 persona=None):
     return await sim.build_stack(
         tmp_path, price=price, member_count=member_count,
         members=members or {sim.DEFAULT_TARGET: "member",
                             sim.DEFAULT_BUYER: "member"},
-        owner_id=owner)
+        owner_id=owner, persona=persona)
+
+
+class _SlowPersona(sim.TestPersonaPort):
+    """Persona write takes virtual time; term must start after the write."""
+
+    def __init__(self, clock: dict[str, int]):
+        super().__init__()
+        self._clock = clock
+
+    async def write(self, chat_id, overrides, expected_updated_at):
+        self._clock["now"] += 100
+        return await super().write(chat_id, overrides, expected_updated_at)
 
 
 class _PlannerLLM:
@@ -606,8 +619,12 @@ async def test_v60_self_close_without_total_waits_then_fails_honestly(
         fresh = stack.vote_store.get(vote.vote_id)
         assert fresh.state == votes.VOTE_FAILED
         assert fresh.failure_reason == "incomplete_ballots"
+        assert fresh.result["reason"] == "incomplete_ballots"
         assert stack.session.restricted == []
-        assert stack.shop_store.outbox_entries()
+        entries = stack.shop_store.entries_for_order(order.order_id)
+        assert any(getattr(entry.kind, "value", entry.kind)
+                   == "refund_attention" for entry in entries), entries
+        assert stack.shop_store.outbox_entries() == []
     finally:
         await stack.close()
 
@@ -647,6 +664,96 @@ async def test_v60_buyer_cancel_and_lost_rights_never_execute(tmp_path):
         assert fresh.state == votes.VOTE_FAILED
         assert fresh.failure_reason.startswith("target:bot_cannot_restrict")
         assert stack.session.restricted == []
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_v60_buyer_cannot_cancel_poll_after_closes_at(tmp_path):
+    stack = await _stack(tmp_path, member_count=5, members={
+        sim.DEFAULT_TARGET: "member", sim.DEFAULT_BUYER: "member",
+        11: "member", 12: "member"})
+    try:
+        document = make_document(class_key=policy.CLASS_LIGHT,
+                                 duration=600, eligible=4, poll=10,
+                                 min_open=2, validity=60, quorum=2)
+        order, vote = await _publish_v60(stack, document)
+        await stack.cast(vote.vote_id, 11, votes.OPTION_YES)
+        await stack.cast(vote.vote_id, 12, votes.OPTION_NO)
+        stack.advance(11)       # poll has closed; worker has not finalized yet
+        denied = await stack.lifecycle.cancel(
+            vote.vote_id, actor_user_id=sim.DEFAULT_BUYER)
+        assert denied.ok is False
+        assert denied.reason == "not_cancellable"
+        assert stack.vote_store.get(vote.vote_id).state == votes.VOTE_OPEN
+        await stack.lifecycle.finalize_due()
+        fresh = stack.vote_store.get(vote.vote_id)
+        assert fresh.state == votes.VOTE_REJECTED
+        assert fresh.result["reason"] == "tie"
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_v60_native_total_mismatch_is_failed_with_attention(tmp_path):
+    stack = await _stack(tmp_path, price=75, member_count=5, members={
+        sim.DEFAULT_TARGET: "member", sim.DEFAULT_BUYER: "member",
+        11: "member", 12: "member"})
+    try:
+        document = make_document(class_key=policy.CLASS_LIGHT,
+                                 duration=600, eligible=4, poll=10,
+                                 min_open=2, validity=60, quorum=2)
+        order, vote = await _publish_v60(
+            stack, document, price=75)
+        await stack.cast(vote.vote_id, 11, votes.OPTION_YES)
+        await stack.cast(vote.vote_id, 12, votes.OPTION_YES)
+        # Telegram knows one more ballot than the durable event stream (lost
+        # poll_answer): total mismatch, not a losing vote.
+        stack.session.polls[vote.poll_id]["ballots"][99] = (0,)
+        stack.advance(11)
+        await stack.lifecycle.finalize_due()
+        fresh = stack.vote_store.get(vote.vote_id)
+        assert fresh.state == votes.VOTE_FAILED
+        assert fresh.failure_reason == "incomplete_ballots"
+        assert fresh.result["reason"] == "incomplete_ballots"
+        assert fresh.result["native_total"] == 3
+        assert fresh.result["recorded"] == 2
+        assert stack.session.restricted == []
+        entries = stack.shop_store.entries_for_order(order.order_id)
+        attention = [entry for entry in entries
+                     if getattr(entry.kind, "value", entry.kind)
+                     == "refund_attention"]
+        assert attention, entries
+        assert stack.shop_store.outbox_entries() == []
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_v60_personality_term_starts_after_persona_write(tmp_path):
+    persona = _SlowPersona({})
+    stack = await _stack(tmp_path, member_count=7, members={
+        sim.DEFAULT_TARGET: "member", sim.DEFAULT_BUYER: "member",
+        11: "member", 12: "member", 13: "member", 14: "member",
+        15: "member"}, persona=persona)
+    persona._clock = stack.clock
+    try:
+        document = make_document(
+            class_key=policy.CLASS_SERIOUS, capability="personality_change",
+            duration=86400, target=None, scope="chat", eligible=6,
+            poll=10, min_open=2, validity=60, quorum=5)
+        order, vote = await _publish_v60(
+            stack, document, product=ProductKey.PERSONALITY_VOTE,
+            duration=86400)
+        for uid in (11, 12, 13, 14, 15):
+            await stack.cast(vote.vote_id, uid, votes.OPTION_YES)
+        stack.advance(11)
+        before = int(stack.clock["now"])
+        await stack.lifecycle.finalize_due()
+        fresh = stack.vote_store.get(vote.vote_id)
+        assert fresh.state == votes.VOTE_EXECUTED
+        assert fresh.role_until == before + 100 + 86400
+        assert stack.persona.writes
     finally:
         await stack.close()
 

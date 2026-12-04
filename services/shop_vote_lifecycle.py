@@ -953,6 +953,12 @@ class ShopVoteLifecycle:
                 "self_closed" if getattr(poll, "self_closed", False)
                 else ("closed_update" if not stopped else "stop_poll"))
         if reason:
+            if conditions.is_v60(fresh) and reason in (
+                    "poll_unavailable", "poll_not_closed"):
+                result["reason"] = reason
+                await self._fail_undecidable(
+                    fresh, reason=reason, result=result)
+                return True
             await self._reject(fresh, reason=reason, result=result)
             return True
         native_total = getattr(poll, "total_voter_count", None)
@@ -982,6 +988,11 @@ class ShopVoteLifecycle:
             # применима только к достоверно известному native total;
             # самозакрывшийся опрос без snapshot tally-ится по durable
             # бюллетеням.
+            if conditions.is_v60(fresh):
+                result["reason"] = "incomplete_ballots"
+                await self._fail_undecidable(
+                    fresh, reason="incomplete_ballots", result=result)
+                return True
             await self._reject(fresh, reason="incomplete_ballots",
                                result=result)
             return True
@@ -1289,11 +1300,14 @@ class ShopVoteLifecycle:
         await self._cleanup_poll(vote)
         order = _order_of(self._orders, vote.order_id)
         if order is not None:
+            # T14.13/§4.3: an undecidable outcome is a system failure, not a
+            # lost vote.  It goes to the refund-attention lane (no automatic
+            # double refund); the admin/reconciliation path owns the money.
             self._refund(
                 order, scenario=RefundScenario.SYSTEM_DELIVERY_FAILURE,
-                reason=reason)
+                reason=reason, attention=True)
             tail = ("Оплата не списывалась." if order.payment is None else
-                    "Оплата возвращается.")
+                    "Оплата будет проверена для возврата.")
             await self._announce(
                 vote, "Не удалось достоверно завершить голосование. "
                       f"{tail}")
@@ -1651,16 +1665,21 @@ class ShopVoteLifecycle:
             await self._fail_execution(vote, reason, result)
             return False
         baseline["applied_token"] = applied_token
+        # §3: the paid role term starts at the *actual apply time*, after the
+        # persona write, not when the execution attempt began.  A slow write
+        # must not silently shorten the purchased term.
+        apply_now = self._now()
         if not self._store.transition(
                 vote.vote_id, expected=(VOTE_EXECUTING,),
                 state=VOTE_EXECUTED, result=dict(result),
                 execution_ref=f"persona:{vote.chat_id}",
                 baseline=baseline,
-                role_until=(int(now) + duration if duration > 0 else None)):
+                role_until=(int(apply_now) + duration
+                            if duration > 0 else None)):
             return False
         self._store.record_event(vote.vote_id, "role_activated",
                                  actor="system",
-                                 detail=f"until={int(now) + duration}")
+                                 detail=f"until={int(apply_now) + duration}")
         self._complete_delivery(vote, f"persona:{vote.chat_id}")
         if self._decision_mode(vote) == DECISION_OWNER_CONFIRMATION:
             await self._announce(
@@ -1786,11 +1805,17 @@ class ShopVoteLifecycle:
             return CancelResult(False, "not_found")
         if not admin and int(actor_user_id) != int(vote.buyer_user_id):
             return CancelResult(False, "not_owner")
-        if (conditions.is_v60(vote) and not admin
-                and vote.state in (VOTE_FINALIZING, VOTE_EXECUTING)):
-            # A buyer cannot abort after counting started or the effect is in
-            # flight; only the admin emergency stop/reconciliation applies.
-            return CancelResult(False, "not_cancellable")
+        if conditions.is_v60(vote) and not admin:
+            # §4.3: buyer-cancel is allowed in publishing/open before
+            # ``closes_at`` and in approved before execution.  Once the poll
+            # has closed (or counting/effect started), only the admin stop or
+            # reconciliation may terminate it.
+            if vote.state in (VOTE_FINALIZING, VOTE_EXECUTING):
+                return CancelResult(False, "not_cancellable")
+            if vote.state == VOTE_OPEN:
+                closes_at = int(vote.closes_at or 0)
+                if closes_at <= 0 or int(self._now()) >= closes_at:
+                    return CancelResult(False, "not_cancellable")
         if not self._store.transition(
                 vote.vote_id, expected=(VOTE_PUBLISHING, VOTE_OPEN,
                                         VOTE_FINALIZING, VOTE_APPROVED),
