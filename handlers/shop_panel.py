@@ -517,7 +517,8 @@ async def open_shop_panel(message: types.Message) -> None:
                            bot_name=await _character_name(message))
     draft = _sessions.get(chat_id, user_id)
     if draft is not None and (draft.session_message_id is None
-                              or draft.stage == "expired"):
+                              or draft.stage == "expired"
+                              or draft.window_lost):
         view = panel.with_resume(view, draft.token)
     bot = _bot_of(message) or getattr(message, "bot", None)
     window = _main_window(chat_id, user_id)
@@ -670,7 +671,8 @@ async def _handle_home(callback, service, user_id: int, chat_id: int) -> None:
                            bot_name=await _character_name(callback))
     draft = _sessions.get(chat_id, user_id)
     if draft is not None and (draft.session_message_id is None
-                              or draft.stage == "expired"):
+                              or draft.stage == "expired"
+                              or draft.window_lost):
         view = panel.with_resume(view, draft.token)
     await _show_main_panel(callback, chat_id, user_id, view)
     await _answer(callback)
@@ -752,7 +754,7 @@ async def _handle_start(callback, service, user_id: int, chat_id: int,
         if (existing.product_key is key
                 and existing.duration_seconds == int(duration_seconds)
                 and existing.stage != "done"):
-            if existing.session_message_id is None:
+            if existing.session_message_id is None or existing.window_lost:
                 # The visual window was cleaned as idle; resume the same
                 # durable draft through the current panel instead of pointing
                 # at a deleted message.
@@ -1011,6 +1013,9 @@ async def execute_service_request(plan, message) -> bool:
     if not sent:
         # Never cancel a same-token draft on a legitimate CAS/transport
         # conflict; only report whether any checkout still exists.
+        if getattr(sent, "reason", "") == "transport_error":
+            await _reply(message, "Не удалось отправить оформление. "
+                                  "Откройте /shop, чтобы продолжить.")
         current = _sessions.get(chat_id, user_id)
         if current is not None and current.token == session.token:
             return True
@@ -2595,6 +2600,24 @@ def _window_allows(callback, chat_id: int, user_id: int) -> bool:
     return int(window.message_id) == int(message_id)
 
 
+async def _deactivate_message(bot, chat_id: int,
+                              message_id: int | None) -> bool:
+    """Remove a message's inline keyboard without deleting the message."""
+    if bot is None or message_id is None:
+        return False
+    deactivator = getattr(bot, "edit_message_reply_markup", None)
+    if not callable(deactivator):
+        return False
+    try:
+        await deactivator(chat_id=int(chat_id), message_id=int(message_id),
+                          reply_markup=None)
+        return True
+    except Exception:      # noqa: BLE001 — too old/already gone
+        logger.info("[shop-panel] window deactivate failed | message=%s",
+                    message_id, exc_info=True)
+        return False
+
+
 async def _retire_message(bot, chat_id: int, message_id: int | None, *,
                           message=None) -> bool:
     """Delete a temporary shop window; if impossible, remove its keyboard.
@@ -2617,20 +2640,10 @@ async def _retire_message(bot, chat_id: int, message_id: int | None, *,
         await bot.delete_message(chat_id=int(chat_id),
                                  message_id=int(message_id))
         return True
-    except Exception:      # noqa: BLE001 — may be too old or already gone
+    except Exception:      # noqa: BLE001 - may be too old or already gone
         logger.info("[shop-panel] window delete failed | message=%s",
                     message_id, exc_info=True)
-    deactivator = getattr(bot, "edit_message_reply_markup", None)
-    if callable(deactivator):
-        try:
-            await deactivator(chat_id=int(chat_id),
-                              message_id=int(message_id),
-                              reply_markup=None)
-            return True
-        except Exception:      # noqa: BLE001 — nothing else can be done
-            logger.info("[shop-panel] window deactivate failed | message=%s",
-                        message_id, exc_info=True)
-    return False
+    return await _deactivate_message(bot, chat_id, message_id)
 
 
 async def _send_message_view(source, bot, chat_id: int,
@@ -2847,6 +2860,7 @@ async def _send_session_message(callback, session: panel.PanelSession,
             return SendOutcome(False, "transport_error")
     sent_id = getattr(sent, "message_id", None)
     session.session_message_id = sent_id
+    session.window_lost = False
     if _sessions.save(session) is None:
         # Another start/save won the CAS while the message was in flight.
         # Never leave a second interactive checkout behind.  Distinguish a
@@ -2865,6 +2879,18 @@ async def _send_session_message(callback, session: panel.PanelSession,
                     "reason=%s", session.token, reason)
         return SendOutcome(False, reason)
     return SendOutcome(True, "sent")
+
+
+async def _notify_resume(target) -> None:
+    """Tell a callback user how to continue when the window could not move."""
+    if target is None:
+        return
+    if getattr(target, "data", None) is None:
+        return
+    if not callable(getattr(target, "answer", None)):
+        return
+    await _answer(target, "Не удалось обновить окно оформления. "
+                          "Откройте /shop, чтобы продолжить.", alert=True)
 
 
 async def _edit_session_message(target, session: panel.PanelSession,
@@ -2927,11 +2953,45 @@ async def _edit_session_message(target, session: panel.PanelSession,
         logger.warning("[shop-panel] checkout edit failed", exc_info=True)
         if session.superseded:
             return False
-        await _retire_message(bot, session.chat_id,
-                              session.session_message_id)
+        old_id = session.session_message_id
+        stage_after = (fresh.stage if fresh is not None else session.stage)
+        if stage_after in _TERMINAL_DRAFT_STAGES:
+            # §6: never delete a payment/result confirmation.  Keep the old
+            # card, at most remove its buttons, and tell the user where to go.
+            await _deactivate_message(bot, session.chat_id, old_id)
+            await _notify_resume(target)
+            return False
+
+        # Do not delete the old window before the replacement is delivered.
+        # A failed send would otherwise leave the durable id pointing at a
+        # deleted message and hide the /shop resume path.
         fake = _SimpleSource(bot, session.chat_id)
-        return bool(await _send_session_message(
-            fake, session, view, mention=False))
+        outcome = await _send_session_message(
+            fake, session, view, mention=False)
+        if outcome.ok:
+            await _retire_message(bot, session.chat_id, old_id)
+            return True
+        if outcome.reason == "superseded":
+            await _deactivate_message(bot, session.chat_id, old_id)
+            return False
+
+        # transport_error / revision_conflict: keep the old message, remove
+        # its keyboard, and detach the durable id with revision+1 so /shop
+        # offers the saved draft again.
+        await _deactivate_message(bot, session.chat_id, old_id)
+        clearer = getattr(_sessions, "clear_session_window", None)
+        if callable(clearer):
+            try:
+                clearer(session.token, old_id)
+            except TypeError:
+                clearer(session.token)
+            except Exception:      # noqa: BLE001 — resume flag is best-effort
+                logger.info("[shop-panel] window detach after edit failure "
+                            "failed", exc_info=True)
+        session.session_message_id = None
+        session.window_lost = True
+        await _notify_resume(target)
+        return False
 
 
 class _SimpleSource:
@@ -3032,6 +3092,7 @@ async def _render_session_preview(target, session: panel.PanelSession, *,
     if offer is not None:
         session.duration_seconds = int(offer.duration_seconds)
     session.preview_text = view.text
+    session.window_lost = False
     if _sessions.save(session) is None:
         logger.info("[shop-panel] stale preview save ignored | token=%s",
                     session.token)

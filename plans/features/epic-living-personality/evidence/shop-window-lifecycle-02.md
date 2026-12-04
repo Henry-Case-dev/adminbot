@@ -156,8 +156,8 @@ previous candidate `6a6049529` in a detached temporary worktree (then removed):
   start blocked in Telegram while a second start completed left two active
   rows (`9001` and `9002`) and no deletion.
 
-After the corrective the same five tests **pass**, and the whole file is
-**24 passed**.
+After the corrective the same five tests **pass** (19 passed in the file at that
+stage; it later grew with R3/R4 tests).
 
 ## Corrective R3 on `ca1138ac5` (review r2 F3/F4)
 
@@ -183,7 +183,46 @@ Five new tests were added for the second review round and run on
   `ca1138ac5` (it locks the repair behaviour in a committed test rather than
   only the reviewer probe).
 
-After the R3 corrective all five pass; the whole file is **24 passed**.
+After the R3 corrective all five pass (24 passed at that stage).
+
+## Corrective R4 on `e4b7b227b` (review r3 F5)
+
+Two new tests were added and run on `e4b7b227b` in a detached temporary
+worktree (then removed):
+
+```
+2 failed, 24 deselected
+```
+
+- `test_edit_fail_and_send_fail_keeps_preview_resumable` — F5 RED: edit failed,
+  old window `9001` was deleted before the replacement send; two transport
+  failures left `session_message_id=9001` pointing at the deleted message and
+  `/shop` had no resume row.
+- `test_edit_fail_and_send_fail_keeps_done_card` — F5 RED: the done card
+  `4242` was deleted on the same exception path, violating §6.
+
+After the R4 corrective both pass; the whole file is **26 passed** (24 + 2 F5).
+
+**F5 fix:** `_edit_session_message` no longer retires the old window before the
+replacement is delivered.
+
+- edit success → terminal cards stay; non-terminal stale windows are retired as
+  before.
+- edit failure → try `_send_session_message` first. Only on a successful send
+  is the old message retired/deactivated.
+- send also fails (`transport_error`/`revision_conflict`) → keep the old
+  message, remove its keyboard, clear the durable `session_message_id` with
+  `revision+1`, set `window_lost=True`, and tell the callback user to continue
+  from `/shop`.
+- terminal (`done`/`cancelled`) on the exception path → never call
+  `_retire_message`; at most deactivate buttons; the confirmation remains.
+- `execute_service_request` transport failure now replies with the same
+  `/shop` continuation text.
+
+**Resume condition:** `/shop` and `sp:home` show the resume row when
+`session_message_id is None`, `stage == "expired"`, **or** `window_lost` is
+set. `clear_session_window`/`claim_draft_window` persist `window_lost` and bump
+`revision`; `_send_session_message`/successful preview render clears it.
 
 **F3 fix:** the post-edit guard now never retires a terminal card
 (`_TERMINAL_DRAFT_STAGES`); done/purchase/refund confirmations stay in the chat
@@ -199,8 +238,8 @@ reported as stale. The late prompt window is still deleted.
 
 ## GREEN scenarios
 
-`tests/test_shop_window_lifecycle_02.py` — **24 passed**
-(13 original + 5 F1/F2 + 1 sweep-CAS + 5 R3 F3/F4/revision/claim/repair)
+`tests/test_shop_window_lifecycle_02.py` — **26 passed**
+(13 original + 5 F1/F2 + 1 sweep-CAS + 5 R3 F3/F4/revision/claim/repair + 2 F5)
 
 | Scenario | Messages before → after | Deleted / deactivated | Draft resume |
 | --- | --- | --- | --- |
@@ -221,6 +260,8 @@ reported as stale. The late prompt window is still deleted.
 | Blocked first start after second start (F2) | late window created then deleted | late window deleted | one active row, second window kept |
 | Blocked first send + pending description (F4) | prompt window removed, preview kept | late prompt deleted | same draft `preview`, description + preview id preserved |
 | Done card + concurrent start during edit (F3) | done card kept | none | done row/message id unchanged; newer draft active |
+| Preview edit fail + both sends fail (F5) | old preview kept, keyboard removed | none (old message not deleted) | `session_message_id=None`, `window_lost=True`, revision+1; `/shop` resume reopens the preview |
+| Done edit fail + both sends fail (F5) | done card kept | none (keyboard removed only) | done row/sid 4242 unchanged; confirmation preserved |
 | clear/claim revision bump | cleared id cannot be restored by stale save | none | `revision+1`, stale `save` → `None` |
 | Legacy duplicate repair | one newest active row, terminal/other users untouched | none | v61 index present, text preserved |
 | Close shop with parallel checkout | main + checkout removed | both deleted | draft `preview` kept, `session_message_id=None` |
@@ -228,12 +269,18 @@ reported as stale. The late prompt window is still deleted.
 
 ### Existing tests and metrics
 
-- New file `tests/test_shop_window_lifecycle_02.py`: **24 passed**.
+- New file `tests/test_shop_window_lifecycle_02.py`: **26 passed**.
 - Reviewer key set (`test_shop_claims_conflict`, `test_shop_panel`,
-  `test_shop_dynamic_panel`, `test_shop_window_lifecycle_02`): **102 passed**.
-- Focused shop/panel/draft/CAS/migration set (12 files): **264 passed**.
+  `test_shop_dynamic_panel`, `test_shop_window_lifecycle_02`): **104 passed**.
+- Focused 12-file set from the R2 report
+  (`panel`, `dynamic_panel`, `claims_conflict`, `window_lifecycle`,
+  `natural_purchase`, `editable_preview`, `preview_term`, `durable`,
+  `panel_lifecycle_58`, `release_258298`, `release_258297`, `union_grants`):
+  **265 passed**. The earlier evidence figure 264 was a different 12-file
+  selection; the R2 report's set was 263 at ca1138ac5 (258 + 5 R3) and is 265
+  with the two F5 tests.
 - All `tests/test_shop*.py` (40 files):
-  **1051 passed, 31 failed**.
+  **1053 passed, 31 failed**.
 - The same 31 failures are **base-identical on `6d1e66862`** (verified in a
   detached temporary worktree, then removed). Root cause is pre-existing
   `ActionGrantsPort.issue_for_order` returning `None` for the affected
@@ -298,6 +345,12 @@ asserted, so the exact head pin does not mask the older contracts.
   the legacy duplicate repair in the committed suite: newest row active,
   older duplicates superseded, done/cancelled/other-user rows untouched,
   unique index present, text preserved.
+- **Exception-path window replacement (F5).** Edit failure now tries the new
+  window before touching the old one. If both edit and send fail, the old
+  message is kept and de-keyboarded, `session_message_id` is cleared with
+  `revision+1`, `window_lost` is persisted, and the user is told to continue
+  from `/shop`. Terminal `done`/`cancelled` cards are never retired on this
+  path; only their keyboard is removed.
 - **Pins (F4 r1).** `test_shop_claims_conflict.py` and the v61 tests now pin
   exact head `user_version == 61` while still asserting the v58/v59 rows and
   index shape explicitly.

@@ -68,11 +68,15 @@ class ControlledBot(FakeBot):
         self.block_next_send = False
         self.send_entered = asyncio.Event()
         self.send_release = asyncio.Event()
+        self.fail_send_count = 0
         self.block_edit_ids: set[int] = set()
         self.edit_entered = asyncio.Event()
         self.edit_release = asyncio.Event()
 
     async def send_message(self, **kwargs):
+        if self.fail_send_count > 0:
+            self.fail_send_count -= 1
+            raise RuntimeError("Bad Request: send failed")
         if self.block_next_send:
             self.block_next_send = False
             self.send_entered.set()
@@ -716,6 +720,87 @@ async def test_sqlite_claim_cas_and_revision(tmp_path):
         after = store.by_token_any(session.token)
         assert after is not None and after.session_message_id is None
         assert after.revision == before + 1
+    finally:
+        store.close()
+
+
+@pytest.mark.asyncio
+async def test_edit_fail_and_send_fail_keeps_preview_resumable(tmp_path):
+    """F5: never delete the old window before the replacement is delivered."""
+    stack = _stack()
+    store = _durable(stack, tmp_path / "panel.db")
+    try:
+        session = store.create(
+            chat_id=CHAT, user_id=BUYER, product_key=ProductKey.PERSONALITY,
+            duration_seconds=3600, stage="preview", panel_message_id=500)
+        session.description = "Будь дерзким"
+        session.session_message_id = 9001
+        assert store.save(session) is not None
+        before = store.by_token_any(session.token).revision
+
+        stack.bot.fail_edit_ids.add(9001)
+        stack.bot.fail_send_count = 2
+        callback = FakeCallback(f"sp:e:{session.token}", bot=stack.bot)
+        rendered = await panel_handler._edit_session_message(
+            callback, session, panel.PanelView("Новое окно"))
+        assert rendered is False
+        assert (CHAT, 9001) not in stack.bot.deleted
+        assert any(entry["message_id"] == 9001
+                   and entry.get("reply_markup") is None
+                   for entry in stack.bot.deactivated)
+
+        stored = store.by_token_any(session.token)
+        assert stored is not None and stored.stage == "preview"
+        assert stored.description == "Будь дерзким"
+        assert stored.session_message_id is None
+        assert stored.window_lost is True
+        assert stored.revision == before + 1
+        assert callback.answers[-1]["show_alert"] is True
+        assert "/shop" in callback.answers[-1]["text"]
+
+        # The current /shop interface exposes the saved preview again.
+        home = _message("/shop", message_id=601, bot=stack.bot)
+        await panel_handler.open_shop_panel(home)
+        assert f"sp:r:{session.token}" in flat_data(home)
+        stack.bot.fail_send_count = 0
+        resume = FakeCallback(f"sp:r:{session.token}", bot=stack.bot)
+        await panel_handler.shop_panel_callback(resume)
+        resumed = store.by_token_any(session.token)
+        assert resumed is not None and resumed.session_message_id is not None
+        assert "Будь дерзким" in stack.bot.sent[-1]["text"]
+        assert stack.store.list_by_user(BUYER) == []
+    finally:
+        store.close()
+
+
+@pytest.mark.asyncio
+async def test_edit_fail_and_send_fail_keeps_done_card(tmp_path):
+    """F5: a done/result confirmation is never deleted on the exception path."""
+    stack = _stack()
+    store = _durable(stack, tmp_path / "panel.db")
+    try:
+        done = store.create(
+            chat_id=CHAT, user_id=BUYER, product_key=ProductKey.PERSONALITY,
+            duration_seconds=3600, stage="done", panel_message_id=500)
+        done.session_message_id = 4242
+        assert store.save(done) is not None
+        before = store.by_token_any(done.token).revision
+
+        stack.bot.fail_edit_ids.add(4242)
+        stack.bot.fail_send_count = 2
+        callback = FakeCallback(f"sp:o:{done.token}", bot=stack.bot)
+        rendered = await panel_handler._edit_session_message(
+            callback, done, panel.PanelView("Готово"))
+        assert rendered is False
+        assert (CHAT, 4242) not in stack.bot.deleted
+        assert any(entry["message_id"] == 4242
+                   and entry.get("reply_markup") is None
+                   for entry in stack.bot.deactivated)
+        saved = store.by_token_any(done.token)
+        assert saved is not None and saved.stage == "done"
+        assert saved.session_message_id == 4242
+        assert saved.revision == before
+        assert callback.answers[-1]["show_alert"] is True
     finally:
         store.close()
 

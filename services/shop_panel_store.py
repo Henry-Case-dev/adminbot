@@ -146,6 +146,10 @@ _TASK_PLAN_STATE_KEY = "_task_plan_state"
 #: Reserved key: the checkout was started from a bot panel message (safe to
 #: retire on edit failure) rather than from a user's own message.
 _PANEL_FROM_BOT_KEY = "_panel_message_from_bot"
+#: Reserved key: the durable draft lost its visual window (edit+resend failed,
+#: idle cleanup, or explicit close).  /shop must offer resume from this state
+#: even if a stale message id was not cleared for some reason.
+_WINDOW_LOST_KEY = "_window_lost"
 
 
 @dataclass
@@ -161,6 +165,8 @@ class PanelSession:
     #: True when ``panel_message_id`` is a bot-owned shop panel (safe to
     #: retire); False when checkout was started from the user's own message.
     panel_message_from_bot: bool = False
+    #: The visual checkout window is gone (edit+resend failed / idle cleanup).
+    window_lost: bool = False
     description: str = ""
     image_file_id: str | None = None
     order_id: str | None = None
@@ -236,6 +242,10 @@ def _session_reply_blob(session: PanelSession) -> dict:
         data[_PANEL_FROM_BOT_KEY] = True
     else:
         data.pop(_PANEL_FROM_BOT_KEY, None)
+    if session.window_lost:
+        data[_WINDOW_LOST_KEY] = True
+    else:
+        data.pop(_WINDOW_LOST_KEY, None)
     return data
 
 
@@ -533,6 +543,7 @@ class SessionStore:
                     and int(session.session_message_id) != int(message_id):
                 return
             session.session_message_id = None
+            session.window_lost = True
             session.revision = int(session.revision or 0) + 1
 
     def claim_draft_window(self, token: str, message_id: int,
@@ -551,6 +562,7 @@ class SessionStore:
             if session.updated_at is None or session.updated_at > cutoff:
                 return False
             session.session_message_id = None
+            session.window_lost = True
             session.revision = int(session.revision or 0) + 1
             return True
 
@@ -621,12 +633,14 @@ class SQLitePanelDraftStore(SessionStore):
         reply_target = _loads(row["reply_target_json"], {})
         task_plan_state = None
         panel_from_bot = False
+        window_lost = False
         if isinstance(reply_target, dict):
             reply_target = dict(reply_target)
             stored = reply_target.pop(_TASK_PLAN_STATE_KEY, None)
             if isinstance(stored, dict):
                 task_plan_state = stored
             panel_from_bot = bool(reply_target.pop(_PANEL_FROM_BOT_KEY, False))
+            window_lost = bool(reply_target.pop(_WINDOW_LOST_KEY, False))
         return PanelSession(
             token=str(row["token"]),
             chat_id=int(row["chat_id"]),
@@ -638,6 +652,7 @@ class SQLitePanelDraftStore(SessionStore):
             panel_message_id=(int(row["panel_message_id"])
                               if row["panel_message_id"] is not None else None),
             panel_message_from_bot=panel_from_bot,
+            window_lost=window_lost,
             session_message_id=(int(row["session_message_id"])
                                 if row["session_message_id"] is not None
                                 else None),
@@ -989,18 +1004,21 @@ class SQLitePanelDraftStore(SessionStore):
     def clear_session_window(self, token: str,
                              message_id: int | None = None) -> None:
         with self.atomic():
-            if message_id is None:
-                self._conn.execute(
-                    f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} "
-                    "SET session_message_id=NULL, revision=revision+1 "
-                    "WHERE token=?",
-                    (str(token),))
-            else:
-                self._conn.execute(
-                    f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} "
-                    "SET session_message_id=NULL, revision=revision+1 "
-                    "WHERE token=? AND session_message_id=?",
-                    (str(token), int(message_id)))
+            session = self._fetch(str(token))
+            if session is None:
+                return
+            if message_id is not None \
+                    and session.session_message_id is not None \
+                    and int(session.session_message_id) != int(message_id):
+                return
+            session.session_message_id = None
+            session.window_lost = True
+            self._conn.execute(
+                f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} "
+                "SET session_message_id=NULL, reply_target_json=?, "
+                "revision=revision+1 WHERE token=?",
+                (json.dumps(_session_reply_blob(session),
+                            ensure_ascii=False), str(token)))
             self._conn.commit()
 
     def claim_draft_window(self, token: str, message_id: int,
@@ -1008,12 +1026,27 @@ class SQLitePanelDraftStore(SessionStore):
         moment = _as_utc(now) or self._now()
         cutoff = _epoch(moment - self._window_ttl)
         with self.atomic():
+            session = self._fetch(str(token))
+            if session is None or session.session_message_id is None:
+                return False
+            if int(session.session_message_id) != int(message_id):
+                return False
+            if session.stage in TERMINAL_STAGES:
+                return False
+            if session.updated_at is None \
+                    or session.updated_at > moment - self._window_ttl:
+                return False
+            session.session_message_id = None
+            session.window_lost = True
             cursor = self._conn.execute(
                 f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} "
-                "SET session_message_id=NULL, revision=revision+1 "
+                "SET session_message_id=NULL, reply_target_json=?, "
+                "revision=revision+1 "
                 "WHERE token=? AND session_message_id=? AND updated_at<=? "
                 "AND stage NOT IN ('done', 'cancelled')",
-                (str(token), int(message_id), cutoff))
+                (json.dumps(_session_reply_blob(session),
+                            ensure_ascii=False),
+                 str(token), int(message_id), cutoff))
             self._conn.commit()
             return int(cursor.rowcount or 0) > 0
 
