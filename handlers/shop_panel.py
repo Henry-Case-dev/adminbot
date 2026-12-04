@@ -797,6 +797,11 @@ async def try_natural_purchase(bot, message, text: str) -> bool:
                       if reply is not None else None))
     if detected is None:
         return False
+    # LP-REQUEST-KIND-01: the classifier only returns managed_service for a
+    # real purchase. Re-check here so the execution layer never starts a paid
+    # checkout (or a free run) from a category it did not accept.
+    if detected.request_kind != natural.REQUEST_KIND_MANAGED_SERVICE:
+        return False
     product = _natural_product(detected.product_key)
     if product is None:
         return False

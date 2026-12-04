@@ -56,8 +56,9 @@ CHAT_ID = CHAT
 # ---------------------------------------------------------------------------
 def detection_json(product, *, description="", duration=None,
                    purchase=True, explicit=True, confidence="high",
-                   reason="test") -> str:
+                   reason="test", request_kind="managed_service") -> str:
     return json.dumps({
+        "request_kind": request_kind,
         "purchase": purchase,
         "product": product,
         "description": description,
@@ -161,6 +162,44 @@ def test_detection_rejects_free_conversation_and_tool_use():
         "personality", purchase=False, confidence="high")) is None
 
 
+# ---------------------------------------------------------------------------
+# LP-REQUEST-KIND-01: the model's category decides paid vs free, not the
+# mere presence of a "task"-looking product field
+# ---------------------------------------------------------------------------
+def test_request_kind_managed_service_is_the_only_paid_category():
+    good = natural.parse_detection(detection_json(
+        "task", description="каждый день присылай сводку в 9",
+        duration=86400, request_kind="managed_service"))
+    assert good is not None
+    assert good.request_kind == "managed_service"
+    assert good.product_key == "task"
+
+
+def test_request_kind_ordinary_task_is_not_a_purchase():
+    # A one-off ordinary request stays free conversation even if a stale
+    # product field slipped in: the model's category is authoritative.
+    assert natural.parse_detection(detection_json(
+        "task", description="посчитай сумму в этом файле",
+        request_kind="ordinary_task")) is None
+
+
+def test_request_kind_deferred_self_is_not_a_purchase():
+    # A one-off reminder the bot handles itself must never create a paid order.
+    assert natural.parse_detection(detection_json(
+        "task", description="напомни полить цветы завтра в 9",
+        duration=3600, request_kind="deferred_self")) is None
+
+
+def test_unknown_or_missing_request_kind_fails_closed():
+    assert natural.parse_detection(detection_json(
+        "task", description="поручение", request_kind="mystery")) is None
+    # Missing category is not treated as a paid service (no accidental charge).
+    raw = json.dumps({"purchase": True, "product": "task",
+                      "description": "поручение", "explicit": True,
+                      "confidence": "high"})
+    assert natural.parse_detection(raw) is None
+
+
 @pytest.mark.asyncio
 async def test_detection_llm_failure_is_fail_open():
     class Broken:
@@ -197,6 +236,67 @@ async def test_ordinary_tool_request_stays_free_conversation():
     assert stack.bot.invoices == []
     # The semantic check ran, but nothing was offered or charged.
     assert stack.service is not None
+
+
+@pytest.mark.asyncio
+async def test_ordinary_reminder_never_reaches_paid_checkout():
+    stack = _setup(make_stack(effects=_effects()),
+                   RoutedLLM(detection_json(
+                       "task", description="напомни полить цветы завтра в 9",
+                       duration=3600, request_kind="deferred_self")))
+    message = FakeMessage("бот, напомни завтра в 9 полить цветы",
+                          bot=stack.bot, message_id=900)
+    assert await panel_handler.try_natural_purchase(
+        stack.bot, message, message.text) is False
+    assert stack.bot.sent == []
+    assert stack.bot.invoices == []
+    assert stack.store.list_by_user(BUYER) == []
+
+
+@pytest.mark.asyncio
+async def test_unknown_category_never_reaches_paid_checkout():
+    stack = _setup(make_stack(effects=_effects()),
+                   RoutedLLM(detection_json(
+                       "task", description="что-то", request_kind="mystery")))
+    message = FakeMessage("бот, что-то сделай", bot=stack.bot, message_id=901)
+    assert await panel_handler.try_natural_purchase(
+        stack.bot, message, message.text) is False
+    assert stack.bot.sent == []
+    assert stack.bot.invoices == []
+
+
+@pytest.mark.asyncio
+async def test_managed_service_without_purchase_flag_fails_closed():
+    # Inconsistent managed_service + purchase=false must not silently run free.
+    stack = _setup(make_stack(effects=_effects()),
+                   RoutedLLM(detection_json(
+                       "task", description="поручение", purchase=False,
+                       request_kind="managed_service")))
+    message = FakeMessage("бот, поручение", bot=stack.bot, message_id=902)
+    assert await panel_handler.try_natural_purchase(
+        stack.bot, message, message.text) is False
+    assert stack.bot.sent == []
+    assert stack.bot.invoices == []
+
+
+@pytest.mark.asyncio
+async def test_managed_service_still_requires_normal_payment():
+    stack = _setup(make_stack(effects=_effects(), values=settings_values()),
+                   RoutedLLM(detection_json(
+                       "personality", description="злым", duration=3600,
+                       request_kind="managed_service")))
+    message = FakeMessage("бот, стань злым на час", bot=stack.bot,
+                          message_id=903)
+    assert await panel_handler.try_natural_purchase(
+        stack.bot, message, message.text) is True
+    session = panel_handler._sessions.get(CHAT, BUYER)
+    assert session is not None and session.stage == "preview"
+    assert "Стоимость: 10 ⭐" in stack.bot.sent[0]["text"]
+    assert stack.bot.invoices == []
+    confirm = FakeCallback(f"sp:c:{session.token}", bot=stack.bot)
+    await panel_handler.shop_panel_callback(confirm)
+    assert len(stack.bot.invoices) == 1
+    assert stack.bot.invoices[0]["prices"][0].amount == 10
 
 
 # ---------------------------------------------------------------------------

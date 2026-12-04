@@ -423,7 +423,11 @@ FACTORY_REVISION_LABELS: dict[str, str] = {
     "shop.moderation.edit_intent": "shop-moderation-edit-intent-01",
     # SHOP-NATURAL-PURCHASE-01: semantic detection of a purchase intent in
     # ordinary dialogue (no price/order authority).
-    "shop.natural_purchase.intent": "shop-natural-purchase-intent-01",
+    # LP-REQUEST-KIND-01 (2026-12-05): the same structured object now carries
+    # the model-chosen request_kind (ordinary_task | deferred_self |
+    # managed_service); only managed_service may buy. Text changed -> label
+    # bumped together with the seal.
+    "shop.natural_purchase.intent": "shop-natural-purchase-intent-02",
 }
 
 
@@ -623,8 +627,8 @@ FACTORY_REVISION_SEALS: dict[str, tuple[str, str]] = {
     "shop.moderation.intent": ("shop-moderation-intent-02", "183dbd4b7540"),
     "shop.moderation.edit_intent": ("shop-moderation-edit-intent-01",
                                     "a6e3755a7738"),
-    "shop.natural_purchase.intent": ("shop-natural-purchase-intent-01",
-                                     "73485d58f344"),
+    "shop.natural_purchase.intent": ("shop-natural-purchase-intent-02",
+                                     "735d50f99ecc"),
 }
 
 #: Явные исключения grep-аудита EVOL-018 (контракт §1.7 п.4): имя константы
@@ -3205,7 +3209,11 @@ def factory_set_fingerprint() -> str:
 #: canon. The set pin is recomputed once on the merged 2.58.308 registry:
 #: ``factory_set_fingerprint()`` -> ``2ab692443855``; every other canon stays
 #: byte-identical to 2.58.307.
-FACTORY_SET_SHA256_12 = "2ab692443855"
+#: LP-REQUEST-KIND-01 (2026-12-05): only ``shop.natural_purchase.intent``
+#: changed (model-chosen request_kind category); label/seal bumped together.
+#: Set pin recomputed on this branch: ``9cd2d709523d``. Every other canon stays
+#: byte-identical to 2.58.308.
+FACTORY_SET_SHA256_12 = "9cd2d709523d"
 
 
 

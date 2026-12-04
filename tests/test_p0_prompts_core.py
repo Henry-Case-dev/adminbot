@@ -201,7 +201,10 @@ def test_factory_fingerprint_and_labels_after_p0_changes():
     # (04.12.2026): direct.base.l1_planner — форма доставки + явная форма
     # ответа (печать 1d3fac099fb2) -> set pin recomputed once on the merged
     # 2.58.308 registry: 2ab692443855.
-    assert pr.FACTORY_SET_SHA256_12 == "2ab692443855"
+    # LP-REQUEST-KIND-01 (05.12.2026): changed = 1 — shop.natural_purchase.intent
+    # now carries the model-chosen request_kind category (label/seal bumped,
+    # seal 735d50f99ecc); every other canon byte-identical -> set pin 9cd2d709523d.
+    assert pr.FACTORY_SET_SHA256_12 == "9cd2d709523d"
     # Пин — литерал (сторожевая функция): он обязан совпадать с фактической
     # печатью набора, иначе будущая неучтённая правка канона пройдёт молча.
     assert pr.FACTORY_SET_SHA256_12 == pr.factory_set_fingerprint()
