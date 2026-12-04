@@ -35,9 +35,23 @@ from services.shop_catalog import ProductKey
 #: the typed text; it only turns the message into a recoverable refresh state.
 PANEL_SESSION_TTL = timedelta(hours=24)
 
+#: Independent visual-window lifetime.  The interactive checkout message is a
+#: transient Telegram window: after this much inactivity it is deleted (or its
+#: keyboard removed), while the durable draft above remains usable for 24h.
+#: Basis: an abandoned inline keyboard in a group chat is visual noise; the
+#: draft's own 24h lifetime is deliberately unchanged, so no typed text or
+#: order state is lost and the draft is resumable from /shop.  Cleanup runs on
+#: the existing shop maintenance loop (no new scheduler).
+PANEL_WINDOW_TTL = timedelta(minutes=30)
+
 SHOP_PANEL_DRAFTS_SCHEMA_VERSION = 58
 SHOP_PANEL_DRAFTS_TABLE = "shop_panel_drafts"
 SHOP_PANEL_DRAFTS_MIGRATION_STEP_NAME = "shop_panel_drafts_v58"
+
+#: Additive v61 registry of the single current shop window per user in a chat.
+SHOP_PANEL_WINDOWS_SCHEMA_VERSION = 61
+SHOP_PANEL_WINDOWS_TABLE = "shop_panel_windows"
+SHOP_PANEL_WINDOWS_MIGRATION_STEP_NAME = "shop_panel_windows_v61"
 
 SHOP_PANEL_DRAFTS_DDL = (
     f"""
@@ -67,6 +81,23 @@ SHOP_PANEL_DRAFTS_DDL = (
     f"ON {SHOP_PANEL_DRAFTS_TABLE} (chat_id, user_id, superseded, updated_at)",
     "CREATE INDEX IF NOT EXISTS idx_shop_panel_drafts_expiry "
     f"ON {SHOP_PANEL_DRAFTS_TABLE} (stage, expires_at)",
+)
+
+SHOP_PANEL_WINDOWS_DDL = (
+    f"""
+    CREATE TABLE IF NOT EXISTS {SHOP_PANEL_WINDOWS_TABLE} (
+        chat_id     INTEGER NOT NULL,
+        user_id     INTEGER NOT NULL,
+        kind        TEXT NOT NULL DEFAULT 'main',
+        message_id  INTEGER NOT NULL,
+        created_at  INTEGER NOT NULL,
+        updated_at  INTEGER NOT NULL,
+        expires_at  INTEGER NOT NULL,
+        PRIMARY KEY (chat_id, user_id, kind)
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_shop_panel_windows_expiry "
+    f"ON {SHOP_PANEL_WINDOWS_TABLE} (kind, expires_at)",
 )
 
 #: Stages that can still be confirmed/edited.  ``done``/``cancelled`` are
@@ -110,6 +141,23 @@ class PanelSession:
     #: preview and reused at confirmation.  Persisted inside the existing
     #: ``reply_target_json`` blob under a reserved key, so no DDL is added.
     task_plan_state: dict | None = None
+
+
+@dataclass
+class PanelWindow:
+    """One live Telegram message that a shop surface currently owns.
+
+    The registry stores only transport identity and activity time.  Draft
+    content, order state and authorization stay in their existing tables.
+    """
+
+    chat_id: int
+    user_id: int
+    kind: str
+    message_id: int
+    created_at: datetime | None = None
+    updated_at: datetime | None = None
+    expires_at: datetime | None = None
 
 
 def _as_utc(moment: datetime | None) -> datetime | None:
@@ -159,10 +207,13 @@ class SessionStore:
     handler does not depend on the backing implementation.
     """
 
-    def __init__(self, *, ttl: timedelta = PANEL_SESSION_TTL, now_fn=None):
+    def __init__(self, *, ttl: timedelta = PANEL_SESSION_TTL,
+                 window_ttl: timedelta = PANEL_WINDOW_TTL, now_fn=None):
         self._ttl = ttl
+        self._window_ttl = window_ttl
         self._now_fn = now_fn or (lambda: datetime.now(timezone.utc))
         self._items: dict[str, PanelSession] = {}
+        self._windows: dict[tuple[int, int, str], PanelWindow] = {}
         self._lock = threading.RLock()
 
     def _now(self) -> datetime:
@@ -323,17 +374,110 @@ class SessionStore:
                 return None
             return self.cancel(session.token)
 
+    # ── visual window registry ─────────────────────────────────────────
+    @staticmethod
+    def _window_key(chat_id: int, user_id: int,
+                    kind: str) -> tuple[int, int, str]:
+        return (int(chat_id), int(user_id), str(kind or "main"))
+
+    def register_window(self, chat_id: int, user_id: int, message_id: int,
+                        *, kind: str = "main") -> PanelWindow | None:
+        """Record the current window; return the displaced one, if any."""
+        with self._lock:
+            now = self._now()
+            key = self._window_key(chat_id, user_id, kind)
+            previous = self._windows.get(key)
+            created = (previous.created_at
+                       if previous is not None
+                       and int(previous.message_id) == int(message_id)
+                       else now)
+            window = PanelWindow(
+                chat_id=int(chat_id), user_id=int(user_id), kind=str(kind),
+                message_id=int(message_id), created_at=created,
+                updated_at=now, expires_at=now + self._window_ttl)
+            self._windows[key] = window
+            if previous is not None \
+                    and int(previous.message_id) == int(message_id):
+                return None
+            return previous
+
+    def window(self, chat_id: int, user_id: int, *,
+               kind: str = "main") -> PanelWindow | None:
+        with self._lock:
+            return self._windows.get(self._window_key(chat_id, user_id, kind))
+
+    def touch_window(self, chat_id: int, user_id: int, message_id: int, *,
+                     kind: str = "main") -> bool:
+        with self._lock:
+            key = self._window_key(chat_id, user_id, kind)
+            window = self._windows.get(key)
+            if window is None or int(window.message_id) != int(message_id):
+                return False
+            now = self._now()
+            window.updated_at = now
+            window.expires_at = now + self._window_ttl
+            return True
+
+    def close_window(self, chat_id: int, user_id: int, *,
+                     kind: str = "main") -> PanelWindow | None:
+        with self._lock:
+            return self._windows.pop(
+                self._window_key(chat_id, user_id, kind), None)
+
+    def expired_windows(self, now: datetime | None = None, *,
+                        kind: str = "main") -> tuple[PanelWindow, ...]:
+        moment = _as_utc(now) or self._now()
+        with self._lock:
+            return tuple(
+                window for key, window in self._windows.items()
+                if key[2] == str(kind)
+                and window.expires_at is not None
+                and window.expires_at <= moment)
+
+    def draft_windows_due(
+            self, now: datetime | None = None) -> tuple[PanelSession, ...]:
+        """Non-terminal drafts whose visual message outlived the window TTL."""
+        moment = _as_utc(now) or self._now()
+        cutoff = moment - self._window_ttl
+        with self._lock:
+            return tuple(
+                session for session in self._items.values()
+                if session.session_message_id is not None
+                and session.stage not in TERMINAL_STAGES
+                and session.updated_at is not None
+                and session.updated_at <= cutoff)
+
+    def clear_session_window(self, token: str,
+                             message_id: int | None = None) -> None:
+        """Detach a deleted/deactivated checkout message; keep the draft.
+
+        With ``message_id`` the detach happens only while that exact message is
+        still the registered one, so a concurrent resume is never clobbered.
+        """
+        with self._lock:
+            session = self._items.get(str(token))
+            if session is None:
+                return
+            if message_id is not None \
+                    and session.session_message_id is not None \
+                    and int(session.session_message_id) != int(message_id):
+                return
+            session.session_message_id = None
+
     def clear(self) -> None:
         with self._lock:
             self._items.clear()
+            self._windows.clear()
 
 
 class SQLitePanelDraftStore(SessionStore):
     """Durable v58 store for panel checkout drafts."""
 
     def __init__(self, db_path: str, *, timeout: float = 5.0,
-                 ttl: timedelta = PANEL_SESSION_TTL, now_fn=None):
+                 ttl: timedelta = PANEL_SESSION_TTL,
+                 window_ttl: timedelta = PANEL_WINDOW_TTL, now_fn=None):
         self._ttl = ttl
+        self._window_ttl = window_ttl
         self._now_fn = now_fn or (lambda: datetime.now(timezone.utc))
         self._lock = threading.RLock()
         self._tx_depth = 0
@@ -349,6 +493,8 @@ class SQLitePanelDraftStore(SessionStore):
     @staticmethod
     def ensure_schema(conn: sqlite3.Connection) -> None:
         for statement in SHOP_PANEL_DRAFTS_DDL:
+            conn.execute(statement)
+        for statement in SHOP_PANEL_WINDOWS_DDL:
             conn.execute(statement)
 
     def close(self) -> None:
@@ -610,16 +756,134 @@ class SQLitePanelDraftStore(SessionStore):
                 return None
             return self.cancel(session.token)
 
+    # ── visual window registry ─────────────────────────────────────────
+    @staticmethod
+    def _row_to_window(row: sqlite3.Row) -> PanelWindow:
+        return PanelWindow(
+            chat_id=int(row["chat_id"]), user_id=int(row["user_id"]),
+            kind=str(row["kind"]), message_id=int(row["message_id"]),
+            created_at=_moment(row["created_at"]),
+            updated_at=_moment(row["updated_at"]),
+            expires_at=_moment(row["expires_at"]))
+
+    def _fetch_window(self, chat_id: int, user_id: int,
+                      kind: str) -> PanelWindow | None:
+        row = self._conn.execute(
+            f"SELECT * FROM {SHOP_PANEL_WINDOWS_TABLE} "
+            "WHERE chat_id=? AND user_id=? AND kind=?",
+            (int(chat_id), int(user_id), str(kind))).fetchone()
+        return self._row_to_window(row) if row is not None else None
+
+    def register_window(self, chat_id: int, user_id: int, message_id: int,
+                        *, kind: str = "main") -> PanelWindow | None:
+        with self.atomic():
+            now = self._now()
+            previous = self._fetch_window(chat_id, user_id, kind)
+            created = (previous.created_at
+                       if previous is not None
+                       and int(previous.message_id) == int(message_id)
+                       else now)
+            self._conn.execute(
+                f"INSERT INTO {SHOP_PANEL_WINDOWS_TABLE} "
+                "(chat_id, user_id, kind, message_id, created_at, "
+                "updated_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?) "
+                "ON CONFLICT(chat_id, user_id, kind) DO UPDATE SET "
+                "message_id=excluded.message_id, "
+                "created_at=excluded.created_at, "
+                "updated_at=excluded.updated_at, "
+                "expires_at=excluded.expires_at",
+                (int(chat_id), int(user_id), str(kind), int(message_id),
+                 _epoch(created), _epoch(now),
+                 _epoch(now + self._window_ttl)))
+            self._conn.commit()
+            if previous is not None \
+                    and int(previous.message_id) == int(message_id):
+                return None
+            return previous
+
+    def window(self, chat_id: int, user_id: int, *,
+               kind: str = "main") -> PanelWindow | None:
+        with self._lock:
+            return self._fetch_window(chat_id, user_id, kind)
+
+    def touch_window(self, chat_id: int, user_id: int, message_id: int, *,
+                     kind: str = "main") -> bool:
+        with self.atomic():
+            now = self._now()
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_PANEL_WINDOWS_TABLE} SET updated_at=?, "
+                "expires_at=? WHERE chat_id=? AND user_id=? AND kind=? "
+                "AND message_id=?",
+                (_epoch(now), _epoch(now + self._window_ttl),
+                 int(chat_id), int(user_id), str(kind), int(message_id)))
+            self._conn.commit()
+            return int(cursor.rowcount or 0) > 0
+
+    def close_window(self, chat_id: int, user_id: int, *,
+                     kind: str = "main") -> PanelWindow | None:
+        with self.atomic():
+            window = self._fetch_window(chat_id, user_id, kind)
+            if window is None:
+                return None
+            self._conn.execute(
+                f"DELETE FROM {SHOP_PANEL_WINDOWS_TABLE} "
+                "WHERE chat_id=? AND user_id=? AND kind=?",
+                (int(chat_id), int(user_id), str(kind)))
+            self._conn.commit()
+            return window
+
+    def expired_windows(self, now: datetime | None = None, *,
+                        kind: str = "main") -> tuple[PanelWindow, ...]:
+        moment = _as_utc(now) or self._now()
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT * FROM {SHOP_PANEL_WINDOWS_TABLE} "
+                "WHERE kind=? AND expires_at > 0 AND expires_at <= ?",
+                (str(kind), _epoch(moment))).fetchall()
+            return tuple(self._row_to_window(row) for row in rows)
+
+    def draft_windows_due(
+            self, now: datetime | None = None) -> tuple[PanelSession, ...]:
+        moment = _as_utc(now) or self._now()
+        cutoff = _epoch(moment - self._window_ttl)
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT * FROM {SHOP_PANEL_DRAFTS_TABLE} "
+                "WHERE session_message_id IS NOT NULL "
+                "AND stage NOT IN ('done', 'cancelled') "
+                "AND updated_at <= ? ORDER BY updated_at ASC",
+                (cutoff,)).fetchall()
+            return tuple(self._row_to_session(row) for row in rows)
+
+    def clear_session_window(self, token: str,
+                             message_id: int | None = None) -> None:
+        with self.atomic():
+            if message_id is None:
+                self._conn.execute(
+                    f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} "
+                    "SET session_message_id=NULL WHERE token=?",
+                    (str(token),))
+            else:
+                self._conn.execute(
+                    f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} "
+                    "SET session_message_id=NULL WHERE token=? "
+                    "AND session_message_id=?",
+                    (str(token), int(message_id)))
+            self._conn.commit()
+
     def clear(self) -> None:
         with self.atomic():
             self._conn.execute(f"DELETE FROM {SHOP_PANEL_DRAFTS_TABLE}")
+            self._conn.execute(f"DELETE FROM {SHOP_PANEL_WINDOWS_TABLE}")
             self._conn.commit()
 
 
 __all__ = [
     "ACTIVE_STAGES",
     "PANEL_SESSION_TTL",
+    "PANEL_WINDOW_TTL",
     "PanelSession",
+    "PanelWindow",
     "RECOVERABLE_STAGES",
     "SessionStore",
     "SQLitePanelDraftStore",
@@ -627,5 +891,9 @@ __all__ = [
     "SHOP_PANEL_DRAFTS_MIGRATION_STEP_NAME",
     "SHOP_PANEL_DRAFTS_SCHEMA_VERSION",
     "SHOP_PANEL_DRAFTS_TABLE",
+    "SHOP_PANEL_WINDOWS_DDL",
+    "SHOP_PANEL_WINDOWS_MIGRATION_STEP_NAME",
+    "SHOP_PANEL_WINDOWS_SCHEMA_VERSION",
+    "SHOP_PANEL_WINDOWS_TABLE",
     "TERMINAL_STAGES",
 ]

@@ -67,6 +67,7 @@ from handlers.shop import shop_router, setup_shop
 from handlers.shop_avatar import avatar_router, setup_avatar_shop
 from handlers.shop_panel import (
     execute_service_request as _execute_service_request,
+    sweep_shop_windows as _sweep_shop_windows,
     try_pending_session as _try_pending_session,
 )
 from handlers.menu import menu_router
@@ -358,6 +359,14 @@ async def _shop_worker_loop(store, orders, refund_api, service) -> None:
 
     last_reconcile: float | None = None
     while True:
+        # ── SHOP-WINDOW-LIFECYCLE-02: idle visual windows are cleaned on the
+        # existing maintenance cycle; durable drafts keep their own lifetime.
+        try:
+            cleaned = await _sweep_shop_windows()
+            if cleaned.get("retired"):
+                logger.info("[shop] window cleanup | %s", cleaned)
+        except Exception:      # noqa: BLE001 — maintenance stays alive
+            logger.warning("[shop] window cleanup failed", exc_info=True)
         # ── SHOP-AVATAR-SLICE: expiry restore on the existing maintenance
         # cycle (no second scheduler). ──────────────────────────────────────
         lifecycle = _avatar_lifecycle_ref
