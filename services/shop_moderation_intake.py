@@ -31,7 +31,10 @@ from typing import Any, Mapping
 
 from services import addressee_resolution as addressees
 from services import shop_moderation_intent as moderation
+from services import shop_vote_conditions as conditions
+from services import shop_vote_policy as vote_policy
 from services import shop_votes as votes
+from services.shop_participation import ParticipationProfileService
 from services.shop_catalog import (
     ProductKey,
     UnavailableReason,
@@ -230,7 +233,7 @@ EDIT_FIELDS: dict[ProductKey, tuple[tuple[str, str], ...]] = {
 def preview_fingerprint(*, product: ProductKey, proposal_text: str,
                         params: Mapping[str, Any],
                         duration_seconds: int | None,
-                        offer) -> str:
+                        offer, policy_id: str = "") -> str:
     """Stable fingerprint of every material fact shown on the card.
 
     A confirm callback carries this value. If a later edit changes the typed
@@ -257,6 +260,7 @@ def preview_fingerprint(*, product: ProductKey, proposal_text: str,
             "holder": str(getattr(conflict, "holder_order_id", "") or ""),
             "bid": int(getattr(conflict, "current_bid_xtr", 0) or 0),
         },
+        "policy_id": str(policy_id or ""),
     }
     raw = json.dumps(payload, sort_keys=True, default=str,
                      ensure_ascii=False, separators=(",", ":"))
@@ -281,6 +285,10 @@ class ShopModerationIntake:
         self._db = db
         self._aliases = aliases
         self._member_cache: dict[tuple[int, int], tuple[int, Any]] = {}
+        self._profile_service = (
+            ParticipationProfileService(
+                db=db, vote_store=store, now_fn=self._now)
+            if db is not None else None)
 
     # ── helpers ────────────────────────────────────────────────────────
     @property
@@ -711,6 +719,169 @@ class ShopModerationIntake:
                              question=question, missing=missing,
                              text=question)
 
+    async def _bot_rights(self, chat_id: int) -> dict[str, Any]:
+        bot = getattr(self._service, "bot", None)
+        bot_id = getattr(bot, "id", None) if bot is not None else None
+        if bot is None or bot_id is None:
+            return {}
+        try:
+            member = await bot.get_chat_member(
+                chat_id=int(chat_id), user_id=int(bot_id))
+        except Exception:      # noqa: BLE001 — no proof = no rights
+            logger.warning("[shop-intake] bot rights unavailable | chat=%s",
+                           chat_id, exc_info=True)
+            return {}
+        return {
+            "can_restrict_members": bool(
+                getattr(member, "can_restrict_members", False)),
+            "can_delete_messages": bool(
+                getattr(member, "can_delete_messages", False)),
+            "can_send_polls": bool(
+                getattr(member, "can_send_polls", False)),
+            "can_pin_messages": bool(
+                getattr(member, "can_pin_messages", False)),
+        }
+
+    async def _plan_vote(
+        self, *, chat_id: int, user_id: int, intent,
+        duration_seconds: int | None, decision=None, session=None,
+    ) -> tuple[vote_policy.VotePlan | None, dict[str, Any] | None, str]:
+        """Semantic plan + deterministic validation + frozen fixation record.
+
+        Returns ``(plan, policy_document, reason)``.  ``(None, None, "")`` is
+        the explicitly marked legacy path used only when the semantic planner
+        or the durable participation profile is not wired (isolated legacy
+        callers/tests); production intake always passes both.
+        """
+        if (self._llm is None or self._profile_service is None
+                or not hasattr(self._llm, "generate_with_metadata")):
+            return None, None, ""
+        bot = getattr(self._service, "bot", None)
+        if bot is None:
+            return None, None, "policy_unavailable"
+        if intent is not None:
+            capability = str(getattr(intent, "capability", "") or "")
+            effect_seconds = getattr(intent, "duration_seconds", None)
+            cadence = int(getattr(intent, "cadence", 1) or 1)
+            target_user_id = getattr(intent, "target_user_id", None)
+            target_scope = ("message"
+                            if capability in (moderation.CAP_DELETE_MESSAGE,
+                                              moderation.CAP_DELETE_NEW)
+                            else "member")
+            target_present = bool(
+                target_user_id is not None
+                or getattr(intent, "target_message_id", None) is not None)
+            initiator_is_owner = bool(
+                decision is not None and decision.initiator_is_owner)
+        else:
+            capability = "personality_change"
+            effect_seconds = duration_seconds
+            cadence = 1
+            target_user_id = None
+            target_scope = "chat"
+            target_present = True
+            initiator_is_owner = bool(
+                decision is not None and decision.initiator_is_owner)
+        try:
+            profile = await self._profile_service.profile(
+                bot, chat_id=int(chat_id), initiator_user_id=int(user_id),
+                target_user_id=(int(target_user_id)
+                                if target_user_id is not None else None))
+        except Exception:      # noqa: BLE001 — no profile = fail closed
+            logger.warning("[shop-intake] participation profile failed | "
+                           "chat=%s", chat_id, exc_info=True)
+            return None, None, "electorate_unverified"
+        rights = await self._bot_rights(chat_id)
+        already_restricted = False
+        if capability == moderation.CAP_MUTE and target_user_id is not None:
+            state = await moderation.existing_restriction_state(
+                bot, chat_id=int(chat_id), user_id=int(target_user_id),
+                capability=capability,
+                duration_seconds=(int(effect_seconds)
+                                  if effect_seconds is not None else None),
+                now=int(self._now()))
+            if state == "equal_or_stronger":
+                return None, None, vote_policy.REASON_ALREADY_RESTRICTED
+            already_restricted = state == "equal_or_stronger"
+        plan_input, input_reason = conditions.build_plan_input(
+            chat_id=int(chat_id), capability=capability,
+            duration_seconds=(int(effect_seconds)
+                              if effect_seconds is not None else None),
+            cadence=cadence, target_scope=target_scope,
+            target_user_id=target_user_id, target_present=target_present,
+            target_message_id=(getattr(intent, "target_message_id", None)
+                               if intent is not None else None),
+            initiator_user_id=int(user_id),
+            initiator_is_owner=initiator_is_owner, profile=profile,
+            bot_rights=rights, now=int(self._now()),
+            already_restricted=already_restricted)
+        if plan_input is None:
+            return None, None, input_reason or "input_invalid"
+        bounds = vote_policy.resolve_class_bounds(plan_input)
+        consequence, class_issues = vote_policy.consequence_for_input(
+            plan_input, bounds=bounds)
+        if consequence is None or class_issues:
+            return None, None, (class_issues[0].code if class_issues
+                                else "capability_not_executable")
+        class_key = consequence.key
+        eligible = conditions.int_or_none(
+            (plan_input.get("roster") or {}).get("eligible_voters"))
+        required = vote_policy.required_quorum(bounds[class_key], eligible)
+        voter_upper = conditions.int_or_none(
+            (plan_input.get("roster") or {}).get("voter_upper_bound"))
+        participant_count = conditions.int_or_none(
+            (plan_input.get("roster") or {}).get("participant_count"))
+        mode = vote_policy.resolve_decision_mode(
+            plan_input, required=required, voter_upper_bound=voter_upper,
+            participant_count=participant_count)
+        if mode == vote_policy.DECISION_UNPUBLISHABLE or (
+                mode == vote_policy.DECISION_OWNER_DIRECT
+                and not initiator_is_owner):
+            return None, None, "unpublishable"
+        resolved_effect = {
+            "capability": capability,
+            "duration_seconds": (int(effect_seconds)
+                                 if effect_seconds is not None else None),
+            "target_user_id": target_user_id,
+        }
+        outcome = await vote_policy.plan_vote_policy(
+            self._llm, plan_input, chat_id=int(chat_id),
+            now=int(self._now()), decision_mode=mode,
+            resolved_effect=resolved_effect)
+        if not outcome.ok or outcome.plan is None:
+            return None, None, outcome.reason or "planner_invalid"
+        notification = conditions.notification_policy(
+            outcome.plan, class_key=class_key, eligible_voters=eligible)
+        document = conditions.build_policy_document(
+            plan=outcome.plan, class_key=class_key, intent={
+                "capability": capability,
+                "duration_seconds": (int(effect_seconds)
+                                     if effect_seconds is not None else None),
+                "cadence": cadence,
+                "target_user_id": target_user_id,
+                "target_username": (getattr(intent, "target_username", "")
+                                    if intent is not None else ""),
+                "target_label": (getattr(intent, "target_label", "")
+                                 if intent is not None else ""),
+                "target_message_id": (getattr(intent, "target_message_id", None)
+                                      if intent is not None else None),
+                "target_scope": target_scope,
+            },
+            profile=profile, initiator_user_id=int(user_id),
+            revision=(int(session.revision) + 1 if session is not None else 1),
+            decision_mode=mode,
+            planner_meta={
+                "mode": ("server_default" if outcome.fallback_used else "llm"),
+                "attempts": int(outcome.attempts),
+                "repaired": bool(outcome.repaired),
+                "fallback_used": bool(outcome.fallback_used),
+                "class_key": class_key,
+                "issues": [issue.as_dict() for issue in outcome.issues],
+                "proposed": outcome.plan.as_dict(),
+            },
+            notification=notification)
+        return outcome.plan, document, ""
+
     async def _preview(self, *, session_id: str, user_id: int, chat_id: int,
                        product: ProductKey, proposal_text: str,
                        duration_seconds: int | None,
@@ -760,13 +931,38 @@ class ShopModerationIntake:
         policy = self._policy()
         price_text = _price_text(offer)
         free = int(offer.price_xtr or 0) <= 0
-        owner_mode = bool(
-            policy.microgroup_owner_confirmation and decision is not None
-            and decision.microgroup and decision.owner_known)
-        effective_quorum, quorum_source = votes.resolve_quorum(
-            policy.quorum,
-            (decision.eligible_voters if decision is not None else None),
-            adaptive=policy.adaptive_quorum)
+        plan, policy_document, plan_reason = await self._plan_vote(
+            chat_id=int(chat_id), user_id=int(user_id), intent=intent,
+            duration_seconds=duration_seconds, decision=decision,
+            session=self._store.session(session_id))
+        if plan_reason:
+            reason_text = _UNAVAILABLE_TEXT.get(
+                plan_reason,
+                "Условия голосования сейчас недоступны; звёзды не списаны.")
+            return IntakeOutcome(STATUS_UNAVAILABLE, session_id=session_id,
+                                 text=reason_text, reason=plan_reason)
+        if policy_document is not None:
+            fixed = conditions.limits_from_policy(policy_document)
+            decision_mode = conditions.lifecycle_decision_mode(
+                fixed.get("decision_mode"))
+            owner_mode = decision_mode == votes.DECISION_OWNER_CONFIRMATION
+            effective_quorum = int(fixed.get("quorum") or 0)
+            quorum_source = "policy"
+            poll_seconds = int(fixed.get("poll_seconds") or 0)
+            approval_text = conditions.threshold_text(
+                dict(fixed.get("threshold") or {}))
+            policy_mode = "adaptive"
+        else:
+            owner_mode = bool(
+                policy.microgroup_owner_confirmation and decision is not None
+                and decision.microgroup and decision.owner_known)
+            effective_quorum, quorum_source = votes.resolve_quorum(
+                policy.quorum,
+                (decision.eligible_voters if decision is not None else None),
+                adaptive=policy.adaptive_quorum)
+            poll_seconds = int(policy.poll_seconds)
+            approval_text = "строгое большинство «За»"
+            policy_mode = "legacy_fixed"
         if intent is not None:
             who = moderation.target_label(intent)
             action = _ACTION_TEXT.get(intent.capability,
@@ -799,7 +995,7 @@ class ShopModerationIntake:
                     effective_quorum, quorum_source,
                     (decision.eligible_voters
                      if decision is not None else None),
-                    int(policy.poll_seconds)))
+                    poll_seconds, approval_text))
                 text = "\n".join(lines)
         else:
             if owner_mode:
@@ -825,7 +1021,7 @@ class ShopModerationIntake:
                     effective_quorum, quorum_source,
                     (decision.eligible_voters
                      if decision is not None else None),
-                    int(policy.poll_seconds)))
+                    poll_seconds, approval_text))
                 text = "\n".join(lines)
         confirm_label = ("Подтвердить действие" if owner_mode
                          else "Подтвердить и оплатить")
@@ -841,7 +1037,8 @@ class ShopModerationIntake:
                           if product is ProductKey.MODERATION else [])
         fingerprint = preview_fingerprint(
             product=product, proposal_text=proposal_text, params=params,
-            duration_seconds=duration_seconds, offer=offer)
+            duration_seconds=duration_seconds, offer=offer,
+            policy_id=str((policy_document or {}).get("policy_id") or ""))
         preview = {
             "action": (_ACTION_TEXT.get(intent.capability, "")
                        if intent is not None else "новая личность"),
@@ -858,8 +1055,12 @@ class ShopModerationIntake:
                 {"id": "cancel", "label": "Отмена"},
             ],
             "intent": dict(intent.as_intent()) if intent is not None else {},
-            "decision_mode": (votes.DECISION_OWNER_CONFIRMATION
-                              if owner_mode else votes.DECISION_POLL),
+            "decision_mode": (
+                conditions.lifecycle_decision_mode(
+                    (policy_document or {}).get("decision_mode"))
+                if policy_document is not None
+                else (votes.DECISION_OWNER_CONFIRMATION
+                      if owner_mode else votes.DECISION_POLL)),
             "initiator_is_owner": bool(
                 decision is not None and decision.initiator_is_owner),
             "owner_user_id": (int(decision.owner_user_id)
@@ -873,10 +1074,24 @@ class ShopModerationIntake:
                                 if decision is not None
                                 and decision.eligible_voters is not None
                                 else None),
-            "configured_quorum": int(policy.quorum),
+            "configured_quorum": int(
+                fixed.get("required_quorum")
+                if policy_document is not None
+                and fixed.get("required_quorum") is not None
+                else policy.quorum),
             "quorum": int(effective_quorum),
             "quorum_source": quorum_source,
-            "poll_seconds": int(policy.poll_seconds),
+            "approval": (dict(fixed.get("threshold") or {})
+                         if policy_document is not None else {
+                             "numerator": 1, "denominator": 2,
+                             "comparison": "strictly_greater"}),
+            "poll_seconds": int(poll_seconds),
+            "policy_mode": policy_mode,
+            # Only the opaque hash is public; the full fixation record
+            # (profile/rationale/planner output) stays in the durable session
+            # intent and the admin inspector, never in the client payload.
+            "policy_id": (str(policy_document.get("policy_id") or "")
+                          if policy_document is not None else ""),
             "fields": fields,
             "duration_options": duration_options,
             "action_options": action_options,
@@ -886,6 +1101,8 @@ class ShopModerationIntake:
         stored_intent = dict(intent.as_intent()) if intent is not None else {}
         if duration_seconds is not None:
             stored_intent["duration_seconds"] = int(duration_seconds)
+        if policy_document is not None:
+            stored_intent["vote_policy"] = dict(policy_document)
         stored_intent["params"] = params
         if intent is not None and (intent.target_user_id is not None
                                    or intent.target_message_id is not None):
@@ -1022,7 +1239,8 @@ class ShopModerationIntake:
     @staticmethod
     def _decision_line(effective_quorum: int, quorum_source: str,
                        eligible_voters: int | None,
-                       poll_seconds: int) -> str:
+                       poll_seconds: int,
+                       approval_text: str = "строгое большинство «За»") -> str:
         if eligible_voters is None:
             quorum = (f"кворум {int(effective_quorum)} действительных "
                       "голосов")
@@ -1030,8 +1248,8 @@ class ShopModerationIntake:
             quorum = (f"кворум {int(effective_quorum)} из "
                       f"{int(eligible_voters)} участников с правом голоса")
         source = (" (настроенный)" if quorum_source == "configured" else "")
-        return (f"Решение: голосование, {quorum}{source}, строгое "
-                f"большинство «За»; длительность голосования "
+        return (f"Решение: голосование, {quorum}{source}, "
+                f"одобрение: {approval_text}; длительность голосования "
                 f"{_human(poll_seconds)}.")
 
     # ── per-field edit (editable pre-confirmation) ─────────────────────
@@ -1455,6 +1673,42 @@ class ShopModerationIntake:
                 text="Условия предложения изменились. Проверьте обновлённую "
                      "карточку и подтвердите ещё раз — звёзды не списаны.",
                 reason="preview_changed")
+        frozen = (dict(fresh.intent or {})).get("vote_policy")
+        if isinstance(frozen, Mapping) and frozen:
+            bound_limits = conditions.limits_from_policy(frozen)
+            class_key = str(bound_limits.get("class_key") or "")
+            try:
+                facts = await moderation.inspect_chat_decision(
+                    getattr(self._service, "bot", None) or _NullBot(),
+                    chat_id=int(chat_id), initiator_user_id=int(user_id))
+                bounds = vote_policy.resolve_class_bounds({})
+                required = vote_policy.required_quorum(
+                    bounds[class_key], facts.eligible_voters)
+                mode = conditions.lifecycle_decision_mode(
+                    bound_limits.get("decision_mode"))
+                changed = False
+                if required is not None and required > int(
+                        bound_limits.get("quorum") or 0):
+                    changed = True
+                if mode == votes.DECISION_OWNER_CONFIRMATION and (
+                        facts.participant_count is None
+                        or facts.participant_count > 3):
+                    changed = True
+                if mode == votes.DECISION_OWNER_DIRECT and (
+                        not facts.initiator_is_owner):
+                    changed = True
+                if mode == votes.DECISION_POLL and facts.participant_count \
+                        is not None and facts.participant_count <= 3:
+                    changed = True
+            except Exception:      # noqa: BLE001 — no proof = re-confirm
+                changed = True
+            if changed:
+                return IntakeOutcome(
+                    STATUS_UNAVAILABLE, session_id=session_id,
+                    text="Состав или условия голосования изменились. "
+                         "Проверьте обновлённую карточку и подтвердите ещё "
+                         "раз — звёзды не списаны.",
+                    reason="preview_changed")
         if product is ProductKey.MODERATION:
             # The target was verified at preview; verify again right before
             # payment so a member who left or changed rights cannot be hit.
@@ -1498,7 +1752,8 @@ class ShopModerationIntake:
             stored_fp = str(preview_source.get("fingerprint") or "")
             current_fp = preview_fingerprint(
                 product=product, proposal_text=session.proposal_text,
-                params=params, duration_seconds=duration, offer=offer)
+                params=params, duration_seconds=duration, offer=offer,
+                policy_id=str(preview_source.get("policy_id") or ""))
             if (not stored_fp
                     or str(expected_fingerprint) != stored_fp
                     or str(expected_fingerprint) != current_fp):
@@ -1530,9 +1785,13 @@ class ShopModerationIntake:
                 STATUS_ERROR, session_id=session_id,
                 text="Подтверждение уже обрабатывается.")
         try:
+            frozen_policy = stored.get("vote_policy")
             result = await self._service.start_purchase(
                 product, user_id=int(user_id), chat_id=int(chat_id),
-                duration_seconds=duration, target=params)
+                duration_seconds=duration, target=params,
+                vote_policy=(dict(frozen_policy)
+                             if isinstance(frozen_policy, Mapping)
+                             and frozen_policy else None))
         except Exception as exc:      # noqa: BLE001 — честный отказ без кодов
             logger.info("[shop-intake] purchase rejected | product=%s | %s",
                         product.value, exc.__class__.__name__)

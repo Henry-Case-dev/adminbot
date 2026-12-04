@@ -106,7 +106,7 @@ async def test_fresh_db_reaches_v59_and_second_start_is_noop(tmp_path):
     await db.initialize()
     try:
         cursor = await db.db.execute("PRAGMA user_version")
-        assert int((await cursor.fetchone())[0]) == 59
+        assert int((await cursor.fetchone())[0]) == 60
         cursor = await db.db.execute(
             "SELECT name FROM sqlite_master WHERE type='table' AND name IN "
             "('shop_service_claims','shop_replacements')")
@@ -165,7 +165,7 @@ async def test_v58_copy_upgrades_once_and_keeps_v52_v58(tmp_path):
     try:
         with sqlite3.connect(path) as conn:
             assert conn.execute(
-                "PRAGMA user_version").fetchone()[0] == 59
+                "PRAGMA user_version").fetchone()[0] == 60
             assert conn.execute(
                 "SELECT value FROM release_marker").fetchone()[0] == "keep-me"
             tables = {row[0] for row in conn.execute(
@@ -199,7 +199,7 @@ async def test_code_only_rollback_to_v58_runner_is_runnable(tmp_path,
     await old_code.initialize()       # must not fail on a "schema ahead" DB
     try:
         cursor = await old_code.db.execute("PRAGMA user_version")
-        assert int((await cursor.fetchone())[0]) == 59
+        assert int((await cursor.fetchone())[0]) == 60
     finally:
         await old_code.close()
 

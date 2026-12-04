@@ -246,6 +246,7 @@ class FakeTelegramSession(BaseSession):
                     status="administrator", is_member=True,
                     can_restrict_members=self.bot_can_restrict,
                     can_delete_messages=self.bot_can_delete,
+                    can_send_polls=True, can_pin_messages=True,
                     user=User(id=user_id, is_bot=True, first_name="Adminbot"))
             if self.owner_id is not None and user_id == int(self.owner_id):
                 return self._member(user_id, status="creator")
@@ -565,11 +566,13 @@ async def purchase(stack: VoteSimStack, product: ProductKey, *,
                    buyer: int = DEFAULT_BUYER,
                    price: int,
                    duration_seconds: int | None = None,
-                   target: Mapping[str, Any] | None = None):
+                   target: Mapping[str, Any] | None = None,
+                   vote_policy: Mapping[str, Any] | None = None):
     """Real checkout: invoice for paid, direct authorization for free."""
     result = await stack.service.start_purchase(
         product, user_id=int(buyer), chat_id=DEFAULT_CHAT,
-        duration_seconds=duration_seconds, target=target, now=stack.now)
+        duration_seconds=duration_seconds, target=target,
+        vote_policy=vote_policy, now=stack.now)
     if price > 0:
         invoice = result.invoice
         assert invoice is not None and invoice.payload

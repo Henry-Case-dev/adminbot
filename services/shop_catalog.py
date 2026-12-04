@@ -462,6 +462,10 @@ class OfferContext:
     # SHOP-CONFLICT-MODEL-01: live claim view for this product's effect
     # resource. None keeps the pre-v59 legacy slot behaviour.
     conflict: "shop_claims.ConflictView | None" = None
+    #: Frozen adaptive-vote fixation record (conditions verified before the
+    #: order exists). Written into ``quote.terms["vote_policy_snapshot"]`` so
+    #: the lifecycle can never re-plan after the buyer confirmed the card.
+    vote_policy: Mapping[str, Any] | None = None
 
 
 @dataclass(frozen=True)
@@ -1290,6 +1294,10 @@ class ShopCatalog:
             "tier_duration_seconds": (offer.tier.duration_seconds
                                       if offer.tier else None),
         }
+        if context.vote_policy:
+            # Additive snapshot; ``terms["vote_policy"]`` remains the refund
+            # policy string and is not overwritten.
+            terms["vote_policy_snapshot"] = dict(context.vote_policy)
         if offer.product.key in TARGET_SCOPED_PRODUCTS:
             params = normalize_target_params(context.target,
                                              chat_id=context.chat_id)

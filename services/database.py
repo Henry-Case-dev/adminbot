@@ -1938,6 +1938,8 @@ _SCHEMA_VERSION_SHOP_PANEL_DRAFTS = 58
 # these tables, so a code-only rollback after v59 is safe (the runner skips
 # pending steps only; no "schema ahead" failure exists).
 _SCHEMA_VERSION_SHOP_CLAIMS = 59
+#: Adaptive voting v60: policy fixation columns/triggers + ballot first_cast.
+_SCHEMA_VERSION_SHOP_VOTE_POLICY = 60
 # ── SHOP-CONFLICT-MODEL-01 — end ────────────────────────────────────────────
 
 
@@ -3398,6 +3400,14 @@ class DatabaseService:
                 _SCHEMA_VERSION_SHOP_CLAIMS,
                 shop_claims.SHOP_CLAIMS_MIGRATION_STEP_NAME,
                 lambda svc: svc._migrate_shop_claims_v59()),
+            # EPIC-LIVING-PERSONALITY adaptive voting v60: additive policy
+            # columns, ballot first_cast_at, notification outbox (already
+            # created by the approved NOTIFY change) and immutable triggers.
+            # DDL is owned by ``services.shop_votes``.
+            MigrationStep(
+                _SCHEMA_VERSION_SHOP_VOTE_POLICY,
+                shop_votes.SHOP_VOTE_POLICY_MIGRATION_STEP_NAME,
+                lambda svc: svc._migrate_shop_vote_policy_v60()),
         ]
 
     async def _guard_shop_requires_grants(self, current: int) -> None:
@@ -4343,6 +4353,41 @@ class DatabaseService:
         logger.info("[database] migration v58: shop panel drafts ready")
         await self.db.execute(
             f"PRAGMA user_version = {_SCHEMA_VERSION_SHOP_PANEL_DRAFTS}")
+        await self.db.commit()
+
+    async def _migrate_shop_vote_policy_v60(self) -> None:
+        """v60 adaptive voting: additive policy fixation and immutability.
+
+        The same statements are applied idempotently by
+        ``ShopVoteStore.ensure_schema``; this migration keeps the durable
+        version in step and runs before workers start.  Column existence is
+        guarded by ``PRAGMA table_info`` because SQLite has no
+        ``ADD COLUMN IF NOT EXISTS``.  No row is rewritten.
+        """
+        from services import shop_votes
+        for statement in shop_votes.SHOP_VOTES_DDL_ALL:
+            await self.db.execute(statement)
+        for table, columns in (
+                (shop_votes.SHOP_VOTES_TABLE,
+                 shop_votes.SHOP_VOTES_ADDITIVE_COLUMNS),
+                (shop_votes.SHOP_VOTE_BALLOTS_TABLE,
+                 shop_votes.SHOP_VOTE_BALLOT_ADDITIVE_COLUMNS)):
+            cursor = await self.db.execute(f"PRAGMA table_info({table})")
+            existing = {str(row["name"]) if hasattr(row, "keys") else str(row[1])
+                        for row in await cursor.fetchall()}
+            for name, ddl in columns:
+                if name not in existing:
+                    await self.db.execute(
+                        f"ALTER TABLE {table} ADD COLUMN {name} {ddl}")
+        await self.db.execute(
+            "CREATE INDEX IF NOT EXISTS idx_shop_votes_valid_until "
+            "ON shop_votes(state, valid_until)")
+        for statement in shop_votes.SHOP_VOTE_POLICY_TRIGGERS:
+            await self.db.execute(statement)
+        await self.db.commit()
+        logger.info("[database] migration v60: adaptive vote policy ready")
+        await self.db.execute(
+            f"PRAGMA user_version = {_SCHEMA_VERSION_SHOP_VOTE_POLICY}")
         await self.db.commit()
 
     async def _migrate_shop_claims_v59(self) -> None:

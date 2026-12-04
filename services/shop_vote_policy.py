@@ -731,6 +731,14 @@ def classify_consequence(
 
 
 # ── exact integer quorum ───────────────────────────────────────────────────
+def consequence_for_input(
+        plan_input: Mapping, *, bounds: Mapping[str, ClassBounds] | None = None
+) -> tuple[ConsequenceClass | None, list[PolicyIssue]]:
+    """Public wrapper for the server-side consequence of a plan input."""
+    resolved = resolve_class_bounds(plan_input, bounds=bounds)
+    return _class_for_action(plan_input, resolved)
+
+
 def required_quorum(class_bounds: ClassBounds,
                     eligible_voters: int | None) -> int | None:
     """``max(floor, ceil(eligible * share_ppm / 1_000_000))``.
@@ -1928,7 +1936,8 @@ __all__ = [
     "SCHEMA_PLAN", "SCHEMA_PLAN_INPUT", "SCHEMA_POLICY",
     "SYSTEM_PROMPT", "SmallChatSettings", "URGENCY_VALUES",
     "VotePlan", "VotePolicyPlanner", "VotePolicyValidator",
-    "class_defaults", "classify_consequence", "default_class_bounds",
+    "class_defaults", "classify_consequence", "consequence_for_input",
+    "default_class_bounds",
     "default_class_bounds_dict", "plan_vote_policy",
     "replace_bounds", "required_quorum", "resolve_class_bounds",
     "resolve_decision_mode", "threshold_weaker_than_class",

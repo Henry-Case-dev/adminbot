@@ -852,7 +852,8 @@ def build_terms_text(intent: IntentDraft, *, quorum: int,
                      poll_seconds: int, price_text: str,
                      cleanup_guaranteed: bool, free: bool | None = None,
                      effective_quorum: int | None = None,
-                     eligible_voters: int | None = None) -> str:
+                     eligible_voters: int | None = None,
+                     approval_text: str = "") -> str:
     """Полные неизменяемые условия в связанном сообщении (§7.3/§7.4)."""
     who = target_label(intent)
     lines = [f"Предложение: {build_question(intent)}"]
@@ -862,13 +863,13 @@ def build_terms_text(intent: IntentDraft, *, quorum: int,
                  f"один голос на участника, голос можно изменить.")
     effective = int(quorum if effective_quorum is None else effective_quorum)
     if eligible_voters is None:
-        quorum_text = (f"Кворум: {effective} действительных голоса, решение "
-                       f"— строгое большинство «За».")
+        quorum_text = f"Кворум: {effective} действительных голоса."
     else:
         quorum_text = (f"Кворум: {effective} из "
-                       f"{int(eligible_voters)} участников с правом голоса, "
-                       f"решение — строгое большинство «За».")
-    lines.append(f"{quorum_text} Длительность голосования: "
+                       f"{int(eligible_voters)} участников с правом голоса.")
+    decision_text = (f"Одобрение: {approval_text}."
+                     if approval_text else "Одобрение: строгое большинство «За».")
+    lines.append(f"{quorum_text} {decision_text} Длительность голосования: "
                  f"{_human_duration(poll_seconds)}.")
     is_free = (price_text.strip().lower() in ("бесплатно", "0 ★")
                if free is None else bool(free))
@@ -969,6 +970,44 @@ async def verify_target(bot, *, chat_id: int, user_id: int | None,
                            username=username, name=name, chat_type=chat_type)
     return TargetFacts(True, status=status, username=username, name=name,
                        chat_type=chat_type)
+
+
+async def existing_restriction_state(
+    bot, *, chat_id: int, user_id: int | None, capability: str,
+    duration_seconds: int | None, now: int,
+) -> str:
+    """Server fact: is the target under an equal/stronger restriction?
+
+    This is a capability/permission check, not a text classifier.  ``mute`` is
+    compared by ``can_send_messages``/``until_date``; a kicked/banned member is
+    reported as ``banned``.  Unknown membership returns ``unknown`` and the
+    caller must not treat it as an authorization to execute.
+    """
+    if user_id is None:
+        return "none"
+    try:
+        member = await bot.get_chat_member(
+            chat_id=int(chat_id), user_id=int(user_id))
+    except Exception:      # noqa: BLE001 — not proven = unknown
+        return "unknown"
+    status = _status_value(member)
+    if status in ("kicked", "banned"):
+        return "banned"
+    if status != "restricted":
+        return "none"
+    if capability != CAP_MUTE:
+        # kick/ban are stronger than an existing mute; the normal target check
+        # still decides whether they are executable.
+        return "none"
+    permissions = getattr(member, "permissions", None)
+    can_send = getattr(permissions, "can_send_messages", None)
+    until = int(getattr(member, "until_date", 0) or 0)
+    requested = int(duration_seconds or 0)
+    if can_send is False:
+        if until <= 0 or requested <= 0 or until >= int(now) + requested:
+            return "equal_or_stronger"
+        return "weaker"
+    return "none"
 
 
 def _status_value(member: Any) -> str:

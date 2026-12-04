@@ -21,6 +21,7 @@ from __future__ import annotations
 import logging
 
 from services import shop_moderation_intent as moderation
+from services import shop_vote_conditions as conditions
 from services import shop_votes as votes
 from services.shop_catalog import (
     AuthorizationSource,
@@ -84,6 +85,19 @@ def _resume_pending(resume_cursor: str, existing) -> str:
                 and existing.state != votes.VOTE_PUBLISHING):
             return f"pending:{existing.vote_id}"
     raise ShopEffectFailed(DELIVERY_UNKNOWN)
+
+
+def _vote_policy_snapshot(order) -> dict | None:
+    """Verified fixation record frozen in the quote, or None for legacy."""
+    quote = getattr(order, "quote", None)
+    if quote is None or not isinstance(quote.terms, dict):
+        return None
+    raw = quote.terms.get("vote_policy_snapshot")
+    if raw is None:
+        return None
+    if not conditions.verify_policy(raw):
+        raise ShopEffectFailed("policy_unavailable")
+    return dict(raw)
 
 
 def _frozen_params(order) -> dict:
@@ -183,9 +197,14 @@ def build_moderation_handler(*, bot, store: votes.ShopVoteStore,
                 cadence=intent.cadence, reason=intent.reason,
                 proposal_text=intent.proposal_text,
                 revision=intent.revision)
+        document = _vote_policy_snapshot(order)
         result = await lifecycle.publish_moderation(
             order=order, grant_id=str(grant_id), intent=intent,
             target_facts=facts,
+            policy_document=document,
+            notification_policy=(
+                conditions.notification_policy_for_document(document)
+                if document is not None else None),
             before_send=_checkpoint_cb(checkpoint))
         if not result.ok:
             raise ShopEffectFailed(result.reason or PUBLISH_FAILED)
@@ -227,8 +246,13 @@ def build_personality_vote_handler(*, bot, store: votes.ShopVoteStore,
         proposal = _full_proposal(store, params)
         if not proposal.strip():
             raise ShopEffectFailed("proposal_missing")
+        document = _vote_policy_snapshot(order)
         result = await lifecycle.publish_personality(
             order=order, grant_id=str(grant_id), proposal_text=proposal,
+            policy_document=document,
+            notification_policy=(
+                conditions.notification_policy_for_document(document)
+                if document is not None else None),
             before_send=_checkpoint_cb(checkpoint))
         if not result.ok:
             raise ShopEffectFailed(result.reason or PUBLISH_FAILED)

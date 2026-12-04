@@ -14,7 +14,7 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Protocol
+from typing import Mapping, Protocol
 
 from services import capability_registry as caps
 from services import shop_catalog
@@ -221,9 +221,19 @@ class ActionGrantsPort:
                 # whole paid duration, so a duration-only expiry makes the
                 # grant expire before finalization (paid action refunded).
                 # Authorization must cover the poll and the bounded retry
-                # window; the paid term itself is unchanged.
+                # window; the paid term itself is unchanged.  A frozen v60
+                # snapshot's poll duration wins over the legacy setting.
+                poll_seconds = None
+                snapshot = (quote.terms or {}).get("vote_policy_snapshot") \
+                    if isinstance(quote.terms, Mapping) else None
+                if isinstance(snapshot, Mapping):
+                    from services import shop_vote_conditions as conditions
+                    poll_seconds = conditions.limits_from_policy(
+                        snapshot).get("poll_seconds")
+                if not isinstance(poll_seconds, int) or poll_seconds <= 0:
+                    poll_seconds = votes.vote_policy().poll_seconds
                 lifetime = votes.vote_grant_term_seconds(
-                    lifetime, poll_seconds=votes.vote_policy().poll_seconds)
+                    lifetime, poll_seconds=int(poll_seconds))
             expires_at = activated_at.timestamp() + lifetime
         common = dict(
             kind=auth_class,

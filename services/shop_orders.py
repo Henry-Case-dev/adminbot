@@ -432,6 +432,10 @@ class RefundScenario(str, Enum):
     DUPLICATE_OR_REPLAY = "duplicate_or_replay"
     ADMIN_EMERGENCY_STOP = "admin_emergency_stop"
     CREDIT_PACK_PARTIAL_USE = "credit_pack_partial_use"
+    # Adaptive voting v60 (§14): proposal validity elapsed before execution.
+    PROPOSAL_EXPIRED = "proposal_expired"
+    # Planned rollback drain of an unfinished v60 poll.
+    ROLLBACK_DRAIN = "rollback_drain"
 
 
 class RefundKind(str, Enum):
@@ -465,6 +469,11 @@ class RefundReason(str, Enum):
     PARTIAL_AMOUNT_UNKNOWN = "partial_amount_unknown"
     DUPLICATE_CHARGE_REFUND = "duplicate_charge_refund"
     UNSOLICITED_PAYMENT_REFUND = "unsolicited_payment_refund"
+    # Adaptive voting v60 (§14/§5.3): additive reasons.
+    PROPOSAL_EXPIRED = "proposal_expired"
+    ROLLBACK_DRAIN = "rollback_drain"
+    ALREADY_RESTRICTED = "already_restricted"
+    ACTION_CONFLICT = "action_conflict"
 
 
 @dataclass(frozen=True)
@@ -501,6 +510,12 @@ _FULL_SCENARIOS = {
         RefundReason.LATE_PAYMENT_NO_SLOT, ExecutionAction.STOP),
     RefundScenario.SYSTEM_DELIVERY_FAILURE: (
         RefundReason.SYSTEM_FAILURE_CONTRACT_UNMET, ExecutionAction.COMPENSATE),
+    # Adaptive voting v60: the proposal expired before execution or was
+    # drained by a planned rollback.  The service was not delivered.
+    RefundScenario.PROPOSAL_EXPIRED: (
+        RefundReason.PROPOSAL_EXPIRED, ExecutionAction.STOP),
+    RefundScenario.ROLLBACK_DRAIN: (
+        RefundReason.ROLLBACK_DRAIN, ExecutionAction.STOP),
 }
 
 _NONE_SCENARIOS = {
@@ -522,7 +537,9 @@ _NONE_SCENARIOS = {
 def decide_refund(scenario: RefundScenario, order: Order, *,
                   payment_amount_xtr: int | None = None,
                   credit_amount_xtr: int | None = None,
-                  now: datetime | None = None) -> RefundDecision:
+                  now: datetime | None = None,
+                  reason_override: RefundReason | None = None
+                  ) -> RefundDecision:
     """Чистое решение §4.3; не вызывает refund API и не меняет заказ.
 
     ``payment_amount_xtr`` позволяет оценить поздний/дублированный платёж,
@@ -583,6 +600,8 @@ def decide_refund(scenario: RefundScenario, order: Order, *,
 
     if scenario in _FULL_SCENARIOS:
         reason, action = _FULL_SCENARIOS[scenario]
+        if reason_override is not None:
+            reason = reason_override
         if amount <= 0:
             return RefundDecision(
                 scenario=scenario,

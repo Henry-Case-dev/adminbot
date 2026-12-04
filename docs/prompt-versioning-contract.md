@@ -261,7 +261,9 @@ prompt-констант нет), а SHOP-AUCTION-01 — `services/shop_auction.p
 `services/shop_vote_policy.py` и один зарегистрированный кандидат
 (`SYSTEM_PROMPT`, блок `shop.vote_policy`), LP-VOTING-PROFILE-01 —
 `services/shop_participation.py`, IMG-SIM-01 — `services/image_provider_sim.py`
-(prompt-констант нет) — итог дерева 373 файла / 87 кандидатов / 85 закрыто.
+(prompt-констант нет), LP-VOTING-NOTIFY-01 — `services/shop_vote_notify.py`,
+LP-VOTING-LIFECYCLE-01 — `services/shop_vote_conditions.py` (prompt-констант
+нет) — итог дерева 375 файлов / 87 кандидатов / 85 закрыто.
 Базовые 312 файлов /
 76 кандидатов относились к линии до
 SELF-DIAG-01 и SMART-EXECUTION-RELIABILITY-01; §G добавил один
