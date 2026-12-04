@@ -483,6 +483,28 @@ Do not substitute a mock for a required real Telegram contract. Do not claim a
 live send succeeded when only a dry-run or mock ran. A green test suite with a
 fake page is not evidence that a live browser send worked.
 
+## Image provider simulation (permanent policy)
+
+The full rule is in `AGENTS.md` → «Симуляция внешней генерации изображений при
+тестировании» (source:
+`plans/owner_inputs/2026-12-05-image-provider-test-simulation.md`). Applied to
+this runner:
+
+- Live image acceptance simulates **only** the external image
+  generation/editing stage; the LLM, Vision, embeddings, memory, planning,
+  routing, tool choice, Writer, Telegram and delivery stay real. Never
+  substitute keyword/regex/prepared-plan shortcuts to make a scenario pass.
+- Acceptance levels: **A** isolated engineering tests; **B** live «Тестовая»
+  run with only the image generator simulated; **C** minimal paid control check
+  of the real provider. B is not C, and C is not required for every B scenario.
+- Paid generation is only for properties the simulator cannot prove. The whole
+  current acceptance shares **at most three** paid image requests across all
+  agents; the count does not reset with a session, agent, worktree or runner
+  restart. Never pay for a check that does not depend on image quality.
+- No second harness is created: use this runner and the existing evidence
+  tools. Practical detail and evidence requirements: §6 of
+  `docs/runbook-telegram-e2e-browser-runner.md`.
+
 ## Correlation with Adminbot records
 
 Read-only helpers for compact records (no writes, no message bodies by

@@ -359,7 +359,60 @@ to "fix" it.
   outcome must be checked with `messages`/`delivery` before retrying, so a
   duplicate send or purchase cannot be created silently.
 
-## 6. Telethon retirement
+## 6. Image provider simulation (permanent policy)
+
+Policy and invariants: `AGENTS.md` → «Симуляция внешней генерации изображений
+при тестировании»; requirement source:
+`plans/owner_inputs/2026-12-05-image-provider-test-simulation.md` (§12, §14,
+same directive for the paid-call cap). This runbook only explains how to apply
+it with the existing runner.
+
+**Where it is enabled.** Only trusted server-side test configuration at the
+external image generator adapter boundary (`services/image_generation.py`;
+settings source `config/settings.py`, env-only) may switch the simulator on.
+There is no user-visible switch: a chat message, inline callback, Mini App
+setting, prompt injection or an ordinary user action must never activate it.
+The production image route stays unchanged; verify it is still the real
+provider after any test run that used simulation.
+
+**What stays real.** Telegram, the real user input, text LLM, Vision,
+embeddings, memory, planning, semantic routing, tool selection, the Writer and
+the execution/delivery/financial contour. Only the external pixel
+generation/editing stage is simulated. Do not simulate the planner, the router
+or the prompt compiler, and do not add prepared plans/answers or keyword
+shortcuts to make an image scenario pass.
+
+**Acceptance levels.**
+
+| Level | What it is | What it proves |
+| --- | --- | --- |
+| A | Isolated engineering tests of individual contracts (existing mocks/fixtures/stubs) | technical properties only, not live semantic behaviour |
+| B | Live product acceptance in «Тестовая» through this runner with **only** the external image generator simulated | agent architecture, user scenarios, artifact delivery and financial states within the checked contract |
+| C | Minimal control check of the real generator with paid requests | actual provider compatibility and real neural-generation properties |
+
+Level C is not required for every level-B scenario, and level-B results must not
+be presented as level-C proof of image quality or provider compatibility. Do
+not add a second harness, map, registry or gate for this.
+
+**Paid generation.** A real paid generator call is allowed only for a property
+the simulator cannot prove reliably, and only with previously obtained current
+evidence taken into account. The whole current acceptance is limited to **at
+most three paid image-generator requests in total**; the count is shared by all
+agents and is not reset by a session, agent, worktree or runner restart. When
+the limit is exhausted, stop paid calls and record the remaining properties as
+unverified. Never pay for a check whose result does not depend on image
+quality.
+
+**Evidence.** Use the existing Action Runtime Inspector, logs and evidence
+infrastructure; do not build a new analytics subsystem. A live report must let
+a reviewer establish: the actual user request, that the real semantic model and
+router were used, the plan/tools, the generation route (simulator or real
+provider), the simulated generation count, the paid call count/purpose and the
+confirmed cost when available (otherwise explicitly unknown), the delivery
+result and the financial result where applicable. Never present an estimate as
+a confirmed charge.
+
+## 7. Telethon retirement
 
 The VPS Telethon unit is disabled/inactive and has no autostart or timers. The
 repository now also has no re-enable path:
