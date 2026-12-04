@@ -1,0 +1,120 @@
+# IMG-SIM-01 — isolated external image provider simulator
+
+- **Date:** 2026-12-05.
+- **Candidate:** branch `feat/image-provider-simulator`, base `9c4caa67e`
+  (2.58.308). Commit SHA is recorded in the workflow checkpoint.
+- **Source of requirements:** `plans/owner_inputs/2026-12-05-image-provider-test-simulation.md`
+  (owner directive, §5.1 of `AGENTS.md`).
+- **Scope:** level A contract tests + simulator implementation. Level B live
+  Telegram acceptance and level C paid provider check are separate.
+
+## 1. Simulation boundary
+
+The narrowest external seam was chosen — the provider network call itself:
+
+| Operation | Seam | Why it is the narrowest |
+|---|---|---|
+| generation POST/GET | `services/image_generation.py::_http_request` | The single httpx wrapper used by `_generate_post`, `_generate_get`, `_probe_post/get` and the legacy download; product parsing/error mapping run unchanged on the simulated `httpx.Response`. |
+| generation CDN download | `services/image_generation.py::_download_image_bytes` | The SafeFetcher path used when `MCA_SAFE_FETCH_ENABLED` (default ON); returns simulated bytes or a typed error, no network. |
+| edit POST | `services/cover_style_edit.py::_post_json` | The single external POST of the edit adapter; `edit_image` parsing/route/capability logic runs unchanged. |
+| edit CDN download | `services/cover_style_edit.py::_get_bytes` | The single external GET of the edit adapter. |
+| provider discovery | `services/media_execution.py::NanoGPTImageAdapter.discover_capabilities/_discover_endpoints` | External metadata, needed so a live NanoGPT edit does not hit the network during simulation. |
+
+`image_generation`/`image_edit` are **not** replaced: prompt assembly,
+routing, tool choice, response parsing, artifacts, delivery and budgets run
+their real code. The simulator only fabricates the provider response
+(`httpx.Response`/bytes) or raises the requested provider failure.
+
+## 2. Trusted context and isolation
+
+- New module `services/image_provider_sim.py`.
+- Server switch: `IMAGE_PROVIDER_SIMULATION_ENABLED` (ClassVar, **default
+  OFF**), so the production route/provider is unchanged.
+- Trusted context: `activate(SimulationContext(...))` (harness/tests only);
+  a `contextvars` value propagates to background/child tasks. Optional
+  durable marker `IMAGE_PROVIDER_SIMULATION_STATE` lets a deferred job after
+  a restart recover the same scenario.
+- **Fail-closed:** if the switch is ON but the context for the operation is
+  missing (or belongs to the other operation), `intercept()` raises
+  `SimulationContextLost`; the adapters translate it to
+  `simulation_context_lost` and never construct a network client. The same
+  applies to retries and the image fallback contour — there is no paid
+  fallback from a simulated route.
+- No user activation path: no handler/web/service outside the four provider
+  seams imports the module; no tool schema exposes simulation (asserted by
+  tests). Scenario is selected by the trusted context, never by the prompt.
+- Synthetic pixels are marked `TEST/SIMULATED` (visible border + PNG `tEXt`
+  chunk). PNG is stdlib; JPEG uses the environment's existing ffmpeg when
+  present, otherwise falls back to PNG (honest capability, no new runtime
+  dependency).
+
+## 3. Supported scenarios
+
+Success (PNG/JPEG, b64/url, arbitrary size/aspect, controllable delay),
+edit with 1+ references (output size follows the real source; reference
+sha256 + order recorded; coloured bands prove inputs arrived), and:
+`error_402`, `error_429`, `error_500`, `error_503`,
+`temporary_unavailable`, `network_break`, `timeout`, `indeterminate`,
+`bad_json`, `no_image`, `bad_b64`, `corrupted_file`, `unsupported_format`,
+`references_unsupported`, `empty`. Download failures are independently
+controllable (`download_scenario`). Every call records a unique
+`provider_call_id`, actual final prompt (in-memory test observability),
+prompt sha256, model, params, reference sha256/order and metadata; an
+`IMAGE_PROVIDER_SIMULATED` agentic event carries only R17-safe fields.
+
+## 4. Tests (RED → GREEN)
+
+- **RED on base `9c4caa67e`** (separate detached worktree, same test file):
+  `ImportError: cannot import name 'image_provider_sim' from 'services'` —
+  collection error, 1 error.
+- **GREEN on candidate:** `tests/test_image_provider_sim.py` — **48 passed**.
+- Existing related suites: `test_image_generation_round1023.py` (excluding
+  the pre-existing repo-wide secret scan) **57 passed, 1 deselected**;
+  `test_ar_c3_image_edit_capability.py`, `test_cfg02c_image_isolation.py`,
+  `test_shop_image_effect.py`, `test_image_daily_limit_round1026.py`,
+  `test_cfg02b_image_freq_limits.py`,
+  `test_direct_execution_image_edit_derivation.py`,
+  `test_shop_image_credits.py` — **185 passed**.
+- Covered: success generation (b64/url, PNG/JPEG, GET mode, delay), every
+  error class above, edit with 3 references and hash/order verification,
+  adapter `submit_generation`/`submit_edit`, lost context (generation + edit,
+  no network client constructed), wrong-operation context, durable context
+  after a contextvar reset, scenario-not-from-prompt (two directions),
+  production route when disabled (real `_http_request` used, simulator
+  empty), no user activation path, no leak into LLM/Vision/embedding/memory/
+  scheduler, and finance: reserve→commit on delivery, release on provider
+  failure, paid shared budget consume/release on failure, idempotent replay
+  with no provider call.
+
+## 5. Provider availability check (§0) — no image generation
+
+Read-only only; **0 paid generation calls**.
+
+- `GET https://nano-gpt.com/api/v1/models` with the configured NanoGPT key →
+  **HTTP 200**, 56 811 bytes JSON (free model list). Provider reachable.
+- `GET https://nano-gpt.com/api/v1/image-models?detailed=true` → read
+  timeout at 20 s and again at 60 s (two attempts). Endpoint did not answer;
+  recorded honestly, no retry loop.
+- Existing read-only evidence `image-provider-balance-01.md` (commit
+  `69ab8b887`): `POST https://nano-gpt.com/api/check-balance` →
+  `usd_balance = 0.00012367`, required ≈ `0.04 USD` per image → HTTP 402
+  `insufficient_balance` is an external balance condition, not a code defect.
+- **Cost of this check:** 0 USD (models/balance endpoints are read-only, no
+  generation).
+
+## 6. Honest gaps / remaining integration
+
+- Level B live Telegram acceptance through the canonical «Тестовая» chat was
+  **not** run in this Builder slice. It needs the bot process to run with
+  `IMAGE_PROVIDER_SIMULATION_ENABLED=true` and a durable
+  `IMAGE_PROVIDER_SIMULATION_STATE` written by the trusted harness/DevOps;
+  the provider seams then serve simulated responses. This is server-side
+  configuration, not a user path.
+- Finance tests exercise the real orchestration
+  (`produce_artifact`/`deliver_artifact`, reserve/commit/release call sites)
+  with the PG ledger boundary stubbed. A PG-backed integration run remains a
+  Reviewer/DevOps step; no real Stars/credits are touched by these tests.
+- JPEG output depends on the environment's ffmpeg; without it the simulator
+  returns PNG and the test asserts that fallback.
+- The simulator does not cover text/vision/embedding/memory/scheduler — by
+  design and asserted by static tests.

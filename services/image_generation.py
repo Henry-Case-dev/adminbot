@@ -1155,7 +1155,20 @@ async def _http_request(method: str, url: str, *,
                         json_body: dict | None = None,
                         headers: dict | None = None,
                         timeout: float = 90.0):
-    """Тонкая обёртка httpx (единая точка мока в тестах)."""
+    """Тонкая обёртка httpx (единая точка мока в тестах).
+
+    IMG-SIM-01: при активном доверенном тестовом контексте внешний ответ
+    провайдера приходит от изолированного симулятора (граница — ровно этот
+    сетевой вызов). Если симуляция включена, а контекст потерян — fail-closed
+    без обращения к платному API."""
+    from services import image_provider_sim as _sim
+    try:
+        session = _sim.intercept(_sim.OPERATION_GENERATE)
+    except _sim.SimulationContextLost as exc:
+        raise ImageGenerationError("simulation_context_lost") from exc
+    if session is not None:
+        return await session.http_request(method, url, json_body=json_body,
+                                          headers=headers)
     async with httpx.AsyncClient(timeout=timeout) as client:
         return await client.request(method, url, json=json_body,
                                     headers=headers or {})
@@ -1426,6 +1439,24 @@ async def _download_image_bytes(image_url: str, timeout: float,
 
     Потоковые лимиты (переданные+распакованные), SSRF/redirect-политика;
     ошибки маппятся в ``ImageGenerationError`` (R17-safe reason)."""
+    # IMG-SIM-01: скачивание изображения у провайдера — часть того же
+    # внешнего контура; при активной симуляции отдаём синтетические байты
+    # (или типизированную ошибку сценария), не выходя в сеть.
+    from services import image_provider_sim as _sim
+    try:
+        session = _sim.intercept(_sim.OPERATION_GENERATE)
+    except _sim.SimulationContextLost as exc:
+        raise ImageGenerationError("simulation_context_lost") from exc
+    if session is not None:
+        try:
+            content = await session.download(image_url)
+        except _sim.SimulatedProviderError as exc:
+            raise ImageGenerationError(exc.reason) from exc
+        if not content:
+            raise ImageGenerationError("empty")
+        if len(content) > max_bytes:
+            raise ImageGenerationError("too_large")
+        return content
     safe_url = _provider_from_url(image_url)
     try:
         resp = await _safe_fetcher().fetch(

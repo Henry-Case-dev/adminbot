@@ -29,6 +29,7 @@ import httpx
 
 from config.settings import settings
 from services import image_capabilities as cap
+from services import image_provider_sim as image_sim
 from services.image_generation import is_transient_reason, reason_class
 
 logger = logging.getLogger(__name__)
@@ -324,12 +325,22 @@ def extract_edit_error(resp, *, route: str, model: str) -> dict:
 
 async def _post_json(url: str, payload: dict, headers: dict,
                      timeout: float) -> httpx.Response:
-    """Единая точка сетевого POST (мок в тестах)."""
+    """Единая точка сетевого POST (мок в тестах).
+
+    IMG-SIM-01: граница подмены — ровно внешний POST провайдера; при активном
+    доверенном контексте ответ отдаёт изолированный симулятор. Потеря
+    контекста → fail-closed без платного вызова."""
+    session = image_sim.intercept(image_sim.OPERATION_EDIT)
+    if session is not None:
+        return await session.edit_request(url, payload)
     async with httpx.AsyncClient(timeout=timeout) as client:
         return await client.post(url, json=payload, headers=headers or {})
 
 
 async def _get_bytes(url: str, timeout: float) -> bytes:
+    session = image_sim.intercept(image_sim.OPERATION_EDIT)
+    if session is not None:
+        return await session.download(url)
     async with httpx.AsyncClient(timeout=timeout) as client:
         resp = await client.get(url)
         resp.raise_for_status()
@@ -496,8 +507,9 @@ async def edit_image(prompt: str, *, base_image_path: str | None,
             last_reason = "timeout"
         except httpx.HTTPError:
             last_reason = "network"
-        except Exception:
-            last_reason = "error"
+        except Exception as exc:
+            last_reason = ("simulation_context_lost"
+                           if image_sim.is_context_lost(exc) else "error")
         else:
             status = getattr(resp, "status_code", None)
             if status is not None and 200 <= int(status) < 300:

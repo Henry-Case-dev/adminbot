@@ -437,6 +437,12 @@ class NanoGPTImageAdapter(ImageProviderAdapter):
         """§21/Q4: discovery вызывается автоматически — каталог NanoGPT
         реально fetch'ится (TTL-кеш image_capabilities), без переданного
         готового dict."""
+        # IMG-SIM-01: capability discovery — тоже внешняя стадия провайдера;
+        # при активном edit-контексте не ходим в сеть.
+        from services import image_provider_sim as _sim
+        sim_caps = _sim.discovery_capabilities(self.name, model)
+        if sim_caps is not None:
+            return sim_caps
         try:
             from services import image_capabilities as cap
             models = await self.discover_models()
@@ -457,6 +463,10 @@ class NanoGPTImageAdapter(ImageProviderAdapter):
             return None
 
     async def _discover_endpoints(self, model: str) -> dict | None:
+        from services import image_provider_sim as _sim
+        sim_endpoints = _sim.discovery_endpoints(model)
+        if sim_endpoints is not None:
+            return sim_endpoints
         try:
             import httpx
             root = self.base_url or "https://nano-gpt.com/api/v1"
