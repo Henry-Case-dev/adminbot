@@ -362,6 +362,53 @@ def test_positive_and_zero_fraction_equivalent_amount_is_allowed():
 
 
 @pytest.mark.parametrize("reply", [
+    "Списано -200.",
+    "Списано −200.",
+    "Списано –200.",
+    "Списано минус 200.",
+    "Списано 200 с половиной.",
+    "Списано двести с половиной.",
+    "Списано 200 с четвертью.",
+    "Списано 200 ★ с половиной.",
+    "Списано 200 ★,5.",
+    "Списано 200 ★ ,5.",
+    "Списано 200 целых 5 десятых.",
+    "−200",
+    "–200",
+    "минус 200",
+    "200 с половиной",
+    "двести с половиной",
+    "200 с четвертью",
+])
+def test_sign_or_fraction_without_marker_is_rejected(reply):
+    """F1-r3a: sign/fraction is one numeric value even without a marker."""
+    order = _order(product=ProductKey.PERSONALITY, status=OrderStatus.PAID,
+                   price=200, duration=86400, tier_label="24 часа",
+                   payment=_paid(200))
+    facts = reaction.facts_for_order(order, reaction.OUTCOME_PURCHASED)
+    assert reaction.validate_reply(reply, facts) in (
+        "untrusted_amount", "untrusted_number")
+
+
+@pytest.mark.parametrize("reply", [
+    "Списано +200.",
+    "Списано 200,0.",
+    "Списано 200.00.",
+    "Списано 200 ★.",
+    "Списано 200.",
+    "Действует 24 часа.",
+    "Списано 200, действует 24 часа.",
+    "Списано 200 ★, 24 часа.",
+])
+def test_plain_or_zero_fraction_without_marker_is_allowed(reply):
+    order = _order(product=ProductKey.PERSONALITY, status=OrderStatus.PAID,
+                   price=200, duration=86400, tier_label="24 часа",
+                   payment=_paid(200))
+    facts = reaction.facts_for_order(order, reaction.OUTCOME_PURCHASED)
+    assert reaction.validate_reply(reply, facts) == ""
+
+
+@pytest.mark.parametrize("reply", [
     "См. example.com",
     "См. evil.ru",
     "См. www.evil.com",
@@ -395,6 +442,72 @@ async def test_sign_fraction_and_link_are_not_sent_end_to_end(reply, reason):
     assert result.sent is False
     assert result.reason == reason
     assert bot.sent == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("reply", [
+    "Списано -200.",
+    "Списано минус 200.",
+    "Списано 200 с половиной.",
+    "Списано двести с половиной.",
+    "Списано 200 с четвертью.",
+    "Списано 200 ★ с половиной.",
+    "−200",
+    "минус 200",
+    "200 с половиной",
+])
+async def test_sign_or_fraction_without_marker_is_not_sent_end_to_end(reply):
+    """F1-r3a end-to-end: the tampered amount must never reach the chat."""
+    order = _order(product=ProductKey.PERSONALITY, status=OrderStatus.PAID,
+                   price=200, duration=86400, tier_label="24 часа",
+                   payment=_paid(200))
+    llm = FakeLLM(_json_reply(reply))
+    bot = FakeBot()
+    result = await reaction.react_to_outcome(
+        bot, order, reaction.OUTCOME_PURCHASED, llm=llm,
+        composer=FakeComposer())
+    assert result.sent is False
+    assert result.reason in ("untrusted_amount", "untrusted_number")
+    assert bot.sent == []
+
+
+@pytest.mark.parametrize("reply", [
+    "См. яндекс.рф",
+    "См. президент.рф",
+    "См. Яндекс.РФ",
+    "яндекс.рф",
+])
+def test_unicode_idn_domain_is_rejected(reply):
+    """F2-r3a: a bare Unicode/IDN host is still a clickable link."""
+    order = _order(product=ProductKey.PERSONALITY, status=OrderStatus.PAID,
+                   price=200, payment=_paid(200))
+    facts = reaction.facts_for_order(order, reaction.OUTCOME_PURCHASED)
+    assert reaction.validate_reply(reply, facts) == "untrusted_link"
+
+
+@pytest.mark.asyncio
+async def test_unicode_idn_domain_is_not_sent_end_to_end():
+    order = _order(product=ProductKey.PERSONALITY, status=OrderStatus.PAID,
+                   price=200, duration=86400, tier_label="24 часа",
+                   payment=_paid(200))
+    llm = FakeLLM(_json_reply("См. яндекс.рф"))
+    bot = FakeBot()
+    result = await reaction.react_to_outcome(
+        bot, order, reaction.OUTCOME_PURCHASED, llm=llm,
+        composer=FakeComposer())
+    assert result.sent is False
+    assert result.reason == "untrusted_link"
+    assert bot.sent == []
+
+
+@pytest.mark.parametrize("reply", [
+    "т.е. всё готово.",
+    "и т.д.",
+    "Цена 200.50.",
+    "Версия 2.58.308.",
+])
+def test_abbreviation_and_version_are_not_links(reply):
+    assert reaction._contains_link(reply) is False
 
 
 def test_money_marker_without_number_is_not_a_numeric_claim():

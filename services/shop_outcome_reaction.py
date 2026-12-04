@@ -33,7 +33,7 @@ import logging
 import re
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
-from typing import Any, Mapping, Protocol
+from typing import Any, Mapping, NamedTuple, Protocol
 
 from services import shop_catalog
 from services.shop_orders import Order, OrderStatus
@@ -114,10 +114,18 @@ _WORD_RE = re.compile(r"[а-яё]+", re.IGNORECASE)
 _SCHEME_RE = re.compile(r"\b[a-z][a-z0-9+.-]*://", re.IGNORECASE)
 _SCHEME_RELATIVE_RE = re.compile(r"(?<!:)//\S", re.IGNORECASE)
 _WWW_RE = re.compile(r"(?<![a-z0-9])www\.", re.IGNORECASE)
+#: One IDN/ASCII label: Unicode word characters without underscore, with
+#: interior hyphens.  Using Unicode categories (``\w`` minus ``_``) is what
+#: lets a natural Cyrillic host such as ``яндекс.рф`` parse as a link without
+#: a blocklist; punycode (``xn--``) is just an ASCII label under the same rule.
+_LABEL = r"(?:[^\W_](?:[^\W_]|-){0,61}[^\W_]|[^\W_])"
+#: The TLD must contain a letter and be at least two characters, so dotted
+#: abbreviations (``т.е.``, ``т.д.``) and numeric versions (``2.58.308``,
+#: ``200.50``) are not hosts while ``рф``/``com``/``xn--p1ai`` are.
+_TLD = r"(?:[^\W\d_](?:[^\W_]|-){0,61}[^\W_])"
 _DOMAIN_RE = re.compile(
-    r"(?<![a-z0-9-])(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+"
-    r"(?:[a-z]{2,63}|xn--[a-z0-9-]{2,59})(?![a-z0-9-])",
-    re.IGNORECASE)
+    rf"(?<![\w-])(?:{_LABEL}\.)+{_TLD}(?![\w-])",
+    re.UNICODE)
 _IPV4_RE = re.compile(r"(?<!\d)(?:\d{1,3}\.){3}\d{1,3}(?!\d)")
 
 
@@ -178,6 +186,15 @@ class OutcomeFacts:
     def context_numbers(self) -> frozenset[str]:
         return frozenset(_TRUSTED_NUMBER_RE.findall(
             " ".join(self.context_texts())))
+
+    def context_values(self) -> frozenset[Decimal]:
+        values: set[Decimal] = set()
+        for number in self.context_numbers():
+            try:
+                values.add(Decimal(number))
+            except InvalidOperation:
+                continue
+        return frozenset(values)
 
 
 @dataclass(frozen=True)
@@ -366,55 +383,102 @@ _TENTH_FRACTION_RE = re.compile(
     re.IGNORECASE)
 
 
-def _expand_money_expression(text: str, match: re.Match
-                             ) -> tuple[int, int, Decimal]:
-    """Expand one digit into a signed/decimal money expression.
+class _NumberExpression(NamedTuple):
+    """One formal numeric claim: optional sign, integer and fraction."""
+
+    start: int
+    end: int
+    value: Decimal
+    money_role: bool
+    signed_or_fractional: bool
+
+
+def _fraction_after(text: str, at: int, *,
+                    tight_decimal: bool = False
+                    ) -> tuple[Decimal, int] | None:
+    """Parse a formal fraction (decimal, half/quarter, tenths) at ``at``.
+
+    Returns ``(fraction, consumed)`` or ``None``.  A second separator followed
+    by digits is a date/version group (``2.58.308``), not one decimal number.
+    ``tight_decimal`` requires the comma/dot to touch the digits, which keeps a
+    marker bridge (``200 ★ с половиной``) from swallowing a following clause
+    (``Списано 200 ★, 24 часа.``).
+    """
+    rest = text[at:]
+    decimal_match = _DECIMAL_FRACTION_RE.match(rest)
+    if decimal_match is not None:
+        if tight_decimal and not re.match(r"\s*[,.]\d", rest):
+            decimal_match = None
+        if decimal_match is not None \
+                and re.match(r"\s*[,.]\s*\d", rest[decimal_match.end():]):
+            return None
+    if decimal_match is not None:
+        return (Decimal("0." + decimal_match.group("digits")),
+                decimal_match.end())
+    word_match = _WORD_FRACTION_RE.match(rest)
+    if word_match is not None:
+        fraction = (Decimal("0.5")
+                    if word_match.group("part").lower() == "половиной"
+                    else Decimal("0.25"))
+        return fraction, word_match.end()
+    tenth_match = _TENTH_FRACTION_RE.match(rest)
+    if tenth_match is not None:
+        scale = {"десятых": 10, "сотых": 100,
+                 "тысячных": 1000}[tenth_match.group("scale").lower()]
+        return (Decimal(int(tenth_match.group("num"))) / scale,
+                tenth_match.end())
+    return None
+
+
+def _expand_number_expression(text: str, match: re.Match
+                              ) -> tuple[int, int, Decimal, bool]:
+    """Expand one digit into a signed/fractional numeric expression.
 
     ``-200``, ``−200``, ``–200``, ``минус 200``, ``+200``, ``200,5``,
-    ``200.5``, ``200 с половиной``, ``200 с четвертью`` and
-    ``200 целых 5 десятых`` are one formal expression.  The comparison is a
-    Decimal value, so no extra numeric fact can hide in a sign/fraction.
+    ``200.5``, ``200 с половиной``, ``200 с четвертью``,
+    ``200 целых 5 десятых`` and ``200 ★ с половиной`` are one formal
+    expression (the currency marker may sit between the integer and its
+    fraction).  The comparison is a Decimal value, so no extra numeric fact
+    can hide in a sign/fraction.  ``signed_or_fractional`` is true when the
+    claim is not a plain unsigned integer, which selects the rejection code.
     """
     start, end = match.start(), match.end()
     integer = Decimal(match.group(0))
     sign = Decimal(1)
-    prefix = text[:start]
-    sign_match = _SIGN_PREFIX_RE.search(prefix)
+    signed_or_fractional = False
+    sign_match = _SIGN_PREFIX_RE.search(text[:start])
     if sign_match is not None:
         start = sign_match.start()
         token = (sign_match.group("sym") or sign_match.group("word")
                  or "").lower()
         if token in ("-", "−", "–", "минус"):
             sign = Decimal(-1)
+        signed_or_fractional = True
     fraction = Decimal(0)
-    rest = text[end:]
-    decimal_match = _DECIMAL_FRACTION_RE.match(rest)
-    if decimal_match is not None:
-        fraction = Decimal("0." + decimal_match.group("digits"))
-        end += decimal_match.end()
+    parsed = _fraction_after(text, end)
+    if parsed is not None:
+        fraction, consumed = parsed
+        end += consumed
     else:
-        word_match = _WORD_FRACTION_RE.match(rest)
-        if word_match is not None:
-            fraction = (Decimal("0.5")
-                        if word_match.group("part").lower() == "половиной"
-                        else Decimal("0.25"))
-            end += word_match.end()
-        else:
-            tenth_match = _TENTH_FRACTION_RE.match(rest)
-            if tenth_match is not None:
-                scale = {"десятых": 10, "сотых": 100,
-                         "тысячных": 1000}[tenth_match.group("scale").lower()]
-                fraction = Decimal(int(tenth_match.group("num"))) / scale
-                end += tenth_match.end()
+        # "200 ★ с половиной": the marker is part of the same numeric claim.
+        marker = _MONEY_MARKER_RE.search(text, end)
+        if marker is not None and text[end:marker.start()].strip() == "":
+            parsed = _fraction_after(text, marker.end(), tight_decimal=True)
+            if parsed is not None:
+                fraction, consumed = parsed
+                end = marker.end() + consumed
+    if fraction:
+        signed_or_fractional = True
     trailing = _TRAILING_MINUS_RE.match(text[end:])
     if trailing is not None:
         sign = Decimal(-1)
+        signed_or_fractional = True
         end += trailing.end()
-    return start, end, (integer + fraction) * sign
+    return start, end, (integer + fraction) * sign, signed_or_fractional
 
 
-def _is_money_integer_start(text: str, match: re.Match) -> bool:
-    """True if this digit begins a money integer, not a fraction component."""
+def _is_number_start(text: str, match: re.Match) -> bool:
+    """True if this digit begins a number, not a fraction/version component."""
     prefix = text[:match.start()]
     if prefix and (prefix[-1].isdigit() or prefix[-1] in ".,"):
         return False
@@ -424,45 +488,60 @@ def _is_money_integer_start(text: str, match: re.Match) -> bool:
     return True
 
 
-def _money_expressions(text: str) -> list[tuple[int, int, Decimal]]:
-    """Money-role expressions adjacent to a currency marker.
+def _money_role(text: str, start: int, end: int, markers: list[re.Match]
+                ) -> bool:
+    """True if this expression is genuinely adjacent to a currency marker.
 
-    A number is in the money role only when it is genuinely adjacent to a
-    currency marker (spaces or one currency word between, not an arbitrary
-    clause).  Numbers elsewhere are context (duration/status) and are checked
-    separately, so "действует 24 часа" stays valid while "Списано 24 ★" for a
-    200 ★ purchase is rejected.
+    Spaces or one currency word may separate them, but not an arbitrary
+    clause.  The marker may also sit inside the expression
+    (``200 ★ с половиной``).
     """
-    expressions: dict[tuple[int, int], Decimal] = {}
-    markers = list(_MONEY_MARKER_RE.finditer(text))
     for marker in markers:
-        before = [candidate for candidate in
-                  _TRUSTED_NUMBER_RE.finditer(text[:marker.start()])
-                  if _is_money_integer_start(text, candidate)]
-        after = _TRUSTED_NUMBER_RE.search(text[marker.end():])
-        chosen = None
-        if before:
-            candidate = before[-1]
-            start, end, value = _expand_money_expression(text, candidate)
-            if _ADJACENT_GAP_RE.match(text[end:marker.start()]):
-                chosen = (start, end, value)
-        if chosen is None and after is not None:
-            candidate = _TRUSTED_NUMBER_RE.match(
-                text, marker.end() + after.start())
-            if candidate is not None:
-                start, end, value = _expand_money_expression(text, candidate)
-                if _ADJACENT_GAP_RE.match(text[marker.end():start]):
-                    chosen = (start, end, value)
-        if chosen is not None:
-            # "200 ★ (минус)" — a sign written after the amount is the same
+        if start <= marker.start() and marker.end() <= end:
+            return True
+        if marker.end() <= start \
+                and _ADJACENT_GAP_RE.match(text[marker.end():start]):
+            return True
+        if end <= marker.start() \
+                and _ADJACENT_GAP_RE.match(text[end:marker.start()]):
+            return True
+    return False
+
+
+def _number_expressions(text: str) -> list[_NumberExpression]:
+    """Every standalone numeric claim, with or without a money marker.
+
+    Sign and fraction are parsed independently of the marker, so
+    ``Списано -200.`` / ``200 с половиной`` cannot bypass the guard by
+    dropping ``★``.  Marker adjacency only selects the money role; the value
+    is always compared with the trusted facts.
+    """
+    markers = list(_MONEY_MARKER_RE.finditer(text))
+    expressions: list[_NumberExpression] = []
+    seen: set[tuple[int, int]] = set()
+    for match in _TRUSTED_NUMBER_RE.finditer(text):
+        if not _is_number_start(text, match):
+            continue
+        start, end, value, varied = _expand_number_expression(text, match)
+        if (start, end) in seen:
+            continue
+        seen.add((start, end))
+        money_role = _money_role(text, start, end, markers)
+        if money_role:
+            # "200 ★ (минус)": a sign written after the amount is the same
             # formal negative value, not a harmless aside.
-            trailing = _TRAILING_MINUS_RE.match(text[marker.end():])
-            if trailing is not None:
-                chosen = (chosen[0], marker.end() + trailing.end(),
-                          -chosen[2])
-            expressions[(chosen[0], chosen[1])] = chosen[2]
-    return [(start, end, value)
-            for (start, end), value in expressions.items()]
+            for marker in markers:
+                if end <= marker.start() \
+                        and _ADJACENT_GAP_RE.match(text[end:marker.start()]):
+                    trailing = _TRAILING_MINUS_RE.match(text[marker.end():])
+                    if trailing is not None:
+                        value = -value
+                        varied = True
+                        end = marker.end() + trailing.end()
+                    break
+        expressions.append(_NumberExpression(
+            start, end, value, money_role, varied))
+    return expressions
 
 
 def _contains_link(text: str) -> bool:
@@ -496,27 +575,25 @@ def validate_reply(reply: str, facts: OutcomeFacts) -> str:
     if _contains_link(text):
         return "untrusted_link"
     text = normalize_numeral_words(text)
-    amount_numbers = facts.amount_numbers()
     amount_values = facts.amount_values()
-    context_numbers = facts.context_numbers()
-    money_expressions = _money_expressions(text)
-    money_spans = [(start, end) for start, end, _value in money_expressions]
-    for _start, _end, value in money_expressions:
-        if not amount_values or value not in amount_values:
+    context_values = facts.context_values()
+    for expression in _number_expressions(text):
+        if expression.money_role:
+            if not amount_values or expression.value not in amount_values:
+                return "untrusted_amount"
+            continue
+        # A plain number equal to the trusted amount is allowed even without
+        # a marker ("Списано 200."); a context number is allowed only in its
+        # own formal role (a time unit follows), so a duration/status digit
+        # cannot stand in for the amount.
+        if expression.value in amount_values:
+            continue
+        if (not expression.signed_or_fractional
+                and expression.value in context_values
+                and _TIME_UNIT_RE.match(text[expression.end:])):
+            continue
+        if expression.signed_or_fractional:
             return "untrusted_amount"
-    for match in _TRUSTED_NUMBER_RE.finditer(text):
-        if any(start <= match.start() and match.end() <= end
-               for start, end in money_spans):
-            continue
-        if match.group(0) in amount_numbers:
-            continue
-        # A context number is allowed only in its own formal role (a time
-        # unit follows); otherwise a duration/status digit could still be
-        # read as an implicit amount.  This closes "Списано 24." without
-        # resorting to semantic verb matching.
-        if match.group(0) in context_numbers \
-                and _TIME_UNIT_RE.match(text[match.end():]):
-            continue
         return "untrusted_number"
     return ""
 

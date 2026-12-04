@@ -204,3 +204,86 @@ Fail-open сохранён: при отказе `react_to_outcome` возвра�
 - Экономика, цены, порядок оплаты, fail-closed и тексты ошибок не менялись.
 - `services/direct_chat_service.py` не менялся: общий диалог не затронут;
   отдельный контур использует существующий composer напрямую.
+
+## 10. R4: закрытие F1-r3a (знак/дробь без маркера) и F2-r3a (IDN)
+
+**Кандидат r4:** базовый `e8b5879a7`, ветка `feat/lp-shop-reaction-01`.
+Изменены только `services/shop_outcome_reaction.py`,
+`tests/test_shop_outcome_reaction.py` и этот evidence. Промпт-блок, печати,
+реестр и остальные тесты не тронуты.
+
+**F1-r3a.** Числовое выражение теперь извлекается независимо от денежного
+маркера: необязательный знак (`-`, `−`, `–`, `+`, `минус`, `плюс`), целая
+часть, дробь (`200,5`, `200.5`, `200 с половиной`, `200 с четвертью`,
+`200 целых 5 десятых`) и хвостовой `(минус)` парсятся в один `Decimal`.
+Любое значение, которого нет среди доверенных `amount_values()` (и, для
+контекстных чисел, `context_values()` в собственной роли с единицей времени),
+отклоняется; реплика не отправляется. Маркер `★` теперь может стоять между
+целым и дробью (`200 ★ с половиной`), но запятая после маркера не съедает
+следующий clause (`Списано 200 ★, 24 часа.` остаётся допустимым).
+
+| Реплика (facts 200 ★ / 24 ч) | r3 (RED, отправлено) | r4 (GREEN) |
+|---|---|---|
+| `Списано -200.` / `−200.` / `–200.` | `''` | `untrusted_amount` |
+| `Списано минус 200.` / `−200` / `–200` / `минус 200` | `''` | `untrusted_amount` |
+| `Списано 200 с половиной.` / `двести с половиной.` | `''` | `untrusted_amount` |
+| `Списано 200 с четвертью.` / `200 с четвертью` | `''` | `untrusted_amount` |
+| `Списано 200 ★ с половиной.` | `''` | `untrusted_amount` |
+| `Списано 200 ★,5.` / `Списано 200 ★ ,5.` | `untrusted_number` (не отправлено) | `untrusted_amount` |
+| `Списано +200.` / `200,0.` / `200.00.` | `untrusted_number` | `''` (эквивалент 200) |
+| `Списано 200 ★, 24 часа.` | `''` | `''` (без ложного дробления) |
+| `Списано 200.` / `Списано 200 ★.` / `Действует 24 часа.` | `''` | `''` |
+| `Списано 24.` / `Списано 24 ★.` | `untrusted_number` / `untrusted_amount` | без изменений |
+
+End-to-end fake LLM/composer/bot: 9 форм без `★` (включая `-200`,
+`минус 200`, `200 с половиной`, `двести с половиной`, `200 с четвертью`,
+`200 ★ с половиной`, голые `−200`, `минус 200`, `200 с половиной`) дают
+`sent=False`, `bot.sent=[]`.
+
+**F2-r3a.** Кандидат домена проверяется по Unicode-категориям: метка — это
+`\w` без `_` (буквы/цифры, включая кириллицу) с внутренними дефисами, TLD
+обязан содержать букву и быть не короче двух символов. Punycode `xn--…`
+попадает под то же правило. Это ловит естественный Unicode-хост без списка
+«плохих доменов» и не считает ссылками `т.е.`, `и т.д.`, `Цена 200.50.`,
+`Версия 2.58.308.`.
+
+| Реплика | r3 (RED) | r4 (GREEN) |
+|---|---|---|
+| `См. яндекс.рф` / `президент.рф` / `Яндекс.РФ` / `яндекс.рф` | `''` (отправлено) | `untrusted_link` |
+| `xn--e1afmkfd.xn--p1ai` | `untrusted_link` | `untrusted_link` |
+| `т.е. всё готово.` / `и т.д.` | не ссылка | не ссылка |
+| `Цена 200.50.` / `Версия 2.58.308.` | не ссылка | не ссылка |
+
+End-to-end fake LLM/composer/bot: `См. яндекс.рф` → `sent=False`,
+`bot=[{}]`, `reason="untrusted_link"`.
+
+**Fail-open.** Сохранён: при любом отказе `react_to_outcome` возвращает
+`sent=False`, заказ/платёж/панель не меняются; исключение `send_message` →
+`send_failed`, сбой composer → `composer_unavailable`, сбой LLM →
+`llm_unavailable`; подменного текста нет.
+
+**Печати/промпт.** `sha12(SYSTEM_PROMPT)=459b78e595cd`,
+`FACTORY_REVISION_SEALS["shop.outcome.reaction"]=("shop-outcome-reaction-01",
+"459b78e595cd")`, `seal_integrity()={}`, `FACTORY_SET_SHA256_12=cd3e8a680f01` —
+байт-идентичны r3.
+
+**Прогоны r4 (фактически).**
+
+| Набор | Результат |
+|---|---|
+| `tests/test_shop_outcome_reaction.py` на кандидате `e8b5879a` с новыми тестами (RED) | **30 failed / 64 passed** |
+| `tests/test_shop_outcome_reaction.py` после исправления (GREEN) | **94 passed** (51 прежний без ослабления + 43 новых случая) |
+| `test_evol018_prompt_audit` + `test_prompt_baseline` + `test_prompt_field_audit` + `test_p0_prompts_core` | **61 passed / 1 failed** — тот же pre-existing `test_every_editable_prompt_has_reachable_surface` |
+| `test_shop_panel` + `test_shop_panel_lifecycle_58` | **58 passed** (вывод pytest; процесс завершился с кодом 1 из-за существующего предупреждения conftest о leaked aiosqlite) |
+| `test_shop_image_effect` + `test_shop_agentic_execution` | **73 passed** |
+| `test_shop_ui_backend` + `test_shop_durable` | **81 passed** |
+| `python -m py_compile services/shop_outcome_reaction.py tests/test_shop_outcome_reaction.py` | OK |
+
+**Честные пробелы r4.** Live Telegram/LLM не вызывались; end-to-end —
+fake LLM/composer/bot. «Кликабельность» IDN подтверждена синтаксисом
+Unicode-хоста и прежним DNS-резолвом из r3, не живым рендером Telegram.
+Кириллический bare-домен с валидной Unicode-меткой и TLD ≥ 2 букв
+рассматривается как ссылка; экзотические IDNA-формы (ideographic full stop,
+combining marks) не проверялись отдельно. Причина для `Цена 200.50.`
+сменилась с `untrusted_number` на `untrusted_amount` — это по-прежнему
+отказ, не ссылка и не отправка; контракт задания допускает оба кода.
