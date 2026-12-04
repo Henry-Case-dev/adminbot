@@ -1828,6 +1828,21 @@ DIRECT_L1_PLANNER_SYSTEM_PROMPT = (
 # Описывает optional-поле, которое разбирает/валидирует сервер; сам выбор
 # объекта и необходимости исследования делает модель по смыслу и контексту.
 # Никаких списков фраз/слов и маршрутов «слово → инструмент» здесь нет.
+# FREE-TASK-EXECUTION-01 (05.12.2026): the canonical L1 schema keeps its
+# sealed bytes; the free-task decision is described as an additional typed
+# field in the SAME L1 context (the existing diagnostic-addendum precedent).
+# This is not a classifier and not a phrase table: the model decides by meaning
+# and emits a structured field; the server validates/executes it.
+DIRECT_L1_FREE_TASK_ADDENDUM = """
+МЕХАНИЗМ БЕСПЛАТНЫХ ОТЛОЖЕННЫХ ПОРУЧЕНИЙ ДОСТУПЕН (free_task)
+Если человек просит обычное бесплатное поручение (напоминание, отложенное поздравление, адресную доставку, анализ истории или составное действие), не отказывайся ссылаться на отсутствие таймера: механизм доступен. Добавь в тот же JSON необязательное поле
+"free_task": {"needed": true, "kind": "message|reminder|addressed|analysis|composite", "text": "...", "goal": "...", "parts": ["..."], "due": {"day_offset": 0, "hour": 12, "minute": 0}, "capabilities": ["..."]}.
+- message/reminder/addressed: text - точный текст, который ты отправишь в этот чат; для addressed обратись к адресату по имени. parts - если по смыслу нужны несколько отдельных сообщений, каждый элемент станет отдельным сообщением.
+- analysis/composite: goal - короткая цель, capabilities - существующие возможности (например, история чата или поиск); сервер выполнит их существующими инструментами и пришлёт результат. composite - когда нужны и действия, и собранный текст.
+- due - локальное время чата из Chat_Time_Context: day_offset от сегодняшней даты (0 сегодня, 1 завтра, -1 вчера), hour и minute. Без due поручение исполняется сейчас.
+- В free_task нет цены, гранта, chat id или user id: чат и адресат берутся из проверенного контекста, права и оплата не предоставляются. Не заполняй free_task для managed_service, admin_action или disallowed.
+"""
+
 DIRECT_L1_DIAGNOSTIC_RESEARCH_ADDENDUM = """
 
 ДИАГНОСТИЧЕСКОЕ ИССЛЕДОВАНИЕ (optional diagnostic_research)

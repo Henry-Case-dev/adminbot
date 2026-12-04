@@ -81,6 +81,7 @@ from services.summary_aliases import (
 from services.summary_generator import SummaryGenerator
 from services.summary_memory import MemoryManager
 from services.summary_scheduler import SummarySchedulerService
+from services import free_tasks as _free_tasks
 from services.memory_backup import MemoryBackupService
 from services.memory_maintenance import MemoryMaintenanceService
 from services.summary_xml import XmlGroundingBuilder
@@ -801,6 +802,9 @@ async def on_startup():
             # startup order is irrelevant and both are fail-open.
             pending_session=_try_pending_session,
             service_request=_execute_service_request,
+            # FREE-TASK-EXECUTION-01: ordinary/deferred free tasks go to the
+            # existing durable directive scheduler below (no second queue).
+            free_task=_free_tasks.submit_plan,
         ),
         bot.id,
         (getattr(bot_user, "username", None) or "").lower(),
@@ -856,12 +860,18 @@ async def on_startup():
                     return int(sent_ids[0])
                 return False
 
+        _directive_sender = _DirectiveSender()
+        _directive_executor = _managed_directives.build_tool_executor(
+            _tool_router, bot, sender=_directive_sender, db=db,
+            llm=_llm_client, overrides=_directive_overrides)
         _managed_directives.start_scheduler(
-            db,
-            executor=_managed_directives.build_tool_executor(
-                _tool_router, bot, sender=_DirectiveSender(), db=db,
-                llm=_llm_client, overrides=_directive_overrides),
+            db, executor=_directive_executor,
             worker_id="directive-scheduler")
+        # FREE-TASK-EXECUTION-01: the SAME store/executor/scheduler executes
+        # ordinary/deferred free tasks. No grant, no second queue/scheduler.
+        _free_tasks.setup(
+            db, executor=_directive_executor, sender=_directive_sender,
+            worker_id="free-task-immediate")
         logger.info("[managed-directives] runtime initialized")
     except Exception:
         logger.warning("[managed-directives] runtime init failed — fail-open",

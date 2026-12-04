@@ -5552,7 +5552,8 @@ class DirectChatService:
                  bot_id: int | None = None, bot_username: str | None = None,
                  breaker=None, cache=None, tool_router=None,
                  chat_lore_cache=None, concurrency_pool=None,
-                 pending_session=None, service_request=None) -> None:
+                 pending_session=None, service_request=None,
+                 free_task=None) -> None:
         self.memory = memory
         self.db = db
         self.llm = llm
@@ -5601,6 +5602,11 @@ class DirectChatService:
         # `managed_service` category. None keeps ordinary behaviour.
         self.pending_session = pending_session
         self.service_request = service_request
+        # FREE-TASK-EXECUTION-01: post-L1 ordinary/deferred free task hook.
+        # Receives the validated L1Plan (the model's structured decision) and
+        # submits it to the existing durable directive scheduler; it never
+        # re-interprets the text. None keeps the previous ordinary behaviour.
+        self.free_task = free_task
         self._lore_cache_errors = 0       # дедуп WARNING (раз в 50 попыток)
         # ASAP-VISION-SYNC-01 §5/§3.5: Direct регистрирует ЕДИНСТВЕННЫЙ
         # обработчик возобновления отложенных медиа-запросов; его вызывает
@@ -7027,6 +7033,38 @@ class DirectChatService:
                     _ttrace.note_stop(correlation_id, "clarify",
                                       "request_kind_degraded")
                     return
+                # ── FREE-TASK-EXECUTION-01: ordinary/deferred free task ────
+                # The model's structured `free_task` is already validated by
+                # `normalize_l1_plan`. Submit it to the existing durable
+                # directive scheduler; no phrase matching happens here. Only a
+                # model-decided ordinary/deferred plan may reach this branch,
+                # and the executor refuses every paid/sensitive effect.
+                if _req_kind in (_l1.REQUEST_KIND_ORDINARY,
+                                 _l1.REQUEST_KIND_DEFERRED_SELF) \
+                        and _req_model_decided \
+                        and getattr(l1_plan, "free_task", None) is not None \
+                        and self.free_task is not None \
+                        and _l1_action == "reply":
+                    _free_result: dict = {}
+                    try:
+                        _free_result = await self.free_task(
+                            l1_plan, message, chat_id=chat_id,
+                            snapshot=l1_meta.get("time_snapshot")) or {}
+                    except Exception:
+                        logger.warning(
+                            "[direct] free task submit failed | chat=%s",
+                            chat_id, exc_info=True)
+                        _free_result = {}
+                    if bool(_free_result.get("suppress_writer")):
+                        l1_meta["free_task"] = str(
+                            _free_result.get("reason") or "executed")
+                        self._mark_turn_text_replied(chat_id)
+                        _ttrace.note_stop(correlation_id, "free_task",
+                                          str(_free_result.get("reason")
+                                              or "executed"))
+                        return
+                    if bool(_free_result.get("deferred")):
+                        l1_meta["free_task"] = "deferred"
                 # §7: L1-решение этого хода — в трассу (план, не речь).
                 _ttrace.note_l1(
                     correlation_id, action=str(_l1_action or ""),

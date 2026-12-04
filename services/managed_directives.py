@@ -216,9 +216,15 @@ SOURCE_SHOP_ORDER = "shop_order"
 SOURCE_SESSION = "session"
 SOURCE_INTENT = "intent"
 SOURCE_SYSTEM = "system"
+#: FREE-TASK-EXECUTION-01 (05.12.2026): ordinary free task (reminder,
+#: deferred message, addressed delivery, history analysis, composite). It uses
+#: the SAME durable tables/runner/scheduler but has NO grant and NO paid
+#: authority: the grant-gated branches are skipped and only free-safe effects
+#: are validated at creation.
+SOURCE_FREE = "free"
 SOURCE_KINDS = frozenset({
     SOURCE_OWNER, SOURCE_ADMIN, SOURCE_SHOP_ORDER, SOURCE_SESSION,
-    SOURCE_INTENT, SOURCE_SYSTEM})
+    SOURCE_INTENT, SOURCE_SYSTEM, SOURCE_FREE})
 
 #: The only capability a directive grant needs. It is not a model-callable
 #: tool; it is the server-side authority for this runtime.
@@ -253,6 +259,10 @@ REASON_DIRECTIVE_STEP_INVALID = "directive_step_invalid"
 #: protected effect is not covered by its own authorization.
 REASON_DIRECTIVE_TOOL_UNCLASSIFIED = "directive_tool_unclassified"
 REASON_DIRECTIVE_EFFECT_UNAUTHORIZED = "directive_effect_unauthorized"
+#: FREE-TASK-EXECUTION-01: a free plan may only use free-safe effects; a paid/
+#: sensitive capability cannot ride on it.
+REASON_DIRECTIVE_FREE_ACTION_INVALID = "directive_free_action_invalid"
+REASON_DIRECTIVE_FREE_TOOL_FORBIDDEN = "directive_free_tool_forbidden"
 REASON_DIRECTIVE_CHANGED = "directive_changed"
 REASON_DIRECTIVE_EXECUTOR_UNAVAILABLE = "directive_executor_unavailable"
 REASON_DIRECTIVE_STEP_OUTCOME_UNKNOWN = "directive_step_outcome_unknown"
@@ -593,6 +603,10 @@ class DirectiveStepContext:
     #: pause, edit or expiry committed mid-run stops the loop.
     directive_generation: int = 0
     directive_revision: int = 0
+    #: FREE-TASK-EXECUTION-01: grantless free task. The executor/gates skip
+    #: every paid-grant branch; directive state, scope stop and per-send
+    #: delivery checkpoints remain authoritative.
+    free_task: bool = False
     #: SHOP-SCHEDULE-CALENDAR-01 projection: the scheduled slot this
     #: occurrence covers, how many missed slots it merges and the misfire
     #: policy that produced it. On-time runs carry ``missed_count == 0`` and
@@ -754,6 +768,28 @@ def is_safe_loop_tool(tool_name) -> bool:
     if not classification.known:
         return False
     return classification.auth_class not in LOOP_FORBIDDEN_AUTH_CLASSES
+
+
+def is_free_loop_tool(tool_name) -> bool:
+    """True when a free (grantless) task may call this tool.
+
+    A free task has no purchased authority at all: paid media, admin, identity,
+    moderation, external-send and every other grant-class tool are excluded.
+    The classification comes from the existing ``action_policy``/capability
+    registry (no scenario table). Unknown/unmapped tools fail closed.
+    """
+    name = str(tool_name or "").strip()
+    if not name or name in LOOP_FORBIDDEN_TOOLS:
+        return False
+    try:
+        classification = _policy.classify_tool(name)
+    except Exception:      # pragma: no cover - defensive import path
+        return False
+    if not classification.known:
+        return False
+    forbidden = set(_policy.GRANT_AUTH_CLASSES) | {
+        _caps.AUTH_PAID_MEDIA, _caps.AUTH_ADMIN}
+    return classification.auth_class not in forbidden
 
 
 def safe_loop_tool_names(schemas) -> tuple[str, ...]:
@@ -1019,6 +1055,44 @@ def _validate_steps(steps, *, trigger=None) -> tuple[list[dict] | None, str]:
     if reason:
         return None, reason
     return clean_steps, ""
+
+
+def _validate_free_steps(steps, *, trigger=None) -> tuple[list[dict] | None, str]:
+    """Validate a grantless plan: only free-safe effects are allowed.
+
+    ``deliver``/``noop`` are text/no-effect. ``loop`` may use only tools that
+    pass :func:`is_free_loop_tool`. Tool/behavior steps are refused outright:
+    a free task never carries purchased authority, a live personality mutation
+    or an arbitrary side effect. The shared step/ref validation still runs so
+    ``$ref`` binding and Telegram text handling stay identical.
+    """
+    if not isinstance(steps, (list, tuple)) or not steps:
+        return None, REASON_DIRECTIVE_STEP_INVALID
+    for raw in steps:
+        if not isinstance(raw, Mapping):
+            return None, REASON_DIRECTIVE_STEP_INVALID
+        action = str(raw.get("action") or "tool").strip()
+        if action not in ("deliver", "noop", "loop"):
+            return None, REASON_DIRECTIVE_FREE_ACTION_INVALID
+        if action == "loop":
+            tools = raw.get("tools")
+            if not isinstance(tools, (list, tuple)) or not tools:
+                return None, REASON_DIRECTIVE_STEP_INVALID
+            for name in tools:
+                if not is_free_loop_tool(name):
+                    return None, REASON_DIRECTIVE_FREE_TOOL_FORBIDDEN
+    clean, reason = _validate_steps(steps, trigger=trigger)
+    if clean is None:
+        return None, reason
+    # ``_validate_steps`` uses ``is_safe_loop_tool``; re-check the stronger
+    # free boundary on the normalized plan (defence in depth).
+    for step in clean:
+        if str(step.get("action") or "") != "loop":
+            continue
+        for name in step.get("tools") or ():
+            if not is_free_loop_tool(name):
+                return None, REASON_DIRECTIVE_FREE_TOOL_FORBIDDEN
+    return clean, ""
 
 
 def _required_effect_capabilities(steps) -> frozenset[str]:
@@ -1736,6 +1810,152 @@ async def create_directive(
     return DirectiveResult(True, directive=directive, created=True)
 
 
+async def create_free_directive(
+        db, *, owner_user_id, chat_id, steps, trigger, source_text: str = "",
+        source_kind: str = SOURCE_FREE, intent_id=None, limits=None,
+        targets=None, starts_at=None, expires_at=None,
+        idempotency_key=None, actor_source: str = "server",
+        now: float | int | None = None) -> DirectiveResult:
+    """Create a durable GRANTLESS free task in the same scheduler/store.
+
+    A free task is an ordinary user request (reminder, deferred message,
+    addressed delivery, analysis/composite). It never gets a paid/sensitive
+    grant: ``grant_id`` stays empty and the runner skips every grant-gated
+    branch. Only the validated free-safe step surface can execute, so a plan
+    cannot obtain Stars, admin, moderation or external-send authority.
+
+    Deferred survival, per-step leases, event dedup and the multi-part delivery
+    cursor are exactly the existing directive mechanism; no second scheduler
+    or parallel queue is created.
+    """
+    owner = _int_or_none(owner_user_id)
+    if owner is None:
+        return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
+    chat = _int_or_none(chat_id)
+    if chat is None:
+        return DirectiveResult(False,
+                               reason_code=REASON_DIRECTIVE_SCOPE_DENIED)
+    if str(source_kind or "") != SOURCE_FREE:
+        return DirectiveResult(False,
+                               reason_code=REASON_DIRECTIVE_INVALID)
+    clean_trigger, trigger_reason = _validate_trigger(trigger)
+    if clean_trigger is None:
+        return DirectiveResult(False, reason_code=trigger_reason)
+    if clean_trigger.get("kind") != TRIGGER_AT:
+        # Free tasks are one-off user obligations. Recurring free schedules are
+        # a separate product decision and must not hide inside a reminder.
+        return DirectiveResult(False,
+                               reason_code=REASON_DIRECTIVE_INVALID)
+    clean_steps, step_reason = _validate_free_steps(
+        steps, trigger=clean_trigger)
+    if clean_steps is None:
+        return DirectiveResult(False, reason_code=step_reason)
+    clean_limits, limits_reason = _validate_limits(limits)
+    if clean_limits is None:
+        return DirectiveResult(False, reason_code=limits_reason)
+    if clean_limits.get("max_steps") is not None \
+            and len(clean_steps) > int(clean_limits["max_steps"]):
+        return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
+    ts = _now(now)
+    starts = _int_or_none(starts_at)
+    if starts_at is not None and starts is None:
+        return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
+    due = _int_or_none(clean_trigger.get("at"))
+    if due is None:
+        return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
+    # A one-off free task is bounded by its own occurrence (plus the same
+    # bounded grace the runner uses); it is never an eternal row.
+    default_expiry = max(ts, int(due)) + AT_TRIGGER_GRACE_SECONDS
+    expires = _int_or_none(expires_at)
+    if expires_at is not None and expires is None:
+        return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
+    if expires is None or expires < default_expiry:
+        expires = default_expiry
+    if expires <= ts:
+        return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
+    if starts is not None and starts >= expires:
+        return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
+    scope_key = _normalize_scope_key(chat)
+    try:
+        stopped = await _grants.is_stopped(db, scope_key)
+    except Exception:
+        stopped = True
+    if stopped:
+        return DirectiveResult(False,
+                               reason_code=REASON_DIRECTIVE_SCOPE_STOPPED)
+    targets = targets or {}
+    if not isinstance(targets, dict):
+        return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
+    targets = dict(targets)
+    steps_json = _json_dump(clean_steps)
+    trigger_json = _json_dump(clean_trigger)
+    limits_json = _json_dump(clean_limits)
+    targets_json = _json_dump(targets)
+    ref = _clean(intent_id)
+    idem = _clean(idempotency_key, 256) or _idempotency_material(
+        owner=owner, chat=chat, source_kind=SOURCE_FREE, ref=ref,
+        revision=1, steps_json=steps_json, trigger_json=trigger_json,
+        limits_json=limits_json, targets_json=targets_json,
+        expires_at=expires)
+    directive_id = "md1_" + uuid.uuid4().hex
+
+    async def op(conn):
+        cursor = await conn.execute(
+            "INSERT OR IGNORE INTO %s (directive_id, owner_user_id, chat_id, "
+            "scope_key, source_text, source_kind, order_id, session_id, "
+            "intent_id, revision, generation, state, reason, trigger_json, "
+            "steps_json, limits_json, targets_json, grant_id, "
+            "grant_generation, run_count, completed_steps, event_counter, "
+            "event_pending, last_event_key, next_due_at, starts_at, "
+            "expires_at, lease_owner, lease_until, last_error, created_at, "
+            "updated_at, idempotency_key) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,"
+            "'',NULL,'',?,?,?)" % ACTION_DIRECTIVES_TABLE,
+            (directive_id, owner, chat, scope_key,
+             str(source_text or "").strip(), SOURCE_FREE, None, None,
+             _clean(intent_id) or None, 1, 1, STATE_ACTIVE, "",
+             trigger_json, steps_json, limits_json, targets_json, "", 0, 0,
+             0, 0, 0, "", int(due), starts, expires, ts, ts, idem))
+        if int(cursor.rowcount or 0) > 0:
+            await _audit(
+                conn, directive_id=directive_id, revision=1,
+                action="create", state=STATE_ACTIVE, actor_user_id=owner,
+                actor_source=actor_source,
+                detail={"steps": len(clean_steps), "trigger": TRIGGER_AT,
+                        "authority": "free", "bounded": True}, ts=ts)
+        return int(cursor.rowcount or 0) > 0
+
+    try:
+        created = await _write(db, op, op_name="free_directive_create")
+    except DirectiveStoreUnavailable:
+        return DirectiveResult(
+            False, reason_code=REASON_DIRECTIVE_STORE_UNAVAILABLE)
+    directive = await get_directive(db, directive_id)
+    if directive is None:
+        conn = _conn_of(db)
+        if conn is not None:
+            cursor = await conn.execute(
+                "SELECT * FROM %s WHERE idempotency_key=?" % (
+                    ACTION_DIRECTIVES_TABLE), (idem,))
+            directive = _directive_from_row(await cursor.fetchone())
+    if directive is None:
+        return DirectiveResult(
+            False, reason_code=REASON_DIRECTIVE_STORE_UNAVAILABLE)
+    if directive.source_kind != SOURCE_FREE or directive.grant_id \
+            or directive.owner_user_id != owner \
+            or directive.chat_id != chat \
+            or _json_dump(list(directive.steps)) != steps_json \
+            or _json_dump(directive.trigger) != trigger_json \
+            or _json_dump(directive.targets) != targets_json:
+        return DirectiveResult(
+            False, directive=directive,
+            reason_code=REASON_DIRECTIVE_IDEMPOTENCY_CONFLICT)
+    if not created:
+        return DirectiveResult(True, directive=directive, created=False)
+    _emit("planned", directive)
+    return DirectiveResult(True, directive=directive, created=True)
+
+
 async def update_directive(
         db, directive_id, *, expected_revision: int,
         expected_generation: int | None = None, steps=None, trigger=None,
@@ -2325,6 +2545,50 @@ async def claim_due(db, *, now=None, worker_id: str = "scheduler",
         return await _write(db, op, op_name="directive_claim_due")
     except DirectiveStoreUnavailable:
         return []
+
+
+async def claim_directive(db, directive_id, *, now=None,
+                          worker_id: str = "scheduler",
+                          lease_seconds: int = _DEFAULT_LEASE_SECONDS
+                          ) -> dict | None:
+    """Atomically claim ONE due directive (same lease as ``claim_due``).
+
+    Used by the immediate free-task path so the in-turn executor and the
+    background scheduler cannot run the same occurrence twice.
+    """
+    ts = _now(now)
+    lease = max(1, int(lease_seconds))
+    directive_id = _clean(directive_id)
+
+    async def op(conn):
+        cursor = await conn.execute(
+            "SELECT generation, revision FROM %s WHERE directive_id=? "
+            "AND state=? AND next_due_at IS NOT NULL AND next_due_at<=? "
+            "AND (lease_until IS NULL OR lease_until<=?)" % (
+                ACTION_DIRECTIVES_TABLE),
+            (directive_id, STATE_ACTIVE, ts, ts))
+        row = await cursor.fetchone()
+        if row is None:
+            return None
+        generation = int(_row_get(row, "generation", 0) or 0)
+        revision = int(_row_get(row, "revision", 1) or 0)
+        update = await conn.execute(
+            "UPDATE %s SET lease_owner=?, lease_until=?, updated_at=? "
+            "WHERE directive_id=? AND generation=? AND state=? "
+            "AND next_due_at IS NOT NULL AND next_due_at<=? "
+            "AND (lease_until IS NULL OR lease_until<=?)" % (
+                ACTION_DIRECTIVES_TABLE),
+            (str(worker_id), ts + lease, ts, directive_id, generation,
+             STATE_ACTIVE, ts, ts))
+        if int(update.rowcount or 0) != 1:
+            return None
+        return {"directive_id": directive_id, "generation": generation,
+                "revision": revision, "lease_until": ts + lease}
+
+    try:
+        return await _write(db, op, op_name="directive_claim_one")
+    except DirectiveStoreUnavailable:
+        return None
 
 
 async def _release_lease(db, directive_id, *, worker_id: str,
@@ -3205,8 +3469,9 @@ class _GatedLoopRouter:
                  expires_at: int | None, directive_id: str = "",
                  directive_generation: int = 0, directive_revision: int = 0,
                  declared_tools=frozenset(), now_fn=None,
-                 expires_grace_seconds: int = 0):
+                 expires_grace_seconds: int = 0, free_task: bool = False):
         self._inner = inner
+        self._free_task = bool(free_task)
         self._db = db
         self._action_ref = action_ref
         self._scope_key = scope_key
@@ -3246,6 +3511,17 @@ class _GatedLoopRouter:
         try:
             if await _grants.is_stopped(self._db, self._scope_key):
                 raise _LoopBlocked("emergency_stop")
+        except _LoopBlocked:
+            raise
+        except Exception:
+            raise _LoopBlocked(REASON_LOOP_GATE_UNAVAILABLE)
+        if self._free_task:
+            # A grantless free task has no managed-action/grant authority to
+            # re-check. Directive liveness, expiry and the emergency stop above
+            # are the authoritative guards; the declared tool surface is
+            # already limited to free-safe tools at creation.
+            return
+        try:
             gate_ok, reason = await _grants.managed_action_gate(
                 self._db, self._action_ref, scope_key=self._scope_key)
         except _LoopBlocked:
@@ -3306,7 +3582,8 @@ def _step_live_gate(ctx, *, db, now_fn):
         directive_id=ctx.directive_id,
         directive_generation=ctx.directive_generation,
         directive_revision=ctx.directive_revision,
-        declared_tools=frozenset(), now_fn=clock)
+        declared_tools=frozenset(), now_fn=clock,
+        free_task=bool(getattr(ctx, "free_task", False)))
 
 
 def _split_separate_messages(text) -> list[str]:
@@ -3913,7 +4190,8 @@ async def _finish_loop_delivery(step, ctx, *, sender, db, now_fn, text,
             directive_id=ctx.directive_id,
             directive_generation=ctx.directive_generation,
             directive_revision=ctx.directive_revision,
-            declared_tools=frozenset(), now_fn=clock)
+            declared_tools=frozenset(), now_fn=clock,
+            free_task=bool(getattr(ctx, "free_task", False)))
     # An explicit "each item in its own message" plan asks the loop to deliver
     # its final answer as a batch separated by blank lines. This is an explicit
     # plan flag, never an inference from the text.
@@ -4018,11 +4296,14 @@ async def _execute_loop(step, ctx, *, tool_router, bot, llm, sender,
         directive_id=ctx.directive_id,
         directive_generation=ctx.directive_generation,
         directive_revision=ctx.directive_revision,
-        declared_tools=frozenset(declared), now_fn=clock)
+        declared_tools=frozenset(declared), now_fn=clock,
+        free_task=bool(getattr(ctx, "free_task", False)))
     try:
         result = await chat_with_tools(
             llm, messages, tools=tools, router=proxy, ctx=loop_ctx,
-            chat_id=ctx.chat_id, module="shop_task",
+            chat_id=ctx.chat_id,
+            module=("free_task" if getattr(ctx, "free_task", False)
+                    else "shop_task"),
             correlation_id=ctx.action_key)
     except _LoopBlocked as exc:
         return {"ok": False, "reason": exc.reason}
@@ -4419,6 +4700,132 @@ class DirectiveRunner:
                 await _stop_running_directive(
                     self.db, directive, reason="emergency_stop", now=ts)
                 break
+            if str(directive.source_kind) == SOURCE_FREE:
+                # ── FREE-TASK-EXECUTION-01: grantless branch ──────────────
+                # No paid/sensitive authority exists to check or consume. The
+                # durable step row + delivery cursor are the idempotency
+                # boundary; directive liveness/expiry and the emergency stop
+                # above remain authoritative. A failure/partial delivery is
+                # recorded as unknown by the shared completion path.
+                if await self._check_scope_stopped(effective_scope):
+                    await complete_step(
+                        self.db, directive_id=directive_id,
+                        expected_generation=directive.generation,
+                        expected_revision=directive.revision,
+                        occurrence=occurrence, step_index=step_index,
+                        step_state=STEP_SKIPPED, reason="emergency_stop",
+                        event_key=event_key, now=ts)
+                    await _stop_running_directive(
+                        self.db, directive, reason="emergency_stop", now=ts)
+                    break
+                fresh = await get_directive(self.db, directive_id)
+                if fresh is None or fresh.state != STATE_ACTIVE \
+                        or int(fresh.generation) != int(directive.generation) \
+                        or int(fresh.revision) != int(directive.revision) \
+                        or int(fresh.run_count) != occurrence:
+                    await complete_step(
+                        self.db, directive_id=directive_id,
+                        expected_generation=directive.generation,
+                        expected_revision=directive.revision,
+                        occurrence=occurrence, step_index=step_index,
+                        step_state=STEP_SKIPPED,
+                        reason=REASON_DIRECTIVE_CHANGED,
+                        event_key=event_key, now=ts)
+                    break
+                await _mark_step_attempt(
+                    self.db, directive_id=directive_id,
+                    expected_revision=directive.revision,
+                    occurrence=occurrence, step_index=step_index,
+                    action_key=action_key, worker_id=self.worker_id, now=ts)
+                if await self._check_scope_stopped(effective_scope):
+                    await complete_step(
+                        self.db, directive_id=directive_id,
+                        expected_generation=directive.generation,
+                        expected_revision=directive.revision,
+                        occurrence=occurrence, step_index=step_index,
+                        step_state=STEP_SKIPPED, reason="emergency_stop",
+                        event_key=event_key, now=ts)
+                    await _stop_running_directive(
+                        self.db, directive, reason="emergency_stop", now=ts)
+                    break
+
+                async def _free_checkpoint(payload):
+                    return await _write_step_progress(
+                        self.db, directive_id=directive_id,
+                        expected_generation=directive.generation,
+                        expected_revision=directive.revision,
+                        occurrence=occurrence, step_index=step_index,
+                        worker_id=self.worker_id,
+                        lease_seconds=self.lease_seconds,
+                        payload=payload, now=ts,
+                        lease_now=self._lease_clock())
+
+                free_ctx = DirectiveStepContext(
+                    directive_id=directive_id, revision=directive.revision,
+                    occurrence=occurrence, step_index=step_index,
+                    scope_key=effective_scope, chat_id=effective_chat,
+                    owner_user_id=directive.owner_user_id,
+                    grant_id="", action_key=action_key, action_ref="",
+                    targets=dict(directive.targets),
+                    source_text=directive.source_text,
+                    event=_event_projection(pending_event),
+                    step_results=await _prior_step_results(
+                        self.db, directive_id, revision=directive.revision,
+                        occurrence=occurrence, before_index=step_index),
+                    order_id=str(directive.order_id or ""),
+                    directive_chat_id=directive.chat_id,
+                    expires_at=directive.expires_at,
+                    expires_grace_seconds=_interval_expiry_grace(directive),
+                    grant_generation=0,
+                    directive_generation=directive.generation,
+                    directive_revision=directive.revision,
+                    scheduled_at=int(_int_or_none(
+                        directive.next_due_at) or 0),
+                    missed_count=int((misfire or {}).get("missed_count") or 0),
+                    misfire=str((misfire or {}).get("policy") or ""),
+                    now=int(ts),
+                    # The delivery cursor is the exactly-once boundary: a
+                    # confirmed part is never re-sent, an in-flight part
+                    # resolves as an honest unknown.
+                    resume_result=(dict(prior_result) if prior_result else None),
+                    checkpoint=_free_checkpoint, free_task=True)
+                try:
+                    outcome = await self.executor(step, free_ctx)
+                    if not isinstance(outcome, Mapping):
+                        outcome = {"ok": False, "reason": "executor_error"}
+                except BaseException:
+                    logger.warning(
+                        "[managed-directives] free executor raised | "
+                        "directive=%s | step=%s", directive_id, step_index,
+                        exc_info=True)
+                    outcome = {"ok": False, "reason": "executor_error"}
+                ok = bool(outcome.get("ok"))
+                reason = _clean(outcome.get("reason") or "step_failed", 128)
+                outcome_unknown = bool(outcome.get("outcome_unknown")) or (
+                    not ok and reason in ("delivery_unknown",
+                                          REASON_DIRECTIVE_STEP_OUTCOME_UNKNOWN))
+                step_state = (STEP_UNKNOWN if outcome_unknown else
+                              (STEP_DONE if ok else STEP_FAILED))
+                result = outcome.get("result")
+                if not isinstance(result, Mapping):
+                    result = {}
+                completed = await complete_step(
+                    self.db, directive_id=directive_id,
+                    expected_generation=directive.generation,
+                    expected_revision=directive.revision,
+                    occurrence=occurrence, step_index=step_index,
+                    step_state=step_state, reason="" if ok else reason,
+                    result=dict(result), event_key=event_key, now=ts)
+                if not completed.ok:
+                    break
+                steps_run += 1
+                if ok and bool(outcome.get("delivered")):
+                    _emit("delivered", completed.directive,
+                          step_index=step_index, state=STEP_DONE)
+                if not completed.directive or \
+                        completed.directive.state != STATE_ACTIVE:
+                    break
+                continue
             action_ref = "md1-%s-%s-%s" % (
                 directive_id, occurrence, step_index)
             try:
@@ -4727,6 +5134,25 @@ class DirectiveRunner:
                                exc_info=item)
         return results
 
+    async def run_directive(self, directive_id, *, now=None
+                            ) -> DirectiveRunResult:
+        """Claim and execute one specific due directive immediately.
+
+        The atomic lease claim is the same one ``claim_due`` uses, so the
+        background tick cannot run the occurrence concurrently. No second
+        runner/scheduler is created; this is only an in-turn entry to the
+        existing directive executor.
+        """
+        ts = _now(now)
+        claim = await claim_directive(
+            self.db, directive_id, now=ts, worker_id=self.worker_id,
+            lease_seconds=self.lease_seconds)
+        if claim is None:
+            return DirectiveRunResult(
+                False, directive_id=str(directive_id or ""),
+                reason_code=REASON_DIRECTIVE_NO_DUE)
+        return await self.run_claim(claim, now=ts)
+
     async def run_due(self, *, now=None, limit: int = 20
                       ) -> list[DirectiveRunResult]:
         ts = _now(now)
@@ -4887,7 +5313,7 @@ __all__ = [
     "TRIGGER_EVENT", "TRIGGER_CALENDAR", "TRIGGER_KINDS",
     "SOURCE_OWNER", "SOURCE_ADMIN",
     "SOURCE_SHOP_ORDER", "SOURCE_SESSION", "SOURCE_INTENT", "SOURCE_SYSTEM",
-    "SOURCE_KINDS", "MANAGED_DIRECTIVE_CAPABILITY",
+    "SOURCE_FREE", "SOURCE_KINDS", "MANAGED_DIRECTIVE_CAPABILITY",
     "MANAGED_BEHAVIOR_CAPABILITY", "PROTECTED_STEP_CAPABILITIES", "GRANT_KIND",
     "REASON_DIRECTIVE_TOOL_UNCLASSIFIED",
     "REASON_DIRECTIVE_EFFECT_UNAUTHORIZED",
@@ -4911,16 +5337,20 @@ __all__ = [
     "REASON_LOOP_TOOL_FORBIDDEN", "REASON_LOOP_TOOLS_UNAVAILABLE",
     "REASON_LOOP_GATE_UNAVAILABLE", "REASON_LOOP_FAILED",
     "REASON_LOOP_EMPTY", "REASON_LOOP_DELIVERY_BLOCKED", "REF_KEY", "LOOP_FORBIDDEN_AUTH_CLASSES",
-    "LOOP_FORBIDDEN_TOOLS", "is_safe_loop_tool", "safe_loop_tool_names",
-    "resolve_step_value",
+    "LOOP_FORBIDDEN_TOOLS", "is_safe_loop_tool", "is_free_loop_tool",
+    "safe_loop_tool_names", "resolve_step_value",
+    "REASON_DIRECTIVE_FREE_ACTION_INVALID",
+    "REASON_DIRECTIVE_FREE_TOOL_FORBIDDEN",
     "ManagedDirective", "DirectiveResult", "DirectiveRunResult",
     "EventNotifyResult", "DirectiveStepContext", "init_schema",
-    "get_directive", "create_directive", "update_directive",
+    "get_directive", "create_directive", "create_free_directive",
+    "update_directive",
     "delivery_confirmed", "outcome_unknown", "requested_run_shortfall",
     "pause_directive", "resume_directive", "cancel_directive",
     "expire_directive", "list_directives", "list_for_chat", "list_by_order",
     "get_step",
-    "claim_due", "claim_step", "complete_step", "event_matches",
+    "claim_due", "claim_directive", "claim_step", "complete_step",
+    "event_matches",
     "notify_event", "build_tool_executor", "DirectiveRunner",
     "start_scheduler", "stop_scheduler", "scheduler_running",
     "recover_orphan_jobs", "prune_event_dedup", "behavior_targets",

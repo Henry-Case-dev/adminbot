@@ -123,6 +123,29 @@ REQUEST_KIND_SOURCE_DEGRADED = "degraded"
 #: Физический предел Telegram для текста сообщения (не искусственный кап).
 SERVICE_DESCRIPTION_MAX = 4096
 
+# ── FREE-TASK-EXECUTION-01 (05.12.2026) ─────────────────────────────────────
+# Обычное бесплатное поручение (напоминание, отложенное поздравление,
+# адресная доставка, анализ истории, составное действие) — РЕШЕНИЕ модели в
+# ТОМ ЖЕ L1-плане. Код валидирует закрытые поля и исполняет их существующим
+# durable-механизмом (managed directives) без гранта, Stars, admin и
+# модерации. Никаких словарей фраз/синонимов здесь нет: новое формулирование
+# меняет только JSON плана, не код.
+FREE_TASK_KINDS = ("message", "reminder", "addressed", "analysis",
+                   "composite")
+FREE_TASK_MESSAGE = "message"
+FREE_TASK_REMINDER = "reminder"
+FREE_TASK_ADDRESSED = "addressed"
+FREE_TASK_ANALYSIS = "analysis"
+FREE_TASK_COMPOSITE = "composite"
+#: Сообщение — физический предел Telegram (не продуктовый кап).
+FREE_TASK_TEXT_MAX = SERVICE_DESCRIPTION_MAX
+#: Цель хода — короткая фраза (тот же порядок, что FINAL_GOAL_MAX).
+FREE_TASK_GOAL_MAX = 200
+#: Локальное время чата: компоненты, а не свободная строка. Сутки — 24*60,
+#: поэтому сервер принимает только реальные часы/минуты; день — смещение
+#: относительно даты из Chat_Time_Context (модель не угадывает UTC).
+FREE_TASK_DAY_RANGE = 3660
+
 
 RESPONSE_ACT_MAX = 32      # §1.3: открытый словарь, ≤32
 TONE_MAX = 24              # §1.3: открытый словарь, ≤24
@@ -537,6 +560,43 @@ class ServiceParams:
     duration_seconds: int | None = None
 
 
+@dataclass(frozen=True)
+class FreeTask:
+    """Структурированное бесплатное поручение из того же L1-плана.
+
+    * ``kind`` — закрытый набор: доставка готового текста, напоминание,
+      адресная доставка, анализ истории или составное действие;
+    * ``text``/``parts`` — точный пользовательский текст доставки (части —
+      отдельными сообщениями); ``goal`` + ``capabilities`` — что нужно
+      выполнить существующими инструментами;
+    * ``due_*`` — локальные компоненты времени чата из Chat_Time_Context;
+      отсутствие — исполнить сразу. Абсолютный UTC и таймзона сюда не
+      приходят: их считает сервер (`chat_clock.local_wall_to_utc`).
+
+    В объекте нет цены, гранта, chat/user id и прав: адресат и чат берутся
+    из уже проверенного контекста хода, полномочия — только у сервера.
+    """
+
+    needed: bool = False
+    kind: str = ""
+    text: str = ""
+    goal: str = ""
+    parts: tuple[str, ...] = ()
+    due_day_offset: int | None = None
+    due_hour: int | None = None
+    due_minute: int | None = None
+    capabilities: tuple[str, ...] = ()
+
+    @property
+    def has_due(self) -> bool:
+        return (self.due_hour is not None
+                and self.due_minute is not None)
+
+    @property
+    def is_deferred(self) -> bool:
+        return bool(self.has_due)
+
+
 @dataclass
 class L1Plan:
     """Семантический план ответа (§1.3). Internal metadata — в wire-JSON
@@ -633,6 +693,10 @@ class L1Plan:
     request_kind_source: str = REQUEST_KIND_SOURCE_DEFAULT
     service_id: str = ""
     service_params: "ServiceParams | None" = None
+    # ── FREE-TASK-EXECUTION-01 (05.12.2026): структурное бесплатное
+    # поручение. Только для ordinary/deferred_self; заполняется моделью в
+    # том же L1-вызове, исполняется существующим durable-механизмом.
+    free_task: "FreeTask | None" = None
 
     def wants_managed_service(self) -> bool:
         """Категория платной управляемой услуги (решение модели, не право)."""
@@ -987,6 +1051,95 @@ def normalize_service_params(raw) -> "ServiceParams | None":
     return ServiceParams(description=text, duration_seconds=duration)
 
 
+def _bounded_int(value, *, minimum: int, maximum: int) -> int | None:
+    """Строгий целый в диапазоне; bool/строка/дробь → ``None``."""
+    if value is None or isinstance(value, bool):
+        return None
+    if isinstance(value, float):
+        if not value.is_integer():
+            return None
+        value = int(value)
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        return None
+    if number < minimum or number > maximum:
+        return None
+    return number
+
+
+def normalize_free_task(raw) -> "FreeTask | None":
+    """Разобрать optional-поле ``free_task`` (никогда не бросает).
+
+    Строгий boolean по прецеденту ``diagnostic_research.needed``: только
+    реальный ``True`` означает поручение. Неизвестный ``kind``, пустое
+    содержимое или невалидные компоненты времени → ``None`` (ничего не
+    запускается; план остаётся валидным, отвечает обычный Writer). Никаких
+    догадок по словам запроса здесь нет.
+    """
+    if not isinstance(raw, dict) or raw.get("needed") is not True:
+        return None
+    kind = _closed(raw.get("kind"), FREE_TASK_KINDS, "")
+    if not kind:
+        return None
+    text = ""
+    raw_text = raw.get("text")
+    if isinstance(raw_text, str) and raw_text.strip():
+        text = _WS_RE.sub(" ", raw_text).strip()[:FREE_TASK_TEXT_MAX]
+    parts: list[str] = []
+    raw_parts = raw.get("parts")
+    if isinstance(raw_parts, (list, tuple)):
+        for item in raw_parts:
+            if not isinstance(item, str):
+                continue
+            part = _WS_RE.sub(" ", item).strip()[:FREE_TASK_TEXT_MAX]
+            if part:
+                parts.append(part)
+    if parts:
+        # ``parts`` — точная последовательность сообщений; одиночный ``text``
+        # в этом случае не дублируется.
+        text = ""
+    goal = ""
+    raw_goal = raw.get("goal")
+    if isinstance(raw_goal, str) and raw_goal.strip():
+        goal = _WS_RE.sub(" ", raw_goal).strip()[:FREE_TASK_GOAL_MAX]
+    caps: list[str] = []
+    raw_caps = raw.get("capabilities")
+    if isinstance(raw_caps, (list, tuple)):
+        for item in raw_caps:
+            if not isinstance(item, str):
+                continue
+            cap = _clip_word(item, 40, "")
+            if cap and cap not in caps:
+                caps.append(cap)
+            if len(caps) >= CAPABILITIES_MAX:
+                break
+    due = raw.get("due")
+    due_day = due_hour = due_minute = None
+    if due is not None:
+        if not isinstance(due, dict):
+            return None
+        due_day = _bounded_int(due.get("day_offset", 0), minimum=-FREE_TASK_DAY_RANGE,
+                               maximum=FREE_TASK_DAY_RANGE)
+        due_hour = _bounded_int(due.get("hour"), minimum=0, maximum=23)
+        due_minute = _bounded_int(due.get("minute"), minimum=0, maximum=59)
+        if due_day is None or due_hour is None or due_minute is None:
+            return None
+    has_content = bool(text or parts or goal or caps)
+    if kind in (FREE_TASK_MESSAGE, FREE_TASK_REMINDER, FREE_TASK_ADDRESSED):
+        if not (text or parts):
+            return None
+    elif kind in (FREE_TASK_ANALYSIS, FREE_TASK_COMPOSITE):
+        if not (goal or text or caps):
+            return None
+    elif not has_content:
+        return None
+    return FreeTask(
+        needed=True, kind=kind, text=text, goal=goal, parts=tuple(parts),
+        due_day_offset=due_day, due_hour=due_hour, due_minute=due_minute,
+        capabilities=tuple(caps))
+
+
 def normalize_service_request(data, plan: "L1Plan") -> None:
     """Заполнить/проверить service_id/service_params категории managed_service.
 
@@ -1150,6 +1303,16 @@ def normalize_l1_plan(data) -> L1Plan | None:
     # shop_catalog, иначе деградация до ordinary (contract B.1).
     plan.request_kind, plan.request_kind_source = normalize_request_kind(data)
     normalize_service_request(data, plan)
+    # FREE-TASK-EXECUTION-01: бесплатное структурное поручение допустимо
+    # только для ordinary/deferred_self. Категория — решение модели в том же
+    # плане; код лишь проверяет закрытое поле и маршрутизирует. Для
+    # managed_service/admin_action/disallowed поле игнорируется, чтобы платный
+    # или запрещённый путь нельзя было протащить «бесплатным» объектом.
+    if plan.request_kind in (REQUEST_KIND_ORDINARY,
+                             REQUEST_KIND_DEFERRED_SELF):
+        plan.free_task = normalize_free_task(data.get("free_task"))
+    else:
+        plan.free_task = None
     target = data.get("clarification_target")
     if isinstance(target, str) and target.strip():
         plan.clarification_target = target.strip()[:CLARIFY_TARGET_MAX]
@@ -2811,6 +2974,19 @@ def build_l1_context(*, query, current_question: str = "",
         # исследовании описывается Л1 как ДАННЫЕ контекста, только когда
         # существующие диагностические инструменты активны. Базовый канон/
         # системный промпт байт-в-байт не переписывается.
+        # FREE-TASK-EXECUTION-01: the same single L1 call receives the typed
+        # free-task field description. The canonical system prompt stays
+        # byte-identical (sealed); this is context DATA, like the diagnostic
+        # addendum. The server executes only the validated structured field.
+        try:
+            from services import free_tasks as _free_tasks
+            if _free_tasks.configured():
+                from services.chat_prompts import DIRECT_L1_FREE_TASK_ADDENDUM
+                tail_sections.append((
+                    "БЕСПЛАТНОЕ ПОРУЧЕНИЕ",
+                    DIRECT_L1_FREE_TASK_ADDENDUM.strip()))
+        except Exception:      # pragma: no cover - защитная ветка
+            pass
         if {"source_code", "deep_diagnostics"} & set(caps):
             try:
                 from services.chat_prompts import (
@@ -4136,7 +4312,10 @@ __all__ = [
     "REQUEST_KIND_SOURCE_LLM", "REQUEST_KIND_SOURCE_DEFAULT",
     "REQUEST_KIND_SOURCE_DEGRADED", "SERVICE_DESCRIPTION_MAX",
     "ServiceParams", "normalize_request_kind", "normalize_service_params",
-    "normalize_service_request",
+    "normalize_service_request", "FREE_TASK_KINDS", "FREE_TASK_MESSAGE",
+    "FREE_TASK_REMINDER", "FREE_TASK_ADDRESSED", "FREE_TASK_ANALYSIS",
+    "FREE_TASK_COMPOSITE", "FREE_TASK_TEXT_MAX", "FREE_TASK_GOAL_MAX",
+    "FreeTask", "normalize_free_task",
     "build_repair_messages", "confidence_bucket", "direct_l1_enabled",
     "l1_fallback_enabled", "l1_context_tokens", "l1_timeout_seconds",
     "l1_max_output_tokens", "l1_temperature", "resolve_l1_model",

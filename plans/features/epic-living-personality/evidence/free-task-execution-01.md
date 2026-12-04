@@ -1,0 +1,113 @@
+# FREE-TASK-EXECUTION-01 — ordinary/deferred free tasks really execute
+
+Base: `6d1e66862` (deployed 2.58.310).
+Branch: `feat/free-task-execution-01`.
+Scope: owner audit 2026-12-05 §2 (free task executor is not just a category).
+
+## Contract implemented
+
+* The single L1 plan gained one optional typed field `free_task`:
+  `{needed, kind: message|reminder|addressed|analysis|composite, text, goal,
+  parts, due {day_offset,hour,minute}, capabilities}`.
+  The L1 model decides the meaning; code only validates the closed shape
+  (`services/direct_l1.normalize_free_task`). No phrase list, synonym table,
+  regex or second classifier was added.
+* The canonical L1 system prompt stays byte-identical (sealed). The free-task
+  field is described as context DATA by `DIRECT_L1_FREE_TASK_ADDENDUM` in the
+  same existing L1 call (the existing diagnostic-addendum precedent), and only
+  when the free-task runtime is configured.
+* `services/free_tasks.py` is a thin adapter over the EXISTING durable
+  directive store/runner/scheduler (`services/managed_directives`):
+  * `create_free_directive` writes `source_kind="free"`, `grant_id=""` into
+    the same `action_directives` / steps / events tables; no grant row and no
+    new queue/scheduler is created;
+  * deferred work survives a restart because the row, per-step lease, step
+    state and multi-part delivery cursor are durable;
+  * immediate work is claimed with the same atomic lease and executed by the
+    same `DirectiveRunner` in the turn; the background tick cannot run the
+    same occurrence concurrently;
+  * duplicate submissions collapse through the existing idempotency key and
+    `INSERT OR IGNORE`; a completed/in-flight delivery is never re-sent
+    (`_deliver_parts` in-flight cursor, same as the paid path).
+* Free-safe authority:
+  `managed_directives.is_free_loop_tool` subtracts every
+  grant class + paid media + admin from the existing `action_policy`
+  classification. `_validate_free_steps` allows only `deliver`, `noop` and a
+  `loop` with those free-safe tools. `tool`, `behavior`, moderation, Stars,
+  grant, paid media, identity change and external send are refused at
+  creation; the runner skips every grant branch for a free row.
+* Adapter `submit_plan` maps the validated plan:
+  * `message|reminder|addressed` → one `deliver` step per text/part;
+  * `analysis|composite` → the existing deterministic capability → tool
+    derivation (`direct_execution.derive_simple_steps`) filtered by
+    `is_free_loop_tool`, then the existing `loop` step (same tool loop /
+    Writer / delivery path);
+  * local wall-clock `due` → `chat_clock.local_wall_to_utc` (server zone from
+    `Chat_Time_Context`), never a model-supplied UTC timestamp;
+  * addressed target/reply anchor comes from the validated plan/context, not
+    from free_task text; no chat/user authority is accepted from the field.
+
+## RED on base `6d1e66862`
+
+Probe in a clean detached checkout of the base:
+
+```
+free_task field: MISSING
+create_free_directive: False
+```
+
+The full new suite on the base fails at collection:
+`ImportError: cannot import name 'free_tasks' from 'services'`.
+Thus on base an ordinary/deferred plan creates no execution/durable job.
+
+## GREEN on the candidate
+
+Commands (worktree): `py -3 -m pytest ...`
+
+* `tests/test_free_task_execution.py` — **15 passed**
+  (plan normalization; invalid/non-ordinary ignored; durable free row with
+  zero grant rows; restart + exactly-once; duplicate submission idempotency;
+  immediate chat/reply addressing; composite parts once; paid/sensitive/
+  behavior/tool refusal; free tool classification; deferred Writer
+  acknowledgment vs immediate suppression; duplicate-event adapter; analysis
+  step declares only free tools).
+* `tests/test_managed_directives.py` — **41 passed** (paid path unchanged).
+* `tests/test_evol018_prompt_audit.py` + `tests/test_prompt_migrations.py` —
+  **51 passed** (prompt bytes/seals unchanged; audited file count 375 → 376
+  only because `services/free_tasks.py` was added, candidates 88/86
+  unchanged).
+* `tests/test_direct_chat_prompts.py`, `test_direct_chat.py`,
+  `test_direct_chat_handlers.py`, `test_direct_chat_concurrency.py`,
+  `test_direct_l1_l1d_contract.py`, `test_shop_natural_purchase.py` —
+  **357 passed**.
+* `tests/test_shop_natural_purchase.py`, `test_managed_directives.py`,
+  `test_managed_directives_full_sequence_2026_12_04.py`,
+  `test_action_runtime_plan.py`, `test_action_runtime_contract.py` —
+  **207 passed, 2 pre-existing failures** (the same two fail on a clean
+  `6d1e66862` checkout: shop grant fixture clock drift, unrelated to this
+  change).
+* `tests/test_asap2_clar_contract.py`, `test_asap_speech_r3b_canon.py`,
+  `test_direct_l1_l1d_contract.py`, `test_lp12b_social_selection.py`,
+  `test_speech_p0_corrective_l1_route.py`, `test_post_asap5_w1_writer_core.py`,
+  `test_post_asap5_w2_tech_reasoning.py`,
+  `test_asap_fc_voice_l1_decision_profile.py`,
+  `test_evol_evidence_routing.py`, `test_p0_goal_media_2026_11_25.py`,
+  `test_evol_w17_small_canon_reqs.py` — **275 passed, 2 pre-existing**
+  (`test_24_truncated_window...`, `test_33_composer_on_off...`; both fail on
+  clean base too).
+* `python -m compileall` on all changed modules and `git diff --check`: OK.
+
+## Honest gaps
+
+1. Live Telegram E2E was not run in this unit (Reviewer owns live acceptance
+   through the existing Gateway). The durable/runner path is exercised with
+   the real SQLite schema, real directive runner and real sender contract.
+2. `analysis/composite` loop execution is covered structurally (free tool
+   selection + refusal of paid/sensitive tools). A live LLM loop run in the
+   test chat is left to the independent live acceptance.
+3. Free tasks are one-off (`at`) by design; recurring free schedules are not
+   introduced (that would be a separate product decision, not a reminder).
+4. The canonical L1 prompt remains byte-identical; the `free_task` schema is
+   carried by the existing L1 context addendum. If the runtime is not
+   configured, the addendum is not injected and the model simply answers
+   normally.
