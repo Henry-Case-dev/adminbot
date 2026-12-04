@@ -1175,21 +1175,22 @@ def normalize_l1_plan(data) -> L1Plan | None:
     # вызывающего); managed_service требует известный service_id из
     # shop_catalog, иначе деградация до ordinary (contract B.1).
     plan.request_kind, plan.request_kind_source = normalize_request_kind(data)
-    # SHOP-CANCEL-INTENT-01: action is part of the same model decision. An
-    # absent action is the backward-compatible `start`; an explicitly invalid
-    # action on a managed request must not silently become a purchase — the
-    # honest clarification marker is set instead. Only the closed set is kept.
+    # SHOP-CANCEL-INTENT-01: action is part of the same model decision. The
+    # only accepted values are the exact strings `start` and `cancel`; `None`
+    # or an absent field is the backward-compatible `start`. Any OTHER present
+    # value (bool, int, list, dict, arbitrary/case/space string) is malformed
+    # and must not become a purchase: a managed request degrades to
+    # ordinary+degraded with no service fields, so the caller asks and no
+    # checkout/offer is reachable.
     raw_service_action = data.get("service_action")
-    if isinstance(raw_service_action, str) and raw_service_action.strip():
-        candidate_action = raw_service_action.strip().lower()
-        if candidate_action in L1_SERVICE_ACTIONS:
-            plan.service_action = candidate_action
-        elif plan.request_kind == REQUEST_KIND_MANAGED_SERVICE:
-            # An explicit but unknown action cannot authorize a purchase: the
-            # category degrades to ordinary+degraded so the caller asks, and
-            # no executor receives a managed request with an ambiguous action.
-            plan.request_kind = REQUEST_KIND_ORDINARY
-            plan.request_kind_source = REQUEST_KIND_SOURCE_DEGRADED
+    if raw_service_action is None:
+        plan.service_action = SERVICE_ACTION_START
+    elif (isinstance(raw_service_action, str)
+          and raw_service_action in L1_SERVICE_ACTIONS):
+        plan.service_action = raw_service_action
+    elif plan.request_kind == REQUEST_KIND_MANAGED_SERVICE:
+        plan.request_kind = REQUEST_KIND_ORDINARY
+        plan.request_kind_source = REQUEST_KIND_SOURCE_DEGRADED
     normalize_service_request(data, plan)
     target = data.get("clarification_target")
     if isinstance(target, str) and target.strip():

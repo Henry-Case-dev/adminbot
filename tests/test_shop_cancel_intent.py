@@ -8,6 +8,8 @@ second classifier.
 """
 from __future__ import annotations
 
+import json
+
 import pytest
 
 from handlers import shop_panel as panel_handler
@@ -28,7 +30,10 @@ from services.shop_catalog import ProductKey
 from services.shop_execution import ShopEffectRegistry
 from services.shop_orders import ACTIVE_SESSION_CANCELLED_REASON, OrderStatus
 from tests.test_direct_chat import (
+    _bot as direct_bot,
     _make_service as make_direct_service,
+    _message as direct_message,
+    _user as direct_user,
 )
 from tests.test_shop_panel import (
     BUYER,
@@ -134,6 +139,21 @@ def test_real_model_cancel_plan_parses_and_wants_cancel():
     assert plan.request_kind == REQUEST_KIND_MANAGED_SERVICE
     assert plan.service_id == "personality"
     assert plan.wants_service_cancel() is True
+
+
+@pytest.mark.parametrize("value", [
+    False, True, 1, [], {}, "cancel ", "CANCEL", "start ", "START", ""])
+def test_noncanonical_service_action_degrades_and_never_buys(value):
+    raw = json.dumps({
+        "action": "reply", "request_kind": "managed_service",
+        "service_id": "personality", "service_action": value})
+    plan = parse_l1_plan(raw)
+    assert plan is not None
+    assert plan.request_kind == REQUEST_KIND_ORDINARY
+    assert plan.request_kind_is_degraded() is True
+    assert plan.service_id == ""
+    assert plan.service_action == SERVICE_ACTION_START
+    assert plan.wants_service_cancel() is False
 
 
 def test_absent_action_is_backward_compatible_start():
@@ -342,6 +362,37 @@ async def test_direct_cancel_plan_stops_session_and_skips_writer(monkeypatch):
     assert panel.is_cancelled_session(
         stack.store.get(order.order_id)) is True
     assert "остановлена" in message.answers[-1][0].lower()
+
+
+@pytest.mark.asyncio
+async def test_noncanonical_action_never_reaches_checkout(monkeypatch):
+    """`service_action: false` on a managed request must ask, not offer/buy."""
+    stack = _setup(make_stack(effects=_effects(),
+                              values=_free_personality_values()))
+    plan = parse_l1_plan(json.dumps({
+        "action": "reply", "request_kind": "managed_service",
+        "service_id": "personality", "service_action": False}))
+    assert plan is not None and plan.request_kind_is_degraded() is True
+    service = make_direct_service()
+    service.service_request = cancel_handler.execute_service_request
+
+    async def fake_plan(*args, **kwargs):
+        return plan, {}
+
+    monkeypatch.setattr(service, "_plan_direct_l1", fake_plan)
+    bot = direct_bot()
+    message = direct_message(text="бот, отмени смену личности",
+                             user=direct_user(user_id=BUYER))
+    message.chat.id = CHAT
+
+    await service.handle(bot, message, message.from_user)
+
+    assert service.llm.call_count == 0          # no Writer narrative
+    assert panel_handler._sessions.get(CHAT, BUYER) is None
+    assert stack.store.list_by_user(BUYER) == []
+    assert stack.bot.invoices == []
+    sent_text = str(bot.send_message.await_args.args[-1])
+    assert "Уточни" in sent_text
 
 
 @pytest.mark.asyncio
