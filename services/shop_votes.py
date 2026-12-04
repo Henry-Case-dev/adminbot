@@ -770,6 +770,31 @@ class ShopVoteStore:
                 (str(order_id),)).fetchall()
         return [_vote_from_row(row) for row in rows]
 
+    def history_for_chat(self, chat_id: int) -> list[dict]:
+        """Read-only projection истории голосований чата для профиля.
+
+        Не второй store и не новая таблица: тот же ``shop_votes`` с
+        ``LEFT JOIN shop_vote_ballots``. ``recorded`` — бюллетени с непустым
+        выбором (retracted/пустые не считаются); ``first_cast_at`` —
+        ``MIN(updated_at)`` по всем бюллетеням, включая legacy ``0``
+        (вызывающий профиль обязан исключить нулевое/неизвестное время).
+        """
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT v.vote_id, v.created_at, v.closes_at, v.state, "
+                "v.intent_json, "
+                "SUM(CASE WHEN b.option_ids IS NOT NULL "
+                "AND b.option_ids NOT IN ('[]', '') THEN 1 ELSE 0 END) "
+                "AS recorded, "
+                "MIN(b.updated_at) AS first_cast_at "
+                f"FROM {SHOP_VOTES_TABLE} v "
+                f"LEFT JOIN {SHOP_VOTE_BALLOTS_TABLE} b "
+                "ON b.vote_id = v.vote_id "
+                "WHERE v.chat_id=? GROUP BY v.vote_id "
+                "ORDER BY v.created_at, v.vote_id",
+                (int(chat_id),)).fetchall()
+        return [dict(row) for row in rows]
+
     def open_for_scope_all(self, *, limit: int = 10) -> list[VoteRecord]:
         """Открытые предложения по всем областям (для проверки stop)."""
         with self._lock:
