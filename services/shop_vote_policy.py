@@ -130,6 +130,10 @@ REASON_ALREADY_RESTRICTED = "already_restricted_unhandled"
 #: something a language model may repair by rewording its JSON.
 _REPAIRABLE_ISSUES = frozenset({
     REASON_PLANNER_INVALID,
+    # Quorum is the model's central numeric choice; a below-minimum value is
+    # repairable. Server facts (unreachable electorate/conflict/authority)
+    # stay non-repairable below.
+    REASON_QUORUM_BELOW_REQUIRED,
     REASON_THRESHOLD_INVALID,
     REASON_APPROVAL_WEAKER,
     REASON_THRESHOLD_UNSATISFIABLE,
@@ -297,6 +301,10 @@ class ClassBounds:
 
 @dataclass(frozen=True)
 class VotePlan:
+    # Integration note (NOTIFY-01): the assembler must map
+    # ``notification_strategy`` + ``pin_important`` + ``reminder_strategy``
+    # into the notification policy. This schema is fixed by §2.2; the policy
+    # module only validates the choice.
     urgency: str
     impact: str
     reversibility: str
@@ -629,6 +637,8 @@ def resolve_class_bounds(
     two separate mute-boundary settings stay canonical for light/moderate.
     """
     if bounds is not None:
+        # Explicit snapshots are trusted as-is: an assembler that freezes
+        # bounds must include the owner mute boundaries in the snapshot.
         return _parse_bounds({
             key: value.as_dict() if isinstance(value, ClassBounds) else value
             for key, value in bounds.items()})
@@ -1254,8 +1264,10 @@ class VotePolicyValidator:
             if eligible is None:
                 if consequence.key == CLASS_LIGHT:
                     if plan.quorum < class_bounds.floor:
-                        issues.append(_issue(REASON_QUORUM_BELOW_REQUIRED,
-                                             "eligible unknown"))
+                        issues.append(_issue(
+                            REASON_QUORUM_BELOW_REQUIRED,
+                            f"required={class_bounds.floor} "
+                            f"proposed={plan.quorum}"))
                     elif plan.quorum > class_bounds.floor:
                         issues.append(_issue(REASON_ELECTORATE_UNVERIFIED,
                                              "eligible unknown"))
@@ -1264,8 +1276,9 @@ class VotePolicyValidator:
                                          "eligible unknown"))
             else:
                 if required is not None and plan.quorum < required:
-                    issues.append(_issue(REASON_QUORUM_BELOW_REQUIRED,
-                                         f"required={required}"))
+                    issues.append(_issue(
+                        REASON_QUORUM_BELOW_REQUIRED,
+                        f"required={required} proposed={plan.quorum}"))
                 if (voter_upper_bound is not None
                         and required is not None
                         and required > voter_upper_bound):
@@ -1371,6 +1384,13 @@ class VotePolicyValidator:
         if missing_rights:
             issues.append(_issue(REASON_BOT_RIGHTS_MISSING,
                                  ",".join(missing_rights)))
+        bot_rights = _mapping(
+            _mapping(plan_input.get("action")).get("bot_rights"))
+        if mode == DECISION_POLL and bot_rights.get("can_send_polls") is not True:
+            issues.append(_issue(REASON_BOT_RIGHTS_MISSING, "can_send_polls"))
+        if plan.pin_important and bot_rights.get("can_pin_messages") is not True:
+            issues.append(_issue(REASON_PIN_NOT_PERMITTED,
+                                 "can_pin_messages"))
         if _effect_mismatch(plan_input, resolved_effect):
             issues.append(_issue(REASON_EFFECT_MISMATCH, "resolved_effect"))
         issues.extend(_conflict_issues(plan_input, now=now))
@@ -1418,6 +1438,23 @@ _CLASS_REVERSIBILITY = {
 }
 
 
+def _default_notification_strategy(
+    class_key: str,
+    class_bounds: ClassBounds,
+    notification: NotificationSettings,
+) -> str:
+    strategy = class_bounds.notification_minimum
+    if class_key == CLASS_SEVERE and (
+            not notification.allow_mass_mentions
+            or not notification.broad_chat_available):
+        return NOTIFY_KNOWN_MEMBERS
+    if (class_key == CLASS_MODERATE
+            and not notification.recently_active_available):
+        return (NOTIFY_KNOWN_MEMBERS if notification.known_members_available
+                else NOTIFY_NONE)
+    return strategy
+
+
 def class_defaults(
     class_key: str,
     *,
@@ -1436,11 +1473,7 @@ def class_defaults(
     if required is None:
         return None
     notif = notification or _notification_settings()
-    strategy = class_bounds.notification_minimum
-    if class_key == CLASS_SEVERE and (
-            not notif.allow_mass_mentions
-            or not notif.broad_chat_available):
-        strategy = NOTIFY_KNOWN_MEMBERS
+    strategy = _default_notification_strategy(class_key, class_bounds, notif)
     validity = (class_bounds.poll_default
                 if class_bounds.validity_required or urgency == "high"
                 else 0)
@@ -1494,11 +1527,7 @@ def _fixed_legacy_plan(
                class_bounds.poll_max)
     quorum = max(int(legacy.quorum), required)
     notif = notification or _notification_settings()
-    strategy = class_bounds.notification_minimum
-    if class_key == CLASS_SEVERE and (
-            not notif.allow_mass_mentions
-            or not notif.broad_chat_available):
-        strategy = NOTIFY_KNOWN_MEMBERS
+    strategy = _default_notification_strategy(class_key, class_bounds, notif)
     validity = (max(class_bounds.poll_default, poll)
                 if class_bounds.validity_required else 0)
     return VotePlan(
@@ -1607,8 +1636,33 @@ async def _call_policy_model(llm, messages: list[dict], *,
     return str(getattr(completion, "text", completion) or "")
 
 
+_MODEL_FORBIDDEN_KEYS = frozenset({
+    "user_id", "chat_id", "buyer_user_id", "order_id", "grant_id",
+    "quote_id", "quote_revision", "price", "amount", "currency",
+})
+
+
+def _model_input(value: Any) -> Any:
+    """Copy of the server input without identity/order/payment fields.
+
+    §2.2 forbids ``user_id``/order/price/``chat_id`` in the model input. The
+    server still uses the full snapshot for validation (target presence and
+    effect comparison); only this prompt copy is sanitized.
+    """
+    if isinstance(value, Mapping):
+        return {
+            key: _model_input(value[key])
+            for key in value
+            if key not in _MODEL_FORBIDDEN_KEYS
+        }
+    if isinstance(value, (list, tuple)):
+        return [_model_input(item) for item in value]
+    return value
+
+
 def _messages(plan_input: Mapping[str, Any]) -> list[dict]:
-    payload = json.dumps(plan_input, ensure_ascii=False, sort_keys=True)
+    payload = json.dumps(_model_input(plan_input), ensure_ascii=False,
+                         sort_keys=True)
     user = (
         "<vote_plan_input>\n" + payload + "\n</vote_plan_input>\n"
         "Верни только JSON `vote_plan/v1` по схеме системной роли.")

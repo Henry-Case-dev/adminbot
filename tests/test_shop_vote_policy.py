@@ -35,7 +35,7 @@ def make_input(
     confirmed: int | None = 12,
     participant_count: int | None = None,
     initiator_is_owner: bool = False,
-    target_key: str = "member:5005",
+    target_key: str = "member:opaque",
     target_scope: str = "member",
     active_votes=(),
     active_services=(),
@@ -610,6 +610,44 @@ def test_notification_rules():
                                    duration_seconds=None)))
 
 
+def test_pin_and_send_poll_rights_are_enforced():
+    pin = plan_dict(policy.CLASS_SERIOUS)
+    pin["pin_important"] = True
+    pin_result = validate(
+        pin,
+        make_input(capability="kick", duration_seconds=None,
+                   bot_rights={"can_pin_messages": False}))
+    assert policy.REASON_PIN_NOT_PERMITTED in codes(pin_result)
+    assert any(issue.code == policy.REASON_PIN_NOT_PERMITTED
+               and issue.constraint == "can_pin_messages"
+               for issue in pin_result.issues)
+
+    no_poll = validate(
+        plan_dict(policy.CLASS_SERIOUS),
+        make_input(capability="kick", duration_seconds=None,
+                   bot_rights={"can_send_polls": False}))
+    assert policy.REASON_BOT_RIGHTS_MISSING in codes(no_poll)
+    assert any(issue.code == policy.REASON_BOT_RIGHTS_MISSING
+               and issue.constraint == "can_send_polls"
+               for issue in no_poll.issues)
+
+
+def test_moderate_class_defaults_use_fallback_strategy():
+    known = policy.class_defaults(
+        policy.CLASS_MODERATE, eligible_voters=50, bounds=BOUNDS,
+        notification=policy.NotificationSettings(
+            recently_active_available=False, known_members_available=True))
+    assert known is not None
+    assert known.notification_strategy == policy.NOTIFY_KNOWN_MEMBERS
+
+    quiet = policy.class_defaults(
+        policy.CLASS_MODERATE, eligible_voters=50, bounds=BOUNDS,
+        notification=policy.NotificationSettings(
+            recently_active_available=False, known_members_available=False))
+    assert quiet is not None
+    assert quiet.notification_strategy == policy.NOTIFY_NONE
+
+
 def test_target_rights_capability_and_effect():
     no_target = validate(
         plan_dict(policy.CLASS_SERIOUS),
@@ -645,6 +683,7 @@ def test_conflicts_are_structured_not_lexical():
         plan_dict(policy.CLASS_SERIOUS),
         make_input(
             capability="kick", duration_seconds=None,
+            target_key="member:5005",
             active_votes=[{"target_key": "member:5005",
                            "target_scope": "member",
                            "opens_at": 1, "closes_at": 2}]))
@@ -654,6 +693,7 @@ def test_conflicts_are_structured_not_lexical():
         plan_dict(policy.CLASS_SERIOUS),
         make_input(
             capability="kick", duration_seconds=None,
+            target_key="member:5005",
             active_services=[{"product": "moderation",
                               "target_key": "member:5005",
                               "ends_at": 9_999_999_999}]))
@@ -798,6 +838,110 @@ async def test_planner_invalid_light_falls_back_but_serious_refuses():
             planner_input(policy.CLASS_SERIOUS))
     assert not serious.ok
     assert serious.plan is None
+
+
+@pytest.mark.asyncio
+async def test_planner_repairs_under_quorum_and_passes_exact_constraint():
+    for class_key, required in (
+            (policy.CLASS_LIGHT, 2),
+            (policy.CLASS_MODERATE, 3),
+            (policy.CLASS_SERIOUS, 5),
+            (policy.CLASS_SEVERE, 7)):
+        bad = plan_dict(class_key, quorum=1)
+        good = plan_dict(class_key)
+        llm = FakeLLM([json.dumps(bad), json.dumps(good)])
+        outcome = await policy.VotePolicyPlanner(
+            llm=llm, bounds=BOUNDS).plan(planner_input(class_key))
+        assert outcome.ok, (class_key, outcome.reason)
+        assert outcome.attempts == 2, class_key
+        assert outcome.repaired is True, class_key
+        assert len(llm.calls) == 2, class_key
+        assert outcome.plan.quorum == required, class_key
+        repair_user = llm.calls[1][0][-1]["content"]
+        assert policy.REASON_QUORUM_BELOW_REQUIRED in repair_user, class_key
+        assert f"required={required}" in repair_user, class_key
+        assert "proposed=1" in repair_user, class_key
+
+
+@pytest.mark.asyncio
+async def test_planner_under_quorum_falls_back_or_refuses_after_identical_stop():
+    for class_key in (policy.CLASS_LIGHT, policy.CLASS_MODERATE):
+        weak = json.dumps(plan_dict(class_key, quorum=1))
+        llm = FakeLLM([weak] * 5)
+        outcome = await policy.VotePolicyPlanner(
+            llm=llm, bounds=BOUNDS,
+            fallback_mode="class_defaults").plan(planner_input(class_key))
+        assert outcome.ok, class_key
+        assert outcome.fallback_used is True, class_key
+        assert outcome.no_progress is True, class_key
+        assert outcome.attempts == 2, class_key
+        assert outcome.plan.quorum in (2, 3), class_key
+
+    for class_key in (policy.CLASS_SERIOUS, policy.CLASS_SEVERE):
+        weak = json.dumps(plan_dict(class_key, quorum=1))
+        llm = FakeLLM([weak] * 5)
+        outcome = await policy.VotePolicyPlanner(
+            llm=llm, bounds=BOUNDS,
+            fallback_mode="class_defaults").plan(planner_input(class_key))
+        assert not outcome.ok, class_key
+        assert outcome.plan is None, class_key
+        assert outcome.no_progress is True, class_key
+        assert outcome.attempts == 2, class_key
+
+
+@pytest.mark.asyncio
+async def test_planner_uses_two_repairs_before_fallback():
+    # Three different repairable failures exercise the full existing bound:
+    # initial call + two corrections = 3 model calls, then fallback.
+    responses = [
+        json.dumps(plan_dict(policy.CLASS_LIGHT, quorum=1)),
+        json.dumps(plan_dict(policy.CLASS_LIGHT, poll=10)),
+        json.dumps(plan_dict(policy.CLASS_LIGHT, quorum=1)),
+    ]
+    llm = FakeLLM(responses)
+    outcome = await policy.VotePolicyPlanner(
+        llm=llm, bounds=BOUNDS,
+        fallback_mode="class_defaults").plan(planner_input(policy.CLASS_LIGHT))
+    assert outcome.ok
+    assert outcome.fallback_used is True
+    assert outcome.repaired is True
+    assert outcome.attempts == 3
+    assert len(llm.calls) == 3
+    assert outcome.plan.quorum == 2
+
+    serious_llm = FakeLLM([
+        json.dumps(plan_dict(policy.CLASS_SERIOUS, quorum=1)),
+        json.dumps(plan_dict(policy.CLASS_SERIOUS, poll=10)),
+        json.dumps(plan_dict(policy.CLASS_SERIOUS, quorum=1)),
+    ])
+    serious = await policy.VotePolicyPlanner(
+        llm=serious_llm, bounds=BOUNDS,
+        fallback_mode="class_defaults").plan(planner_input(policy.CLASS_SERIOUS))
+    assert not serious.ok
+    assert serious.plan is None
+    assert serious.attempts == 3
+    assert len(serious_llm.calls) == 3
+
+
+@pytest.mark.asyncio
+async def test_planner_prompt_strips_user_and_order_fields():
+    plan_input = planner_input(policy.CLASS_LIGHT)
+    plan_input["action"]["target_key"] = "member:opaque"
+    plan_input["action"]["target"]["user_id"] = 5005
+    plan_input["chat_id"] = 424242
+    plan_input["order_id"] = "order-secret-xyz"
+    plan_input["price"] = 987654
+    llm = FakeLLM([json.dumps(plan_dict(policy.CLASS_LIGHT))])
+    outcome = await policy.VotePolicyPlanner(
+        llm=llm, bounds=BOUNDS).plan(plan_input)
+    assert outcome.ok, outcome.reason
+    prompt = llm.calls[0][0][-1]["content"]
+    assert policy.SCHEMA_PLAN_INPUT in prompt
+    assert "capability" in prompt
+    assert "5005" not in prompt
+    assert "424242" not in prompt
+    assert "order-secret-xyz" not in prompt
+    assert "987654" not in prompt
 
 
 @pytest.mark.asyncio
