@@ -448,6 +448,12 @@ TEXT_TASKS = (
     ("direct.l1", "Планировщик ответа (L1)", "Ответы и планирование",
      "Планирует ответ и принимает решение reply/react/silent.", "service",
      "direct_l1", ""),
+    # LP-VOTING-POLICY-01 (2026-12-04): semantic selection of collective
+    # decision conditions. The class, quorum math, electorate gates and
+    # authority stay in deterministic code (services.shop_vote_policy).
+    ("shop.vote_policy", "Политика голосования", "Ответы и планирование",
+     "Выбирает условия коллективного решения по последствиям действия.",
+     "service", "", ""),
     ("direct.react", "Анализ инструментов и результатов", "Фактчек и инструменты",
      "Выбирает и проверяет шаги инструментов перед ответом.", "service", "", ""),
     ("direct.history", "Историческая память", "Память и развитие",

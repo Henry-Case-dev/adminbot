@@ -416,6 +416,9 @@ FACTORY_REVISION_LABELS: dict[str, str] = {
     # типизированный needs для недостающего параметра, $ref на любой
     # предыдущий шаг (message_ids).
     "shop.task_plan": "shop-task-plan-05",
+    # LP-VOTING-POLICY-01 (2026-12-04): semantic selection of collective
+    # decision conditions; class/quorum/electorate math stays in code.
+    "shop.vote_policy": "shop-vote-policy-01",
     # ADDRESSEE-RESOLUTION-01 (2026-12-04): реестр участников и точное
     # разрешение адресата вместо reply-only.
     "shop.moderation.intent": "shop-moderation-intent-02",
@@ -620,6 +623,9 @@ FACTORY_REVISION_SEALS: dict[str, tuple[str, str]] = {
     # moderation intent → its own label/seal pair.
     # EDITABLE-PRECONFIRM: one-field correction prompt → its own pair.
     "shop.task_plan": ("shop-task-plan-05", "02654a5d4149"),
+    # LP-VOTING-POLICY-01: the policy planner canon; seal is sha12 of
+    # services.shop_vote_policy.SYSTEM_PROMPT.
+    "shop.vote_policy": ("shop-vote-policy-01", "0a1ea8cff5af"),
     "shop.moderation.intent": ("shop-moderation-intent-02", "183dbd4b7540"),
     "shop.moderation.edit_intent": ("shop-moderation-edit-intent-01",
                                     "a6e3755a7738"),
@@ -2096,6 +2102,19 @@ _CODE_BLOCKS: tuple[PromptBlockSpec, ...] = (
         consumers=("shop_task_plan.py:compile_plan",),
         composition_point="shop/task_plan",
         migration="factory", owner_lane="W-SHOP-01", speech=False),
+    # LP-VOTING-POLICY-01 (2026-12-04): the model chooses collective decision
+    # conditions from a structured server input; the class, quorum arithmetic,
+    # electorate/roster gates and authority remain deterministic code.
+    declare_prompt(
+        block_id="shop.vote_policy",
+        purpose="Семантический выбор условий коллективного голосования по "
+                "характеру действия, его последствиям, профилю беседы и "
+                "настройкам владельца.",
+        family="shop", scope="code",
+        code_source="services.shop_vote_policy.SYSTEM_PROMPT",
+        consumers=("shop_vote_policy.py:plan_vote_policy",),
+        composition_point="shop/vote_policy",
+        migration="factory", owner_lane="W-SHOP-01", speech=False),
     # SHOP-EXEC (2.58.297): семантический разбор свободного текста модерации
     # (существующий LLM-парсер нативного голосования). Зарегистрирован тем же
     # релизом, чтобы EVOL-018 не оставлял инструкцию вне реестра.
@@ -3205,7 +3224,10 @@ def factory_set_fingerprint() -> str:
 #: canon. The set pin is recomputed once on the merged 2.58.308 registry:
 #: ``factory_set_fingerprint()`` -> ``2ab692443855``; every other canon stays
 #: byte-identical to 2.58.307.
-FACTORY_SET_SHA256_12 = "2ab692443855"
+#: LP-VOTING-POLICY-01 (2026-12-04): registered ``shop.vote_policy`` (the
+#: structured collective-decision planner; class/quorum/electorate remain
+#: code) -> ``fea0d773b465``; every other canon byte-identical.
+FACTORY_SET_SHA256_12 = "fea0d773b465"
 
 
 

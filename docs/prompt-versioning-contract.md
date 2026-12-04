@@ -257,8 +257,10 @@ prompt-констант нет), а SHOP-AUCTION-01 — `services/shop_auction.p
 `shop_moderation_intent._EDIT_SYSTEM_PROMPT` (зарегистрирован блоком
 `shop.moderation.edit_intent`); LP-ARCH A.5 добавил ревизионный снимок
 `_DIRECT_L1_PLANNER_RULES_SC13` и ещё одно присваивание активного канона
-(предыдущие байты правила 8) — итог дерева 370 файлов / 86 кандидатов /
-84 закрыто. Базовые 312 файлов /
+(предыдущие байты правила 8). LP-VOTING-POLICY-01 добавил
+`services/shop_vote_policy.py` и один зарегистрированный кандидат
+(`SYSTEM_PROMPT`, блок `shop.vote_policy`) — итог дерева 371 файл /
+87 кандидатов / 85 закрыто. Базовые 312 файлов /
 76 кандидатов относились к линии до
 SELF-DIAG-01 и SMART-EXECUTION-RELIABILITY-01; §G добавил один
 зарегистрированный кандидат (`services.tool_loop.TOOL_FINALIZE_PROMPT`, блок
