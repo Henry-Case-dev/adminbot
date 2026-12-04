@@ -20,9 +20,10 @@ contour and let the model reinterpret facts.  The contract here is:
 * the model receives one JSON object with structured server facts only — no
   user phrase, no order id, no links;
 * the reply is accepted only if it introduces no explicit financial/numeric
-  claim (digit, or a word number in a money/sign/fraction/clause-final/compound
-  quantity role) absent from the trusted facts and no link; a single numeral
-  word used as an idiom quantifier is not parsed as money;
+  claim (digit, or a word number in a money/sign/fraction/clause-tail/compound
+  quantity role inside its own clause) absent from the trusted facts and no
+  link; a single numeral word used as an idiom quantifier is not parsed as
+  money;
 * the LLM transport owns timeout, total budget, backoff and retries
   (``LLMClient.generate_background`` with ``None`` overrides).  This optional
   line adds no local budget; it is rendered after the deterministic report, so
@@ -339,20 +340,44 @@ def _parse_numeral_run(tokens: list[re.Match], start: int):
     return total + current, index
 
 
-#: Formal clause tail: only whitespace/punctuation after the numeral.  A
-#: numeral followed only by this tail is a standalone numeric claim, not an
-#: idiom quantifier ("один момент", "тысяча извинений" have a noun after it).
-_CLAUSE_TAIL_RE = re.compile(r"^[\s.,!?;:…—–\-«»\"'()\[\]]*$")
+#: Sentence terminators for the formal clause scan.  A numeral is judged inside
+#: its own clause, so a following sentence cannot turn a wrong sum into speech.
+_CLAUSE_TERMINATORS = frozenset(".!?…;:\n")
+
+#: Unicode letter word (no digits/underscore): used only to find the next word
+#: after a numeral.  It is a character-class predicate, not a word list.
+_LETTER_WORD_RE = re.compile(r"[^\W\d_]+", re.UNICODE)
 
 
-def _next_word_after(text: str, at: int) -> re.Match | None:
-    """First Cyrillic word immediately after ``at`` (spaces skipped)."""
+def _clause_bounds(text: str, at: int) -> tuple[int, int]:
+    """Offsets of the sentence clause containing ``at`` (terminator included)."""
+    start = 0
+    for index in range(at - 1, -1, -1):
+        if text[index] in _CLAUSE_TERMINATORS:
+            start = index + 1
+            break
+    end = len(text)
+    for index in range(at, len(text)):
+        if text[index] in _CLAUSE_TERMINATORS:
+            end = index + 1
+            break
+    return start, end
+
+
+def _next_word_in_clause(text: str, at: int, clause_end: int
+                         ) -> re.Match | None:
+    """First letter word after ``at`` within the clause.
+
+    Skips any non-letter (punctuation, emoji, spaces, brackets, digits), so
+    ``двести пятьдесят, долларов`` and ``двести пятьдесят (долларов)`` reach
+    the same compound rule.
+    """
     cursor = at
-    while cursor < len(text) and text[cursor].isspace():
+    while cursor < clause_end and not text[cursor].isalpha():
         cursor += 1
-    if cursor >= len(text) or not text[cursor].isalpha():
+    if cursor >= clause_end:
         return None
-    return _WORD_RE.match(text, cursor)
+    return _LETTER_WORD_RE.match(text, cursor)
 
 
 def _numeral_run_is_explicit_expression(text: str, start: int, end: int,
@@ -362,34 +387,38 @@ def _numeral_run_is_explicit_expression(text: str, start: int, end: int,
 
     A numeral in ordinary speech ("один момент", "сто раз спасибо") is not a
     numeric claim and must not be validated as money.  Explicit numeric roles
-    use the same formal grammar as the digit path below:
+    use the same formal grammar as the digit path below, evaluated inside the
+    numeral's own clause:
 
     * an adjacent currency marker (money role);
     * a sign word before it or a trailing "(минус)";
     * a formal fraction after it (``с половиной``/``с четвертью``/decimal);
-    * clause-final position — only punctuation/end follows, e.g.
-      ``Списано двести пятьдесят.`` (a quantity, not an idiom);
-    * a compound numeral (two or more numeral words) followed by a noun that
-      is not a time unit, e.g. ``двести пятьдесят долларов``.
+    * a clause tail — only non-alphanumeric characters follow (punctuation,
+      emoji, spaces, brackets), e.g. ``Списано двести пятьдесят 🙂``;
+    * a compound numeral (two or more numeral words) followed by a word that
+      is not a time unit, e.g. ``двести пятьдесят, долларов``.
 
     A single numeral word followed by a noun stays ordinary speech ("тысяча
     извинений", "ноль проблем").  No word lists, currency tables or meaning
     are involved: a new phrasing needs no code change.
     """
-    if _SIGN_PREFIX_RE.search(text[:start]) is not None:
+    clause_start, clause_end = _clause_bounds(text, start)
+    if _SIGN_PREFIX_RE.search(text[clause_start:start]) is not None:
         return True
-    if _TRAILING_MINUS_RE.match(text[end:]) is not None:
+    if _TRAILING_MINUS_RE.match(text[end:clause_end]) is not None:
         return True
-    if _fraction_after(text, end) is not None:
+    if _fraction_after(text[:clause_end], end) is not None:
         return True
-    if _CLAUSE_TAIL_RE.match(text[end:]) is not None:
+    if all(not char.isalnum() for char in text[end:clause_end]):
         return True
     if token_count >= 2:
-        following = _next_word_after(text, end)
+        following = _next_word_in_clause(text, end, clause_end)
         if following is not None and _TIME_UNIT_RE.match(
-                text[following.start():]) is None:
+                text[following.start():clause_end]) is None:
             return True
     for marker in markers:
+        if marker.start() < clause_start or marker.end() > clause_end:
+            continue
         if start <= marker.start() and marker.end() <= end:
             return True
         if marker.end() <= start \
@@ -634,9 +663,10 @@ def validate_reply(reply: str, facts: OutcomeFacts) -> str:
 
     This is deterministic validation of structured output, not semantic
     recognition.  Word-form cardinals are normalised inside an explicit numeric
-    role (currency marker, sign, formal fraction, clause-final standalone
-    number, compound numeral + noun); a single idiom quantifier ("тысяча
-    извинений") stays ordinary speech.  Digits are checked by role:
+    role (currency marker, sign, formal fraction, clause-tail standalone number,
+    compound numeral + noun), judged inside the numeral's own clause; a single
+    idiom quantifier ("тысяча извинений") stays ordinary speech.  Digits are
+    checked by role:
 
     * a number next to a currency marker (``★``/Stars/XTR/rouble) must equal
       the trusted ``amount_label``; duration/status digits can never stand in

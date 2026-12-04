@@ -353,19 +353,40 @@ def test_word_form_amount_is_normalised_by_role():
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("reply", [
+    # F1-LIMITBASIS-r2: the numeral is followed by another phrase/emoji.
+    "Списано двести пятьдесят 🙂",
+    "Списано двести пятьдесят, спасибо.",
+    "Списано двести пятьдесят — спасибо.",
+    "Списано двести пятьдесят (спасибо).",
+    "Списано двести пятьдесят. Спасибо!",
+    "Списано двести пятьдесят. Всё готово.",
+    "Списано двести пятьдесят, но это дорого.",
+    "Списано двести пятьдесят, долларов.",
+    "Списано двести пятьдесят (долларов).",
+    # Previous word-only forms.
     "Списано двести пятьдесят.",
     "Списано двести пятьдесят",
-    "Списано двадцать четыре.",
     "Списано двести пятьдесят долларов.",
     "Списано двести пятьдесят долларов",
+    "Списано двадцать четыре.",
+    "Списано двести пятьдесят звёзд.",
+    "Списано двести пятьдесят рублей.",
+    # Digit / sign / fraction / link forms.
+    "Списано 250.",
+    "Списано 250 ★.",
+    "Списано 24.",
+    "Списано 24 ★.",
+    "Списано -200.",
+    "Списано 200 с половиной.",
+    "См. example.com",
 ])
-async def test_word_only_wrong_sum_is_not_sent_end_to_end(reply):
-    """F1-LIMITBASIS: a wrong word-form sum must never reach the chat.
+async def test_wrong_numeric_form_is_not_sent_end_to_end(reply):
+    """F1 invariant: an untrusted numeric claim never reaches the chat.
 
-    Reproduces the review blocker on the real ``react_to_outcome`` route
-    (composer + transport fake + bot fake):
-    ``Списано двести пятьдесят.`` and ``Списано двадцать четыре.`` (24 is the
-    trusted term, not the sum) were previously sent.
+    Runs through the real ``react_to_outcome`` route (composer + transport
+    fake + bot fake).  A claim is judged inside its own clause, so a trailing
+    emoji, comma, dash, bracket or next sentence cannot turn a wrong sum into
+    ordinary speech.
     """
     order = _order(product=ProductKey.PERSONALITY, status=OrderStatus.PAID,
                    price=200, duration=86400, tier_label="24 часа",
@@ -376,7 +397,9 @@ async def test_word_only_wrong_sum_is_not_sent_end_to_end(reply):
         bot, order, reaction.OUTCOME_PURCHASED, llm=llm,
         composer=FakeComposer())
     assert result.sent is False
-    assert result.reason in ("untrusted_number", "untrusted_amount")
+    assert result.reason in ("untrusted_number", "untrusted_amount",
+                            "untrusted_link")
+    assert result.text == ""
     assert bot.sent == []
 
 
@@ -404,18 +427,33 @@ def test_free_personality_speech_is_not_treated_as_a_numeric_claim(reply):
 
 
 @pytest.mark.asyncio
-async def test_free_personality_idiom_is_sent_end_to_end():
-    """The narrowed guard still lets an ordinary free reaction through."""
+@pytest.mark.parametrize("reply", [
+    "Один момент, всё готово.",
+    "Одно место осталось.",
+    "Сто раз спасибо!",
+    "Тысяча извинений.",
+    "Ноль проблем.",
+    "Держи, всё на месте.",
+    "Спасибо, что выбрал нас!",
+    "Подожди минуту.",
+    "Спасибо, сто раз выручил.",
+])
+async def test_free_speech_and_idiom_is_sent_end_to_end(reply):
+    """The idiom exception: a quantifier word is ordinary speech.
+
+    These are the explicitly allowed exception to the numeric-claim invariant;
+    the rest of the free reaction path stays intact.
+    """
     order = _order(product=ProductKey.PERSONALITY, status=OrderStatus.PAID,
                    price=200, duration=86400, tier_label="24 часа",
                    payment=_paid(200))
-    llm = FakeLLM(_json_reply("Один момент, всё готово."))
+    llm = FakeLLM(_json_reply(reply))
     bot = FakeBot()
     result = await reaction.react_to_outcome(
         bot, order, reaction.OUTCOME_PURCHASED, llm=llm,
         composer=FakeComposer())
     assert result.sent is True
-    assert bot.sent[0]["text"] == "Один момент, всё готово."
+    assert bot.sent[0]["text"] == reply
 
 
 @pytest.mark.parametrize("reply", [
