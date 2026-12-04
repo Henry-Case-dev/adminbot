@@ -326,8 +326,12 @@ async def submit_plan(plan, message, *, chat_id: int, snapshot=None,
     # * clean failure with no external effect -> do NOT suppress, the Writer
     #   must answer the user honestly instead of leaving them in silence.
     final = await _md.get_directive(_state["db"], directive.directive_id)
+    # The durable final state is authoritative, not the in-turn run result.
+    # A second submit of an already completed directive returns the same id and
+    # ``run_directive`` reports ``directive_no_due``; the Writer must still be
+    # suppressed because the delivery already happened.
     completed = bool(
-        final is not None and run.state == _md.STATE_COMPLETED
+        final is not None and final.state == _md.STATE_COMPLETED
         and _md.delivery_confirmed(final))
     partial_unknown = bool(
         final is not None and (
@@ -337,14 +341,23 @@ async def submit_plan(plan, message, *, chat_id: int, snapshot=None,
                 _md.REASON_DIRECTIVE_STEP_OUTCOME_UNKNOWN)))
     partial_delivered = bool(final is not None
                              and int(final.completed_steps or 0) > 0)
-    suppress = completed or partial_unknown or partial_delivered
+    # Narrow race: the background scheduler may claim the directive between
+    # create and the in-turn ``run_directive``. The durable lease owner is then
+    # delivering; suppress the Writer so the user gets exactly one answer.
+    in_progress = bool(
+        final is not None and final.state == _md.STATE_ACTIVE
+        and (final.lease_owner or final.lease_until is not None))
+    suppress = (completed or partial_unknown or partial_delivered
+                or in_progress)
     if completed:
         reason = "delivered"
     elif partial_unknown:
         reason = "outcome_unknown"
     elif partial_delivered:
         reason = "partial_delivery"
-    elif run.state == _md.STATE_FAILED:
+    elif in_progress:
+        reason = "in_progress"
+    elif final is not None and final.state == _md.STATE_FAILED:
         reason = "failed"
     else:
         reason = run.reason_code or run.state or "executed"

@@ -112,8 +112,10 @@ Commands (worktree): `py -3 -m pytest ...`
   phase). Every free `_GatedLoopRouter` tool dispatch and every
   `_deliver_parts` send calls the same `lease_guard`; a stale worker stops
   before the next effect.
-- Free runner checks `_mark_step_attempt`; if the worker no longer owns the
-  step, it does not execute and leaves the row to its owner.
+- Free runner checks the attempt marker; if the worker no longer owns the
+  step, it executes nothing and writes nothing (the real owner or the explicit
+  stale-lease recovery decides the outcome). See R2 corrective below for the
+  transient-store case.
 - RED on `1a5e31c1d`: `test_expired_lease_never_runs_free_step_twice` →
   `{'A': 1, 'B': 1}`. GREEN now: exactly one executor run
   (`{'A': 1, 'B': 0}`), B reason `directive_step_outcome_unknown`; further
@@ -159,6 +161,59 @@ Commands (worktree): `py -3 -m pytest ...`
   `test_shop_preview...`; same on clean `6d1e66862`).
 - Prompt/byte — **275 passed, 2 pre-existing** (`test_33...`, `test_24...`;
   same on clean `6d1e66862`).
+
+## r2 corrective (review db6c550be, R2-B1/R2-B2)
+
+### R2-B1 — attempt-marker failure is not a completed step
+
+- `mark_step_attempt_result` returns `(ok, reason)` and distinguishes:
+  * `(False, directive_store_unavailable)` — transient store failure;
+  * `(False, directive_step_busy)` — foreign owner/terminal row.
+- On store failure the free runner **does not call `complete_step`**. It
+  releases its step/directive lease (best effort) and exits, so the directive
+  stays `active`/retryable; the next successful scheduler tick executes and
+  delivers exactly once.
+- On foreign ownership the runner writes **nothing** — no `STEP_SKIPPED`, no
+  overwrite.
+- `complete_step` gained `expected_worker_id` (CAS on `lease_owner`) and
+  `allow_stale_lease` (recovery only when the lease is actually expired).
+  Free transitions pass `expected_worker_id=self.worker_id`; the claim-refusal
+  recovery uses `allow_stale_lease=True`.
+- RED on `f2700aecf`: controlled store failure on `directive_step_attempt` →
+  `result.reason='completed'`, `state=completed`, `completed_steps=0`,
+  `delivery_confirmed=False`, `sent=[]`. GREEN: state stays active, 0 sends;
+  retry delivers once. Foreign-owner `complete_step` is refused with
+  `directive_step_busy` and the RUNNING row is untouched.
+- **At-most-once boundary (conscious decision):** if the process dies after
+  the `executing` marker but before the first delivery checkpoint, a later
+  worker resolves the step as `STEP_UNKNOWN` and does **not** re-execute. This
+  is at-most-once, not guaranteed delivery; it prevents duplicate external
+  effects and is recorded here explicitly.
+
+### R2-B2 — Writer suppression follows durable final state
+
+- `free_tasks.submit_plan` now computes `completed` from
+  `final.state == STATE_COMPLETED and delivery_confirmed(final)`, never from
+  `run.state`. A repeated submit of an already completed directive (the in-turn
+  runner gets `directive_no_due`) still returns `suppress_writer=True` and
+  `reason="delivered"`; one send total.
+- Narrow scheduler/in-turn race: if the background scheduler owns the
+  directive's lease before the in-turn `run_directive`, the final state is
+  active with a live owner. The adapter returns `suppress_writer=True`
+  (`reason="in_progress"`), so the Writer does not answer in parallel with the
+  background delivery. No second scheduler was added.
+- RED on `f2700aecf`: second submit → `suppress_writer=False`,
+  `reason='directive_no_due'` despite `final.state=completed`; race probe →
+  `suppress_writer=False`. GREEN: both `True`; exactly one send.
+
+### r2 metrics
+
+- `tests/test_free_task_execution.py` — **23 passed**.
+- `tests/test_managed_directives.py` — **41 passed**.
+- `test_evol018_prompt_audit.py` + `test_prompt_migrations.py` — **51 passed**.
+- Direct/Chat/Shop — **357 passed**.
+- Managed/Shop/Action — **207 passed, 2 pre-existing**.
+- Prompt/byte — **275 passed, 2 pre-existing**.
 
 ## Honest gaps
 

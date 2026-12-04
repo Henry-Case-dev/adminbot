@@ -2868,6 +2868,42 @@ async def renew_step_lease(
         return False
 
 
+async def release_step_lease(
+        db, *, directive_id, expected_revision, occurrence, step_index,
+        worker_id: str, now=None) -> bool:
+    """Release this worker's step/directive lease so a retry can claim it.
+
+    Only the current owner of a running step may release it. This is used when
+    the durable attempt marker could not be written (transient store failure):
+    the task must stay retryable, not become a false ``completed`` row.
+    """
+    ts = _now(now)
+
+    async def op(conn):
+        update = await conn.execute(
+            "UPDATE %s SET lease_owner='', lease_until=NULL, updated_at=? "
+            "WHERE directive_id=? AND revision=? AND occurrence=? "
+            "AND step_index=? AND state=? AND lease_owner=?" % (
+                ACTION_DIRECTIVE_STEPS_TABLE),
+            (ts, _clean(directive_id), int(expected_revision),
+             int(occurrence), int(step_index), STEP_RUNNING,
+             str(worker_id)))
+        if int(update.rowcount or 0) != 1:
+            return False
+        await conn.execute(
+            "UPDATE %s SET lease_owner='', lease_until=NULL, updated_at=? "
+            "WHERE directive_id=? AND revision=? AND state=? AND lease_owner=?"
+            % ACTION_DIRECTIVES_TABLE,
+            (ts, _clean(directive_id), int(expected_revision), STATE_ACTIVE,
+             str(worker_id)))
+        return True
+
+    try:
+        return bool(await _write(db, op, op_name="directive_step_release"))
+    except DirectiveStoreUnavailable:
+        return False
+
+
 @contextlib.asynccontextmanager
 async def step_lease_heartbeat(renew, *, lease_seconds: int):
     """Keep a long free step owned while its executor runs.
@@ -2909,17 +2945,17 @@ async def step_lease_heartbeat(renew, *, lease_seconds: int):
             await task
 
 
-async def _mark_step_attempt(
+async def mark_step_attempt_result(
         db, *, directive_id, expected_revision, occurrence, step_index,
-        action_key, worker_id: str, now=None) -> bool:
-    """Durably record the attempt marker before the external side effect.
+        action_key, worker_id: str, now=None) -> tuple[bool, str]:
+    """Durably record the attempt marker; distinguish WHY it failed.
 
-    The authoritative "this action key already ran" record is the grant usage
-    row committed by ``consume_for_action`` before the executor. This step-row
-    marker makes the attempt observable from the durable step itself, and (by
-    matching the current lease owner) never overwrites a row a newer worker
-    has already reclaimed. It is best-effort on purpose: failing to write the
-    marker must not turn a would-be single effect into lost work.
+    Returns ``(True, "")`` when this worker owns the running step and the
+    marker committed. ``(False, REASON_DIRECTIVE_STORE_UNAVAILABLE)`` is a
+    transient storage failure: the caller must NOT complete the step, so the
+    directive stays retryable. ``(False, REASON_DIRECTIVE_STEP_BUSY)`` means a
+    different owner (or a terminal/cancelled row) won the race: the caller must
+    not write anything.
     """
     ts = _now(now)
 
@@ -2932,7 +2968,7 @@ async def _mark_step_attempt(
              int(step_index), STEP_RUNNING, str(worker_id)))
         row = await cursor.fetchone()
         if row is None:
-            return False
+            return False, REASON_DIRECTIVE_STEP_BUSY
         current = _json_load(_row_get(row, "result_json", 0), {})
         if not isinstance(current, Mapping):
             current = {}
@@ -2946,12 +2982,25 @@ async def _mark_step_attempt(
             (_json_dump(merged), ts, _clean(directive_id),
              int(expected_revision), int(occurrence), int(step_index),
              STEP_RUNNING, str(worker_id)))
-        return int(update.rowcount or 0) == 1
+        if int(update.rowcount or 0) != 1:
+            return False, REASON_DIRECTIVE_STEP_BUSY
+        return True, ""
 
     try:
         return await _write(db, op, op_name="directive_step_attempt")
     except DirectiveStoreUnavailable:
-        return False
+        return False, REASON_DIRECTIVE_STORE_UNAVAILABLE
+
+
+async def _mark_step_attempt(
+        db, *, directive_id, expected_revision, occurrence, step_index,
+        action_key, worker_id: str, now=None) -> bool:
+    """Backward-compatible boolean wrapper (paid path ignores the reason)."""
+    ok, _reason = await mark_step_attempt_result(
+        db, directive_id=directive_id, expected_revision=expected_revision,
+        occurrence=occurrence, step_index=step_index,
+        action_key=action_key, worker_id=worker_id, now=now)
+    return ok
 
 
 async def _write_step_progress(
@@ -3021,8 +3070,17 @@ async def complete_step(
         db, *, directive_id, expected_generation, expected_revision,
         occurrence, step_index, step_state: str, reason: str = "",
         result=None, actor_user_id=None, actor_source: str = "scheduler",
-        event_key: str | None = None, now=None) -> DirectiveResult:
-    """Record one step outcome and advance/settle the directive truthfully."""
+        event_key: str | None = None, now=None,
+        expected_worker_id: str | None = None,
+        allow_stale_lease: bool = False) -> DirectiveResult:
+    """Record one step outcome and advance/settle the directive truthfully.
+
+    ``expected_worker_id`` binds the transition to the current step lease
+    owner; a worker that lost ownership cannot overwrite a foreign RUNNING row.
+    ``allow_stale_lease`` is the explicit stale-lease recovery path used after
+    ``claim_step`` refuses a re-execution: the transition is allowed only while
+    the step lease is actually expired, so it can never overwrite a live owner.
+    """
     ts = _now(now)
     if step_state not in STEP_TERMINAL:
         return DirectiveResult(False,
@@ -3034,8 +3092,9 @@ async def complete_step(
             return DirectiveResult(False,
                                    reason_code=REASON_DIRECTIVE_NOT_FOUND)
         cursor = await conn.execute(
-            "SELECT state FROM %s WHERE directive_id=? AND revision=? AND "
-            "occurrence=? AND step_index=?" % ACTION_DIRECTIVE_STEPS_TABLE,
+            "SELECT state, lease_owner, lease_until FROM %s WHERE "
+            "directive_id=? AND revision=? AND occurrence=? AND step_index=?"
+            % ACTION_DIRECTIVE_STEPS_TABLE,
             (directive_id, int(expected_revision), int(occurrence),
              int(step_index)))
         current = await cursor.fetchone()
@@ -3052,14 +3111,33 @@ async def complete_step(
                 or int(row.revision) != int(expected_revision)):
             return DirectiveResult(False, directive=row,
                                    reason_code=REASON_DIRECTIVE_CHANGED)
+        current_owner = str(_row_get(current, "lease_owner", 1) or "")
+        current_lease = _int_or_none(_row_get(current, "lease_until", 2))
+        if expected_worker_id is not None \
+                and current_owner != str(expected_worker_id):
+            return DirectiveResult(False, directive=row,
+                                   reason_code=REASON_DIRECTIVE_STEP_BUSY)
+        if allow_stale_lease and current_lease is not None \
+                and current_lease > ts:
+            return DirectiveResult(False, directive=row,
+                                   reason_code=REASON_DIRECTIVE_STEP_BUSY)
+        owner_sql = " AND lease_owner=?" if expected_worker_id is not None else ""
+        stale_sql = (" AND (lease_until IS NULL OR lease_until<=?)"
+                     if allow_stale_lease else "")
+        params = [step_state, _clean(reason, 128), _json_dump(result or {}), ts,
+                  directive_id, int(expected_revision), int(occurrence),
+                  int(step_index), current_state]
+        if expected_worker_id is not None:
+            params.append(str(expected_worker_id))
+        if allow_stale_lease:
+            params.append(ts)
         update = await conn.execute(
             "UPDATE %s SET state=?, reason=?, result_json=?, "
             "lease_owner='', lease_until=NULL, updated_at=? "
             "WHERE directive_id=? AND revision=? AND occurrence=? "
-            "AND step_index=? AND state=?" % ACTION_DIRECTIVE_STEPS_TABLE,
-            (step_state, _clean(reason, 128), _json_dump(result or {}), ts,
-             directive_id, int(expected_revision), int(occurrence),
-             int(step_index), current_state))
+            "AND step_index=? AND state=?" % ACTION_DIRECTIVE_STEPS_TABLE
+            + owner_sql + stale_sql,
+            tuple(params))
         if int(update.rowcount or 0) != 1:
             return DirectiveResult(False, directive=row,
                                    reason_code=REASON_DIRECTIVE_STEP_BUSY)
@@ -4827,7 +4905,8 @@ class DirectiveRunner:
                         occurrence=occurrence, step_index=step_index,
                         step_state=STEP_UNKNOWN,
                         reason=REASON_DIRECTIVE_STEP_OUTCOME_UNKNOWN,
-                        event_key=event_key, now=ts)
+                        event_key=event_key, now=ts,
+                        allow_stale_lease=True)
                     if not completed.ok:
                         break
                     free_outcome_unknown = True
@@ -4860,7 +4939,9 @@ class DirectiveRunner:
                     expected_revision=directive.revision,
                     occurrence=occurrence, step_index=step_index,
                     step_state=STEP_SKIPPED, reason="emergency_stop",
-                    event_key=event_key, now=ts)
+                    event_key=event_key, now=ts,
+                    expected_worker_id=(self.worker_id
+                                        if is_free_directive else None))
                 await _stop_running_directive(
                     self.db, directive, reason="emergency_stop", now=ts)
                 break
@@ -4878,7 +4959,8 @@ class DirectiveRunner:
                         expected_revision=directive.revision,
                         occurrence=occurrence, step_index=step_index,
                         step_state=STEP_SKIPPED, reason="emergency_stop",
-                        event_key=event_key, now=ts)
+                        event_key=event_key, now=ts,
+                        expected_worker_id=self.worker_id)
                     await _stop_running_directive(
                         self.db, directive, reason="emergency_stop", now=ts)
                     break
@@ -4894,24 +4976,27 @@ class DirectiveRunner:
                         occurrence=occurrence, step_index=step_index,
                         step_state=STEP_SKIPPED,
                         reason=REASON_DIRECTIVE_CHANGED,
-                        event_key=event_key, now=ts)
+                        event_key=event_key, now=ts,
+                        expected_worker_id=self.worker_id)
                     break
-                marked = await _mark_step_attempt(
+                marked, mark_reason = await mark_step_attempt_result(
                     self.db, directive_id=directive_id,
                     expected_revision=directive.revision,
                     occurrence=occurrence, step_index=step_index,
                     action_key=action_key, worker_id=self.worker_id, now=ts)
                 if not marked:
-                    # We no longer own this step (reclaim/cancel/edit). Do not
-                    # call the executor; leave the row to its real owner.
-                    await complete_step(
-                        self.db, directive_id=directive_id,
-                        expected_generation=directive.generation,
-                        expected_revision=directive.revision,
-                        occurrence=occurrence, step_index=step_index,
-                        step_state=STEP_SKIPPED,
-                        reason=REASON_DIRECTIVE_STEP_BUSY,
-                        event_key=event_key, now=ts)
+                    if mark_reason == REASON_DIRECTIVE_STORE_UNAVAILABLE:
+                        # Transient storage failure: do not complete the step
+                        # and do not write a false outcome. Release this
+                        # worker's lease (best effort) so the directive stays
+                        # retryable; no user-visible effect was produced.
+                        await release_step_lease(
+                            self.db, directive_id=directive_id,
+                            expected_revision=directive.revision,
+                            occurrence=occurrence, step_index=step_index,
+                            worker_id=self.worker_id, now=ts)
+                    # Foreign owner/terminal row: write NOTHING. The real owner
+                    # (or the next stale-lease recovery) decides the outcome.
                     break
                 if await self._check_scope_stopped(effective_scope):
                     await complete_step(
@@ -4920,7 +5005,8 @@ class DirectiveRunner:
                         expected_revision=directive.revision,
                         occurrence=occurrence, step_index=step_index,
                         step_state=STEP_SKIPPED, reason="emergency_stop",
-                        event_key=event_key, now=ts)
+                        event_key=event_key, now=ts,
+                        expected_worker_id=self.worker_id)
                     await _stop_running_directive(
                         self.db, directive, reason="emergency_stop", now=ts)
                     break
@@ -5010,7 +5096,8 @@ class DirectiveRunner:
                     expected_revision=directive.revision,
                     occurrence=occurrence, step_index=step_index,
                     step_state=step_state, reason="" if ok else reason,
-                    result=dict(result), event_key=event_key, now=ts)
+                    result=dict(result), event_key=event_key, now=ts,
+                    expected_worker_id=self.worker_id)
                 if not completed.ok:
                     break
                 steps_run += 1
@@ -5546,7 +5633,8 @@ __all__ = [
     "expire_directive", "list_directives", "list_for_chat", "list_by_order",
     "get_step",
     "claim_due", "claim_directive", "claim_step", "renew_step_lease",
-    "step_lease_heartbeat", "complete_step",
+    "release_step_lease", "step_lease_heartbeat", "complete_step",
+    "mark_step_attempt_result",
     "event_matches",
     "notify_event", "build_tool_executor", "DirectiveRunner",
     "start_scheduler", "stop_scheduler", "scheduler_running",

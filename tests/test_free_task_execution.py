@@ -221,6 +221,147 @@ async def test_expired_lease_never_runs_free_step_twice(db):
 
 
 @pytest.mark.asyncio
+async def test_store_failure_on_attempt_marker_stays_retryable(db, monkeypatch):
+    """R2-B1: transient store failure must not become a false completed row."""
+    sender = Sender()
+    executor = md.build_tool_executor(None, bot=None, sender=sender, db=db)
+    free_tasks.setup(db, executor=executor, sender=sender,
+                     active_tools=lambda chat_id: (), clock=lambda: NOW)
+    original = md.mark_step_attempt_result
+    calls = {"n": 0}
+
+    async def flaky(*args, **kwargs):
+        if calls["n"] == 0:
+            calls["n"] += 1
+            return False, md.REASON_DIRECTIVE_STORE_UNAVAILABLE
+        return await original(*args, **kwargs)
+
+    monkeypatch.setattr(md, "mark_step_attempt_result", flaky)
+    try:
+        result = await free_tasks.submit_plan(
+            _plan(_task(text="купить хлеб")), _message(),
+            chat_id=CHAT, snapshot=_snapshot(), now=NOW)
+        assert result[free_tasks.HANDLED]
+        assert result[free_tasks.SUPPRESS_WRITER] is False
+        assert sender.sent == []
+        first = await md.get_directive(db, result[free_tasks.DIRECTIVE_ID])
+        assert first is not None and first.state == md.STATE_ACTIVE
+        assert first.completed_steps == 0
+        assert not md.delivery_confirmed(first)
+
+        # The released lease makes the same directive claimable again; the
+        # successful attempt delivers exactly once.
+        scheduler = md.DirectiveRunner(
+            db, executor=executor, worker_id="retry", clock=lambda: NOW)
+        ran = await scheduler.run_due(now=NOW + 1)
+        assert len(ran) == 1 and ran[0].ok
+        final = await md.get_directive(db, result[free_tasks.DIRECTIVE_ID])
+        assert final is not None and final.state == md.STATE_COMPLETED
+        assert md.delivery_confirmed(final)
+        assert len(sender.sent) == 1
+        assert await scheduler.run_due(now=NOW + 30) == []
+        assert len(sender.sent) == 1
+    finally:
+        free_tasks.reset()
+
+
+@pytest.mark.asyncio
+async def test_foreign_attempt_marker_writes_nothing(db, monkeypatch):
+    """R2-B1: lost owner must not complete/skip a step it does not own."""
+    sender = Sender()
+    executor = md.build_tool_executor(None, bot=None, sender=sender, db=db)
+    free_tasks.setup(db, executor=executor, sender=sender,
+                     active_tools=lambda chat_id: (), clock=lambda: NOW)
+
+    async def foreign(*args, **kwargs):
+        return False, md.REASON_DIRECTIVE_STEP_BUSY
+
+    monkeypatch.setattr(md, "mark_step_attempt_result", foreign)
+    try:
+        result = await free_tasks.submit_plan(
+            _plan(_task(text="купить хлеб")), _message(),
+            chat_id=CHAT, snapshot=_snapshot(), now=NOW)
+        assert result[free_tasks.HANDLED]
+        assert result[free_tasks.SUPPRESS_WRITER] is False
+        assert sender.sent == []
+        final = await md.get_directive(db, result[free_tasks.DIRECTIVE_ID])
+        assert final is not None and final.state == md.STATE_ACTIVE
+        row = await md.get_step(
+            db, result[free_tasks.DIRECTIVE_ID],
+            revision=final.revision, occurrence=0, step_index=0)
+        assert row["state"] == md.STEP_RUNNING
+    finally:
+        free_tasks.reset()
+
+
+@pytest.mark.asyncio
+async def test_complete_step_refuses_foreign_running_owner(db):
+    """R2-B1: a lost owner cannot overwrite a foreign RUNNING step."""
+    created = await md.create_free_directive(
+        db, owner_user_id=USER, chat_id=CHAT,
+        steps=[{"action": "deliver", "text": "hello"}],
+        trigger={"kind": "at", "at": NOW}, now=NOW)
+    directive = created.directive
+    claimed, reason, _ = await md.claim_step(
+        db, directive_id=directive.directive_id,
+        expected_generation=directive.generation,
+        expected_revision=directive.revision, occurrence=0, step_index=0,
+        action_key="a", worker_id="A", lease_seconds=60, now=NOW,
+        free_task=True)
+    assert claimed and not reason
+    foreign = await md.complete_step(
+        db, directive_id=directive.directive_id,
+        expected_generation=directive.generation,
+        expected_revision=directive.revision, occurrence=0, step_index=0,
+        step_state=md.STEP_SKIPPED, reason="stolen", now=NOW,
+        expected_worker_id="B")
+    assert not foreign.ok
+    assert foreign.reason_code == md.REASON_DIRECTIVE_STEP_BUSY
+    row = await md.get_step(
+        db, directive.directive_id, revision=directive.revision,
+        occurrence=0, step_index=0)
+    assert row["state"] == md.STEP_RUNNING
+
+
+@pytest.mark.asyncio
+async def test_scheduler_claim_before_in_turn_suppresses_writer(db, monkeypatch):
+    """Narrow race: background owns the directive; Writer must not duplicate."""
+    sender = Sender()
+    executor = md.build_tool_executor(None, bot=None, sender=sender, db=db)
+    free_tasks.setup(db, executor=executor, sender=sender,
+                     active_tools=lambda chat_id: (), clock=lambda: NOW)
+    original = md.create_free_directive
+    claimed = {}
+
+    async def create_then_claim(*args, **kwargs):
+        result = await original(*args, **kwargs)
+        if result.ok and result.directive is not None:
+            claim = await md.claim_directive(
+                db, result.directive.directive_id, now=NOW,
+                worker_id="bg", lease_seconds=30)
+            claimed.update(claim or {})
+        return result
+
+    monkeypatch.setattr(md, "create_free_directive", create_then_claim)
+    try:
+        result = await free_tasks.submit_plan(
+            _plan(_task(text="сейчас")), _message(),
+            chat_id=CHAT, snapshot=_snapshot(), now=NOW)
+        # In-turn runner lost the claim, but the durable owner is delivering:
+        # do not let the Writer answer in parallel.
+        assert result[free_tasks.SUPPRESS_WRITER] is True
+        assert result[free_tasks.REASON] == "in_progress"
+        assert sender.sent == []
+        bg = md.DirectiveRunner(
+            db, executor=executor, worker_id="bg", clock=lambda: NOW)
+        run = await bg.run_claim(claimed, now=NOW)
+        assert run.ok and run.state == md.STATE_COMPLETED
+        assert len(sender.sent) == 1
+    finally:
+        free_tasks.reset()
+
+
+@pytest.mark.asyncio
 async def test_duplicate_submission_is_idempotent(db):
     recorder = Recorder()
     kwargs = dict(
@@ -271,6 +412,8 @@ async def test_retry_at_next_second_uses_same_immediate_directive(db):
             plan, _message(), chat_id=CHAT, snapshot=_snapshot(), now=NOW + 1)
         assert first[free_tasks.DIRECTIVE_ID] == \
             second[free_tasks.DIRECTIVE_ID]
+        assert second[free_tasks.SUPPRESS_WRITER] is True
+        assert second[free_tasks.REASON] == "delivered"
         assert len(sender.sent) == 1
         cursor = await db.db.execute(
             "SELECT COUNT(*) AS c FROM action_directives")
