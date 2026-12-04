@@ -20,8 +20,9 @@ contour and let the model reinterpret facts.  The contract here is:
 * the model receives one JSON object with structured server facts only — no
   user phrase, no order id, no links;
 * the reply is accepted only if it introduces no explicit financial/numeric
-  claim (digit, or a word number in a money/sign/fraction role) absent from the
-  trusted facts and no link; ordinary speech numerals are not parsed as money;
+  claim (digit, or a word number in a money/sign/fraction/clause-final/compound
+  quantity role) absent from the trusted facts and no link; a single numeral
+  word used as an idiom quantifier is not parsed as money;
 * the LLM transport owns timeout, total budget, backoff and retries
   (``LLMClient.generate_background`` with ``None`` overrides).  This optional
   line adds no local budget; it is rendered after the deterministic report, so
@@ -338,19 +339,42 @@ def _parse_numeral_run(tokens: list[re.Match], start: int):
     return total + current, index
 
 
+#: Formal clause tail: only whitespace/punctuation after the numeral.  A
+#: numeral followed only by this tail is a standalone numeric claim, not an
+#: idiom quantifier ("один момент", "тысяча извинений" have a noun after it).
+_CLAUSE_TAIL_RE = re.compile(r"^[\s.,!?;:…—–\-«»\"'()\[\]]*$")
+
+
+def _next_word_after(text: str, at: int) -> re.Match | None:
+    """First Cyrillic word immediately after ``at`` (spaces skipped)."""
+    cursor = at
+    while cursor < len(text) and text[cursor].isspace():
+        cursor += 1
+    if cursor >= len(text) or not text[cursor].isalpha():
+        return None
+    return _WORD_RE.match(text, cursor)
+
+
 def _numeral_run_is_explicit_expression(text: str, start: int, end: int,
-                                        markers: list[re.Match]) -> bool:
+                                        markers: list[re.Match],
+                                        token_count: int) -> bool:
     """True when a word-form number is an explicit numeric expression.
 
     A numeral in ordinary speech ("один момент", "сто раз спасибо") is not a
-    numeric claim and must not be validated as money.  Only formal roles select
-    a number, using the same grammar as the digit path below:
+    numeric claim and must not be validated as money.  Explicit numeric roles
+    use the same formal grammar as the digit path below:
 
     * an adjacent currency marker (money role);
     * a sign word before it or a trailing "(минус)";
-    * a formal fraction after it (``с половиной``/``с четвертью``/decimal).
+    * a formal fraction after it (``с половиной``/``с четвертью``/decimal);
+    * clause-final position — only punctuation/end follows, e.g.
+      ``Списано двести пятьдесят.`` (a quantity, not an idiom);
+    * a compound numeral (two or more numeral words) followed by a noun that
+      is not a time unit, e.g. ``двести пятьдесят долларов``.
 
-    No word lists or meaning are involved: a new phrasing needs no code change.
+    A single numeral word followed by a noun stays ordinary speech ("тысяча
+    извинений", "ноль проблем").  No word lists, currency tables or meaning
+    are involved: a new phrasing needs no code change.
     """
     if _SIGN_PREFIX_RE.search(text[:start]) is not None:
         return True
@@ -358,6 +382,13 @@ def _numeral_run_is_explicit_expression(text: str, start: int, end: int,
         return True
     if _fraction_after(text, end) is not None:
         return True
+    if _CLAUSE_TAIL_RE.match(text[end:]) is not None:
+        return True
+    if token_count >= 2:
+        following = _next_word_after(text, end)
+        if following is not None and _TIME_UNIT_RE.match(
+                text[following.start():]) is None:
+            return True
     for marker in markers:
         if start <= marker.start() and marker.end() <= end:
             return True
@@ -393,7 +424,8 @@ def normalize_numeral_words(text: str) -> str:
         first = tokens[index]
         final = tokens[next_index - 1]
         if not _numeral_run_is_explicit_expression(
-                text, first.start(), final.end(), markers):
+                text, first.start(), final.end(), markers,
+                next_index - index):
             # Ordinary speech numeral: leave it untouched.
             index = next_index
             continue
@@ -601,9 +633,10 @@ def validate_reply(reply: str, facts: OutcomeFacts) -> str:
     """Empty string = accepted; otherwise a typed rejection reason.
 
     This is deterministic validation of structured output, not semantic
-    recognition.  Word-form cardinals are normalised only inside an explicit
-    numeric role (currency marker, sign, formal fraction); a numeral used as
-    ordinary speech is not a financial claim.  Digits are checked by role:
+    recognition.  Word-form cardinals are normalised inside an explicit numeric
+    role (currency marker, sign, formal fraction, clause-final standalone
+    number, compound numeral + noun); a single idiom quantifier ("тысяча
+    извинений") stays ordinary speech.  Digits are checked by role:
 
     * a number next to a currency marker (``★``/Stars/XTR/rouble) must equal
       the trusted ``amount_label``; duration/status digits can never stand in

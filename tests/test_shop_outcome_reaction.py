@@ -340,12 +340,44 @@ def test_word_form_amount_is_normalised_by_role():
     # Word-form duration in its own role is valid.
     assert reaction.validate_reply("Действует двадцать четыре часа.",
                                    facts) == ""
-    # A word-form amount without a money marker has no established role; the
-    # normalised digit is validated against the same trusted labels.
+    # A word-form amount without a money marker is still a standalone numeric
+    # claim when it is clause-final; the normalised value must match the
+    # trusted labels.  Trusted 200 is accepted, a duration value used as the
+    # sum is not (24 follows no time unit here).
     assert reaction.validate_reply("Списано двести.", facts) == ""
-    # A bare numeral word is ordinary speech (audit 2026-12-05 §3): it is not
-    # an explicit financial claim without a money marker/sign/fraction.
-    assert reaction.validate_reply("Списано двадцать четыре.", facts) == ""
+    assert reaction.validate_reply("Списано двадцать четыре.", facts) == \
+        "untrusted_number"
+    assert reaction.validate_reply("Списано двести пятьдесят.", facts) == \
+        "untrusted_number"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("reply", [
+    "Списано двести пятьдесят.",
+    "Списано двести пятьдесят",
+    "Списано двадцать четыре.",
+    "Списано двести пятьдесят долларов.",
+    "Списано двести пятьдесят долларов",
+])
+async def test_word_only_wrong_sum_is_not_sent_end_to_end(reply):
+    """F1-LIMITBASIS: a wrong word-form sum must never reach the chat.
+
+    Reproduces the review blocker on the real ``react_to_outcome`` route
+    (composer + transport fake + bot fake):
+    ``Списано двести пятьдесят.`` and ``Списано двадцать четыре.`` (24 is the
+    trusted term, not the sum) were previously sent.
+    """
+    order = _order(product=ProductKey.PERSONALITY, status=OrderStatus.PAID,
+                   price=200, duration=86400, tier_label="24 часа",
+                   payment=_paid(200))
+    llm = FakeLLM(_json_reply(reply))
+    bot = FakeBot()
+    result = await reaction.react_to_outcome(
+        bot, order, reaction.OUTCOME_PURCHASED, llm=llm,
+        composer=FakeComposer())
+    assert result.sent is False
+    assert result.reason in ("untrusted_number", "untrusted_amount")
+    assert bot.sent == []
 
 
 @pytest.mark.parametrize("reply", [
@@ -369,6 +401,21 @@ def test_free_personality_speech_is_not_treated_as_a_numeric_claim(reply):
                    payment=_paid(200))
     facts = reaction.facts_for_order(order, reaction.OUTCOME_PURCHASED)
     assert reaction.validate_reply(reply, facts) == ""
+
+
+@pytest.mark.asyncio
+async def test_free_personality_idiom_is_sent_end_to_end():
+    """The narrowed guard still lets an ordinary free reaction through."""
+    order = _order(product=ProductKey.PERSONALITY, status=OrderStatus.PAID,
+                   price=200, duration=86400, tier_label="24 часа",
+                   payment=_paid(200))
+    llm = FakeLLM(_json_reply("Один момент, всё готово."))
+    bot = FakeBot()
+    result = await reaction.react_to_outcome(
+        bot, order, reaction.OUTCOME_PURCHASED, llm=llm,
+        composer=FakeComposer())
+    assert result.sent is True
+    assert bot.sent[0]["text"] == "Один момент, всё готово."
 
 
 @pytest.mark.parametrize("reply", [
