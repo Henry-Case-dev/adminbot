@@ -4416,6 +4416,8 @@ class DatabaseService:
         from services import shop_panel_store
         for statement in shop_panel_store.SHOP_PANEL_WINDOWS_DDL:
             await self.db.execute(statement)
+        for statement in shop_panel_store.SHOP_PANEL_DRAFTS_SINGLE_ACTIVE_DDL:
+            await self.db.execute(statement)
         await self.db.commit()
         logger.info("[database] migration v61: shop window registry ready")
         await self.db.execute(

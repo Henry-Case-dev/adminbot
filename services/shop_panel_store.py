@@ -100,6 +100,35 @@ SHOP_PANEL_WINDOWS_DDL = (
     f"ON {SHOP_PANEL_WINDOWS_TABLE} (kind, expires_at)",
 )
 
+#: F2 hardening: at most one non-terminal, non-superseded draft per owner.
+#: Repair legacy duplicates first (keep the newest by updated_at/revision/rowid),
+#: then enforce it with a partial unique index.  The same statements run in the
+#: v61 migration and in ``ensure_schema`` so a store opened on an older database
+#: cannot silently keep two active rows.
+SHOP_PANEL_DRAFTS_REPAIR_ACTIVE_SQL = f"""
+    UPDATE {SHOP_PANEL_DRAFTS_TABLE}
+    SET superseded = 1, revision = revision + 1
+    WHERE superseded = 0 AND stage NOT IN ('done', 'cancelled')
+      AND token NOT IN (
+        SELECT token FROM (
+          SELECT token,
+                 ROW_NUMBER() OVER (
+                   PARTITION BY chat_id, user_id
+                   ORDER BY updated_at DESC, revision DESC, rowid DESC
+                 ) AS rn
+          FROM {SHOP_PANEL_DRAFTS_TABLE}
+          WHERE superseded = 0 AND stage NOT IN ('done', 'cancelled')
+        ) WHERE rn = 1
+      )
+"""
+
+SHOP_PANEL_DRAFTS_SINGLE_ACTIVE_DDL = (
+    SHOP_PANEL_DRAFTS_REPAIR_ACTIVE_SQL,
+    f"CREATE UNIQUE INDEX IF NOT EXISTS idx_shop_panel_drafts_one_active "
+    f"ON {SHOP_PANEL_DRAFTS_TABLE} (chat_id, user_id) "
+    "WHERE superseded = 0 AND stage NOT IN ('done', 'cancelled')",
+)
+
 #: Stages that can still be confirmed/edited.  ``done``/``cancelled`` are
 #: terminal for the current checkout but stay in the table as evidence.
 ACTIVE_STAGES = frozenset({
@@ -114,6 +143,9 @@ _ACTIVE_WHERE = "superseded = 0 AND stage NOT IN ('done', 'cancelled')"
 #: Reserved key inside the existing ``reply_target_json`` blob.  It keeps the
 #: pre-payment task plan/outcome durable without a new column or migration.
 _TASK_PLAN_STATE_KEY = "_task_plan_state"
+#: Reserved key: the checkout was started from a bot panel message (safe to
+#: retire on edit failure) rather than from a user's own message.
+_PANEL_FROM_BOT_KEY = "_panel_message_from_bot"
 
 
 @dataclass
@@ -126,6 +158,9 @@ class PanelSession:
     stage: str
     panel_message_id: int | None = None
     session_message_id: int | None = None
+    #: True when ``panel_message_id`` is a bot-owned shop panel (safe to
+    #: retire); False when checkout was started from the user's own message.
+    panel_message_from_bot: bool = False
     description: str = ""
     image_file_id: str | None = None
     order_id: str | None = None
@@ -190,13 +225,17 @@ def _loads(value, fallback):
 
 
 def _session_reply_blob(session: PanelSession) -> dict:
-    """Persist ``reply_target`` plus the reserved task-plan cache key."""
+    """Persist ``reply_target`` plus reserved task-plan/panel-source keys."""
     data = dict(session.reply_target or {})
     state = session.task_plan_state
     if isinstance(state, dict) and state:
         data[_TASK_PLAN_STATE_KEY] = state
     else:
         data.pop(_TASK_PLAN_STATE_KEY, None)
+    if session.panel_message_from_bot:
+        data[_PANEL_FROM_BOT_KEY] = True
+    else:
+        data.pop(_PANEL_FROM_BOT_KEY, None)
     return data
 
 
@@ -246,7 +285,8 @@ class SessionStore:
 
     def create(self, *, chat_id: int, user_id: int,
                product_key: ProductKey, duration_seconds: int | None,
-               stage: str, panel_message_id: int | None = None) -> PanelSession:
+               stage: str, panel_message_id: int | None = None,
+               panel_message_from_bot: bool = False) -> PanelSession:
         with self._lock:
             self._purge()
             moment = self._now()
@@ -254,6 +294,7 @@ class SessionStore:
             if current is not None:
                 current.superseded = True
                 current.updated_at = moment
+                current.revision = int(current.revision or 0) + 1
             token = secrets.token_hex(4)
             while token in self._items:
                 token = secrets.token_hex(4)
@@ -261,6 +302,7 @@ class SessionStore:
                 token=token, chat_id=int(chat_id), user_id=int(user_id),
                 product_key=product_key, duration_seconds=duration_seconds,
                 stage=stage, panel_message_id=panel_message_id,
+                panel_message_from_bot=panel_message_from_bot,
                 created_at=moment, updated_at=moment,
                 expires_at=moment + self._ttl, revision=1)
             self._items[token] = session
@@ -293,12 +335,26 @@ class SessionStore:
             self._purge()
             return self._items.get(str(token))
 
-    def save(self, session: PanelSession) -> PanelSession:
+    def save(self, session: PanelSession) -> PanelSession | None:
+        """CAS-save mutable fields; never resurrect a superseded draft.
+
+        ``superseded`` is monotonic: an ordinary save does not write it at all.
+        The caller must render only when this returns the session, not ``None``.
+        """
         with self._lock:
+            stored = self._items.get(session.token)
+            if stored is None:
+                return None
+            if session.superseded or stored.superseded:
+                return None
+            if stored is not session \
+                    and int(stored.revision or 0) != int(session.revision or 0):
+                return None
             moment = self._now()
             session.updated_at = moment
             session.expires_at = moment + self._ttl
-            session.revision = int(session.revision or 0) + 1
+            session.revision = int(stored.revision or 0) + 1
+            session.superseded = stored.superseded
             self._items[session.token] = session
             return session
 
@@ -434,6 +490,20 @@ class SessionStore:
                 and window.expires_at is not None
                 and window.expires_at <= moment)
 
+    def claim_expired_window(self, chat_id: int, user_id: int,
+                             message_id: int, now: datetime | None = None, *,
+                             kind: str = "main") -> PanelWindow | None:
+        """Atomically take an idle window only if it is still that window."""
+        moment = _as_utc(now) or self._now()
+        with self._lock:
+            key = self._window_key(chat_id, user_id, kind)
+            window = self._windows.get(key)
+            if window is None or int(window.message_id) != int(message_id):
+                return None
+            if window.expires_at is None or window.expires_at > moment:
+                return None
+            return self._windows.pop(key)
+
     def draft_windows_due(
             self, now: datetime | None = None) -> tuple[PanelSession, ...]:
         """Non-terminal drafts whose visual message outlived the window TTL."""
@@ -464,6 +534,24 @@ class SessionStore:
                 return
             session.session_message_id = None
 
+    def claim_draft_window(self, token: str, message_id: int,
+                           now: datetime | None = None) -> bool:
+        """Atomically detach only an unchanged idle checkout window."""
+        moment = _as_utc(now) or self._now()
+        cutoff = moment - self._window_ttl
+        with self._lock:
+            session = self._items.get(str(token))
+            if session is None or session.session_message_id is None:
+                return False
+            if int(session.session_message_id) != int(message_id):
+                return False
+            if session.stage in TERMINAL_STAGES:
+                return False
+            if session.updated_at is None or session.updated_at > cutoff:
+                return False
+            session.session_message_id = None
+            return True
+
     def clear(self) -> None:
         with self._lock:
             self._items.clear()
@@ -493,6 +581,8 @@ class SQLitePanelDraftStore(SessionStore):
     @staticmethod
     def ensure_schema(conn: sqlite3.Connection) -> None:
         for statement in SHOP_PANEL_DRAFTS_DDL:
+            conn.execute(statement)
+        for statement in SHOP_PANEL_DRAFTS_SINGLE_ACTIVE_DDL:
             conn.execute(statement)
         for statement in SHOP_PANEL_WINDOWS_DDL:
             conn.execute(statement)
@@ -528,11 +618,13 @@ class SQLitePanelDraftStore(SessionStore):
     def _row_to_session(row: sqlite3.Row) -> PanelSession:
         reply_target = _loads(row["reply_target_json"], {})
         task_plan_state = None
+        panel_from_bot = False
         if isinstance(reply_target, dict):
             reply_target = dict(reply_target)
             stored = reply_target.pop(_TASK_PLAN_STATE_KEY, None)
             if isinstance(stored, dict):
                 task_plan_state = stored
+            panel_from_bot = bool(reply_target.pop(_PANEL_FROM_BOT_KEY, False))
         return PanelSession(
             token=str(row["token"]),
             chat_id=int(row["chat_id"]),
@@ -543,6 +635,7 @@ class SQLitePanelDraftStore(SessionStore):
             stage=str(row["stage"]),
             panel_message_id=(int(row["panel_message_id"])
                               if row["panel_message_id"] is not None else None),
+            panel_message_from_bot=panel_from_bot,
             session_message_id=(int(row["session_message_id"])
                                 if row["session_message_id"] is not None
                                 else None),
@@ -591,7 +684,8 @@ class SQLitePanelDraftStore(SessionStore):
     # ── public operations ──────────────────────────────────────────────
     def create(self, *, chat_id: int, user_id: int,
                product_key: ProductKey, duration_seconds: int | None,
-               stage: str, panel_message_id: int | None = None) -> PanelSession:
+               stage: str, panel_message_id: int | None = None,
+               panel_message_from_bot: bool = False) -> PanelSession:
         with self.atomic():
             moment = self._now()
             token = secrets.token_hex(4)
@@ -599,7 +693,7 @@ class SQLitePanelDraftStore(SessionStore):
                 token = secrets.token_hex(4)
             self._conn.execute(
                 f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} "
-                "SET superseded = 1, updated_at = ? "
+                "SET superseded = 1, revision = revision + 1, updated_at = ? "
                 f"WHERE chat_id=? AND user_id=? AND {_ACTIVE_WHERE}",
                 (_epoch(moment), int(chat_id), int(user_id)))
             self._conn.execute(
@@ -609,10 +703,13 @@ class SQLitePanelDraftStore(SessionStore):
                 "preview_text, order_id, intake_session_id, panel_message_id, "
                 "session_message_id, revision, superseded, expires_at, "
                 "created_at, updated_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, '', NULL, '{}', '', '', '', ?, "
+                "VALUES (?, ?, ?, ?, ?, ?, '', NULL, ?, '', '', '', ?, "
                 "NULL, 1, 0, ?, ?, ?)",
                 (token, int(chat_id), int(user_id), product_key.value,
-                 duration_seconds, stage, panel_message_id,
+                 duration_seconds, stage,
+                 json.dumps({_PANEL_FROM_BOT_KEY: True})
+                 if panel_message_from_bot else '{}',
+                 panel_message_id,
                  _epoch(moment + self._ttl), _epoch(moment),
                  _epoch(moment)))
             row = self._fetch(token)
@@ -620,6 +717,7 @@ class SQLitePanelDraftStore(SessionStore):
             token=token, chat_id=int(chat_id), user_id=int(user_id),
             product_key=product_key, duration_seconds=duration_seconds,
             stage=stage, panel_message_id=panel_message_id,
+            panel_message_from_bot=panel_message_from_bot,
             created_at=moment, updated_at=moment,
             expires_at=moment + self._ttl, revision=1)
 
@@ -653,31 +751,43 @@ class SQLitePanelDraftStore(SessionStore):
                 return None
             return session
 
-    def save(self, session: PanelSession) -> PanelSession:
+    def save(self, session: PanelSession) -> PanelSession | None:
+        """CAS-save mutable fields; never resurrect a superseded draft.
+
+        ``superseded`` is monotonic and is deliberately absent from this
+        UPDATE.  A stale renderer that loaded an old row loses the CAS (row is
+        superseded or revision moved) and must not redraw its window.
+        """
+        if session.superseded:
+            return None
         with self._lock:
+            expected = int(session.revision or 0)
             moment = self._now()
-            session.updated_at = moment
-            session.expires_at = moment + self._ttl
-            session.revision = int(session.revision or 0) + 1
-            self._conn.execute(
+            cursor = self._conn.execute(
                 f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} SET "
                 "duration_seconds=?, stage=?, description=?, image_file_id=?, "
                 "reply_target_json=?, preview_text=?, order_id=?, "
                 "intake_session_id=?, panel_message_id=?, "
-                "session_message_id=?, revision=?, superseded=?, "
-                "expires_at=?, updated_at=? WHERE token=?",
+                "session_message_id=?, revision=revision+1, "
+                "expires_at=?, updated_at=? "
+                "WHERE token=? AND revision=? AND superseded=0",
                 (session.duration_seconds, session.stage,
                  session.description or "", session.image_file_id,
                  json.dumps(_session_reply_blob(session),
                             ensure_ascii=False),
                  session.preview_text or "", session.order_id or "",
                  session.intake_session_id or "", session.panel_message_id,
-                 session.session_message_id, int(session.revision),
-                 1 if session.superseded else 0,
-                 _epoch(session.expires_at), _epoch(moment),
-                 session.token))
+                 session.session_message_id,
+                 _epoch(moment + self._ttl), _epoch(moment),
+                 session.token, expected))
+            if int(cursor.rowcount or 0) <= 0:
+                self._conn.commit()
+                return None
             self._conn.commit()
-        return session
+            session.updated_at = moment
+            session.expires_at = moment + self._ttl
+            session.revision = expected + 1
+            return session
 
     def claim_confirm(self, token: str) -> bool:
         with self.atomic():
@@ -842,6 +952,25 @@ class SQLitePanelDraftStore(SessionStore):
                 (str(kind), _epoch(moment))).fetchall()
             return tuple(self._row_to_window(row) for row in rows)
 
+    def claim_expired_window(self, chat_id: int, user_id: int,
+                             message_id: int, now: datetime | None = None, *,
+                             kind: str = "main") -> PanelWindow | None:
+        moment = _as_utc(now) or self._now()
+        with self.atomic():
+            window = self._fetch_window(chat_id, user_id, kind)
+            if window is None or int(window.message_id) != int(message_id):
+                return None
+            if window.expires_at is None or window.expires_at > moment:
+                return None
+            cursor = self._conn.execute(
+                f"DELETE FROM {SHOP_PANEL_WINDOWS_TABLE} "
+                "WHERE chat_id=? AND user_id=? AND kind=? AND message_id=? "
+                "AND expires_at > 0 AND expires_at <= ?",
+                (int(chat_id), int(user_id), str(kind), int(message_id),
+                 _epoch(moment)))
+            self._conn.commit()
+            return window if int(cursor.rowcount or 0) > 0 else None
+
     def draft_windows_due(
             self, now: datetime | None = None) -> tuple[PanelSession, ...]:
         moment = _as_utc(now) or self._now()
@@ -871,6 +1000,20 @@ class SQLitePanelDraftStore(SessionStore):
                     (str(token), int(message_id)))
             self._conn.commit()
 
+    def claim_draft_window(self, token: str, message_id: int,
+                           now: datetime | None = None) -> bool:
+        moment = _as_utc(now) or self._now()
+        cutoff = _epoch(moment - self._window_ttl)
+        with self.atomic():
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} "
+                "SET session_message_id=NULL "
+                "WHERE token=? AND session_message_id=? AND updated_at<=? "
+                "AND stage NOT IN ('done', 'cancelled')",
+                (str(token), int(message_id), cutoff))
+            self._conn.commit()
+            return int(cursor.rowcount or 0) > 0
+
     def clear(self) -> None:
         with self.atomic():
             self._conn.execute(f"DELETE FROM {SHOP_PANEL_DRAFTS_TABLE}")
@@ -889,7 +1032,9 @@ __all__ = [
     "SQLitePanelDraftStore",
     "SHOP_PANEL_DRAFTS_DDL",
     "SHOP_PANEL_DRAFTS_MIGRATION_STEP_NAME",
+    "SHOP_PANEL_DRAFTS_REPAIR_ACTIVE_SQL",
     "SHOP_PANEL_DRAFTS_SCHEMA_VERSION",
+    "SHOP_PANEL_DRAFTS_SINGLE_ACTIVE_DDL",
     "SHOP_PANEL_DRAFTS_TABLE",
     "SHOP_PANEL_WINDOWS_DDL",
     "SHOP_PANEL_WINDOWS_MIGRATION_STEP_NAME",

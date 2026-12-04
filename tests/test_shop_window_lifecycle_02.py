@@ -19,6 +19,10 @@ Covered contract:
 """
 from __future__ import annotations
 
+import asyncio
+import sqlite3
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 
 import pytest
@@ -61,6 +65,16 @@ class ControlledBot(FakeBot):
         self.fail_edit_all = False
         self.fail_delete_ids: set[int] = set()
         self.deactivated: list[dict] = []
+        self.block_next_send = False
+        self.send_entered = asyncio.Event()
+        self.send_release = asyncio.Event()
+
+    async def send_message(self, **kwargs):
+        if self.block_next_send:
+            self.block_next_send = False
+            self.send_entered.set()
+            await self.send_release.wait()
+        return await super().send_message(**kwargs)
 
     async def edit_message_text(self, **kwargs):
         message_id = int(kwargs.get("message_id", 0) or 0)
@@ -96,6 +110,14 @@ def _durable(stack, path, *, now_fn=None):
     store = SQLitePanelDraftStore(str(path), now_fn=now_fn)
     panel_handler.setup_shop_panel(stack.service, store=store)
     return store
+
+
+def _active_rows(path) -> list[tuple]:
+    with sqlite3.connect(str(path)) as conn:
+        return list(conn.execute(
+            "SELECT token, stage, superseded, revision, session_message_id "
+            "FROM shop_panel_drafts "
+            "WHERE superseded=0 AND stage NOT IN ('done', 'cancelled')"))
 
 
 def _message(text="/shop", *, message_id=500, user_id=BUYER, bot=None):
@@ -382,7 +404,7 @@ async def test_schema_v61_registers_the_window_table(tmp_path):
     await db.initialize()
     try:
         cursor = await db.db.execute("PRAGMA user_version")
-        assert int((await cursor.fetchone())[0]) >= \
+        assert int((await cursor.fetchone())[0]) == \
             SHOP_PANEL_WINDOWS_SCHEMA_VERSION
         cursor = await db.db.execute(
             "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
@@ -425,7 +447,7 @@ async def test_v60_copy_upgrades_to_v61_without_touching_drafts(tmp_path):
     await upgraded.initialize()
     try:
         with sqlite3.connect(path) as conn:
-            assert conn.execute("PRAGMA user_version").fetchone()[0] >= 61
+            assert conn.execute("PRAGMA user_version").fetchone()[0] == 61
             assert conn.execute(
                 "SELECT value FROM release_marker").fetchone()[0] == "keep-me"
             names = {row[0] for row in conn.execute(
@@ -454,3 +476,174 @@ async def test_starting_new_checkout_retires_previous_window():
     new = panel_handler._sessions.get(CHAT, BUYER)
     assert new is not None and new.token != old.token
     assert "Новая личность" in stack.bot.edited[-1]["text"]
+
+
+@pytest.mark.asyncio
+async def test_replacing_early_awaiting_draft_removes_old_window(tmp_path):
+    """F1: replacing awaiting_description with no typed data still cleans up."""
+    stack = _stack()
+    store = _durable(stack, tmp_path / "panel.db")
+    try:
+        first = FakeCallback("sp:start:personality:3600", bot=stack.bot)
+        await panel_handler.shop_panel_callback(first)
+        old = store.get(CHAT, BUYER)
+        assert old is not None and old.stage == "awaiting_description"
+        old_id = old.session_message_id
+        assert old_id is not None
+
+        second = FakeCallback("sp:start:personality:21600", bot=stack.bot)
+        await panel_handler.shop_panel_callback(second)
+        assert (CHAT, old_id) in stack.bot.deleted
+        current = store.get(CHAT, BUYER)
+        assert current is not None and current.token != old.token
+        assert current.session_message_id != old_id
+        assert store.by_token_any(old.token).superseded is True
+        assert len(_active_rows(tmp_path / "panel.db")) == 1
+    finally:
+        store.close()
+
+
+@pytest.mark.asyncio
+async def test_sqlite_late_render_and_save_cannot_revive_superseded(tmp_path):
+    """F2: a second independent SQLite connection supersedes; late render loses."""
+    stack = _stack()
+    path = tmp_path / "panel.db"
+    store_a = _durable(stack, path)
+    store_b = SQLitePanelDraftStore(str(path))
+    try:
+        first = FakeCallback("sp:start:personality:3600", bot=stack.bot)
+        await panel_handler.shop_panel_callback(first)
+        old = store_a.get(CHAT, BUYER)
+        assert old is not None and old.session_message_id is not None
+        old_id = old.session_message_id
+        old_token = old.token
+        old_revision = old.revision
+
+        # Another worker/connection starts a new checkout for the same owner.
+        other = store_b.create(
+            chat_id=CHAT, user_id=BUYER, product_key=ProductKey.PERSONALITY,
+            duration_seconds=21600, stage="preview")
+        assert other.token != old_token
+        assert store_a.by_token_any(old_token).superseded is True
+
+        old.description = "Будь дерзким"
+        old.stage = "preview"
+        rendered = await panel_handler._render_session_preview(
+            stack.bot, old, mention=False)
+        assert rendered is False
+        assert not any(entry.get("message_id") == old_id
+                       for entry in stack.bot.edited)
+
+        # A direct ordinary save from the stale object is a no-op, not a
+        # resurrection; revision is unchanged and the row stays superseded.
+        assert store_a.save(old) is None
+        row = store_a.by_token_any(old_token)
+        assert row is not None and row.superseded is True
+        assert row.revision == old_revision + 1  # only the supersede update
+        assert store_a.get(CHAT, BUYER).token == other.token
+        assert len(_active_rows(path)) == 1
+
+        edited = await panel_handler._edit_session_message(
+            stack.bot, old, panel.prompt_view(old))
+        assert edited is False
+        assert not any(entry.get("message_id") == old_id
+                       for entry in stack.bot.edited)
+    finally:
+        store_b.close()
+        store_a.close()
+
+
+@pytest.mark.asyncio
+async def test_sqlite_two_connections_leave_exactly_one_active_draft(tmp_path):
+    """F2: concurrent creates from two real SQLite connections cannot both win."""
+    path = tmp_path / "panel.db"
+    first = SQLitePanelDraftStore(str(path))
+    second = SQLitePanelDraftStore(str(path))
+    barrier = threading.Barrier(2)
+
+    def create(store, seconds):
+        barrier.wait()
+        return store.create(
+            chat_id=CHAT, user_id=BUYER, product_key=ProductKey.PERSONALITY,
+            duration_seconds=seconds, stage="preview")
+
+    try:
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(
+                lambda pair: create(*pair),
+                ((first, 3600), (second, 21600))))
+        assert results[0].token != results[1].token
+        rows = _active_rows(path)
+        assert len(rows) == 1
+        active_token = rows[0][0]
+        assert active_token in {results[0].token, results[1].token}
+        # The partial unique index is the physical guarantee.
+        with sqlite3.connect(str(path)) as conn:
+            index = conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='index' "
+                "AND name='idx_shop_panel_drafts_one_active'").fetchone()
+            assert index is not None
+    finally:
+        first.close()
+        second.close()
+
+
+@pytest.mark.asyncio
+async def test_sqlite_supersede_survives_restart(tmp_path):
+    """F2: a restart never turns a superseded row back into the active one."""
+    path = tmp_path / "panel.db"
+    first = SQLitePanelDraftStore(str(path))
+    try:
+        old = first.create(
+            chat_id=CHAT, user_id=BUYER, product_key=ProductKey.PERSONALITY,
+            duration_seconds=3600, stage="preview")
+        second = SQLitePanelDraftStore(str(path))
+        try:
+            new = second.create(
+                chat_id=CHAT, user_id=BUYER,
+                product_key=ProductKey.PERSONALITY,
+                duration_seconds=21600, stage="preview")
+        finally:
+            second.close()
+        assert first.by_token_any(old.token).superseded is True
+        assert first.get(CHAT, BUYER).token == new.token
+
+        reopened = SQLitePanelDraftStore(str(path))
+        try:
+            assert reopened.by_token_any(old.token).superseded is True
+            assert reopened.get(CHAT, BUYER).token == new.token
+            assert reopened.save(old) is None
+            assert reopened.by_token_any(old.token).superseded is True
+            assert len(_active_rows(path)) == 1
+        finally:
+            reopened.close()
+    finally:
+        first.close()
+
+
+@pytest.mark.asyncio
+async def test_sqlite_concurrent_start_retires_late_window(tmp_path):
+    """F2: a start blocked in Telegram while another start wins is retired."""
+    stack = _stack()
+    store = _durable(stack, tmp_path / "panel.db")
+    try:
+        stack.bot.block_next_send = True
+        first_task = asyncio.create_task(panel_handler.shop_panel_callback(
+            FakeCallback("sp:start:personality:3600", bot=stack.bot)))
+        await asyncio.wait_for(stack.bot.send_entered.wait(), timeout=5)
+        await panel_handler.shop_panel_callback(
+            FakeCallback("sp:start:personality:21600", bot=stack.bot))
+        current = store.get(CHAT, BUYER)
+        assert current is not None and current.stage == "awaiting_description"
+        new_id = current.session_message_id
+        stack.bot.send_release.set()
+        await asyncio.wait_for(first_task, timeout=5)
+
+        rows = _active_rows(tmp_path / "panel.db")
+        assert len(rows) == 1 and rows[0][0] == current.token
+        stale_ids = [message_id for _chat, message_id in stack.bot.deleted]
+        assert stale_ids, "the late first window must be deleted"
+        assert new_id not in stale_ids
+        assert store.get(CHAT, BUYER).token == current.token
+    finally:
+        store.close()

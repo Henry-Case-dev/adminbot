@@ -37,14 +37,23 @@ unit.
   orders, claims, payments and ledger stay in their existing tables.
 - `SessionStore` and `SQLitePanelDraftStore` expose the same registry methods
   (`register_window`, `window`, `touch_window`, `close_window`,
-  `expired_windows`, `draft_windows_due`, `clear_session_window`), so tests and
-  production use the same contract.
+  `expired_windows`, `claim_expired_window`, `draft_windows_due`,
+  `claim_draft_window`, `clear_session_window`), so tests and production use the
+  same contract. Sweep claims a window/draft atomically before deleting it (F3).
+- Draft `superseded` is monotonic: ordinary `save()` no longer writes that
+  column and is a CAS on `revision + superseded=0`. A partial unique index
+  (`superseded=0 AND stage NOT IN ('done','cancelled')` per owner) plus a
+  repair-before-create step guarantees exactly one active draft even across two
+  independent SQLite connections. Stale `save()` returns `None`; callers do not
+  redraw.
 - `bot._shop_worker_loop` calls `sweep_shop_windows()` on the existing 300 s
   maintenance cycle. No new scheduler/service.
 
 ### 2. Checkout window lifecycle
 
-- Starting a new checkout retires the previous draft's visual message while the
+- Starting a new checkout retires the previous draft's visual message for every
+  non-terminal draft, including early `awaiting_description`/`awaiting_image`/
+  `awaiting_duration`/`awaiting_clarification` with no typed data (F1). The
   previous durable draft row and typed text stay in the database.
 - Every checkout transition (`edit`, duration, intake edit/clarification,
   errors, recovery) edits the registered `session_message_id`.
@@ -98,19 +107,21 @@ the saved draft's window no longer exists.
 
 Cleanup only touches messages registered as shop windows. It does not delete
 user messages, task results, generated images, active polls/votes, payment or
-refund confirmations, order history or the ledger. The `_handle_back` path uses
-`retire_on_failure=False` for the message the checkout was started from, so a
-legacy/user-message anchor is never deleted if Telegram refuses to edit it.
+refund confirmations, order history or the ledger. `_handle_back` distinguishes
+the checkout source: a bot panel anchor (`panel_message_from_bot=True`) may be
+retired on edit failure, while a user-message anchor is never deleted (F7).
 
 ## RED baseline on `6d1e66862`
 
 The new file `tests/test_shop_window_lifecycle_02.py` was run before the fix:
 
 ```
-10 failed, 2 warnings
+13 failed
 ```
 
-Failures reproduced the owner's §1 observations against the deployed base:
+All 13 scenarios then in the file failed against the deployed base (the review
+independently reproduced the same 13/13). Failures reproduced the owner's §1
+observations:
 
 - repeated `/shop` posted another message instead of editing the registered one;
 - no window registry existed (`SessionStore`/`SQLitePanelDraftStore` had no
@@ -122,9 +133,35 @@ Failures reproduced the owner's §1 observations against the deployed base:
 - a new checkout did not retire the previous checkout message;
 - a late render for a superseded draft was not rejected.
 
+## Corrective RED/GREEN on `6a6049529` (review F1/F2)
+
+Five new tests were added specifically for the two blockers and run on the
+previous candidate `6a6049529` in a detached temporary worktree (then removed):
+
+```
+5 failed, 13 deselected
+```
+
+- `test_replacing_early_awaiting_draft_removes_old_window` — F1: personality
+  3600 → 21600 with the old draft still in `awaiting_description` left the old
+  window 9001 and sent 9002.
+- `test_sqlite_late_render_and_save_cannot_revive_superseded` — F2 on real
+  SQLite: after B superseded A, a late A render/save made A `superseded=0`
+  again and edited 9001.
+- `test_sqlite_two_connections_leave_exactly_one_active_draft` — F2 race: two
+  independent connections left two active rows and no unique index.
+- `test_sqlite_supersede_survives_restart` — F2: after restart a stale
+  `save(old)` resurrected the old row.
+- `test_sqlite_concurrent_start_retires_late_window` — F2 handler race: a first
+  start blocked in Telegram while a second start completed left two active
+  rows (`9001` and `9002`) and no deletion.
+
+After the corrective the same five tests **pass**, and the whole file is
+**18 passed**.
+
 ## GREEN scenarios
 
-`tests/test_shop_window_lifecycle_02.py` — **13 passed**
+`tests/test_shop_window_lifecycle_02.py` — **18 passed** (13 original + 5 F1/F2)
 
 | Scenario | Messages before → after | Deleted / deactivated | Draft resume |
 | --- | --- | --- | --- |
@@ -133,22 +170,27 @@ Failures reproduced the owner's §1 observations against the deployed base:
 | Delete also refused | 1 old + 1 new | old keyboard removed via `edit_message_reply_markup(reply_markup=None)` | n/a |
 | Cancellation | checkout window → terminal text then removed | checkout message deleted; terminal view has no keyboard | draft stage `cancelled` |
 | Checkout edit failure | 1 old → 1 new session message | old deleted; new id saved in draft | same draft |
-| Idle window (2 h > 30 min UI TTL) | main + checkout → 0 shop windows | both deleted | draft survives (`preview`, full text, 24 h expiry) and `/shop` offers resume; resume sends one new checkout message |
-| Process restart | same window edited after restart | none | SQLite registry survives |
+| Idle window (2 h > 30 min UI TTL) | main + checkout → 0 shop windows | both deleted; sweep claims by message-id + unchanged expiry first (F3) | draft survives (`preview`, full text, 24 h expiry) and `/shop` offers resume; resume sends one new checkout message |
+| Process restart | same window edited after restart | none | SQLite registry survives; superseded stays superseded |
 | Two users | each has one independent window; no deletions when the other reopens | none | independent per user |
 | Foreign cancel | no message change | none | owner draft unchanged |
 | Late render after new checkout | no send/edit | none | new window untouched |
 | New checkout replaces old | old checkout removed, new one message | old checkout deleted | old durable row retained |
+| Early awaiting draft replaced (F1) | old prompt window → new prompt window | old `awaiting_description` window deleted | exactly one active row |
+| Late SQLite render/save after other connection (F2) | no send/edit | none | old row stays `superseded=1`; only B active |
+| Two SQLite connections create concurrently (F2) | one active row | none | partial unique index enforces it |
+| Blocked first start after second start (F2) | late window created then deleted | late window deleted | one active row, second window kept |
 | Close shop with parallel checkout | main + checkout removed | both deleted | draft `preview` kept, `session_message_id=None` |
-| Schema v61 fresh + v60 copy | additive table and one migration row | no existing row touched | drafts preserved |
+| Schema v61 fresh + v60 copy | additive table, unique index and one migration row | no existing row touched | drafts preserved |
 
 ### Existing tests and metrics
 
-- Targeted shop/panel/draft/CAS/migration set (19 files):
-  **493 passed**.
-- Earlier focused panel set (12 files): **252 passed**.
-- All `tests/test_shop*.py` (44 files):
-  **1037 passed, 31 failed**.
+- New file `tests/test_shop_window_lifecycle_02.py`: **18 passed**.
+- Reviewer key set (`test_shop_claims_conflict`, `test_shop_panel`,
+  `test_shop_dynamic_panel`, `test_shop_window_lifecycle_02`): **96 passed**.
+- Focused shop/panel/draft/CAS/migration set (12 files): **258 passed**.
+- All `tests/test_shop*.py` (40 files):
+  **1045 passed, 31 failed**.
 - The same 31 failures are **base-identical on `6d1e66862`** (verified in a
   detached temporary worktree, then removed). Root cause is pre-existing
   `ActionGrantsPort.issue_for_order` returning `None` for the affected
@@ -162,10 +204,10 @@ Failures reproduced the owner's §1 observations against the deployed base:
 
 ## Test scope note
 
-The `tests/test_shop_claims_conflict.py` version pins `user_version == 60` were
-updated to `>= 60` because v61 is an additive append-only migration; the test's
-real contract (v59/v58 rows survive once, index shape intact) is unchanged and
-still asserted.
+The `tests/test_shop_claims_conflict.py` version pins were made exact:
+`PRAGMA user_version == 61` for fresh/upgraded and a v58-runner database that is
+already at head. The v58/v59 migration rows and index shape remain explicitly
+asserted, so the exact head pin does not mask the older contracts.
 
 ## Honest gaps
 
@@ -188,7 +230,19 @@ still asserted.
 - **Pre-existing test failures.** 31 personality/task grant-fixture failures
   exist on the base commit and are reported rather than hidden or "fixed" by
   weakening the shop.
-- **Close semantics.** Closing the shop removes a parallel checkout *window* but
-  deliberately keeps the durable draft; a later `/shop` offers
-  `▶ Продолжить оформление`. This preserves typed work and avoids accidental
-  cancellation.
+- **Close semantics (F5).** `Закрыть` on the main panel closes the shop and also
+  retires a parallel checkout window. `Закрыть` on a checkout card closes only
+  that card; the main shop remains reachable. Both keep the durable draft. This
+  is the explicit semantic; no new product decision was invented.
+- **Terminal cards (F6).** A successful purchase/status card is kept as the
+  payment/result confirmation required by §6; cancelled checkout windows are
+  removed (or left as text without a keyboard). Free-service completion cards
+  are the task result, not a payment confirmation, and are kept for the same
+  §6 reason.
+- **Sweep CAS (F3).** The sweep no longer deletes by snapshot: it atomically
+  claims a window only if the message id and expiry are unchanged, and a draft
+  window only if the id and `updated_at` are unchanged. A concurrent button
+  press wins and the window is left alive.
+- **Pins (F4).** `test_shop_claims_conflict.py` and the v61 tests now pin exact
+  head `user_version == 61` while still asserting the v58/v59 rows and index
+  shape explicitly.

@@ -743,9 +743,7 @@ async def _handle_start(callback, service, user_id: int, chat_id: int,
             await _answer(callback, "Оформление уже открыто. Продолжите "
                                     "в сообщении выше.")
             return
-    had_draft = bool(existing is not None and (
-        existing.description or existing.image_file_id
-        or existing.stage in ("preview", "intake_preview")))
+    replaced_draft = bool(existing is not None)
     if key in panel.SEMANTIC_PRODUCTS:
         stage = "awaiting_description"
     elif panel.needs_image(key):
@@ -755,10 +753,13 @@ async def _handle_start(callback, service, user_id: int, chat_id: int,
     session = _sessions.create(
         chat_id=chat_id, user_id=user_id, product_key=key,
         duration_seconds=int(duration_seconds), stage=stage,
-        panel_message_id=getattr(callback.message, "message_id", None))
-    if had_draft and existing is not None:
-        # Replacing the draft retires its visual window; the durable draft
-        # row (and its typed text) is retained by the store.
+        panel_message_id=getattr(callback.message, "message_id", None),
+        panel_message_from_bot=True)
+    if existing is not None:
+        # Any non-terminal draft is replaced, including early
+        # awaiting_description/image/duration/clarification stages with no
+        # typed data yet.  The durable row is superseded by create(); its
+        # visual window must not survive as a second interactive checkout.
         await _retire_message(callback.bot, existing.chat_id,
                               existing.session_message_id)
     _register_main_window(chat_id, user_id,
@@ -769,14 +770,20 @@ async def _handle_start(callback, service, user_id: int, chat_id: int,
         ok = await _send_session_message(
             callback, session, panel.prompt_view(session), mention=True)
     if not ok:
-        _sessions.pop(chat_id, user_id)
-        await _answer(callback, "Не удалось открыть оформление. "
-                                "Попробуйте ещё раз.", alert=True)
+        current = _sessions.get(chat_id, user_id)
+        if current is not None and current.token == session.token:
+            _sessions.pop(chat_id, user_id)
+            await _answer(callback, "Не удалось открыть оформление. "
+                                    "Попробуйте ещё раз.", alert=True)
+        else:
+            # A concurrent newer start owns the window; do not cancel it.
+            await _answer(callback, "Оформление устарело. Откройте /shop "
+                                    "заново.", alert=True)
         return
     await _answer(
         callback,
         ("Предыдущее оформление заменено новым. Его данные сохранены; "
-         "актуально только текущее окно." if had_draft else None))
+         "актуально только текущее окно." if replaced_draft else None))
 
 
 # ---------------------------------------------------------------------------
@@ -812,7 +819,10 @@ async def shop_panel_pending_input(message: types.Message) -> None:
             return
         session.description = text
         session.stage = "preview"
-        _sessions.save(session)
+        if _sessions.save(session) is None:
+            logger.info("[shop-panel] stale description save ignored | "
+                        "token=%s", session.token)
+            return
         await _render_session_preview(message, session, mention=False)
         return
     if session.stage == "awaiting_image":
@@ -823,7 +833,10 @@ async def shop_panel_pending_input(message: types.Message) -> None:
             return
         session.image_file_id = file_id
         session.stage = "preview"
-        _sessions.save(session)
+        if _sessions.save(session) is None:
+            logger.info("[shop-panel] stale image save ignored | token=%s",
+                        session.token)
+            return
         await _render_session_preview(message, session, mention=False)
 
 
@@ -962,7 +975,9 @@ async def execute_service_request(plan, message) -> bool:
         sent = await _send_session_message(
             message, session, panel.prompt_view(session), mention=False)
     if not sent:
-        _sessions.pop(chat_id, user_id)
+        current = _sessions.get(chat_id, user_id)
+        if current is not None and current.token == session.token:
+            _sessions.pop(chat_id, user_id)
         return False
     return True
 
@@ -1076,13 +1091,17 @@ async def _clarification_offer(service, session: panel.PanelSession):
 
 
 async def _ask_task_clarification(target, session: panel.PanelSession,
-                                  offer, exc: PlanClarificationRequired) -> None:
+                                  offer, exc: PlanClarificationRequired) -> bool:
     """Persist the question state and render exactly the missing parameter."""
     session.stage = "awaiting_clarification"
-    _sessions.save(session)
+    if _sessions.save(session) is None:
+        logger.info("[shop-panel] stale clarification save ignored | token=%s",
+                    session.token)
+        return False
     await _edit_session_message(
         target, session,
         panel.clarification_view(session, offer, exc.question))
+    return True
 
 
 async def _recompile_clarified_task(target, session: panel.PanelSession,
@@ -1098,7 +1117,8 @@ async def _recompile_clarified_task(target, session: panel.PanelSession,
     planner = getattr(service, "task_planner_available", None)
     if service is None or not callable(planner) or not planner():
         session.stage = "preview"
-        _sessions.save(session)
+        if _sessions.save(session) is None:
+            return False
         return await _render_session_preview(target, session, mention=False)
     try:
         plan = await service.compile_task_plan(
@@ -1118,7 +1138,8 @@ async def _recompile_clarified_task(target, session: panel.PanelSession,
         panel.set_session_task_plan_error(
             session, kind="unavailable", reason="task_plan_unavailable")
         session.stage = "preview"
-        _sessions.save(session)
+        if _sessions.save(session) is None:
+            return False
         view, _offer, _error = await panel.preview_for_session(service, session)
         if view is None:
             view = panel.unavailable_session_view(
@@ -1132,7 +1153,8 @@ async def _recompile_clarified_task(target, session: panel.PanelSession,
     if isinstance(plan, Mapping) and plan:
         panel.set_session_task_plan(session, plan)
     session.stage = "preview"
-    _sessions.save(session)
+    if _sessions.save(session) is None:
+        return False
     if not await _render_session_preview(target, session, mention=False):
         session.stage = "awaiting_clarification"
         _sessions.save(session)
@@ -1166,7 +1188,8 @@ async def open_task_clarification(target, *, text: str,
         await _retire_message(_bot_of(target), previous.chat_id,
                               previous.session_message_id)
     session.description = str(text or "").strip()
-    _sessions.save(session)
+    if _sessions.save(session) is None:
+        return False
     offer = await _clarification_offer(service, session)
     view = panel.clarification_view(session, offer, question)
     return await _send_session_message(target, session, view, mention=False)
@@ -1234,7 +1257,10 @@ async def _handle_intake_describe(message, session: panel.PanelSession,
         session.order_id = outcome.order_id or None
     else:
         session.stage = "intake_error"
-    _sessions.save(session)
+    if _sessions.save(session) is None:
+        logger.info("[shop-panel] stale intake describe save ignored | "
+                    "token=%s", session.token)
+        return
     await _edit_session_message(message, session,
                                 panel.intake_view(session, outcome))
 
@@ -1266,6 +1292,9 @@ async def _handle_intake_confirm(callback, service, user_id: int,
     if not _sessions.claim_confirm(session.token):
         await _answer(callback, "Уже оформляю заказ.")
         return
+    # claim_confirm advanced the durable revision; refresh before any later
+    # CAS save so a successful edit is not mistaken for a stale one.
+    session = _sessions.by_token(session.token, chat_id, user_id) or session
     session.stage = "submitting"
     try:
         outcome = await intake.confirm(
@@ -1298,10 +1327,16 @@ async def _handle_intake_confirm(callback, service, user_id: int,
     elif outcome.status in (INTAKE_UNAVAILABLE, INTAKE_EXPIRED,
                             INTAKE_NOT_OWNER):
         session.stage = "intake_error"
-        _sessions.save(session)
+        if _sessions.save(session) is None:
+            logger.info("[shop-panel] stale intake outcome save ignored | "
+                        "token=%s", session.token)
+            return
     else:
         session.stage = "intake_preview"
-        _sessions.save(session)
+        if _sessions.save(session) is None:
+            logger.info("[shop-panel] stale intake outcome save ignored | "
+                        "token=%s", session.token)
+            return
     await _edit_session_message(callback.bot, session,
                                 panel.intake_view(session, outcome))
     await _answer(callback, outcome.text[:190] if outcome.text else None,
@@ -1343,7 +1378,10 @@ async def _handle_intake_edit(callback, service, user_id: int, chat_id: int,
         await _answer(callback, "Предложение уже нельзя изменить.", alert=True)
         return
     session.stage = "intake_fields"
-    _sessions.save(session)
+    if _sessions.save(session) is None:
+        await _answer(callback, "Оформление устарело. Откройте /shop заново.",
+                      alert=True)
+        return
     await _edit_session_message(callback.bot, session,
                                 panel.intake_fields_view(session, outcome))
     await _answer(callback)
@@ -1381,7 +1419,10 @@ async def _handle_intake_edit_field(callback, user_id: int, chat_id: int,
         view = panel.intake_duration_view(session, outcome)
     else:
         view = panel.intake_action_view(session, outcome)
-    _sessions.save(session)
+    if _sessions.save(session) is None:
+        await _answer(callback, "Оформление устарело. Откройте /shop заново.",
+                      alert=True)
+        return
     await _edit_session_message(callback.bot, session, view)
     await _answer(callback)
 
@@ -1506,7 +1547,14 @@ async def _apply_intake_edit(target, session: panel.PanelSession,
         session.stage = "cancelled"
     else:
         session.stage = "intake_error"
-    _sessions.save(session)
+    if _sessions.save(session) is None:
+        logger.info("[shop-panel] stale intake edit save ignored | token=%s",
+                    session.token)
+        return
+    if status == INTAKE_CANCELLED:
+        await _discard_session_window(
+            _bot_of(target), session, panel.intake_view(session, outcome))
+        return
     await _edit_session_message(target, session,
                                 panel.intake_view(session, outcome))
 
@@ -1583,7 +1631,8 @@ async def _handle_back(callback, service, user_id: int, chat_id: int,
                                       viewer_user_id=user_id, now=_now())
             await _render_main_window(
                 callback.message, _bot_of(callback), chat_id, user_id,
-                session.panel_message_id, card, retire_on_failure=False)
+                session.panel_message_id, card,
+                retire_on_failure=session.panel_message_from_bot)
     except Exception:      # noqa: BLE001
         logger.info("[shop-panel] back panel refresh failed", exc_info=True)
     # Удалить/погасить персональное сообщение, сохранив строку черновика.
@@ -1700,7 +1749,10 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
     cached_plan = panel.session_task_plan(session)
     if cached_plan is not None and not panel.task_plan_is_current(cached_plan):
         panel.clear_session_task_plan(session)
-        _sessions.save(session)
+        if _sessions.save(session) is None:
+            await _answer(callback, "Оформление устарело. Откройте /shop "
+                                    "заново.", alert=True)
+            return
         await _render_session_preview(callback.bot, session, mention=False)
         await _answer(callback,
                       "Условия поручения обновились. Проверьте новую карточку "
@@ -1763,7 +1815,6 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
                 panel.set_session_task_plan_error(
                     session, kind="clarification",
                     parameter=exc.parameter, question=exc.question)
-                _sessions.save(session)
                 await _ask_task_clarification(callback.bot, session, offer, exc)
                 await _answer(callback,
                               "Нужно уточнить одну деталь. Ответьте обычным "
@@ -1853,7 +1904,10 @@ async def _handle_edit(callback, service, user_id: int, chat_id: int,
     session.stage = ("awaiting_image"
                      if session.product_key is ProductKey.AVATAR
                      else "awaiting_description")
-    _sessions.save(session)
+    if _sessions.save(session) is None:
+        await _answer(callback, "Оформление устарело. Откройте /shop заново.",
+                      alert=True)
+        return
     await _edit_session_message(callback.bot, session,
                                 panel.prompt_view(session))
     await _answer(callback)
@@ -1975,7 +2029,10 @@ async def _handle_recover(callback, service, user_id: int, chat_id: int,
                              else "awaiting_description")
         else:
             session.stage = "preview"
-        _sessions.save(session)
+        if _sessions.save(session) is None:
+            await _answer(callback, "Оформление устарело. Откройте /shop "
+                                    "заново.", alert=True)
+            return
     if session.stage == "awaiting_duration" and not _intake_owns_term(session):
         # Both a superseded and an expired draft that still lacks its term
         # must resume at the same real catalog question, never at a default
@@ -1995,7 +2052,10 @@ async def _handle_recover(callback, service, user_id: int, chat_id: int,
         return
     if session.product_key in INTAKE_PRODUCTS and not session.intake_session_id:
         session.stage = "awaiting_description"
-        _sessions.save(session)
+        if _sessions.save(session) is None:
+            await _answer(callback, "Оформление устарело. Откройте /shop "
+                                    "заново.", alert=True)
+            return
         await _edit_session_message(callback.bot, session,
                                     panel.prompt_view(session))
         await _answer(callback, "Опишите действие ещё раз одним сообщением.")
@@ -2012,13 +2072,19 @@ async def _handle_recover(callback, service, user_id: int, chat_id: int,
                 outcome = None
         if outcome is not None and outcome.status == INTAKE_PREVIEW:
             session.stage = "intake_preview"
-            _sessions.save(session)
+            if _sessions.save(session) is None:
+                await _answer(callback, "Оформление устарело. Откройте /shop "
+                                        "заново.", alert=True)
+                return
             await _edit_session_message(callback.bot, session,
                                         panel.intake_view(session, outcome))
             await _answer(callback, "Оформление обновлено.")
             return
         session.stage = "awaiting_description"
-        _sessions.save(session)
+        if _sessions.save(session) is None:
+            await _answer(callback, "Оформление устарело. Откройте /shop "
+                                    "заново.", alert=True)
+            return
         await _edit_session_message(callback.bot, session,
                                     panel.prompt_view(session))
         await _answer(callback, "Опишите действие ещё раз одним сообщением.")
@@ -2699,8 +2765,9 @@ async def _send_session_message(callback, session: panel.PanelSession,
     if bot is None:
         return False
     fresh = _sessions.by_token_any(session.token)
-    if fresh is not None and fresh.superseded \
-            and fresh.stage not in _TERMINAL_DRAFT_STAGES:
+    if fresh is None:
+        return False
+    if fresh.superseded and fresh.stage not in _TERMINAL_DRAFT_STAGES:
         logger.info("[shop-panel] stale session send ignored | token=%s",
                     session.token)
         return False
@@ -2709,6 +2776,8 @@ async def _send_session_message(callback, session: panel.PanelSession,
         logger.info("[shop-panel] superseded session send ignored | token=%s",
                     session.token)
         return False
+    session.revision = int(fresh.revision or 0)
+    session.superseded = bool(fresh.superseded)
     text = (_mention(getattr(callback, "from_user", None)) + view.text
             if mention else view.text)
     kwargs: dict[str, Any] = {
@@ -2729,8 +2798,16 @@ async def _send_session_message(callback, session: panel.PanelSession,
             logger.warning("[shop-panel] checkout message failed",
                            exc_info=True)
             return False
-    session.session_message_id = getattr(sent, "message_id", None)
-    _sessions.save(session)
+    sent_id = getattr(sent, "message_id", None)
+    session.session_message_id = sent_id
+    if _sessions.save(session) is None:
+        # Another start/save won the CAS while the message was in flight.
+        # Never leave a second interactive checkout behind.
+        await _retire_message(bot, session.chat_id, sent_id)
+        session.session_message_id = None
+        logger.info("[shop-panel] late session send retired | token=%s",
+                    session.token)
+        return False
     return True
 
 
@@ -2771,11 +2848,24 @@ async def _edit_session_message(target, session: panel.PanelSession,
     kwargs["reply_markup"] = keyboard
     try:
         await bot.edit_message_text(**kwargs)
+        current = _sessions.by_token_any(session.token)
+        active_after = _sessions.get(session.chat_id, session.user_id)
+        if (current is not None and current.superseded
+                and current.stage not in _TERMINAL_DRAFT_STAGES) \
+                or (active_after is not None
+                    and active_after.token != session.token):
+            # Superseded while the edit was in flight: do not leave the old
+            # window re-drawn as a live checkout.
+            await _retire_message(bot, session.chat_id,
+                                  session.session_message_id)
+            return False
         return True
     except Exception as exc:      # noqa: BLE001
         if "message is not modified" in str(exc).lower():
             return True
         logger.warning("[shop-panel] checkout edit failed", exc_info=True)
+        if session.superseded:
+            return False
         await _retire_message(bot, session.chat_id,
                               session.session_message_id)
         fake = _SimpleSource(bot, session.chat_id)
@@ -2847,6 +2937,13 @@ async def _ensure_task_plan(service, session: panel.PanelSession):
 async def _render_session_preview(target, session: panel.PanelSession, *,
                                   mention: bool) -> bool:
     service = get_shop_panel_service()
+    fresh = _sessions.by_token_any(session.token)
+    active = _sessions.get(session.chat_id, session.user_id)
+    if fresh is None or fresh.superseded \
+            or (active is not None and active.token != session.token):
+        logger.info("[shop-panel] stale preview ignored | token=%s",
+                    session.token)
+        return False
     if service is None:
         return await _edit_session_message(
             target, session,
@@ -2873,7 +2970,10 @@ async def _render_session_preview(target, session: panel.PanelSession, *,
     if offer is not None:
         session.duration_seconds = int(offer.duration_seconds)
     session.preview_text = view.text
-    _sessions.save(session)
+    if _sessions.save(session) is None:
+        logger.info("[shop-panel] stale preview save ignored | token=%s",
+                    session.token)
+        return False
     return await _edit_session_message(target, session, view)
 
 
@@ -2938,6 +3038,7 @@ async def sweep_shop_windows(*, now=None) -> dict[str, int]:
     if bot is None or not _supports_windows(_sessions):
         return result
     windows_reader = getattr(_sessions, "expired_windows", None)
+    claim_window = getattr(_sessions, "claim_expired_window", None)
     if callable(windows_reader):
         try:
             windows = tuple(windows_reader(moment))
@@ -2945,14 +3046,21 @@ async def sweep_shop_windows(*, now=None) -> dict[str, int]:
             logger.info("[shop-panel] window sweep read failed", exc_info=True)
             windows = ()
         for window in windows:
-            if await _retire_message(bot, window.chat_id, window.message_id):
+            if not callable(claim_window):
+                claimed = window
+            else:
+                # Re-check expiry/message id atomically; a button press that
+                # just touched the window wins and is left alone.
+                claimed = claim_window(window.chat_id, window.user_id,
+                                       window.message_id, moment)
+            if claimed is None:
+                continue
+            if await _retire_message(bot, claimed.chat_id,
+                                     claimed.message_id):
                 result["retired"] += 1
-            current = _main_window(window.chat_id, window.user_id)
-            if current is not None \
-                    and int(current.message_id) == int(window.message_id):
-                _forget_main_window(window.chat_id, window.user_id)
             result["windows"] += 1
     drafts_reader = getattr(_sessions, "draft_windows_due", None)
+    claim_draft = getattr(_sessions, "claim_draft_window", None)
     clearer = getattr(_sessions, "clear_session_window", None)
     if callable(drafts_reader) and callable(clearer):
         try:
@@ -2962,12 +3070,16 @@ async def sweep_shop_windows(*, now=None) -> dict[str, int]:
             drafts = ()
         for session in drafts:
             message_id = session.session_message_id
+            if callable(claim_draft):
+                if not claim_draft(session.token, message_id, moment):
+                    continue
+            else:
+                try:
+                    clearer(session.token, message_id)
+                except TypeError:
+                    clearer(session.token)
             if await _retire_message(bot, session.chat_id, message_id):
                 result["retired"] += 1
-            try:
-                clearer(session.token, message_id)
-            except TypeError:
-                clearer(session.token)
             result["drafts"] += 1
     return result
 
