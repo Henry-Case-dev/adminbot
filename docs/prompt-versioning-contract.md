@@ -272,7 +272,9 @@ LP-VOTING-LIFECYCLE-01 — `services/shop_vote_conditions.py` (prompt-конст
 нет); LP-REQUEST-KIND-01 удалил `services/shop_natural_purchase.py` с legacy-
 классификатором (P6d); LP-SHOP-REACTION-01 добавил
 `services/shop_outcome_reaction.py` и зарегистрированный блок
-`shop.outcome.reaction` — итог дерева 375 файлов / 88 кандидатов / 86 закрыто
+`shop.outcome.reaction`; FREE-TASK-EXECUTION-01 добавил
+`services/free_tasks.py` (prompt-констант нет) — итог дерева 376 файлов /
+88 кандидатов / 86 закрыто
 / 2 allowlist / 0 вне реестра.
 Базовые 312 файлов /
 76 кандидатов относились к линии до
