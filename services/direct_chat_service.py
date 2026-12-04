@@ -131,6 +131,7 @@ from services.sandbox_reply import DEFAULT_NO_KEY_REPLY
 from services.chat_prompts import (
     CHAT_SYSTEM_PROMPT,
     DIRECT_L1_PLANNER_SYSTEM_PROMPT,
+    DIRECT_L1_SERVICE_ACTION_ADDENDUM,
     DIRECT_VERBALIZER_SYSTEM_PROMPT,
     PREV_CHAT_VERBALIZER_R1023,
 )
@@ -348,6 +349,7 @@ def _ignore_autonomous_service_plan(plan, chat_id: int):
         plan.request_kind_source = _l1.REQUEST_KIND_SOURCE_DEGRADED
         plan.service_id = ""
         plan.service_params = None
+        plan.service_action = _l1.SERVICE_ACTION_START
     return plan
 
 
@@ -9612,6 +9614,12 @@ class DirectChatService:
             decision_profile=_decision_profile,
             bot_replies=tuple(bot_replies or ()),
             diagnostic_report=_diagnostic_report,
+            # SHOP-CANCEL-INTENT-01: structured action contract of the same
+            # L1 call, present only when a shop executor is wired. It is data,
+            # not a rewrite of the canonical planner prompt.
+            service_actions=(DIRECT_L1_SERVICE_ACTION_ADDENDUM
+                             if getattr(self, "service_request", None)
+                             is not None else ""),
             history_partial=history_partial,
             history_range_note=history_range_note,
             alias_resolver=self.aliases,

@@ -1,0 +1,87 @@
+{
+  "task": "SHOP-CANCEL-INTENT-01",
+  "date": "2026-12-05",
+  "base_commit": "6d1e66862",
+  "l1_system_prompt_sha12": "9c0468a30fd4",
+  "canonical_prompt_bytes_changed": false,
+  "contract": "The model decides service_action inside the same L1 plan; code validates the closed set, checks buyer ownership/state and executes the existing PersonalityEffect/TaskEffect cancel seam + orders.cancel_active_session. No phrase list, no second classifier.",
+  "red_6d1e66862": {
+    "method": "Real L1 planner call (OpenAI-compatible POST, same DIRECT_L1_PLANNER_SYSTEM_PROMPT and build_l1_context). Local httpx transport had ReadError for large bodies; PowerShell .NET HTTP sent the identical payload.",
+    "model": "deepseek/deepseek-v4.1-flash via nano-gpt",
+    "phrases": [
+      {
+        "text": "бот, отмени смену личности",
+        "action": "reply",
+        "request_kind": "ordinary",
+        "service_id": "",
+        "service_action": "<absent>",
+        "outcome": "no cancel intent; would be a free Writer answer"
+      },
+      {
+        "text": "останови смену личности",
+        "action": "reply",
+        "request_kind": "managed_service",
+        "service_id": "personality",
+        "service_action": "<absent>",
+        "outcome": "new Personality purchase/offer path"
+      },
+      {
+        "text": "верни прежний характер и отмени смену личности",
+        "action": "reply",
+        "request_kind": "managed_service",
+        "service_id": "personality",
+        "service_action": "<absent>",
+        "outcome": "new Personality purchase/offer path"
+      }
+    ]
+  },
+  "green_fix": {
+    "method": "Same real L1 call with DIRECT_L1_SERVICE_ACTION_ADDENDUM supplied as data of the same call; canonical system prompt bytes unchanged.",
+    "phrases": [
+      {
+        "text": "бот, отмени смену личности",
+        "request_kind": "managed_service",
+        "service_id": "personality",
+        "service_action": "cancel",
+        "wants_cancel": true
+      },
+      {
+        "text": "останови смену личности",
+        "request_kind": "managed_service",
+        "service_id": "personality",
+        "service_action": "cancel",
+        "wants_cancel": true
+      },
+      {
+        "text": "верни прежний характер и отмени смену личности",
+        "request_kind": "managed_service",
+        "service_id": "personality",
+        "service_action": "cancel",
+        "wants_cancel": true
+      }
+    ]
+  },
+  "deterministic_tests": {
+    "file": "tests/test_shop_cancel_intent.py",
+    "cases": [
+      "plan accepts cancel with known service_id",
+      "recorded real-model cancel plan parses and wants cancel",
+      "absent action is backward-compatible start",
+      "explicitly invalid action degrades, never silently purchases",
+      "cancel without known service_id degrades and never buys",
+      "non-managed category drops service_action",
+      "active personality stopped by owned cancel plan",
+      "no active session replies and never buys",
+      "other user's active session is not cancelled",
+      "double cancel is idempotent and does not buy",
+      "paid personality stop preserves payment without refund",
+      "direct cancel plan stops session and skips Writer",
+      "full direct L1 adapter routes the recorded real cancel plan and carries the addendum"
+    ]
+  },
+  "measured_suites": [
+    {"command": "pytest tests/test_shop_cancel_intent.py tests/test_shop_natural_purchase.py tests/test_shop_panel.py tests/test_direct_chat.py tests/test_direct_chat_handlers.py tests/test_asap7_direct_l1.py -q", "result": "393 passed"},
+    {"command": "pytest tests/test_prompt_migrations.py tests/test_evol_evidence_routing.py tests/test_speech_p0_corrective_l1_route.py tests/test_asap2_clar_contract.py::test_33_fallback_speech_and_canons_clean tests/test_asap_fc_voice_l1_decision_profile.py tests/test_post_asap5_w1_writer_core.py tests/test_post_asap5_w2_tech_reasoning.py tests/test_evol_w17_small_canon_reqs.py tests/test_lp12b_social_selection.py tests/test_p0_goal_media_2026_11_25.py -q", "result": "272 passed"},
+    {"command": "pristine 6d1e66862: tests/test_asap2_clar_contract.py::test_24... and ::test_33...", "result": "2 failed identically on the base commit (time/second boundary dependence), not a regression of this change"}
+  ]
+}

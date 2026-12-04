@@ -65,9 +65,12 @@ from handlers.admin_commands import admin_commands_router, setup_admin_commands
 from handlers.meme_command import meme_command_router, setup_meme_command
 from handlers.shop import shop_router, setup_shop
 from handlers.shop_avatar import avatar_router, setup_avatar_shop
-from handlers.shop_panel import (
+from handlers.shop_panel import try_pending_session as _try_pending_session
+# SHOP-CANCEL-INTENT-01: post-L1 dispatcher. `start` delegates to the existing
+# panel checkout; `cancel` stops the buyer's own active session through the
+# same effect/directive seam as the panel's active-action stop.
+from handlers.shop_service_cancel import (
     execute_service_request as _execute_service_request,
-    try_pending_session as _try_pending_session,
 )
 from handlers.menu import menu_router
 from services.olya_relay import OlyaRelay
