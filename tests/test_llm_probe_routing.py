@@ -7,7 +7,8 @@ Contract under test:
     key and is never echoed back (R17);
   * supplied UI base_url/model/api_key win over resolved values (pre-save probe);
   * 2xx with empty/invalid JSON, missing chat content or embeddings vector is
-    not reported as success; a different provider ``model`` is ``model_mismatch``;
+    not reported as success; a different provider ``model`` is informational
+    and never a connectivity error (MODEL-PROVIDER-COMPATIBILITY);
   * HTTP error bodies stay sanitized and legacy STT/search/media_share branches
     keep their contract.
 
@@ -505,17 +506,18 @@ def test_reasoning_only_accepts_provider_aliases_and_usage(monkeypatch):
         assert res["status"] == "reasoning_only", (payload, res)
 
 
-def test_reasoning_only_still_reports_model_mismatch(monkeypatch):
-    """A reasoning-only answer from the WRONG model is still not success."""
+def test_reasoning_only_accepts_any_provider_model_id(monkeypatch):
+    """MODEL-PROVIDER-COMPATIBILITY: a reasoning-only answer is functional
+    success even when the provider reports an alias/version/internal id."""
     _patch_hot(monkeypatch, _values())
-    _patch_post(monkeypatch, _reasoning_payload("other-model"))
+    _patch_post(monkeypatch, _reasoning_payload("provider-runtime-xyz"))
 
     res = asyncio.run(llm_probe.probe_block("service_primary"))
 
-    assert res["ok"] is False, res
-    assert res["status"] == "model_mismatch", res
+    assert res["ok"] is True, res
+    assert res["status"] == "reasoning_only", res
     assert res["requested_model"] == "service-main"
-    assert res["returned_model"] == "other-model"
+    assert res["returned_model"] == "provider-runtime-xyz"
 
 
 def test_empty_answer_without_reasoning_stays_empty_response(monkeypatch):
@@ -572,31 +574,31 @@ def test_embeddings_missing_vector_is_not_ok(monkeypatch):
     assert res["status"] == "empty_response"
 
 
-def test_model_mismatch_is_not_plain_success(monkeypatch):
+def test_different_provider_model_id_is_plain_success(monkeypatch):
+    """Returned id is diagnostic metadata, not a connectivity gate."""
     _patch_hot(monkeypatch, _values())
     _patch_post(monkeypatch, _chat_payload("other-model"))
 
     res = asyncio.run(llm_probe.probe_block("service_primary"))
 
-    assert res["ok"] is False, res
-    assert res["status"] == "model_mismatch"
+    assert res["ok"] is True, res
+    assert res["status"] == "ok"
     assert res["requested_model"] == "service-main"
     assert res["returned_model"] == "other-model"
-    assert "other-model" in res["error"]
+    assert "error" not in res
 
 
-def test_model_mismatch_message_is_bounded(monkeypatch):
+def test_long_provider_model_id_is_informational(monkeypatch):
     long_model = "x" * 1000
     _patch_hot(monkeypatch, _values())
     _patch_post(monkeypatch, _chat_payload(long_model))
 
     res = asyncio.run(llm_probe.probe_block("service_primary"))
 
-    assert res["ok"] is False, res
-    assert res["status"] == "model_mismatch"
+    assert res["ok"] is True, res
+    assert res["status"] == "ok"
     assert res["returned_model"] == long_model
-    assert len(res["error"]) < 350
-    assert long_model not in res["error"]
+    assert "error" not in res
 
 
 def test_http_error_body_is_preserved_and_sanitized(monkeypatch):

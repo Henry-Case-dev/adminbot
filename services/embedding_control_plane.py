@@ -3587,11 +3587,6 @@ def _canonical_model_name(value) -> str:
     return name.strip()
 
 
-def _normalized_model_name(value) -> str:
-    """Сравнение имён моделей: регистр/пробелы/префикс `models/` не значимы."""
-    return _canonical_model_name(value)
-
-
 def _probe_metadata_block(meta: dict | None, *, dims: int) -> dict:
     """Фактические model/revision/params + явные признаки известности.
 
@@ -3687,17 +3682,13 @@ async def _compat_probe_once(db, index_name: str, *, embed_fn=None, llm=None,
         out["verdict"] = STATE_INCOMPATIBLE
         out["reason_code"] = "dim_mismatch"
         return out
-    # CANARY-03: фактические model/revision/params из ответа. Явное
-    # расхождение модели или заявленной размерности — несовместимость ДО
-    # числовых метрик; недоступность revision/params только фиксируется.
+    # CANARY-03: фактические model/revision/params из ответа — справочные
+    # метаданные. MODEL-PROVIDER-COMPATIBILITY (2026-12-05): идентификатор
+    # модели непрозрачен; расхождение имени само по себе не доказывает другое
+    # пространство. Совместимость доказывают заявленная размерность и числовая
+    # проба ниже.
     meta_block = _probe_metadata_block(embed_meta, dims=dims)
     out["metadata"] = meta_block
-    if meta_block["model"] and meta_block["model_expected"] and \
-            _normalized_model_name(meta_block["model"]) != \
-            _normalized_model_name(meta_block["model_expected"]):
-        out["verdict"] = STATE_INCOMPATIBLE
-        out["reason_code"] = "model_mismatch"
-        return out
     if meta_block["declared_dims"] and \
             int(meta_block["declared_dims"]) != int(dims):
         out["verdict"] = STATE_INCOMPATIBLE
