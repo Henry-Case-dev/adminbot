@@ -4,7 +4,7 @@
 **Ветка:** `release-2-58-309`
 **Рабочая копия:** `C:\Users\main\.config\opencode\WorkspaceData\worktrees\c742e4de9e92c489\EPIC-LIVING-PERSONALITY-2ef6a0d1792c-1148a392`
 **База:** `9c4caa67e` (2.58.308, production-frozen line)
-**Статус сборки:** собрано 7 одобренных кандидатов; **деплой, рестарт, push и live-проверки НЕ выполнялись.**
+**Статус сборки:** собрано 7 одобренных кандидатов; версия `2.58.309` (version-step `0a00e6025`); **деплой, рестарт, push и live-проверки НЕ выполнялись.**
 
 ## 1. Коммиты
 
@@ -118,15 +118,26 @@
 - Диапазон `9c4caa67e..28e74307d`: **49 файлов, +8254 / −287**.
 - Ключевое: `services/shop_vote_policy.py`, `services/shop_participation.py`, `services/image_provider_sim.py`, `services/image_generation.py`, `services/capability_registry.py`, `services/llm_probe.py`, `services/embedding_control_plane.py`, `services/shop_task_plan.py`, `services/shop_panel*.py`, `handlers/shop_panel.py`, `services/prompt_registry.py`, `services/chat_prompts.py`, `config/settings.py`, `AGENTS.md`, evidence IMG-SIM.
 - `services/database.py` **байт-идентичен** базе; в diff `services/handlers/config/web/bot.py` нет новых `CREATE/ALTER/DROP TABLE|INDEX`, `SCHEMA_VERSION`, `MIGRATION_STEP`, `APP_VERSION`. **DDL/миграций 0, backup/restore не требуется.**
-- `APP_VERSION` остаётся `2.58.308` — в этой сборке версия **не бампалась** (инструкция ограничила post-merge коммиты отчётом). Бамп версии — follow-up.
+- `APP_VERSION` бампнут `2.58.308 → 2.58.309` отдельным коммитом `0a00e6025` (5 файлов / 9 вхождений: `config/settings.py`, `plans/docs/param-registry-round1025.meta.md`, `tests/test_q07_field_stats.py` ×3, `tools/ui_mod_acl_m4b2_status_e2e.py` ×3, `tools/ui_mod_acl_m4b3_status_e2e.py`). Это **единственное изменение кода после отчёта `6e8863111`**; DDL/миграций по-прежнему 0.
 
 ## 6. Деплой (не выполнялся)
 
-Не деплоить без отдельного поручения. Rollback-target при необходимости — база `9c4caa67e` / 2.58.308; изменения code-only, схема та же, restore БД не нужен.
+Не деплоить без отдельного поручения. Rollback-target при необходимости — база `9c4caa67e` / 2.58.308; текущая версия `2.58.309`; изменения code-only, схема та же, restore БД не нужен.
 
 ## 7. Непроверенное / честные пробелы
 
 - Деплой, рестарт, health/version/schema, live Telegram E2E и Browser Use — **не выполнялись** (задача — сборка).
-- `APP_VERSION` не бампался до `2.58.309`; независимый review этой сборки ещё не выполнялся.
+- Независимый review этой сборки ещё не выполнялся. Версия `2.58.309` бампнута version-step `0a00e6025` (см. §8).
 - Broad sweep не разбирался по каждому из 41 падения отдельным base-прогоном; base-identity установлена сравнением полных списков падений (оба дерева — 41 падение, множества совпадают) плюс отдельным base-прогоном 4 targeted-узлов.
 - Request-kind / notify / reaction / budget-фиксы в релиз намеренно не входят — отдельный follow-up.
+
+## 8. Version step (после первичного отчёта)
+
+- Исходный HEAD отчёта: `6e8863111`.
+- Version-step коммит: **`0a00e6025`** — `release(2.58.309): bump APP_VERSION 2.58.308 -> 2.58.309 (5 files / 9 occurrences)`.
+- Изменено ровно **5 файлов / 9 вхождений**: `config/settings.py` (1), `plans/docs/param-registry-round1025.meta.md` (1), `tests/test_q07_field_stats.py` (3), `tools/ui_mod_acl_m4b2_status_e2e.py` (3), `tools/ui_mod_acl_m4b3_status_e2e.py` (1). `2.58.308` в этих файлах не осталось.
+- Это единственное изменение кода после `6e8863111`; merge-коммиты и содержимое кандидатов не менялись (история не переписана).
+- Новый HEAD после bump: `0a00e6025`; финальный HEAD ветки — следующий docs-коммит с этой правкой отчёта.
+- Проверки: `tests/test_release_manifest.py` + `tests/version_contract.py` + `tests/test_q07_field_stats.py` — **30 passed**.
+- Identity smoke: runtime `APP_VERSION=2.58.309`, `declared_version=2.58.309`, meta `APP_VERSION=2.58.309`, `__APP_VERSION__` в `web/index.html` присутствует, `assert_version_contract()` = OK.
+- Деплой / push / DONE по-прежнему не выполнялись.
