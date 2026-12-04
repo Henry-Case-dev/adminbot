@@ -210,3 +210,115 @@ globally.
   returns PNG and the test asserts that fallback.
 - The simulator does not cover text/vision/embedding/memory/scheduler — by
   design and asserted by static tests.
+
+## 9. IMG-SIM-ISOLATION-01 — ordinary chats never blocked (2026-12-05)
+
+Independent audit 2.58.309–2.58.310 (§1 of
+`plans/owner_inputs/2026-12-05-epic-audit-2.md`): with the global
+`IMAGE_PROVIDER_SIMULATION_ENABLED=true`, `intercept()` raised
+`SimulationContextLost` for every chat that did not match the test context,
+so a shared production process could block normal users during a test run.
+
+**Decision first:** no separate simulator process/instance exists (read-only
+check: the only `IMAGE_PROVIDER_SIMULATION_*` references are
+`config/settings.py`, `services/image_provider_sim.py` and its tests; there is
+no launcher/unit/env file that starts a second product process).  The
+simulator is activated in the product process by the trusted server flag plus
+`activate()`; therefore the in-process split must be explicit and safe.
+
+**New scope contract (`scope_state`, closed set):**
+
+| State | Meaning | Provider |
+|---|---|---|
+| `off` | server flag OFF | real (unchanged) |
+| `simulate` | chat-matched trusted context | simulator |
+| `lost` | TEST operation with missing/lost context, or unscoped call | fail closed, no paid call |
+| `real` | concrete ordinary user chat | real provider, even with the flag ON |
+
+Test scope is exactly the canonical «Тестовая» chat (`TEST_CHAT_ID`) plus
+chats met by an active/durable trusted `SimulationContext`.  A scoped context
+for chat A never blocks chat B.  All four provider seams (`generation POST/GET`,
+CDN download, edit POST/GET, discovery) use the same decision.  Discovery
+calls now thread `chat_id` through `discover_capabilities` so a test edit is
+served without a network client while an ordinary chat performs real discovery.
+
+**State isolation added in the same scope:**
+
+- simulated capability/route discovery is never written to the global
+  `image_capabilities` / `cover_style_edit` caches (previously only the
+  fail-closed `None` was skipped; a simulated success was cached);
+- simulated (and fail-closed lost) test operations do not charge the shared
+  `global` provider-call cap at the actual reserve seam
+  (`worker_budget.reserve_image`, used by `_reserve_or_consume`,
+  `_reserve_user_entitlement` and `_cover_charge`) nor teach the adaptive
+  media estimator; the journal row carries a `simulated:` marker so
+  `release_image` also skips the shared rollback.  The test chat's own
+  per-chat quota and the real ledger reserve/commit/release still run;
+  ordinary chats keep the shared charge/release exactly as before;
+- synthetic pixels remain marked `TEST/SIMULATED`; artifact ids are
+  chat-scoped, so no ordinary-user artifact identity is overwritten.
+
+**RED on base `6d1e66862` (detached worktree, updated tests):**
+
+- `test_foreign_chat_generation_uses_real_provider` —
+  `reason='simulation_context_lost'`, real client not called.
+- `test_scoped_test_context_does_not_block_ordinary_generation` — same.
+- `test_flag_on_without_context_ordinary_chat_is_real` — `scope_state` absent.
+- `test_ordinary_discovery_capabilities_uses_real_provider` — foreign context
+  raised instead of real catalog discovery.
+- `test_simulated_budget_skips_global_shared_cap` — scopes were
+  `['global', 'chat:-1005778012842']`.
+- `test_simulated_discovery_is_not_cached` — synthetic capabilities present in
+  the global discovery cache.
+- Result: **6 failed** on the exact new assertions.
+
+**R1-B1 fix (review `cc555c74f`, candidate `8fee6c47d`):** the first
+candidate skipped the shared `global` charge only in the legacy/paid helpers.
+The main `produce_artifact` route still reached
+`worker_budget.reserve_image` through `_reserve_or_consume` /
+`_reserve_user_entitlement`, and that seam unconditionally incremented
+`scope='global'`/`image_calls`.  The skip now lives at the reserve seam
+itself; the journal row is marked `simulated:` so release is correct after
+context loss.  New tests drive the real `produce_artifact` route (no
+`_reserve_or_consume` stub) over the existing in-memory PG stub, for both the
+user and per-user entitlement paths.
+
+- **RED on candidate `8fee6c47d`** with the real-path tests: **3 failed,
+  3 passed**:
+  `test_produce_artifact_simulated_reserve_skips_global` (measured
+  `global.image_calls = 1` instead of 0),
+  `test_produce_artifact_entitlement_simulated_skips_global` (1 instead of 0),
+  `test_simulated_reserve_release_does_not_touch_global` (global row created);
+  the two ordinary-chat tests passed.
+- **Measured `image_calls` on the fixed candidate** (in-memory PG stub,
+  before → after):
+
+| Path | `global` | test chat `chat:<id>` |
+|---|---|---|
+| simulate, `_reserve_or_consume` | 0 → **0** | 0 → **1** |
+| ordinary chat, `_reserve_or_consume` | 0 → **1** | 0 → **1** |
+| simulate, `_reserve_user_entitlement` | 0 → **0** | 0 → 0 (per-user design) |
+| ordinary chat, `_reserve_user_entitlement` | 0 → **1** | 0 → 0 (per-user design) |
+
+**GREEN on candidate:**
+
+- `tests/test_image_provider_sim.py` — **82 passed** (was 64 on base, 75 at
+  the first candidate), exit 0.
+- 16 related suites (image generation, AR-C3 edit, CFG-02C isolation, CFG-02A
+  quota UI, direct edit derivation, media execution, agentic events,
+  action-runtime media, action-runtime reconciliation, shop effect/credits,
+  daily/freq limits, extra capabilities, unified request) — **515 passed**.
+  The runner sometimes prints the pre-existing `aiosqlite`
+  leaked-connection warning on stderr (pytest exit 1 in this harness); all
+  assertions passed.
+- One unrelated pre-existing failure is recorded separately:
+  `test_image_context_memory_round1026.py::test_catalog_counts_unchanged`
+  expects 478 `Settings` fields while the unchanged base has 479.  This
+  candidate does not modify `config/settings.py`.
+
+**Honest gaps:** the level-B live Telegram run still has to be performed by
+Reviewer/DevOps with the bot process started with the flag and a durable
+`IMAGE_PROVIDER_SIMULATION_STATE`; this slice proves the in-process split and
+level-A contracts.  No paid image generation was made (0 paid calls).  A
+fail-closed lost test attempt still consumes the canonical test chat's own
+per-chat quota (not the shared cap, not ordinary users).

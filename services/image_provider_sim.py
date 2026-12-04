@@ -12,10 +12,15 @@ rule in `AGENTS.md` §5.1):
   (``IMAGE_PROVIDER_SIMULATION_ENABLED``) plus a trusted test context set by
   a harness (``activate``).  No user text, callback or public API can activate
   it; there is no handler for that here.
-* If simulation is enabled but the context for the operation is missing, the
-  provider call fails closed with ``SimulationContextLost`` — it never falls
-  through to the paid API.  The same holds for retries, background tasks and
-  the image fallback contour.
+* The simulator is chat-scoped.  Only the canonical test chat (and chats met
+  by a trusted ``SimulationContext``) are test operations.  Every other chat
+  keeps the real provider even while the server flag is ON, so a shared
+  production process cannot block ordinary users during a test run.
+* If simulation is enabled and the context for a *test* operation is missing
+  or belongs to another chat, the provider call fails closed with
+  ``SimulationContextLost`` — it never falls through to the paid API.  The
+  same holds for retries, background tasks and the image fallback contour.
+  Ordinary chats are not test operations and are never blocked.
 * Scenario selection comes from the trusted context, never from the prompt.
 * Synthetic pixels are marked ``TEST/SIMULATED`` (visible border + PNG tEXt).
 
@@ -284,6 +289,90 @@ def _chat_matches(ctx: SimulationContext, chat_id) -> bool:
         return False
 
 
+def _resolve_chat(chat_id) -> int | None:
+    """Resolve the ACTUAL chat of an operation (explicit or contextvar)."""
+    if chat_id is None:
+        chat_id = current_chat_id()
+    try:
+        return int(chat_id) if chat_id is not None else None
+    except (TypeError, ValueError):
+        return None
+
+
+def test_chat_ids(mapping=None) -> frozenset[int]:
+    """Chats a trusted test run may occupy.
+
+    The canonical «Тестовая» chat is always test-scoped, and every chat met by
+    an active/durable trusted ``SimulationContext`` is added for the duration
+    of the run.  This set is the ONLY reason a lost context can fail closed; a
+    chat outside it is an ordinary user chat and must reach the real provider.
+    """
+    ids: set[int] = set()
+    try:
+        from config.test_environment import TEST_CHAT_ID
+        ids.add(int(TEST_CHAT_ID))
+    except Exception:      # pragma: no cover - registry must not break calls
+        pass
+    for ctx in (mapping or {}).values():
+        if ctx.chat_id is None:
+            continue
+        try:
+            ids.add(int(ctx.chat_id))
+        except (TypeError, ValueError):
+            continue
+    return frozenset(ids)
+
+
+def scope_state(operation: str, chat_id=None) -> str:
+    """Classify a provider operation: ``off|simulate|lost|real``.
+
+    * ``off``      — server flag is OFF; the production route is untouched.
+    * ``simulate`` — a chat-matched trusted context selects the simulator.
+    * ``lost``     — a TEST operation lost its context (or the call has no
+      chat identity).  Fail closed: never a paid fallback.
+    * ``real``     — a concrete ordinary user chat; always the real provider,
+      even while the global simulation flag is ON.
+
+    ``lost`` is limited to the canonical test chat and trusted context chats
+    (``test_chat_ids``) plus unscoped calls.  A scoped test context for chat A
+    must never block chat B: chat B is ``real``.
+    """
+    if not simulation_enabled():
+        return "off"
+    mapping = _ACTIVE.get()
+    if mapping is None:
+        mapping = _load_durable()
+    mapping = mapping or {}
+    ctx = mapping.get(str(operation or ""))
+    chat = _resolve_chat(chat_id)
+    if ctx is not None and _chat_matches(ctx, chat):
+        return "simulate"
+    # No chat-matched context for this operation.
+    if chat is None:
+        return "lost"       # ambiguous/scoped-less internal call: fail closed
+    if chat in test_chat_ids(mapping):
+        return "lost"       # test chat, operation context gone: fail closed
+    return "real"           # ordinary user chat: real provider
+
+
+def simulated_operation(operation: str, chat_id=None) -> bool:
+    """True only when this exact operation is served by the simulator.
+
+    Cache guards use this precise predicate: a simulated SUCCESS must not be
+    cached, while a real ordinary-chat result must still be cached.
+    """
+    return scope_state(operation, chat_id=chat_id) == "simulate"
+
+
+def test_operation(operation: str, chat_id=None) -> bool:
+    """True for any TEST operation: actively simulated or fail-closed lost.
+
+    Finance/estimator guards use this broader predicate: neither a synthetic
+    success nor a fail-closed test attempt may touch production counters.
+    """
+    return scope_state(operation, chat_id=chat_id) in ("simulate", "lost")
+
+
 def simulation_enabled() -> bool:
     """Server-side switch; default OFF so the production route is unchanged."""
     try:
@@ -395,33 +484,27 @@ def context_valid(operation: str, chat_id=None) -> bool:
     """True — simulation is ON and a chat-matched context exists.
 
     Used by cache/ discovery guards (B4): results produced without a valid
-    context are fail-closed and must not be cached globally."""
-    if not simulation_enabled():
-        return False
-    if chat_id is None:
-        chat_id = current_chat_id()
-    ctx = current(operation)
-    return ctx is not None and _chat_matches(ctx, chat_id)
+    context are fail-closed and must not be cached globally.  A concrete
+    ordinary chat is simply ``False`` (real provider), never ``lost``."""
+    return scope_state(operation, chat_id=chat_id) == "simulate"
 
 
 def intercept(operation: str, chat_id=None):
     """Return a session for an active simulation, else ``None``.
 
     ``chat_id`` is the ACTUAL chat of the provider operation (explicit or from
-    ``operation_chat``). The trusted context must be scoped to that chat;
-    missing context, unscoped context, or a foreign chat is fail-closed —
-    never a paid API call.
+    ``operation_chat``).  A chat-matched trusted context selects the
+    simulator.  A **test** operation with a missing/foreign context is
+    fail-closed (``SimulationContextLost``) — never a paid API call.  A
+    concrete ordinary chat returns ``None`` so it reaches the real provider,
+    even while the global flag is ON.
     """
-    if not simulation_enabled():
-        return None
-    if chat_id is None:
-        chat_id = current_chat_id()
-    ctx = current(operation)
-    if ctx is None:
+    state = scope_state(operation, chat_id=chat_id)
+    if state == "simulate":
+        return SimulatorSession(current(operation))
+    if state == "lost":
         raise SimulationContextLost(operation)
-    if not _chat_matches(ctx, chat_id):
-        raise SimulationContextLost(operation)
-    return SimulatorSession(ctx)
+    return None
 
 
 def calls() -> list[SimulatedCall]:
@@ -926,16 +1009,17 @@ class SimulatorSession:
 def discovery_capabilities(provider: str, model: str, chat_id=None):
     """Simulated capability metadata for the active edit context (or None).
 
-    With simulation ON but no valid, chat-matched edit context this is a
-    hard fail-closed: discovery must not create a real network client.
+    With simulation ON and a TEST operation but no valid, chat-matched edit
+    context this is a hard fail-closed: discovery must not create a real
+    network client.  An ordinary user chat returns ``None`` and uses real
+    provider discovery.
     """
-    if not simulation_enabled():
+    state = scope_state(OPERATION_EDIT, chat_id=chat_id)
+    if state in ("off", "real"):
         return None
-    if chat_id is None:
-        chat_id = current_chat_id()
-    ctx = current(OPERATION_EDIT)
-    if ctx is None or not _chat_matches(ctx, chat_id):
+    if state == "lost":
         raise SimulationContextLost(OPERATION_EDIT)
+    ctx = current(OPERATION_EDIT)
     try:
         from services import image_capabilities as cap
         entry = {
@@ -966,15 +1050,15 @@ def discovery_capabilities(provider: str, model: str, chat_id=None):
 def discovery_endpoints(model: str, chat_id=None) -> dict | None:
     """Simulated endpoint metadata for the active edit context (or None).
 
-    Same fail-closed rule as ``discovery_capabilities``.
+    Same scope rule as ``discovery_capabilities``: simulated only for a
+    chat-matched test operation; ordinary chats use real discovery.
     """
-    if not simulation_enabled():
+    state = scope_state(OPERATION_EDIT, chat_id=chat_id)
+    if state in ("off", "real"):
         return None
-    if chat_id is None:
-        chat_id = current_chat_id()
-    ctx = current(OPERATION_EDIT)
-    if ctx is None or not _chat_matches(ctx, chat_id):
+    if state == "lost":
         raise SimulationContextLost(OPERATION_EDIT)
+    ctx = current(OPERATION_EDIT)
     return {
         "id": str(model or ""),
         "endpoints": [{
@@ -994,7 +1078,8 @@ __all__ = [
     "FORM_URL", "SimulationContext", "SimulatedCall", "SimulationContextLost",
     "SimulatedProviderError", "is_context_lost", "simulation_enabled",
     "activate", "deactivate", "current", "intercept", "calls", "reset",
-    "operation_chat", "current_chat_id", "context_valid",
+    "operation_chat", "current_chat_id", "context_valid", "scope_state",
+    "simulated_operation", "test_operation", "test_chat_ids",
     "png_bytes", "jpeg_bytes", "synthetic_image", "discovery_capabilities",
     "discovery_endpoints",
 ]
