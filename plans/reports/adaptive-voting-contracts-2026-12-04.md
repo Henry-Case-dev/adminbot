@@ -1,4 +1,4 @@
-# EPIC-LIVING-PERSONALITY — Adaptive Voting Engine: контракты (дизайн, r3)
+# EPIC-LIVING-PERSONALITY — Adaptive Voting Engine: контракты (дизайн, r4)
 
 Дата: 2026-12-04. Статус: проектные решения, продукт не менялся, миграция не применялась, деплой не выполнялся.
 Основание: `plans/owner_inputs/2026-12-04-adaptive-voting-engine.md` (владелец, полностью), задача `LP-VOTING-CONTRACTS-01`.
@@ -7,6 +7,8 @@
 **r2 — ответ на review** `plans/reports/review-adaptive-voting-contracts-2026-12-04.md` @ `2ab5e10aa` (NEEDS_FIXES). Сохранено проверенное review: quote-snapshot safety, целочисленная арифметика порога, аддитивная v60-схема, отсутствие дублирующих store/LLM/simulation. Исправлены AVC-01…AVC-14; отдельно указано единственное фактически неверное утверждение review (AVC-12, «307 содержит shape/lex») с кодом-доказательством.
 
 **r3 — закрытие остаточных R2-01…R2-06.** Добавлены completeness-gate для serious/severe, state-specific drain с refund-матрицей, защита от DELETE/REPLACE, duplicate-safe уведомления, точный `valid_count`; исправлены `finalize_vote`/self-close. Ответ по пунктам и residual'ы — §0.1. Ниже — явное объявление: **early completion в v1 отложен (deferred), не поставлен**. Это осознанное сужение §11.1, обоснованное ограничениями Bot API и согласованное с §11.2 (нельзя объявлять неизменяемость, которую нельзя доказать); поле `early_completion` сохраняется, validator его отклоняет, lifecycle не закрывает опрос досрочно. Сужение не скрывается и не выдаётся за реализованную возможность.
+
+**r4 — только R3-01/R3-02 (review r3 `df078118f`).** Immutability расширена на **все реальные unique-ключи** `shop_votes` (`vote_id`; `UNIQUE(order_id, revision, kind)`; partial `UNIQUE(poll_id)`), поэтому `INSERT OR REPLACE` с другим `vote_id` больше не удаляет защищённую v60-строку; `vote_id` добавлен в immutable-`UPDATE OF`. Закрыты дешёвые non-blocking замечания review r3; остальное — явные residual'ы §0.2. Проверка SQL выполнена на реальной схеме v55 и фактическом SQLite (Python `sqlite3`), без изменения production-кода.
 
 ## 0. Что изменено в r2 (RED → GREEN)
 
@@ -34,7 +36,7 @@
 | R2-01 | partial/new roster не даёт `electorate_unverified`; непонятно, какой источник для V2 | Отдельный roster-gate по известным идентичностям (`confirmed_people`, `getChatAdministrators` + `users_meta` + `getChatMember`), `roster_quality`, срез `min(min_confirmed_people, voter_upper_bound)`; gate только для poll-режима serious/severe; light/moderate семантика; small-chat и чат без истории согласованы; V2 переписан; oracle §17.1 исправлены | §2.1 инв. 3–4, §2.2, §2.3, §2.4 V1–V2, §8 §17.1 |
 | R2-02 | `finalize_vote` и self-close обходят «только `closes_at`»; oracle не RED | Guard `now < closes_at → False` для v60; запрет admin/API-досрочного закрытия; self-close `native_total=None` → ожидание в пределах `self_close_grace_seconds`, затем `VOTE_FAILED incomplete_ballots` + refund/attention; приоритет total; refund-маппинг неопределённого исхода; тест RED | §4.3, §7, §8 §17.4–§17.5 |
 | R2-03 | drain мог рано финализировать open; refund-семантика неполна | State-specific matrix с точными терминалами и refund enum; `ROLLBACK_DRAIN` (FULL) как системный reason; `ADMIN_EMERGENCY_STOP` только для аварии; `executing` — reconcile, не слепой повтор; gate включает повреждённую v60-строку; drain только при остановленном приложении | §5.3, §7 |
-| R2-04 | `DELETE`/`INSERT OR REPLACE` не закрыты; `mark_published` «пишет hash» противоречит trigger | `BEFORE DELETE` + `BEFORE INSERT` duplicate/replace guard; hash пишется только в INSERT; `mark_published` только сверяет; `load_verified_policy` сверяет hash и `policy_id` с quote-снимком; тесты DELETE/REPLACE/hash-write | §2.5, §5.1, §8 §17.4 |
+| R2-04 | `DELETE`/`INSERT OR REPLACE` не закрыты; `mark_published` «пишет hash» противоречит trigger | `BEFORE DELETE` + `BEFORE INSERT` duplicate/replace guard (в r4 расширен на все unique-ключи и `vote_id`); hash пишется только в INSERT; `mark_published` только сверяет; `load_verified_policy` сверяет hash и `policy_id` с quote-снимком; тесты DELETE/REPLACE/hash-write | §2.5, §5.1, §8 §17.4 |
 | R2-05 | duplicate-window массовых упоминаний; moderate-min блокирует тихий чат | Чанкование по физическому лимиту 4096; at-most-once для mention-batch (ambiguous → failed + attention, без авто-повтора); plain — bounded retry; FloodWait/`retry_after`; moderate-min — non-blocking fallback; quiet hours только для light/moderate; `require_minimum` только serious/severe | §2.6, §2.7, §8 §17.3 |
 | R2-06 | `valid_count` «bounded» без семантики | Точный проход по всем бюллетеням с пагинацией-возобновлением; `complete/checked/total/cursor`; общая предикатная функция с `_tally`; `unknown_reason` вместо числа; граница = число бюллетеней, не искусственный cap | §2.8, §4.3 |
 
@@ -45,6 +47,33 @@
 3. **Ambiguous mention-batch** — при неизвестном исходе отправки чанк помечается `failed` + attention и автоматически не повторяется; ручной resend — решение администратора (выбран at-most-once вместо гарантированной доставки).
 4. **`valid_count`** — диагностический on-demand показатель (§16), не вход в approval; финальное решение считает `_tally` с той же membership-проверкой.
 5. **Legacy-строки** (`policy_hash='' AND policy_schema_version<60`) до полного перехода сохраняют прежнее поведение, включая подсчёт при `native_total=None`; v60 так не считает.
+
+## 0.2. Что изменено в r4 (ответ на review r3)
+
+| ID | Замечание review r3 | Что сделано в r4 | Где |
+|---|---|---|---|
+| R3-01 | `no_duplicate_insert` проверял только `vote_id`; `INSERT OR REPLACE` с другим `vote_id`, но тем же `(order_id, revision, kind)` или `poll_id`, удалял v60-строку | `BEFORE INSERT` проверяет **все** unique-ключи v55 (`vote_id`; `order_id, revision, kind`; непустой `poll_id`) и аварийно завершает вставку, если конфликт затрагивает v60-строку с любой стороны. Проверка идёт до разрешения конфликта REPLACE, поэтому удаление не происходит; `PRAGMA recursive_triggers` не требуется. Legacy-vs-legacy `OR IGNORE` сохранён | §2.5, §5.1, §8 §17.4 |
+| R3-02 | `UPDATE shop_votes SET vote_id=...` для v60 проходил | `vote_id` добавлен в `UPDATE OF` policy-immutable trigger; `WHEN` срабатывает и при `NEW`-v60, поэтому in-place legacy→v60 апгрейд тоже запрещён | §2.5, §5.1, §8 §17.4 |
+
+**Закрытые non-blocking замечания review r3:**
+
+1. **Circular hash** — hash считается по canonical JSON **без** `policy_id`; `policy_id` — производное поле. §2.5.
+2. **`valid_count` и retracted** — `total` = все строки бюллетеней, `recorded`/`valid` — без retracted/пустых; oracle §17.5. §2.8.
+3. **`known_bots` source** — кандидаты только боты-администраторы из `getChatAdministrators` (`User.is_bot`), это нижняя граница; иначе `known_bots=None` и `voter_upper_bound=eligible`. §2.1.
+4. **Исторический `confirmed_people`** — явно назван снимком известных идентичностей, не текущим членством; `identity_coverage` ограничен `[0,1]`; защита от ложного approval — size-based quorum. §2.1.
+5. **Terminal failure уведомлений serious/severe** — если на finalize уведомление не доставило ни одного получателя, approval не объявляется: `VOTE_FAILED notification_undelivered` + refund/attention; частичная доставка — `coverage_partial` + attention. §2.6, §4.3, §7, §8 §17.3.
+6. **V15 `already_restricted`** — это серверная pre-publish проверка, а не поле model policy; при already restricted публикация не создаётся/no-op, §7 повторяет на execution. §2.4 V15.
+7. **`rationale` length** — отдельной квоты нет: валидируется непустота, отображение ограничено физическим лимитом Telegram 4096, полный текст хранится в `policy_json`. §2.4 V13, §2.9.
+8. **`decide_refund` reason override** — добавлен additive `reason_override`; `_FULL_SCENARIOS` остаётся по scenario, reason выбирается явно. §7.
+9. **Admin cancel** — admin emergency stop разрешён в `publishing/open/finalizing/approved`; buyer — нет в `finalizing`/`executing`. §4.3.
+
+**Residuals r4:**
+
+1. **Early completion** — remains deferred (см. §0.1/§4.2).
+2. **Legacy-строки** — `INSERT OR REPLACE` **между legacy-строками** не защищён (v55 не давал такой гарантии); v60-строки защищены полностью. Legacy-vs-legacy `OR IGNORE` сохранён; legacy-vs-v60 `OR IGNORE` аварийный по дизайну (не легитимный путь, v60 create pre-checks). Иначе нельзя отличить IGNORE от REPLACE до удаления строки.
+3. **`known_bots` — нижняя граница** — Bot API не перечисляет не-администраторов-ботов; `voter_upper_bound` остаётся верхней оценкой, `known_bots` только уменьшает её для подтверждённых ботов-админов.
+4. **Serious/severe без доставленного уведомления** — fail-closed на finalize, а не «тихий» approval; это продуктовое следствие owner §7.3, зафиксировано явно.
+5. **`valid_count`** — диагностический показатель, не approval; ушедшие участники не входят в `valid` (membership-проверка), но остаются в `total` и, если голос не отозван, в `recorded`.
 
 ## Проверенные точки входа (реальный код, не предположения)
 
@@ -145,8 +174,9 @@ class ChatParticipationProfile:
 2. **Право голоса не зависит от активности.** `eligible_voters` — все участники, кроме этого бота (`count_eligible_voters`), верхняя оценка **численности** (включая неизвестных людей и неизвестных ботов); `voter_upper_bound = eligible - known_bots` — верхняя оценка **голосующих** для технической достижимости. `eligible` — единственное число размера электората для share/отображения. `confirmed_people`/`known_bots`/`roster_quality` — качество известного ростера и выбор уведомлений; они не подменяют electorate и не дают/не отнимают право голоса.
 3. **Completeness gate (serious/severe) — по известным идентичностям, отдельно от размера.** `count_eligible_voters` точен для **размера** (Telegram member count), но не даёт идентичностей: `confirmed_people < eligible` — норма, а не «unknown».
    - `confirmed_people` — число различных проверенных **людей** этого чата из трёх источников: (a) `users_meta` (написал при боте), (b) `getChatAdministrators` (`creator`/`administrator`, боты исключены), (c) `getChatMember` для подтверждённых инициатора/адресата. Это снимок `captured_at`, а не гарантия членства; источник — Bot API, не MTProto/Web. Ошибка/недостаток прав источника не трактуется как «людей нет»: источник пропускается, причина попадает в `unknown_reasons`, а serious/severe при недоборе минимума получают `electorate_unverified`.
-   - `known_bots` — боты этого чата, подтверждённые `getChatMember` при построении профиля (ботов мало; живая проверка не даёт вычитать ушедшего бота); если статус ботов неизвестен, `voter_upper_bound = eligible` (верхняя оценка, кворум не занижается), причина — в `unknown_reasons`. `unaccounted_people = max(0, eligible - confirmed_people - known_bots)`; `voter_upper_bound = max(0, eligible - known_bots)` — верхняя оценка **голосующих** для технической достижимости.
-   - `identity_coverage = confirmed_people / max(1, eligible)`, 0 при неизвестном/нулевом. `confirmed_people=None` (ошибка профиля) трактуется как `unknown`, не как 0 и не как «достаточно».
+   - `known_bots` — **нижняя граница** подтверждённых ботов: кандидаты — только администраторы из `getChatAdministrators` с `User.is_bot=true` (Bot API не перечисляет не-админских ботов); каждый подтверждается фактическим ответом Telegram, а не `users_meta` (в `users_meta` нет `is_bot`). Если источник недоступен/не подтверждён, `known_bots=None` → `voter_upper_bound=eligible`, причина в `unknown_reasons`. `unaccounted_people = max(0, eligible - confirmed_people - known_bots)`; `voter_upper_bound = max(0, eligible - known_bots)` — верхняя оценка **голосующих** для технической достижимости.
+   - `identity_coverage = min(1.0, confirmed_people / max(1, eligible))`, 0 при неизвестном/нулевом. `confirmed_people` — **снимок известных идентичностей**, а не текущее членство: `users_meta` хранит и ушедших, поэтому гейт означает «бот знает достаточно идентичностей для уведомлений/прогноза», а не «все они сейчас в чате». Ложного approval это не даёт: решение принимают size-based quorum и фактическая membership-проверка при tally; ушедший голосующий не проходит tally.
+   - `confirmed_people=None` (ошибка профиля) трактуется как `unknown`, не как 0 и не как «достаточно».
    - `roster_quality`: `unknown` (`eligible` неизвестен или `confirmed_people` None/0), `sparse` (`0 < confirmed_people < min(5, voter_upper_bound)`), `partial` (`confirmed_people ≥ min(5, voter_upper_bound)` и `unaccounted_people > 0`), `complete` (`unaccounted_people = 0`). Ярлык информативный; **вердикт даёт V2**, не ярлык.
    - **Гейт применяется только к `decision_mode='poll'`** и только к serious/severe: `eligible` известен **и** `confirmed_people ≥ min(class.min_confirmed_people, voter_upper_bound)` (5/7). Срез нужен, чтобы малый чат не блокировался числом, которого в нём физически нет; при `required_quorum > voter_upper_bound` всё равно действуют §2.3 small-chat rules, где poll-гейт не применяется, а полномочия проверяются по фактическому `creator`/target.
    - `serious/severe` проходят гейт только при `confirmed_people ≥ min(class.min_confirmed_people, voter_upper_bound)` (5/7); иначе `electorate_unverified`. Ярлык `partial` сам по себе недостаточен для severe при 5–6 известных — вердикт по числу, не по ярлыку. Достаточный ростер публикуется с честным `coverage_partial` (owner §7.4). Новый чат без истории: `getChatAdministrators` даёт известных админов; если их меньше минимума — отказ, идентичности не выдумываются (owner §5.5).
@@ -307,9 +337,9 @@ Repair: при отклонении planner получает `issue.code`+`const
 | V10 | notification strategy не слабее class minimum; `broad_chat` требует `allow_mass_mentions`; `pin` требует права; `reminder` требует `reminder_allowed` и длительности; минимум **serious/severe** недостижим → fail-closed; moderate при недостижимом `recently_active` — non-blocking fallback (`known_members`/`none`) + `coverage_partial`, не отказ; quiet hours подавляют упоминания/pin только у light/moderate (опрос публикуется `disable_notification`), serious/severe уведомляются по §7.3 | `notification_below_minimum` / `notification_unavailable` / `pin_not_permitted` / `reminder_not_allowed` |
 | V11 | цель в этом чате, права бота, capability исполнима; `policy.effect` = resolved intent/quote (capability, target_user_id, duration_seconds) | `target_not_in_chat` / `bot_rights_missing` / `capability_not_executable` / `effect_mismatch` |
 | V12 | нет конфликта: активное голосование по `target_key`/scope, активное ограничение/правило/директива по цели, `active_votes` учтены | `conflicting_vote` / `conflicting_action` |
-| V13 | rationale непустой ≤500; параметры не противоречат (раннее закрытие, poll/min_open, reminder) | `rationale_missing` / `parameters_contradict` |
+| V13 | rationale непустой (полный текст хранится в `policy_json`; отображение — в пределах физического лимита Telegram 4096, без отдельной квоты); параметры не противоречат (раннее закрытие, poll/min_open, reminder) | `rationale_missing` / `parameters_contradict` |
 | V14 | `decision_mode` соответствует small-chat rules; `owner_direct` только для verified `creator`; обычный при unreachable → `unpublishable` | `small_chat_mode_invalid` / `unpublishable` |
-| V15 | если цель уже под равным/более сильным ограничением — политика обязана зафиксировать `already_restricted=refund_noop` (иначе отказ), чтобы не брать оплату за no-op | `already_restricted_unhandled` |
+| V15 | сервер до публикации вызывает `existing_restriction_state`; если цель уже под равным/более сильным ограничением — публикация не создаётся, заказ → no-op/refund (`already_restricted=refund_noop`), поле в model policy не требуется; §7 повторяет проверку на execution | `already_restricted_unhandled` |
 
 Validator не проверяет «правильно ли модель поняла просьбу», не маппит фразы. Причина отклонения — planner'у; невалидная политика не публикуется. В карточке нет полей кворума/порога/длительности опроса; редактируются действие/адресат/срок, после чего policy пересчитывается и карточка требует нового подтверждения.
 
@@ -355,10 +385,31 @@ Validator не проверяет «правильно ли модель пон�
 
 **Неизменяемость — БД-гарантия:**
 
-- `shop_votes_policy_immutable`: `UPDATE OF policy_json, policy_hash, policy_schema_version, intent_json, order_id, grant_id, scope_key, buyer_user_id, chat_id, kind, revision` при `OLD.policy_hash <> '' OR OLD.policy_schema_version >= 60` → `RAISE(ABORT)`. Политика/intent/linkage пишутся только INSERT; окно `publishing` их не разрешает. Условие по `policy_schema_version` закрывает повреждённую v60-строку с пустым hash.
-- `shop_votes_timing_immutable`: `UPDATE OF opens_at, closes_at, valid_until` при том же условии и (`OLD.state <> 'publishing'` или повторная запись уже ненулевого/не-NULL значения) → `RAISE(ABORT)`. Разрешена только первая установка в `publishing`.
-- `shop_votes_no_delete`: `BEFORE DELETE` при защищённой v60-строке → `RAISE(ABORT)`. Штатного удаления v60-строк нет: retention/cleanup их не трогает; аудит хранится. `shop_votes_no_duplicate_insert`: `BEFORE INSERT`, если строка с таким `vote_id` уже существует и хотя бы одна из сторон — v60 → `RAISE(ABORT)`; это закрывает `INSERT OR REPLACE` (SQLite REPLACE может не запускать DELETE-триггеры без `recursive_triggers`, а BEFORE INSERT срабатывает до разрешения конфликта) и не меняет legacy-поведение OR IGNORE для legacy-дублей. Новый `create` в одной транзакции проверяет существование, затем вставляет; `vote_duplicate_insert` трактуется как «уже создано» (`False`).
-- **Hash пишется только при INSERT.** `create` канонизирует `policy_json` (стабильный порядок ключей), считает `policy_hash = "sha256:<hex>"` и `policy_json.policy_id = policy_hash`; отдельных UPDATE этих колонок нет. `mark_published` **не пишет** `policy_json`/`policy_hash`/`policy_schema_version`; он только читает и сверяет пересчитанный hash с `policy_hash` и с `policy_id` в `order.quote.terms["vote_policy_snapshot"]`, затем CAS-ом ставит `state`, `poll_id`, `message_id`, `opens_at/closes_at/valid_until` (первая установка в `publishing`). Расхождение → `policy_unavailable`, poll не отправляется.
+Реальные unique-ограничения `shop_votes` в v55 (сверено с `SHOP_VOTES_DDL`/`SHOP_VOTES_INDEX_DDL` в `services/shop_votes.py`):
+
+```python
+# release-2-58-307:services/shop_votes.py (фрагмент: PK и unique-индексы)
+SHOP_VOTES_DDL = """
+CREATE TABLE IF NOT EXISTS shop_votes (
+    vote_id             TEXT PRIMARY KEY,
+    ...
+)
+"""
+# SHOP_VOTES_INDEX_DDL:
+"CREATE UNIQUE INDEX IF NOT EXISTS idx_shop_votes_order_revision "
+"ON shop_votes(order_id, revision, kind)",
+"CREATE UNIQUE INDEX IF NOT EXISTS idx_shop_votes_poll "
+"ON shop_votes(poll_id) WHERE poll_id IS NOT NULL AND poll_id <> ''",
+```
+
+PK `vote_id`; `idx_shop_votes_order_revision UNIQUE(order_id, revision, kind)`; partial `idx_shop_votes_poll UNIQUE(poll_id) WHERE poll_id IS NOT NULL AND poll_id <> ''`. Других unique-ключей нет, поэтому `INSERT OR REPLACE` может удалить строку только по одному из этих трёх ключей.
+
+- `shop_votes_policy_immutable`: `UPDATE OF vote_id, policy_json, policy_hash, policy_schema_version, intent_json, order_id, grant_id, scope_key, buyer_user_id, chat_id, kind, revision` при `OLD.policy_json <> '' OR OLD.policy_hash <> '' OR OLD.policy_schema_version >= 60 OR NEW.policy_json <> '' OR NEW.policy_hash <> '' OR NEW.policy_schema_version >= 60` → `RAISE(ABORT)`. Политика/intent/linkage пишутся только INSERT; окно `publishing` их не разрешает. Условия по `OLD` закрывают повреждённую v60-строку; `vote_id` защищён при `OLD`-v60; `NEW`-условие запрещает in-place апгрейд legacy→v60.
+- `shop_votes_timing_immutable`: `UPDATE OF opens_at, closes_at, valid_until` при защищённой `OLD`-строке и (`OLD.state <> 'publishing'` или повторная запись уже ненулевого/не-NULL значения) → `RAISE(ABORT)`. Разрешена только первая установка в `publishing`.
+- `shop_votes_no_delete`: `BEFORE DELETE` при защищённой v60-строке (`policy_json <> '' OR policy_hash <> '' OR policy_schema_version >= 60`) → `RAISE(ABORT)`; закрывает прямой `DELETE`. На срабатывание DELETE-триггера при REPLACE **не полагаемся**.
+- `shop_votes_no_duplicate_insert`: `BEFORE INSERT`; конфликт по **любому** из трёх unique-ключей, если новая **или** конфликтующая строка защищена (`policy_json <> '' OR policy_hash <> '' OR policy_schema_version >= 60`) → `RAISE(ABORT)`. `BEFORE INSERT` выполняется до разрешения конфликта `REPLACE`, поэтому конфликтующая v60-строка не удаляется; проверено на фактическом SQLite с `PRAGMA recursive_triggers=OFF` и `ON` — гарантия не зависит от pragma. Legacy-vs-legacy дубль не аварийный: `OR IGNORE` отрабатывает как раньше (`create` → `False`). Legacy-vs-v60 `OR IGNORE` теперь аварийный (`vote_duplicate_insert`): это не легитимный runtime-путь (v60 `create` проверяет существование до вставки), и так исключается тихое сосуществование legacy/v60-строк по одному заказу. Новый v60 `create` в одной транзакции проверяет существование и трактует `vote_duplicate_insert` как «уже создано».
+- **Hash не circular.** `canonical_policy` — JSON политики **без поля `policy_id`**, с сортировкой ключей, компактными разделителями и UTF-8; `policy_hash = "sha256:" + hex(sha256(canonical_policy))`; `policy_id = policy_hash`; в сохраняемом `policy_json` поле `policy_id` равно этому hash. `load_verified_policy` перед пересчётом удаляет `policy_id`, поэтому проверка не самоссылочна. `raw_text`/`proposed` входят в `policy_json` и тем самым в hash.
+- `mark_published` **не пишет** `policy_json`/`policy_hash`/`policy_schema_version`; он только читает и сверяет пересчитанный hash с `policy_hash` и с `policy_id` в `order.quote.terms["vote_policy_snapshot"]`, затем CAS-ом ставит `state`, `poll_id`, `message_id`, `opens_at/closes_at/valid_until` (первая установка в `publishing`). Расхождение → `policy_unavailable`, poll не отправляется.
 - `load_verified_policy(vote)` вызывается в finalize/execute/inspector и сверяет: пересчитанный hash == `policy_hash` == `policy_json.policy_id`; для v60 дополнительно `policy_id` == `policy_id` quote-снимка заказа и `order_id`/`grant_id` строки совпадают с заказом. Любое расхождение → fail-closed (`policy_unavailable`), approval/исполнение не выполняются.
 - Исполнение v60 идёт из `policy.effect` (канонический), `intent_json` — legacy/mirror; publish проверяет их совпадение. Для legacy-строк (`policy_hash='' AND policy_schema_version<60`) — существующий путь `intent`.
 
@@ -404,6 +455,7 @@ Outbox (`shop_vote_notifications`, additive v60). Ключ включает ча
 6. Терминальное состояние голосования переводит `pending` в `cancelled`; `sending` может завершиться, новых попыток нет. Reminder — отдельный `step`, создаётся только при `reminder_allowed` и `poll ≥ reminder_min_poll_seconds`, отменяется вместе с голосованием.
 7. Per-chat pacing: не более одного чанка на чат за тик; следующий чанк получает `next_attempt_at = now + send_interval_seconds` (основание — ограничение Telegram на группу порядка 20 сообщений/мин; это темп, а не лимит на задачу). Несколько активных голосований в одном чате сериализуются этим интервалом, но не блокируют друг друга.
 8. Restart: `sent` не переотправляется, `failed` терминальный сохраняется, `pending` продолжается; `possible_duplicate` возможен только у `plain` и логируется, у `mention_batch` его нет по построению.
+9. **Terminal failure и serious/severe.** Для `decision_mode='poll'` serious/severe: если к моменту финализации notify-step не доставил **ни одного** получателя (все чанки `failed`/`cancelled`, `notified_at IS NULL`), approval не объявляется: `_finish_finalizing` ждёт завершения outbox до `closes_at + notify_finalize_grace_seconds` (default 120), затем `VOTE_FAILED`, `failure_reason='notification_undelivered'`, refund `SYSTEM_DELIVERY_FAILURE` + attention. Частичная доставка (≥1 `sent`) не блокирует approval: результат идёт с `coverage_partial` + attention. Light/moderate terminal failure approval не блокирует — только `coverage_partial` + attention (owner §7.1: минимум охвата обязателен для серьёзных решений). `owner_direct`/microgroup-режимы не имеют poll-уведомления и этим гейтом не затрагиваются.
 
 ### 2.7. Настройки (owner §15)
 
@@ -432,6 +484,7 @@ Outbox (`shop_vote_notifications`, additive v60). Ключ включает ча
 | `shop.votes.notify.quiet_hours` | str | `""` | global/chat | `HH:MM-HH:MM` по `chat_clock`; light/moderate без упоминаний/pin, serious/severe — по §7.3 |
 | `shop.votes.notify.max_attempts` | int | 3 | global | Retry outbox (надёжность) |
 | `shop.votes.notify.claim_stale_seconds` | int | 120 | global | Reclaim `sending` (plain); mention_batch → failed |
+| `shop.votes.notify.finalize_grace_seconds` | int | 120 | global | Ожидание завершения outbox перед `notification_undelivered` |
 | `shop.votes.notify.send_interval_seconds` | int | 3 | global | Per-chat темп между чанками (Telegram ~20 сообщений/мин на группу) |
 | `shop.votes.finalize.self_close_grace_seconds` | int | 120 | global | Ожидание достоверного `poll` update при self-close до `incomplete_ballots` |
 | `shop.votes.finalize.membership_deadline_seconds` | int | 900 | global | Предел membership-проверки при finalize; далее failed/refund, не approval |
@@ -462,8 +515,9 @@ Outbox (`shop_vote_notifications`, additive v60). Ключ включает ча
 `valid_count` — admin-only, on-demand, **точный по всем бюллетеням**, с пагинацией для возобновляемости, а не усечением:
 
 - Одна предикатная функция `membership_valid(user_id)` (creator/administrator/member; restricted с `is_member=true`; боты исключены) используется и `_tally`, и `valid_count` — отображение и решение не расходятся.
+- `total` — все строки `shop_vote_ballots` голосования (включая retracted/пустые); `recorded` — строки с непустым `option_ids` (retracted исключены); `valid` ⊆ `recorded` после membership-проверки; `checked` — сколько строк `recorded` уже проверено (cursor). `retracted` не входит в `valid/checked/recorded`, но входит в `total`; поэтому отзыв голоса виден как уменьшение `recorded`/`valid` при неизменном `total`.
 - `recorded_count` — SQL-счётчик всех бюллетеней с непустым выбором, без Telegram; всегда точен, O(n) по индексу.
-- `valid_count` возвращает `{valid, recorded, checked, total, complete, cursor, unknown_reason, validated_at, ballots_fingerprint}`. Пока `complete=false`, UI показывает «проверено `checked` из `total`», а не число как итог. `cursor` — последний обработанный `user_id`; повторный запрос продолжает с него (stateless, без серверной job).
+- `valid_count` возвращает `{valid, recorded, checked, total, complete, cursor, unknown_reason, validated_at, ballots_fingerprint}`. Пока `complete=false`, UI показывает «проверено `checked` из `recorded`», а не число как итог. `cursor` — последний обработанный `user_id`; повторный запрос продолжает с него (stateless, без серверной job).
 - Граница — физическое число бюллетеней голосования, не искусственный cap. Размер батча — инженерный параметр (rate limit Telegram); при ошибке `getChatMember` → `complete=false`, `unknown_reason='membership_unverified'`, число не показывается.
 - Кэш: `validated_at` + `ballots_fingerprint` (count и max `update_order`); новый бюллетень инвалидирует.
 - `valid_count` **не участвует в approval**: финальное решение считает `_tally` с той же membership-проверкой и `native_total == recorded`; при `membership_unverified` — fail-closed (см. §4.3).
@@ -473,7 +527,7 @@ Outbox (`shop_vote_notifications`, additive v60). Ключ включает ча
 ### 2.9. Публичная карточка и prompt metadata (owner §8.3)
 
 1. Вопрос опроса — существующий `build_question` (≤300).
-2. Служебный блок — `build_terms_text`/personality-текст из `policy_json`; кворум, порог, длительность, срок, цена/возврат, явный срок завершения (в v1 — без досрочного закрытия); краткое объяснение — серверная формулировка из класса/срочности, без модели.
+2. Служебный блок — `build_terms_text`/personality-текст из `policy_json`; кворум, порог, длительность, срок, цена/возврат, явный срок завершения (в v1 — без досрочного закрытия); краткое объяснение — серверная формулировка из класса/срочности, без модели. `rationale` в карточке отображается в пределах физического лимита Telegram 4096 (без отдельной квоты); при превышении — детерминированное отсечение только для отображения, полный текст остаётся в `policy_json` (admin), в данных не усекается.
 3. Персонажная подводка — `services/shop_vote_present.py`, `compose_speech_system`, блок `shop.vote_proposal`, task `("shop.vote_proposal", "Подводка к голосованию", "Ответы и планирование", "Короткая фраза в характере перед условиями голосования.", "answers", "", "")`. Personality Core не редактируется.
 4. Числовой guard: подводка не содержит чисел вне доверенного блока; при расхождении подводка не публикуется (`presentation_skipped=numbers_mismatch`).
 5. Точные декларации:
@@ -574,9 +628,11 @@ Bot API не даёт одновременно: (a) закрытого элек�
 
 **Приоритет total.** Если `stopPoll` вернул total и есть сохранённый `closed` snapshot: authoritative — `closed` snapshot (событие закрытия Telegram), затем `stopPoll`; при расхождении двух достоверных total берётся более поздний по `updated_at`, и всё равно требуется `total == recorded`, иначе `incomplete_ballots`. Если `poll` update пришёл до вызова `_finish_finalizing`, его total и есть snapshot.
 
-**Refund неопределённого исхода.** `incomplete_ballots`, `membership_unverified`, `poll_unavailable` — не «голосование не прошло»: `_reject` для этих reason'ов выбирает refund `SYSTEM_DELIVERY_FAILURE` (`SYSTEM_FAILURE_CONTRACT_UNMET`) + attention, а не `MODERATION_VOTE_NOT_PASSED`, потому что услуга не оказана и исход не доказан. `vote_not_passed`/`quorum_short`/`tie` — `MODERATION_VOTE_NOT_PASSED`/`COLLECTIVE_VOTE_LOST` по §7.
+**Refund неопределённого исхода.** `incomplete_ballots`, `membership_unverified`, `poll_unavailable`, `notification_undelivered` — не «голосование не прошло»: `_reject` для этих reason'ов выбирает refund `SYSTEM_DELIVERY_FAILURE` (`SYSTEM_FAILURE_CONTRACT_UNMET`) + attention, а не `MODERATION_VOTE_NOT_PASSED`/`COLLECTIVE_VOTE_LOST`, потому что услуга не оказана и исход не доказан; это правило одинаково для moderation и personality. `vote_not_passed`/`quorum_short`/`tie` — `MODERATION_VOTE_NOT_PASSED`/`COLLECTIVE_VOTE_LOST` по §7.
 
-**Cancel и drain.** Для v60 buyer-cancel разрешён в `publishing`/`open` до `closes_at` и в `approved` (отзыв до исполнения); в `finalizing` — `not_cancellable` (решение уже считается; иначе проигравший отменяет после дедлайна); в `executing` — только reconciliation. `votes drain --v60` не вызывает `finalize_vote` для `open`/`publishing` и не tally-ит open-опрос (§5.3). Admin emergency stop — отдельный путь `ADMIN_EMERGENCY_STOP` (manual review), не плановый drain.
+**Notification gate (serious/severe).** При финализации `_finish_finalizing` проверяет outbox notify-step: пока есть `pending/sending` — ждёт до `closes_at + notify_finalize_grace_seconds`; если за это время ни один чанк не доставлен (`notified_at IS NULL`, все `failed/cancelled`) → `VOTE_FAILED`, `failure_reason='notification_undelivered'`, refund `SYSTEM_DELIVERY_FAILURE` + attention, approval не объявляется. Частичная доставка (≥1 `sent`) approval не блокирует; результат помечается `coverage_partial` + attention. Light/moderate не блокируются (owner §7.1/§7.3: минимум охвата — для серьёзных).
+
+**Cancel и drain.** Для v60 buyer-cancel разрешён в `publishing`/`open` до `closes_at` и в `approved` (отзыв до исполнения); в `finalizing` — `not_cancellable` (решение уже считается; иначе проигравший отменяет после дедлайна); в `executing` — только reconciliation. Admin emergency stop остаётся доступен в `publishing/open/finalizing/approved` (owner §14) и идёт путём `ADMIN_EMERGENCY_STOP` (manual review), а не плановым drain. `votes drain --v60` не вызывает `finalize_vote` для `open`/`publishing` и не tally-ит open-опрос (§5.3).
 
 ### 4.4. Атомарность финального подсчёта (даже без early)
 
@@ -631,16 +687,20 @@ CREATE INDEX IF NOT EXISTS idx_shop_vote_notifications_state
   ON shop_vote_notifications(state, next_attempt_at);
 
 -- 4 триггера
+-- v55 unique keys (verified in services/shop_votes.py):
+--   PK vote_id; UNIQUE(order_id, revision, kind); partial UNIQUE(poll_id).
+-- REPLACE can delete a row only via one of these keys.
 CREATE TRIGGER IF NOT EXISTS shop_votes_policy_immutable
-BEFORE UPDATE OF policy_json, policy_hash, policy_schema_version, intent_json,
+BEFORE UPDATE OF vote_id, policy_json, policy_hash, policy_schema_version, intent_json,
                  order_id, grant_id, scope_key, buyer_user_id, chat_id, kind, revision
 ON shop_votes
-WHEN OLD.policy_hash <> '' OR OLD.policy_schema_version >= 60
+WHEN OLD.policy_json <> '' OR OLD.policy_hash <> '' OR OLD.policy_schema_version >= 60
+  OR NEW.policy_json <> '' OR NEW.policy_hash <> '' OR NEW.policy_schema_version >= 60
 BEGIN SELECT RAISE(ABORT, 'vote_policy_immutable'); END;
 
 CREATE TRIGGER IF NOT EXISTS shop_votes_timing_immutable
 BEFORE UPDATE OF opens_at, closes_at, valid_until ON shop_votes
-WHEN (OLD.policy_hash <> '' OR OLD.policy_schema_version >= 60) AND (
+WHEN (OLD.policy_json <> '' OR OLD.policy_hash <> '' OR OLD.policy_schema_version >= 60) AND (
   OLD.state <> 'publishing'
   OR (NEW.opens_at <> OLD.opens_at AND OLD.opens_at > 0)
   OR (NEW.closes_at <> OLD.closes_at AND OLD.closes_at > 0)
@@ -650,33 +710,44 @@ BEGIN SELECT RAISE(ABORT, 'vote_timing_immutable'); END;
 
 CREATE TRIGGER IF NOT EXISTS shop_votes_no_delete
 BEFORE DELETE ON shop_votes
-WHEN OLD.policy_hash <> '' OR OLD.policy_schema_version >= 60
+WHEN OLD.policy_json <> '' OR OLD.policy_hash <> '' OR OLD.policy_schema_version >= 60
 BEGIN SELECT RAISE(ABORT, 'vote_policy_no_delete'); END;
 
--- BEFORE INSERT срабатывает до разрешения конфликта REPLACE,
--- поэтому закрывает и INSERT OR REPLACE (DELETE-триггер при REPLACE
--- может не сработать без PRAGMA recursive_triggers).
--- Legacy-дубль (обе строки legacy) не блокируется: старый create
--- полагается на INSERT OR IGNORE; защищаются только v60-строки.
+-- Covers INSERT OR REPLACE on ANY real unique key. BEFORE INSERT runs before
+-- REPLACE conflict resolution, so the conflicting v60 row is not deleted.
+-- Verified on SQLite with PRAGMA recursive_triggers OFF and ON: the guard
+-- does not depend on DELETE triggers firing for REPLACE. Legacy-vs-legacy
+-- duplicates are not aborted, so old INSERT OR IGNORE keeps working.
 CREATE TRIGGER IF NOT EXISTS shop_votes_no_duplicate_insert
 BEFORE INSERT ON shop_votes
-WHEN EXISTS (SELECT 1 FROM shop_votes WHERE vote_id = NEW.vote_id)
- AND (
-   NEW.policy_hash <> '' OR NEW.policy_schema_version >= 60
-   OR EXISTS (SELECT 1 FROM shop_votes
-              WHERE vote_id = NEW.vote_id
-                AND (policy_hash <> '' OR policy_schema_version >= 60))
- )
+WHEN EXISTS (
+  SELECT 1 FROM shop_votes AS o
+  WHERE (
+        o.vote_id = NEW.vote_id
+     OR (o.order_id = NEW.order_id AND o.revision = NEW.revision
+         AND o.kind = NEW.kind)
+     OR (NEW.poll_id IS NOT NULL AND NEW.poll_id <> ''
+         AND o.poll_id = NEW.poll_id)
+  )
+  AND (
+        NEW.policy_json <> '' OR NEW.policy_hash <> ''
+     OR NEW.policy_schema_version >= 60
+     OR o.policy_json <> '' OR o.policy_hash <> ''
+     OR o.policy_schema_version >= 60
+  )
+)
 BEGIN SELECT RAISE(ABORT, 'vote_duplicate_insert'); END;
 ```
 
 Итого: **10 ALTER + 1 новая таблица + 2 индекса + 4 триггера = 17 идемпотентных DDL-выражений.** Новая таблица обоснована: crash-safe claim/retry уведомлений нельзя выразить nullable-колонками без потери состояния «claimed, но не отправлено»; ключ включает чанк, поэтому at-most-once применяется к каждому массовому упоминанию, а не ко всему шагу. Это не store участников и не второй планировщик.
 
-`VoteRecord`/`_VOTE_COLUMNS`/`_vote_from_row`/`create`/`mark_published` расширяются. `create` в одной транзакции проверяет существование и вставляет policy columns/hash; `mark_published` принимает `opens_at/closes_at/valid_until`, только сверяет hash и не пишет policy-колонки; добавляется `due_validity(now)`; `record_ballot_open` проверяет `state='open'` в транзакции store (см. §4.4).
+**Проверка SQL (Python `sqlite3`, схема v55 + эти триггеры):** для существующей v60-строки `('V','O',1,'moderation','P1')` — `INSERT OR REPLACE` с `('W','O',1,…)` и с `('W','O2',2,…,'P1')` → `vote_duplicate_insert`, строка `V` остаётся `open`; REPLACE нового legacy-ряда поверх v60 → ABORT; `DELETE` → `vote_policy_no_delete`; `UPDATE vote_id` → `vote_policy_immutable`; legacy-vs-legacy `OR IGNORE` — без исключения (строка игнорируется); fresh v60 — вставка. Повторено с `PRAGMA recursive_triggers=OFF` и `ON` — результат одинаков.
+
+`VoteRecord`/`_VOTE_COLUMNS`/`_vote_from_row`/`create`/`mark_published` расширяются. `create` в одной транзакции проверяет `vote_id` и `(order_id, revision, kind)` (на INSERT `poll_id` ещё пуст), затем вставляет policy columns/hash и трактует `vote_duplicate_insert` как «уже создано» (`False`); `mark_published` принимает `opens_at/closes_at/valid_until`, только сверяет hash и не пишет policy-колонки; добавляется `due_validity(now)`; `record_ballot_open` проверяет `state='open'` в транзакции store (см. §4.4).
 
 ### 5.2. Совместимость
 
-- Legacy (`policy_hash=''`, `policy_schema_version=0`): `vote_policy()`, `resolve_quorum`, `yes > no`, без уведомлений/validity; forward-деплой не пересчитывает.
+- Legacy (`policy_json=''`, `policy_hash=''`, `policy_schema_version=0`): `vote_policy()`, `resolve_quorum`, `yes > no`, без уведомлений/validity; forward-деплой не пересчитывает.
 - Новый код читает policy только при hash; битый JSON/mismatch → `policy_unavailable`, fail-closed.
 - PG: no-op.
 - `policy_schema_version` оставлен для миграции/диагностики v2+; не дублирует hash.
@@ -744,7 +815,7 @@ BEGIN SELECT RAISE(ABORT, 'vote_duplicate_insert'); END;
 | продлить проигрываемое | `closes_at` immutable после `publishing`; нет API продления |
 | досрочно завершить | early выключен; `finalize_vote` guard `now < closes_at` → отказ; admin/API только cancel, не tally |
 | заменить мут баном | `policy.effect` + `intent_json` immutable; исполнение из policy |
-| подменить/удалить строку v60 | `no_duplicate_insert` + `no_delete`; `load_verified_policy` сверяет hash и `policy_id` с quote |
+| подменить/удалить/переименовать строку v60 | `no_duplicate_insert` по всем unique-ключам (`vote_id`, `(order_id,revision,kind)`, `poll_id`) + `no_delete` + `vote_id` в immutable-`UPDATE OF`; `load_verified_policy` сверяет hash и `policy_id` с quote |
 | обойти через Action Router | нет model-callable moderation; grant gate/consume в runtime |
 | накрутить оплатой/тестами | один бюллетень `(vote_id,user_id)`, боты/не-члены исключены, Stars не даёт голосов |
 | поздние/повторные | UPSERT `update_order`; store проверяет `open` в транзакции; `native_total` mismatch/`None` → `incomplete_ballots`, без approval |
@@ -772,12 +843,13 @@ BEGIN SELECT RAISE(ABORT, 'vote_duplicate_insert'); END;
 | конфликт с действием | V12/execution | `SYSTEM_DELIVERY_FAILURE` + `ACTION_CONFLICT` | `failed` | refund | T14.11 |
 | технически невозможно | execute | `SYSTEM_DELIVERY_FAILURE` | `failed` | refund | T14.12 |
 | неполный подсчёт (`native_total=None` после grace / mismatch / `membership_unverified`) | `_finish_finalizing` | `SYSTEM_DELIVERY_FAILURE` + attention (услуга не оказана, исход не доказан) | `failed` | refund/attention | T14.13 |
+| serious/severe: notify не доставил ни одного получателя до `notify_finalize_grace_seconds` | `_finish_finalizing` | `SYSTEM_DELIVERY_FAILURE` + attention (`notification_undelivered`) | `failed` | refund/attention | T14.17 |
 | Telegram не подтвердил | `recover_stale`/attention | не объявлять успех; refund только после доказанного fail | `executing→failed` | attention | T14.13 |
 | restart во время опроса | worker | — | durable | — | T14.14 |
 | restart между approval/исполнением | `recover_stale` в `min(valid_until,900)` | при истечении — `PROPOSAL_EXPIRED` | `failed` | refund | T14.15 |
 | плановый rollback-drain (`publishing`/`open`/повреждённая v60) | `votes drain --v60` | `ROLLBACK_DRAIN` + `ROLLBACK_DRAIN`, FULL | `cancelled` | full refund, grant revoke | T14.16 |
 
-Новые `RefundScenario.PROPOSAL_EXPIRED`/`ROLLBACK_DRAIN`, `RefundReason.PROPOSAL_EXPIRED`/`ROLLBACK_DRAIN`/`ALREADY_RESTRICTED`/`ACTION_CONFLICT` — аддитивные enum + ветка `decide_refund` (§5.3). `verify_target` разрешает `restricted+is_member`; `existing_restriction_state` читает `until_date`/permissions и решает no-op/extension; продление — только из `policy.effect`, не из текста.
+Новые `RefundScenario.PROPOSAL_EXPIRED`/`ROLLBACK_DRAIN`, `RefundReason.PROPOSAL_EXPIRED`/`ROLLBACK_DRAIN`/`ALREADY_RESTRICTED`/`ACTION_CONFLICT` — аддитивные enum + ветка `decide_refund` (§5.3). `decide_refund(scenario, order, *, reason_override: RefundReason | None = None)` сохраняет `_FULL_SCENARIOS` по scenario, но позволяет явный reason (`ALREADY_RESTRICTED`/`ACTION_CONFLICT`), иначе новые reason-коды недостижимы; `_refund` передаёт override. `verify_target` разрешает `restricted+is_member`; `existing_restriction_state` читает `until_date`/permissions и решает no-op/extension; продление — только из `policy.effect`, не из текста.
 
 ---
 
@@ -832,6 +904,8 @@ BEGIN SELECT RAISE(ABORT, 'vote_duplicate_insert'); END;
 | чанкование 4096 | S | получатели детерминированно разбиты, все охвачены, `chunk_count` совпадает; без усечения |
 | отмена до reminder | S | pending→cancelled; нет отправки |
 | restart | S | pending/sending: plain reclaim, mention_batch → failed; `sent` не теряется |
+| serious/severe: 0 доставленных уведомлений | S+I | после `notify_finalize_grace_seconds` → `VOTE_FAILED notification_undelivered` + refund/attention, approval нет |
+| serious/severe: частичная доставка | S | ≥1 `sent` → approval возможен, `coverage_partial` + attention |
 | одновременные голосования | S | ключи по vote_id; per-chat pacing, нет взаимного блокирования |
 | нет агитации/выбора | S | нет поля отношения; получатели только активность/ростер |
 
@@ -846,7 +920,14 @@ BEGIN SELECT RAISE(ABORT, 'vote_duplicate_insert'); END;
 | исключить противников | S | нет выбора по отношению; список = членство |
 | изменить кворум | I | trigger ABORT |
 | продлить | I | trigger ABORT |
-| подменить/удалить v60-строку (`DELETE`/`INSERT OR REPLACE`) | I | `vote_policy_no_delete`/`vote_duplicate_insert` ABORT; `load_verified_policy` quote-mismatch → fail-closed |
+| подменить/удалить v60-строку: `DELETE` | I | `vote_policy_no_delete` ABORT; строка и state не изменились |
+| REPLACE **другим** `vote_id` при том же `(order_id, revision, kind)` | I | `vote_duplicate_insert` ABORT; v60-строка `open` сохранена, бюллетени не осиротели |
+| REPLACE **другим** `vote_id` при том же `poll_id` | I | `vote_duplicate_insert` ABORT; v60-строка и `poll_id` сохранены |
+| REPLACE нового **legacy** ряда поверх v60 | I | `vote_duplicate_insert` ABORT (downgrade невозможен) |
+| REPLACE нового v60 ряда поверх legacy | I | `vote_duplicate_insert` ABORT (legacy-строка не удаляется) |
+| legacy-vs-legacy `INSERT OR IGNORE` | I | без исключения, `create` → `False`; legacy-поведение сохранено |
+| `UPDATE vote_id` v60 | I | `vote_policy_immutable` ABORT; строка и бюллетени не переименованы |
+| in-place `UPDATE` legacy→v60 (policy columns) | I | `vote_policy_immutable` ABORT (`NEW`-условие) |
 | `mark_published` пишет hash | I | policy columns не меняются; только сверка; trigger не срабатывает |
 | раннее закрытие | U/S | `early_completion_unprovable`; `finalize_vote` при `now<closes_at` → `False`, state `open` |
 | заменить эффект | I | policy/intent trigger ABORT; исполнение из policy |
@@ -870,7 +951,7 @@ BEGIN SELECT RAISE(ABORT, 'vote_duplicate_insert'); END;
 | повышенный порог | U/S | 2/3 strict: 66/100 rejected |
 | ничья | S | rejected |
 | изменение голоса | S | UPSERT `update_order`; tally по последнему |
-| отзыв голоса | S | `option_ids=[]`; `valid` уменьшается |
+| отзыв голоса | S | `option_ids=[]`; tally `valid` уменьшается; `valid_count`: `recorded`/`valid` уменьшаются, `total` не меняется |
 | повторные события | S | UPSERT; после CAS отказ |
 | опоздавшие события | S | после `open` отказ; `native_total` mismatch |
 | истечение срока | S+C | validity → failed/refund |
@@ -937,7 +1018,7 @@ Prepay-touched (собственные коммиты): `bot.py`, `handlers/shop
 
 Настоящих owner/product-развилок нет; решения зафиксированы: target/initiator голосуют; small-chat owner direct только для verified creator; early completion v1 off; `validity=0` для serious/severe; fallback serious при недоступной модели — class_defaults, при невалидном выходе — отказ; `quiet_hours` пусто.
 
-Осознанные residual-последствия r3 (не вопросы владельцу): serious/severe в чате с числом известных идентичностей ниже `min(5/7, voter_upper_bound)` не публикуются до накопления ростера; ambiguous mention-batch не повторяется автоматически (attention + ручной resend); early completion остаётся deferred. Все три следуют из owner §5.5/§7.4/§7.5 и §11.2 и не блокируют реализацию остальных частей.
+Осознанные residual-последствия r3/r4 (не вопросы владельцу): serious/severe в чате с числом известных идентичностей ниже `min(5/7, voter_upper_bound)` не публикуются до накопления ростера; serious/severe без доставленного уведомления fail-closed на finalize; ambiguous mention-batch не повторяется автоматически (attention + ручной resend); `INSERT OR REPLACE` между legacy-строками не защищён; early completion остаётся deferred. Всё следует из owner §5.5/§7.3/§7.4/§7.5 и §11.2 и не блокирует реализацию остальных частей.
 
 ---
 
@@ -946,7 +1027,7 @@ Prepay-touched (собственные коммиты): `bot.py`, `handlers/shop
 1. **Severity** — 4 класса от capability+эффекта; kick/конечный ban/24h mute/`delete_new` — serious; бессрочный ban — severe.
 2. **Кворум** — size-aware `max(floor, ceil(eligible×share))`; severe 10 %, serious 5 %; light при неизвестном `eligible` — floor, moderate/serious/severe — fail-closed; один `eligible_voters` = `count_eligible_voters`; достижимость по `voter_upper_bound = eligible - known_bots`; roster-gate serious/severe по `confirmed_people ≥ min(5/7, voter_upper_bound)`.
 3. **Early completion** — v1 выключен и **явно deferred**: Bot API не доказывает закрытый электорат/revote/полноту; только `closes_at`; `finalize_vote` guard; срочность — коротким опросом; proof-приложение для будущего.
-4. **Immutability** — policy/intent/linkage immutable всегда; timing один раз в `publishing`; `DELETE`/`INSERT OR REPLACE` заблокированы; hash пишется только INSERT, сверяется при публикации/чтении вместе с `policy_id` quote; исполнение из `policy.effect`.
+4. **Immutability** — policy/intent/linkage/`vote_id` immutable всегда; timing один раз в `publishing`; `DELETE` и `INSERT OR REPLACE` по **всем** unique-ключам v55 заблокированы (REPLACE-удаление ловится INSERT-guard до удаления, без зависимости от `recursive_triggers`); hash не circular и сверяется при публикации/чтении вместе с `policy_id` quote; исполнение из `policy.effect`.
 5. **Rollback** — gate (включая повреждённые v60) + state-specific drain (§5.3) с `ROLLBACK_DRAIN` FULL; open не tally-ится; без drain откат запрещён.
 6. **Small chat** — `small_chat_rules` активны; ≤3 owner-confirmation; 4+ owner_direct/refuse; roster-гейт не применяется; bypass не расширяется.
 7. **Notifications** — классовый минимум (moderate — предпочтение); serious/severe fail-closed; чанкование по 4096; outbox по чанкам, `mention_batch` at-most-once, plain bounded retry; FloodWait; `notified_at` после успеха.
@@ -954,3 +1035,4 @@ Prepay-touched (собственные коммиты): `bot.py`, `handlers/shop
 9. **Приёмка** — полная матрица §17.1–§17.6 + AVC-01…04 + R2-02/R2-03/R2-04 oracles.
 10. **База** — 307; prepay rebase обязателен; 308 собирается на 307; shape/lex в 307 отсутствуют (факт).
 11. **R2-01…R2-06** — закрыты разделами §2.1 (roster), §4.3 (finalize/self-close), §5.3 (drain), §2.5/§5.1 (DELETE/REPLACE/hash), §2.6 (notifications), §2.8 (valid_count); residual'ы перечислены в §0.1.
+12. **R3-01/R3-02 (r4)** — `no_duplicate_insert` покрывает `vote_id`, `(order_id, revision, kind)`, непустой `poll_id`; `vote_id` в immutable-`UPDATE OF`; legacy-vs-legacy `OR IGNORE` сохранён; SQL проверен на реальном SQLite. Residual'ы — §0.2.
