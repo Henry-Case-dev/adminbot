@@ -1267,10 +1267,15 @@ async def _consume_budget(chat_id: int | None) -> bool:
         return True
 
 
-async def _consume_cover_shared_budget() -> bool:
+async def _consume_cover_shared_budget(chat_id: int | None = None) -> bool:
     """Legacy-контур обложки (kill-switch/master OFF/fail-open): ТОЛЬКО shared
     (технический) потолок — per-chat пользовательская квота не трогается
-    ни в одном режиме (CFG-02C §02C.1)."""
+    ни в одном режиме (CFG-02C §02C.1).
+
+    IMG-SIM-ISOLATION-01: a simulated/fail-closed test cover does not reach the
+    paid provider and must not charge the shared cap."""
+    if _is_simulated_generation(chat_id):
+        return True
     try:
         from services import worker_budget
         return await worker_budget.consume(
@@ -1357,7 +1362,7 @@ async def _cover_charge(chat_id: int | None, *, stage: str,
     source = f"summary_cover:{stage_now}"
     mode, _mode_reason = await image_reserve_mode(chat_id)
     if mode != "reserve":
-        ok = await _consume_cover_shared_budget()
+        ok = await _consume_cover_shared_budget(chat_id)
         return ("none", "", "ok") if ok else ("deny", "",
                                               SHARED_BUDGET_REASON)
     try:

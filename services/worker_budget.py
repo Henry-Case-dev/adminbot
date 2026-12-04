@@ -50,6 +50,24 @@ CONSUMPTION_COVER = "summary_cover"
 #: per-chat `limits.image_daily_limit` для такого типа не инкрементируется.
 CONSUMPTION_USER_PER_USER = "user_image_per_user"
 COVER_SOURCE_PREFIX = "summary_cover:"
+#: IMG-SIM-ISOLATION-01: journal rows for a simulated/fail-closed test image
+#: operation carry this prefix. It persists the fact that the shared ``global``
+#: provider cap was NOT charged, so ``release_image`` can skip its rollback even
+#: after the trusted context is gone. The mapper strips it before classifying.
+SIMULATED_SOURCE_PREFIX = "simulated:"
+
+
+def is_simulated_source(source) -> bool:
+    return str(source or "").startswith(SIMULATED_SOURCE_PREFIX)
+
+
+def _test_image_operation(chat_id: int | None) -> bool:
+    """True for a simulated/fail-closed TEST image operation (no paid call)."""
+    try:
+        from services import image_provider_sim as _sim
+        return _sim.test_operation(_sim.OPERATION_GENERATE, chat_id=chat_id)
+    except Exception:      # pragma: no cover - simulator must not break budget
+        return False
 
 
 def journal_consumption_type(source) -> str:
@@ -57,6 +75,8 @@ def journal_consumption_type(source) -> str:
     копии правил). Исторические строки (`direct`/`tool`) — пользовательские:
     обложки в журнал не писались, перезаписи истории нет (forward-only)."""
     raw = str(source or "")
+    if raw.startswith(SIMULATED_SOURCE_PREFIX):
+        raw = raw[len(SIMULATED_SOURCE_PREFIX):]
     if raw.startswith(COVER_SOURCE_PREFIX):
         return CONSUMPTION_COVER
     if raw.startswith(CONSUMPTION_USER_PER_USER):
@@ -745,12 +765,23 @@ async def reserve_image(pg, *, chat_id: int | None, idem_key: str, source: str,
     (технический) контур: per-chat `image_calls` — пользовательская суточная
     квота (`limits.image_daily_limit`), обложки её не расходуют и НЕ
     блокируются ею (даже при `0`). Тип виден в журнале (`source`
-    `summary_cover:<stage>`; маппер `journal_consumption_type`)."""
+    `summary_cover:<stage>`; маппер `journal_consumption_type`).
+
+    IMG-SIM-ISOLATION-01: a simulated/fail-closed TEST image operation never
+    reaches the paid provider, so the shared `global` increment is skipped at
+    this seam (the journal row is prefixed `simulated:`). Per-chat/test-scope
+    accounting and the journal still run; ordinary chats are unchanged."""
     is_cover = str(consumption_type or CONSUMPTION_USER) == CONSUMPTION_COVER
     is_per_user = (str(consumption_type or CONSUMPTION_USER)
                    == CONSUMPTION_USER_PER_USER)
     journal_source = (f"{CONSUMPTION_USER_PER_USER}:{source}"
                       if is_per_user else source)
+    # IMG-SIM-ISOLATION-01: a test operation never reaches the paid provider,
+    # so it must not consume the shared ``global`` provider-call cap. The
+    # journal marker keeps release/rollback correct after context loss.
+    simulated = _test_image_operation(chat_id)
+    if simulated:
+        journal_source = f"{SIMULATED_SOURCE_PREFIX}{journal_source}"
     if not idem_key:
         idem_key = f"{chat_id}:{message_id}:{source}"
     pool = await _pool(pg)
@@ -792,29 +823,33 @@ async def reserve_image(pg, *, chat_id: int | None, idem_key: str, source: str,
                         reason="already", status=prev_status,
                         error_code=prev_error)
                 # Shared-бюджет: 0=запрет / <0=безлимит / >0=cap (sentinel).
-                shared_limit = await _metric_limit("global",
-                                                   METRIC_IMAGE_CALLS)
-                shared_row = None
-                if budget_limits.is_forbidden(shared_limit):
-                    await conn.execute(RESERVATION_STATUS_SQL, idem_key,
-                                       "denied", "limit_global")
-                    return ImageReserveResult(ok=False,
-                                              reason="limit_global",
-                                              status="denied")
-                if budget_limits.is_unlimited(shared_limit):
-                    shared_row = await conn.fetchrow(UPSERT_SQL, shared_day,
-                                                     "global",
-                                                     METRIC_IMAGE_CALLS, 1)
-                else:
-                    shared_row = await conn.fetchrow(
-                        RESERVE_INCREMENT_SQL, shared_day, "global",
-                        METRIC_IMAGE_CALLS, int(shared_limit))
-                if shared_row is None:
-                    await conn.execute(RESERVATION_STATUS_SQL, idem_key,
-                                       "denied", "limit_global")
-                    return ImageReserveResult(ok=False,
-                                              reason="limit_global",
-                                              status="denied")
+                # IMG-SIM-ISOLATION-01: simulate/lost test operations skip
+                # this shared increment entirely; their per-chat/test scope
+                # and journal row below still run.
+                if not simulated:
+                    shared_limit = await _metric_limit("global",
+                                                       METRIC_IMAGE_CALLS)
+                    shared_row = None
+                    if budget_limits.is_forbidden(shared_limit):
+                        await conn.execute(RESERVATION_STATUS_SQL, idem_key,
+                                           "denied", "limit_global")
+                        return ImageReserveResult(ok=False,
+                                                  reason="limit_global",
+                                                  status="denied")
+                    if budget_limits.is_unlimited(shared_limit):
+                        shared_row = await conn.fetchrow(
+                            UPSERT_SQL, shared_day, "global",
+                            METRIC_IMAGE_CALLS, 1)
+                    else:
+                        shared_row = await conn.fetchrow(
+                            RESERVE_INCREMENT_SQL, shared_day, "global",
+                            METRIC_IMAGE_CALLS, int(shared_limit))
+                    if shared_row is None:
+                        await conn.execute(RESERVATION_STATUS_SQL, idem_key,
+                                           "denied", "limit_global")
+                        return ImageReserveResult(ok=False,
+                                                  reason="limit_global",
+                                                  status="denied")
                 if chat_id is None or is_cover or is_per_user:
                     # CFG-02C: cover-контур журналируется типизированно, но
                     # per-chat пользовательскую квоту не расходует (chat_id
@@ -828,9 +863,11 @@ async def reserve_image(pg, *, chat_id: int | None, idem_key: str, source: str,
                 if budget_limits.is_forbidden(chat_limit):
                     # D2: отказ per-chat → откат shared-инкремента В ТОЙ ЖЕ
                     # транзакции (иначе утечка shared-квоты baseline) +
-                    # status='denied'.
-                    await conn.execute(RESERVE_RELEASE_SQL, shared_day,
-                                       "global", METRIC_IMAGE_CALLS)
+                    # status='denied'. Simulated rows have no shared charge,
+                    # so there is nothing to roll back.
+                    if not simulated:
+                        await conn.execute(RESERVE_RELEASE_SQL, shared_day,
+                                           "global", METRIC_IMAGE_CALLS)
                     await conn.execute(RESERVATION_STATUS_SQL, idem_key,
                                        "denied", "limit_chat")
                     return ImageReserveResult(ok=False,
@@ -853,8 +890,10 @@ async def reserve_image(pg, *, chat_id: int | None, idem_key: str, source: str,
                         # Лимит чата исчерпан: журналируем denied, откатываем
                         # shared-инкремент (D2 «без частичного расхода») —
                         # return из async with = COMMIT, поэтому откат явный.
-                        await conn.execute(RESERVE_RELEASE_SQL, shared_day,
-                                           "global", METRIC_IMAGE_CALLS)
+                        # Simulated rows have no shared charge to roll back.
+                        if not simulated:
+                            await conn.execute(RESERVE_RELEASE_SQL, shared_day,
+                                               "global", METRIC_IMAGE_CALLS)
                         await conn.execute(RESERVATION_STATUS_SQL, idem_key,
                                            "denied", "limit_chat")
                         return ImageReserveResult(ok=False,
@@ -932,8 +971,12 @@ async def release_image(pg, idem_key: str,
                                   ).astimezone(ZoneInfo(DAY_TZ)).date()
                 except Exception:
                     shared_day = today()
-                await conn.execute(RESERVE_RELEASE_SQL, shared_day, "global",
-                                   METRIC_IMAGE_CALLS)
+                # IMG-SIM-ISOLATION-01: simulated journal rows never charged
+                # the shared `global` cap, so never decrement it on release
+                # (the marker survives context loss).
+                if not is_simulated_source(row_source):
+                    await conn.execute(RESERVE_RELEASE_SQL, shared_day,
+                                       "global", METRIC_IMAGE_CALLS)
                 # CFG-02C: cover-строка per-chat контур НЕ инкрементировала —
                 # откат не должен «одолжить» пользовательскую квоту.
                 if journal_consumption_type(row_source) in (

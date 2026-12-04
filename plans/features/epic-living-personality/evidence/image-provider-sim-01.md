@@ -247,10 +247,14 @@ served without a network client while an ordinary chat performs real discovery.
 - simulated capability/route discovery is never written to the global
   `image_capabilities` / `cover_style_edit` caches (previously only the
   fail-closed `None` was skipped; a simulated success was cached);
-- simulated (and fail-closed lost) test operations do not consume the shared
-  `global` provider-call cap nor teach the adaptive media estimator; the
-  test chat's own quota and the real ledger reserve/commit/release still run
-  for simulated operations;
+- simulated (and fail-closed lost) test operations do not charge the shared
+  `global` provider-call cap at the actual reserve seam
+  (`worker_budget.reserve_image`, used by `_reserve_or_consume`,
+  `_reserve_user_entitlement` and `_cover_charge`) nor teach the adaptive
+  media estimator; the journal row carries a `simulated:` marker so
+  `release_image` also skips the shared rollback.  The test chat's own
+  per-chat quota and the real ledger reserve/commit/release still run;
+  ordinary chats keep the shared charge/release exactly as before;
 - synthetic pixels remain marked `TEST/SIMULATED`; artifact ids are
   chat-scoped, so no ordinary-user artifact identity is overwritten.
 
@@ -268,14 +272,45 @@ served without a network client while an ordinary chat performs real discovery.
   the global discovery cache.
 - Result: **6 failed** on the exact new assertions.
 
+**R1-B1 fix (review `cc555c74f`, candidate `8fee6c47d`):** the first
+candidate skipped the shared `global` charge only in the legacy/paid helpers.
+The main `produce_artifact` route still reached
+`worker_budget.reserve_image` through `_reserve_or_consume` /
+`_reserve_user_entitlement`, and that seam unconditionally incremented
+`scope='global'`/`image_calls`.  The skip now lives at the reserve seam
+itself; the journal row is marked `simulated:` so release is correct after
+context loss.  New tests drive the real `produce_artifact` route (no
+`_reserve_or_consume` stub) over the existing in-memory PG stub, for both the
+user and per-user entitlement paths.
+
+- **RED on candidate `8fee6c47d`** with the real-path tests: **3 failed,
+  3 passed**:
+  `test_produce_artifact_simulated_reserve_skips_global` (measured
+  `global.image_calls = 1` instead of 0),
+  `test_produce_artifact_entitlement_simulated_skips_global` (1 instead of 0),
+  `test_simulated_reserve_release_does_not_touch_global` (global row created);
+  the two ordinary-chat tests passed.
+- **Measured `image_calls` on the fixed candidate** (in-memory PG stub,
+  before → after):
+
+| Path | `global` | test chat `chat:<id>` |
+|---|---|---|
+| simulate, `_reserve_or_consume` | 0 → **0** | 0 → **1** |
+| ordinary chat, `_reserve_or_consume` | 0 → **1** | 0 → **1** |
+| simulate, `_reserve_user_entitlement` | 0 → **0** | 0 → 0 (per-user design) |
+| ordinary chat, `_reserve_user_entitlement` | 0 → **1** | 0 → 0 (per-user design) |
+
 **GREEN on candidate:**
 
-- `tests/test_image_provider_sim.py` — **75 passed** (was 64).
-- 14 related suites (image generation, AR-C3 edit, CFG-02C isolation, direct
-  edit derivation, media execution, agentic events, action-runtime media,
-  shop effect/credits, daily/freq limits, extra capabilities, unified request)
-  — **461 passed**; exit code 1 is the pre-existing `aiosqlite` stderr
-  warning, not a failure.
+- `tests/test_image_provider_sim.py` — **82 passed** (was 64 on base, 75 at
+  the first candidate), exit 0.
+- 16 related suites (image generation, AR-C3 edit, CFG-02C isolation, CFG-02A
+  quota UI, direct edit derivation, media execution, agentic events,
+  action-runtime media, action-runtime reconciliation, shop effect/credits,
+  daily/freq limits, extra capabilities, unified request) — **515 passed**.
+  The runner sometimes prints the pre-existing `aiosqlite`
+  leaked-connection warning on stderr (pytest exit 1 in this harness); all
+  assertions passed.
 - One unrelated pre-existing failure is recorded separately:
   `test_image_context_memory_round1026.py::test_catalog_counts_unchanged`
   expects 478 `Settings` fields while the unchanged base has 479.  This

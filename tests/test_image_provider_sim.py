@@ -28,6 +28,9 @@ import pytest
 from config.settings import Settings
 from config.test_environment import TEST_CHAT_ID
 from services import agentic_events as ae
+from services import budget_gate
+from services import worker_budget as wb
+from tests.test_image_daily_limit_round1026 import make_pg
 from services import cover_style_edit as cse
 from services import execution_graph_source as egs
 from services import image_capabilities as icap
@@ -602,6 +605,10 @@ class TestIsolation:
         "services/cover_style_edit.py",
         "services/media_execution.py",
         "services/image_capabilities.py",
+        # Finance isolation: the reserve seam asks whether this operation is
+        # a test operation so it never charges the shared production cap. It
+        # does not activate the simulator.
+        "services/worker_budget.py",
     }
 
     def test_no_user_activation_path(self):
@@ -624,6 +631,16 @@ class TestIsolation:
                     "services/memory_search.py", "services/scheduler.py"):
             text = (root / rel).read_text(encoding="utf-8", errors="ignore")
             assert "image_provider_sim" not in text, rel
+
+    def test_finance_seam_does_not_activate_simulator(self):
+        # worker_budget only asks "is this a test operation?"; it has no
+        # activation/deactivation path, so the allowlist above is not a
+        # backdoor for user-driven simulation.
+        path = pathlib.Path(__file__).resolve().parents[1] / \
+            "services" / "worker_budget.py"
+        text = path.read_text(encoding="utf-8", errors="ignore")
+        assert ".activate(" not in text
+        assert "deactivate(" not in text
 
     def test_no_simulation_tool_schema(self):
         from services import tool_schemas
@@ -769,6 +786,170 @@ class TestFinance:
             assert sim.calls() == []
         finally:
             sim.deactivate(token)
+
+
+# ── IMG-SIM-ISOLATION-01 R1-B1: real reserve seam (no helper stubs) ─────────
+@pytest.fixture
+def budget_pg(monkeypatch):
+    """Real `worker_budget.reserve_image` path over the existing in-memory PG
+    stub (same one used by the daily-limit suite). No `_reserve_or_consume`
+    stub, so `produce_artifact` exercises the actual production seam."""
+    pg, state = make_pg()
+
+    async def _limit(scope, metric):
+        return 200 if scope == "global" else 60
+
+    async def _resolve(key, *, chat_id, default):
+        return 60
+
+    async def _budgets_on(*args, **kwargs):
+        return True
+
+    monkeypatch.setattr(wb, "_metric_limit", _limit)
+    monkeypatch.setattr(wb, "_resolve_limit", _resolve)
+    monkeypatch.setattr(wb, "_chat_tz_name", lambda chat_id: "UTC")
+    monkeypatch.setattr(budget_gate, "budgets_enabled", _budgets_on)
+    wb.set_worker_budget_pg(pg)
+    wb._last_purge_day = ""
+    yield state
+    wb.set_worker_budget_pg(None)
+
+
+def _shared_key():
+    return (wb.today(), "global", wb.METRIC_IMAGE_CALLS)
+
+
+def _chat_key(chat_id):
+    return (wb.image_day(chat_id), f"chat:{chat_id}",
+            wb.METRIC_IMAGE_CALLS)
+
+
+class TestReserveSeamIsolation:
+    """R1-B1: the actual reserve path must be simulation-aware."""
+
+    @pytest.fixture(autouse=True)
+    def _no_freq(self, monkeypatch):
+        monkeypatch.setattr(ig, "image_freq_state", AsyncMock(
+            return_value=ig.ImageFreqDecision(applied=False, allowed=True)))
+
+    @pytest.mark.asyncio
+    async def test_produce_artifact_simulated_reserve_skips_global(
+            self, sim_on, gen_env, budget_pg, monkeypatch, tmp_path):
+        monkeypatch.setenv("IMAGE_ARTIFACT_DIR", str(tmp_path / "artifacts"))
+        token = _activate("generate", chat_id=TEST_CHAT, width=8, height=8)
+        try:
+            production = await ig.produce_artifact(
+                None, TEST_CHAT, "кот", user_id=None, db=None)
+        finally:
+            sim.deactivate(token)
+        assert production.result.ok
+        # The shared production cap is untouched; the test chat's own
+        # accounting still reserves one call.
+        assert budget_pg.budget.get(_shared_key(), 0) == 0
+        assert budget_pg.budget.get(_chat_key(TEST_CHAT), 0) == 1
+
+    @pytest.mark.asyncio
+    async def test_produce_artifact_ordinary_reserve_charges_global(
+            self, sim_on, gen_env, budget_pg, monkeypatch, tmp_path):
+        monkeypatch.setenv("IMAGE_ARTIFACT_DIR", str(tmp_path / "artifacts"))
+        _real_client(monkeypatch, payload=_generation_payload())
+        token = _activate("generate", chat_id=TEST_CHAT, width=8, height=8)
+        try:
+            production = await ig.produce_artifact(
+                None, ORDINARY_CHAT, "кот", user_id=None, db=None)
+        finally:
+            sim.deactivate(token)
+        assert production.result.ok
+        assert budget_pg.budget.get(_shared_key(), 0) == 1
+        assert budget_pg.budget.get(_chat_key(ORDINARY_CHAT), 0) == 1
+
+    @pytest.mark.asyncio
+    async def test_produce_artifact_entitlement_simulated_skips_global(
+            self, sim_on, gen_env, budget_pg, monkeypatch, tmp_path):
+        from services import image_credits
+        monkeypatch.setenv("IMAGE_ARTIFACT_DIR", str(tmp_path / "artifacts"))
+
+        async def reserve_credit(*args, **kwargs):
+            return {"action": "reserve", "reservation_id": "ent-sim"}
+
+        async def release_credit(*args, **kwargs):
+            return None
+
+        monkeypatch.setattr(image_credits, "reserve_credit", reserve_credit)
+        monkeypatch.setattr(image_credits, "release_credit", release_credit)
+        ig.set_entitlement_db(object())
+        token = _activate("generate", chat_id=TEST_CHAT, width=8, height=8)
+        try:
+            production = await ig.produce_artifact(
+                None, TEST_CHAT, "кот", user_id=555, db=None)
+        finally:
+            sim.deactivate(token)
+            ig.set_entitlement_db(None)
+        assert production.result.ok
+        assert budget_pg.budget.get(_shared_key(), 0) == 0
+        # Per-user consumption intentionally does not touch the per-chat
+        # counter; the personal credit ledger was reserved by the real path.
+        assert budget_pg.budget.get(_chat_key(TEST_CHAT), 0) == 0
+
+    @pytest.mark.asyncio
+    async def test_produce_artifact_entitlement_ordinary_charges_global(
+            self, sim_on, gen_env, budget_pg, monkeypatch, tmp_path):
+        from services import image_credits
+        monkeypatch.setenv("IMAGE_ARTIFACT_DIR", str(tmp_path / "artifacts"))
+
+        async def reserve_credit(*args, **kwargs):
+            return {"action": "reserve", "reservation_id": "ent-real"}
+
+        async def release_credit(*args, **kwargs):
+            return None
+
+        monkeypatch.setattr(image_credits, "reserve_credit", reserve_credit)
+        monkeypatch.setattr(image_credits, "release_credit", release_credit)
+        _real_client(monkeypatch, payload=_generation_payload())
+        ig.set_entitlement_db(object())
+        token = _activate("generate", chat_id=TEST_CHAT, width=8, height=8)
+        try:
+            production = await ig.produce_artifact(
+                None, ORDINARY_CHAT, "кот", user_id=555, db=None)
+        finally:
+            sim.deactivate(token)
+            ig.set_entitlement_db(None)
+        assert production.result.ok
+        assert budget_pg.budget.get(_shared_key(), 0) == 1
+
+    @pytest.mark.asyncio
+    async def test_ordinary_reserve_release_rolls_back_global(
+            self, sim_on, budget_pg):
+        token = _activate("generate", chat_id=TEST_CHAT)
+        key = f"{ORDINARY_CHAT}:real-release:tool"
+        try:
+            res = await wb.reserve_image(
+                None, chat_id=ORDINARY_CHAT, idem_key=key, source="tool")
+            assert res.ok and res.status == "reserved"
+            assert budget_pg.budget.get(_shared_key(), 0) == 1
+            await wb.release_image(None, key, error_code="real_failed")
+        finally:
+            sim.deactivate(token)
+        assert budget_pg.budget.get(_shared_key(), 0) == 0
+        assert budget_pg.budget.get(_chat_key(ORDINARY_CHAT), 0) == 0
+        assert budget_pg.res[key]["status"] == "released"
+
+    @pytest.mark.asyncio
+    async def test_simulated_reserve_release_does_not_touch_global(
+            self, sim_on, budget_pg):
+        token = _activate("generate", chat_id=TEST_CHAT)
+        key = f"{TEST_CHAT}:sim-release:tool"
+        try:
+            res = await wb.reserve_image(
+                None, chat_id=TEST_CHAT, idem_key=key, source="tool")
+            assert res.ok and res.status == "reserved"
+            assert budget_pg.budget.get(_shared_key(), 0) == 0
+            await wb.release_image(None, key, error_code="sim_failed")
+        finally:
+            sim.deactivate(token)
+        # No shared row was ever created (not even a zero after rollback).
+        assert _shared_key() not in budget_pg.budget
+        assert budget_pg.budget.get(_chat_key(TEST_CHAT), 0) == 0
 
 
 # ── review r2 blockers: B1 discovery fail-closed, B2 chat scope, B3 event ───
