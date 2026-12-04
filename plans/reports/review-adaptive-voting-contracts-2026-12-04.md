@@ -1,4 +1,5 @@
 # Независимое review: Adaptive Voting Engine — контракты
+> **r4 (кандидат `3a9e08a6f8035e0998f000048e2ec356d2075e58`) — итоговый вердикт: NEEDS_FIXES.** R3-01/R3-02 закрыты на проверенных INSERT/DELETE/UPDATE-путях, но остаются два воспроизводимых обхода: `UPDATE OR REPLACE` из legacy-строки (R4-01) и незащищённый `poll_id` (R4-02) удаляют v60-строку при `PRAGMA recursive_triggers=OFF`. Подробности и матрица реальных SQLite-прогонов — в разделе «r4 verification» в конце файла; r3-вердикт сохранён ниже.
 
 > **r3 (кандидат `69cf3f4691340b85e13d2f589fa556d24c9d3d52`) — итоговый вердикт: NEEDS_FIXES.** R2-01/02/03/05/06 закрыты; **R2-04 не закрыт**: два воспроизводимых обхода DB-гарантии (R3-01/R3-02). Подробности — в разделе «r3 verification» в конце файла; предыдущие разделы — история r1/r2.
 
@@ -350,3 +351,91 @@ Grounding: `release-2-58-307` @ `0290fe3fe`. В `master` (этот docs-комм
 ## Итог r3
 
 R2-01/02/03/05/06 закрыты; **R2-04 не закрыт**: DB-гарантия «подменить/удалить v60-строку» обходится REPLACE по `(order_id, revision, kind)`/`poll_id` (R3-01) и `UPDATE vote_id` (R3-02). До исправления DDL и тестов (включая тест с **другим** `vote_id`) r3 не является acceptance-контрактом. Остальные замечания — non-blocking и не требуют отдельного цикла до старта builders.
+
+
+---
+
+# r4 verification (candidate `3a9e08a6f8035e0998f000048e2ec356d2075e58`)
+
+Дата: 2026-12-04. Вердикт r4: **NEEDS_FIXES**.
+Кандидат: `plans/reports/adaptive-voting-contracts-2026-12-04.md` @ `3a9e08a6` (docs-only, +120/-38; продукт/тесты/миграции не менялись). Предыдущий review r3: `df078118f`; owner source и линия `release-2-58-307` @ `0290fe3fe` — без изменений. Проверялись только R3-01/R3-02, заявленные девять non-blocking r3, новые residual'ы и отсутствие новых обходов; R2-01…R2-06 повторно не пересматривались.
+
+## 1. Реально прогнанные SQLite-тесты
+
+Создана временная БД `sqlite3` (Python) с точной схемой `shop_votes` v55 (`SHOP_VOTES_DDL` + `SHOP_VOTES_INDEX_DDL`) и колонками v60; применены **точные** четыре триггера из r4 §5.1; каждый сценарий выполнен дважды: `PRAGMA recursive_triggers=OFF` (по умолчанию) и `ON`. В таблице — фактический результат; `V` — защищённая v60-строка, `L` — legacy.
+
+| # | Сценарий (SQL) | rec=OFF | rec=ON |
+|---|---|---|---|
+| 1 | `INSERT OR REPLACE` W с тем же `(order_id, revision, kind)` | **ABORT `vote_duplicate_insert`**, V остаётся `open` | ABORT |
+| 2 | `INSERT OR REPLACE` W с тем же `poll_id` | **ABORT**, V и `poll_id` целы | ABORT |
+| 3 | `INSERT OR REPLACE` нового legacy поверх V | **ABORT**, V цела | ABORT |
+| 4 | `INSERT OR REPLACE` нового v60 поверх L | **ABORT**, L цела | ABORT |
+| 5 | legacy-vs-legacy `INSERT OR IGNORE` | без исключения, строка не изменилась | без исключения |
+| 6 | legacy-vs-legacy `INSERT OR REPLACE` | **ALLOWED**, L заменена (residual §0.2) | ALLOWED |
+| 7 | свежий v60 `INSERT` | **ALLOWED** | ALLOWED |
+| 8 | `DELETE` V | **ABORT `vote_policy_no_delete`** | ABORT |
+| 9 | `UPDATE vote_id` V | **ABORT `vote_policy_immutable`** | ABORT |
+| 10 | in-place `UPDATE` L→v60 (policy columns) | **ABORT** (`NEW`-условие) | ABORT |
+| 11 | `UPDATE policy_json` V | **ABORT** | ABORT |
+| 12 | легитимный `UPDATE state='finalizing'` V | **ALLOWED** | ALLOWED |
+| 13 | легитимный `mark_published` (publishing→open, первый `closes_at`, `poll_id`) | **ALLOWED** | ALLOWED |
+| 14 | `INSERT ... ON CONFLICT(vote_id) DO UPDATE` v60 | **ABORT `vote_duplicate_insert`** | ABORT |
+| 15 | `INSERT ... ON CONFLICT(order_id,revision,kind) DO UPDATE` с другим `vote_id` | **ABORT** | ABORT |
+| 16 | **`UPDATE OR REPLACE` L SET `vote_id='V'`** | **ALLOWED; V удалена, остаётся L с vote_id=V** | ABORT `vote_policy_no_delete` |
+| 17 | **`UPDATE OR REPLACE` L SET `order_id='O', revision=1, kind='moderation'`** | **ALLOWED; V удалена, остаётся L** | ABORT `vote_policy_no_delete` |
+| 18 | **`UPDATE OR REPLACE` L SET `poll_id='P1'`** | **ALLOWED; V удалена, остаётся L** | ABORT `vote_policy_no_delete` |
+| 19 | **`UPDATE OR REPLACE` V2 SET `poll_id='P1'`** (V2 — другая v60-строка) | **ALLOWED; V удалена, V2 получает P1** | ABORT `vote_policy_no_delete` |
+| 20 | `UPDATE V SET poll_id='P9'` без конфликта (V уже open) | **ALLOWED** (immutability-дыра) | ALLOWED |
+
+Вывод по R3-01/R3-02: на путях #1–#15 прежние эксплойты действительно закрыты; `INSERT OR REPLACE` по всем трём unique-ключам, `DELETE`, `UPDATE vote_id`, in-place L→v60 и `ON CONFLICT DO UPDATE` аварийны; legacy-vs-legacy `OR IGNORE` сохранён; свежий v60 `create` и `mark_published`/`transition` не сломаны. Это подтверждает заявленное закрытие **INSERT-путей**. Но #16–#20 — новые воспроизводимые обходы той же DB-гарантии.
+
+## 2. Блокеры r4
+
+### R4-01 (blocking, R3-01 residual). `UPDATE OR REPLACE` из legacy-строки удаляет v60
+**Где:** §2.5 (`shop_votes_no_duplicate_insert` — `BEFORE INSERT`; `no_delete` — `BEFORE DELETE`), §5.1, §6/§17.4 «подменить/удалить/переименовать строку v60».
+
+**Факт:** `no_duplicate_insert` — только `BEFORE INSERT`; `shop_votes_policy_immutable` — `BEFORE UPDATE` и проверяет policy OLD/NEW **обновляемой** строки. Если обновляется legacy-строка (`L`), её policy-поля пусты, поэтому `WHEN` ложен; `UPDATE OR REPLACE` разрешает конфликт по `vote_id` / `(order_id, revision, kind)` / `poll_id` удалением **v60-строки** `V`. `shop_votes_no_delete` для этого удаления не срабатывает при `recursive_triggers=OFF` (по умолчанию; это признаёт сам §2.5). Результаты #16–#18: `ALLOWED`, `V` исчезла, осталась legacy-строка под ключом `V`; при `recursive_triggers=ON` — `ABORT vote_policy_no_delete`, то есть защита зависит от pragma, хотя §2.5/§5.1 заявляют независимость от неё.
+
+**Влияние:** v60-строка (policy/identity/audit) удаляется и заменяется legacy-строкой; `shop_vote_ballots` осиротеют; `load_verified_policy` для новой строки может не сработать, но строка уже потеряна. Тест §17.4 «REPLACE другим vote_id» использует `INSERT OR REPLACE` и этот путь не ловит; `UPDATE OR REPLACE` в матрице отсутствует.
+
+**Требуемое исправление:** добавить `BEFORE UPDATE OF vote_id, order_id, revision, kind, poll_id` victim-guard: если NEW-ключ совпадает с **другой защищённой** строкой — `RAISE(ABORT)` до разрешения конфликта (`UPDATE OR REPLACE`), независимо от policy обновляемой строки. Либо явно включить `PRAGMA recursive_triggers=ON` на всех соединениях и доказать это, но текущее заявление «не зависит от pragma» тогда неверно. Тесты: #16–#18 при OFF и ON; плюс plain `UPDATE` с конфликтом не должен удалять защищённую строку.
+
+### R4-02 (blocking, R3-01 residual). `poll_id` не защищён и позволяет заменить/перепривязать v60
+**Где:** §2.5 (`shop_votes_policy_immutable` — `UPDATE OF` **не содержит** `poll_id`), §5.1, §6/§17.4.
+
+**Факт:** `UPDATE shop_votes SET poll_id='P9' WHERE vote_id='V'` для **open** v60-строки — `ALLOWED` (#20); ни один триггер не проверяет `poll_id`. `UPDATE OR REPLACE V2 SET poll_id='P1'` (P1 принадлежит другой v60-строке V) — `ALLOWED`, V удалена (#19, rec=OFF); при rec=ON — ABORT. То есть после публикации v60-опрос можно перепривязать к другому Telegram-опросу, а `UPDATE OR REPLACE` — удалить чужую v60-строку по partial `UNIQUE(poll_id)`, который r4 сам объявил одним из трёх ключей.
+
+**Влияние:** нарушена фиксация «идентификатор опроса Telegram» (owner §9) и заявление §2.5 «policy/intent/linkage immutable»; `load_verified_policy` проверяет policy/hash, но не спасает от перепривязки `poll_id`/удаления другой строки.
+
+**Требуемое исправление:** отдельный `shop_votes_poll_id_immutable` (`BEFORE UPDATE OF poll_id`) с разрешением только первой установки в `publishing` (`OLD.state='publishing' AND (OLD.poll_id IS NULL OR OLD.poll_id='')`) и запретом после `open`/`finalizing`/`approved`; плюс victim-guard из R4-01 для `UPDATE OR REPLACE`. Тесты: #19–#20 при OFF/ON; `mark_published` first-set остаётся разрешённым.
+
+## 3. Девять non-blocking замечаний r3: статус
+
+| # | Замечание r3 | Статус r4 |
+|---|---|---|
+| 1 | Circular `policy_hash`/`policy_id` | **Закрыто:** §2.5 — canonical JSON **без** `policy_id`, `load_verified_policy` удаляет `policy_id` перед пересчётом. |
+| 2 | `valid_count` и retracted | **Закрыто:** §2.8 — `total` все строки, `recorded`/`valid`/`checked` без retracted/пустых; §17.5 oracle. |
+| 3 | `known_bots` source | **Частично:** источник — администраторы с `User.is_bot=true`, но Bot API `getChatAdministrators` по умолчанию **не возвращает других ботов**; нужен `return_bots=True` (документация метода: «By default, bots other than the current bot are omitted»). Без флага нижняя граница = 0, `voter_upper_bound=eligible` — консервативно, ложного approval нет; формулировку/вызов дополнить. |
+| 4 | Исторический `confirmed_people` | **Закрыто:** §2.1 — снимок идентичностей, `identity_coverage` ограничен `[0,1]`, ложного approval не даёт (size-based quorum + tally membership). |
+| 5 | Terminal failure уведомлений serious/severe | **Закрыто по существу:** §2.6/§4.3/§7 — 0 доставленных → `VOTE_FAILED notification_undelivered` + refund/attention; частичная доставка → `coverage_partial`. Замечание: ключ в §2.6/§4.3 — `notify_finalize_grace_seconds`, в §2.7 — `shop.votes.notify.finalize_grace_seconds`; согласовать имя; для нулевого outbox условие «все failed/cancelled» должно трактоваться как «нет sent» (`notified_at IS NULL`), иначе fail-closed не сработает. |
+| 6 | V15 `already_restricted` | **Закрыто:** §2.4 V15 — серверная pre-publish проверка `existing_restriction_state`, поле model policy не требуется; §7 — execution re-check. Замечание: §7-строка «адресат уже ограничен» теперь относится к ограничению, появившемуся после публикации; уточнить формулировку. |
+| 7 | `rationale` limit | **Закрыто:** §2.4 V13 — без отдельной квоты; §2.9 — отображение в пределах физического лимита Telegram 4096, полный текст в `policy_json`. |
+| 8 | `decide_refund` reason override | **Закрыто:** §7 — `decide_refund(..., *, reason_override=None)`, `_FULL_SCENARIOS` по scenario, `_refund` передаёт override. |
+| 9 | Admin cancel states | **Закрыто:** §4.3 — admin emergency stop в `publishing/open/finalizing/approved`, buyer — не в `finalizing`/`executing`. |
+
+Итог: 8 из 9 закрыты по существу; `known_bots` — частично (`return_bots=True`), что не блокирует v60-контракт (консервативный fallback), но заявление «источник ботов-админов» без флага неполно.
+
+## 4. Residual'ы r4 и лимиты
+
+- **Early completion deferred** — как в r3: явно отложено, validator отклоняет, lifecycle не закрывает; не выдаётся за реализованное. Приемлемо.
+- **Legacy-vs-legacy REPLACE** — честный residual: v60 защищён, legacy — нет; `v55` такой гарантии не давал. Это реальный риск для in-flight legacy-опросов; если owner §9 требует неизменяемости и для них, нужен drain/cleanup legacy перед выкатом. Не блокер v60-контракта, но residual должен называть риск явно, а не только «не защищён».
+- **`known_bots` lower bound** — честно: Bot API не перечисляет не-админских ботов; нижняя граница консервативна. С учётом `return_bots` формулировка требует правки.
+- **Fail-closed serious/severe notifications** — это исправление r3-замечания, а не residual-дефект: 0 доставленных → failed/refund; частичная доставка → coverage/attention. Приемлемо.
+- **`valid_count` диагностический** — не вход в approval; membership-проверка; приемлемо.
+- **Лимиты:** `shop.votes.notify.finalize_grace_seconds` (120) — инженерный таймаут ожидания outbox; scope — finalize serious/severe, boundary — `notification_undelivered`/refund; основание стоит записать так же явно, как у `self_close_grace_seconds`. `rationale` 4096 — физический лимит Telegram, только отображение; полный текст сохраняется. Новых лексических эвристик нет: `User.is_bot` — формальный флаг Bot API, `membership_valid` — membership, не словарь/регекс.
+
+## 5. Итог r4
+
+**R3-01/R3-02 закрыты на проверенных INSERT/DELETE/UPDATE-путях** (#1–#15), включая оба прежних эксплойта, `UPDATE vote_id`, in-place L→v60, `ON CONFLICT DO UPDATE`, legacy-vs-legacy `OR IGNORE` и легитимные `create`/`mark_published`/`transition`.
+
+**Но DB-гарантия всё ещё не полная:** `UPDATE OR REPLACE` из legacy-строки (#16–#18) и незащищённый `poll_id` (#19–#20) удаляют/перепривязывают v60-строку при `recursive_triggers=OFF`; при `ON` спасает `no_delete`, то есть защита зависит от pragma, хотя r4 заявляет обратное. Нужны victim-guard на `BEFORE UPDATE` и отдельная защита `poll_id` (first-set только в `publishing`) + тесты #16–#20 при OFF/ON. До этого r4 не является acceptance-контрактом.
