@@ -457,10 +457,10 @@ FACTORY_REVISION_SEALS: dict[str, tuple[str, str]] = {
     # PREV_DIRECT_L1_PLANNER_SC13.
     # ── LP-REQUEST-KIND-01 (05.12.2026): категория запроса в схеме L1
     # (request_kind/service_id/service_params) + абзац семантики — метка
-    # l1-planner-request-kind, печать 7ffa55a04dbb. Прежние байты —
+    # l1-planner-request-kind, печать d91e0d8acb37. Прежние байты —
     # PREV_DIRECT_L1_PLANNER_SC14.
     "direct.base.l1_planner": ("l1-planner-request-kind",
-                               "7ffa55a04dbb"),
+                               "d91e0d8acb37"),
     "verbilizer.mode.casual": ("mode-r1023", "60feacddfea8"),
     "verbilizer.mode.serious": ("mode-r1023", "0ffb292caf70"),
     "verbilizer.mode.deep_research": ("mode-no-meta-lexical", "81721f7406a9"),
@@ -3203,8 +3203,8 @@ def factory_set_fingerprint() -> str:
 #: LP-REQUEST-KIND-01 (2026-12-05): ``direct.base.l1_planner`` gains the
 #: request-category schema + rules paragraph, and the legacy
 #: ``shop.natural_purchase.intent`` block is removed (contract P6d). Set pin
-#: recomputed: ``3a34bd4084a9``; every other canon stays byte-identical.
-FACTORY_SET_SHA256_12 = "3a34bd4084a9"
+#: recomputed: ``12e68f3cd6d4``; every other canon stays byte-identical.
+FACTORY_SET_SHA256_12 = "12e68f3cd6d4"
 
 
 

@@ -204,8 +204,8 @@ def test_factory_fingerprint_and_labels_after_p0_changes():
     # LP-REQUEST-KIND-01 (05.12.2026): changed = 1 — direct.base.l1_planner
     # gains the request-category schema/rules; legacy
     # shop.natural_purchase.intent block removed (P6d); every other canon
-    # byte-identical -> set pin 3a34bd4084a9.
-    assert pr.FACTORY_SET_SHA256_12 == "3a34bd4084a9"
+    # byte-identical -> set pin 12e68f3cd6d4.
+    assert pr.FACTORY_SET_SHA256_12 == "12e68f3cd6d4"
     # Пин — литерал (сторожевая функция): он обязан совпадать с фактической
     # печатью набора, иначе будущая неучтённая правка канона пройдёт молча.
     assert pr.FACTORY_SET_SHA256_12 == pr.factory_set_fingerprint()

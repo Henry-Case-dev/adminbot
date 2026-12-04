@@ -995,11 +995,11 @@ class TestMca23Migration:
         # доставки (1d3fac099fb2); LEXR-1: SC13 (6e4dab7eb3b5) — следующий
         # шаг отката, целевые байты на 2.58.113 прежние.
         # LP-REQUEST-KIND-01 (05.12.2026): активные байты L1 — ревизия
-        # категории запроса (7ffa55a04dbb); L2 не менялся.
+        # категории запроса (d91e0d8acb37); L2 не менялся.
         cache = FakeCache(values={l1_key: DIRECT_L1_PLANNER_SYSTEM_PROMPT,
                                   l2_key: DIRECT_VERBALIZER_SYSTEM_PROMPT})
         assert (sha12(cache.values[l1_key]), sha12(cache.values[l2_key])) == \
-            ("7ffa55a04dbb", "44736968bc76")
+            ("d91e0d8acb37", "44736968bc76")
 
         # лестница снята: любые вызовы — отказ без записи
         assert await rollback_prompt_canons(cache) == {}

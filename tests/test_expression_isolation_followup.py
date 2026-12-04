@@ -249,8 +249,8 @@ def test_fingerprint_constant_matches_recomputed_registry():
     # set pin recomputed once on the merged 2.58.308 registry: 2ab692443855.
     # LP-REQUEST-KIND-01 (2026-12-05): direct.base.l1_planner gains the
     # request-category schema/rules; the legacy shop.natural_purchase.intent
-    # block is removed (P6d) -> set pin 3a34bd4084a9.
-    assert pr.FACTORY_SET_SHA256_12 == "3a34bd4084a9"
+    # block is removed (P6d) -> set pin 12e68f3cd6d4.
+    assert pr.FACTORY_SET_SHA256_12 == "12e68f3cd6d4"
     # Пин — литерал сторожевой функции; вторая проверка сверяет его с
     # фактической печатью набора (неучтённая правка канона не пройдёт молча).
     assert pr.FACTORY_SET_SHA256_12 == pr.factory_set_fingerprint()

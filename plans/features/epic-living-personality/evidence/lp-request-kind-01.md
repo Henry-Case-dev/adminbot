@@ -38,9 +38,10 @@ Branch: `feat/lp-request-kind-01`.
 ## Prompt seals/pins (recomputed honestly)
 
 * `direct.base.l1_planner`: label `l1-planner-request-kind`.
-* L1 seal: `1d3fac099fb2` (`SC14`) → **`7ffa55a04dbb`**.
+* L1 seal: `1d3fac099fb2` (`SC14`) → **`d91e0d8acb37`** (audit §3 semantic
+  boundary included).
 * `shop.natural_purchase.intent` block removed.
-* `FACTORY_SET_SHA256_12`: `9cd2d709523d` (r1) → **`3a34bd4084a9`**;
+* `FACTORY_SET_SHA256_12`: `9cd2d709523d` (r1) → **`12e68f3cd6d4`**;
   `factory_set_fingerprint()` matches and `seal_integrity() == {}`.
 * `test_grep_audit_counts_are_stable`: files 370 → 369 (prompt candidates
   86/84 unchanged: one detector constant removed, one L1 reassignment added).
@@ -59,13 +60,13 @@ messages, 0 invoices, 0 orders. r1's own category tests were RED on base
 
 ## GREEN after the fix
 
-* `tests/test_shop_natural_purchase.py`: **22 passed** (plan normalization,
-  replan stability, managed order-on-confirm, free task, admin bypass, image
-  pack, moderation intake, edit/cancel, binding, Direct short-circuit both
-  directions, degraded clarification without Writer, restart draft, initiative
-  guard).
+* `tests/test_shop_natural_purchase.py`: **23 passed** (plan normalization,
+  replan stability, managed order-on-confirm, free task incl. explicit NULL
+  price, admin bypass, image pack, moderation intake, edit/cancel, binding,
+  Direct short-circuit both directions, degraded clarification without Writer,
+  restart draft, initiative guard).
 * `tests/test_shop_natural_purchase.py` + `test_shop_release_258298.py`:
-  **29 passed**.
+  **30 passed**.
 * Prompt/canon suites (p0_prompts_core, expression_isolation, evol018,
   soul1_core_registry_api, prompt_migrations, lp12b, p0_goal_media,
   post_asap5_w1/w2, speech_p0, asap_fc_voice, asap_speech_r3b,
@@ -88,3 +89,41 @@ messages, 0 invoices, 0 orders. r1's own category tests were RED on base
   — pre-existing stale `internal.lore.init` pointer (`lore_worker.py:709`).
 * Live Telegram E2E was not run; the semantic choice itself remains the model's
   and is exercised by controlled plans, not by live phrasing.
+
+## Owner audit 2026-12-05 §3/§4 — mapping to this unit
+
+**Closed by LP-REQUEST-KIND-01:**
+* §3.1 semantic boundary: the L1 category canon now states explicitly that
+  deferred/periodic/duration alone is **not** a paid criterion. Ordinary/free:
+  one-off reminder, one-off addressed congratulation (incl. deferred to a
+  moment), search, history analysis, link collection, one-off image request
+  under existing tool gates. Paid shop: prolonged behaviour control, regular
+  publication to the shared chat, systematic intervention in participants'
+  communication, temporary personality, admin action, image-pack purchase. The
+  decision stays a model decision in `request_kind`; no keyword/list/regex and
+  no separate handler was added.
+* §3.2 NULL/unset price on an implemented available service = free launch:
+  `shop_catalog.effective` already normalizes `PriceState.MISSING` to a
+  configured `0` (SHOP-PRICE-FREE-SEMANTICS-01); the free order goes through
+  the **same** durable order/queue/directive executor as a paid one with
+  `zero_price` authorization. Deterministic test added for explicit
+  `price_xtr = None` and empty/0 config.
+* §4 duplicate classifier: the separate `shop_natural_purchase` LLM classifier
+  (and its prompt block) is **removed**; `request_kind` is emitted by the one
+  existing L1 planner. No second classifier is created. The old
+  `deadline=8.0/max_attempts=1` budget disappears with that module.
+
+**Handed off (not duplicated here):**
+* §3.3 natural persona reaction to a paid request (own voice + shop offer +
+  clear way to order, not a canned line): **LP-SHOP-REACTION-01** (on review).
+  This unit keeps the existing server preview; it does not implement the
+  persona line.
+* §3.2 "single execution mechanism with differing authority" beyond the shop
+  task path (e.g. free user reminder/timer capability) is a separate
+  `request_kind` decision and product gap; here reminder requests are
+  `ordinary` with an honest answer, never paid.
+* §4 remaining budgets (`shop_moderation_intent` deadline/attempts,
+  `shop_task_plan` vs `L1_MAX_CALLS_PER_LEG`): **LLM-BUDGET-BASIS-01**.
+* §1 model aliases: **MODEL-PROBE-ALIAS-01**.
+* §2 adaptive voting: **LP-VOTING-***.
+

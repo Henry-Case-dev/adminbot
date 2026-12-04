@@ -336,9 +336,13 @@ async def test_confirmation_is_bound_to_real_user_and_chat():
 # existing price semantics: free (NULL / 0) and admin bypass
 # ---------------------------------------------------------------------------
 @pytest.mark.asyncio
-@pytest.mark.parametrize("values", [{},
+@pytest.mark.parametrize("values", [{"shop.products.task.price_xtr": None},
+                                    {},
                                     {"shop.products.task.price_xtr": 0}])
 async def test_free_task_runs_without_invoice(values):
+    # Owner audit §3: NULL/unset price on an implemented available service is a
+    # free launch, not "no executor / cannot order". The free order runs through
+    # the SAME durable executor queue as a paid one (zero_price authorization).
     stack = _setup(make_stack(effects=_effects(), values=values))
     message = FakeMessage("бот, бесплатное поручение", bot=stack.bot,
                           message_id=784)
