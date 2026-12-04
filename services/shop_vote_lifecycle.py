@@ -252,6 +252,7 @@ class ShopVoteLifecycle:
     def __init__(self, *, store: votes.ShopVoteStore, orders, bot,
                  grants: GrantsPort, db=None,
                  persona: PersonaPort | None = None,
+                 notifier=None,
                  now_fn: Callable[[], int] | None = None) -> None:
         self._store = store
         self._orders = orders
@@ -259,6 +260,7 @@ class ShopVoteLifecycle:
         self._grants = grants
         self._db = db
         self._persona = persona or BotPersonaPort()
+        self._notifier = notifier
         self._now = now_fn or _now
 
     @property
@@ -266,10 +268,17 @@ class ShopVoteLifecycle:
         """Durable vote store (read-only access for admin diagnostics)."""
         return self._store
 
+    @property
+    def notifier(self):
+        """Notification coordinator wired into this lifecycle (or None)."""
+        return self._notifier
+
     # ── publication ────────────────────────────────────────────────────
     async def publish_moderation(self, *, order: Order, grant_id: str,
                                  intent: moderation.IntentDraft,
                                  target_facts: moderation.TargetFacts,
+                                 notification_policy: Mapping[str, Any]
+                                 | None = None,
                                  before_send: Callable[[str], Awaitable[bool]]
                                  | None = None) -> PublishResult:
         return await self._publish(
@@ -278,10 +287,13 @@ class ShopVoteLifecycle:
                 intent),
             proposal_text=intent.proposal_text,
             question_fallback="Применить предложенное действие?",
-            before_send=before_send, target_facts=target_facts)
+            before_send=before_send, target_facts=target_facts,
+            notification_policy=notification_policy)
 
     async def publish_personality(self, *, order: Order, grant_id: str,
                                   proposal_text: str,
+                                  notification_policy: Mapping[str, Any]
+                                  | None = None,
                                   before_send: Callable[[str], Awaitable[bool]]
                                   | None = None) -> PublishResult:
         duration = int(order.quote.duration_seconds) if order.quote else 0
@@ -292,12 +304,15 @@ class ShopVoteLifecycle:
             intent={"kind": "personality", "duration_seconds": duration},
             question=question, proposal_text=proposal_text,
             question_fallback="Принять предложенную личность?",
-            before_send=before_send, target_facts=None)
+            before_send=before_send, target_facts=None,
+            notification_policy=notification_policy)
 
     async def _publish(self, *, order: Order, grant_id: str, kind: str,
                        intent: Mapping[str, Any], question: str,
                        proposal_text: str, question_fallback: str,
-                       before_send, target_facts) -> PublishResult:
+                       before_send, target_facts,
+                       notification_policy: Mapping[str, Any]
+                       | None = None) -> PublishResult:
         quote = order.quote
         if quote is None or order.chat_id is None:
             return PublishResult(False, reason="order_invalid")
@@ -367,7 +382,9 @@ class ShopVoteLifecycle:
                 description="",
                 proposal_text=str(proposal_text or "")[:4000],
                 closes_at=0, created_at=moment, updated_at=moment,
-                result=confirmed)
+                result=confirmed,
+                notification=(dict(notification_policy)
+                              if notification_policy else {}))
             if not self._store.create(row):
                 again = self._store.find_by_order(
                     order.order_id, int(quote.revision), kind)
@@ -411,7 +428,9 @@ class ShopVoteLifecycle:
             description="", proposal_text=str(proposal_text or "")[:4000],
             closes_at=(int(moment) + int(policy.poll_seconds)
                        if owner_mode else 0),
-            created_at=moment, updated_at=moment)
+            created_at=moment, updated_at=moment,
+            notification=(dict(notification_policy)
+                          if notification_policy else {}))
         if not self._store.create(row):
             again = self._store.find_by_order(
                 order.order_id, int(quote.revision), kind)
@@ -508,6 +527,18 @@ class ShopVoteLifecycle:
             return PublishResult(
                 False, vote_id=winner.vote_id if winner else vote_id,
                 reason="duplicate_poll", duplicate=True)
+
+        if self._notifier is not None:
+            fresh = self._store.get(vote_id)
+            if fresh is not None:
+                try:
+                    await self._notifier.on_published(fresh, now=moment)
+                except Exception:      # noqa: BLE001 - gate stays fail-closed
+                    logger.warning("[shop-vote] notification planning failed "
+                                   "| vote=%s", vote_id, exc_info=True)
+                    self._store.record_event(
+                        vote_id, "notification_plan_failed", actor="system",
+                        detail="planner_exception")
 
         control_id = await self._send_control(
             vote_id, kind=kind, intent=stored_intent,
@@ -693,16 +724,39 @@ class ShopVoteLifecycle:
         return await self._finalize(vote)
 
     async def _finalize(self, vote: VoteRecord) -> bool:
+        gate = self._notification_gate(vote)
+        if gate == "wait":
+            return False
         if not self._store.transition(
                 vote.vote_id, expected=(VOTE_OPEN,), state=VOTE_FINALIZING):
             return False
         self._store.record_event(vote.vote_id, "finalizing",
                                  actor="system")
+        if self._notifier is not None:
+            cancel = getattr(self._notifier, "cancel", None)
+            if callable(cancel):
+                try:
+                    await cancel(vote.vote_id, reason="vote_finalizing")
+                except Exception:      # noqa: BLE001 — poll already closed
+                    logger.warning("[shop-vote] notification cancel failed | "
+                                   "vote=%s", vote.vote_id, exc_info=True)
+        if gate == "undelivered":
+            await self._fail_notification(vote)
+            return True
         return await self._finish_finalizing(vote)
 
     async def _finish_finalizing(self, vote: VoteRecord) -> bool:
         """Финализация из durable ``finalizing`` (в т.ч. после рестарта)."""
         fresh = self._store.get(vote.vote_id) or vote
+        if self._notifier is not None:
+            # Crash between open→finalizing and the gate must not approve a
+            # serious/severe poll without a delivered notification.
+            gate = self._notification_gate(fresh)
+            if gate == "wait":
+                return False
+            if gate == "undelivered":
+                await self._fail_notification(fresh)
+                return True
         if self._decision_mode(fresh) == DECISION_OWNER_CONFIRMATION:
             # Микрогруппа: опроса нет. Истёкшее окно подтверждения — это
             # отсутствие разрешения, а не автоматическое одобрение.
@@ -744,6 +798,21 @@ class ShopVoteLifecycle:
         if not tally.get("approved"):
             await self._reject(fresh, reason="vote_not_passed", result=result)
             return True
+        if self._notifier is not None:
+            coverage_getter = getattr(self._notifier, "coverage_for", None)
+            if callable(coverage_getter):
+                try:
+                    coverage = dict(coverage_getter(fresh.vote_id) or {})
+                except Exception:      # noqa: BLE001 — результат важнее
+                    coverage = {}
+                if coverage.get("partial"):
+                    result["coverage_partial"] = True
+                    result["notification"] = coverage
+                    self._store.record_event(
+                        fresh.vote_id, "notification_coverage_partial",
+                        actor="system",
+                        detail=str(coverage.get("gap_reason") or
+                                   "partial_delivery")[:120])
         if not self._store.transition(
                 fresh.vote_id, expected=(VOTE_FINALIZING,),
                 state=VOTE_APPROVED, result=result):
@@ -751,6 +820,56 @@ class ShopVoteLifecycle:
         self._store.record_event(fresh.vote_id, "approved", actor="system")
         await self._execute_approved(fresh, result)
         return True
+
+    def _notification_gate(self, vote: VoteRecord) -> str:
+        if self._notifier is None:
+            return "ok"
+        gate = getattr(self._notifier, "finalize_gate", None)
+        if not callable(gate):
+            return "ok"
+        try:
+            return str(gate(vote, now=self._now()))
+        except Exception:      # noqa: BLE001 — нет доказательства доставки
+            logger.warning("[shop-vote] notification gate failed | vote=%s",
+                           vote.vote_id, exc_info=True)
+            closes_at = int(getattr(vote, "closes_at", 0) or 0)
+            if closes_at and self._now() >= closes_at + 120:
+                return "undelivered"
+            return "wait"
+
+    async def _fail_notification(self, vote: VoteRecord) -> None:
+        """Serious/severe without any delivered notification: no approval."""
+        fresh = self._store.get(vote.vote_id) or vote
+        coverage: dict[str, Any] = {}
+        coverage_getter = getattr(self._notifier, "coverage_for", None)
+        if callable(coverage_getter):
+            try:
+                coverage = dict(coverage_getter(fresh.vote_id) or {})
+            except Exception:      # noqa: BLE001 — итог уже fail-closed
+                coverage = {}
+        result = {"decision_mode": self._decision_mode(fresh),
+                  "reason": "notification_undelivered",
+                  "notification": coverage}
+        if not self._store.transition(
+                fresh.vote_id, expected=(VOTE_FINALIZING,),
+                state=VOTE_FAILED, result=result,
+                failure_reason="notification_undelivered"):
+            return
+        self._store.record_event(fresh.vote_id, "notification_undelivered",
+                                 actor="system",
+                                 detail="no chunk delivered")
+        await self._cleanup_poll(fresh)
+        order = _order_of(self._orders, fresh.order_id)
+        if order is not None:
+            self._refund(
+                order, scenario=RefundScenario.SYSTEM_DELIVERY_FAILURE,
+                reason="notification_undelivered", attention=True)
+            free = order.payment is None
+            tail = ("Оплата не списывалась." if free else
+                    "Оплата будет проверена для возврата.")
+            await self._announce(
+                fresh, "Голосование остановлено: не удалось обеспечить "
+                       f"обязательное уведомление участников. {tail}")
 
     async def _stop_poll(self, vote: VoteRecord
                          ) -> tuple[str, Any | None, bool]:
@@ -873,6 +992,22 @@ class ShopVoteLifecycle:
 
     async def _reject(self, vote: VoteRecord, *, reason: str,
                       result: Mapping[str, Any]) -> None:
+        if self._notifier is not None:
+            coverage_getter = getattr(self._notifier, "coverage_for", None)
+            if callable(coverage_getter):
+                try:
+                    coverage = dict(coverage_getter(vote.vote_id) or {})
+                except Exception:      # noqa: BLE001 — исход важнее
+                    coverage = {}
+                if coverage.get("partial"):
+                    result = dict(result)
+                    result["coverage_partial"] = True
+                    result["notification"] = coverage
+                    self._store.record_event(
+                        vote.vote_id, "notification_coverage_partial",
+                        actor="system",
+                        detail=str(coverage.get("gap_reason") or
+                                   "partial_delivery")[:120])
         if not self._store.transition(
                 vote.vote_id, expected=(VOTE_FINALIZING,),
                 state=VOTE_REJECTED, result=result,
@@ -880,6 +1015,14 @@ class ShopVoteLifecycle:
             return
         self._store.record_event(vote.vote_id, "rejected", actor="system",
                                  detail=reason)
+        if self._notifier is not None:
+            cancel = getattr(self._notifier, "cancel", None)
+            if callable(cancel):
+                try:
+                    await cancel(vote.vote_id, reason="vote_rejected")
+                except Exception:      # noqa: BLE001 — решение уже durable
+                    logger.warning("[shop-vote] notification cancel failed | "
+                                   "vote=%s", vote.vote_id, exc_info=True)
         await self._cleanup_poll(vote)
         if self._decision_mode(vote) == DECISION_OWNER_CONFIRMATION:
             await self._grants.revoke_grant(vote.grant_id, "owner_rejected")
@@ -1215,6 +1358,14 @@ class ShopVoteLifecycle:
         self._store.record_event(
             vote.vote_id, "cancelled", actor=("admin" if admin else "buyer"),
             detail=str(reason)[:120])
+        if self._notifier is not None:
+            cancel = getattr(self._notifier, "cancel", None)
+            if callable(cancel):
+                try:
+                    await cancel(vote.vote_id, reason="vote_cancelled")
+                except Exception:      # noqa: BLE001 — отмена уже durable
+                    logger.warning("[shop-vote] notification cancel failed | "
+                                   "vote=%s", vote.vote_id, exc_info=True)
         await self._grants.revoke_grant(vote.grant_id, "vote_cancelled")
         await self._cleanup_poll(vote)
         order = _order_of(self._orders, vote.order_id)
@@ -1826,13 +1977,23 @@ class ShopVoteLifecycleWorker:
 
     async def tick(self) -> dict:
         finalized = await self._lifecycle.finalize_due(limit=self._batch)
+        notifications = {}
+        notifier = getattr(self._lifecycle, "notifier", None)
+        if notifier is not None:
+            try:
+                notifications = await notifier.tick(
+                    limit=self._batch, now=self._now())
+            except Exception:      # noqa: BLE001 — цикл не умирает
+                logger.warning("[shop-vote] notification tick failed",
+                               exc_info=True)
         recovered = await self._lifecycle.recover_stale(limit=self._batch)
         stopped = await self._lifecycle.cancel_stopped(limit=self._batch)
         roles = await self._lifecycle.expire_roles(limit=self._batch)
         rules = await self._lifecycle.expire_rules(limit=self._batch)
         stale = await self._lifecycle.resolve_stale_publishing(
             limit=self._batch)
-        return {"finalized": finalized, "recovered": recovered,
+        return {"finalized": finalized, "notifications": notifications,
+                "recovered": recovered,
                 "stopped": stopped, "roles": roles, "rules": rules,
                 "stale": stale}
 
