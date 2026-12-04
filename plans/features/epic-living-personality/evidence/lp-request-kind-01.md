@@ -163,3 +163,34 @@ untrusted-source admin and autonomous admin not demoted. GREEN on the fix:
 known pre-existing `test_shop_personality_task_effects`): 750 passed,
 12 pre-existing failures reproduced identically on `ce0a264ca`. Pin/seal
 suites: 272 passed.
+
+## r4 corrective (R3-B1, 05.12.2026)
+
+* Order fixed: `request_kind` + `source` are classified before the action
+  matrix. For `managed_service`/`admin_action` with `source in (llm, repair)`:
+  a low-confidence `silent` is demoted to `reply` and goes to the executor;
+  `reply` goes to the executor; `react`/`send`/`tool`/high-confidence `silent`
+  end in a deterministic server refusal. `disallowed` refuses for any action
+  (`reply`/`silent`/`react`). `ordinary`/`deferred_self` keep the previous
+  action matrix, including `silent`.
+* An untrusted-source (not `llm|repair`) `managed_service` now also fails
+  closed (previously only `admin_action` did), so no service category can be
+  authorized by a non-model plan; covered by a direct test.
+* No new classifier, phrase list or semantic parser: this is formal routing on
+  the already-normalized structured plan. Prompt canon, seals and factory-set
+  pins are unchanged by r4 (no prompt bytes touched).
+* RED on parent `6b3e365f4` (current tests copied into a detached checkout,
+  only new test selections): **26 failed / 4 passed / 33 deselected**. The 4
+  passing are the pre-existing admin untrusted-source variants; the 26 are
+  silent-low (executor not reached: `seen == []`), silent-high/react service
+  (no refusal, executor not reached) and all non-reply `disallowed` variants.
+  GREEN after the fix: `tests/test_shop_natural_purchase.py` — **63 passed**
+  (33 previous tests preserved, +30 new).
+* Regression on the candidate: `shop_natural_purchase`, `shop_release_258298`,
+  `shop_panel`, `shop_panel_lifecycle_58`, `direct_chat`,
+  `direct_l1_l1d_contract` — **304 passed**; `direct_chat_handlers`,
+  `direct_chat_concurrency`, `direct_chat_prompts`, `direct_chat_lore_inject`,
+  `direct_chat_relations_inject`, `direct_l1_corrective_r1` — **156 passed,
+  1 failed**, the failure being the known pre-existing
+  `test_build_l1_context_bot_replies_caps_and_limit` (also fails on the
+  candidates/base, unrelated to r4).

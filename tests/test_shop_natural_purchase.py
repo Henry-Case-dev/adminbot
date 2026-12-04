@@ -33,6 +33,7 @@ from services.direct_l1 import (
     REQUEST_KIND_SOURCE_DEGRADED,
     REQUEST_KIND_SOURCE_LLM,
     ServiceParams,
+    confidence_bucket,
     normalize_l1_plan,
     parse_l1_plan,
 )
@@ -651,6 +652,144 @@ async def test_direct_managed_service_failure_refuses_not_writer(monkeypatch):
     assert service.llm.call_count == 0
     sent_text = str(bot.send_message.await_args.args[-1])
     assert "Ничего не" in sent_text
+
+
+# ---------------------------------------------------------------------------
+# R3-B1: the request category/source is classified before the action matrix.
+# A low-confidence `silent` on a paid/admin request is demoted to `reply` and
+# executed; any other action ends in a deterministic server refusal. A
+# `disallowed` plan never executes or narrates an effect for any action.
+# ---------------------------------------------------------------------------
+def _action_plan(kind, *, action, confidence, source="llm") -> L1Plan:
+    return L1Plan(
+        action=action,
+        request_kind=kind,
+        request_kind_source=REQUEST_KIND_SOURCE_LLM,
+        confidence=confidence,
+        confidence_bucket=confidence_bucket(confidence),
+        source=source,
+    )
+
+
+_SERVICE_KINDS = [REQUEST_KIND_ADMIN_ACTION, REQUEST_KIND_MANAGED_SERVICE]
+_SERVICE_REFUSAL_MARKERS = {
+    REQUEST_KIND_ADMIN_ACTION: "голосованием",
+    REQUEST_KIND_MANAGED_SERVICE: "не могу запустить",
+}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("kind", _SERVICE_KINDS)
+@pytest.mark.parametrize("source", ["llm", "repair"])
+async def test_direct_service_silent_low_confidence_demotes_to_executor(
+        monkeypatch, kind, source):
+    service = make_direct_service()
+    seen = []
+    plan = _action_plan(kind, action="silent", confidence=0.0, source=source)
+
+    async def fake_plan(*args, **kwargs):
+        return plan, {}
+
+    async def executor(pl, message):
+        seen.append((pl.request_kind, pl.action))
+        return True
+
+    monkeypatch.setattr(service, "_plan_direct_l1", fake_plan)
+    service.service_request = executor
+    # Not a structural direct request: `silent` is not force-demoted earlier.
+    await service.handle(direct_bot(), direct_message(text="забань Петю"),
+                         direct_user())
+    assert seen == [(kind, "reply")]
+    assert service.llm.call_count == 0          # Writer not called
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("kind", _SERVICE_KINDS)
+@pytest.mark.parametrize("source", ["llm", "repair"])
+@pytest.mark.parametrize("action,confidence", [
+    ("silent", 1.0), ("react", 0.0), ("react", 1.0)])
+async def test_direct_service_non_reply_action_refuses_not_writer(
+        monkeypatch, kind, source, action, confidence):
+    service = make_direct_service()
+    bot = direct_bot()
+    seen = []
+    plan = _action_plan(kind, action=action, confidence=confidence,
+                        source=source)
+
+    async def fake_plan(*args, **kwargs):
+        return plan, {}
+
+    async def executor(pl, message):
+        seen.append(pl.request_kind)
+        return True
+
+    monkeypatch.setattr(service, "_plan_direct_l1", fake_plan)
+    service.service_request = executor
+    await service.handle(bot, direct_message(text="забань Петю"),
+                         direct_user())
+    assert seen == []                           # executor not called
+    assert service.llm.call_count == 0          # Writer not called
+    sent_text = str(bot.send_message.await_args.args[-1])
+    assert _SERVICE_REFUSAL_MARKERS[kind] in sent_text
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("kind", _SERVICE_KINDS)
+@pytest.mark.parametrize("action,confidence", [
+    ("reply", 0.0), ("reply", 1.0)])
+async def test_direct_service_untrusted_source_refuses_not_writer(
+        monkeypatch, kind, action, confidence):
+    service = make_direct_service()
+    bot = direct_bot()
+    seen = []
+    plan = _action_plan(kind, action=action, confidence=confidence,
+                        source="fallback")
+
+    async def fake_plan(*args, **kwargs):
+        return plan, {}
+
+    async def executor(pl, message):
+        seen.append(pl.request_kind)
+        return True
+
+    monkeypatch.setattr(service, "_plan_direct_l1", fake_plan)
+    service.service_request = executor
+    await service.handle(bot, direct_message(text="забань Петю"),
+                         direct_user())
+    assert seen == []
+    assert service.llm.call_count == 0
+    sent_text = str(bot.send_message.await_args.args[-1])
+    assert _SERVICE_REFUSAL_MARKERS[kind] in sent_text
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("source", ["llm", "repair"])
+@pytest.mark.parametrize("action,confidence", [
+    ("reply", 0.0), ("silent", 0.0), ("silent", 1.0),
+    ("react", 0.0), ("react", 1.0)])
+async def test_direct_disallowed_any_action_refuses_without_writer(
+        monkeypatch, source, action, confidence):
+    service = make_direct_service()
+    bot = direct_bot()
+    seen = []
+    plan = _action_plan(REQUEST_KIND_DISALLOWED, action=action,
+                        confidence=confidence, source=source)
+
+    async def fake_plan(*args, **kwargs):
+        return plan, {}
+
+    async def executor(pl, message):
+        seen.append(pl.request_kind)
+        return True
+
+    monkeypatch.setattr(service, "_plan_direct_l1", fake_plan)
+    service.service_request = executor
+    await service.handle(bot, direct_message(text="забань Петю"),
+                         direct_user())
+    assert seen == []
+    assert service.llm.call_count == 0          # no Writer narration
+    sent_text = str(bot.send_message.await_args.args[-1])
+    assert "не выполняю" in sent_text
 
 
 # ---------------------------------------------------------------------------
