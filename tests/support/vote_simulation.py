@@ -133,6 +133,7 @@ class FakeTelegramSession(BaseSession):
         self.invoices: list[dict[str, Any]] = []
         self.fail_membership_for: set[int] = set()
         self.restricted_nonmembers: set[int] = set()
+        self.bot_admins: set[int] = set()
         self.stop_poll_raises = False
         self.next_message_id = 1000
         self.next_poll = 0
@@ -228,9 +229,14 @@ class FakeTelegramSession(BaseSession):
         if name == "GetChatMemberCount":
             return int(self.member_count)
         if name == "GetChatAdministrators":
-            if self.owner_id is None:
-                return []
-            return [self._member(self.owner_id, status="creator")]
+            members = []
+            if self.owner_id is not None:
+                members.append(self._member(self.owner_id, status="creator"))
+            if getattr(method, "return_bots", False):
+                for bot_id in sorted(self.bot_admins):
+                    members.append(self._member(
+                        bot_id, status="administrator", is_bot=True))
+            return members
         if name == "GetChatMember":
             user_id = int(method.user_id)
             if user_id in self.fail_membership_for:
@@ -287,14 +293,14 @@ class FakeTelegramSession(BaseSession):
         prices = getattr(method, "prices", None) or ()
         return int(sum(int(getattr(p, "amount", 0) or 0) for p in prices))
 
-    def _member(self, user_id: int, *, status: str):
+    def _member(self, user_id: int, *, status: str, is_bot: bool = False):
         is_member = status in ("member", "restricted", "creator",
                                "administrator")
         if user_id in self.restricted_nonmembers:
             is_member = False
         return SimpleNamespace(
             status=status, is_member=is_member,
-            user=User(id=int(user_id), is_bot=False,
+            user=User(id=int(user_id), is_bot=bool(is_bot),
                       first_name=f"U{int(user_id)}",
                       username=f"u{int(user_id)}"))
 

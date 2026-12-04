@@ -1010,21 +1010,33 @@ async def _participant_count(bot, chat_id: int) -> int | None:
     return number if number >= 0 else None
 
 
+async def chat_population(bot, *, chat_id: int
+                          ) -> tuple[int | None, int | None]:
+    """(participant_count, eligible_voters) из одного getChatMemberCount.
+
+    ``participant_count`` включает этого бота; ``eligible_voters`` — уже без
+    него (каноническая формула ``count_eligible_voters``). ``None`` — Telegram
+    не дал достоверного числа; вызывающий код не понижает требования молча.
+    """
+    total = await _participant_count(bot, chat_id=int(chat_id))
+    if total is None:
+        return None, None
+    bot_id = await _bot_user_id(bot)
+    if bot_id is None:
+        # Бот не идентифицирован: не вычитаем «на глаз», оставляем верхнюю
+        # оценку — она не ослабляет кворум.
+        return total, total
+    return total, max(0, int(total) - 1)
+
+
 async def count_eligible_voters(bot, *, chat_id: int) -> int | None:
     """Фактическое число избирателей: участники без этого бота.
 
     ``None`` — Telegram не дал достоверного числа; вызывающий код обязан
     сохранить настроенный кворум, а не понижать его произвольно.
     """
-    total = await _participant_count(bot, chat_id=int(chat_id))
-    if total is None:
-        return None
-    bot_id = await _bot_user_id(bot)
-    if bot_id is None:
-        # Бот не идентифицирован: не вычитаем «на глаз», оставляем верхнюю
-        # оценку — она не ослабляет кворум.
-        return total
-    return max(0, int(total) - 1)
+    _, eligible = await chat_population(bot, chat_id=int(chat_id))
+    return eligible
 
 
 async def fetch_chat_owner(bot, *, chat_id: int) -> tuple[int | None, str]:

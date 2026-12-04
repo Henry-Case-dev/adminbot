@@ -100,7 +100,7 @@ class AdaptiveBot:
     async def get_chat_member_count(self, chat_id):
         return int(self.member_count)
 
-    async def get_chat_administrators(self, chat_id):
+    async def get_chat_administrators(self, chat_id, return_bots=False):
         if self.owner_id is None:
             return []
         return [SimpleNamespace(
