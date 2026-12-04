@@ -157,11 +157,11 @@ previous candidate `6a6049529` in a detached temporary worktree (then removed):
   rows (`9001` and `9002`) and no deletion.
 
 After the corrective the same five tests **pass**, and the whole file is
-**18 passed**.
+**19 passed**.
 
 ## GREEN scenarios
 
-`tests/test_shop_window_lifecycle_02.py` — **18 passed** (13 original + 5 F1/F2)
+`tests/test_shop_window_lifecycle_02.py` — **19 passed** (13 original + 5 F1/F2 + 1 sweep-CAS)
 
 | Scenario | Messages before → after | Deleted / deactivated | Draft resume |
 | --- | --- | --- | --- |
@@ -185,12 +185,12 @@ After the corrective the same five tests **pass**, and the whole file is
 
 ### Existing tests and metrics
 
-- New file `tests/test_shop_window_lifecycle_02.py`: **18 passed**.
+- New file `tests/test_shop_window_lifecycle_02.py`: **19 passed**.
 - Reviewer key set (`test_shop_claims_conflict`, `test_shop_panel`,
-  `test_shop_dynamic_panel`, `test_shop_window_lifecycle_02`): **96 passed**.
+  `test_shop_dynamic_panel`, `test_shop_window_lifecycle_02`): **97 passed**.
 - Focused shop/panel/draft/CAS/migration set (12 files): **258 passed**.
 - All `tests/test_shop*.py` (40 files):
-  **1045 passed, 31 failed**.
+  **1046 passed, 31 failed**.
 - The same 31 failures are **base-identical on `6d1e66862`** (verified in a
   detached temporary worktree, then removed). Root cause is pre-existing
   `ActionGrantsPort.issue_for_order` returning `None` for the affected

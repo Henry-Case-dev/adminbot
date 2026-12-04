@@ -622,6 +622,39 @@ async def test_sqlite_supersede_survives_restart(tmp_path):
 
 
 @pytest.mark.asyncio
+async def test_sweep_claim_does_not_delete_a_touched_window(tmp_path):
+    """F3: a button press between snapshot and delete wins the CAS."""
+    from services.shop_panel_store import SessionStore
+
+    clock = [NOW]
+    store = SessionStore(now_fn=lambda: clock[0])
+    store.register_window(CHAT, BUYER, 700, kind="main")
+    clock[0] = NOW + timedelta(hours=2)
+    snapshot = store.expired_windows(clock[0])
+    assert len(snapshot) == 1 and snapshot[0].message_id == 700
+
+    # A callback touches the same window after the sweep snapshot.
+    assert store.touch_window(CHAT, BUYER, 700, kind="main") is True
+    assert store.claim_expired_window(
+        CHAT, BUYER, 700, clock[0]) is None
+    assert store.window(CHAT, BUYER).message_id == 700
+
+    # The draft-window claim has the same guard for an unchanged updated_at.
+    session = store.create(
+        chat_id=CHAT, user_id=BUYER, product_key=ProductKey.PERSONALITY,
+        duration_seconds=3600, stage="preview", panel_message_id=500)
+    session.session_message_id = 701
+    store.save(session)
+    clock[0] = NOW + timedelta(hours=4)
+    snapshot = store.draft_windows_due(clock[0])
+    assert len(snapshot) == 1
+    store.save(session)  # activity refreshes updated_at before the claim
+    assert store.claim_draft_window(
+        session.token, 701, clock[0]) is False
+    assert store.by_token_any(session.token).session_message_id == 701
+
+
+@pytest.mark.asyncio
 async def test_sqlite_concurrent_start_retires_late_window(tmp_path):
     """F2: a start blocked in Telegram while another start wins is retired."""
     stack = _stack()
