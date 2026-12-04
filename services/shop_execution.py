@@ -395,12 +395,20 @@ class ShopOrderExecuteWorker:
 
         Используется тестами и аварийным путём; после `close()` его
         `running`-job'ы считаются осиротевшими и подбираются рестартом.
+        Optional outcome reactions are cancelled: they are best-effort and must
+        not outlive the worker's event loop.
         """
         self._stopped = True
+        self._cancel_outcome_tasks()
         try:
             _LIVE_WORKERS.discard(self)
         except Exception:               # pragma: no cover — defensive
             pass
+
+    def _cancel_outcome_tasks(self) -> None:
+        for task in tuple(self._outcome_tasks):
+            task.cancel()
+        self._outcome_tasks.clear()
 
     @property
     def lease(self) -> dict:

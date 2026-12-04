@@ -42,12 +42,17 @@ composition_point="shop/outcome_reaction"
   `amount_label`/`duration_label`. Текст пользователя, order id, chat/user id,
   ссылки не передаются.
 - Выход — `{"reply": "<одна реплика>"}`.
-- Детерминированная проверка фактов: любое число/`★`/URL в ответе, которого нет
-  в доверенных серверных метках, отклоняет всю реплику (`untrusted_number` /
-  `untrusted_amount` / `untrusted_link`); ничего не отправляется, остаётся
-  детерминированный отчёт.
+- Детерминированная проверка фактов (F1 fix): словесные числительные
+  нормализуются формальной грамматикой; число рядом с денежным маркером
+  (`★`/Stars/XTR/рубль) обязано совпадать с `amount_label`, а числа срока/статуса
+  не могут занять денежную роль. Прочие числа проверяются по контекстным
+  меткам (`действует 24 часа` допустимо). Ссылки отклоняются. При любом отказе
+  (`untrusted_amount` / `untrusted_number` / `untrusted_link`) реплика не
+  отправляется, остаётся детерминированный отчёт.
 - `refund_attention`: `amount_label` не передаётся вовсе; промпт запрещает
-  утверждать/обещать возврат.
+  утверждать/обещать возврат. Это гарантия промпта, а не детерминированного
+  кода: формальный гард проверяет числа/ссылку, но не смысл фразы об обещании
+  (лексический детектор обещаний был бы запрещённым смысловым контуром).
 
 ## 3. Точки подключения
 
@@ -77,26 +82,29 @@ ERROR collecting ... ImportError: cannot import name 'shop_outcome_reaction'
 
 ```
 pytest tests/test_shop_outcome_reaction.py
-21 passed
+28 passed
 ```
 
 Покрыто: все 4 kind проходят через `compose_outcome` с `writer="shop_outcome"` и
 `base_prompt=SYSTEM_PROMPT`; структурный payload доходит до модели; выдуманное
-число/сумма/ссылка отклоняются; LLM-сбой/пустой ответ не отправляют текст;
-`purchase_confirmed` не срабатывает на invoice; panel-хук вызывает контур только
-после подтверждения.
+число/сумма/ссылка отклоняются; **F1 regression:** `Списано 24 ★.` при
+200 ★ / 24 ч отклоняется как `untrusted_amount`, `Списано 200 ★.` принимается,
+`Действует 24 часа.` остаётся допустимым; словесные суммы нормализуются
+(`двести звёзд` → 200, `двадцать четыре звезды` → отказ), LLM-сбой/пустой ответ
+не отправляют текст; `purchase_confirmed` не срабатывает на invoice; panel-хук
+вызывает контур только после подтверждения.
 
 ## 5. Регрессии / прогоны
 
 | Набор | Результат |
 |---|---|
-| `tests/test_shop_outcome_reaction.py` | **21 passed** |
+| `tests/test_shop_outcome_reaction.py` | **28 passed** |
 | `tests/test_evol018_prompt_audit.py` | **4 passed** (пины/аудит обновлены) |
 | `tests/test_prompt_field_audit.py` | 5 passed / 1 pre-existing failure (`direct.base.synthesizer` surface, был до кандидата) |
 | `tests/test_expression_isolation_followup.py`, `test_p0_prompts_core.py` | passed |
 | `test_direct_chat_prompts` + `test_shop_panel` + `test_shop_panel_lifecycle_58` | **98 passed** |
 | `test_shop_image_effect` + `test_shop_agentic_execution` | **73 passed** |
-| `test_shop_panel`, `test_shop_panel_lifecycle_58`, `test_shop_core`, `test_shop_task_delivery_state` | 140 passed / 8 failed |
+| `test_shop_panel`, `test_shop_panel_lifecycle_58`, `test_shop_core`, `test_shop_task_delivery_state` | 122 passed / 8 failed |
 | `test_shop_personality_task_effects` | 28 passed / 23 failed |
 
 Failures в двух последних наборах — pre-existing time-dependent
@@ -122,7 +130,33 @@ pre-existing, зафиксированы в отчёте релиза 2.58.308.
 `tests/test_evol018_prompt_audit.py`, `tests/test_prompt_field_audit.py`,
 `tests/test_expression_isolation_followup.py`, `tests/test_p0_prompts_core.py`.
 
-## 7. Честные пробелы
+## 7. R2: закрытие F1 и non-blocking N2/N4/N5
+
+- **F1 закрыт.** Доверенные числа разделены по роли:
+  `amount_numbers()` — только цифры `amount_label`; `context_numbers()` —
+  product/status/duration. Число рядом с денежным маркером проверяется только
+  против суммы; числа срока/статуса в денежную роль не попадают. Словесные
+  числительные нормализуются формальной грамматикой (единицы/десятки/сотни/
+  тысячи/миллионы) до той же проверки, без смысловых словарей.
+  Прямой RED/GREEN probe на facts 200 ★ / «24 часа»:
+
+  | Реплика | b24d6390 (RED) | r2 (GREEN) |
+  |---|---|---|
+  | `Списано 24 ★.` | `''` (принято и отправлено) | `untrusted_amount` |
+  | `Списано 200 ★.` | `''` | `''` |
+  | `Списано двести звёзд.` | `''` (не проверялось как число) | `''` (нормализовано 200) |
+  | `Списано двадцать четыре звезды.` | `''` | `untrusted_amount` |
+  | `Списано 24.` (без маркера) | `''` | `untrusted_number` |
+  | `Действует 24 часа.` | `''` | `''` |
+  | `Звёзды не списаны, действует 24 часа.` | `''` | `''` |
+- **N2 подтверждён и уточнён.** `TASK` помечается `completed` только после
+  settlement директивы (не live, все плановые запуски завершены); для этого
+  случая статус реакции — «Выполнено», а не «Действует до …» от quote-окна.
+- **N4.** Неиспользуемый импорт `FinancialState` удалён.
+- **N5.** `close()`/`stop()` отменяют pending `_outcome_tasks`; реакции
+  необязательны и не переживают event loop worker'а.
+
+## 8. Честные пробелы
 
 - Нет live Telegram E2E: сообщение не отправлялось, реальный LLM/Telegram не
   вызывались; проверены реальные обработчики/структуры с fake LLM/composer/bot.

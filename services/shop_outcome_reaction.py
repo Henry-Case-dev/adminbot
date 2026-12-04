@@ -35,11 +35,7 @@ from dataclasses import dataclass
 from typing import Any, Mapping, Protocol
 
 from services import shop_catalog
-from services.shop_orders import (
-    FinancialState,
-    Order,
-    OrderStatus,
-)
+from services.shop_orders import Order, OrderStatus
 
 logger = logging.getLogger(__name__)
 
@@ -70,6 +66,47 @@ SYSTEM_PROMPT = """Ты — живой характер бота. Тебе да�
 """
 
 _TRUSTED_NUMBER_RE = re.compile(r"\d+")
+
+#: Formal currency markers of the shop contract.  This is a closed set of
+#: commercial tokens (Stars/XTR), not a semantic detector: it only tells the
+#: validator which digit is used in the money role.  A word numeral in that
+#: role is normalised by the formal cardinal parser below.
+_MONEY_MARKER_RE = re.compile(
+    r"★|(?<![а-яёa-z])(?:"
+    r"зв[её]зд(?:а|ы|е|у|ой|ою|ам|ами|ах)?"
+    r"|xtr|₽"
+    r"|рубл(?:ь|я|ей|ю|ем|е|ах|ами|и)?"
+    r")(?![а-яёa-z])",
+    re.IGNORECASE)
+
+#: Russian cardinal numerals (nominative/accusative forms used with "звёзд").
+#: This is formal grammar, not a meaning dictionary: it lets the guard compare
+#: a word-form number with the same trusted numeric roles as digits.
+_NUMERAL_UNITS = {
+    "ноль": 0, "нуль": 0, "один": 1, "одна": 1, "одно": 1, "два": 2,
+    "две": 2, "три": 3, "четыре": 4, "пять": 5, "шесть": 6, "семь": 7,
+    "восемь": 8, "девять": 9,
+}
+_NUMERAL_TEENS = {
+    "десять": 10, "одиннадцать": 11, "двенадцать": 12, "тринадцать": 13,
+    "четырнадцать": 14, "пятнадцать": 15, "шестнадцать": 16,
+    "семнадцать": 17, "восемнадцать": 18, "девятнадцать": 19,
+}
+_NUMERAL_TENS = {
+    "двадцать": 20, "тридцать": 30, "сорок": 40, "пятьдесят": 50,
+    "шестьдесят": 60, "семьдесят": 70, "восемьдесят": 80, "девяносто": 90,
+}
+_NUMERAL_HUNDREDS = {
+    "сто": 100, "двести": 200, "триста": 300, "четыреста": 400,
+    "пятьсот": 500, "шестьсот": 600, "семьсот": 700, "восемьсот": 800,
+    "девятьсот": 900,
+}
+_NUMERAL_SCALES = {
+    "тысяча": 1000, "тысячи": 1000, "тысяч": 1000,
+    "миллион": 10 ** 6, "миллиона": 10 ** 6, "миллионов": 10 ** 6,
+    "миллиард": 10 ** 9, "миллиарда": 10 ** 9, "миллиардов": 10 ** 9,
+}
+_WORD_RE = re.compile(r"[а-яё]+", re.IGNORECASE)
 
 
 class ChatComposerPort(Protocol):
@@ -108,13 +145,17 @@ class OutcomeFacts:
             payload["duration_label"] = self.duration_label
         return payload
 
-    def trusted_texts(self) -> tuple[str, ...]:
-        return (self.product_title, self.status, self.amount_label,
-                self.duration_label)
+    def context_texts(self) -> tuple[str, ...]:
+        """Non-money trusted labels (status may contain dates/duration)."""
+        return (self.product_title, self.status, self.duration_label)
 
-    def trusted_numbers(self) -> frozenset[str]:
+    def amount_numbers(self) -> frozenset[str]:
+        """Digits of the trusted money label only (empty for no amount)."""
+        return frozenset(_TRUSTED_NUMBER_RE.findall(self.amount_label))
+
+    def context_numbers(self) -> frozenset[str]:
         return frozenset(_TRUSTED_NUMBER_RE.findall(
-            " ".join(self.trusted_texts())))
+            " ".join(self.context_texts())))
 
 
 @dataclass(frozen=True)
@@ -159,9 +200,17 @@ def _amount_label(order: Order) -> str:
     return ""
 
 
-def _status_text(order: Order) -> str:
+def _status_text(order: Order, kind: str = "") -> str:
     from services import shop_panel
 
+    # A delivered TASK is settled only after its directive is no longer live
+    # and every planned run has completed (shop_execution.settle_directive).
+    # The quote term is a purchase window, not evidence of a running task, so
+    # the panel's "Действует до …" must not contradict kind="completed".
+    if (kind == OUTCOME_COMPLETED
+            and order.status is OrderStatus.DELIVERED
+            and order.product_key is shop_catalog.ProductKey.TASK):
+        return "Выполнено"
     return shop_panel.status_text(order)
 
 
@@ -175,7 +224,7 @@ def facts_for_order(order: Order, kind: str) -> OutcomeFacts:
         product_key=str(getattr(order.product_key, "value",
                                 order.product_key) or ""),
         product_title=_product_title(order),
-        status=_status_text(order),
+        status=_status_text(order, kind),
         amount_label=amount,
         duration_label=_duration_label(order),
     )
@@ -212,27 +261,160 @@ def parse_reply(raw: Any) -> str:
     return reply.strip() if isinstance(reply, str) else ""
 
 
+def _parse_numeral_run(tokens: list[re.Match], start: int):
+    """Parse a maximal Russian-cardinal run starting at ``tokens[start]``.
+
+    Returns ``(value, next_index)`` or ``(None, start)``.  Supports units,
+    teens, tens, hundreds and thousand/million/billion scales in the nominative
+    forms used for amounts/durations.
+    """
+    total = 0
+    current = 0
+    index = start
+    consumed = 0
+    while index < len(tokens):
+        word = tokens[index].group(0).lower()
+        if word in _NUMERAL_UNITS:
+            current += _NUMERAL_UNITS[word]
+        elif word in _NUMERAL_TEENS:
+            current += _NUMERAL_TEENS[word]
+        elif word in _NUMERAL_TENS:
+            current += _NUMERAL_TENS[word]
+        elif word in _NUMERAL_HUNDREDS:
+            current += _NUMERAL_HUNDREDS[word]
+        elif word in _NUMERAL_SCALES:
+            total += (current or 1) * _NUMERAL_SCALES[word]
+            current = 0
+        else:
+            break
+        consumed += 1
+        index += 1
+    if not consumed:
+        return None, start
+    return total + current, index
+
+
+def normalize_numeral_words(text: str) -> str:
+    """Replace word-form Russian cardinals with their digit value.
+
+    Formal grammar only; this is the same numeric role check as digits.  It
+    prevents a word-form amount from bypassing the money guard without adding
+    any semantic phrase matching.
+    """
+    tokens = list(_WORD_RE.finditer(text))
+    if not tokens:
+        return text
+    out: list[str] = []
+    last = 0
+    index = 0
+    while index < len(tokens):
+        value, next_index = _parse_numeral_run(tokens, index)
+        if value is None:
+            index += 1
+            continue
+        first = tokens[index]
+        final = tokens[next_index - 1]
+        out.append(text[last:first.start()])
+        out.append(str(value))
+        last = final.end()
+        index = next_index
+    out.append(text[last:])
+    return "".join(out)
+
+
+_ADJACENT_GAP_RE = re.compile(r"^[\s]*(?:[а-яё]+\s*){0,1}$", re.IGNORECASE)
+
+#: Formal time units/abbreviations (date/schedule arithmetic, not semantics).
+_TIME_UNIT_RE = re.compile(
+    r"^\s*(?:ч|час|часа|часов|мин|минута|минуты|минут|"
+    r"день|дня|дней|сутки|суток|неделя|недели|недель|"
+    r"месяц|месяца|месяцев|год|года|лет)(?![а-яёa-z])",
+    re.IGNORECASE)
+
+
+def _money_adjacent_numbers(text: str) -> tuple[set[tuple[int, int]], str]:
+    """Return validated money-number spans and a rejection reason.
+
+    A number is in the money role only when it is genuinely adjacent to a
+    currency marker (spaces or one currency word between, not an arbitrary
+    clause).  Numbers elsewhere are context (duration/status) and are checked
+    separately, so "действует 24 часа" stays valid while "Списано 24 ★" for a
+    200 ★ purchase is rejected.
+    """
+    spans: set[tuple[int, int]] = set()
+    markers = list(_MONEY_MARKER_RE.finditer(text))
+    if not markers:
+        return spans, ""
+    for marker in markers:
+        before = list(_TRUSTED_NUMBER_RE.finditer(text[:marker.start()]))
+        after = _TRUSTED_NUMBER_RE.search(text[marker.end():])
+        chosen = None
+        chosen_start = chosen_end = 0
+        if before:
+            candidate = before[-1]
+            gap = text[candidate.end():marker.start()]
+            if _ADJACENT_GAP_RE.match(gap):
+                chosen = candidate
+                chosen_start, chosen_end = candidate.start(), candidate.end()
+        if chosen is None and after is not None:
+            candidate = after
+            gap = text[marker.end():marker.end() + candidate.start()]
+            if _ADJACENT_GAP_RE.match(gap):
+                chosen = candidate
+                chosen_start = marker.end() + candidate.start()
+                chosen_end = marker.end() + candidate.end()
+        if chosen is None:
+            # A bare currency symbol is not a numeric claim; digits elsewhere
+            # still go through the context/amount check below.
+            continue
+        spans.add((chosen_start, chosen_end))
+    return spans, ""
+
+
 def validate_reply(reply: str, facts: OutcomeFacts) -> str:
     """Empty string = accepted; otherwise a typed rejection reason.
 
     This is deterministic validation of structured output, not semantic
-    recognition: numbers and the amount symbol must exist in trusted server
-    labels.  The model still owns the wording and the character.
+    recognition.  Word-form cardinals are normalised by formal grammar, then
+    checked by role:
+
+    * a number next to a currency marker (``★``/Stars/XTR/rouble) must equal
+      the trusted ``amount_label``; duration/status digits can never stand in
+      for the amount;
+    * all other digits must exist in trusted context/amount labels (so
+      "действует 24 часа" is allowed);
+    * links are rejected.
     """
     text = str(reply or "").strip()
     if not text:
         return "empty_reply"
     if "\n" in text or "\r" in text:
         return "multiline_reply"
-    trusted_numbers = facts.trusted_numbers()
-    for number in _TRUSTED_NUMBER_RE.findall(text):
-        if number not in trusted_numbers:
-            return "untrusted_number"
-    if "★" in text and "★" not in " ".join(facts.trusted_texts()):
-        return "untrusted_amount"
     lowered = text.lower()
     if "http://" in lowered or "https://" in lowered or "t.me/" in lowered:
         return "untrusted_link"
+    text = normalize_numeral_words(text)
+    amount_numbers = facts.amount_numbers()
+    context_numbers = facts.context_numbers()
+    money_spans, money_reason = _money_adjacent_numbers(text)
+    if money_reason:
+        return money_reason
+    for match in _TRUSTED_NUMBER_RE.finditer(text):
+        span = (match.start(), match.end())
+        if span in money_spans:
+            if match.group(0) not in amount_numbers:
+                return "untrusted_amount"
+            continue
+        if match.group(0) in amount_numbers:
+            continue
+        # A context number is allowed only in its own formal role (a time
+        # unit follows); otherwise a duration/status digit could still be
+        # read as an implicit amount.  This closes "Списано 24." without
+        # resorting to semantic verb matching.
+        if match.group(0) in context_numbers \
+                and _TIME_UNIT_RE.match(text[match.end():]):
+            continue
+        return "untrusted_number"
     return ""
 
 

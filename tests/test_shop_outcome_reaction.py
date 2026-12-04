@@ -19,6 +19,7 @@ RED on the base tree: ``services.shop_outcome_reaction`` and the
 """
 from __future__ import annotations
 
+import asyncio
 import json
 from datetime import datetime, timezone
 
@@ -159,6 +160,21 @@ def test_each_outcome_kind_builds_structured_facts(kind, status, financial):
     assert payload["status"]
 
 
+def test_completed_task_uses_settled_status_not_the_quote_window():
+    """N2: a delivered TASK is settled after its directive stopped; the quote
+    term must not contradict kind=completed with "Действует до …"."""
+    order = _order(product=ProductKey.TASK, status=OrderStatus.DELIVERED,
+                   duration=86400)
+    # The quote term is still in the future, as in the panel helper.
+    future = _quote(ProductKey.TASK, duration=86400)
+    order = Order(**{**order.__dict__,
+                     "quote": future,
+                     "created_at": NOW,
+                     "updated_at": NOW})
+    facts = reaction.facts_for_order(order, reaction.OUTCOME_COMPLETED)
+    assert facts.status == "Выполнено"
+
+
 def test_refund_attention_never_exposes_an_amount_to_the_model():
     order = _order(status=OrderStatus.FAILED,
                    financial=FinancialState.REFUND_ATTENTION,
@@ -243,7 +259,7 @@ async def test_invented_number_is_rejected_and_nothing_is_sent():
 
     assert result.sent is False
     assert result.text == ""
-    assert result.reason == "untrusted_number"
+    assert result.reason == "untrusted_amount"
     assert bot.sent == []
 
 
@@ -258,6 +274,77 @@ async def test_trusted_amount_is_allowed():
         composer=FakeComposer())
     assert result.sent is True
     assert bot.sent[0]["text"] == "Списано 200 ★."
+
+
+@pytest.mark.asyncio
+async def test_duration_number_cannot_stand_in_for_the_paid_amount():
+    """F1 regression: 24 is the duration, not the 200 ★ amount."""
+    order = _order(product=ProductKey.PERSONALITY, status=OrderStatus.PAID,
+                   price=200, duration=86400, tier_label="24 часа",
+                   payment=_paid(200))
+    facts = reaction.facts_for_order(order, reaction.OUTCOME_PURCHASED)
+    assert facts.amount_numbers() == {"200"}
+    assert "24" in facts.context_numbers()
+    assert reaction.validate_reply("Списано 24 ★.", facts) == \
+        "untrusted_amount"
+
+    llm = FakeLLM(_json_reply("Списано 24 ★."))
+    bot = FakeBot()
+    result = await reaction.react_to_outcome(
+        bot, order, reaction.OUTCOME_PURCHASED, llm=llm,
+        composer=FakeComposer())
+    assert result.sent is False
+    assert result.reason == "untrusted_amount"
+    assert bot.sent == []
+
+
+def test_duration_number_outside_money_role_stays_allowed():
+    order = _order(product=ProductKey.PERSONALITY, status=OrderStatus.PAID,
+                   price=200, duration=86400, tier_label="24 часа",
+                   payment=_paid(200))
+    facts = reaction.facts_for_order(order, reaction.OUTCOME_PURCHASED)
+    assert reaction.validate_reply("Действует 24 часа.", facts) == ""
+    assert reaction.validate_reply("Списано 200 ★, действует 24 часа.",
+                                   facts) == ""
+    assert reaction.validate_reply("Списано 24 ★, действует 24 часа.",
+                                   facts) == "untrusted_amount"
+
+
+def test_word_form_amount_is_normalised_by_role():
+    order = _order(product=ProductKey.PERSONALITY, status=OrderStatus.PAID,
+                   price=200, duration=86400, tier_label="24 часа",
+                   payment=_paid(200))
+    facts = reaction.facts_for_order(order, reaction.OUTCOME_PURCHASED)
+    # Correct word-form sum normalises to the trusted 200.
+    assert reaction.validate_reply("Списано двести звёзд.", facts) == ""
+    # The word-form duration used as money is still rejected.
+    assert reaction.validate_reply("Списано двадцать четыре звезды.",
+                                   facts) == "untrusted_amount"
+    # Word-form duration in its own role is valid.
+    assert reaction.validate_reply("Действует двадцать четыре часа.",
+                                   facts) == ""
+    # A word-form amount without a money marker has no established role; the
+    # normalised digit is validated against the same trusted labels.
+    assert reaction.validate_reply("Списано двести.", facts) == ""
+    assert reaction.validate_reply("Списано двадцать четыре.", facts) == \
+        "untrusted_number"
+
+
+def test_money_marker_without_number_is_not_a_numeric_claim():
+    order = _order(product=ProductKey.PERSONALITY, status=OrderStatus.PAID,
+                   price=200, payment=_paid(200))
+    facts = reaction.facts_for_order(order, reaction.OUTCOME_PURCHASED)
+    assert reaction.validate_reply("Списано ★.", facts) == ""
+
+
+def test_free_purchase_can_say_stars_were_not_charged():
+    order = _order(product=ProductKey.PERSONALITY,
+                   status=OrderStatus.AUTHORIZED_UNPAID, price=0,
+                   duration=86400, tier_label="24 часа")
+    facts = reaction.facts_for_order(order, reaction.OUTCOME_PURCHASED)
+    assert facts.amount_label == "Бесплатно"
+    assert reaction.validate_reply(
+        "Звёзды не списаны, действует 24 часа.", facts) == ""
 
 
 @pytest.mark.asyncio
@@ -355,6 +442,22 @@ def test_delivery_kind_never_claims_completion_for_an_active_session():
     assert ShopOrderExecuteWorker._delivery_outcome_kind(
         _order(product=ProductKey.IMAGE_GENERATION,
                status=OrderStatus.DELIVERED)) == reaction.OUTCOME_COMPLETED
+
+
+@pytest.mark.asyncio
+async def test_worker_close_cancels_pending_outcome_reactions():
+    from services.shop_execution import ShopOrderExecuteWorker
+
+    async def never() -> None:
+        await asyncio.Event().wait()
+
+    task = asyncio.create_task(never())
+    worker = object.__new__(ShopOrderExecuteWorker)
+    worker._outcome_tasks = {task}
+    worker.close()
+    await asyncio.sleep(0)
+    assert worker._outcome_tasks == set()
+    assert task.cancelled()
 
 
 @pytest.mark.asyncio
