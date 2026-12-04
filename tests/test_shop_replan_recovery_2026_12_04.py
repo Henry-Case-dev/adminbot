@@ -2,8 +2,9 @@
 
 Contract under test (real directive/shop stacks; only LLM/Telegram fakes):
 
-* a transient provider failure is retried within the existing planning-contour
-  bound and a later valid answer compiles;
+* a transient provider failure is owned by the transport policy: the planner
+  makes one semantic call and does not multiply the transport's retries; a
+  transport that recovers within its own policy still yields a plan;
 * a deterministic validation error (schema/type/enum/unknown tool) is fed back
   to the planner through the existing bounded repair contour (D14), and a
   repaired plan is accepted; validation itself is not loosened;
@@ -29,7 +30,7 @@ import pytest_asyncio
 from services import managed_directives as md
 from services import shop_task_plan as planner
 from services.database import DatabaseService
-from services.llm_client import LLMTimeoutError
+from services.llm_client import LLMBadResponseError, LLMTimeoutError
 from services.shop_catalog import ProductKey
 from services.shop_execution import ShopEffectFailed
 from services.shop_orders import FinancialState, OrderStatus
@@ -137,13 +138,46 @@ async def db(tmp_path):
 
 
 # ---------------------------------------------------------------------------
-# 1. Transient provider failure is retried (existing contour, no new budget)
+# 1. Transient retry belongs to the transport; the planner does not duplicate it
 # ---------------------------------------------------------------------------
+class PolicyTransportLLM:
+    """Transport stub with its own retry policy (the real client's contour).
+
+    ``generate`` is one semantic call; inside it the transport may make several
+    HTTP attempts according to its configured policy. This mirrors
+    ``LLMClient.generate``/``_post`` and lets the test separate planner calls
+    from transport attempts.
+    """
+
+    def __init__(self, answers, *, max_retries: int = 1):
+        self.answers = list(answers)
+        self.max_retries = int(max_retries)
+        self.semantic_calls = 0
+        self.http_attempts = 0
+
+    async def generate(self, messages, **kwargs):
+        self.semantic_calls += 1
+        for attempt in range(self.max_retries + 1):
+            self.http_attempts += 1
+            if not self.answers:
+                raise AssertionError("transport called more times than expected")
+            item = self.answers.pop(0)
+            if isinstance(item, BaseException):
+                if attempt < self.max_retries:
+                    continue
+                raise item
+            return item
+        raise AssertionError("transport exhausted without an answer")
+
+
 @pytest.mark.asyncio
-async def test_transient_provider_failure_then_success(tmp_path):
+async def test_transient_failure_is_not_duplicated_by_the_planner(tmp_path):
     stack = await Stack(tmp_path).init()
     order, _grant = await stack.order(
         ProductKey.TASK, target={"text": "сделай отчёт"}, duration=0)
+    # The transport policy is already exhausted (its own retries happened
+    # inside the client and are invisible here). The planner must return the
+    # honest provider failure instead of paying for another identical call.
     llm = SequencedLLM([LLMTimeoutError("timeout"), _plan()])
     try:
         outcome = await planner.compile_plan_outcome(
@@ -152,13 +186,64 @@ async def test_transient_provider_failure_then_success(tmp_path):
     finally:
         await stack.db.close()
         stack.store.close()
+    assert not outcome.ok
+    assert outcome.reason == planner.REASON_PROVIDER_ERROR
+    assert outcome.attempts == 1
+    assert len(llm.calls) == 1
+    assert outcome.plan is None
+
+
+@pytest.mark.asyncio
+async def test_malformed_response_is_not_repeated_blindly(tmp_path):
+    """NB-2: a malformed HTTP 200 is an honest provider error, not a retry.
+
+    Neither the transport (``_post`` does not retry a bad 200) nor the planner
+    may repeat the identical prompt: an identical malformed answer cannot be
+    repaired by resending it. The planner returns ``provider_error`` after one
+    semantic call; the caller decides about any changed-prompt continuation.
+    """
+    stack = await Stack(tmp_path).init()
+    order, _grant = await stack.order(
+        ProductKey.TASK, target={"text": "сделай отчёт"}, duration=0)
+    llm = SequencedLLM([LLMBadResponseError("malformed 200"), _plan()])
+    try:
+        outcome = await planner.compile_plan_outcome(
+            llm=llm, order=order, text="сделай отчёт", tools=TOOLS,
+            now=NOW_TS)
+    finally:
+        await stack.db.close()
+        stack.store.close()
+    assert not outcome.ok
+    assert outcome.reason == planner.REASON_PROVIDER_ERROR
+    assert outcome.attempts == 1
+    assert len(llm.calls) == 1
+    assert outcome.plan is None
+    # The planner adds no per-call deadline/attempt cap of its own; the
+    # interactive moderation setting is not a planner/background limit.
+    assert "deadline" not in llm.calls[0][1]
+    assert "max_attempts" not in llm.calls[0][1]
+
+
+@pytest.mark.asyncio
+async def test_transport_recovers_transient_failure_within_its_own_policy(
+        tmp_path):
+    stack = await Stack(tmp_path).init()
+    order, _grant = await stack.order(
+        ProductKey.TASK, target={"text": "сделай отчёт"}, duration=0)
+    llm = PolicyTransportLLM(
+        [LLMTimeoutError("timeout"), _plan()], max_retries=1)
+    try:
+        outcome = await planner.compile_plan_outcome(
+            llm=llm, order=order, text="сделай отчёт", tools=TOOLS,
+            now=NOW_TS)
+    finally:
+        await stack.db.close()
+        stack.store.close()
     assert outcome.ok, outcome.reason
-    assert outcome.attempts == 2
-    assert len(llm.calls) == 2
-    # The retry reuses the same request (no repair annotation for a transport
-    # failure): the deterministic prompt is unchanged.
-    assert _last_user_message(llm.calls[1][0]) == \
-        _last_user_message(llm.calls[0][0])
+    # One semantic planner call; recovery happened inside the transport.
+    assert llm.semantic_calls == 1
+    assert llm.http_attempts == 2
+    assert outcome.attempts == 1
 
 
 # ---------------------------------------------------------------------------

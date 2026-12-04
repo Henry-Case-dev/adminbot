@@ -134,6 +134,13 @@ async def _intent_for_order(order, *, store, llm, bot) -> moderation.IntentDraft
     # Свободный текст без предварительного разбора: LLM выбирает
     # зарегистрированную возможность; личность берётся только из reply,
     # который фиксируется в params до оплаты.
+    #
+    # Политика явная: воркер использует тот же интерактивный предел разбора
+    # (`SHOP_MODERATION_INTENT_DEADLINE_SECONDS`, 20 с), что и путь до оплаты.
+    # Это не продуктовый лимит: основной маршрут морозит typed-capability до
+    # оплаты, а зависший провайдер не выигрывает от шести минут ожидания.
+    # Отдельный длинный бюджет здесь не нужен; при реальной необходимости
+    # вызывающий передаст собственный deadline.
     parsed = await moderation.parse_intent(llm, proposal)
     reply = moderation.ReplyTarget(
         user_id=(params.get("target_user_id")

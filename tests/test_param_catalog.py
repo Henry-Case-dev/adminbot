@@ -114,13 +114,36 @@ class TestCompleteness:
         "MINI_APP_REGISTRATION_CONFIRMED",
         "MINI_APP_SHORT_NAME"})
 
+    # LLM-BUDGET-BASIS-01 (review B1): интерактивный предел разбора модерации —
+    # env-уровень, а не per-chat ось: общий для всех чатов UX-таймаут одного
+    # интерактивного вызова. Читается модулем-владельцем из Settings; попытки,
+    # backoff и общий бюджет остаются за транспортной политикой.
+    _SHOP_INTERACTIVE_ENV_ONLY = frozenset({
+        "SHOP_MODERATION_INTENT_DEADLINE_SECONDS"})
+
     def test_every_settings_field_covered(self):
         missing, extra = pc.settings_field_coverage()
         missing = missing - self._EVOL031_RETIRED_NOOP \
-            - self._ENV_ONLY_SHARED_CONFIG - self._MENU01_ENV_ONLY
+            - self._ENV_ONLY_SHARED_CONFIG - self._MENU01_ENV_ONLY \
+            - self._SHOP_INTERACTIVE_ENV_ONLY
         assert missing == set(), f"не покрыты: {sorted(missing)}"
         extra = extra - self._CLASSVAR_CATALOGUED
         assert extra == set(), f"лишние записи: {sorted(extra)}"
+
+    def test_shop_interactive_deadline_env_only_pinned(self):
+        """B1: один именованный interactive-таймаут, не скрытая константа."""
+        names = self._SHOP_INTERACTIVE_ENV_ONLY
+        assert names == {"SHOP_MODERATION_INTENT_DEADLINE_SECONDS"}
+        fields = {f.name for f in dataclasses.fields(Settings)}
+        assert names <= fields, f"нет в Settings: {sorted(names - fields)}"
+        catalogued = {s.settings_field for s in REGISTRY.values()
+                      if s.settings_field}
+        assert not (names & catalogued), \
+            f"уже в каталоге: {sorted(names & catalogued)}"
+        owner = (ROOT / "services" / "shop_moderation_intent.py").read_text(
+            encoding="utf-8")
+        for name in names:
+            assert f"settings.{name}" in owner, name
 
     def test_menu01_env_only_pinned(self):
         """MENU-01: env-only поля Mini App — ровно три (f8f11a01).
@@ -258,7 +281,10 @@ class TestCompleteness:
         #   возраст соседнего медиа) → 468. Каталога не касаются — см.
         #   _ENV_ONLY_SHARED_CONFIG выше (env-уровень, не per-chat ось).
         # EPIC-SHOP-01: +1 SHOP_PAYLOAD_SECRET (env-only, secret) -> 478.
-        assert len(fields) == 478
+        # LLM-BUDGET-BASIS-01 review B1: +1 instance-поле
+        # SHOP_MODERATION_INTENT_DEADLINE_SECONDS (env-only interactive
+        # UX-таймаут; вне каталога, см. _SHOP_INTERACTIVE_ENV_ONLY) -> 479.
+        assert len(fields) == 479
         covered = {s.settings_field for s in REGISTRY.values() if s.settings_field}
         # EVOL-031: 5 no-op полей снятого кеша — сознательно вне каталога.
         # EVOL-032 §4.3: 3 env-only поля общей конфигурации VideoIntent — тоже
@@ -267,7 +293,8 @@ class TestCompleteness:
         assert covered - TestCompleteness._CLASSVAR_CATALOGUED == \
             fields - TestCompleteness._EVOL031_RETIRED_NOOP \
             - TestCompleteness._ENV_ONLY_SHARED_CONFIG \
-            - TestCompleteness._MENU01_ENV_ONLY
+            - TestCompleteness._MENU01_ENV_ONLY \
+            - TestCompleteness._SHOP_INTERACTIVE_ENV_ONLY
 
     def test_categories_canonical(self):
         for spec in REGISTRY.values():

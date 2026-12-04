@@ -32,10 +32,25 @@ import re
 from dataclasses import dataclass, replace
 from typing import Any, Mapping, Sequence
 
+from config.settings import settings
 from services import addressee_resolution as addressees
 from services import shop_votes as votes
 
 logger = logging.getLogger(__name__)
+
+
+def interactive_deadline_seconds() -> float:
+    """Предел одного интерактивного разбора модерации.
+
+    Берётся из именованной настройки
+    ``SHOP_MODERATION_INTENT_DEADLINE_SECONDS`` (документированный дефолт 20 с),
+    а не из локальной константы. Область — только интерактивный разбор
+    ``parse_intent``/``parse_edit_intent``; при исчерпании пользователь
+    получает предсказуемый ``llm_unavailable``. Число повторов, backoff,
+    таймаут одного HTTP-ответа и общий бюджет остаются за транспортной
+    политикой клиента (``max_attempts`` не задаётся).
+    """
+    return float(settings.SHOP_MODERATION_INTENT_DEADLINE_SECONDS)
 
 # ── capability registry (единственный источник возможностей) ───────────────
 CAP_MUTE = "mute"
@@ -345,9 +360,12 @@ async def parse_intent(llm, text: str, *, chat_title: str = "",
             + "\nПросьба пользователя: " + body},
     ]
     try:
+        # Interactive UX bound from a named setting; attempts/backoff stay
+        # transport-owned (`max_attempts=None`). An exhausted deadline is an
+        # honest `llm_unavailable` for this interactive request.
         raw = await llm.generate_background(
             messages, purpose="shop_moderation_intent",
-            deadline=20.0, max_attempts=2)
+            deadline=interactive_deadline_seconds(), max_attempts=None)
     except Exception:      # noqa: BLE001 — модель недоступна = честный отказ
         logger.warning("[shop-moderation] intent LLM failed", exc_info=True)
         raise IntentError("llm_unavailable")
@@ -401,9 +419,11 @@ async def parse_edit_intent(llm, text: str, *, field: str,
             + "\nИсправление пользователя: " + body},
     ]
     try:
+        # Same contract as `parse_intent`: interactive deadline from settings,
+        # retries/backoff owned by the transport.
         raw = await llm.generate_background(
             messages, purpose="shop_moderation_intent",
-            deadline=20.0, max_attempts=2)
+            deadline=interactive_deadline_seconds(), max_attempts=None)
     except Exception:      # noqa: BLE001 — модель недоступна = честный отказ
         logger.warning("[shop-moderation] intent edit LLM failed", exc_info=True)
         raise IntentError("llm_unavailable")

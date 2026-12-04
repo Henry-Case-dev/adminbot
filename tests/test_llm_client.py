@@ -2081,6 +2081,22 @@ class TestGenerateBackgroundF1:
         assert calls["n"] == 3          # ровно max_attempts, не self-дефолт
 
     @pytest.mark.asyncio
+    async def test_none_uses_effective_transport_policy(self, monkeypatch):
+        """None → the client's configured retry policy, not a local budget."""
+        calls = {"n": 0}
+
+        def handler(request):
+            calls["n"] += 1
+            return httpx.Response(500, json={}, request=request)
+
+        client = _make_client(handler, monkeypatch, max_retries=2)
+        with pytest.raises(LLMServerError):
+            await client.generate_background(
+                [{"role": "user", "content": "q"}], purpose="graph_extract",
+                deadline=None, max_attempts=None)
+        assert calls["n"] == 3          # 1 primary + 2 configured retries
+
+    @pytest.mark.asyncio
     async def test_bad_json_raises_bad_response(self, monkeypatch):
         def handler(request):
             return httpx.Response(200, content=b"not-json", request=request)
