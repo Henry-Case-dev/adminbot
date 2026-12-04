@@ -139,7 +139,22 @@ def test_direct_call_sites_use_the_documented_roles():
     src = _source("services/direct_chat_service.py")
     # Legacy Direct tool-loop — это финальный Writer, а не служебная стадия.
     tool_loop = src.index("raw = await chat_with_tools(")
-    snippet = src[tool_loop:tool_loop + 900]
+    # Границы вызова берём по парным скобкам, а не по фиксированному окну:
+    # форматирование/комментарии вокруг вызова не должны ломать проверку,
+    # что сам tool-loop получает writer-kwargs.
+    depth = 0
+    call_end = len(src)
+    for pos in range(tool_loop + len("raw = await chat_with_tools(") - 1,
+                     len(src)):
+        char = src[pos]
+        if char == "(":
+            depth += 1
+        elif char == ")":
+            depth -= 1
+            if depth == 0:
+                call_end = pos + 1
+                break
+    snippet = src[tool_loop:call_end]
     assert '_writer_kwargs = task_call_kwargs("direct.writer")' in src
     assert "_tool_loop_kwargs = dict(_writer_kwargs)" in src
     assert "**_tool_loop_kwargs" in snippet

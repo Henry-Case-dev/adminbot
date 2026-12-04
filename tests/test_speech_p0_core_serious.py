@@ -310,20 +310,26 @@ def test_l1_rule_routes_material_to_research_and_opinion_to_answer():
     P0-GOAL-MEDIA (25.11.2026): активные правила — редакция P0GM; правило 7
     дополнительно различает конечный результат и материал, ветка «разбор
     материала» сохранена."""
-    rules = cp._DIRECT_L1_PLANNER_RULES_SC12
+    # LEXR-1 (04.12.2026): активные правила — редакция SC13; правило 8
+    # получает явную форму ответа (короткий ответ → compact/micro, ровно
+    # одно слово → one_word). Правило 7 (routing) не менялось.
+    rules = cp._DIRECT_L1_PLANNER_RULES_SC13
     assert "Просьба оценить человека" not in rules
     assert "response_act=research" in rules
     assert "structure=answer" in rules
     assert "Разделяй конечный результат и материал для него" in rules
     assert "9. В ответе - ровно одна JSON-строка" in rules
     assert cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT.count(rules) == 1
-    # прежние правила 1-3 байт-в-байт (правило 4 расширено W2), правила 8-9
-    # прежние: дельта P0GM — только правило 7
+    # прежние правила 1-3 байт-в-байт (правило 4 расширено W2); правило 7 —
+    # дельта P0GM; правило 8 расширено LEXR-1 явной формой; хвост с правила 9
+    # байт-в-байт как в PA5W2.
     assert cp._DIRECT_L1_PLANNER_RULES_R3B.split(
         "4. capabilities_needed")[0] == rules.split(
         "4. capabilities_needed")[0]
-    assert rules.split("8. Глубина разбора")[1] == \
-        cp._DIRECT_L1_PLANNER_RULES_PA5W2.split("8. Глубина разбора")[1]
+    assert "явная просьба короткого ответа - compact или micro, ровно" in rules
+    assert "одного слова - one_word" in rules
+    assert rules.split("9. В ответе")[1] == \
+        cp._DIRECT_L1_PLANNER_RULES_PA5W2.split("9. В ответе")[1]
 
 
 def test_l1_frozen_r3b_rules_have_no_routing_rule():

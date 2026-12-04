@@ -428,4 +428,3 @@ async def test_legacy_shop_buy_task_opens_answerable_question():
         assert len(stack.bot.invoices) == 1
     finally:
         stack.store.close()
-
