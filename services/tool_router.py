@@ -8844,7 +8844,8 @@ class ToolRouter:
                 from services import image_capabilities as _icap
                 caps_obj = await _icap.resolve_capabilities_verified(
                     image_generation._provider_from_url(base_url), base_url,
-                    model, operation=_icap.OPERATION_EDIT)
+                    model, operation=_icap.OPERATION_EDIT,
+                    chat_id=ctx.chat_id)
                 available = caps_obj.references_available
             except Exception:
                 available = None

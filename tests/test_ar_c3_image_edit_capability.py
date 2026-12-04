@@ -144,7 +144,7 @@ def _patch_runtime(monkeypatch, *, model=MODEL, base_url=BASE_URL,
 
     calls: list[dict] = []
 
-    async def _discover(base_url, model):
+    async def _discover(base_url, model, *, chat_id=None):
         calls.append({"base_url": base_url, "model": model})
         return copy.copy(discovery) if discovery is not None else None
 

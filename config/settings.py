@@ -1228,6 +1228,17 @@ class Settings:
     #     (Эти два — действительно только про обложку саммари.)
     IMAGE_MODEL_COMPAT_ENABLED: ClassVar[bool] = _env_bool(
         "IMAGE_MODEL_COMPAT_ENABLED", True)
+    # ── IMG-SIM-01 (owner 05.12.2026): изолированный симулятор ВНЕШНЕГО
+    # провайдера изображений для инженерной/живой приёмки. Заводское значение
+    # — OFF (production-маршрут и провайдер не меняются). Включается только
+    # доверенной серверной конфигурацией; обычный пользователь не может
+    # активировать его текстом/callback/API. STATE — путь durable-маркера
+    # доверенного тестового контекста (переживает рестарт; без него контекст
+    # только in-process и потеря = fail-closed без платного вызова).
+    IMAGE_PROVIDER_SIMULATION_ENABLED: ClassVar[bool] = _env_bool(
+        "IMAGE_PROVIDER_SIMULATION_ENABLED", False)
+    IMAGE_PROVIDER_SIMULATION_STATE: ClassVar[str] = _env_str(
+        "IMAGE_PROVIDER_SIMULATION_STATE", "")
     SUMMARY_COVER_PROMPT_MAX_CHARS: ClassVar[int] = _env_int(
         "SUMMARY_COVER_PROMPT_MAX_CHARS", 1000)
     SUMMARY_COVER_STYLE_MAX_CHARS: ClassVar[int] = _env_int(

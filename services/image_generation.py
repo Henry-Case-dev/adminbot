@@ -1155,7 +1155,21 @@ async def _http_request(method: str, url: str, *,
                         json_body: dict | None = None,
                         headers: dict | None = None,
                         timeout: float = 90.0):
-    """Тонкая обёртка httpx (единая точка мока в тестах)."""
+    """Тонкая обёртка httpx (единая точка мока в тестах).
+
+    IMG-SIM-01: при активном доверенном тестовом контексте внешний ответ
+    провайдера приходит от изолированного симулятора (граница — ровно этот
+    сетевой вызов). Если симуляция включена, а контекст потерян — fail-closed
+    без обращения к платному API."""
+    from services import image_provider_sim as _sim
+    try:
+        session = _sim.intercept(_sim.OPERATION_GENERATE,
+                                 chat_id=_sim.current_chat_id())
+    except _sim.SimulationContextLost as exc:
+        raise ImageGenerationError("simulation_context_lost") from exc
+    if session is not None:
+        return await session.http_request(method, url, json_body=json_body,
+                                          headers=headers)
     async with httpx.AsyncClient(timeout=timeout) as client:
         return await client.request(method, url, json=json_body,
                                     headers=headers or {})
@@ -1426,6 +1440,25 @@ async def _download_image_bytes(image_url: str, timeout: float,
 
     Потоковые лимиты (переданные+распакованные), SSRF/redirect-политика;
     ошибки маппятся в ``ImageGenerationError`` (R17-safe reason)."""
+    # IMG-SIM-01: скачивание изображения у провайдера — часть того же
+    # внешнего контура; при активной симуляции отдаём синтетические байты
+    # (или типизированную ошибку сценария), не выходя в сеть.
+    from services import image_provider_sim as _sim
+    try:
+        session = _sim.intercept(_sim.OPERATION_GENERATE,
+                                 chat_id=_sim.current_chat_id())
+    except _sim.SimulationContextLost as exc:
+        raise ImageGenerationError("simulation_context_lost") from exc
+    if session is not None:
+        try:
+            content = await session.download(image_url)
+        except _sim.SimulatedProviderError as exc:
+            raise ImageGenerationError(exc.reason) from exc
+        if not content:
+            raise ImageGenerationError("empty")
+        if len(content) > max_bytes:
+            raise ImageGenerationError("too_large")
+        return content
     safe_url = _provider_from_url(image_url)
     try:
         resp = await _safe_fetcher().fetch(
@@ -1597,21 +1630,23 @@ async def probe(*, chat_id: int | None = None,
     timeout = float(getattr(settings, "IMAGE_REQUEST_TIMEOUT_SECONDS", 90.0))
     mode = "get" if get_mode else "post"
     started = time.monotonic()
-    try:
-        if get_mode:
-            status, reason, body = await _probe_get(
-                _host_from_base(base_url), model, text, timeout)
-        else:
-            status, reason, body = await _probe_post(
-                base_url, model, text, key, timeout)
-    except httpx.TimeoutException:
-        status, reason, body = None, "timeout", ""
-    except httpx.HTTPError as exc:
-        status, reason, body = None, "unreachable", \
-            _redact_secret(str(exc), key)
-    except Exception as exc:  # pragma: no cover — defensive
-        status, reason, body = None, "unreachable", \
-            _redact_secret(str(exc), key)
+    from services import image_provider_sim as _sim
+    with _sim.operation_chat(chat_id):
+        try:
+            if get_mode:
+                status, reason, body = await _probe_get(
+                    _host_from_base(base_url), model, text, timeout)
+            else:
+                status, reason, body = await _probe_post(
+                    base_url, model, text, key, timeout)
+        except httpx.TimeoutException:
+            status, reason, body = None, "timeout", ""
+        except httpx.HTTPError as exc:
+            status, reason, body = None, "unreachable", \
+                _redact_secret(str(exc), key)
+        except Exception as exc:  # pragma: no cover — defensive
+            status, reason, body = None, "unreachable", \
+                _redact_secret(str(exc), key)
     latency_ms = int((time.monotonic() - started) * 1000)
     logger.info(
         "[image] probe | mode=%s | model=%s | status=%s | reason=%s | "
@@ -1699,74 +1734,78 @@ async def generate(prompt: str, *, chat_id: int | None = None,
         policy_deadline = timeout
     max_bytes = int(getattr(settings, "IMAGE_MAX_BYTES", 9 * 1024 * 1024))
     started = time.monotonic()
-    try:
-        if get_mode:
-            content = await _generate_get(_host_from_base(base_url), model,
-                                          prompt, timeout, max_bytes,
-                                          retry=retry)
-        else:
-            content = await _generate_post(base_url, model, prompt, key,
-                                           timeout, max_bytes, retry=retry)
-    except httpx.TimeoutException:
-        # Хотфикс-5: таймаут провайдера — отдельный класс причины (прежде
-        # попадал в безликое "error").
-        elapsed_ms = int((time.monotonic() - started) * 1000)
-        logger.warning(
-            "[image] generation timeout | mode=%s | model=%s | timeout=%.0f "
-            "| latency_ms=%d", "get" if get_mode else "post", model,
-            policy_deadline or 0.0, elapsed_ms)
-        log_external_api(
-            logger, provider=_provider_from_url(base_url),
-            method="GET" if get_mode else "POST",
-            url=_endpoint_for_log(base_url, get_mode),
-            status=None, reason="timeout", duration_ms=elapsed_ms,
-            level=logging.ERROR)
-        return GenerationResult(ok=False, reason="timeout")
-    except ImageGenerationError as exc:
-        elapsed_ms = int((time.monotonic() - started) * 1000)
-        # ASAP 7 (§2.2): 400 с сигнатурой too-long классифицируется
-        # machine-readable (число → `prompt_limit` {value, unit}; без числа
-        # → `prompt_limit_unknown`). Generic `bad_request` остаётся для
-        # прочих 400 (паритет ASAP 4.4/T-4875 с EDIT-маршрутом).
-        reason = exc.reason
-        meta: dict = {}
-        if reason == "bad_request" and getattr(exc, "provider_body", ""):
-            limit = extract_prompt_limit(exc.provider_body)
-            if limit is not None and limit[0] > 0:
-                reason = "prompt_limit"
-                meta["prompt_limit"] = {"value": int(limit[0]),
-                                        "unit": limit[1]}
-            elif looks_like_prompt_too_long(exc.provider_body):
-                reason = "prompt_limit_unknown"
-                meta["prompt_limit_unknown"] = True
-        logger.warning(
-            "[image] generation failed | mode=%s | model=%s | reason=%s | "
-            "latency_ms=%d", "get" if get_mode else "post", model, reason,
-            elapsed_ms)
-        # F2/ADR-1024-1: «тихий откат» для юзера ≠ тишина в логах.
-        log_external_api(
-            logger, provider=_provider_from_url(base_url),
-            method="GET" if get_mode else "POST",
-            url=_endpoint_for_log(base_url, get_mode),
-            status=None, reason=reason, duration_ms=elapsed_ms,
-            level=logging.ERROR)
-        return GenerationResult(ok=False, reason=reason, meta=meta)
-    except Exception as exc:
-        # Хотфикс-5: сетевые (connect/read/protocol) — отдельный транзиентный
-        # класс `network` (повторяемый), прочее — `error`.
-        reason = ("network" if isinstance(exc, httpx.TransportError)
-                  else "error")
-        elapsed_ms = int((time.monotonic() - started) * 1000)
-        logger.warning(
-            "[image] generation error | mode=%s | model=%s | reason=%s | "
-            "error=%s | latency_ms=%d", "get" if get_mode else "post", model,
-            reason, type(exc).__name__, elapsed_ms)
-        log_external_api(
-            logger, provider=_provider_from_url(base_url),
-            method="GET" if get_mode else "POST",
-            status=None, reason=reason, duration_ms=elapsed_ms,
-            level=logging.ERROR)
-        return GenerationResult(ok=False, reason=reason)
+    # IMG-SIM-01 (B2): the provider call runs under the ACTUAL chat_id of the
+    # operation, so a trusted context scoped to another chat cannot serve it.
+    from services import image_provider_sim as _sim
+    with _sim.operation_chat(chat_id):
+        try:
+            if get_mode:
+                content = await _generate_get(_host_from_base(base_url), model,
+                                              prompt, timeout, max_bytes,
+                                              retry=retry)
+            else:
+                content = await _generate_post(base_url, model, prompt, key,
+                                               timeout, max_bytes, retry=retry)
+        except httpx.TimeoutException:
+            # Хотфикс-5: таймаут провайдера — отдельный класс причины (прежде
+            # попадал в безликое "error").
+            elapsed_ms = int((time.monotonic() - started) * 1000)
+            logger.warning(
+                "[image] generation timeout | mode=%s | model=%s | timeout=%.0f "
+                "| latency_ms=%d", "get" if get_mode else "post", model,
+                policy_deadline or 0.0, elapsed_ms)
+            log_external_api(
+                logger, provider=_provider_from_url(base_url),
+                method="GET" if get_mode else "POST",
+                url=_endpoint_for_log(base_url, get_mode),
+                status=None, reason="timeout", duration_ms=elapsed_ms,
+                level=logging.ERROR)
+            return GenerationResult(ok=False, reason="timeout")
+        except ImageGenerationError as exc:
+            elapsed_ms = int((time.monotonic() - started) * 1000)
+            # ASAP 7 (§2.2): 400 с сигнатурой too-long классифицируется
+            # machine-readable (число → `prompt_limit` {value, unit}; без числа
+            # → `prompt_limit_unknown`). Generic `bad_request` остаётся для
+            # прочих 400 (паритет ASAP 4.4/T-4875 с EDIT-маршрутом).
+            reason = exc.reason
+            meta: dict = {}
+            if reason == "bad_request" and getattr(exc, "provider_body", ""):
+                limit = extract_prompt_limit(exc.provider_body)
+                if limit is not None and limit[0] > 0:
+                    reason = "prompt_limit"
+                    meta["prompt_limit"] = {"value": int(limit[0]),
+                                            "unit": limit[1]}
+                elif looks_like_prompt_too_long(exc.provider_body):
+                    reason = "prompt_limit_unknown"
+                    meta["prompt_limit_unknown"] = True
+            logger.warning(
+                "[image] generation failed | mode=%s | model=%s | reason=%s | "
+                "latency_ms=%d", "get" if get_mode else "post", model, reason,
+                elapsed_ms)
+            # F2/ADR-1024-1: «тихий откат» для юзера ≠ тишина в логах.
+            log_external_api(
+                logger, provider=_provider_from_url(base_url),
+                method="GET" if get_mode else "POST",
+                url=_endpoint_for_log(base_url, get_mode),
+                status=None, reason=reason, duration_ms=elapsed_ms,
+                level=logging.ERROR)
+            return GenerationResult(ok=False, reason=reason, meta=meta)
+        except Exception as exc:
+            # Хотфикс-5: сетевые (connect/read/protocol) — отдельный транзиентный
+            # класс `network` (повторяемый), прочее — `error`.
+            reason = ("network" if isinstance(exc, httpx.TransportError)
+                      else "error")
+            elapsed_ms = int((time.monotonic() - started) * 1000)
+            logger.warning(
+                "[image] generation error | mode=%s | model=%s | reason=%s | "
+                "error=%s | latency_ms=%d", "get" if get_mode else "post", model,
+                reason, type(exc).__name__, elapsed_ms)
+            log_external_api(
+                logger, provider=_provider_from_url(base_url),
+                method="GET" if get_mode else "POST",
+                status=None, reason=reason, duration_ms=elapsed_ms,
+                level=logging.ERROR)
+            return GenerationResult(ok=False, reason=reason)
     if len(content) > max_bytes:
         return GenerationResult(ok=False, reason="too_large")
     logger.info(

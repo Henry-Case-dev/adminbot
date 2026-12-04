@@ -248,7 +248,8 @@ async def test_terminal_failure_fallback(monkeypatch):
     class FakeAdapter(me.ImageProviderAdapter):
         name = "fallbackprov"
 
-        async def submit_generation(self, *, prompt, model, timeout=None):
+        async def submit_generation(self, *, prompt, model, timeout=None,
+                                    chat_id=None):
             submitted["model"] = model
             return me.MediaSubmitResult(ok=True, content=b"fb", reason="ok")
 
