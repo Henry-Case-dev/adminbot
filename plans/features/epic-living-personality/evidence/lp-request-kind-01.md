@@ -38,11 +38,13 @@ Branch: `feat/lp-request-kind-01`.
 ## Prompt seals/pins (recomputed honestly)
 
 * `direct.base.l1_planner`: label `l1-planner-request-kind`.
-* L1 seal: `1d3fac099fb2` (`SC14`) → **`d91e0d8acb37`** (audit §3 semantic
-  boundary included).
+* L1 seal: `1d3fac099fb2` (`SC14`) → `d91e0d8acb37` (r2) → **`9c0468a30fd4`**
+  (r3: `admin_action` names the existing moderation vote/grant service and the
+  duplicate admin phrase leaves `managed_service`; audit §3 boundary kept).
 * `shop.natural_purchase.intent` block removed.
-* `FACTORY_SET_SHA256_12`: `9cd2d709523d` (r1) → **`12e68f3cd6d4`**;
-  `factory_set_fingerprint()` matches and `seal_integrity() == {}`.
+* `FACTORY_SET_SHA256_12`: `9cd2d709523d` (r1) → `12e68f3cd6d4` (r2) →
+  **`00370d995847`** (r3); `factory_set_fingerprint()` matches and
+  `seal_integrity() == {}`.
 * `test_grep_audit_counts_are_stable`: files 370 → 369 (prompt candidates
   86/84 unchanged: one detector constant removed, one L1 reassignment added).
 
@@ -127,3 +129,37 @@ messages, 0 invoices, 0 orders. r1's own category tests were RED on base
 * §1 model aliases: **MODEL-PROBE-ALIAS-01**.
 * §2 adaptive voting: **LP-VOTING-***.
 
+## r3 corrective (R2-B1, 05.12.2026)
+
+* `admin_action` is no longer a dead enum. `DirectChatService` routes it (only
+  `source in (llm, repair)`, `action=reply`) into the same executor as
+  `managed_service`; `handlers/shop_panel.execute_service_request` maps the
+  category onto the existing `ProductKey.MODERATION` checkout. The effect is
+  then applied only by the existing `shop_votes` -> `action_grants`
+  (`KIND_MODERATION`) lifecycle: the plan text is not an authority, the buyer
+  confirms, and a vote/grant is still required. Verified by integration test:
+  Writer not called, no order and no grant before confirmation, moderation
+  preview published.
+* Executor absence/failure now ends in a deterministic server refusal for both
+  `managed_service` and `admin_action` (no free Writer answer). `disallowed`
+  ends in a server refusal with no execution and no Writer narration. Degraded
+  category clarification is unchanged.
+* Initiative plans demote both `managed_service` and `admin_action` to
+  ordinary+degraded (F10), so an autonomous turn can never start the path.
+* Prompt canon: duplicate admin request removed from `managed_service`;
+  `admin_action` explicitly names the existing paid moderation vote/grant
+  service. L1 seal `9c0468a30fd4`, set pin `00370d995847`,
+  `seal_integrity() == {}`; all affected byte pins updated in the same commit.
+* Dead `llm` DI/`_natural_llm` removed from `setup_shop_panel` (bot.py + tests
+  updated); `_natural_product` now reads `shop_catalog.NATURAL_PRODUCTS`
+  (F9 single source); stale prompt-versioning doc note corrected.
+
+RED (r2 candidate `ce0a264ca`, new tests copied into a detached checkout):
+9 failed / 1 passed (parser field-wipe already existed) / 23 deselected -
+`executor_calls == []` and `llm.call_count == 1` for `admin_action` (llm and
+repair), Writer answers for admin/unavailable/disallowed/managed-failure,
+untrusted-source admin and autonomous admin not demoted. GREEN on the fix:
+`tests/test_shop_natural_purchase.py` 33 passed. Shop/Direct subset (excluding
+known pre-existing `test_shop_personality_task_effects`): 750 passed,
+12 pre-existing failures reproduced identically on `ce0a264ca`. Pin/seal
+suites: 272 passed.

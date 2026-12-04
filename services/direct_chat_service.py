@@ -310,16 +310,38 @@ SERVICE_REQUEST_CLARIFY_PHRASE = (
     "Уточни, пожалуйста: это обычное поручение или управляемая услуга "
     "магазина? Без понятной категории я ничего не запускаю и не списываю.")
 
+#: LP-REQUEST-KIND-01 / contract B.2: a paid/managed request that cannot be
+#: started must end in a server refusal, never in a free Writer answer that
+#: pretends the action happened.
+SERVICE_REQUEST_UNAVAILABLE_PHRASE = (
+    "Сейчас не могу запустить это оформление. Ничего не исполнено и не "
+    "списано — попробуй ещё раз чуть позже.")
+
+#: Contract B.2: `admin_action` exists only over the existing moderation
+#: vote/grant lifecycle (`shop_votes`/`action_grants`). The plan text is not an
+#: authority; if that server path cannot start, the turn is refused here.
+ADMIN_ACTION_UNAVAILABLE_PHRASE = (
+    "Административное действие исполняется только существующим голосованием "
+    "и грантом модерации. Сейчас запустить его не удалось — ничего не "
+    "исполнено и не списано.")
+
+#: Contract B.2: `disallowed` means the server executes nothing. A fixed
+#: protocol refusal keeps the Writer from narrating a non-existent effect.
+DISALLOWED_REQUEST_PHRASE = (
+    "Это действие я не выполняю. Ничего не запущено и не списано.")
+
 
 def _ignore_autonomous_service_plan(plan, chat_id: int):
-    """Contract F10: an initiative plan never starts a shop service.
+    """Contract F10: an initiative plan never starts a shop/admin path.
 
-    The same L1Plan is reused by initiative; `managed_service` there is
-    ignored (never a session/order) and logged, then degraded to ordinary so
-    no downstream path can treat it as a purchase.
+    The same L1Plan is reused by initiative; `managed_service` and
+    `admin_action` there are ignored (never a session/order/vote) and logged,
+    then degraded to ordinary so no downstream path can treat them as a
+    purchase or an executed admin action.
     """
-    if plan is not None and str(getattr(plan, "request_kind", "")) == \
-            _l1.REQUEST_KIND_MANAGED_SERVICE:
+    if plan is not None and str(getattr(plan, "request_kind", "")) in (
+            _l1.REQUEST_KIND_MANAGED_SERVICE,
+            _l1.REQUEST_KIND_ADMIN_ACTION):
         logger.warning(
             "[direct] service_request_ignored_autonomous | chat=%s", chat_id)
         plan.request_kind = _l1.REQUEST_KIND_ORDINARY
@@ -6898,19 +6920,25 @@ class DirectChatService:
                     l1_plan.action = "reply"
                     l1_meta["override"] = "explicit_request"
                 # ── LP-REQUEST-KIND-01 / contract P6b (F10/F11): post-L1
-                # `managed_service` branch. Only a plan decided by the model
-                # (llm|repair) starts the existing shop checkout; the executor
-                # short-circuits the Writer. A degraded category (explicitly
-                # invalid value or unknown service_id) gets one honest
-                # clarification instead of silently choosing a free or paid
-                # path. F10: this branch exists only in an addressed Direct
-                # turn; initiative plans never call it.
+                # `managed_service`/`admin_action` branch. Only a plan decided
+                # by the model (llm|repair) reaches the existing shop paths;
+                # the executor short-circuits the Writer. `managed_service`
+                # goes through the catalog checkout; `admin_action` goes
+                # through the existing moderation lifecycle
+                # (`shop_votes` → `action_grants`, no plan-granted authority).
+                # A degraded category (explicitly invalid value or unknown
+                # service_id) gets one honest clarification instead of
+                # silently choosing a free or paid path. F10: this branch
+                # exists only in an addressed Direct turn; initiative plans
+                # never call it.
                 _req_kind = str(getattr(l1_plan, "request_kind",
                                         _l1.REQUEST_KIND_ORDINARY) or "")
-                if (_req_kind == _l1.REQUEST_KIND_MANAGED_SERVICE
-                        and str(getattr(l1_plan, "source", ""))
-                        in ("llm", "repair")
-                        and _l1_action == "reply"):
+                _req_source = str(getattr(l1_plan, "source", "") or "")
+                _req_model_decided = _req_source in ("llm", "repair")
+                if (_req_kind in (_l1.REQUEST_KIND_MANAGED_SERVICE,
+                                  _l1.REQUEST_KIND_ADMIN_ACTION)
+                        and _req_model_decided and _l1_action == "reply"):
+                    handled = False
                     if self.service_request is not None:
                         try:
                             handled = await self.service_request(
@@ -6920,17 +6948,45 @@ class DirectChatService:
                                 "[direct] service request branch failed | "
                                 "chat=%s", chat_id, exc_info=True)
                             handled = False
-                        if handled:
-                            self._mark_turn_text_replied(chat_id)
-                            _ttrace.note_stop(correlation_id,
-                                              "managed_service",
-                                              "service_request")
-                            return
                     else:
                         logger.warning(
-                            "[direct] managed_service without executor | "
-                            "chat=%s", chat_id)
-                elif bool(getattr(l1_plan, "request_kind_is_degraded",
+                            "[direct] %s without executor | chat=%s",
+                            _req_kind, chat_id)
+                    if handled:
+                        self._mark_turn_text_replied(chat_id)
+                        _ttrace.note_stop(correlation_id, _req_kind,
+                                          "service_request")
+                        return
+                    # Fail closed: an unexecutable paid/admin request must not
+                    # fall through to the Writer as an ordinary free answer.
+                    _refusal = (ADMIN_ACTION_UNAVAILABLE_PHRASE
+                                if _req_kind == _l1.REQUEST_KIND_ADMIN_ACTION
+                                else SERVICE_REQUEST_UNAVAILABLE_PHRASE)
+                    await _reply(bot, chat_id, _refusal, message.message_id)
+                    self._mark_turn_text_replied(chat_id)
+                    _ttrace.note_stop(correlation_id, "refuse",
+                                      "service_request_unavailable")
+                    return
+                if (_req_kind == _l1.REQUEST_KIND_ADMIN_ACTION
+                        and not _req_model_decided):
+                    # An admin category that did not come from the model plan
+                    # cannot authorize anything at all.
+                    await _reply(bot, chat_id, ADMIN_ACTION_UNAVAILABLE_PHRASE,
+                                 message.message_id)
+                    self._mark_turn_text_replied(chat_id)
+                    _ttrace.note_stop(correlation_id, "refuse",
+                                      "admin_action_untrusted_source")
+                    return
+                if (_req_kind == _l1.REQUEST_KIND_DISALLOWED
+                        and _l1_action == "reply"):
+                    # Contract B.2: nothing is executed for `disallowed`; do
+                    # not let the Writer narrate an effect that never happened.
+                    await _reply(bot, chat_id, DISALLOWED_REQUEST_PHRASE,
+                                 message.message_id)
+                    self._mark_turn_text_replied(chat_id)
+                    _ttrace.note_stop(correlation_id, "refuse", "disallowed")
+                    return
+                if bool(getattr(l1_plan, "request_kind_is_degraded",
                                   lambda: False)()):
                     # The model named a category but the value (or its
                     # service_id) is not valid: fail closed with a clear

@@ -1368,8 +1368,7 @@ async def on_startup():
         # SHOP-NATIVE-PANEL: primary Telegram surface; the same ShopPaymentService,
         # without a second payment path, catalog or execution scheduler.
         from handlers.shop_panel import setup_shop_panel as _setup_shop_panel
-        _setup_shop_panel(_shop_service, store=_shop_panel_store,
-                          llm=_llm_client)
+        _setup_shop_panel(_shop_service, store=_shop_panel_store)
         # ── SHOP-AVATAR-SLICE (EPIC-LIVING-PERSONALITY §8.2-8.3) — begin ──
         if _avatar_store is not None and _avatar_assets is not None \
                 and _avatar_profile is not None:

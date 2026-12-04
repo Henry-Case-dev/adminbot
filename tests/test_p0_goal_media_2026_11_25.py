@@ -87,7 +87,7 @@ def test_rule7_distinguishes_product_from_material():
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC12) == "8e6536a6226d"
     # LP-REQUEST-KIND-01 (05.12.2026): активные байты = SC14 + категория.
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC14) == "1d3fac099fb2"
-    assert _sha12(cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) == "d91e0d8acb37"
+    assert _sha12(cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) == "9c0468a30fd4"
     assert cp.PREV_DIRECT_L1_PLANNER_EVR6 != canon
 
 

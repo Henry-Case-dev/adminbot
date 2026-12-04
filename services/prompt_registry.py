@@ -457,10 +457,11 @@ FACTORY_REVISION_SEALS: dict[str, tuple[str, str]] = {
     # PREV_DIRECT_L1_PLANNER_SC13.
     # ── LP-REQUEST-KIND-01 (05.12.2026): категория запроса в схеме L1
     # (request_kind/service_id/service_params) + абзац семантики — метка
-    # l1-planner-request-kind, печать d91e0d8acb37. Прежние байты —
-    # PREV_DIRECT_L1_PLANNER_SC14.
+    # l1-planner-request-kind, печать 9c0468a30fd4 (r3: admin_action описан
+    # как существующая услуга модерации через голосование/грант, дубль из
+    # managed_service убран). Прежние байты — PREV_DIRECT_L1_PLANNER_SC14.
     "direct.base.l1_planner": ("l1-planner-request-kind",
-                               "d91e0d8acb37"),
+                               "9c0468a30fd4"),
     "verbilizer.mode.casual": ("mode-r1023", "60feacddfea8"),
     "verbilizer.mode.serious": ("mode-r1023", "0ffb292caf70"),
     "verbilizer.mode.deep_research": ("mode-no-meta-lexical", "81721f7406a9"),
@@ -3204,7 +3205,10 @@ def factory_set_fingerprint() -> str:
 #: request-category schema + rules paragraph, and the legacy
 #: ``shop.natural_purchase.intent`` block is removed (contract P6d). Set pin
 #: recomputed: ``12e68f3cd6d4``; every other canon stays byte-identical.
-FACTORY_SET_SHA256_12 = "12e68f3cd6d4"
+#: r3 (same day): the admin_action wording now names the existing moderation
+#: vote/grant service and the duplicate phrase leaves managed_service; set pin
+#: recomputed: ``00370d995847``.
+FACTORY_SET_SHA256_12 = "00370d995847"
 
 
 

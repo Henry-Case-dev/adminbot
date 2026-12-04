@@ -20,7 +20,12 @@ from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from handlers.shop import get_shop_service
 from services import shop_panel as panel
-from services.shop_catalog import ProductKey, duration_is_representable
+from services.direct_l1 import REQUEST_KIND_ADMIN_ACTION
+from services.shop_catalog import (
+    NATURAL_PRODUCT_VALUES,
+    ProductKey,
+    duration_is_representable,
+)
 from services.shop_orders import (
     ACTIVE_SESSION_CANCELLED_REASON,
     IllegalTransition,
@@ -47,7 +52,6 @@ INTAKE_PRODUCTS = frozenset({ProductKey.MODERATION,
 
 shop_panel_router = Router(name="shop_panel")
 _panel_service: ShopPaymentService | None = None
-_natural_llm = None
 _sessions = panel.SessionStore()
 
 #: Callback kinds that address one durable draft by token.
@@ -73,17 +77,18 @@ class PanelUnavailable(Exception):
 
 
 def setup_shop_panel(service: ShopPaymentService,
-                     *, store=None, llm=None) -> None:
-    """Wire the panel service, the durable draft store and the natural lane.
+                     *, store=None) -> None:
+    """Wire the panel service and the durable checkout-draft store.
 
-    ``store`` is the restart-safe checkout-draft store (interface lifecycle);
-    ``llm`` is only the semantic purchase extractor (natural purchase). Both
-    may be absent so unit callers keep a plain in-memory panel.
+    The panel does not classify a purchase: the model's L1 plan carries
+    ``request_kind``/``service_id`` and the moderation intent lane of an
+    already-started order lives in ``handlers.shop_votes``. ``store`` is the
+    restart-safe checkout-draft store (interface lifecycle); it may be absent
+    so unit callers keep a plain in-memory panel.
     """
-    global _panel_service, _sessions, _natural_llm
+    global _panel_service, _sessions
     _panel_service = service
     _sessions = store if store is not None else panel.SessionStore()
-    _natural_llm = llm
 
 
 def get_shop_panel_service() -> ShopPaymentService | None:
@@ -92,10 +97,8 @@ def get_shop_panel_service() -> ShopPaymentService | None:
 
 def reset_shop_panel_state() -> None:
     """Тестовый/сервисный сброс короткоживущих сессий и поверхностей."""
-    global _natural_llm
     _sessions.clear()
     _ACTIVE_SURFACES.clear()
-    _natural_llm = None
 
 
 def _get_intake():
@@ -804,7 +807,19 @@ async def execute_service_request(plan, message) -> bool:
         return False
     user_id = int(user.id)
     chat_id = int(chat.id)
-    product = _natural_product(str(getattr(plan, "service_id", "") or ""))
+    if str(getattr(plan, "request_kind", "") or "") == \
+            REQUEST_KIND_ADMIN_ACTION:
+        # Contract B.2: the only implemented admin effect is the existing
+        # moderation vote/grant lifecycle (`shop_votes` → `action_grants`).
+        # The plan cannot grant authority and the text is not a permission:
+        # this call only starts the same durable moderation checkout/vote as
+        # the `/shop` path, and `action_grants` applies the real effect in its
+        # own runtime. Any future model-callable admin tool must carry an
+        # explicit `auth_class` tag; none is reachable from here.
+        product = ProductKey.MODERATION
+    else:
+        product = _natural_product(
+            str(getattr(plan, "service_id", "") or ""))
     if product is None:
         return False
     params = getattr(plan, "service_params", None)
@@ -866,10 +881,9 @@ def _natural_product(value: str) -> ProductKey | None:
         product = ProductKey(str(value))
     except (TypeError, ValueError):
         return None
-    if product not in (ProductKey.PERSONALITY, ProductKey.TASK,
-                       ProductKey.MODERATION, ProductKey.IMAGE_GENERATION):
-        return None
-    return product
+    # F9: `shop_catalog.NATURAL_PRODUCTS` is the single source of truth for
+    # the service ids the L1 plan may name.
+    return product if product.value in NATURAL_PRODUCT_VALUES else None
 
 
 def _resolve_natural_duration(service, product: ProductKey,

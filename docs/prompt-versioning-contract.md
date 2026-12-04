@@ -244,7 +244,9 @@ Grep-аудит `audit_unregistered_prompt_constants(root)` (эвристика 
 зарегистрированных постоянных промпта (`shop.task_plan`,
 `shop.moderation.intent`), а SHOP-NATURAL-PURCHASE-01 добавил
 `services/shop_natural_purchase.py` и блок `shop.natural_purchase.intent`
-(365 файлов / 84 кандидата / 82 закрыто). Сборка 2.58.298 добавила ещё
+(365 файлов / 84 кандидата / 82 закрыто). LP-REQUEST-KIND-01 (05.12.2026, P6d)
+удалил этот модуль и блок: запись выше — исторический замер, в текущем дереве
+их нет (см. актуальный пин `test_grep_audit_counts_are_stable`). Сборка 2.58.298 добавила ещё
 `services/shop_panel_store.py` (durable drafts, prompt-констант нет),
 SHOP-CONFLICT-MODEL-01 — `services/shop_claims.py` (claim/conflict model,
 prompt-констант нет), а SHOP-AUCTION-01 — `services/shop_auction.py`

@@ -2240,7 +2240,7 @@ def test_wave6_canon_revision_seal_and_rollback_target():
     assert pr.sha12(cp.PREV_DIRECT_L1_PLANNER_SC12) == "8e6536a6226d"
     assert pr.sha12(cp.PREV_DIRECT_L1_PLANNER_SC13) == "6e4dab7eb3b5"
     assert pr.sha12(cp.PREV_DIRECT_L1_PLANNER_SC14) == "1d3fac099fb2"
-    assert pr.sha12(cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) == "d91e0d8acb37"
+    assert pr.sha12(cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) == "9c0468a30fd4"
     assert pr.sha12(cp.PREV_DIRECT_L1_PLANNER_EVR5) == "2354a5cc57c4"
     assert pr.sha12(cp.PREV_DIRECT_L1_PLANNER_EVR4) == "8d172f40241d"
     assert pr.sha12(cp.PREV_DIRECT_L1_PLANNER_EVR3) == "ef61a9dd6798"

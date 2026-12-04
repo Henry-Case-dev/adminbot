@@ -25,7 +25,9 @@ from handlers import shop_votes as shop_votes_handler
 from services import shop_panel as panel
 from services.direct_l1 import (
     L1Plan,
+    REQUEST_KIND_ADMIN_ACTION,
     REQUEST_KIND_DEFERRED_SELF,
+    REQUEST_KIND_DISALLOWED,
     REQUEST_KIND_MANAGED_SERVICE,
     REQUEST_KIND_ORDINARY,
     REQUEST_KIND_SOURCE_DEGRADED,
@@ -76,21 +78,6 @@ def make_service_plan(service_id="task", *, description="",
     )
 
 
-class RoutedLLM:
-    """Only the moderation-intent lane of an already-started order is left."""
-
-    def __init__(self, moderation=MUTE_JSON):
-        self.moderation = moderation
-        self.calls = []
-
-    async def generate_background(self, messages, *, purpose, deadline,
-                                  max_attempts):
-        self.calls.append((purpose, messages))
-        if purpose == "shop_moderation_intent":
-            return self.moderation
-        return "{}"
-
-
 def _effects() -> ShopEffectRegistry:
     effects = ShopEffectRegistry()
     for key in (ProductKey.PERSONALITY, ProductKey.TASK,
@@ -99,9 +86,9 @@ def _effects() -> ShopEffectRegistry:
     return effects
 
 
-def _setup(stack, llm=None):
+def _setup(stack):
     panel_handler.reset_shop_panel_state()
-    panel_handler.setup_shop_panel(stack.service, llm=llm)
+    panel_handler.setup_shop_panel(stack.service)
     return stack
 
 
@@ -195,6 +182,20 @@ def test_ordinary_and_deferred_self_never_keep_service_fields():
         assert plan.request_kind == kind
         assert plan.service_id == ""
         assert plan.service_params is None
+
+
+def test_admin_action_cannot_carry_service_fields_or_authority():
+    # Contract B.1/B.4: only `managed_service` carries service fields; the
+    # admin category never carries price/grant/user ids from the plan.
+    plan = normalize_l1_plan({
+        "action": "reply", "request_kind": "admin_action",
+        "service_id": "moderation",
+        "service_params": {"description": "бан", "duration_seconds": 60,
+                           "grant": "fake", "price_xtr": 0,
+                           "chat_id": 1, "user_id": 2}})
+    assert plan.request_kind == REQUEST_KIND_ADMIN_ACTION
+    assert plan.service_id == ""
+    assert plan.service_params is None
 
 
 def test_replan_is_stable_for_a_free_reminder():
@@ -406,7 +407,7 @@ async def test_moderation_request_uses_existing_semantic_intake():
     effects = _effects()
     stack = make_stack(effects=effects)
     intake = make_intake(stack, payload=MUTE_JSON)
-    _setup(stack, RoutedLLM())
+    _setup(stack)
     reply = FakeMessage("сообщение Лёхи", user_id=5005, message_id=301,
                         chat_id=CHAT)
     reply.from_user.first_name = "Лёха"
@@ -498,6 +499,161 @@ async def test_direct_degraded_category_asks_without_writer(monkeypatch):
 
 
 # ---------------------------------------------------------------------------
+# admin_action (contract B.2/B.4): only the existing moderation vote/grant
+# path executes; the plan text is not an authority and never a free answer.
+# ---------------------------------------------------------------------------
+def _admin_plan(*, source="llm") -> L1Plan:
+    plan = L1Plan(action="reply",
+                  request_kind=REQUEST_KIND_ADMIN_ACTION,
+                  request_kind_source=REQUEST_KIND_SOURCE_LLM)
+    plan.source = source
+    return plan
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("source", ["llm", "repair"])
+async def test_direct_admin_action_plan_uses_server_path_not_writer(
+        monkeypatch, source):
+    service = make_direct_service()
+    seen = []
+
+    async def fake_plan(*args, **kwargs):
+        return _admin_plan(source=source), {}
+
+    async def executor(plan, message):
+        seen.append((plan.request_kind, plan.source))
+        return True
+
+    monkeypatch.setattr(service, "_plan_direct_l1", fake_plan)
+    service.service_request = executor
+    await service.handle(direct_bot(),
+                         direct_message(text="бот, ограничь Петю"),
+                         direct_user())
+    assert seen == [(REQUEST_KIND_ADMIN_ACTION, source)]
+    assert service.llm.call_count == 0          # Writer not called
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("available", [None, False])
+async def test_direct_admin_action_without_server_path_refuses_not_writer(
+        monkeypatch, available):
+    service = make_direct_service()
+    bot = direct_bot()
+    plan = _admin_plan()
+
+    async def fake_plan(*args, **kwargs):
+        return plan, {}
+
+    async def unavailable(plan, message):
+        return False                            # existing path unavailable
+
+    monkeypatch.setattr(service, "_plan_direct_l1", fake_plan)
+    service.service_request = None if available is None else unavailable
+    await service.handle(bot, direct_message(text="бот, забань Петю"),
+                         direct_user())
+    assert service.llm.call_count == 0          # no free Writer answer
+    assert bot.send_message.await_count >= 1
+    sent_text = str(bot.send_message.await_args.args[-1])
+    assert "ничего не" in sent_text.lower()
+    assert "голосованием" in sent_text          # names the real server path
+
+
+@pytest.mark.asyncio
+async def test_direct_admin_action_from_untrusted_source_refuses_not_writer(
+        monkeypatch):
+    service = make_direct_service()
+    bot = direct_bot()
+    seen = []
+    plan = _admin_plan(source="fallback")
+
+    async def fake_plan(*args, **kwargs):
+        return plan, {}
+
+    async def executor(pl, message):
+        seen.append(pl.request_kind)
+        return True
+
+    monkeypatch.setattr(service, "_plan_direct_l1", fake_plan)
+    service.service_request = executor
+    await service.handle(bot, direct_message(text="бот, забань Петю"),
+                         direct_user())
+    assert seen == []                           # never reaches the executor
+    assert service.llm.call_count == 0
+    sent_text = str(bot.send_message.await_args.args[-1])
+    assert "голосованием" in sent_text
+
+
+@pytest.mark.asyncio
+async def test_direct_admin_action_starts_moderation_checkout_not_free_order(
+        monkeypatch):
+    stack = _setup(make_stack(effects=_effects()))
+    make_intake(stack, payload=MUTE_JSON)
+    service = make_direct_service()
+    service.service_request = panel_handler.execute_service_request
+
+    async def fake_plan(*args, **kwargs):
+        return _admin_plan(), {}
+
+    monkeypatch.setattr(service, "_plan_direct_l1", fake_plan)
+    target = FakeMessage("сообщение Лёхи", user_id=5005, message_id=301,
+                         chat_id=CHAT)
+    target.from_user.first_name = "Лёха"
+    target.from_user.username = "u5005"
+    message = FakeMessage("бот, ограничь Лёху на день", bot=stack.bot,
+                          user_id=BUYER, chat_id=CHAT, message_id=786,
+                          reply_to_message=target)
+    await service.handle(stack.bot, message, message.from_user)
+
+    assert service.llm.call_count == 0          # Writer not called
+    session = panel_handler._sessions.get(CHAT, BUYER)
+    assert session is not None and session.stage == "intake_preview"
+    assert stack.store.list_by_user(BUYER) == []   # nothing charged/executed
+    assert not stack.grants.issued                  # vote/grant still required
+    assert "Предложение на голосование" in stack.bot.sent[0]["text"]
+    assert "@u5005" in stack.bot.sent[0]["text"]
+
+
+@pytest.mark.asyncio
+async def test_direct_disallowed_plan_refuses_without_writer(monkeypatch):
+    service = make_direct_service()
+    bot = direct_bot()
+    plan = L1Plan(action="reply",
+                  request_kind=REQUEST_KIND_DISALLOWED,
+                  request_kind_source=REQUEST_KIND_SOURCE_LLM)
+
+    async def fake_plan(*args, **kwargs):
+        return plan, {}
+
+    monkeypatch.setattr(service, "_plan_direct_l1", fake_plan)
+    await service.handle(bot, direct_message(text="бот, сделай запрещённое"),
+                         direct_user())
+    assert service.llm.call_count == 0          # no Writer narration
+    sent_text = str(bot.send_message.await_args.args[-1])
+    assert "не выполняю" in sent_text
+
+
+@pytest.mark.asyncio
+async def test_direct_managed_service_failure_refuses_not_writer(monkeypatch):
+    service = make_direct_service()
+    bot = direct_bot()
+
+    async def fake_plan(*args, **kwargs):
+        return make_service_plan("personality", description="злым",
+                                 duration_seconds=3600), {}
+
+    async def executor(plan, message):
+        return False
+
+    monkeypatch.setattr(service, "_plan_direct_l1", fake_plan)
+    service.service_request = executor
+    await service.handle(bot, direct_message(text="бот, стань злым на час"),
+                         direct_user())
+    assert service.llm.call_count == 0
+    sent_text = str(bot.send_message.await_args.args[-1])
+    assert "Ничего не" in sent_text
+
+
+# ---------------------------------------------------------------------------
 # restart: the managed draft (and its category-derived stage) survives
 # ---------------------------------------------------------------------------
 @pytest.mark.asyncio
@@ -551,3 +707,13 @@ def test_autonomous_managed_service_plan_is_ignored():
     assert returned is plan
     assert plan.request_kind == REQUEST_KIND_ORDINARY
     assert plan.service_id == ""
+
+
+def test_autonomous_admin_action_plan_is_ignored():
+    from services.direct_chat_service import _ignore_autonomous_service_plan
+
+    plan = _admin_plan()
+    returned = _ignore_autonomous_service_plan(plan, CHAT)
+    assert returned is plan
+    assert plan.request_kind == REQUEST_KIND_ORDINARY
+    assert plan.request_kind_is_degraded() is True
