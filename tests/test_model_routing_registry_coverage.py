@@ -110,6 +110,9 @@ CALL_SITE_TASKS = {
         {"lore.worker"},
     ("services/nostalgia_worker.py", "_llm_once._worker_llm"):
         {"nostalgia"},
+    # LP-VOTING-POLICY-01: the single policy-planner text call.
+    ("services/shop_vote_policy.py", "_call_policy_model"):
+        {"shop.vote_policy"},
 }
 
 # Real call sites that are transports instead of semantic stages.
