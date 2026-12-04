@@ -345,9 +345,12 @@ async def parse_intent(llm, text: str, *, chat_title: str = "",
             + "\nПросьба пользователя: " + body},
     ]
     try:
+        # No local deadline/attempt budget: the shared transport policy owns
+        # the HTTP timeout, total budget, backoff and retry count. The caller
+        # still gets an honest `llm_unavailable` once that policy is exhausted.
         raw = await llm.generate_background(
             messages, purpose="shop_moderation_intent",
-            deadline=20.0, max_attempts=2)
+            deadline=None, max_attempts=None)
     except Exception:      # noqa: BLE001 — модель недоступна = честный отказ
         logger.warning("[shop-moderation] intent LLM failed", exc_info=True)
         raise IntentError("llm_unavailable")
@@ -401,9 +404,10 @@ async def parse_edit_intent(llm, text: str, *, field: str,
             + "\nИсправление пользователя: " + body},
     ]
     try:
+        # Same contract as `parse_intent`: transport policy, not a local budget.
         raw = await llm.generate_background(
             messages, purpose="shop_moderation_intent",
-            deadline=20.0, max_attempts=2)
+            deadline=None, max_attempts=None)
     except Exception:      # noqa: BLE001 — модель недоступна = честный отказ
         logger.warning("[shop-moderation] intent edit LLM failed", exc_info=True)
         raise IntentError("llm_unavailable")

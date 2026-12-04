@@ -104,6 +104,29 @@ def test_parse_llm_intent_asks_only_for_missing_parameters():
     assert parsed.question == "На какой срок?"
 
 
+@pytest.mark.asyncio
+async def test_parse_intent_delegates_timeout_and_retries_to_transport():
+    """No local deadline/attempt budget: the client's policy owns recovery."""
+    llm = FakeLLM('{"capability": "kick"}')
+    parsed = await mi.parse_intent(llm, "исключи Лёху")
+    assert parsed.capability == mi.CAP_KICK
+    call = llm.calls[0]
+    assert call["purpose"] == "shop_moderation_intent"
+    assert call["deadline"] is None
+    assert call["attempts"] is None
+
+
+@pytest.mark.asyncio
+async def test_parse_edit_intent_delegates_timeout_and_retries_to_transport():
+    llm = FakeLLM('{"capability": "mute", "duration_seconds": 3600}')
+    parsed = await mi.parse_edit_intent(llm, "на час", field="duration")
+    assert parsed.capability == mi.CAP_MUTE
+    assert parsed.duration_seconds == 3600
+    call = llm.calls[0]
+    assert call["deadline"] is None
+    assert call["attempts"] is None
+
+
 # ── цель только из reply ──────────────────────────────────────────────────
 def _reply(user_id=TARGET, message_id=77, username="target", name="Лёха"):
     return mi.ReplyTarget(user_id=user_id, username=username, name=name,

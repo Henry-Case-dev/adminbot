@@ -25,10 +25,13 @@ Recovery contract (the reason this module grew beyond one call):
   *deterministic* validation error (schema/type/enum) is fed back to the
   planner as an existing bounded repair (``direct_l1.build_repair_messages``,
   D14: one correction; a blind identical repeat is not attempted) — the same
-  contour the semantic L1 planner uses, not a parallel one;
-* transient provider failures are retried through the same planning-contour
-  bound (``direct_l1.L1_MAX_CALLS_PER_LEG``); the transport keeps owning its
-  own retry/backoff/fallback, so this layer never invents a new budget;
+  repair annotation the semantic L1 planner uses, not a parallel one;
+* the planner owns only the deterministic repair bound
+  (``SHOP_PLAN_MAX_REPAIRS``); it does not import an L1 ladder budget;
+* transient provider failures are owned by the transport policy
+  (``LLMClient._post`` timeout/total-budget/backoff/retry plus its configured
+  provider fallback). This layer makes exactly one semantic call per attempt
+  and never multiplies the transport's retries with an extra fixed repeat;
 * identical validation failures twice in a row are no progress and stop;
 * a genuinely missing user parameter is returned as a typed
   ``PlanClarification`` — the model may only *name* what it lacks, and code
@@ -61,6 +64,13 @@ logger = logging.getLogger(__name__)
 
 #: Reason returned when the model/tool catalogue cannot produce a valid plan.
 COMPILER_UNAVAILABLE = "task_compiler_unavailable"
+
+#: Deterministic repairs after the primary planner call. Each repair quotes the
+#: exact server validation error and changes the prompt; an identical failure
+#: stops earlier (no blind repeat). This is loop protection for a bounded
+#: schema-repair contour, not a product quota and not an inherited L1 ladder
+#: budget: the transport independently owns HTTP timeout/budget/retry/fallback.
+SHOP_PLAN_MAX_REPAIRS = 2
 
 #: Deterministic validation reasons. They are protocol codes (not user text):
 #: the repair annotation and the caller's honest failure reason use them.
@@ -848,30 +858,7 @@ def parse_plan(raw: Any, *, allowed_tools: Iterable[str] | set[str] | None,
         roster=roster).plan
 
 
-# ── bounded compile loop (transient retry + validation repair) ─────────────
-def _transient_error(exc: BaseException) -> bool:
-    """True when the existing transport classified the failure as transient."""
-    try:
-        from services import llm_client as _llm
-    except Exception:      # pragma: no cover - import guard
-        return False
-    return isinstance(exc, (
-        _llm.LLMTimeoutError, _llm.LLMRateLimitError, _llm.LLMServerError,
-        _llm.LLMTransportError, _llm.LLMBadResponseError))
-
-
-def _plan_call_budget() -> int:
-    """Existing planning-contour bound, reused instead of a new one.
-
-    ``direct_chat_service._execute_turn`` allows one primary call plus up to
-    two different corrections (``direct_l1.L1_MAX_CALLS_PER_LEG``). The shop
-    planner uses the same bound: a transient retry and a schema correction
-    share it, and a blind identical repeat is never attempted.
-    """
-    from services import direct_l1 as _planner
-    return max(2, int(_planner.L1_MAX_CALLS_PER_LEG))
-
-
+# ── bounded compile loop (validation repair; transport owns transients) ────
 def _repair_messages(messages: list[dict], raw: Any, detail: str
                      ) -> list[dict] | None:
     """Same bounded repair contour as the semantic L1 planner (D14)."""
@@ -939,9 +926,10 @@ async def compile_plan_outcome(*, llm, order, text: str,
                                ) -> PlanOutcome:
     """Bounded model calls → validated plan, clarification, or honest failure.
 
-    The loop never invents a new attempt budget: it uses the existing
-    planning-contour bound, stops on an identical (no-progress) validation
-    failure, and lets the transport own its own retry/backoff/fallback.
+    The loop never invents a transport budget: it makes one semantic call per
+    attempt, stops on an identical (no-progress) validation failure, and lets
+    the transport own its own retry/backoff/fallback. Only deterministic
+    repairs are bounded here (``SHOP_PLAN_MAX_REPAIRS``).
     """
     if llm is None:
         return PlanOutcome(reason=COMPILER_UNAVAILABLE)
@@ -960,7 +948,7 @@ async def compile_plan_outcome(*, llm, order, text: str,
     messages = _messages(catalog=catalog, order=order, text=text, now=int(now),
                          timezone=timezone, roster=roster)
     default_expires = _plan_expiry(order, None, int(now))
-    max_calls = _plan_call_budget()
+    max_calls = 1 + SHOP_PLAN_MAX_REPAIRS
     attempts = 0
     repaired = False
     last_signature: tuple[str, str] | None = None
@@ -975,15 +963,10 @@ async def compile_plan_outcome(*, llm, order, text: str,
                 module="shop_task",
                 step="plan",
             )
-        except Exception as exc:      # noqa: BLE001 — classified below
-            transient = _transient_error(exc)
-            if transient and attempts < max_calls:
-                logger.warning(
-                    "[shop-task-plan] transient model failure, retrying | "
-                    "order=%s | attempt=%s | error=%s",
-                    getattr(order, "order_id", "-"), attempts,
-                    type(exc).__name__)
-                continue
+        except Exception as exc:      # noqa: BLE001 — transport already retried
+            # The transport owns transient retries/backoff/fallback. Repeating
+            # the same call here would multiply its policy (and paid calls);
+            # an exhausted policy is an honest provider failure for this plan.
             logger.warning("[shop-task-plan] model call failed | order=%s | "
                            "attempt=%s", getattr(order, "order_id", "-"),
                            attempts, exc_info=True)

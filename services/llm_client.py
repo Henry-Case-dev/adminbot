@@ -3161,16 +3161,23 @@ class LLMClient:
         return tuple(unique_profiles)
 
     async def generate_background(self, messages: list[dict[str, str]], *,
-                                  purpose: str, deadline: float,
-                                  max_attempts: int) -> str:
+                                  purpose: str,
+                                  deadline: float | None = None,
+                                  max_attempts: int | None = None) -> str:
         """F1 (ADR-1024-6 D1): отдельный канал для ФОНОВЫХ LLM-вызовов.
 
         Не участвует в ``physical-two-call`` (не пишет System-2 аналитику) и
-        НЕ меняет общие ``self._budget``/``self._max_retries``: дедлайн и число
-        попыток передаются per-call в ``_post`` (для остальных потребителей
-        поведение не смещается). Использует глобальный ключ (chat-независимо).
-        При исчерпании попыток бросает ``LLMError``-подкласс — решение
-        (повтор/отброс батча) принимает caller.
+        НЕ меняет общие ``self._budget``/``self._max_retries``. Использует
+        глобальный ключ (chat-независимо).
+
+        ``deadline``/``max_attempts`` — необязательные per-call override.
+        ``None`` означает действующую транспортную политику клиента
+        (hot-config ``models.llm_timeout``/``models.llm_total_budget``/
+        ``models.llm_max_retries``): только она владеет таймаутом, бюджетом,
+        backoff и числом попыток. Caller не изобретает собственный бюджет
+        там, где достаточно штатной политики; при исчерпании попыток
+        бросается ``LLMError``-подкласс — решение (повтор/отброс батча)
+        принимает caller.
         """
         # P0 SMART transport: hot-apply модели/адреса/политики на входе.
         self._refresh_chat_model()
@@ -3178,11 +3185,16 @@ class LLMClient:
         key = self._current_api_key()
         payload = {"model": self._chat_model, "messages": messages}
         sent: list = [("primary", payload)]
+        # None → действующая транспортная политика (не подменяем её локальной
+        # константой): budget=None/max_retries=None читаются в `_post`.
+        budget = None if deadline is None else float(deadline)
+        max_retries = (None if max_attempts is None
+                       else max(0, int(max_attempts) - 1))
         try:
             response = await self._post(
                 "/chat/completions", payload, api_key=key,
-                budget=float(deadline),
-                max_retries=max(0, int(max_attempts) - 1),
+                budget=budget,
+                max_retries=max_retries,
                 module="background", step=str(purpose or "background"))
         except Exception as exc:
             self._record_sent_call(
