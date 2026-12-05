@@ -209,3 +209,108 @@ backend читает только их). CORE может их игнориров
 - `web/app.js`: +936/−? строк в диффе; `web/index.html`: +188.
 - JS-тестов: 3 запущенных набора (2 shop + duplicate guard), Python: 33 passed.
 - Новых зависимостей: нет.
+
+---
+
+# Fix round после ревью `faf0d9d4` (NEEDS_FIXES)
+
+Кандидат после исправлений: `3c0d515c3` (база `f82d4c56d`, предыдущий кандидат `4016576d4`).
+
+## B1 — голосования вне области (исправлено)
+
+- `loadShopAdminOverview` создаёт `shopAdminVotingDraft` только если область
+  голосования совпадает с текущей: глобальная область — всегда; chat-область — только
+  при `settings.voting.scope='chat'` и `settings.voting.chat_id === activeChatId`.
+- В chat-области без CORE-поддержки редактор скрыт, вместо него явный текст
+  «Параметры голосования управляются в области «Весь бот»…». KPI/статус тоже показывает
+  это состояние, а не глобальные числа под видом chat-значений.
+- `shopAdminSaveVoting` перед сетью проверяет `shopAdminVotingScopeAvailable`; при
+  несовпадении области возвращает `false`, **не вызывает API** и пишет причину.
+- Dirty voting draft входит в `hasUnsavedEdits`, `beforeunload` и `setActiveChat`:
+  смена чата открывает leave-modal с target=`voting` («Остаться / Отменить / Сохранить»).
+- Клиентский guard — только UX. Серверная граница остаётся за CORE: `X-Chat-Id`
+  обязан проверяться `can_access_chat`/`can_edit_param`, иначе прямой API-вызов
+  по-прежнему обойдёт UI.
+
+Точный контракт CORE для голосований:
+```json
+"settings": {"voting": {
+  "available": true,
+  "scope": "global|chat",
+  "chat_id": -100,
+  "poll_seconds": 600,
+  "quorum": 3,
+  "session_ttl_seconds": 86400,
+  "revision": "chat-params-revision-or-config-revision",
+  "note": "..."
+}}
+```
+- `GET /admin/overview` с `X-Chat-Id` возвращает **значения этой области** и `scope/chat_id`.
+- `POST /admin/settings/voting` принимает `X-Chat-Id`, пишет `shop.votes.*` в
+  `chat_params` для chat-области и в global config для «Весь бот».
+- Chat-запись: `expected_updated_at` = `chat_params.updated_at`; global-запись:
+  `expected_config_revision` = config revision. Оба поля не подменяют друг друга.
+- Без `scope='chat'` фронт считает голосования глобальными и не даёт их сохранить из чата.
+
+## B2 — пустая цена тарифа (исправлено)
+
+- `shopAdminValidateDraft` отдельно проверяет сырое значение: `''`/`null` — ошибка
+  «Укажите цену тарифа…», а не `Number('')=0`.
+- Явный `0` остаётся допустимым бесплатным тарифом (дизайн §6); `fixed=0` по-прежнему
+  отклоняется.
+- `shopAdminCanonicalTiers` для пустого значения возвращает `null`, а не 0; сохранение
+  при этом блокируется валидацией.
+- RED: `price_xtr=''` → validation error, canonical `null`, save не вызывает API.
+- GREEN: `price_xtr=0` → валидно, уходит `price_xtr: 0` только как явный выбор.
+
+## B3 — ошибка save-on-switch (исправлено)
+
+- `shopAdminLeavePrompt` расширен: `target`, `saving`, `error`.
+- `shopAdminLeaveSave` выставляет `prompt.saving=true`, блокирует повторный Save,
+  дожидается результата, при ошибке пишет `prompt.error` и оставляет draft.
+- В leave-modal добавлены `data-shop-admin-leave-error`, `:disabled="...saving"` и
+  текст «Сохранение…». 503/409/timeout видны внутри модалки; после retry успешное
+  сохранение очищает draft и только затем переключает область.
+- RED: 503/409/timeout в save-on-switch → модалка остаётся, error виден, draft цел,
+  повторный клик во время запроса не отправляет второй POST.
+- GREEN: retry после ошибки сохраняет и переключает.
+
+## B4 — второй frontend-расчёт цены (исправлено)
+
+- `shopTierMinPrice` удалён. `shopStorefrontPriceLabel` больше не считает минимум из
+  сырых тарифов и не печатает вычисленное «от N ★».
+- Источник — только `product.storefront_price_label` (для `inherit` допускается
+  серверный `price_label`). Для `fixed` показывается серверная эффективная `price_xtr`,
+  для `free` — «Бесплатно». Для `tiers` без серверной метки — нейтральное «Тарифы»;
+  для legacy без метки — «—».
+- RED: tier payload без `storefront_price_label` не даёт «от N ★».
+- GREEN: серверный `storefront_price_label` отображается как есть.
+
+## Contract fixes
+
+- `POST /admin/catalog/{key}` для inherit: `mode='inherit'`, `enabled_mode`, `enabled:null`;
+  `pricing` **не отправляется**, `pricing.mode='inherit'` больше не используется.
+  Legacy `price_xtr/tiers` при inherit не отправляются, чтобы не воскресить старую цену.
+- CAS разделён: chat-запись отправляет только `expected_updated_at`
+  (`scope.updated_at`); global-запись — только `expected_config_revision`
+  (`product.revision`/`config_revision`). Одно значение больше не подставляется в оба поля.
+- `enabled_mode`: остаётся обязательством CORE (принимать `inherit/on/off` либо выводить
+  из `enabled_source` без лишнего override).
+- `products[].actions` и action-level UI модерации — по-прежнему обязательство CORE и
+  отдельный WEB-проход; в этом fix-раунде не реализованы.
+
+## Проверки fix-раунда
+
+- `node tests/js/shop_chat_config_web_test.js` → `SHOP-CHAT-CONFIG-WEB-OK`
+  (B1 voting scope, B2 empty price, B3 503/409/timeout leave-modal, B4 no min label,
+  inherit body without pricing, split CAS).
+- `node tests/js/shop_ui_test.js` → `SHOP-UI-OK`.
+- `node tests/js/app_methods_dup_keys_guard_test.js` → `METHODS-DUP-KEYS-OK`
+  (2108 ключей, 0 duplicate-problems).
+- `py -m pytest tests/test_webapp_js_unit.py -k "shop_ui or shop_chat_config"
+  tests/test_shop_web.py tests/test_shop_ui_backend.py -q` → **33 passed**.
+- Полный `tests/test_webapp_js_unit.py tests/test_frontend_tab_mapping.py`:
+  **16 failed / 76 passed** — ровно как на базе/предыдущем кандидате (новых падений нет;
+  новый shop-тест добавляет один passed).
+- Playwright / Browser Use не запускались (CORE-01 отсутствует): live-only остаток
+  перечислен выше и не считается выполненным.
