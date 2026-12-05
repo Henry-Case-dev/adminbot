@@ -805,7 +805,8 @@ class ConfigCache:
         """Синоним set (контракт T-613)."""
         await self.set(key, value, category)
 
-    async def set_many(self, items: list) -> None:
+    async def set_many(self, items: list, *,
+                       advisory_lock_key: int | None = None) -> None:
         """F0.1 (ADR-1025-2 D-409-3): атомарная запись ПАКЕТА bot_settings.
 
         Вся валидация/коэрция сделана вызывающим ДО. Здесь — одна транзакция
@@ -813,7 +814,12 @@ class ConfigCache:
         глобального пути (`_post_config_global`).
 
         §5.3 пакет: каждый ключ с изменённым текстом промпта проверяется
-        стражем ДО записи — пакет не записывается наполовину."""
+        стражем ДО записи — пакет не записывается наполовину.
+
+        ``advisory_lock_key`` (аддитивно): тот же коннект/транзакция берёт
+        ``pg_advisory_xact_lock`` перед upsert'ами. Нужен shop-миграции и
+        global admin-save, чтобы они не перемежались. Без ключа поведение
+        прежнее."""
         normalized = [(k, normalize_value(k, v), c) for (k, v, c) in items]
         for key, value, _category in normalized:
             _prompt_guard(key, value, self._settings.get(key))
@@ -824,6 +830,10 @@ class ConfigCache:
                     tx = getattr(conn, "transaction", None)
                     if tx is not None:
                         async with tx():
+                            if advisory_lock_key is not None:
+                                await conn.execute(
+                                    "SELECT pg_advisory_xact_lock($1)",
+                                    int(advisory_lock_key))
                             for key, value, category in normalized:
                                 await conn.execute(
                                     _UPSERT_SETTING_SQL,

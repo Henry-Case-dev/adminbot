@@ -1548,7 +1548,8 @@ async def on_startup():
         _shop_vote_store_ref = _shop_vote_store
         _shop_vote_notifier = _ShopVoteNotifier(
             store=_shop_vote_store, bot=bot, db=db,
-            settings=_shop_resolver.setting_for)
+            settings=_shop_resolver.setting_for,
+            scope_loader=_shop_resolver.scope)
         _shop_vote_lifecycle = _ShopVoteLifecycle(
             store=_shop_vote_store, orders=_shop_orders, bot=bot,
             grants=_ShopVoteGrants(db), db=db,

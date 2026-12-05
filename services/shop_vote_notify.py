@@ -34,7 +34,7 @@ import logging
 import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Any, Callable, Mapping, Sequence
+from typing import Any, Awaitable, Callable, Mapping, Sequence
 
 from services import hot_config as hot
 from services import shop_votes as votes
@@ -531,7 +531,8 @@ class ShopVoteNotifier:
                  now_fn: Callable[[], int] | None = None,
                  settings: Callable[[str, Any], Any] | Mapping[str, Any]
                  | None = None,
-                 timezone_resolver: Callable[[int], str] | None = None
+                 timezone_resolver: Callable[[int], str] | None = None,
+                 scope_loader: Callable[[int], Awaitable[Any]] | None = None
                  ) -> None:
         self._store = store
         self._bot = bot
@@ -539,11 +540,26 @@ class ShopVoteNotifier:
         self._now = now_fn or (lambda: int(time.time()))
         self._settings = settings
         self._timezone_resolver = timezone_resolver
+        # Loads the chat-scoped catalog before the sync policy builder reads
+        # notification settings. Without this a restarted worker could build
+        # the policy from global defaults even though the chat has overrides.
+        self._scope_loader = scope_loader
+
+    async def _warm_scope(self, chat_id: int | None) -> None:
+        if self._scope_loader is None or chat_id is None:
+            return
+        try:
+            await self._scope_loader(int(chat_id))
+        except Exception:      # noqa: BLE001 — no scope load, global fallback
+            logger.warning(
+                "[shop-vote-notify] scoped settings load failed | chat=%s",
+                chat_id, exc_info=True)
 
     # -- public lifecycle hooks ------------------------------------------
     async def on_published(self, vote: VoteRecord, *, now: int | None = None
                            ) -> dict[str, Any]:
         moment = int(now if now is not None else self._now())
+        await self._warm_scope(vote.chat_id)
         policy = self._policy(vote)
         if policy is None:
             return {"planned": 0, "reason": "no_notification_policy"}
@@ -556,6 +572,7 @@ class ShopVoteNotifier:
     async def ensure_reminder(self, vote: VoteRecord, *,
                               now: int | None = None) -> int:
         moment = int(now if now is not None else self._now())
+        await self._warm_scope(vote.chat_id)
         policy = self._policy(vote)
         if policy is None or not policy.enabled:
             return 0
@@ -608,6 +625,7 @@ class ShopVoteNotifier:
         planned_reminders = 0
         planned_notify = 0
         for vote in self._store.open_votes_with_notifications():
+            await self._warm_scope(vote.chat_id)
             policy = self._policy(vote)
             if policy is None:
                 continue
@@ -1102,6 +1120,7 @@ class ShopVoteNotifier:
             self._store.cancel_notification_row(
                 vote_id, step, chunk_index, reason="vote_terminal")
             return "cancelled"
+        await self._warm_scope(vote.chat_id)
         policy = self._policy(vote)
         max_attempts = policy.max_attempts if policy else _SETTING_DEFAULTS[
             "shop.votes.notify.max_attempts"]

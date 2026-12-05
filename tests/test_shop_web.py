@@ -290,7 +290,9 @@ def test_catalog_missing_price_is_not_zero_and_checkout_is_closed_without_provid
     task = products["task"]
     assert task["price_state"] == "configured"
     assert task["price_xtr"] == 0
-    assert task["price_label"] == "Бесплатно"
+    # §5.3 admin label; the storefront field remains the customer label.
+    assert task["price_label"] == "0 ★ — бесплатно"
+    assert task["storefront_price_label"] == "Бесплатно"
     assert task["availability"]["state"] == "available"
     assert task["availability"]["reasons"] == []
     # IMAGE-STARS-CREDITS + SHOP-PRICE-FREE-SEMANTICS-01: NULL price = free;
@@ -315,7 +317,10 @@ def test_catalog_with_provider_opens_checkout_and_keeps_server_prices(harness):
     assert data["checkout"]["state"] == "open"
     assert data["checkout"]["paid"] is True
     products = {p["key"]: p for p in data["products"]}
-    assert products["personality"]["price_label"] == "Выберите тариф"
+    # §5.3 admin-table label is an explicit range, not a generic prompt.
+    assert products["personality"]["price_label"] == "10–50 ★ · 3 тарифа"
+    assert products["personality"]["storefront_price_label"] == "от 10 ★"
+    assert products["personality"]["tiers_supported"] is True
     assert products["avatar"]["default_tier_duration"] == 86400
 
 
@@ -1150,6 +1155,139 @@ def test_admin_image_pack_fields_and_canonical_price(monkeypatch):
         assert ("billing.image_pack_price_xtr", 0, "limits") in written
         assert ("shop.products.image_generation.price_xtr", 0,
                 "limits") in written
+
+
+LOCAL_ADMIN_ID = 555000111
+FOREIGN_CHAT_ID = -1000000001
+
+
+class _AccessTxn:
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *exc):
+        return False
+
+
+class _AccessConn:
+    def __init__(self, grants):
+        self._grants = grants
+
+    async def fetchrow(self, sql, *args):
+        if "FROM chat_admins" in sql:
+            role = self._grants.get((int(args[0]), int(args[1])))
+            return {"role_name": role} if role else None
+        return None
+
+    async def fetch(self, sql, *args):
+        return []
+
+    async def execute(self, sql, *args):
+        return "OK"
+
+    def transaction(self):
+        return _AccessTxn()
+
+
+class _AccessPool:
+    def __init__(self, grants):
+        self._grants = grants
+
+    def acquire(self):
+        return _AccessTxnConn(self._grants)
+
+
+class _AccessTxnConn(_AccessTxn):
+    def __init__(self, grants):
+        self._conn = _AccessConn(grants)
+
+    async def __aenter__(self):
+        return self._conn
+
+    async def __aexit__(self, *exc):
+        return False
+
+
+class _ChatAdminCache(_Cache):
+    """ConfigCache with real ``chat_admins`` grants for scope auth tests."""
+
+    def __init__(self, grants):
+        super().__init__()
+        self.pg_available = True
+        self.pg = types.SimpleNamespace(pool=_AccessPool(grants))
+
+
+def test_admin_overview_allows_local_chat_admin_and_denies_foreign_or_global(
+        monkeypatch):
+    h = _Harness()
+    cache = _ChatAdminCache({(CHAT_ID, LOCAL_ADMIN_ID): "local_admin"})
+    with _admin_client(monkeypatch, h, cache) as client:
+        resp = client.get("/api/shop/admin/overview",
+                          headers=headers(LOCAL_ADMIN_ID))
+        assert resp.status_code == 200, resp.text
+        body = resp.json()
+        assert body["scope"]["kind"] == "chat"
+        assert body["scope"]["can_access_chat"] is True
+        assert body["scope"]["can_edit"] is True
+        assert all(product["can_edit"] for product in body["products"])
+        assert body["settings"]["voting"]["can_edit_param"] is True
+
+        # The write path accepts the local admin (it fails only on the
+        # deliberately incomplete fake profile), never 403.
+        resp = client.post(
+            "/api/shop/admin/settings/voting",
+            headers=headers(LOCAL_ADMIN_ID),
+            json={"poll_seconds": 60})
+        assert resp.status_code != 403, resp.text
+
+        # Foreign chat and the global scope stay forbidden.
+        assert client.get(
+            "/api/shop/admin/overview",
+            headers=headers(LOCAL_ADMIN_ID, chat_id=FOREIGN_CHAT_ID)
+        ).status_code == 403
+        assert client.get(
+            "/api/shop/admin/overview",
+            headers=headers(LOCAL_ADMIN_ID, chat_id=None)
+        ).status_code == 403
+
+        # Global admin is unchanged.
+        assert client.get(
+            "/api/shop/admin/overview",
+            headers=headers(ADMIN_ID)).status_code == 200
+
+
+def test_admin_overview_web_contract_fields(monkeypatch):
+    h = _Harness()
+    with _admin_client(monkeypatch, h) as client:
+        body = client.get("/api/shop/admin/overview",
+                          headers=headers(ADMIN_ID)).json()
+    products = {p["key"]: p for p in body["products"]}
+    personality = products["personality"]
+    assert personality["enabled_mode"] == "inherit"
+    assert personality["tiers_supported"] is True
+    assert personality["tier_count"] == 3
+    assert personality["tier_min_xtr"] == 10
+    assert personality["tier_max_xtr"] == 50
+    assert personality["storefront_price_label"] == "от 10 ★"
+    assert personality["price_label"] == "10–50 ★ · 3 тарифа"
+
+    actions = {row["key"]: row
+               for row in products["moderation"]["actions"]}
+    assert "ban" not in actions  # no duplicate temp_ban UI row
+    mute = actions["mute"]
+    assert mute["duration_policy"] == "tiers"
+    assert mute["tiers_supported"] is True
+    assert "price_label" in mute and "inherits" in mute
+    assert "availability" in mute
+    kick = actions["kick"]
+    assert kick["duration_policy"] == "fixed_only"
+    assert kick["tiers_supported"] is False
+
+    voting = body["settings"]["voting"]
+    assert voting["scope"] == "chat"
+    assert voting["chat_id"] == CHAT_ID
+    assert voting["can_access_chat"] is True
+    assert voting["can_edit_param"] is True
 
 
 def test_admin_voting_update_writes_hot_keys_and_rejects_empty(monkeypatch):

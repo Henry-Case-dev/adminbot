@@ -919,7 +919,13 @@ class AvatarPurchaseService:
             user_id=int(order.buyer_user_id), chat_id=session.chat_id,
             duration_seconds=quote.duration_seconds,
             mode=session.purchase_mode)
-        self.shop.catalog.assert_quote_scope(quote, context)
+        # The quote was frozen by the scoped catalog for the purchase chat.
+        # The global ``self.shop.catalog`` has scope.chat_id=None and rejects
+        # every group purchase with ScopeMismatch (avatar is a GLOBAL product
+        # but its commerce chat is the origin chat). Use the same scoped
+        # authority path that created the quote.
+        scoped_catalog = await self.shop.catalog_for(session.chat_id)
+        scoped_catalog.assert_quote_scope(quote, context)
         try:
             checkout = self.shop.orders.begin_checkout(
                 order.order_id, expected_version=order.version,

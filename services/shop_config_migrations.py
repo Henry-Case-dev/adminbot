@@ -27,6 +27,7 @@ from dataclasses import dataclass, field
 from typing import Any, Mapping
 
 from services.shop_config import (
+    GLOBAL_CONFIG_LOCK_KEY,
     MIGRATION_MARKER_KEY,
     MIGRATION_SOURCE_KEY,
     MIGRATION_VERSION,
@@ -79,6 +80,27 @@ _PRICE_KEYS: tuple[str, ...] = tuple(
     "shop.auction.factor_millis",
     "shop.auction.products",
     "shop.auction.moderation_actions",
+    # Per-chat voting policy/user notifications are part of the commercial
+    # scope even though they are not prices: the migration snapshot must be
+    # complete so a rollback/source mismatch can be audited.
+    "shop.votes.poll_seconds",
+    "shop.votes.quorum",
+    "shop.votes.session_ttl_seconds",
+    "shop.votes.adaptive_quorum",
+    "shop.votes.microgroup_owner_confirmation",
+    "shop.votes.notify.enabled",
+    "shop.votes.notify.allow_mass_mentions",
+    "shop.votes.notify.allow_pin",
+    "shop.votes.notify.require_minimum",
+    "shop.votes.notify.reminder_allowed",
+    "shop.votes.notify.reminder_lead_seconds",
+    "shop.votes.notify.reminder_min_poll_seconds",
+    "shop.votes.notify.recent_window_seconds",
+    "shop.votes.notify.quiet_hours",
+    "shop.votes.notify.max_attempts",
+    "shop.votes.notify.claim_stale_seconds",
+    "shop.votes.notify.finalize_grace_seconds",
+    "shop.votes.notify.send_interval_seconds",
 )
 
 _SHOP_LOCAL_PREFIXES = (
@@ -199,6 +221,7 @@ def plan_shop_pricing_migration(
 ) -> MigrationPlan:
     """Чистый план миграции (без SQL); пригоден для тестов/отчёта."""
     fingerprint = compute_source_fingerprint(global_values)
+    source_snapshot = {key: global_values.get(key) for key in _PRICE_KEYS}
     attributions = dict(attributions or {})
     overrides_by_chat = {
         int(chat_id): dict(
@@ -227,6 +250,7 @@ def plan_shop_pricing_migration(
             return MigrationPlan(report=_blocked_report(
                 "blocked_source_mismatch", fingerprint=fingerprint,
                 local_overrides=local_found, test_local=test_local,
+                source_snapshot=source_snapshot,
                 reason="fingerprint_mismatch"))
     else:
         # Fingerprint обязателен: без него нельзя доказать, что источник —
@@ -234,20 +258,44 @@ def plan_shop_pricing_migration(
         return MigrationPlan(report=_blocked_report(
             "blocked_source_mismatch", fingerprint=fingerprint,
             local_overrides=local_found, test_local=test_local,
+            source_snapshot=source_snapshot,
             reason="fingerprint_required"))
 
     if test_local:
         return MigrationPlan(report=_blocked_report(
             "blocked_test_chat_local_shop", fingerprint=fingerprint,
             local_overrides=local_found, test_local=test_local,
+            source_snapshot=source_snapshot,
             reason="test_chat_has_local_shop_keys"))
     if local_found:
         return MigrationPlan(report=_blocked_report(
             "blocked_unexpected_local_override", fingerprint=fingerprint,
             local_overrides=local_found, test_local=test_local,
+            source_snapshot=source_snapshot,
             reason="unexpected_local_shop_keys"))
 
     catalog = _legacy_catalog(global_values)
+
+    # Invalid source data can never be translated into a target price/mode:
+    # "fixed 0" is not free and must not be written. Block the whole plan so
+    # no product is partially freed/applied from an unprovable source.
+    invalid_products: list[dict[str, Any]] = []
+    for invalid_spec in PRODUCT_SPECS.values():
+        invalid_effective = catalog.effective(invalid_spec.key)
+        if invalid_effective.price_state is PriceState.INVALID:
+            invalid_products.append({
+                "product": invalid_spec.key.value,
+                "reason": "invalid_source",
+                "issue": invalid_effective.pricing_issue,
+                "next_action": "owner_configuration",
+            })
+    if invalid_products:
+        return MigrationPlan(report=_blocked_report(
+            "blocked_invalid_source", fingerprint=fingerprint,
+            blocked_products=invalid_products,
+            local_overrides=local_found, test_local=test_local,
+            source_snapshot=source_snapshot,
+            reason="invalid_source_configuration"))
     target_overrides: dict[str, Any] = dict(
         overrides_by_chat.get(int(target_chat_id), {}))
     global_updates: dict[str, Any] = {}
@@ -413,7 +461,7 @@ def plan_shop_pricing_migration(
         "test_chat_local_shop_keys": test_local,
         "blocked_products": blocked_products,
         "products": products_report,
-        "source_snapshot": {key: global_values.get(key) for key in _PRICE_KEYS},
+        "source_snapshot": dict(source_snapshot),
         "chat_patch": {key: target_overrides.get(key)
                        for key in sorted(target_overrides)},
         "global_updates": dict(global_updates),
@@ -620,6 +668,11 @@ async def run_shop_pricing_migration(
     apply_plan = None
     async with pool.acquire() as conn:
         async with conn.transaction():
+            # Serialize with the global shop write path and any other worker
+            # starting the same migration. The marker read and the apply must
+            # not interleave with an admin save.
+            await conn.execute(
+                "SELECT pg_advisory_xact_lock($1)", GLOBAL_CONFIG_LOCK_KEY)
             # idempotency: applied or already blocked is a no-op.
             row = await conn.fetchrow(
                 "SELECT value FROM bot_settings WHERE key = $1",
@@ -707,9 +760,12 @@ async def run_shop_pricing_migration(
             if old_json != new_json:
                 await conn.execute(_UPDATE_PROFILE_SQL, int(target_chat_id),
                                    json.dumps(new_root))
+                # ``chat_lore_history.changed_by`` is BIGINT. The repo's
+                # established system-actor convention is NULL (bot/AI), not a
+                # string label; a str here raises asyncpg DataError and rolls
+                # the whole migration back.
                 await conn.execute(_INSERT_HISTORY_SQL, int(target_chat_id),
-                                   "system:shop_pricing_migration",
-                                   old_json, new_json)
+                                   None, old_json, new_json)
                 await conn.execute(_NOTIFY_SQL, str(int(target_chat_id)))
 
             for key, value in plan.global_updates.items():

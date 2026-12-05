@@ -340,6 +340,33 @@ class ChatParamsCache:
         root, updated_at, _ok = await self._load(chat_id)
         return root, updated_at
 
+    async def get_chat_params_full_checked(self, chat_id: int
+                                           ) -> tuple[dict, str | None, bool]:
+        """То же, что ``get_chat_params_full``, но сохраняет ``ok``.
+
+        ``ok=False`` ⇔ chat-слой не прочитан (нет пула/ошибка PG). Потребитель
+        (shop scope) обязан в этом случае закрыть платные решения, а не
+        выдавать пустой override за отсутствие чатовой настройки. Это тот же
+        единственный кэш/источник, без второго хранилища.
+        """
+        return await self._load(chat_id)
+
+    def peek_chat_params(self, chat_id: int) -> dict | None:
+        """Синхронный снимок УЖЕ загруженного root (для sync-потребителей).
+
+        Не читает PG и не создаёт второго кэша: возвращает только актуальную
+        запись существующего ``ChatParamsCache`` либо ``None``. Нужно для
+        фонового vote-notifier, который не может сделать await внутри
+        синхронной сборки политики.
+        """
+        item = self._items.get(int(chat_id))
+        if item is None:
+            return None
+        ts, root, _updated_at = item
+        if (time.monotonic() - ts) >= self._ttl:
+            return None
+        return root
+
     async def get_chat_params_checked(self, chat_id: int) -> tuple[dict, bool]:
         """(root, ok) — `ok=False` при недоступности chat-слоя. Отличие от
         `get_chat_params` (fail-open {}): позволяет decision-path'ам

@@ -98,6 +98,14 @@ SHOP_SETTING_KEYS: tuple[str, ...] = (
 
 _MISSING = object()
 
+#: Pricing sources that prove the value was explicitly configured for this
+#: chat/action. Only these may override a blocked migration state; a global or
+#: default/free fallback is not evidence of a safe chat-local decision.
+_LOCAL_PRICING_SOURCES = frozenset({
+    ConfigSource.CHAT_ACTION,
+    ConfigSource.CHAT_PRODUCT,
+})
+
 #: Telegram ``restrictChatMember`` treats ``until_date`` less than 30 seconds
 #: from the send moment as a *permanent* restriction. The catalog minimum is
 #: 60 s, leaving a 30 s margin for integer truncation and delivery before the
@@ -300,7 +308,6 @@ class UnavailableReason(str, Enum):
 MODERATION_ACTION_POLICIES: dict[str, str] = {
     "mute": "tiers",
     "temp_ban": "tiers",
-    "ban": "tiers",
     "delete_new_messages": "tiers",
     "media_restrict": "tiers",
     "permanent_ban": "fixed_only",
@@ -1239,6 +1246,17 @@ class ShopCatalog:
         if mode is PricingMode.FREE:
             return 0, (), PriceState.CONFIGURED, None, mode, source
         if mode is PricingMode.FIXED:
+            if (action_key
+                    and _action_duration_policy(action_key) == "tiers"):
+                # duration_policy=tiers allows only inherit/free/tiers. A
+                # product-level (or action-level) fixed price cannot price a
+                # duration action; it must not silently become the tariff.
+                issue = ("incompatible_inherited_mode"
+                         if source in (ConfigSource.GLOBAL_PRODUCT,
+                                       ConfigSource.CHAT_PRODUCT,
+                                       ConfigSource.LEGACY)
+                         else "incompatible_action_mode")
+                return None, (), PriceState.INVALID, issue, mode, source
             if action_key and source in (ConfigSource.CHAT_ACTION,
                                          ConfigSource.GLOBAL_ACTION):
                 price_key = f"shop.moderation.actions.{action_key}.price_xtr"
@@ -1384,77 +1402,70 @@ class ShopCatalog:
             pricing_issue=issue,
         )
 
-    def _product_has_local_pricing(self, spec: ProductSpec) -> bool:
-        for key in (f"shop.products.{spec.key.value}.pricing_mode",
-                    spec.price_setting_key, spec.tiers_setting_key):
-            present, value = self._local(key)
-            if present and value not in (None, ""):
-                return True
-        if spec.key is ProductKey.IMAGE_GENERATION:
-            for key in ("billing.image_pack_price_xtr",
-                        "billing.image_stars_enabled"):
-                present, value = self._local(key)
-                if present and value not in (None, ""):
-                    return True
-        return False
+    def _unavailable_effective(self, spec: ProductSpec,
+                               action_key: str | None,
+                               issue: str) -> EffectiveProduct:
+        """Fail-closed effective value used by blocked/unreadable scopes."""
+        return EffectiveProduct(
+            spec=spec, enabled=False, price_xtr=None,
+            price_state=PriceState.INVALID,
+            duration_seconds=spec.default_duration_seconds,
+            revision=_revision(
+                spec=spec, enabled=False, price=None,
+                price_state=PriceState.INVALID,
+                pricing_mode=PricingMode.FIXED,
+                pricing_source=ConfigSource.GLOBAL_PRODUCT,
+                action_key=action_key),
+            pricing_mode=PricingMode.FIXED,
+            pricing_source=ConfigSource.GLOBAL_PRODUCT,
+            pricing_issue=issue,
+            action_key=action_key)
 
     # --- effective-настройки/цены --------------------------------------
     def effective(self, product_key: ProductKey | str, *,
                   action_key: str | None = None) -> EffectiveProduct:
         spec = self.get_spec(product_key)
-        if spec.key is ProductKey.IMAGE_GENERATION:
-            effective = self._image_effective(spec)
-            if (spec.key.value in (self._scope.migration_blocked or ())
-                    and not self._product_has_local_pricing(spec)):
-                return replace_effective_issue(
-                    effective, "config_pending_migration")
-            return effective
         canonical_action = None
         if spec.key is ProductKey.MODERATION and action_key:
             canonical_action = moderation_action_key({"action_key": action_key})
-        if (spec.key.value in (self._scope.migration_blocked or ())
-                and not self._product_has_local_pricing(spec)
-                and not (canonical_action and (
-                    self._local(f"shop.moderation.actions.{canonical_action}"
-                                ".pricing_mode")[0]))):
-            blocked = EffectiveProduct(
-                spec=spec, enabled=False, price_xtr=None,
-                price_state=PriceState.INVALID,
-                duration_seconds=spec.default_duration_seconds,
-                revision=_revision(
-                    spec=spec, enabled=False, price=None,
-                    price_state=PriceState.INVALID,
-                    pricing_mode=PricingMode.FIXED,
-                    pricing_source=ConfigSource.GLOBAL_PRODUCT,
-                    action_key=canonical_action),
-                pricing_mode=PricingMode.FIXED,
-                pricing_source=ConfigSource.GLOBAL_PRODUCT,
-                pricing_issue="config_pending_migration",
-                action_key=canonical_action)
-            return blocked
+        # Unreadable chat_params means we cannot know whether this chat has a
+        # local commercial override. Never substitute global/default values for
+        # a paid decision: fail closed instead.
+        scope_unavailable = (self._scope.chat_id is not None
+                             and not self._scope.available)
+        if spec.key is ProductKey.IMAGE_GENERATION:
+            effective = self._image_effective(spec)
+            if scope_unavailable:
+                return replace_effective_issue(
+                    effective, "scope_unavailable")
+            if (spec.key.value in (self._scope.migration_blocked or ())
+                    and effective.pricing_source
+                    not in _LOCAL_PRICING_SOURCES):
+                return replace_effective_issue(
+                    effective, "config_pending_migration")
+            return effective
+        if scope_unavailable:
+            return self._unavailable_effective(
+                spec, canonical_action, "scope_unavailable")
         enabled, enabled_source = self._resolve_enabled(spec, canonical_action)
         price, tiers, state, issue, mode, source = self._resolve_pricing(
             spec, action_key=canonical_action)
+        # A blocked migration product is served fail-closed unless the value is
+        # explicitly configured in THIS chat/action. Merely having a local
+        # ``inherit`` key or a stray price without a mode is not proof of a
+        # safe local decision and must not fall through to DEFAULT_FREE.
+        if (spec.key.value in (self._scope.migration_blocked or ())
+                and source not in _LOCAL_PRICING_SOURCES):
+            return self._unavailable_effective(
+                spec, canonical_action, "config_pending_migration")
         if (self._scope.require_migration_for_legacy
                 and source is ConfigSource.LEGACY
                 and state is PriceState.CONFIGURED
                 and (tiers and any(int(t.price_xtr) > 0 for t in tiers)
                      or (not tiers and price is not None
                          and int(price) > 0))):
-            return EffectiveProduct(
-                spec=spec, enabled=False, price_xtr=None,
-                price_state=PriceState.INVALID,
-                duration_seconds=spec.default_duration_seconds,
-                revision=_revision(
-                    spec=spec, enabled=False, price=None,
-                    price_state=PriceState.INVALID,
-                    pricing_mode=PricingMode.FIXED,
-                    pricing_source=ConfigSource.GLOBAL_PRODUCT,
-                    action_key=canonical_action),
-                pricing_mode=PricingMode.FIXED,
-                pricing_source=ConfigSource.GLOBAL_PRODUCT,
-                pricing_issue="config_pending_migration",
-                action_key=canonical_action)
+            return self._unavailable_effective(
+                spec, canonical_action, "config_pending_migration")
         return EffectiveProduct(
             spec=spec,
             enabled=enabled,
@@ -1505,6 +1516,11 @@ class ShopCatalog:
         effective = self.effective(spec.key, action_key=action_key)
         reasons: list[UnavailableReason] = []
 
+        if not self._scope.available:
+            # Paid decisions must fail closed when chat_params cannot be read.
+            # Keep this separate from INVALID_PRICE so an admin bypass cannot
+            # clear it as a "price" reason.
+            reasons.append(UnavailableReason.CONFIG_INCOMPLETE)
         if not context.module_enabled:
             reasons.append(UnavailableReason.MODULE_DISABLED)
         if not effective.enabled:
@@ -1895,6 +1911,14 @@ class ShopCatalog:
 
     def assert_quote_scope(self, quote: Quote, context: OfferContext) -> None:
         self.assert_commerce_scope(quote)
+        # The commerce chat is the origin chat for every product, including a
+        # GLOBAL product sold from a group. Confirm/invoice must use the same
+        # chat the quote was frozen in; only the scope (chat vs global) is
+        # product-defined.
+        if context.chat_id != quote.commerce_chat_id:
+            raise ScopeMismatch(quote.product_key.value,
+                                str(quote.commerce_chat_id),
+                                str(context.chat_id))
         if quote.scope is ProductScope.CHAT:
             if context.chat_id is None or context.chat_id != quote.chat_id:
                 raise ScopeMismatch(quote.product_key.value, str(quote.chat_id),

@@ -402,6 +402,10 @@ def test_blocked_product_fails_closed_until_local_override():
     assert local.effective(ProductKey.PERSONALITY).price_xtr == 0
 
 
+class _AsyncpgDataError(Exception):
+    """Аналог asyncpg.exceptions.DataError (BIGINT-параметр)."""
+
+
 class _FakeTxn:
     async def __aenter__(self):
         return self
@@ -410,11 +414,19 @@ class _FakeTxn:
         return False
 
 
-class _FakeConn:
+class _StrictMigrationConn:
+    """PG-фейк со СТРОГОЙ проверкой типов, как asyncpg.
+
+    ``chat_lore_history.changed_by`` — BIGINT: строка даёт DataError и
+    откатывает всю миграцию. Тест должен ловить это так же, как production,
+    а не молча принимать любой аргумент.
+    """
+
     def __init__(self, settings, profiles):
         self._settings = settings
         self._profiles = profiles
         self.executed = []
+        self.history = []
         self.marker = None
 
     def transaction(self):
@@ -440,6 +452,20 @@ class _FakeConn:
 
     async def execute(self, sql, *args):
         self.executed.append((sql, args))
+        if "INSERT INTO chat_lore_history" in sql:
+            # SQL: VALUES ($1, 'chat_params', $2, $3, $4) → changed_by=$2.
+            changed_by = args[1]
+            if changed_by is not None and not (
+                    isinstance(changed_by, int)
+                    and not isinstance(changed_by, bool)):
+                raise _AsyncpgDataError(
+                    f"invalid input for query argument $2: {changed_by!r} "
+                    "('str' object cannot be interpreted as an integer)")
+            self.history.append({
+                "chat_id": int(args[0]), "field": "chat_params",
+                "changed_by": changed_by,
+                "old_value": args[2], "new_value": args[3]})
+            return "INSERT 0 1"
         return "OK"
 
 
@@ -484,7 +510,7 @@ def test_migration_sql_is_one_transaction_and_preserves_unrelated_data():
         "chat_id": TARGET_CHAT_ID,
         "chat_params": {"overrides": {"memory.dream_enabled": False}},
     }
-    conn = _FakeConn(settings, [profile])
+    conn = _StrictMigrationConn(settings, [profile])
     cache = _FakeCache(conn)
 
     original_environ = __import__("os").environ.copy()
@@ -502,6 +528,9 @@ def test_migration_sql_is_one_transaction_and_preserves_unrelated_data():
     assert "INSERT INTO chat_lore_history" in joined
     assert "pg_notify('chat_params_updated'" in joined
     assert "INSERT INTO bot_settings" in joined
+    # B1: BIGINT audit actor is NULL (system/bot), never the string label.
+    assert len(conn.history) == 1
+    assert conn.history[0]["changed_by"] is None
     # Money/history/grants are not rewritten by the pricing migration.
     for forbidden in ("shop_orders", "shop_ledger", "action_grants",
                       "image_credit"):
@@ -510,3 +539,107 @@ def test_migration_sql_is_one_transaction_and_preserves_unrelated_data():
     marker_calls = [args for sql, args in conn.executed
                     if MIGRATION_MARKER_KEY in str(args)]
     assert marker_calls
+
+
+def test_migration_invalid_source_is_blocked_not_freed_or_partially_applied():
+    """B2: an INVALID source must stay blocked, never become fixed 0/free."""
+    global_values = {
+        "shop.products.moderation.price_xtr": "not-a-number",
+        "shop.products.moderation.tiers": None,
+    }
+    fingerprint = compute_source_fingerprint(global_values)
+    plan = plan_shop_pricing_migration(
+        global_values=global_values,
+        chat_roots={},
+        expected_fingerprint=fingerprint,
+        test_chat_id=-1,
+    )
+    assert plan.state == "blocked_invalid_source"
+    assert plan.chat_patch == {}
+    assert plan.global_updates == {}
+    assert plan.report["source_snapshot"][
+        "shop.products.moderation.price_xtr"] == "not-a-number"
+    assert "shop.votes.poll_seconds" in plan.report["source_snapshot"]
+    assert any(item["product"] == "moderation"
+               for item in plan.report["blocked_products"])
+
+
+@pytest.mark.parametrize("overrides", [
+    {"shop.products.personality.pricing_mode": "inherit"},
+    {"shop.products.personality.price_xtr": 80},
+])
+def test_blocked_state_local_incomplete_override_never_falls_to_free(overrides):
+    """B5: local inherit / price-only is not safe evidence; fail closed."""
+    marker = {"state": "blocked_unattributed_paid", "version": 1,
+              "blocked_products": ["personality"]}
+    catalog = make_catalog(
+        {"shop.products.personality.price_xtr": 80,
+         "shop.pricing.migration_2026_12_05": marker},
+        chat_id=-100,
+        overrides=overrides,
+        migration_state="blocked_unattributed_paid",
+        migration_blocked=("personality",),
+    )
+    effective = catalog.effective(ProductKey.PERSONALITY)
+    assert effective.price_state is PriceState.INVALID
+    assert effective.pricing_issue == "config_pending_migration"
+    assert effective.price_xtr is None
+
+
+def test_blocked_unexpected_local_override_never_falls_to_free():
+    """B5: any blocked migration state is unavailable, not DEFAULT_FREE."""
+    marker = {"state": "blocked_unexpected_local_override", "version": 1,
+              "blocked_products": [key.value for key in ProductKey]}
+    catalog = make_catalog(
+        {"shop.products.personality.price_xtr": 80,
+         "shop.pricing.migration_2026_12_05": marker},
+        chat_id=-100,
+        overrides={"shop.products.personality.pricing_mode": "inherit"},
+        migration_state="blocked_unexpected_local_override",
+        migration_blocked=tuple(key.value for key in ProductKey),
+    )
+    effective = catalog.effective(ProductKey.PERSONALITY)
+    assert effective.price_state is PriceState.INVALID
+    assert effective.pricing_issue == "config_pending_migration"
+    assert catalog.price_for_duration(ProductKey.PERSONALITY, 3600) is None
+
+
+def test_duration_action_cannot_inherit_product_fixed_price():
+    """B6: duration_policy=tiers allows only inherit/free/tiers."""
+    catalog = make_catalog(
+        {"shop.products.moderation.pricing_mode": "fixed",
+         "shop.products.moderation.price_xtr": 500},
+        chat_id=-100,
+    )
+    mute = catalog.effective(ProductKey.MODERATION, action_key="mute")
+    assert mute.price_state is PriceState.INVALID
+    assert mute.pricing_issue == "incompatible_inherited_mode"
+    assert catalog.price_for_duration(
+        ProductKey.MODERATION, 12 * 3600, action_key="mute") is None
+
+
+def test_unreadable_chat_params_fail_paid_decisions_closed():
+    """B4: reader available=False must not silently use global/default."""
+    import asyncio
+
+    async def reader(chat_id):
+        return ({"overrides": {
+            "shop.products.moderation.pricing_mode": "free"}}, None, False)
+
+    async def scenario():
+        resolver = ShopConfigResolver(
+            settings=MappingSettings(GLOBAL_PAID),
+            chat_params_reader=reader)
+        catalog = await resolver.catalog(-100)
+        effective = catalog.effective(ProductKey.MODERATION)
+        assert effective.price_state is PriceState.INVALID
+        assert effective.pricing_issue == "scope_unavailable"
+        offer = catalog.evaluate(
+            ProductKey.PERSONALITY, OfferContext(
+                chat_id=-100, viewer=ViewerContext(user_id=42),
+                target={"text": "x"}))
+        assert offer.can_purchase is False
+        assert any(reason.value == "config_incomplete"
+                   for reason in offer.reasons)
+
+    asyncio.run(scenario())

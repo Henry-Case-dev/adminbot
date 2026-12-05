@@ -48,6 +48,13 @@ MIGRATION_MARKER_KEY = "shop.pricing.migration_2026_12_05"
 MIGRATION_SOURCE_KEY = "shop.pricing.migration_2026_12_05.source"
 MIGRATION_VERSION = 1
 
+#: PostgreSQL advisory-lock key for global shop config writes and the one-time
+#: pricing migration. It serializes the migration marker/apply and the global
+#: ``bot_settings`` commercial write path across workers, so a startup
+#: migration cannot interleave with an admin save. Stable integer literal —
+#: not a quota.
+GLOBAL_CONFIG_LOCK_KEY = 0x53484F505F434647  # "SHOP_CFG"
+
 #: Marker states that mean runtime legacy keys are no longer a price source.
 #: ``blocked_*`` still counts as "migration ran": blocked products are served
 #: fail-closed instead of silently falling back to old global prices.
@@ -163,8 +170,12 @@ def _default_chat_params_reader() -> ChatParamsReader:
         cache = chat_params.get_chat_params_cache()
         if cache is None:
             return {}, None, False
-        root, updated_at = await cache.get_chat_params_full(int(chat_id))
-        return root, updated_at, True
+        # ``get_chat_params_full`` used to look available even when the cache
+        # could not reach PG (fail-open {}). The checked variant preserves the
+        # distinction so the catalog can fail paid decisions closed.
+        root, updated_at, available = await cache.get_chat_params_full_checked(
+            int(chat_id))
+        return root, updated_at, bool(available)
 
     return read
 
@@ -337,6 +348,22 @@ class ShopConfigResolver:
         """
         scope = self.cached_scope(chat_id)
         overrides = scope.overrides if scope is not None else {}
+        if not overrides and chat_id is not None:
+            # A background consumer (vote notifier) can run after a restart
+            # before any request loaded this chat into ``_roots``. Use the
+            # existing ChatParamsCache snapshot (no second cache, no sync PG
+            # read) instead of silently falling back to the global value.
+            try:
+                from services import chat_params
+
+                cache = chat_params.get_chat_params_cache()
+                root = (cache.peek_chat_params(int(chat_id))
+                        if cache is not None else None)
+                if root:
+                    overrides = (root.get("overrides")
+                                 if isinstance(root, Mapping) else root) or {}
+            except Exception:      # noqa: BLE001 — peek is best effort
+                overrides = {}
         if key in overrides:
             return overrides.get(key)
         try:

@@ -53,6 +53,7 @@ from services.shop_catalog import (
     ShopCatalog,
     UnavailableReason,
 )
+from services.shop_config import MIGRATION_MARKER_KEY, ShopConfigResolver
 from services.shop_context import (
     AccessSnapshot,
     MembershipResult,
@@ -325,6 +326,44 @@ async def close_stack(stack):
     await stack.db.close()
     stack.store.close()
     stack.avatar_store.close()
+
+
+@pytest.mark.asyncio
+async def test_confirm_uses_scoped_catalog_for_chat_purchase(tmp_path):
+    """B3: the global scope-enforcing catalog must not reject a chat quote."""
+    stack = await make_stack(tmp_path)
+    try:
+        values = {
+            **settings_values(),
+            "shop.products.avatar.pricing_mode": "tiers",
+            MIGRATION_MARKER_KEY: {"state": "applied", "version": 1,
+                                   "blocked_products": []},
+        }
+
+        async def reader(chat_id):
+            return {}, None, True
+
+        resolver = ShopConfigResolver(
+            settings=MappingSettings(values), chat_params_reader=reader)
+        global_catalog = resolver.catalog_for(resolver.scope_global())
+        # Production-style wiring: ``service.catalog`` is a scoped, enforcing
+        # catalog (scope.chat_id=None), while the purchase chat's catalog is
+        # obtained through the resolver.
+        stack.service.resolver = resolver
+        stack.service.catalog = global_catalog
+        stack.orders.catalog = global_catalog
+        stack.catalog = global_catalog
+
+        preview = await stack.avatar.prepare(
+            source=AvatarSource(PNG, "image/png", "sent"),
+            user_id=BUYER, chat_id=CHAT, duration_seconds=3600)
+        confirm = await stack.avatar.confirm(
+            preview.order_id, user_id=BUYER, chat_id=CHAT)
+        assert confirm.kind == "invoice"
+        order = stack.store.get(preview.order_id)
+        assert order.quote.commerce_chat_id == CHAT
+    finally:
+        await close_stack(stack)
 
 
 async def paid_avatar(stack, *, duration=3600, source=None):

@@ -289,8 +289,23 @@ async def _write_scope_items(request: Request, user, chat_id: int | None,
                             detail="Настройки магазина доступны только при "
                                    "подключённой базе.")
     if chat_id is None:
+        from services.shop_config import GLOBAL_CONFIG_LOCK_KEY
+
         try:
-            await cache.set_many(items)
+            # The same connection/transaction takes the advisory lock used by
+            # the one-time migration, so a startup marker/apply and an admin
+            # save cannot interleave. In-memory test caches ignore the keyword.
+            await cache.set_many(items,
+                                 advisory_lock_key=GLOBAL_CONFIG_LOCK_KEY)
+        except TypeError:
+            # Legacy/in-memory cache without the additive keyword: no
+            # cross-process writer exists in that environment.
+            try:
+                await cache.set_many(items)
+            except Exception as exc:      # noqa: BLE001
+                raise HTTPException(
+                    status_code=503,
+                    detail="Не удалось сохранить настройки.") from exc
         except Exception as exc:      # noqa: BLE001
             raise HTTPException(status_code=503,
                                 detail="Не удалось сохранить настройки.") from exc
@@ -325,16 +340,15 @@ async def _write_scope_items(request: Request, user, chat_id: int | None,
         await resolver.invalidate(int(chat_id))
 
 
-def _configured_price_is_paid(service: Any, product_key: str,
+def _configured_price_is_paid(catalog: Any, product_key: str,
                               duration_seconds: int | None) -> bool:
     """Есть ли у товара ДО создания заказа реальная цена > 0.
 
     Нужно только для fail-fast гейта отсутствующего секрета: платный путь
-    без `SHOP_PAYLOAD_SECRET` должен ответить `secret_missing`, не оставляя
-    draft/quote-строк. Ошибки/unknown/absent цена → False (дальше решает
-    обычная валидация каталога).
+    без ``SHOP_PAYLOAD_SECRET`` должен ответить ``secret_missing``, не оставляя
+    draft/quote-строк. The caller must pass the catalog scoped to the checkout
+    chat (never the global catalog for a chat purchase).
     """
-    catalog = getattr(service, "catalog", None)
     if not isinstance(catalog, ShopCatalog):
         return False
     try:
@@ -363,6 +377,121 @@ def _is_global_admin(request: Request, user) -> bool:
         return bool(user_is_global_admin(cache, int(user.id)))
     except Exception:      # noqa: BLE001 — RBAC unavailable = deny
         return False
+
+
+def _product_write_keys(spec: Any) -> tuple[str, ...]:
+    """All commercial keys one product editor writes in a scope."""
+    keys = [
+        f"shop.products.{spec.key.value}.pricing_mode",
+        spec.price_setting_key,
+        spec.tiers_setting_key,
+        spec.enabled_setting_key,
+    ]
+    if spec.key is ProductKey.IMAGE_GENERATION:
+        keys.extend([
+            "billing.image_pack_price_xtr",
+            "billing.image_paid_pack_size",
+            "billing.image_stars_enabled",
+            "limits.image_free_per_user_per_chat_daily",
+            "billing.image_resume_pending_request",
+        ])
+    return tuple(keys)
+
+
+def _action_write_keys(action_key: str) -> tuple[str, ...]:
+    prefix = f"shop.moderation.actions.{action_key}"
+    return (f"{prefix}.pricing_mode", f"{prefix}.price_xtr",
+            f"{prefix}.tiers", f"{prefix}.enabled")
+
+
+def _shop_voting_keys() -> tuple[str, ...]:
+    return ("shop.votes.poll_seconds", "shop.votes.quorum",
+            "shop.votes.session_ttl_seconds", "shop.votes.adaptive_quorum",
+            "shop.votes.microgroup_owner_confirmation")
+
+
+def _shop_auction_keys() -> tuple[str, ...]:
+    return ("shop.auction.enabled", "shop.auction.factor_millis",
+            "shop.auction.products", "shop.auction.moderation_actions")
+
+
+async def _shop_access(request: Request, user, chat_id: int | None,
+                       ) -> dict[str, Any]:
+    """§4.4: global admin OR local chat admin/moderator with chat access.
+
+    Global scope (``chat_id is None``) is explicitly global-admin only. A chat
+    scope uses the existing ``roles.access_for`` + ``chat_admins`` grant; no
+    second auth system is introduced. Returned ``ctx`` is the canonical
+    ``AccessCtx`` used by ``can_access_chat``/``can_edit_param``.
+    """
+    cache = getattr(request.app.state, "cache", None)
+    if cache is None:
+        raise HTTPException(status_code=503,
+                            detail="Права магазина временно недоступны.")
+    try:
+        is_global = bool(user_is_global_admin(cache, int(user.id)))
+    except Exception as exc:      # noqa: BLE001 — RBAC unavailable = deny
+        raise HTTPException(status_code=503,
+                            detail="Не удалось проверить права магазина.") \
+            from exc
+    if is_global:
+        return {"global": True, "cache": cache, "ctx": None,
+                "access": None, "chat_id": chat_id}
+    if chat_id is None:
+        raise HTTPException(
+            status_code=403,
+            detail="Настройки всего бота доступны только глобальному админу.")
+    from services import access as access_srv
+    from services import roles as roles_srv
+
+    try:
+        ctx = await roles_srv.access_for(
+            int(user.id), int(chat_id), cache=cache)
+    except Exception as exc:      # noqa: BLE001 — deny, do not fake access
+        raise HTTPException(
+            status_code=503,
+            detail="Не удалось проверить доступ к чату.") from exc
+    if not access_srv.can_access_chat(ctx, int(chat_id)):
+        raise HTTPException(status_code=403, detail="нет доступа к чату")
+    return {"global": False, "cache": cache, "ctx": ctx,
+            "access": access_srv, "chat_id": chat_id}
+
+
+async def _shop_key_denials(auth: dict[str, Any],
+                            keys: Any) -> list[str]:
+    if auth["global"]:
+        return []
+    from services import chat_params
+
+    cache = auth["cache"]
+    pg = getattr(cache, "pg", None)
+    access_srv = auth["access"]
+    try:
+        db_overrides = await access_srv.db_override_map(pg)
+    except Exception:      # noqa: BLE001 — default matrix is still safe
+        db_overrides = {}
+    root = await chat_params.get_all_chat_params(int(auth["chat_id"]), pg=pg)
+    denied: list[str] = []
+    for key in dict.fromkeys(str(item) for item in keys):
+        matrix = access_srv.chat_param_matrix(key, db_overrides, root)
+        if not access_srv.can_edit_param(auth["ctx"], matrix):
+            denied.append(key)
+    return denied
+
+
+async def _require_shop_edit(request: Request, user, chat_id: int | None,
+                             keys: Any,
+                             auth: dict[str, Any] | None = None
+                             ) -> dict[str, Any]:
+    """Enforce ``can_access_chat`` + ``can_edit_param`` for every shop key."""
+    auth = auth or await _shop_access(request, user, chat_id)
+    denied = await _shop_key_denials(auth, keys)
+    if denied:
+        raise HTTPException(
+            status_code=403,
+            detail={"code": "denied", "keys": sorted(denied),
+                    "message": "нет права на настройки магазина"})
+    return auth
 
 
 def _viewer(user_id: int, *, admin_flag: bool,
@@ -456,19 +585,68 @@ def _checkout_state(service: Any) -> dict[str, Any]:
     }
 
 
+def _tier_word(count: int) -> str:
+    if count % 10 == 1 and count % 100 != 11:
+        return "тариф"
+    if count % 10 in (2, 3, 4) and count % 100 not in (12, 13, 14):
+        return "тарифа"
+    return "тарифов"
+
+
+def _tier_prices(effective) -> list[int]:
+    return [int(tier.price_xtr) for tier in effective.tiers]
+
+
 def _price_label(effective) -> str:
-    # Owner correction 2026-12-04: unset/NULL price is free, not "cannot buy".
+    """Admin-table label (§5.3): explicit range for a tier grid.
+
+    Owner correction 2026-12-04: unset/NULL price is free, not "cannot buy".
+    """
     if effective.price_state is PriceState.MISSING:
         return "Бесплатно"
     if effective.price_state is PriceState.INVALID:
-        return "Цена настроена некорректно"
-    if effective.has_tiers:
-        return "Выберите тариф"
+        issue = effective.pricing_issue or "некорректная конфигурация"
+        return f"Ошибка конфигурации: {issue}"
+    prices = _tier_prices(effective)
+    if prices:
+        low, high = min(prices), max(prices)
+        count = len(prices)
+        if low == high == 0:
+            return f"Бесплатно · {count} {_tier_word(count)}"
+        if low == 0:
+            return (f"от 0 ★ · {count} {_tier_word(count)}"
+                    " (есть бесплатный)")
+        if low == high:
+            return f"{low} ★ · 1 тариф"
+        return f"{low}–{high} ★ · {count} {_tier_word(count)}"
     if effective.price_xtr == 0:
-        return "Бесплатно"
+        return "0 ★ — бесплатно"
     if effective.price_xtr is not None:
         return f"{effective.price_xtr} ★"
     return "Бесплатно"
+
+
+def _storefront_price_label(effective) -> str:
+    """Storefront label (§5.3): visible minimum, free tier is explicit."""
+    if effective.price_state is PriceState.INVALID:
+        return "Недоступно"
+    prices = _tier_prices(effective)
+    if prices:
+        low = min(prices)
+        if low == 0:
+            return "от 0 ★ · есть бесплатный"
+        return f"от {low} ★"
+    if effective.price_xtr is None or int(effective.price_xtr) == 0:
+        return "Бесплатно"
+    return f"{int(effective.price_xtr)} ★"
+
+
+def _enabled_mode(effective, chat_id: int | None) -> str:
+    """Editor axis: inherit (no local value) / on / off."""
+    if chat_id is not None and effective.enabled_source.value.startswith(
+            "global_"):
+        return "inherit"
+    return "on" if effective.enabled else "off"
 
 
 def _product_availability(effective, spec, chat_id: int | None) -> dict[str, Any]:
@@ -530,8 +708,16 @@ def _product_payload(effective, chat_id: int | None) -> dict[str, Any]:
                       if effective.price_state is PriceState.CONFIGURED
                       and not effective.has_tiers else None),
         "price_label": _price_label(effective),
+        "storefront_price_label": _storefront_price_label(effective),
         "price_semantics": _price_semantics(effective),
+        "enabled_mode": _enabled_mode(effective, chat_id),
+        "tiers_supported": bool(spec.tiers_supported),
         "has_tiers": bool(effective.has_tiers),
+        "tier_count": len(effective.tiers),
+        "tier_min_xtr": (min(_tier_prices(effective))
+                         if effective.tiers else None),
+        "tier_max_xtr": (max(_tier_prices(effective))
+                         if effective.tiers else None),
         "tiers": [
             {"duration_seconds": t.duration_seconds,
              "price_xtr": t.price_xtr,
@@ -655,6 +841,36 @@ def _enrich_product(payload: dict[str, Any], *,
     # Admin free run bypasses the commercial price, but never the executor.
     out["admin_run_available"] = bool(service_ok)
     return out
+
+
+def _action_payload(action_eff: Any, action_key: str,
+                    chat_id: int | None) -> dict[str, Any]:
+    """Action-level editor row; hides tiers for fixed-only actions."""
+    spec = action_eff.spec
+    duration_policy = MODERATION_ACTION_POLICIES.get(action_key, "tiers")
+    return {
+        "key": action_key,
+        "duration_policy": duration_policy,
+        "tiers_supported": bool(spec.tiers_supported
+                                and duration_policy == "tiers"),
+        "pricing_mode": action_eff.pricing_mode.value,
+        "pricing_source": action_eff.pricing_source.value,
+        "pricing_issue": action_eff.pricing_issue,
+        "price_state": action_eff.price_state.value,
+        "price_xtr": action_eff.price_xtr,
+        "price_label": _price_label(action_eff),
+        "storefront_price_label": _storefront_price_label(action_eff),
+        "inherits": action_eff.pricing_source.value.startswith("global_"),
+        "tiers": [
+            {"duration_seconds": t.duration_seconds,
+             "price_xtr": t.price_xtr, "label": t.label}
+            for t in action_eff.tiers
+        ],
+        "enabled": bool(action_eff.enabled),
+        "enabled_source": action_eff.enabled_source.value,
+        "enabled_mode": _enabled_mode(action_eff, chat_id),
+        "availability": _product_availability(action_eff, spec, chat_id),
+    }
 
 
 def _conflict_payload(offer: Any) -> dict[str, Any] | None:
@@ -1363,15 +1579,22 @@ async def shop_checkout(
     if not admin_bypass and not state["paid"] and not state["free"]:
         return {"status": "closed", "reason": state["reason"],
                 "message": state["message"]}
-    if (not admin_bypass and not state["paid"]
-            and _configured_price_is_paid(
-                service, body.product_key, body.duration_seconds)):
-        # Fail-fast: без секрета платный товар закрыт ДО создания заказа,
-        # чтобы не оставлять draft/quote-строк и не изображать частичный путь.
-        return {"status": "closed", "reason": "secret_missing",
-                "message": _CHECKOUT_CLOSED_MESSAGES["secret_missing"]}
-
     chat_id = _chat_id_or_none(x_chat_id)
+    if not admin_bypass and not state["paid"]:
+        # The paid/secret fail-fast uses the same scoped catalog as checkout;
+        # a chat override can change whether this purchase is paid.
+        try:
+            price_catalog = await _catalog_for(service, chat_id)
+        except HTTPException:
+            price_catalog = None
+        if _configured_price_is_paid(
+                price_catalog, body.product_key, body.duration_seconds):
+            # Fail-fast: без секрета платный товар закрыт ДО создания заказа,
+            # чтобы не оставлять draft/quote-строк и не изображать частичный
+            # путь.
+            return {"status": "closed", "reason": "secret_missing",
+                    "message": _CHECKOUT_CLOSED_MESSAGES["secret_missing"]}
+
     task_plan, plan_error = await _prepare_task_plan(
         service,
         product_key=body.product_key,
@@ -1626,12 +1849,22 @@ def _scope_label(chat_id: int | None) -> str:
     return "Весь бот" if chat_id is None else f"Чат {chat_id}"
 
 
-def _voting_payload(catalog: Any = None) -> dict[str, Any]:
+def _voting_payload(catalog: Any = None, *,
+                    chat_id: int | None = None,
+                    can_access_chat: bool = True,
+                    can_edit_param: bool = True) -> dict[str, Any]:
     """Real editable voting policy (same scoped keys the vote engine reads)."""
+    scope_payload = {
+        "scope": "chat" if chat_id is not None else "global",
+        "chat_id": chat_id,
+        "can_access_chat": bool(can_access_chat),
+        "can_edit_param": bool(can_edit_param),
+    }
     try:
         from services import shop_votes
         policy = shop_votes.vote_policy(source=catalog)
         return {
+            **scope_payload,
             "available": True,
             "poll_seconds": policy.poll_seconds,
             "quorum": policy.quorum,
@@ -1654,7 +1887,8 @@ def _voting_payload(catalog: Any = None) -> dict[str, Any]:
                      "нативные опросы модерации и решения конфы."),
         }
     except Exception:      # noqa: BLE001 — honest unavailable, not defaults
-        return {"available": False,
+        return {**scope_payload,
+                "available": False,
                 "note": "Параметры голосований недоступны: модуль не загружен."}
 
 
@@ -2041,15 +2275,31 @@ def _order_auction_audit(order_id: str,
 
 
 async def _admin_overview(request: Request, user,
-                          chat_id: int | None) -> dict[str, Any]:
+                          chat_id: int | None,
+                          auth: dict[str, Any] | None = None
+                          ) -> dict[str, Any]:
     service = get_shop_service()
     catalog = await _catalog_for(service, chat_id)
     checkout = _checkout_state(service)
+    auth = auth or await _shop_access(request, user, chat_id)
+    is_global_admin = bool(auth["global"])
+    # One canonical ACL pass for every shop key in this scope; each row only
+    # renders the boolean, it never invents its own authorization rule.
+    overview_keys: list[str] = []
+    for spec in catalog.products:
+        overview_keys.extend(_product_write_keys(spec))
+    overview_keys.extend(_shop_voting_keys())
+    overview_keys.extend(_shop_auction_keys())
+    for action_key in MODERATION_ACTION_POLICIES:
+        overview_keys.extend(_action_write_keys(action_key))
+    denied = set(await _shop_key_denials(auth, overview_keys))
     products = []
     for spec in catalog.products:
         effective = catalog.effective(spec.key)
         payload = _product_payload(effective, chat_id)
         payload.update(_raw_price_view(request, spec, chat_id=chat_id))
+        payload["can_edit"] = not any(
+            key in denied for key in _product_write_keys(spec))
         if spec.key is ProductKey.IMAGE_GENERATION:
             payload["image_billing"] = _image_billing_view(catalog)
         if spec.key is ProductKey.MODERATION:
@@ -2057,26 +2307,21 @@ async def _admin_overview(request: Request, user,
             for action_key in MODERATION_ACTION_POLICIES:
                 action_eff = catalog.effective(
                     ProductKey.MODERATION, action_key=action_key)
-                payload["actions"].append({
-                    "key": action_key,
-                    "pricing_mode": action_eff.pricing_mode.value,
-                    "pricing_source": action_eff.pricing_source.value,
-                    "pricing_issue": action_eff.pricing_issue,
-                    "price_state": action_eff.price_state.value,
-                    "price_xtr": action_eff.price_xtr,
-                    "tiers": [
-                        {"duration_seconds": t.duration_seconds,
-                         "price_xtr": t.price_xtr, "label": t.label}
-                        for t in action_eff.tiers
-                    ],
-                    "enabled": bool(action_eff.enabled),
-                    "enabled_source": action_eff.enabled_source.value,
-                })
+                action_row = _action_payload(action_eff, action_key, chat_id)
+                action_row["can_edit"] = not any(
+                    key in denied
+                    for key in _action_write_keys(action_key))
+                payload["actions"].append(action_row)
         executor = _executor_available(service, spec.key.value)
         products.append(_enrich_product(
             payload, executor_available=executor))
     actions, actions_note = await _admin_actions(chat_id)
-    replacements = _replacements_payload(service)
+    if is_global_admin:
+        replacements = _replacements_payload(service)
+    else:
+        # A chat-scoped admin sees only their chat's orders/settings; the
+        # global ledger and replacement audit stay global-admin data.
+        replacements = []
     active_orders: list[dict[str, Any]] = []
     orders_note = ""
     store = getattr(getattr(service, "orders", None), "store", None)
@@ -2107,7 +2352,19 @@ async def _admin_overview(request: Request, user,
             orders_note = orders_note or (
                 "Показаны активные и исполняемые заказы. Полный журнал — "
                 "во вкладке «Заказы».")
-    finance = await _finance_payload(service)
+    if is_global_admin:
+        finance = await _finance_payload(service)
+    else:
+        finance = {
+            "available": False,
+            "gross_xtr": None, "refunds_xtr": None, "net_xtr": None,
+            "pending_refunds": None, "pending_refunds_xtr": None,
+            "confirmed_refunds": None,
+            "paid_orders": None, "free_orders": None, "admin_runs": None,
+            "operations": [],
+            "note": ("Финансовый журнал доступен только глобальному "
+                     "администратору."),
+        }
     # One logical KPI per durable action: a grant belonging to a directive is
     # the same work, not a second action.
     directive_order_ids = {
@@ -2142,8 +2399,16 @@ async def _admin_overview(request: Request, user,
         "scope_mode": "chat" if chat_id is not None else "global",
         "scope_label": _scope_label(chat_id),
         "native_panel": _native_panel_payload(catalog),
-        "voting": _voting_payload(catalog),
-        "auction": _auction_payload(catalog),
+        "voting": _voting_payload(
+            catalog, chat_id=chat_id, can_access_chat=True,
+            can_edit_param=not any(
+                key in denied for key in _shop_voting_keys())),
+        "auction": {
+            **_auction_payload(catalog),
+            "can_access_chat": True,
+            "can_edit_param": not any(
+                key in denied for key in _shop_auction_keys()),
+        },
         "image": _image_billing_state(service, catalog),
         "inheritance": {
             "catalog_scope": "chat" if chat_id is not None else "global",
@@ -2169,7 +2434,8 @@ async def _admin_overview(request: Request, user,
             "kind": "chat" if chat_id is not None else "global",
             "chat_id": chat_id,
             "label": _scope_label(chat_id),
-            "can_edit": True,
+            "can_edit": not bool(denied),
+            "can_access_chat": True,
             "source": ("chat_params" if chat_id is not None
                        else "bot_settings"),
         },
@@ -2275,11 +2541,17 @@ async def shop_balance(
 @shop_router.get("/admin/overview")
 async def shop_admin_overview(
     request: Request,
-    user: Annotated[Any, Depends(requires_global_admin())],
+    user: Annotated[Any, Depends(get_tma_user)],
     x_chat_id: Annotated[str | None, Header()] = None,
 ) -> dict[str, Any]:
-    """Admin surface data: catalog readiness, active orders/actions, ledger."""
-    return await _admin_overview(request, user, _chat_id_or_none(x_chat_id))
+    """Admin surface data: catalog readiness, active orders/actions, ledger.
+
+    §4.4: global admin for the global scope; a chat admin/moderator with a
+    ``chat_admins`` grant and per-key edit rights for their chat.
+    """
+    chat_id = _chat_id_or_none(x_chat_id)
+    auth = await _shop_access(request, user, chat_id)
+    return await _admin_overview(request, user, chat_id, auth=auth)
 
 
 def _parse_iso(value: Any) -> datetime | None:
@@ -2562,11 +2834,12 @@ async def shop_admin_refund_order(
 async def shop_admin_update_voting(
     body: VotingUpdateRequest,
     request: Request,
-    user: Annotated[Any, Depends(requires_global_admin())],
+    user: Annotated[Any, Depends(get_tma_user)],
     x_chat_id: Annotated[str | None, Header()] = None,
 ) -> dict[str, Any]:
     """Save voting policy to the same scoped keys the vote engine reads."""
     chat_id = _chat_id_or_none(x_chat_id)
+    auth = await _shop_access(request, user, chat_id)
     items: list[tuple[str, Any, str]] = []
     if "poll_seconds" in body.model_fields_set and body.poll_seconds is not None:
         items.append(("shop.votes.poll_seconds", int(body.poll_seconds),
@@ -2579,10 +2852,16 @@ async def shop_admin_update_voting(
                       int(body.session_ttl_seconds), CATEGORY_LIMITS))
     if not items:
         raise HTTPException(status_code=422, detail="Нет изменений.")
+    await _require_shop_edit(
+        request, user, chat_id, [key for key, _value, _cat in items],
+        auth=auth)
     await _write_scope_items(request, user, chat_id, items)
     resolver = getattr(get_shop_service(), "resolver", None)
-    voting = (_voting_payload(await resolver.catalog(chat_id))
-              if resolver is not None else _voting_payload())
+    voting = (_voting_payload(
+        await resolver.catalog(chat_id), chat_id=chat_id,
+        can_access_chat=True, can_edit_param=True)
+        if resolver is not None else _voting_payload(
+            chat_id=chat_id, can_access_chat=True, can_edit_param=True))
     return {"ok": True, "voting": voting,
             "note": "Параметры голосований сохранены."}
 
@@ -2598,7 +2877,7 @@ class AuctionUpdateRequest(BaseModel):
 async def shop_admin_update_auction(
     body: AuctionUpdateRequest,
     request: Request,
-    user: Annotated[Any, Depends(requires_global_admin())],
+    user: Annotated[Any, Depends(get_tma_user)],
     x_chat_id: Annotated[str | None, Header()] = None,
 ) -> dict[str, Any]:
     """Save the declared auction keys (one server-side price formula).
@@ -2608,6 +2887,7 @@ async def shop_admin_update_auction(
     """
     from services import shop_auction
     chat_id = _chat_id_or_none(x_chat_id)
+    auth = await _shop_access(request, user, chat_id)
     items: list[tuple[str, Any, str]] = []
     if "enabled" in body.model_fields_set and body.enabled is not None:
         items.append((shop_auction.AUCTION_ENABLED_KEY, bool(body.enabled),
@@ -2635,6 +2915,9 @@ async def shop_admin_update_auction(
                       list(body.moderation_actions or []), CATEGORY_LIMITS))
     if not items:
         raise HTTPException(status_code=422, detail="Нет изменений.")
+    await _require_shop_edit(
+        request, user, chat_id, [key for key, _value, _cat in items],
+        auth=auth)
     await _write_scope_items(request, user, chat_id, items)
     service = get_shop_service()
     catalog = await _catalog_for(service, chat_id)
@@ -2752,7 +3035,7 @@ async def shop_admin_catalog_update(
     product_key: str,
     body: CatalogUpdateRequest,
     request: Request,
-    user: Annotated[Any, Depends(requires_global_admin())],
+    user: Annotated[Any, Depends(get_tma_user)],
     x_chat_id: Annotated[str | None, Header()] = None,
 ) -> dict[str, Any]:
     """Save one explicit pricing unit in the exact server-checked scope.
@@ -2762,12 +3045,16 @@ async def shop_admin_catalog_update(
     """
     service = get_shop_service()
     chat_id = _chat_id_or_none(x_chat_id)
+    auth = await _shop_access(request, user, chat_id)
     catalog = await _catalog_for(service, chat_id)
     try:
         spec = catalog.get_spec(product_key)
     except (ShopCatalogError, ValueError):
         raise HTTPException(status_code=404, detail="Товар не найден.")
     items, removed = _pricing_write_plan(spec, body, chat_id=chat_id)
+    await _require_shop_edit(
+        request, user, chat_id,
+        [key for key, _value, _cat in items] + list(removed), auth=auth)
     if (body.expected_config_revision
             and body.expected_config_revision
             != catalog.effective(spec.key).revision):
@@ -2909,7 +3196,7 @@ async def shop_admin_moderation_update(
     action_key: str,
     body: CatalogUpdateRequest,
     request: Request,
-    user: Annotated[Any, Depends(requires_global_admin())],
+    user: Annotated[Any, Depends(get_tma_user)],
     x_chat_id: Annotated[str | None, Header()] = None,
 ) -> dict[str, Any]:
     """Same validated pricing unit at the moderation action level."""
@@ -2921,6 +3208,7 @@ async def shop_admin_moderation_update(
         raise HTTPException(status_code=404, detail="Действие не найдено.")
     service = get_shop_service()
     chat_id = _chat_id_or_none(x_chat_id)
+    auth = await _shop_access(request, user, chat_id)
     mode_key = f"shop.moderation.actions.{canonical}.pricing_mode"
     price_key = f"shop.moderation.actions.{canonical}.price_xtr"
     tiers_key = f"shop.moderation.actions.{canonical}.tiers"
@@ -2961,6 +3249,12 @@ async def shop_admin_moderation_update(
                 raise HTTPException(
                     status_code=422,
                     detail="Это действие не поддерживает тарифы по сроку.")
+            if (mode == "fixed"
+                    and MODERATION_ACTION_POLICIES[canonical] == "tiers"):
+                raise HTTPException(
+                    status_code=422,
+                    detail="Для действия по сроку доступны только inherit, "
+                           "free или тарифы.")
             if mode == "fixed":
                 if (isinstance(price, bool) or not isinstance(price, int)
                         or price <= 0):
@@ -2989,6 +3283,16 @@ async def shop_admin_moderation_update(
             items.append((enabled_key, bool(body.enabled), CATEGORY_LIMITS))
     if not items and not removed:
         raise HTTPException(status_code=422, detail="Нет изменений.")
+    await _require_shop_edit(
+        request, user, chat_id,
+        [key for key, _value, _cat in items] + list(removed), auth=auth)
+    scoped = await _catalog_for(service, chat_id)
+    if (body.expected_config_revision
+            and body.expected_config_revision
+            != scoped.effective(ProductKey.MODERATION,
+                                action_key=canonical).revision):
+        raise HTTPException(status_code=409,
+                            detail={"code": "config_revision_conflict"})
     await _write_scope_items(request, user, chat_id, items,
                              removed=frozenset(removed),
                              expected_updated_at=body.expected_updated_at)
@@ -2999,20 +3303,7 @@ async def shop_admin_moderation_update(
         "ok": True,
         "scope": {"kind": "chat" if chat_id is not None else "global",
                   "chat_id": chat_id},
-        "action": {
-            "key": canonical,
-            "pricing_mode": effective.pricing_mode.value,
-            "pricing_source": effective.pricing_source.value,
-            "pricing_issue": effective.pricing_issue,
-            "price_state": effective.price_state.value,
-            "price_xtr": effective.price_xtr,
-            "tiers": [
-                {"duration_seconds": t.duration_seconds,
-                 "price_xtr": t.price_xtr, "label": t.label}
-                for t in effective.tiers
-            ],
-            "enabled": bool(effective.enabled),
-        },
+        "action": _action_payload(effective, canonical, chat_id),
         "note": "Настройки действия сохранены.",
     }
 

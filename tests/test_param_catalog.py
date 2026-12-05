@@ -310,9 +310,10 @@ class TestCompleteness:
         # названия-осей §3.3 (effective = env AND product).
         # EPIC-SHOP-01: контракт ТЗ фиксирует ключи `shop.products.*` при
         # категории limits (доступность/цены одного домена магазина).
-        NS_EXCEPTIONS = ("initiative.", "shop.products.",
-                         "shop.moderation.actions.", "shop.auction.",
-                         "shop.votes.", "billing.")
+        # SHOP-CHAT-CONFIG-CORE-01 keys below are enumerated EXACTLY: a new
+        # namespace/key must be added here deliberately, not silently covered
+        # by a broad prefix.
+        NS_EXCEPTIONS = ("initiative.", "shop.products.")
         # QRNG P3 (17.11.2026, arch D4): ровно три глобальных ключа селектора
         # источника живут в namespace `random.*` при категории memory. Не
         # префикс: новый `random.*`-ключ обязан быть явно добавлен сюда.
@@ -328,6 +329,78 @@ class TestCompleteness:
             "random.ibm.max_inflight",
             "random.ibm.max_jobs_per_day",
             "random.ibm.max_qpu_seconds_per_day",
+        }
+        # SHOP-CHAT-CONFIG-CORE-01: action/auction/vote/image keys live in
+        # their own namespace while category is limits. Exact keys, not
+        # prefixes (matches the registry, so a new key fails this test until
+        # the catalog entry is deliberately reviewed).
+        NS_KEY_EXCEPTIONS |= {
+            "billing.image_pack_price_xtr",
+            "billing.image_paid_pack_size",
+            "billing.image_resume_pending_request",
+            "billing.image_stars_enabled",
+            "shop.auction.enabled",
+            "shop.auction.factor_millis",
+            "shop.auction.moderation_actions",
+            "shop.auction.products",
+            "shop.moderation.actions.delete_message.enabled",
+            "shop.moderation.actions.delete_message.price_xtr",
+            "shop.moderation.actions.delete_message.pricing_mode",
+            "shop.moderation.actions.delete_message.tiers",
+            "shop.moderation.actions.delete_new_messages.enabled",
+            "shop.moderation.actions.delete_new_messages.price_xtr",
+            "shop.moderation.actions.delete_new_messages.pricing_mode",
+            "shop.moderation.actions.delete_new_messages.tiers",
+            "shop.moderation.actions.kick.enabled",
+            "shop.moderation.actions.kick.price_xtr",
+            "shop.moderation.actions.kick.pricing_mode",
+            "shop.moderation.actions.kick.tiers",
+            "shop.moderation.actions.media_allow.enabled",
+            "shop.moderation.actions.media_allow.price_xtr",
+            "shop.moderation.actions.media_allow.pricing_mode",
+            "shop.moderation.actions.media_allow.tiers",
+            "shop.moderation.actions.media_restrict.enabled",
+            "shop.moderation.actions.media_restrict.price_xtr",
+            "shop.moderation.actions.media_restrict.pricing_mode",
+            "shop.moderation.actions.media_restrict.tiers",
+            "shop.moderation.actions.mute.enabled",
+            "shop.moderation.actions.mute.price_xtr",
+            "shop.moderation.actions.mute.pricing_mode",
+            "shop.moderation.actions.mute.tiers",
+            "shop.moderation.actions.permanent_ban.enabled",
+            "shop.moderation.actions.permanent_ban.price_xtr",
+            "shop.moderation.actions.permanent_ban.pricing_mode",
+            "shop.moderation.actions.permanent_ban.tiers",
+            "shop.moderation.actions.temp_ban.enabled",
+            "shop.moderation.actions.temp_ban.price_xtr",
+            "shop.moderation.actions.temp_ban.pricing_mode",
+            "shop.moderation.actions.temp_ban.tiers",
+            "shop.moderation.actions.unban.enabled",
+            "shop.moderation.actions.unban.price_xtr",
+            "shop.moderation.actions.unban.pricing_mode",
+            "shop.moderation.actions.unban.tiers",
+            "shop.moderation.actions.unmute.enabled",
+            "shop.moderation.actions.unmute.price_xtr",
+            "shop.moderation.actions.unmute.pricing_mode",
+            "shop.moderation.actions.unmute.tiers",
+            "shop.votes.adaptive_quorum",
+            "shop.votes.microgroup_owner_confirmation",
+            "shop.votes.notify.allow_mass_mentions",
+            "shop.votes.notify.allow_pin",
+            "shop.votes.notify.claim_stale_seconds",
+            "shop.votes.notify.enabled",
+            "shop.votes.notify.finalize_grace_seconds",
+            "shop.votes.notify.max_attempts",
+            "shop.votes.notify.quiet_hours",
+            "shop.votes.notify.recent_window_seconds",
+            "shop.votes.notify.reminder_allowed",
+            "shop.votes.notify.reminder_lead_seconds",
+            "shop.votes.notify.reminder_min_poll_seconds",
+            "shop.votes.notify.require_minimum",
+            "shop.votes.notify.send_interval_seconds",
+            "shop.votes.poll_seconds",
+            "shop.votes.quorum",
+            "shop.votes.session_ttl_seconds",
         }
         for spec in REGISTRY.values():
             if spec.category is None:

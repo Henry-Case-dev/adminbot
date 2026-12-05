@@ -315,3 +315,53 @@ grant expiry считается от `NOW`, проверка идёт по те�
    точный серверный контракт, на который должен опираться WEB.
 6. **Живой Telegram E2E / production deploy** не выполнялись: CORE не
    деплоится этой задачей, production DB не затрагивалась.
+
+## 8. Корректирующий раунд (review NEEDS_FIXES)
+
+Исправлены блокирующие замечания независимого ревью и credible non-blocking:
+
+- **B1** `chat_lore_history.changed_by` пишется `NULL` (BIGINT-контракт);
+  миграционный тест использует строгий PG-фейк, который отвергает строку как
+  asyncpg `DataError`.
+- **B2** INVALID source больше не превращается в fixed/0 или global free:
+  миграция возвращает `blocked_invalid_source` без `chat_patch`/
+  `global_updates`, не применяет частично.
+- **B3** avatar confirm использует scoped catalog чата покупки
+  (`service.catalog_for(session.chat_id)`), а не глобальный scope-enforcing
+  catalog; добавлен тест с production-style resolver/scoped catalog.
+- **B4** `ShopConfigResolver` читает `ChatParamsCache` с сохранённым `ok`;
+  недоступный chat_params даёт `scope_unavailable`/`CONFIG_INCOMPLETE` и
+  закрывает платные решения.
+- **B5** blocked migration states не проваливаются в `DEFAULT_FREE`: только
+  явный chat/action pricing source может обойти блокировку; local inherit и
+  price-only остаются `CONFIG_PENDING_MIGRATION`.
+- **B6** duration actions (`duration_policy=tiers`) не наследуют
+  product/action fixed price; invalid `incompatible_inherited_mode`.
+- **B7** shop admin API использует канон `roles.access_for` + `chat_admins`
+  + `can_access_chat` + `can_edit_param` для каждого shop-ключа; global scope
+  остаётся только global admin. `/admin/overview` отдаёт реальные
+  `scope.can_edit`, `can_access_chat`, per-product/action `can_edit`;
+  финансовый журнал/replacements скрыты от chat-admin.
+- **W1–W4** `_product_payload` и action rows содержат `enabled_mode`,
+  `tiers_supported`, `storefront_price_label`, range/count/order-поля,
+  `duration_policy`, `inherits`, availability; `_price_label` для tiers —
+  реальный диапазон (`250–1000 ★ · 4 тарифа`), voting payload содержит
+  scope/chat/can_access/can_edit.
+- **N1–N8** scoped price в checkout, `expected_config_revision` у moderation,
+  sync snapshot для vote-notifier, единая проверка commerce chat для GLOBAL
+  товаров, точные key-исключения в `test_param_catalog`, полный
+  source snapshot (`shop.votes.*`), удалён дубль `ban`, advisory lock для
+  global shop write/migration.
+
+Фактические SHA и результаты тестов — в финальном сообщении Builder.
+
+## 9. Следующий CORE-инкремент (owner P0 2026-12-05)
+
+Требование владельца о едином динамическом tier-контракте (id/name/duration/
+indefinite/price/free/availability/order, dynamic count, add/edit/delete/
+disable/reorder, единый availability с vote readiness, reconciliation
+duration vs natural-language request, все продукты, без restart/rebuild) —
+**самостоятельный следующий инкремент**. Текущий corrective его не
+реализует: это требует additive schema/config и изменения всех consumer'ов,
+а не только moderation payload. Текущий раунд завершает B1–B7/W1–W4 и
+сохраняет существующие настройки/заказы/голоса/балансы.
