@@ -49,13 +49,28 @@ from services.shop_personality_effect import (
 from services.shop_service import ShopPaymentService
 from services.shop_store import SQLiteShopStore
 from services.shop_task_effect import TaskEffect, build_task_effect
+from tests.support.grant_clock import grant_clock
 
-NOW = datetime(2026, 12, 4, 12, 0, tzinfo=timezone.utc)
+NOW = datetime.now(timezone.utc).replace(microsecond=0)
 CHAT = -1005778012842
 CHAT2 = -1005778012843
 BUYER = 7001
 BUYER2 = 7002
 SECRET = b"personality-task-effect-secret-0123456789"
+
+
+@pytest.fixture(autouse=True)
+def _frozen_grant_clock():
+    """Pin the grants wall-clock seam to the calendar ``NOW`` used above.
+
+    Order/quote/grant timestamps are fixed at ``NOW``, while
+    ``action_grants._now`` otherwise reads the real wall clock; once the real
+    date moved past ``NOW + duration`` every grant was already expired before
+    it could be issued/consumed.  This only moves the time source, matching
+    the same helper used by the union/durable grant tests.
+    """
+    with grant_clock(NOW):
+        yield
 
 
 def settings_values(*, personality=0, task=0) -> dict:

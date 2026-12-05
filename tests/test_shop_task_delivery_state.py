@@ -34,6 +34,20 @@ from tests.test_shop_personality_task_effects import (
     _worker_stack,
     settings_values,
 )
+from tests.support.grant_clock import grant_clock
+
+
+@pytest.fixture(autouse=True)
+def _frozen_grant_clock():
+    """Pin the grants wall-clock seam to the imported calendar ``NOW``.
+
+    ``test_shop_personality_task_effects`` fixes its order/grant timestamps at
+    ``NOW``; this module builds the same stack, so the grant-expiry checks must
+    observe that simulated instant rather than the real wall clock (which has
+    moved past ``NOW + duration``).
+    """
+    with grant_clock(NOW):
+        yield
 
 
 async def _task_order(stack, plan, *, duration=0):

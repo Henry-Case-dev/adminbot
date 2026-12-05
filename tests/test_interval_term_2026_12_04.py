@@ -41,12 +41,20 @@ from tests.test_shop_personality_task_effects import (
     _worker_stack,
     settings_values,
 )
+from tests.support.grant_clock import grant_clock
 
 CHAT = -1001234567890
 PERIOD = 60
 #: Live checkout -> plan/directive materialization lag (6 s on production).
 LAG_SECONDS = 6
 ACTIVATION_TS = int(NOW.timestamp())
+
+
+@pytest.fixture(autouse=True)
+def _frozen_grant_clock():
+    """Pin the grants wall-clock seam to the ``NOW`` calendar used above."""
+    with grant_clock(NOW):
+        yield
 
 
 def _moment(ts: int) -> datetime:

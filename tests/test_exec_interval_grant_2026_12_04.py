@@ -41,6 +41,7 @@ from tests.test_shop_personality_task_effects import (
     _task_plan,
     _worker_stack,
 )
+from tests.support.grant_clock import grant_clock
 
 CHAT = -1001234567890
 OWNER = 501
@@ -52,6 +53,13 @@ LAG_SECONDS = 10
 #: task order (the order's durable ``updated_at`` is the frozen NOW).
 ACTIVATION_TS = int(NOW.timestamp())
 NEW_NOW = int(NOW.timestamp())
+
+
+@pytest.fixture(autouse=True)
+def _frozen_grant_clock():
+    """Pin the grants wall-clock seam to the ``NOW`` calendar used above."""
+    with grant_clock(NOW):
+        yield
 
 
 def _moment(ts: int) -> datetime:
