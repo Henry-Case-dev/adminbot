@@ -48,9 +48,26 @@ from services.shop_vote_effects import (
 from services.shop_vote_lifecycle import ShopVoteLifecycle
 from services.shop_votes import ShopVoteStore
 from services.stars_payments import encode_invoice_payload
+from tests.support.grant_clock import grant_clock
 
 NOW = datetime(2026, 12, 4, 12, 0, tzinfo=timezone.utc)
 CLOCK = {"now": 1_800_000_000}
+
+
+@pytest.fixture(autouse=True)
+def _frozen_grant_clock():
+    """Pin the grants wall-clock seam to the order calendar ``NOW``.
+
+    Order/quote/payment timestamps are fixed at ``NOW``; the 24 h paid term
+    therefore expires at ``NOW + 1 day`` while ``action_grants._now`` reads the
+    real wall clock.  After that date every grant is already expired at issue
+    time.  Vote polling keeps its own controlled ``CLOCK``; only the grant
+    expiry seam is pinned here.
+    """
+    with grant_clock(NOW):
+        yield
+
+
 CHAT = -1005778012842
 BUYER = 7001
 TARGET = 5005

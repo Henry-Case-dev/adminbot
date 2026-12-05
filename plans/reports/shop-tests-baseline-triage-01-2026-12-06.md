@@ -8,21 +8,44 @@ and `services/shop_catalog.py` were not touched.
 **No** test deleted, skipped, x-failed or weakened; no live Telegram/Stars, no
 deploy, no arbitrary timer.
 
+**Correction (2026-12-06):** independent review found a **second stale file**,
+`tests/test_shop_vote_effects.py`, which still held a fixed calendar `NOW` and
+had no `grant_clock`. Its 24 h term expired at `2026-12-05 12:00Z`, so on
+2026-12-06 eight of its tests failed with `grant_unavailable`. The earlier
+"1232 passed" broad result was therefore time-dependent and did **not** remain
+true; §1.1 and §5.1 record the re-measurement and the fix.
+
 ## 1. Result in numbers
 
 | Run | Before (`5cf0daa8a`) | After |
 |---|---|---|
 | `tests/test_shop_personality_task_effects.py` + `tests/test_shop_task_delivery_state.py` | **31 failed, 39 passed** (23 + 8, exactly as reported) | **70 passed, 0 failed** |
 | `tests/test_exec_interval_grant_2026_12_04.py` + `tests/test_interval_term_2026_12_04.py` | **7 failed, 2 passed** | **9 passed, 0 failed** |
-| Broad: all `tests/test_shop_*.py` + `tests/test_free_task_*.py` + the 3 interval/plan files (48 files, 1232 tests) | **38 failed, 1194 passed** | **1232 passed, 0 failed** |
+| Broad: all `tests/test_shop_*.py` + `tests/test_free_task_*.py` + the 3 interval/plan files (48 files, 1232 tests) | **38 failed, 1194 passed** | **1232 passed, 0 failed** (measured 2026-12-05, before the second fixture's own expiry — see §1.1) |
 
-Both "before" runs were executed in a detached worktree at the exact base
-`5cf0daa8a`, not inferred. The broad after-run includes every
+Both original "before" runs were executed in a detached worktree at the exact
+base `5cf0daa8a`, not inferred. The broad run includes every
 `tests/test_shop_*.py` file.
+
+### 1.1 Second round — review-found `test_shop_vote_effects.py`
+
+Independent review proved that wrapping the file's `_paid_job` in
+`grant_clock(t.NOW)` makes the suite pass. The branch tip before this
+correction was `11b8c1ea0`; re-measurement on 2026-12-06 gave:
+
+| Run | Before (`11b8c1ea0`) | After |
+|---|---|---|
+| `tests/test_shop_vote_effects.py` | **8 failed, 1 passed** | **9 passed, 0 failed** |
+| Same 48-file set as above (1232 tests, identical IDs) | **8 failed, 1224 passed** | **1232 passed, 0 failed** |
+
+The eight failures were the only status changes; the other 1224 test IDs were
+already green and stayed green. No test was deselected, skipped or added to
+reach 1232.
 
 ## 2. Root cause
 
-All 38 baseline failures are fixture-staleness, class **(a)**.
+The 38 first-round baseline failures are fixture-staleness, class **(a)**. The
+eight additional failures in the second round (§1.1) are the same class.
 
 `tests/test_shop_personality_task_effects.py` pinned the whole shop calendar to
 `NOW = 2026-12-04 12:00Z`, while the production grant seam
@@ -52,6 +75,17 @@ and `test_personality_effect_runs_through_real_worker` therefore failed with
 staleness, not product behaviour: the reader correctly ignores an expired
 overlay.
 
+The same class-(a) staleness affected **`tests/test_shop_vote_effects.py`**
+(review finding, 2026-12-06). That file keeps `NOW = 2026-12-04 12:00Z` and
+creates paid jobs with `duration_seconds=86400`, so the grant expires at
+`2026-12-05 12:00Z`. It had no `grant_clock`; after that instant
+`handle_successful_payment` returned `enqueued=False,
+reason='grant_unavailable'` at `_paid_job` (`:213`), before the worker's
+`executed` assertions. It was green during the earlier broad run and failed the
+next day, which is exactly why the review — not the original run — caught it.
+The fixed calendar itself is intentional (all order/term assertions are relative
+to it); only the grant wall-clock seam was missing.
+
 No product defect was found. Specifically, money/refund, interval continuation
 and message-volume semantics are correct once the clock is simulated; see §4.
 
@@ -76,8 +110,16 @@ and message-volume semantics are correct once the clock is simulated; see §4.
      the order anchor, while `run_due(now=...)` and `TaskEffect` keep their
      explicit simulated instants. Their grant/directive-term assertions are
      untouched.
+4. **`tests/test_shop_vote_effects.py`** (second round, after review)
+   - `NOW` stays the fixed `2026-12-04 12:00Z` because every order/term
+     timestamp in the file is asserted relative to it.
+   - Added the same autouse fixture: `with grant_clock(NOW): yield`. Payment
+     enqueue, grant consumption and expiry now read the same instant as the
+     order calendar. `CLOCK` (vote-poll/session clock, `1_800_000_000`) is left
+     untouched, as is every assertion.
 
-`git diff --stat`: 4 test files, +46/−1. No production source touched.
+`git diff --stat` vs `5cf0daa8a` (tests only): 5 test files, +63/−1. No
+production source touched.
 
 ## 4. Requested special investigations
 
@@ -164,29 +206,75 @@ Class (a) = stale test fixture; all rows are fixed in this branch.
 | `test_interval_term_2026_12_04.py::test_interval_without_max_runs_keeps_term_unchanged` | a | same | same |
 | `test_interval_term_2026_12_04.py::test_non_interval_at_term_is_unchanged` | a | same | same |
 
+### 5.1 Review-found second file (`11b8c1ea0`, 2026-12-06)
+
+All rows are the same class (a): fixed order calendar without the grant clock.
+They were green in the 2026-12-05 broad run (before their own grant-expiry
+boundary) and failed after `2026-12-05 12:00Z`.
+
+| Test | Class | Failing point | Action |
+|---|---|---|---|
+| `test_shop_vote_effects.py::test_paid_moderation_order_publishes_poll_via_existing_worker` | a | `_paid_job` → `paid.enqueued is True` (`:213`), reason `grant_unavailable` | fixed: autouse `grant_clock(NOW)` |
+| `test_shop_vote_effects.py::test_pending_poll_order_is_not_orphan_swept_before_vote` | a | same `:213` | same |
+| `test_shop_vote_effects.py::test_pending_resume_with_open_vote_returns_pending` | a | same `:213` | same |
+| `test_shop_vote_effects.py::test_pending_resume_with_unconfirmed_publish_is_unknown` | a | same `:213` | same |
+| `test_shop_vote_effects.py::test_free_moderation_order_needs_no_invoice_or_secret` | a | worker `results[0].executed is True` (`:354`) | same |
+| `test_shop_vote_effects.py::test_personality_vote_order_publishes_separate_poll` | a | worker `results[0].executed is True` (`:374`) | same |
+| `test_shop_vote_effects.py::test_protected_target_fails_order_and_refunds` | a | same `:213` | same |
+| `test_shop_vote_effects.py::test_emergency_stop_blocks_publication_and_refunds` | a | same `:213` | same |
+
+Observed evidence: no assertion was relaxed; the eight IDs above moved from
+FAILED to PASSED, and `test_handler_replay_resume_and_authorization_guards`
+(the file's ninth test, free path) stayed PASSED throughout.
+
 ## 6. Verification commands
+
+Executed on 2026-12-06 with the repository venv
+(`C:/Code/Python/adminbot/.venv/Scripts/python.exe`), cwd =
+this worktree, `-p no:cacheprovider`, no `-k`, no skip/xfail flags.
 
 ```
 python -m pytest tests/test_shop_personality_task_effects.py \
   tests/test_shop_task_delivery_state.py -q
-# before: 31 failed, 39 passed
-# after:  70 passed
+# before (5cf0daa8a): 31 failed, 39 passed
+# after:             70 passed
 
 python -m pytest tests/test_exec_interval_grant_2026_12_04.py \
   tests/test_interval_term_2026_12_04.py -q
-# before: 7 failed, 2 passed
-# after:  9 passed
+# before (5cf0daa8a): 7 failed, 2 passed
+# after:             9 passed
 
 python -m pytest tests/test_managed_directives_full_sequence_2026_12_04.py -q
 # 18 passed (failed_part, refund and preview_message_volume included)
 
-# 48 files: all tests/test_shop_*.py, all tests/test_free_task_*.py,
+# second round — exact before/after on the review-found file
+python -m pytest tests/test_shop_vote_effects.py -q
+# before (11b8c1ea0): 8 failed, 1 passed
+# after:              9 passed
+
+# 48 files: all tests/test_shop_*.py (43), all tests/test_free_task_*.py (2),
 # test_exec_interval_grant_2026_12_04.py, test_interval_term_2026_12_04.py,
 # test_lp_plan_interval_form_2026_12_05.py
-python -m pytest <48 files> -q
-# before: 38 failed, 1194 passed
-# after:  1232 passed
+$files = @()
+$files += Get-ChildItem tests -Filter "test_shop_*.py" |
+  ForEach-Object { "tests/" + $_.Name }
+$files += Get-ChildItem tests -Filter "test_free_task_*.py" |
+  ForEach-Object { "tests/" + $_.Name }
+$files += @(
+  "tests/test_exec_interval_grant_2026_12_04.py",
+  "tests/test_interval_term_2026_12_04.py",
+  "tests/test_lp_plan_interval_form_2026_12_05.py")
+python -m pytest @files -q
+# before, same branch tip 11b8c1ea0 and same 48 files:
+#   8 failed, 1224 passed  (only test_shop_vote_effects.py failures)
+# after:
+#   1232 passed, 0 failed
 ```
+
+Test-ID invariant: both broad runs collected 1232 tests from the identical
+48-file list; the eight `test_shop_vote_effects.py` IDs are the only ones whose
+status changed (FAILED → PASSED). No ID disappeared and no new test was added to
+inflate the count.
 
 Notes / limits: the environment's aiosqlite emits a pre-existing
 `closed N leaked aiosqlite connection(s)` warning at interpreter exit; it does
@@ -194,7 +282,14 @@ not mark any test failed. A first broad after-run hit the Windows temp disk
 limit (`database or disk is full`); the stale pytest temp tree created by earlier
 runs was removed and the clean rerun passed. PowerShell reports exit code 1 for
 pytest's stderr warning on this host even with a green summary; the pytest
-summary line is the authoritative result and shows 0 failures.
+summary line is the authoritative result and shows 0 failures. The remaining
+fixed-calendar shop fixtures were audited: those that use real
+`ActionGrantsPort` now all install `grant_clock`
+(`test_shop_personality_task_effects.py`, `test_shop_task_delivery_state.py`,
+`test_shop_union_grants.py`, `test_shop_vote_effects.py`,
+`test_exec_interval_grant_2026_12_04.py`, `test_interval_term_2026_12_04.py`,
+plus the explicit block in `test_shop_durable.py`); the others either use fake
+grant ports or pass explicit `now=` values, and all 48 files are green.
 
 ## 7. Real defects / excluded files
 
@@ -206,6 +301,10 @@ no finding to queue for `MODERATION-INTERACTION-CORE-01` or
 
 Residual risk: `NOW` is captured at test-module import. Every affected paid
 term is 60 s–3600 s, far longer than the suite runtime, and the grant seam is
-pinned to the same instant; if a future test ever needs to cross a multi-hour
-boundary it should advance the existing `grant_clock` dict rather than reintroduce
-a past calendar constant.
+pinned to the same instant. The original 2026-12-05 broad run showed that a
+fixed calendar without the grant seam can stay green only until its own expiry
+boundary; therefore any test module that keeps a fixed `NOW` **and** issues real
+grants must install `grant_clock(NOW)` (or advance the existing clock dict) — the
+2026-12-06 audit above found none remaining. If a future test needs to cross a
+multi-hour boundary it should advance the existing `grant_clock` dict rather than
+reintroduce a past calendar constant.
