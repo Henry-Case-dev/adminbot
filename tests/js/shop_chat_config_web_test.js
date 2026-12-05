@@ -126,14 +126,14 @@ function tieredProduct() {
     enabled: true,
     pricing_mode: 'tiers',
     pricing_source: 'chat_action',
-    price_label: '250–1000 ★ · 4 тарифа',
+    price_label: '10–20 ★ · 2 тарифа',
     price_xtr: null,
     has_tiers: true,
     tiers_raw_present: true,
     default_duration_seconds: 3600,
     tiers: [
-      { duration_seconds: 3600, price_xtr: 250, label: 'Час' },
-      { duration_seconds: 21600, price_xtr: 500, label: 'Шесть часов' },
+      { duration_seconds: 3600, price_xtr: 10, label: 'Час' },
+      { duration_seconds: 21600, price_xtr: 20, label: 'Шесть часов' },
     ],
   };
 }
@@ -497,18 +497,18 @@ const pApiTimeout = (async function apiTimeout() {
 // ── 9. Display uses server labels, no internal NULL/MISSING/CONFIGURED ──
 {
   assert.strictEqual(methods.shopStorefrontPriceLabel.call({}, {
-    pricing_mode: 'tiers', storefront_price_label: 'от 250 ★',
-    price_label: '250–1000 ★ · 4 тарифа',
-    tiers: [{ duration_seconds: 60, price_xtr: 250 }],
-  }), 'от 250 ★', 'витрина берёт storefront_price_label сервера');
+    pricing_mode: 'tiers', storefront_price_label: 'от 10 ★',
+    price_label: '10–20 ★ · 2 тарифа',
+    tiers: [{ duration_seconds: 60, price_xtr: 10 }],
+  }), 'от 10 ★', 'витрина берёт storefront_price_label сервера');
   assert.strictEqual(methods.shopStorefrontPriceLabel.call({}, {
     pricing_mode: 'tiers',
-    tiers: [{ duration_seconds: 60, price_xtr: 250 }],
+    tiers: [{ duration_seconds: 60, price_xtr: 10 }],
   }), 'Тарифы', 'B4 RED: без серверной метки нет вычисленной «от N ★»');
   assert.notStrictEqual(methods.shopStorefrontPriceLabel.call({}, {
     pricing_mode: 'tiers',
-    tiers: [{ duration_seconds: 60, price_xtr: 250 }],
-  }), 'от 250 ★', 'B4: фронт не считает минимум тарифов');
+    tiers: [{ duration_seconds: 60, price_xtr: 10 }],
+  }), 'от 10 ★', 'B4: фронт не считает минимум тарифов');
   assert.strictEqual(methods.shopStorefrontPriceLabel.call({}, {
     has_tiers: true,
     tiers: [{ duration_seconds: 3600, price_xtr: 10 }],
@@ -983,9 +983,400 @@ const pR1LeaveRace = (async function leaveRace() {
   assert.strictEqual(checkoutBlocked(legacyFree), '');
 }
 
+// ── 15. P0 owner defect: dynamic tier name + duration + price rows ────────
+function p0Ctx(extra) {
+  var ctx = {
+    shopSelected: {},
+    shopCheckoutProduct: null,
+    shopCheckoutTier: null,
+    shopCheckoutKind: 'user',
+    shopCheckoutBusy: '',
+    shopCatalog: { checkout: { state: 'open', paid: true, free: true } },
+    shopTierOptions: methods.shopTierOptions,
+    shopTiers: methods.shopTiers,
+    shopSelectedTier: methods.shopSelectedTier,
+    shopTierIsSelected: methods.shopTierIsSelected,
+    shopTierNameLabel: methods.shopTierNameLabel,
+    shopTierDurationLabel: methods.shopTierDurationLabel,
+    shopTierPriceLabel: methods.shopTierPriceLabel,
+    shopTierRowLabel: methods.shopTierRowLabel,
+    shopTierPrice: methods.shopTierPrice,
+    shopIsFree: methods.shopIsFree,
+    shopPriceLabel: methods.shopPriceLabel,
+    shopProductAvailability: methods.shopProductAvailability,
+    shopProductAvailabilityLabel: methods.shopProductAvailabilityLabel,
+    shopProductAvailabilityTone: methods.shopProductAvailabilityTone,
+    shopCanPurchase: methods.shopCanPurchase,
+    shopCheckoutPriceLabel: methods.shopCheckoutPriceLabel,
+    shopCheckoutCtaLabel: methods.shopCheckoutCtaLabel,
+    shopCheckoutBlocked: methods.shopCheckoutBlocked,
+    shopOpenProduct: methods.shopOpenProduct,
+    shopOpenAdminTest: methods.shopOpenAdminTest,
+    shopSelectTier: methods.shopSelectTier,
+    shopStartCheckout: methods.shopStartCheckout,
+    shopNeedsUserInput: function () { return false; },
+    shopRequiresPrompt: function () { return false; },
+    shopUsesIntake: function () { return false; },
+    shopCanAdminRun: function () { return true; },
+    shopSetNotice: function (text, kind) {
+      ctx.notice = { text: text, kind: kind };
+    },
+    loadShop: async function () {
+      ctx.loadShopCalls = (ctx.loadShopCalls || 0) + 1;
+    },
+    loadShopOrders: async function () {},
+    api: async function (url, opts) {
+      ctx.apiCalls = (ctx.apiCalls || 0) + 1;
+      ctx.lastPayload = opts && opts.body ? JSON.parse(opts.body) : null;
+      if (ctx.apiImpl) return ctx.apiImpl(url, opts);
+      return { status: 'noop' };
+    },
+  };
+  return Object.assign(ctx, extra || {});
+}
+
+{
+  const ctx = p0Ctx();
+
+  // 1) Fully dynamic tier counts: 1/2/3/6, no four-row preset assumption.
+  [1, 2, 3, 6].forEach(function (count) {
+    var tiers = [];
+    for (var i = 0; i < count; i++) {
+      tiers.push({
+        id: 'dyn-' + count + '-' + i,
+        name: 'Тариф ' + count + '/' + i,
+        duration_seconds: (i + 1) * 3600,
+        price_xtr: (i + 1) * 10,
+      });
+    }
+    var product = {
+      key: 'dyn-' + count, pricing_mode: 'tiers', has_tiers: true,
+      default_duration_seconds: 3600, tiers: tiers,
+      availability: { state: 'available' },
+    };
+    var rows = methods.shopTiers.call(ctx, product);
+    assert.strictEqual(rows.length, count,
+      'P0: число тарифов приходит из payload, не из пресета');
+    rows.forEach(function (row, i) {
+      assert.strictEqual(row.name, 'Тариф ' + count + '/' + i);
+      assert.strictEqual(row.durationLabel, (i + 1) + ' ч.',
+        'P0: длительность видна вместе с именем');
+      assert.strictEqual(row.priceLabel, ((i + 1) * 10) + ' ★',
+        'P0: цена видна вместе с именем и сроком');
+    });
+  });
+
+  // 2) Same name, different durations: name never hides duration.
+  const sameName = {
+    key: 'same-name', pricing_mode: 'tiers', has_tiers: true,
+    tiers: [
+      { id: 'same-1', name: 'Одинаковое', duration_seconds: 3600, price_xtr: 10 },
+      { id: 'same-2', name: 'Одинаковое', duration_seconds: 7200, price_xtr: 20 },
+    ],
+  };
+  const sameRows = methods.shopTiers.call(ctx, sameName);
+  assert.strictEqual(sameRows[0].name, sameRows[1].name);
+  assert.notStrictEqual(sameRows[0].durationLabel, sameRows[1].durationLabel);
+  assert.strictEqual(sameRows[0].durationLabel, '1 ч.');
+  assert.strictEqual(sameRows[1].durationLabel, '2 ч.');
+
+  // 3) zero / NULL-free / unknown / indefinite / inherit.
+  const priceRows = methods.shopTiers.call(ctx, {
+    key: 'prices', pricing_mode: 'tiers', has_tiers: true,
+    tiers: [
+      { id: 'z', name: 'Zero', duration_seconds: 3600, price_xtr: 0 },
+      { id: 'nf', name: 'NullFree', duration_seconds: 7200,
+        price_xtr: null, free: true },
+      { id: 'nu', name: 'NullUnknown', duration_seconds: 10800,
+        price_xtr: null },
+      { id: 'indef', name: 'Indefinite', indefinite: true,
+        duration_seconds: null, price_xtr: 25 },
+      { id: 'inh', name: 'Inherited', duration_seconds: null, inherit: true },
+    ],
+  });
+  const byId = {};
+  priceRows.forEach(function (row) { byId[row.id] = row; });
+  assert.strictEqual(byId.z.priceLabel, 'Бесплатно');
+  assert.strictEqual(byId.z.free, true);
+  assert.strictEqual(byId.nf.priceLabel, 'Бесплатно', 'NULL+free = бесплатно');
+  assert.strictEqual(byId.nf.free, true);
+  assert.strictEqual(byId.nu.priceLabel, 'Цена не указана',
+    'NULL без free — нейтральное состояние, не 0');
+  assert.strictEqual(byId.nu.free, false);
+  assert.strictEqual(byId.indef.durationLabel, 'Бессрочно');
+  assert.strictEqual(byId.indef.priceLabel, '25 ★');
+  assert.strictEqual(byId.inh.priceLabel, 'Наследует');
+  assert.strictEqual(byId.inh.inherit, true);
+
+  // 4) Explicit order is respected; absent order keeps server order.
+  const ordered = methods.shopTiers.call(ctx, {
+    key: 'ordered', pricing_mode: 'tiers', has_tiers: true,
+    tiers: [
+      { id: 'o-a', name: 'A', duration_seconds: 3600, price_xtr: 10, order: 3 },
+      { id: 'o-b', name: 'B', duration_seconds: 7200, price_xtr: 20, order: 1 },
+      { id: 'o-c', name: 'C', duration_seconds: 10800, price_xtr: 30, order: 2 },
+    ],
+  });
+  assert.deepStrictEqual(ordered.map(function (r) { return r.name; }),
+    ['B', 'C', 'A'], 'P0: order из payload меняет порядок');
+  const serverOrder = methods.shopTiers.call(ctx, {
+    key: 'server-order', pricing_mode: 'tiers', has_tiers: true,
+    tiers: [
+      { id: 's-a', name: 'First', duration_seconds: 7200, price_xtr: 20 },
+      { id: 's-b', name: 'Second', duration_seconds: 3600, price_xtr: 10 },
+    ],
+  });
+  assert.deepStrictEqual(serverOrder.map(function (r) { return r.name; }),
+    ['First', 'Second'], 'P0: без order сохраняется серверный порядок');
+
+  // 5) Invalid/unknown values stay neutral, never free or a raw price.
+  const invalidRows = methods.shopTiers.call(ctx, {
+    key: 'invalid-tiers', pricing_mode: 'tiers', has_tiers: true,
+    tiers: [
+      { id: 'neg', name: 'Negative', duration_seconds: 3600, price_xtr: -5 },
+      { id: 'abc', name: 'Abc', duration_seconds: 7200, price_xtr: 'abc' },
+      { id: 'nodur', name: 'NoDuration', duration_seconds: null },
+    ],
+  });
+  const invById = {};
+  invalidRows.forEach(function (row) { invById[row.id] = row; });
+  assert.strictEqual(invById.neg.priceLabel, 'Цена не указана');
+  assert.strictEqual(invById.abc.priceLabel, 'Цена не указана');
+  assert.strictEqual(invById.nodur.durationLabel, 'Срок не указан');
+
+  // 6) Admin CRUD/reorder is dynamic and carries all forward fields.
+  const adminCtx = baseCtx();
+  methods.shopAdminOpenEditor.call(adminCtx, {
+    key: 'task', title: 'Поручение', enabled: true,
+    pricing_mode: 'tiers', pricing_source: 'chat_action',
+    has_tiers: true, tiers_raw_present: true,
+    default_duration_seconds: 3600,
+    tiers: [
+      { id: 'srv-1', name: 'Быстрый', description: 'd1',
+        duration_seconds: 600, price_xtr: 10, order: 1 },
+      { id: 'srv-2', name: 'Долгий', duration_seconds: 86400,
+        price_xtr: 100, order: 2 },
+    ],
+  });
+  const adminDraft = adminCtx.shopAdminDraft;
+  assert.strictEqual(adminDraft.tiers.length, 2);
+  assert.strictEqual(adminDraft.tiers[0].name, 'Быстрый');
+  assert.strictEqual(adminDraft.tiers[1].name, 'Долгий');
+  methods.shopAdminAddTier.call(adminCtx, adminDraft);
+  assert.strictEqual(adminDraft.tiers.length, 3, 'P0: добавление строки');
+  adminDraft.tiers[2].name = 'Бессрочный';
+  adminDraft.tiers[2].description = 'без срока';
+  adminDraft.tiers[2].indefinite = true;
+  adminDraft.tiers[2].price_xtr = 0;
+  assert.strictEqual(
+    methods.shopAdminValidateDraft.call(adminCtx, adminDraft), '',
+    'P0: indefinite + explicit 0 допустимы');
+  let canon = methods.shopAdminCanonicalTiers.call(adminCtx, adminDraft);
+  assert.strictEqual(canon[2].name, 'Бессрочный');
+  assert.strictEqual(canon[2].description, 'без срока');
+  assert.strictEqual(canon[2].indefinite, true);
+  assert.strictEqual(canon[2].duration_seconds, null);
+  assert.strictEqual(canon[2].price_xtr, 0);
+  assert.strictEqual(canon[2].free, true);
+  assert.strictEqual(canon[2].order, 2);
+  methods.shopAdminMoveTier.call(adminCtx, 2, -1);
+  canon = methods.shopAdminCanonicalTiers.call(adminCtx, adminDraft);
+  assert.deepStrictEqual(canon.map(function (t) { return t.name; }),
+    ['Быстрый', 'Бессрочный', 'Долгий'],
+    'P0: порядок сохраняется и уходит в payload');
+  assert.deepStrictEqual(canon.map(function (t) { return t.order; }), [0, 1, 2]);
+  adminDraft.tiers[0].free = true;
+  adminDraft.tiers[0].price_xtr = '';
+  adminDraft.tiers[1].inherit = true;
+  assert.strictEqual(
+    methods.shopAdminValidateDraft.call(adminCtx, adminDraft), '',
+    'P0: free/inherit не требуют цены/срока');
+  canon = methods.shopAdminCanonicalTiers.call(adminCtx, adminDraft);
+  assert.strictEqual(canon[0].free, true);
+  assert.strictEqual(canon[0].price_xtr, 0);
+  assert.strictEqual(canon[1].inherit, true);
+  methods.shopAdminRemoveTier.call(adminCtx, 2);
+  assert.strictEqual(adminDraft.tiers.length, 2, 'P0: удаление строки');
+  const body = methods.shopAdminBuildSaveBody.call(adminCtx, adminDraft);
+  assert.strictEqual(body.pricing.tiers.length, 2);
+  assert.ok(body.pricing.tiers[0].name);
+  assert.ok('enabled' in body.pricing.tiers[0]);
+
+  const shopHtml = fs.readFileSync(path.join(__dirname, '..', '..', 'web',
+    'index.html'), 'utf8');
+  ['data-shop-admin-tier-free', 'data-shop-admin-tier-indefinite',
+    'data-shop-admin-tier-inherit', 'data-shop-admin-tier-enabled',
+    'v-model="t.name"', 'v-model="t.description"'].forEach(function (marker) {
+    assert.ok(shopHtml.indexOf(marker) >= 0,
+      'P0 HTML: редактор тарифа содержит ' + marker);
+  });
+
+  // 7) Order confirmation separates name, duration and price; admin keeps
+  //    the public tariff visible.
+  const checkoutCtx = p0Ctx();
+  const confirmationProduct = {
+    key: 'personality', title: 'Личность', pricing_mode: 'tiers',
+    has_tiers: true, default_duration_seconds: 3600,
+    availability: { state: 'available' },
+    tiers: [
+      { id: 'hour', name: 'Час', duration_seconds: 3600, price_xtr: 25 },
+      { id: 'day', name: 'День', duration_seconds: 86400, price_xtr: 100 },
+    ],
+  };
+  methods.shopOpenProduct.call(checkoutCtx, confirmationProduct);
+  assert.strictEqual(checkoutCtx.shopCheckoutTier.name, 'Час');
+  assert.strictEqual(checkoutCtx.shopCheckoutTier.durationLabel, '1 ч.');
+  assert.strictEqual(checkoutCtx.shopCheckoutTier.priceLabel, '25 ★');
+  assert.strictEqual(methods.shopCheckoutPriceLabel.call(checkoutCtx), '25 ★');
+  checkoutCtx.shopCheckoutKind = 'admin';
+  assert.strictEqual(methods.shopCheckoutPriceLabel.call(checkoutCtx),
+    'Бесплатно', 'P0: админ-запуск бесплатен');
+  assert.strictEqual(checkoutCtx.shopCheckoutTier.priceLabel, '25 ★',
+    'P0: публичный тариф не скрыт админ-режимом');
+  checkoutCtx.shopCheckoutKind = 'user';
+  methods.shopSelectTier.call(checkoutCtx, checkoutCtx.shopCheckoutProduct,
+    methods.shopTiers.call(checkoutCtx, confirmationProduct)[1]);
+  assert.strictEqual(checkoutCtx.shopCheckoutTier.name, 'День');
+  assert.strictEqual(checkoutCtx.shopCheckoutTier.durationLabel, '1 дн.');
+  assert.strictEqual(checkoutCtx.shopCheckoutTier.priceLabel, '100 ★');
+  assert.strictEqual(methods.shopCheckoutPriceLabel.call(checkoutCtx), '100 ★');
+
+  // Snapshot: a concurrent catalog mutation must not change the open window.
+  confirmationProduct.tiers[0].price_xtr = 999;
+  confirmationProduct.tiers[1].price_xtr = 999;
+  confirmationProduct.price_xtr = 999;
+  assert.strictEqual(checkoutCtx.shopCheckoutProduct.tiers[0].price_xtr, 25,
+    'P0: окно подтверждения держит snapshot');
+  assert.strictEqual(checkoutCtx.shopCheckoutProduct.tiers[1].price_xtr, 100);
+  assert.strictEqual(checkoutCtx.shopCheckoutTier.priceLabel, '100 ★');
+
+  // 8) Product-level availability: one state, vote readiness fails safe.
+  assert.strictEqual(methods.shopProductAvailability.call(ctx, {
+    availability: { state: 'available' },
+  }).state, 'available');
+  assert.strictEqual(methods.shopProductAvailability.call(ctx, {
+    availability: { state: 'available' },
+  }).blocking, false);
+  const unavailable = methods.shopProductAvailability.call(ctx, {
+    availability: { state: 'unavailable',
+      reason_labels: ['голосование недоступно'] },
+  });
+  assert.strictEqual(unavailable.blocking, true);
+  assert.ok(/голосование недоступно/.test(unavailable.label));
+  assert.strictEqual(methods.shopProductAvailability.call(ctx, {}).state,
+    'unknown', 'P0: без server availability нет выдуманного «Доступно»');
+  const voteUnknown = methods.shopProductAvailability.call(ctx, {
+    requires_vote: true, availability: { state: 'available' },
+  });
+  assert.strictEqual(voteUnknown.blocking, true,
+    'P0: vote readiness без подтверждения не считается available');
+  assert.ok(/голосован/i.test(voteUnknown.label));
+  assert.strictEqual(methods.shopProductAvailability.call(ctx, {
+    requires_vote: true, vote_ready: true,
+    availability: { state: 'available' },
+  }).state, 'available');
+  const voteProduct = {
+    key: 'moderation', requires_vote: true,
+    availability: { state: 'available' },
+    pricing_mode: 'tiers', has_tiers: true,
+    tiers: [{ id: 'v1', name: 'Голос', duration_seconds: 3600,
+      price_xtr: 10 }],
+  };
+  const voteRows = methods.shopTiers.call(ctx, voteProduct);
+  assert.ok(!/голосован/i.test(
+    voteRows[0].name + voteRows[0].durationLabel + voteRows[0].priceLabel),
+  'P0: длинная причина доступности не дублируется в каждой строке тарифа');
+  const blockedCtx = p0Ctx();
+  blockedCtx.shopCheckoutProduct = voteProduct;
+  blockedCtx.shopCheckoutTier = methods.shopSelectedTier.call(
+    blockedCtx, voteProduct);
+  assert.ok(/голосован/i.test(
+    methods.shopCheckoutBlocked.call(blockedCtx, voteProduct)),
+  'P0: vote-unready один раз блокирует checkout');
+  assert.strictEqual(methods.shopCheckoutCtaLabel.call(blockedCtx),
+    'Покупка недоступна', 'P0: CTA не обещает покупку при vote-unready');
+
+  const adminRunCtx = p0Ctx();
+  const adminProduct = {
+    key: 'personality', title: 'Личность', pricing_mode: 'tiers',
+    has_tiers: true, default_duration_seconds: 3600,
+    availability: { state: 'available' },
+    tiers: [
+      { id: 'hour', name: 'Час', duration_seconds: 3600, price_xtr: 25 },
+      { id: 'day', name: 'День', duration_seconds: 86400, price_xtr: 100 },
+    ],
+  };
+  methods.shopOpenAdminTest.call(adminRunCtx, adminProduct);
+  assert.strictEqual(adminRunCtx.shopCheckoutKind, 'admin');
+  assert.strictEqual(methods.shopCheckoutPriceLabel.call(adminRunCtx),
+    'Бесплатно');
+  assert.strictEqual(adminRunCtx.shopCheckoutTier.priceLabel, '25 ★',
+    'P0: админ-запуск не скрывает публичный тариф');
+}
+
+// ── 16. P0 stale/concurrent checkout: CAS + fail-closed ──────────────────
+const pP0CheckoutCas = (async function checkoutCas() {
+  const ctx = p0Ctx();
+  const product = {
+    key: 'personality', title: 'Личность', pricing_mode: 'fixed',
+    price_xtr: 25, availability: { state: 'available' },
+    revision: 'rev-1', updated_at: '2026-01-01T00:00:00Z',
+  };
+  ctx.shopCheckoutProduct = product;
+  ctx.lastPayload = null;
+  await methods.shopStartCheckout.call(ctx, product, 'user');
+  assert.strictEqual(ctx.lastPayload.expected_config_revision, 'rev-1');
+  assert.strictEqual(ctx.lastPayload.expected_updated_at,
+    '2026-01-01T00:00:00Z');
+
+  const tierCtx = p0Ctx();
+  const tierProduct = {
+    key: 'task', title: 'Поручение', pricing_mode: 'tiers',
+    has_tiers: true, default_duration_seconds: 3600,
+    revision: 'rev-2', availability: { state: 'available' },
+    tiers: [{ id: 'srv-tier-1', name: 'Смена', duration_seconds: 3600,
+      price_xtr: 50 }],
+  };
+  tierCtx.shopCheckoutProduct = tierProduct;
+  tierCtx.shopCheckoutTier = methods.shopSelectedTier.call(
+    tierCtx, tierProduct);
+  await methods.shopStartCheckout.call(tierCtx, tierProduct, 'user');
+  assert.strictEqual(tierCtx.lastPayload.tier_id, 'srv-tier-1');
+  assert.strictEqual(tierCtx.lastPayload.duration_seconds, 3600);
+  assert.strictEqual(tierCtx.lastPayload.expected_config_revision, 'rev-2');
+
+  // 409: one attempt, fail closed, refresh catalog, never retry old price.
+  const conflict = p0Ctx();
+  conflict.shopCheckoutProduct = product;
+  conflict.apiImpl = function () {
+    const err = new Error('conflict');
+    err.status = 409;
+    throw err;
+  };
+  const conflictResp = await methods.shopStartCheckout.call(
+    conflict, product, 'user');
+  assert.strictEqual(conflictResp, null);
+  assert.strictEqual(conflict.apiCalls, 1, 'P0: 409 не повторяется сам');
+  assert.strictEqual(conflict.loadShopCalls, 1,
+    'P0: после 409 каталог перечитывается');
+  assert.ok(/изменились/i.test(conflict.notice.text));
+  assert.ok(/Оплата не/i.test(conflict.notice.text));
+
+  // Stale status is also fail-closed, not a silent old-price order.
+  const stale = p0Ctx();
+  stale.shopCheckoutProduct = product;
+  stale.apiImpl = async function () { return { status: 'stale' }; };
+  const staleResp = await methods.shopStartCheckout.call(
+    stale, product, 'user');
+  assert.strictEqual(stale.apiCalls, 1);
+  assert.strictEqual(stale.loadShopCalls, 1);
+  assert.ok(/изменились/i.test(stale.notice.text));
+  assert.strictEqual(staleResp && staleResp.status, 'stale');
+})();
+
 Promise.all([
   pEpochRace, pSaveRecovery, pSaveOnSwitch, pApiTimeout,
-  pB1Voting, pB3LeaveErrors, pR1LeaveRace,
+  pB1Voting, pB3LeaveErrors, pR1LeaveRace, pP0CheckoutCas,
 ]).then(function () {
   console.log('SHOP-CHAT-CONFIG-WEB-OK');
 }).catch(function (err) {

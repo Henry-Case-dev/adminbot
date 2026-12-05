@@ -157,9 +157,9 @@ assert.strictEqual(methods.shopAdminPriceLabel.call({}, {
   key: 'paid', price_state: 'configured', price_xtr: 7, has_tiers: false,
 }), 'Цена задана', 'legacy >0 Stars в админке не печатает сырую цену');
 assert.strictEqual(methods.shopAdminPriceLabel.call({}, {
-  key: 'moderation', pricing_mode: 'tiers', price_label: '250–1000 ★ · 4 тарифа',
+  key: 'moderation', pricing_mode: 'tiers', price_label: '10–20 ★ · 2 тарифа',
   tiers: [],
-}), '250–1000 ★ · 4 тарифа',
+}), '10–20 ★ · 2 тарифа',
   'админ-таблица тарифов показывает серверный диапазон, а не считает его');
 assert.strictEqual(methods.shopAdminPriceStateLabel.call({}, {
   price_state: 'missing', price_semantics: 'free_unset', has_tiers: false,
@@ -248,8 +248,8 @@ editorCtx.shopAdminDraft = null;
 methods.shopAdminOpenEditor.call(editorCtx, {
   key: 'moderation', title: 'Модерация', enabled: true,
   pricing_mode: 'tiers', pricing_source: 'chat_action',
-  price_xtr: null, price_label: '250–1000 ★ · 4 тарифа',
-  tiers: [{ duration_seconds: 3600, price_xtr: 250, label: 'Час' }],
+  price_xtr: null, price_label: '10–20 ★ · 2 тарифа',
+  tiers: [{ duration_seconds: 3600, price_xtr: 10, label: 'Час' }],
   default_duration_seconds: 3600,
   tiers_raw_present: true, scope_label: 'В выбранном чате',
 });
@@ -474,7 +474,8 @@ assert.ok(/Оформление|недоступна/.test(methods.shopCheckoutB
 const ctaCtx = {
   shopCheckoutBusy: '',
   shopCheckoutKind: 'user',
-  shopCheckoutProduct: { key: 'task', price_state: 'missing', price_xtr: null },
+  shopCheckoutProduct: { key: 'task', price_state: 'missing', price_xtr: null,
+    availability: { state: 'available' } },
   shopIsFree: methods.shopIsFree,
   shopTierPrice: methods.shopTierPrice,
   shopSelected: {},
@@ -484,13 +485,16 @@ const ctaCtx = {
 };
 assert.strictEqual(methods.shopCheckoutCtaLabel.call(ctaCtx),
   'Запустить бесплатно', 'NULL price: кнопка «Запустить бесплатно», не «Оплатить»');
-ctaCtx.shopCheckoutProduct = { key: 'image_generation', price_state: 'configured', price_xtr: 0 };
+ctaCtx.shopCheckoutProduct = { key: 'image_generation', price_state: 'configured',
+  price_xtr: 0, availability: { state: 'available' } };
 assert.strictEqual(methods.shopCheckoutCtaLabel.call(ctaCtx),
   'Получить бесплатно', '0 Stars: «Получить бесплатно»');
-ctaCtx.shopCheckoutProduct = { key: 'personality', price_state: 'configured', price_xtr: 25 };
+ctaCtx.shopCheckoutProduct = { key: 'personality', price_state: 'configured',
+  price_xtr: 25, availability: { state: 'available' } };
 assert.strictEqual(methods.shopCheckoutCtaLabel.call(ctaCtx),
   'Покупка недоступна', 'legacy raw price: оплата без явного режима недоступна');
-ctaCtx.shopCheckoutProduct = { key: 'personality', pricing_mode: 'fixed', price_xtr: 25 };
+ctaCtx.shopCheckoutProduct = { key: 'personality', pricing_mode: 'fixed',
+  price_xtr: 25, availability: { state: 'available' } };
 assert.strictEqual(methods.shopCheckoutCtaLabel.call(ctaCtx),
   'Оплатить 25 ★', 'явный fixed: оплата');
 ctaCtx.shopCheckoutKind = 'admin';

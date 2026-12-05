@@ -17166,8 +17166,22 @@
                         <span class="shop-card__title">{{ p.title }}</span>
                         <span class="shop-card__desc">{{ shopProductDescription(p) }}</span>
                         <span class="shop-card__price">{{ shopStorefrontPriceLabel(p) }}</span>
-                        <span v-if="shopProductStatusLabel(p)" class="shop-card__status"
-                              :class="'is-' + shopProductStatusTone(p)">{{ shopProductStatusLabel(p) }}</span>
+                        <span v-if="shopTiers(p).length" class="shop-card__tiers"
+                              data-shop-card-tiers>
+                          <span v-for="t in shopTiers(p)"
+                                :key="'shop-card-tier-' + t.id"
+                                class="shop-card__tier"
+                                :class="{ 'is-disabled': !t.selectable }"
+                                :data-shop-card-tier="t.id">
+                            <span class="shop-card__tier-name">{{ t.name }}</span>
+                            <span class="shop-card__tier-duration">{{ t.durationLabel }}</span>
+                            <span class="shop-card__tier-price">{{ t.priceLabel }}</span>
+                          </span>
+                        </span>
+                        <span v-if="shopProductAvailabilityLabel(p)"
+                              class="shop-card__status"
+                              :class="'is-' + shopProductAvailabilityTone(p)"
+                              data-shop-availability>{{ shopProductAvailabilityLabel(p) }}</span>
                       </span>
                       <span class="shop-card__chevron msr" aria-hidden="true">{{ iconGlyph('chevron_right') }}</span>
                     </button>
@@ -17199,8 +17213,9 @@
                         <div class="shop-list__title">{{ o.product_title || o.product_key }}</div>
                         <div class="shop-list__sub">
                           {{ o.created_at ? o.created_at.slice(0, 16).replace('T', ' ') : '' }}
-                          <template v-if="o.tier_label"> · {{ o.tier_label }}</template>
-                          <template v-else-if="o.duration_seconds"> · {{ shopTierOptionLabel({ duration_seconds: o.duration_seconds }) }}</template>
+                          <template v-if="shopOrderTierName(o)"> · {{ shopOrderTierName(o) }}</template>
+                          <template v-if="o.duration_seconds || o.indefinite">
+                            · {{ shopOrderTierDurationLabel(o) }}</template>
                         </div>
                       </div>
                       <span class="shop-state" :class="'is-' + (o.status_tone || 'muted')"
@@ -17679,24 +17694,30 @@
                       {{ shopCheckoutBlockedReason() }}
                     </div>
 
-                    <div v-if="shopCheckoutProduct.has_tiers" class="shop-field">
-                      <div class="shop-field__label">Срок</div>
+                    <div v-if="shopTierOptions(shopCheckoutProduct).length"
+                         class="shop-field">
+                      <div class="shop-field__label">Тариф</div>
                       <div class="shop-tier-grid" data-shop-tiers>
                         <button v-for="t in shopTierOptions(shopCheckoutProduct)"
-                                :key="'shop-ct-' + t.duration_seconds"
+                                :key="'shop-ct-' + t.id"
                                 type="button" class="shop-tier"
-                                :class="{ 'is-active': shopSelectedTier(shopCheckoutProduct)
-                                  && Number(shopSelectedTier(shopCheckoutProduct).duration_seconds)
-                                    === Number(t.duration_seconds) }"
-                                :aria-pressed="shopSelectedTier(shopCheckoutProduct)
-                                  && Number(shopSelectedTier(shopCheckoutProduct).duration_seconds)
-                                    === Number(t.duration_seconds)"
-                                :data-shop-tier="t.duration_seconds"
+                                :class="{ 'is-active': shopTierIsSelected(shopCheckoutProduct, t),
+                                          'is-disabled': !t.selectable }"
+                                :aria-pressed="shopTierIsSelected(shopCheckoutProduct, t)"
+                                :disabled="!t.selectable"
+                                :data-shop-tier="t.id"
                                 @click="shopSelectTier(shopCheckoutProduct, t)">
-                          <span>{{ t.label || shopTierOptionLabel(t) }}</span>
-                          <strong>{{ Number(t.price_xtr) === 0 ? 'Бесплатно' : (t.price_xtr + ' ★') }}</strong>
+                          <span class="shop-tier__name">{{ t.name }}</span>
+                          <span class="shop-tier__duration">{{ t.durationLabel }}</span>
+                          <strong class="shop-tier__price">{{ t.priceLabel }}</strong>
                         </button>
                       </div>
+                    </div>
+                    <div v-if="shopProductAvailabilityLabel(shopCheckoutProduct)"
+                         class="shop-note shop-note--muted"
+                         :class="'is-' + shopProductAvailabilityTone(shopCheckoutProduct)"
+                         data-shop-checkout-availability>
+                      {{ shopProductAvailabilityLabel(shopCheckoutProduct) }}
                     </div>
 
                     <div v-if="shopCheckoutProduct.key === 'image_generation'" class="shop-field">
@@ -17792,13 +17813,20 @@
                     </div>
 
                     <div class="shop-summary" data-shop-summary>
-                      <div><span>Стоимость</span><strong>{{ shopCheckoutPriceLabel() }}</strong></div>
-                      <div><span>Область</span><strong>{{ shopCheckoutProduct.scope_label }}</strong></div>
-                      <div v-if="shopSelectedTier(shopCheckoutProduct)">
-                        <span>Срок</span>
-                        <strong>{{ shopSelectedTier(shopCheckoutProduct).label
-                          || shopTierOptionLabel(shopSelectedTier(shopCheckoutProduct)) }}</strong>
+                      <div v-if="shopCheckoutTier" data-shop-summary-tier-name>
+                        <span>Тариф</span><strong>{{ shopCheckoutTier.name }}</strong>
                       </div>
+                      <div v-if="shopCheckoutTier" data-shop-summary-tier-duration>
+                        <span>Срок</span><strong>{{ shopCheckoutTier.durationLabel }}</strong>
+                      </div>
+                      <div v-if="shopCheckoutTier" data-shop-summary-tier-price>
+                        <span>Цена тарифа</span><strong>{{ shopCheckoutTier.priceLabel }}</strong>
+                      </div>
+                      <div><span>Стоимость</span><strong>{{ shopCheckoutPriceLabel() }}</strong></div>
+                      <div v-if="shopCheckoutKind === 'admin'" data-shop-admin-free-note>
+                        <span>Запуск администратора</span><strong>Бесплатно</strong>
+                      </div>
+                      <div><span>Область</span><strong>{{ shopCheckoutProduct.scope_label }}</strong></div>
                       <div><span>{{ shopCheckoutSummaryLabel() }}</span><strong>{{ shopCheckoutKind === 'admin'
                         ? 'Реальное исполнение без списания' : 'Заказ и статус в «Моих покупках»' }}</strong></div>
                     </div>
@@ -17939,24 +17967,47 @@
                       </div>
                       <div v-for="(t, idx) in shopAdminDraft.tiers" :key="t.id"
                            class="shop-tier-edit" :data-shop-tier-row="t.id">
+                        <input class="field" type="text" maxlength="64"
+                               aria-label="Название тарифа" placeholder="Название"
+                               v-model="t.name">
+                        <input class="field" type="text" maxlength="200"
+                               aria-label="Описание тарифа"
+                               placeholder="Описание (необязательно)"
+                               v-model="t.description">
+                        <label class="shop-tier-edit__check">
+                          <input type="checkbox" v-model="t.indefinite"
+                                 data-shop-admin-tier-indefinite> Бессрочно
+                        </label>
+                        <label class="shop-tier-edit__check">
+                          <input type="checkbox" v-model="t.inherit"
+                                 data-shop-admin-tier-inherit> Наследовать
+                        </label>
                         <input class="field" type="number" min="0" step="any"
                                inputmode="decimal" enterkeyhint="next"
                                aria-label="Срок тарифа" v-model.number="t.duration_value"
+                               :disabled="t.indefinite || t.inherit"
                                @compositionstart="shopAdminComposition(true)"
                                @compositionend="shopAdminComposition(false)">
                         <select class="field" aria-label="Единица срока"
-                                v-model="t.duration_unit">
+                                v-model="t.duration_unit"
+                                :disabled="t.indefinite || t.inherit">
                           <option value="minutes">мин</option>
                           <option value="hours">ч</option>
                           <option value="days">дн</option>
                         </select>
+                        <label class="shop-tier-edit__check">
+                          <input type="checkbox" v-model="t.free"
+                                 data-shop-admin-tier-free> Бесплатно
+                        </label>
                         <input class="field" type="number" min="0" step="1"
                                inputmode="numeric" enterkeyhint="next"
-                               aria-label="Цена тарифа" v-model.number="t.price_xtr">
+                               aria-label="Цена тарифа" v-model.number="t.price_xtr"
+                               :disabled="t.free || t.inherit">
                         <span class="shop-tier-edit__unit">★</span>
-                        <input class="field" type="text" maxlength="64"
-                               aria-label="Название тарифа" placeholder="Название"
-                               v-model="t.label">
+                        <label class="shop-tier-edit__check">
+                          <input type="checkbox" v-model="t.enabled"
+                                 data-shop-admin-tier-enabled> Включён
+                        </label>
                         <button type="button" class="btn-ghost text-xs"
                                 data-shop-admin-tier-up
                                 aria-label="Переместить тариф выше"
