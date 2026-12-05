@@ -314,3 +314,83 @@ backend читает только их). CORE может их игнориров
   новый shop-тест добавляет один passed).
 - Playwright / Browser Use не запускались (CORE-01 отсутствует): live-only остаток
   перечислен выше и не считается выполненным.
+
+---
+
+# Fix round 2 после ревью `3c15ce20` (R1–R3)
+
+Кандидат после исправлений: `c99c21731`.
+
+## R1 — гонка leave-modal (исправлено)
+
+- Во время `prompt.saving` кнопки «Остаться» и «Отменить правки» заблокированы и в UI
+  (`:disabled="shopAdminLeavePrompt.saving"`), и в методах: они не закрывают prompt.
+- `shopAdminLeaveSave` после `await` проверяет идентичность prompt
+  (`this.shopAdminLeavePrompt === prompt`) и флаг `prompt.cancelled`; поздний результат
+  отменённого/заменённого prompt не пишет error, не очищает чужой prompt и не вызывает
+  `setActiveChat`.
+- Повторный Save во время запроса остаётся no-op; успех продукта закрывает редактор сам,
+  voting-save очищает prompt только при совпадении объекта.
+- RED/GREEN:
+  - pending Save → Stay/Discard не выполняются, второй POST не уходит, после resolve ровно
+    одно переключение;
+  - prompt помечен cancelled/заменён до resolve → поздний успех не переключает область.
+
+## R2 — остатки пустой цены (исправлено)
+
+- `shopAdminDraftSnapshot` сохраняет `price_xtr: ''` для пустого ввода, не `Number('')=0`.
+- `shopAdminDraftPreviewLabel` для пустой цены тарифа показывает «— укажите цену», а не
+  «бесплатно».
+- Добавлен `shopAdminValidationMessage()` и inline-блок `data-shop-admin-validation`:
+  причина disabled Save видна рядом с формой (включая «Укажите цену тарифа…»).
+- RED/GREEN: пустая цена → validation message, preview без «бесплатно», snapshot `''`,
+  Save недоступен; явный `0` по-прежнему free-тариф.
+
+## R3 — остаток второго price path (исправлено)
+
+- `shopStorefrontPriceLabel` больше не возвращает сырой `price_xtr` без явного режима.
+- Прямая цена разрешена только для `pricing_mode='fixed'` (и `free` — «Бесплатно»);
+  `inherit` без `price_label` и legacy без метки → «—», `tiers` → «Тарифы».
+- RED/GREEN: `{price_xtr:25}` без mode/label → «—», `inherit` + `price_xtr` → «—»,
+  `fixed` + `price_xtr` → «25 ★», `storefront_price_label` отображается как есть.
+
+## Точный CORE-контракт (обязательства)
+
+1. **Scoped voting**
+   - `GET /api/shop/admin/overview` с `X-Chat-Id` возвращает
+     `settings.voting = {available, scope:"global"|"chat", chat_id, poll_seconds, quorum,
+     session_ttl_seconds, revision, note}` для выбранной области.
+   - `POST /api/shop/admin/settings/voting` принимает `X-Chat-Id`; для chat пишет
+     `shop.votes.*` в `chat_params`, для global — в global config.
+   - CAS: chat — `expected_updated_at` = `chat_params.updated_at`;
+     global — `expected_config_revision`.
+   - Без `scope="chat"`/совпадающего `chat_id` CORE не должен принимать chat-запись.
+2. **Серверная авторизация области**
+   - `can_access_chat` + `can_edit_param` для каждого коммерческого ключа;
+     `chat_id` только из `X-Chat-Id`, не из тела; чужой/недоступный чат → 403.
+   - Клиентские guard'ы (`shopAdminScopeWritesAvailable`, `shopAdminVotingScopeAvailable`)
+     — только UX, не граница безопасности.
+3. **Catalog**
+   - `enabled_mode: inherit|on|off` (или вывод из `enabled_source` без лишнего override);
+   - `products[].actions` для action-level модерации и отдельный WEB-проход;
+   - `storefront_price_label` в `GET /api/shop/catalog` — единственный источник «от N ★»;
+     без него витрина показывает нейтральное состояние, не считает цену.
+4. **CAS/enabled**: chat-запись — `expected_updated_at`; global — `expected_config_revision`;
+   inherit не отправляет `pricing`/legacy price-поля.
+
+## Проверки fix-round 2
+
+- `node tests/js/shop_chat_config_web_test.js` → `SHOP-CHAT-CONFIG-WEB-OK`
+  (R1 pending Stay/Discard, stale prompt, R2 preview/snapshot/validation, R3 raw price).
+- `node tests/js/shop_ui_test.js` → `SHOP-UI-OK`.
+- `node tests/js/app_methods_dup_keys_guard_test.js` → `METHODS-DUP-KEYS-OK`
+  (2109 ключей, 0 duplicate-problems).
+- `py -m pytest tests/test_webapp_js_unit.py -k "shop_ui or shop_chat_config"
+  tests/test_shop_web.py tests/test_shop_ui_backend.py -q` → **33 passed**.
+- Full `tests/test_webapp_js_unit.py tests/test_frontend_tab_mapping.py` →
+  **16 failed / 76 passed** — как на базе/кандидате, новых падений нет.
+- Playwright / Browser Use не запускались (CORE-01 отсутствует): live-only остаток
+  остаётся: desktop/laptop/mobile, реальный ввод/IME, add/remove/rename/move,
+  remove-last-tier, save 503/409/timeout + retry, все пути leave-modal (включая
+  заблокированные Stay/Discard во время save), поздний ответ, reopen, админ-диапазон,
+  витрина «от N ★», карточка со всеми вариантами.
