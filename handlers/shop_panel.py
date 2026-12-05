@@ -2084,6 +2084,23 @@ async def _handle_recover(callback, service, user_id: int, chat_id: int,
         await _show_done_order(callback, service, session)
         return
     if session.stage == "cancelled":
+        # A stale «Продолжить оформление» button may still sit on the live main
+        # shop window (the durable draft survived its checkout).  Pressing it
+        # must return the main surface to home, not overwrite that window with
+        # the terminal «Оформление отменено» text.
+        message = getattr(callback, "message", None)
+        message_id = getattr(message, "message_id", None)
+        window = _main_window(chat_id, user_id)
+        on_main = (
+            message_id is not None
+            and ((window is not None
+                  and int(window.message_id) == int(message_id))
+                 or (session.panel_message_from_bot
+                     and session.panel_message_id is not None
+                     and int(session.panel_message_id) == int(message_id))))
+        if on_main:
+            await _handle_home(callback, service, user_id, chat_id)
+            return
         await _show_cancelled(callback)
         return
     current = _sessions.get(chat_id, user_id)
@@ -2648,15 +2665,21 @@ async def _deactivate_message(bot, chat_id: int,
 
 
 async def _retire_message(bot, chat_id: int, message_id: int | None, *,
-                          message=None) -> bool:
+                          message=None,
+                          deactivate_first: bool = False) -> bool:
     """Delete a temporary shop window; if impossible, remove its keyboard.
 
-    Only shop-owned interface messages reach this helper.  Returns True when
-    the message was deleted or its interactive keyboard was successfully
+    Only shop-owned interface messages reach this helper.  ``deactivate_first``
+    is used by the legacy-window sweep: the inline keyboard must disappear even
+    when Telegram later refuses the delete (too old / no rights).  Returns True
+    when the message was deleted or its interactive keyboard was successfully
     removed; False only means Telegram rejected both actions.
     """
     if message_id is None:
         return False
+    deactivated = False
+    if deactivate_first and bot is not None:
+        deactivated = await _deactivate_message(bot, chat_id, message_id)
     if message is not None:
         try:
             await message.delete()
@@ -2664,7 +2687,7 @@ async def _retire_message(bot, chat_id: int, message_id: int | None, *,
         except Exception:      # noqa: BLE001 — fall through to bot delete
             pass
     if bot is None:
-        return False
+        return deactivated
     try:
         await bot.delete_message(chat_id=int(chat_id),
                                  message_id=int(message_id))
@@ -2672,7 +2695,7 @@ async def _retire_message(bot, chat_id: int, message_id: int | None, *,
     except Exception:      # noqa: BLE001 - may be too old or already gone
         logger.info("[shop-panel] window delete failed | message=%s",
                     message_id, exc_info=True)
-    return await _deactivate_message(bot, chat_id, message_id)
+    return deactivated or await _deactivate_message(bot, chat_id, message_id)
 
 
 async def _send_message_view(source, bot, chat_id: int,
@@ -3196,11 +3219,36 @@ async def sweep_shop_windows(*, now=None) -> dict[str, int]:
     lifetime and are resumable from ``/shop``.  Returns observed counts.
     """
     moment = now if now is not None else _now()
-    result = {"windows": 0, "drafts": 0, "retired": 0}
+    result = {"windows": 0, "drafts": 0, "stale": 0, "panels": 0,
+              "done": 0, "retired": 0}
     service = get_shop_panel_service()
     bot = getattr(service, "bot", None)
     if bot is None or not _supports_windows(_sessions):
         return result
+    # An old bot offer card (``panel_message_from_bot``) may have been replaced
+    # as the owner's main window without being deleted, leaving its inline
+    # keyboard behind (the legacy «Подарить цветы» offer in the test chat).
+    # This runs before the expired-main pass so the live window registry is
+    # still present for the "not the current main" comparison.  Only a panel
+    # that is no longer the registered main window qualifies; missing registry
+    # data is treated as unknown and left untouched.
+    panel_reader = getattr(_sessions, "stale_main_panels_due", None)
+    claim_panel = getattr(_sessions, "claim_stale_main_panel", None)
+    if callable(panel_reader) and callable(claim_panel):
+        try:
+            panels = tuple(panel_reader(moment))
+        except Exception:      # noqa: BLE001
+            logger.info("[shop-panel] stale panel sweep read failed",
+                        exc_info=True)
+            panels = ()
+        for session in panels:
+            message_id = session.panel_message_id
+            if not claim_panel(session.token, message_id, moment):
+                continue
+            if await _retire_message(bot, session.chat_id, message_id,
+                                     deactivate_first=True):
+                result["retired"] += 1
+            result["panels"] += 1
     windows_reader = getattr(_sessions, "expired_windows", None)
     claim_window = getattr(_sessions, "claim_expired_window", None)
     if callable(windows_reader):
@@ -3245,6 +3293,47 @@ async def sweep_shop_windows(*, now=None) -> dict[str, int]:
             if await _retire_message(bot, session.chat_id, message_id):
                 result["retired"] += 1
             result["drafts"] += 1
+    # SHOP-WINDOW-CLEANUP-03 — terminal cancelled drafts and old superseded
+    # drafts keep a registered bot checkout window after the normal cancel path
+    # or an interrupted replacement.  The existing sweep ignored them because
+    # ``draft_windows_due`` only returns non-terminal drafts.  They are
+    # shop-owned transport messages (``session_message_id``); the user's own
+    # message (``panel_message_id``) is never touched.  Keyboard first, then
+    # delete, so Telegram refusing the delete still removes the buttons.
+    stale_reader = getattr(_sessions, "stale_session_windows_due", None)
+    claim_stale = getattr(_sessions, "claim_stale_session_window", None)
+    if callable(stale_reader) and callable(claim_stale):
+        try:
+            stale = tuple(stale_reader(moment))
+        except Exception:      # noqa: BLE001 — maintenance stays alive
+            logger.info("[shop-panel] stale window sweep read failed",
+                        exc_info=True)
+            stale = ()
+        for session in stale:
+            message_id = session.session_message_id
+            if not claim_stale(session.token, message_id, moment):
+                continue
+            if await _retire_message(bot, session.chat_id, message_id,
+                                     deactivate_first=True):
+                result["retired"] += 1
+            result["stale"] += 1
+    # A done purchase/result confirmation is durable evidence: never delete it.
+    # Only an old keyboard is stripped (the text/photo/receipt stays in chat).
+    done_reader = getattr(_sessions, "done_session_windows_due", None)
+    claim_done = getattr(_sessions, "claim_done_session_window", None)
+    if callable(done_reader) and callable(claim_done):
+        try:
+            done = tuple(done_reader(moment))
+        except Exception:      # noqa: BLE001
+            logger.info("[shop-panel] done window sweep read failed",
+                        exc_info=True)
+            done = ()
+        for session in done:
+            message_id = session.session_message_id
+            if not claim_done(session.token, message_id, moment):
+                continue
+            await _deactivate_message(bot, session.chat_id, message_id)
+            result["done"] += 1
     return result
 
 

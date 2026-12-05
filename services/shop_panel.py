@@ -1364,7 +1364,7 @@ def with_resume(view: PanelView, token: str) -> PanelView:
     surface instead of a chain of old messages.
     """
     rows: list[tuple[PanelButton, ...]] = [
-        (PanelButton("▶ Продолжить оформление",
+        (PanelButton("Продолжить оформление",
                      f"{PANEL_CALLBACK_PREFIX}:r:{token}"),),
         *view.rows,
     ]

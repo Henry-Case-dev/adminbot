@@ -566,6 +566,148 @@ class SessionStore:
             session.revision = int(session.revision or 0) + 1
             return True
 
+    def stale_session_windows_due(
+            self, now: datetime | None = None) -> tuple[PanelSession, ...]:
+        """Cancelled/superseded checkout windows old enough to retire.
+
+        ``done`` is deliberately absent: a purchase/result confirmation is
+        never deleted, only its stale keyboard may be removed by
+        :meth:`done_session_windows_due`.  ``draft_windows_due`` already owns
+        non-terminal live drafts; this set exists because terminal cancelled
+        windows and old superseded windows would otherwise keep their inline
+        keyboard forever.
+        """
+        moment = _as_utc(now) or self._now()
+        cutoff = moment - self._window_ttl
+        with self._lock:
+            return tuple(
+                session for session in self._items.values()
+                if session.session_message_id is not None
+                and session.stage != "done"
+                and (session.stage == "cancelled" or session.superseded)
+                and session.updated_at is not None
+                and session.updated_at <= cutoff)
+
+    def claim_stale_session_window(self, token: str, message_id: int,
+                                   now: datetime | None = None) -> bool:
+        """Atomically detach one unchanged cancelled/superseded window."""
+        moment = _as_utc(now) or self._now()
+        cutoff = moment - self._window_ttl
+        with self._lock:
+            session = self._items.get(str(token))
+            if session is None or session.session_message_id is None:
+                return False
+            if int(session.session_message_id) != int(message_id):
+                return False
+            if session.stage == "done":
+                return False
+            if not (session.stage == "cancelled" or session.superseded):
+                return False
+            if session.updated_at is None or session.updated_at > cutoff:
+                return False
+            session.session_message_id = None
+            session.window_lost = True
+            session.revision = int(session.revision or 0) + 1
+            return True
+
+    def done_session_windows_due(
+            self, now: datetime | None = None) -> tuple[PanelSession, ...]:
+        """Old purchase/result confirmations whose keyboard may be retired."""
+        moment = _as_utc(now) or self._now()
+        cutoff = moment - self._window_ttl
+        with self._lock:
+            return tuple(
+                session for session in self._items.values()
+                if session.session_message_id is not None
+                and session.stage == "done"
+                and session.updated_at is not None
+                and session.updated_at <= cutoff)
+
+    def claim_done_session_window(self, token: str, message_id: int,
+                                  now: datetime | None = None) -> bool:
+        """Atomically detach a done card so its text is never reprocessed."""
+        moment = _as_utc(now) or self._now()
+        cutoff = moment - self._window_ttl
+        with self._lock:
+            session = self._items.get(str(token))
+            if session is None or session.session_message_id is None:
+                return False
+            if int(session.session_message_id) != int(message_id):
+                return False
+            if session.stage != "done":
+                return False
+            if session.updated_at is None or session.updated_at > cutoff:
+                return False
+            session.session_message_id = None
+            session.window_lost = True
+            session.revision = int(session.revision or 0) + 1
+            return True
+
+    def stale_main_panels_due(
+            self, now: datetime | None = None) -> tuple[PanelSession, ...]:
+        """Terminal/superseded drafts with an orphaned bot offer panel.
+
+        Only a bot-owned panel (``panel_message_from_bot``) that is no longer
+        the owner's registered main window qualifies: the old offer message is
+        shop-owned transport, not a user message and not the live interface.
+        Missing registry data is treated as "unknown" and left untouched.
+        """
+        moment = _as_utc(now) or self._now()
+        cutoff = moment - self._window_ttl
+        with self._lock:
+            result = []
+            for session in self._items.values():
+                if not session.panel_message_from_bot:
+                    continue
+                if session.stage == "done":
+                    continue
+                if not (session.stage == "cancelled" or session.superseded):
+                    continue
+                if session.panel_message_id is None \
+                        or session.session_message_id \
+                        == session.panel_message_id:
+                    continue
+                if session.updated_at is None \
+                        or session.updated_at > cutoff:
+                    continue
+                window = self._windows.get(self._window_key(
+                    session.chat_id, session.user_id, "main"))
+                if window is None \
+                        or int(window.message_id) \
+                        == int(session.panel_message_id):
+                    continue
+                result.append(session)
+            return tuple(result)
+
+    def claim_stale_main_panel(self, token: str, message_id: int,
+                               now: datetime | None = None) -> bool:
+        """Atomically detach one orphaned bot offer panel pointer."""
+        moment = _as_utc(now) or self._now()
+        cutoff = moment - self._window_ttl
+        with self._lock:
+            session = self._items.get(str(token))
+            if session is None or not session.panel_message_from_bot:
+                return False
+            if session.stage == "done":
+                return False
+            if not (session.stage == "cancelled" or session.superseded):
+                return False
+            if session.panel_message_id is None \
+                    or int(session.panel_message_id) != int(message_id):
+                return False
+            if session.session_message_id == session.panel_message_id:
+                return False
+            if session.updated_at is None or session.updated_at > cutoff:
+                return False
+            window = self._windows.get(self._window_key(
+                session.chat_id, session.user_id, "main"))
+            if window is None \
+                    or int(window.message_id) == int(message_id):
+                return False
+            session.panel_message_id = None
+            session.revision = int(session.revision or 0) + 1
+            return True
+
     def clear(self) -> None:
         with self._lock:
             self._items.clear()
@@ -1047,6 +1189,164 @@ class SQLitePanelDraftStore(SessionStore):
                 (json.dumps(_session_reply_blob(session),
                             ensure_ascii=False),
                  str(token), int(message_id), cutoff))
+            self._conn.commit()
+            return int(cursor.rowcount or 0) > 0
+
+    def stale_session_windows_due(
+            self, now: datetime | None = None) -> tuple[PanelSession, ...]:
+        """Cancelled/superseded checkout windows old enough to retire."""
+        moment = _as_utc(now) or self._now()
+        cutoff = _epoch(moment - self._window_ttl)
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT * FROM {SHOP_PANEL_DRAFTS_TABLE} "
+                "WHERE session_message_id IS NOT NULL "
+                "AND stage <> 'done' "
+                "AND (stage = 'cancelled' OR superseded = 1) "
+                "AND updated_at <= ? ORDER BY updated_at ASC",
+                (cutoff,)).fetchall()
+            return tuple(self._row_to_session(row) for row in rows)
+
+    def claim_stale_session_window(self, token: str, message_id: int,
+                                   now: datetime | None = None) -> bool:
+        """Atomically detach one unchanged cancelled/superseded window."""
+        moment = _as_utc(now) or self._now()
+        cutoff = _epoch(moment - self._window_ttl)
+        with self.atomic():
+            session = self._fetch(str(token))
+            if session is None or session.session_message_id is None:
+                return False
+            if int(session.session_message_id) != int(message_id):
+                return False
+            if session.stage == "done":
+                return False
+            if not (session.stage == "cancelled" or session.superseded):
+                return False
+            if session.updated_at is None \
+                    or session.updated_at > moment - self._window_ttl:
+                return False
+            session.session_message_id = None
+            session.window_lost = True
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} "
+                "SET session_message_id=NULL, reply_target_json=?, "
+                "revision=revision+1 "
+                "WHERE token=? AND session_message_id=? AND updated_at<=? "
+                "AND stage <> 'done' "
+                "AND (stage = 'cancelled' OR superseded = 1)",
+                (json.dumps(_session_reply_blob(session),
+                            ensure_ascii=False),
+                 str(token), int(message_id), cutoff))
+            self._conn.commit()
+            return int(cursor.rowcount or 0) > 0
+
+    def done_session_windows_due(
+            self, now: datetime | None = None) -> tuple[PanelSession, ...]:
+        """Old purchase/result confirmations whose keyboard may be retired."""
+        moment = _as_utc(now) or self._now()
+        cutoff = _epoch(moment - self._window_ttl)
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT * FROM {SHOP_PANEL_DRAFTS_TABLE} "
+                "WHERE session_message_id IS NOT NULL AND stage = 'done' "
+                "AND updated_at <= ? ORDER BY updated_at ASC",
+                (cutoff,)).fetchall()
+            return tuple(self._row_to_session(row) for row in rows)
+
+    def claim_done_session_window(self, token: str, message_id: int,
+                                  now: datetime | None = None) -> bool:
+        """Atomically detach a done card so its text is never reprocessed."""
+        moment = _as_utc(now) or self._now()
+        cutoff = _epoch(moment - self._window_ttl)
+        with self.atomic():
+            session = self._fetch(str(token))
+            if session is None or session.session_message_id is None:
+                return False
+            if int(session.session_message_id) != int(message_id):
+                return False
+            if session.stage != "done":
+                return False
+            if session.updated_at is None \
+                    or session.updated_at > moment - self._window_ttl:
+                return False
+            session.session_message_id = None
+            session.window_lost = True
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} "
+                "SET session_message_id=NULL, reply_target_json=?, "
+                "revision=revision+1 "
+                "WHERE token=? AND session_message_id=? AND updated_at<=? "
+                "AND stage = 'done'",
+                (json.dumps(_session_reply_blob(session),
+                            ensure_ascii=False),
+                 str(token), int(message_id), cutoff))
+            self._conn.commit()
+            return int(cursor.rowcount or 0) > 0
+
+    def stale_main_panels_due(
+            self, now: datetime | None = None) -> tuple[PanelSession, ...]:
+        """Terminal/superseded drafts with an orphaned bot offer panel."""
+        moment = _as_utc(now) or self._now()
+        cutoff = _epoch(moment - self._window_ttl)
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT * FROM {SHOP_PANEL_DRAFTS_TABLE} "
+                "WHERE panel_message_id IS NOT NULL "
+                "AND stage <> 'done' "
+                "AND (stage = 'cancelled' OR superseded = 1) "
+                "AND updated_at <= ? ORDER BY updated_at ASC",
+                (cutoff,)).fetchall()
+            result = []
+            for row in rows:
+                session = self._row_to_session(row)
+                if not session.panel_message_from_bot:
+                    continue
+                if session.panel_message_id is None \
+                        or session.session_message_id \
+                        == session.panel_message_id:
+                    continue
+                window = self._fetch_window(
+                    session.chat_id, session.user_id, "main")
+                if window is None \
+                        or int(window.message_id) \
+                        == int(session.panel_message_id):
+                    continue
+                result.append(session)
+            return tuple(result)
+
+    def claim_stale_main_panel(self, token: str, message_id: int,
+                               now: datetime | None = None) -> bool:
+        """Atomically detach one orphaned bot offer panel pointer."""
+        moment = _as_utc(now) or self._now()
+        cutoff = _epoch(moment - self._window_ttl)
+        with self.atomic():
+            session = self._fetch(str(token))
+            if session is None or not session.panel_message_from_bot:
+                return False
+            if session.stage == "done":
+                return False
+            if not (session.stage == "cancelled" or session.superseded):
+                return False
+            if session.panel_message_id is None \
+                    or int(session.panel_message_id) != int(message_id):
+                return False
+            if session.session_message_id == session.panel_message_id:
+                return False
+            if session.updated_at is None \
+                    or session.updated_at > moment - self._window_ttl:
+                return False
+            window = self._fetch_window(
+                session.chat_id, session.user_id, "main")
+            if window is None \
+                    or int(window.message_id) == int(message_id):
+                return False
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} "
+                "SET panel_message_id=NULL, revision=revision+1 "
+                "WHERE token=? AND panel_message_id=? AND updated_at<=? "
+                "AND stage <> 'done' "
+                "AND (stage = 'cancelled' OR superseded = 1)",
+                (str(token), int(message_id), cutoff))
             self._conn.commit()
             return int(cursor.rowcount or 0) > 0
 
