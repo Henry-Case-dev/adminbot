@@ -1848,9 +1848,10 @@ async def create_free_directive(
     clean_trigger, trigger_reason = _validate_trigger(trigger)
     if clean_trigger is None:
         return DirectiveResult(False, reason_code=trigger_reason)
-    if clean_trigger.get("kind") != TRIGGER_AT:
-        # Free tasks are one-off user obligations. Recurring free schedules are
-        # a separate product decision and must not hide inside a reminder.
+    trigger_kind = clean_trigger.get("kind")
+    if trigger_kind not in (TRIGGER_AT, TRIGGER_INTERVAL):
+        # Free tasks are one-off or a bounded user-requested interval; an
+        # event/calendar schedule is not part of the free contract.
         return DirectiveResult(False,
                                reason_code=REASON_DIRECTIVE_INVALID)
     clean_steps, step_reason = _validate_free_steps(
@@ -1867,17 +1868,45 @@ async def create_free_directive(
     starts = _int_or_none(starts_at)
     if starts_at is not None and starts is None:
         return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
-    due = _int_or_none(clean_trigger.get("at"))
-    if due is None:
-        return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
-    # A one-off free task is bounded by its own occurrence (plus the same
-    # bounded grace the runner uses); it is never an eternal row.
-    default_expiry = max(ts, int(due)) + AT_TRIGGER_GRACE_SECONDS
     expires = _int_or_none(expires_at)
     if expires_at is not None and expires is None:
         return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
-    if expires is None or expires < default_expiry:
-        expires = default_expiry
+    if trigger_kind == TRIGGER_AT:
+        due = _int_or_none(clean_trigger.get("at"))
+        if due is None:
+            return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
+        # A one-off free task is bounded by its own occurrence (plus the same
+        # bounded grace the runner uses); it is never an eternal row.
+        default_expiry = max(ts, int(due)) + AT_TRIGGER_GRACE_SECONDS
+        if expires is None or expires < default_expiry:
+            expires = default_expiry
+        next_due = int(due)
+    else:
+        # An interval free task reuses the EXISTING durable interval trigger
+        # and is allowed only with an explicit user bound (repeat/max_runs or
+        # until). No hidden default run count and no eternal free schedule.
+        if not _bounded(clean_trigger, clean_limits, expires):
+            return DirectiveResult(False,
+                                   reason_code=REASON_DIRECTIVE_UNBOUNDED)
+        next_due = _initial_next_due(
+            clean_trigger, starts_at=starts, now=ts, created_at=ts)
+        if next_due is None:
+            return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
+        if expires is None:
+            until = _int_or_none(clean_trigger.get("until"))
+            if until is not None:
+                expires = until
+            elif clean_limits.get("max_runs"):
+                expires = ts + int(clean_trigger["every"]) * int(
+                    clean_limits["max_runs"])
+        term_floor = _scheduled_term_floor(
+            clean_trigger, clean_limits, first_due=next_due)
+        if term_floor is not None and (expires is None
+                                       or int(expires) < int(term_floor)):
+            expires = int(term_floor)
+        if expires is None:
+            return DirectiveResult(False,
+                                   reason_code=REASON_DIRECTIVE_UNBOUNDED)
     if expires <= ts:
         return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
     if starts is not None and starts >= expires:
@@ -1911,7 +1940,8 @@ async def create_free_directive(
     # steal it between create and execution. If the process dies, the lease
     # expires and the normal scheduler recovery applies.
     claim_owner = (str(claim_worker_id)
-                   if claim_worker_id and int(due) <= ts else "")
+                   if claim_worker_id and trigger_kind == TRIGGER_AT
+                   and int(next_due) <= ts else "")
     claim_until = (ts + max(1, int(claim_lease_seconds))
                    if claim_owner else None)
 
@@ -1931,14 +1961,14 @@ async def create_free_directive(
              str(source_text or "").strip(), SOURCE_FREE, None, None,
              _clean(intent_id) or None, 1, 1, STATE_ACTIVE, "",
              trigger_json, steps_json, limits_json, targets_json, "", 0, 0,
-             0, 0, 0, "", int(due), starts, expires, claim_owner,
+             0, 0, 0, "", int(next_due), starts, expires, claim_owner,
              claim_until, ts, ts, idem))
         if int(cursor.rowcount or 0) > 0:
             await _audit(
                 conn, directive_id=directive_id, revision=1,
                 action="create", state=STATE_ACTIVE, actor_user_id=owner,
                 actor_source=actor_source,
-                detail={"steps": len(clean_steps), "trigger": TRIGGER_AT,
+                detail={"steps": len(clean_steps), "trigger": trigger_kind,
                         "authority": "free", "bounded": True}, ts=ts)
         return int(cursor.rowcount or 0) > 0
 
@@ -1965,6 +1995,7 @@ async def create_free_directive(
             or directive.chat_id != chat \
             or _json_dump(list(directive.steps)) != steps_json \
             or trigger_mismatch \
+            or _json_dump(_public_limits(directive.limits)) != limits_json \
             or _json_dump(directive.targets) != targets_json:
         return DirectiveResult(
             False, directive=directive,

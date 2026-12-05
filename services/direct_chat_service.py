@@ -7041,10 +7041,14 @@ class DirectChatService:
                 # directive scheduler; no phrase matching happens here. Only a
                 # model-decided ordinary/deferred plan may reach this branch,
                 # and the executor refuses every paid/sensitive effect.
+                _wants_free_cancel = bool(
+                    getattr(l1_plan, "wants_free_task_cancel",
+                            lambda: False)())
                 if _req_kind in (_l1.REQUEST_KIND_ORDINARY,
                                  _l1.REQUEST_KIND_DEFERRED_SELF) \
                         and _req_model_decided \
-                        and getattr(l1_plan, "free_task", None) is not None \
+                        and (getattr(l1_plan, "free_task", None) is not None
+                             or _wants_free_cancel) \
                         and self.free_task is not None \
                         and _l1_action == "reply":
                     _free_result: dict = {}
