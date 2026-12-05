@@ -443,3 +443,53 @@ backend читает только их). CORE может их игнориров
   backend остаётся `catalog_scope='global'`, аутентифицированное chat-scope состояние
   недоступно. Живая визуальная/вводная приёмка (desktop/laptop/mobile, реальный IME,
   replacement/leave-модалка, 503/409/timeout, поздний ответ) остаётся pending до CORE.
+
+---
+
+# Fix round 4 (r5) после ревью `d33145d67` (R4-1)
+
+Кандидат (код+тесты): `7b7e5cdec2652597512d4e026673552c68f4d5f6` (предыдущий `f9144b157`, база `f82d4c56d`).
+
+## R4-1 — checkout price/CTA/blocked (исправлено)
+
+- Вынесен единый scope-aware resolver `shopPricingResolution` (`web/app.js`), который используют
+  `shopPriceLabel`, `shopTierPrice`, `shopIsFree`, `shopCanPurchase`, `shopCheckoutPriceLabel`,
+  `shopCheckoutCtaLabel` и `shopCheckoutBlocked`.
+- `pricing_issue`, `price_state`/`price_state_raw === 'invalid'`, пустая/нечисловая/`<= 0`
+  fixed-цена и отрицательный tier → «Недоступно»; checkout CTA — «Покупка недоступна»,
+  `shopCheckoutBlocked` возвращает причину. Явный `free` и явный 0-tier остаются бесплатными;
+  явный `fixed > 0` — `N ★` / «Оплатить N ★».
+- Legacy payload без `pricing_mode`: unset/0 остаётся free, положительный `price_xtr` больше
+  не печатается (checkout «—», CTA «Покупка недоступна», checkout блокируется).
+- RED на pre-fix `d33145d67`: fixed `0`/`''` → «Бесплатно»/«Запустить бесплатно»/не блокируется;
+  `pricing_issue`-only → free/не блокируется; fixed `-5` → «-5 ★»/«Оплатить -5 ★»;
+  legacy `25` → «25 ★»/«Оплатить 25 ★». GREEN на кандидате — «Недоступно»/
+  «Покупка недоступна»/причина; legacy — «—»/«Покупка недоступна»/причина.
+- Тесты: новый блок R4-1 в `tests/js/shop_chat_config_web_test.js` (fixed `0`, `''`, `-5`,
+  `'abc'`, `pricing_issue`, `price_state/raw invalid`, paid fixed, free, 0-tier, legacy paid,
+  legacy free). В `shop_ui_test.js` устаревшие legacy-ожидания приведены к новому контракту
+  без удаления покрытия: добавлен явный `fixed` paid, сохранены free/0/legacy-free проверки.
+
+## Проверки r5
+
+- `node --check web/app.js` → ok.
+- `node tests/js/shop_chat_config_web_test.js` → `SHOP-CHAT-CONFIG-WEB-OK`.
+- `node tests/js/shop_ui_test.js` → `SHOP-UI-OK`.
+- `node tests/js/app_methods_dup_keys_guard_test.js` → `METHODS-DUP-KEYS-OK`
+  (2109 ключей, 0 duplicate-problems; pre-existing dead `_prefersReducedMotion` warning).
+- `py -m pytest tests/test_webapp_js_unit.py -k "shop_ui or shop_chat_config" tests/test_shop_web.py tests/test_shop_ui_backend.py -q` → **33 passed**.
+
+## CORE obligations (не подменялись клиентом)
+
+- `enabled_mode` в `GET /api/shop/admin/overview` (иначе web fallback `enabled || 'on'` теряет наследование).
+- `tiers_supported` в product payload.
+- `storefront_price_label` в `GET /api/shop/catalog` («от N ★»).
+- Scoped voting: `scope`, `chat_id`, `can_access_chat`/`can_edit_param`, revision/CAS.
+- `products[].actions` для action-level модерации.
+- Серверная авторизация `X-Chat-Id`; клиентские guard'ы — только UX.
+
+## Что не проверялось
+
+- Playwright и независимый Browser Use по-прежнему pending: CORE-01 отсутствует,
+  backend остаётся `catalog_scope='global'`, аутентифицированное chat-scope состояние
+  недоступно. Программные node-пробники не заменяют живую UI-проверку.
