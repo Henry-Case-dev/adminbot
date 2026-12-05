@@ -6815,6 +6815,93 @@
     return label + ' ' + tail;
   }
 
+  // SHOP-CHAT-CONFIG-WEB-01 r5: one scope-aware price resolver for the
+  // storefront card, admin table and checkout. Invalid/empty/negative fixed
+  // prices and pricing_issue/price_state=invalid are configuration errors, not
+  // free. A legacy payload without an explicit pricing_mode never exposes a
+  // raw price under a chat scope; only unambiguous unset/zero stays free.
+  function shopPricingResolution(product, tier, self) {
+    if (!product) return { state: 'unresolved', price: null, label: '—' };
+    if (product.pricing_issue
+        || product.price_state === 'invalid'
+        || product.price_state_raw === 'invalid') {
+      return { state: 'invalid', price: null, label: 'Недоступно' };
+    }
+    var mode = product.pricing_mode;
+    if (mode === 'free') {
+      return { state: 'free', price: 0, label: 'Бесплатно' };
+    }
+    if (mode === 'fixed') {
+      var raw = product.price_xtr;
+      if (raw === '' || raw == null) {
+        return { state: 'invalid', price: null, label: 'Недоступно' };
+      }
+      var fixed = Number(raw);
+      if (!isFinite(fixed) || fixed <= 0) {
+        return { state: 'invalid', price: null, label: 'Недоступно' };
+      }
+      return { state: 'paid', price: fixed, label: fixed + ' ★' };
+    }
+    var tiers = Array.isArray(product.tiers) ? product.tiers : [];
+    var tiered = mode === 'tiers' || product.has_tiers
+      || product.tiers_raw_present || tiers.length > 0;
+    if (tiered) {
+      var selected = tier || null;
+      if (!selected && self && typeof self.shopSelectedTier === 'function') {
+        selected = self.shopSelectedTier(product);
+      }
+      if (!selected && tiers.length) selected = tiers[0];
+      if (!selected) {
+        return { state: 'select', price: null, label: 'Выберите тариф' };
+      }
+      var tierRaw = selected.price_xtr;
+      if (tierRaw === '' || tierRaw == null) {
+        return { state: 'invalid', price: null, label: 'Недоступно' };
+      }
+      var tierPrice = Number(tierRaw);
+      if (!isFinite(tierPrice) || tierPrice < 0) {
+        return { state: 'invalid', price: null, label: 'Недоступно' };
+      }
+      if (tierPrice === 0) {
+        return { state: 'free', price: 0, label: 'Бесплатно' };
+      }
+      return { state: 'paid', price: tierPrice, label: tierPrice + ' ★' };
+    }
+    var serverLabel = product.storefront_price_label || product.price_label;
+    if (mode === 'inherit') {
+      var inheritedRaw = product.price_xtr;
+      if (inheritedRaw !== '' && inheritedRaw != null) {
+        var inherited = Number(inheritedRaw);
+        if (isFinite(inherited) && inherited >= 0) {
+          if (inherited === 0) {
+            return { state: 'free', price: 0, label: 'Бесплатно' };
+          }
+          return { state: 'paid', price: inherited, label: inherited + ' ★' };
+        }
+      }
+      return {
+        state: 'unresolved', price: null,
+        label: serverLabel ? String(serverLabel) : '—',
+      };
+    }
+    // Legacy payload without an explicit mode: unset/zero stays free; a
+    // positive amount is ambiguous under a chat scope and must not be shown.
+    var legacyRaw = product.price_xtr;
+    var legacyState = product.price_state;
+    var legacyRawState = product.price_state_raw;
+    if (legacyState === 'missing'
+        || legacyRawState === 'missing' || legacyRawState === 'null'
+        || legacyRawState === 'unset' || legacyRawState === 'zero'
+        || legacyRaw === '' || legacyRaw == null
+        || Number(legacyRaw) === 0) {
+      return { state: 'free', price: 0, label: 'Бесплатно' };
+    }
+    return {
+      state: 'unresolved', price: null,
+      label: serverLabel ? String(serverLabel) : '—',
+    };
+  }
+
   var app = Vue.createApp({
     data: function () {
       return {
@@ -33915,12 +34002,12 @@
         if (product.availability && product.availability.state !== 'available') {
           return false;
         }
-        if (product.price_state === 'invalid') return false;
+        var res = shopPricingResolution(
+          product, null, this);
+        if (res.state !== 'free' && res.state !== 'paid') return false;
         var c = this.shopCatalog && this.shopCatalog.checkout;
         if (!c || c.state === 'unavailable' || c.state === 'closed') return false;
-        var price = this.shopTierPrice(product);
-        if (price == null) return false;
-        if (Number(price) === 0) return c.free !== false;
+        if (res.state === 'free') return c.free !== false;
         return c.paid !== false;
       },
       shopCanAdminRun: function (product) {
@@ -34170,8 +34257,7 @@
         var p = this.shopCheckoutProduct;
         if (!p) return '—';
         if (this.shopCheckoutKind === 'admin') return 'Бесплатно';
-        var tier = this.shopSelectedTier(p);
-        return this.shopPriceLabel(p, tier);
+        return shopPricingResolution(p, null, this).label;
       },
       shopCheckoutCtaLabel: function () {
         if (this.shopIntakeBusy) return 'Проверяем…';
@@ -34180,13 +34266,14 @@
         if (!p) return 'Выбрать';
         if (this.shopUsesIntake(p)) return this.shopIntakeCtaLabel();
         if (this.shopCheckoutKind === 'admin') return 'Запустить бесплатно';
-        if (this.shopIsFree(p)) {
+        var res = shopPricingResolution(p, null, this);
+        if (res.state === 'free') {
           return p.key === 'image_generation'
             ? 'Получить бесплатно' : 'Запустить бесплатно';
         }
-        var price = this.shopTierPrice(p);
-        if (price == null) return 'Покупка недоступна';
-        return 'Оплатить ' + price + ' ★';
+        if (res.state === 'paid') return 'Оплатить ' + res.price + ' ★';
+        if (res.state === 'select') return 'Выберите тариф';
+        return 'Покупка недоступна';
       },
       shopCheckoutBlockedReason: function () {
         var p = this.shopCheckoutProduct;
@@ -35372,31 +35459,15 @@
         return tiers[0];
       },
       shopTierPrice: function (product) {
-        var tier = this.shopSelectedTier(product);
-        if (tier) return tier.price_xtr;
-        // Owner correction 2026-12-04: NULL/unset price = free.
-        if (product && product.price_state === 'missing') return 0;
-        return (product && product.price_xtr != null) ? product.price_xtr : null;
+        return shopPricingResolution(product, null, this).price;
       },
       // NULL/unset and explicit 0 are both free; invalid is a config error.
       shopIsFree: function (product) {
-        if (product && product.price_state === 'missing') return true;
-        var price = this.shopTierPrice(product);
-        return price != null && Number(price) === 0;
+        return shopPricingResolution(
+          product, null, this).state === 'free';
       },
       shopPriceLabel: function (product, tier) {
-        if (!product) return '—';
-        if (product.price_state === 'missing') return 'Бесплатно';
-        if (product.price_state === 'invalid') {
-          return 'Цена настроена некорректно';
-        }
-        var price = (tier && tier.price_xtr != null)
-          ? tier.price_xtr : product.price_xtr;
-        if (price == null) {
-          return product.has_tiers ? 'Выберите тариф' : 'Бесплатно';
-        }
-        if (Number(price) === 0) return 'Бесплатно';
-        return Number(price) + ' ★';
+        return shopPricingResolution(product, tier, this).label;
       },
       shopProductPriceLabel: function (product) {
         if (!product) return '—';
@@ -35517,8 +35588,13 @@
         if (product.executor_available === false) {
           return 'Услуга временно недоступна: исполнитель ещё не подключён.';
         }
-        if (product.price_state === 'invalid') {
+        var res = shopPricingResolution(
+          product, null, this);
+        if (res.state === 'invalid') {
           return 'Цена настроена некорректно — нужна настройка администратора.';
+        }
+        if (res.state === 'unresolved') {
+          return 'Цена недоступна — нужна настройка администратора.';
         }
         var av = product.availability || {};
         if (av.state === 'unavailable') {
@@ -35532,9 +35608,8 @@
         if (c.state === 'closed') {
           return 'Оформление временно закрыто. Звёзды не списываются.';
         }
-        var price = this.shopTierPrice(product);
-        if (price == null) return 'Выберите тариф.';
-        var isFree = Number(price) === 0;
+        if (res.state === 'select') return 'Выберите тариф.';
+        var isFree = res.state === 'free';
         if (isFree && c.free === false) {
           return 'Бесплатное оформление временно закрыто.';
         }

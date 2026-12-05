@@ -74,10 +74,16 @@ assert.strictEqual(
   'Бесплатно', '0 Stars — бесплатно');
 assert.strictEqual(
   methods.shopPriceLabel.call({}, { price_state: 'configured', price_xtr: 25 }),
-  '25 ★', '>0 Stars — платно');
-assert.ok(/некоррект/i.test(methods.shopPriceLabel.call(
+  '—', 'legacy raw price без mode не печатается в chat-scope');
+assert.strictEqual(
+  methods.shopPriceLabel.call({}, { pricing_mode: 'fixed', price_xtr: 25 }),
+  '25 ★', 'явный fixed — оплата');
+assert.ok(/недоступ/i.test(methods.shopPriceLabel.call(
   {}, { price_state: 'invalid', price_xtr: null })),
-  'invalid price — ошибка конфигурации, не бесплатно');
+  'invalid price — «Недоступно», не бесплатно');
+assert.ok(/недоступ/i.test(methods.shopPriceLabel.call(
+  {}, { pricing_mode: 'fixed', price_xtr: 0, pricing_issue: 'invalid_price' })),
+  'pricing_issue fixed 0 — «Недоступно», не бесплатно');
 
 // ── 2. Тарифы ────────────────────────────────────────────────────────────
 const personality = {
@@ -460,7 +466,7 @@ const closedCtx = {
   shopTierPrice: function () { return 25; },
 };
 assert.ok(/Оформление|недоступна/.test(methods.shopCheckoutBlocked.call(closedCtx,
-  { key: 'personality', price_state: 'configured', price_xtr: 25,
+  { key: 'personality', pricing_mode: 'fixed', price_xtr: 25,
     availability: { state: 'available' } })),
   'закрытый checkout объясняет причину');
 
@@ -483,7 +489,10 @@ assert.strictEqual(methods.shopCheckoutCtaLabel.call(ctaCtx),
   'Получить бесплатно', '0 Stars: «Получить бесплатно»');
 ctaCtx.shopCheckoutProduct = { key: 'personality', price_state: 'configured', price_xtr: 25 };
 assert.strictEqual(methods.shopCheckoutCtaLabel.call(ctaCtx),
-  'Оплатить 25 ★', '>0 Stars: оплата');
+  'Покупка недоступна', 'legacy raw price: оплата без явного режима недоступна');
+ctaCtx.shopCheckoutProduct = { key: 'personality', pricing_mode: 'fixed', price_xtr: 25 };
+assert.strictEqual(methods.shopCheckoutCtaLabel.call(ctaCtx),
+  'Оплатить 25 ★', 'явный fixed: оплата');
 ctaCtx.shopCheckoutKind = 'admin';
 assert.strictEqual(methods.shopCheckoutCtaLabel.call(ctaCtx),
   'Запустить бесплатно', 'admin run: бесплатный запуск');

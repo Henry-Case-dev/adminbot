@@ -852,6 +852,108 @@ const pR1LeaveRace = (async function leaveRace() {
     'R1a: новый draft не закрывается поздним результатом');
 })();
 
+// ── 14. R4-1: checkout price/CTA/blocked use scope-aware pricing ─────────
+{
+  const checkoutCatalog = { checkout: { state: 'open', paid: true, free: true } };
+  function checkoutCtx(product) {
+    return {
+      shopCheckoutProduct: product,
+      shopCheckoutKind: 'user',
+      shopCheckoutBusy: '',
+      shopIntakeBusy: false,
+      shopCatalog: checkoutCatalog,
+      shopSelected: {},
+      shopTierOptions: methods.shopTierOptions,
+      shopSelectedTier: methods.shopSelectedTier,
+      shopUsesIntake: methods.shopUsesIntake,
+      shopIntakeCtaLabel: methods.shopIntakeCtaLabel,
+      shopCheckoutPriceLabel: methods.shopCheckoutPriceLabel,
+      shopCheckoutCtaLabel: methods.shopCheckoutCtaLabel,
+      shopCheckoutBlocked: methods.shopCheckoutBlocked,
+    };
+  }
+  function checkoutLabel(product) {
+    return methods.shopCheckoutPriceLabel.call(checkoutCtx(product));
+  }
+  function checkoutCta(product) {
+    return methods.shopCheckoutCtaLabel.call(checkoutCtx(product));
+  }
+  function checkoutBlocked(product) {
+    return methods.shopCheckoutBlocked.call(checkoutCtx(product), product);
+  }
+
+  const invalidFixed = [
+    { key: 'personality', pricing_mode: 'fixed', price_xtr: 0 },
+    { key: 'personality', pricing_mode: 'fixed', price_xtr: '' },
+    { key: 'personality', pricing_mode: 'fixed', price_xtr: -5 },
+    { key: 'personality', pricing_mode: 'fixed', price_xtr: 'abc' },
+    { key: 'personality', pricing_mode: 'fixed', price_xtr: 0,
+      pricing_issue: 'invalid_price' },
+    { key: 'personality', pricing_mode: 'fixed', price_xtr: 0,
+      price_state: 'invalid' },
+    { key: 'personality', pricing_mode: 'fixed', price_xtr: 0,
+      price_state_raw: 'invalid' },
+  ];
+  invalidFixed.forEach(function (product) {
+    product.availability = { state: 'available' };
+    const label = checkoutLabel(product);
+    assert.strictEqual(label, 'Недоступно',
+      'R4-1 RED: invalid fixed не показывается ценой в checkout');
+    assert.ok(!/★|Бесплатно/.test(label),
+      'R4-1: invalid fixed не печатает raw price/free');
+    assert.strictEqual(checkoutCta(product), 'Покупка недоступна',
+      'R4-1 RED: invalid fixed блокирует CTA');
+    assert.ok(checkoutBlocked(product),
+      'R4-1 RED: invalid fixed блокирует checkout');
+  });
+
+  const paidFixed = { key: 'personality', pricing_mode: 'fixed',
+    price_xtr: 25, availability: { state: 'available' } };
+  assert.strictEqual(checkoutLabel(paidFixed), '25 ★',
+    'R4-1: явный fixed показывает цену');
+  assert.strictEqual(checkoutCta(paidFixed), 'Оплатить 25 ★');
+  assert.strictEqual(checkoutBlocked(paidFixed), '');
+
+  const freeMode = { key: 'personality', pricing_mode: 'free',
+    availability: { state: 'available' } };
+  assert.strictEqual(checkoutLabel(freeMode), 'Бесплатно',
+    'R4-1: явный free остаётся бесплатным');
+  assert.strictEqual(checkoutCta(freeMode), 'Запустить бесплатно');
+  assert.strictEqual(checkoutBlocked(freeMode), '');
+
+  const freeTier = { key: 'task', pricing_mode: 'tiers', has_tiers: true,
+    default_tier_duration: 3600,
+    tiers: [{ duration_seconds: 3600, price_xtr: 0, label: '1 час' }],
+    availability: { state: 'available' } };
+  assert.strictEqual(checkoutLabel(freeTier), 'Бесплатно',
+    'R4-1: явный 0-tier остаётся бесплатным');
+  assert.strictEqual(checkoutCta(freeTier), 'Запустить бесплатно');
+  assert.strictEqual(checkoutBlocked(freeTier), '');
+
+  const legacyPaid = { key: 'legacy', price_xtr: 25,
+    availability: { state: 'available' } };
+  const legacyLabel = checkoutLabel(legacyPaid);
+  assert.strictEqual(legacyLabel, '—',
+    'R4-1 RED: legacy price_xtr без mode не показывается ценой');
+  assert.notStrictEqual(legacyLabel, '25 ★',
+    'R4-1: нет raw legacy price в checkout');
+  assert.strictEqual(checkoutCta(legacyPaid), 'Покупка недоступна',
+    'R4-1: legacy без mode не даёт оплатить');
+  assert.ok(checkoutBlocked(legacyPaid),
+    'R4-1: legacy без mode блокирует checkout');
+  assert.strictEqual(methods.shopStorefrontPriceLabel.call({}, legacyPaid), '—',
+    'R4-1: checkout и витрина одинаково нейтральны к legacy price');
+  assert.strictEqual(methods.shopAdminPriceLabel.call({}, legacyPaid),
+    'Цена задана', 'R4-1: админка не печатает raw legacy price');
+
+  const legacyFree = { key: 'legacy-free', price_state: 'missing',
+    price_xtr: null, availability: { state: 'available' } };
+  assert.strictEqual(checkoutLabel(legacyFree), 'Бесплатно',
+    'R4-1: unset legacy остаётся бесплатным');
+  assert.strictEqual(checkoutCta(legacyFree), 'Запустить бесплатно');
+  assert.strictEqual(checkoutBlocked(legacyFree), '');
+}
+
 Promise.all([
   pEpochRace, pSaveRecovery, pSaveOnSwitch, pApiTimeout,
   pB1Voting, pB3LeaveErrors, pR1LeaveRace,
