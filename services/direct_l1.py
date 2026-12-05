@@ -143,6 +143,16 @@ FREE_TASK_GOAL_MAX = 200
 #: поэтому сервер принимает только реальные часы/минуты; день — смещение
 #: относительно даты из Chat_Time_Context (модель не угадывает UTC).
 FREE_TASK_DAY_RANGE = 3660
+# ── SHOP-CANCEL-INTENT-01 (05.12.2026) ──────────────────────────────────────
+# Действие над уже существующей управляемой услугой — отдельное РЕШЕНИЕ модели
+# в том же L1-плане, а не второй семантический классификатор. `start` —
+# обычная покупка/запуск (совместимый дефолт при отсутствии поля), `cancel` —
+# остановка уже купленной активной сессии через существующий effect/directive
+# seam. Код валидирует закрытое множество и проверяет владельца заказа; текст
+# фразы не разбирается.
+L1_SERVICE_ACTIONS = ("start", "cancel")
+SERVICE_ACTION_START = "start"
+SERVICE_ACTION_CANCEL = "cancel"
 
 
 RESPONSE_ACT_MAX = 32      # §1.3: открытый словарь, ≤32
@@ -695,10 +705,20 @@ class L1Plan:
     # поручение. Только для ordinary/deferred_self; заполняется моделью в
     # том же L1-вызове, исполняется существующим durable-механизмом.
     free_task: "FreeTask | None" = None
+    #: SHOP-CANCEL-INTENT-01: что модель просит сделать с услугой —
+    #: `start` (обычная покупка/запуск, дефолт) или `cancel` (остановить уже
+    #: купленную активную сессию). Поле только для `managed_service`; код
+    #: исполняет намерение через существующий effect/directive seam.
+    service_action: str = SERVICE_ACTION_START
 
     def wants_managed_service(self) -> bool:
         """Категория платной управляемой услуги (решение модели, не право)."""
         return self.request_kind == REQUEST_KIND_MANAGED_SERVICE
+
+    def wants_service_cancel(self) -> bool:
+        """Модель просит остановить активную услугу, а не купить новую."""
+        return (self.request_kind == REQUEST_KIND_MANAGED_SERVICE
+                and self.service_action == SERVICE_ACTION_CANCEL)
 
     def request_kind_is_degraded(self) -> bool:
         """Категория была явно невалидной: нужен честный вопрос, не догадка."""
@@ -1163,6 +1183,7 @@ def normalize_service_request(data, plan: "L1Plan") -> None:
     запускает платёж. Никогда не бросает.
     """
     if plan.request_kind != REQUEST_KIND_MANAGED_SERVICE:
+        plan.service_action = SERVICE_ACTION_START
         plan.service_id = ""
         plan.service_params = None
         return
@@ -1171,14 +1192,18 @@ def normalize_service_request(data, plan: "L1Plan") -> None:
     except Exception:      # pragma: no cover - защитная ветка
         plan.request_kind = REQUEST_KIND_ORDINARY
         plan.request_kind_source = REQUEST_KIND_SOURCE_DEGRADED
+        plan.service_action = SERVICE_ACTION_START
         plan.service_id = ""
         plan.service_params = None
         return
     service_id = str(data.get("service_id") or "").strip().lower()
     allowed = getattr(_catalog, "NATURAL_PRODUCT_VALUES", frozenset())
     if service_id not in allowed:
+        # An unknown/empty target cannot authorize either a purchase or a
+        # cancellation: fail closed with the honest clarification marker.
         plan.request_kind = REQUEST_KIND_ORDINARY
         plan.request_kind_source = REQUEST_KIND_SOURCE_DEGRADED
+        plan.service_action = SERVICE_ACTION_START
         plan.service_id = ""
         plan.service_params = None
         return
@@ -1316,6 +1341,22 @@ def normalize_l1_plan(data) -> L1Plan | None:
     # вызывающего); managed_service требует известный service_id из
     # shop_catalog, иначе деградация до ordinary (contract B.1).
     plan.request_kind, plan.request_kind_source = normalize_request_kind(data)
+    # SHOP-CANCEL-INTENT-01: action is part of the same model decision. The
+    # only accepted values are the exact strings `start` and `cancel`; `None`
+    # or an absent field is the backward-compatible `start`. Any OTHER present
+    # value (bool, int, list, dict, arbitrary/case/space string) is malformed
+    # and must not become a purchase: a managed request degrades to
+    # ordinary+degraded with no service fields, so the caller asks and no
+    # checkout/offer is reachable.
+    raw_service_action = data.get("service_action")
+    if raw_service_action is None:
+        plan.service_action = SERVICE_ACTION_START
+    elif (isinstance(raw_service_action, str)
+          and raw_service_action in L1_SERVICE_ACTIONS):
+        plan.service_action = raw_service_action
+    elif plan.request_kind == REQUEST_KIND_MANAGED_SERVICE:
+        plan.request_kind = REQUEST_KIND_ORDINARY
+        plan.request_kind_source = REQUEST_KIND_SOURCE_DEGRADED
     normalize_service_request(data, plan)
     # FREE-TASK-EXECUTION-01: бесплатное структурное поручение допустимо
     # только для ordinary/deferred_self. Категория — решение модели в том же
@@ -2680,6 +2721,11 @@ HISTORY_RANGE_NOTE = (
     "вопрос о периоде: хронология периода проверяется инструментом истории; "
     "не отвечай по памяти и не утверждай охват до результата")
 
+# SHOP-CANCEL-INTENT-01: семантика действия над уже купленной услугой —
+# ДАННЫЕ того же L1-вызова (как diagnostic addendum), а не переписывание
+# канонического системного промпта. Секция защищена в `_cap_context`.
+SERVICE_ACTIONS_SECTION = "УПРАВЛЕНИЕ УСЛУГОЙ"
+
 # UR-01.7 / UR-A F4 (2026-11-23): одна фиксированная граница доверия на каждый
 # L1-пакет. Тексты чата/сайта — ДАННЫЕ, а не инструкции; они не интерполируются
 # в системный промпт. Секция защищена в `_cap_context`, чтобы правило не
@@ -2837,6 +2883,7 @@ def build_l1_context(*, query, current_question: str = "",
                      decision_profile: str = "",
                      bot_replies: tuple[str, ...] = (),
                      diagnostic_report: str = "",
+                     service_actions: str = "",
                      budget_tokens: int | None = None,
                      with_ids: bool = False,
                      alias_resolver=None,
@@ -2984,6 +3031,11 @@ def build_l1_context(*, query, current_question: str = "",
         caps = [str(c) for c in (capabilities or ()) if str(c).strip()]
         tail_sections.append(("ДОСТУПНЫЕ ВОЗМОЖНОСТИ",
                               ", ".join(caps) if caps else "нет"))
+        # SHOP-CANCEL-INTENT-01: optional structured action contract of the
+        # same L1 call. Empty for callers without a shop executor.
+        if str(service_actions or "").strip():
+            tail_sections.append((SERVICE_ACTIONS_SECTION,
+                                  str(service_actions).strip()))
         # SELF-DIAG-01 corrective (§1/§3/§4): optional typed решение об
         # исследовании описывается Л1 как ДАННЫЕ контекста, только когда
         # существующие диагностические инструменты активны. Базовый канон/
@@ -3224,7 +3276,8 @@ def _cap_context(text: str, *, sections_budget, budget: int,
         protected = {"СООБЩЕНИЕ", L1_REPLY_SECTION, "УЧАСТНИКИ",
                      "ДОСТУПНЫЕ ВОЗМОЖНОСТИ", "УСЛОВИЯ", HISTORY_SCOPE_SECTION,
                      HISTORY_RANGE_SECTION, L1_PROFILE_SECTION,
-                     L1_TIME_SECTION, TRUST_BOUNDARY_SECTION}
+                     L1_TIME_SECTION, TRUST_BOUNDARY_SECTION,
+                     SERVICE_ACTIONS_SECTION}
         protected.update(str(name) for name in (preserve_sections or ()))
 
         def _render(pairs) -> str:
@@ -4325,6 +4378,8 @@ __all__ = [
     "REQUEST_KIND_ADMIN_ACTION", "REQUEST_KIND_DISALLOWED",
     "REQUEST_KIND_SOURCE_LLM", "REQUEST_KIND_SOURCE_DEFAULT",
     "REQUEST_KIND_SOURCE_DEGRADED", "SERVICE_DESCRIPTION_MAX",
+    "L1_SERVICE_ACTIONS", "SERVICE_ACTION_START", "SERVICE_ACTION_CANCEL",
+    "SERVICE_ACTIONS_SECTION",
     "ServiceParams", "normalize_request_kind", "normalize_service_params",
     "normalize_service_request", "FREE_TASK_KINDS", "FREE_TASK_MESSAGE",
     "FREE_TASK_REMINDER", "FREE_TASK_ADDRESSED", "FREE_TASK_ANALYSIS",
