@@ -42,6 +42,16 @@ SUPPRESS_WRITER = "suppress_writer"
 DIRECTIVE_ID = "directive_id"
 REASON = "reason"
 
+# Deterministic outcome answers for the structured cancel intent. These are
+# replies about execution state, not a semantic phrase table: the model has
+# already decided "cancel" and the code reports what actually happened.
+CANCEL_DONE_TEXT = "Поручение отменено. Больше не придёт."
+CANCEL_ALREADY_TEXT = "Это поручение уже отменено."
+CANCEL_NONE_TEXT = "Активных отложенных поручений сейчас нет."
+CANCEL_COMPLETED_TEXT = "Это поручение уже выполнено, отменять нечего."
+CANCEL_INACTIVE_TEXT = "Это поручение уже не активно."
+CANCEL_FAILED_TEXT = "Не удалось отменить поручение. Попробуйте ещё раз."
+
 _state: dict[str, Any] = {
     "db": None,
     "executor": None,
@@ -103,6 +113,131 @@ def resolve_due(task, snapshot, *, now: int) -> int | None:
     except Exception:
         return None
     return max(int(now), due)
+
+
+def _trigger_and_limits(task, snapshot, *, now: int):
+    """Map the validated free task to the existing durable trigger contract.
+
+    * ``every_seconds`` + ``repeat`` -> the SAME ``interval`` trigger/run budget
+      the managed scheduler already executes (bounded by the user's own count);
+    * otherwise -> the existing one-off ``at`` trigger.
+
+    Returns ``(trigger, limits, scheduled, due)`` or ``(None, None, False,
+    None)`` for an invalid due. An unbounded recurring request is never turned
+    into a one-off here: the store rejects it honestly.
+    """
+    if bool(getattr(task, "is_recurring", False)):
+        trigger = {
+            "kind": _md.TRIGGER_INTERVAL,
+            "every": int(task.every_seconds),
+        }
+        limits = {"max_runs": int(task.repeat)}
+        return trigger, limits, True, 0
+    due = resolve_due(task, snapshot, now=now)
+    if due is None:
+        return None, None, False, None
+    return {"kind": _md.TRIGGER_AT, "at": int(due)}, None, False, int(due)
+
+
+async def _reply(message, text: str) -> None:
+    answer = getattr(message, "answer", None)
+    if not callable(answer):
+        return
+    try:
+        await answer(text)
+    except Exception:      # noqa: BLE001 — the state is already committed
+        logger.warning("[free-task] cancel reply failed", exc_info=True)
+
+
+async def _cancel_free_plan(message, *, chat_id: int, now: int) -> dict:
+    """Cancel the user's newest live free directive in this chat.
+
+    The structured ``service_action=cancel`` intent is executed against the
+    SAME durable directive row the scheduler reads. ``cancel_directive`` is a
+    CAS transition inside the store's single writer, so an occurrence claimed
+    concurrently either completes before the cancel (and is then reported as
+    completed) or is refused afterwards by the live gate. Ownership/chat scope
+    are enforced by the query, so another user's or chat's task is untouched.
+    """
+    if not configured():
+        return {HANDLED: False, REASON: "runtime_unavailable"}
+    db = _state["db"]
+    owner = await _owner_id(message, chat_id)
+    scope = _md._normalize_scope_key(chat_id)
+    try:
+        live = await _md.list_directives(
+            db, scope_key=scope, owner_user_id=owner,
+            states=_md.LIVE_STATES, limit=200)
+    except Exception:
+        logger.warning("[free-task] cancel lookup failed | chat=%s",
+                       chat_id, exc_info=True)
+        await _reply(message, CANCEL_FAILED_TEXT)
+        return {HANDLED: True, SUPPRESS_WRITER: True,
+                REASON: "cancel_lookup_failed"}
+    free_live = [d for d in live if d.source_kind == _md.SOURCE_FREE]
+    if not free_live:
+        # Idempotent repeat: distinguish "already cancelled" from "nothing
+        # to cancel" without ever claiming a stop that did not happen.
+        try:
+            earlier = await _md.list_directives(
+                db, scope_key=scope, owner_user_id=owner,
+                states=(_md.STATE_CANCELLED,), limit=200)
+        except Exception:
+            earlier = []
+        if any(d.source_kind == _md.SOURCE_FREE for d in earlier):
+            await _reply(message, CANCEL_ALREADY_TEXT)
+            return {HANDLED: True, SUPPRESS_WRITER: True,
+                    REASON: "already_cancelled"}
+        await _reply(message, CANCEL_NONE_TEXT)
+        return {HANDLED: True, SUPPRESS_WRITER: True,
+                REASON: "no_active_task"}
+    target = max(free_live, key=lambda d: (int(d.created_at),
+                                           str(d.directive_id)))
+    result = await _md.cancel_directive(
+        db, target.directive_id, expected_generation=target.generation,
+        actor_user_id=owner, actor_source="direct_chat",
+        reason="user_cancelled", now=now)
+    if result.ok and result.directive is not None \
+            and result.directive.state == _md.STATE_CANCELLED:
+        await _reply(message, CANCEL_DONE_TEXT)
+        logger.info("[free-task] cancelled | chat=%s | directive=%s | "
+                    "trigger=%s", chat_id, target.directive_id,
+                    (target.trigger or {}).get("kind"))
+        return {HANDLED: True, SUPPRESS_WRITER: True,
+                REASON: "cancelled", DIRECTIVE_ID: target.directive_id}
+    # A concurrent tick/claim may have moved the generation. Re-read once and
+    # retry only while the row is still live; otherwise report the truth.
+    try:
+        current = await _md.get_directive(db, target.directive_id)
+    except Exception:
+        current = None
+    if current is not None and current.state in _md.LIVE_STATES:
+        retry = await _md.cancel_directive(
+            db, target.directive_id,
+            expected_generation=current.generation,
+            actor_user_id=owner, actor_source="direct_chat",
+            reason="user_cancelled", now=now)
+        if retry.ok and retry.directive is not None \
+                and retry.directive.state == _md.STATE_CANCELLED:
+            await _reply(message, CANCEL_DONE_TEXT)
+            return {HANDLED: True, SUPPRESS_WRITER: True,
+                    REASON: "cancelled", DIRECTIVE_ID: target.directive_id}
+    state = str(getattr(current, "state", "") or "")
+    if state == _md.STATE_CANCELLED:
+        await _reply(message, CANCEL_ALREADY_TEXT)
+        return {HANDLED: True, SUPPRESS_WRITER: True,
+                REASON: "already_cancelled"}
+    if state == _md.STATE_COMPLETED:
+        await _reply(message, CANCEL_COMPLETED_TEXT)
+        return {HANDLED: True, SUPPRESS_WRITER: True,
+                REASON: "already_completed"}
+    if state in (_md.STATE_FAILED, _md.STATE_EXPIRED):
+        await _reply(message, CANCEL_INACTIVE_TEXT)
+        return {HANDLED: True, SUPPRESS_WRITER: True,
+                REASON: "inactive"}
+    await _reply(message, CANCEL_FAILED_TEXT)
+    return {HANDLED: True, SUPPRESS_WRITER: True,
+            REASON: "cancel_failed"}
 
 
 def _deliver_steps(task, plan) -> list[dict]:
@@ -221,6 +356,8 @@ def _stable_key(*, chat_id, message, plan, task, due: int) -> str:
         str(getattr(task, "due_day_offset", "") or ""),
         str(getattr(task, "due_hour", "") or ""),
         str(getattr(task, "due_minute", "") or ""),
+        str(getattr(task, "every_seconds", "") or ""),
+        str(getattr(task, "repeat", "") or ""),
         str(getattr(task, "capabilities", ()) or ()),
         str(getattr(plan, "target_message_id", "") or ""),
         str(getattr(plan, "target_user_id", "") or ""),
@@ -342,20 +479,27 @@ async def submit_plan(plan, message, *, chat_id: int, snapshot=None,
     task = getattr(plan, "free_task", None)
     request_kind = str(getattr(plan, "request_kind", "") or "")
     source = str(getattr(plan, "source", "") or "")
-    if task is None or not bool(getattr(task, "needed", False)) \
-            or request_kind not in ("ordinary", "deferred_self") \
+    if request_kind not in ("ordinary", "deferred_self") \
             or source not in ("llm", "repair") \
             or str(getattr(plan, "action", "") or "") != "reply":
         return {HANDLED: False, REASON: "not_free_task"}
     ts = _now(now)
+    # The same structured L1 field cancels a previously created free task; no
+    # new task is created and the Writer never narrates an unverified stop.
+    wants_cancel = getattr(plan, "wants_free_task_cancel", None)
+    if callable(wants_cancel) and wants_cancel():
+        return await _cancel_free_plan(message, chat_id=int(chat_id), now=ts)
+    if task is None or not bool(getattr(task, "needed", False)):
+        return {HANDLED: False, REASON: "not_free_task"}
     if snapshot is None:
         try:
             from services import chat_clock
             snapshot = await chat_clock.snapshot(chat_id)
         except Exception:
             snapshot = None
-    due = resolve_due(task, snapshot, now=ts)
-    if due is None:
+    trigger, limits, recurring, due = _trigger_and_limits(
+        task, snapshot, now=ts)
+    if trigger is None:
         return {HANDLED: False, REASON: "invalid_due"}
     steps = await build_steps(
         task, plan, chat_id=chat_id,
@@ -378,14 +522,16 @@ async def submit_plan(plan, message, *, chat_id: int, snapshot=None,
     # Immediate tasks are created ALREADY LEASED by the in-turn runner in the
     # same INSERT transaction. The background ``claim_due`` therefore cannot
     # steal the row between create and execution; if this process dies, the
-    # lease expires and the normal scheduler recovery applies.
+    # lease expires and the normal scheduler recovery applies. Recurring free
+    # tasks are never claimed in-turn: the durable scheduler owns their grid.
+    is_immediate = bool(not recurring and due is not None and due <= ts)
     claim_owner = (runner.worker_id
-                   if runner is not None and due <= ts else None)
+                   if runner is not None and is_immediate else None)
     claim_lease = (runner.lease_seconds if runner is not None else
                    _md._DEFAULT_LEASE_SECONDS)
     result = await _md.create_free_directive(
         _state["db"], owner_user_id=owner, chat_id=int(chat_id),
-        steps=steps, trigger={"kind": _md.TRIGGER_AT, "at": int(due)},
+        steps=steps, trigger=trigger, limits=limits,
         source_text=_source_text(message), targets=targets,
         idempotency_key=idempotency_key,
         claim_worker_id=claim_owner, claim_lease_seconds=claim_lease, now=ts)
@@ -396,9 +542,22 @@ async def submit_plan(plan, message, *, chat_id: int, snapshot=None,
     directive = result.directive
     if result.created:
         logger.info("[free-task] planned | chat=%s | directive=%s | "
-                    "steps=%d | due=%s", chat_id, directive.directive_id,
-                    len(directive.steps), due)
-    if due > ts:
+                    "steps=%d | trigger=%s | due=%s", chat_id,
+                    directive.directive_id, len(directive.steps),
+                    trigger.get("kind"), directive.next_due_at)
+    if recurring:
+        if directive.state in _md.LIVE_STATES:
+            return {HANDLED: True, DEFERRED: True, SUPPRESS_WRITER: False,
+                    DIRECTIVE_ID: directive.directive_id,
+                    REASON: "scheduled"}
+        # Duplicate submission of an already finished series: never claim a
+        # new schedule and never duplicate a confirmed delivery.
+        delivered_any = await _delivered_any(_state["db"], directive)
+        suppress, reason = _writer_decision(
+            directive, delivered_any=delivered_any, run_reason="", now=ts)
+        return {HANDLED: True, SUPPRESS_WRITER: suppress,
+                DIRECTIVE_ID: directive.directive_id, REASON: reason}
+    if due is None or due > ts:
         return {HANDLED: True, DEFERRED: True, SUPPRESS_WRITER: False,
                 DIRECTIVE_ID: directive.directive_id,
                 REASON: "scheduled"}
@@ -435,5 +594,7 @@ async def submit_plan(plan, message, *, chat_id: int, snapshot=None,
 __all__ = [
     "setup", "reset", "configured", "resolve_due", "build_steps",
     "submit_plan", "HANDLED", "DEFERRED", "IMMEDIATE", "SUPPRESS_WRITER",
-    "DIRECTIVE_ID", "REASON",
+    "DIRECTIVE_ID", "REASON", "CANCEL_DONE_TEXT", "CANCEL_ALREADY_TEXT",
+    "CANCEL_NONE_TEXT", "CANCEL_COMPLETED_TEXT", "CANCEL_INACTIVE_TEXT",
+    "CANCEL_FAILED_TEXT",
 ]

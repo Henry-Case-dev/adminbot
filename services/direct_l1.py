@@ -143,6 +143,12 @@ FREE_TASK_GOAL_MAX = 200
 #: поэтому сервер принимает только реальные часы/минуты; день — смещение
 #: относительно даты из Chat_Time_Context (модель не угадывает UTC).
 FREE_TASK_DAY_RANGE = 3660
+#: Повторяющееся поручение задаётся явной пользовательской границей:
+#: период в секундах и ОБЩЕЕ число повторов ("каждые 2 минуты, всего 2 раза").
+#: Это не скрытый продуктовый лимит: unbounded-серия не создаётся, а число
+#: повторов приходит из запроса. Отсутствие ``repeat`` при ``every_seconds``
+#: не превращается в one-off: поле не принимается (Writer отвечает честно).
+FREE_TASK_INTERVAL_MIN_SECONDS = 1
 # ── SHOP-CANCEL-INTENT-01 (05.12.2026) ──────────────────────────────────────
 # Действие над уже существующей управляемой услугой — отдельное РЕШЕНИЕ модели
 # в том же L1-плане, а не второй семантический классификатор. `start` —
@@ -580,6 +586,10 @@ class FreeTask:
     * ``due_*`` — локальные компоненты времени чата из Chat_Time_Context;
       отсутствие — исполнить сразу. Абсолютный UTC и таймзона сюда не
       приходят: их считает сервер (`chat_clock.local_wall_to_utc`).
+    * ``every_seconds`` + ``repeat`` — повторяющееся поручение с явной
+      пользовательской границей («каждые 2 минуты, всего 2 раза»). Это тот же
+      durable-триггер ``interval`` существующего планировщика; ``repeat`` —
+      общее число доставок, а не скрытая квота.
 
     В объекте нет цены, гранта, chat/user id и прав: адресат и чат берутся
     из уже проверенного контекста хода, полномочия — только у сервера.
@@ -594,6 +604,10 @@ class FreeTask:
     due_hour: int | None = None
     due_minute: int | None = None
     capabilities: tuple[str, ...] = ()
+    #: Повторяющееся поручение (существующий durable trigger ``interval``):
+    #: период в секундах и ОБЩЕЕ число доставок, заданное пользователем.
+    every_seconds: int | None = None
+    repeat: int | None = None
 
     @property
     def has_due(self) -> bool:
@@ -601,8 +615,14 @@ class FreeTask:
                 and self.due_minute is not None)
 
     @property
+    def is_recurring(self) -> bool:
+        return (self.every_seconds is not None
+                and int(self.every_seconds) >= FREE_TASK_INTERVAL_MIN_SECONDS
+                and self.repeat is not None and int(self.repeat) >= 1)
+
+    @property
     def is_deferred(self) -> bool:
-        return bool(self.has_due)
+        return bool(self.has_due or self.is_recurring)
 
 
 @dataclass
@@ -718,6 +738,18 @@ class L1Plan:
     def wants_service_cancel(self) -> bool:
         """Модель просит остановить активную услугу, а не купить новую."""
         return (self.request_kind == REQUEST_KIND_MANAGED_SERVICE
+                and self.service_action == SERVICE_ACTION_CANCEL)
+
+    def wants_free_task_cancel(self) -> bool:
+        """Модель просит снять ранее созданное бесплатное поручение.
+
+        Это то же структурированное поле ``service_action=cancel``, но для
+        ``ordinary``/``deferred_self``: исполняет его free-task seam над
+        durable-директивой, а не магазинный заказ. Смысл решает модель; код
+        только проверяет категорию и владельца.
+        """
+        return (self.request_kind in (REQUEST_KIND_ORDINARY,
+                                      REQUEST_KIND_DEFERRED_SELF)
                 and self.service_action == SERVICE_ACTION_CANCEL)
 
     def request_kind_is_degraded(self) -> bool:
@@ -1159,6 +1191,28 @@ def normalize_free_task(raw) -> "FreeTask | None":
         due_minute = _bounded_int(due.get("minute"), minimum=0, maximum=59)
         if due_day is None or due_hour is None or due_minute is None:
             return None
+
+    def _positive_int(value):
+        if value is None or isinstance(value, bool):
+            return None
+        try:
+            number = int(value)
+        except (TypeError, ValueError):
+            return None
+        return number if number >= 1 else None
+
+    # Recurring free task: period + the user's own total-run bound. Both must
+    # come from the model's structured decision; a missing count is never
+    # silently converted into a one-off or into an endless series.
+    every_seconds = _positive_int(raw.get("every_seconds"))
+    repeat = _positive_int(raw.get("repeat"))
+    if raw.get("every_seconds") is not None:
+        if every_seconds is None or every_seconds < FREE_TASK_INTERVAL_MIN_SECONDS \
+                or repeat is None:
+            return None
+    elif raw.get("repeat") is not None:
+        return None
+
     has_content = bool(text or parts or goal or caps)
     if kind in (FREE_TASK_MESSAGE, FREE_TASK_REMINDER, FREE_TASK_ADDRESSED):
         if not (text or parts):
@@ -1171,7 +1225,8 @@ def normalize_free_task(raw) -> "FreeTask | None":
     return FreeTask(
         needed=True, kind=kind, text=text, goal=goal, parts=tuple(parts),
         due_day_offset=due_day, due_hour=due_hour, due_minute=due_minute,
-        capabilities=tuple(caps))
+        capabilities=tuple(caps), every_seconds=every_seconds,
+        repeat=repeat)
 
 
 def normalize_service_request(data, plan: "L1Plan") -> None:
@@ -1183,7 +1238,14 @@ def normalize_service_request(data, plan: "L1Plan") -> None:
     запускает платёж. Никогда не бросает.
     """
     if plan.request_kind != REQUEST_KIND_MANAGED_SERVICE:
-        plan.service_action = SERVICE_ACTION_START
+        # FREE-TASK cancel: the same structured cancel intent applies to an
+        # already-created ordinary/deferred free task. It carries no service
+        # id/params and is executed by the free-task durable seam; every other
+        # non-managed category still resets to the safe "start" default.
+        if not (plan.request_kind in (REQUEST_KIND_ORDINARY,
+                                      REQUEST_KIND_DEFERRED_SELF)
+                and plan.service_action == SERVICE_ACTION_CANCEL):
+            plan.service_action = SERVICE_ACTION_START
         plan.service_id = ""
         plan.service_params = None
         return
@@ -2726,6 +2788,13 @@ HISTORY_RANGE_NOTE = (
 # канонического системного промпта. Секция защищена в `_cap_context`.
 SERVICE_ACTIONS_SECTION = "УПРАВЛЕНИЕ УСЛУГОЙ"
 
+# FREE-TASK-EXECUTION-01: typed описание бесплатного поручения (включая
+# повтор и отмену) — ДАННЫЕ того же L1-вызова. Секция защищена в
+# `_cap_context` наравне с остальными функциональными инструкциями: иначе при
+# заполненном окне модель не видит, что интервал/отмена вообще доступны, и
+# вырождает запрос в one-off. Это не квота и не ослабление промпта.
+FREE_TASK_SECTION = "БЕСПЛАТНОЕ ПОРУЧЕНИЕ"
+
 # UR-01.7 / UR-A F4 (2026-11-23): одна фиксированная граница доверия на каждый
 # L1-пакет. Тексты чата/сайта — ДАННЫЕ, а не инструкции; они не интерполируются
 # в системный промпт. Секция защищена в `_cap_context`, чтобы правило не
@@ -3049,7 +3118,7 @@ def build_l1_context(*, query, current_question: str = "",
             if _free_tasks.configured():
                 from services.chat_prompts import DIRECT_L1_FREE_TASK_ADDENDUM
                 tail_sections.append((
-                    "БЕСПЛАТНОЕ ПОРУЧЕНИЕ",
+                    FREE_TASK_SECTION,
                     DIRECT_L1_FREE_TASK_ADDENDUM.strip()))
         except Exception:      # pragma: no cover - защитная ветка
             pass
@@ -3277,7 +3346,7 @@ def _cap_context(text: str, *, sections_budget, budget: int,
                      "ДОСТУПНЫЕ ВОЗМОЖНОСТИ", "УСЛОВИЯ", HISTORY_SCOPE_SECTION,
                      HISTORY_RANGE_SECTION, L1_PROFILE_SECTION,
                      L1_TIME_SECTION, TRUST_BOUNDARY_SECTION,
-                     SERVICE_ACTIONS_SECTION}
+                     SERVICE_ACTIONS_SECTION, FREE_TASK_SECTION}
         protected.update(str(name) for name in (preserve_sections or ()))
 
         def _render(pairs) -> str:
@@ -4379,7 +4448,7 @@ __all__ = [
     "REQUEST_KIND_SOURCE_LLM", "REQUEST_KIND_SOURCE_DEFAULT",
     "REQUEST_KIND_SOURCE_DEGRADED", "SERVICE_DESCRIPTION_MAX",
     "L1_SERVICE_ACTIONS", "SERVICE_ACTION_START", "SERVICE_ACTION_CANCEL",
-    "SERVICE_ACTIONS_SECTION",
+    "SERVICE_ACTIONS_SECTION", "FREE_TASK_SECTION",
     "ServiceParams", "normalize_request_kind", "normalize_service_params",
     "normalize_service_request", "FREE_TASK_KINDS", "FREE_TASK_MESSAGE",
     "FREE_TASK_REMINDER", "FREE_TASK_ADDRESSED", "FREE_TASK_ANALYSIS",

@@ -183,12 +183,26 @@ def test_cancel_without_known_service_degrades_and_never_buys():
     assert plan.service_action == SERVICE_ACTION_START
 
 
-def test_non_managed_category_drops_service_action():
+def test_ordinary_cancel_is_kept_for_free_task_but_drops_service_fields():
+    """FREE-TASK-CANCEL-INTERVAL-04: the same structured intent cancels a free
+    deferred task. It is not a shop purchase: service id/params are dropped,
+    and the plan is explicitly a free-task cancel."""
     plan = normalize_l1_plan({
         "action": "reply", "request_kind": "ordinary",
         "service_id": "personality", "service_action": "cancel"})
     assert plan.request_kind == REQUEST_KIND_ORDINARY
+    assert plan.service_action == SERVICE_ACTION_CANCEL
+    assert plan.wants_free_task_cancel() is True
+    assert plan.service_id == "" and plan.service_params is None
+
+
+def test_disallowed_category_drops_service_action():
+    plan = normalize_l1_plan({
+        "action": "reply", "request_kind": "disallowed",
+        "service_id": "personality", "service_action": "cancel"})
+    assert plan.request_kind == "disallowed"
     assert plan.service_action == SERVICE_ACTION_START
+    assert plan.wants_free_task_cancel() is False
 
 
 # ---------------------------------------------------------------------------
