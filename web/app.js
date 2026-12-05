@@ -6885,7 +6885,8 @@
       };
     }
     // Legacy payload without an explicit mode: unset/zero stays free; a
-    // positive amount is ambiguous under a chat scope and must not be shown.
+    // positive amount is ambiguous under a chat scope and must not be shown,
+    // even when the transitional backend also sends a raw-derived price_label.
     var legacyRaw = product.price_xtr;
     var legacyState = product.price_state;
     var legacyRawState = product.price_state_raw;
@@ -6896,10 +6897,7 @@
         || Number(legacyRaw) === 0) {
       return { state: 'free', price: 0, label: 'Бесплатно' };
     }
-    return {
-      state: 'unresolved', price: null,
-      label: serverLabel ? String(serverLabel) : '—',
-    };
+    return { state: 'unresolved', price: null, label: '—' };
   }
 
   var app = Vue.createApp({

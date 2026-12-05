@@ -867,6 +867,9 @@ const pR1LeaveRace = (async function leaveRace() {
       shopSelectedTier: methods.shopSelectedTier,
       shopUsesIntake: methods.shopUsesIntake,
       shopIntakeCtaLabel: methods.shopIntakeCtaLabel,
+      shopPriceLabel: methods.shopPriceLabel,
+      shopTierPrice: methods.shopTierPrice,
+      shopIsFree: methods.shopIsFree,
       shopCheckoutPriceLabel: methods.shopCheckoutPriceLabel,
       shopCheckoutCtaLabel: methods.shopCheckoutCtaLabel,
       shopCheckoutBlocked: methods.shopCheckoutBlocked,
@@ -945,6 +948,32 @@ const pR1LeaveRace = (async function leaveRace() {
     'R4-1: checkout и витрина одинаково нейтральны к legacy price');
   assert.strictEqual(methods.shopAdminPriceLabel.call({}, legacyPaid),
     'Цена задана', 'R4-1: админка не печатает raw legacy price');
+
+  // R5-1: the transitional backend sends a raw-derived price_label without a
+  // pricing_mode. The checkout must stay neutral and never print that label.
+  const legacyPriced = {
+    key: 'legacy-priced', price_xtr: 25, price_state: 'configured',
+    price_label: '25 ★', price_semantics: 'paid',
+    availability: { state: 'available' },
+  };
+  const legacyPricedLabel = checkoutLabel(legacyPriced);
+  assert.notStrictEqual(legacyPricedLabel, '25 ★',
+    'R5-1 RED: legacy price_label не протекает в checkout');
+  assert.strictEqual(legacyPricedLabel, '—',
+    'R5-1: legacy без mode нейтрален в checkout');
+  assert.strictEqual(checkoutCta(legacyPriced), 'Покупка недоступна',
+    'R5-1: legacy price_label не даёт оплатить');
+  assert.ok(checkoutBlocked(legacyPriced),
+    'R5-1: legacy price_label блокирует checkout');
+  assert.strictEqual(methods.shopStorefrontPriceLabel.call({}, legacyPriced),
+    '—', 'R5-1: витрина тоже не печатает legacy price_label');
+  assert.strictEqual(methods.shopAdminPriceLabel.call({}, legacyPriced),
+    'Цена задана', 'R5-1: админка остаётся нейтральной к legacy price');
+  const legacyStorefrontLabel = Object.assign({}, legacyPriced, {
+    storefront_price_label: 'от 25 ★',
+  });
+  assert.strictEqual(checkoutLabel(legacyStorefrontLabel), '—',
+    'R5-1: legacy storefront_price_label тоже не протекает в checkout');
 
   const legacyFree = { key: 'legacy-free', price_state: 'missing',
     price_xtr: null, availability: { state: 'available' } };
