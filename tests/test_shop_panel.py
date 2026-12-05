@@ -1554,3 +1554,71 @@ async def test_user_facing_views_have_no_technical_ids_or_reason_codes():
                       "sp:"):
         assert forbidden not in combined
     assert result.order.order_id not in combined
+
+# ---------------------------------------------------------------------------
+# SHOP-DYNAMIC-CATALOG-CORE-01: name + actual duration/indefinite + price/free
+# ---------------------------------------------------------------------------
+@pytest.mark.asyncio
+async def test_panel_renders_tier_name_duration_indefinite_and_free():
+    effects = ShopEffectRegistry()
+    add_effect(effects)
+    values = {
+        "shop.products.personality.tiers": [
+            {"tier_id": "hour", "name": "Перевести дух",
+             "duration_seconds": 3600, "price_xtr": 250, "order": 0},
+            {"tier_id": "forever", "name": "Навсегда", "indefinite": True,
+             "price_xtr": 0, "order": 1},
+        ],
+    }
+    stack = setup(make_stack(effects=effects, values=values))
+    callback = FakeCallback("sp:p:personality", bot=stack.bot)
+    await panel_handler.shop_panel_callback(callback)
+    assert callback.message.answers == []
+    text = callback.message.edited[-1][0]
+    assert "Перевести дух · 1 час — 250 ⭐" in text
+    assert "Навсегда · бессрочно — Бесплатно" in text
+    labels = flat_labels(callback.message)
+    assert any("Перевести дух · 1 час — 250 ⭐" in label for label in labels)
+    assert any("Навсегда · бессрочно — Бесплатно" in label for label in labels)
+
+
+@pytest.mark.asyncio
+async def test_panel_reports_disabled_only_tier_with_precise_reason():
+    effects = ShopEffectRegistry()
+    add_effect(effects)
+    values = {
+        "shop.products.personality.tiers": [
+            {"tier_id": "hour", "name": "Час", "duration_seconds": 3600,
+             "price_xtr": 250, "order": 0, "enabled": False},
+        ],
+    }
+    stack = setup(make_stack(effects=effects, values=values))
+    callback = FakeCallback("sp:p:personality", bot=stack.bot)
+    await panel_handler.shop_panel_callback(callback)
+    text = callback.message.edited[-1][0]
+    assert "этот тариф отключён" in text
+
+@pytest.mark.asyncio
+async def test_panel_indefinite_tier_callback_carries_stable_id():
+    effects = ShopEffectRegistry()
+    add_effect(effects)
+    values = {
+        "shop.products.personality.tiers": [
+            {"tier_id": "hour", "name": "Перевести дух",
+             "duration_seconds": 3600, "price_xtr": 250, "order": 0},
+            {"tier_id": "forever", "name": "Навсегда", "indefinite": True,
+             "price_xtr": 0, "order": 1},
+        ],
+    }
+    stack = setup(make_stack(effects=effects, values=values))
+    callback = FakeCallback("sp:p:personality", bot=stack.bot)
+    await panel_handler.shop_panel_callback(callback)
+    data = flat_data(callback.message)
+    indefinite = [item for item in data
+                  if item.startswith("sp:start:personality:0:")]
+    assert len(indefinite) == 1
+    action = panel.parse_callback(indefinite[0])
+    assert action is not None
+    assert action.kind == "start"
+    assert action.duration_seconds == 0
+    assert action.tier_id == "forever"

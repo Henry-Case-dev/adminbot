@@ -15,8 +15,10 @@ from services.shop_catalog import (
     ProductKey,
     ProductScope,
     ShopCatalog,
+    UnavailableReason,
     UnscopedShopCatalogError,
     ViewerContext,
+    canonicalize_tiers,
 )
 from services.shop_config import (
     MIGRATION_APPLIED_STATES,
@@ -251,8 +253,21 @@ def test_migration_plan_moves_main_chat_and_blocks_unattributed_paid():
 
     patch = plan.chat_patch[TARGET_CHAT_ID]
     assert patch["shop.products.moderation.pricing_mode"] == "tiers"
-    assert patch["shop.products.moderation.tiers"] == GLOBAL_PAID[
-        "shop.products.moderation.tiers"]
+    migrated_tiers = patch["shop.products.moderation.tiers"]
+    # Additive legacy migration (owner 2026-12-05): same rows and exact
+    # price/duration/label are preserved, plus deterministic ids, explicit
+    # order and canonical name. No owner preset is invented in code.
+    assert len(migrated_tiers) == len(
+        GLOBAL_PAID["shop.products.moderation.tiers"])
+    for index, (before, after) in enumerate(zip(
+            GLOBAL_PAID["shop.products.moderation.tiers"], migrated_tiers)):
+        assert after["duration_seconds"] == before["duration_seconds"]
+        assert after["price_xtr"] == before["price_xtr"]
+        assert after["label"] == before["label"]
+        assert after["tier_id"]
+        assert after["order"] == index
+    assert len({tier["tier_id"] for tier in migrated_tiers}) == len(
+        migrated_tiers)
     # Exact inactive saved base price is preserved, not used as add-on.
     assert patch["shop.products.moderation.price_xtr"] == 1000
     # Only previously existing fixed-only actions get a migration price.
@@ -745,3 +760,181 @@ def test_local_admin_global_order_masks_refund_and_support_finance():
     assert global_admin["can_view_amount"] is True
     assert global_admin["refund"]["amount_xtr"] == refund_amount
     assert full_support in global_admin["support"]["text"]
+
+# ---------------------------------------------------------------------------
+# SHOP-DYNAMIC-CATALOG-CORE-01 (owner P0 2026-12-05)
+# Canonical tier model: stable id, name, order, indefinite, free, availability,
+# enable/disable, one scoped catalog and one catalog version.
+# ---------------------------------------------------------------------------
+
+DYNAMIC_TIERS = {
+    "shop.products.personality.pricing_mode": "tiers",
+    "shop.products.personality.tiers": [
+        {"tier_id": "tier-second", "name": "Второй", "duration_seconds": 7200,
+         "price_xtr": 0, "order": 1, "description": "бесплатный"},
+        {"tier_id": "tier-first", "name": "Первый", "duration_seconds": 3600,
+         "price_xtr": 50, "order": 0},
+        {"tier_id": "tier-forever", "name": "Навсегда", "indefinite": True,
+         "price_xtr": 100, "order": 2},
+    ],
+}
+
+
+def _dynamic_offer_context(chat_id: int = -100) -> OfferContext:
+    return OfferContext(
+        chat_id=chat_id,
+        viewer=ViewerContext(user_id=42),
+        target={"text": "временная личность"},
+    )
+
+
+def test_dynamic_tiers_have_stable_ids_order_names_and_indefinite():
+    catalog = make_catalog(DYNAMIC_TIERS)
+    effective = catalog.effective(ProductKey.PERSONALITY)
+    assert [tier.tier_id for tier in effective.tiers] == [
+        "tier-first", "tier-second", "tier-forever"]
+    assert [tier.order for tier in effective.tiers] == [0, 1, 2]
+    assert [tier.display_name for tier in effective.tiers] == [
+        "Первый", "Второй", "Навсегда"]
+    assert effective.tiers[1].is_free is True
+    assert effective.tiers[1].price_xtr == 0
+    forever = effective.tiers[2]
+    assert forever.indefinite is True
+    assert forever.duration_seconds is None
+    # Actual duration selects the exact tier; indefinite is never converted
+    # into a far-future timestamp.
+    assert catalog.price_for_duration(ProductKey.PERSONALITY, 3600) == 50
+    assert catalog.price_for_duration(ProductKey.PERSONALITY, 7200) == 0
+    offer = catalog.evaluate(ProductKey.PERSONALITY,
+                             _dynamic_offer_context(), tier_id="tier-forever")
+    assert offer.indefinite is True
+    assert offer.price_xtr == 100
+    assert offer.duration_seconds == 0
+    quote = catalog.build_quote(
+        ProductKey.PERSONALITY, _dynamic_offer_context(),
+        buyer_user_id=42, tier_id="tier-forever")
+    assert quote.terms["indefinite"] is True
+    assert quote.terms["tier_id"] == "tier-forever"
+    frozen_tier = quote.terms["pricing"]["tier"]
+    assert frozen_tier["tier_id"] == "tier-forever"
+    assert frozen_tier["duration_seconds"] is None
+    assert frozen_tier["name"] == "Навсегда"
+
+
+def test_dynamic_tier_id_survives_rename_reorder_and_price_edit():
+    edited = {
+        "shop.products.personality.pricing_mode": "tiers",
+        "shop.products.personality.tiers": [
+            # Same ids, renamed/re-priced/re-ordered payload.
+            {"tier_id": "tier-second", "name": "Два часа", "duration_seconds": 7200,
+             "price_xtr": 111, "order": 0},
+            {"tier_id": "tier-first", "name": "Час", "duration_seconds": 3600,
+             "price_xtr": 222, "order": 1},
+            {"tier_id": "tier-forever", "name": "Бессрочно", "indefinite": True,
+             "price_xtr": 333, "order": 2},
+        ],
+    }
+    before = make_catalog(DYNAMIC_TIERS).effective(ProductKey.PERSONALITY)
+    after = make_catalog(edited).effective(ProductKey.PERSONALITY)
+    # The stable id set is unchanged; only the explicit order moved.
+    assert {t.tier_id for t in before.tiers} == {
+        t.tier_id for t in after.tiers}
+    # Reorder persisted.
+    assert [t.tier_id for t in after.tiers][:2] == [
+        "tier-second", "tier-first"]
+    assert after.tiers[0].display_name == "Два часа"
+    assert after.tiers[0].price_xtr == 111
+
+
+def test_dynamic_tiers_allow_repeated_duration_and_disable_exact_tier():
+    values = {
+        "shop.products.personality.pricing_mode": "tiers",
+        "shop.products.personality.tiers": [
+            {"tier_id": "dup-a", "name": "Час A", "duration_seconds": 3600,
+             "price_xtr": 10, "order": 0},
+            {"tier_id": "dup-b", "name": "Час B", "duration_seconds": 3600,
+             "price_xtr": 20, "order": 1},
+        ],
+    }
+    catalog = make_catalog(values)
+    effective = catalog.effective(ProductKey.PERSONALITY)
+    assert len(effective.tiers) == 2
+    assert catalog.price_for_duration(ProductKey.PERSONALITY, 3600) == 10
+    assert effective.tier_by_id("dup-b").price_xtr == 20
+
+    disabled = {
+        "shop.products.personality.pricing_mode": "tiers",
+        "shop.products.personality.tiers": [
+            {"tier_id": "dup-a", "name": "Час A", "duration_seconds": 3600,
+             "price_xtr": 10, "order": 0, "enabled": False},
+            {"tier_id": "dup-b", "name": "Час B", "duration_seconds": 3600,
+             "price_xtr": 20, "order": 1},
+        ],
+    }
+    catalog = make_catalog(disabled)
+    # First purchasable tier wins deterministically; disabled one is skipped.
+    assert catalog.price_for_duration(ProductKey.PERSONALITY, 3600) == 20
+    offer = catalog.evaluate(ProductKey.PERSONALITY,
+                             _dynamic_offer_context(), tier_id="dup-a")
+    assert offer.can_purchase is False
+    assert UnavailableReason.TIER_DISABLED in offer.reasons
+
+
+def test_catalog_version_is_stable_and_changes_with_commercial_edits():
+    base = make_catalog(DYNAMIC_TIERS)
+    equivalent = make_catalog(json.loads(json.dumps(DYNAMIC_TIERS)))
+    assert base.catalog_version() == equivalent.catalog_version()
+
+    renamed_values = json.loads(json.dumps(DYNAMIC_TIERS))
+    renamed_values["shop.products.personality.tiers"][1]["name"] = "Другое имя"
+    renamed = make_catalog(renamed_values)
+    assert renamed.catalog_version() != base.catalog_version()
+
+    reordered_values = json.loads(json.dumps(DYNAMIC_TIERS))
+    reordered_values["shop.products.personality.tiers"][1]["order"] = 5
+    reordered = make_catalog(reordered_values)
+    assert reordered.catalog_version() != base.catalog_version()
+
+    # Chat override is a different scoped snapshot; global stays untouched.
+    chat = make_catalog(DYNAMIC_TIERS, chat_id=-100, overrides={
+        "shop.products.personality.pricing_mode": "free"})
+    assert chat.catalog_version() != base.catalog_version()
+    assert base.catalog_version() == make_catalog(
+        DYNAMIC_TIERS).catalog_version()
+
+
+def test_migration_canonicalizes_legacy_tiers_idempotently():
+    fingerprint = compute_source_fingerprint(GLOBAL_PAID)
+    first = plan_shop_pricing_migration(
+        global_values=GLOBAL_PAID, chat_roots={},
+        expected_fingerprint=fingerprint, test_chat_id=-1005778012842)
+    second = plan_shop_pricing_migration(
+        global_values=GLOBAL_PAID, chat_roots={},
+        expected_fingerprint=fingerprint, test_chat_id=-1005778012842)
+    first_tiers = first.chat_patch[TARGET_CHAT_ID][
+        "shop.products.moderation.tiers"]
+    second_tiers = second.chat_patch[TARGET_CHAT_ID][
+        "shop.products.moderation.tiers"]
+    assert [t["tier_id"] for t in first_tiers] == [
+        t["tier_id"] for t in second_tiers]
+    assert [t["order"] for t in first_tiers] == [0, 1, 2, 3]
+    # No hardcoded preset: names come from the stored labels.
+    assert [t["name"] for t in first_tiers] == [
+        row["label"] for row in GLOBAL_PAID[
+            "shop.products.moderation.tiers"]]
+
+
+def test_canonicalize_tiers_rejects_ambiguous_and_mixed_rows():
+    state, _ = canonicalize_tiers(
+        [{"tier_id": "x", "duration_seconds": 3600}],
+        product_key="personality")
+    assert state is PriceState.INVALID          # missing price
+    state, _ = canonicalize_tiers(
+        [{"tier_id": "x", "duration_seconds": 0, "price_xtr": 10}],
+        product_key="personality")
+    assert state is PriceState.INVALID          # zero duration, not indefinite
+    state, _ = canonicalize_tiers(
+        [{"tier_id": "x", "duration_seconds": 3600, "price_xtr": 10},
+         {"tier_id": "x", "duration_seconds": 7200, "price_xtr": 20}],
+        product_key="personality")
+    assert state is PriceState.INVALID          # duplicate stable id

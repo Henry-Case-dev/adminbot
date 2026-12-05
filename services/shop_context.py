@@ -189,6 +189,14 @@ class ShopContextProvider:
                            exc_info=True)
             return False
 
+    async def vote_ready(self, chat_id: int | None) -> bool:
+        """Реальная готовность голосования для availability payload.
+
+        Источник — тот же ``VotePort`` (права бота ``can_send_polls``), что и
+        у checkout; отдельного статического флага нет.
+        """
+        return await self._vote_available(chat_id)
+
     def _executor_available(self, product_key: ProductKey) -> bool:
         try:
             return bool(self._effects.available(product_key))

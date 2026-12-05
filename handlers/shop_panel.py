@@ -616,7 +616,8 @@ async def shop_panel_callback(callback: types.CallbackQuery) -> None:
                                   action.product_key)
         elif action.kind == "start":
             await _handle_start(callback, service, user_id, chat_id,
-                                action.product_key, action.duration_seconds)
+                                action.product_key, action.duration_seconds,
+                                action.tier_id)
         elif action.kind == "confirm":
             await _handle_confirm(callback, service, user_id, chat_id,
                                   action.token, action.price_xtr,
@@ -629,7 +630,8 @@ async def shop_panel_callback(callback: types.CallbackQuery) -> None:
                                          action.token)
         elif action.kind == "duration":
             await _handle_duration(callback, service, user_id, chat_id,
-                                   action.token, action.duration_seconds)
+                                   action.token, action.duration_seconds,
+                                   action.tier_id)
         elif action.kind == "back":
             await _handle_back(callback, service, user_id, chat_id,
                                action.token)
@@ -744,7 +746,8 @@ async def _handle_history(callback, service, user_id: int, chat_id: int,
 
 async def _handle_start(callback, service, user_id: int, chat_id: int,
                         key: ProductKey | None,
-                        duration_seconds: int | None) -> None:
+                        duration_seconds: int | None,
+                        tier_id: str | None = None) -> None:
     if key is None:
         await _answer(callback, "Товар не найден. Откройте /shop заново.",
                       alert=True)
@@ -761,13 +764,33 @@ async def _handle_start(callback, service, user_id: int, chat_id: int,
                       alert=True)
         return
     offers = list(view.offers)
-    if duration_seconds is None:
+    chosen_by_id = None
+    if tier_id:
+        chosen_by_id = next(
+            (offer for offer in offers
+             if getattr(getattr(offer, "tier", None), "tier_id", None)
+             == tier_id), None)
+        if chosen_by_id is None or not chosen_by_id.can_purchase:
+            await _answer(callback, "Этот тариф больше недоступен. "
+                                    "Откройте карточку заново.", alert=True)
+            return
+        duration_seconds = chosen_by_id.duration_seconds
+    elif duration_seconds is None:
         chosen = next((offer for offer in offers if offer.can_purchase),
                       offers[0] if offers else None)
         duration_seconds = chosen.duration_seconds if chosen else None
     if (duration_seconds is None
-            or not any(offer.duration_seconds == duration_seconds
-                       for offer in offers)):
+            and (chosen_by_id is None
+                 or not getattr(chosen_by_id, "indefinite", False))
+            ):
+        await _answer(callback, "Этот тариф больше недоступен. "
+                                "Откройте карточку заново.", alert=True)
+        return
+    if not any((tier_id is not None and offer.tier is not None
+                and offer.tier.tier_id == tier_id)
+               or (tier_id is None
+                   and offer.duration_seconds == duration_seconds)
+               for offer in offers):
         await _answer(callback, "Этот тариф больше недоступен. "
                                 "Откройте карточку заново.", alert=True)
         return
@@ -777,7 +800,8 @@ async def _handle_start(callback, service, user_id: int, chat_id: int,
             await _answer(callback, "Уже оформляю заказ.")
             return
         if (existing.product_key is key
-                and existing.duration_seconds == int(duration_seconds)
+                and existing.duration_seconds == int(duration_seconds or 0)
+                and (not tier_id or existing.tier_id == tier_id)
                 and existing.stage != "done"):
             if existing.session_message_id is None or existing.window_lost:
                 # The visual window was cleaned as idle; resume the same
@@ -798,9 +822,9 @@ async def _handle_start(callback, service, user_id: int, chat_id: int,
         stage = "preview"
     session = _sessions.create(
         chat_id=chat_id, user_id=user_id, product_key=key,
-        duration_seconds=int(duration_seconds), stage=stage,
+        duration_seconds=int(duration_seconds or 0), stage=stage,
         panel_message_id=getattr(callback.message, "message_id", None),
-        panel_message_from_bot=True)
+        panel_message_from_bot=True, tier_id=tier_id)
     if existing is not None:
         # Any non-terminal draft is replaced, including early
         # awaiting_description/image/duration/clarification stages with no
@@ -1890,7 +1914,9 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
     # claimed section and never creates an order; the exact plan is passed to
     # start_purchase so the claimed section does not wait on the model and a
     # re-entry cannot re-plan a different task.
-    session.duration_seconds = int(offer.duration_seconds)
+    session.duration_seconds = int(offer.duration_seconds or 0)
+    tier = getattr(offer, "tier", None)
+    session.tier_id = str(getattr(tier, "tier_id", "") or "") or None
     task_plan = panel.session_task_plan(session)
     if task_plan is not None and not panel.task_plan_is_current(task_plan):
         panel.clear_session_task_plan(session)
@@ -1947,12 +1973,15 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
             await _answer(callback, "Уже оформляю заказ.")
         return
     session.stage = "submitting"
-    session.duration_seconds = int(offer.duration_seconds)
+    session.duration_seconds = int(offer.duration_seconds or 0)
+    tier = getattr(offer, "tier", None)
+    session.tier_id = str(getattr(tier, "tier_id", "") or "") or None
     try:
         result = await service.start_purchase(
             session.product_key,
             user_id=user_id, chat_id=chat_id,
             duration_seconds=session.duration_seconds,
+            tier_id=session.tier_id,
             target=panel.session_target(session),
             expected_conflict=(offer.conflict
                                if price_xtr is not None else None),
@@ -2019,7 +2048,8 @@ async def _handle_edit(callback, service, user_id: int, chat_id: int,
 
 async def _handle_duration(callback, service, user_id: int, chat_id: int,
                            token: str | None,
-                           duration_seconds: int | None) -> None:
+                           duration_seconds: int | None,
+                           tier_id: str | None = None) -> None:
     """SHOP-NATURAL-PURCHASE-01: выбран срок для распознанной просьбы."""
     session = _sessions.by_token(token or "", chat_id, user_id)
     if session is None:
@@ -2037,13 +2067,25 @@ async def _handle_duration(callback, service, user_id: int, chat_id: int,
     view = next((item for item in views
                  if item.product.key is session.product_key), None)
     offers = list(view.offers) if view is not None else []
-    if duration_seconds is None or not any(
-            offer.duration_seconds == int(duration_seconds)
-            and offer.can_purchase for offer in offers):
+    chosen = None
+    if tier_id:
+        chosen = next(
+            (offer for offer in offers
+             if getattr(getattr(offer, "tier", None), "tier_id", None)
+             == tier_id and offer.can_purchase), None)
+    elif duration_seconds is not None:
+        chosen = next(
+            (offer for offer in offers
+             if offer.duration_seconds == int(duration_seconds)
+             and offer.can_purchase), None)
+    if chosen is None:
         await _answer(callback, "Этот тариф больше недоступен. "
                                 "Откройте карточку заново.", alert=True)
         return
-    session.duration_seconds = int(duration_seconds)
+    session.duration_seconds = int(chosen.duration_seconds or 0)
+    tier = getattr(chosen, "tier", None)
+    session.tier_id = (str(getattr(tier, "tier_id", "") or "") or None
+                       if tier_id else None)
     session.stage = "preview"
     await _render_session_preview(callback, session, mention=False)
     await _answer(callback)
@@ -3298,7 +3340,9 @@ async def _render_session_preview_outcome(
             panel.unavailable_session_view(session, error or "товар недоступен"))
         return _delivery_outcome(session, ok)
     if offer is not None:
-        session.duration_seconds = int(offer.duration_seconds)
+        session.duration_seconds = int(offer.duration_seconds or 0)
+        tier = getattr(offer, "tier", None)
+        session.tier_id = str(getattr(tier, "tier_id", "") or "") or None
     session.preview_text = view.text
     session.window_lost = False
     if _sessions.save(session) is None:

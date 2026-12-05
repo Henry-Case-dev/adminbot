@@ -407,3 +407,120 @@ duration vs natural-language request, все продукты, без restart/re
 
 Owner P0 dynamic tier/catalog contract остаётся следующим отдельным
 инкрементом (см. §9), в r2 не начинался.
+
+## 11. SHOP-DYNAMIC-CATALOG-CORE-01 (owner P0 2026-12-05) — реализовано
+
+Один динамический scoped-каталог тарифов поверх существующего контура
+(`ShopCatalog`/`ShopConfigResolver`/`chat_params`/`bot_settings`); второй
+каталог/реестр не создавался.
+
+### 11.1 Канонический тариф
+
+`services/shop_catalog.py` `PriceTier` аддитивно расширен:
+`tier_id` (стабильный серверный id), `name` (`label` — совместимый алиас),
+`description`, `order`, `indefinite` (`duration_seconds=None`, без дальней
+даты), `free` (`price_xtr==0`), `available`, `enabled`; `duration_seconds`/
+`price_xtr` — где применимы. `inherit` в effective-view помечает строку,
+пришедшую из нижней области (в локальной записи не смешивается с ценой).
+`canonicalize_tiers()` — единственный парсер storage→canonical; повторяющийся
+срок разрешён (уникальность по `tier_id`), недостающий id выводится
+детерминированно (`_stable_tier_id`), переименование/порядок/цена id не
+меняют. Порядок: явный `order`, иначе прежняя сортировка по сроку (апгрейд
+кода не меняет витрину). Пустой/битый список — INVALID, не «бесплатно».
+
+### 11.2 Миграция legacy-строк
+
+`shop_config_migrations` переносит фактические tiers уже канонически:
+детерминированные `tier_id`, `order`, `name` из `label` (без owner-пресетов),
+цена/срок/название сохраняются байт-в-байт; повторный прогон даёт те же id
+(идемпотентность). `config_pending_migration`/fail-closed для ambiguous
+inherit/paid-global сохранены как в §5. `catalog_version` — единый CAS-токен
+scoped-снимка (hash effective-формы всех товаров/тарифов/action-уровня).
+
+### 11.3 Админ-CRUD
+
+`POST /api/shop/admin/catalog/{key}` и `/admin/moderation/{action}` принимают
+канонические tiers с `tier_id`; `_validate_tiers` использует общий
+`canonicalize_tiers`, сохраняет id, принимает `indefinite` и повторяющийся
+срок, отвергает дубли id (422). Add/edit/delete/disable/reorder выражаются
+составом/`order`/`enabled` списка; кода, привязанного к имени/цене тарифа,
+нет. Disabled-тариф не покупается и даёт типизированную причину
+`tier_disabled`.
+
+### 11.4 Checkout CAS и заморозка
+
+`CheckoutRequest` аддитивно принимает `tier_id`, `catalog_version`,
+`expected_config_revision`, `expected_updated_at`. `_assert_checkout_cas`
+проверяет их против одного authoritative scoped-снимка ДО создания
+draft/quote; расхождение → 409 (`catalog_version_conflict`,
+`config_revision_conflict`, `config_conflict`, `tier_not_found`,
+`tier_disabled`) без заказа/списания. Тот же снимок передаётся в
+`freeze_quote`; в `quote.terms` замораживаются `tier_id`, `indefinite`,
+полный `pricing.tier` (id/name/duration/indefinite/price/free/…).
+`quote_freshness` сверяет замороженный tier по id (и `tier_disabled`), а не
+только по сроку. `start_purchase`/`freeze_quote`/`evaluate` принимают
+`tier_id` аддитивно.
+
+### 11.5 Доступность и голосование
+
+`ShopContextProvider.vote_ready()` и `ShopPaymentService.vote_ready()`
+отдают реальную готовность (`BotVotePort`: права `can_send_polls`). Web
+product/action availability содержит `vote_ready` и `voting.{required,
+available,reasons}` с кодом `VOTE_UNAVAILABLE`; product-level и action-level
+строятся из одного значения. Telegram-панель использует типизированные
+`Offer.reasons`, а текст недоступности голосования выводится из того же
+mapping кода причины (не отдельный статический флаг).
+
+### 11.6 Все потребители
+
+`/api/shop/catalog` и `/api/shop/admin/overview` отдают `catalog_version` и
+полные tier-поля (`tier_id/name/order/indefinite/duration/price/free/
+available/enabled/inherit`). Telegram-панель рендерит
+`имя · срок|бессрочно — цена|Бесплатно|Наследует`, показывает
+disabled-тариф с причиной, а indefinite-кнопка несёт стабильный `tier_id`
+(конечный уникальный срок сохраняет прежний callback-формат). Web UI не
+переписывался (payload аддитивен).
+
+### 11.7 Тесты (RED/GREEN и прогоны)
+
+Новые контрактные тесты:
+`tests/test_shop_chat_config_core.py` (+6: ids/order/name/indefinite,
+стабильный id при rename/reorder/price, repeated duration/disable,
+`catalog_version`, идемпотентная миграция, отказ ambiguous rows),
+`tests/test_shop_web.py` (+6: canonical tiers + vote readiness, vote ready,
+stale/forged/replayed CAS без списания, `expected_updated_at`/revision,
+admin add/edit/disable/delete/reorder, duplicate id), `tests/test_shop_panel.py`
+(+3: name+duration+indefinite+free, disabled reason, indefinite callback id).
+До правок эти сценарии воспроизводимо падали (детерминированные id
+отсутствовали, `catalog_version`/CAS не было, панель печатала только
+duration, vote readiness не в payload).
+
+| Набор | Результат |
+|---|---|
+| `test_shop_chat_config_core` + `_no_unscoped_catalog` | `41 passed` |
+| `test_shop_web` | `49 passed` |
+| `test_shop_panel` + `dynamic_panel` + `ui_backend` + `panel_lifecycle_58` + `natural_purchase` | `169 passed` |
+| `test_shop_core` + `test_shop_durable` | `103 passed` |
+| `test_shop_duration_limits` + `test_shop_enablement` + `test_param_catalog` | в общем focused-прогоне |
+| все `tests/test_shop*.py` | **31 failed, 1195 passed** |
+
+31 failure — тот же известный fixed-`NOW` набор (23
+`test_shop_personality_task_effects` + 8 `test_shop_task_delivery_state`),
+идентичный base `ad56cda2` (r4: 31 failed, 1180 passed); сравнение имён
+FAILED не дало ни одного отличия. +15 passed = новые тесты. `py_compile`
+изменённых модулей и `git diff --check` — OK.
+
+### 11.8 Остаточные интеграционные шаги (честно)
+
+- **2.58.313 assembly.** Ветка по-прежнему основана на `ad56cda2`
+  (pre-2.58.313). При сборке сохранить 2.58.313 worker-log и window-retry;
+  поднять `APP_VERSION` > 2.58.313 и прогнать CORE + 2.58.313 shop-тесты.
+- **Живая приёмка.** Playwright/Browser Use по веб-админке и Telegram E2E —
+  после деплоя; в этой задаче не выполнялись (deploy не поручен).
+- **Исполнение бессрочного тарифа.** Конфигурация/витрина/quote
+  представляют `indefinite` без конвертации в 366d/дальнюю дату; фактическая
+  семантика срока эффекта для истинно бессрочной покупки остаётся за
+  существующим исполнителем и проверяется на live-этапе.
+- **Повторяющийся срок в Telegram-панели.** Модель/API/checkout различают
+  одинаковый срок по `tier_id`; панельная кнопка добавляет `tier_id` для
+  бессрочных/неоднозначных тарифов, для остальных сохраняет прежний формат.

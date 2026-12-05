@@ -1607,3 +1607,260 @@ def test_admin_directive_and_vote_cancel_dispatch(monkeypatch):
         assert client.post(
             "/api/shop/admin/votes/nope/cancel",
             headers=headers(ADMIN_ID)).status_code == 404
+
+# ---------------------------------------------------------------------------
+# SHOP-DYNAMIC-CATALOG-CORE-01 (owner P0 2026-12-05)
+# ---------------------------------------------------------------------------
+
+class _VoteProvider:
+    """Controllable real-service vote readiness (not a static payload flag)."""
+
+    def __init__(self, ready: bool) -> None:
+        self.ready = ready
+
+    def __call__(self, order):
+        return _provider(order)
+
+    async def vote_ready(self, chat_id):
+        return self.ready
+
+
+def _dynamic_catalog_values() -> dict:
+    return {
+        "shop.products.personality.tiers": [
+            {"tier_id": "tier-hour", "name": "Час", "duration_seconds": 3600,
+             "price_xtr": 10, "order": 0},
+            {"tier_id": "tier-six", "name": "Шесть часов", "duration_seconds": 21600,
+             "price_xtr": 25, "order": 1},
+            {"tier_id": "tier-forever", "name": "Навсегда", "indefinite": True,
+             "price_xtr": 100, "order": 2},
+        ],
+        "shop.products.avatar.tiers": [
+            {"tier_id": "avatar-hour", "name": "Час", "duration_seconds": 3600,
+             "price_xtr": 5, "order": 0},
+        ],
+        "shop.products.moderation.tiers": [
+            {"tier_id": "mod-hour", "name": "Перевести дух", "duration_seconds": 3600,
+             "price_xtr": 250, "order": 0},
+            {"tier_id": "mod-forever", "name": "Навсегда", "indefinite": True,
+             "price_xtr": 0, "order": 1},
+        ],
+        "shop.products.personality_vote.price_xtr": 4,
+    }
+
+
+def test_catalog_payload_has_canonical_tiers_and_consistent_vote_availability(
+        monkeypatch):
+    values = _dynamic_catalog_values()
+    h = _Harness(provider=_VoteProvider(False),
+                 catalog=ShopCatalog(settings=MappingSettings(values)))
+    with _admin_client(monkeypatch, h) as client:
+        body = client.get("/api/shop/catalog", headers=headers(USER_ID)).json()
+        assert body["catalog_version"]
+        products = {p["key"]: p for p in body["products"]}
+        personality = products["personality"]
+        assert [t["tier_id"] for t in personality["tiers"]] == [
+            "tier-hour", "tier-six", "tier-forever"]
+        assert [t["name"] for t in personality["tiers"]] == [
+            "Час", "Шесть часов", "Навсегда"]
+        assert personality["tiers"][2]["indefinite"] is True
+        assert personality["tiers"][2]["duration_seconds"] is None
+        assert personality["tiers"][1]["price_xtr"] == 25
+        # Product-level and action-level availability share the real vote
+        # readiness and expose the typed reason, not a static phrase.
+        moderation = products["moderation"]
+        assert moderation["availability"]["vote_ready"] is False
+        assert "vote_unavailable" in moderation["availability"]["reasons"]
+        admin_body = client.get("/api/shop/admin/overview",
+                                headers=headers(ADMIN_ID)).json()
+        admin_moderation = {p["key"]: p for p in admin_body["products"]}[
+            "moderation"]
+        assert admin_moderation["availability"]["vote_ready"] is False
+        for action in admin_moderation["actions"]:
+            assert action["availability"]["voting"]["required"] is True
+            assert action["availability"]["vote_ready"] is False
+            assert "vote_unavailable" in action["availability"]["reasons"]
+
+
+def test_catalog_payload_reports_vote_ready_when_capability_present(monkeypatch):
+    monkeypatch.setattr(deps_mod, "settings",
+                        types.SimpleNamespace(API_TOKEN=TEST_TOKEN))
+    h = _Harness(provider=_VoteProvider(True))
+    monkeypatch.setattr(handlers_shop, "_shop_service", h.service)
+    with TestClient(h.app()) as client:
+        body = client.get("/api/shop/catalog", headers=headers(USER_ID)).json()
+        products = {p["key"]: p for p in body["products"]}
+        assert products["moderation"]["availability"]["vote_ready"] is True
+        assert "vote_unavailable" not in products["moderation"][
+            "availability"]["reasons"]
+
+
+def test_checkout_cas_rejects_stale_and_forged_requests_without_charge(
+        monkeypatch):
+    monkeypatch.setattr(deps_mod, "settings",
+                        types.SimpleNamespace(API_TOKEN=TEST_TOKEN))
+    values = _dynamic_catalog_values()
+    catalog = ShopCatalog(settings=MappingSettings(values))
+    h = _Harness(catalog=catalog)
+    monkeypatch.setattr(handlers_shop, "_shop_service", h.service)
+    store = h.service.orders.store
+    with TestClient(h.app()) as client:
+        snapshot = client.get("/api/shop/catalog",
+                              headers=headers(USER_ID)).json()
+        version = snapshot["catalog_version"]
+        personality = {p["key"]: p for p in snapshot["products"]}[
+            "personality"]
+        before = len(store.list_by_user(USER_ID))
+        target = {"text": "временная личность"}
+
+        stale = client.post("/api/shop/checkout", headers=headers(USER_ID),
+                            json={"product_key": "personality",
+                                  "tier_id": "tier-hour",
+                                  "target": target,
+                                  "catalog_version": "stale-version"})
+        assert stale.status_code == 409, stale.text
+        assert stale.json()["detail"]["code"] == "catalog_version_conflict"
+        assert len(store.list_by_user(USER_ID)) == before
+
+        forged = client.post("/api/shop/checkout", headers=headers(USER_ID),
+                             json={"product_key": "personality",
+                                   "tier_id": "tier-does-not-exist",
+                                   "target": target,
+                                   "catalog_version": version})
+        assert forged.status_code == 409, forged.text
+        assert forged.json()["detail"]["code"] == "tier_not_found"
+        assert len(store.list_by_user(USER_ID)) == before
+
+        good = client.post("/api/shop/checkout", headers=headers(USER_ID),
+                           json={"product_key": "personality",
+                                 "tier_id": "tier-six",
+                                 "target": target,
+                                 "catalog_version": version})
+        # The tier price is frozen from the same snapshot the CAS checked.
+        assert good.status_code == 200, good.text
+        good_body = good.json()
+        assert good_body["status"] == "invoice_created", good_body
+        assert good_body["amount_xtr"] == 25
+        after_good = len(store.list_by_user(USER_ID))
+        assert after_good == before + 1
+
+        # A commercial edit bumps catalog_version; replaying the confirmed
+        # request now fails closed and creates no second order/charge.
+        values["shop.products.personality.tiers"][1]["price_xtr"] = 999
+        replay = client.post("/api/shop/checkout", headers=headers(USER_ID),
+                             json={"product_key": "personality",
+                                   "tier_id": "tier-six",
+                                   "target": target,
+                                   "catalog_version": version})
+        assert replay.status_code == 409, replay.text
+        assert replay.json()["detail"]["code"] == "catalog_version_conflict"
+        assert len(store.list_by_user(USER_ID)) == after_good
+
+
+def test_checkout_cas_enforces_expected_updated_at_and_revision(monkeypatch):
+    monkeypatch.setattr(deps_mod, "settings",
+                        types.SimpleNamespace(API_TOKEN=TEST_TOKEN))
+    values = _dynamic_catalog_values()
+    catalog = ShopCatalog(settings=MappingSettings(values))
+    h = _Harness(catalog=catalog)
+    monkeypatch.setattr(handlers_shop, "_shop_service", h.service)
+    with TestClient(h.app()) as client:
+        snapshot = client.get("/api/shop/catalog",
+                              headers=headers(USER_ID)).json()
+        version = snapshot["catalog_version"]
+        personality = {p["key"]: p for p in snapshot["products"]}[
+            "personality"]
+        target = {"text": "временная личность"}
+        bad_updated = client.post(
+            "/api/shop/checkout", headers=headers(USER_ID),
+            json={"product_key": "personality", "tier_id": "tier-hour",
+                  "target": target, "catalog_version": version,
+                  "expected_updated_at": "2026-01-01T00:00:00"})
+        assert bad_updated.status_code == 409
+        assert bad_updated.json()["detail"]["code"] == "config_conflict"
+        bad_rev = client.post(
+            "/api/shop/checkout", headers=headers(USER_ID),
+            json={"product_key": "personality", "tier_id": "tier-hour",
+                  "target": target, "catalog_version": version,
+                  "expected_config_revision": "not-the-revision"})
+        assert bad_rev.status_code == 409
+        assert bad_rev.json()["detail"]["code"] == "config_revision_conflict"
+        # Sanity: the payload revision actually matches the catalog.
+        effective = catalog.effective(ProductKey.PERSONALITY)
+        ok = client.post(
+            "/api/shop/checkout", headers=headers(USER_ID),
+            json={"product_key": "personality", "tier_id": "tier-hour",
+                  "target": target, "catalog_version": version,
+                  "expected_config_revision": effective.revision})
+        assert ok.status_code == 200, ok.text
+        assert ok.json()["amount_xtr"] == 10
+
+def test_admin_dynamic_tier_add_edit_disable_delete_reorder_persists(monkeypatch):
+    cache = _Cache()
+    cache.pg_available = True
+    h = _Harness()
+    with _admin_client(monkeypatch, h, cache) as client:
+        def written_tiers():
+            values = [value for (key, value, _cat) in cache.written
+                      if key == "shop.products.personality.tiers"]
+            return values[-1]
+
+        add = client.post(
+            "/api/shop/admin/catalog/personality",
+            headers=headers(ADMIN_ID, chat_id=None),
+            json={"pricing_mode": "tiers", "tiers": [
+                {"tier_id": "a", "name": "Первый", "duration_seconds": 3600,
+                 "price_xtr": 10, "order": 0},
+                {"tier_id": "b", "name": "Второй", "duration_seconds": 7200,
+                 "price_xtr": 0, "order": 1},
+            ]})
+        assert add.status_code == 200, add.text
+        rows = written_tiers()
+        assert [row["tier_id"] for row in rows] == ["a", "b"]
+        assert [row["order"] for row in rows] == [0, 1]
+        assert [row["name"] for row in rows] == ["Первый", "Второй"]
+        assert rows[1]["free"] is True
+
+        cache.written.clear()
+        edit = client.post(
+            "/api/shop/admin/catalog/personality",
+            headers=headers(ADMIN_ID, chat_id=None),
+            json={"pricing_mode": "tiers", "tiers": [
+                {"tier_id": "b", "name": "Второй плюс",
+                 "duration_seconds": 7200, "price_xtr": 5, "order": 0},
+                {"tier_id": "a", "name": "Первый", "duration_seconds": 3600,
+                 "price_xtr": 10, "order": 1, "enabled": False},
+            ]})
+        assert edit.status_code == 200, edit.text
+        rows = written_tiers()
+        assert [row["tier_id"] for row in rows] == ["b", "a"]
+        assert rows[0]["name"] == "Второй плюс"
+        assert rows[0]["price_xtr"] == 5
+        assert rows[1]["enabled"] is False
+
+        cache.written.clear()
+        delete = client.post(
+            "/api/shop/admin/catalog/personality",
+            headers=headers(ADMIN_ID, chat_id=None),
+            json={"pricing_mode": "tiers", "tiers": [
+                {"tier_id": "a", "name": "Первый", "duration_seconds": 3600,
+                 "price_xtr": 10, "order": 0},
+            ]})
+        assert delete.status_code == 200, delete.text
+        rows = written_tiers()
+        assert [row["tier_id"] for row in rows] == ["a"]
+
+
+def test_admin_tier_rejects_duplicate_stable_id(monkeypatch):
+    cache = _Cache()
+    cache.pg_available = True
+    h = _Harness()
+    with _admin_client(monkeypatch, h, cache) as client:
+        resp = client.post(
+            "/api/shop/admin/catalog/personality",
+            headers=headers(ADMIN_ID, chat_id=None),
+            json={"pricing_mode": "tiers", "tiers": [
+                {"tier_id": "a", "duration_seconds": 3600, "price_xtr": 10},
+                {"tier_id": "a", "duration_seconds": 7200, "price_xtr": 20},
+            ]})
+        assert resp.status_code == 422, resp.text

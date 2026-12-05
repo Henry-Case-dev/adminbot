@@ -50,6 +50,7 @@ from services.shop_catalog import (
     TARGET_SCOPED_PRODUCTS,
     UnavailableReason,
     ViewerContext,
+    canonicalize_tiers,
     duration_is_representable,
     normalize_image_target,
     normalize_target_params,
@@ -151,6 +152,14 @@ _CHECKOUT_CLOSED_MESSAGES: dict[str, str] = {
 class CheckoutRequest(BaseModel):
     product_key: str = Field(min_length=1, max_length=64)
     duration_seconds: int | None = Field(default=None, ge=0)
+    #: Выбранный тариф (стабильный серверный id). При наличии сервер берёт
+    #: цену/срок/бессрочность именно из этого варианта.
+    tier_id: str | None = Field(default=None, max_length=64)
+    #: CAS-поля из того же снимка каталога, который видел клиент. Любое
+    #: расхождение — stale/409 без создания заказа и без списания.
+    expected_config_revision: str | None = Field(default=None, max_length=128)
+    expected_updated_at: str | None = Field(default=None, max_length=128)
+    catalog_version: str | None = Field(default=None, max_length=128)
     #: Явная цель для moderation/vote. Сервер принимает только безопасные
     #: JSON-примитивы и обязан сверить chat_id с контекстом заказа.
     target: dict[str, Any] | None = None
@@ -594,7 +603,8 @@ def _tier_word(count: int) -> str:
 
 
 def _tier_prices(effective) -> list[int]:
-    return [int(tier.price_xtr) for tier in effective.tiers]
+    return [int(tier.price_xtr) for tier in effective.tiers
+            if tier.price_xtr is not None]
 
 
 def _price_label(effective) -> str:
@@ -649,7 +659,8 @@ def _enabled_mode(effective, chat_id: int | None) -> str:
     return "on" if effective.enabled else "off"
 
 
-def _product_availability(effective, spec, chat_id: int | None) -> dict[str, Any]:
+def _product_availability(effective, spec, chat_id: int | None, *,
+                          vote_ready: bool | None = None) -> dict[str, Any]:
     reasons: list[str] = []
     if not effective.enabled:
         reasons.append(UnavailableReason.PRODUCT_DISABLED.value)
@@ -659,6 +670,14 @@ def _product_availability(effective, spec, chat_id: int | None) -> dict[str, Any
         reasons.append(UnavailableReason.INVALID_PRICE.value)
     if spec.scope is ProductScope.CHAT and chat_id is None:
         reasons.append(UnavailableReason.INVALID_SCOPE.value)
+    if effective.has_tiers and not effective.purchasable_tiers:
+        reasons.append(UnavailableReason.TIER_DISABLED.value)
+    requires_vote = bool(spec.requires_vote)
+    voting_available: bool | None = None
+    if requires_vote:
+        voting_available = vote_ready
+        if vote_ready is False:
+            reasons.append(UnavailableReason.VOTE_UNAVAILABLE.value)
     if UnavailableReason.INVALID_PRICE.value in reasons:
         state = "not_configured"
     elif reasons:
@@ -672,12 +691,20 @@ def _product_availability(effective, spec, chat_id: int | None) -> dict[str, Any
         "reasons": reasons,
         "reason_labels": [_REASON_LABELS.get(r, r) for r in reasons],
         "runtime_checked": False,
+        "vote_ready": (voting_available if requires_vote else None),
+        "voting": {
+            "required": requires_vote,
+            "available": voting_available,
+            "reasons": [UnavailableReason.VOTE_UNAVAILABLE.value]
+                       if requires_vote and voting_available is False else [],
+        },
         "note": ("Финальную доступность слота, прав, цели и исполнения "
                  "проверит сервер при оформлении."),
     }
 
 
-def _product_payload(effective, chat_id: int | None) -> dict[str, Any]:
+def _product_payload(effective, chat_id: int | None, *,
+                     vote_ready: bool | None = None) -> dict[str, Any]:
     spec = effective.spec
     return {
         "key": spec.key.value,
@@ -718,14 +745,10 @@ def _product_payload(effective, chat_id: int | None) -> dict[str, Any]:
                          if effective.tiers else None),
         "tier_max_xtr": (max(_tier_prices(effective))
                          if effective.tiers else None),
-        "tiers": [
-            {"duration_seconds": t.duration_seconds,
-             "price_xtr": t.price_xtr,
-             "label": t.label}
-            for t in effective.tiers
-        ],
+        "tiers": [t.as_payload() for t in effective.tiers],
         "default_tier_duration": effective.default_tier_duration,
-        "availability": _product_availability(effective, spec, chat_id),
+        "availability": _product_availability(
+            effective, spec, chat_id, vote_ready=vote_ready),
     }
 
 
@@ -844,7 +867,8 @@ def _enrich_product(payload: dict[str, Any], *,
 
 
 def _action_payload(action_eff: Any, action_key: str,
-                    chat_id: int | None) -> dict[str, Any]:
+                    chat_id: int | None, *,
+                    vote_ready: bool | None = None) -> dict[str, Any]:
     """Action-level editor row; hides tiers for fixed-only actions."""
     spec = action_eff.spec
     duration_policy = MODERATION_ACTION_POLICIES.get(action_key, "tiers")
@@ -861,15 +885,12 @@ def _action_payload(action_eff: Any, action_key: str,
         "price_label": _price_label(action_eff),
         "storefront_price_label": _storefront_price_label(action_eff),
         "inherits": action_eff.pricing_source.value.startswith("global_"),
-        "tiers": [
-            {"duration_seconds": t.duration_seconds,
-             "price_xtr": t.price_xtr, "label": t.label}
-            for t in action_eff.tiers
-        ],
+        "tiers": [t.as_payload() for t in action_eff.tiers],
         "enabled": bool(action_eff.enabled),
         "enabled_source": action_eff.enabled_source.value,
         "enabled_mode": _enabled_mode(action_eff, chat_id),
-        "availability": _product_availability(action_eff, spec, chat_id),
+        "availability": _product_availability(
+            action_eff, spec, chat_id, vote_ready=vote_ready),
     }
 
 
@@ -930,9 +951,11 @@ async def _catalog_payload(request: Request, user,
     service = get_shop_service()
     catalog = await _catalog_for(service, chat_id)
     admin_flag = _is_global_admin(request, user)
+    vote_ready = await _service_vote_ready(service, chat_id)
     products = []
     for spec in catalog.products:
-        payload = _product_payload(catalog.effective(spec.key), chat_id)
+        payload = _product_payload(catalog.effective(spec.key), chat_id,
+                                   vote_ready=vote_ready)
         payload["conflict"] = await _catalog_conflict(
             service, user, spec.key, chat_id)
         products.append(_enrich_product(
@@ -943,11 +966,34 @@ async def _catalog_payload(request: Request, user,
         "ok": True,
         "currency": "XTR",
         "chat_id": chat_id,
+        "catalog_version": _catalog_version(catalog),
         "is_global_admin": admin_flag,
         "checkout": _checkout_state(service),
         "auction": shop_auction.auction_settings(catalog).as_payload(),
         "products": products,
     }
+
+
+async def _service_vote_ready(service: Any,
+                              chat_id: int | None) -> bool | None:
+    """Единый runtime-источник готовности голосования для всех потребителей."""
+    checker = getattr(service, "vote_ready", None)
+    if not callable(checker):
+        return None
+    try:
+        return await checker(chat_id)
+    except Exception:      # noqa: BLE001 — неизвестно, не «доступно»
+        return None
+
+
+def _catalog_version(catalog: Any) -> str | None:
+    getter = getattr(catalog, "catalog_version", None)
+    if not callable(getter):
+        return None
+    try:
+        return str(getter())
+    except Exception:      # noqa: BLE001 — версия недоступна, не подделываем
+        return None
 
 
 def _iso(value: datetime | None) -> str | None:
@@ -1362,6 +1408,64 @@ async def _prepare_task_plan(
     return dict(plan), None
 
 
+class CheckoutStale(HTTPException):
+    """409 CAS/доступность: клиент видел другой снимок каталога."""
+
+    def __init__(self, code: str, current: dict[str, Any] | None = None):
+        detail: dict[str, Any] = {"code": code, "status": "stale"}
+        if current:
+            detail.update(current)
+        super().__init__(status_code=409, detail=detail)
+
+
+async def _assert_checkout_cas(
+    service: Any,
+    catalog: ShopCatalog,
+    body: "CheckoutRequest",
+    *,
+    chat_id: int | None,
+) -> None:
+    """Enforce tier_id + catalog_version + config_revision + updated_at.
+
+    Runs against the authoritative scoped snapshot *before* a draft/quote
+    exists; a stale/forged/replayed request never charges.
+    """
+    current_version = _catalog_version(catalog)
+    if body.catalog_version and current_version \
+            and str(body.catalog_version) != current_version:
+        raise CheckoutStale("catalog_version_conflict",
+                            {"current_catalog_version": current_version})
+    scope = getattr(catalog, "scope", None)
+    current_updated = getattr(scope, "updated_at", None)
+    if body.expected_updated_at is not None:
+        expected = body.expected_updated_at.strip() or None
+        if (expected or None) != (current_updated or None):
+            raise CheckoutStale(
+                "config_conflict",
+                {"current_updated_at": current_updated})
+    try:
+        effective = catalog.effective(body.product_key)
+    except Exception as exc:      # noqa: BLE001 — unknown product is not stale
+        raise HTTPException(status_code=404, detail="Товар не найден.") from exc
+    if body.expected_config_revision and \
+            str(body.expected_config_revision) != effective.revision:
+        raise CheckoutStale(
+            "config_revision_conflict",
+            {"current_config_revision": effective.revision})
+    if body.tier_id:
+        tier = effective.tier_by_id(body.tier_id)
+        if tier is None:
+            raise CheckoutStale(
+                "tier_not_found",
+                {"current_config_revision": effective.revision,
+                 "current_catalog_version": current_version})
+        if not tier.is_purchasable:
+            raise CheckoutStale(
+                "tier_disabled",
+                {"current_config_revision": effective.revision,
+                 "current_catalog_version": current_version})
+
+
 async def _create_order_quote(
     service: Any,
     *,
@@ -1373,14 +1477,17 @@ async def _create_order_quote(
     admin_bypass: bool,
     admin_flag: bool,
     task_plan: dict[str, Any] | None = None,
+    tier_id: str | None = None,
+    catalog: ShopCatalog | None = None,
 ) -> tuple[Order | None, str | None, dict[str, Any] | None]:
     """Создать draft + замороженный quote.
 
     Возвращает ``(order, error, extra)``; замороженный ``OfferContext``,
     которым проверялся quote, обязан использоваться и для invoice
     (pre-checkout повторяет те же факты слота/прав/цели/исполнителя).
+    ``catalog`` — тот же снимок области, что прошёл CAS/оплату.
     """
-    catalog = await service.catalog_for(chat_id)
+    catalog = catalog or await service.catalog_for(chat_id)
     orders = service.orders
     try:
         spec = catalog.get_spec(product_key)
@@ -1465,7 +1572,8 @@ async def _create_order_quote(
         quoted = orders.freeze_quote(
             draft.order_id, context=context, expected_version=draft.version,
             idempotency_key=f"web-quote:{draft.order_id}",
-            duration_seconds=duration_seconds, catalog=catalog)
+            duration_seconds=duration_seconds, tier_id=tier_id,
+            catalog=catalog)
     except Exception as exc:      # noqa: BLE001
         logger.info("[shop-web] quote rejected | %s | %s",
                     exc.__class__.__name__, str(exc)[:160])
@@ -1588,13 +1696,19 @@ async def shop_checkout(
         return {"status": "closed", "reason": state["reason"],
                 "message": state["message"]}
     chat_id = _chat_id_or_none(x_chat_id)
+    try:
+        checkout_catalog = await _catalog_for(service, chat_id)
+    except HTTPException:
+        checkout_catalog = None
+    if checkout_catalog is not None:
+        # One authoritative snapshot for CAS + quote freeze. A stale/forged
+        # catalog_version/tier_id/revision fails closed before any draft.
+        await _assert_checkout_cas(service, checkout_catalog, body,
+                                   chat_id=chat_id)
     if not admin_bypass and not state["paid"]:
         # The paid/secret fail-fast uses the same scoped catalog as checkout;
         # a chat override can change whether this purchase is paid.
-        try:
-            price_catalog = await _catalog_for(service, chat_id)
-        except HTTPException:
-            price_catalog = None
+        price_catalog = checkout_catalog
         if _configured_price_is_paid(
                 price_catalog, body.product_key, body.duration_seconds):
             # Fail-fast: без секрета платный товар закрыт ДО создания заказа,
@@ -1625,6 +1739,8 @@ async def shop_checkout(
         admin_bypass=admin_bypass,
         admin_flag=admin_flag,
         task_plan=task_plan,
+        tier_id=body.tier_id,
+        catalog=checkout_catalog,
     )
     if error == "context_provider_missing":
         return {"status": "closed", "reason": "context_provider_missing",
@@ -2312,6 +2428,7 @@ async def _admin_overview(request: Request, user,
     checkout = _checkout_state(service)
     auth = auth or await _shop_access(request, user, chat_id)
     is_global_admin = bool(auth["global"])
+    vote_ready = await _service_vote_ready(service, chat_id)
     # One canonical ACL pass for every shop key in this scope; each row only
     # renders the boolean, it never invents its own authorization rule.
     overview_keys: list[str] = []
@@ -2325,7 +2442,7 @@ async def _admin_overview(request: Request, user,
     products = []
     for spec in catalog.products:
         effective = catalog.effective(spec.key)
-        payload = _product_payload(effective, chat_id)
+        payload = _product_payload(effective, chat_id, vote_ready=vote_ready)
         payload.update(_raw_price_view(request, spec, chat_id=chat_id))
         payload["can_edit"] = not any(
             key in denied for key in _product_write_keys(spec))
@@ -2336,7 +2453,8 @@ async def _admin_overview(request: Request, user,
             for action_key in MODERATION_ACTION_POLICIES:
                 action_eff = catalog.effective(
                     ProductKey.MODERATION, action_key=action_key)
-                action_row = _action_payload(action_eff, action_key, chat_id)
+                action_row = _action_payload(action_eff, action_key, chat_id,
+                                             vote_ready=vote_ready)
                 action_row["can_edit"] = not any(
                     key in denied
                     for key in _action_write_keys(action_key))
@@ -2477,6 +2595,7 @@ async def _admin_overview(request: Request, user,
         "ok": True,
         "currency": "XTR",
         "chat_id": chat_id,
+        "catalog_version": _catalog_version(catalog),
         "scope": {
             "kind": "chat" if chat_id is not None else "global",
             "chat_id": chat_id,
@@ -3036,25 +3155,36 @@ async def shop_admin_cancel_vote(
     return {"ok": True, "vote_id": vote_id, "state": "cancelled",
             "refunded": bool(getattr(result, "refunded", False))}
 
-def _validate_tiers(spec: Any, tiers: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def _validate_tiers(spec: Any, tiers: list[dict[str, Any]], *,
+                    action_key: str | None = None) -> list[dict[str, Any]]:
+    """Validate/reorder tiers through the one canonical parser.
+
+    Preserves the client-provided stable ``tier_id`` (rename/reorder/price
+    edits keep it), accepts an indefinite tier (duration null) and repeated
+    durations (uniqueness is the tier id). Returns canonical dicts ready to be
+    stored, never a client price.
+    """
     if not isinstance(tiers, list) or not tiers:
         raise HTTPException(status_code=422, detail="Добавьте хотя бы один тариф.")
-    out: list[dict[str, Any]] = []
-    seen: set[int] = set()
-    for row in tiers:
-        if not isinstance(row, dict):
-            raise HTTPException(status_code=422, detail="Тариф должен быть объектом.")
-        duration = row.get("duration_seconds")
-        if isinstance(duration, str) and duration.strip().isdigit():
-            duration = int(duration.strip())
-        if isinstance(duration, bool) or not isinstance(duration, int):
-            raise HTTPException(status_code=422, detail="Укажите срок тарифа.")
-        if duration <= 0 or duration in seen:
-            raise HTTPException(status_code=422,
-                                detail="Срок тарифа должен быть уникальным и больше нуля.")
-        if (spec.min_duration_seconds and duration < spec.min_duration_seconds) \
-                or (spec.max_duration_seconds
-                    and duration > spec.max_duration_seconds):
+    product_key = getattr(getattr(spec, "key", None), "value", str(
+        getattr(spec, "key", "")))
+    state, canonical = canonicalize_tiers(
+        tiers, product_key=product_key, action_key=action_key)
+    if state is not PriceState.CONFIGURED or not canonical:
+        raise HTTPException(
+            status_code=422,
+            detail="Тарифы некорректны: проверьте срок, цену, название и "
+                   "уникальность идентификаторов.")
+    # Product/platform duration bounds still apply to concrete terms; an
+    # indefinite term is not a far-future date and is validated separately.
+    min_duration = getattr(spec, "min_duration_seconds", 0) or 0
+    max_duration = getattr(spec, "max_duration_seconds", None)
+    for tier in canonical:
+        if tier.indefinite:
+            continue
+        duration = tier.duration_seconds
+        if duration is None or duration < min_duration \
+                or (max_duration is not None and duration > max_duration):
             raise HTTPException(
                 status_code=422,
                 detail="Срок тарифа выходит за допустимые границы товара.")
@@ -3062,19 +3192,10 @@ def _validate_tiers(spec: Any, tiers: list[dict[str, Any]]) -> list[dict[str, An
             raise HTTPException(
                 status_code=422,
                 detail="Срок тарифа не может быть сохранён и отображён.")
-        price = row.get("price_xtr")
-        if isinstance(price, bool) or not isinstance(price, int) or price < 0:
-            raise HTTPException(status_code=422,
-                                detail="Цена тарифа должна быть целым числом ≥ 0.")
-        label = str(row.get("label") or "").strip()
-        if len(label) > 64:
+        if len(tier.display_name) > 64:
             raise HTTPException(status_code=422,
                                 detail="Название тарифа слишком длинное.")
-        seen.add(duration)
-        out.append({"duration_seconds": duration,
-                    "price_xtr": int(price),
-                    "label": label})
-    return out
+    return [tier.as_payload() for tier in canonical]
 
 
 @shop_router.post("/admin/catalog/{product_key}")
@@ -3318,7 +3439,8 @@ async def shop_admin_moderation_update(
                               (tiers_key, None, CATEGORY_LIMITS)])
             else:
                 validated = _validate_tiers(
-                    PRODUCT_SPECS[ProductKey.MODERATION], tiers or [])
+                    PRODUCT_SPECS[ProductKey.MODERATION], tiers or [],
+                    action_key=canonical)
                 if not validated:
                     raise HTTPException(
                         status_code=422,

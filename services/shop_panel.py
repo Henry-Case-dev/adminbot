@@ -190,6 +190,7 @@ BLOCKING_REASONS = frozenset({
     UnavailableReason.INVALID_SCOPE,
     UnavailableReason.INVALID_DURATION,
     UnavailableReason.INVALID_TIER,
+    UnavailableReason.TIER_DISABLED,
     UnavailableReason.DIRECTIVE_NOT_ALLOWED,
     UnavailableReason.NOT_PERMITTED,
     UnavailableReason.SLOT_OCCUPIED,
@@ -232,6 +233,9 @@ class PanelAction:
     capability: str | None = None
     #: Material-state fingerprint shown on the card that was clicked.
     fingerprint: str | None = None
+    #: SHOP-DYNAMIC-CATALOG-CORE-01: canonical tier id (stable across rename/
+    #: reorder/price edit; required to buy an indefinite tier).
+    tier_id: str | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -367,6 +371,50 @@ def duration_label(seconds: int | None) -> str:
         return f"{hours} {_plural(hours, 'час', 'часа', 'часов')}"
     minutes = max(1, seconds // 60)
     return f"{minutes} {_plural(minutes, 'минута', 'минуты', 'минут')}"
+
+
+def offer_term_label(offer: Offer) -> str:
+    """Фактический срок выбранного тарифа или «бессрочно».
+
+    Использует канонический флаг тарифа, а не догадку по нулевому сроку:
+    бессрочность не превращается в дальнюю дату.
+    """
+    tier = getattr(offer, "tier", None)
+    if getattr(offer, "indefinite", False) or getattr(
+            tier, "indefinite", False):
+        return "бессрочно"
+    return duration_label(getattr(offer, "duration_seconds", None))
+
+
+def offer_name(offer: Offer) -> str:
+    tier = getattr(offer, "tier", None)
+    return str(getattr(tier, "display_name", "") or "")
+
+
+def _start_callback(product_key: ProductKey, offer: Offer) -> str:
+    """Start callback; carries the stable tier id when duration is ambiguous.
+
+    A single finite tier keeps the historical ``...:duration`` form so old
+    buttons/tests remain valid. An indefinite or repeated-duration tier must
+    carry its id, otherwise selecting by duration is ambiguous.
+    """
+    base = (f"{PANEL_CALLBACK_PREFIX}:start:{product_key.value}:"
+            f"{int(offer.duration_seconds or 0)}")
+    tier = getattr(offer, "tier", None)
+    tier_id = str(getattr(tier, "tier_id", "") or "")
+    if not tier_id:
+        return base
+    shared = False
+    if not getattr(tier, "indefinite", False):
+        duration = getattr(tier, "duration_seconds", None)
+        effective = getattr(offer, "effective", None)
+        shared = sum(
+            1 for item in getattr(effective, "tiers", ())
+            if not item.indefinite and item.duration_seconds == duration) > 1
+    if getattr(offer, "indefinite", False) or getattr(
+            tier, "indefinite", False) or shared:
+        return f"{base}:{tier_id}"
+    return base
 
 
 def _plural(value: int, one: str, few: str, many: str) -> str:
@@ -753,7 +801,8 @@ def _conflict_lines(offer: Offer, *,
 
 
 def _offer_line(offer: Offer, *, hide_target: bool = False) -> str:
-    term = duration_label(offer.duration_seconds)
+    term = offer_term_label(offer)
+    name = offer_name(offer)
     pack = getattr(offer.effective, "pack_size", None)
     if offer.product.key is ProductKey.IMAGE_GENERATION and pack:
         term = f"{int(pack)} " + _plural(int(pack), "генерация", "генерации",
@@ -766,10 +815,11 @@ def _offer_line(offer: Offer, *, hide_target: bool = False) -> str:
                if not (hide_target
                        and reason is UnavailableReason.TARGET_UNAVAILABLE)]
     reason_text = _reasons_text(reasons)
+    head = f"{name} · {term}" if name and name != term else term
     if offer.can_purchase or free_missing or (hide_target and not reasons):
-        return f"{term} — {price}"
-    return (f"{term} — {price} (недоступно: {reason_text})"
-            if reason_text else f"{term} — {price} (недоступно)")
+        return f"{head} — {price}"
+    return (f"{head} — {price} (недоступно: {reason_text})"
+            if reason_text else f"{head} — {price} (недоступно)")
 
 
 def _reasons_text(reasons: Iterable[UnavailableReason]) -> str:
@@ -780,6 +830,7 @@ def _reasons_text(reasons: Iterable[UnavailableReason]) -> str:
         UnavailableReason.INVALID_SCOPE: "нужна беседа",
         UnavailableReason.INVALID_DURATION: "недопустимый срок",
         UnavailableReason.INVALID_TIER: "этот тариф больше недоступен",
+        UnavailableReason.TIER_DISABLED: "этот тариф отключён",
         UnavailableReason.DIRECTIVE_NOT_ALLOWED: "действие не разрешено",
         UnavailableReason.NOT_PERMITTED: "нужно быть участником этой беседы",
         UnavailableReason.SLOT_OCCUPIED: "сейчас уже идёт другая платная сессия",
@@ -1453,13 +1504,14 @@ def product_view(view: ShopProductOffer, *,
         if len(view.offers) > 1:
             tariff_row: list[PanelButton] = []
             for offer in view.offers:
-                term = duration_label(offer.duration_seconds)
+                term = offer_term_label(offer)
+                name = offer_name(offer)
+                head = f"{name} · {term}" if name and name != term else term
                 price = ("Бесплатно" if offer.price_xtr in (0, None)
                          else f"{offer.price_xtr} ⭐")
                 tariff_row.append(PanelButton(
-                    f"{term} — {price}",
-                    f"{PANEL_CALLBACK_PREFIX}:start:{spec.key.value}:"
-                    f"{offer.duration_seconds}"))
+                    f"{head} — {price}",
+                    _start_callback(spec.key, offer)))
                 if len(tariff_row) == 2:
                     rows.append(tuple(tariff_row))
                     tariff_row = []
@@ -1469,9 +1521,7 @@ def product_view(view: ShopProductOffer, *,
             offer = view.offers[0]
             label_text = cta_label(offer.price_xtr, spec.key)
             rows.append((PanelButton(
-                label_text,
-                f"{PANEL_CALLBACK_PREFIX}:start:{spec.key.value}:"
-                f"{offer.duration_seconds}"),))
+                label_text, _start_callback(spec.key, offer)),))
     if spec.key is ProductKey.IMAGE_GENERATION and can_act:
         rows.append((PanelButton("Мой баланс",
                                  f"{PANEL_CALLBACK_PREFIX}:bal"),))
@@ -1531,6 +1581,8 @@ def confirmation_fingerprint(session: PanelSession, offer: Offer) -> str:
         "product": session.product_key.value,
         "target": session_target(session),
         "offer_duration": int(getattr(offer, "duration_seconds", 0) or 0),
+        "tier_id": str(getattr(session, "tier_id", "") or ""),
+        "indefinite": bool(getattr(offer, "indefinite", False)),
         "price_xtr": (int(offer.price_xtr)
                       if getattr(offer, "price_xtr", None) is not None
                       else None),
@@ -1607,14 +1659,15 @@ def preview_view(session: PanelSession, offer: Offer, *,
     if key is not ProductKey.IMAGE_GENERATION:
         # Для модерации это тариф, а не запрошенный срок действия: точный
         # срок действия показывается в предпросмотре после описания.
+        term = offer_term_label(offer)
+        name = offer_name(offer)
+        term_text = f"{name} · {term}" if name and name != term else term
         if key is ProductKey.MODERATION:
-            lines.append("Тариф услуги: "
-                         f"{escape(duration_label(offer.duration_seconds))}")
+            lines.append(f"Тариф услуги: {escape(term_text)}")
         elif key is ProductKey.TASK:
             lines.append(f"Срок: {escape(_task_term_text(offer, task_plan))}")
         else:
-            lines.append(
-                f"Срок: {escape(duration_label(offer.duration_seconds))}")
+            lines.append(f"Срок: {escape(term_text)}")
     lines.append(f"Стоимость: {escape(price_label(offer.price_xtr))}")
     amount = offer.price_xtr
     free = amount is None or amount == 0
@@ -1757,12 +1810,15 @@ def duration_choice_view(session: PanelSession,
     rows: list[tuple[PanelButton, ...]] = []
     row: list[PanelButton] = []
     for offer in usable:
-        term = duration_label(offer.duration_seconds)
+        term = offer_term_label(offer)
         price = price_label(offer.price_xtr)
-        row.append(PanelButton(
-            f"{term} — {price}",
-            f"{PANEL_CALLBACK_PREFIX}:nd:{session.token}:"
-            f"{offer.duration_seconds}"))
+        callback_data = (f"{PANEL_CALLBACK_PREFIX}:nd:{session.token}:"
+                         f"{int(offer.duration_seconds or 0)}")
+        tier = getattr(offer, "tier", None)
+        if getattr(offer, "indefinite", False) or getattr(
+                tier, "indefinite", False):
+            callback_data += f":{tier.tier_id}"
+        row.append(PanelButton(f"{term} — {price}", callback_data))
         if len(row) == 2:
             rows.append(tuple(row))
             row = []
@@ -1995,7 +2051,8 @@ async def preview_for_session(
                    if callable(getter) else service.catalog)
         offer = catalog.evaluate(
             session.product_key, context,
-            duration_seconds=session.duration_seconds)
+            duration_seconds=session.duration_seconds,
+            tier_id=session.tier_id)
     except Exception:      # noqa: BLE001 — честный отказ без stack trace
         logger.warning("[shop-panel] preview context failed", exc_info=True)
         return None, None, "Не удалось проверить условия. Попробуйте позже."
@@ -2391,12 +2448,16 @@ def checkout_error_text(exc: Exception) -> str:
             return ("Сейчас уже идёт другая платная сессия. Попробуйте "
                     "позже. Звёзды не списаны.")
         if UnavailableReason.VOTE_UNAVAILABLE in reasons:
-            return ("В этой беседе сейчас нельзя провести голосование. "
-                    "Звёзды не списаны.")
+            # Same typed reason the availability payload exposes; this is a
+            # label for a reason code, not a static vote flag.
+            text = _reasons_text((UnavailableReason.VOTE_UNAVAILABLE,))
+            return ((text[:1].upper() + text[1:]) if text else "Голосование "
+                    "недоступно") + ". Звёзды не списаны."
         if UnavailableReason.TARGET_UNAVAILABLE in reasons:
             return ("Не хватает описания. Вернитесь и опишите действие "
                     "обычным сообщением. Звёзды не списаны.")
         if reasons & {UnavailableReason.INVALID_TIER,
+                      UnavailableReason.TIER_DISABLED,
                       UnavailableReason.INVALID_DURATION}:
             return "Этот тариф больше недоступен. Обновите панель."
         if UnavailableReason.INVALID_PRICE in reasons:
@@ -2467,12 +2528,12 @@ def parse_callback(data: str | None) -> PanelAction | None:
     if kind == "p" and len(parts) == 3:
         key = _parse_product(parts[2])
         return PanelAction("product", product_key=key) if key else None
-    if kind == "start" and len(parts) in (3, 4):
+    if kind == "start" and len(parts) in (3, 4, 5):
         key = _parse_product(parts[2])
         if key is None:
             return None
         duration = None
-        if len(parts) == 4:
+        if len(parts) >= 4:
             try:
                 duration = int(parts[3])
             except (TypeError, ValueError):
@@ -2482,8 +2543,13 @@ def parse_callback(data: str | None) -> PanelAction | None:
             # selectable. Only a malformed negative value is rejected.
             if duration < 0:
                 return None
+        tier_id = None
+        if len(parts) == 5:
+            tier_id = parts[4]
+            if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", tier_id):
+                return None
         return PanelAction("start", product_key=key,
-                           duration_seconds=duration)
+                           duration_seconds=duration, tier_id=tier_id)
     if kind == "c" and len(parts) in (3, 4, 5):
         token = parts[2]
         if not re.fullmatch(r"[0-9a-f]{8,32}", token):
@@ -2548,7 +2614,7 @@ def parse_callback(data: str | None) -> PanelAction | None:
             return None
         return PanelAction("intake_edit_action", token=token,
                            capability=capability)
-    if kind == "nd" and len(parts) == 4:
+    if kind == "nd" and len(parts) in (4, 5):
         # SHOP-NATURAL-PURCHASE-01: срок выбран для уже распознанной просьбы;
         # описание сохраняется в той же персональной сессии.
         token, raw_duration = parts[2], parts[3]
@@ -2558,13 +2624,19 @@ def parse_callback(data: str | None) -> PanelAction | None:
             duration = int(raw_duration)
         except (TypeError, ValueError):
             return None
+        tier_id = None
+        if len(parts) == 5:
+            tier_id = parts[4]
+            if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", tier_id):
+                return None
         # The target product is not in this callback; the handler validates the
         # selected term against the session's real catalog offers. Keep only
-        # the positive-integer shape here, without the old 90-day cap.
-        if duration <= 0:
+        # the positive-integer shape here, without the old 90-day cap. An
+        # indefinite tier is selected by its stable id and may carry 0 here.
+        if duration <= 0 and tier_id is None:
             return None
         return PanelAction("duration", token=token,
-                           duration_seconds=duration)
+                           duration_seconds=duration, tier_id=tier_id)
     if kind in ("st", "oc", "o") and len(parts) == 3:
         order_id = parts[2]
         if not re.fullmatch(r"[0-9a-zA-Z_]{1,64}", order_id):
@@ -2610,6 +2682,8 @@ __all__ = [
     "duration_choice_view",
     "expired_view",
     "duration_label",
+    "offer_name",
+    "offer_term_label",
     "history_entries",
     "history_page",
     "history_view",

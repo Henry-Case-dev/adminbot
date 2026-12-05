@@ -142,6 +142,9 @@ _ACTIVE_WHERE = "superseded = 0 AND stage NOT IN ('done', 'cancelled')"
 
 #: Reserved key inside the existing ``reply_target_json`` blob.  It keeps the
 #: pre-payment task plan/outcome durable without a new column or migration.
+#: Reserved key inside the existing ``reply_target_json`` blob.  Keeps the
+#: selected canonical tier id without DDL (stable across restart/confirmation).
+_TIER_ID_KEY = "_tier_id"
 _TASK_PLAN_STATE_KEY = "_task_plan_state"
 #: Reserved key: the checkout was started from a bot panel message (safe to
 #: retire on edit failure) rather than from a user's own message.
@@ -198,6 +201,9 @@ class PanelSession:
     #: Retry state of the window sweep; ``None`` means "eligible now".
     sweep_not_before: datetime | None = None
     sweep_lease_until: datetime | None = None
+    #: SHOP-DYNAMIC-CATALOG-CORE-01: выбранный канонический tier id (в т.ч.
+    #: бессрочный тариф), сохраняется в reserved-ключе reply_target_json.
+    tier_id: str | None = None
 
 
 @dataclass
@@ -270,6 +276,10 @@ def _session_reply_blob(session: PanelSession) -> dict:
         data[_SWEEP_LEASE_KEY] = _epoch(session.sweep_lease_until)
     else:
         data.pop(_SWEEP_LEASE_KEY, None)
+    if session.tier_id:
+        data[_TIER_ID_KEY] = session.tier_id
+    else:
+        data.pop(_TIER_ID_KEY, None)
     return data
 
 
@@ -326,7 +336,8 @@ class SessionStore:
     def create(self, *, chat_id: int, user_id: int,
                product_key: ProductKey, duration_seconds: int | None,
                stage: str, panel_message_id: int | None = None,
-               panel_message_from_bot: bool = False) -> PanelSession:
+               panel_message_from_bot: bool = False,
+               tier_id: str | None = None) -> PanelSession:
         with self._lock:
             self._purge()
             moment = self._now()
@@ -344,7 +355,8 @@ class SessionStore:
                 stage=stage, panel_message_id=panel_message_id,
                 panel_message_from_bot=panel_message_from_bot,
                 created_at=moment, updated_at=moment,
-                expires_at=moment + self._ttl, revision=1)
+                expires_at=moment + self._ttl, revision=1,
+                tier_id=(str(tier_id).strip() if tier_id else None))
             self._items[token] = session
             return session
 
@@ -880,6 +892,7 @@ class SQLitePanelDraftStore(SessionStore):
         window_lost = False
         sweep_not_before = None
         sweep_lease_until = None
+        tier_id = None
         if isinstance(reply_target, dict):
             reply_target = dict(reply_target)
             stored = reply_target.pop(_TASK_PLAN_STATE_KEY, None)
@@ -891,6 +904,9 @@ class SQLitePanelDraftStore(SessionStore):
                 reply_target.pop(_SWEEP_NOT_BEFORE_KEY, None))
             sweep_lease_until = _moment(
                 reply_target.pop(_SWEEP_LEASE_KEY, None))
+            raw_tier = reply_target.pop(_TIER_ID_KEY, None)
+            if isinstance(raw_tier, str) and raw_tier.strip():
+                tier_id = raw_tier.strip()
         return PanelSession(
             token=str(row["token"]),
             chat_id=int(row["chat_id"]),
@@ -921,6 +937,7 @@ class SQLitePanelDraftStore(SessionStore):
             task_plan_state=task_plan_state,
             sweep_not_before=sweep_not_before,
             sweep_lease_until=sweep_lease_until,
+            tier_id=tier_id,
         )
 
     def _expire_due(self) -> None:
@@ -954,7 +971,8 @@ class SQLitePanelDraftStore(SessionStore):
     def create(self, *, chat_id: int, user_id: int,
                product_key: ProductKey, duration_seconds: int | None,
                stage: str, panel_message_id: int | None = None,
-               panel_message_from_bot: bool = False) -> PanelSession:
+               panel_message_from_bot: bool = False,
+               tier_id: str | None = None) -> PanelSession:
         with self.atomic():
             moment = self._now()
             token = secrets.token_hex(4)
@@ -965,6 +983,11 @@ class SQLitePanelDraftStore(SessionStore):
                 "SET superseded = 1, revision = revision + 1, updated_at = ? "
                 f"WHERE chat_id=? AND user_id=? AND {_ACTIVE_WHERE}",
                 (_epoch(moment), int(chat_id), int(user_id)))
+            reply_blob: dict = {}
+            if panel_message_from_bot:
+                reply_blob[_PANEL_FROM_BOT_KEY] = True
+            if tier_id:
+                reply_blob[_TIER_ID_KEY] = str(tier_id).strip()
             self._conn.execute(
                 f"INSERT INTO {SHOP_PANEL_DRAFTS_TABLE} "
                 "(token, chat_id, user_id, product_key, duration_seconds, "
@@ -976,8 +999,7 @@ class SQLitePanelDraftStore(SessionStore):
                 "NULL, 1, 0, ?, ?, ?)",
                 (token, int(chat_id), int(user_id), product_key.value,
                  duration_seconds, stage,
-                 json.dumps({_PANEL_FROM_BOT_KEY: True})
-                 if panel_message_from_bot else '{}',
+                 json.dumps(reply_blob),
                  panel_message_id,
                  _epoch(moment + self._ttl), _epoch(moment),
                  _epoch(moment)))
@@ -988,7 +1010,8 @@ class SQLitePanelDraftStore(SessionStore):
             stage=stage, panel_message_id=panel_message_id,
             panel_message_from_bot=panel_message_from_bot,
             created_at=moment, updated_at=moment,
-            expires_at=moment + self._ttl, revision=1)
+            expires_at=moment + self._ttl, revision=1,
+            tier_id=(str(tier_id).strip() if tier_id else None))
 
     def get(self, chat_id: int, user_id: int) -> PanelSession | None:
         with self._lock:

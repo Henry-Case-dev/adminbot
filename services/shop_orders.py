@@ -772,6 +772,7 @@ class OrderService:
                      expected_version: int,
                      idempotency_key: str,
                      duration_seconds: int | None = None,
+                     tier_id: str | None = None,
                      directives: Sequence = (),
                      catalog: ShopCatalog | None = None,
                      now: datetime | None = None) -> Order:
@@ -796,6 +797,7 @@ class OrderService:
             context,
             buyer_user_id=order.buyer_user_id,
             duration_seconds=duration_seconds,
+            tier_id=tier_id,
             directives=directives,
             revision=order.draft_revision + 1,
             quote_id=order.order_id,

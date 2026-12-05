@@ -278,14 +278,68 @@ class PriceState(str, Enum):
 class PriceTier:
     """Один тарифный вариант: срок -> цена в XTR (0 — бесплатно).
 
-    Тарифы читаются из ``shop.products.<key>.tiers`` и не являются квотой
-    исполнения: это часть продуктовой цены. Если таблица не задана, товар
-    продолжает работать по одиночному ``price_xtr``.
+    Канонический контракт владельца (2026-12-05) аддитивно расширяет прежнюю
+    тройку ``duration_seconds/price_xtr/label``:
+
+    * ``tier_id`` — стабильный серверный идентификатор, переживает
+      переименование, изменение порядка и цены (редактор присылает его назад);
+    * ``name`` — пользовательское название (``label`` остаётся совместимым
+      алиасом);
+    * ``order`` — явный порядок в редакторе/витрине;
+    * ``indefinite`` — бессрочный вариант (``duration_seconds`` = None, без
+      превращения в дальнюю дату);
+    * ``inherit`` — значение унаследовано от нижней области (только для
+      effective-view; локальная запись его не смешивает с ценой);
+    * ``available``/``enabled`` — отдельные оси доступности тарифа.
+
+    Тарифы читаются из ``shop.products.<key>.tiers`` / action-уровня и не
+    являются квотой исполнения: это часть продуктовой цены.
     """
 
-    duration_seconds: int
-    price_xtr: int
+    duration_seconds: int | None
+    price_xtr: int | None
     label: str = ""
+    tier_id: str = ""
+    name: str = ""
+    description: str = ""
+    order: int = 0
+    indefinite: bool = False
+    inherit: bool = False
+    available: bool = True
+    enabled: bool = True
+
+    @property
+    def display_name(self) -> str:
+        return self.name or self.label
+
+    @property
+    def is_free(self) -> bool:
+        return self.price_xtr == 0
+
+    @property
+    def is_purchasable(self) -> bool:
+        # ``inherit`` — только индикатор источника в effective-view; он не
+        # делает реально показанный тариф непокупаемым.
+        return bool(self.enabled and self.available)
+
+    def as_payload(self) -> dict[str, Any]:
+        """Сериализация для API/редактора/панели (одна форма везде)."""
+        return {
+            "tier_id": self.tier_id,
+            "name": self.display_name,
+            "label": self.label,
+            "description": self.description,
+            "order": int(self.order),
+            "duration_seconds": (None if self.indefinite
+                                 else self.duration_seconds),
+            "indefinite": bool(self.indefinite),
+            "price_xtr": (None if self.price_xtr is None
+                          else int(self.price_xtr)),
+            "free": bool(self.is_free),
+            "inherit": bool(self.inherit),
+            "available": bool(self.available),
+            "enabled": bool(self.enabled),
+        }
 
 
 class AuthorizationSource(str, Enum):
@@ -302,6 +356,7 @@ class UnavailableReason(str, Enum):
     INVALID_SCOPE = "invalid_scope"
     INVALID_DURATION = "invalid_duration"
     INVALID_TIER = "invalid_tier"
+    TIER_DISABLED = "tier_disabled"
     DIRECTIVE_NOT_ALLOWED = "directive_not_allowed"
     NOT_PERMITTED = "not_permitted"
     SLOT_OCCUPIED = "slot_occupied"
@@ -604,20 +659,42 @@ class EffectiveProduct:
     def has_tiers(self) -> bool:
         return bool(self.tiers)
 
+    @property
+    def purchasable_tiers(self) -> tuple[PriceTier, ...]:
+        return tuple(t for t in self.tiers if t.is_purchasable)
+
     def tier_for(self, duration_seconds: int) -> PriceTier | None:
         for tier in self.tiers:
-            if tier.duration_seconds == duration_seconds:
+            if (tier.is_purchasable and not tier.indefinite
+                    and tier.duration_seconds == duration_seconds):
+                return tier
+        return None
+
+    def tier_by_id(self, tier_id: str | None) -> PriceTier | None:
+        if not tier_id:
+            return None
+        for tier in self.tiers:
+            if tier.tier_id == tier_id:
                 return tier
         return None
 
     @property
-    def default_tier_duration(self) -> int | None:
-        if not self.tiers:
+    def default_tier(self) -> PriceTier | None:
+        purchasable = self.purchasable_tiers
+        if not purchasable:
             return None
-        for tier in self.tiers:
-            if tier.duration_seconds == self.spec.default_duration_seconds:
-                return tier.duration_seconds
-        return self.tiers[0].duration_seconds
+        for tier in purchasable:
+            if (not tier.indefinite
+                    and tier.duration_seconds == self.spec.default_duration_seconds):
+                return tier
+        return purchasable[0]
+
+    @property
+    def default_tier_duration(self) -> int | None:
+        tier = self.default_tier
+        if tier is None or tier.indefinite:
+            return None
+        return tier.duration_seconds
 
 
 def replace_effective_issue(effective: EffectiveProduct,
@@ -713,6 +790,7 @@ class Offer:
     authorization_options: tuple[AuthorizationSource, ...]
     slot_free_at: datetime | None
     tier: PriceTier | None = None
+    indefinite: bool = False
     # SHOP-CONFLICT-MODEL-01: structured current holder/bid view for the
     # panel. ``can_purchase`` stays authoritative; the view only explains.
     conflict: "shop_claims.ConflictView | None" = None
@@ -725,6 +803,27 @@ class Offer:
 def _canonical_json(value: Any) -> str:
     return json.dumps(value, sort_keys=True, ensure_ascii=False,
                       separators=(",", ":"))
+
+
+def _tier_revision_item(tier: "PriceTier") -> Any:
+    """Материальная часть тарифа для per-product revision.
+
+    ``tier_id``/``order``/``inherit`` не входят: их изменение не меняет
+    приобретаемые условия. Смена цены/срока/названия/доступности — входит.
+    """
+    item: list[Any] = [tier.duration_seconds, tier.price_xtr, tier.label]
+    extras: dict[str, Any] = {}
+    if tier.indefinite:
+        extras["indefinite"] = True
+    if not tier.enabled:
+        extras["enabled"] = False
+    if not tier.available:
+        extras["available"] = False
+    if tier.name and tier.name != tier.label:
+        extras["name"] = tier.name
+    if extras:
+        item.append(extras)
+    return item
 
 
 def _revision(*, spec: ProductSpec, enabled: bool, price: int | None,
@@ -757,8 +856,7 @@ def _revision(*, spec: ProductSpec, enabled: bool, price: int | None,
     # сохраняет прежнюю ревизию и открытые quote не становятся stale из-за
     # самого апгрейда кода.
     if tiers:
-        payload["tiers"] = [[t.duration_seconds, t.price_xtr, t.label]
-                            for t in tiers]
+        payload["tiers"] = [_tier_revision_item(t) for t in tiers]
     if pack_size is not None:
         payload["pack_size"] = int(pack_size)
     return hashlib.sha256(_canonical_json(payload).encode("utf-8")).hexdigest()[:16]
@@ -799,27 +897,63 @@ def _read_price(raw: Any) -> tuple[PriceState, int | None]:
     return PriceState.INVALID, None
 
 
-def _read_tiers(raw: Any) -> tuple[PriceState, tuple[PriceTier, ...]]:
-    """Читает ``shop.products.<key>.tiers``.
+def _coerce_int(raw: Any) -> int | None:
+    if raw is None or isinstance(raw, bool):
+        return None
+    if isinstance(raw, int):
+        return raw
+    if isinstance(raw, str):
+        text = raw.strip()
+        if text.lstrip("+-").isdigit():
+            return int(text)
+    return None
 
-    Канонический формат — список объектов
-    ``{"duration_seconds": int, "price_xtr": int, "label": str?}``.
-    Дополнительно принимается простое отображение ``{duration: price}``.
-    Пустая/битая таблица — INVALID, а не тихий переход на одиночную цену.
-    """
+
+def _coerce_tier_flag(raw: Any, default: bool) -> bool | None:
+    """Строгая ось enabled/available: ``None`` = невалидное значение."""
     if raw is _MISSING or raw is None:
-        return PriceState.MISSING, ()
+        return default
+    if isinstance(raw, bool):
+        return raw
+    if isinstance(raw, int) and raw in (0, 1):
+        return bool(raw)
+    if isinstance(raw, str):
+        value = raw.strip().lower()
+        if value in {"1", "true", "on", "yes", "вкл", "да"}:
+            return True
+        if value in {"0", "false", "off", "no", "выкл", "нет"}:
+            return False
+    return None
+
+
+def _stable_tier_id(product_key: str, action_key: str | None,
+                    duration_seconds: int | None, occurrence: int) -> str:
+    """Детерминированный id для legacy-строки без ``tier_id``.
+
+    Зависит только от продукта/действия, срока и номера повтора одинакового
+    срока: повторный прогон чтения/миграции даёт тот же id, переименование,
+    смена цены и порядка его не меняют.
+    """
+    duration = "indefinite" if duration_seconds is None else int(duration_seconds)
+    seed = f"{product_key}:{action_key or '-'}:{duration}:{int(occurrence)}"
+    return "t" + hashlib.sha1(seed.encode("utf-8")).hexdigest()[:12]
+
+
+def _neutral_tier_name(order: int) -> str:
+    return f"Тариф {int(order) + 1}"
+
+
+def _tier_rows(raw: Any) -> list[Any] | None:
     if isinstance(raw, str):
         value = raw.strip()
         if not value:
-            return PriceState.MISSING, ()
+            return None
         try:
             raw = json.loads(value)
         except (TypeError, ValueError):
-            return PriceState.INVALID, ()
-    rows: list[Any]
+            return None
     if isinstance(raw, Mapping):
-        rows = []
+        rows: list[Any] = []
         for duration, value in raw.items():
             if isinstance(value, Mapping):
                 row = dict(value)
@@ -828,37 +962,136 @@ def _read_tiers(raw: Any) -> tuple[PriceState, tuple[PriceTier, ...]]:
             else:
                 rows.append({"duration_seconds": duration,
                              "price_xtr": value})
-    elif isinstance(raw, (list, tuple)):
-        rows = list(raw)
-    else:
+        return rows
+    if isinstance(raw, (list, tuple)):
+        return list(raw)
+    return None
+
+
+def canonicalize_tiers(raw: Any, *, product_key: str = "",
+                       action_key: str | None = None
+                       ) -> tuple[PriceState, tuple[PriceTier, ...]]:
+    """Единственный парсер тарифов (storage -> canonical ``PriceTier``).
+
+    Формат — список объектов; принимается историческое отображение
+    ``{duration: price}``. Повторяющийся срок допустим (уникальность — по
+    ``tier_id``), отсутствующий id выводится детерминированно.
+    """
+    if raw is _MISSING or raw is None:
+        return PriceState.MISSING, ()
+    rows = _tier_rows(raw)
+    if rows is None:
         return PriceState.INVALID, ()
     if not rows:
         return PriceState.INVALID, ()
-    tiers: list[PriceTier] = []
-    seen: set[int] = set()
-    for row in rows:
+    parsed: list[dict[str, Any]] = []
+    seen_ids: set[str] = set()
+    occurrence_by_duration: dict[Any, int] = {}
+    any_explicit_order = False
+    for index, row in enumerate(rows):
         if not isinstance(row, Mapping):
             return PriceState.INVALID, ()
-        duration = row.get("duration_seconds")
-        if isinstance(duration, str) and duration.strip().isdigit():
-            duration = int(duration.strip())
-        if isinstance(duration, bool) or not isinstance(duration, int) \
-                or duration <= 0:
-            return PriceState.INVALID, ()
+        indefinite = bool(row.get("indefinite")) if isinstance(
+            row.get("indefinite"), (bool, int)) else False
+        if row.get("indefinite") not in (None, "", 0, False):
+            indefinite = True
+        raw_duration = row.get("duration_seconds")
+        duration: int | None
+        if indefinite:
+            duration = None
+        else:
+            duration = _coerce_int(raw_duration)
+            if duration is None or duration <= 0:
+                return PriceState.INVALID, ()
+        # ``inherit`` в effective-view — индикатор источника, а не значение
+        # для записи: локальная строка всегда конкретна. Ключ игнорируется,
+        # чтобы подготовленный WEB-редактор мог сохранить показанный список.
         state, price = _read_price(row.get("price_xtr", _MISSING))
         if state is not PriceState.CONFIGURED or price is None:
             return PriceState.INVALID, ()
-        if duration in seen:
+        raw_name = row.get("name")
+        raw_label = row.get("label")
+        if raw_name is not None and not isinstance(raw_name, str):
             return PriceState.INVALID, ()
-        seen.add(duration)
-        label = row.get("label")
-        if label is not None and not isinstance(label, str):
+        if raw_label is not None and not isinstance(raw_label, str):
             return PriceState.INVALID, ()
-        tiers.append(PriceTier(duration_seconds=duration,
-                               price_xtr=int(price),
-                               label=(label or "").strip()))
-    tiers.sort(key=lambda t: t.duration_seconds)
+        description = row.get("description")
+        if description is not None and not isinstance(description, str):
+            return PriceState.INVALID, ()
+        enabled = _coerce_tier_flag(row.get("enabled"), True)
+        available = _coerce_tier_flag(row.get("available"), True)
+        if enabled is None or available is None:
+            return PriceState.INVALID, ()
+        order_raw = row.get("order")
+        explicit_order = _coerce_int(order_raw)
+        if explicit_order is not None:
+            any_explicit_order = True
+        duration_key = "indefinite" if duration is None else duration
+        occurrence = occurrence_by_duration.get(duration_key, 0)
+        occurrence_by_duration[duration_key] = occurrence + 1
+        tier_id_raw = row.get("tier_id")
+        if tier_id_raw is not None and not isinstance(tier_id_raw, str):
+            return PriceState.INVALID, ()
+        tier_id = (tier_id_raw or "").strip()
+        if not tier_id:
+            tier_id = _stable_tier_id(product_key, action_key, duration,
+                                      occurrence)
+        if tier_id in seen_ids:
+            return PriceState.INVALID, ()
+        seen_ids.add(tier_id)
+        name = ((raw_name or "").strip() or (raw_label or "").strip())
+        label = ((raw_label or "").strip() or name)
+        parsed.append({
+            "tier_id": tier_id,
+            "duration_seconds": duration,
+            "price_xtr": int(price),
+            "name": name,
+            "label": label,
+            "description": (description or "").strip(),
+            "order_explicit": explicit_order,
+            "sort_index": index,
+            "indefinite": indefinite,
+            "available": bool(available),
+            "enabled": bool(enabled),
+        })
+    # Явный ``order`` задаёт порядок; иначе сохраняем прежнюю сортировку по
+    # сроку (indefinite в конце), чтобы апгрейд кода не менял витрину.
+    def _sort_key(item: dict[str, Any]) -> tuple[int, int, int, int]:
+        if any_explicit_order:
+            order = (item["order_explicit"] if item["order_explicit"]
+                     is not None else item["sort_index"])
+            return (0, int(order), item["sort_index"], 0)
+        duration = item["duration_seconds"]
+        return (0, 0 if duration is not None else 1,
+                int(duration) if duration is not None else 0,
+                item["sort_index"])
+    parsed.sort(key=_sort_key)
+    tiers: list[PriceTier] = []
+    for position, item in enumerate(parsed):
+        name = item["name"] or _neutral_tier_name(position)
+        label = item["label"] or name
+        tiers.append(PriceTier(
+            duration_seconds=item["duration_seconds"],
+            price_xtr=item["price_xtr"],
+            label=label,
+            tier_id=item["tier_id"],
+            name=name,
+            description=item["description"],
+            order=(item["order_explicit"] if item["order_explicit"]
+                   is not None else position),
+            indefinite=item["indefinite"],
+            available=item["available"],
+            enabled=item["enabled"],
+        ))
     return PriceState.CONFIGURED, tuple(tiers)
+
+
+def _read_tiers(raw: Any, *, product_key: str = "",
+                action_key: str | None = None
+                ) -> tuple[PriceState, tuple[PriceTier, ...]]:
+    """Читает ``shop.products.<key>.tiers`` (совместимый адаптер)."""
+    return canonicalize_tiers(raw, product_key=product_key,
+                              action_key=action_key)
 
 
 def normalize_target_params(target: Any, *, chat_id: int | None) -> dict | None:
@@ -1149,6 +1382,51 @@ class ShopCatalog:
         except Exception:      # noqa: BLE001 — unreadable setting = default
             return default
 
+    @staticmethod
+    def _catalog_version_product(effective: "EffectiveProduct") -> dict[str, Any]:
+        return {
+            "key": effective.spec.key.value,
+            "action_key": effective.action_key,
+            "enabled": bool(effective.enabled),
+            "price_state": effective.price_state.value,
+            "price_xtr": (None if effective.price_xtr is None
+                          else int(effective.price_xtr)),
+            "pricing_mode": effective.pricing_mode.value,
+            "pricing_source": effective.pricing_source.value,
+            "pricing_issue": effective.pricing_issue,
+            "pack_size": (None if effective.pack_size is None
+                          else int(effective.pack_size)),
+            # Полная каноническая форма тарифа: id/order/indefinite/enabled
+            # входят, поэтому reorder/disable/rename действительно меняют
+            # версию каталога, хотя per-product revision может не меняться.
+            "tiers": [tier.as_payload() for tier in effective.tiers],
+        }
+
+    def catalog_version(self) -> str:
+        """Одна версия scoped-каталога (CAS-токен для checkout).
+
+        Хэш всей effective-формы области: глобальные defaults + chat override,
+        все товары, тарифы (id/порядок/бессрочность/доступность) и
+        action-уровень модерации. Меняется при любом изменении коммерческих
+        условий, не при простом апгрейде кода с теми же данными.
+        """
+        payload: dict[str, Any] = {
+            "chat_id": self._scope.chat_id,
+            "updated_at": self._scope.updated_at,
+            "migration": self._scope.migration_state,
+            "available": bool(self._scope.available),
+            "products": [],
+        }
+        for spec in self._specs.values():
+            payload["products"].append(self._catalog_version_product(
+                self.effective(spec.key)))
+            if spec.key is ProductKey.MODERATION:
+                for action_key in MODERATION_ACTION_POLICIES:
+                    payload["products"].append(self._catalog_version_product(
+                        self.effective(spec.key, action_key=action_key)))
+        raw = _canonical_json(payload)
+        return "cv" + hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16]
+
     def tier_price(self, product_key: ProductKey | str,
                    duration_seconds: int | None,
                    *, action_key: str | None = None) -> int | None:
@@ -1158,9 +1436,13 @@ class ShopCatalog:
             return None
         if effective.has_tiers:
             if duration_seconds is None:
-                duration_seconds = effective.default_tier_duration
+                default = effective.default_tier
+                return (int(default.price_xtr)
+                        if default is not None and default.price_xtr is not None
+                        else None)
             tier = effective.tier_for(int(duration_seconds or 0))
-            return int(tier.price_xtr) if tier is not None else None
+            return (int(tier.price_xtr)
+                    if tier is not None and tier.price_xtr is not None else None)
         return (int(effective.price_xtr)
                 if effective.price_xtr is not None else None)
 
@@ -1213,7 +1495,8 @@ class ShopCatalog:
                       ) -> tuple[int | None, tuple[PriceTier, ...], PriceState,
                                  str | None]:
         tier_state, tiers = _read_tiers(
-            self._global(spec.tiers_setting_key, _MISSING))
+            self._global(spec.tiers_setting_key, _MISSING),
+            product_key=spec.key.value, action_key=action_key)
         if tier_state is PriceState.CONFIGURED:
             if action_key and _action_duration_policy(action_key) != "tiers":
                 # Pre-migration legacy snapshot: old catalog priced a fixed
@@ -1221,9 +1504,11 @@ class ShopCatalog:
                 # into an explicit action-level fixed price.
                 duration = spec.default_duration_seconds
                 tier = next((item for item in tiers
-                             if item.duration_seconds == duration),
-                            tiers[0] if tiers else None)
-                if tier is None:
+                             if not item.indefinite
+                             and item.duration_seconds == duration),
+                            next((item for item in tiers if item.is_purchasable),
+                                 None))
+                if tier is None or tier.price_xtr is None:
                     return None, (), PriceState.INVALID, "incompatible_inherited_mode"
                 return int(tier.price_xtr), (), PriceState.CONFIGURED, None
             return None, tiers, PriceState.CONFIGURED, None
@@ -1297,7 +1582,8 @@ class ShopCatalog:
             else:
                 tiers_key = spec.tiers_setting_key
             tier_state, tiers = _read_tiers(
-                self._level_get(source, tiers_key, _MISSING))
+                self._level_get(source, tiers_key, _MISSING),
+                product_key=spec.key.value, action_key=action_key)
             if tier_state is PriceState.MISSING:
                 return None, (), PriceState.INVALID, "tiers_empty", mode, source
             if tier_state is PriceState.INVALID:
@@ -1482,11 +1768,17 @@ class ShopCatalog:
         if (self._scope.require_migration_for_legacy
                 and source is ConfigSource.LEGACY
                 and state is PriceState.CONFIGURED
-                and (tiers and any(int(t.price_xtr) > 0 for t in tiers)
+                and (tiers and any(t.price_xtr is not None
+                                   and int(t.price_xtr) > 0 for t in tiers)
                      or (not tiers and price is not None
                          and int(price) > 0))):
             return self._unavailable_effective(
                 spec, canonical_action, "config_pending_migration")
+        if source in (ConfigSource.GLOBAL_PRODUCT, ConfigSource.GLOBAL_ACTION):
+            # effective-view: строки пришли из нижней области; локальной
+            # записи нет. Флаг только для отображения источника, не смешивая
+            # с локальной ценой/бесплатным.
+            tiers = tuple(_dc_replace(tier, inherit=True) for tier in tiers)
         return EffectiveProduct(
             spec=spec,
             enabled=enabled,
@@ -1514,7 +1806,8 @@ class ShopCatalog:
             return None
         if effective.has_tiers:
             tier = effective.tier_for(duration_seconds)
-            return None if tier is None else tier.price_xtr
+            return (None if tier is None or tier.price_xtr is None
+                    else int(tier.price_xtr))
         return effective.price_xtr
 
     def price_snapshot(self, product_key: ProductKey | str, *,
@@ -1531,6 +1824,7 @@ class ShopCatalog:
     # --- доступность/исполнимость --------------------------------------
     def evaluate(self, product_key: ProductKey | str, context: OfferContext, *,
                  duration_seconds: int | None = None,
+                 tier_id: str | None = None,
                  directives: Sequence[Directive | str] = ()) -> Offer:
         spec = self.get_spec(product_key)
         action_key = moderation_action_key(context.target)
@@ -1558,28 +1852,67 @@ class ShopCatalog:
             else:
                 reasons.append(UnavailableReason.INVALID_PRICE)
 
-        if duration_seconds is None and effective.has_tiers:
-            duration = effective.default_tier_duration
-        else:
-            duration = (spec.default_duration_seconds if duration_seconds is None
-                        else duration_seconds)
-        try:
-            duration = _validate_duration(spec, duration)
-        except InvalidDuration:
-            reasons.append(UnavailableReason.INVALID_DURATION)
-            duration = (effective.default_tier_duration
-                        if effective.has_tiers
-                        else spec.default_duration_seconds)
-
+        # --- canonical tier selection (id > explicit duration > default) ---
         tier: PriceTier | None = None
+        indefinite = False
+        duration: int | None = duration_seconds
         if effective.has_tiers:
-            tier = effective.tier_for(duration)
-            if tier is None:
-                reasons.append(UnavailableReason.INVALID_TIER)
-                price = None
+            price: int | None = None
+            if tier_id:
+                candidate = effective.tier_by_id(tier_id)
+                if candidate is None:
+                    reasons.append(UnavailableReason.INVALID_TIER)
+            elif duration_seconds is not None:
+                candidate = effective.tier_for(duration_seconds)
+                if candidate is None:
+                    disabled = next(
+                        (item for item in effective.tiers
+                         if not item.indefinite
+                         and item.duration_seconds == duration_seconds),
+                        None)
+                    reasons.append(
+                        UnavailableReason.TIER_DISABLED
+                        if disabled is not None
+                        else UnavailableReason.INVALID_TIER)
             else:
-                price = tier.price_xtr
+                candidate = effective.default_tier
+                if candidate is None:
+                    reasons.append(
+                        UnavailableReason.TIER_DISABLED
+                        if effective.tiers
+                        else UnavailableReason.INVALID_TIER)
+            if candidate is not None:
+                tier = candidate
+                if not candidate.is_purchasable:
+                    reasons.append(UnavailableReason.TIER_DISABLED)
+                    duration = candidate.duration_seconds
+                else:
+                    indefinite = bool(candidate.indefinite)
+                    duration = candidate.duration_seconds
+                    price = candidate.price_xtr
+            if not indefinite:
+                try:
+                    if duration is None:
+                        raise InvalidDuration(
+                            spec.key.value, duration,
+                            spec.min_duration_seconds,
+                            spec.max_duration_seconds)
+                    duration = _validate_duration(spec, duration)
+                except InvalidDuration:
+                    reasons.append(UnavailableReason.INVALID_DURATION)
+                    fallback = effective.default_tier_duration
+                    duration = (fallback if fallback is not None
+                                else spec.default_duration_seconds)
+            else:
+                duration = 0
         else:
+            duration = (spec.default_duration_seconds
+                        if duration_seconds is None else duration_seconds)
+            try:
+                duration = _validate_duration(spec, duration)
+            except InvalidDuration:
+                reasons.append(UnavailableReason.INVALID_DURATION)
+                duration = spec.default_duration_seconds
             price = effective.price_xtr
 
         normalized: list[Directive] = []
@@ -1697,6 +2030,7 @@ class ShopCatalog:
             authorization_options=tuple(options),
             slot_free_at=context.slot_free_at,
             tier=tier,
+            indefinite=indefinite,
             conflict=conflict,
         )
 
@@ -1730,9 +2064,20 @@ class ShopCatalog:
             # ``assert_quote_scope`` and in the payment transaction.
             price_matches = True
         elif effective.has_tiers:
-            tier = effective.tier_for(quote.duration_seconds)
+            frozen_tier = terms.get("tier")
+            frozen_tier_id = (
+                frozen_tier.get("tier_id")
+                if isinstance(frozen_tier, Mapping) else None)
+            if not frozen_tier_id and isinstance(terms.get("tier_id"), str):
+                frozen_tier_id = terms.get("tier_id")
+            tier = effective.tier_by_id(frozen_tier_id) if frozen_tier_id else None
+            if tier is None and not frozen_tier_id and quote.duration_seconds:
+                tier = effective.tier_for(quote.duration_seconds)
             if tier is None:
                 reasons.append(UnavailableReason.INVALID_TIER)
+                price_matches = False
+            elif not tier.is_purchasable:
+                reasons.append(UnavailableReason.TIER_DISABLED)
                 price_matches = False
             else:
                 price_matches = (effective.price_state is PriceState.CONFIGURED
@@ -1752,6 +2097,7 @@ class ShopCatalog:
     # --- заморозка предложения -----------------------------------------
     def build_quote(self, product_key: ProductKey | str, context: OfferContext, *,
                     buyer_user_id: int, duration_seconds: int | None = None,
+                    tier_id: str | None = None,
                     directives: Sequence[Directive | str] = (),
                     revision: int = 1,
                     quote_id: str | None = None,
@@ -1760,6 +2106,7 @@ class ShopCatalog:
             raise ShopCatalogError("buyer_user_id must be an integer")
         offer = self.evaluate(product_key, context,
                               duration_seconds=duration_seconds,
+                              tier_id=tier_id,
                               directives=directives)
         viewer = context.viewer
         bypass = bool(viewer and viewer.has_global_bypass)
@@ -1796,19 +2143,20 @@ class ShopCatalog:
                                                      ProductKey.MODERATION)
                             else "not_applicable"),
             "zero_price_means": "free",
-            "tier_label": offer.tier.label if offer.tier else None,
-            "tier_duration_seconds": (offer.tier.duration_seconds
-                                      if offer.tier else None),
+            "tier_label": (offer.tier.display_name if offer.tier else None),
+            "tier_id": (offer.tier.tier_id if offer.tier else None),
+            "tier_duration_seconds": (
+                None if offer.tier is None
+                else (None if offer.tier.indefinite
+                      else offer.tier.duration_seconds)),
+            "indefinite": bool(offer.indefinite),
             "pricing": {
                 "mode": offer.effective.pricing_mode.value,
                 "source": offer.effective.pricing_source.value,
                 "config_revision": offer.effective.revision,
                 "price_xtr": offer.price_xtr,
                 "enabled": bool(offer.effective.enabled),
-                "tier": ({"duration_seconds": offer.tier.duration_seconds,
-                          "price_xtr": offer.tier.price_xtr,
-                          "label": offer.tier.label}
-                         if offer.tier else None),
+                "tier": (offer.tier.as_payload() if offer.tier else None),
             },
         }
         if context.vote_policy:
@@ -1927,7 +2275,7 @@ class ShopCatalog:
             nonce=secrets.token_urlsafe(12),
             terms=terms,
             frozen_at=frozen_at,
-            tier_label=offer.tier.label if offer.tier else None,
+            tier_label=offer.tier.display_name if offer.tier else None,
         )
 
     def assert_quote_scope(self, quote: Quote, context: OfferContext) -> None:

@@ -292,6 +292,23 @@ class ShopPaymentService:
             return await self.resolver.catalog(chat_id)
         return self.catalog
 
+    async def vote_ready(self, chat_id: int | None) -> bool | None:
+        """Реальная готовность голосования для availability payload.
+
+        ``None`` — провайдер её не умеет (тестовый/альтернативный контекст);
+        не выдаём это за подтверждённую доступность.
+        """
+        provider = self.context_provider
+        checker = getattr(provider, "vote_ready", None)
+        if not callable(checker):
+            return None
+        try:
+            return bool(await checker(chat_id))
+        except Exception:      # noqa: BLE001 — неизвестно, не «доступно»
+            logger.warning("[shop] vote readiness check failed | chat=%s",
+                           chat_id, exc_info=True)
+            return None
+
     def _require_secret(self) -> str | bytes:
         if self._secret is None:
             raise PaymentConfigError(
@@ -685,15 +702,16 @@ class ShopPaymentService:
         catalog = await self.catalog_for(chat_id)
         for spec in catalog.products:
             effective = catalog.effective(spec.key)
-            durations = ([tier.duration_seconds for tier in effective.tiers]
-                         or [None])
+            tiers = effective.purchasable_tiers
+            durations = ([tier for tier in tiers] or [None])
             offers: list[Offer] = []
             error: str | None = None
-            for duration in durations:
+            for tier in durations:
                 try:
                     # SHOP-AUCTION-01: the claim view (holder + auction price)
                     # depends on the chosen term, so the context is built per
                     # tier instead of once per product.
+                    duration = None if tier is None else tier.duration_seconds
                     context = await self._context_for_product(
                         spec.key, user_id=user_id, chat_id=chat_id,
                         duration_seconds=duration)
@@ -702,7 +720,8 @@ class ShopPaymentService:
                     continue
                 try:
                     offers.append(catalog.evaluate(
-                        spec.key, context, duration_seconds=duration))
+                        spec.key, context, duration_seconds=duration,
+                        tier_id=(tier.tier_id if tier is not None else None)))
                 except Exception as exc:      # noqa: BLE001
                     logger.info("[shop] offer evaluation failed | product=%s | "
                                 "reason=%s", spec.key.value,
@@ -714,6 +733,7 @@ class ShopPaymentService:
     async def start_purchase(self, product_key: ProductKey | str, *,
                              user_id: int, chat_id: int | None,
                              duration_seconds: int | None = None,
+                             tier_id: str | None = None,
                              target=None,
                              expected_conflict=None,
                              expected_price_xtr: int | None = None,
@@ -750,7 +770,8 @@ class ShopPaymentService:
             # quote carries it so the executor/lifecycle cannot re-plan.
             context = replace(context, vote_policy=dict(vote_policy))
         offer = catalog.evaluate(
-            spec.key, context, duration_seconds=duration_seconds)
+            spec.key, context, duration_seconds=duration_seconds,
+            tier_id=tier_id)
         self._assert_expected_bid(spec.key, offer, expected_conflict,
                                   expected_price_xtr)
         if not offer.can_purchase:
@@ -762,7 +783,7 @@ class ShopPaymentService:
             draft.order_id, context=context,
             expected_version=draft.version,
             idempotency_key=f"shop-quote:{draft.order_id}",
-            duration_seconds=duration_seconds, now=moment,
+            duration_seconds=duration_seconds, tier_id=tier_id, now=moment,
             catalog=catalog)
         self._require_avatar_payload(quoted, context)
         await self._run_checkout_preflight(quoted, context)

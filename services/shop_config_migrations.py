@@ -39,6 +39,7 @@ from services.shop_catalog import (
     ShopCatalog,
     MappingSettings,
     PriceState,
+    canonicalize_tiers,
 )
 from services.shop_config import ShopScope
 
@@ -162,7 +163,7 @@ def _action_legacy_price(catalog: ShopCatalog, action_key: str) -> int | None:
         return None
     if effective.has_tiers:
         tier = effective.tier_for(spec.default_duration_seconds)
-        if tier is None:
+        if tier is None or tier.price_xtr is None:
             return None
         return int(tier.price_xtr)
     if effective.price_xtr is None:
@@ -315,11 +316,7 @@ def plan_shop_pricing_migration(
     elif moderation.has_tiers:
         mod_mode = "tiers"
         mod_price = None
-        mod_tiers = [
-            {"duration_seconds": tier.duration_seconds,
-             "price_xtr": tier.price_xtr, "label": tier.label}
-            for tier in moderation.tiers
-        ]
+        mod_tiers = [tier.as_payload() for tier in moderation.tiers]
     elif moderation.price_xtr is None:
         mod_mode, mod_price = "free", 0
     elif int(moderation.price_xtr) > 0:
@@ -519,7 +516,8 @@ def _effective_is_paid(effective: Any) -> bool:
     if effective.price_state is not PriceState.CONFIGURED:
         return False
     if effective.has_tiers:
-        return any(int(tier.price_xtr) > 0 for tier in effective.tiers)
+        return any(tier.price_xtr is not None and int(tier.price_xtr) > 0
+                   for tier in effective.tiers)
     return bool(effective.price_xtr and int(effective.price_xtr) > 0)
 
 
@@ -544,7 +542,14 @@ def _copy_product_to_chat(target: dict[str, Any], spec: Any,
     price, price_ok = _read_price_like(price_raw)
     if tiers_raw not in (None, ""):
         mode = "tiers"
-        target[spec.tiers_setting_key] = tiers_raw
+        state, canonical = canonicalize_tiers(
+            tiers_raw, product_key=spec.key.value)
+        if state is PriceState.CONFIGURED and canonical:
+            # Additive legacy migration: deterministic tier ids + explicit
+            # order + name from label, price/duration preserved exactly.
+            target[spec.tiers_setting_key] = [t.as_payload() for t in canonical]
+        else:
+            target[spec.tiers_setting_key] = tiers_raw
     elif price_ok and price is not None and price > 0:
         mode = "fixed"
     else:
