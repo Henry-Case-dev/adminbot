@@ -106,6 +106,16 @@ _LOCAL_PRICING_SOURCES = frozenset({
     ConfigSource.CHAT_PRODUCT,
 })
 
+#: Preflight blocks that must stay fail-closed even if the offending chat has
+#: an otherwise valid local price. Only ``blocked_unattributed_paid`` is a
+#: product-level attribution gap where a chat-local value is safe evidence;
+#: test-chat/unexpected-local states are owner-resolution states and must not
+#: be sold from any local override.
+_HARD_MIGRATION_BLOCKED_STATES = frozenset({
+    "blocked_test_chat_local_shop",
+    "blocked_unexpected_local_override",
+})
+
 #: Telegram ``restrictChatMember`` treats ``until_date`` less than 30 seconds
 #: from the send moment as a *permanent* restriction. The catalog minimum is
 #: 60 s, leaving a 30 s margin for integer truncation and delivery before the
@@ -1433,14 +1443,24 @@ class ShopCatalog:
         # a paid decision: fail closed instead.
         scope_unavailable = (self._scope.chat_id is not None
                              and not self._scope.available)
+        blocked_state = self._scope.migration_state
+        product_blocked = spec.key.value in (self._scope.migration_blocked
+                                             or ())
+        # Only the unattributed-paid product can be resolved by an explicit
+        # local value. Test-chat/unexpected-local preflight states are hard
+        # blocks and must stay fail-closed even with local free/fixed.
+        hard_blocked = blocked_state in _HARD_MIGRATION_BLOCKED_STATES
+        local_override_allowed = (
+            blocked_state == "blocked_unattributed_paid" and product_blocked)
         if spec.key is ProductKey.IMAGE_GENERATION:
             effective = self._image_effective(spec)
             if scope_unavailable:
                 return replace_effective_issue(
                     effective, "scope_unavailable")
-            if (spec.key.value in (self._scope.migration_blocked or ())
-                    and effective.pricing_source
-                    not in _LOCAL_PRICING_SOURCES):
+            if ((product_blocked or hard_blocked)
+                    and not (local_override_allowed
+                             and effective.pricing_source
+                             in _LOCAL_PRICING_SOURCES)):
                 return replace_effective_issue(
                     effective, "config_pending_migration")
             return effective
@@ -1450,12 +1470,13 @@ class ShopCatalog:
         enabled, enabled_source = self._resolve_enabled(spec, canonical_action)
         price, tiers, state, issue, mode, source = self._resolve_pricing(
             spec, action_key=canonical_action)
-        # A blocked migration product is served fail-closed unless the value is
-        # explicitly configured in THIS chat/action. Merely having a local
+        # A blocked migration product is served fail-closed unless the state
+        # explicitly allows a valid local value. Merely having a local
         # ``inherit`` key or a stray price without a mode is not proof of a
         # safe local decision and must not fall through to DEFAULT_FREE.
-        if (spec.key.value in (self._scope.migration_blocked or ())
-                and source not in _LOCAL_PRICING_SOURCES):
+        if ((product_blocked or hard_blocked)
+                and not (local_override_allowed
+                         and source in _LOCAL_PRICING_SOURCES)):
             return self._unavailable_effective(
                 spec, canonical_action, "config_pending_migration")
         if (self._scope.require_migration_for_legacy

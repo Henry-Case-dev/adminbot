@@ -56,8 +56,14 @@ MIGRATION_VERSION = 1
 GLOBAL_CONFIG_LOCK_KEY = 0x53484F505F434647  # "SHOP_CFG"
 
 #: Marker states that mean runtime legacy keys are no longer a price source.
-#: ``blocked_*`` still counts as "migration ran": blocked products are served
-#: fail-closed instead of silently falling back to old global prices.
+#: Each of these writes a complete target/global decision (or an explicit
+#: blocked-product list), so blocked products are served fail-closed instead of
+#: silently falling back to old global prices.
+#:
+#: ``blocked_invalid_source`` is intentionally NOT in this set: the migration
+#: stopped before deciding any product. The runtime keeps the legacy
+#: read-adapter, which preserves the invalid source as INVALID (never free) and
+#: avoids turning unrelated products into DEFAULT_FREE.
 MIGRATION_APPLIED_STATES = frozenset({
     "applied",
     "blocked_unattributed_paid",

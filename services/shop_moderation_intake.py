@@ -858,10 +858,11 @@ class ShopModerationIntake:
                                  if effect_seconds is not None else None),
             "target_user_id": target_user_id,
         }
+        scoped_policy = await self._policy(int(chat_id))
         outcome = await vote_policy.plan_vote_policy(
             self._llm, plan_input, chat_id=int(chat_id),
             now=int(self._now()), decision_mode=mode,
-            resolved_effect=resolved_effect)
+            resolved_effect=resolved_effect, legacy_policy=scoped_policy)
         if not outcome.ok or outcome.plan is None:
             return None, None, outcome.reason or "planner_invalid"
         notification = conditions.notification_policy(

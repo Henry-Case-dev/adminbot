@@ -1179,6 +1179,9 @@ async def _order_payload(service: Any, order: Order,
     viewer_is_payer = bool(
         order.payment is not None
         and int(order.payment.payer_user_id) == int(viewer_id))
+    can_view_amount = bool(
+        viewer_is_buyer or viewer_is_payer or viewer_is_admin)
+    amount_out = amount if can_view_amount else None
     return {
         "order_id": order.order_id,
         "product_key": getattr(order.product_key, "value", str(order.product_key)),
@@ -1190,16 +1193,15 @@ async def _order_payload(service: Any, order: Order,
         "display_status": status,
         "status_label": _STATUS_LABELS.get(status, status),
         "status_tone": _STATUS_TONES.get(status, "muted"),
-        "amount_xtr": amount,
-        "currency": "XTR" if amount is not None else None,
+        "amount_xtr": amount_out,
+        "currency": "XTR" if amount_out is not None else None,
         # Сумму видит только покупатель/подтверждённый плательщик (или
         # глобальный admin в пределах своего контракта). Оба пути (list/detail)
         # уже отфильтрованы; флаг выводится из фактической связи, а не
         # захардкожен, чтобы UI не доверял ему слепо.
         "viewer_is_buyer": viewer_is_buyer,
         "viewer_is_payer": viewer_is_payer,
-        "can_view_amount": bool(
-            viewer_is_buyer or viewer_is_payer or viewer_is_admin),
+        "can_view_amount": can_view_amount,
         "is_free_authorization": bool(order.is_free_authorization),
         "duration_seconds": (quote.duration_seconds if quote is not None
                              else None),
@@ -2003,7 +2005,8 @@ async def _directive_actions(chat_id: int | None, db: Any
     return actions, ""
 
 
-async def _vote_actions(chat_id: int | None
+async def _vote_actions(chat_id: int | None, *,
+                        include_global: bool = True
                         ) -> tuple[list[dict[str, Any]], str]:
     """Open/finalizing native votes (moderation, collective personality)."""
     try:
@@ -2021,9 +2024,12 @@ async def _vote_actions(chat_id: int | None
     scope = _scope_key(chat_id)
     actions: list[dict[str, Any]] = []
     for vote in rows:
-        if (chat_id is not None and vote.scope_key not in (scope,
-                                                          grants.SCOPE_GLOBAL)):
-            continue
+        if chat_id is not None:
+            allowed = {scope}
+            if include_global:
+                allowed.add(grants.SCOPE_GLOBAL)
+            if vote.scope_key not in allowed:
+                continue
         actions.append({
             "id": str(vote.vote_id),
             "kind": "vote",
@@ -2046,7 +2052,9 @@ async def _vote_actions(chat_id: int | None
     return actions, ""
 
 
-async def _admin_actions(chat_id: int | None) -> tuple[list[dict[str, Any]], str]:
+async def _admin_actions(chat_id: int | None, *,
+                         include_global: bool = True
+                         ) -> tuple[list[dict[str, Any]], str]:
     """Active grants, managed actions, directives and open votes.
 
     One logical entry per real durable object; low-level scheduler jobs are
@@ -2069,13 +2077,20 @@ async def _admin_actions(chat_id: int | None) -> tuple[list[dict[str, Any]], str
                 "capabilities, source_kind, order_id, expires_at, issued_at, "
                 "state FROM action_grants WHERE state='active' "
                 "ORDER BY issued_at DESC LIMIT 50")
-        else:
+        elif include_global:
             cur = await conn.execute(
                 "SELECT grant_id, kind, owner_user_id, chat_id, scope_key, "
                 "capabilities, source_kind, order_id, expires_at, issued_at, "
                 "state FROM action_grants WHERE state='active' "
                 "AND (scope_key=? OR scope_key='global') "
                 "ORDER BY issued_at DESC LIMIT 50",
+                (_scope_key(chat_id),))
+        else:
+            cur = await conn.execute(
+                "SELECT grant_id, kind, owner_user_id, chat_id, scope_key, "
+                "capabilities, source_kind, order_id, expires_at, issued_at, "
+                "state FROM action_grants WHERE state='active' "
+                "AND scope_key=? ORDER BY issued_at DESC LIMIT 50",
                 (_scope_key(chat_id),))
         for row in await cur.fetchall():
             caps = _row_value(row, "capabilities", "[]")
@@ -2105,13 +2120,20 @@ async def _admin_actions(chat_id: int | None) -> tuple[list[dict[str, Any]], str
                 "updated_at FROM action_managed_actions "
                 "WHERE state IN ('queued','running') "
                 "ORDER BY created_at DESC LIMIT 50")
-        else:
+        elif include_global:
             cur = await conn.execute(
                 "SELECT action_ref, grant_id, scope_key, state, created_at, "
                 "updated_at FROM action_managed_actions "
                 "WHERE state IN ('queued','running') "
                 "AND (scope_key=? OR scope_key='global') "
                 "ORDER BY created_at DESC LIMIT 50",
+                (_scope_key(chat_id),))
+        else:
+            cur = await conn.execute(
+                "SELECT action_ref, grant_id, scope_key, state, created_at, "
+                "updated_at FROM action_managed_actions "
+                "WHERE state IN ('queued','running') "
+                "AND scope_key=? ORDER BY created_at DESC LIMIT 50",
                 (_scope_key(chat_id),))
         for row in await cur.fetchall():
             actions.append({
@@ -2138,7 +2160,8 @@ async def _admin_actions(chat_id: int | None) -> tuple[list[dict[str, Any]], str
     actions.extend(directives)
     if directive_note:
         notes.append(directive_note)
-    votes, vote_note = await _vote_actions(chat_id)
+    votes, vote_note = await _vote_actions(
+        chat_id, include_global=include_global)
     actions.extend(votes)
     if vote_note:
         notes.append(vote_note)
@@ -2315,7 +2338,8 @@ async def _admin_overview(request: Request, user,
         executor = _executor_available(service, spec.key.value)
         products.append(_enrich_product(
             payload, executor_available=executor))
-    actions, actions_note = await _admin_actions(chat_id)
+    actions, actions_note = await _admin_actions(
+        chat_id, include_global=is_global_admin)
     if is_global_admin:
         replacements = _replacements_payload(service)
     else:
@@ -2336,12 +2360,29 @@ async def _admin_overview(request: Request, user,
             orders_note = "Не удалось прочитать активные заказы."
         else:
             for order in orders:
-                if chat_id is not None and order.chat_id not in (None, chat_id):
-                    continue
+                commerce_chat = (
+                    order.origin_chat_id
+                    if getattr(order, "origin_chat_id", None) is not None
+                    else order.chat_id)
+                if chat_id is not None:
+                    if not is_global_admin:
+                        # A chat-scoped admin sees only commerce orders of the
+                        # authorized chat. GLOBAL products store chat_id=None
+                        # and the purchase chat in origin_chat_id.
+                        if commerce_chat != chat_id:
+                            continue
+                    elif order.chat_id not in (None, chat_id):
+                        continue
+                # Never mark a GLOBAL product's order as an admin-visible
+                # amount for a local admin; only the global admin (or the
+                # buyer/payer) may see it.
+                viewer_is_admin = bool(
+                    is_global_admin
+                    or (commerce_chat == chat_id and order.chat_id is not None))
                 try:
                     payload = await _order_payload(
                         service, order, viewer_id=int(user.id),
-                        viewer_is_admin=True)
+                        viewer_is_admin=viewer_is_admin)
                 except _LedgerUnavailable:
                     orders_note = ("Не удалось проверить статус возвратов — "
                                    "часть заказов скрыта.")

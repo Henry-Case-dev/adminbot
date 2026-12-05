@@ -281,7 +281,7 @@ RED-first контракты (до исправлений падали на ре
 | `test_shop_vote* + moderation*` | `239 passed` |
 | `test_param_catalog` | `41 passed` |
 | `test_bot_main_flow` | `3 passed` |
-| Все `tests/test_shop*.py` | `1169 passed, 31 failed` (corrective) |
+| Все `tests/test_shop*.py` | `1179 passed, 31 failed` (r2) |
 
 31 failure — не регрессии CORE: тот же набор падает на base `f82d4c56d`
 (`test_shop_personality_task_effects`, `test_shop_task_delivery_state`) из-за
@@ -294,11 +294,11 @@ grant expiry считается от `NOW`, проверка идёт по те�
 
 ## 7. Честные ограничения
 
-1. **Локальный chat-admin write-path.** Серверная модель области и проверка
-   header готовы, но admin endpoints CORE пока требуют global admin (как
-   раньше). Локальный `chat_admins` + `can_edit_param` dependency —
-   следующий шаг WEB/ACCEPT; иначе UI-селектор будет работать только у
-   глобального админа.
+1. **Локальный chat-admin write-path.** Admin endpoints CORE теперь
+   используют `roles.access_for` + `chat_admins` + `can_access_chat` +
+   `can_edit_param` для chat-scope и остаются global-admin-only для global
+   scope. Реальная запись `chat_params.set_chat_params` под local admin в
+   unit-окружении не выполняется (fake PG), см. §10.
 2. **Миграция требует внешнего fingerprint.** Без
    `SHOP_PRICING_MIGRATION_FINGERPRINT` старт оставляет marker не выставленным,
    а production resolver fail-closed для unmarked paid moderation. Это
@@ -365,3 +365,45 @@ duration vs natural-language request, все продукты, без restart/re
 реализует: это требует additive schema/config и изменения всех consumer'ов,
 а не только moderation payload. Текущий раунд завершает B1–B7/W1–W4 и
 сохраняет существующие настройки/заказы/голоса/балансы.
+
+## 10. Review r2 residuals (corrective follow-up)
+
+Исправлены два блокирующих residual и credible non-blocking:
+
+- **B7 (r2).** `_admin_overview` для chat-scoped admin фильтрует заказы по
+  commerce-чату (`origin_chat_id` для GLOBAL-товаров) и не помечает
+  GLOBAL-заказ как `viewer_is_admin=True`; суммы не отдаются без права
+  (`_order_payload` маскирует `amount_xtr` при `can_view_amount=False`).
+  `_admin_actions`/`_vote_actions` принимают `include_global`; локальный
+  admin не видит `scope_key='global'` grants/votes. Добавлен probe с
+  foreign global order, own global order и global grant.
+- **B5 (r2).** Только `blocked_unattributed_paid` может использовать явный
+  локальный `chat_product`/`chat_action`. `blocked_test_chat_local_shop` и
+  `blocked_unexpected_local_override` — hard block: local free/fixed/
+  inherit/price-only остаются `CONFIG_PENDING_MIGRATION`. Тесты
+  параметризованы по обоим состояниям и четырём local-вариантам.
+- **N3 (r2).** `shop_vote_policy._fixed_legacy_plan` принимает
+  `legacy_policy`; intake передаёт scoped `VotePolicy` из `_policy(chat_id)`.
+  Global `vote_policy()` остаётся только legacy fallback. Тест запрещает
+  global-вызов при переданном scoped policy.
+- **B2 consistency.** `blocked_invalid_source` осознанно не входит в
+  `MIGRATION_APPLIED_STATES`: миграция не приняла ни одного product-решения,
+  runtime сохраняет legacy read-adapter (INVALID остаётся INVALID). Комментарий
+  в `shop_config.py` исправлен; тест это фиксирует.
+- **Local-admin write evidence.** Overview/auth и достижение канонического
+  `_write_scope_items` доказаны тестом с local admin. Реальная запись
+  `chat_params.set_chat_params` в fake-PG окружении не выполняется (fake
+  профиль отсутствует); production-путь — тот же `set_chat_params`, что у
+  global admin, покрыт общими `chat_params` тестами. Это остаётся
+  integration-check при живом PG/TMA, не отдельный auth-контур.
+- **2.58.313 assembly.** Ветка CORE всё ещё основана на `f82d4c56d`
+  (2.58.312). Собирать нужно на `release-2-58-313`, сохранив 2.58.313
+  worker-log в `bot.py` и window-retry в `handlers/shop_panel.py`; CORE-хуки
+  (`scope_loader`, duration scoping) находятся в отдельных местах. После
+  сборки — bump `APP_VERSION` и прогон `test_shop_window_done_retry_05`,
+  `test_free_task_cancel_interval`, `test_shop_cancel_intent`,
+  `test_shop_window_cleanup_03` вместе с CORE. В этом раунде 2.58.313 не
+  мержился в CORE-ветку (release-задача отдельная).
+
+Owner P0 dynamic tier/catalog contract остаётся следующим отдельным
+инкрементом (см. §9), в r2 не начинался.

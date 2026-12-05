@@ -35,6 +35,7 @@ from services.shop_catalog import (
     AuthorizationSource,
     MappingSettings,
     OfferContext,
+    ProductKey,
     ShopCatalog,
     ViewerContext,
 )
@@ -1217,6 +1218,116 @@ class _ChatAdminCache(_Cache):
         self.pg = types.SimpleNamespace(pool=_AccessPool(grants))
 
 
+class _ActionCursor:
+    def __init__(self, rows):
+        self._rows = rows
+
+    async def fetchall(self):
+        return self._rows
+
+
+class _ActionConn:
+    """Minimal control DB: filters grant rows by the SQL scope clause."""
+
+    def __init__(self):
+        scope = f"chat:{CHAT_ID}"
+        self.rows = [
+            {"grant_id": "global-grant", "kind": "moderation",
+             "owner_user_id": 1, "chat_id": None, "scope_key": "global",
+             "capabilities": "[]", "source_kind": "order", "order_id": "g-1",
+             "expires_at": 999, "issued_at": 1, "state": "active"},
+            {"grant_id": "chat-grant", "kind": "moderation",
+             "owner_user_id": 2, "chat_id": CHAT_ID, "scope_key": scope,
+             "capabilities": "[]", "source_kind": "order", "order_id": "c-1",
+             "expires_at": 999, "issued_at": 2, "state": "active"},
+        ]
+
+    async def execute(self, sql, *args):
+        if "action_grants" in sql:
+            rows = list(self.rows)
+            if "scope_key='global'" not in sql.replace(" ", ""):
+                raw = args[0]
+                if isinstance(raw, tuple):
+                    raw = raw[0]
+                rows = [row for row in rows
+                        if row["scope_key"] == str(raw)]
+            return _ActionCursor(rows)
+        return _ActionCursor([])
+
+
+class _ActionDb:
+    def __init__(self):
+        self.db = _ActionConn()
+
+
+def _make_order(h: _Harness, product: ProductKey, *, chat_id: int,
+                duration: int = 3600):
+    draft = h.orders.create_draft(
+        buyer_user_id=USER_ID, product_key=product, chat_id=chat_id)
+    quoted = h.orders.freeze_quote(
+        draft.order_id,
+        context=OfferContext(chat_id=chat_id,
+                             viewer=ViewerContext(user_id=USER_ID)),
+        expected_version=draft.version,
+        idempotency_key=f"quote:{draft.order_id}",
+        duration_seconds=duration)
+    return h.store.get(quoted.order_id)
+
+
+def test_local_admin_overview_hides_foreign_global_orders_and_actions(
+        monkeypatch):
+    h = _Harness()
+    foreign_avatar = _make_order(
+        h, ProductKey.AVATAR, chat_id=FOREIGN_CHAT_ID)
+    own_avatar = _make_order(h, ProductKey.AVATAR, chat_id=CHAT_ID)
+    own_personality = _make_order(h, ProductKey.PERSONALITY, chat_id=CHAT_ID)
+
+    # Both avatar orders are GLOBAL products: chat_id=None, origin_chat_id is
+    # the commerce chat.
+    assert foreign_avatar.chat_id is None
+    assert foreign_avatar.origin_chat_id == FOREIGN_CHAT_ID
+    assert own_avatar.origin_chat_id == CHAT_ID
+
+    monkeypatch.setattr(
+        h.store, "active_slot_orders",
+        lambda: [foreign_avatar, own_avatar, own_personality], raising=False)
+    monkeypatch.setattr("web.api.shop.grants.get_control_db",
+                        lambda: _ActionDb())
+
+    async def _no_directives(*_args, **_kwargs):
+        return []
+
+    monkeypatch.setattr(
+        "services.managed_directives.list_directives", _no_directives)
+    monkeypatch.setattr(
+        "services.managed_directives.list_for_chat", _no_directives)
+    monkeypatch.setattr(
+        "handlers.shop_votes.get_shop_lifecycle", lambda: None)
+
+    cache = _ChatAdminCache({(CHAT_ID, LOCAL_ADMIN_ID): "local_admin"})
+    with _admin_client(monkeypatch, h, cache) as client:
+        body = client.get("/api/shop/admin/overview",
+                          headers=headers(LOCAL_ADMIN_ID)).json()
+
+    # Foreign-chat global order is not exposed at all.
+    order_ids = {row["order_id"] for row in body["orders"]}
+    assert foreign_avatar.order_id not in order_ids
+    assert own_avatar.order_id in order_ids
+    assert own_personality.order_id in order_ids
+
+    by_id = {row["order_id"]: row for row in body["orders"]}
+    # GLOBAL product in the authorized chat is not marked admin-visible.
+    assert by_id[own_avatar.order_id]["amount_xtr"] is None
+    assert by_id[own_avatar.order_id]["can_view_amount"] is False
+    # CHAT product in the authorized chat may show the amount.
+    assert by_id[own_personality.order_id]["amount_xtr"] is not None
+    assert by_id[own_personality.order_id]["can_view_amount"] is True
+
+    # Global grants are not in a chat-scoped admin's action list.
+    assert body["actions"], body.get("actions_note")
+    assert all(action["scope_key"] != "global" for action in body["actions"])
+
+
 def test_admin_overview_allows_local_chat_admin_and_denies_foreign_or_global(
         monkeypatch):
     h = _Harness()
@@ -1232,13 +1343,25 @@ def test_admin_overview_allows_local_chat_admin_and_denies_foreign_or_global(
         assert all(product["can_edit"] for product in body["products"])
         assert body["settings"]["voting"]["can_edit_param"] is True
 
-        # The write path accepts the local admin (it fails only on the
-        # deliberately incomplete fake profile), never 403.
+        # The write path accepts the local admin and reaches the canonical
+        # chat_params write seam (the fake PG cannot persist the profile; the
+        # real set_chat_params path is covered by chat_params tests and
+        # production integration).
+        written: list[dict] = []
+
+        async def _capture_write(request, user, chat_id, items, **kwargs):
+            written.append({"chat_id": chat_id,
+                            "keys": [key for key, _v, _c in items]})
+
+        monkeypatch.setattr("web.api.shop._write_scope_items",
+                            _capture_write)
         resp = client.post(
             "/api/shop/admin/settings/voting",
             headers=headers(LOCAL_ADMIN_ID),
             json={"poll_seconds": 60})
-        assert resp.status_code != 403, resp.text
+        assert resp.status_code == 200, resp.text
+        assert written == [{
+            "chat_id": CHAT_ID, "keys": ["shop.votes.poll_seconds"]}]
 
         # Foreign chat and the global scope stay forbidden.
         assert client.get(

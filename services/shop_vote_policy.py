@@ -1524,6 +1524,7 @@ def _fixed_legacy_plan(
     eligible_voters: int | None,
     bounds: Mapping[str, ClassBounds] | None = None,
     notification: NotificationSettings | None = None,
+    legacy_policy: Any | None = None,
 ) -> VotePlan | None:
     """Compatibility fallback: legacy fixed poll/quorum, class safety kept.
 
@@ -1536,7 +1537,9 @@ def _fixed_legacy_plan(
 
     if class_key not in CONSEQUENCE_CLASSES:
         return None
-    legacy = vote_policy()
+    # The intake passes the chat-scoped policy; the global read remains only
+    # for legacy callers/tests that do not have a scope.
+    legacy = legacy_policy if legacy_policy is not None else vote_policy()
     resolved = resolve_class_bounds(bounds=bounds)
     class_bounds = resolved[class_key]
     required = required_quorum(class_bounds, eligible_voters)
@@ -1687,6 +1690,7 @@ class VotePolicyPlanner:
         small_chat: SmallChatSettings | None = None,
         now: int | None = None,
         chat_id: int | None = None,
+        legacy_policy: Any | None = None,
     ):
         self._llm = llm
         self._fallback_mode = fallback_mode
@@ -1695,6 +1699,7 @@ class VotePolicyPlanner:
         self._small_chat = small_chat
         self._now = now
         self._chat_id = chat_id
+        self._legacy_policy = legacy_policy
 
     async def plan(
         self,
@@ -1844,7 +1849,8 @@ class VotePolicyPlanner:
         if mode == "fixed_legacy":
             fallback = _fixed_legacy_plan(
                 class_key, eligible_voters=eligible, bounds=bounds,
-                notification=self._notification)
+                notification=self._notification,
+                legacy_policy=self._legacy_policy)
         else:
             fallback = class_defaults(
                 class_key, eligible_voters=eligible, urgency=urgency,
@@ -1886,12 +1892,13 @@ async def plan_vote_policy(
     now: int | None = None,
     decision_mode: str | None = None,
     resolved_effect: Mapping[str, Any] | None = None,
+    legacy_policy: Any | None = None,
 ) -> PlannerOutcome:
     """Convenience entry point used by the intake/lifecycle seam."""
     return await VotePolicyPlanner(
         llm=llm, fallback_mode=fallback_mode, bounds=bounds,
         notification=notification, small_chat=small_chat, now=now,
-        chat_id=chat_id,
+        chat_id=chat_id, legacy_policy=legacy_policy,
     ).plan(
         plan_input, chat_id=chat_id, decision_mode=decision_mode,
         resolved_effect=resolved_effect, now=now)

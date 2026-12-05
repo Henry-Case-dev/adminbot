@@ -823,6 +823,24 @@ async def test_planner_unavailable_uses_class_defaults():
 
 
 @pytest.mark.asyncio
+async def test_fixed_legacy_uses_scoped_policy_not_global(monkeypatch):
+    """N3: intake passes the chat-scoped legacy poll/quorum."""
+    from services import shop_votes as votes_module
+
+    def forbidden(*_args, **_kwargs):
+        raise AssertionError("global shop_votes.vote_policy must not be used")
+
+    monkeypatch.setattr(votes_module, "vote_policy", forbidden)
+    scoped = votes_module.VotePolicy(poll_seconds=600, quorum=5)
+    outcome = await policy.VotePolicyPlanner(
+        llm=None, bounds=BOUNDS, fallback_mode="fixed_legacy",
+        legacy_policy=scoped,
+    ).plan(planner_input(policy.CLASS_LIGHT))
+    assert outcome.ok, outcome.reason
+    assert outcome.plan.quorum == 5
+
+
+@pytest.mark.asyncio
 async def test_planner_does_not_repeat_a_transport_failure():
     """Transport owns retries/backoff; the planner makes one semantic call.
 

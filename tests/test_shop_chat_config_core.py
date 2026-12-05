@@ -18,7 +18,11 @@ from services.shop_catalog import (
     UnscopedShopCatalogError,
     ViewerContext,
 )
-from services.shop_config import ShopConfigResolver, ShopScope
+from services.shop_config import (
+    MIGRATION_APPLIED_STATES,
+    ShopConfigResolver,
+    ShopScope,
+)
 from services.shop_config_migrations import (
     MIGRATION_MARKER_KEY,
     TARGET_CHAT_ID,
@@ -557,6 +561,9 @@ def test_migration_invalid_source_is_blocked_not_freed_or_partially_applied():
     assert plan.state == "blocked_invalid_source"
     assert plan.chat_patch == {}
     assert plan.global_updates == {}
+    # No product was migrated; runtime must keep the legacy read-adapter
+    # (invalid stays invalid) instead of treating this marker as "applied".
+    assert "blocked_invalid_source" not in MIGRATION_APPLIED_STATES
     assert plan.report["source_snapshot"][
         "shop.products.moderation.price_xtr"] == "not-a-number"
     assert "shop.votes.poll_seconds" in plan.report["source_snapshot"]
@@ -601,6 +608,37 @@ def test_blocked_unexpected_local_override_never_falls_to_free():
     effective = catalog.effective(ProductKey.PERSONALITY)
     assert effective.price_state is PriceState.INVALID
     assert effective.pricing_issue == "config_pending_migration"
+    assert catalog.price_for_duration(ProductKey.PERSONALITY, 3600) is None
+
+
+@pytest.mark.parametrize("blocked_state", [
+    "blocked_test_chat_local_shop",
+    "blocked_unexpected_local_override",
+])
+@pytest.mark.parametrize("overrides", [
+    {"shop.products.personality.pricing_mode": "free"},
+    {"shop.products.personality.pricing_mode": "fixed",
+     "shop.products.personality.price_xtr": 5},
+    {"shop.products.personality.pricing_mode": "inherit"},
+    {"shop.products.personality.price_xtr": 5},
+])
+def test_hard_migration_blocked_states_ignore_any_local_pricing(
+        blocked_state, overrides):
+    """B5: test-chat/unexpected-local blocks are not overridable locally."""
+    marker = {"state": blocked_state, "version": 1,
+              "blocked_products": [key.value for key in ProductKey]}
+    catalog = make_catalog(
+        {"shop.products.personality.price_xtr": 80,
+         "shop.pricing.migration_2026_12_05": marker},
+        chat_id=-100,
+        overrides=overrides,
+        migration_state=blocked_state,
+        migration_blocked=tuple(key.value for key in ProductKey),
+    )
+    effective = catalog.effective(ProductKey.PERSONALITY)
+    assert effective.price_state is PriceState.INVALID
+    assert effective.pricing_issue == "config_pending_migration"
+    assert effective.price_xtr is None
     assert catalog.price_for_duration(ProductKey.PERSONALITY, 3600) is None
 
 
