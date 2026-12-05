@@ -46,13 +46,13 @@ plans/archive/features/… (сам код/тесты вне plans/ не меня
 
 ### Оставлено без изменений (и почему)
 
-- `plans/ARCHITECTURE.md` (1.9 МБ) — генерируемый архитектурный слепок (последняя актуализация
-  03.09.2026, аппендиксы до ~07.10): читается тестом tests/test_avatars_round1017.py:347
-  (`open("plans/ARCHITECTURE.md")`) + служит provenance-источником для пинов промптов в
-  services/*_prompts.py → перемещение ломало бы тесты. ⚠️ Слепок устарел относительно v6
-  (описывает эпоху 2.57.x–2.58.0); живой канон — `plans/docs/canon/architecture.md`.
-  Кандидат на будущую реорганизацию вместе с правкой теста (вне write-scope этой lane).
-- `plans/verification_cache.json` — кэш evidence-записей верификации, не мусор → оставлен.
+- `plans/ARCHITECTURE.md` — на 2026-10-15 оставлен как исторический слепок (1.9 МБ), т.к. читался
+  `tests/test_avatars_round1017.py:347` и служил provenance-источником для пинов промптов.
+  **Обновлено 2026-12-06:** старый дневник перемещён в
+  `plans/archive/ARCHITECTURE-journal-to-2026-10-07.md`, на его месте — компактная актуальная
+  карта; тестовые строки (`WONTFIX`/`zstd`/`brotli`) сохранены в новой карте, тест не менялся.
+- `plans/verification_cache.json` — **удалён 2026-12-06** как устаревший воспроизводимый кеш
+  (актуальное evidence живёт в `plans/features/**/evidence` и `plans/reports/`).
 - `plans/project.md`, `plans/docs/**` (включая canon/ и mca-round1027-plan.md) — действующие
   справочники/канон, активные ссылки из фич и тестов → оставлены.
 - `plans/current_task.md`, `plans/workflow_state.md`, `plans/runtime_task.md` — user/Orchestrator-owned, не тронуты.
@@ -67,3 +67,20 @@ Git-история перемещений: коммиты `chore(plans)` от 20
 ## Перемещения 2026-10-28 (PLANS-AUDIT)
 
 - `plans/features/expression-bisect-2026-10-21-results/` → `plans/archive/features/expression-bisect-2026-10-21-results/` (19 файлов, `git mv`). Живые карты и `owner_inputs` на каталог не ссылались. Отчёт `plans/features/expression-bisect-2026-10-21.md` оставлен: его путь цитируют `current_task.md` и карта `asap-speech-arch`. Две относительные ссылки в этом отчёте переведены на архивный путь.
+
+## Перемещения 2026-12-06 (PROJECT-DOCS-REORG-01)
+
+- `plans/ARCHITECTURE.md` (1.9 МБ, дневник 03.09–07.10.2026) → `plans/archive/ARCHITECTURE-journal-to-2026-10-07.md`;
+  на его месте — компактная карта `plans/ARCHITECTURE.md`; карты подсистем — `plans/docs/architecture/`.
+- `README.md` (300 КБ, накопительный changelog) → `plans/archive/README-full-2026-12-06.md`;
+  уникальные разделы вынесены в `docs/environment.md` и `docs/content-and-media.md`,
+  новый README — актуальная карта/быстрый старт/эксплуатация.
+- `UI_AUDIT_REPORT.md` → `plans/archive/reports/UI_AUDIT_REPORT-round1021.md`;
+  в корне остался короткий указатель для совместимости.
+- Удалены устаревшие копии workflow-реестров: `plans/archive/registries-2026-12-03/`
+  (`progress_scope.json`, `workflow_state.md`), `plans/archive/legacy-exec-state-2026-12-03/`
+  (`backlog.md`, `metrics.md`, `owner_live_checks.md`, `runtime_task.md`),
+  `plans/archive/verification_cache-2026-10-23.json`; каноническое состояние — `plans/workflow.db`.
+- Удалены точные дубликаты evidence в `plans/features/soul-1/evidence/glass-tiera/`
+  (`_rev2_*`/`_strong_*`/`tma-android-*` копии) и `app-base2.js`; идентичные файлы
+  сохранены под основными именами. Уникальные evidence и карты требований не тронуты.
