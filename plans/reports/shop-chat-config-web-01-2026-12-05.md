@@ -493,3 +493,47 @@ backend читает только их). CORE может их игнориров
 - Playwright и независимый Browser Use по-прежнему pending: CORE-01 отсутствует,
   backend остаётся `catalog_scope='global'`, аутентифицированное chat-scope состояние
   недоступно. Программные node-пробники не заменяют живую UI-проверку.
+
+---
+
+# Fix round 5 (r6) после ревью `0617969ab` (R5-1)
+
+Кандидат (код+тесты): `1fdfa4ee80ee7417101674ce51b60f32bbf4d430` (предыдущий `7b7e5cdec`, docs `51b76e5b7`, база `f82d4c56d`).
+
+## R5-1 — legacy `price_label` в checkout (исправлено)
+
+- `shopPricingResolution` в legacy-ветке (положительный `price_xtr` без `pricing_mode`) больше
+  не возвращает `serverLabel` (`storefront_price_label || price_label`): только
+  `{state:'unresolved', price:null, label:'—'}`. Поэтому checkout «Стоимость» = «—»,
+  CTA «Покупка недоступна», `shopCheckoutBlocked` возвращает причину.
+- Production-shaped payload `{price_xtr:25, price_state:'configured', price_label:'25 ★',
+  price_semantics:'paid'}`: карта — «—», админка — «Цена задана», checkout — «—» (раньше «25 ★»).
+  Card/admin/checkout согласованы.
+- Явный `free`, явный 0-tier и явный `fixed` не затронуты; `storefront_price_label` в legacy
+  checkout тоже не протекает.
+- RED на `7b7e5cdec`: тест падает на `assert.notStrictEqual(checkoutLabel, '25 ★')`
+  (price assertion, не TypeError). GREEN на кандидате — «—» + блокировка.
+- `checkoutCtx` дополнен `shopPriceLabel`/`shopTierPrice`/`shopIsFree`, чтобы RED был чистым
+  и на более старых кандидатах; добавлены проверки production-shaped legacy и
+  legacy `storefront_price_label`.
+
+## Проверки r6
+
+- `node --check web/app.js` → ok.
+- `node tests/js/shop_chat_config_web_test.js` → `SHOP-CHAT-CONFIG-WEB-OK`.
+- `node tests/js/shop_ui_test.js` → `SHOP-UI-OK`.
+- `node tests/js/app_methods_dup_keys_guard_test.js` → `METHODS-DUP-KEYS-OK`
+  (2109 ключей, 0 duplicate-problems; pre-existing dead `_prefersReducedMotion` warning).
+- `py -m pytest tests/test_webapp_js_unit.py -k "shop_ui or shop_chat_config" tests/test_shop_web.py tests/test_shop_ui_backend.py -q` → **33 passed**.
+
+## CORE obligations (без изменений)
+
+- `enabled_mode`, `tiers_supported`, `storefront_price_label` в CORE-ответах.
+- Scoped voting: `scope`, `chat_id`, `can_access_chat`/`can_edit_param`, revision/CAS.
+- `products[].actions` для action-level модерации.
+- Серверная авторизация `X-Chat-Id`; клиентские guard'ы — только UX.
+
+## Что не проверялось
+
+- Playwright и независимый Browser Use остаются pending: CORE-01 отсутствует,
+  backend `catalog_scope='global'`, аутентифицированное chat-scope состояние недоступно.
