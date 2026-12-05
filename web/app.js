@@ -6822,6 +6822,11 @@
   // raw price under a chat scope; only unambiguous unset/zero stays free.
   function shopPricingResolution(product, tier, self) {
     if (!product) return { state: 'unresolved', price: null, label: '—' };
+    // Inherit is an exclusive state, not a local commercial price. It stays
+    // neutral regardless of any inherited raw price/free flag.
+    if (product.pricing_mode === 'inherit') {
+      return { state: 'unresolved', price: null, label: 'Наследует' };
+    }
     if (product.pricing_issue
         || product.price_state === 'invalid'
         || product.price_state_raw === 'invalid') {
@@ -6858,12 +6863,11 @@
       if (!selected) {
         return { state: 'select', price: null, label: 'Выберите тариф' };
       }
+      if (selected.inherit === true) {
+        return { state: 'unresolved', price: null, label: 'Наследует' };
+      }
       if (selected.enabled === false || selected.available === false) {
         return { state: 'invalid', price: null, label: 'Недоступно' };
-      }
-      if (selected.inherit === true && selected.free !== true
-          && (selected.price_xtr === '' || selected.price_xtr == null)) {
-        return { state: 'unresolved', price: null, label: 'Наследует' };
       }
       if (selected.free === true) {
         return { state: 'free', price: 0, label: 'Бесплатно' };
@@ -6880,23 +6884,6 @@
         return { state: 'free', price: 0, label: 'Бесплатно' };
       }
       return { state: 'paid', price: tierPrice, label: tierPrice + ' ★' };
-    }
-    var serverLabel = product.storefront_price_label || product.price_label;
-    if (mode === 'inherit') {
-      var inheritedRaw = product.price_xtr;
-      if (inheritedRaw !== '' && inheritedRaw != null) {
-        var inherited = Number(inheritedRaw);
-        if (isFinite(inherited) && inherited >= 0) {
-          if (inherited === 0) {
-            return { state: 'free', price: 0, label: 'Бесплатно' };
-          }
-          return { state: 'paid', price: inherited, label: inherited + ' ★' };
-        }
-      }
-      return {
-        state: 'unresolved', price: null,
-        label: serverLabel ? String(serverLabel) : '—',
-      };
     }
     // Legacy payload without an explicit mode: unset/zero stays free; a
     // positive amount is ambiguous under a chat scope and must not be shown,
@@ -6958,10 +6945,11 @@
       : ('tier-' + ((product && product.key) || 'product') + '-'
          + (raw.duration_seconds != null ? raw.duration_seconds : 'indef')
          + '-' + index);
-    var free = raw.free === true || raw.price_semantics === 'free'
-      || (raw.price_xtr !== '' && raw.price_xtr != null
-          && Number(raw.price_xtr) === 0);
     var inherit = raw.inherit === true;
+    var free = inherit ? false
+      : (raw.free === true || raw.price_semantics === 'free'
+        || (raw.price_xtr !== '' && raw.price_xtr != null
+            && Number(raw.price_xtr) === 0));
     var enabled = raw.enabled !== false;
     var available = raw.available !== false;
     return {
@@ -6970,11 +6958,11 @@
       name: shopTierNameText(raw),
       nameLabel: shopTierNameText(raw),
       description: raw.description != null ? String(raw.description) : '',
-      duration_seconds: raw.duration_seconds,
-      durationLabel: shopTierDurationText(raw),
-      indefinite: raw.indefinite === true,
-      price_xtr: raw.price_xtr,
-      price_label: raw.price_label,
+      duration_seconds: inherit ? null : raw.duration_seconds,
+      durationLabel: inherit ? 'Наследует' : shopTierDurationText(raw),
+      indefinite: inherit ? false : raw.indefinite === true,
+      price_xtr: inherit ? null : raw.price_xtr,
+      price_label: inherit ? null : raw.price_label,
       free: free,
       inherit: inherit,
       enabled: enabled,
@@ -34860,7 +34848,7 @@
           value = Math.round((seconds / 60) * 10000) / 10000;
         }
         var name = (tier && (tier.name || tier.label)) || '';
-        var free = !!(tier && (tier.free === true
+        var free = !inherit && !!(tier && (tier.free === true
           || tier.price_semantics === 'free'));
         return {
           id: (tier && tier.id != null) ? String(tier.id)
@@ -34868,11 +34856,12 @@
           name: name,
           label: name,
           description: (tier && tier.description) || '',
-          duration_value: value,
+          duration_value: inherit ? 0 : value,
           duration_unit: unit,
-          indefinite: indefinite,
+          indefinite: inherit ? false : indefinite,
           inherit: inherit,
-          price_xtr: (tier && tier.price_xtr != null) ? tier.price_xtr : '',
+          price_xtr: (!inherit && tier && tier.price_xtr != null)
+            ? tier.price_xtr : '',
           free: free,
           enabled: !(tier && tier.enabled === false),
           order: (tier && tier.order != null) ? tier.order : null,
@@ -34905,20 +34894,23 @@
       shopAdminCanonicalTiers: function (draft) {
         var out = [];
         var tiers = (draft && draft.tiers) || [];
+        var orderDirty = !!(draft && draft._orderDirty === true);
         for (var i = 0; i < tiers.length; i++) {
           var t = tiers[i];
-          var rawPrice = t.price_xtr;
-          var free = t.free === true
-            || (rawPrice !== '' && rawPrice != null
-                && Number(rawPrice) === 0);
-          var indefinite = t.indefinite === true;
           var inherit = t.inherit === true;
+          var rawPrice = t.price_xtr;
+          var free = !inherit && (t.free === true
+            || (rawPrice !== '' && rawPrice != null
+                && Number(rawPrice) === 0));
+          var indefinite = !inherit && t.indefinite === true;
           // An empty field is not an explicit free price. Keep null instead of
           // letting Number('') turn it into 0; save validation rejects it.
-          var price = free ? 0
+          var price = inherit ? null : (free ? 0
             : ((rawPrice === '' || rawPrice == null)
-              ? null : Math.round(Number(rawPrice)));
+              ? null : Math.round(Number(rawPrice))));
           var name = String(t.name != null ? t.name : (t.label || '')).trim();
+          var originalOrder = (t.order == null || t.order === ''
+            || !isFinite(Number(t.order))) ? null : Number(t.order);
           out.push({
             id: t.id,
             name: name,
@@ -34931,7 +34923,8 @@
             price_xtr: price,
             free: free,
             enabled: t.enabled !== false,
-            order: i,
+            order: orderDirty ? i
+              : (originalOrder != null ? originalOrder : i),
           });
         }
         return out;
@@ -34950,6 +34943,8 @@
             price_xtr: (t.price_xtr === '' || t.price_xtr == null)
               ? '' : Number(t.price_xtr),
             enabled: t.enabled !== false,
+            order: (t.order == null || t.order === '')
+              ? null : Number(t.order),
           };
         });
         return JSON.stringify({
@@ -34986,7 +34981,12 @@
           ? !!product.tiers_supported
           : Number(product.default_duration_seconds || 0) > 0;
         var tiers = [];
-        var tierSource = product.tiers || [];
+        // Use the same order rule as the card/checkout, not raw array order.
+        // Map back to raw tiers so an empty name is not persisted as a
+        // synthetic placeholder.
+        var tierSource = shopTiersOf(product).map(function (view) {
+          return (Array.isArray(product.tiers) ? product.tiers : [])[view._index];
+        }).filter(function (tier) { return !!tier; });
         if (tiersSupported
             && ((explicitMode && product.pricing_mode === 'tiers')
                 || (!explicitMode
@@ -35201,6 +35201,15 @@
         d.modePicker = false;
         d.error = '';
         d.tiers = d.tiers || [];
+        var nextOrder = d.tiers.length;
+        var maxOrder = -Infinity;
+        for (var oi = 0; oi < d.tiers.length; oi++) {
+          var existingOrder = Number(d.tiers[oi].order);
+          if (isFinite(existingOrder) && existingOrder > maxOrder) {
+            maxOrder = existingOrder;
+          }
+        }
+        if (maxOrder !== -Infinity) nextOrder = maxOrder + 1;
         d.tiers.push({
           id: this.shopAdminNextTierId(),
           name: '',
@@ -35213,6 +35222,7 @@
           price_xtr: 0,
           free: false,
           enabled: true,
+          order: nextOrder,
         });
       },
       shopAdminRemoveTier: function (index) {
@@ -35226,11 +35236,27 @@
           d.modePicker = true;
         }
       },
+      shopAdminSetTierInherit: function (index, checked) {
+        var d = this.shopAdminDraft;
+        if (!d || !d.tiers) return;
+        var t = d.tiers[index];
+        if (!t) return;
+        t.inherit = !!checked;
+        if (t.inherit) {
+          // Inherit is exclusive: drop local free/indefinite/price state so a
+          // stale value cannot be sent or displayed next to «Наследует».
+          t.free = false;
+          t.indefinite = false;
+          t.price_xtr = '';
+        }
+        d.error = '';
+      },
       shopAdminMoveTier: function (index, direction) {
         var d = this.shopAdminDraft;
         if (!d || !d.tiers) return;
         var target = index + direction;
         if (target < 0 || target >= d.tiers.length) return;
+        d._orderDirty = true;
         var moved = d.tiers.splice(index, 1)[0];
         d.tiers.splice(target, 0, moved);
       },
@@ -35274,7 +35300,14 @@
             if (String(tier.description || '').length > 200) {
               return 'Описание тарифа длиннее 200 символов.';
             }
-            if (tier.inherit === true) continue;
+            if (tier.inherit === true) {
+              if (tier.free === true || tier.indefinite === true
+                  || (tier.price_xtr !== '' && tier.price_xtr != null)) {
+                return 'Наследование несовместимо с локальной ценой, '
+                  + '«Бесплатно» или «Бессрочно». Оставьте только наследование.';
+              }
+              continue;
+            }
             var seconds = null;
             if (tier.indefinite !== true) {
               seconds = this.shopAdminTierSeconds(tier);

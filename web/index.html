@@ -17976,10 +17976,13 @@
                                v-model="t.description">
                         <label class="shop-tier-edit__check">
                           <input type="checkbox" v-model="t.indefinite"
+                                 :disabled="t.inherit"
                                  data-shop-admin-tier-indefinite> Бессрочно
                         </label>
                         <label class="shop-tier-edit__check">
-                          <input type="checkbox" v-model="t.inherit"
+                          <input type="checkbox" :checked="t.inherit"
+                                 :disabled="false"
+                                 @change="shopAdminSetTierInherit(idx, $event.target.checked)"
                                  data-shop-admin-tier-inherit> Наследовать
                         </label>
                         <input class="field" type="number" min="0" step="any"
@@ -17997,6 +18000,7 @@
                         </select>
                         <label class="shop-tier-edit__check">
                           <input type="checkbox" v-model="t.free"
+                                 :disabled="t.inherit"
                                  data-shop-admin-tier-free> Бесплатно
                         </label>
                         <input class="field" type="number" min="0" step="1"

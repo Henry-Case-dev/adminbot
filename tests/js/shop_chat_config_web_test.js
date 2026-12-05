@@ -1038,6 +1038,126 @@ function p0Ctx(extra) {
 {
   const ctx = p0Ctx();
 
+  // R7-1 RED: inherit is an exclusive state, never free/local price.
+  const inheritTier = {
+    id: 'inh', name: 'Inherited', inherit: true,
+    price_xtr: 0, free: true, indefinite: true, duration_seconds: 3600,
+  };
+  const inheritProduct = {
+    key: 'inherit', pricing_mode: 'tiers', has_tiers: true,
+    default_duration_seconds: 3600, tiers: [inheritTier],
+    availability: { state: 'available' },
+  };
+  const inheritCtx = p0Ctx();
+  inheritCtx.shopCheckoutProduct = inheritProduct;
+  inheritCtx.shopCheckoutTier = inheritTier;
+  assert.strictEqual(
+    methods.shopPriceLabel.call(inheritCtx, inheritProduct, inheritTier),
+    'Наследует', 'R7-1 RED: inherit+0 не показывается как free');
+  assert.strictEqual(
+    methods.shopPriceLabel.call(inheritCtx, inheritProduct,
+      Object.assign({}, inheritTier, { price_xtr: 25, free: false })),
+    'Наследует', 'R7-1 RED: inherit+positive не показывает локальную цену');
+  assert.strictEqual(
+    methods.shopPriceLabel.call(inheritCtx, {
+      key: 'product-inherit', pricing_mode: 'inherit',
+      price_xtr: 25, price_label: '25 ★',
+      availability: { state: 'available' },
+    }), 'Наследует', 'R7-1 RED: product mode inherit нейтрален');
+  assert.strictEqual(methods.shopCheckoutPriceLabel.call(inheritCtx),
+    'Наследует', 'R7-1: checkout не печатает free/amount для inherit');
+  assert.strictEqual(methods.shopCheckoutCtaLabel.call(inheritCtx),
+    'Покупка недоступна', 'R7-1: inherit блокирует CTA');
+  assert.ok(/недоступ|наследует/i.test(
+    methods.shopCheckoutBlocked.call(inheritCtx, inheritProduct)),
+  'R7-1: inherit блокирует checkout');
+
+  const inheritAdmin = baseCtx();
+  methods.shopAdminOpenEditor.call(inheritAdmin, {
+    key: 'personality', title: 'Личность', enabled: true,
+    pricing_mode: 'tiers', has_tiers: true, tiers_raw_present: true,
+    default_duration_seconds: 3600,
+    tiers: [{ id: 'i1', name: 'I', inherit: true, free: true,
+      price_xtr: 0, indefinite: true, duration_seconds: 3600 }],
+  });
+  const inheritDraft = inheritAdmin.shopAdminDraft;
+  assert.strictEqual(inheritDraft.tiers[0].inherit, true);
+  assert.strictEqual(inheritDraft.tiers[0].free, false,
+    'R7-1: inherit сбрасывает локальный free');
+  assert.strictEqual(inheritDraft.tiers[0].indefinite, false,
+    'R7-1: inherit сбрасывает локальную indefinite');
+  assert.strictEqual(inheritDraft.tiers[0].price_xtr, '',
+    'R7-1: inherit сбрасывает локальную цену');
+  let inheritCanon = methods.shopAdminCanonicalTiers.call(
+    inheritAdmin, inheritDraft);
+  assert.strictEqual(inheritCanon[0].inherit, true);
+  assert.strictEqual(inheritCanon[0].free, false);
+  assert.strictEqual(inheritCanon[0].price_xtr, null);
+  assert.strictEqual(inheritCanon[0].duration_seconds, null);
+  inheritDraft.tiers[0].free = true;
+  assert.ok(/несовместим/i.test(
+    methods.shopAdminValidateDraft.call(inheritAdmin, inheritDraft)),
+  'R7-1: inherit+free блокируется validation');
+  inheritDraft.tiers[0].free = false;
+  inheritDraft.tiers[0].price_xtr = 25;
+  assert.ok(/несовместим/i.test(
+    methods.shopAdminValidateDraft.call(inheritAdmin, inheritDraft)),
+  'R7-1: inherit+local price блокируется validation');
+  assert.strictEqual(typeof methods.shopAdminSetTierInherit, 'function',
+    'R7-1 RED: admin inherit setter отсутствует');
+  inheritDraft.tiers[0].price_xtr = '';
+  inheritDraft.tiers[0].free = true;
+  inheritDraft.tiers[0].indefinite = true;
+  methods.shopAdminSetTierInherit.call(inheritAdmin, 0, true);
+  assert.strictEqual(inheritDraft.tiers[0].free, false);
+  assert.strictEqual(inheritDraft.tiers[0].indefinite, false);
+  assert.strictEqual(inheritDraft.tiers[0].price_xtr, '');
+  inheritCanon = methods.shopAdminCanonicalTiers.call(
+    inheritAdmin, inheritDraft);
+  assert.strictEqual(inheritCanon[0].free, false);
+  assert.strictEqual(inheritCanon[0].price_xtr, null);
+
+  // R7-2 RED: admin editor must preserve server order; explicit reorder wins.
+  const orderTiers = [
+    { id: 'a', name: 'A', duration_seconds: 3600, price_xtr: 10, order: 3 },
+    { id: 'b', name: 'B', duration_seconds: 7200, price_xtr: 20, order: 1 },
+    { id: 'c', name: 'C', duration_seconds: 10800, price_xtr: 30, order: 2 },
+  ];
+  const orderCtx = baseCtx();
+  methods.shopAdminOpenEditor.call(orderCtx, {
+    key: 'task', title: 'Задача', enabled: true,
+    pricing_mode: 'tiers', has_tiers: true, tiers_raw_present: true,
+    default_duration_seconds: 3600, tiers: orderTiers,
+  });
+  const orderDraft = orderCtx.shopAdminDraft;
+  assert.deepStrictEqual(orderDraft.tiers.map(function (t) { return t.name; }),
+    ['B', 'C', 'A'], 'R7-2 RED: admin draft идёт в server order');
+  const orderBefore = methods.shopAdminCanonicalTiers.call(
+    orderCtx, orderDraft);
+  assert.deepStrictEqual(orderBefore.map(function (t) { return t.name; }),
+    ['B', 'C', 'A']);
+  assert.deepStrictEqual(orderBefore.map(function (t) { return t.order; }),
+    [1, 2, 3], 'R7-2: unchanged save сохраняет order');
+  methods.shopAdminMoveTier.call(orderCtx, 1, -1);
+  const orderAfter = methods.shopAdminCanonicalTiers.call(
+    orderCtx, orderDraft);
+  assert.deepStrictEqual(orderAfter.map(function (t) { return t.name; }),
+    ['C', 'B', 'A'], 'R7-2: explicit reorder меняет порядок');
+  assert.deepStrictEqual(orderAfter.map(function (t) { return t.order; }),
+    [0, 1, 2], 'R7-2: explicit reorder переписывает order');
+
+  // R7-3: on the pre-P0 app.js `shopTiers` is absent; fail with a behavioral
+  // assertion instead of `TypeError: ... reading 'call'`.
+  assert.strictEqual(typeof methods.shopTiers, 'function',
+    'R7-3 RED: dynamic tier view-model отсутствует');
+
+  // R7-2: admin order matches public card/checkout order.
+  const publicOrder = methods.shopTiers.call(ctx, {
+    key: 'order-public', pricing_mode: 'tiers', has_tiers: true, tiers: orderTiers,
+  });
+  assert.deepStrictEqual(publicOrder.map(function (t) { return t.name; }),
+    ['B', 'C', 'A'], 'R7-2: card/checkout используют тот же order');
+
   // 1) Fully dynamic tier counts: 1/2/3/6, no four-row preset assumption.
   [1, 2, 3, 6].forEach(function (count) {
     var tiers = [];
@@ -1091,7 +1211,8 @@ function p0Ctx(extra) {
         price_xtr: null },
       { id: 'indef', name: 'Indefinite', indefinite: true,
         duration_seconds: null, price_xtr: 25 },
-      { id: 'inh', name: 'Inherited', duration_seconds: null, inherit: true },
+      { id: 'inh', name: 'Inherited', duration_seconds: 3600,
+        inherit: true, price_xtr: 0, free: true, indefinite: true },
     ],
   });
   const byId = {};
@@ -1107,6 +1228,10 @@ function p0Ctx(extra) {
   assert.strictEqual(byId.indef.priceLabel, '25 ★');
   assert.strictEqual(byId.inh.priceLabel, 'Наследует');
   assert.strictEqual(byId.inh.inherit, true);
+  assert.strictEqual(byId.inh.free, false,
+    'R7-1: inherit не выводит free из нулевой цены');
+  assert.strictEqual(byId.inh.durationLabel, 'Наследует',
+    'R7-1: inherit не показывает локальную/indefinite длительность');
 
   // 4) Explicit order is respected; absent order keeps server order.
   const ordered = methods.shopTiers.call(ctx, {
@@ -1178,7 +1303,8 @@ function p0Ctx(extra) {
   assert.strictEqual(canon[2].duration_seconds, null);
   assert.strictEqual(canon[2].price_xtr, 0);
   assert.strictEqual(canon[2].free, true);
-  assert.strictEqual(canon[2].order, 2);
+  assert.strictEqual(canon[2].order, 3,
+    'P0: новый тариф добавляется после серверного order, не переписывает его');
   methods.shopAdminMoveTier.call(adminCtx, 2, -1);
   canon = methods.shopAdminCanonicalTiers.call(adminCtx, adminDraft);
   assert.deepStrictEqual(canon.map(function (t) { return t.name; }),
@@ -1187,7 +1313,7 @@ function p0Ctx(extra) {
   assert.deepStrictEqual(canon.map(function (t) { return t.order; }), [0, 1, 2]);
   adminDraft.tiers[0].free = true;
   adminDraft.tiers[0].price_xtr = '';
-  adminDraft.tiers[1].inherit = true;
+  methods.shopAdminSetTierInherit.call(adminCtx, 1, true);
   assert.strictEqual(
     methods.shopAdminValidateDraft.call(adminCtx, adminDraft), '',
     'P0: free/inherit не требуют цены/срока');
