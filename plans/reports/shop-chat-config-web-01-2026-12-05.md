@@ -1,7 +1,7 @@
 # SHOP-CHAT-CONFIG-WEB-01 — отчёт Builder
 
 Дата: 2026-12-05 · Ветка: `feat/shop-chat-config-web-01` · База: `f82d4c56d`
-Кандидат (код+тесты): `32426b31c`
+Кандидат (код+тесты): `32426b31c` + follow-up `654a66caf` (explicit mode label)
 
 ## Что сделано
 
