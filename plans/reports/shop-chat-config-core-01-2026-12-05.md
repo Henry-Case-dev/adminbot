@@ -281,7 +281,7 @@ RED-first контракты (до исправлений падали на ре
 | `test_shop_vote* + moderation*` | `239 passed` |
 | `test_param_catalog` | `41 passed` |
 | `test_bot_main_flow` | `3 passed` |
-| Все `tests/test_shop*.py` | `1159 passed, 31 failed` |
+| Все `tests/test_shop*.py` | `1169 passed, 31 failed` (corrective) |
 
 31 failure — не регрессии CORE: тот же набор падает на base `f82d4c56d`
 (`test_shop_personality_task_effects`, `test_shop_task_delivery_state`) из-за
