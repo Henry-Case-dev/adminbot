@@ -21,10 +21,16 @@ Contract:
 """
 from __future__ import annotations
 
+import asyncio
 from datetime import timedelta
+from types import SimpleNamespace
 
 import pytest
-from aiogram.exceptions import TelegramBadRequest, TelegramRetryAfter
+from aiogram.exceptions import (
+    TelegramBadRequest,
+    TelegramNetworkError,
+    TelegramRetryAfter,
+)
 from aiogram.methods import DeleteMessage, EditMessageReplyMarkup
 
 from handlers import shop_panel as panel_handler
@@ -92,6 +98,14 @@ def _bad_request(text: str, kind: type, chat_id: int,
               if kind is EditMessageReplyMarkup
               else DeleteMessage(chat_id=chat_id, message_id=message_id))
     return TelegramBadRequest(method, text)
+
+
+def _network_error(kind, chat_id: int, message_id: int) -> BaseException:
+    if kind is TelegramNetworkError:
+        return TelegramNetworkError(
+            EditMessageReplyMarkup(chat_id=chat_id, message_id=message_id),
+            "Connection reset by peer")
+    return asyncio.TimeoutError("Telegram request timed out")
 
 
 @pytest.fixture(autouse=True)
@@ -372,5 +386,141 @@ async def test_claim_is_message_scoped_and_leased(tmp_path):
         assert store.claim_done_session_window(done.token, 4270, clock[0]) is True
         assert store.by_token_any(done.token).session_message_id == 4270
         assert store.claim_done_session_window(done.token, 4270, clock[0]) is False
+    finally:
+        store.close()
+
+
+@pytest.mark.parametrize(
+    "error_kind", [TelegramNetworkError, asyncio.TimeoutError],
+    ids=["network", "timeout"])
+@pytest.mark.asyncio
+async def test_done_network_or_timeout_stops_pass_and_retries(
+        tmp_path, error_kind):
+    """B-01: a retryable error without retry_after stops the pass."""
+    clock = [NOW]
+    stack = _stack()
+    store = _durable(stack, tmp_path / "panel.db", clock)
+    try:
+        cards = [_draft(store, stage="done", message_id=mid)
+                 for mid in (4310, 4311, 4312)]
+        stack.bot.deactivate_behaviour[4310] = [
+            _network_error(error_kind, CHAT, 4310)]
+        clock[0] = NOW + timedelta(hours=2)
+
+        first = await panel_handler.sweep_shop_windows(now=clock[0])
+        # Exactly one Telegram attempt; the other cards are not called.
+        assert stack.bot.deactivate_calls == [4310]
+        assert first["done"] == 0 and first["deferred"] == 3
+        for card in cards:
+            row = store.by_token_any(card.token)
+            assert row is not None and row.session_message_id is not None
+
+        # A real fallback delay is written, not ``now``.
+        fallback = panel_handler.SWEEP_RETRY_FALLBACK_SECONDS
+        clock[0] = NOW + timedelta(hours=2, seconds=fallback - 1)
+        early = await panel_handler.sweep_shop_windows(now=clock[0])
+        assert stack.bot.deactivate_calls == [4310]
+        assert early["done"] == 0
+
+        clock[0] = NOW + timedelta(hours=2, seconds=fallback + 1)
+        late = await panel_handler.sweep_shop_windows(now=clock[0])
+        assert late["done"] == 3
+        assert stack.bot.deactivate_calls == [4310, 4310, 4311, 4312]
+        for card in cards:
+            row = store.by_token_any(card.token)
+            assert row is not None and row.session_message_id is None
+            assert (CHAT, row.session_message_id) not in stack.bot.deleted
+    finally:
+        store.close()
+
+
+@pytest.mark.asyncio
+async def test_stale_network_error_stops_pass_and_preserves_done_cards(tmp_path):
+    """B-01: a network failure in the stale pass does not fan out or starve."""
+    clock = [NOW]
+    stack = _stack()
+    store = _durable(stack, tmp_path / "panel.db", clock)
+    try:
+        first = _draft(store, message_id=4340)
+        store.cancel(first.token)
+        second = _draft(store, message_id=4341)
+        store.cancel(second.token)
+        done = _draft(store, stage="done", message_id=4342)
+        stack.bot.deactivate_behaviour[4340] = [TelegramNetworkError(
+            EditMessageReplyMarkup(chat_id=CHAT, message_id=4340),
+            "Connection reset by peer")]
+        clock[0] = NOW + timedelta(hours=2)
+
+        result = await panel_handler.sweep_shop_windows(now=clock[0])
+        # Only the first stale card was attempted; the pass stopped before
+        # the second stale card and before the done card.
+        assert stack.bot.deactivate_calls == [4340]
+        assert result["stale"] == 0 and result["done"] == 0
+        assert result["deferred"] >= 2
+        for card in (first, second, done):
+            row = store.by_token_any(card.token)
+            assert row is not None and row.session_message_id is not None
+
+        fallback = panel_handler.SWEEP_RETRY_FALLBACK_SECONDS
+        clock[0] = NOW + timedelta(hours=2, seconds=fallback + 1)
+        later = await panel_handler.sweep_shop_windows(now=clock[0])
+        # Progress continues on the next cycle: both stale and the done card.
+        assert later["stale"] >= 2 and later["done"] == 1
+        assert (CHAT, 4340) in stack.bot.deleted
+        assert (CHAT, 4341) in stack.bot.deleted
+        assert (CHAT, 4342) not in stack.bot.deleted
+        for card in (first, second, done):
+            assert store.by_token_any(card.token).session_message_id is None
+    finally:
+        store.close()
+
+
+@pytest.mark.asyncio
+async def test_new_window_resets_retry_state(tmp_path):
+    """N-03: attaching a new window clears an inherited sweep backoff."""
+    clock = [NOW]
+    stack = _stack()
+    store = _durable(stack, tmp_path / "panel.db", clock)
+    try:
+        session = _draft(store, stage="preview", message_id=4350)
+        loaded = store.by_token_any(session.token)
+        loaded.sweep_not_before = clock[0] + timedelta(seconds=600)
+        loaded.sweep_lease_until = clock[0] + timedelta(seconds=60)
+        assert store.save(loaded) is not None
+
+        outcome = await panel_handler._send_session_message(
+            SimpleNamespace(bot=stack.bot), loaded,
+            panel.PanelView("Новое окно"), mention=False)
+        assert outcome.ok
+        row = store.by_token_any(session.token)
+        assert row is not None and row.session_message_id != 4350
+        assert row.session_message_id is not None
+        assert row.sweep_not_before is None
+        assert row.sweep_lease_until is None
+    finally:
+        store.close()
+
+
+@pytest.mark.asyncio
+async def test_defer_refuses_live_or_fresh_row(tmp_path):
+    """N-04: defer only applies to an unchanged terminal, due window."""
+    clock = [NOW]
+    store = SQLitePanelDraftStore(str(tmp_path / "panel.db"),
+                                  now_fn=lambda: clock[0])
+    try:
+        done = _draft(store, stage="done", message_id=4361)
+        preview = _draft(store, stage="preview", message_id=4360)
+        clock[0] = NOW + timedelta(hours=2)
+
+        # A live non-terminal row is never given a sweep backoff.
+        assert store.defer_session_window(
+            preview.token, 4360, clock[0], clock[0]) is False
+        # The due done row is eligible.
+        assert store.defer_session_window(
+            done.token, 4361, clock[0], clock[0]) is True
+        # A freshly updated row is not "due" yet, so it is refused too.
+        fresh = _draft(store, stage="done", message_id=4362)
+        assert store.defer_session_window(
+            fresh.token, 4362, clock[0], clock[0]) is False
     finally:
         store.close()

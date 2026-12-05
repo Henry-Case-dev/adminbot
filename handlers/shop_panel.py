@@ -2662,6 +2662,12 @@ _RETIRE_OK = "ok"            # keyboard gone / message deleted / already so
 _RETIRE_PERMANENT = "permanent"   # gone, no rights, wrong chat — do not retry
 _RETIRE_RETRY = "retry"      # FloodWait/RetryAfter, network, timeout
 
+#: Fallback retry gap for a retryable failure without ``retry_after`` (network
+#: drop, server 5xx, transport timeout, unknown).  Basis: the existing 300 s
+#: shop maintenance cycle; the whole pass stops, so this is the next attempt
+#: time, not a product limit.
+SWEEP_RETRY_FALLBACK_SECONDS = 300.0
+
 
 def _telegram_retry_after(exc) -> float | None:
     value = getattr(exc, "retry_after", None)
@@ -3337,12 +3343,20 @@ def _showcase_url() -> str | None:
 
 def _defer_window_attempt(defer, session, moment: datetime,
                           retry_after: float | None) -> bool:
-    """Persist a retry gap for one window without losing its message id."""
+    """Persist a real retry gap for one window without losing its id.
+
+    A retryable failure without ``retry_after`` (network/timeout/unknown) uses
+    the next maintenance cycle, and the caller stops the pass, so one outage
+    cannot fan out into one hanging call per due card.
+    """
     if not callable(defer):
         return False
-    until = moment + timedelta(seconds=max(0.0, float(retry_after or 0.0)))
+    delay = (float(retry_after) if retry_after is not None
+             else SWEEP_RETRY_FALLBACK_SECONDS)
+    until = moment + timedelta(seconds=max(0.0, delay))
     try:
-        return bool(defer(session.token, session.session_message_id, until))
+        return bool(defer(session.token, session.session_message_id, until,
+                          moment))
     except Exception:      # noqa: BLE001 — a defer write never kills the pass
         logger.info("[shop-panel] window defer failed | token=%s",
                     getattr(session, "token", "?"), exc_info=True)
@@ -3350,12 +3364,13 @@ def _defer_window_attempt(defer, session, moment: datetime,
 
 
 def _defer_remaining_windows(defer, sessions, start: int, moment: datetime,
-                             retry_after: float, result: dict[str, int]) -> None:
-    """Postpone the rest of a rate-limited pass; ids are kept and retried."""
+                             retry_delay: float,
+                             result: dict[str, int]) -> None:
+    """Postpone the rest of a stopped pass; ids are kept and retried."""
     if not callable(defer):
         return
     for pending in sessions[start:]:
-        if _defer_window_attempt(defer, pending, moment, retry_after):
+        if _defer_window_attempt(defer, pending, moment, retry_delay):
             result["deferred"] += 1
 
 
@@ -3471,17 +3486,18 @@ async def sweep_shop_windows(*, now=None) -> dict[str, int]:
                 if _defer_window_attempt(
                         defer_stale, session, moment, retry_after):
                     result["deferred"] += 1
-                if retry_after is not None:
-                    _defer_remaining_windows(
-                        defer_stale, stale, index + 1, moment, retry_after,
-                        result)
-                    logger.info(
-                        "[shop-panel] stale sweep deferred | retry_after=%s "
-                        "| remaining=%s", retry_after, len(stale) - index - 1)
-                    # Bot API FloodWait is bot-global: stop this pass so the
-                    # remaining due cards are not spammed; their ids survive.
-                    return result
-                continue
+                delay = (retry_after if retry_after is not None
+                         else SWEEP_RETRY_FALLBACK_SECONDS)
+                _defer_remaining_windows(
+                    defer_stale, stale, index + 1, moment, delay, result)
+                logger.info(
+                    "[shop-panel] stale sweep stopped | retry_after=%s "
+                    "| delay=%s | remaining=%s", retry_after, delay,
+                    len(stale) - index - 1)
+                # Any retryable failure (FloodWait, network, timeout, unknown)
+                # stops the pass: the remaining due cards are deferred with a
+                # real delay instead of issuing one hanging call per card.
+                return result
             if callable(finish_stale):
                 finish_stale(session.token, message_id)
             elif callable(clearer):
@@ -3515,15 +3531,17 @@ async def sweep_shop_windows(*, now=None) -> dict[str, int]:
                 if _defer_window_attempt(
                         defer_done, session, moment, retry_after):
                     result["deferred"] += 1
-                if retry_after is not None:
-                    _defer_remaining_windows(
-                        defer_done, done, index + 1, moment, retry_after,
-                        result)
-                    logger.info(
-                        "[shop-panel] done sweep deferred | retry_after=%s "
-                        "| remaining=%s", retry_after, len(done) - index - 1)
-                    break
-                continue
+                delay = (retry_after if retry_after is not None
+                         else SWEEP_RETRY_FALLBACK_SECONDS)
+                _defer_remaining_windows(
+                    defer_done, done, index + 1, moment, delay, result)
+                logger.info(
+                    "[shop-panel] done sweep stopped | retry_after=%s "
+                    "| delay=%s | remaining=%s", retry_after, delay,
+                    len(done) - index - 1)
+                # Any retryable failure stops the pass; the remaining cards
+                # keep their ids and are retried after the delay.
+                break
             if callable(finish_done):
                 finish_done(session.token, message_id)
             elif callable(clearer):

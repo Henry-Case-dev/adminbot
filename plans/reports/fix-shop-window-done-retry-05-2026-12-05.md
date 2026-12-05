@@ -153,33 +153,100 @@ RED node ids (падают на базе):
   `expired_windows` по-прежнему снимают id до Telegram. Это вне данного
   дефекта (не done/terminal-карточки), но при массовом FloodWait в этих
   категориях id может потеряться; draft остаётся возобновляемым из `/shop`.
-- Пасс-уровневая остановка по `retry_after` реализована для stale и done.
-  Более ранние категории используют существующий `_retire_message`, который
-  глотает retryable-ошибку, поэтому теоретически могут сделать по одному
-  вызову на карточку до достижения done/stale.
+- Остановка пасса реализована для stale и done. Более ранние категории
+  используют существующий `_retire_message`, который глотает retryable-ошибку,
+  поэтому теоретически могут сделать по одному вызову на карточку до
+  достижения stale/done. После остановки stale/done следующие циклы снова
+  начинаются с panels/drafts — голодания этих категорий нет.
+- Retryable-ошибка без типа (`unknown non-aiogram`) тоже останавливает пасс.
+  Если такая ошибка окажется постоянной, она будет ретраиться раз в 300 с и
+  удерживать stale/done до своего разрешения; типизированные production-ошибки
+  классифицируются корректно (permanent → id очищается). Это принятый
+  компромисс по B-01 («unknown → retry без шторма»).
 - `not_before` хранится в epoch-секундах (точность до секунды); Telegram
   `retry_after` — целые секунды, этого достаточно.
-- Неизвестная не-aiogram ошибка трактуется как retryable: id сохраняется,
-  попытка повторяется раз в цикл (без шторма), но permanent-причина без
-  типизированной ошибки будет ретраиться.
 - 120-секундный lease: перекрывающийся sweep в пределах 120 с пропустит
   залоченную строку; повторная deactivate/delete идемпотентна.
+- `defer_session_window` (N-04) сверяет terminal/due-состояние, поэтому
+  resume-гонка не оставляет stale backoff на новом окне; новый id всё равно
+  дополнительно сбрасывает retry-состояние в `_send_session_message`.
 
-## 8. Что проверить живым sweep после деплоя (включая 28 done-карточек)
+## 8. Что проверить живым sweep после деплоя
 
 1. После рестарта дождаться следующего 300-секундного цикла
    `_shop_worker_loop`.
-2. Лог `[shop] window cleanup | {...}`:
-   - без флуда: `done` ≈ 28, `deferred = 0`;
-   - при `TelegramRetryAfter`: `deferred > 0`, затем на следующем цикле
-     `retried > 0` и рост `done`; ERROR-шторма быть не должно.
-3. Read-only SQL по production `shop_panel_drafts`: для 28 строк со
-   `stage='done'` и непустым `session_message_id` после успешных циклов должно
-   стать `session_message_id IS NULL`; `stage`, `description`, `order_id`,
-   `preview_text` не изменились.
-4. В тестовом чате «Тестовая»: у старых done-карточек исчезли inline-кнопки,
-   текст/фото/чек на месте; удаления самих done-сообщений нет.
-5. Повторный sweep не должен заново трогать уже очищенные карточки
-   (`done`/`deferred` = 0 при отсутствии новых).
-6. Не должно быть новых ERROR/exception traceback от `[shop-panel] window
+2. **Legacy 28 карточек 2.58.312**: их `session_message_id` уже NULL (старый
+   claim потерял id до Telegram), поэтому sweep их не видит. Ожидание:
+   `done=0` для этих строк; отдельная точечная очистка по backup/логам
+   (уже запущена параллельно) снимает клавиатуры через
+   `editMessageReplyMarkup`, не удаляя done-сообщения.
+3. `[shop] window cleanup | {...}` для новых карточек:
+   - успешный done-only проход теперь виден: `done > 0` (лог включает `done`);
+   - при `TelegramRetryAfter`/сети: `deferred > 0`, пасс остановлен, затем на
+     следующем цикле `retried > 0` и рост `done`; ERROR-шторма нет.
+4. Read-only SQL по production `shop_panel_drafts`: у новых done-строк id
+   переходит non-NULL → NULL только после успеха; `stage`, `description`,
+   `order_id`, `preview_text` не изменились. Legacy 28 остаются NULL.
+5. В тестовом чате «Тестовая»: у старых done-карточек клавиатуры сняты
+   точечной очисткой; у новой done-карточки клавиатура снимается sweep'ом;
+   текст/фото/чек на месте; done-сообщения не удаляются.
+6. Повторный sweep не трогает уже очищенные карточки (`done`/`deferred` = 0
+   при отсутствии новых).
+7. Не должно быть новых ERROR/exception traceback от `[shop-panel] window
    deactivate` — только INFO-строки `retry`/`permanent`.
+
+## 9. Итерация 2 — исправления по ревью `14c983f57d`
+
+Ревью: **NEEDS_FIXES**, блокер B-01 + N-01…N-04.
+
+### B-01 — остановка пасса на любом retryable
+
+- `_classify_retire_error` по-прежнему возвращает `(retry, retry_after|None)`.
+- `_defer_window_attempt` теперь ставит **реальную** задержку:
+  `retry_after` при наличии, иначе `SWEEP_RETRY_FALLBACK_SECONDS = 300`
+  (существующий maintenance-цикл; это не продуктовый лимит, а время
+  следующей попытки).
+- stale-пасс на **любом** `_RETIRE_RETRY` откладывает текущую и все оставшиеся
+  карточки (`_defer_remaining_windows`) и делает `return result`.
+- done-пасс на **любом** `_RETIRE_RETRY` откладывает текущую и все оставшиеся
+  карточки и делает `break` (функция возвращает результат).
+- Никакого `continue` после retry больше нет: один проход = максимум одна
+  попытка, без fan-out по всем due-карточкам и без блокировки 300-секундного
+  loop серией transport timeout'ов.
+- Логи: одна INFO-строка `... sweep stopped | retry_after=... | delay=... |
+  remaining=...`; без traceback/ERROR-шторма.
+
+RED/GREEN для B-01 (fake Telegram бросает реальные типы, реальные
+`sweep_shop_windows` + SQLite):
+
+| Прогон | Результат |
+|---|---|
+| `3670b7b4` (старый код, новые тесты) | **4 failed, 1 passed** |
+| Кандидат | **13 passed** (весь файл) |
+
+RED на старом коде: `test_done_network_or_timeout_stops_pass_and_retries`
+(оба варианта), `test_stale_network_error_stops_pass_and_preserves_done_cards`,
+`test_defer_refuses_live_or_fresh_row`. `test_new_window_resets_retry_state`
+проходит и на старом коде — это регрессионный guard N-03.
+
+### N-01 — отчёт
+
+§8 исправлен: legacy 28 → `done=0` и отдельная точечная очистка, не `done≈28`.
+
+### N-02 — наблюдаемость done-only прохода
+
+`bot.py` логирует cleanup при `retired`/`deferred`/`retried`/**`done`**.
+
+### N-03 — сброс retry при новом окне
+
+Добавлен `test_new_window_resets_retry_state`: после прикрепления нового окна
+`_send_session_message` очищает `sweep_not_before`/`sweep_lease_until`.
+
+### N-04 — защита defer от resume-гонки
+
+`defer_session_window` (SQLite и in-memory) дополнительно проверяет
+`updated_at <= now - window_ttl` и terminal-состояние
+(`stage='done'` / `stage='cancelled'` / `superseded=1`). SQL UPDATE содержит те
+же условия, поэтому гонка не оставит `not_before` на ожившей строке. CAS
+claim/finish не менялся; тест `test_defer_refuses_live_or_fresh_row` покрывает
+live-, due- и fresh-случаи.

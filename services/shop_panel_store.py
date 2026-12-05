@@ -703,13 +703,21 @@ class SessionStore:
 
         Called for retryable Telegram failures (FloodWait/RetryAfter, network,
         timeout).  The release lease is cleared so the next due cycle may take
-        the row again.
+        the row again.  The terminal/due re-check refuses a row that a resume
+        replaced or revived between the sweep snapshot and this write.
         """
+        moment = _as_utc(now) or self._now()
         with self._lock:
             session = self._items.get(str(token))
             if session is None or session.session_message_id is None:
                 return False
             if int(session.session_message_id) != int(message_id):
+                return False
+            if session.updated_at is None \
+                    or session.updated_at > moment - self._window_ttl:
+                return False
+            if not (session.stage == "done" or session.stage == "cancelled"
+                    or session.superseded):
                 return False
             session.sweep_not_before = _as_utc(not_before)
             session.sweep_lease_until = None
@@ -1418,23 +1426,34 @@ class SQLitePanelDraftStore(SessionStore):
         Called for retryable Telegram failures (FloodWait/RetryAfter, network,
         timeout).  The release lease is cleared so the next due cycle may take
         the row again; the durable draft (text/photo/receipt) is untouched.
+        The terminal/due re-check refuses a row that a resume replaced or
+        revived between the sweep snapshot and this write.
         """
-        del now      # signature symmetry with the in-memory store
+        moment = _as_utc(now) or self._now()
+        cutoff = _epoch(moment - self._window_ttl)
         with self.atomic():
             session = self._fetch(str(token))
             if session is None or session.session_message_id is None:
                 return False
             if int(session.session_message_id) != int(message_id):
                 return False
+            if session.updated_at is None \
+                    or session.updated_at > moment - self._window_ttl:
+                return False
+            if not (session.stage == "done" or session.stage == "cancelled"
+                    or session.superseded):
+                return False
             session.sweep_not_before = _as_utc(not_before)
             session.sweep_lease_until = None
             cursor = self._conn.execute(
                 f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} "
                 "SET reply_target_json=?, revision=revision+1 "
-                "WHERE token=? AND session_message_id=?",
+                "WHERE token=? AND session_message_id=? AND updated_at<=? "
+                "AND (stage = 'done' OR stage = 'cancelled' "
+                "OR superseded = 1)",
                 (json.dumps(_session_reply_blob(session),
                             ensure_ascii=False),
-                 str(token), int(message_id)))
+                 str(token), int(message_id), cutoff))
             self._conn.commit()
             return int(cursor.rowcount or 0) > 0
 

@@ -370,7 +370,7 @@ async def _shop_worker_loop(store, orders, refund_api, service) -> None:
         try:
             cleaned = await _sweep_shop_windows()
             if cleaned.get("retired") or cleaned.get("deferred") \
-                    or cleaned.get("retried"):
+                    or cleaned.get("retried") or cleaned.get("done"):
                 logger.info("[shop] window cleanup | %s", cleaned)
         except Exception:      # noqa: BLE001 — maintenance stays alive
             logger.warning("[shop] window cleanup failed", exc_info=True)
