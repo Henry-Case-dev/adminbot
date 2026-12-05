@@ -34895,6 +34895,22 @@
         var out = [];
         var tiers = (draft && draft.tiers) || [];
         var orderDirty = !!(draft && draft._orderDirty === true);
+        // Absent order is the CORE-less legacy payload (order:null) and must
+        // never be read as 0 by Number().
+        var orders = tiers.map(function (t) {
+          return (t.order == null || t.order === ''
+            || !isFinite(Number(t.order))) ? null : Number(t.order);
+        });
+        var hasAbsentOrder = orders.some(function (o) { return o == null; });
+        // Order is resolved in three documented cases:
+        // 1. explicit reorder (drag/move): array position is authoritative;
+        // 2. every tier has an explicit server order: keep it untouched;
+        // 3. mixed/absent payload: walk array order (the editor/display order)
+        //    and keep each explicit order when it still advances, otherwise
+        //    continue from the previous value. This preserves relative order
+        //    and explicit numbers without collisions, so an unchanged save
+        //    never reshuffles the public list.
+        var lastOrder = null;
         for (var i = 0; i < tiers.length; i++) {
           var t = tiers[i];
           var inherit = t.inherit === true;
@@ -34909,8 +34925,19 @@
             : ((rawPrice === '' || rawPrice == null)
               ? null : Math.round(Number(rawPrice))));
           var name = String(t.name != null ? t.name : (t.label || '')).trim();
-          var originalOrder = (t.order == null || t.order === ''
-            || !isFinite(Number(t.order))) ? null : Number(t.order);
+          var originalOrder = orders[i];
+          var resolvedOrder;
+          if (orderDirty) {
+            resolvedOrder = i;
+          } else if (!hasAbsentOrder) {
+            resolvedOrder = originalOrder;
+          } else if (originalOrder != null
+                     && (lastOrder == null || originalOrder > lastOrder)) {
+            resolvedOrder = originalOrder;
+          } else {
+            resolvedOrder = lastOrder == null ? 0 : lastOrder + 1;
+          }
+          lastOrder = resolvedOrder;
           out.push({
             id: t.id,
             name: name,
@@ -34923,8 +34950,7 @@
             price_xtr: price,
             free: free,
             enabled: t.enabled !== false,
-            order: orderDirty ? i
-              : (originalOrder != null ? originalOrder : i),
+            order: resolvedOrder,
           });
         }
         return out;
@@ -35202,14 +35228,19 @@
         d.error = '';
         d.tiers = d.tiers || [];
         var nextOrder = d.tiers.length;
-        var maxOrder = -Infinity;
+        var maxOrder = null;
         for (var oi = 0; oi < d.tiers.length; oi++) {
-          var existingOrder = Number(d.tiers[oi].order);
-          if (isFinite(existingOrder) && existingOrder > maxOrder) {
+          var rawOrder = d.tiers[oi].order;
+          // null/''/undefined is an absent legacy order, not 0. Treat it as
+          // "no explicit order" so the new tier lands after the last one.
+          if (rawOrder == null || rawOrder === '') continue;
+          var existingOrder = Number(rawOrder);
+          if (!isFinite(existingOrder)) continue;
+          if (maxOrder == null || existingOrder > maxOrder) {
             maxOrder = existingOrder;
           }
         }
-        if (maxOrder !== -Infinity) nextOrder = maxOrder + 1;
+        if (maxOrder != null) nextOrder = maxOrder + 1;
         d.tiers.push({
           id: this.shopAdminNextTierId(),
           name: '',

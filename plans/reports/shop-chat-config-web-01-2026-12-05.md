@@ -686,3 +686,48 @@ backend читает только их). CORE может их игнориров
   серверная авторизация `X-Chat-Id`.
 - Playwright и независимый Browser Use не выполнялись: CORE-01 отсутствует, backend
   `catalog_scope='global'`, аутентифицированное chat-scope состояние недоступно.
+
+---
+
+# Fix round r9 после ревью `c7b67642e` (R8-1)
+
+Кандидат (код+тесты): коммит этой ветки на базе `f6521b295` (SHA в истории ветки).
+
+## R8-1 — отсутствующий/смешанный `order` (исправлено)
+
+- `shopAdminAddTier`: `null`/`''`/`undefined`/нечисловой `order` считается отсутствующим
+  (раньше `Number(null) === 0` давал maxOrder=0 и новый тариф получал order:1). Новый
+  тариф получает `max(explicit)+1`, а при полном отсутствии явных order — `d.tiers.length`;
+  коллизий нет.
+- `shopAdminCanonicalTiers`: три документированных случая:
+  1. `_orderDirty` (явный reorder) — order = позиция массива;
+  2. все тарифы имеют явный order — значения сохраняются без изменений;
+  3. есть хотя бы один отсутствующий order — проход по порядку массива (порядок
+     редактора/публичный), явный order сохраняется, если он больше предыдущего,
+     иначе берётся `prev+1`. Так неизменённое сохранение не меняет относительный
+     порядок, явные номера не теряются и дубли не появляются.
+- Новые behavioral-тесты R8-1 в `tests/js/shop_chat_config_web_test.js`:
+  - 3 тарифа без order + «добавить тариф»: order уникальны, публично `A,B,C,NEW`;
+  - mixed `A(order:5), B(null)` неизменённое сохранение: `A(5),B(6)`, публично `A,B`;
+  - mixed explicit reorder: `B,A` и публично `B,A`;
+  - explicit numbered `[1,2,3]` (R7-2) остаётся зелёным.
+
+Пробник на исправленном кандидате:
+
+```text
+all-null+NEW        canonical A(0),B(1),C(2),NEW(3)   public A,B,C,NEW
+mixed A(5),B(null)  canonical A(5),B(6)               public A,B
+mixed reorder       canonical B(0),A(1)               public B,A
+explicit numbered   canonical B(1),C(2),A(3)
+```
+
+RED до фикса: `R8-1 RED: null/absent order не создаёт дубли order` (3 !== 4).
+
+## Проверки r9
+
+- `node --check web/app.js` → ok.
+- `node tests/js/shop_chat_config_web_test.js` → `SHOP-CHAT-CONFIG-WEB-OK`.
+- `node tests/js/shop_ui_test.js` → `SHOP-UI-OK`.
+- `node tests/js/app_methods_dup_keys_guard_test.js` → `METHODS-DUP-KEYS-OK`
+  (2122 ключа, 0 duplicate-problems; pre-existing `_prefersReducedMotion` warning).
+- `py -m pytest tests/test_webapp_js_unit.py -k "shop_ui or shop_chat_config" tests/test_shop_web.py tests/test_shop_ui_backend.py -q` → **33 passed**, 90 deselected.

@@ -1146,6 +1146,85 @@ function p0Ctx(extra) {
   assert.deepStrictEqual(orderAfter.map(function (t) { return t.order; }),
     [0, 1, 2], 'R7-2: explicit reorder переписывает order');
 
+  // R8-1: absent order (CORE-less backend sends order:null) must not create
+  // a duplicate order or move a newly added tier into the middle.
+  const nullOrderTiers = [
+    { id: 'n-a', name: 'A', duration_seconds: 3600, price_xtr: 10 },
+    { id: 'n-b', name: 'B', duration_seconds: 7200, price_xtr: 20 },
+    { id: 'n-c', name: 'C', duration_seconds: 10800, price_xtr: 30 },
+  ];
+  const nullCtx = baseCtx();
+  methods.shopAdminOpenEditor.call(nullCtx, {
+    key: 'null-order', title: 'Без order', enabled: true,
+    pricing_mode: 'tiers', has_tiers: true, tiers_raw_present: true,
+    default_duration_seconds: 3600, tiers: nullOrderTiers,
+  });
+  const nullDraft = nullCtx.shopAdminDraft;
+  assert.deepStrictEqual(
+    nullDraft.tiers.map(function (t) { return t.name; }),
+    ['A', 'B', 'C'], 'R8-1 RED: null order сохраняет серверный порядок');
+  methods.shopAdminAddTier.call(nullCtx, nullDraft);
+  nullDraft.tiers[3].name = 'NEW';
+  const nullCanon = methods.shopAdminCanonicalTiers.call(nullCtx, nullDraft);
+  assert.strictEqual(nullCanon[3].name, 'NEW');
+  const nullOrders = nullCanon.map(function (t) { return t.order; });
+  assert.strictEqual(
+    new Set(nullOrders).size, nullOrders.length,
+    'R8-1 RED: null/absent order не создаёт дубли order');
+  const nullPublic = methods.shopTiers.call(nullCtx, {
+    key: 'null-order', pricing_mode: 'tiers', has_tiers: true,
+    tiers: nullCanon,
+  });
+  assert.deepStrictEqual(
+    nullPublic.map(function (t) { return t.name; }),
+    ['A', 'B', 'C', 'NEW'],
+    'R8-1 RED: новый тариф остаётся последним при order:null');
+
+  // R8-1: mixed explicit/absent payload. An unchanged save must neither
+  // reverse the public order nor discard the explicit order.
+  const mixedTiers = [
+    { id: 'm-a', name: 'A', duration_seconds: 3600, price_xtr: 10, order: 5 },
+    { id: 'm-b', name: 'B', duration_seconds: 7200, price_xtr: 20 },
+  ];
+  const mixedCtx = baseCtx();
+  methods.shopAdminOpenEditor.call(mixedCtx, {
+    key: 'mixed-order', title: 'Смешанный order', enabled: true,
+    pricing_mode: 'tiers', has_tiers: true, tiers_raw_present: true,
+    default_duration_seconds: 3600, tiers: mixedTiers,
+  });
+  const mixedDraft = mixedCtx.shopAdminDraft;
+  assert.deepStrictEqual(
+    mixedDraft.tiers.map(function (t) { return t.name; }),
+    ['A', 'B']);
+  const mixedCanon = methods.shopAdminCanonicalTiers.call(
+    mixedCtx, mixedDraft);
+  assert.strictEqual(mixedCanon[0].order, 5,
+    'R8-1: явный order сохраняется при смешанном payload');
+  assert.ok(mixedCanon[1].order > 5,
+    'R8-1: отсутствующий order встаёт после максимума');
+  const mixedPublic = methods.shopTiers.call(mixedCtx, {
+    key: 'mixed-order', pricing_mode: 'tiers', has_tiers: true,
+    tiers: mixedCanon,
+  });
+  assert.deepStrictEqual(
+    mixedPublic.map(function (t) { return t.name; }), ['A', 'B'],
+    'R8-1 RED: неизменённое сохранение не переворачивает порядок');
+
+  // R8-1: an explicit reorder still wins over the raw order values.
+  methods.shopAdminMoveTier.call(mixedCtx, 1, -1);
+  const mixedReordered = methods.shopAdminCanonicalTiers.call(
+    mixedCtx, mixedDraft);
+  assert.deepStrictEqual(
+    mixedReordered.map(function (t) { return t.name; }), ['B', 'A'],
+    'R8-1: явный reorder меняет порядок');
+  const mixedReorderPublic = methods.shopTiers.call(mixedCtx, {
+    key: 'mixed-order', pricing_mode: 'tiers', has_tiers: true,
+    tiers: mixedReordered,
+  });
+  assert.deepStrictEqual(
+    mixedReorderPublic.map(function (t) { return t.name; }), ['B', 'A'],
+    'R8-1: reorder доходит до публичного порядка');
+
   // R7-3: on the pre-P0 app.js `shopTiers` is absent; fail with a behavioral
   // assertion instead of `TypeError: ... reading 'call'`.
   assert.strictEqual(typeof methods.shopTiers, 'function',
