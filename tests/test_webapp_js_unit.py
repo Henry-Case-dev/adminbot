@@ -524,6 +524,14 @@ def test_js_unit_shop_ui():
             ok_marker="SHOP-UI-OK")
 
 
+def test_js_unit_shop_chat_config_web():
+    """SHOP-CHAT-CONFIG-WEB-01 §5.2: явные режимы, стабильные tier id,
+    draft+chat_id, scope epoch/abort, save failure recovery, three-way leave
+    prompt и отсутствие disabled-поля цены."""
+    _run_js(os.path.join("tests", "js", "shop_chat_config_web_test.js"),
+            ok_marker="SHOP-CHAT-CONFIG-WEB-OK")
+
+
 def test_js_unit_speech_core_scope_ctx():
     """SAC-REV-R1-F1 (28.11.2026): первый вход в чат — Core не грузится до
     применения chat-контекста, дефолт «Куда сохранить» = этот чат, первый Save

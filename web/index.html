@@ -17259,6 +17259,9 @@
                     <div class="shop-head__actions">
                       <span class="badge" :class="shopCheckoutBadgeTone()">{{ shopCheckoutBadgeLabel() }}</span>
                       <span class="shop-scope" data-shop-admin-scope>{{ shopScopeLabel() }}</span>
+                      <span class="shop-hint" data-shop-admin-scope-source>
+                        {{ shopAdminScopeSourceLabel() }}
+                      </span>
                       <button type="button" class="btn-ghost text-xs"
                               @click="shopMode = 'store'"
                               data-shop-admin-preview>Витрина</button>
@@ -17330,7 +17333,7 @@
                             </span>
                           </div>
                           <div class="shop-table__price">{{ shopAdminPriceLabel(p) }}</div>
-                          <div class="shop-table__scope">{{ p.scope_label }}</div>
+                          <div class="shop-table__scope">{{ shopAdminSourceLabel(p.pricing_source) || p.scope_label }}</div>
                           <div class="shop-table__states">
                             <span class="shop-state" :class="p.enabled ? 'is-ok' : 'is-err'">
                               {{ p.enabled ? 'Включён' : 'Выключен' }}
@@ -17835,14 +17838,21 @@
                     <div class="shop-editor-grid">
                       <div class="shop-field">
                         <div class="shop-field__label">Доступность</div>
-                        <label class="shop-check">
-                          <input type="checkbox" v-model="shopAdminDraft.enabled">
-                          <span>Товар включён</span>
-                        </label>
+                        <select class="field" v-model="shopAdminDraft.enabledMode"
+                                data-shop-admin-enabled-mode
+                                aria-label="Доступность товара">
+                          <option v-if="shopAdminDraft.canInherit" value="inherit">Наследовать</option>
+                          <option value="on">Включён</option>
+                          <option value="off">Выключен</option>
+                        </select>
+                        <div v-if="shopAdminDraft.enabledSourceLabel" class="shop-hint">
+                          Источник: {{ shopAdminDraft.enabledSourceLabel }}
+                        </div>
                       </div>
                       <div class="shop-field">
                         <div class="shop-field__label">Область</div>
-                        <div class="shop-readonly">{{ shopAdminDraft.scope_label }}</div>
+                        <div class="shop-readonly" data-shop-admin-editor-scope>{{ shopAdminDraft.scope_label }}</div>
+                        <div class="shop-hint">{{ shopAdminScopeSourceLabel() }}</div>
                       </div>
                       <div class="shop-field">
                         <div class="shop-field__label">Название</div>
@@ -17857,38 +17867,121 @@
                       Название и описание задаются каталогом; отдельного API для
                       их редактирования пока нет.
                     </div>
-                    <div class="shop-field">
-                      <label class="shop-field__label" for="shop-admin-price">Цена, Stars</label>
-                      <input id="shop-admin-price" class="field" type="number" min="0"
-                             inputmode="numeric" placeholder="Не задана"
-                             :disabled="shopAdminDraft.tiers.length > 0"
-                             v-model.number="shopAdminDraft.price_xtr">
-                      <div class="shop-hint">0 — бесплатно для всех. Пустое поле — тоже бесплатно (NULL).</div>
-                      <div v-if="shopAdminDraft.tiers.length" class="shop-hint">
-                        При заданных тарифах цена выше не используется.
+                    <div v-if="shopAdminDraft.chatId != null && !shopAdminScopeWritesAvailable()"
+                         class="shop-note shop-note--warn" data-shop-admin-scope-unsupported>
+                      Серверная часть ещё не поддерживает запись настроек по чатам.
+                      Сохранение остановлено, чтобы не записать цену всему боту.
+                    </div>
+
+                    <div class="shop-field" data-shop-admin-pricing-mode>
+                      <div class="shop-field__label">Ценообразование</div>
+                      <div class="shop-mode-picker" role="radiogroup" aria-label="Режим цены">
+                        <button v-if="shopAdminDraft.canInherit" type="button"
+                                class="text-xs"
+                                :class="shopAdminDraft.pricingMode === 'inherit' ? 'btn-accent' : 'btn-ghost'"
+                                role="radio"
+                                :aria-checked="shopAdminDraft.pricingMode === 'inherit'"
+                                data-shop-admin-mode="inherit"
+                                @click="shopAdminChooseMode('inherit')">Наследовать</button>
+                        <button type="button" class="text-xs"
+                                :class="shopAdminDraft.pricingMode === 'free' ? 'btn-accent' : 'btn-ghost'"
+                                role="radio"
+                                :aria-checked="shopAdminDraft.pricingMode === 'free'"
+                                data-shop-admin-mode="free"
+                                @click="shopAdminChooseMode('free')">Бесплатно</button>
+                        <button type="button" class="text-xs"
+                                :class="shopAdminDraft.pricingMode === 'fixed' ? 'btn-accent' : 'btn-ghost'"
+                                role="radio"
+                                :aria-checked="shopAdminDraft.pricingMode === 'fixed'"
+                                data-shop-admin-mode="fixed"
+                                @click="shopAdminChooseMode('fixed')">Фиксированная цена</button>
+                        <button v-if="shopAdminDraft.tiersSupported" type="button"
+                                class="text-xs"
+                                :class="shopAdminDraft.pricingMode === 'tiers' ? 'btn-accent' : 'btn-ghost'"
+                                role="radio"
+                                :aria-checked="shopAdminDraft.pricingMode === 'tiers'"
+                                data-shop-admin-mode="tiers"
+                                @click="shopAdminChooseMode('tiers')">Тарифы</button>
+                      </div>
+                      <div v-if="!shopAdminDraft.pricingMode"
+                           class="shop-note shop-note--warn" data-shop-admin-mode-picker>
+                        Выберите режим явно. Сохранённое значение без режима не
+                        определяет цену; удаление последнего тарифа не включает
+                        старую фиксированную цену.
+                      </div>
+                      <div v-else-if="shopAdminDraft.pricingMode === 'inherit'"
+                           class="shop-hint" data-shop-admin-inherit>
+                        {{ shopAdminDraft.inheritLabel || 'Наследует настройки уровня выше.' }}
+                      </div>
+                      <div v-else-if="shopAdminDraft.pricingMode === 'free'"
+                           class="shop-hint" data-shop-admin-free>
+                        0 ★ — бесплатно. Это явный режим; тарифы не применяются.
                       </div>
                     </div>
-                    <div class="shop-field">
-                      <div class="shop-field__label">Тарифы по сроку</div>
-                      <div v-if="!shopAdminDraft.tiers.length" class="shop-hint">
-                        Тарифы не заданы — действует цена выше.
+
+                    <div v-if="shopAdminDraft.pricingMode === 'fixed'" class="shop-field"
+                         data-shop-admin-fixed>
+                      <label class="shop-field__label" for="shop-admin-price">Фиксированная цена, Stars</label>
+                      <input id="shop-admin-price" class="field" type="number" min="1"
+                             step="1" inputmode="numeric" enterkeyhint="next"
+                             placeholder="Больше нуля"
+                             v-model.number="shopAdminDraft.priceXtr">
+                      <div class="shop-hint">
+                        Для бесплатной цены выберите режим «Бесплатно», а не 0.
                       </div>
-                      <div v-for="(t, idx) in shopAdminDraft.tiers" :key="'shop-tier-edit-' + idx"
-                           class="shop-tier-edit">
-                        <input class="field" type="number" min="0.25" step="0.25"
-                               aria-label="Срок в часах" v-model.number="t.duration_hours">
-                        <span class="shop-tier-edit__unit">ч</span>
-                        <input class="field" type="number" min="0"
+                    </div>
+
+                    <div v-if="shopAdminDraft.pricingMode === 'tiers'" class="shop-field"
+                         data-shop-admin-tiers>
+                      <div class="shop-field__label">Тарифы по сроку</div>
+                      <div v-if="!shopAdminDraft.tiers.length" class="shop-hint shop-hint--warn">
+                        Добавьте хотя бы один тариф или выберите другой режим.
+                      </div>
+                      <div v-for="(t, idx) in shopAdminDraft.tiers" :key="t.id"
+                           class="shop-tier-edit" :data-shop-tier-row="t.id">
+                        <input class="field" type="number" min="0" step="any"
+                               inputmode="decimal" enterkeyhint="next"
+                               aria-label="Срок тарифа" v-model.number="t.duration_value"
+                               @compositionstart="shopAdminComposition(true)"
+                               @compositionend="shopAdminComposition(false)">
+                        <select class="field" aria-label="Единица срока"
+                                v-model="t.duration_unit">
+                          <option value="minutes">мин</option>
+                          <option value="hours">ч</option>
+                          <option value="days">дн</option>
+                        </select>
+                        <input class="field" type="number" min="0" step="1"
+                               inputmode="numeric" enterkeyhint="next"
                                aria-label="Цена тарифа" v-model.number="t.price_xtr">
                         <span class="shop-tier-edit__unit">★</span>
                         <input class="field" type="text" maxlength="64"
                                aria-label="Название тарифа" placeholder="Название"
                                v-model="t.label">
                         <button type="button" class="btn-ghost text-xs"
+                                data-shop-admin-tier-up
+                                aria-label="Переместить тариф выше"
+                                @click="shopAdminMoveTier(idx, -1)">↑</button>
+                        <button type="button" class="btn-ghost text-xs"
+                                data-shop-admin-tier-down
+                                aria-label="Переместить тариф ниже"
+                                @click="shopAdminMoveTier(idx, 1)">↓</button>
+                        <button type="button" class="btn-ghost text-xs"
+                                data-shop-admin-tier-remove
                                 @click="shopAdminRemoveTier(idx)">Удалить</button>
                       </div>
                       <button type="button" class="btn-ghost text-xs"
+                              data-shop-admin-tier-add
                               @click="shopAdminAddTier()">Добавить тариф</button>
+                    </div>
+
+                    <div v-if="shopAdminDraft.pricingMode" class="shop-field"
+                         data-shop-admin-preview-card>
+                      <div class="shop-field__label">Предпросмотр</div>
+                      <div class="shop-readonly">{{ shopAdminDraftPreviewLabel() }}</div>
+                      <div class="shop-hint">
+                        Предпросмотр не является ценой оформления: итоговую цену
+                        считает серверный resolver.
+                      </div>
                     </div>
                     <div class="shop-editor-grid"
                          v-if="shopAdminDraft.key === 'image_generation'">
@@ -17947,8 +18040,45 @@
                     <button type="button" class="btn-ghost" @click="shopAdminResetProduct()">Сбросить цену и тарифы</button>
                     <button type="button" class="btn-ghost" @click="shopAdminCloseEditor()">Отмена</button>
                     <button type="button" class="btn-accent"
-                            :disabled="!!shopAdminBusy"
-                            @click="shopAdminSaveProduct()">Сохранить</button>
+                            data-shop-admin-save
+                            :disabled="!shopAdminSaveReady()"
+                            @click="shopAdminSaveProduct()">
+                      {{ shopAdminDraft.saving ? 'Сохранение…' : 'Сохранить' }}
+                    </button>
+                  </footer>
+                </div>
+              </div>
+
+              <!-- SHOP-CHAT-CONFIG-WEB-01 §5.2: three-way leave prompt. -->
+              <div v-if="shopAdminLeavePrompt" class="shop-modal"
+                   role="dialog" aria-modal="true"
+                   aria-label="Несохранённые изменения"
+                   data-shop-admin-leave>
+                <div class="shop-modal__panel">
+                  <header class="shop-modal__head">
+                    <div class="min-w-0">
+                      <div class="shop-modal__title">Несохранённые изменения</div>
+                      <div class="shop-modal__sub">
+                        Настройки {{ shopAdminDraft && shopAdminDraft.scope_label }} ещё не сохранены.
+                      </div>
+                    </div>
+                  </header>
+                  <div class="shop-modal__body">
+                    <div class="shop-note shop-note--warn">
+                      Сохранить в исходную область, отменить правки или остаться
+                      в редакторе. Смена чата не переносит черновик.
+                    </div>
+                  </div>
+                  <footer class="shop-modal__foot shop-modal__foot--wrap">
+                    <button type="button" class="btn-ghost"
+                            data-shop-admin-leave-stay
+                            @click="shopAdminLeaveStay()">Остаться</button>
+                    <button type="button" class="btn-ghost"
+                            data-shop-admin-leave-discard
+                            @click="shopAdminLeaveDiscard()">Отменить правки</button>
+                    <button type="button" class="btn-accent"
+                            data-shop-admin-leave-save
+                            @click="shopAdminLeaveSave()">Сохранить</button>
                   </footer>
                 </div>
               </div>

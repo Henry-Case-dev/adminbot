@@ -129,23 +129,28 @@ assert.strictEqual(methods.shopStorefrontPriceLabel.call(storeCtx, {
   key: 'paid', has_tiers: false, price_state: 'configured', price_xtr: 7,
 }), '7 ★', '>0 Stars на витрине — цена');
 
-// Админский редактор различает NULL и 0.
+// Админский редактор не печатает внутренние NULL/MISSING/CONFIGURED.
 assert.strictEqual(methods.shopAdminPriceLabel.call({}, {
   key: 'task', price_state: 'missing', price_xtr: null, has_tiers: false,
-}), 'Не задана — бесплатно', 'NULL в админке отличим от 0');
+}), 'Бесплатно', 'unset price в админке — человекочитаемое «Бесплатно»');
 assert.strictEqual(methods.shopAdminPriceLabel.call({}, {
   key: 'zero', price_state: 'configured', price_xtr: 0, has_tiers: false,
-}), '0 ★ — бесплатно', '0 Stars в админке отличим от NULL');
+}), 'Бесплатно', '0 Stars в админке — бесплатно');
 assert.strictEqual(methods.shopAdminPriceLabel.call({}, {
   key: 'paid', price_state: 'configured', price_xtr: 7, has_tiers: false,
 }), '7 ★', '>0 Stars в админке — платно');
+assert.strictEqual(methods.shopAdminPriceLabel.call({}, {
+  key: 'moderation', pricing_mode: 'tiers', price_label: '250–1000 ★ · 4 тарифа',
+  tiers: [],
+}), '250–1000 ★ · 4 тарифа',
+  'админ-таблица тарифов показывает серверный диапазон, а не считает его');
 assert.strictEqual(methods.shopAdminPriceStateLabel.call({}, {
   price_state: 'missing', price_semantics: 'free_unset', has_tiers: false,
-}), 'NULL — бесплатно', 'админка различает NULL и 0');
+}), 'Бесплатно', 'unset price не печатает NULL');
 assert.strictEqual(methods.shopAdminPriceStateLabel.call({}, {
   price_state: 'configured', price_semantics: 'free_zero', price_xtr: 0,
   has_tiers: false,
-}), '0 ★ — бесплатно', 'админка различает 0 и NULL');
+}), 'Бесплатно', 'явный 0 показывается как бесплатно');
 assert.strictEqual(methods.shopAdminPriceStateLabel.call({}, {
   price_state: 'configured', price_semantics: 'paid', price_xtr: 7,
   has_tiers: false,
@@ -153,16 +158,16 @@ assert.strictEqual(methods.shopAdminPriceStateLabel.call({}, {
 assert.strictEqual(methods.shopAdminPriceStateLabel.call({}, {
   price_state: 'configured', price_semantics: 'free_unset',
   price_state_raw: 'null', price_xtr_raw: null, has_tiers: false,
-}), 'NULL — бесплатно', 'raw NULL не маскируется effective 0');
+}), 'Бесплатно', 'raw unset не печатает NULL');
 assert.strictEqual(methods.shopAdminPriceStateLabel.call({}, {
   price_state: 'configured', price_semantics: 'free_zero',
   price_state_raw: 'zero', price_xtr_raw: 0, has_tiers: false,
-}), '0 ★ — бесплатно', 'raw 0 отличим от NULL');
+}), 'Бесплатно', 'raw 0 показывается как бесплатно');
 assert.strictEqual(methods.shopAdminPriceStateLabel.call({}, {
   price_state: 'configured', price_semantics: 'free_unset',
   price_state_raw: 'unset', price_xtr_raw: null,
   has_tiers: true, tiers_raw_present: false,
-}), 'Тарифы', 'tiered product без price_xtr — Тарифы, не NULL');
+}), 'Тарифы', 'tiered product без price_xtr — Тарифы');
 assert.strictEqual(methods.shopAdminPriceStateTone.call({}, {
   price_state: 'configured', price_semantics: 'free_unset',
   price_state_raw: 'unset', has_tiers: true, tiers_raw_present: false,
@@ -172,13 +177,34 @@ assert.strictEqual(methods.shopAdminPriceStateLabel.call({}, {
   price_state_raw: 'paid', price_xtr_raw: 25,
   has_tiers: false, tiers_raw_present: false,
 }), 'Цена задана', 'canonical billing price показывается как платная');
-assert.strictEqual(methods.shopAdminPriceStateLabel.call({}, {
+assert.ok(/Ошибка конфигурации/.test(methods.shopAdminPriceStateLabel.call({}, {
   price_state: 'configured', price_semantics: 'invalid',
   price_state_raw: 'invalid', has_tiers: true, tiers_raw_present: true,
-}), 'Ошибка цены', 'invalid имеет приоритет над тарифами');
+})), 'invalid имеет приоритет над тарифами и не печатает CONFIGURED');
+assert.strictEqual(methods.shopAdminPriceStateLabel.call({
+  shopAdminSourceLabel: methods.shopAdminSourceLabel,
+}, {
+  pricing_mode: 'inherit', pricing_source: 'global_product',
+}), 'Наследует: глобальные настройки товара',
+  'наследование прозрачно показывает источник');
+assert.strictEqual(methods.shopAdminPriceStateLabel.call({}, {
+  pricing_mode: 'tiers', tiers: [{}, {}, {}],
+}), '3 тарифов', 'режим tiers показывает число тарифов');
+assert.ok(!/NULL|MISSING|CONFIGURED/.test(
+  methods.shopAdminPriceStateLabel.call({}, {
+    price_state: 'configured', price_semantics: 'paid', price_state_raw: 'paid',
+    price_xtr_raw: 25, has_tiers: false, tiers_raw_present: false,
+  })), 'UI не печатает внутренние состояния');
 
 const editorCtx = {
   shopProductDescription: function () { return 'desc'; },
+  shopAdminSourceLabel: methods.shopAdminSourceLabel,
+  shopAdminTierFromServer: methods.shopAdminTierFromServer,
+  shopAdminNextTierId: methods.shopAdminNextTierId,
+  shopAdminDraftSnapshot: methods.shopAdminDraftSnapshot,
+  activeChatId: -100,
+  activeChatTitleLabel: 'Тестовая',
+  scopeEpoch: 4,
   shopAdminDraft: null,
   shopAdminDraftOriginal: '',
 };
@@ -187,32 +213,62 @@ methods.shopAdminOpenEditor.call(editorCtx, {
   price_state_raw: 'null', price_xtr_raw: null, tiers_raw_present: false,
   tiers: [], scope_label: 'В выбранном чате',
 });
-assert.strictEqual(editorCtx.shopAdminDraft.price_xtr, '',
-  'редактор оставляет NULL пустым, а не 0');
+assert.strictEqual(editorCtx.shopAdminDraft.priceXtr, '',
+  'legacy unset не подставляет 0');
+assert.strictEqual(editorCtx.shopAdminDraft.pricingMode, '',
+  'legacy запись требует явного выбора режима');
+assert.strictEqual(editorCtx.shopAdminDraft.chatId, -100,
+  'draft привязан к исходному chat_id');
 editorCtx.shopAdminDraft = null;
 methods.shopAdminOpenEditor.call(editorCtx, {
   key: 'zero', title: 'Ноль', enabled: true,
   price_state_raw: 'zero', price_xtr_raw: 0, tiers_raw_present: false,
   tiers: [], scope_label: 'В выбранном чате',
 });
-assert.strictEqual(editorCtx.shopAdminDraft.price_xtr, 0,
-  'редактор показывает явный 0 как 0');
+assert.strictEqual(editorCtx.shopAdminDraft.pricingMode, '',
+  'legacy zero не становится молча режимом free');
+editorCtx.shopAdminDraft = null;
+methods.shopAdminOpenEditor.call(editorCtx, {
+  key: 'moderation', title: 'Модерация', enabled: true,
+  pricing_mode: 'tiers', pricing_source: 'chat_action',
+  price_xtr: null, price_label: '250–1000 ★ · 4 тарифа',
+  tiers: [{ duration_seconds: 3600, price_xtr: 250, label: 'Час' }],
+  default_duration_seconds: 3600,
+  tiers_raw_present: true, scope_label: 'В выбранном чате',
+});
+assert.strictEqual(editorCtx.shopAdminDraft.pricingMode, 'tiers',
+  'явный режим сохраняется в редакторе');
+assert.strictEqual(editorCtx.shopAdminDraft.priceXtr, '',
+  'в режиме tiers фиксированная цена не показывается');
+assert.strictEqual(editorCtx.shopAdminDraft.tiers[0].duration_unit, 'hours',
+  'серверные секунды показываются в часах');
+assert.ok(editorCtx.shopAdminDraft.tiers[0].id,
+  'строка тарифа имеет стабильный id');
 
 let saveCalled = false;
+const baseDraft = {
+  key: 'task', chatId: 777, pricingMode: 'free', priceXtr: '', tiers: [],
+  enabledMode: 'on', pack_size: '', free_daily: '', stars_enabled: true,
+  resume_pending: true, saving: false, error: '', original: '',
+};
+baseDraft.original = methods.shopAdminDraftSnapshot.call({}, baseDraft);
 const saveCtx = {
-  shopAdminDraft: { key: 'task', enabled: true, price_xtr: '', tiers: [] },
-  shopAdminDraftOriginal: JSON.stringify({
-    key: 'task', description: 'desc', enabled: true, price_xtr: '', tiers: [],
-    scope_label: 'В выбранном чате',
-  }),
-  shopAdminBusy: '', shopAdminNotice: '',
+  shopAdminDraft: baseDraft,
+  shopAdminDraftOriginal: baseDraft.original,
+  shopAdminDraftSnapshot: methods.shopAdminDraftSnapshot,
+  shopAdminDraftDirty: methods.shopAdminDraftDirty,
+  shopAdminCloseEditorNow: methods.shopAdminCloseEditorNow,
+  shopAdminNotice: '',
+  shopAdminScopeWritesAvailable: function () { return true; },
   api: async function () { saveCalled = true; },
+  loadShop: async function () {},
+  loadShopAdminOverview: async function () {},
 };
 methods.shopAdminSaveProduct.call(saveCtx);
-assert.strictEqual(saveCalled, false,
-  'no-op save не пишет 0 поверх NULL');
 assert.strictEqual(saveCtx.shopAdminDraft, null,
   'no-op save закрывает редактор без записи');
+assert.strictEqual(saveCalled, false,
+  'no-op save не пишет 0 поверх NULL');
 
 const freeCtx = {
   shopSelected: {},
