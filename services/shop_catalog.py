@@ -323,9 +323,16 @@ class PriceTier:
         return bool(self.enabled and self.available)
 
     def as_payload(self) -> dict[str, Any]:
-        """Сериализация для API/редактора/панели (одна форма везде)."""
+        """Сериализация для API/редактора/панели (одна форма везде).
+
+        ``tier_id`` — каноническое имя; ``id`` — документированный алиас того
+        же стабильного идентификатора, который читает принятый r9 web-клиент
+        (``web/app.js`` b79d2da7: ``raw.id``). Оба поля всегда имеют одно и то
+        же значение, поэтому round-trip сохранения не перегенерирует id.
+        """
         return {
             "tier_id": self.tier_id,
+            "id": self.tier_id,
             "name": self.display_name,
             "label": self.label,
             "description": self.description,
@@ -357,6 +364,11 @@ class UnavailableReason(str, Enum):
     INVALID_DURATION = "invalid_duration"
     INVALID_TIER = "invalid_tier"
     TIER_DISABLED = "tier_disabled"
+    #: The tariff is indefinite, but the product's executor has no real
+    #: unbounded term (see ``ProductSpec.supports_indefinite``). Stored and
+    #: displayed configuration stays valid; the offer is not purchasable and
+    #: the panel shows this precise reason instead of a buy button.
+    INDEFINITE_UNSUPPORTED = "indefinite_unsupported"
     DIRECTIVE_NOT_ALLOWED = "directive_not_allowed"
     NOT_PERMITTED = "not_permitted"
     SLOT_OCCUPIED = "slot_occupied"
@@ -432,6 +444,15 @@ class ProductSpec:
     #: Товары без duration-механики (`task`, `image_generation`) не принимают
     #: тарифы: это не скрытый фикс, а запрет несогласованной формы цены.
     tiers_supported: bool = True
+    #: Whether this product's real executor can persist a truly unbounded term.
+    #: Grounded in the planted execution paths, not a commercial choice:
+    #: personality/task create a bounded managed directive; the moderation
+    #: executor requires a positive restriction duration; avatar persists a
+    #: positive expiry; image/vote are not term-based. Until an executor gains
+    #: an explicit indefinite term, an indefinite tier is configuration that
+    #: stays stored/displayed but is reported unavailable instead of silently
+    #: becoming a far-future date or a permanent conversion.
+    supports_indefinite: bool = False
 
     @property
     def price_setting_key(self) -> str:
@@ -661,7 +682,21 @@ class EffectiveProduct:
 
     @property
     def purchasable_tiers(self) -> tuple[PriceTier, ...]:
-        return tuple(t for t in self.tiers if t.is_purchasable)
+        return tuple(t for t in self.tiers if self.tier_supported(t))
+
+    def tier_supported(self, tier: PriceTier) -> bool:
+        """Purchasable *and* representable by this product's executor.
+
+        An indefinite tariff is only offered for a product whose real
+        execution path can persist an unbounded term (``ProductSpec.
+        supports_indefinite``). Otherwise it stays configured/displayable but
+        must never be sold or converted into a fabricated far-future date.
+        """
+        if not tier.is_purchasable:
+            return False
+        if tier.indefinite and not self.spec.supports_indefinite:
+            return False
+        return True
 
     def tier_for(self, duration_seconds: int) -> PriceTier | None:
         for tier in self.tiers:
@@ -1030,9 +1065,18 @@ def canonicalize_tiers(raw: Any, *, product_key: str = "",
         occurrence = occurrence_by_duration.get(duration_key, 0)
         occurrence_by_duration[duration_key] = occurrence + 1
         tier_id_raw = row.get("tier_id")
-        if tier_id_raw is not None and not isinstance(tier_id_raw, str):
-            return PriceState.INVALID, ()
+        alias_id_raw = row.get("id")
+        for candidate in (tier_id_raw, alias_id_raw):
+            if candidate is not None and not isinstance(candidate, str):
+                return PriceState.INVALID, ()
         tier_id = (tier_id_raw or "").strip()
+        alias_id = (alias_id_raw or "").strip()
+        if tier_id and alias_id and tier_id != alias_id:
+            # Two contradictory stable ids for one row cannot be resolved
+            # without guessing; fail closed instead of renaming a tariff.
+            return PriceState.INVALID, ()
+        if not tier_id:
+            tier_id = alias_id
         if not tier_id:
             tier_id = _stable_tier_id(product_key, action_key, duration,
                                       occurrence)
@@ -1774,10 +1818,13 @@ class ShopCatalog:
                          and int(price) > 0))):
             return self._unavailable_effective(
                 spec, canonical_action, "config_pending_migration")
-        if source in (ConfigSource.GLOBAL_PRODUCT, ConfigSource.GLOBAL_ACTION):
-            # effective-view: строки пришли из нижней области; локальной
-            # записи нет. Флаг только для отображения источника, не смешивая
-            # с локальной ценой/бесплатным.
+        if (source in (ConfigSource.GLOBAL_PRODUCT,
+                       ConfigSource.GLOBAL_ACTION)
+                and self._scope.chat_id is not None):
+            # effective-view of a CHAT scope: rows came from the lower
+            # (global) area. In the global scope itself there is no parent, so
+            # its own tariffs stay concrete — marking them inherited hid the
+            # real name/duration/price and broke a global save.
             tiers = tuple(_dc_replace(tier, inherit=True) for tier in tiers)
         return EffectiveProduct(
             spec=spec,
@@ -1883,13 +1930,19 @@ class ShopCatalog:
                         else UnavailableReason.INVALID_TIER)
             if candidate is not None:
                 tier = candidate
+                indefinite = bool(candidate.indefinite)
+                duration = candidate.duration_seconds
                 if not candidate.is_purchasable:
                     reasons.append(UnavailableReason.TIER_DISABLED)
-                    duration = candidate.duration_seconds
+                elif (candidate.indefinite
+                      and not effective.spec.supports_indefinite):
+                    # Never fabricate a far-future/permanent term just to make
+                    # an unrepresentable tariff sellable.
+                    reasons.append(UnavailableReason.INDEFINITE_UNSUPPORTED)
                 else:
-                    indefinite = bool(candidate.indefinite)
-                    duration = candidate.duration_seconds
                     price = candidate.price_xtr
+                if indefinite:
+                    duration = 0
             if not indefinite:
                 try:
                     if duration is None:

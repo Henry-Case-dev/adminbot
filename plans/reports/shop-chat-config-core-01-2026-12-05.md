@@ -517,10 +517,108 @@ FAILED не дало ни одного отличия. +15 passed = новые �
   поднять `APP_VERSION` > 2.58.313 и прогнать CORE + 2.58.313 shop-тесты.
 - **Живая приёмка.** Playwright/Browser Use по веб-админке и Telegram E2E —
   после деплоя; в этой задаче не выполнялись (deploy не поручен).
-- **Исполнение бессрочного тарифа.** Конфигурация/витрина/quote
-  представляют `indefinite` без конвертации в 366d/дальнюю дату; фактическая
-  семантика срока эффекта для истинно бессрочной покупки остаётся за
-  существующим исполнителем и проверяется на live-этапе.
-- **Повторяющийся срок в Telegram-панели.** Модель/API/checkout различают
-  одинаковый срок по `tier_id`; панельная кнопка добавляет `tier_id` для
-  бессрочных/неоднозначных тарифов, для остальных сохраняет прежний формат.
+- **Исполнение бессрочного тарифа.** Ни один посаженный исполнитель не умеет
+  хранить истинно бессрочный срок (personality/task создают ограниченную
+  managed-директиву; moderation требует положительный `duration_seconds`;
+  avatar пишет положительный `expires_at`; image/vote не сроковые). Поэтому
+  `indefinite`-тариф остаётся валидной конфигурацией (стабильный id, имя, цена,
+  `duration_seconds=None` в модели/витрине), но помечается
+  `indefinite_unsupported` и не продаётся: панель не строит кнопку, checkout
+  fail-closed. В `ProductSpec.supports_indefinite` заложена точка расширения:
+  исполнитель с реальным бессрочным сроком включает продажу без правки модели.
+- **Повторяющийся срок в Telegram-панели.** Callback `sp:nd:` теперь всегда
+  несёт стабильный `tier_id` (когда он известен), а `_handle_duration`
+  фиксирует выбранный id для любого тарифа; preview/quote/checkout разрешают
+  тариф по id, а не по первому совпадению длительности.
+
+## 12. Корректива r1 (SDC-01…SDC-07)
+
+Основание: независимое ревью
+`review-shop-dynamic-catalog-core-01-r1-2026-12-05.md` (7cebc662, NEEDS FIXES).
+База корректировки — кандидат `82d354b1`; принятый r9 web-клиент `b79d2da7`
+не переписывался (`web/app.js` не изменён).
+
+### 12.1 Что исправлено
+
+- **SDC-01 — глобальный inherit.** `ShopCatalog.effective` ставит `inherit=True`
+  только для chat-scope, чьи значения пришли из глобальной области. В области
+  «Весь бот» собственные тарифы конкретны: реальные name/duration/price видны,
+  глобальное сохранение не падает.
+- **SDC-02 — контракт id.** `PriceTier.as_payload` выдаёт и `tier_id`, и
+  документированный алиас `id` с одним значением. `canonicalize_tiers`
+  принимает `id` наравне с `tier_id` (конфликт двух разных id — INVALID).
+  `/api/shop/catalog`, `/api/shop/admin/overview`, action-строки, legacy
+  `/admin` и ответ checkout несут оба поля. r9-shaped сохранение
+  (id/name/label/description/indefinite/inherit/price/free/enabled/order)
+  проходит, сохранённые id после reload идентичны. Чисто унаследованный список
+  (`inherit=true`, `price=null`) в chat-scope трактуется как «оставить
+  наследование» (удаление локального unit), смешанный список и глобальный
+  inherit — 422 fail-closed.
+- **SDC-03 — натуральная покупка indefinite.** `_duration_from_catalog` больше
+  не делает `int(None)`; неоднозначная/бессрочная длительность ведёт в реальный
+  chooser. Бессрочный тариф без executor-возможности не продаётся с точной
+  причиной `indefinite_unsupported`; никакой подмены 366d/дальней датой.
+- **SDC-04 — repeated duration.** `duration_choice_view` кладёт `tier_id` в
+  `sp:nd:`; `_handle_duration` фиксирует его для любого выбранного тарифа;
+  preview/quote идут по `tier_id`. Одинаковый срок с разной ценой больше не
+  подменяется первым тарифом.
+- **SDC-05 — paid/free по выбранному тарифу.** `_configured_price_is_paid`
+  принимает `tier_id`, берёт цену из authoritative snapshot и учитывает
+  `tier_supported`; бесплатный indefinite/repeated тариф не закрывается как
+  платный. Product- и action-level availability используют один
+  `_tier_payloads`/`_product_availability`.
+- **SDC-06 — CAS-токены клиенту.** Payload каталога, admin overview (product,
+  action, scope) и ответы сохранения отдают `revision`/`config_revision` и
+  `updated_at` рядом с `catalog_version`. r9 отправляет ровно эти значения;
+  stale/forged по-прежнему 409 (`config_conflict`,
+  `config_revision_conflict`, `catalog_version_conflict`), легитимный поток
+  проходит.
+- **SDC-07 — семантика indefinite.** Явно ограничена capability-флагом
+  `ProductSpec.supports_indefinite` (сейчас `False` для всех посаженных
+  исполнителей); тест доказывает, что при `True` тот же тариф продаётся
+  (гейт — возможность исполнителя, не хардкод). Silently в permanent/366d не
+  превращается.
+
+### 12.2 RED на базе `82d354b1`
+
+Те же новые/обновлённые тесты, скопированные в отдельный worktree на
+`82d354b1`, падают 10/10:
+
+```text
+test_global_scope_tiers_are_concrete...        assert [True,True,True] == [False,False,False]
+test_canonical_tiers_accept_r9_id_alias...     assert 'tb037266c358e' == 'keep-me'
+test_indefinite_purchase_gate...               TypeError: ProductSpec(... supports_indefinite)
+test_dynamic_tiers_have_stable_ids...          assert 100 is None
+test_natural_repeated_duration...             assert {None} == {'dup-a','dup-b'}
+test_natural_indefinite_tier...                TypeError: int(None) handlers/shop_panel.py:1087
+test_catalog_payload_exposes_r9_cas_tokens...  KeyError: 'revision'
+test_r9_shaped_tier_payload_round_trips...     ids regenerated, not r9-a/r9-b
+test_inherit_tier_rows...                      HTTPException 422
+test_configured_price_is_paid...               TypeError: takes 3 args (tier_id missing)
+```
+
+### 12.3 GREEN на коррективе
+
+| Набор | Результат |
+|---|---|
+| `tests/test_shop_chat_config_core.py` | **44 passed** (было 41) |
+| `tests/test_shop_panel.py` | **50 passed** (было 49) |
+| `tests/test_shop_natural_purchase.py` | **65 passed** (+2 новых) |
+| `tests/test_shop_web.py` | **53 passed** (было 49) |
+| `tests/test_shop_release_258298.py` | **7 passed** |
+| `test_shop_core`+`durable` | **103 passed** |
+| `duration_limits`+`enablement`+`param_catalog` | **171 passed** |
+| все `tests/test_shop*.py` | **31 failed, 1205 passed** |
+| FAILED по модулям | 23 `test_shop_personality_task_effects` + 8 `test_shop_task_delivery_state` — идентично base `ad56cda2` |
+
+`+25 passed` к базе (1180 → 1205). `py_compile` изменённых модулей/тестов и
+`git diff --check` — OK. Web UI не менялся; проверка r9 — через точные
+read/write-shapes из `b79d2da7` (`raw.id`, `payload.tier_id = serverId`,
+`expected_config_revision`/`expected_updated_at`, inherit-строки).
+
+### 12.4 Остаточные live/assembly шаги
+
+Не изменились относительно §11.8: сборка на `release-2-58-313`, bump
+`APP_VERSION`, Playwright + Browser Use, Telegram live E2E, реальная
+PostgreSQL-миграция и production deploy — отдельным поручением. Эта
+корректировка не выполняла deploy и не трогала production DB.

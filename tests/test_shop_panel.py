@@ -1579,7 +1579,9 @@ async def test_panel_renders_tier_name_duration_indefinite_and_free():
     assert "Навсегда · бессрочно — Бесплатно" in text
     labels = flat_labels(callback.message)
     assert any("Перевести дух · 1 час — 250 ⭐" in label for label in labels)
-    assert any("Навсегда · бессрочно — Бесплатно" in label for label in labels)
+    # The indefinite tariff is configured and shown, but no current executor
+    # persists an unbounded term, so it has no purchasable button.
+    assert not any("Навсегда" in label for label in labels)
 
 
 @pytest.mark.asyncio
@@ -1599,7 +1601,7 @@ async def test_panel_reports_disabled_only_tier_with_precise_reason():
     assert "этот тариф отключён" in text
 
 @pytest.mark.asyncio
-async def test_panel_indefinite_tier_callback_carries_stable_id():
+async def test_panel_indefinite_tier_is_not_purchasable_without_executor():
     effects = ShopEffectRegistry()
     add_effect(effects)
     values = {
@@ -1614,11 +1616,38 @@ async def test_panel_indefinite_tier_callback_carries_stable_id():
     callback = FakeCallback("sp:p:personality", bot=stack.bot)
     await panel_handler.shop_panel_callback(callback)
     data = flat_data(callback.message)
-    indefinite = [item for item in data
-                  if item.startswith("sp:start:personality:0:")]
-    assert len(indefinite) == 1
-    action = panel.parse_callback(indefinite[0])
-    assert action is not None
-    assert action.kind == "start"
-    assert action.duration_seconds == 0
-    assert action.tier_id == "forever"
+    # No executor persists an unbounded term, so the indefinite tier must not
+    # offer a purchasable start button; the finite tier still does.
+    assert not any(item.startswith("sp:start:personality:0:") for item in data)
+    assert any(item.startswith("sp:start:personality:3600") for item in data)
+    text = callback.message.edited[-1][0]
+    assert "бессрочный срок пока не поддерживается" in text
+
+
+@pytest.mark.asyncio
+async def test_natural_duration_choice_distinguishes_repeated_duration_by_id():
+    effects = ShopEffectRegistry()
+    add_effect(effects)
+    values = {
+        "shop.products.personality.tiers": [
+            {"tier_id": "dup-a", "name": "Час A", "duration_seconds": 3600,
+             "price_xtr": 10, "order": 0},
+            {"tier_id": "dup-b", "name": "Час B", "duration_seconds": 3600,
+             "price_xtr": 20, "order": 1},
+        ],
+    }
+    stack = setup(make_stack(effects=effects, values=values))
+    session = panel_handler._sessions.create(
+        chat_id=CHAT, user_id=BUYER,
+        product_key=ProductKey.PERSONALITY, duration_seconds=None,
+        stage="awaiting_duration")
+    views = await panel_handler._load_views(
+        stack.service, BUYER, CHAT)
+    view = next(item for item in views
+                if item.product.key is ProductKey.PERSONALITY)
+    choice = panel.duration_choice_view(session, view.offers)
+    data = [button.data for row in choice.rows for button in row
+            if button.data and button.data.startswith("sp:nd:")]
+    assert len(data) == 2
+    parsed_ids = {panel.parse_callback(item).tier_id for item in data}
+    assert parsed_ids == {"dup-a", "dup-b"}

@@ -5,12 +5,15 @@ These tests exercise the real catalog/resolver semantics; no production access.
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 
 import pytest
 
 from services.shop_catalog import (
     MappingSettings,
     OfferContext,
+    OfferUnavailable,
+    PRODUCT_SPECS,
     PriceState,
     ProductKey,
     ProductScope,
@@ -805,21 +808,99 @@ def test_dynamic_tiers_have_stable_ids_order_names_and_indefinite():
     # into a far-future timestamp.
     assert catalog.price_for_duration(ProductKey.PERSONALITY, 3600) == 50
     assert catalog.price_for_duration(ProductKey.PERSONALITY, 7200) == 0
+    # No currently planted executor persists an unbounded term, so the stored
+    # indefinite tier is displayed but not sold. The price is never fabricated
+    # and the term is never silently converted to 366d/permanent.
     offer = catalog.evaluate(ProductKey.PERSONALITY,
                              _dynamic_offer_context(), tier_id="tier-forever")
     assert offer.indefinite is True
+    assert offer.price_xtr is None
+    assert offer.can_purchase is False
+    assert UnavailableReason.INDEFINITE_UNSUPPORTED in offer.reasons
+    with pytest.raises(OfferUnavailable):
+        catalog.build_quote(
+            ProductKey.PERSONALITY, _dynamic_offer_context(),
+            buyer_user_id=42, tier_id="tier-forever")
+
+
+def test_global_scope_tiers_are_concrete_and_chat_inherit_marks_source():
+    # SDC-01: the global scope is the source and has no parent, so its own
+    # tariffs must never be marked inherited (that hid the real name/duration/
+    # price and made a global save fail).
+    global_catalog = make_catalog(DYNAMIC_TIERS)
+    global_effective = global_catalog.effective(ProductKey.PERSONALITY)
+    assert [t.inherit for t in global_effective.tiers] == [False, False, False]
+    global_payload = [t.as_payload() for t in global_effective.tiers]
+    assert [row["name"] for row in global_payload] == [
+        "Первый", "Второй", "Навсегда"]
+    assert global_payload[0]["duration_seconds"] == 3600
+    assert global_payload[0]["price_xtr"] == 50
+
+    # A chat that has no local pricing genuinely inherits from the global
+    # scope; only then is the source flag set.
+    inherited = make_catalog(DYNAMIC_TIERS, chat_id=-100)
+    inherited_effective = inherited.effective(ProductKey.PERSONALITY)
+    assert [t.inherit for t in inherited_effective.tiers] == [True, True, True]
+
+    # A local chat override is a concrete value again, not inherited.
+    local = make_catalog(
+        DYNAMIC_TIERS, chat_id=-100,
+        overrides={
+            "shop.products.personality.pricing_mode": "tiers",
+            "shop.products.personality.tiers": [
+                {"tier_id": "local", "name": "Локальный",
+                 "duration_seconds": 3600, "price_xtr": 7},
+            ],
+        })
+    assert [t.inherit for t in local.effective(ProductKey.PERSONALITY).tiers] \
+        == [False]
+
+
+def test_canonical_tiers_accept_r9_id_alias_and_emit_both_ids():
+    # The accepted r9 editor reads/writes ``id`` (web/app.js b79d2da7:
+    # shopTierViewOf -> raw.id, shopAdminCanonicalTiers -> id: t.id). Accepting
+    # it as an alias of ``tier_id`` keeps the round-trip stable.
+    state, tiers = canonicalize_tiers(
+        [{"id": "keep-me", "name": "A", "duration_seconds": 3600,
+          "price_xtr": 5}],
+        product_key="personality")
+    assert state is PriceState.CONFIGURED
+    assert tiers[0].tier_id == "keep-me"
+    payload = tiers[0].as_payload()
+    assert payload["id"] == payload["tier_id"] == "keep-me"
+    # ``tier_id`` remains the canonical input.
+    state, tiers = canonicalize_tiers(
+        [{"tier_id": "canonical", "duration_seconds": 3600, "price_xtr": 1}],
+        product_key="personality")
+    assert state is PriceState.CONFIGURED
+    assert tiers[0].as_payload()["id"] == "canonical"
+    # Two contradictory ids for one row are ambiguous and fail closed.
+    state, _ = canonicalize_tiers(
+        [{"id": "one", "tier_id": "two", "duration_seconds": 3600,
+          "price_xtr": 1}], product_key="personality")
+    assert state is PriceState.INVALID
+
+
+def test_indefinite_purchase_gate_follows_executor_capability():
+    # The gate is the product capability, not a hardcoded ban: an executor
+    # that declares a real unbounded term sells the same configured tier.
+    capable_spec = replace(PRODUCT_SPECS[ProductKey.PERSONALITY],
+                           supports_indefinite=True)
+    catalog = make_catalog(DYNAMIC_TIERS,
+                           specs={ProductKey.PERSONALITY: capable_spec})
+    offer = catalog.evaluate(ProductKey.PERSONALITY,
+                             _dynamic_offer_context(),
+                             tier_id="tier-forever")
+    assert offer.can_purchase is True
     assert offer.price_xtr == 100
+    assert offer.indefinite is True
     assert offer.duration_seconds == 0
     quote = catalog.build_quote(
         ProductKey.PERSONALITY, _dynamic_offer_context(),
         buyer_user_id=42, tier_id="tier-forever")
     assert quote.terms["indefinite"] is True
     assert quote.terms["tier_id"] == "tier-forever"
-    frozen_tier = quote.terms["pricing"]["tier"]
-    assert frozen_tier["tier_id"] == "tier-forever"
-    assert frozen_tier["duration_seconds"] is None
-    assert frozen_tier["name"] == "Навсегда"
-
+    assert quote.terms["pricing"]["tier"]["id"] == "tier-forever"
 
 def test_dynamic_tier_id_survives_rename_reorder_and_price_edit():
     edited = {

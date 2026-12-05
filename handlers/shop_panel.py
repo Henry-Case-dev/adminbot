@@ -1095,11 +1095,21 @@ def _duration_from_catalog(service, product: ProductKey,
         return 0
     spec = catalog.get_spec(product)
     effective = catalog.effective(product)
-    tier_seconds = [int(tier.duration_seconds) for tier in effective.tiers]
-    if tier_seconds:
+    if effective.tiers:
+        # Only finite, purchasable, exactly matching terms can be committed
+        # from a natural request. Indefinite is never coerced to a number, and
+        # two tiers sharing the same duration must not silently resolve to the
+        # first one — the real term chooser (which carries the stable tier id)
+        # is used instead.
         if raw_seconds is None:
             return None
-        return int(raw_seconds) if int(raw_seconds) in tier_seconds else None
+        matches = [
+            tier for tier in effective.tiers
+            if not tier.indefinite
+            and effective.tier_supported(tier)
+            and tier.duration_seconds == int(raw_seconds)
+        ]
+        return int(raw_seconds) if len(matches) == 1 else None
     if raw_seconds is None:
         return int(spec.default_duration_seconds or 0)
     return int(raw_seconds)
@@ -2084,8 +2094,10 @@ async def _handle_duration(callback, service, user_id: int, chat_id: int,
         return
     session.duration_seconds = int(chosen.duration_seconds or 0)
     tier = getattr(chosen, "tier", None)
-    session.tier_id = (str(getattr(tier, "tier_id", "") or "") or None
-                       if tier_id else None)
+    # Resolve by the chosen tariff's stable id for every case (finite repeated
+    # durations and indefinite), so preview/quote/checkout cannot fall back to
+    # the first tariff with the same duration.
+    session.tier_id = str(getattr(tier, "tier_id", "") or "") or None
     session.stage = "preview"
     await _render_session_preview(callback, session, mention=False)
     await _answer(callback)

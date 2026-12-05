@@ -35,10 +35,12 @@ from services.shop_catalog import (
     AuthorizationSource,
     MappingSettings,
     OfferContext,
+    PRODUCT_SPECS,
     ProductKey,
     ShopCatalog,
     ViewerContext,
 )
+from services.shop_config import ShopScope
 from services.shop_orders import (
     InMemoryOrderStore,
     OrderService,
@@ -1794,6 +1796,170 @@ def test_checkout_cas_enforces_expected_updated_at_and_revision(monkeypatch):
                   "expected_config_revision": effective.revision})
         assert ok.status_code == 200, ok.text
         assert ok.json()["amount_xtr"] == 10
+
+
+def test_catalog_payload_exposes_r9_cas_tokens_and_enforces_them(monkeypatch):
+    values = _dynamic_catalog_values()
+    scope = ShopScope(
+        chat_id=CHAT_ID, root={"overrides": dict(values)},
+        updated_at="2026-12-05T05:05:05Z", available=True, source="chat")
+    catalog = ShopCatalog(scope=scope, settings=MappingSettings(values))
+    h = _Harness(catalog=catalog)
+    with _admin_client(monkeypatch, h) as client:
+        snapshot = client.get(
+            "/api/shop/catalog", headers=headers(USER_ID)).json()
+        personality = {p["key"]: p for p in snapshot["products"]}["personality"]
+        effective = catalog.effective(ProductKey.PERSONALITY)
+        # The r9 client sends these two CAS tokens; both must be visible and
+        # match what the checkout endpoint compares.
+        assert personality["revision"] == effective.revision
+        assert personality["config_revision"] == effective.revision
+        assert personality["updated_at"] == scope.updated_at
+        assert snapshot["updated_at"] == scope.updated_at
+        overview = client.get(
+            "/api/shop/admin/overview", headers=headers(ADMIN_ID)).json()
+        assert overview["scope"]["updated_at"] == scope.updated_at
+        assert overview["catalog_version"] == snapshot["catalog_version"]
+
+        target = {"text": "временная личность"}
+        good = client.post(
+            "/api/shop/checkout", headers=headers(USER_ID),
+            json={"product_key": "personality", "tier_id": "tier-hour",
+                  "target": target,
+                  "catalog_version": snapshot["catalog_version"],
+                  "expected_config_revision": personality["revision"],
+                  "expected_updated_at": personality["updated_at"]})
+        assert good.status_code == 200, good.text
+        body = good.json()
+        assert body["amount_xtr"] == 10
+        # Checkout also emits the selected stable id in both spellings.
+        assert body["tier_id"] == "tier-hour"
+        assert body["tier"]["id"] == body["tier"]["tier_id"] == "tier-hour"
+
+        stale = client.post(
+            "/api/shop/checkout", headers=headers(USER_ID),
+            json={"product_key": "personality", "tier_id": "tier-hour",
+                  "target": target,
+                  "catalog_version": snapshot["catalog_version"],
+                  "expected_config_revision": personality["revision"],
+                  "expected_updated_at": "2020-01-01T00:00:00Z"})
+        assert stale.status_code == 409, stale.text
+        assert stale.json()["detail"]["code"] == "config_conflict"
+        forged = client.post(
+            "/api/shop/checkout", headers=headers(USER_ID),
+            json={"product_key": "personality", "tier_id": "tier-hour",
+                  "target": target,
+                  "catalog_version": snapshot["catalog_version"],
+                  "expected_config_revision": "not-the-revision"})
+        assert forged.status_code == 409, forged.text
+        assert forged.json()["detail"]["code"] == "config_revision_conflict"
+
+
+def test_r9_shaped_tier_payload_round_trips_stable_ids(monkeypatch):
+    # Exact write shape of the accepted r9 editor (web/app.js b79d2da7,
+    # shopAdminCanonicalTiers): rows carry ``id`` (not tier_id), plus
+    # name/label/description/indefinite/inherit/price/free/enabled/order.
+    cache = _Cache()
+    cache.pg_available = True
+    h = _Harness()
+    r9_tiers = [
+        {"id": "r9-a", "name": "Первый", "label": "Первый",
+         "description": "", "duration_seconds": 3600, "indefinite": False,
+         "inherit": False, "price_xtr": 10, "free": False,
+         "enabled": True, "order": 0},
+        {"id": "r9-b", "name": "Второй", "label": "Второй",
+         "description": "", "duration_seconds": 7200, "indefinite": False,
+         "inherit": False, "price_xtr": 0, "free": True,
+         "enabled": True, "order": 1},
+    ]
+    with _admin_client(monkeypatch, h, cache) as client:
+        resp = client.post(
+            "/api/shop/admin/catalog/personality",
+            headers=headers(ADMIN_ID, chat_id=None),
+            json={"mode": "set", "pricing": {"mode": "tiers"},
+                  "tiers": r9_tiers})
+        assert resp.status_code == 200, resp.text
+        written = [value for (key, value, _cat) in cache.written
+                   if key == "shop.products.personality.tiers"][-1]
+        assert [row["tier_id"] for row in written] == ["r9-a", "r9-b"]
+        assert [row["id"] for row in written] == ["r9-a", "r9-b"]
+        assert [row["name"] for row in written] == ["Первый", "Второй"]
+        # Reload exactly what was saved: the ids must be byte-identical to the
+        # r9 payload, not regenerated from duration/order.
+        reloaded = ShopCatalog(settings=MappingSettings({
+            "shop.products.personality.pricing_mode": "tiers",
+            "shop.products.personality.tiers": written,
+        })).effective(ProductKey.PERSONALITY)
+        assert [tier.tier_id for tier in reloaded.tiers] == ["r9-a", "r9-b"]
+        assert [tier.as_payload()["id"] for tier in reloaded.tiers] == [
+            "r9-a", "r9-b"]
+
+        # The read shape the r9 client consumes exposes both spellings with the
+        # same value, so its serverId is populated and checkout can send it.
+        body = client.get("/api/shop/catalog",
+                          headers=headers(USER_ID, chat_id=None)).json()
+        personality = {p["key"]: p for p in body["products"]}["personality"]
+        for row in personality["tiers"]:
+            assert row["id"] == row["tier_id"]
+
+
+def test_inherit_tier_rows_are_inherit_in_chat_and_invalid_global():
+    from fastapi import HTTPException
+    from web.api.shop import CatalogUpdateRequest, _pricing_write_plan
+
+    spec = PRODUCT_SPECS[ProductKey.PERSONALITY]
+    inherit_row = {"id": "x", "inherit": True, "price_xtr": None,
+                   "duration_seconds": None, "indefinite": False,
+                   "enabled": True, "order": 0}
+    body = CatalogUpdateRequest(mode="set", pricing={"mode": "tiers"},
+                                tiers=[inherit_row])
+    # A chat-scope unchanged inherited list means "keep inheriting": remove the
+    # local pricing unit instead of rejecting it with 422.
+    items, removed = _pricing_write_plan(spec, body, chat_id=-100)
+    written_keys = [key for key, _value, _cat in items]
+    assert "shop.products.personality.pricing_mode" not in written_keys
+    assert "shop.products.personality.tiers" not in written_keys
+    assert "shop.products.personality.pricing_mode" in removed
+    assert "shop.products.personality.tiers" in removed
+    # The global scope has no parent, so an inherited row is invalid there.
+    with pytest.raises(HTTPException) as global_exc:
+        _pricing_write_plan(spec, body, chat_id=None)
+    assert global_exc.value.status_code == 422
+    # Mixed inherited + concrete rows are ambiguous and fail closed.
+    mixed = CatalogUpdateRequest(
+        mode="set", pricing={"mode": "tiers"},
+        tiers=[inherit_row,
+               {"id": "y", "name": "Y", "duration_seconds": 3600,
+                "price_xtr": 5, "order": 1}])
+    with pytest.raises(HTTPException) as mixed_exc:
+        _pricing_write_plan(spec, mixed, chat_id=-100)
+    assert mixed_exc.value.status_code == 422
+
+
+def test_configured_price_is_paid_uses_the_selected_tier():
+    from web.api.shop import _configured_price_is_paid
+
+    values = {
+        "shop.products.personality.pricing_mode": "tiers",
+        "shop.products.personality.tiers": [
+            {"tier_id": "free-hour", "duration_seconds": 3600,
+             "price_xtr": 0, "order": 0},
+            {"tier_id": "paid-two", "duration_seconds": 7200,
+             "price_xtr": 10, "order": 1},
+            {"tier_id": "forever-free", "indefinite": True,
+             "price_xtr": 0, "order": 2},
+        ],
+    }
+    catalog = ShopCatalog(settings=MappingSettings(values))
+    # A free finite tier is not "paid" just because another tier is paid.
+    assert _configured_price_is_paid(
+        catalog, "personality", 3600, "free-hour") is False
+    assert _configured_price_is_paid(
+        catalog, "personality", 7200, "paid-two") is True
+    # A free indefinite tier is not closed as paid by the paid default.
+    assert _configured_price_is_paid(
+        catalog, "personality", None, "forever-free") is False
+
 
 def test_admin_dynamic_tier_add_edit_disable_delete_reorder_persists(monkeypatch):
     cache = _Cache()

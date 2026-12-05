@@ -702,8 +702,13 @@ class ShopPaymentService:
         catalog = await self.catalog_for(chat_id)
         for spec in catalog.products:
             effective = catalog.effective(spec.key)
-            tiers = effective.purchasable_tiers
-            durations = ([tier for tier in tiers] or [None])
+            # Offer every administratively enabled tariff so the surface can
+            # explain a real per-tier reason. A tariff whose executor cannot
+            # represent it (e.g. indefinite) is included here but carries
+            # ``can_purchase=False``; buttons are only built for purchasable
+            # offers.
+            tiers = tuple(t for t in effective.tiers if t.is_purchasable)
+            durations = (list(tiers) or [None])
             offers: list[Offer] = []
             error: str | None = None
             for tier in durations:

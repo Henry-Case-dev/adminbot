@@ -133,7 +133,7 @@ async def test_superseded_awaiting_duration_resume_reoffers_terms_then_confirms(
         data = [button.callback_data
                 for row in resumed_view["reply_markup"].inline_keyboard
                 for button in row if button.callback_data]
-        assert f"sp:nd:{token}:3600" in data
+        assert any(item.startswith(f"sp:nd:{token}:3600") for item in data)
         assert stack.store.list_by_user(BUYER) == []
         assert stack.bot.invoices == []
 
@@ -194,8 +194,10 @@ async def test_expired_awaiting_duration_refresh_asks_terms_not_silent_default(
                         for row in chooser["reply_markup"].inline_keyboard
                         for button in row if button.callback_data]
         # The full catalog tier set is offered, not just the first tier.
-        assert f"sp:nd:{token}:3600" in chooser_data
-        assert f"sp:nd:{token}:21600" in chooser_data
+        assert any(item.startswith(f"sp:nd:{token}:3600")
+                   for item in chooser_data)
+        assert any(item.startswith(f"sp:nd:{token}:21600")
+                   for item in chooser_data)
         assert stack.bot.invoices == []
 
         premature = FakeCallback(f"sp:c:{token}", bot=stack.bot)

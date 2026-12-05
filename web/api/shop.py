@@ -84,6 +84,8 @@ _REASON_LABELS: dict[str, str] = {
     UnavailableReason.INVALID_SCOPE.value: "не выбран чат для товара",
     UnavailableReason.INVALID_DURATION.value: "недопустимый срок",
     UnavailableReason.INVALID_TIER.value: "тариф не выбран",
+    UnavailableReason.INDEFINITE_UNSUPPORTED.value:
+        "бессрочный срок пока не поддерживается",
     UnavailableReason.DIRECTIVE_NOT_ALLOWED.value: "недопустимая директива",
     UnavailableReason.NOT_PERMITTED.value: "нет прав на этот товар",
     UnavailableReason.SLOT_OCCUPIED.value: "слот занят",
@@ -350,13 +352,16 @@ async def _write_scope_items(request: Request, user, chat_id: int | None,
 
 
 def _configured_price_is_paid(catalog: Any, product_key: str,
-                              duration_seconds: int | None) -> bool:
-    """Есть ли у товара ДО создания заказа реальная цена > 0.
+                              duration_seconds: int | None,
+                              tier_id: str | None = None) -> bool:
+    """Есть ли у выбранного тарифа ДО создания заказа реальная цена > 0.
 
     Нужно только для fail-fast гейта отсутствующего секрета: платный путь
     без ``SHOP_PAYLOAD_SECRET`` должен ответить ``secret_missing``, не оставляя
     draft/quote-строк. The caller must pass the catalog scoped to the checkout
-    chat (never the global catalog for a chat purchase).
+    chat (never the global catalog for a chat purchase). The selected tier is
+    resolved by its stable ``tier_id`` first, so a free indefinite/repeated
+    tier is not mistaken for the paid default one.
     """
     if not isinstance(catalog, ShopCatalog):
         return False
@@ -368,12 +373,16 @@ def _configured_price_is_paid(catalog: Any, product_key: str,
     if effective.price_state is not PriceState.CONFIGURED:
         return False
     if effective.has_tiers:
-        duration = (duration_seconds if duration_seconds is not None
-                    else effective.default_tier_duration)
-        if duration is None:
+        tier = effective.tier_by_id(tier_id) if tier_id else None
+        if tier is None:
+            duration = (duration_seconds if duration_seconds is not None
+                        else effective.default_tier_duration)
+            if duration is None:
+                return False
+            tier = effective.tier_for(int(duration))
+        if tier is None or not effective.tier_supported(tier):
             return False
-        tier = effective.tier_for(int(duration))
-        return bool(tier is not None and int(tier.price_xtr) > 0)
+        return bool(tier.price_xtr is not None and int(tier.price_xtr) > 0)
     return bool(effective.price_xtr is not None
                 and int(effective.price_xtr) > 0)
 
@@ -671,7 +680,12 @@ def _product_availability(effective, spec, chat_id: int | None, *,
     if spec.scope is ProductScope.CHAT and chat_id is None:
         reasons.append(UnavailableReason.INVALID_SCOPE.value)
     if effective.has_tiers and not effective.purchasable_tiers:
-        reasons.append(UnavailableReason.TIER_DISABLED.value)
+        indefinite_only = bool(effective.tiers) and all(
+            tier.indefinite and not spec.supports_indefinite
+            for tier in effective.tiers)
+        reasons.append(
+            UnavailableReason.INDEFINITE_UNSUPPORTED.value
+            if indefinite_only else UnavailableReason.TIER_DISABLED.value)
     requires_vote = bool(spec.requires_vote)
     voting_available: bool | None = None
     if requires_vote:
@@ -703,8 +717,27 @@ def _product_availability(effective, spec, chat_id: int | None, *,
     }
 
 
+def _tier_payloads(effective) -> list[dict[str, Any]]:
+    """Canonical tier rows for every consumer (both ``id`` and ``tier_id``).
+
+    An indefinite tariff stays visible with its stored name/price, but when the
+    product's executor cannot represent an unbounded term it is explicitly
+    ``available=false`` with a machine reason instead of a buy affordance.
+    """
+    rows: list[dict[str, Any]] = []
+    for tier in effective.tiers:
+        payload = tier.as_payload()
+        if tier.indefinite and not effective.spec.supports_indefinite:
+            payload["available"] = False
+            payload["unavailable_reason"] = (
+                UnavailableReason.INDEFINITE_UNSUPPORTED.value)
+        rows.append(payload)
+    return rows
+
+
 def _product_payload(effective, chat_id: int | None, *,
-                     vote_ready: bool | None = None) -> dict[str, Any]:
+                     vote_ready: bool | None = None,
+                     updated_at: str | None = None) -> dict[str, Any]:
     spec = effective.spec
     return {
         "key": spec.key.value,
@@ -739,13 +772,20 @@ def _product_payload(effective, chat_id: int | None, *,
         "price_semantics": _price_semantics(effective),
         "enabled_mode": _enabled_mode(effective, chat_id),
         "tiers_supported": bool(spec.tiers_supported),
+        # CAS tokens the accepted r9 client reads: the effective config
+        # revision of THIS product and the chat_params updated_at of the
+        # current scope. Both are the same values the checkout endpoint
+        # compares, so an unchanged save passes and a stale/forged one is 409.
+        "revision": effective.revision,
+        "config_revision": effective.revision,
+        "updated_at": updated_at,
         "has_tiers": bool(effective.has_tiers),
         "tier_count": len(effective.tiers),
         "tier_min_xtr": (min(_tier_prices(effective))
                          if effective.tiers else None),
         "tier_max_xtr": (max(_tier_prices(effective))
                          if effective.tiers else None),
-        "tiers": [t.as_payload() for t in effective.tiers],
+        "tiers": _tier_payloads(effective),
         "default_tier_duration": effective.default_tier_duration,
         "availability": _product_availability(
             effective, spec, chat_id, vote_ready=vote_ready),
@@ -868,7 +908,8 @@ def _enrich_product(payload: dict[str, Any], *,
 
 def _action_payload(action_eff: Any, action_key: str,
                     chat_id: int | None, *,
-                    vote_ready: bool | None = None) -> dict[str, Any]:
+                    vote_ready: bool | None = None,
+                    updated_at: str | None = None) -> dict[str, Any]:
     """Action-level editor row; hides tiers for fixed-only actions."""
     spec = action_eff.spec
     duration_policy = MODERATION_ACTION_POLICIES.get(action_key, "tiers")
@@ -885,7 +926,10 @@ def _action_payload(action_eff: Any, action_key: str,
         "price_label": _price_label(action_eff),
         "storefront_price_label": _storefront_price_label(action_eff),
         "inherits": action_eff.pricing_source.value.startswith("global_"),
-        "tiers": [t.as_payload() for t in action_eff.tiers],
+        "revision": action_eff.revision,
+        "config_revision": action_eff.revision,
+        "updated_at": updated_at,
+        "tiers": _tier_payloads(action_eff),
         "enabled": bool(action_eff.enabled),
         "enabled_source": action_eff.enabled_source.value,
         "enabled_mode": _enabled_mode(action_eff, chat_id),
@@ -953,9 +997,11 @@ async def _catalog_payload(request: Request, user,
     admin_flag = _is_global_admin(request, user)
     vote_ready = await _service_vote_ready(service, chat_id)
     products = []
+    scope_updated = getattr(catalog.scope, "updated_at", None)
     for spec in catalog.products:
         payload = _product_payload(catalog.effective(spec.key), chat_id,
-                                   vote_ready=vote_ready)
+                                   vote_ready=vote_ready,
+                                   updated_at=scope_updated)
         payload["conflict"] = await _catalog_conflict(
             service, user, spec.key, chat_id)
         products.append(_enrich_product(
@@ -967,6 +1013,7 @@ async def _catalog_payload(request: Request, user,
         "currency": "XTR",
         "chat_id": chat_id,
         "catalog_version": _catalog_version(catalog),
+        "updated_at": scope_updated,
         "is_global_admin": admin_flag,
         "checkout": _checkout_state(service),
         "auction": shop_auction.auction_settings(catalog).as_payload(),
@@ -1710,7 +1757,8 @@ async def shop_checkout(
         # a chat override can change whether this purchase is paid.
         price_catalog = checkout_catalog
         if _configured_price_is_paid(
-                price_catalog, body.product_key, body.duration_seconds):
+                price_catalog, body.product_key, body.duration_seconds,
+                body.tier_id):
             # Fail-fast: без секрета платный товар закрыт ДО создания заказа,
             # чтобы не оставлять draft/quote-строк и не изображать частичный
             # путь.
@@ -1811,6 +1859,12 @@ async def shop_checkout(
                                   if quote is not None else None)
     response["actual_price_xtr"] = price
     response["tier_label"] = quote.tier_label if quote is not None else None
+    response["tier_id"] = (quote.terms.get("tier_id")
+                           if quote is not None
+                           and isinstance(quote.terms, Mapping) else None)
+    response["tier"] = ((quote.terms.get("pricing") or {}).get("tier")
+                        if quote is not None
+                        and isinstance(quote.terms, Mapping) else None)
     response["duration_seconds"] = (quote.duration_seconds
                                     if quote is not None else None)
     return response
@@ -1906,8 +1960,10 @@ async def shop_admin(
             "price_label": _price_label(effective),
             "has_tiers": bool(effective.has_tiers),
             "tiers": [
-                {"duration_seconds": t.duration_seconds,
-                 "price_xtr": t.price_xtr, "label": t.label}
+                {"tier_id": t.tier_id, "id": t.tier_id,
+                 "duration_seconds": t.duration_seconds,
+                 "price_xtr": t.price_xtr, "label": t.label,
+                 "name": t.display_name, "indefinite": bool(t.indefinite)}
                 for t in effective.tiers
             ],
             "default_tier_duration": effective.default_tier_duration,
@@ -2439,10 +2495,12 @@ async def _admin_overview(request: Request, user,
     for action_key in MODERATION_ACTION_POLICIES:
         overview_keys.extend(_action_write_keys(action_key))
     denied = set(await _shop_key_denials(auth, overview_keys))
+    scope_updated = getattr(catalog.scope, "updated_at", None)
     products = []
     for spec in catalog.products:
         effective = catalog.effective(spec.key)
-        payload = _product_payload(effective, chat_id, vote_ready=vote_ready)
+        payload = _product_payload(effective, chat_id, vote_ready=vote_ready,
+                                   updated_at=scope_updated)
         payload.update(_raw_price_view(request, spec, chat_id=chat_id))
         payload["can_edit"] = not any(
             key in denied for key in _product_write_keys(spec))
@@ -2454,7 +2512,8 @@ async def _admin_overview(request: Request, user,
                 action_eff = catalog.effective(
                     ProductKey.MODERATION, action_key=action_key)
                 action_row = _action_payload(action_eff, action_key, chat_id,
-                                             vote_ready=vote_ready)
+                                             vote_ready=vote_ready,
+                                             updated_at=scope_updated)
                 action_row["can_edit"] = not any(
                     key in denied
                     for key in _action_write_keys(action_key))
@@ -2596,12 +2655,14 @@ async def _admin_overview(request: Request, user,
         "currency": "XTR",
         "chat_id": chat_id,
         "catalog_version": _catalog_version(catalog),
+        "updated_at": scope_updated,
         "scope": {
             "kind": "chat" if chat_id is not None else "global",
             "chat_id": chat_id,
             "label": _scope_label(chat_id),
             "can_edit": not bool(denied),
             "can_access_chat": True,
+            "updated_at": scope_updated,
             "source": ("chat_params" if chat_id is not None
                        else "bot_settings"),
         },
@@ -3233,7 +3294,9 @@ async def shop_admin_catalog_update(
                              expected_updated_at=body.expected_updated_at)
     scoped = await _catalog_for(service, chat_id)
     effective = scoped.effective(spec.key)
-    payload = _product_payload(effective, chat_id)
+    payload = _product_payload(
+        effective, chat_id,
+        updated_at=getattr(scoped.scope, "updated_at", None))
     payload.update(_raw_price_view(request, spec, chat_id=chat_id))
     if spec.key is ProductKey.IMAGE_GENERATION:
         payload["image_billing"] = _image_billing_view(scoped)
@@ -3244,6 +3307,28 @@ async def shop_admin_catalog_update(
             "scope": {"kind": "chat" if chat_id is not None else "global",
                       "chat_id": chat_id},
             "product": payload, "note": "Настройки сохранены."}
+
+
+def _inherit_row_state(tiers: Any) -> tuple[bool, bool]:
+    """Classify an incoming tier list that carries effective-view ``inherit``.
+
+    Returns ``(all_inherit, mixed)``. The accepted r9 editor echoes the
+    effective list; an unchanged inherited list arrives as rows with
+    ``inherit=true`` and ``price_xtr=null``. Per-row inheritance is not a
+    writable state (a local list replaces the whole list), so an all-inherit
+    list means "keep inheriting" and a mixed list is ambiguous. Any other
+    shape is a normal concrete save.
+    """
+    if not isinstance(tiers, list) or not tiers:
+        return False, False
+    flags: list[bool] = []
+    for row in tiers:
+        if not isinstance(row, Mapping):
+            return False, False
+        flags.append(bool(row.get("inherit")))
+    if not any(flags):
+        return False, False
+    return all(flags), not all(flags)
 
 
 def _pricing_write_plan(spec: Any, body: CatalogUpdateRequest, *, chat_id):
@@ -3261,6 +3346,20 @@ def _pricing_write_plan(spec: Any, body: CatalogUpdateRequest, *, chat_id):
              else pricing_body.get("price_xtr"))
     tiers = (body.tiers if "tiers" in body.model_fields_set
              else pricing_body.get("tiers"))
+    inherit_all, inherit_mixed = _inherit_row_state(tiers)
+    if inherit_mixed:
+        raise HTTPException(
+            status_code=422,
+            detail="Нельзя смешивать унаследованные и локальные тарифы: "
+                   "локальный список заменяет наследование целиком.")
+    if inherit_all and chat_id is None:
+        # The global scope is the source and has no parent; an inherited row
+        # there is an invalid state, never a concrete zero/NULL value.
+        raise HTTPException(
+            status_code=422,
+            detail="Глобальные тарифы не могут наследоваться: задайте "
+                   "конкретные срок и цену или выберите режим free.")
+    inherit_request = bool(inherit_all and chat_id is not None)
     pricing_touched = bool(
         body.reset or body.mode is not None or raw_mode is not None
         or "price_xtr" in body.model_fields_set
@@ -3271,7 +3370,8 @@ def _pricing_write_plan(spec: Any, body: CatalogUpdateRequest, *, chat_id):
             items.append((spec.enabled_setting_key, bool(body.enabled),
                           CATEGORY_LIMITS))
 
-    if body.mode == "inherit" or (body.reset and chat_id is not None):
+    if (body.mode == "inherit" or (body.reset and chat_id is not None)
+            or inherit_request):
         if chat_id is None:
             if body.mode == "inherit":
                 raise HTTPException(
@@ -3389,7 +3489,19 @@ async def shop_admin_moderation_update(
              else pricing_body.get("price_xtr"))
     tiers = (body.tiers if "tiers" in body.model_fields_set
              else pricing_body.get("tiers"))
-    if body.mode == "inherit" or (body.reset and chat_id is not None):
+    inherit_all, inherit_mixed = _inherit_row_state(tiers)
+    if inherit_mixed:
+        raise HTTPException(
+            status_code=422,
+            detail="Нельзя смешивать унаследованные и локальные тарифы.")
+    if inherit_all and chat_id is None:
+        raise HTTPException(
+            status_code=422,
+            detail="Глобальные тарифы не могут наследоваться: задайте "
+                   "конкретный срок и цену.")
+    inherit_request = bool(inherit_all and chat_id is not None)
+    if (body.mode == "inherit" or (body.reset and chat_id is not None)
+            or inherit_request):
         if chat_id is None:
             if body.mode == "inherit":
                 raise HTTPException(
@@ -3472,7 +3584,9 @@ async def shop_admin_moderation_update(
         "ok": True,
         "scope": {"kind": "chat" if chat_id is not None else "global",
                   "chat_id": chat_id},
-        "action": _action_payload(effective, canonical, chat_id),
+        "action": _action_payload(
+            effective, canonical, chat_id,
+            updated_at=getattr(scoped.scope, "updated_at", None)),
         "note": "Настройки действия сохранены.",
     }
 

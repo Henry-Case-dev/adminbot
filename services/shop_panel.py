@@ -810,7 +810,16 @@ def _offer_line(offer: Offer, *, hide_target: bool = False) -> str:
     free_missing = (offer.price_xtr is None
                     and set(offer.reasons) == {
                         UnavailableReason.PRICE_MISSING})
-    price = "Бесплатно" if free_missing else price_label(offer.price_xtr)
+    if (offer.price_xtr is None
+            and UnavailableReason.INDEFINITE_UNSUPPORTED in offer.reasons
+            and getattr(offer, "tier", None) is not None):
+        # The offer has no sellable price, but this is a capability refusal,
+        # not a free tariff: show the configured price the admin actually set.
+        price = price_label(offer.tier.price_xtr)
+    elif free_missing:
+        price = "Бесплатно"
+    else:
+        price = price_label(offer.price_xtr)
     reasons = [reason for reason in offer.reasons
                if not (hide_target
                        and reason is UnavailableReason.TARGET_UNAVAILABLE)]
@@ -831,6 +840,8 @@ def _reasons_text(reasons: Iterable[UnavailableReason]) -> str:
         UnavailableReason.INVALID_DURATION: "недопустимый срок",
         UnavailableReason.INVALID_TIER: "этот тариф больше недоступен",
         UnavailableReason.TIER_DISABLED: "этот тариф отключён",
+        UnavailableReason.INDEFINITE_UNSUPPORTED:
+            "бессрочный срок пока не поддерживается",
         UnavailableReason.DIRECTIVE_NOT_ALLOWED: "действие не разрешено",
         UnavailableReason.NOT_PERMITTED: "нужно быть участником этой беседы",
         UnavailableReason.SLOT_OCCUPIED: "сейчас уже идёт другая платная сессия",
@@ -1500,10 +1511,17 @@ def product_view(view: ShopProductOffer, *,
         ]
 
     rows: list[tuple[PanelButton, ...]] = []
-    if can_act and view.offers:
+    # Keep the existing semantic-card behaviour (a moderation/vote card is
+    # clickable before its typed target exists) but never build a purchasable
+    # button for a tariff the executor cannot represent (indefinite).
+    buyable = [
+        offer for offer in view.offers
+        if UnavailableReason.INDEFINITE_UNSUPPORTED not in offer.reasons
+    ]
+    if can_act and buyable:
         if len(view.offers) > 1:
             tariff_row: list[PanelButton] = []
-            for offer in view.offers:
+            for offer in buyable:
                 term = offer_term_label(offer)
                 name = offer_name(offer)
                 head = f"{name} · {term}" if name and name != term else term
@@ -1518,7 +1536,7 @@ def product_view(view: ShopProductOffer, *,
             if tariff_row:
                 rows.append(tuple(tariff_row))
         else:
-            offer = view.offers[0]
+            offer = buyable[0]
             label_text = cta_label(offer.price_xtr, spec.key)
             rows.append((PanelButton(
                 label_text, _start_callback(spec.key, offer)),))
@@ -1812,12 +1830,16 @@ def duration_choice_view(session: PanelSession,
     for offer in usable:
         term = offer_term_label(offer)
         price = price_label(offer.price_xtr)
+        tier = getattr(offer, "tier", None)
+        tier_id = str(getattr(tier, "tier_id", "") or "")
         callback_data = (f"{PANEL_CALLBACK_PREFIX}:nd:{session.token}:"
                          f"{int(offer.duration_seconds or 0)}")
-        tier = getattr(offer, "tier", None)
-        if getattr(offer, "indefinite", False) or getattr(
-                tier, "indefinite", False):
-            callback_data += f":{tier.tier_id}"
+        # Always carry the stable id when known: repeated equal durations and
+        # indefinite tariffs are otherwise indistinguishable by duration alone
+        # and would resolve to the first offer. The parser accepts both the
+        # legacy 4-part form and this id-bearing form.
+        if tier_id:
+            callback_data += f":{tier_id}"
         row.append(PanelButton(f"{term} — {price}", callback_data))
         if len(row) == 2:
             rows.append(tuple(row))

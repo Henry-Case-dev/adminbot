@@ -256,8 +256,8 @@ async def test_managed_personality_missing_duration_offers_real_tariffs():
     assert session is not None and session.stage == "awaiting_duration"
     assert "Выбери срок" in stack.bot.sent[0]["text"]
     data = _sent_data(stack.bot.sent[0])
-    assert f"sp:nd:{session.token}:3600" in data
-    assert f"sp:nd:{session.token}:21600" in data
+    assert any(item.startswith(f"sp:nd:{session.token}:3600") for item in data)
+    assert any(item.startswith(f"sp:nd:{session.token}:21600") for item in data)
     assert stack.store.list_by_user(BUYER) == []
 
     choose = FakeCallback(f"sp:nd:{session.token}:3600", bot=stack.bot)
@@ -268,6 +268,63 @@ async def test_managed_personality_missing_duration_offers_real_tariffs():
     assert "Характер: злым" in preview["text"]
     assert "Срок: 1 час" in preview["text"]
     assert "Стоимость: 10 ⭐" in preview["text"]
+    assert stack.store.list_by_user(BUYER) == []
+
+
+@pytest.mark.asyncio
+async def test_natural_repeated_duration_chooses_exact_tier_by_id():
+    values = {
+        "shop.products.personality.tiers": [
+            {"tier_id": "dup-a", "name": "Час A", "duration_seconds": 3600,
+             "price_xtr": 10, "order": 0},
+            {"tier_id": "dup-b", "name": "Час B", "duration_seconds": 3600,
+             "price_xtr": 20, "order": 1},
+        ],
+    }
+    stack = _setup(make_stack(effects=_effects(), values=values))
+    message = FakeMessage("бот, стань злым", bot=stack.bot, message_id=790)
+    plan = make_service_plan("personality", description="злым",
+                             duration_seconds=None)
+    assert await panel_handler.execute_service_request(plan, message) is True
+    session = panel_handler._sessions.get(CHAT, BUYER)
+    assert session is not None and session.stage == "awaiting_duration"
+    data = _sent_data(stack.bot.sent[0])
+    choices = [item for item in data
+               if item.startswith(f"sp:nd:{session.token}:")]
+    assert len(choices) == 2
+    assert {panel.parse_callback(item).tier_id for item in choices} == {
+        "dup-a", "dup-b"}
+    selected = next(item for item in choices if item.endswith("dup-b"))
+    await panel_handler.shop_panel_callback(
+        FakeCallback(selected, bot=stack.bot))
+    assert session.stage == "preview"
+    assert session.tier_id == "dup-b"
+    # The preview/quote uses the clicked tier (20), never the first match (10).
+    assert "Стоимость: 20 ⭐" in stack.bot.edited[-1]["text"]
+    assert stack.store.list_by_user(BUYER) == []
+
+
+@pytest.mark.asyncio
+async def test_natural_indefinite_tier_does_not_crash_and_is_not_sold():
+    values = {
+        "shop.products.personality.tiers": [
+            {"tier_id": "forever", "name": "Навсегда", "indefinite": True,
+             "price_xtr": 100, "order": 0},
+        ],
+    }
+    stack = _setup(make_stack(effects=_effects(), values=values))
+    message = FakeMessage("бот, стань злым", bot=stack.bot, message_id=791)
+    plan = make_service_plan("personality", description="злым",
+                             duration_seconds=None)
+    # Previously int(None) raised TypeError here for any indefinite tier.
+    assert await panel_handler.execute_service_request(plan, message) is True
+    session = panel_handler._sessions.get(CHAT, BUYER)
+    assert session is not None and session.stage == "awaiting_duration"
+    text = stack.bot.sent[0]["text"]
+    assert "бессрочный срок пока не поддерживается" in text
+    data = _sent_data(stack.bot.sent[0])
+    assert not any(item.startswith(f"sp:nd:{session.token}:")
+                   for item in data)
     assert stack.store.list_by_user(BUYER) == []
 
 
