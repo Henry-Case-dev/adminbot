@@ -27,7 +27,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from enum import Enum
-from typing import Protocol
+from typing import Mapping, Protocol
 
 from services.shop_catalog import (
     AuthorizationSource,
@@ -301,9 +301,14 @@ def validate_pre_checkout(request: PreCheckoutRequest, *, order: Order | None,
 
     if context is not None:
         catalog.assert_quote_scope(quote, context)
+        terms = quote.terms if isinstance(quote.terms, Mapping) else {}
         offer = catalog.evaluate(
             quote.product_key, context,
             duration_seconds=quote.duration_seconds,
+            # An indefinite quote has duration 0; its stable tier id is the
+            # only unambiguous selector at pre-checkout.
+            tier_id=(terms.get("tier_id")
+                     if isinstance(terms.get("tier_id"), str) else None),
             directives=quote.directives)
         if not offer.can_execute:
             raise OfferUnavailable(quote.product_key.value, offer.reasons)

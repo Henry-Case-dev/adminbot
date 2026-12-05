@@ -898,7 +898,8 @@ class SQLiteShopStore(OrderStore, PaymentLedger):
         moment = int(now if now is not None else time.time())
         sql = (
             f"SELECT * FROM {shop_claims.SHOP_SERVICE_CLAIMS_TABLE} "
-            "WHERE state IN ('pending','held') AND active_until > ? "
+            "WHERE state IN ('pending','held') "
+            "AND (active_until = 0 OR active_until > ?) "
             "AND resource_key IN (" + ",".join("?" * len(keys)) + ") "
             "ORDER BY resource_key, holder_order_id")
         with self._lock:
@@ -1045,7 +1046,7 @@ class SQLiteShopStore(OrderStore, PaymentLedger):
         moment = int(now if now is not None else time.time())
         sql = (f"SELECT * FROM {shop_claims.SHOP_SERVICE_CLAIMS_TABLE} "
                "WHERE resource_key=? AND state IN ('pending','held') "
-               "AND active_until <= ?")
+               "AND active_until > 0 AND active_until <= ?")
         with self._lock:
             try:
                 rows = self._conn.execute(sql, (str(resource_key),

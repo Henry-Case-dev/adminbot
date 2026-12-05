@@ -230,30 +230,45 @@ def _assert_authorized(order: Order) -> None:
         raise ShopEffectFailed("order_not_executing")
 
 
+def _is_indefinite(quote) -> bool:
+    if quote is None or not isinstance(quote.terms, Mapping):
+        return False
+    return bool(quote.terms.get("indefinite"))
+
+
 def preview(order: Order) -> dict:
     """Human-readable preview: character, scope, term, price, conditions."""
     quote = order.quote
-    spec = shop_catalog.PRODUCT_SPECS[ProductKey.PERSONALITY]
     terms = quote.terms if quote is not None else {}
     target = terms.get("target") if isinstance(terms, Mapping) else None
     text = target.get("text") if isinstance(target, Mapping) else ""
-    duration = int(quote.duration_seconds) if quote is not None else 0
-    hours = duration // 3600
+    indefinite = _is_indefinite(quote)
+    duration = None if indefinite else (
+        int(quote.duration_seconds) if quote is not None else 0)
+    hours = (duration or 0) // 3600
     label = (quote.tier_label if quote is not None else "") or (
-        f"{hours} ч" if hours else f"{duration} с")
+        "бессрочно" if indefinite else (
+            f"{hours} ч" if hours else f"{duration} с"))
     return {
         "product": ProductKey.PERSONALITY.value,
-        "what": "Временная смена характера и манеры речи бота",
+        "what": ("Бессрочная смена характера и манеры речи бота"
+                 if indefinite
+                 else "Временная смена характера и манеры речи бота"),
         "character": str(text or ""),
         "scope": ("В выбранном чате" if quote is None or
                   quote.scope is shop_catalog.ProductScope.CHAT
                   else "Во всех чатах"),
         "term_seconds": duration,
         "term_label": label,
+        "indefinite": indefinite,
         "price_xtr": int(quote.actual_price_xtr) if quote is not None else 0,
-        "conditions": ("Действует только оплаченный срок; по окончании "
-                       "автоматически возвращается обычная личность. "
-                       "Отмена доступна администратору."),
+        "conditions": (
+            "Действует до отмены; обычную личность можно вернуть "
+            "остановкой сессии. Отмена доступна администратору."
+            if indefinite else
+            "Действует только оплаченный срок; по окончании "
+            "автоматически возвращается обычная личность. "
+            "Отмена доступна администратору."),
     }
 
 
@@ -339,8 +354,12 @@ class PersonalityEffect:
             raise ShopEffectFailed(CHAT_REQUIRED)
         _assert_authorized(order)
         text = _free_text(order)
-        expires_at = _expiry(order, self._now())
         quote = order.quote
+        indefinite = _is_indefinite(quote)
+        # A sold indefinite tariff persists with NO end: the directive is a
+        # manual durable session (no scheduled occurrence, expires_at=None)
+        # and the overlay has no expiry. Never a 366-day / far-future stand-in.
+        expires_at = None if indefinite else _expiry(order, self._now())
         target = dict((quote.terms or {}).get("target") or {}) \
             if quote is not None else {}
 
@@ -351,17 +370,22 @@ class PersonalityEffect:
         if order.status is not OrderStatus.EXECUTING:
             raise ShopEffectFailed("order_not_executing")
 
+        trigger = ({"kind": managed_directives.TRIGGER_MANUAL}
+                   if indefinite
+                   else {"kind": managed_directives.TRIGGER_AT,
+                         "at": int(expires_at)})
         result = await managed_directives.create_directive(
             self._db,
             owner_user_id=order.buyer_user_id,
             chat_id=int(order.chat_id),
             steps=[{"action": "noop"}],
-            trigger={"kind": "at", "at": int(expires_at)},
+            trigger=trigger,
             grant_id=grant_id,
             source_text=text,
             source_kind=managed_directives.SOURCE_SHOP_ORDER,
             order_id=order.order_id,
-            expires_at=int(expires_at),
+            expires_at=(None if expires_at is None else int(expires_at)),
+            allow_manual=indefinite,
             targets={
                 "kind": "shop_personality",
                 "order_id": order.order_id,
@@ -431,7 +455,8 @@ class PersonalityEffect:
             raise ShopEffectFailed("order_not_executing")
         logger.info("[shop-personality] applied | order=%s | directive=%s | "
                     "chat=%s | expires=%s", order.order_id,
-                    directive.directive_id, order.chat_id, int(expires_at))
+                    directive.directive_id, order.chat_id,
+                    "-" if expires_at is None else int(expires_at))
         return f"{EFFECT_REF_PREFIX}{directive.directive_id}"
 
     async def cancel(self, order: Order, *, actor_user_id=None,

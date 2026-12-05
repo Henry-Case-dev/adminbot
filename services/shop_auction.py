@@ -417,6 +417,11 @@ def claim_snapshot(claim: Claim) -> dict[str, Any]:
 def _snapshot_claim(snapshot: Mapping[str, Any], *, now: int) -> Claim:
     mode = str(snapshot.get("mode") or ClaimMode.EXCLUSIVE.value)
     value = snapshot.get("value")
+    raw_until = _as_int(snapshot.get("active_until", now), now)
+    # 0 is the explicit no-expiry obligation; a missing/expired legacy value
+    # still revives as "live from now" as before.
+    active_until = (int(shop_claims.CLAIM_NO_EXPIRY) if raw_until <= 0
+                    else max(raw_until, int(now)))
     return Claim(
         resource_key=shop_claims.require_resource_key(
             snapshot.get("resource_key")),
@@ -430,7 +435,7 @@ def _snapshot_claim(snapshot: Mapping[str, Any], *, now: int) -> Claim:
         bid_xtr=_as_int(snapshot.get("bid_xtr", 0)),
         bid_source=str(snapshot.get("bid_source") or BID_SOURCE_STARS),
         revision=1,
-        active_until=_as_int(snapshot.get("active_until", 0)) or now,
+        active_until=int(active_until),
         release_reason="",
         created_at=now,
         updated_at=now,
@@ -510,7 +515,13 @@ class SwapStep:
 
 
 def _claim_active_until(spec: ClaimSpec, *, now: int,
-                        duration_seconds: int | None) -> int:
+                        duration_seconds: int | None,
+                        indefinite: bool = False) -> int:
+    if indefinite:
+        # A sold indefinite obligation keeps its exclusive resource with no
+        # end. ``0`` is the explicit no-expiry representation (shop_claims);
+        # never fabricate a far-future date.
+        return int(shop_claims.CLAIM_NO_EXPIRY)
     if int(spec.active_until) > now:
         return int(spec.active_until)
     duration = max(1, int(duration_seconds or 0))
@@ -530,6 +541,7 @@ def build_swap_plan(specs: Sequence[ClaimSpec], live: Sequence[Claim],
                     replace_terms: Mapping[str, Any] | None,
                     factor_millis: int = 0,
                     refund_check: Any = None,
+                    indefinite: bool = False,
                     now: int | None = None) -> tuple[SwapStep, ...]:
     """Plan the claim writes for one payment (design §4.3 step 2).
 
@@ -558,7 +570,8 @@ def build_swap_plan(specs: Sequence[ClaimSpec], live: Sequence[Claim],
                     shop_claims.REASON_HOLDER_CHANGED)
             displaced = candidates[0]
         active_until = _claim_active_until(
-            spec, now=moment, duration_seconds=duration_seconds)
+            spec, now=moment, duration_seconds=duration_seconds,
+            indefinite=indefinite)
         new_claim = Claim(
             resource_key=spec.resource_key,
             holder_order_id=str(order_id),

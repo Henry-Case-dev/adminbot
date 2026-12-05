@@ -2089,6 +2089,12 @@ async def preview_for_session(
 # ---------------------------------------------------------------------------
 # status / personal lists
 # ---------------------------------------------------------------------------
+def _order_indefinite(order: Order) -> bool:
+    quote = order.quote
+    terms = quote.terms if quote is not None else None
+    return bool(isinstance(terms, Mapping) and terms.get("indefinite"))
+
+
 def _active_until(order: Order, now: datetime | None = None) -> datetime | None:
     if active_session_cancelled(order):
         return None
@@ -2140,6 +2146,8 @@ def status_text(order: Order, *, now: datetime | None = None) -> str:
     if order.status is OrderStatus.DELIVERED:
         if active_session_cancelled(order):
             return "Отменено"
+        if _order_indefinite(order):
+            return "Действует бессрочно"
         active = _active_until(order, moment)
         if active is not None:
             return f"Действует до {_format_moment(active)}"
@@ -2177,6 +2185,10 @@ def is_active(order: Order, *, now: datetime | None = None) -> bool:
                         OrderStatus.EXECUTING):
         return True
     if order.status is OrderStatus.DELIVERED:
+        if active_session_cancelled(order):
+            return False
+        if _order_indefinite(order):
+            return True
         return _active_until(order, now) is not None
     return False
 

@@ -1579,9 +1579,10 @@ async def test_panel_renders_tier_name_duration_indefinite_and_free():
     assert "Навсегда · бессрочно — Бесплатно" in text
     labels = flat_labels(callback.message)
     assert any("Перевести дух · 1 час — 250 ⭐" in label for label in labels)
-    # The indefinite tariff is configured and shown, but no current executor
-    # persists an unbounded term, so it has no purchasable button.
-    assert not any("Навсегда" in label for label in labels)
+    # Personality has a real indefinite executor: the tier is purchasable and
+    # its callback carries the stable tier id (duration 0 is ambiguous).
+    assert any("Навсегда" in label for label in labels)
+    assert "sp:start:personality:0:forever" in flat_data(callback.message)
 
 
 @pytest.mark.asyncio
@@ -1601,7 +1602,7 @@ async def test_panel_reports_disabled_only_tier_with_precise_reason():
     assert "этот тариф отключён" in text
 
 @pytest.mark.asyncio
-async def test_panel_indefinite_tier_is_not_purchasable_without_executor():
+async def test_panel_indefinite_tier_is_purchasable_with_real_executor():
     effects = ShopEffectRegistry()
     add_effect(effects)
     values = {
@@ -1609,19 +1610,21 @@ async def test_panel_indefinite_tier_is_not_purchasable_without_executor():
             {"tier_id": "hour", "name": "Перевести дух",
              "duration_seconds": 3600, "price_xtr": 250, "order": 0},
             {"tier_id": "forever", "name": "Навсегда", "indefinite": True,
-             "price_xtr": 0, "order": 1},
+             "price_xtr": 100, "order": 1},
         ],
     }
     stack = setup(make_stack(effects=effects, values=values))
     callback = FakeCallback("sp:p:personality", bot=stack.bot)
     await panel_handler.shop_panel_callback(callback)
     data = flat_data(callback.message)
-    # No executor persists an unbounded term, so the indefinite tier must not
-    # offer a purchasable start button; the finite tier still does.
-    assert not any(item.startswith("sp:start:personality:0:") for item in data)
+    # Personality's real executor persists an unbounded term, so the paid
+    # indefinite tier is offered; the callback carries the stable tier id.
+    assert any(item.startswith("sp:start:personality:0:forever")
+               for item in data)
     assert any(item.startswith("sp:start:personality:3600") for item in data)
     text = callback.message.edited[-1][0]
-    assert "бессрочный срок пока не поддерживается" in text
+    assert "бессрочный срок пока не поддерживается" not in text
+    assert "Навсегда · бессрочно — 100 ⭐" in text
 
 
 @pytest.mark.asyncio

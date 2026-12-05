@@ -93,9 +93,14 @@ def active_personality(raw: Any, *, now: float | int | None = None
 
 
 def build_override(*, order_id: str, directive_id: str, core_text: str,
-                   expires_at: float | int, revision: int = 1,
+                   expires_at: float | int | None, revision: int = 1,
                    chat_id: int | None = None) -> dict:
-    """Canonical overlay document written into ``chat_params.overrides``."""
+    """Canonical overlay document written into ``chat_params.overrides``.
+
+    ``expires_at=None`` is a genuine indefinite session (a sold indefinite
+    tariff), not a fabricated far-future date; readers already treat a missing
+    expiry as "no end".
+    """
     return {
         "status": STATUS_ACTIVE,
         "enabled": True,
@@ -104,7 +109,7 @@ def build_override(*, order_id: str, directive_id: str, core_text: str,
         "chat_id": int(chat_id) if chat_id is not None else None,
         "revision": max(1, int(revision or 1)),
         "core_text": str(core_text),
-        "expires_at": float(expires_at),
+        "expires_at": (None if expires_at is None else float(expires_at)),
     }
 
 

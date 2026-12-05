@@ -337,6 +337,24 @@ def canonical_value(value: Any) -> str:
     return _canonical_value(value)
 
 
+#: ``active_until`` value meaning "this live claim has no end".  The column is
+#: NOT NULL, so an indefinite sold obligation (a personality session with no
+#: expiry) is represented explicitly as 0 rather than a fabricated future date.
+#: Live/release readers treat 0 as never-expiring; the claim ends only through
+#: the ordinary release/cancel path.
+CLAIM_NO_EXPIRY = 0
+
+
+def claim_is_live(active_until: Any, now_epoch: int | None = None) -> bool:
+    """Whether a claim's ``active_until`` is still in force at ``now_epoch``."""
+    moment = int(now_epoch if now_epoch is not None else time.time())
+    try:
+        until = int(active_until)
+    except (TypeError, ValueError):
+        return False
+    return until == CLAIM_NO_EXPIRY or until > moment
+
+
 # ---------------------------------------------------------------------------
 # Claim rows / requested claim specs
 # ---------------------------------------------------------------------------
@@ -376,8 +394,7 @@ class Claim:
     def live(self, now_epoch: int | None = None) -> bool:
         if self.state not in (ClaimState.PENDING, ClaimState.HELD):
             return False
-        moment = int(now_epoch if now_epoch is not None else time.time())
-        return int(self.active_until) > moment
+        return claim_is_live(self.active_until, now_epoch)
 
     def as_terms(self) -> dict[str, Any]:
         return {

@@ -305,7 +305,7 @@ async def test_natural_repeated_duration_chooses_exact_tier_by_id():
 
 
 @pytest.mark.asyncio
-async def test_natural_indefinite_tier_does_not_crash_and_is_not_sold():
+async def test_natural_indefinite_tier_offers_the_real_forever_choice():
     values = {
         "shop.products.personality.tiers": [
             {"tier_id": "forever", "name": "Навсегда", "indefinite": True,
@@ -321,10 +321,12 @@ async def test_natural_indefinite_tier_does_not_crash_and_is_not_sold():
     session = panel_handler._sessions.get(CHAT, BUYER)
     assert session is not None and session.stage == "awaiting_duration"
     text = stack.bot.sent[0]["text"]
-    assert "бессрочный срок пока не поддерживается" in text
+    assert "бессрочный срок пока не поддерживается" not in text
     data = _sent_data(stack.bot.sent[0])
-    assert not any(item.startswith(f"sp:nd:{session.token}:")
-                   for item in data)
+    # The indefinite tier is a real purchasable choice; its callback carries
+    # the stable tier id because duration 0 alone is ambiguous.
+    assert any(item.startswith(f"sp:nd:{session.token}:0:forever")
+               for item in data)
     assert stack.store.list_by_user(BUYER) == []
 
 

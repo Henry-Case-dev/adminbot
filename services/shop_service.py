@@ -500,9 +500,14 @@ class ShopPaymentService:
             raise PaymentStateError(order.order_id, "quote_required")
         active = catalog or self.catalog
         active.assert_quote_scope(quote, context)
+        terms = quote.terms if isinstance(quote.terms, Mapping) else {}
         offer = active.evaluate(
             quote.product_key, context,
             duration_seconds=quote.duration_seconds,
+            # Carry the frozen stable tier id: an indefinite quote has
+            # duration 0, so duration alone cannot select its tariff.
+            tier_id=(terms.get("tier_id")
+                     if isinstance(terms.get("tier_id"), str) else None),
             directives=quote.directives)
         if not offer.can_execute:
             raise shop_catalog.OfferUnavailable(
@@ -603,6 +608,7 @@ class ShopPaymentService:
             bid_source=source,
             duration_seconds=int(quote.duration_seconds or 0),
             replace_terms=replace_terms,
+            indefinite=bool(quote.terms.get("indefinite")),
             factor_millis=shop_auction.factor_millis_for(
                 catalog or self.catalog),
             refund_check=self._displaced_refund_check, now=moment)

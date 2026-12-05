@@ -447,6 +447,9 @@ class ClaimContextPort:
                                exc_info=True)
                 return SlotState(False, None, "claim_store_unavailable")
             if live:
+                if any(int(claim.active_until) <= 0 for claim in live):
+                    # A no-expiry (indefinite) holder: occupied with no end.
+                    return SlotState(False, None, "claim_held")
                 until = max(int(claim.active_until) for claim in live)
                 return SlotState(
                     False,
@@ -536,6 +539,13 @@ class ClaimContextPort:
             now=int(moment.timestamp()))
 
 
+def _order_indefinite(order) -> bool:
+    """Whether this order bought a genuine no-expiry term (sold indefinite)."""
+    quote = getattr(order, "quote", None)
+    terms = getattr(quote, "terms", None) if quote is not None else None
+    return bool(isinstance(terms, Mapping) and terms.get("indefinite"))
+
+
 class StoreSlotPort:
     """Слот из durable shop_orders: активный срок = занятый слот."""
 
@@ -575,6 +585,11 @@ class StoreSlotPort:
                         activated_at = activated_at.replace(tzinfo=timezone.utc)
                     if activated_at > anchor:
                         anchor = activated_at
+            if _order_indefinite(order):
+                # A sold indefinite session occupies the slot until it is
+                # cancelled (the store only exposes non-cancelled statuses),
+                # never "until now + 0".
+                return SlotState(False, None, "slot_occupied")
             expires_at = anchor + timedelta(
                 seconds=int(order.quote.duration_seconds))
             if expires_at <= now:

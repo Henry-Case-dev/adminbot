@@ -196,6 +196,14 @@ TRIGGER_EVENT = "event"
 TRIGGER_CALENDAR = "calendar"
 TRIGGER_KINDS = frozenset({
     TRIGGER_AT, TRIGGER_INTERVAL, TRIGGER_EVENT, TRIGGER_CALENDAR})
+#: An explicitly unbounded durable session: no scheduled occurrence, no
+#: ``expires_at``.  It exists only for a real obligation whose paid term is
+#: genuinely indefinite (a shop indefinite tariff).  It is NOT an accepted
+#: planner trigger: ``create_directive(..., allow_manual=True)`` is the only
+#: way in, so ordinary owner/task plans still fail closed on an unbounded plan.
+#: The row stays ``ACTIVE`` with ``next_due_at NULL`` (the runner never claims
+#: it); it ends only through the ordinary cancel/emergency-stop lifecycle.
+TRIGGER_MANUAL = "manual"
 #: A one-off ``at`` directive is bounded by its single occurrence; this is the
 #: execution window after that instant. It must be > 0 so the directive (and
 #: the authorizing grant) stays valid when the due slot and the paid-term
@@ -1141,10 +1149,18 @@ def _behavior_has_bound(steps, directive_expires_at: int | None) -> bool:
     return True
 
 
-def _validate_trigger(trigger) -> tuple[dict | None, str]:
+def _validate_trigger(trigger, *, allow_manual: bool = False
+                      ) -> tuple[dict | None, str]:
     if not isinstance(trigger, Mapping):
         return None, REASON_DIRECTIVE_INVALID
     kind = str(trigger.get("kind") or "").strip()
+    if kind == TRIGGER_MANUAL:
+        # Only an explicit internal caller (a sold indefinite obligation) may
+        # create a session with no scheduled end. Ordinary planner input keeps
+        # failing closed through the ``kind not in TRIGGER_KINDS`` branch.
+        if not allow_manual:
+            return None, REASON_DIRECTIVE_UNBOUNDED
+        return {"kind": TRIGGER_MANUAL}, ""
     if kind not in TRIGGER_KINDS:
         return None, REASON_DIRECTIVE_INVALID
     clean: dict[str, Any] = {"kind": kind}
@@ -1248,8 +1264,14 @@ def _validate_limits(limits) -> tuple[dict | None, str]:
     return clean, ""
 
 
-def _bounded(trigger: dict, limits: dict, expires_at: int | None) -> bool:
+def _bounded(trigger: dict, limits: dict, expires_at: int | None,
+             *, allow_manual: bool = False) -> bool:
     kind = trigger.get("kind")
+    if kind == TRIGGER_MANUAL:
+        # A sold indefinite obligation is a real durable session; its bound is
+        # the explicit cancel/stop lifecycle, not a fabricated date. Only the
+        # gated internal caller can request this (see _validate_trigger).
+        return bool(allow_manual)
     if kind == TRIGGER_AT:
         return True
     if expires_at is not None or limits.get("max_runs"):
@@ -1613,6 +1635,7 @@ async def create_directive(
         intent_id=None, revision: int = 1, limits=None, targets=None,
         starts_at=None, expires_at=None, idempotency_key=None,
         admin_verified: bool = False, actor_source: str = "server",
+        allow_manual: bool = False,
         now: float | int | None = None) -> DirectiveResult:
     """Create a durable directive, or idempotently return the same one.
 
@@ -1632,7 +1655,8 @@ async def create_directive(
     source_kind = _clean(source_kind, 64)
     if source_kind not in SOURCE_KINDS:
         return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
-    clean_trigger, trigger_reason = _validate_trigger(trigger)
+    clean_trigger, trigger_reason = _validate_trigger(
+        trigger, allow_manual=allow_manual)
     if clean_trigger is None:
         return DirectiveResult(False, reason_code=trigger_reason)
     clean_steps, step_reason = _validate_steps(steps, trigger=clean_trigger)
@@ -1688,7 +1712,8 @@ async def create_directive(
         return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
     if starts is not None and expires is not None and starts >= expires:
         return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
-    if not _bounded(clean_trigger, clean_limits, expires):
+    if not _bounded(clean_trigger, clean_limits, expires,
+                    allow_manual=allow_manual):
         return DirectiveResult(False, reason_code=REASON_DIRECTIVE_UNBOUNDED)
     if not _behavior_has_bound(clean_steps, expires):
         # A behavior overlay mutates the chat's live personality; it must have
@@ -1760,7 +1785,8 @@ async def create_directive(
                 actor_user_id=owner, actor_source=actor_source,
                 detail={"steps": len(clean_steps),
                         "trigger": clean_trigger.get("kind"),
-                        "bounded": True}, ts=ts)
+                        "bounded": clean_trigger.get("kind")
+                        != TRIGGER_MANUAL}, ts=ts)
         return int(cursor.rowcount or 0) > 0
 
     try:
@@ -5635,7 +5661,7 @@ __all__ = [
     "TERMINAL_STATES", "LIVE_STATES", "STEP_PENDING", "STEP_RUNNING",
     "STEP_DONE", "STEP_FAILED", "STEP_SKIPPED", "STEP_UNKNOWN",
     "STEP_STATES", "STEP_TERMINAL", "TRIGGER_AT", "TRIGGER_INTERVAL",
-    "TRIGGER_EVENT", "TRIGGER_CALENDAR", "TRIGGER_KINDS",
+    "TRIGGER_EVENT", "TRIGGER_CALENDAR", "TRIGGER_MANUAL", "TRIGGER_KINDS",
     "SOURCE_OWNER", "SOURCE_ADMIN",
     "SOURCE_SHOP_ORDER", "SOURCE_SESSION", "SOURCE_INTENT", "SOURCE_SYSTEM",
     "SOURCE_FREE", "SOURCE_KINDS", "MANAGED_DIRECTIVE_CAPABILITY",

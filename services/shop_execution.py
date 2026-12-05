@@ -1536,10 +1536,13 @@ class ShopOrderExecuteWorker:
             return True
         now_ts = int(self._now().timestamp())
         for claim in claims:
+            active_until = int(getattr(claim, "active_until", 0) or 0)
+            # 0 is a real no-expiry obligation (sold indefinite term), not an
+            # expired claim; see shop_claims.CLAIM_NO_EXPIRY.
             if (str(getattr(claim, "holder_order_id", "")) == order.order_id
                     and str(getattr(getattr(claim, "state", ""), "value",
                                    getattr(claim, "state", ""))) == "held"
-                    and int(getattr(claim, "active_until", 0) or 0) > now_ts):
+                    and (active_until == 0 or active_until > now_ts)):
                 return True
         return False
 
@@ -1609,13 +1612,20 @@ class ShopOrderExecuteWorker:
             context = atomic() if callable(atomic) else _NullContext()
             try:
                 with context:
-                    duration = int(order.quote.duration_seconds or 0) \
-                        if order.quote is not None else 0
+                    quote = order.quote
+                    duration = int(quote.duration_seconds or 0) \
+                        if quote is not None else 0
+                    indefinite = bool(
+                        quote is not None
+                        and isinstance(quote.terms, Mapping)
+                        and quote.terms.get("indefinite"))
                     self._store.transition_claim(
                         replacement.resource_key, order.order_id,
                         expected_revision=int(claim.revision),
                         expected_state="held", new_state="held",
-                        active_until=int(moment.timestamp()) + max(1, duration),
+                        active_until=(0 if indefinite else
+                                      int(moment.timestamp()) + max(1,
+                                                                    duration)),
                         now=int(moment.timestamp()))
                     if replacement.refund_required:
                         self._queue_replaced_refund(replacement, moment)
