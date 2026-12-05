@@ -1990,7 +1990,10 @@ async def preview_for_session(
             context = await context
         if context is None:
             return None, None, "Не удалось проверить условия. Попробуйте позже."
-        offer = service.catalog.evaluate(
+        getter = getattr(service, "catalog_for", None)
+        catalog = (await getter(session.chat_id)
+                   if callable(getter) else service.catalog)
+        offer = catalog.evaluate(
             session.product_key, context,
             duration_seconds=session.duration_seconds)
     except Exception:      # noqa: BLE001 — честный отказ без stack trace

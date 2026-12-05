@@ -572,13 +572,13 @@ async def image_denial_details(result, chat_id: int | None, *,
                      "будет недоступна.")
     reason = str(getattr(result, "reason", "") or "")
     if reason in ("budget", "quota_exhausted"):
-        offer = image_credit_offer_note()
+        offer = await image_credit_offer_note(chat_id)
         if offer:
             lines.append(offer)
     return "\n".join(lines)
 
 
-def image_credit_offer_note() -> str:
+async def image_credit_offer_note(chat_id: int | None = None) -> str:
     """IMAGE-STARS-CREDITS: честное предложение пакета при исчерпании.
 
     Сумма/размер — серверные; при отключённой продаже или невалидной цене
@@ -586,12 +586,19 @@ def image_credit_offer_note() -> str:
     """
     try:
         from services import image_credits
-        if not image_credits.stars_enabled():
-            return ""
-        state, price = image_credits.pack_price_state()
+        scoped = await image_credits.scoped_settings(chat_id)
+        if scoped is not None:
+            if not scoped.stars_enabled:
+                return ""
+            state, price = scoped.pack_price_state
+            pack = scoped.pack_size
+        else:
+            if not image_credits.stars_enabled():
+                return ""
+            state, price = image_credits.pack_price_state()
+            pack = image_credits.pack_size()
         if state == "invalid":
             return ""
-        pack = image_credits.pack_size()
         if state == "missing" or price == 0:
             return (f"Ещё {pack} генераций можно получить бесплатно: "
                     "/shop buy image_generation")
@@ -2262,10 +2269,14 @@ async def _reserve_user_entitlement(db, chat_id: int | None, user_id: int, *,
             correlation_id=correlation_id)
         day = worker_budget.image_day(chat_id) if chat_id is not None \
             else worker_budget.image_day(None)
+        scoped = (await image_credits.scoped_settings(chat_id)
+                  if chat_id is not None else None)
+        free_limit = (scoped.free_daily if scoped is not None
+                      else image_credits.free_daily_limit())
         entitlement = await image_credits.reserve_credit(
             db, chat_id=int(chat_id or 0), user_id=int(user_id),
             idem_key=idem_key, day=day,
-            free_limit=0 if legacy else image_credits.free_daily_limit(),
+            free_limit=0 if legacy else free_limit,
             paid_only=legacy)
     except Exception:
         logger.warning("[image] entitlement reserve failed — legacy | "

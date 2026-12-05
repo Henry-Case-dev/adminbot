@@ -1191,7 +1191,10 @@ async def on_startup():
     # Release assembly: grants v52 (action_grants) обязан примениться ДО shop
     # v53; shop-only кандидат отдельно не деплоится (startup guard базы).
     try:
-        from services.shop_catalog import ShopCatalog as _ShopCatalog
+        from services.shop_config import (
+            ShopConfigResolver as _ShopConfigResolver,
+            set_shop_config_resolver as _set_shop_resolver,
+        )
         from services.shop_context import (
             BotVotePort as _ShopVotes,
             ClaimContextPort as _ShopClaimSlots,
@@ -1227,7 +1230,10 @@ async def on_startup():
         )
         _shop_panel_store = _ShopPanelStore(settings.DB_PATH)
         _shop_panel_store_ref = _shop_panel_store
-        _shop_catalog = _ShopCatalog()
+        _shop_resolver = _ShopConfigResolver()
+        _set_shop_resolver(_shop_resolver)
+        _shop_catalog = _shop_resolver.catalog_for(
+            _shop_resolver.scope_global())
         _shop_grant_port = _ShopGrants(db)
         _shop_orders = _ShopOrders(_shop_store, _shop_catalog)
         # Реальная доступность: слот из durable-заказов, ACL из roles,
@@ -1360,7 +1366,8 @@ async def on_startup():
         # ── SHOP-AVATAR-SLICE — end ────────────────────────────────────────
         _shop_claim_slots = _ShopClaimSlots(
             _shop_store, legacy=_ShopSlots(_shop_store),
-            allow_replacement=True, catalog=_shop_catalog)
+            allow_replacement=True, catalog=_shop_catalog,
+            resolver=_shop_resolver)
         _shop_context = _ShopContext(
             catalog=_shop_catalog,
             # ACL ролей + проверка реального членства в запрошенном чате:
@@ -1378,6 +1385,7 @@ async def on_startup():
         _shop_service = _ShopPaymentService(
             order_service=_shop_orders,
             catalog=_shop_catalog,
+            resolver=_shop_resolver,
             ledger=_shop_store,
             bot=bot,
             execution_queue=_ShopQueue(db, _shop_grant_port),
@@ -1539,7 +1547,8 @@ async def on_startup():
         _shop_vote_store = _ShopVoteStore(settings.DB_PATH)
         _shop_vote_store_ref = _shop_vote_store
         _shop_vote_notifier = _ShopVoteNotifier(
-            store=_shop_vote_store, bot=bot, db=db)
+            store=_shop_vote_store, bot=bot, db=db,
+            settings=_shop_resolver.setting_for)
         _shop_vote_lifecycle = _ShopVoteLifecycle(
             store=_shop_vote_store, orders=_shop_orders, bot=bot,
             grants=_ShopVoteGrants(db), db=db,
@@ -2132,6 +2141,21 @@ async def main():
     # (сид поставит 30, если ключа нет; 0/число — явный выбор, не трогаем).
     from services.summary_memory import migrate_direct_reply_ttl_default
     await migrate_direct_reply_ttl_default(cache)
+
+    # SHOP-CHAT-CONFIG-CORE-01: one-time atomic pricing migration (chat-scoped
+    # main-chat tariffs + global free + marker). Fail-closed on fingerprint
+    # mismatch; startup continues, but affected products are not sellable.
+    try:
+        from services.shop_config_migrations import (
+            run_shop_pricing_migration as _run_shop_pricing_migration,
+        )
+        _shop_migration_report = await _run_shop_pricing_migration(cache)
+        logger.info("[shop-migration] startup report | state=%s",
+                    _shop_migration_report.get("state"))
+    except Exception:
+        logger.warning("[shop-migration] startup migration failed — shop "
+                       "pricing stays fail-closed for unmarked legacy",
+                       exc_info=True)
 
     # MEM-08-S2: on_startup() отдаёт ЕДИНСТВЕННЫЙ MemoryManager процесса —
     # он же уходит в web-приложение для гибридного поиска (второй инстанс

@@ -54,10 +54,8 @@ from services.shop_avatar import (
 )
 from services.shop_catalog import (
     AuthorizationSource,
-    MappingSettings,
     OfferContext,
     ProductKey,
-    ShopCatalog,
     ViewerContext,
 )
 from services.shop_execution import (
@@ -524,58 +522,6 @@ class AvatarPurchaseService:
         return (moment.replace(tzinfo=timezone.utc)
                 if moment.tzinfo is None else moment)
 
-    def _raw_setting(self, key: str):
-        """Read the raw shop setting (price semantics are separate from UI)."""
-        source = getattr(self.shop.catalog, "_settings", None)
-        if source is None:
-            return None
-        try:
-            return source.get(key, None)
-        except Exception:      # noqa: BLE001 - unavailable setting = unset
-            return None
-
-    def _avatar_price_is_unset(self) -> bool:
-        """Owner price semantics: NULL/unset price = free, not starter tiers.
-
-        ``ShopCatalog.effective`` applies factory starter tiers to a completely
-        unconfigured avatar.  For the avatar purchase path that would turn an
-        unset price into 5/15 Stars, contrary to the binding owner rule.  The
-        raw catalogue keys are read here (read-only) and only this product is
-        given a zero-price view; explicit non-zero prices, tiers and saved
-        user values are never rewritten.
-        """
-        tiers = self._raw_setting("shop.products.avatar.tiers")
-        price = self._raw_setting("shop.products.avatar.price_xtr")
-        if isinstance(tiers, str):
-            tiers = tiers.strip()
-            if tiers.lower() in ("", "[]", "{}", "null", "none"):
-                tiers = None
-        if isinstance(price, str):
-            price = price.strip()
-            if price.lower() in ("", "null", "none"):
-                price = None
-        tiers_missing = tiers in (None, [], {})
-        price_missing = price is None
-        return bool(tiers_missing and price_missing)
-
-    def _orders_for_avatar(self) -> OrderService:
-        if not self._avatar_price_is_unset():
-            return self.shop.orders
-        enabled = self._raw_setting("shop.products.avatar.enabled")
-        if enabled in (None, ""):
-            enabled = True
-        catalog = ShopCatalog(settings=MappingSettings({
-            "shop.products.avatar.enabled": enabled,
-            # Explicit 0 is the canonical free price; empty tiers prevent the
-            # factory starter ladder from re-pricing an unset product.
-            "shop.products.avatar.price_xtr": 0,
-            "shop.products.avatar.tiers": "",
-        }))
-        return OrderService(
-            self.shop.orders.store, catalog,
-            reservation_ttl=self.shop.orders.reservation_ttl,
-            now_fn=getattr(self.shop.orders, "_now_fn", None))
-
     async def _membership(self, user_id: int, chat_id: int | None) -> None:
         if chat_id is None or int(chat_id) >= 0:
             return
@@ -689,8 +635,8 @@ class AvatarPurchaseService:
         if mode not in ("user", "admin", "free"):
             raise AvatarPurchaseError("invalid_purchase_mode")
         spec = self.shop.catalog.get_spec(ProductKey.AVATAR)
-        orders = self._orders_for_avatar()
-        catalog = orders.catalog
+        orders = self.shop.orders
+        catalog = await self.shop.catalog_for(chat_id)
         if mode == "admin":
             if not await self.shop.grants.is_global_admin(int(user_id), chat_id):
                 raise AvatarAdminRequired()
@@ -768,7 +714,8 @@ class AvatarPurchaseService:
                 draft.order_id, context=context,
                 expected_version=draft.version,
                 idempotency_key=f"shop-quote:{draft.order_id}",
-                duration_seconds=duration_seconds, now=moment)
+                duration_seconds=duration_seconds, now=moment,
+                catalog=catalog)
             quote = quoted.quote
             if quote is None:
                 raise AvatarPurchaseError("quote_missing")

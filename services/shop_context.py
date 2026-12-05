@@ -403,6 +403,7 @@ class ClaimContextPort:
 
     def __init__(self, store, *, legacy: SlotPort | None = None,
                  allow_replacement: bool = False, catalog: Any = None,
+                 resolver: Any = None,
                  now_fn=None) -> None:
         self._store = store
         self._legacy = legacy
@@ -410,6 +411,7 @@ class ClaimContextPort:
         # exists; until then a held claim blocks exactly like the legacy slot.
         self._allow_replacement = bool(allow_replacement)
         self._catalog = catalog
+        self._resolver = resolver
         self._now_fn = now_fn or (lambda: datetime.now(timezone.utc))
 
     def _now(self, value: datetime | None = None) -> datetime:
@@ -484,21 +486,30 @@ class ClaimContextPort:
         # SHOP-AUCTION-01: the view carries the server-computed replacement
         # price so the offer/panel never invent or trust a client price.
         from services import shop_auction
-        settings = shop_auction.auction_settings(self._catalog) \
-            if self._catalog is not None else shop_auction.AuctionSettings(
+        catalog = self._catalog
+        if self._resolver is not None:
+            try:
+                catalog = await self._resolver.catalog(chat_id)
+            except Exception:      # noqa: BLE001 — unreadable scope = no bid
+                catalog = None
+        action_key = shop_catalog.moderation_action_key(target)
+        settings = shop_auction.auction_settings(catalog) \
+            if catalog is not None else shop_auction.AuctionSettings(
                 enabled=True,
                 factor_millis=shop_auction.DEFAULT_FACTOR_MILLIS,
                 products=shop_auction.DEFAULT_AUCTION_PRODUCTS)
         product = str(getattr(product_key, "value", product_key) or "")
         tier_price = None
-        if self._catalog is not None:
+        if catalog is not None:
             try:
-                tier_price = self._catalog.tier_price(
-                    product_key, duration_seconds)
+                tier_price = catalog.tier_price(
+                    product_key, duration_seconds, action_key=action_key)
             except Exception:      # noqa: BLE001 — unknown price: refuse bids
                 tier_price = None
         eligible = bool(self._allow_replacement and (
-            admin or (settings.enabled and settings.applies_to(product))))
+            admin or (settings.enabled and (
+                settings.applies_to(product)
+                or (action_key and settings.applies_to_action(action_key))))))
         holder = next((claim for claim in live), None)
         required = None
         if eligible and holder is not None:

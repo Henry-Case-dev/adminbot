@@ -310,7 +310,9 @@ class TestCompleteness:
         # названия-осей §3.3 (effective = env AND product).
         # EPIC-SHOP-01: контракт ТЗ фиксирует ключи `shop.products.*` при
         # категории limits (доступность/цены одного домена магазина).
-        NS_EXCEPTIONS = ("initiative.", "shop.products.")
+        NS_EXCEPTIONS = ("initiative.", "shop.products.",
+                         "shop.moderation.actions.", "shop.auction.",
+                         "shop.votes.", "billing.")
         # QRNG P3 (17.11.2026, arch D4): ровно три глобальных ключа селектора
         # источника живут в namespace `random.*` при категории memory. Не
         # префикс: новый `random.*`-ключ обязан быть явно добавлен сюда.
@@ -763,8 +765,11 @@ class TestGroups8424:
         # EPIC-SHOP-01: +15 limits (5 товаров × price_xtr/tiers/enabled).
         # SHOP-ENABLEMENT-01: +3 limits (image_generation price/tiers/enabled;
         # ключи магазина уже существовали для остальных пяти товаров).
+        # SHOP-CHAT-CONFIG-CORE-01: +73 limits — 6 product pricing_mode,
+        # 10 moderation actions × 4 keys, 1 auction moderation_actions,
+        # 5 vote policy + 9 user notify + 4 technical notify keys.
         assert counts == {"prompts": 29, "models": 78, "keys": 40,
-                          "limits": 296, "flags": 111, "reactions": 39,
+                          "limits": 369, "flags": 111, "reactions": 39,
                           "content": 5, "memory": 68, "temporal": 2}
         assert {g.category for g in GROUPS} >= set(CATEGORIES)
 

@@ -295,8 +295,22 @@ class ShopModerationIntake:
     def _catalog(self):
         return self._service.catalog
 
-    def _policy(self) -> votes.VotePolicy:
-        return votes.vote_policy()
+    async def _scoped_catalog(self, chat_id: int):
+        getter = getattr(self._service, "catalog_for", None)
+        if callable(getter):
+            return await getter(int(chat_id))
+        return self._catalog
+
+    async def _policy(self, chat_id: int) -> votes.VotePolicy:
+        resolver = getattr(self._service, "resolver", None)
+        if resolver is not None:
+            return await resolver.vote_policy(int(chat_id))
+        catalog = await self._scoped_catalog(int(chat_id))
+        try:
+            return votes.vote_policy(source=catalog)
+        except TypeError:
+            # Test/monkeypatched legacy zero-argument provider.
+            return votes.vote_policy()
 
     async def _offer(self, *, product_key: str, user_id: int, chat_id: int,
                      duration_seconds: int | None, target: Mapping | None):
@@ -314,7 +328,7 @@ class ShopModerationIntake:
                            product_key, exc_info=True)
             return None, "context_unavailable"
         try:
-            offer = self._catalog.evaluate(
+            offer = (await self._scoped_catalog(int(chat_id))).evaluate(
                 product_key, context, duration_seconds=duration_seconds)
         except Exception:      # noqa: BLE001
             logger.warning("[shop-intake] offer evaluation failed | product=%s",
@@ -691,7 +705,7 @@ class ShopModerationIntake:
             state=votes.SESSION_COLLECTING,
             proposal_text=proposal_text, intent=stored_intent,
             missing=tuple(str(item) for item in missing),
-            question=question, expires_at=now + self._policy().session_ttl_seconds,
+            question=question, expires_at=now + (await self._policy(int(chat_id))).session_ttl_seconds,
             created_at=now, updated_at=now)
         current = self._store.session(session_id)
         if current is None:
@@ -708,7 +722,7 @@ class ShopModerationIntake:
                 session_id, state=votes.SESSION_COLLECTING,
                 proposal_text=proposal_text, intent=stored_intent,
                 question=question, missing=missing,
-                expires_at=now + self._policy().session_ttl_seconds,
+                expires_at=now + (await self._policy(int(chat_id))).session_ttl_seconds,
                 revision=expected_rev + 1,
                 expected_state=expected,
                 expected_revision=expected_rev)
@@ -928,7 +942,7 @@ class ShopModerationIntake:
                 return self._late_state(stored, session_id)
             return IntakeOutcome(STATUS_UNAVAILABLE, session_id=session_id,
                                  text=text, reason=reason)
-        policy = self._policy()
+        policy = await self._policy(int(chat_id))
         price_text = _price_text(offer)
         free = int(offer.price_xtr or 0) <= 0
         plan, policy_document, plan_reason = await self._plan_vote(

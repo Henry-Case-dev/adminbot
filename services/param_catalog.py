@@ -4307,26 +4307,77 @@ _SHOP_PRODUCTS: tuple[tuple[str, str], ...] = (
 _SHOP_PARAMS: list[ParamSpec] = []
 for _shop_key, _shop_title in _SHOP_PRODUCTS:
     _shop_params: list[ParamSpec] = [
+        # SHOP-CHAT-CONFIG-CORE-01: единый pricing-unit. Три ключа — одна
+        # цена/тариф/режим; generic /api/config их не показывает и не пишет,
+        # чтобы не было второго write-path. Админский shop-редактор пишет их
+        # одной серверной валидированной операцией.
+        ParamSpec(None, None, CATEGORY_LIMITS,
+                  f"Режим цены «{_shop_title}»", "str", secret=False,
+                  pg_id=f"shop.products.{_shop_key}.pricing_mode",
+                  group="limits_service", hidden=True,
+                  description="inherit|free|fixed|tiers; режим явный, "
+                              "NULL/пустой tiers не выбирают режим."),
         ParamSpec(None, None, CATEGORY_LIMITS,
                   f"Цена «{_shop_title}», XTR", "int", secret=False,
                   pg_id=f"shop.products.{_shop_key}.price_xtr",
-                  group="limits_service", global_only=True,
-                  description="Единственная цена товара в Stars; 0 — "
-                              "бесплатно. Отсутствие ключа — не 0."),
+                  group="limits_service", hidden=True,
+                  description="Единственная цена fixed-режима в Stars; 0 "
+                              "допустим только в режиме free."),
         ParamSpec(None, None, CATEGORY_LIMITS,
                   f"Тарифы «{_shop_title}» (срок → XTR)", "json",
                   secret=False,
                   pg_id=f"shop.products.{_shop_key}.tiers",
-                  group="limits_service", global_only=True,
+                  group="limits_service", hidden=True,
                   description="Список {duration_seconds, price_xtr, label}; "
-                              "цена 0 допустима на отдельном тарифе."),
+                              "пустой список — INVALID, не free."),
         ParamSpec(None, None, CATEGORY_LIMITS,
                   f"Товар «{_shop_title}» включён", "bool", secret=False,
                   pg_id=f"shop.products.{_shop_key}.enabled",
-                  group="limits_service", global_only=True,
+                  group="limits_service", hidden=True,
                   description="Выключенный товар не выставляет счёт."),
     ]
     _SHOP_PARAMS.extend(_shop_params)
+
+# SHOP-CHAT-CONFIG-CORE-01 §2.4: action-level цены модерации. Значения по
+# умолчанию не создаются: inherit означает переход к product-уровню.
+_MODERATION_PRICING_ACTIONS: tuple[tuple[str, str], ...] = (
+    ("mute", "мут"),
+    ("temp_ban", "временный бан"),
+    ("permanent_ban", "бессрочный бан"),
+    ("unmute", "снятие мута"),
+    ("unban", "разбан"),
+    ("kick", "кик"),
+    ("delete_message", "удаление сообщения"),
+    ("delete_new_messages", "удаление новых сообщений"),
+    ("media_restrict", "запрет медиа"),
+    ("media_allow", "снятие запрета медиа"),
+)
+for _action_key, _action_title in _MODERATION_PRICING_ACTIONS:
+    _SHOP_PARAMS.extend([
+        ParamSpec(None, None, CATEGORY_LIMITS,
+                  f"Режим цены действия «{_action_title}»", "str",
+                  secret=False,
+                  pg_id=f"shop.moderation.actions.{_action_key}.pricing_mode",
+                  group="limits_service", hidden=True,
+                  description="inherit|free|fixed|tiers для действия модерации."),
+        ParamSpec(None, None, CATEGORY_LIMITS,
+                  f"Цена действия «{_action_title}», XTR", "int", secret=False,
+                  pg_id=f"shop.moderation.actions.{_action_key}.price_xtr",
+                  group="limits_service", hidden=True,
+                  description="Цена fixed-режима действия; 0 только в free."),
+        ParamSpec(None, None, CATEGORY_LIMITS,
+                  f"Тарифы действия «{_action_title}»", "json", secret=False,
+                  pg_id=f"shop.moderation.actions.{_action_key}.tiers",
+                  group="limits_service", hidden=True,
+                  description="Тарифы duration-действия; для fixed-only "
+                              "действий не применяются."),
+        ParamSpec(None, None, CATEGORY_LIMITS,
+                  f"Действие «{_action_title}» включено", "bool", secret=False,
+                  pg_id=f"shop.moderation.actions.{_action_key}.enabled",
+                  group="limits_service", hidden=True,
+                  description="Явное false выключает действие на этом уровне; "
+                              "отсутствие ключа — наследование."),
+    ])
 
 # SHOP-AUCTION-01: declared auction keys (default ON, owner/admin editable).
 # No new instruction/token quota and no price/bid cap is introduced.
@@ -4334,7 +4385,6 @@ _SHOP_PARAMS.extend([
     ParamSpec(None, None, CATEGORY_LIMITS,
               "Аукцион перебития включён", "bool", secret=False,
               pg_id="shop.auction.enabled", group="limits_service",
-              global_only=True,
               description=("Разрешает досрочно заменить действующую платную "
                            "услугу (личность, аватар). Заводское значение — "
                            "включено; выключение возвращает обычную "
@@ -4342,18 +4392,76 @@ _SHOP_PARAMS.extend([
     ParamSpec(None, None, CATEGORY_LIMITS,
               "Коэффициент перебития (×1000)", "int", secret=False,
               pg_id="shop.auction.factor_millis", group="limits_service",
-              global_only=True,
               description=("Множитель текущей ставки при перебитии; 2000 = "
                            "2.0×. Должен быть больше 1000. Цена никогда не "
                            "ниже обычного тарифа выбранного срока.")),
     ParamSpec(None, None, CATEGORY_LIMITS,
               "Товары с аукционом перебития", "json", secret=False,
               pg_id="shop.auction.products", group="limits_service",
-              global_only=True,
               description=("Список товаров, для которых допустимо перебитие; "
                            "по умолчанию personality и avatar. Потолков цены "
                            "или числа перебитий нет.")),
+    ParamSpec(None, None, CATEGORY_LIMITS,
+              "Действия модерации с аукционом", "json", secret=False,
+              pg_id="shop.auction.moderation_actions", group="limits_service",
+              description=("Список action id (unmute/unban/media_allow и др.), "
+                           "для которых обратное действие может перебить "
+                           "активный платный вклад по политике чата.")),
 ])
+
+# SHOP-CHAT-CONFIG-CORE-01 §3: политика голосования и пользовательские
+# уведомления становятся per-chat. Технические cadence-поля остаются global.
+_SHOP_PARAMS.extend([
+    ParamSpec(None, None, CATEGORY_LIMITS,
+              "Длительность опроса, секунд", "int", secret=False,
+              pg_id="shop.votes.poll_seconds", group="limits_service",
+              description="Окно нативного голосования; заводское 600."),
+    ParamSpec(None, None, CATEGORY_LIMITS,
+              "Кворум голосования", "int", secret=False,
+              pg_id="shop.votes.quorum", group="limits_service",
+              description="Минимум уникальных действительных голосов."),
+    ParamSpec(None, None, CATEGORY_LIMITS,
+              "TTL сессии подтверждения, секунд", "int", secret=False,
+              pg_id="shop.votes.session_ttl_seconds", group="limits_service",
+              description="Окно предпросмотра/подтверждения покупки."),
+    ParamSpec(None, None, CATEGORY_LIMITS,
+              "Адаптивный кворум", "bool", secret=False,
+              pg_id="shop.votes.adaptive_quorum", group="limits_service",
+              description="Кворум учитывает размер активной аудитории."),
+    ParamSpec(None, None, CATEGORY_LIMITS,
+              "Подтверждение владельца в малой группе", "bool", secret=False,
+              pg_id="shop.votes.microgroup_owner_confirmation",
+              group="limits_service",
+              description="В малой группе решение может подтвердить владелец."),
+])
+
+_NOTIFY_USER_PARAMS: tuple[tuple[str, str, str], ...] = (
+    ("enabled", "Уведомления голосования включены", "bool"),
+    ("allow_mass_mentions", "Разрешить массовые упоминания", "bool"),
+    ("allow_pin", "Разрешить закрепление опроса", "bool"),
+    ("require_minimum", "Требовать минимальный охват", "bool"),
+    ("reminder_allowed", "Разрешить напоминание", "bool"),
+    ("reminder_lead_seconds", "Напоминание за, секунд", "int"),
+    ("reminder_min_poll_seconds", "Минимальная длительность для напоминания", "int"),
+    ("recent_window_seconds", "Окно активных участников, секунд", "int"),
+    ("quiet_hours", "Тихие часы", "str"),
+)
+for _notify_key, _notify_title, _notify_type in _NOTIFY_USER_PARAMS:
+    _SHOP_PARAMS.append(ParamSpec(
+        None, None, CATEGORY_LIMITS, _notify_title, _notify_type, secret=False,
+        pg_id=f"shop.votes.notify.{_notify_key}", group="limits_service",
+        description="Пользовательская политика уведомлений; per-chat."))
+for _notify_key, _notify_title, _notify_type in (
+    ("max_attempts", "Максимум попыток доставки", "int"),
+    ("claim_stale_seconds", "Устаревание claim доставки, секунд", "int"),
+    ("finalize_grace_seconds", "Grace финализации, секунд", "int"),
+    ("send_interval_seconds", "Интервал отправки, секунд", "int"),
+):
+    _SHOP_PARAMS.append(ParamSpec(
+        None, None, CATEGORY_LIMITS, _notify_title, _notify_type, secret=False,
+        pg_id=f"shop.votes.notify.{_notify_key}", group="limits_service",
+        global_only=True,
+        description="Технический параметр доставки; только глобально."))
 
 # IMAGE-STARS-CREDITS-20261107: параметры пакета генераций. Цена/размер —
 # целые без десятичных частей; free=0 означает безлимит, price=0 — явный
@@ -4362,19 +4470,19 @@ _SHOP_PARAMS.extend([
     ParamSpec(None, None, CATEGORY_LIMITS,
               "Размер пакета генераций", "int", secret=False,
               pg_id="billing.image_paid_pack_size",
-              group="limits_images", global_only=True,
+              group="limits_images",
               description="Сколько генераций даёт один купленный пакет "
                           "(положительное целое)."),
     ParamSpec(None, None, CATEGORY_LIMITS,
               "Цена пакета генераций, XTR", "int", secret=False,
               pg_id="billing.image_pack_price_xtr",
-              group="limits_images", global_only=True,
+              group="limits_images",
               description="Цена одного пакета в Stars; 0 — явный бесплатный "
                           "пакет (без invoice). NULL/отсутствие = бесплатно."),
     ParamSpec(None, None, CATEGORY_LIMITS,
               "Продажа пакетов генераций включена", "bool", secret=False,
               pg_id="billing.image_stars_enabled",
-              group="limits_images", global_only=True,
+              group="limits_images",
               description="Приём новых пакетов. Выключение не блокирует "
                           "расход уже купленных кредитов."),
     ParamSpec(None, None, CATEGORY_LIMITS,
@@ -4389,7 +4497,7 @@ _SHOP_PARAMS.extend([
               "Бесплатных генераций в сутки на участника", "int",
               secret=False,
               pg_id="limits.image_free_per_user_per_chat_daily",
-              group="limits_images", global_only=True,
+              group="limits_images",
               description="Персональная квота (чат, участник) в календарные "
                           "сутки чата; 0 — безлимит."),
 ])

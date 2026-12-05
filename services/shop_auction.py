@@ -36,6 +36,7 @@ logger = logging.getLogger(__name__)
 AUCTION_ENABLED_KEY = "shop.auction.enabled"
 AUCTION_FACTOR_KEY = "shop.auction.factor_millis"
 AUCTION_PRODUCTS_KEY = "shop.auction.products"
+AUCTION_MODERATION_ACTIONS_KEY = "shop.auction.moderation_actions"
 
 #: 2.0× — the owner-approved starting coefficient.
 DEFAULT_FACTOR_MILLIS = 2000
@@ -75,10 +76,14 @@ class AuctionSettings:
     enabled: bool
     factor_millis: int
     products: tuple[str, ...]
+    moderation_actions: tuple[str, ...] = ()
 
     def applies_to(self, product_key: Any) -> bool:
         return str(getattr(product_key, "value", product_key) or "") \
             in self.products
+
+    def applies_to_action(self, action_key: Any) -> bool:
+        return str(action_key or "") in self.moderation_actions
 
     def as_payload(self) -> dict[str, Any]:
         return {
@@ -86,15 +91,18 @@ class AuctionSettings:
             "factor_millis": int(self.factor_millis),
             "factor": round(self.factor_millis / 1000.0, 3),
             "products": list(self.products),
+            "moderation_actions": list(self.moderation_actions),
             "keys": {
                 "enabled": AUCTION_ENABLED_KEY,
                 "factor_millis": AUCTION_FACTOR_KEY,
                 "products": AUCTION_PRODUCTS_KEY,
+                "moderation_actions": AUCTION_MODERATION_ACTIONS_KEY,
             },
             "defaults": {
                 "enabled": True,
                 "factor_millis": DEFAULT_FACTOR_MILLIS,
                 "products": list(DEFAULT_AUCTION_PRODUCTS),
+                "moderation_actions": [],
             },
         }
 
@@ -138,8 +146,6 @@ def _read_factor(raw: Any) -> int:
 
 
 def _read_products(raw: Any) -> tuple[str, ...]:
-    if raw is None:
-        return DEFAULT_AUCTION_PRODUCTS
     parsed: Any = raw
     if isinstance(raw, str):
         text = raw.strip()
@@ -155,6 +161,24 @@ def _read_products(raw: Any) -> tuple[str, ...]:
     known = tuple(dict.fromkeys(item for item in values
                                 if item in KNOWN_AUCTION_PRODUCTS))
     return known or DEFAULT_AUCTION_PRODUCTS
+
+
+def _read_actions(raw: Any) -> tuple[str, ...]:
+    if raw is None or raw == "":
+        return ()
+    parsed: Any = raw
+    if isinstance(raw, str):
+        text = raw.strip()
+        if not text:
+            return ()
+        try:
+            parsed = json.loads(text)
+        except (TypeError, ValueError):
+            parsed = [part for part in text.split(",") if part.strip()]
+    if not isinstance(parsed, (list, tuple, set, frozenset)):
+        return ()
+    return tuple(dict.fromkeys(
+        str(item).strip() for item in parsed if str(item).strip()))
 
 
 def auction_settings(source: Any) -> AuctionSettings:
@@ -179,6 +203,8 @@ def auction_settings(source: Any) -> AuctionSettings:
         enabled=_read_bool(_get(AUCTION_ENABLED_KEY, None), True),
         factor_millis=_read_factor(_get(AUCTION_FACTOR_KEY, None)),
         products=_read_products(_get(AUCTION_PRODUCTS_KEY, None)),
+        moderation_actions=_read_actions(
+            _get(AUCTION_MODERATION_ACTIONS_KEY, None)),
     )
 
 

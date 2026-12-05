@@ -200,6 +200,21 @@ def stars_enabled() -> bool:
     return parsed
 
 
+async def scoped_settings(chat_id: int | None):
+    """Chat-scoped image commercial settings through the shop resolver.
+
+    Returns ``None`` when no resolver is wired (isolated unit tests); callers
+    then keep the legacy global functions. Production bot wires the resolver
+    before any image request.
+    """
+    from services.shop_config import get_shop_config_resolver
+
+    resolver = get_shop_config_resolver()
+    if resolver is None:
+        return None
+    return await resolver.image_settings(chat_id)
+
+
 def resume_pending_request() -> bool:
     """Продолжать исходный запрос после начисления пакета (default ON)."""
     try:

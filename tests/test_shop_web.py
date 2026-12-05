@@ -902,37 +902,37 @@ def test_admin_catalog_editor_distinguishes_null_zero_and_paid(monkeypatch):
         # Admin can set explicit 0 Stars.
         resp = client.post(
             "/api/shop/admin/catalog/personality",
-            headers=headers(ADMIN_ID),
+            headers=headers(ADMIN_ID, chat_id=None),
             json={"price_xtr": 0, "enabled": True, "tiers": None})
         assert resp.status_code == 200, resp.text
         assert ("shop.products.personality.price_xtr", 0,
                 "limits") in cache.written
         assert ("shop.products.personality.tiers", None,
                 "limits") in cache.written
-        # Reset clears the explicit price (NULL = free).
+        # Reset = explicit global free (not "delete and guess a mode").
         resp = client.post(
             "/api/shop/admin/catalog/personality",
-            headers=headers(ADMIN_ID),
+            headers=headers(ADMIN_ID, chat_id=None),
             json={"reset": True})
         assert resp.status_code == 200, resp.text
-        assert ("shop.products.personality.price_xtr", None,
+        assert ("shop.products.personality.price_xtr", 0,
                 "limits") in cache.written
         # Invalid tier is rejected, not silently coerced.
         resp = client.post(
             "/api/shop/admin/catalog/personality",
-            headers=headers(ADMIN_ID),
+            headers=headers(ADMIN_ID, chat_id=None),
             json={"tiers": [{"duration_seconds": 0, "price_xtr": 0}]})
         assert resp.status_code == 422
         # Unknown product is 404.
         assert client.post(
             "/api/shop/admin/catalog/nope",
-            headers=headers(ADMIN_ID),
+            headers=headers(ADMIN_ID, chat_id=None),
             json={"price_xtr": 0}).status_code == 404
 
 
 def test_admin_catalog_edit_fails_closed_without_pg(harness):
     resp = harness.post(
-        "/api/shop/admin/catalog/personality", headers=headers(ADMIN_ID),
+        "/api/shop/admin/catalog/personality", headers=headers(ADMIN_ID, chat_id=None),
         json={"price_xtr": 0})
     assert resp.status_code == 503
     assert "базе" in resp.text
@@ -1124,7 +1124,7 @@ def test_admin_image_pack_fields_and_canonical_price(monkeypatch):
     with _admin_client(monkeypatch, h, cache) as client:
         resp = client.post(
             "/api/shop/admin/catalog/image_generation",
-            headers=headers(ADMIN_ID),
+            headers=headers(ADMIN_ID, chat_id=None),
             json={"price_xtr": 0, "pack_size": 5, "free_daily": 2,
                   "stars_enabled": False, "resume_pending": False})
         assert resp.status_code == 200, resp.text
@@ -1144,11 +1144,11 @@ def test_admin_image_pack_fields_and_canonical_price(monkeypatch):
         cache.written.clear()
         resp = client.post(
             "/api/shop/admin/catalog/image_generation",
-            headers=headers(ADMIN_ID), json={"reset": True})
+            headers=headers(ADMIN_ID, chat_id=None), json={"reset": True})
         assert resp.status_code == 200, resp.text
         written = set(cache.written)
-        assert ("billing.image_pack_price_xtr", None, "limits") in written
-        assert ("shop.products.image_generation.price_xtr", None,
+        assert ("billing.image_pack_price_xtr", 0, "limits") in written
+        assert ("shop.products.image_generation.price_xtr", 0,
                 "limits") in written
 
 
@@ -1162,7 +1162,7 @@ def test_admin_voting_update_writes_hot_keys_and_rejects_empty(monkeypatch):
             headers=headers(USER_ID),
             json={"poll_seconds": 60}).status_code == 403
         resp = client.post(
-            "/api/shop/admin/settings/voting", headers=headers(ADMIN_ID),
+            "/api/shop/admin/settings/voting", headers=headers(ADMIN_ID, chat_id=None),
             json={"poll_seconds": 120, "quorum": 2,
                   "session_ttl_seconds": 900})
         assert resp.status_code == 200, resp.text
@@ -1171,16 +1171,16 @@ def test_admin_voting_update_writes_hot_keys_and_rejects_empty(monkeypatch):
         assert ("shop.votes.quorum", 2, "limits") in written
         assert ("shop.votes.session_ttl_seconds", 900, "limits") in written
         assert client.post(
-            "/api/shop/admin/settings/voting", headers=headers(ADMIN_ID),
+            "/api/shop/admin/settings/voting", headers=headers(ADMIN_ID, chat_id=None),
             json={}).status_code == 422
         assert client.post(
-            "/api/shop/admin/settings/voting", headers=headers(ADMIN_ID),
+            "/api/shop/admin/settings/voting", headers=headers(ADMIN_ID, chat_id=None),
             json={"quorum": 0}).status_code == 422
 
     no_pg = _Harness()
     with _admin_client(monkeypatch, no_pg, _Cache()) as client:
         assert client.post(
-            "/api/shop/admin/settings/voting", headers=headers(ADMIN_ID),
+            "/api/shop/admin/settings/voting", headers=headers(ADMIN_ID, chat_id=None),
             json={"poll_seconds": 60}).status_code == 503
 
 
@@ -1192,7 +1192,7 @@ def test_admin_overview_exposes_real_voting_and_native_panel(harness):
     assert voting["poll_seconds"] >= 5
     assert "native_panel" in body["settings"]
     assert "available" in body["settings"]["native_panel"]
-    assert body["settings"]["inheritance"]["catalog_scope"] == "global"
+    assert body["settings"]["inheritance"]["catalog_scope"] == "chat"
     # No control DB in this harness: actions stay honestly unavailable.
     assert body["actions_available"] is False
 

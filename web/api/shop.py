@@ -42,6 +42,8 @@ from services.shop_catalog import (
     PriceState,
     ProductKey,
     ProductScope,
+    PRODUCT_SPECS,
+    MODERATION_ACTION_POLICIES,
     ShopCatalog,
     ShopCatalogError,
     TARGET_REQUIRED_PRODUCTS,
@@ -157,39 +159,17 @@ class CheckoutRequest(BaseModel):
     kind: str = Field(default="user", pattern="^(user|admin)$")
 
 
-def _catalog_for(service: Any) -> ShopCatalog:
-    catalog = getattr(service, "catalog", None) if service is not None else None
-    return catalog if isinstance(catalog, ShopCatalog) else ShopCatalog()
-
-
-class _FreePriceSettings:
-    """Owner correction 2026-12-04: unset price means free.
-
-    The canonical catalog still reports ``price_missing`` (admin diagnostics
-    need to distinguish NULL from 0). The web checkout uses this read-only
-    wrapper so a free product can be quoted without an invoice. Saved
-    non-zero prices pass through unchanged.
-    """
-
-    def __init__(self, base: Any) -> None:
-        self._base = base
-
-    def get(self, key: str, default: Any = None) -> Any:
-        from services.shop_catalog import _MISSING
-        value = self._base.get(key, default)
-        missing = value is _MISSING or value is None or value == ""
-        if key.endswith(".price_xtr") and missing:
-            return 0
-        if key.endswith(".tiers") and missing:
-            return None
-        return value
-
-
-def _free_price_catalog(catalog: ShopCatalog) -> ShopCatalog | None:
-    base = getattr(catalog, "_settings", None)
-    if base is None:
-        return None
-    return ShopCatalog(settings=_FreePriceSettings(base))
+async def _catalog_for(service: Any, chat_id: int | None = None) -> ShopCatalog:
+    """Scoped catalog for a real service; no unscoped production fallback."""
+    if service is None:
+        raise HTTPException(status_code=503, detail="shop service unavailable")
+    getter = getattr(service, "catalog_for", None)
+    if callable(getter):
+        return await getter(chat_id)
+    catalog = getattr(service, "catalog", None)
+    if isinstance(catalog, ShopCatalog):
+        return catalog
+    raise HTTPException(status_code=503, detail="shop catalog unavailable")
 
 
 def _price_semantics(effective: Any) -> str:
@@ -290,6 +270,59 @@ def _chat_id_or_none(raw: str | None) -> int | None:
     except (TypeError, ValueError):
         return None
     return value if value != 0 else None
+
+
+async def _write_scope_items(request: Request, user, chat_id: int | None,
+                             items: list[tuple[str, Any, str]],
+                             *, removed: frozenset[str] = frozenset(),
+                             expected_updated_at: str | None = None
+                             ) -> None:
+    """Write one commercial unit to exactly the requested scope.
+
+    ``chat_id is None`` — global ``bot_settings``; otherwise
+    ``chat_params.overrides`` через канонический ``set_chat_params``. Тело
+    запроса не задаёт область — только серверно checked header.
+    """
+    cache = getattr(request.app.state, "cache", None)
+    if cache is None or not getattr(cache, "pg_available", False):
+        raise HTTPException(status_code=503,
+                            detail="Настройки магазина доступны только при "
+                                   "подключённой базе.")
+    if chat_id is None:
+        try:
+            await cache.set_many(items)
+        except Exception as exc:      # noqa: BLE001
+            raise HTTPException(status_code=503,
+                                detail="Не удалось сохранить настройки.") from exc
+        return
+    from services import chat_params
+
+    params_cache = chat_params.get_chat_params_cache()
+    root: dict[str, Any] = {}
+    if params_cache is not None:
+        root = await params_cache.get_chat_params(int(chat_id))
+    overrides = dict(root.get("overrides") or {})
+    for key, value, _category in items:
+        overrides[key] = value
+    for key in removed:
+        overrides.pop(key, None)
+    try:
+        await chat_params.set_chat_params(
+            int(chat_id), {"overrides": overrides},
+            changed_by=getattr(user, "id", None), pg=cache.pg,
+            expected_updated_at=expected_updated_at)
+    except Exception as exc:      # noqa: BLE001
+        from services.chat_params import ChatParamsConflict
+        if isinstance(exc, ChatParamsConflict):
+            raise HTTPException(
+                status_code=409,
+                detail={"code": "conflict",
+                        "current_updated_at": exc.current_updated_at}) from exc
+        raise HTTPException(status_code=503,
+                            detail="Не удалось сохранить настройки чата.") from exc
+    resolver = getattr(get_shop_service(), "resolver", None)
+    if resolver is not None:
+        await resolver.invalidate(int(chat_id))
 
 
 def _configured_price_is_paid(service: Any, product_key: str,
@@ -487,6 +520,11 @@ def _product_payload(effective, chat_id: int | None) -> dict[str, Any]:
         "requires_target": spec.key in TARGET_REQUIRED_PRODUCTS,
         "requires_prompt": spec.key is ProductKey.IMAGE_GENERATION,
         "enabled": bool(effective.enabled),
+        "enabled_source": effective.enabled_source.value,
+        "pricing_mode": effective.pricing_mode.value,
+        "pricing_source": effective.pricing_source.value,
+        "pricing_issue": effective.pricing_issue,
+        "inherits": effective.pricing_source.value.startswith("global_"),
         "price_state": effective.price_state.value,
         "price_xtr": (effective.price_xtr
                       if effective.price_state is PriceState.CONFIGURED
@@ -524,18 +562,24 @@ def _executor_available(service: Any, product_key: str) -> bool | None:
     return None
 
 
-def _raw_price_view(request: Request, spec: Any) -> dict[str, Any]:
-    """F3: raw saved price/tier state for the admin editor.
-
-    The corrected commercial ``effective()`` collapses NULL to CONFIGURED 0.
-    The admin surface must still distinguish "never set" from "explicit 0" so
-    a no-op save cannot write 0 over NULL. Raw config is the only source that
-    preserves that distinction.
-    """
+def _raw_price_view(request: Request, spec: Any,
+                    chat_id: int | None = None) -> dict[str, Any]:
+    """Raw saved price/tier state for the admin editor in the same scope."""
     cache = getattr(request.app.state, "cache", None)
     sentinel = object()
     raw_price = sentinel
     raw_tiers = sentinel
+    resolver = getattr(get_shop_service(), "resolver", None)
+    scope = (resolver.cached_scope(chat_id)
+             if resolver is not None and chat_id is not None else None)
+    overrides = scope.overrides if scope is not None else {}
+
+    def raw_get(key: str) -> Any:
+        if scope is not None and key in overrides:
+            return overrides.get(key)
+        if cache is not None and hasattr(cache, "get"):
+            return cache.get(key, sentinel)
+        return sentinel
     # IMAGE-STARS-CREDITS-20261107 canonical package price. The commercial
     # candidate stores it in billing.image_pack_price_xtr; legacy shop price
     # remains a fallback for older configs.
@@ -547,7 +591,7 @@ def _raw_price_view(request: Request, spec: Any) -> dict[str, Any]:
         try:
             saw_explicit_null = False
             for key in price_keys:
-                value = cache.get(key, sentinel)
+                value = raw_get(key)
                 if value is sentinel or value == "":
                     continue
                 if value is None:
@@ -557,7 +601,7 @@ def _raw_price_view(request: Request, spec: Any) -> dict[str, Any]:
                 break
             if raw_price is sentinel and saw_explicit_null:
                 raw_price = None
-            raw_tiers = cache.get(spec.tiers_setting_key, sentinel)
+            raw_tiers = raw_get(spec.tiers_setting_key)
         except Exception:      # noqa: BLE001 — unavailable raw view, not 0
             raw_price = sentinel
             raw_tiers = sentinel
@@ -655,7 +699,8 @@ async def _catalog_conflict(service: Any, user, product_key: Any,
             context = await context
         if context is None:
             return None
-        offer = service.catalog.evaluate(product_key, context)
+        offer = (await service.catalog_for(chat_id)).evaluate(
+            product_key, context)
     except Exception:      # noqa: BLE001 — storefront shows no live bid
         logger.info("[shop-web] conflict view unavailable | product=%s | %s",
                     getattr(product_key, "value", product_key),
@@ -667,7 +712,7 @@ async def _catalog_conflict(service: Any, user, product_key: Any,
 async def _catalog_payload(request: Request, user,
                            chat_id: int | None) -> dict[str, Any]:
     service = get_shop_service()
-    catalog = _catalog_for(service)
+    catalog = await _catalog_for(service, chat_id)
     admin_flag = _is_global_admin(request, user)
     products = []
     for spec in catalog.products:
@@ -707,11 +752,26 @@ def _ts_iso(value: Any) -> str | None:
         tzinfo=None).isoformat() + "Z"
 
 
-def _image_billing_view() -> dict[str, Any] | None:
-    """Canonical image package settings for the product editor."""
+def _image_billing_view(catalog: Any = None) -> dict[str, Any] | None:
+    """Canonical image package settings for the product editor (scoped)."""
     try:
-        from services import image_credits
-        state, price = image_credits.pack_price_state()
+        if catalog is not None:
+            effective = catalog.effective(ProductKey.IMAGE_GENERATION)
+            price = (effective.price_xtr
+                     if effective.price_state is PriceState.CONFIGURED
+                     else None)
+            state = ("invalid" if effective.price_state is PriceState.INVALID
+                     else ("missing" if price is None else "configured"))
+            pack_size = int(effective.pack_size or 1)
+            free_daily = catalog.setting(
+                "limits.image_free_per_user_per_chat_daily", 1)
+            stars_enabled = bool(effective.enabled)
+        else:
+            from services import image_credits
+            state, price = image_credits.pack_price_state()
+            pack_size = image_credits.pack_size()
+            free_daily = image_credits.free_daily_limit()
+            stars_enabled = image_credits.stars_enabled()
         if state == "invalid":
             label = "Цена настроена некорректно"
         elif price is None:
@@ -721,9 +781,9 @@ def _image_billing_view() -> dict[str, Any] | None:
         else:
             label = f"{int(price)} ★"
         return {
-            "pack_size": image_credits.pack_size(),
-            "free_daily": image_credits.free_daily_limit(),
-            "stars_enabled": image_credits.stars_enabled(),
+            "pack_size": pack_size,
+            "free_daily": free_daily,
+            "stars_enabled": stars_enabled,
             "resume_pending": image_credits.resume_pending_request(),
             "price_state": state,
             "price_xtr": price,
@@ -1096,26 +1156,13 @@ async def _create_order_quote(
     которым проверялся quote, обязан использоваться и для invoice
     (pre-checkout повторяет те же факты слота/прав/цели/исполнителя).
     """
-    catalog = service.catalog
+    catalog = await service.catalog_for(chat_id)
     orders = service.orders
     try:
         spec = catalog.get_spec(product_key)
     except ShopCatalogError:
         return None, "unknown_product", None
     effective = catalog.effective(spec.key)
-    if effective.price_state is PriceState.MISSING:
-        # Owner correction 2026-12-04: NULL/unset price means free. Quote
-        # through a read-only zero-price view so no invoice is ever created.
-        free_catalog = _free_price_catalog(catalog)
-        if free_catalog is None:
-            return None, "price_missing", None
-        catalog = free_catalog
-        effective = catalog.effective(spec.key)
-        orders = OrderService(
-            service.orders.store, catalog,
-            reservation_ttl=getattr(service.orders, "reservation_ttl", None)
-            or timedelta(minutes=15),
-            now_fn=getattr(service.orders, "_now_fn", None))
     if effective.price_state is PriceState.INVALID:
         return None, "invalid_price", None
     if spec.scope is ProductScope.CHAT and chat_id is None:
@@ -1194,7 +1241,7 @@ async def _create_order_quote(
         quoted = orders.freeze_quote(
             draft.order_id, context=context, expected_version=draft.version,
             idempotency_key=f"web-quote:{draft.order_id}",
-            duration_seconds=duration_seconds)
+            duration_seconds=duration_seconds, catalog=catalog)
     except Exception as exc:      # noqa: BLE001
         logger.info("[shop-web] quote rejected | %s | %s",
                     exc.__class__.__name__, str(exc)[:160])
@@ -1497,7 +1544,7 @@ async def shop_admin(
 ) -> dict[str, Any]:
     """Админский срез: effective-цены/тарифы и честная пометка про Stars."""
     service = get_shop_service()
-    catalog = _catalog_for(service)
+    catalog = await _catalog_for(service, None)
     products = []
     for spec in catalog.products:
         effective = catalog.effective(spec.key)
@@ -1540,6 +1587,12 @@ class CatalogUpdateRequest(BaseModel):
     price_xtr: int | None = Field(default=None, ge=0, le=10_000_000)
     tiers: list[dict[str, Any]] | None = None
     reset: bool = False
+    mode: str | None = Field(default=None, pattern="^(set|inherit)$")
+    pricing_mode: str | None = Field(
+        default=None, pattern="^(inherit|free|fixed|tiers)$")
+    pricing: dict[str, Any] | None = None
+    expected_updated_at: str | None = None
+    expected_config_revision: str | None = None
     # Image-generation package parameters (canonical billing/image limits).
     pack_size: int | None = Field(default=None, ge=1, le=10_000)
     free_daily: int | None = Field(default=None, ge=0, le=10_000)
@@ -1573,11 +1626,11 @@ def _scope_label(chat_id: int | None) -> str:
     return "Весь бот" if chat_id is None else f"Чат {chat_id}"
 
 
-def _voting_payload() -> dict[str, Any]:
-    """Real editable voting policy (same hot keys the vote engine reads)."""
+def _voting_payload(catalog: Any = None) -> dict[str, Any]:
+    """Real editable voting policy (same scoped keys the vote engine reads)."""
     try:
         from services import shop_votes
-        policy = shop_votes.vote_policy()
+        policy = shop_votes.vote_policy(source=catalog)
         return {
             "available": True,
             "poll_seconds": policy.poll_seconds,
@@ -1625,9 +1678,10 @@ def _native_panel_payload(catalog: ShopCatalog) -> dict[str, Any]:
     }
 
 
-def _image_billing_state(service: Any) -> dict[str, Any] | None:
+def _image_billing_state(service: Any,
+                         catalog: Any = None) -> dict[str, Any] | None:
     """Image package + free quota state used by KPI/editor (read-only)."""
-    view = _image_billing_view()
+    view = _image_billing_view(catalog)
     if view is None:
         return None
     checkout = _checkout_state(service)
@@ -1989,15 +2043,35 @@ def _order_auction_audit(order_id: str,
 async def _admin_overview(request: Request, user,
                           chat_id: int | None) -> dict[str, Any]:
     service = get_shop_service()
-    catalog = _catalog_for(service)
+    catalog = await _catalog_for(service, chat_id)
     checkout = _checkout_state(service)
     products = []
     for spec in catalog.products:
         effective = catalog.effective(spec.key)
         payload = _product_payload(effective, chat_id)
-        payload.update(_raw_price_view(request, spec))
+        payload.update(_raw_price_view(request, spec, chat_id=chat_id))
         if spec.key is ProductKey.IMAGE_GENERATION:
-            payload["image_billing"] = _image_billing_view()
+            payload["image_billing"] = _image_billing_view(catalog)
+        if spec.key is ProductKey.MODERATION:
+            payload["actions"] = []
+            for action_key in MODERATION_ACTION_POLICIES:
+                action_eff = catalog.effective(
+                    ProductKey.MODERATION, action_key=action_key)
+                payload["actions"].append({
+                    "key": action_key,
+                    "pricing_mode": action_eff.pricing_mode.value,
+                    "pricing_source": action_eff.pricing_source.value,
+                    "pricing_issue": action_eff.pricing_issue,
+                    "price_state": action_eff.price_state.value,
+                    "price_xtr": action_eff.price_xtr,
+                    "tiers": [
+                        {"duration_seconds": t.duration_seconds,
+                         "price_xtr": t.price_xtr, "label": t.label}
+                        for t in action_eff.tiers
+                    ],
+                    "enabled": bool(action_eff.enabled),
+                    "enabled_source": action_eff.enabled_source.value,
+                })
         executor = _executor_available(service, spec.key.value)
         products.append(_enrich_product(
             payload, executor_available=executor))
@@ -2068,16 +2142,18 @@ async def _admin_overview(request: Request, user,
         "scope_mode": "chat" if chat_id is not None else "global",
         "scope_label": _scope_label(chat_id),
         "native_panel": _native_panel_payload(catalog),
-        "voting": _voting_payload(),
+        "voting": _voting_payload(catalog),
         "auction": _auction_payload(catalog),
-        "image": _image_billing_state(service),
+        "image": _image_billing_state(service, catalog),
         "inheritance": {
-            "catalog_scope": "global",
-            "catalog_note": ("Цены, тарифы и доступность товаров — глобальные "
-                             "настройки для всего бота."),
-            "chat_note": ("Выбранный чат ограничивает активные действия, "
-                          "заказы и голосования; товарные цены от него не "
-                          "зависят."),
+            "catalog_scope": "chat" if chat_id is not None else "global",
+            "local_override": bool(catalog.scope.overrides),
+            "source_label": ("Настройки чата" if chat_id is not None
+                             else "Весь бот"),
+            "catalog_note": ("Коммерческие значения разрешаются по выбранной "
+                             "области: чат → глобальные defaults."),
+            "chat_note": ("«Весь бот» не перезаписывает локальные значения; "
+                          "inherit означает отсутствие собственного режима."),
         },
         "executors": [
             {"key": p["key"], "title": p["title"],
@@ -2089,7 +2165,14 @@ async def _admin_overview(request: Request, user,
         "ok": True,
         "currency": "XTR",
         "chat_id": chat_id,
-        "scope": {"chat_id": chat_id, "label": _scope_label(chat_id)},
+        "scope": {
+            "kind": "chat" if chat_id is not None else "global",
+            "chat_id": chat_id,
+            "label": _scope_label(chat_id),
+            "can_edit": True,
+            "source": ("chat_params" if chat_id is not None
+                       else "bot_settings"),
+        },
         "checkout": checkout,
         "products": products,
         "orders": active_orders,
@@ -2480,13 +2563,10 @@ async def shop_admin_update_voting(
     body: VotingUpdateRequest,
     request: Request,
     user: Annotated[Any, Depends(requires_global_admin())],
+    x_chat_id: Annotated[str | None, Header()] = None,
 ) -> dict[str, Any]:
-    """Save voting policy to the same hot keys the vote engine reads."""
-    cache = getattr(request.app.state, "cache", None)
-    if cache is None or not getattr(cache, "pg_available", False):
-        raise HTTPException(
-            status_code=503,
-            detail="Настройки голосований доступны только при подключённой базе.")
+    """Save voting policy to the same scoped keys the vote engine reads."""
+    chat_id = _chat_id_or_none(x_chat_id)
     items: list[tuple[str, Any, str]] = []
     if "poll_seconds" in body.model_fields_set and body.poll_seconds is not None:
         items.append(("shop.votes.poll_seconds", int(body.poll_seconds),
@@ -2499,15 +2579,11 @@ async def shop_admin_update_voting(
                       int(body.session_ttl_seconds), CATEGORY_LIMITS))
     if not items:
         raise HTTPException(status_code=422, detail="Нет изменений.")
-    try:
-        await cache.set_many(items)
-    except Exception as exc:      # noqa: BLE001
-        logger.warning("[shop-web] voting write failed | %s",
-                       exc.__class__.__name__)
-        raise HTTPException(status_code=503,
-                            detail="Не удалось сохранить настройки голосований."
-                            ) from exc
-    return {"ok": True, "voting": _voting_payload(),
+    await _write_scope_items(request, user, chat_id, items)
+    resolver = getattr(get_shop_service(), "resolver", None)
+    voting = (_voting_payload(await resolver.catalog(chat_id))
+              if resolver is not None else _voting_payload())
+    return {"ok": True, "voting": voting,
             "note": "Параметры голосований сохранены."}
 
 
@@ -2515,6 +2591,7 @@ class AuctionUpdateRequest(BaseModel):
     enabled: bool | None = None
     factor_millis: int | None = Field(default=None, ge=1001, le=1000_000)
     products: list[str] | None = None
+    moderation_actions: list[str] | None = None
 
 
 @shop_router.post("/admin/settings/auction")
@@ -2522,6 +2599,7 @@ async def shop_admin_update_auction(
     body: AuctionUpdateRequest,
     request: Request,
     user: Annotated[Any, Depends(requires_global_admin())],
+    x_chat_id: Annotated[str | None, Header()] = None,
 ) -> dict[str, Any]:
     """Save the declared auction keys (one server-side price formula).
 
@@ -2529,11 +2607,7 @@ async def shop_admin_update_auction(
     product applicability are the only owner inputs.  No cap is introduced.
     """
     from services import shop_auction
-    cache = getattr(request.app.state, "cache", None)
-    if cache is None or not getattr(cache, "pg_available", False):
-        raise HTTPException(
-            status_code=503,
-            detail="Настройки аукциона доступны только при подключённой базе.")
+    chat_id = _chat_id_or_none(x_chat_id)
     items: list[tuple[str, Any, str]] = []
     if "enabled" in body.model_fields_set and body.enabled is not None:
         items.append((shop_auction.AUCTION_ENABLED_KEY, bool(body.enabled),
@@ -2556,18 +2630,14 @@ async def shop_admin_update_auction(
             shop_auction.DEFAULT_AUCTION_PRODUCTS)
         items.append((shop_auction.AUCTION_PRODUCTS_KEY, products,
                       CATEGORY_LIMITS))
+    if "moderation_actions" in body.model_fields_set:
+        items.append((shop_auction.AUCTION_MODERATION_ACTIONS_KEY,
+                      list(body.moderation_actions or []), CATEGORY_LIMITS))
     if not items:
         raise HTTPException(status_code=422, detail="Нет изменений.")
-    try:
-        await cache.set_many(items)
-    except Exception as exc:      # noqa: BLE001
-        logger.warning("[shop-web] auction write failed | %s",
-                       exc.__class__.__name__)
-        raise HTTPException(status_code=503,
-                            detail="Не удалось сохранить настройки аукциона."
-                            ) from exc
+    await _write_scope_items(request, user, chat_id, items)
     service = get_shop_service()
-    catalog = _catalog_for(service)
+    catalog = await _catalog_for(service, chat_id)
     return {"ok": True, "auction": shop_auction.auction_settings(
         catalog).as_payload(), "note": "Настройки аукциона сохранены."}
 
@@ -2683,87 +2753,268 @@ async def shop_admin_catalog_update(
     body: CatalogUpdateRequest,
     request: Request,
     user: Annotated[Any, Depends(requires_global_admin())],
+    x_chat_id: Annotated[str | None, Header()] = None,
 ) -> dict[str, Any]:
-    """Save one product's enabled/price/tiers through the existing config cache.
+    """Save one explicit pricing unit in the exact server-checked scope.
 
-    This is the single writer of the shop settings; it never computes prices
-    on the client and never writes a fake payment.
+    Client never computes a price. The write is one chat_params/bot_settings
+    unit; leftover `NULL`/empty tiers never select a mode.
     """
     service = get_shop_service()
-    catalog = _catalog_for(service)
+    chat_id = _chat_id_or_none(x_chat_id)
+    catalog = await _catalog_for(service, chat_id)
     try:
         spec = catalog.get_spec(product_key)
     except (ShopCatalogError, ValueError):
         raise HTTPException(status_code=404, detail="Товар не найден.")
-    cache = getattr(request.app.state, "cache", None)
-    if cache is None or not getattr(cache, "pg_available", False):
-        raise HTTPException(
-            status_code=503,
-            detail="Настройки магазина доступны только при подключённой базе.")
-    items: list[tuple[str, Any, str]] = []
-    is_image = spec.key is ProductKey.IMAGE_GENERATION
-    price_keys = [spec.price_setting_key]
-    if is_image:
-        # The canonical package price is billing.image_pack_price_xtr; keep the
-        # legacy shop key in sync so both readers agree after a save.
-        price_keys.insert(0, "billing.image_pack_price_xtr")
-    if body.reset:
-        items = [
-            (spec.enabled_setting_key, True, CATEGORY_LIMITS),
-            (spec.tiers_setting_key, None, CATEGORY_LIMITS),
-        ]
-        for key in price_keys:
-            items.append((key, None, CATEGORY_LIMITS))
-    else:
-        if "enabled" in body.model_fields_set and body.enabled is not None:
-            items.append((spec.enabled_setting_key, bool(body.enabled),
-                          CATEGORY_LIMITS))
-        if "price_xtr" in body.model_fields_set:
-            for key in price_keys:
-                items.append((key, body.price_xtr, CATEGORY_LIMITS))
-        if "tiers" in body.model_fields_set:
-            if body.tiers is None:
-                items.append((spec.tiers_setting_key, None, CATEGORY_LIMITS))
-            else:
-                items.append((spec.tiers_setting_key,
-                              _validate_tiers(spec, body.tiers),
-                              CATEGORY_LIMITS))
-        if is_image:
-            if ("pack_size" in body.model_fields_set
-                    and body.pack_size is not None):
-                items.append(("billing.image_paid_pack_size",
-                              int(body.pack_size), CATEGORY_LIMITS))
-            if ("free_daily" in body.model_fields_set
-                    and body.free_daily is not None):
-                items.append(("limits.image_free_per_user_per_chat_daily",
-                              int(body.free_daily), CATEGORY_LIMITS))
-            if ("stars_enabled" in body.model_fields_set
-                    and body.stars_enabled is not None):
-                items.append(("billing.image_stars_enabled",
-                              bool(body.stars_enabled), CATEGORY_LIMITS))
-            if ("resume_pending" in body.model_fields_set
-                    and body.resume_pending is not None):
-                items.append(("billing.image_resume_pending_request",
-                              bool(body.resume_pending), CATEGORY_LIMITS))
-    if not items:
-        raise HTTPException(status_code=422, detail="Нет изменений.")
-    try:
-        await cache.set_many(items)
-    except Exception as exc:      # noqa: BLE001
-        logger.warning("[shop-web] catalog write failed | product=%s | %s",
-                       product_key, exc.__class__.__name__)
-        raise HTTPException(
-            status_code=503,
-            detail="Не удалось сохранить настройки магазина.") from exc
-    effective = catalog.effective(spec.key)
-    payload = _product_payload(effective, _chat_id_or_none(None))
-    payload.update(_raw_price_view(request, spec))
-    if is_image:
-        payload["image_billing"] = _image_billing_view()
+    items, removed = _pricing_write_plan(spec, body, chat_id=chat_id)
+    if (body.expected_config_revision
+            and body.expected_config_revision
+            != catalog.effective(spec.key).revision):
+        raise HTTPException(status_code=409,
+                            detail={"code": "config_revision_conflict"})
+    await _write_scope_items(request, user, chat_id, items,
+                             removed=frozenset(removed),
+                             expected_updated_at=body.expected_updated_at)
+    scoped = await _catalog_for(service, chat_id)
+    effective = scoped.effective(spec.key)
+    payload = _product_payload(effective, chat_id)
+    payload.update(_raw_price_view(request, spec, chat_id=chat_id))
+    if spec.key is ProductKey.IMAGE_GENERATION:
+        payload["image_billing"] = _image_billing_view(scoped)
     payload = _enrich_product(
         payload, executor_available=_executor_available(
             service, spec.key.value))
-    return {"ok": True, "product": payload, "note": "Настройки сохранены."}
+    return {"ok": True,
+            "scope": {"kind": "chat" if chat_id is not None else "global",
+                      "chat_id": chat_id},
+            "product": payload, "note": "Настройки сохранены."}
+
+
+def _pricing_write_plan(spec: Any, body: CatalogUpdateRequest, *, chat_id):
+    """Собрать ровно один pricing-unit для записи в выбранную область."""
+    items: list[tuple[str, Any, str]] = []
+    removed: list[str] = []
+    is_image = spec.key is ProductKey.IMAGE_GENERATION
+    mode_key = f"shop.products.{spec.key.value}.pricing_mode"
+    price_keys = [spec.price_setting_key]
+    if is_image:
+        price_keys.insert(0, "billing.image_pack_price_xtr")
+    pricing_body = body.pricing if isinstance(body.pricing, dict) else {}
+    raw_mode = body.pricing_mode or pricing_body.get("mode")
+    price = (body.price_xtr if "price_xtr" in body.model_fields_set
+             else pricing_body.get("price_xtr"))
+    tiers = (body.tiers if "tiers" in body.model_fields_set
+             else pricing_body.get("tiers"))
+    pricing_touched = bool(
+        body.reset or body.mode is not None or raw_mode is not None
+        or "price_xtr" in body.model_fields_set
+        or "tiers" in body.model_fields_set or body.pricing is not None)
+
+    def add_enabled() -> None:
+        if "enabled" in body.model_fields_set and body.enabled is not None:
+            items.append((spec.enabled_setting_key, bool(body.enabled),
+                          CATEGORY_LIMITS))
+
+    if body.mode == "inherit" or (body.reset and chat_id is not None):
+        if chat_id is None:
+            if body.mode == "inherit":
+                raise HTTPException(
+                    status_code=422,
+                    detail="Глобальный режим inherit недопустим: выберите free.")
+            # Global reset = явно бесплатный товар, не «удалить всё».
+            items.append((mode_key, "free", CATEGORY_LIMITS))
+            for key in price_keys:
+                items.append((key, 0, CATEGORY_LIMITS))
+            items.append((spec.tiers_setting_key, None, CATEGORY_LIMITS))
+        else:
+            removed.extend([mode_key, spec.tiers_setting_key, *price_keys])
+        add_enabled()
+    elif pricing_touched:
+        if body.reset:
+            mode = "free"
+        elif raw_mode is not None:
+            mode = str(raw_mode)
+        elif isinstance(tiers, list):
+            mode = "tiers"
+        elif price is not None:
+            mode = "free" if int(price) == 0 else "fixed"
+        else:
+            raise HTTPException(status_code=422,
+                                detail="Выберите режим: free, fixed или tiers.")
+        if mode not in ("free", "fixed", "tiers"):
+            raise HTTPException(status_code=422,
+                                detail="Неизвестный режим цены.")
+        if mode == "free":
+            items.append((mode_key, "free", CATEGORY_LIMITS))
+            for key in price_keys:
+                items.append((key, 0, CATEGORY_LIMITS))
+            items.append((spec.tiers_setting_key, None, CATEGORY_LIMITS))
+        elif mode == "fixed":
+            if isinstance(price, bool) or not isinstance(price, int) or price <= 0:
+                raise HTTPException(
+                    status_code=422,
+                    detail="Фиксированная цена должна быть > 0; для 0 выберите free.")
+            items.append((mode_key, "fixed", CATEGORY_LIMITS))
+            for key in price_keys:
+                items.append((key, int(price), CATEGORY_LIMITS))
+            items.append((spec.tiers_setting_key, None, CATEGORY_LIMITS))
+        else:
+            if not spec.tiers_supported:
+                raise HTTPException(status_code=422,
+                                    detail="Этот товар не поддерживает тарифы.")
+            validated = _validate_tiers(spec, tiers or [])
+            if not validated:
+                raise HTTPException(
+                    status_code=422,
+                    detail="Пустой список тарифов не является режимом; "
+                           "выберите free/fixed или добавьте тариф.")
+            items.append((mode_key, "tiers", CATEGORY_LIMITS))
+            items.append((spec.tiers_setting_key, validated,
+                          CATEGORY_LIMITS))
+            for key in price_keys:
+                items.append((key, None, CATEGORY_LIMITS))
+        add_enabled()
+    else:
+        add_enabled()
+
+    if is_image:
+        if ("pack_size" in body.model_fields_set
+                and body.pack_size is not None):
+            items.append(("billing.image_paid_pack_size",
+                          int(body.pack_size), CATEGORY_LIMITS))
+        if ("free_daily" in body.model_fields_set
+                and body.free_daily is not None):
+            items.append(("limits.image_free_per_user_per_chat_daily",
+                          int(body.free_daily), CATEGORY_LIMITS))
+        if ("stars_enabled" in body.model_fields_set
+                and body.stars_enabled is not None):
+            items.append(("billing.image_stars_enabled",
+                          bool(body.stars_enabled), CATEGORY_LIMITS))
+        if ("resume_pending" in body.model_fields_set
+                and body.resume_pending is not None):
+            if chat_id is not None:
+                raise HTTPException(
+                    status_code=422,
+                    detail="Технический resume-флаг остаётся глобальным.")
+            items.append(("billing.image_resume_pending_request",
+                          bool(body.resume_pending), CATEGORY_LIMITS))
+    if not items and not removed:
+        raise HTTPException(status_code=422, detail="Нет изменений.")
+    return items, removed
+
+
+@shop_router.post("/admin/moderation/{action_key}")
+async def shop_admin_moderation_update(
+    action_key: str,
+    body: CatalogUpdateRequest,
+    request: Request,
+    user: Annotated[Any, Depends(requires_global_admin())],
+    x_chat_id: Annotated[str | None, Header()] = None,
+) -> dict[str, Any]:
+    """Same validated pricing unit at the moderation action level."""
+    from services.shop_catalog import (
+        MODERATION_ACTION_POLICIES, MODERATION_CAPABILITY_ACTION,
+    )
+    canonical = MODERATION_CAPABILITY_ACTION.get(str(action_key), str(action_key))
+    if canonical not in MODERATION_ACTION_POLICIES:
+        raise HTTPException(status_code=404, detail="Действие не найдено.")
+    service = get_shop_service()
+    chat_id = _chat_id_or_none(x_chat_id)
+    mode_key = f"shop.moderation.actions.{canonical}.pricing_mode"
+    price_key = f"shop.moderation.actions.{canonical}.price_xtr"
+    tiers_key = f"shop.moderation.actions.{canonical}.tiers"
+    enabled_key = f"shop.moderation.actions.{canonical}.enabled"
+    items: list[tuple[str, Any, str]] = []
+    removed: list[str] = []
+    pricing_body = body.pricing if isinstance(body.pricing, dict) else {}
+    raw_mode = body.pricing_mode or pricing_body.get("mode")
+    price = (body.price_xtr if "price_xtr" in body.model_fields_set
+             else pricing_body.get("price_xtr"))
+    tiers = (body.tiers if "tiers" in body.model_fields_set
+             else pricing_body.get("tiers"))
+    if body.mode == "inherit" or (body.reset and chat_id is not None):
+        if chat_id is None:
+            if body.mode == "inherit":
+                raise HTTPException(
+                    status_code=422,
+                    detail="Глобальный inherit недопустим: выберите free.")
+            items.extend([(mode_key, "free", CATEGORY_LIMITS),
+                          (price_key, 0, CATEGORY_LIMITS),
+                          (tiers_key, None, CATEGORY_LIMITS)])
+        else:
+            removed.extend([mode_key, price_key, tiers_key])
+        if "enabled" in body.model_fields_set and body.enabled is not None:
+            items.append((enabled_key, bool(body.enabled), CATEGORY_LIMITS))
+    else:
+        mode = (body.reset and "free") or raw_mode
+        if mode is None and isinstance(tiers, list):
+            mode = "tiers"
+        if mode is None and price is not None:
+            mode = "free" if int(price) == 0 else "fixed"
+        if mode is not None:
+            if mode not in ("free", "fixed", "tiers"):
+                raise HTTPException(status_code=422,
+                                    detail="Неизвестный режим цены.")
+            if (mode == "tiers"
+                    and MODERATION_ACTION_POLICIES[canonical] != "tiers"):
+                raise HTTPException(
+                    status_code=422,
+                    detail="Это действие не поддерживает тарифы по сроку.")
+            if mode == "fixed":
+                if (isinstance(price, bool) or not isinstance(price, int)
+                        or price <= 0):
+                    raise HTTPException(
+                        status_code=422,
+                        detail="Фиксированная цена должна быть > 0; "
+                               "для 0 выберите free.")
+                items.extend([(mode_key, "fixed", CATEGORY_LIMITS),
+                              (price_key, int(price), CATEGORY_LIMITS),
+                              (tiers_key, None, CATEGORY_LIMITS)])
+            elif mode == "free":
+                items.extend([(mode_key, "free", CATEGORY_LIMITS),
+                              (price_key, 0, CATEGORY_LIMITS),
+                              (tiers_key, None, CATEGORY_LIMITS)])
+            else:
+                validated = _validate_tiers(
+                    PRODUCT_SPECS[ProductKey.MODERATION], tiers or [])
+                if not validated:
+                    raise HTTPException(
+                        status_code=422,
+                        detail="Пустой список тарифов не является режимом.")
+                items.extend([(mode_key, "tiers", CATEGORY_LIMITS),
+                              (tiers_key, validated, CATEGORY_LIMITS),
+                              (price_key, None, CATEGORY_LIMITS)])
+        if "enabled" in body.model_fields_set and body.enabled is not None:
+            items.append((enabled_key, bool(body.enabled), CATEGORY_LIMITS))
+    if not items and not removed:
+        raise HTTPException(status_code=422, detail="Нет изменений.")
+    await _write_scope_items(request, user, chat_id, items,
+                             removed=frozenset(removed),
+                             expected_updated_at=body.expected_updated_at)
+    scoped = await _catalog_for(service, chat_id)
+    effective = scoped.effective(ProductKey.MODERATION,
+                                 action_key=canonical)
+    return {
+        "ok": True,
+        "scope": {"kind": "chat" if chat_id is not None else "global",
+                  "chat_id": chat_id},
+        "action": {
+            "key": canonical,
+            "pricing_mode": effective.pricing_mode.value,
+            "pricing_source": effective.pricing_source.value,
+            "pricing_issue": effective.pricing_issue,
+            "price_state": effective.price_state.value,
+            "price_xtr": effective.price_xtr,
+            "tiers": [
+                {"duration_seconds": t.duration_seconds,
+                 "price_xtr": t.price_xtr, "label": t.label}
+                for t in effective.tiers
+            ],
+            "enabled": bool(effective.enabled),
+        },
+        "note": "Настройки действия сохранены.",
+    }
 
 
 @shop_router.post("/admin/actions/{action_id}/cancel")

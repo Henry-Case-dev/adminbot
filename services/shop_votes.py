@@ -156,19 +156,66 @@ def _policy_bool(key: str, default: bool) -> bool:
     return default
 
 
-def vote_policy() -> VotePolicy:
-    """Текущая политика опроса; невалидная конфигурация → заводской дефолт."""
+def _policy_value(source: Any, key: str, default: Any) -> Any:
+    if source is None:
+        return hot.get(key, default)
+    getter = getattr(source, "setting", None)
+    if callable(getter):
+        try:
+            return getter(key, default)
+        except Exception:      # noqa: BLE001 — unreadable = default
+            return default
+    getter = getattr(source, "get", None)
+    if callable(getter):
+        try:
+            return getter(key, default)
+        except Exception:      # noqa: BLE001
+            return default
+    return default
+
+
+def vote_policy(source: Any = None) -> VotePolicy:
+    """Текущая политика опроса; невалидная конфигурация → заводской дефолт.
+
+    ``source`` — scoped ``ShopCatalog``/settings: chat override читается тем же
+    resolver, что и цены. Без источника сохраняется прежнее глобальное чтение
+    (legacy rows / unit contracts).
+    """
+    def _int(key: str, default: int, minimum: int, maximum: int) -> int:
+        raw = _policy_value(source, key, default)
+        try:
+            value = int(raw)
+        except (TypeError, ValueError):
+            return default
+        if isinstance(raw, bool) or value < minimum or value > maximum:
+            return default
+        return value
+
+    def _bool(key: str, default: bool) -> bool:
+        raw = _policy_value(source, key, default)
+        if isinstance(raw, bool):
+            return raw
+        if isinstance(raw, (int, float)):
+            return bool(raw)
+        if isinstance(raw, str):
+            token = raw.strip().lower()
+            if token in ("1", "true", "on", "yes", "enabled"):
+                return True
+            if token in ("0", "false", "off", "no", "disabled"):
+                return False
+        return default
+
     return VotePolicy(
-        poll_seconds=_policy_int("shop.votes.poll_seconds",
-                                 DEFAULT_POLL_SECONDS,
-                                 MIN_POLL_SECONDS, MAX_POLL_SECONDS),
-        quorum=_policy_int("shop.votes.quorum", DEFAULT_QUORUM, 1, 10_000),
-        session_ttl_seconds=_policy_int("shop.votes.session_ttl_seconds",
-                                        DEFAULT_SESSION_TTL_SECONDS, 60,
-                                        7 * 86400),
-        adaptive_quorum=_policy_bool("shop.votes.adaptive_quorum",
-                                     DEFAULT_ADAPTIVE_QUORUM),
-        microgroup_owner_confirmation=_policy_bool(
+        poll_seconds=_int("shop.votes.poll_seconds",
+                          DEFAULT_POLL_SECONDS,
+                          MIN_POLL_SECONDS, MAX_POLL_SECONDS),
+        quorum=_int("shop.votes.quorum", DEFAULT_QUORUM, 1, 10_000),
+        session_ttl_seconds=_int("shop.votes.session_ttl_seconds",
+                                 DEFAULT_SESSION_TTL_SECONDS, 60,
+                                 7 * 86400),
+        adaptive_quorum=_bool("shop.votes.adaptive_quorum",
+                              DEFAULT_ADAPTIVE_QUORUM),
+        microgroup_owner_confirmation=_bool(
             "shop.votes.microgroup_owner_confirmation",
             DEFAULT_MICROGROUP_OWNER_CONFIRMATION),
     )

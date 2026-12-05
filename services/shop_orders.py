@@ -773,6 +773,7 @@ class OrderService:
                      idempotency_key: str,
                      duration_seconds: int | None = None,
                      directives: Sequence = (),
+                     catalog: ShopCatalog | None = None,
                      now: datetime | None = None) -> Order:
         order = self._get(order_id)
         replayed = self._replayed(order, key=idempotency_key,
@@ -783,13 +784,14 @@ class OrderService:
         if order.status not in (OrderStatus.DRAFT, OrderStatus.QUOTED,
                                 OrderStatus.AWAITING_PAYMENT):
             raise IllegalTransition(order_id, order.status, OrderStatus.QUOTED)
-        spec = self.catalog.get_spec(order.product_key)
+        active_catalog = catalog or self.catalog
+        spec = active_catalog.get_spec(order.product_key)
         if spec.scope is ProductScope.CHAT:
             if context.chat_id is None or context.chat_id != order.chat_id:
                 raise ScopeMismatch(order.product_key.value, str(order.chat_id),
                                     str(context.chat_id))
         moment = self._now(now)
-        quote = self.catalog.build_quote(
+        quote = active_catalog.build_quote(
             order.product_key,
             context,
             buyer_user_id=order.buyer_user_id,

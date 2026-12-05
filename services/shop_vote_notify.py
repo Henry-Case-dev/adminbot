@@ -109,6 +109,9 @@ _SETTING_DEFAULTS = {
     "shop.votes.notify.finalize_grace_seconds": 120,
     "shop.votes.notify.send_interval_seconds": 3,
 }
+#: Публичный alias для scoped resolver; словарь остаётся единственным
+#: источником дефолтов уведомлений.
+NOTIFY_SETTING_DEFAULTS = _SETTING_DEFAULTS
 
 
 # ── structured policy ──────────────────────────────────────────────────
@@ -745,9 +748,15 @@ class ShopVoteNotifier:
         return self._store.cancel_notifications(vote_id, reason=reason)
 
     # -- policy / roster ------------------------------------------------
-    def _setting(self, key: str, default: Any) -> Any:
+    def _setting(self, key: str, default: Any,
+                 chat_id: int | None = None) -> Any:
         settings = self._settings
         if callable(settings):
+            if chat_id is not None:
+                try:
+                    return settings(int(chat_id), key, default)
+                except TypeError:
+                    pass
             return settings(key, default)
         if isinstance(settings, Mapping):
             return settings.get(key, default)
@@ -755,7 +764,8 @@ class ShopVoteNotifier:
 
     def _policy(self, vote: VoteRecord) -> NotificationPolicy | None:
         return NotificationPolicy.from_vote(
-            vote, settings=lambda key, default: self._setting(key, default))
+            vote, settings=lambda key, default: self._setting(
+                key, default, int(vote.chat_id)))
 
     def _timezone(self, chat_id: int) -> str:
         if self._timezone_resolver is not None:
@@ -801,7 +811,8 @@ class ShopVoteNotifier:
             return False
         policy = NotificationPolicy.from_mapping(
             notification,
-            settings=lambda key, default: self._setting(key, default))
+            settings=lambda key, default: self._setting(
+                key, default, int(chat_id)))
         if policy is None:
             return False
         if policy.severity == SEVERITY_LIGHT:

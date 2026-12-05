@@ -245,9 +245,11 @@ class ShopPaymentService:
                  execution_queue: ExecutionQueuePort, grant_port: GrantPort,
                  secret: str | bytes | None = None, now_fn=None,
                  context_provider=None, image_credits_db=None,
-                 checkout_preflight=None, task_planner=None):
+                 checkout_preflight=None, task_planner=None,
+                 resolver=None):
         self.orders = order_service
         self.catalog = catalog
+        self.resolver = resolver
         self.ledger = ledger
         self.bot = bot
         self.execution_queue = execution_queue
@@ -283,6 +285,12 @@ class ShopPaymentService:
         moment = value or self._now_fn()
         return (moment.replace(tzinfo=timezone.utc)
                 if moment.tzinfo is None else moment)
+
+    async def catalog_for(self, chat_id: int | None):
+        """Scoped catalog для конкретного чата; legacy tests keep self.catalog."""
+        if self.resolver is not None:
+            return await self.resolver.catalog(chat_id)
+        return self.catalog
 
     def _require_secret(self) -> str | bytes:
         if self._secret is None:
@@ -468,22 +476,25 @@ class ShopPaymentService:
         return value
 
     def _validate_offer_context(self, order: Order,
-                                context: OfferContext) -> None:
+                                context: OfferContext,
+                                catalog: ShopCatalog | None = None) -> None:
         quote = order.quote
         if quote is None:
             raise PaymentStateError(order.order_id, "quote_required")
-        self.catalog.assert_quote_scope(quote, context)
-        offer = self.catalog.evaluate(
+        active = catalog or self.catalog
+        active.assert_quote_scope(quote, context)
+        offer = active.evaluate(
             quote.product_key, context,
             duration_seconds=quote.duration_seconds,
             directives=quote.directives)
         if not offer.can_execute:
             raise shop_catalog.OfferUnavailable(
                 quote.product_key.value, offer.reasons)
-        self._assert_order_claims(order)
+        self._assert_order_claims(order, catalog=catalog)
 
     def _assert_order_claims(self, order: Order,
-                             now: datetime | None = None) -> None:
+                             now: datetime | None = None,
+                             catalog: ShopCatalog | None = None) -> None:
         """Re-assert frozen claims against live rows (same store).
 
         Read-only; the auction lane executes a swap inside the payment
@@ -525,7 +536,8 @@ class ShopPaymentService:
 
     def _swap_claims_for_order(self, order: Order, *, now: datetime,
                                price_xtr: int | None = None,
-                               bid_source: str | None = None) -> int:
+                               bid_source: str | None = None,
+                               catalog: ShopCatalog | None = None) -> int:
         """Apply the claim swap for a paid/free/admin order (same tx).
 
         MUST be called inside ``store.atomic()``: claim transition, new claim,
@@ -574,7 +586,8 @@ class ShopPaymentService:
             bid_source=source,
             duration_seconds=int(quote.duration_seconds or 0),
             replace_terms=replace_terms,
-            factor_millis=shop_auction.factor_millis_for(self.catalog),
+            factor_millis=shop_auction.factor_millis_for(
+                catalog or self.catalog),
             refund_check=self._displaced_refund_check, now=moment)
         applied = 0
         for step in steps:
@@ -669,8 +682,9 @@ class ShopPaymentService:
             raise PaymentConfigError(
                 "real offer context is not configured; shop is closed")
         views: list[ShopProductOffer] = []
-        for spec in self.catalog.products:
-            effective = self.catalog.effective(spec.key)
+        catalog = await self.catalog_for(chat_id)
+        for spec in catalog.products:
+            effective = catalog.effective(spec.key)
             durations = ([tier.duration_seconds for tier in effective.tiers]
                          or [None])
             offers: list[Offer] = []
@@ -687,7 +701,7 @@ class ShopPaymentService:
                     error = exc.__class__.__name__
                     continue
                 try:
-                    offers.append(self.catalog.evaluate(
+                    offers.append(catalog.evaluate(
                         spec.key, context, duration_seconds=duration))
                 except Exception as exc:      # noqa: BLE001
                     logger.info("[shop] offer evaluation failed | product=%s | "
@@ -727,6 +741,7 @@ class ShopPaymentService:
             spec.key, target=target, chat_id=chat_id, user_id=user_id,
             duration_seconds=duration_seconds, precompiled=task_plan)
         moment = self._now(now)
+        catalog = await self.catalog_for(chat_id)
         context = await self._context_for_product(
             spec.key, user_id=user_id, chat_id=chat_id,
             duration_seconds=duration_seconds, target=target)
@@ -734,7 +749,7 @@ class ShopPaymentService:
             # The intake froze this record before the card was confirmed; the
             # quote carries it so the executor/lifecycle cannot re-plan.
             context = replace(context, vote_policy=dict(vote_policy))
-        offer = self.catalog.evaluate(
+        offer = catalog.evaluate(
             spec.key, context, duration_seconds=duration_seconds)
         self._assert_expected_bid(spec.key, offer, expected_conflict,
                                   expected_price_xtr)
@@ -747,7 +762,8 @@ class ShopPaymentService:
             draft.order_id, context=context,
             expected_version=draft.version,
             idempotency_key=f"shop-quote:{draft.order_id}",
-            duration_seconds=duration_seconds, now=moment)
+            duration_seconds=duration_seconds, now=moment,
+            catalog=catalog)
         self._require_avatar_payload(quoted, context)
         await self._run_checkout_preflight(quoted, context)
         checkout = self.orders.begin_checkout(
@@ -789,10 +805,14 @@ class ShopPaymentService:
             raise PaymentConfigError(
                 "real offer context required for a paid invoice")
         order = self._get(order_id)
+        commerce_chat = (order.quote.commerce_chat_id if order.quote else None)
+        if commerce_chat is None:
+            commerce_chat = order.chat_id or order.origin_chat_id
+        catalog = await self.catalog_for(commerce_chat)
         if order.quote is not None:
             # Refuse before the quote transitions: an unavailable slot/
             # permission/target must not mutate the order into checkout.
-            self._validate_offer_context(order, context)
+            self._validate_offer_context(order, context, catalog)
         self._require_avatar_payload(order, context)
         await self._run_checkout_preflight(order, context)
         if order.status is OrderStatus.QUOTED:
@@ -808,15 +828,20 @@ class ShopPaymentService:
         # Real availability at invoice creation: disabled/unpermitted/
         # occupied slot, missing vote or target, unavailable executor block
         # the Stars invoice before money can move.
-        self._validate_offer_context(order, context)
-        fresh = self.catalog.quote_freshness(quote)
+        self._validate_offer_context(order, context, catalog)
+        fresh = catalog.quote_freshness(quote)
         if not fresh.is_current:
             if fresh.reasons:
                 raise QuoteStaleError(
                     order.order_id,
                     ",".join(r.value for r in fresh.reasons))
-            current = self.catalog.price_for_duration(
-                quote.product_key, quote.duration_seconds)
+            params = (quote.terms or {}).get("params") \
+                if isinstance(quote.terms, Mapping) else None
+            action_key = shop_catalog.moderation_action_key(
+                params if isinstance(params, Mapping) else None)
+            current = catalog.price_for_duration(
+                quote.product_key, quote.duration_seconds,
+                action_key=action_key)
             raise PriceChangedError(order.order_id, quote.list_price_xtr,
                                     current)
         payload = encode_invoice_payload(
@@ -857,14 +882,19 @@ class ShopPaymentService:
             order = self.orders.store.get(order_id)
             context = await self._require_context(
                 order, explicit=context)
+            commerce_chat = (order.quote.commerce_chat_id
+                            if order.quote is not None else None)
+            if commerce_chat is None and order is not None:
+                commerce_chat = order.chat_id or order.origin_chat_id
             from services.stars_payments import PreCheckoutRequest
             request = PreCheckoutRequest(
                 pre_checkout_query_id=query_id, payer_user_id=int(payer_user_id),
                 currency=currency, total_amount=total_amount,
                 invoice_payload=invoice_payload)
             validate_pre_checkout(
-                request, order=order, catalog=self.catalog, secret=secret,
-                context=context, now=self._now(now))
+                request, order=order,
+                catalog=await self.catalog_for(commerce_chat),
+                secret=secret, context=context, now=self._now(now))
             self._assert_order_claims(order)
         except PaymentConfigError as exc:
             await self._answer_pre_checkout(query_id, False,
@@ -980,13 +1010,18 @@ class ShopPaymentService:
             return self._existing_charge_result(existing, order=order)
 
         verification = None
+        payment_catalog = await self.catalog_for(
+            order.quote.commerce_chat_id
+            if order.quote is not None and order.quote.commerce_chat_id
+            is not None else order.chat_id or order.origin_chat_id)
         try:
             with self._atomic():
                 # SHOP-CONFLICT-MODEL-01: a confirmed charge must not honour
                 # a stale bid.  Runs in the same BEGIN IMMEDIATE transaction
                 # as verify+mark_paid; a mismatch raises and the existing
                 # unmatched-charge path refunds in full with no effect.
-                self._assert_order_claims(order, now=moment)
+                self._assert_order_claims(order, now=moment,
+                                          catalog=payment_catalog)
                 verification = verify_successful_payment(
                     payment, order=order, secret=secret, ledger=self.ledger,
                     now=moment)
@@ -997,7 +1032,8 @@ class ShopPaymentService:
                     self._swap_claims_for_order(
                         order, now=moment,
                         price_xtr=int(order.quote.actual_price_xtr
-                                      if order.quote is not None else 0))
+                                      if order.quote is not None else 0),
+                        catalog=payment_catalog)
                     order = self.orders.mark_paid(
                         order.order_id,
                         PaymentRecord(
@@ -1215,8 +1251,12 @@ class ShopPaymentService:
         # SHOP-AUCTION-01: free/admin replacement shares the same arbiter and
         # transaction boundary as a paid one (claim swap + authorization).
         with self._atomic():
-            self._assert_order_claims(order)
-            self._swap_claims_for_order(order, now=self._now(now))
+            scoped_catalog = await self.catalog_for(
+                quote.commerce_chat_id if quote.commerce_chat_id is not None
+                else order.chat_id or order.origin_chat_id)
+            self._assert_order_claims(order, catalog=scoped_catalog)
+            self._swap_claims_for_order(order, now=self._now(now),
+                                        catalog=scoped_catalog)
             authorized = self.orders.authorize_free(
                 order_id, expected_version=expected_version,
                 idempotency_key=idempotency_key, now=self._now(now))
@@ -1235,11 +1275,13 @@ class ShopPaymentService:
         context = OfferContext(chat_id=chat_id,
                                viewer=ViewerContext(user_id=user_id),
                                target=target)
+        catalog = await self.catalog_for(chat_id)
         quoted = self.orders.freeze_quote(
             draft.order_id, context=context,
             expected_version=draft.version,
             idempotency_key=f"shop-quote:{draft.order_id}",
-            duration_seconds=duration_seconds, now=self._now(now))
+            duration_seconds=duration_seconds, now=self._now(now),
+            catalog=catalog)
         self._require_avatar_payload(quoted, context)
         await self._run_checkout_preflight(quoted, context)
         awaiting = self.orders.begin_checkout(
@@ -1285,7 +1327,8 @@ class ShopPaymentService:
             draft.order_id, context=context,
             expected_version=draft.version,
             idempotency_key=f"shop-quote:{draft.order_id}",
-            duration_seconds=duration_seconds, now=self._now(now))
+            duration_seconds=duration_seconds, now=self._now(now),
+            catalog=await self.catalog_for(chat_id))
         self._require_avatar_payload(quoted, context)
         await self._run_checkout_preflight(quoted, context)
         awaiting = self.orders.begin_checkout(
@@ -1306,7 +1349,8 @@ class ShopPaymentService:
         Возвращает честное ``available=False`` при недоступном ledger/чате,
         а не выдуманные нули. Денег не двигает.
         """
-        effective = self.catalog.effective(ProductKey.IMAGE_GENERATION)
+        catalog = await self.catalog_for(chat_id)
+        effective = catalog.effective(ProductKey.IMAGE_GENERATION)
         summary: dict[str, Any] = {
             "pack_size": effective.pack_size,
             "price_state": effective.price_state.value,
@@ -1339,8 +1383,15 @@ class ShopPaymentService:
             if db is None:
                 return summary
             day = worker_budget.image_day(int(chat_id))
+            scoped_free = catalog.setting(
+                "limits.image_free_per_user_per_chat_daily", 1)
+            try:
+                scoped_free_int = max(0, int(scoped_free))
+            except (TypeError, ValueError):
+                scoped_free_int = 1
             balance = await image_credits.balance(
-                db, chat_id=int(chat_id), user_id=int(user_id), day=day)
+                db, chat_id=int(chat_id), user_id=int(user_id), day=day,
+                free_limit=scoped_free_int)
         except Exception:       # noqa: BLE001 — UI не должен врать нулями
             logger.warning("[shop] image credit summary unavailable | chat=%s",
                            chat_id)

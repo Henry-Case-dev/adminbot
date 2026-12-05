@@ -34,6 +34,7 @@ from services.shop_catalog import (
     ShopCatalog,
     UnavailableReason,
 )
+from services.shop_config import ShopScope
 from services.shop_context import (
     RolesAccessPort,
     ShopContextProvider,
@@ -165,53 +166,37 @@ def config_client(monkeypatch):
 
 
 # ── 1. Каталог настроек: image_generation цена/enabled/tiers ───────────────
-def test_image_generation_price_can_be_set_and_read_through_config_api(
+def test_image_generation_price_unit_is_hidden_from_generic_config(
         config_client, monkeypatch):
-    # Отсутствие цены — честное «не задано», не 0.
+    """SHOP-CHAT-CONFIG-CORE-01: the pricing unit is shop-editor-only.
+
+    Generic /api/config no longer lists or writes price/tiers/enabled: those
+    three keys are one commercial unit with server-side validation, exposed
+    by the shop admin surface. This replaces the old direct-write contract.
+    """
     resp = config_client.get("/api/config", headers=_headers())
     assert resp.status_code == 200, resp.text
     items = {item["key"]: item for item in resp.json()["items"]}
-    assert items[IMAGE_ENABLED_KEY]["value"] is True
-    # IMAGE-STARS-CREDITS: заводская цена пакета 25 XTR (не «не задано»).
-    assert items[IMAGE_PRICE_KEY]["value"] is None
-    assert items[IMAGE_TIERS_KEY]["value"] is None
+    assert IMAGE_ENABLED_KEY not in items
+    assert IMAGE_PRICE_KEY not in items
+    assert IMAGE_TIERS_KEY not in items
 
-    # Реальный admin-запрос: цена задаётся штатной поверхностью.
     resp = config_client.post(
         "/api/config", headers=_headers(),
         json={"items": [{"key": IMAGE_PRICE_KEY, "value": 42},
                         {"key": IMAGE_ENABLED_KEY, "value": True}]})
-    assert resp.status_code == 200, resp.text
-    assert IMAGE_PRICE_KEY in resp.json()["updated"]
+    assert resp.status_code == 422
+    assert "разделе" in resp.text
 
-    # Каталог рантайма видит цену через тот же ConfigCache/hot-слой.
-    monkeypatch.setattr(hot, "_cache", config_client.cache)
-    catalog = ShopCatalog()
+    # The catalog still reads the saved global values through its explicit
+    # scope; no second price path is introduced by hiding the generic editor.
+    catalog = ShopCatalog(scope=ShopScope(
+        chat_id=None, root={}, updated_at=None, available=True,
+        source="global", migration_state=None), settings=MappingSettings({
+            IMAGE_PRICE_KEY: 42, IMAGE_ENABLED_KEY: True}))
     effective = catalog.effective(ProductKey.IMAGE_GENERATION)
     assert effective.price_state is PriceState.CONFIGURED
     assert effective.price_xtr == 42
-
-    # Тарифы — тот же штатный путь (JSON): запись и чтение каталогом.
-    tiers_key = "shop.products.personality.tiers"
-    tiers = [{"duration_seconds": 3600, "price_xtr": 7, "label": "1 ч"}]
-    resp = config_client.post(
-        "/api/config", headers=_headers(),
-        json={"items": [{"key": tiers_key, "value": tiers}]})
-    assert resp.status_code == 200, resp.text
-    personality = ShopCatalog().effective(ProductKey.PERSONALITY)
-    assert personality.has_tiers is True
-    assert personality.tier_for(3600).price_xtr == 7
-
-    # Возврат к «не задано»: это бесплатное использование (§price-semantics),
-    # а не недоступный товар и не изменение сохранённой ненулевой цены.
-    config_client.cache._settings.pop(IMAGE_PRICE_KEY, None)
-    config_client.cache._settings.pop(IMAGE_ENABLED_KEY, None)
-    config_client.cache._settings.pop(tiers_key, None)
-    hot._cache = config_client.cache
-    reverted = ShopCatalog().effective(ProductKey.IMAGE_GENERATION)
-    assert reverted.price_state is PriceState.CONFIGURED
-    assert reverted.price_xtr == 0
-    assert reverted.pack_size == 3
 
 
 def test_unknown_shop_setting_is_rejected(config_client):

@@ -1,0 +1,317 @@
+# SHOP-CHAT-CONFIG-CORE-01 — implementation report
+
+Дата: 2026-12-05
+Ветка: `feat/shop-chat-config-core-01`
+Base: `f82d4c56d`
+Назначение: серверный CORE по одобренному дизайну
+`plans/features/shop-chat-config/architecture-2026-12-05.md`.
+
+## 1. Итог
+
+Реализован один scoped-контур коммерческой конфигурации магазина:
+
+- `ShopConfigResolver`/`ShopScope`/scoped `ShopCatalog` — единственная
+  production-фабрика каталога;
+- явные режимы `inherit/free/fixed/tiers`, включая action-level цены модерации;
+- per-chat `chat_profiles.chat_params.overrides`, global `bot_settings`;
+- все серверные потребители цены получают catalog по `chat_id`;
+- удалены три известных unscoped-обхода (`web/api/shop.py`,
+  `shop_avatar_effect._orders_for_avatar`, `bot.py _ShopCatalog()`);
+- добавлена атомарная идемпотентная миграция основного чата в существующие
+  `bot_settings`/`chat_profiles` с marker, history, NOTIFY и fail-closed
+  guard'ами;
+- добавлены RED-first контрактные тесты и AST-запрет unscoped-каталога.
+
+Новый каталог, платёжный контур, вторая система голосований или второй
+executor не создавались.
+
+## 2. Изменённые файлы
+
+Новые:
+
+- `services/shop_config.py` — `ShopScope`, `PricingMode`, `ConfigSource`,
+  `ShopConfigResolver`, typed facades (`vote_policy`, `auction_settings`,
+  `notification_settings`, `image_settings`), process resolver setter.
+- `services/shop_config_migrations.py` — pure migration plan + одна PG
+  транзакция, fingerprint, attribution, preflight, report, marker.
+- `tests/support/shop_catalog_factory.py` — явный test scope/catalog.
+- `tests/test_shop_chat_config_core.py` — режимы, scope, action price,
+  quote snapshot, миграция, blocked/fail-closed.
+- `tests/test_shop_chat_config_no_unscoped_catalog.py` — AST/lint F5.
+
+Изменены:
+
+- `services/param_catalog.py` — `pricing_mode`, action-level ключи, per-chat
+  auction/votes/notify/image; pricing-unit и `enabled` скрыты из generic UI.
+- `services/shop_catalog.py` — mode-aware effective/price/revision,
+  `enabled_source`, `pricing_issue`, `action_key`, `commerce_chat_id`,
+  `assert_commerce_scope`, scope-aware `setting`, legacy read-adapter только
+  до marker.
+- `services/shop_service.py`, `services/shop_orders.py` — scoped catalog в
+  list/start/invoice/precheckout/payment/execution queue; `freeze_quote`
+  принимает scoped catalog; frozen quote/ledger не пересчитываются.
+- `services/shop_context.py` — scoped claim/auction price.
+- `services/shop_auction.py` — per-chat settings + `moderation_actions`.
+- `services/shop_moderation_intake.py` — scoped offer/action price/vote policy.
+- `services/shop_votes.py`, `services/shop_vote_notify.py` — scoped vote policy
+  и пользовательские notification settings; технические cadence-поля global.
+- `services/shop_panel.py`, `handlers/shop_panel.py` — scoped preview и
+  duration resolution.
+- `services/image_credits.py`, `services/image_generation.py` — chat-scoped
+  пакет/free quota/подсказка о покупке.
+- `services/shop_avatar_effect.py` — удалён локальный raw-price catalog;
+  покупка идёт через scoped service/quote.
+- `web/api/shop.py` — scoped storefront/admin, серверная авторизация области
+  по header, явные pricing-unit записи, action endpoint, `X-Chat-Id` для
+  voting/auction, никакого client price.
+- `bot.py` — resolver DI, resolver в payment/claim/notifier, startup migration.
+- `tests/test_param_catalog.py`, `tests/test_shop_web.py`,
+  `tests/test_shop_enablement.py` — обновлены под новый контракт
+  (hidden pricing-unit, explicit reset=free, chat scope header).
+
+## 3. Контракты
+
+### 3.1. Режимы
+
+- `inherit` на chat/action пропускает уровень; на global недопустим.
+- `free` — явная цена 0; `fixed` — `price_xtr > 0`; `tiers` — только тарифы,
+  базовая цена не прибавляется.
+- `NULL`/пустой список/отсутствие ключа не выбирают режим.
+- `INVALID` (fixed без цены, fixed=0, пустые/битые tiers, несовместимый
+  action-tier) — товар недоступен, не free.
+- `DEFAULT_FREE` — только явный код-дефолт для нового товара после marker.
+- Legacy `price_xtr`/`tiers` читаются как переходный adapter только до
+  `shop.pricing.migration_2026_12_05`.
+
+### 3.2. Модерационные действия
+
+- Приоритет цены: `chat_action` → `global_action` → `chat_product` →
+  `global_product` → legacy (до marker) → default free.
+- Приоритет `enabled` не зависит от цены: action local/global → product
+  local/global → `True`.
+- `duration_policy=tiers`: `mute`, `temp_ban`, `delete_new_messages`,
+  `media_restrict`; `fixed_only`: `permanent_ban`, `unmute`, `unban`, `kick`,
+  `delete_message`, `media_allow`.
+- Fixed-only действие никогда не берёт runtime-цену из тарифа; inherited
+  tiers даёт `incompatible_inherited_mode`, не «бесплатно».
+- До marker legacy product-tier для существовавших `kick`/`delete_message`
+  читается как фактическая pre-migration цена (совместимость старого кода);
+  миграция фиксирует её явно.
+
+### 3.3. Quote
+
+`Quote.terms` аддитивно содержит:
+
+```json
+{
+  "commerce_chat_id": -1002661910336,
+  "pricing": {
+    "mode": "tiers",
+    "source": "chat_action",
+    "config_revision": "…",
+    "price_xtr": 250,
+    "enabled": true,
+    "tier": {"duration_seconds": 3600, "price_xtr": 250, "label": "Перевести дух"}
+  }
+}
+```
+
+`quote_freshness`/`assert_quote_scope` требуют scoped catalog с
+`chat_id == quote.commerce_chat_id`. Оплаченный quote не пересчитывается.
+
+## 4. API для WEB (точная форма)
+
+### 4.1. Storefront
+
+`GET /api/shop/catalog` с `X-Chat-Id`: цены/тарифы/enabled читаются из scoped
+catalog. Без header — global defaults. Добавлены поля продукта:
+`pricing_mode`, `pricing_source`, `pricing_issue`, `enabled_source`,
+`inherits`, `commerce_chat_id` внутри quote.
+
+### 4.2. Admin overview
+
+`GET /api/shop/admin/overview` (`X-Chat-Id` = chat scope, без header = global):
+
+```json
+{
+  "scope": {"kind": "global|chat", "chat_id": null, "label": "Весь бот",
+            "can_edit": true, "source": "bot_settings|chat_params"},
+  "products": [{
+    "key": "moderation",
+    "pricing_mode": "tiers",
+    "pricing_source": "chat_product",
+    "pricing_issue": null,
+    "enabled": true,
+    "enabled_source": "chat_product",
+    "inherits": false,
+    "price_state": "configured",
+    "price_xtr": null,
+    "tiers": [{"duration_seconds": 3600, "price_xtr": 250, "label": "Перевести дух"}],
+    "actions": [{
+      "key": "kick", "pricing_mode": "fixed", "pricing_source": "chat_action",
+      "pricing_issue": null, "price_state": "configured", "price_xtr": 45,
+      "tiers": [], "enabled": true, "enabled_source": "global_product"
+    }]
+  }],
+  "settings": {
+    "inheritance": {"catalog_scope": "chat", "local_override": true,
+                    "source_label": "Настройки чата"},
+    "voting": {"poll_seconds": 600, "quorum": 3, "...": "scoped"},
+    "auction": {"enabled": true, "factor_millis": 2000,
+                "products": ["personality", "avatar"],
+                "moderation_actions": []},
+    "image": {"pack_size": 3, "free_daily": 1, "stars_enabled": true}
+  }
+}
+```
+
+`_raw_price_view` в этой же области: `price_state_raw` =
+`unset|null|zero|paid|invalid`.
+
+### 4.3. Запись товара
+
+`POST /api/shop/admin/catalog/{product_key}` + `X-Chat-Id` (без header =
+global). Старое тело сохранено; добавлены:
+
+```json
+{
+  "mode": "set|inherit",
+  "pricing_mode": "free|fixed|tiers",
+  "pricing": {"mode": "tiers", "price_xtr": null,
+              "tiers": [{"duration_seconds": 3600, "price_xtr": 250, "label": "…"}]},
+  "enabled": true,
+  "expected_updated_at": "2026-12-05T…",
+  "expected_config_revision": "…"
+}
+```
+
+- `mode|reset="inherit"` в чате удаляет локальный pricing-unit.
+- global reset = явный `free` (0/null/mode=free).
+- `fixed` требует `> 0`; `tiers` требует непустой валидный список; иначе 422.
+- сервер сам канонизирует `duration_seconds`; client price не принимается.
+- ответ: `{ok, scope, product}` с новым scoped effective.
+- CAS: `expected_updated_at` → 409 `{code:"conflict", current_updated_at}`;
+  `expected_config_revision` → 409 `config_revision_conflict`.
+
+### 4.4. Запись действия модерации
+
+`POST /api/shop/admin/moderation/{action_key}` — то же тело/валидация.
+Ответ:
+
+```json
+{"ok": true, "scope": {...},
+ "action": {"key": "kick", "pricing_mode": "fixed",
+            "pricing_source": "chat_action", "pricing_issue": null,
+            "price_state": "configured", "price_xtr": 45,
+            "tiers": [], "enabled": true}}
+```
+
+### 4.5. Voting/auction
+
+`POST /api/shop/admin/settings/voting` и `/settings/auction` принимают
+`X-Chat-Id`; без header — только global. Auction body аддитивно принимает
+`moderation_actions: []`.
+
+### 4.6. Auth
+
+- `chat_id=None` — только global admin.
+- `chat_id` из header проходит серверную проверку роли/матрицы; тело запроса
+  область не задаёт.
+- Текущий CORE сохраняет существующий `requires_global_admin` для admin
+  endpoints и добавляет chat scope для глобального админа. Локальный
+  `chat_admins` write-path остаётся ограничением CORE: серверная проверка
+  области реализована, но отдельный dependency для локального админа должен
+  быть включён в WEB/ACCEPT вместе с UI-селектором.
+
+## 5. Миграция
+
+- Target chat: `-1002661910336` (данные, не вычисление из test chat).
+- Значения читаются из фактических `bot_settings`; в коде тарифной сетки нет.
+- Одна PG-транзакция: `chat_profiles` FOR UPDATE → merge overrides →
+  `bot_settings` global free/0/null → `chat_lore_history` →
+  marker/source snapshot → `pg_notify('chat_params_updated')` → commit.
+- Global moderation после миграции: `pricing_mode=free`, `price_xtr=0`,
+  `tiers=NULL`; старые ключи сохранены в source snapshot.
+- Основной чат: точные tiers/цена/enabled; существовавшие `kick` и
+  `delete_message` получают explicit snapshot pre-migration effective цены;
+  новые fixed-only действия (`permanent_ban`, `unmute`, `unban`,
+  `media_allow`) не получают цену и попадают в `requires_configuration`.
+- «Тестовая» не получает локальных shop-ключей; наследует global free.
+- Fingerprint обязателен: `SHOP_PRICING_MIGRATION_FINGERPRINT`, снятый
+  read-only с production непосредственно перед миграцией. Пустой/несовпавший
+  → `blocked_source_mismatch`, marker не ставится, ничего не пишется.
+- Non-free global вне moderation без attribution →
+  `blocked_unattributed_paid`: значение не активируется, resolver даёт
+  `config_pending_migration` для затронутого товара во всех чатах без
+  локального override. Attribution задаётся данными
+  `SHOP_PRICING_MIGRATION_ATTRIBUTIONS` (JSON list/map), после чего повторный
+  запуск переносит значение в target и делает global free.
+- Preflight: любые чужие локальные shop-ключи →
+  `blocked_unexpected_local_override`; любые shop-ключи «Тестовой» →
+  `blocked_test_chat_local_shop`.
+- Идемпотентность: `applied`/preflight-blocked — no-op; source mismatch —
+  повторяемо; `blocked_unattributed_paid` повторяется только при появлении
+  explicit attribution.
+- Orders/grants/balances/votes/ledger не пересчитываются и не удаляются.
+- Rollback: восстановить legacy-ключи из source snapshot, остановить
+  продажи, откатить код; `chat_params` не удалять.
+
+Production DB в рамках этой работы не затрагивалась.
+
+## 6. RED/GREEN и метрики
+
+RED-first контракты (до исправлений падали на реальных дефектах):
+
+- effective price игнорировал chat;
+- тарифы одного чата влияли на другой;
+- invoice/display расходились при локальном override;
+- leak основного чата в «Тестовую»;
+- unscoped catalog/bypass;
+- mode transitions/last tariff/invalid≠free;
+- migration preservation/fingerprint/blocked paid.
+
+Итоговые прогоны:
+
+| Набор | Результат |
+|---|---|
+| Новые CORE/AST тесты | `22 passed` |
+| `test_shop_core + durable` | `103 passed` |
+| `test_shop_web` | `40 passed` |
+| `test_shop_panel + ui_backend` | `77 passed` |
+| `test_shop_vote* + moderation*` | `239 passed` |
+| `test_param_catalog` | `41 passed` |
+| `test_bot_main_flow` | `3 passed` |
+| Все `tests/test_shop*.py` | `1159 passed, 31 failed` |
+
+31 failure — не регрессии CORE: тот же набор падает на base `f82d4c56d`
+(`test_shop_personality_task_effects`, `test_shop_task_delivery_state`) из-за
+фиксированного `NOW=2026-12-04` в тестах и реального времени 2026-12-05:
+grant expiry считается от `NOW`, проверка идёт по текущим часам
+(`grant_expired`). Base-прогон подтвердил те же 31 failure.
+
+`py_compile` всех изменённых production/test модулей — OK, `git diff --check`
+— OK.
+
+## 7. Честные ограничения
+
+1. **Локальный chat-admin write-path.** Серверная модель области и проверка
+   header готовы, но admin endpoints CORE пока требуют global admin (как
+   раньше). Локальный `chat_admins` + `can_edit_param` dependency —
+   следующий шаг WEB/ACCEPT; иначе UI-селектор будет работать только у
+   глобального админа.
+2. **Миграция требует внешнего fingerprint.** Без
+   `SHOP_PRICING_MIGRATION_FINGERPRINT` старт оставляет marker не выставленным,
+   а production resolver fail-closed для unmarked paid moderation. Это
+   намеренно; DevOps должен снять fingerprint read-only непосредственно перед
+   миграцией. Значение не хранится в коде/репозитории.
+3. **Legacy test adapter.** `ShopCatalog(settings=MappingSettings(...))` без
+   scope сохранён только как тестовый адаптер для старых unit-тестов; AST-тест
+   запрещает production-модулям создавать `ShopCatalog`/`_ShopCatalog` вне
+   resolver/migration. Production env-флага `allow_unscoped` нет.
+4. **Legacy vote rows.** Старые голосования без fixation record продолжают
+   читать глобальный fallback `vote_policy()`; новые intake/vote используют
+   scoped policy. Исторические решения не пересчитываются.
+5. **UI.** `web/app.js`/`web/index.html` не менялись (WEB-01). Форма выше —
+   точный серверный контракт, на который должен опираться WEB.
+6. **Живой Telegram E2E / production deploy** не выполнялись: CORE не
+   деплоится этой задачей, production DB не затрагивалась.

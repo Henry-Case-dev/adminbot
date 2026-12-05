@@ -1,0 +1,512 @@
+"""SHOP-CHAT-CONFIG-CORE-01 contract tests (RED-first around observed defects).
+
+These tests exercise the real catalog/resolver semantics; no production access.
+"""
+from __future__ import annotations
+
+import json
+
+import pytest
+
+from services.shop_catalog import (
+    MappingSettings,
+    OfferContext,
+    PriceState,
+    ProductKey,
+    ProductScope,
+    ShopCatalog,
+    UnscopedShopCatalogError,
+    ViewerContext,
+)
+from services.shop_config import ShopConfigResolver, ShopScope
+from services.shop_config_migrations import (
+    MIGRATION_MARKER_KEY,
+    TARGET_CHAT_ID,
+    compute_source_fingerprint,
+    plan_shop_pricing_migration,
+    run_shop_pricing_migration,
+)
+from tests.support.shop_catalog_factory import (
+    test_catalog as make_catalog,
+    test_scope as make_scope,
+)
+
+
+GLOBAL_PAID = {
+    "shop.products.moderation.price_xtr": 1000,
+    "shop.products.moderation.tiers": [
+        {"duration_seconds": 3600, "price_xtr": 250,
+         "label": "РџРµСЂРµРІРµСЃС‚Рё РґСѓС…"},
+        {"duration_seconds": 18000, "price_xtr": 500,
+         "label": "РџРѕС‚СЂРѕРіР°С‚СЊ С‚СЂР°РІСѓ"},
+        {"duration_seconds": 43200, "price_xtr": 750,
+         "label": "РќРµР±РѕР»СЊС€РѕР№ СЂР°СЃС‡РёР»Р»"},
+        {"duration_seconds": 86400, "price_xtr": 1000,
+         "label": "Р”РµС‚РѕРєСЃ"},
+    ],
+}
+
+
+def test_shop_catalog_requires_explicit_scope():
+    with pytest.raises(UnscopedShopCatalogError):
+        ShopCatalog()
+    # MappingSettings is the explicit test/legacy adapter; production modules
+    # are checked by the AST test and may not use it.
+    assert make_catalog({}).effective(ProductKey.MODERATION).price_state
+
+
+def test_chat_tiers_override_global_and_do_not_add_base_price():
+    global_catalog = make_catalog(GLOBAL_PAID)
+    assert global_catalog.price_for_duration(ProductKey.MODERATION, 3600) == 250
+
+    chat = make_catalog(
+        GLOBAL_PAID,
+        chat_id=-100,
+        overrides={
+            "shop.products.moderation.pricing_mode": "tiers",
+            "shop.products.moderation.tiers": [
+                {"duration_seconds": 3600, "price_xtr": 40,
+                 "label": "Р§Р°СЃ"},
+                {"duration_seconds": 7200, "price_xtr": 70,
+                 "label": "Р”РІР° С‡Р°СЃР°"},
+            ],
+        },
+    )
+    effective = chat.effective(ProductKey.MODERATION)
+    assert effective.pricing_mode.value == "tiers"
+    assert effective.pricing_source.value == "chat_product"
+    assert chat.price_for_duration(ProductKey.MODERATION, 3600) == 40
+    assert chat.price_for_duration(ProductKey.MODERATION, 7200) == 70
+    # No base-price add-on and no fallback to a global tariff.
+    assert chat.price_for_duration(ProductKey.MODERATION, 18000) is None
+    # Global catalog is unchanged by the chat override.
+    assert global_catalog.price_for_duration(ProductKey.MODERATION, 3600) == 250
+
+
+def test_free_is_explicit_and_inherit_is_not_free():
+    explicit_global = {
+        **GLOBAL_PAID,
+        "shop.products.moderation.pricing_mode": "tiers",
+    }
+    chat_free = make_catalog(
+        explicit_global, chat_id=-100,
+        overrides={"shop.products.moderation.pricing_mode": "free"})
+    effective = chat_free.effective(ProductKey.MODERATION)
+    assert effective.pricing_mode.value == "free"
+    assert effective.price_state is PriceState.CONFIGURED
+    assert effective.price_xtr == 0
+
+    inherited = make_catalog(explicit_global, chat_id=-100)
+    assert inherited.effective(ProductKey.MODERATION).pricing_source.value == "global_product"
+    assert inherited.price_for_duration(ProductKey.MODERATION, 3600) == 250
+
+    explicit_inherit = make_catalog(
+        explicit_global, chat_id=-100,
+        overrides={"shop.products.moderation.pricing_mode": "inherit"})
+    assert explicit_inherit.price_for_duration(
+        ProductKey.MODERATION, 3600) == 250
+
+
+@pytest.mark.parametrize("overrides", [
+    {"shop.products.moderation.pricing_mode": "fixed"},
+    {"shop.products.moderation.pricing_mode": "fixed",
+     "shop.products.moderation.price_xtr": 0},
+    {"shop.products.moderation.pricing_mode": "tiers"},
+    {"shop.products.moderation.pricing_mode": "tiers",
+     "shop.products.moderation.tiers": []},
+    {"shop.products.moderation.pricing_mode": "bogus"},
+])
+def test_invalid_is_never_free(overrides):
+    catalog = make_catalog(GLOBAL_PAID, chat_id=-100, overrides=overrides)
+    effective = catalog.effective(ProductKey.MODERATION)
+    assert effective.price_state is PriceState.INVALID
+    assert effective.price_xtr is None
+    assert effective.pricing_issue
+    assert catalog.price_for_duration(ProductKey.MODERATION, 3600) is None
+
+
+def test_enabled_is_an_independent_axis_with_local_precedence():
+    catalog = make_catalog(
+        {**GLOBAL_PAID, "shop.products.moderation.enabled": True},
+        chat_id=-100,
+        overrides={
+            "shop.products.moderation.pricing_mode": "free",
+            "shop.products.moderation.enabled": False,
+        },
+    )
+    effective = catalog.effective(ProductKey.MODERATION)
+    assert effective.price_state is PriceState.CONFIGURED
+    assert effective.price_xtr == 0
+    assert effective.enabled is False
+    assert effective.enabled_source.value == "chat_product"
+
+
+def test_action_level_price_precedence_and_fixed_only_compatibility():
+    catalog = make_catalog(
+        GLOBAL_PAID, chat_id=-100,
+        overrides={
+            "shop.products.moderation.pricing_mode": "tiers",
+            "shop.products.moderation.tiers": [
+                {"duration_seconds": 3600, "price_xtr": 300}],
+            "shop.moderation.actions.kick.pricing_mode": "fixed",
+            "shop.moderation.actions.kick.price_xtr": 45,
+        },
+    )
+    kick = catalog.effective(ProductKey.MODERATION, action_key="kick")
+    assert kick.price_state is PriceState.CONFIGURED
+    assert kick.price_xtr == 45
+    assert kick.pricing_source.value == "chat_action"
+
+    # Duration action inherits the local product tiers.
+    mute = catalog.effective(ProductKey.MODERATION, action_key="mute")
+    assert mute.pricing_source.value == "chat_product"
+    assert catalog.price_for_duration(
+        ProductKey.MODERATION, 3600, action_key="mute") == 300
+
+    # New fixed-only action inherits product-level tiers incompatibly and is
+    # not silently priced as the base/default tariff.
+    permanent = catalog.effective(ProductKey.MODERATION,
+                                  action_key="permanent_ban")
+    assert permanent.price_state is PriceState.INVALID
+    assert permanent.pricing_issue == "incompatible_inherited_mode"
+    assert catalog.price_for_duration(
+        ProductKey.MODERATION, 3600, action_key="permanent_ban") is None
+
+
+def test_revision_is_isolated_between_chats():
+    overrides_a = {
+        "shop.products.moderation.pricing_mode": "fixed",
+        "shop.products.moderation.price_xtr": 10,
+    }
+    overrides_b = {
+        "shop.products.moderation.pricing_mode": "fixed",
+        "shop.products.moderation.price_xtr": 20,
+    }
+    catalog_a = make_catalog(GLOBAL_PAID, chat_id=-100,
+                             overrides=overrides_a)
+    catalog_b = make_catalog(GLOBAL_PAID, chat_id=-200,
+                             overrides=overrides_b)
+    catalog_a2 = make_catalog(
+        {**GLOBAL_PAID, "shop.products.moderation.price_xtr": 9999},
+        chat_id=-100, overrides=overrides_a)
+
+    assert catalog_a.effective(ProductKey.MODERATION).revision == \
+        catalog_a2.effective(ProductKey.MODERATION).revision
+    assert catalog_a.effective(ProductKey.MODERATION).revision != \
+        catalog_b.effective(ProductKey.MODERATION).revision
+
+
+def _personality_context(chat_id: int) -> OfferContext:
+    return OfferContext(
+        chat_id=chat_id,
+        viewer=ViewerContext(user_id=42),
+        target={"text": "РІСЂРµРјРµРЅРЅР°СЏ Р»РёС‡РЅРѕСЃС‚СЊ"},
+    )
+
+
+def test_quote_freezes_chat_price_and_commerce_scope():
+    catalog = make_catalog(
+        {"shop.products.personality.price_xtr": 50},
+        chat_id=-100,
+        overrides={"shop.products.personality.pricing_mode": "fixed",
+                   "shop.products.personality.price_xtr": 25},
+    )
+    context = _personality_context(-100)
+    quote = catalog.build_quote(ProductKey.PERSONALITY, context,
+                                buyer_user_id=42, duration_seconds=3600)
+    assert quote.list_price_xtr == 25
+    assert quote.actual_price_xtr == 25
+    assert quote.commerce_chat_id == -100
+    assert quote.terms["pricing"]["mode"] == "fixed"
+    assert quote.terms["pricing"]["source"] == "chat_product"
+    assert quote.terms["commerce_chat_id"] == -100
+
+    other = make_catalog({}, chat_id=-200)
+    with pytest.raises(Exception):
+        other.quote_freshness(quote)
+
+
+def test_migration_plan_moves_main_chat_and_blocks_unattributed_paid():
+    global_values = {
+        **GLOBAL_PAID,
+        "shop.products.moderation.enabled": True,
+        "shop.products.personality.price_xtr": 80,
+        "shop.products.personality.tiers": None,
+    }
+    fingerprint = compute_source_fingerprint(global_values)
+    plan = plan_shop_pricing_migration(
+        global_values=global_values,
+        chat_roots={},
+        expected_fingerprint=fingerprint,
+        test_chat_id=-1005778012842,
+    )
+    assert plan.state == "blocked_unattributed_paid"
+    blocked = {item["product"] for item in plan.report["blocked_products"]}
+    assert "personality" in blocked
+    assert "moderation" not in blocked
+
+    patch = plan.chat_patch[TARGET_CHAT_ID]
+    assert patch["shop.products.moderation.pricing_mode"] == "tiers"
+    assert patch["shop.products.moderation.tiers"] == GLOBAL_PAID[
+        "shop.products.moderation.tiers"]
+    # Exact inactive saved base price is preserved, not used as add-on.
+    assert patch["shop.products.moderation.price_xtr"] == 1000
+    # Only previously existing fixed-only actions get a migration price.
+    assert patch["shop.moderation.actions.kick.pricing_mode"] == "fixed"
+    assert patch["shop.moderation.actions.kick.price_xtr"] == 250
+    assert patch["shop.moderation.actions.delete_message.price_xtr"] == 250
+    assert "shop.moderation.actions.permanent_ban.pricing_mode" not in patch
+    assert set(plan.report["products"]["moderation"]
+               ["requires_configuration"]) >= {
+        "permanent_ban", "unmute", "unban", "media_allow"}
+
+    # Global moderation becomes explicitly free; old code must not charge
+    # В«РўРµСЃС‚РѕРІР°СЏВ» after a rollback.
+    assert plan.global_updates["shop.products.moderation.pricing_mode"] == "free"
+    assert plan.global_updates["shop.products.moderation.price_xtr"] == 0
+    assert plan.global_updates["shop.products.moderation.tiers"] is None
+    assert plan.report["test_chat_local_shop_keys"] == []
+
+
+def test_migration_fingerprint_mismatch_is_fail_closed():
+    plan = plan_shop_pricing_migration(
+        global_values=GLOBAL_PAID,
+        chat_roots={},
+        expected_fingerprint="deadbeef",
+        test_chat_id=-1,
+    )
+    assert plan.state == "blocked_source_mismatch"
+    assert plan.set_marker is False
+    assert plan.chat_patch == {}
+    assert plan.global_updates == {}
+
+
+def test_migration_blocks_test_chat_local_shop_keys():
+    fingerprint = compute_source_fingerprint(GLOBAL_PAID)
+    plan = plan_shop_pricing_migration(
+        global_values=GLOBAL_PAID,
+        chat_roots={-1005778012842: {
+            "overrides": {"shop.products.moderation.price_xtr": 1}}},
+        expected_fingerprint=fingerprint,
+        test_chat_id=-1005778012842,
+    )
+    assert plan.state == "blocked_test_chat_local_shop"
+    assert plan.chat_patch == {}
+    assert plan.report["test_chat_local_shop_keys"]
+
+
+def test_migration_attribution_moves_paid_product_and_preserves_other_data():
+    global_values = {
+        **GLOBAL_PAID,
+        "shop.products.moderation.enabled": True,
+        "shop.products.avatar.price_xtr": 80,
+    }
+    fingerprint = compute_source_fingerprint(global_values)
+    plan = plan_shop_pricing_migration(
+        global_values=global_values,
+        chat_roots={TARGET_CHAT_ID: {"overrides": {
+            "memory.dream_enabled": False}}},
+        expected_fingerprint=fingerprint,
+        attributions={"avatar": {"product": "avatar",
+                                 "target_chat_id": TARGET_CHAT_ID}},
+        test_chat_id=-1005778012842,
+    )
+    assert plan.state == "applied"
+    patch = plan.chat_patch[TARGET_CHAT_ID]
+    assert patch["shop.products.avatar.pricing_mode"] == "fixed"
+    assert patch["shop.products.avatar.price_xtr"] == 80
+    # Unrelated existing chat override is preserved by merge semantics.
+    assert patch["memory.dream_enabled"] is False
+    assert plan.global_updates["shop.products.avatar.pricing_mode"] == "free"
+    assert plan.global_updates["shop.products.avatar.price_xtr"] == 0
+
+
+def test_resolver_reads_chat_overrides_once_and_isolates_chats():
+    import asyncio
+
+    roots = {
+        -100: ({"overrides": {
+            "shop.products.moderation.pricing_mode": "fixed",
+            "shop.products.moderation.price_xtr": 7}}, "t1", True),
+        -200: ({"overrides": {
+            "shop.products.moderation.pricing_mode": "free"}}, "t2", True),
+    }
+    calls = []
+
+    async def reader(chat_id):
+        calls.append(chat_id)
+        return roots[int(chat_id)]
+
+    async def scenario():
+        resolver = ShopConfigResolver(
+            settings=MappingSettings(GLOBAL_PAID), chat_params_reader=reader)
+        a = await resolver.catalog(-100)
+        b = await resolver.catalog(-200)
+        assert a.price_for_duration(ProductKey.MODERATION, 3600) == 7
+        assert b.effective(ProductKey.MODERATION).price_xtr == 0
+        assert calls == [-100, -200]
+
+        # The production resolver refuses an unmarked paid legacy moderation
+        # instead of leaking it into every chat before migration.
+        global_catalog = resolver.catalog_for(resolver.scope_global())
+        pending = global_catalog.effective(ProductKey.MODERATION)
+        assert pending.price_state is PriceState.INVALID
+        assert pending.pricing_issue == "config_pending_migration"
+
+    asyncio.run(scenario())
+
+
+def test_global_marker_turns_legacy_off_and_missing_mode_to_default_free():
+    marker = {"state": "applied", "version": 1, "blocked_products": []}
+    values = {
+        "shop.products.moderation.pricing_mode": "free",
+        "shop.products.moderation.price_xtr": 1000,
+        "shop.products.moderation.tiers": GLOBAL_PAID[
+            "shop.products.moderation.tiers"],
+        "shop.pricing.migration_2026_12_05": marker,
+        "shop.products.personality.price_xtr": 500,
+    }
+    catalog = make_catalog(values, migration_state="applied")
+    moderation = catalog.effective(ProductKey.MODERATION)
+    assert moderation.pricing_mode.value == "free"
+    assert moderation.price_xtr == 0
+    # No explicit mode for personality after the marker: legacy keys are not a
+    # runtime price source; the explicit code default is free.
+    personality = catalog.effective(ProductKey.PERSONALITY)
+    assert personality.price_state is PriceState.CONFIGURED
+    assert personality.price_xtr == 0
+    assert personality.pricing_source.value == "default_free"
+
+
+def test_blocked_product_fails_closed_until_local_override():
+    marker = {"state": "blocked_unattributed_paid", "version": 1,
+              "blocked_products": ["personality"]}
+    catalog = make_catalog(
+        {"shop.products.personality.price_xtr": 80,
+         "shop.pricing.migration_2026_12_05": marker},
+        migration_state="blocked_unattributed_paid",
+        migration_blocked=("personality",),
+    )
+    blocked = catalog.effective(ProductKey.PERSONALITY)
+    assert blocked.price_state is PriceState.INVALID
+    assert blocked.pricing_issue == "config_pending_migration"
+
+    local = make_catalog(
+        {"shop.products.personality.price_xtr": 80,
+         "shop.pricing.migration_2026_12_05": marker},
+        chat_id=-100,
+        overrides={"shop.products.personality.pricing_mode": "free"},
+        migration_state="blocked_unattributed_paid",
+        migration_blocked=("personality",),
+    )
+    assert local.effective(ProductKey.PERSONALITY).price_xtr == 0
+
+
+class _FakeTxn:
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *exc):
+        return False
+
+
+class _FakeConn:
+    def __init__(self, settings, profiles):
+        self._settings = settings
+        self._profiles = profiles
+        self.executed = []
+        self.marker = None
+
+    def transaction(self):
+        return _FakeTxn()
+
+    async def fetchrow(self, sql, *args):
+        if "FROM bot_settings WHERE key = $1" in sql:
+            return self.marker
+        if "FOR UPDATE" in sql:
+            chat_id = int(args[0])
+            return next((row for row in self._profiles
+                         if int(row["chat_id"]) == chat_id), None)
+        return None
+
+    async def fetch(self, sql, *args):
+        if "FROM bot_settings" in sql:
+            keys = set(args[0]) if args else set()
+            return [{"key": key, "value": value}
+                    for key, value in self._settings.items() if key in keys]
+        if "FROM chat_profiles" in sql:
+            return self._profiles
+        return []
+
+    async def execute(self, sql, *args):
+        self.executed.append((sql, args))
+        return "OK"
+
+
+class _Acquire:
+    def __init__(self, conn):
+        self._conn = conn
+
+    async def __aenter__(self):
+        return self._conn
+
+    async def __aexit__(self, *exc):
+        return False
+
+
+class _Pool:
+    def __init__(self, conn):
+        self._conn = conn
+
+    def acquire(self):
+        return _Acquire(self._conn)
+
+
+class _FakeCache:
+    def __init__(self, conn):
+        self.pg_available = True
+        self.pg = type("PG", (), {"pool": _Pool(conn)})()
+        self.reloaded = False
+
+    async def reload(self):
+        self.reloaded = True
+
+
+def test_migration_sql_is_one_transaction_and_preserves_unrelated_data():
+    import asyncio
+
+    settings = {
+        **GLOBAL_PAID,
+        "shop.products.moderation.enabled": True,
+    }
+    fingerprint = compute_source_fingerprint(settings)
+    profile = {
+        "chat_id": TARGET_CHAT_ID,
+        "chat_params": {"overrides": {"memory.dream_enabled": False}},
+    }
+    conn = _FakeConn(settings, [profile])
+    cache = _FakeCache(conn)
+
+    original_environ = __import__("os").environ.copy()
+    __import__("os").environ["SHOP_PRICING_MIGRATION_FINGERPRINT"] = fingerprint
+    try:
+        report = asyncio.run(run_shop_pricing_migration(
+            cache, test_chat_id=-1005778012842))
+    finally:
+        __import__("os").environ.clear()
+        __import__("os").environ.update(original_environ)
+
+    assert report["state"] == "applied"
+    joined = "\n".join(sql for sql, _args in conn.executed)
+    assert "UPDATE chat_profiles" in joined
+    assert "INSERT INTO chat_lore_history" in joined
+    assert "pg_notify('chat_params_updated'" in joined
+    assert "INSERT INTO bot_settings" in joined
+    # Money/history/grants are not rewritten by the pricing migration.
+    for forbidden in ("shop_orders", "shop_ledger", "action_grants",
+                      "image_credit"):
+        assert forbidden not in joined
+    assert cache.reloaded is True
+    marker_calls = [args for sql, args in conn.executed
+                    if MIGRATION_MARKER_KEY in str(args)]
+    assert marker_calls

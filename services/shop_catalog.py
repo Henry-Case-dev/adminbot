@@ -34,15 +34,30 @@ import json
 import logging
 import secrets
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace as _dc_replace
 from datetime import datetime, timezone
 from enum import Enum
 from typing import Any, Mapping, Protocol, Sequence
 
 from services import hot_config as hot
 from services import shop_claims
+from services.shop_config import (
+    ConfigSource,
+    PricingMode,
+    ShopConfigError,
+    ShopScope,
+    migration_applied as _marker_is_applied,
+    parse_migration_marker,
+)
 
 logger = logging.getLogger(__name__)
+
+MODERATION_ACTION_MODE_KEYS: tuple[str, ...] = (
+    "shop.moderation.actions.{action}.pricing_mode",
+    "shop.moderation.actions.{action}.price_xtr",
+    "shop.moderation.actions.{action}.tiers",
+    "shop.moderation.actions.{action}.enabled",
+)
 
 XTR_CURRENCY = "XTR"
 
@@ -50,21 +65,27 @@ XTR_CURRENCY = "XTR"
 # в param_catalog для UI/миграции; здесь — единственный runtime-читатель
 # через hot.get, поэтому статический аудит видит фактические ключи.
 SHOP_SETTING_KEYS: tuple[str, ...] = (
+    "shop.products.personality.pricing_mode",
     "shop.products.personality.price_xtr",
     "shop.products.personality.tiers",
     "shop.products.personality.enabled",
+    "shop.products.task.pricing_mode",
     "shop.products.task.price_xtr",
     "shop.products.task.tiers",
     "shop.products.task.enabled",
+    "shop.products.moderation.pricing_mode",
     "shop.products.moderation.price_xtr",
     "shop.products.moderation.tiers",
     "shop.products.moderation.enabled",
+    "shop.products.personality_vote.pricing_mode",
     "shop.products.personality_vote.price_xtr",
     "shop.products.personality_vote.tiers",
     "shop.products.personality_vote.enabled",
+    "shop.products.avatar.pricing_mode",
     "shop.products.avatar.price_xtr",
     "shop.products.avatar.tiers",
     "shop.products.avatar.enabled",
+    "shop.products.image_generation.pricing_mode",
     "shop.products.image_generation.price_xtr",
     "shop.products.image_generation.tiers",
     "shop.products.image_generation.enabled",
@@ -72,6 +93,7 @@ SHOP_SETTING_KEYS: tuple[str, ...] = (
     "shop.auction.enabled",
     "shop.auction.factor_millis",
     "shop.auction.products",
+    "shop.auction.moderation_actions",
 )
 
 _MISSING = object()
@@ -111,6 +133,13 @@ def duration_is_representable(duration_seconds: Any, *,
 
 class ShopCatalogError(Exception):
     """Базовая ошибка каталога."""
+
+
+class UnscopedShopCatalogError(ShopCatalogError):
+    """`ShopCatalog` создан без явного `ShopScope`.
+
+    Production-код обязан получать каталог только из ``ShopConfigResolver``.
+    """
 
 
 class UnknownProduct(ShopCatalogError):
@@ -261,6 +290,55 @@ class UnavailableReason(str, Enum):
     TARGET_UNAVAILABLE = "target_unavailable"
     EXECUTOR_UNAVAILABLE = "executor_unavailable"
     VOTE_UNAVAILABLE = "vote_unavailable"
+    CONFIG_INCOMPLETE = "config_incomplete"
+    CONFIG_PENDING_MIGRATION = "config_pending_migration"
+
+
+#: Коммерческая совместимость модерационных действий. Это статический
+#: каталог действий (не разбор фраз): UI/LLM передают типизированный action id.
+#: `duration_policy`: tiers | fixed_only | none.
+MODERATION_ACTION_POLICIES: dict[str, str] = {
+    "mute": "tiers",
+    "temp_ban": "tiers",
+    "ban": "tiers",
+    "delete_new_messages": "tiers",
+    "media_restrict": "tiers",
+    "permanent_ban": "fixed_only",
+    "unmute": "fixed_only",
+    "unban": "fixed_only",
+    "kick": "fixed_only",
+    "delete_message": "fixed_only",
+    "media_allow": "fixed_only",
+}
+
+#: Legacy capability ids map to the canonical commercial action row.
+MODERATION_CAPABILITY_ACTION: dict[str, str] = {
+    "mute": "mute",
+    "ban": "temp_ban",
+    "kick": "kick",
+    "delete_message": "delete_message",
+    "delete_new_messages": "delete_new_messages",
+    "unmute": "unmute",
+    "unban": "unban",
+    "ban_permanent": "permanent_ban",
+    "media_restrict": "media_restrict",
+    "media_allow": "media_allow",
+}
+
+
+def moderation_action_key(target: Mapping[str, Any] | None) -> str | None:
+    if not isinstance(target, Mapping):
+        return None
+    raw = target.get("action_key") or target.get("capability") or target.get(
+        "action")
+    action = str(raw or "").strip().lower()
+    if not action:
+        return None
+    return MODERATION_CAPABILITY_ACTION.get(action, action)
+
+
+def _action_duration_policy(action_key: str) -> str:
+    return MODERATION_ACTION_POLICIES.get(str(action_key), "tiers")
 
 
 @dataclass(frozen=True)
@@ -279,6 +357,9 @@ class ProductSpec:
     default_duration_seconds: int
     requires_vote: bool = False
     global_action: bool = False
+    #: Товары без duration-механики (`task`, `image_generation`) не принимают
+    #: тарифы: это не скрытый фикс, а запрет несогласованной формы цены.
+    tiers_supported: bool = True
 
     @property
     def price_setting_key(self) -> str:
@@ -322,6 +403,7 @@ PRODUCT_SPECS: dict[ProductKey, ProductSpec] = {
         min_duration_seconds=0,
         max_duration_seconds=None,
         default_duration_seconds=0,
+        tiers_supported=False,
     ),
     ProductKey.MODERATION: ProductSpec(
         key=ProductKey.MODERATION,
@@ -373,6 +455,7 @@ PRODUCT_SPECS: dict[ProductKey, ProductSpec] = {
         min_duration_seconds=0,
         max_duration_seconds=0,
         default_duration_seconds=0,
+        tiers_supported=False,
     ),
 }
 
@@ -494,6 +577,11 @@ class EffectiveProduct:
     #: IMAGE-STARS-CREDITS-20261107: размер накопительного пакета генераций.
     #: Для остальных товаров None.
     pack_size: int | None = None
+    pricing_mode: PricingMode = PricingMode.FREE
+    pricing_source: ConfigSource = ConfigSource.DEFAULT_FREE
+    enabled_source: ConfigSource = ConfigSource.GLOBAL_PRODUCT
+    pricing_issue: str | None = None
+    action_key: str | None = None
 
     @property
     def has_tiers(self) -> bool:
@@ -513,6 +601,20 @@ class EffectiveProduct:
             if tier.duration_seconds == self.spec.default_duration_seconds:
                 return tier.duration_seconds
         return self.tiers[0].duration_seconds
+
+
+def replace_effective_issue(effective: EffectiveProduct,
+                            issue: str) -> EffectiveProduct:
+    """Adдитивная замена issue без изменения формы EffectiveProduct."""
+    return _dc_replace(effective, price_state=PriceState.INVALID,
+                       price_xtr=None, tiers=(),
+                       pricing_issue=issue,
+                       revision=_revision(
+                           spec=effective.spec, enabled=False, price=None,
+                           price_state=PriceState.INVALID,
+                           pricing_mode=effective.pricing_mode,
+                           pricing_source=effective.pricing_source,
+                           action_key=effective.action_key))
 
 
 @dataclass(frozen=True)
@@ -569,6 +671,12 @@ class Quote:
         return (self.actual_price_xtr > 0
                 and self.authorization_source is AuthorizationSource.STARS)
 
+    @property
+    def commerce_chat_id(self) -> int | None:
+        """Чат, в котором продана услуга: origin_chat_id, иначе chat_id."""
+        return (self.origin_chat_id if self.origin_chat_id is not None
+                else self.chat_id)
+
 
 @dataclass(frozen=True)
 class Offer:
@@ -605,7 +713,10 @@ def _canonical_json(value: Any) -> str:
 def _revision(*, spec: ProductSpec, enabled: bool, price: int | None,
               price_state: PriceState,
               tiers: Sequence[PriceTier] = (),
-              pack_size: int | None = None) -> str:
+              pack_size: int | None = None,
+              pricing_mode: PricingMode | None = None,
+              pricing_source: ConfigSource | None = None,
+              action_key: str | None = None) -> str:
     payload = {
         "product": spec.key.value,
         "scope": spec.scope.value,
@@ -619,6 +730,12 @@ def _revision(*, spec: ProductSpec, enabled: bool, price: int | None,
         "price_state": price_state.value,
         "currency": XTR_CURRENCY,
     }
+    if pricing_mode is not None:
+        payload["pricing_mode"] = pricing_mode.value
+    if pricing_source is not None:
+        payload["pricing_source"] = pricing_source.value
+    if action_key:
+        payload["action_key"] = action_key
     # Ключ tiers добавляется только для тарифных товаров: одиночная цена
     # сохраняет прежнюю ревизию и открытые quote не становятся stale из-за
     # самого апгрейда кода.
@@ -905,13 +1022,87 @@ def _validate_duration(spec: ProductSpec, duration_seconds: Any) -> int:
     return duration_seconds
 
 
-class ShopCatalog:
-    """Единственный источник effective-настроек, цен и доступности."""
+def _parse_mode(raw: Any) -> tuple[PricingMode | None, bool]:
+    if isinstance(raw, PricingMode):
+        return raw, False
+    if raw is None or raw is _MISSING:
+        return None, False
+    text = str(raw).strip().lower()
+    if not text:
+        return None, False
+    try:
+        return PricingMode(text), False
+    except ValueError:
+        return None, True
 
-    def __init__(self, *, settings: SettingsSource | None = None,
-                 specs: Mapping[ProductKey, ProductSpec] | None = None):
+
+class ShopCatalog:
+    """Единственный источник effective-настроек, цен и доступности.
+
+    Scope обязателен: production получает каталог только из
+    ``ShopConfigResolver``. ``allow_unscoped`` — тестовый адаптер, не env.
+    """
+
+    def __init__(self, *, scope: ShopScope | None = None,
+                 settings: SettingsSource | None = None,
+                 specs: Mapping[ProductKey, ProductSpec] | None = None,
+                 allow_unscoped: bool = False):
+        if scope is None:
+            if not allow_unscoped and not isinstance(settings, MappingSettings):
+                raise UnscopedShopCatalogError(
+                    "ShopCatalog requires an explicit ShopScope; use "
+                    "ShopConfigResolver")
+            scope = ShopScope(chat_id=None, root={}, updated_at=None,
+                              available=True, source="global",
+                              migration_state=None)
+            enforce_commerce_scope = False
+        else:
+            if not isinstance(scope, ShopScope):
+                raise UnscopedShopCatalogError("scope must be a ShopScope")
+            enforce_commerce_scope = True
+        self._scope = scope
+        self._enforce_commerce_scope = enforce_commerce_scope
         self._settings: SettingsSource = settings or HotSettingsSource()
         self._specs = dict(specs or PRODUCT_SPECS)
+
+    @property
+    def scope(self) -> ShopScope:
+        return self._scope
+
+    # --- scope-aware raw reads -----------------------------------------
+    def _overrides(self) -> Mapping[str, Any]:
+        return self._scope.overrides
+
+    def _local(self, key: str) -> tuple[bool, Any]:
+        overrides = self._overrides()
+        if key in overrides:
+            return True, overrides.get(key)
+        return False, None
+
+    def _global(self, key: str, default: Any = None) -> Any:
+        try:
+            return self._settings.get(key, default)
+        except Exception:      # noqa: BLE001 — unreadable = default
+            return default
+
+    def _raw(self, key: str, default: Any = None) -> Any:
+        present, value = self._local(key)
+        return value if present else self._global(key, default)
+
+    def _level_get(self, source: ConfigSource, key: str,
+                   default: Any = None) -> Any:
+        if source in (ConfigSource.CHAT_ACTION, ConfigSource.CHAT_PRODUCT):
+            present, value = self._local(key)
+            return value if present else _MISSING
+        return self._global(key, default)
+
+    def _migration_applied(self) -> bool:
+        if self._scope.migration_state is not None:
+            return self._scope.migration_applied
+        try:
+            return _marker_is_applied(self._settings)
+        except Exception:      # noqa: BLE001
+            return False
 
     # --- метаданные -----------------------------------------------------
     @property
@@ -935,16 +1126,17 @@ class ShopCatalog:
         return _validate_duration(self.get_spec(product_key), duration_seconds)
 
     def setting(self, key: str, default: Any = None) -> Any:
-        """Read one raw declared setting (auction keys, read-only)."""
+        """Read one raw declared setting (chat override → global)."""
         try:
-            return self._settings.get(str(key), default)
+            return self._raw(str(key), default)
         except Exception:      # noqa: BLE001 — unreadable setting = default
             return default
 
     def tier_price(self, product_key: ProductKey | str,
-                   duration_seconds: int | None) -> int | None:
+                   duration_seconds: int | None,
+                   *, action_key: str | None = None) -> int | None:
         """Tariff price of the requested term, or None when unconfigured."""
-        effective = self.effective(product_key)
+        effective = self.effective(product_key, action_key=action_key)
         if effective.price_state is not PriceState.CONFIGURED:
             return None
         if effective.has_tiers:
@@ -955,45 +1147,216 @@ class ShopCatalog:
         return (int(effective.price_xtr)
                 if effective.price_xtr is not None else None)
 
-    # --- effective-настройки/цены --------------------------------------
-    def effective(self, product_key: ProductKey | str) -> EffectiveProduct:
-        spec = self.get_spec(product_key)
-        enabled = _read_bool(
-            self._settings.get(spec.enabled_setting_key, _MISSING), default=True)
+    # --- mode-aware разбор ---------------------------------------------
+    def _product_mode(self, spec: ProductSpec
+                      ) -> tuple[PricingMode, ConfigSource, str | None]:
+        mode_key = f"shop.products.{spec.key.value}.pricing_mode"
+        local_present, local_raw = self._local(mode_key)
+        if local_present and local_raw not in (None, ""):
+            mode, invalid = _parse_mode(local_raw)
+            if invalid:
+                return PricingMode.INHERIT, ConfigSource.CHAT_PRODUCT, "invalid_mode"
+            if mode is not PricingMode.INHERIT:
+                return mode, ConfigSource.CHAT_PRODUCT, None
+        global_raw = self._global(mode_key, None)
+        if global_raw not in (None, ""):
+            mode, invalid = _parse_mode(global_raw)
+            if invalid or mode is PricingMode.INHERIT:
+                return (PricingMode.INHERIT, ConfigSource.GLOBAL_PRODUCT,
+                        "invalid_global_mode")
+            return mode, ConfigSource.GLOBAL_PRODUCT, None
+        if not self._migration_applied():
+            return PricingMode.FIXED, ConfigSource.LEGACY, None
+        return PricingMode.FREE, ConfigSource.DEFAULT_FREE, None
+
+    def _action_mode(self, spec: ProductSpec, action_key: str | None
+                     ) -> tuple[PricingMode, ConfigSource, str | None]:
+        if spec.key is not ProductKey.MODERATION or not action_key:
+            return self._product_mode(spec)
+        mode_key = f"shop.moderation.actions.{action_key}.pricing_mode"
+        local_present, local_raw = self._local(mode_key)
+        if local_present and local_raw not in (None, ""):
+            mode, invalid = _parse_mode(local_raw)
+            if invalid:
+                return (PricingMode.INHERIT, ConfigSource.CHAT_ACTION,
+                        "invalid_mode")
+            if mode is not PricingMode.INHERIT:
+                return mode, ConfigSource.CHAT_ACTION, None
+        global_raw = self._global(mode_key, None)
+        if global_raw not in (None, ""):
+            mode, invalid = _parse_mode(global_raw)
+            if invalid:
+                return (PricingMode.INHERIT, ConfigSource.GLOBAL_ACTION,
+                        "invalid_mode")
+            if mode is not PricingMode.INHERIT:
+                return mode, ConfigSource.GLOBAL_ACTION, None
+        return self._product_mode(spec)
+
+    def _legacy_price(self, spec: ProductSpec, action_key: str | None
+                      ) -> tuple[int | None, tuple[PriceTier, ...], PriceState,
+                                 str | None]:
         tier_state, tiers = _read_tiers(
-            self._settings.get(spec.tiers_setting_key, _MISSING))
-        pack_size: int | None = None
-        if spec.key is ProductKey.IMAGE_GENERATION:
-            # IMAGE-STARS-CREDITS-20261107: image_generation — пакет
-            # генераций, а не товар со сроком. Канонический ключ цены —
-            # billing.image_pack_price_xtr; legacy
-            # shop.products.image_generation.price_xtr уважается, если
-            # billing-ключ не задан. NULL/отсутствие = бесплатно; tiers для
-            # пакета не применяются.
-            from services import image_credits
-            enabled = bool(
-                enabled and _read_bool(
-                    self._settings.get(image_credits.STARS_ENABLED_KEY, _MISSING),
-                    default=True))
-            raw_pack = self._settings.get(image_credits.PACK_SIZE_KEY, _MISSING)
-            if raw_pack in (_MISSING, None, ""):
-                pack_size = image_credits.DEFAULT_PACK_SIZE
+            self._global(spec.tiers_setting_key, _MISSING))
+        if tier_state is PriceState.CONFIGURED:
+            if action_key and _action_duration_policy(action_key) != "tiers":
+                # Pre-migration legacy snapshot: old catalog priced a fixed
+                # action by the product's default tier. Migration turns this
+                # into an explicit action-level fixed price.
+                duration = spec.default_duration_seconds
+                tier = next((item for item in tiers
+                             if item.duration_seconds == duration),
+                            tiers[0] if tiers else None)
+                if tier is None:
+                    return None, (), PriceState.INVALID, "incompatible_inherited_mode"
+                return int(tier.price_xtr), (), PriceState.CONFIGURED, None
+            return None, tiers, PriceState.CONFIGURED, None
+        if tier_state is PriceState.INVALID:
+            return None, (), PriceState.INVALID, "invalid_tiers"
+        state, price = _read_price(self._global(spec.price_setting_key, _MISSING))
+        if state is PriceState.INVALID:
+            return None, (), PriceState.INVALID, "invalid_price"
+        if state is PriceState.MISSING:
+            return 0, (), PriceState.CONFIGURED, None
+        if action_key and _action_duration_policy(action_key) != "tiers" \
+                and int(price or 0) == 0:
+            return 0, (), PriceState.CONFIGURED, None
+        return int(price or 0), (), PriceState.CONFIGURED, None
+
+    def _resolve_pricing(self, spec: ProductSpec, *,
+                         action_key: str | None = None
+                         ) -> tuple[int | None, tuple[PriceTier, ...],
+                                    PriceState, str | None, PricingMode,
+                                    ConfigSource]:
+        mode, source, issue = self._action_mode(spec, action_key)
+        if issue:
+            return None, (), PriceState.INVALID, issue, mode, source
+        if source is ConfigSource.LEGACY:
+            price, tiers, state, legacy_issue = self._legacy_price(
+                spec, action_key)
+            return price, tiers, state, legacy_issue, PricingMode.FIXED, source
+        if mode is PricingMode.INHERIT:
+            return None, (), PriceState.INVALID, "invalid_mode", mode, source
+        if mode is PricingMode.FREE:
+            return 0, (), PriceState.CONFIGURED, None, mode, source
+        if mode is PricingMode.FIXED:
+            if action_key and source in (ConfigSource.CHAT_ACTION,
+                                         ConfigSource.GLOBAL_ACTION):
+                price_key = f"shop.moderation.actions.{action_key}.price_xtr"
             else:
-                parsed_pack = None
-                if isinstance(raw_pack, int) and not isinstance(raw_pack, bool):
-                    parsed_pack = raw_pack if raw_pack > 0 else None
-                elif isinstance(raw_pack, str) and raw_pack.strip().isdigit():
-                    parsed_pack = int(raw_pack.strip()) or None
-                pack_size = parsed_pack or image_credits.DEFAULT_PACK_SIZE
-            legacy_state, legacy_price = _read_price(
-                self._settings.get(spec.price_setting_key, _MISSING))
+                price_key = spec.price_setting_key
+            price_state, price = _read_price(
+                self._level_get(source, price_key, _MISSING))
+            if price_state is PriceState.MISSING:
+                return None, (), PriceState.INVALID, "fixed_price_missing", mode, source
+            if price_state is PriceState.INVALID:
+                return None, (), PriceState.INVALID, "invalid_price", mode, source
+            if int(price or 0) <= 0:
+                return None, (), PriceState.INVALID, "zero_fixed_price", mode, source
+            return int(price or 0), (), PriceState.CONFIGURED, None, mode, source
+        if mode is PricingMode.TIERS:
+            if not spec.tiers_supported:
+                return None, (), PriceState.INVALID, "tiers_not_supported", mode, source
+            if action_key and _action_duration_policy(action_key) != "tiers":
+                return None, (), PriceState.INVALID, (
+                    "incompatible_inherited_mode"
+                    if source in (ConfigSource.GLOBAL_PRODUCT,
+                                  ConfigSource.CHAT_PRODUCT,
+                                  ConfigSource.LEGACY)
+                    else "incompatible_action_mode"), mode, source
+            if action_key and source in (ConfigSource.CHAT_ACTION,
+                                         ConfigSource.GLOBAL_ACTION):
+                tiers_key = f"shop.moderation.actions.{action_key}.tiers"
+            else:
+                tiers_key = spec.tiers_setting_key
+            tier_state, tiers = _read_tiers(
+                self._level_get(source, tiers_key, _MISSING))
+            if tier_state is PriceState.MISSING:
+                return None, (), PriceState.INVALID, "tiers_empty", mode, source
+            if tier_state is PriceState.INVALID:
+                return None, (), PriceState.INVALID, "invalid_tiers", mode, source
+            return None, tiers, PriceState.CONFIGURED, None, mode, source
+        # LEGACY: read the historical keys exactly once, before migration.
+        price, tiers, state, issue = self._legacy_price(spec, action_key)
+        return price, tiers, state, issue, PricingMode.FIXED, ConfigSource.LEGACY
+
+    def _resolve_enabled(self, spec: ProductSpec, action_key: str | None
+                         ) -> tuple[bool, ConfigSource]:
+        if action_key and spec.key is ProductKey.MODERATION:
+            for key, source in (
+                (f"shop.moderation.actions.{action_key}.enabled",
+                 ConfigSource.CHAT_ACTION),
+                (f"shop.moderation.actions.{action_key}.enabled",
+                 ConfigSource.GLOBAL_ACTION),
+            ):
+                if source is ConfigSource.CHAT_ACTION:
+                    present, raw = self._local(key)
+                else:
+                    raw = self._global(key, _MISSING)
+                    present = raw is not _MISSING and raw is not None
+                if present and raw not in (None, ""):
+                    return _read_bool(raw, True), source
+        local_present, local_raw = self._local(spec.enabled_setting_key)
+        if local_present and local_raw not in (None, ""):
+            return _read_bool(local_raw, True), ConfigSource.CHAT_PRODUCT
+        global_raw = self._global(spec.enabled_setting_key, _MISSING)
+        if global_raw not in (_MISSING, None, ""):
+            return _read_bool(global_raw, True), ConfigSource.GLOBAL_PRODUCT
+        return True, ConfigSource.GLOBAL_PRODUCT
+
+    def _image_effective(self, spec: ProductSpec) -> EffectiveProduct:
+        from services import image_credits
+
+        enabled, enabled_source = self._resolve_enabled(spec, None)
+        stars_raw = self._raw(image_credits.STARS_ENABLED_KEY, _MISSING)
+        if stars_raw not in (_MISSING, None, ""):
+            enabled = bool(enabled and _read_bool(stars_raw, True))
+        raw_pack = self._raw(image_credits.PACK_SIZE_KEY, _MISSING)
+        if raw_pack in (_MISSING, None, ""):
+            pack_size = image_credits.DEFAULT_PACK_SIZE
+        else:
+            parsed_pack = None
+            if isinstance(raw_pack, int) and not isinstance(raw_pack, bool):
+                parsed_pack = raw_pack if raw_pack > 0 else None
+            elif isinstance(raw_pack, str) and raw_pack.strip().isdigit():
+                parsed_pack = int(raw_pack.strip()) or None
+            pack_size = parsed_pack or image_credits.DEFAULT_PACK_SIZE
+
+        mode, source, issue = self._action_mode(spec, None)
+        if issue:
+            state, price, tiers = PriceState.INVALID, None, ()
+        elif mode is PricingMode.FREE:
+            state, price, tiers = PriceState.CONFIGURED, 0, ()
+        elif mode is PricingMode.TIERS:
+            state, price, tiers = PriceState.INVALID, None, ()
+            issue = "tiers_not_supported"
+        elif mode is PricingMode.FIXED and source is not ConfigSource.LEGACY:
             billing_state, billing_price = _read_price(
-                self._settings.get(image_credits.PACK_PRICE_KEY, _MISSING))
+                self._level_get(source, image_credits.PACK_PRICE_KEY, _MISSING))
+            legacy_state, legacy_price = _read_price(
+                self._level_get(source, spec.price_setting_key, _MISSING))
             if billing_state is PriceState.MISSING:
-                # NULL/unset price = бесплатно (owner price semantics), but an
-                # existing saved legacy owner price is preserved.
                 if legacy_state is PriceState.CONFIGURED:
-                    state, price = legacy_state, legacy_price
+                    state, price = PriceState.CONFIGURED, int(legacy_price or 0)
+                elif legacy_state is PriceState.INVALID:
+                    state, price = PriceState.INVALID, None
+                    issue = "invalid_price"
+                else:
+                    state, price = PriceState.INVALID, None
+                    issue = "fixed_price_missing"
+            elif billing_state is PriceState.INVALID:
+                state, price = PriceState.INVALID, None
+                issue = "invalid_price"
+            else:
+                state, price = PriceState.CONFIGURED, int(billing_price or 0)
+            tiers = ()
+        else:  # LEGACY / DEFAULT_FREE
+            legacy_state, legacy_price = _read_price(
+                self._global(spec.price_setting_key, _MISSING))
+            billing_state, billing_price = _read_price(
+                self._global(image_credits.PACK_PRICE_KEY, _MISSING))
+            if billing_state is PriceState.MISSING:
+                if legacy_state is PriceState.CONFIGURED:
+                    state, price = PriceState.CONFIGURED, int(legacy_price or 0)
                 elif legacy_state is PriceState.INVALID:
                     state, price = PriceState.INVALID, None
                 else:
@@ -1001,49 +1364,120 @@ class ShopCatalog:
             elif billing_state is PriceState.INVALID:
                 state, price = PriceState.INVALID, None
             else:
-                state, price = PriceState.CONFIGURED, int(billing_price)
+                state, price = PriceState.CONFIGURED, int(billing_price or 0)
             tiers = ()
-            return EffectiveProduct(
-                spec=spec,
-                enabled=enabled,
-                price_xtr=price,
-                price_state=state,
-                duration_seconds=spec.default_duration_seconds,
-                revision=_revision(spec=spec, enabled=enabled, price=price,
-                                   price_state=state, pack_size=pack_size),
-                tiers=(),
-                pack_size=pack_size,
-            )
-        if tier_state is PriceState.CONFIGURED:
-            # Тарифная таблица — самостоятельный источник цен; одиночный
-            # price_xtr при этом не подмешивается, чтобы смена тарифа была
-            # явной и не зависела от старого ключа.
-            state, price = PriceState.CONFIGURED, None
-        elif tier_state is PriceState.INVALID:
-            state, price = PriceState.INVALID, None
-        else:
-            state, price = _read_price(
-                self._settings.get(spec.price_setting_key, _MISSING))
-            if state is PriceState.MISSING:
-                # SHOP-PRICE-FREE-SEMANTICS-01 (owner 2026-12-04): NULL/unset
-                # price = free. No implicit factory ladder/charging; only an
-                # explicitly saved owner price/tiers creates a paid product.
-                state, price = PriceState.CONFIGURED, 0
         return EffectiveProduct(
             spec=spec,
             enabled=enabled,
             price_xtr=price,
             price_state=state,
             duration_seconds=spec.default_duration_seconds,
-            revision=_revision(spec=spec, enabled=enabled, price=price,
-                               price_state=state, tiers=tiers),
+            revision=_revision(
+                spec=spec, enabled=enabled, price=price, price_state=state,
+                pack_size=pack_size, pricing_mode=mode,
+                pricing_source=source),
+            tiers=(),
+            pack_size=pack_size,
+            pricing_mode=mode,
+            pricing_source=source,
+            enabled_source=enabled_source,
+            pricing_issue=issue,
+        )
+
+    def _product_has_local_pricing(self, spec: ProductSpec) -> bool:
+        for key in (f"shop.products.{spec.key.value}.pricing_mode",
+                    spec.price_setting_key, spec.tiers_setting_key):
+            present, value = self._local(key)
+            if present and value not in (None, ""):
+                return True
+        if spec.key is ProductKey.IMAGE_GENERATION:
+            for key in ("billing.image_pack_price_xtr",
+                        "billing.image_stars_enabled"):
+                present, value = self._local(key)
+                if present and value not in (None, ""):
+                    return True
+        return False
+
+    # --- effective-настройки/цены --------------------------------------
+    def effective(self, product_key: ProductKey | str, *,
+                  action_key: str | None = None) -> EffectiveProduct:
+        spec = self.get_spec(product_key)
+        if spec.key is ProductKey.IMAGE_GENERATION:
+            effective = self._image_effective(spec)
+            if (spec.key.value in (self._scope.migration_blocked or ())
+                    and not self._product_has_local_pricing(spec)):
+                return replace_effective_issue(
+                    effective, "config_pending_migration")
+            return effective
+        canonical_action = None
+        if spec.key is ProductKey.MODERATION and action_key:
+            canonical_action = moderation_action_key({"action_key": action_key})
+        if (spec.key.value in (self._scope.migration_blocked or ())
+                and not self._product_has_local_pricing(spec)
+                and not (canonical_action and (
+                    self._local(f"shop.moderation.actions.{canonical_action}"
+                                ".pricing_mode")[0]))):
+            blocked = EffectiveProduct(
+                spec=spec, enabled=False, price_xtr=None,
+                price_state=PriceState.INVALID,
+                duration_seconds=spec.default_duration_seconds,
+                revision=_revision(
+                    spec=spec, enabled=False, price=None,
+                    price_state=PriceState.INVALID,
+                    pricing_mode=PricingMode.FIXED,
+                    pricing_source=ConfigSource.GLOBAL_PRODUCT,
+                    action_key=canonical_action),
+                pricing_mode=PricingMode.FIXED,
+                pricing_source=ConfigSource.GLOBAL_PRODUCT,
+                pricing_issue="config_pending_migration",
+                action_key=canonical_action)
+            return blocked
+        enabled, enabled_source = self._resolve_enabled(spec, canonical_action)
+        price, tiers, state, issue, mode, source = self._resolve_pricing(
+            spec, action_key=canonical_action)
+        if (self._scope.require_migration_for_legacy
+                and source is ConfigSource.LEGACY
+                and state is PriceState.CONFIGURED
+                and (tiers and any(int(t.price_xtr) > 0 for t in tiers)
+                     or (not tiers and price is not None
+                         and int(price) > 0))):
+            return EffectiveProduct(
+                spec=spec, enabled=False, price_xtr=None,
+                price_state=PriceState.INVALID,
+                duration_seconds=spec.default_duration_seconds,
+                revision=_revision(
+                    spec=spec, enabled=False, price=None,
+                    price_state=PriceState.INVALID,
+                    pricing_mode=PricingMode.FIXED,
+                    pricing_source=ConfigSource.GLOBAL_PRODUCT,
+                    action_key=canonical_action),
+                pricing_mode=PricingMode.FIXED,
+                pricing_source=ConfigSource.GLOBAL_PRODUCT,
+                pricing_issue="config_pending_migration",
+                action_key=canonical_action)
+        return EffectiveProduct(
+            spec=spec,
+            enabled=enabled,
+            price_xtr=price,
+            price_state=state,
+            duration_seconds=spec.default_duration_seconds,
+            revision=_revision(
+                spec=spec, enabled=enabled, price=price, price_state=state,
+                tiers=tiers, pricing_mode=mode, pricing_source=source,
+                action_key=canonical_action),
             tiers=tiers,
+            pricing_mode=mode,
+            pricing_source=source,
+            enabled_source=enabled_source,
+            pricing_issue=issue,
+            action_key=canonical_action,
         )
 
     def price_for_duration(self, product_key: ProductKey | str,
-                           duration_seconds: int) -> int | None:
+                           duration_seconds: int,
+                           *, action_key: str | None = None) -> int | None:
         """Текущая цена выбранного тарифа (None — тариф/цена отсутствует)."""
-        effective = self.effective(product_key)
+        effective = self.effective(product_key, action_key=action_key)
         if effective.price_state is not PriceState.CONFIGURED:
             return None
         if effective.has_tiers:
@@ -1051,8 +1485,9 @@ class ShopCatalog:
             return None if tier is None else tier.price_xtr
         return effective.price_xtr
 
-    def price_snapshot(self, product_key: ProductKey | str) -> PriceSnapshot:
-        effective = self.effective(product_key)
+    def price_snapshot(self, product_key: ProductKey | str, *,
+                       action_key: str | None = None) -> PriceSnapshot:
+        effective = self.effective(product_key, action_key=action_key)
         return PriceSnapshot(
             product_key=effective.spec.key,
             currency=XTR_CURRENCY,
@@ -1066,7 +1501,8 @@ class ShopCatalog:
                  duration_seconds: int | None = None,
                  directives: Sequence[Directive | str] = ()) -> Offer:
         spec = self.get_spec(product_key)
-        effective = self.effective(spec.key)
+        action_key = moderation_action_key(context.target)
+        effective = self.effective(spec.key, action_key=action_key)
         reasons: list[UnavailableReason] = []
 
         if not context.module_enabled:
@@ -1080,7 +1516,10 @@ class ShopCatalog:
         if effective.price_state is PriceState.MISSING:
             reasons.append(UnavailableReason.PRICE_MISSING)
         elif effective.price_state is PriceState.INVALID:
-            reasons.append(UnavailableReason.INVALID_PRICE)
+            if effective.pricing_issue == "config_pending_migration":
+                reasons.append(UnavailableReason.CONFIG_PENDING_MIGRATION)
+            else:
+                reasons.append(UnavailableReason.INVALID_PRICE)
 
         if duration_seconds is None and effective.has_tiers:
             duration = effective.default_tier_duration
@@ -1224,8 +1663,21 @@ class ShopCatalog:
             conflict=conflict,
         )
 
+    def assert_commerce_scope(self, quote: Quote) -> None:
+        if not self._enforce_commerce_scope:
+            return
+        if quote.commerce_chat_id != self._scope.chat_id:
+            raise ScopeMismatch(quote.product_key.value,
+                                str(self._scope.chat_id),
+                                str(quote.commerce_chat_id))
+
     def quote_freshness(self, quote: Quote) -> QuoteFreshness:
-        effective = self.effective(quote.product_key)
+        self.assert_commerce_scope(quote)
+        terms = quote.terms if isinstance(quote.terms, Mapping) else {}
+        params = terms.get("params")
+        action_key = moderation_action_key(
+            params if isinstance(params, Mapping) else None)
+        effective = self.effective(quote.product_key, action_key=action_key)
         reasons: list[UnavailableReason] = []
         if not effective.enabled:
             reasons.append(UnavailableReason.PRODUCT_DISABLED)
@@ -1233,7 +1685,6 @@ class ShopCatalog:
             reasons.append(UnavailableReason.PRICE_MISSING)
         elif effective.price_state is PriceState.INVALID:
             reasons.append(UnavailableReason.INVALID_PRICE)
-        terms = quote.terms if isinstance(quote.terms, Mapping) else {}
         auction_quote = isinstance(terms.get("replace"), Mapping)
         if auction_quote:
             # SHOP-AUCTION-01: an auction quote is priced by the frozen replace
@@ -1292,9 +1743,13 @@ class ShopCatalog:
             AuthorizationSource.ZERO_PRICE, AuthorizationSource.ADMIN_BYPASS,
         ) else price
         frozen_at = now or datetime.now(timezone.utc)
+        commerce_chat_id = (offer.origin_chat_id
+                            if offer.origin_chat_id is not None
+                            else offer.chat_id)
         terms = {
             "currency": XTR_CURRENCY,
             "scope": offer.scope.value,
+            "commerce_chat_id": commerce_chat_id,
             "scope_label": ("Во всех чатах"
                             if offer.scope is ProductScope.GLOBAL
                             else "В выбранном чате"),
@@ -1307,6 +1762,17 @@ class ShopCatalog:
             "tier_label": offer.tier.label if offer.tier else None,
             "tier_duration_seconds": (offer.tier.duration_seconds
                                       if offer.tier else None),
+            "pricing": {
+                "mode": offer.effective.pricing_mode.value,
+                "source": offer.effective.pricing_source.value,
+                "config_revision": offer.effective.revision,
+                "price_xtr": offer.price_xtr,
+                "enabled": bool(offer.effective.enabled),
+                "tier": ({"duration_seconds": offer.tier.duration_seconds,
+                          "price_xtr": offer.tier.price_xtr,
+                          "label": offer.tier.label}
+                         if offer.tier else None),
+            },
         }
         if context.vote_policy:
             # Additive snapshot; ``terms["vote_policy"]`` remains the refund
@@ -1428,6 +1894,7 @@ class ShopCatalog:
         )
 
     def assert_quote_scope(self, quote: Quote, context: OfferContext) -> None:
+        self.assert_commerce_scope(quote)
         if quote.scope is ProductScope.CHAT:
             if context.chat_id is None or context.chat_id != quote.chat_id:
                 raise ScopeMismatch(quote.product_key.value, str(quote.chat_id),

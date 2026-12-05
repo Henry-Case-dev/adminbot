@@ -1025,7 +1025,8 @@ async def execute_service_request(plan, message) -> bool:
     if product is ProductKey.TASK and not description.strip():
         # A task is the user's own wording; never invent a shorter paraphrase.
         description = body
-    duration = _resolve_natural_duration(service, product, raw_seconds)
+    duration = await _resolve_natural_duration_scoped(
+        service, product, raw_seconds, chat_id=chat_id)
     if duration is None:
         # Only when the catalog has real tiers and the request did not name a
         # valid one: ask for the term instead of silently picking a tariff.
@@ -1064,19 +1065,12 @@ def _natural_product(value: str) -> ProductKey | None:
     return product if product.value in NATURAL_PRODUCT_VALUES else None
 
 
-def _resolve_natural_duration(service, product: ProductKey,
-                              raw_seconds: int | None) -> int | None:
-    """Срок из просьбы; ``None`` только когда нужен выбор реального тарифа.
-
-    Важно: свободный срок пользователя не подрезается до ближайшей границы.
-    Если срок недопустим, каталог честно откажет при предпросмотре, а не
-    заменит «45 дней» на «30 дней» молча. ``None`` остаётся только для
-    товаров с реальной платной сеткой ``tiers``: там нельзя угадывать тариф.
-    """
+def _duration_from_catalog(service, product: ProductKey,
+                           raw_seconds: int | None, catalog) -> int | None:
     if product is ProductKey.IMAGE_GENERATION:
         return 0
-    spec = service.catalog.get_spec(product)
-    effective = service.catalog.effective(product)
+    spec = catalog.get_spec(product)
+    effective = catalog.effective(product)
     tier_seconds = [int(tier.duration_seconds) for tier in effective.tiers]
     if tier_seconds:
         if raw_seconds is None:
@@ -1085,6 +1079,34 @@ def _resolve_natural_duration(service, product: ProductKey,
     if raw_seconds is None:
         return int(spec.default_duration_seconds or 0)
     return int(raw_seconds)
+
+
+def _resolve_natural_duration(service, product: ProductKey,
+                              raw_seconds: int | None,
+                              chat_id: int | None = None) -> int | None:
+    """Срок из просьбы; ``None`` только когда нужен выбор реального тарифа.
+
+    Sync helper for legacy callers/tests; production async path below uses the
+    scoped catalog. No user term is silently clamped to an example tier.
+    """
+    getter = getattr(service, "catalog_for", None)
+    if callable(getter):
+        # Production contract: scope resolution is async. A sync caller must
+        # use the metadata catalog only for spec defaults; price tiers are
+        # handled by the async path.
+        return _duration_from_catalog(
+            service, product, raw_seconds, service.catalog)
+    return _duration_from_catalog(
+        service, product, raw_seconds, service.catalog)
+
+
+async def _resolve_natural_duration_scoped(service, product: ProductKey,
+                                           raw_seconds: int | None,
+                                           chat_id: int | None = None
+                                           ) -> int | None:
+    getter = getattr(service, "catalog_for", None)
+    catalog = await getter(chat_id) if callable(getter) else service.catalog
+    return _duration_from_catalog(service, product, raw_seconds, catalog)
 
 
 async def _send_duration_choice_outcome(
