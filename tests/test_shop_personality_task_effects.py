@@ -1327,6 +1327,135 @@ async def test_indefinite_personality_tariff_executes_survives_and_cancels(
 
 
 @pytest.mark.asyncio
+async def test_cancelled_indefinite_session_frees_slot_and_allows_rebuy(
+        tmp_path, monkeypatch):
+    """SDC-R3-01: stopping an indefinite personality releases the chat slot.
+
+    Through the real durable order/claim/store path: before the buyer stop both
+    the legacy slot reader and the claim-port fallback report the chat occupied,
+    and ``forever`` is not purchasable; after ``cancel_active_session`` the
+    released no-expiry claim plus the skipped stopped order make the slot
+    available with ``free_at=None``, ``evaluate(tier_id="forever")`` sells, and
+    a second indefinite order is genuinely quoted.
+    """
+    from services.shop_context import (
+        AccessSnapshot,
+        ClaimContextPort,
+        ShopContextProvider,
+        StoreSlotPort,
+    )
+
+    stack = await Stack(tmp_path, values=_indefinite_values()).init()
+    _ensure_claim_schema(tmp_path / "shop.db")
+    _on_core_override(monkeypatch, stack.overrides)
+    text = "Ты вечный архивариус."
+    order, grant = await stack.order(
+        ProductKey.PERSONALITY, target={"text": text}, duration=None,
+        tier_id="forever")
+    queue, effects, worker = await _worker_stack(stack)
+    effect = PersonalityEffect(
+        db=stack.db, overrides=stack.overrides, now_fn=lambda: NOW)
+    effects.register(ProductKey.PERSONALITY, effect.handler)
+    far_future = NOW + timedelta(days=3650)
+    try:
+        assert await queue.enqueue(stack.store.get(order.order_id), grant)
+        results = await worker.tick()
+        assert results and results[0].status == "completed"
+        delivered = stack.store.get(order.order_id)
+        assert delivered.status is OrderStatus.DELIVERED
+
+        class _Access:
+            async def snapshot(self, user_id, chat_id):
+                return AccessSnapshot(True, ViewerContext(user_id=int(user_id)))
+
+        class _Vote:
+            async def available(self, chat_id):
+                return True
+
+        class _Effects:
+            def available(self, product_key):
+                return True
+
+        legacy = StoreSlotPort(stack.store)
+        claim_slot = ClaimContextPort(
+            stack.store, legacy=legacy, now_fn=lambda: far_future)
+        provider = ShopContextProvider(
+            catalog=stack.catalog, access_port=_Access(),
+            slot_port=claim_slot, vote_port=_Vote(), effects=_Effects(),
+            now_fn=lambda: far_future)
+
+        # Before the stop the live indefinite session owns the chat slot.
+        before_legacy = await legacy.slot_state(
+            product_key=ProductKey.PERSONALITY, chat_id=CHAT, now=far_future)
+        before_claim = await claim_slot.slot_state(
+            product_key=ProductKey.PERSONALITY, chat_id=CHAT, now=far_future)
+        before_offer = await provider.context_for_offer(
+            ProductKey.PERSONALITY, user_id=BUYER, chat_id=CHAT,
+            target={"text": text}, now=far_future)
+        assert before_legacy.available is False
+        assert before_legacy.reason == "slot_occupied"
+        assert before_claim.available is False
+        # personality and personality_vote share the chat slot key.
+        before_vote = await claim_slot.slot_state(
+            product_key=ProductKey.PERSONALITY_VOTE, chat_id=CHAT,
+            now=far_future)
+        assert before_vote.available is False
+        assert before_offer.slot_available is False
+        before_offer_eval = stack.catalog.evaluate(
+            ProductKey.PERSONALITY, before_offer, tier_id="forever")
+        assert before_offer_eval.can_purchase is False
+        assert UnavailableReason.SLOT_OCCUPIED in before_offer_eval.reasons
+
+        fresh = stack.store.get(order.order_id)
+        stack.orders.cancel_active_session(
+            fresh.order_id, expected_version=fresh.version,
+            idempotency_key="stop-indefinite-slot",
+            reason=ACTIVE_SESSION_CANCELLED_REASON,
+            now=NOW + timedelta(minutes=5))
+        stopped = stack.store.get(order.order_id)
+        assert active_session_cancelled(stopped) is True
+
+        after_legacy = await legacy.slot_state(
+            product_key=ProductKey.PERSONALITY, chat_id=CHAT, now=far_future)
+        after_claim = await claim_slot.slot_state(
+            product_key=ProductKey.PERSONALITY, chat_id=CHAT, now=far_future)
+        after_offer = await provider.context_for_offer(
+            ProductKey.PERSONALITY, user_id=BUYER, chat_id=CHAT,
+            target={"text": text}, now=far_future)
+        assert after_legacy.available is True
+        assert after_legacy.free_at is None
+        assert after_legacy.reason != "slot_occupied"
+        assert after_claim.available is True
+        assert after_claim.free_at is None
+        after_vote = await claim_slot.slot_state(
+            product_key=ProductKey.PERSONALITY_VOTE, chat_id=CHAT,
+            now=far_future)
+        assert after_vote.available is True
+        assert after_vote.free_at is None
+        assert after_offer.slot_available is True
+        after_offer_eval = stack.catalog.evaluate(
+            ProductKey.PERSONALITY, after_offer, tier_id="forever")
+        assert after_offer_eval.can_purchase is True
+        assert UnavailableReason.SLOT_OCCUPIED not in after_offer_eval.reasons
+
+        # A real second purchase can now be quoted on the freed slot.
+        draft = stack.orders.create_draft(
+            buyer_user_id=BUYER, product_key=ProductKey.PERSONALITY,
+            chat_id=CHAT, now=far_future)
+        quoted = stack.orders.freeze_quote(
+            draft.order_id, context=after_offer,
+            expected_version=draft.version, idempotency_key="rebuy-quote",
+            duration_seconds=None, tier_id="forever", now=far_future)
+        assert quoted.quote is not None
+        assert quoted.quote.terms["indefinite"] is True
+        assert quoted.quote.terms["tier_id"] == "forever"
+    finally:
+        worker.close()
+        await stack.db.close()
+        stack.store.close()
+
+
+@pytest.mark.asyncio
 async def test_indefinite_quote_passes_invoice_and_precheckout_validation(
         tmp_path):
     """The frozen tier id selects the indefinite tariff, not duration 0.

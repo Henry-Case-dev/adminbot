@@ -39,6 +39,7 @@ from services.shop_catalog import (
     normalize_product_payload,
     normalize_target_params,
 )
+from services.shop_orders import active_session_cancelled
 
 logger = logging.getLogger(__name__)
 
@@ -567,6 +568,13 @@ class StoreSlotPort:
                 continue
             if spec.slot is SlotKind.CHAT and order.chat_id != chat_id:
                 continue
+            if active_session_cancelled(order):
+                # A buyer-stopped delivered session keeps its truthful
+                # delivered/financial record, but its exclusive window is over:
+                # cancel_active_session already released the live claims, so it
+                # must not keep the chat slot occupied (especially not forever
+                # for an indefinite term).
+                continue
             frozen_at = order.quote.frozen_at
             if frozen_at is None:
                 continue
@@ -586,9 +594,9 @@ class StoreSlotPort:
                     if activated_at > anchor:
                         anchor = activated_at
             if _order_indefinite(order):
-                # A sold indefinite session occupies the slot until it is
-                # cancelled (the store only exposes non-cancelled statuses),
-                # never "until now + 0".
+                # A live indefinite session occupies the slot with no end.  A
+                # buyer-stopped session was already skipped above, so reaching
+                # here means the no-expiry term is still running.
                 return SlotState(False, None, "slot_occupied")
             expires_at = anchor + timedelta(
                 seconds=int(order.quote.duration_seconds))
