@@ -537,3 +537,85 @@ backend читает только их). CORE может их игнориров
 
 - Playwright и независимый Browser Use остаются pending: CORE-01 отсутствует,
   backend `catalog_scope='global'`, аутентифицированное chat-scope состояние недоступно.
+
+---
+
+# P0 owner defect: dynamic tier name + duration + price (r7)
+
+Кандидат (код+тесты): `f064fa425bdbb020e4516b0af95ad01f690ea4af` (на базе approved r6 `1fdfa4ee8`).
+
+## Что исправлено
+
+- Единый view-model тарифа (`shopTiers`/`shopTierOptions`) строит строки только из
+  `product.tiers`: имя, реальная длительность (minutes/hours/days) или явное «Бессрочно»,
+  цена/«Бесплатно». None из четырёх owner-тарифов и никакой preset-массив не зашиты.
+- Карточка товара, выбор тарифа в checkout и блок подтверждения показывают имя, срок и цену
+  **вместе**; имя больше не заменяет срок. В подтверждении выбранный тариф выводится
+  отдельными строками: имя, срок, цена. Список покупок также показывает имя и срок, сумма
+  остаётся серверной и gated по viewer.
+- `order` из payload сортирует строки; без `order` сохраняется серверный порядок.
+- Поддержаны поля forward-контракта: `id`, `name` (fallback `label`), `description`,
+  `duration_seconds` или `indefinite`, `price_xtr`/`free`, `available`, `enabled`, `order`,
+  `inherit`. Отсутствующие поля дают нейтральные «Без названия»/«Срок не указан»/
+  «Цена не указана», не free и не вычисленную цену.
+- Админ-редактор: add/edit/delete/disable/reorder, name, description, минуты/часы/дни,
+  indefinite, free (включая NULL/free), explicit 0, inherit. Payload содержит
+  `id/name/label/description/duration_seconds/indefinite/inherit/price_xtr/free/enabled/order`.
+  Старые race/lock/CAS-исправления не менялись.
+- Продуктовая доступность показывается **один раз** на карточке и один раз в checkout,
+  не копируется в каждую строку тарифа. `requires_vote` без явной готовности
+  (`vote_ready`/`voting.available`/`availability.vote_ready`) теперь fail-safe: продукт не
+  считается доступным, checkout/CTA блокируются, причина показывается одним product-level
+  состоянием. При наличии server `availability` используется она.
+- Checkout-снимок продукта/тарифа (`shopCheckoutProduct`, `shopCheckoutTier`) глубоко копирует
+  tiers: поздний reload каталога не меняет цену в открытом окне. При наличии
+  `revision`/`updated_at` checkout отправляет `expected_config_revision`/
+  `expected_updated_at`/`catalog_version` и `tier_id`; 409/stale fail-closed, каталог
+  перечитывается, старый заказ/цена не переиспользуются.
+- Админ-запуск остаётся бесплатным, но в подтверждении отдельно видны публичные имя/срок/цена
+  выбранного тарифа; админ-режим их не скрывает.
+
+## UI contract fields
+
+- Tier: `id`, `name` (или `label`), `description`, `duration_seconds`, `indefinite`,
+  `price_xtr`, `free`, `price_label` (display-only fallback), `available`, `enabled`,
+  `order`, `inherit`.
+- Product: `pricing_mode`, `has_tiers`, `tiers`, `default_tier_duration`,
+  `availability.state/reasons/reason_labels`, `requires_vote`, `vote_ready` (или
+  `voting.available`/`availability.vote_ready`), `executor_available`,
+  `revision`/`config_revision`/`updated_at`, `scope_label`, `storefront_price_label`.
+- Order snapshot: `tier_name`/`tier_label`, `duration_seconds`, `indefinite`, `amount_xtr`,
+  `is_free_authorization`, `can_view_amount`, viewer flags.
+- Checkout request extras: `tier_id`, `expected_config_revision`, `expected_updated_at`,
+  `catalog_version` (current backend ignores extras; CORE must enforce).
+
+## Проверки
+
+- `node --check web/app.js` → ok.
+- `node tests/js/shop_chat_config_web_test.js` → `SHOP-CHAT-CONFIG-WEB-OK`
+  (1/2/3/6 tiers, same name/different durations, zero/NULL/free, indefinite, order,
+  invalid/unknown, admin CRUD/reorder, order confirmation, product-level availability,
+  vote fail-safe, snapshot, CAS 409/stale).
+- `node tests/js/shop_ui_test.js` → `SHOP-UI-OK`.
+- `node tests/js/app_methods_dup_keys_guard_test.js` → `METHODS-DUP-KEYS-OK`
+  (2121 ключ, 0 duplicate-problems; pre-existing `_prefersReducedMotion` warning).
+- `py -m pytest tests/test_webapp_js_unit.py -k "shop_ui or shop_chat_config" tests/test_shop_web.py tests/test_shop_ui_backend.py -q` → **33 passed**.
+- Старые shop-тесты не удалены; owner-примеры (4 тарифа/250/500/750/1000) заменены
+  нейтральными фикстурами там, где они были лишь server-label данными.
+
+## CORE / live остатки
+
+- Текущий backend `_read_tiers` понимает только `duration_seconds`/`price_xtr`/`label`
+  (duration > 0, уникальные, сортировка по сроку) и игнорирует `name/description/id/order/
+  enabled/available/indefinite/inherit`; `indefinite`/`inherit` сохранить нельзя до CORE.
+  CORE должен принять/вернуть эти поля и не терять `name`/`order`/`enabled`.
+- Vote readiness: backend сейчас отдаёт `availability.state='available'` без runtime-проверки
+  голосования. Нужен явный `vote_ready`/`voting.available` (или `unavailable` reason
+  `vote_unavailable`), иначе vote-товары остаются fail-closed в Mini App.
+- Checkout CAS: `tier_id`/`expected_*`/`catalog_version` должен проверять CORE (409/stale),
+  иначе старый каталог нельзя гарантированно отклонить на сервере.
+- Ранее зафиксированные обязательства CORE без изменений: `enabled_mode`, `tiers_supported`,
+  `storefront_price_label`, scoped voting (`scope/chat_id/can_access_chat/can_edit_param`),
+  action-level `products[].actions`, серверная авторизация `X-Chat-Id`.
+- Playwright и независимый Browser Use не выполнялись: CORE-01 отсутствует, backend
+  `catalog_scope='global'`, аутентифицированное chat-scope состояние недоступно.
