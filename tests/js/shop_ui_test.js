@@ -149,7 +149,7 @@ assert.strictEqual(methods.shopAdminPriceLabel.call({}, {
 }), 'Бесплатно', '0 Stars в админке — бесплатно');
 assert.strictEqual(methods.shopAdminPriceLabel.call({}, {
   key: 'paid', price_state: 'configured', price_xtr: 7, has_tiers: false,
-}), '7 ★', '>0 Stars в админке — платно');
+}), 'Цена задана', 'legacy >0 Stars в админке не печатает сырую цену');
 assert.strictEqual(methods.shopAdminPriceLabel.call({}, {
   key: 'moderation', pricing_mode: 'tiers', price_label: '250–1000 ★ · 4 тарифа',
   tiers: [],

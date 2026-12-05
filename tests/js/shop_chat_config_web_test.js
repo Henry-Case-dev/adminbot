@@ -525,6 +525,38 @@ const pApiTimeout = (async function apiTimeout() {
   assert.strictEqual(methods.shopStorefrontPriceLabel.call({}, {
     pricing_mode: 'fixed', price_xtr: 25,
   }), '25 ★', 'явный fixed — серверная эффективная цена');
+  const invalidFixed = {
+    pricing_mode: 'fixed', price_xtr: 0, pricing_issue: 'invalid_price',
+  };
+  assert.strictEqual(methods.shopStorefrontPriceLabel.call({}, invalidFixed),
+    'Недоступно', 'R2/R3a RED: invalid fixed 0 не free на витрине');
+  assert.strictEqual(methods.shopAdminPriceLabel.call({}, invalidFixed),
+    'Ошибка конфигурации', 'R2/R3a RED: invalid fixed 0 не 0 ★ в админке');
+  assert.ok(/Ошибка конфигурации/.test(
+    methods.shopAdminPriceStateLabel.call({
+      shopAdminIssueLabel: methods.shopAdminIssueLabel,
+    }, invalidFixed)), 'state-label тоже ошибка конфигурации');
+  assert.strictEqual(methods.shopStorefrontPriceLabel.call({}, {
+    pricing_mode: 'fixed', price_xtr: '', pricing_issue: 'invalid_price',
+  }), 'Недоступно', 'R2/R3a: пустая fixed цена не 0 ★');
+  assert.strictEqual(methods.shopAdminPriceLabel.call({}, {
+    pricing_mode: 'fixed', price_xtr: '', price_state: 'invalid',
+  }), 'Ошибка конфигурации', 'R2/R3a: invalid пустая fixed — ошибка');
+  assert.strictEqual(methods.shopStorefrontPriceLabel.call({}, {
+    pricing_mode: 'fixed', price_xtr: 0,
+  }), 'Недоступно', 'R2/R3a: fixed 0 без issue тоже не free');
+  assert.strictEqual(methods.shopAdminPriceLabel.call({}, {
+    pricing_mode: 'fixed', price_xtr: 0,
+  }), 'Ошибка конфигурации', 'R2/R3a: fixed 0 в админке — ошибка');
+  assert.strictEqual(methods.shopStorefrontPriceLabel.call({}, {
+    pricing_mode: 'fixed', price_xtr: 0, price_state: 'invalid',
+  }), 'Недоступно', 'R2/R3a: fixed 0 + price_state=invalid на витрине');
+  assert.strictEqual(methods.shopStorefrontPriceLabel.call({}, {
+    pricing_mode: 'fixed', price_xtr: -5,
+  }), 'Недоступно', 'R2/R3a: отрицательная fixed цена — не цена');
+  assert.strictEqual(methods.shopAdminPriceLabel.call({}, {
+    key: 'legacy', price_xtr: 25,
+  }), 'Цена задана', 'R3a: legacy admin не печатает сырую цену');
   assert.ok(!/NULL|MISSING|CONFIGURED/.test(
     methods.shopAdminPriceStateLabel.call({
       shopAdminSourceLabel: methods.shopAdminSourceLabel,
@@ -785,6 +817,39 @@ const pR1LeaveRace = (async function leaveRace() {
   await stalePending;
   assert.deepStrictEqual(staleSwitched, [],
     'R1: поздний результат отменённого prompt не переключает область');
+
+  // Replacement (not manual cancelled): open another product while pending.
+  const replCtx = baseCtx();
+  const replSwitched = [];
+  replCtx.setActiveChat = function (id) { replSwitched.push(id); };
+  methods.shopAdminOpenEditor.call(replCtx, {
+    key: 'task', title: 'Поручение', enabled: true,
+    pricing_mode: 'fixed', price_xtr: 10,
+    default_duration_seconds: 0, tiers: [],
+  });
+  replCtx.shopAdminDraft.priceXtr = 14;
+  methods.shopAdminEditorLeaveGuard.call(replCtx, 888);
+  const replPrompt = replCtx.shopAdminLeavePrompt;
+  let resolveRepl = null;
+  replCtx.api = function () {
+    return new Promise(function (resolve) { resolveRepl = resolve; });
+  };
+  const replPending = methods.shopAdminLeaveSave.call(replCtx);
+  methods.shopAdminOpenEditor.call(replCtx, {
+    key: 'avatar', title: 'Аватар', enabled: true,
+    pricing_mode: 'free', price_xtr: 0,
+    default_duration_seconds: 3600, tiers: [],
+  });
+  assert.strictEqual(replPrompt.cancelled, true,
+    'R1a: заменяемый prompt помечается cancelled');
+  assert.strictEqual(replCtx.shopAdminLeavePrompt, null);
+  assert.strictEqual(replCtx.shopAdminDraft.key, 'avatar');
+  resolveRepl({ ok: true });
+  await replPending;
+  assert.deepStrictEqual(replSwitched, [],
+    'R1a: поздний успех заменённого prompt не переключает область');
+  assert.strictEqual(replCtx.shopAdminDraft.key, 'avatar',
+    'R1a: новый draft не закрывается поздним результатом');
 })();
 
 Promise.all([

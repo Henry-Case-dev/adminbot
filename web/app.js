@@ -33671,6 +33671,13 @@
       // из тарифов: единственный источник цены — resolver CORE-01.
       shopStorefrontPriceLabel: function (product) {
         if (!product) return '—';
+        // Invalid configuration is never free and never a price: it takes
+        // precedence over every display form, including fixed/tiers labels.
+        if (product.pricing_issue
+            || product.price_state === 'invalid'
+            || product.price_state_raw === 'invalid') {
+          return 'Недоступно';
+        }
         if (product.storefront_price_label) {
           return String(product.storefront_price_label);
         }
@@ -33679,14 +33686,17 @@
         }
         if (product.pricing_mode === 'free') return 'Бесплатно';
         if (product.pricing_mode === 'fixed') {
-          return product.price_xtr == null
-            ? '—' : (Number(product.price_xtr) + ' ★');
+          if (product.price_xtr === '' || product.price_xtr == null) {
+            return 'Недоступно';
+          }
+          var fixedPrice = Number(product.price_xtr);
+          if (!isFinite(fixedPrice) || fixedPrice <= 0) return 'Недоступно';
+          return fixedPrice + ' ★';
         }
         if (product.pricing_mode === 'tiers'
             || product.has_tiers || product.tiers_raw_present) {
           return 'Тарифы';
         }
-        if (product.price_state === 'invalid') return 'Недоступно';
         // Raw price_xtr is allowed only under an explicit fixed/free mode
         // above. A legacy payload without a server label must stay neutral:
         // it may be a global price shown under a chat scope.
@@ -33744,6 +33754,12 @@
       },
       shopAdminPriceLabel: function (product) {
         if (!product) return '—';
+        // Invalid/empty fixed price is a configuration error, never 0/free.
+        if (product.pricing_issue
+            || product.price_state === 'invalid'
+            || product.price_state_raw === 'invalid') {
+          return 'Ошибка конфигурации';
+        }
         // New contract: the server already calculated the effective range.
         if (product.pricing_mode && product.price_label) {
           return String(product.price_label);
@@ -33755,11 +33771,15 @@
         }
         if (product.pricing_mode === 'free') return 'Бесплатно';
         if (product.pricing_mode === 'fixed') {
-          return product.price_xtr == null
-            ? 'Ошибка конфигурации' : (Number(product.price_xtr) + ' ★');
+          if (product.price_xtr === '' || product.price_xtr == null) {
+            return 'Ошибка конфигурации';
+          }
+          var fixedPrice = Number(product.price_xtr);
+          if (!isFinite(fixedPrice) || fixedPrice <= 0) {
+            return 'Ошибка конфигурации';
+          }
+          return fixedPrice + ' ★';
         }
-        if (product.price_state === 'invalid') return 'Ошибка конфигурации';
-        if (product.price_state === 'missing') return 'Бесплатно';
         if (product.has_tiers) {
           var tiers = this.shopTierOptions(product);
           if (!tiers.length) return 'Бесплатно';
@@ -33768,9 +33788,13 @@
               ? 'бесплатно' : (t.price_xtr + ' ★'));
           }).join(' · ');
         }
-        if (Number(product.price_xtr) === 0) return 'Бесплатно';
-        if (product.price_xtr == null) return 'Бесплатно';
-        return Number(product.price_xtr) + ' ★';
+        // Legacy/global fallback: do not print a raw price under a chat
+        // scope. A concrete price is shown only from pricing_mode/price_label.
+        if (product.price_state === 'missing') return 'Бесплатно';
+        if (product.price_state_raw === 'paid'
+            || product.price_semantics === 'paid'
+            || Number(product.price_xtr) > 0) return 'Цена задана';
+        return 'Бесплатно';
       },
       shopAdminPriceStateLabel: function (product) {
         if (!product) return '—';
@@ -33791,7 +33815,16 @@
           var count = (product.tiers || []).length;
           return count + ' ' + (count === 1 ? 'тариф' : 'тарифов');
         }
-        if (product.pricing_mode === 'fixed') return 'Фиксированная цена';
+        if (product.pricing_mode === 'fixed') {
+          if (product.price_xtr === '' || product.price_xtr == null) {
+            return 'Ошибка конфигурации: проверьте цену';
+          }
+          var fixedPrice = Number(product.price_xtr);
+          if (!isFinite(fixedPrice) || fixedPrice <= 0) {
+            return 'Ошибка конфигурации: проверьте цену';
+          }
+          return 'Фиксированная цена';
+        }
         if (product.pricing_mode === 'free') return 'Бесплатно';
         // Transitional legacy payload. Never print internal
         // NULL/MISSING/CONFIGURED states in the UI.
@@ -34722,6 +34755,11 @@
           ? this.shopAdminDraftSnapshot(draft) : JSON.stringify(draft);
         this.shopAdminDraft = draft;
         this.shopAdminDraftOriginal = draft.original;
+        if (this.shopAdminLeavePrompt) {
+          // Opening/replacing an editor supersedes a pending leave prompt;
+          // a late save result must not switch the scope or touch this draft.
+          this.shopAdminLeavePrompt.cancelled = true;
+        }
         this.shopAdminLeavePrompt = null;
         this.shopAdminNotice = '';
       },
@@ -34817,9 +34855,12 @@
           return;
         }
         // Product save closes the editor/prompt itself on success; voting
-        // save leaves it. Clear only the same prompt object, then switch.
+        // save leaves it. Accept a missing prompt only when this very save
+        // closed it (closedBySave), never when another editor replaced it.
         if (this.shopAdminLeavePrompt === prompt) {
           this.shopAdminLeavePrompt = null;
+        } else if (!prompt.closedBySave) {
+          return;
         }
         if (prompt.kind === 'switch') {
           this.setActiveChat(prompt.nextChatId);
@@ -35102,6 +35143,12 @@
               timeoutMs: 20000,
             });
           if (this.shopAdminDraft !== d) return true;
+          if (this.shopAdminLeavePrompt
+              && this.shopAdminLeavePrompt.target === 'product') {
+            // The leave-modal save itself owns this prompt; remember that the
+            // close was caused by the successful save, not by replacement.
+            this.shopAdminLeavePrompt.closedBySave = true;
+          }
           this.shopAdminCloseEditorNow();
           this.shopAdminNotice = 'Настройки сохранены.';
           await this.loadShop();
