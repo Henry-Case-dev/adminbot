@@ -73,11 +73,14 @@ function baseCtx(extra) {
     shopAdminNextTierId: methods.shopAdminNextTierId,
     shopAdminDraftSnapshot: methods.shopAdminDraftSnapshot,
     shopAdminDraftDirty: methods.shopAdminDraftDirty,
+    shopAdminDraftPreviewLabel: methods.shopAdminDraftPreviewLabel,
+    shopAdminValidationMessage: methods.shopAdminValidationMessage,
     shopAdminValidateDraft: methods.shopAdminValidateDraft,
     shopAdminBuildSaveBody: methods.shopAdminBuildSaveBody,
     shopAdminCanonicalTiers: methods.shopAdminCanonicalTiers,
     shopAdminTierSeconds: methods.shopAdminTierSeconds,
     shopAdminTierDurationLabel: methods.shopAdminTierDurationLabel,
+    shopAdminTierUnitLabel: methods.shopAdminTierUnitLabel,
     shopAdminCloseEditorNow: methods.shopAdminCloseEditorNow,
     shopAdminSaveProduct: methods.shopAdminSaveProduct,
     shopAdminEditorLeaveGuard: methods.shopAdminEditorLeaveGuard,
@@ -195,6 +198,19 @@ function tieredProduct() {
     'B2: пустая строка не превращается в price_xtr=0');
   assert.notStrictEqual(emptyCanon[0].price_xtr, 0,
     'B2: пустой ввод не публикует free-тариф');
+  const emptyPreview = methods.shopAdminDraftPreviewLabel.call(ctx);
+  assert.ok(/укажите цену/i.test(emptyPreview),
+    'R2 RED: preview пустой цены объясняет отсутствие цены');
+  assert.ok(!/бесплатно/i.test(emptyPreview),
+    'R2: preview не показывает пустую цену как бесплатную');
+  const emptySnapshot = JSON.parse(
+    methods.shopAdminDraftSnapshot.call(ctx, draft));
+  assert.strictEqual(emptySnapshot.tiers[0].price_xtr, '',
+    'R2 RED: snapshot сохраняет пустоту, а не превращает в 0');
+  assert.notStrictEqual(emptySnapshot.tiers[0].price_xtr, 0);
+  assert.ok(/Укажите цену тарифа/.test(
+    methods.shopAdminValidationMessage.call(ctx)),
+  'R2: причина disabled Save доступна для inline-показа');
   draft.tiers[0].price_xtr = 0;
   assert.strictEqual(methods.shopAdminValidateDraft.call(ctx, draft), '',
     'явный 0 в тарифе допустим как бесплатный вариант');
@@ -497,6 +513,18 @@ const pApiTimeout = (async function apiTimeout() {
     has_tiers: true,
     tiers: [{ duration_seconds: 3600, price_xtr: 10 }],
   }), 'Тарифы', 'legacy-тарифы без метки — нейтральное состояние');
+  assert.strictEqual(methods.shopStorefrontPriceLabel.call({}, {
+    price_xtr: 25,
+  }), '—', 'R3 RED: legacy price_xtr без mode/label не показывается');
+  assert.strictEqual(methods.shopStorefrontPriceLabel.call({}, {
+    pricing_mode: 'inherit', price_xtr: 25,
+  }), '—', 'R3: inherit без серверного label не показывает сырую цену');
+  assert.notStrictEqual(methods.shopStorefrontPriceLabel.call({}, {
+    price_xtr: 25,
+  }), '25 ★', 'R3: глобальная/сырая цена не выдаётся за chat-цену');
+  assert.strictEqual(methods.shopStorefrontPriceLabel.call({}, {
+    pricing_mode: 'fixed', price_xtr: 25,
+  }), '25 ★', 'явный fixed — серверная эффективная цена');
   assert.ok(!/NULL|MISSING|CONFIGURED/.test(
     methods.shopAdminPriceStateLabel.call({
       shopAdminSourceLabel: methods.shopAdminSourceLabel,
@@ -529,6 +557,13 @@ const pApiTimeout = (async function apiTimeout() {
     'B3: Save в модалке блокируется на время запроса');
   assert.ok(html.includes('data-shop-admin-voting-scope-note'),
     'B1: chat-область показывает состояние голосований');
+  assert.ok(html.includes('data-shop-admin-validation'),
+    'R2: редактор показывает причину disabled Save');
+  assert.ok(html.includes('data-shop-admin-leave-stay')
+    && html.includes('data-shop-admin-leave-discard'),
+  'R1: кнопки leave-modal присутствуют');
+  assert.ok(html.includes(':disabled="shopAdminLeavePrompt.saving"'),
+    'R1: leave-modal блокирует действия на время save');
   assert.ok(html.includes('data-shop-admin-save'));
   assert.ok(html.includes('data-shop-admin-enabled-mode'));
   assert.ok(html.includes('shopAdminDraft.priceXtr'),
@@ -688,9 +723,73 @@ const pB3LeaveErrors = (async function leaveErrors() {
     'B3: retry успешно переключает область');
 })();
 
+// ── 13. R1: leave-modal actions are stable during a pending save ────────
+const pR1LeaveRace = (async function leaveRace() {
+  const ctx = baseCtx();
+  const switched = [];
+  ctx.setActiveChat = function (id) { switched.push(id); };
+  methods.shopAdminOpenEditor.call(ctx, {
+    key: 'task', title: 'Поручение', enabled: true,
+    pricing_mode: 'fixed', price_xtr: 10,
+    default_duration_seconds: 0, tiers: [],
+  });
+  ctx.shopAdminDraft.priceXtr = 11;
+  methods.shopAdminEditorLeaveGuard.call(ctx, 444);
+  const prompt = ctx.shopAdminLeavePrompt;
+  let resolveSave = null;
+  let calls = 0;
+  ctx.api = function () {
+    calls += 1;
+    return new Promise(function (resolve) { resolveSave = resolve; });
+  };
+  const pending = methods.shopAdminLeaveSave.call(ctx);
+  assert.strictEqual(ctx.shopAdminLeavePrompt, prompt);
+  assert.strictEqual(prompt.saving, true);
+  // Stay and Discard are disabled while the save owns the prompt.
+  methods.shopAdminLeaveStay.call(ctx);
+  assert.strictEqual(ctx.shopAdminLeavePrompt, prompt,
+    'R1: «Остаться» не закрывает модалку во время save');
+  const draftBefore = ctx.shopAdminDraft;
+  methods.shopAdminLeaveDiscard.call(ctx);
+  assert.strictEqual(ctx.shopAdminDraft, draftBefore,
+    'R1: «Отменить правки» не выполняется во время save');
+  await methods.shopAdminLeaveSave.call(ctx);
+  assert.strictEqual(calls, 1,
+    'R1: повторный Save во время запроса не отправляется');
+  resolveSave({ ok: true });
+  await pending;
+  assert.deepStrictEqual(switched, [444],
+    'R1: после завершённого Save область переключается ровно один раз');
+  assert.strictEqual(ctx.shopAdminLeavePrompt, null);
+
+  // A late response must not revive a prompt that was dismissed/replaced.
+  const staleCtx = baseCtx();
+  const staleSwitched = [];
+  staleCtx.setActiveChat = function (id) { staleSwitched.push(id); };
+  methods.shopAdminOpenEditor.call(staleCtx, {
+    key: 'task', title: 'Поручение', enabled: true,
+    pricing_mode: 'fixed', price_xtr: 10,
+    default_duration_seconds: 0, tiers: [],
+  });
+  staleCtx.shopAdminDraft.priceXtr = 13;
+  methods.shopAdminEditorLeaveGuard.call(staleCtx, 777);
+  let resolveStale = null;
+  staleCtx.api = function () {
+    return new Promise(function (resolve) { resolveStale = resolve; });
+  };
+  const stalePending = methods.shopAdminLeaveSave.call(staleCtx);
+  const stalePrompt = staleCtx.shopAdminLeavePrompt;
+  stalePrompt.cancelled = true;
+  staleCtx.shopAdminLeavePrompt = null;
+  resolveStale({ ok: true });
+  await stalePending;
+  assert.deepStrictEqual(staleSwitched, [],
+    'R1: поздний результат отменённого prompt не переключает область');
+})();
+
 Promise.all([
   pEpochRace, pSaveRecovery, pSaveOnSwitch, pApiTimeout,
-  pB1Voting, pB3LeaveErrors,
+  pB1Voting, pB3LeaveErrors, pR1LeaveRace,
 ]).then(function () {
   console.log('SHOP-CHAT-CONFIG-WEB-OK');
 }).catch(function (err) {

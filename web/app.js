@@ -33687,14 +33687,9 @@
           return 'Тарифы';
         }
         if (product.price_state === 'invalid') return 'Недоступно';
-        if (product.price_xtr != null && Number(product.price_xtr) > 0) {
-          return Number(product.price_xtr) + ' ★';
-        }
-        if (product.price_xtr != null && Number(product.price_xtr) === 0) {
-          return 'Бесплатно';
-        }
-        // Legacy payload without an explicit mode is a neutral state until
-        // CORE supplies storefront_price_label.
+        // Raw price_xtr is allowed only under an explicit fixed/free mode
+        // above. A legacy payload without a server label must stay neutral:
+        // it may be a global price shown under a chat scope.
         return '—';
       },
       shopAdminModeLabel: function (mode) {
@@ -34609,7 +34604,8 @@
           return {
             duration_value: Number(t.duration_value),
             duration_unit: t.duration_unit || 'minutes',
-            price_xtr: Number(t.price_xtr),
+            price_xtr: (t.price_xtr === '' || t.price_xtr == null)
+              ? '' : Number(t.price_xtr),
             label: String(t.label || ''),
           };
         });
@@ -34776,10 +34772,17 @@
         return false;
       },
       shopAdminLeaveStay: function () {
+        var prompt = this.shopAdminLeavePrompt;
+        // The save request belongs to this prompt; a pending request must not
+        // be dismissed into a "stayed, but switched anyway" race.
+        if (!prompt || prompt.saving) return;
+        prompt.cancelled = true;
         this.shopAdminLeavePrompt = null;
       },
       shopAdminLeaveDiscard: function () {
-        var prompt = this.shopAdminLeavePrompt || {};
+        var prompt = this.shopAdminLeavePrompt;
+        if (!prompt || prompt.saving) return;
+        prompt.cancelled = true;
         this.shopAdminLeavePrompt = null;
         if (prompt.target === 'voting') {
           this.shopAdminVotingDraft = null;
@@ -34801,7 +34804,11 @@
           ? await this.shopAdminSaveVoting()
           : await this.shopAdminSaveProduct();
         prompt.saving = false;
+        // A late response must not revive a prompt the operator dismissed or
+        // replaced while the request was in flight.
+        if (prompt.cancelled) return;
         if (!ok) {
+          if (this.shopAdminLeavePrompt !== prompt) return;
           prompt.error = prompt.target === 'voting'
             ? (this.shopAdminVotingError
                || 'Не удалось сохранить параметры голосований.')
@@ -34809,7 +34816,11 @@
                || 'Не удалось сохранить настройки. Черновик сохранён.');
           return;
         }
-        this.shopAdminLeavePrompt = null;
+        // Product save closes the editor/prompt itself on success; voting
+        // save leaves it. Clear only the same prompt object, then switch.
+        if (this.shopAdminLeavePrompt === prompt) {
+          this.shopAdminLeavePrompt = null;
+        }
         if (prompt.kind === 'switch') {
           this.setActiveChat(prompt.nextChatId);
         }
@@ -35037,12 +35048,21 @@
         if (d.pricingMode === 'tiers') {
           if (!(d.tiers || []).length) return 'Тарифы не добавлены';
           return d.tiers.map(function (t) {
+            if (t.price_xtr === '' || t.price_xtr == null) {
+              return this.shopAdminTierDurationLabel(t)
+                + ' — укажите цену';
+            }
             var price = Number(t.price_xtr);
             return this.shopAdminTierDurationLabel(t) + ' — '
               + (price === 0 ? 'бесплатно' : (price + ' ★'));
           }, this).join(' · ');
         }
         return 'Выберите режим';
+      },
+      shopAdminValidationMessage: function () {
+        var d = this.shopAdminDraft;
+        if (!d || d.saving) return '';
+        return this.shopAdminValidateDraft(d);
       },
       shopAdminSaveProduct: async function () {
         var d = this.shopAdminDraft;

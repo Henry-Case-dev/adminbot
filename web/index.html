@@ -17983,6 +17983,11 @@
                         считает серверный resolver.
                       </div>
                     </div>
+                    <div v-if="shopAdminDraft.pricingMode && shopAdminValidationMessage()"
+                         class="shop-note shop-note--warn"
+                         data-shop-admin-validation>
+                      {{ shopAdminValidationMessage() }}
+                    </div>
                     <div class="shop-editor-grid"
                          v-if="shopAdminDraft.key === 'image_generation'">
                       <div class="shop-field">
@@ -18080,9 +18085,11 @@
                   <footer class="shop-modal__foot shop-modal__foot--wrap">
                     <button type="button" class="btn-ghost"
                             data-shop-admin-leave-stay
+                            :disabled="shopAdminLeavePrompt.saving"
                             @click="shopAdminLeaveStay()">Остаться</button>
                     <button type="button" class="btn-ghost"
                             data-shop-admin-leave-discard
+                            :disabled="shopAdminLeavePrompt.saving"
                             @click="shopAdminLeaveDiscard()">Отменить правки</button>
                     <button type="button" class="btn-accent"
                             data-shop-admin-leave-save
