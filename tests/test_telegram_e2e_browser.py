@@ -65,6 +65,7 @@ from tools.telegram_e2e.errors import (
     BrowserSessionRevoked,
     BrowserUiError,
     BrowserUnavailable,
+    CleanupRefused,
     CredentialsMissing,
     SafetyError,
     ScenarioError,
@@ -967,13 +968,28 @@ async def test_browser_delete_refuses_foreign_messages():
     ])
     runner = await _open_runner(page)
     with pytest.raises(ScenarioError):
-        await runner.delete_own_messages([1, 2])
+        await runner.delete_own_messages([1, 2], full_wipe=True)
     assert not [call for call in page.calls if call[0] == "delete"]
 
-    outcome = await runner.delete_own_messages([1])
+    outcome = await runner.delete_own_messages([1], full_wipe=True)
     assert outcome.deleted == [1]
     assert outcome.remaining == []
     assert ("delete", (1,)) in page.calls
+
+
+@pytest.mark.asyncio
+async def test_browser_cleanup_preserves_product_messages_by_default():
+    page = FakeWebPage(messages=[
+        {"id": 1, "own": True, "text": "request", "media": "text", "buttons": 0},
+        {"id": 2, "own": True, "text": "photo", "media": "photo", "buttons": 0},
+    ])
+    runner = await _open_runner(page)
+
+    with pytest.raises(CleanupRefused):
+        await runner.delete_own_messages([1, 2])
+    with pytest.raises(CleanupRefused):
+        await runner.delete_last_own(limit=2)
+    assert not [call for call in page.calls if call[0] == "delete"]
 
 
 @pytest.mark.asyncio
@@ -1006,7 +1022,7 @@ async def test_browser_delete_rereads_a_still_rendering_message_list():
         {"id": 185, "own": True, "text": "text", "media": "text", "buttons": 0},
     ])
     runner = await _open_runner(page)
-    outcome = await runner.delete_own_messages([184, 185])
+    outcome = await runner.delete_own_messages([184, 185], full_wipe=True)
     assert outcome.deleted == [184, 185]
     assert outcome.unknown == []
     assert ("delete", (184, 185)) in page.calls
@@ -1023,7 +1039,7 @@ async def test_browser_delete_reports_an_id_missing_from_the_loaded_window():
         clock.advance(seconds)
 
     runner = await _open_runner(page, clock=clock, sleep=sleep)
-    outcome = await runner.delete_own_messages([184, 185])
+    outcome = await runner.delete_own_messages([184, 185], full_wipe=True)
     assert outcome.deleted == [185]
     assert outcome.unknown == [184]
     assert ("delete", (185,)) in page.calls
@@ -1041,7 +1057,7 @@ async def test_browser_delete_reports_a_stale_bubble_as_not_deleted():
         {"id": 7, "own": True, "text": "mine", "media": "text", "buttons": 0},
     ])
     runner = await _open_runner(page)
-    outcome = await runner.delete_own_messages([7])
+    outcome = await runner.delete_own_messages([7], full_wipe=True)
     assert outcome.deleted == []
     assert outcome.remaining == [7]
 

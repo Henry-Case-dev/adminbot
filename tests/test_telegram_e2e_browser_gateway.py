@@ -286,15 +286,15 @@ class FakeRunner:
         return {"message_id": message_id, "retracted": True, "verified": True}
 
     async def delete_own_messages(self, ids, **kwargs):
-        self.calls.append(("delete", tuple(ids)))
+        self.calls.append(("delete", tuple(ids), dict(kwargs)))
         return DeleteOutcome(deleted=list(ids))
 
     async def own_message_ids(self, limit=20):
         self.calls.append(("own_message_ids", limit))
         return [1]
 
-    async def delete_last_own(self, limit=20):
-        self.calls.append(("delete_last", limit))
+    async def delete_last_own(self, limit=20, **kwargs):
+        self.calls.append(("delete_last", limit, dict(kwargs)))
         return DeleteOutcome(deleted=[1])
 
     async def capture_failure_screenshot(self, label):
@@ -780,6 +780,12 @@ async def test_verified_identity_allows_primitives_and_scenario(tmp_path):
             "reloaded": False,
         }
         assert ("own_message_ids", 2) in runner.calls
+        assert ("delete", (1,), {"full_wipe": False}) in runner.calls
+        cleaned = await runtime.execute(
+            "cleanup", {"last": 2, "full_wipe": True}
+        )
+        assert cleaned["deleted"] == [1]
+        assert ("delete", (1,), {"full_wipe": True}) in runner.calls
         scenario = await runtime.execute(
             "scenario",
             {"spec": {"steps": [{"action": "send_text", "args": {"text": "s"}}]}},
@@ -801,6 +807,34 @@ async def test_scenario_forbidden_action_rejected_before_auth(tmp_path):
         with pytest.raises(ForbiddenAction):
             await runtime.execute(
                 "scenario", {"spec": {"steps": [{"action": "login"}]}}
+            )
+        assert not runner.calls
+    finally:
+        await runtime.close()
+        shutil.rmtree(profile, ignore_errors=True)
+
+
+@pytest.mark.asyncio
+async def test_scenario_never_deletes_product_messages(tmp_path):
+    profile = _workspace_profile("forbidden-delete")
+    runtime, runner, _ = _runtime(
+        profile, tmp_path, FakeAdapter(_login_state(persisted=False))
+    )
+    try:
+        await runtime.start()
+        with pytest.raises(ForbiddenAction):
+            await runtime.execute(
+                "scenario",
+                {
+                    "spec": {
+                        "steps": [
+                            {
+                                "action": "delete_own_messages",
+                                "args": {"message_ids": [1]},
+                            }
+                        ]
+                    }
+                },
             )
         assert not runner.calls
     finally:

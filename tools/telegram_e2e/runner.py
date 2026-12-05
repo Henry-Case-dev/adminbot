@@ -21,6 +21,7 @@ from tools.telegram_e2e.client import (
     retry_flood_wait,
 )
 from tools.telegram_e2e.errors import (
+    CleanupRefused,
     NotAuthorized,
     ScenarioError,
     TelegramE2EError,
@@ -625,6 +626,7 @@ class TelegramRunner:
         message_ids: list[int] | tuple[int, ...],
         *,
         revoke: bool = True,
+        full_wipe: bool = False,
     ) -> list[int]:
         ids = [int(message_id) for message_id in message_ids]
         if not ids:
@@ -648,6 +650,12 @@ class TelegramRunner:
         to_delete = [message_id for message_id in ids if message_id in by_id]
         if not to_delete:
             return []
+        if not full_wipe:
+            raise CleanupRefused(
+                "cleanup preserves product messages; deleting test requests, "
+                "answers, photos, attachments, polls or results needs an "
+                "explicit full-wipe issued under a separate owner instruction"
+            )
         await self._call(
             lambda: self.client.delete_messages(
                 self.chat_id, to_delete, revoke=revoke
@@ -655,7 +663,9 @@ class TelegramRunner:
         )
         return to_delete
 
-    async def delete_last_own(self, limit: int = 20) -> list[int]:
+    async def delete_last_own(
+        self, limit: int = 20, *, full_wipe: bool = False
+    ) -> list[int]:
         if limit <= 0:
             raise ValueError("limit must be > 0")
         records = await self.get_messages(limit=limit)
@@ -665,7 +675,7 @@ class TelegramRunner:
             for record in records
             if record.message_id is not None and record.sender_id == me
         ]
-        return await self.delete_own_messages(ids)
+        return await self.delete_own_messages(ids, full_wipe=full_wipe)
 
 
 @dataclass
@@ -848,7 +858,6 @@ ACTIONS = frozenset({
     "retract_vote",
     "wait_for_message",
     "get_messages",
-    "delete_own_messages",
 })
 
 

@@ -171,9 +171,19 @@ gateway_cli delivery --message-id 700
 gateway_cli member --user-id 42
 gateway_cli screenshot --label after-moderation
 gateway_cli scenario --file scenario.json
-gateway_cli cleanup --last 5 | --message-id 1 2
+gateway_cli cleanup --last 5 | --message-id 1 2   # default refuses product messages
+# gateway_cli cleanup ... --full-wipe             # separate owner instruction only
 gateway_cli artifacts-cleanup --older-than-hours 72
 ```
+
+`cleanup` по умолчанию сохраняет естественные запросы тестового аккаунта,
+ответы бота, фотографии, вложения, голосования и результаты исполнения:
+успешный прогон не удаляет сообщения и владелец видит полную
+последовательность. Полная очистка истории «Тестовой» — только по отдельному
+поручению владельца и только с явным `--full-wipe`. Служебные артефакты
+(uploads/screenshots/логи) удаляет отдельная `artifacts-cleanup`;
+автоматическая очистка окон магазина — другая продуктовая операция и для
+истории тестов не используется.
 
 Exclusive scenario (checkout/moderation, несколько CLI-вызовов):
 
@@ -233,7 +243,8 @@ Session и browser-profile сохраняются. Откат: останови�
 требуется новая авторизация владельца.
 
 Очистка: gateway при старте удаляет uploads/screenshots старше 72 часов;
-`artifacts-cleanup` делает то же по запросу. Session, profile и пользовательские
+`artifacts-cleanup` делает то же по запросу. Это служебные файлы, не сообщения:
+продуктовые тесты в «Тестовой» сохраняются. Session, profile и пользовательские
 данные не затрагиваются.
 
 ## 11. Безопасность и остаточные риски

@@ -1065,11 +1065,12 @@ class BrowserRuntime:
         # Resolve the id set explicitly so cleanup does not depend on which
         # bubbles happen to be in the current viewport: `--ids` is used as
         # given, `--last` reads the newest own ids from the loaded window.
+        full_wipe = bool(args.get("full_wipe", False))
         if "ids" in args:
             ids = [int(value) for value in args["ids"]]
         else:
             ids = await runner.own_message_ids(args["last"])
-        outcome = await runner.delete_own_messages(ids)
+        outcome = await runner.delete_own_messages(ids, full_wipe=full_wipe)
         return outcome.as_dict()
 
     async def _screenshot(self, args: dict[str, Any]) -> Any:

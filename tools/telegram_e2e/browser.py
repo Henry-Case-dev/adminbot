@@ -71,6 +71,7 @@ from tools.telegram_e2e.errors import (
     BrowserSessionRevoked,
     BrowserUiError,
     BrowserUnavailable,
+    CleanupRefused,
     NotAuthorized,
     SafetyError,
     ScenarioError,
@@ -1318,6 +1319,7 @@ class BrowserRunner:
         message_ids: list[int] | tuple[int, ...],
         *,
         revoke: bool = True,
+        full_wipe: bool = False,
     ) -> DeleteOutcome:
         """Delete own messages through the Telegram Web context menu.
 
@@ -1327,6 +1329,12 @@ class BrowserRunner:
         outgoing bubbles.  The returned outcome is verified against the live
         DOM (with one reload if the UI is stale); nothing is reported deleted
         while its bubble is still present.
+
+        Product interactions are preserved by default.  A normal run must not
+        delete the natural test request, the bot answer, a photo, attachment,
+        poll, vote or execution result.  ``full_wipe`` is only for the
+        dedicated command issued under a separate owner instruction; it still
+        refuses messages sent by anyone else.
         """
         ids = [int(message_id) for message_id in message_ids]
         if not ids:
@@ -1347,6 +1355,12 @@ class BrowserRunner:
             # Nothing was in the loaded window; this is the honest outcome, not
             # a successful deletion.
             return DeleteOutcome(unknown=missing)
+        if not full_wipe:
+            raise CleanupRefused(
+                "cleanup preserves product messages; deleting test requests, "
+                "answers, photos, attachments, polls or results needs an "
+                "explicit full-wipe issued under a separate owner instruction"
+            )
         outcome = await self._guard(
             "delete", self.page.delete_messages(to_delete)
         )
@@ -1394,11 +1408,13 @@ class BrowserRunner:
             if record.message_id is not None and self._is_own(record)
         ]
 
-    async def delete_last_own(self, limit: int = 20) -> DeleteOutcome:
+    async def delete_last_own(
+        self, limit: int = 20, *, full_wipe: bool = False
+    ) -> DeleteOutcome:
         ids = await self.own_message_ids(limit=limit)
         if not ids:
             return DeleteOutcome()
-        return await self.delete_own_messages(ids)
+        return await self.delete_own_messages(ids, full_wipe=full_wipe)
 
 
 async def open_browser_runner(

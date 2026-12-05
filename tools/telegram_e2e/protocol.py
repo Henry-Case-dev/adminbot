@@ -388,17 +388,26 @@ def _validate_upload(args: dict[str, Any]) -> dict[str, Any]:
 
 
 def _validate_cleanup(args: dict[str, Any]) -> dict[str, Any]:
-    _reject_unknown(args, {"ids", "last"})
+    _reject_unknown(args, {"ids", "last", "full_wipe"})
     has_ids = "ids" in args and args.get("ids") is not None
     has_last = "last" in args and args.get("last") is not None
     if has_ids == has_last:
         raise ProtocolError("cleanup needs exactly one of ids or last")
+    full_wipe = args.get("full_wipe", False)
+    if not isinstance(full_wipe, bool):
+        raise ProtocolError("full_wipe must be a boolean")
     if has_ids:
         ids = args.get("ids")
         if not isinstance(ids, list) or not 1 <= len(ids) <= 100:
             raise ProtocolError("ids must be a list of 1..100 message ids")
-        return {"ids": [_int(value, "ids entry", minimum=1) for value in ids]}
-    return {"last": _int(args.get("last"), "last", minimum=1, maximum=100)}
+        return {
+            "ids": [_int(value, "ids entry", minimum=1) for value in ids],
+            "full_wipe": full_wipe,
+        }
+    return {
+        "last": _int(args.get("last"), "last", minimum=1, maximum=100),
+        "full_wipe": full_wipe,
+    }
 
 
 def _validate_member(args: dict[str, Any]) -> dict[str, Any]:

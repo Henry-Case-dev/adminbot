@@ -8,7 +8,7 @@ Examples::
     python -m tools.telegram_e2e send --album a.jpg b.jpg --caption "album"
     python -m tools.telegram_e2e reply --message-id 123 --text "reply"
     python -m tools.telegram_e2e wait --query "answer" --timeout 60
-    python -m tools.telegram_e2e cleanup --last 5
+    python -m tools.telegram_e2e cleanup --last 5  # refuses product messages
     python -m tools.telegram_e2e scenario --file scenario.json
     python -m tools.telegram_e2e --dry-run send --text "validated only"
 
@@ -151,10 +151,24 @@ def _build_parser() -> argparse.ArgumentParser:
     wait.add_argument("--since-id", type=int)
     wait.add_argument("--from-self", action="store_true")
 
-    cleanup = sub.add_parser("cleanup", help="delete own test messages")
+    cleanup = sub.add_parser(
+        "cleanup",
+        help=(
+            "refuse product-message deletion; --full-wipe is only for a "
+            "separate owner instruction"
+        ),
+    )
     cleanup_group = cleanup.add_mutually_exclusive_group(required=True)
     cleanup_group.add_argument("--message-id", nargs="+", type=int)
     cleanup_group.add_argument("--last", type=int)
+    cleanup.add_argument(
+        "--full-wipe",
+        action="store_true",
+        help=(
+            "delete own product messages; requires a separate explicit owner "
+            "instruction, never runs after a successful test by default"
+        ),
+    )
 
     scenario = sub.add_parser("scenario", help="run a declarative scenario")
     scenario_group = scenario.add_mutually_exclusive_group(required=True)
@@ -253,6 +267,7 @@ def _dry_run(args: argparse.Namespace, chat_id: int) -> int:
             raise ValueError("--last must be > 0")
         result["message_id"] = args.message_id
         result["last"] = args.last
+        result["full_wipe"] = bool(args.full_wipe)
     elif args.command == "scenario":
         spec = _load_spec(args)
         from tools.telegram_e2e.runner import Scenario
@@ -335,10 +350,15 @@ async def _dispatch(args: argparse.Namespace, runner: BrowserRunner) -> Any:
         )
         return record.as_dict()
     if args.command == "cleanup":
+        full_wipe = bool(args.full_wipe)
         if args.message_id:
-            outcome = await runner.delete_own_messages(args.message_id)
+            outcome = await runner.delete_own_messages(
+                args.message_id, full_wipe=full_wipe
+            )
         else:
-            outcome = await runner.delete_last_own(args.last)
+            outcome = await runner.delete_last_own(
+                args.last, full_wipe=full_wipe
+            )
         return outcome.as_dict()
     if args.command == "scenario":
         spec = _load_spec(args)

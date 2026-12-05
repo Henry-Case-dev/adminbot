@@ -45,7 +45,8 @@ python -m tools.telegram_e2e.gateway_cli --mode local send --photo shot.png --ca
 python -m tools.telegram_e2e.gateway_cli --mode local wait --query "готово" --seconds 120
 python -m tools.telegram_e2e.gateway_cli --mode local click --message-id 456 --text "Подтвердить"
 python -m tools.telegram_e2e.gateway_cli --mode local vote --message-id 789 --option 0
-python -m tools.telegram_e2e.gateway_cli --mode local cleanup --last 5
+python -m tools.telegram_e2e.gateway_cli --mode local cleanup --last 5   # default refuses product messages
+# python -m tools.telegram_e2e.gateway_cli --mode local cleanup --last 5 --full-wipe  # separate owner instruction only
 ```
 
 `--tcp host:port` (or `ADMINBOT_E2E_TCP`) overrides discovery when a specific
@@ -365,8 +366,8 @@ await runner.edit_message(456, text="edited")
 await runner.click_inline_button(789, button_index=0)
 await runner.vote_poll(790, [0, 2])
 record = await runner.wait_for_message(query="answer", timeout=120)
-await runner.delete_own_messages([record.message_id])
-await runner.delete_last_own(limit=10)
+await runner.delete_own_messages([record.message_id], full_wipe=True)  # full wipe only
+await runner.delete_last_own(limit=10, full_wipe=True)  # full wipe only
 ```
 
 Browser (`browser` transport, `BrowserRunner`):
@@ -378,14 +379,17 @@ Browser (`browser` transport, `BrowserRunner`):
 | `wait_for_message`, `get_messages`, `get_message` | yes (DOM) |
 | `click_inline_button` | yes (by exact visible text; index retained for old scenarios) |
 | `vote_poll` | yes (real option + Vote control, registered vote verified) |
-| `delete_own_messages`, `delete_last_own` | yes (own bubbles only; returns verified `DeleteOutcome`) |
+| `delete_own_messages`, `delete_last_own` | yes (own bubbles only; refuses product messages unless an explicit `full_wipe` is approved) |
 | `edit_message`, video/document/voice | no — raises `BrowserUiError` |
 
 All primitives return compact `MessageRecord` / dict data (message id, date,
 media kind, text, sender/chat id). `raw` is kept for follow-up operations but
 is excluded from `repr` and `as_dict`, so ordinary logs do not contain full
 payloads. `delete_own_messages` refuses to delete messages not sent by the
-test account. In the browser transport `sender_id` is `None` because Telegram
+test account, and by default refuses to delete the account's own product
+messages as well: natural requests, bot answers, photos, attachments, polls,
+votes and execution results stay in the chat. In the browser transport
+`sender_id` is `None` because Telegram
 Web does not expose the account id in the DOM; own messages are identified by
 the outgoing bubble flag, and deletion of a foreign bubble is refused.
 
@@ -410,7 +414,8 @@ python -m tools.telegram_e2e send --photo a.jpg --caption "photo"
 python -m tools.telegram_e2e send --album a.jpg b.jpg --caption "album"
 python -m tools.telegram_e2e reply --message-id 123 --text "reply"
 python -m tools.telegram_e2e wait --query "answer" --timeout 120
-python -m tools.telegram_e2e cleanup --last 10
+python -m tools.telegram_e2e cleanup --last 10   # default refuses product messages
+# python -m tools.telegram_e2e cleanup --last 10 --full-wipe  # separate owner instruction only
 python -m tools.telegram_e2e scenario --file scenario.json
 python -m tools.telegram_e2e --dry-run --transport browser send --text "validated only"
 ```
@@ -458,12 +463,14 @@ scenario context; `$name.field` resolves it in later steps.
 
 Allowed actions: `send_text`, `send_photo`, `send_album`, `send_video`,
 `send_document`, `send_voice`, `reply_to`, `edit_message`,
-`click_inline_button`, `vote_poll`, `wait_for_message`, `get_messages`,
-`delete_own_messages`.
+`click_inline_button`, `vote_poll`, `wait_for_message`, `get_messages`.
+
+Scenarios never delete product messages; `delete_own_messages` is not a
+scenario action and is rejected with `ForbiddenAction`.
 
 With the canonical browser runner, steps that use `edit_message`,
 `send_video`, `send_document` or `send_voice` fail with `BrowserUiError`;
-text/photo/album/reply/click-by-text/vote/wait/cleanup scenarios are supported.
+text/photo/album/reply/click-by-text/vote/wait scenarios are supported.
 There is no navigate step and no login/logout/device/security step.
 
 ## Real vs integration vs mock
@@ -538,9 +545,14 @@ them.
   `security_notice`, never as a logout; `diagnose` recommends the next
   transport and flags `embedded_tab_top_level_only` when no automated
   transport is usable.
-- **Cleanup**: delete only messages created by the test account. Do not remove
-  owner history or unrelated test artifacts, and never clear the browser
-  profile.
+- **Cleanup**: preserve the whole interaction sequence in «Тестовая» — natural
+  requests, bot answers, photos, attachments, polls, votes and execution
+  results. A successful test never triggers deletion. `cleanup` refuses
+  product messages by default; a full history wipe needs a separate owner
+  instruction and the explicit `--full-wipe` flag. Service artifacts
+  (uploads/screenshots/logs) use the separate `artifacts-cleanup`; shop-window
+  auto-cleanup is a different product operation and is not reused for test
+  history. Never clear the browser profile.
 
 ## No owner QA
 

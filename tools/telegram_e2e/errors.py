@@ -35,6 +35,16 @@ class SafetyError(TelegramE2EError):
     canonical test chat or would touch messages not sent by the test account."""
 
 
+class CleanupRefused(SafetyError):
+    """Product messages are preserved unless a separate full-wipe is approved.
+
+    Natural test requests, bot answers, photos, attachments, polls, votes and
+    execution results stay in the canonical test chat so the owner can review
+    the whole interaction sequence.  Only an explicit ``full_wipe`` operation,
+    issued under a separate owner instruction, may delete them.
+    """
+
+
 class WaitTimeout(TelegramE2EError):
     """No matching message arrived before the timeout."""
 

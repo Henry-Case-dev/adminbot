@@ -33,6 +33,7 @@ from tools.telegram_e2e.client import (
 )
 from tools.telegram_e2e.errors import (
     ChecksUnavailable,
+    CleanupRefused,
     FloodWaitExceeded,
     NotAuthorized,
     SafetyError,
@@ -627,15 +628,28 @@ async def test_delete_own_messages_refuses_foreign_messages():
     runner = _runner(client)
 
     with pytest.raises(ScenarioError):
-        await runner.delete_own_messages([1, 2])
+        await runner.delete_own_messages([1, 2], full_wipe=True)
     assert not [c for c in client.calls if c["method"] == "delete_messages"]
 
     client.messages = [own]
-    deleted = await runner.delete_own_messages([1])
+    deleted = await runner.delete_own_messages([1], full_wipe=True)
     assert deleted == [1]
     call = [c for c in client.calls if c["method"] == "delete_messages"][-1]
     assert call["args"] == (TEST_CHAT_ID, [1])
     assert call["kwargs"]["revoke"] is True
+
+
+@pytest.mark.asyncio
+async def test_delete_own_messages_preserves_product_messages_by_default():
+    client = FakeClient()
+    client.messages = [FakeMessage(1, sender_id=999)]
+    runner = _runner(client)
+
+    with pytest.raises(CleanupRefused):
+        await runner.delete_own_messages([1])
+    with pytest.raises(CleanupRefused):
+        await runner.delete_last_own(limit=5)
+    assert not [c for c in client.calls if c["method"] == "delete_messages"]
 
 
 @pytest.mark.asyncio

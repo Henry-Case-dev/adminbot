@@ -1223,10 +1223,16 @@ class GatewayService:
         return result.as_dict()
 
     async def _dispatch_cleanup(self, args: dict[str, Any]) -> dict[str, Any]:
+        full_wipe = bool(args.get("full_wipe", False))
+
         async def operation(runner: TelegramRunner) -> Any:
             if "ids" in args:
-                return await runner.delete_own_messages(args["ids"])
-            return await runner.delete_last_own(args["last"])
+                return await runner.delete_own_messages(
+                    args["ids"], full_wipe=full_wipe
+                )
+            return await runner.delete_last_own(
+                args["last"], full_wipe=full_wipe
+            )
 
         deleted = await self._dispatch_nonretryable(operation)
         return {"deleted": list(deleted)}

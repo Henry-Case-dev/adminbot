@@ -69,6 +69,12 @@ FORBIDDEN_SEGMENTS: tuple[str, ...] = (
     "privacy",
 )
 
+# Message deletion is not a scenario/teardown action.  Product interactions
+# are preserved; only the dedicated full-wipe command may remove them.
+SCENARIO_FORBIDDEN_ACTIONS: frozenset[str] = frozenset({
+    "delete_own_messages",
+})
+
 FORBIDDEN_ACTIONS: frozenset[str] = frozenset({
     "login",
     "log_in",
@@ -353,6 +359,11 @@ def assert_scenario_allowed(spec: Any) -> None:
         action = step.get("action")
         if not isinstance(action, str) or not action:
             raise ScenarioError(f"scenario step {index} has no action")
+        if action in SCENARIO_FORBIDDEN_ACTIONS:
+            raise ForbiddenAction(
+                "scenarios never delete product messages; use the dedicated "
+                "full-wipe cleanup only under a separate owner instruction"
+            )
         args = step.get("args") or {}
         if isinstance(args, dict) and action in {
             "click_inline_button",
@@ -519,6 +530,7 @@ __all__ = [
     "PROFILE_MISSING",
     "RUNNER_STOPPED",
     "RUNNER_UNREACHABLE",
+    "SCENARIO_FORBIDDEN_ACTIONS",
     "SECURITY_NOTICE",
     "SECURITY_NOTICE_PRESENT",
     "SERVER_REVOKED",

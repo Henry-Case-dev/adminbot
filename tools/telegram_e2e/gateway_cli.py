@@ -16,7 +16,7 @@ Examples::
     python -m tools.telegram_e2e.gateway_cli vote --message-id 789 --option 0
     python -m tools.telegram_e2e.gateway_cli retract --message-id 789
     python -m tools.telegram_e2e.gateway_cli wait --query "готово" --seconds 120
-    python -m tools.telegram_e2e.gateway_cli cleanup --last 5
+    python -m tools.telegram_e2e.gateway_cli cleanup --last 5  # refuses product messages
     python -m tools.telegram_e2e.gateway_cli lock acquire --ttl 180
     python -m tools.telegram_e2e.gateway_cli scenario --file scenario.json
 """
@@ -191,10 +191,24 @@ def _build_parser() -> argparse.ArgumentParser:
     scenario_group.add_argument("--file")
     scenario_group.add_argument("--json")
 
-    cleanup = sub.add_parser("cleanup")
+    cleanup = sub.add_parser(
+        "cleanup",
+        help=(
+            "refuse product-message deletion; --full-wipe is only for a "
+            "separate owner instruction"
+        ),
+    )
     cleanup_group = cleanup.add_mutually_exclusive_group(required=True)
     cleanup_group.add_argument("--message-id", type=int, nargs="+")
     cleanup_group.add_argument("--last", type=int)
+    cleanup.add_argument(
+        "--full-wipe",
+        action="store_true",
+        help=(
+            "delete own product messages; requires a separate explicit owner "
+            "instruction, never runs after a successful test by default"
+        ),
+    )
 
     lock = sub.add_parser("lock")
     lock_sub = lock.add_subparsers(dest="lock_command", required=True)
@@ -330,9 +344,12 @@ def build_operation(args: argparse.Namespace) -> tuple[str, dict[str, Any]]:
     if command == "scenario":
         return SCENARIO, {"spec": _load_spec(args)}
     if command == "cleanup":
+        payload = {"full_wipe": bool(args.full_wipe)}
         if args.message_id:
-            return CLEANUP, {"ids": args.message_id}
-        return CLEANUP, {"last": args.last}
+            payload["ids"] = args.message_id
+        else:
+            payload["last"] = args.last
+        return CLEANUP, payload
     if command == "lock":
         if args.lock_command == "status":
             return LOCK_STATUS, {}

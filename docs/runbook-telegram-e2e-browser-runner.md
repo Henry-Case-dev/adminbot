@@ -229,7 +229,8 @@ python -m tools.telegram_e2e.gateway_cli --mode local retract --message-id 789
 python -m tools.telegram_e2e.gateway_cli --mode local messages --limit 20
 python -m tools.telegram_e2e.gateway_cli --mode local wait --query "готово" --seconds 120
 python -m tools.telegram_e2e.gateway_cli --mode local scenario --file scenario.json
-python -m tools.telegram_e2e.gateway_cli --mode local cleanup --last 5
+python -m tools.telegram_e2e.gateway_cli --mode local cleanup --last 5   # default refuses product messages
+# python -m tools.telegram_e2e.gateway_cli --mode local cleanup --last 5 --full-wipe  # separate owner instruction only
 ```
 
 Endpoint precedence (first match wins):
@@ -248,12 +249,20 @@ the runner uses a non-default uploads directory.
 use `--text` (exact visible label) so it cannot click an unrelated control.
 There is **no** `navigate` command and no `login` command any more.
 
-`cleanup` returns the verified truth, not the click: `deleted` (bubble absent
-from the DOM after bounded polling, with one automatic reload if the UI was
-stale), `not_deleted` (still visible — never claimed as removed) and `unknown`
-(not present in the loaded history). Ids are resolved explicitly, so cleanup
-works from the chat list as well as from the open chat, and reported ids are
-the Bot API/server ids (Web K virtual `2**32 + id` mids are normalized).
+`cleanup` preserves the live test: natural requests, bot answers, photos,
+attachments, polls, votes and execution results stay in «Тестовая», and a
+successful run never triggers deletion. By default `cleanup` refuses product
+messages with `safety_error`; a full history wipe needs a separate owner
+instruction plus the explicit `--full-wipe` flag. When a full wipe does run it
+returns the verified truth, not the click: `deleted` (bubble absent from the
+DOM after bounded polling, with one automatic reload if the UI was stale),
+`not_deleted` (still visible — never claimed as removed) and `unknown` (not
+present in the loaded history). Ids are resolved explicitly, so cleanup works
+from the chat list as well as from the open chat, and reported ids are the Bot
+API/server ids (Web K virtual `2**32 + id` mids are normalized).
+Service artifacts (uploads/screenshots/logs) use `artifacts-cleanup`; shop
+window auto-cleanup is a separate product operation and is never reused for
+test history.
 
 `vote` selects the real poll option (`[data-poll-option-idx]`), presses the
 poll's `Vote` control and verifies the rendered poll state (the chosen option
