@@ -1576,13 +1576,15 @@ async def test_panel_renders_tier_name_duration_indefinite_and_free():
     assert callback.message.answers == []
     text = callback.message.edited[-1][0]
     assert "Перевести дух · 1 час — 250 ⭐" in text
-    assert "Навсегда · бессрочно — Бесплатно" in text
+    # The configured indefinite row stays visible with its real name/term and
+    # configured price, but clearly states that the executor cannot provide it.
+    assert "Навсегда · бессрочно" in text
+    assert "бессрочный срок пока не поддерживается" in text
     labels = flat_labels(callback.message)
     assert any("Перевести дух · 1 час — 250 ⭐" in label for label in labels)
-    # Personality has a real indefinite executor: the tier is purchasable and
-    # its callback carries the stable tier id (duration 0 is ambiguous).
-    assert any("Навсегда" in label for label in labels)
-    assert "sp:start:personality:0:forever" in flat_data(callback.message)
+    # No buy affordance exists for an unsupported indefinite term.
+    assert not any("Навсегда" in label for label in labels)
+    assert "sp:start:personality:0:forever" not in flat_data(callback.message)
 
 
 @pytest.mark.asyncio
@@ -1602,7 +1604,7 @@ async def test_panel_reports_disabled_only_tier_with_precise_reason():
     assert "этот тариф отключён" in text
 
 @pytest.mark.asyncio
-async def test_panel_indefinite_tier_is_purchasable_with_real_executor():
+async def test_panel_indefinite_tier_is_refused_without_real_executor():
     effects = ShopEffectRegistry()
     add_effect(effects)
     values = {
@@ -1617,13 +1619,14 @@ async def test_panel_indefinite_tier_is_purchasable_with_real_executor():
     callback = FakeCallback("sp:p:personality", bot=stack.bot)
     await panel_handler.shop_panel_callback(callback)
     data = flat_data(callback.message)
-    # Personality's real executor persists an unbounded term, so the paid
-    # indefinite tier is offered; the callback carries the stable tier id.
-    assert any(item.startswith("sp:start:personality:0:forever")
-               for item in data)
+    # A temporary personality has no unbounded executor, so the indefinite
+    # tier never becomes a purchasable start callback even though the finite
+    # tier remains offered.
+    assert not any(item.startswith("sp:start:personality:0:forever")
+                   for item in data)
     assert any(item.startswith("sp:start:personality:3600") for item in data)
     text = callback.message.edited[-1][0]
-    assert "бессрочный срок пока не поддерживается" not in text
+    assert "бессрочный срок пока не поддерживается" in text
     assert "Навсегда · бессрочно — 100 ⭐" in text
 
 

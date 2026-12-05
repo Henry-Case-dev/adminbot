@@ -70,7 +70,9 @@ def active_personality(raw: Any, *, now: float | int | None = None
     """Return the overlay if it is active at ``now``, else ``None``.
 
     Expiry, not a timer, is the authority: an expired document is ignored by
-    every reader even before cleanup removes it.
+    every reader even before cleanup removes it. A temporary personality
+    without a finite, valid ``expires_at`` is never active — the unbounded
+    overlay is invalid state, not an eternal session.
     """
     doc = _as_document(raw)
     if doc is None:
@@ -82,25 +84,27 @@ def active_personality(raw: Any, *, now: float | int | None = None
     if not core_text_of(doc):
         return None
     expires_at = doc.get("expires_at")
-    if expires_at is not None:
-        try:
-            moment = time.time() if now is None else float(now)
-            if moment >= float(expires_at):
-                return None
-        except (TypeError, ValueError):
+    if expires_at is None:
+        return None
+    try:
+        moment = time.time() if now is None else float(now)
+        if moment >= float(expires_at):
             return None
+    except (TypeError, ValueError):
+        return None
     return doc
 
 
 def build_override(*, order_id: str, directive_id: str, core_text: str,
-                   expires_at: float | int | None, revision: int = 1,
+                   expires_at: float | int, revision: int = 1,
                    chat_id: int | None = None) -> dict:
     """Canonical overlay document written into ``chat_params.overrides``.
 
-    ``expires_at=None`` is a genuine indefinite session (a sold indefinite
-    tariff), not a fabricated far-future date; readers already treat a missing
-    expiry as "no end".
+    A bought personality is always temporary, so ``expires_at`` is required and
+    must be a positive timestamp. There is no indefinite overlay form.
     """
+    if expires_at is None or float(expires_at) <= 0:
+        raise ValueError("personality override requires a finite expires_at")
     return {
         "status": STATUS_ACTIVE,
         "enabled": True,
@@ -109,7 +113,7 @@ def build_override(*, order_id: str, directive_id: str, core_text: str,
         "chat_id": int(chat_id) if chat_id is not None else None,
         "revision": max(1, int(revision or 1)),
         "core_text": str(core_text),
-        "expires_at": (None if expires_at is None else float(expires_at)),
+        "expires_at": float(expires_at),
     }
 
 

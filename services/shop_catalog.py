@@ -445,13 +445,12 @@ class ProductSpec:
     #: тарифы: это не скрытый фикс, а запрет несогласованной формы цены.
     tiers_supported: bool = True
     #: Whether this product's real executor can persist a truly unbounded term.
-    #: Grounded in the planted execution paths, not a commercial choice:
-    #: personality persists a durable manual session (``expires_at=None``
-    #: directive + overlay) and is the first product wired for a real indefinite
-    #: effect; task/moderation/avatar/image/vote still require a bounded term.
-    #: An indefinite tier for a product without that executor stays stored and
-    #: displayed but is reported unavailable instead of silently becoming a
-    #: far-future date or a permanent conversion.
+    #: No product in this branch has one: a bought personality is explicitly a
+    #: finite temporary session (a finite directive + overlay), and moderation's
+    #: ``permanent_ban`` is a fixed action, not an unbounded timed term. The
+    #: capability therefore stays honest for every product. An indefinite tier
+    #: remains stored/displayed for configuration compatibility but is reported
+    #: unavailable and can neither be quoted nor executed.
     supports_indefinite: bool = False
 
     @property
@@ -485,10 +484,9 @@ PRODUCT_SPECS: dict[ProductKey, ProductSpec] = {
         min_duration_seconds=3600,
         max_duration_seconds=None,
         default_duration_seconds=86400,
-        # The real executor persists a manual durable session with no expiry
-        # (services.shop_personality_effect): a sold indefinite tariff is a
-        # genuine unbounded obligation, not a display-only configuration.
-        supports_indefinite=True,
+        # A temporary personality always has a finite term. An indefinite
+        # tariff is not sold, quoted or executed for this product.
+        supports_indefinite=False,
     ),
     ProductKey.TASK: ProductSpec(
         key=ProductKey.TASK,

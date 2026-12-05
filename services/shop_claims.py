@@ -338,10 +338,11 @@ def canonical_value(value: Any) -> str:
 
 
 #: ``active_until`` value meaning "this live claim has no end".  The column is
-#: NOT NULL, so an indefinite sold obligation (a personality session with no
-#: expiry) is represented explicitly as 0 rather than a fabricated future date.
-#: Live/release readers treat 0 as never-expiring; the claim ends only through
-#: the ordinary release/cancel path.
+#: NOT NULL, so a genuinely indefinite obligation is represented explicitly as
+#: 0 rather than a fabricated future date.  No product in this branch currently
+#: has such an executor; the representation stays generic for a real unbounded
+#: obligation.  Live/release readers treat 0 as never-expiring; the claim ends
+#: only through the ordinary release/cancel path.
 CLAIM_NO_EXPIRY = 0
 
 

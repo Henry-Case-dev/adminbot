@@ -192,6 +192,21 @@ class ActionGrantsPort:
         auth_class = _auth_class_for(order)
         if not capabilities or not auth_class:
             return None
+        terms = quote.terms if isinstance(quote.terms, Mapping) else {}
+        spec = shop_catalog.PRODUCT_SPECS.get(order.product_key)
+        if terms.get("indefinite") and (
+                spec is None or not spec.supports_indefinite):
+            # No product in this branch has a real unbounded executor. A stale
+            # or crafted indefinite quote must never mint a no-expiry grant.
+            logger.warning("[shop] indefinite grant refused | order=%s",
+                           order.order_id)
+            return None
+        if (order.product_key is shop_catalog.ProductKey.PERSONALITY
+                and not quote.duration_seconds):
+            # A temporary personality always requires a finite positive term.
+            logger.warning("[shop] personality grant without finite term "
+                           "refused | order=%s", order.order_id)
+            return None
         scope: dict = ({"global": True}
                        if quote.scope is shop_catalog.ProductScope.GLOBAL
                        else {})

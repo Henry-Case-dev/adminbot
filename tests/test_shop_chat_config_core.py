@@ -807,22 +807,20 @@ def test_dynamic_tiers_have_stable_ids_order_names_and_indefinite():
     # into a far-future timestamp.
     assert catalog.price_for_duration(ProductKey.PERSONALITY, 3600) == 50
     assert catalog.price_for_duration(ProductKey.PERSONALITY, 7200) == 0
-    # Personality has a real indefinite executor (manual durable session with
-    # expires_at=None), so the configured tier is genuinely sellable. The term
-    # is never converted to a fabricated far-future timestamp.
+    # A temporary personality must have a finite term; its executor has no
+    # unbounded mode. The configured indefinite tier stays visible for
+    # configuration compatibility but is not purchasable or quotable.
     offer = catalog.evaluate(ProductKey.PERSONALITY,
                              _dynamic_offer_context(), tier_id="tier-forever")
     assert offer.indefinite is True
-    assert offer.price_xtr == 100
+    assert offer.price_xtr is None
     assert offer.duration_seconds == 0
-    assert offer.can_purchase is True
-    quote = catalog.build_quote(
-        ProductKey.PERSONALITY, _dynamic_offer_context(),
-        buyer_user_id=42, tier_id="tier-forever")
-    assert quote.duration_seconds == 0
-    assert quote.terms["indefinite"] is True
-    assert quote.terms["tier_id"] == "tier-forever"
-    assert quote.terms["tier_duration_seconds"] is None
+    assert offer.can_purchase is False
+    assert UnavailableReason.INDEFINITE_UNSUPPORTED in offer.reasons
+    with pytest.raises(OfferUnavailable):
+        catalog.build_quote(
+            ProductKey.PERSONALITY, _dynamic_offer_context(),
+            buyer_user_id=42, tier_id="tier-forever")
 
 
 def test_global_scope_tiers_are_concrete_and_chat_inherit_marks_source():
@@ -884,13 +882,32 @@ def test_canonical_tiers_accept_r9_id_alias_and_emit_both_ids():
 
 
 def test_indefinite_gate_refuses_products_without_a_real_executor():
-    # The capability is grounded in the real executor, not a switch to flip:
-    # personality persists an unbounded obligation; avatar does not.
-    assert PRODUCT_SPECS[ProductKey.PERSONALITY].supports_indefinite is True
-    for key in (ProductKey.AVATAR, ProductKey.MODERATION,
-                ProductKey.PERSONALITY_VOTE, ProductKey.TASK,
-                ProductKey.IMAGE_GENERATION):
+    # The capability is grounded in a real executor, not a switch to flip. No
+    # product in this branch can persist an unbounded term: a bought
+    # personality is a finite temporary session, and moderation's permanent
+    # ban is a fixed action rather than an unbounded timed term.
+    for key in PRODUCT_SPECS:
         assert PRODUCT_SPECS[key].supports_indefinite is False
+
+    values = {
+        "shop.products.personality.pricing_mode": "tiers",
+        "shop.products.personality.tiers": [
+            {"tier_id": "forever", "name": "Навсегда", "indefinite": True,
+             "price_xtr": 100, "order": 0},
+        ],
+    }
+    catalog = make_catalog(values)
+    context = _dynamic_offer_context()
+    offer = catalog.evaluate(ProductKey.PERSONALITY, context,
+                             tier_id="forever")
+    assert offer.indefinite is True
+    assert offer.price_xtr is None
+    assert offer.can_purchase is False
+    assert UnavailableReason.INDEFINITE_UNSUPPORTED in offer.reasons
+    with pytest.raises(OfferUnavailable):
+        catalog.build_quote(
+            ProductKey.PERSONALITY, context, buyer_user_id=42,
+            tier_id="forever")
 
     values = {
         "shop.products.avatar.pricing_mode": "tiers",

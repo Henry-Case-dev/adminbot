@@ -1667,6 +1667,10 @@ def test_catalog_payload_has_canonical_tiers_and_consistent_vote_availability(
             "Час", "Шесть часов", "Навсегда"]
         assert personality["tiers"][2]["indefinite"] is True
         assert personality["tiers"][2]["duration_seconds"] is None
+        assert personality["tiers"][2]["available"] is False
+        assert personality["tiers"][2]["unavailable_reason"] == (
+            "indefinite_unsupported")
+        assert personality["tiers"][0]["available"] is True
         assert personality["tiers"][1]["price_xtr"] == 25
         # Product-level and action-level availability share the real vote
         # readiness and expose the typed reason, not a static phrase.

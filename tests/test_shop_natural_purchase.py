@@ -305,7 +305,7 @@ async def test_natural_repeated_duration_chooses_exact_tier_by_id():
 
 
 @pytest.mark.asyncio
-async def test_natural_indefinite_tier_offers_the_real_forever_choice():
+async def test_natural_indefinite_tier_is_not_offered():
     values = {
         "shop.products.personality.tiers": [
             {"tier_id": "forever", "name": "Навсегда", "indefinite": True,
@@ -316,17 +316,15 @@ async def test_natural_indefinite_tier_offers_the_real_forever_choice():
     message = FakeMessage("бот, стань злым", bot=stack.bot, message_id=791)
     plan = make_service_plan("personality", description="злым",
                              duration_seconds=None)
-    # Previously int(None) raised TypeError here for any indefinite tier.
     assert await panel_handler.execute_service_request(plan, message) is True
     session = panel_handler._sessions.get(CHAT, BUYER)
     assert session is not None and session.stage == "awaiting_duration"
     text = stack.bot.sent[0]["text"]
-    assert "бессрочный срок пока не поддерживается" not in text
+    # A temporary personality has no indefinite executor: the configured tier
+    # is shown as unavailable, never offered as a purchasable choice.
+    assert "бессрочный срок пока не поддерживается" in text
     data = _sent_data(stack.bot.sent[0])
-    # The indefinite tier is a real purchasable choice; its callback carries
-    # the stable tier id because duration 0 alone is ambiguous.
-    assert any(item.startswith(f"sp:nd:{session.token}:0:forever")
-               for item in data)
+    assert not any("forever" in item for item in data)
     assert stack.store.list_by_user(BUYER) == []
 
 

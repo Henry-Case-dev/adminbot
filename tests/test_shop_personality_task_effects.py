@@ -1217,302 +1217,132 @@ async def test_personality_effect_runs_through_real_worker(tmp_path, monkeypatch
 
 
 @pytest.mark.asyncio
-async def test_indefinite_personality_tariff_executes_survives_and_cancels(
-        tmp_path, monkeypatch):
-    """SDC-R2-01: a sold indefinite personality is a real durable obligation.
+async def test_indefinite_personality_is_refused_and_executor_fails_closed(
+        tmp_path):
+    """A temporary personality always has a finite term.
 
-    Through the real order/Stars/grant/queue/worker/effect path: the quote
-    carries ``indefinite`` (duration 0), the grant has no expiry, the managed
-    directive is a manual session with ``expires_at=None``, the overlay has no
-    expiry, a far-future maintenance cycle leaves it running, and an explicit
-    cancel ends it. No 366-day/far-future stand-in is used anywhere.
+    The configured indefinite tier is not purchasable/quoted, no no-expiry
+    grant is minted, and a crafted indefinite quote is rejected by the real
+    executor before any directive or overlay exists.
     """
-    stack = await Stack(tmp_path, values=_indefinite_values()).init()
-    _ensure_claim_schema(tmp_path / "shop.db")
-    _on_core_override(monkeypatch, stack.overrides)
-    text = "Ты вечный архивариус."
-    order, grant = await stack.order(
-        ProductKey.PERSONALITY, target={"text": text}, duration=None,
-        tier_id="forever")
-    quote = order.quote
-    assert quote is not None
-    assert quote.duration_seconds == 0
-    assert quote.terms["indefinite"] is True
-    assert quote.terms["tier_id"] == "forever"
+    from services.shop_execution import ShopEffectFailed
 
-    from services import action_grants, shop_claims
-    stored = await action_grants.get_grant(stack.db, grant)
-    assert stored is not None and stored.expires_at is None
+    stack = await Stack(tmp_path, values=_indefinite_values()).init()
+    text = "Ты вечный архивариус."
+    with pytest.raises(OfferUnavailable) as exc:
+        await stack.order(
+            ProductKey.PERSONALITY, target={"text": text}, duration=None,
+            tier_id="forever")
+    assert UnavailableReason.INDEFINITE_UNSUPPORTED in exc.value.reasons
+    assert stack.queue.orders == []
+
+    # The fixed 2026-12-04 clock predates the real grant window; grant
+    # issuance is not the subject here, so only its failure point is faked.
+    async def _fake_issue(_order):
+        return "grant-test"
+
+    stack.grants.issue_for_order = _fake_issue
+    order, grant = await stack.order(
+        ProductKey.PERSONALITY, target={"text": text}, duration=3600)
+    effect = PersonalityEffect(
+        db=stack.db, overrides=stack.overrides, now_fn=lambda: NOW)
+    crafted_quote = replace(
+        order.quote, duration_seconds=0,
+        terms={**dict(order.quote.terms), "indefinite": True})
+    crafted = replace(order, quote=crafted_quote)
+    # Defense in depth: even a crafted indefinite order cannot mint a
+    # no-expiry grant or create a durable session.
+    assert await ActionGrantsPort(stack.db).issue_for_order(crafted) is None
+    with pytest.raises(ShopEffectFailed) as err:
+        await effect.handler(
+            crafted, grant_id=grant, job_id="j", action_key="a")
+    assert err.value.reason_code == "invalid_term"
+    assert await _count_directives(stack.db) == 0
+    assert await stack.overrides.get(CHAT) is None
+
+
+@pytest.mark.asyncio
+async def test_cancelled_and_expired_finite_personality_free_the_chat_slot(
+        tmp_path):
+    """SDC-R3-01 slot release also holds for a finite personality session.
+
+    A buyer stop releases the live claim and the stopped order no longer
+    occupies the legacy slot; a naturally expired finite term frees both paths
+    as well.
+    """
+    from services import shop_claims
+    from services.shop_context import ClaimContextPort, StoreSlotPort
+
+    stack = await Stack(tmp_path).init()
+    _ensure_claim_schema(tmp_path / "shop.db")
+
+    # The fixed 2026-12-04 clock predates the real grant window; grant
+    # issuance is not the subject here, so only its failure point is faked.
+    async def _fake_issue(_order):
+        return "grant-test"
+
+    stack.grants.issue_for_order = _fake_issue
+    order, _grant = await stack.order(
+        ProductKey.PERSONALITY, target={"text": "Ты архивариус."},
+        duration=3600)
+    current = stack.store.get(order.order_id)
+    delivered = stack.orders.mark_delivered(
+        current.order_id, expected_version=current.version,
+        idempotency_key="deliver-finite-slot",
+        execution_ref="directive:test-slot", now=NOW)
+
+    legacy = StoreSlotPort(stack.store)
+    claim_slot = ClaimContextPort(stack.store, legacy=legacy,
+                                  now_fn=lambda: NOW + timedelta(minutes=5))
+    inside = NOW + timedelta(minutes=5)
+    assert (await legacy.slot_state(
+        product_key=ProductKey.PERSONALITY, chat_id=CHAT,
+        now=inside)).available is False
+    assert (await claim_slot.slot_state(
+        product_key=ProductKey.PERSONALITY, chat_id=CHAT,
+        now=inside)).available is False
     claim = next(c for c in stack.store.claims_for_order(order.order_id)
                  if c.resource_key == shop_claims.personality_key(CHAT))
-    assert claim.active_until == shop_claims.CLAIM_NO_EXPIRY
+    assert claim.state is shop_claims.ClaimState.HELD
 
-    # Safety gate: the manual (no-expiry) trigger cannot be created by an
-    # ordinary caller; only the gated indefinite executor path may request it.
-    gated = await managed_directives.create_directive(
-        stack.db, owner_user_id=BUYER, chat_id=CHAT,
-        steps=[{"action": "noop"}],
-        trigger={"kind": managed_directives.TRIGGER_MANUAL},
-        grant_id=grant, source_text=text,
-        source_kind=managed_directives.SOURCE_SHOP_ORDER,
-        order_id=order.order_id, now=NOW)
-    assert gated.ok is False
-    assert gated.reason_code == managed_directives.REASON_DIRECTIVE_UNBOUNDED
-    assert await _count_directives(stack.db) == 0
+    stopped = stack.orders.cancel_active_session(
+        delivered.order_id, expected_version=delivered.version,
+        idempotency_key="stop-finite", now=NOW + timedelta(minutes=6))
+    assert active_session_cancelled(stopped) is True
+    claim = next(c for c in stack.store.claims_for_order(order.order_id)
+                 if c.resource_key == shop_claims.personality_key(CHAT))
+    assert claim.state is shop_claims.ClaimState.RELEASED
 
-    queue, effects, worker = await _worker_stack(stack)
-    effect = PersonalityEffect(
-        db=stack.db, overrides=stack.overrides, now_fn=lambda: NOW)
-    effects.register(ProductKey.PERSONALITY, effect.handler)
-    try:
-        assert await queue.enqueue(stack.store.get(order.order_id), grant)
-        results = await worker.tick()
-        assert results and results[0].status == "completed"
-        assert results[0].executed is True
-        delivered = stack.store.get(order.order_id)
-        assert delivered.status is OrderStatus.DELIVERED
-        assert delivered.execution_ref.startswith("directive:")
-        directive = await managed_directives.get_directive(
-            stack.db, delivered.execution_ref.split(":", 1)[1])
-        assert directive is not None
-        assert directive.expires_at is None
-        assert directive.trigger == {"kind": managed_directives.TRIGGER_MANUAL}
-        overlay = await stack.overrides.get(CHAT)
-        assert overlay is not None and overlay["expires_at"] is None
-        core = await prompt_composer.resolve_core_ref(CHAT)
-        assert core.source == "temporary" and core.text == text
-        assert await effect.session_live(delivered) is True
+    after_cancel = NOW + timedelta(minutes=7)
+    legacy_after = await legacy.slot_state(
+        product_key=ProductKey.PERSONALITY, chat_id=CHAT, now=after_cancel)
+    claim_after = await claim_slot.slot_state(
+        product_key=ProductKey.PERSONALITY, chat_id=CHAT, now=after_cancel)
+    assert legacy_after.available is True and legacy_after.free_at is None
+    assert claim_after.available is True and claim_after.free_at is None
 
-        # Restart + far-future maintenance: the indefinite session must not
-        # expire or be cleared (there is no fabricated end date).
-        later = PersonalityEffect(
-            db=stack.db, overrides=stack.overrides,
-            now_fn=lambda: NOW + timedelta(days=3650))
-        assert await later.maintain() == []
-        assert (await stack.overrides.get(CHAT))["core_text"] == text
-        assert await later.session_live(delivered) is True
-        assert (await prompt_composer.resolve_core_ref(CHAT)).source \
-            == "temporary"
-        assert await worker.tick() == []
-        assert await _count_directives(stack.db) == 1
-
-        # Explicit cancel removes the live effect and the durable session.
-        assert await later.cancel(delivered, actor_user_id=BUYER)
-        assert await stack.overrides.get(CHAT) is None
-        cancelled = await managed_directives.get_directive(
-            stack.db, directive.directive_id)
-        assert cancelled is not None
-        assert cancelled.state == managed_directives.STATE_CANCELLED
-        assert await later.session_live(stack.store.get(order.order_id)) \
-            is False
-        assert (await prompt_composer.resolve_core_ref(CHAT)).source \
-            != "temporary"
-
-        # The normal buyer-stop record also releases the no-expiry claim, so a
-        # cancelled indefinite session cannot keep occupying the chat slot.
-        fresh = stack.store.get(order.order_id)
-        stack.orders.cancel_active_session(
-            fresh.order_id, expected_version=fresh.version,
-            idempotency_key="stop-indefinite",
-            reason=ACTIVE_SESSION_CANCELLED_REASON,
-            now=NOW + timedelta(minutes=5))
-        released = next(
-            c for c in stack.store.claims_for_order(order.order_id)
-            if c.resource_key == shop_claims.personality_key(CHAT))
-        assert released.state is shop_claims.ClaimState.RELEASED
-    finally:
-        worker.close()
-        await stack.db.close()
-        stack.store.close()
-
-
-@pytest.mark.asyncio
-async def test_cancelled_indefinite_session_frees_slot_and_allows_rebuy(
-        tmp_path, monkeypatch):
-    """SDC-R3-01: stopping an indefinite personality releases the chat slot.
-
-    Through the real durable order/claim/store path: before the buyer stop both
-    the legacy slot reader and the claim-port fallback report the chat occupied,
-    and ``forever`` is not purchasable; after ``cancel_active_session`` the
-    released no-expiry claim plus the skipped stopped order make the slot
-    available with ``free_at=None``, ``evaluate(tier_id="forever")`` sells, and
-    a second indefinite order is genuinely quoted.
-    """
-    from services.shop_context import (
-        AccessSnapshot,
-        ClaimContextPort,
-        ShopContextProvider,
-        StoreSlotPort,
-    )
-
-    stack = await Stack(tmp_path, values=_indefinite_values()).init()
-    _ensure_claim_schema(tmp_path / "shop.db")
-    _on_core_override(monkeypatch, stack.overrides)
-    text = "Ты вечный архивариус."
-    order, grant = await stack.order(
-        ProductKey.PERSONALITY, target={"text": text}, duration=None,
-        tier_id="forever")
-    queue, effects, worker = await _worker_stack(stack)
-    effect = PersonalityEffect(
-        db=stack.db, overrides=stack.overrides, now_fn=lambda: NOW)
-    effects.register(ProductKey.PERSONALITY, effect.handler)
-    far_future = NOW + timedelta(days=3650)
-    try:
-        assert await queue.enqueue(stack.store.get(order.order_id), grant)
-        results = await worker.tick()
-        assert results and results[0].status == "completed"
-        delivered = stack.store.get(order.order_id)
-        assert delivered.status is OrderStatus.DELIVERED
-
-        class _Access:
-            async def snapshot(self, user_id, chat_id):
-                return AccessSnapshot(True, ViewerContext(user_id=int(user_id)))
-
-        class _Vote:
-            async def available(self, chat_id):
-                return True
-
-        class _Effects:
-            def available(self, product_key):
-                return True
-
-        legacy = StoreSlotPort(stack.store)
-        claim_slot = ClaimContextPort(
-            stack.store, legacy=legacy, now_fn=lambda: far_future)
-        provider = ShopContextProvider(
-            catalog=stack.catalog, access_port=_Access(),
-            slot_port=claim_slot, vote_port=_Vote(), effects=_Effects(),
-            now_fn=lambda: far_future)
-
-        # Before the stop the live indefinite session owns the chat slot.
-        before_legacy = await legacy.slot_state(
-            product_key=ProductKey.PERSONALITY, chat_id=CHAT, now=far_future)
-        before_claim = await claim_slot.slot_state(
-            product_key=ProductKey.PERSONALITY, chat_id=CHAT, now=far_future)
-        before_offer = await provider.context_for_offer(
-            ProductKey.PERSONALITY, user_id=BUYER, chat_id=CHAT,
-            target={"text": text}, now=far_future)
-        assert before_legacy.available is False
-        assert before_legacy.reason == "slot_occupied"
-        assert before_claim.available is False
-        # personality and personality_vote share the chat slot key.
-        before_vote = await claim_slot.slot_state(
-            product_key=ProductKey.PERSONALITY_VOTE, chat_id=CHAT,
-            now=far_future)
-        assert before_vote.available is False
-        assert before_offer.slot_available is False
-        before_offer_eval = stack.catalog.evaluate(
-            ProductKey.PERSONALITY, before_offer, tier_id="forever")
-        assert before_offer_eval.can_purchase is False
-        assert UnavailableReason.SLOT_OCCUPIED in before_offer_eval.reasons
-
-        fresh = stack.store.get(order.order_id)
-        stack.orders.cancel_active_session(
-            fresh.order_id, expected_version=fresh.version,
-            idempotency_key="stop-indefinite-slot",
-            reason=ACTIVE_SESSION_CANCELLED_REASON,
-            now=NOW + timedelta(minutes=5))
-        stopped = stack.store.get(order.order_id)
-        assert active_session_cancelled(stopped) is True
-
-        after_legacy = await legacy.slot_state(
-            product_key=ProductKey.PERSONALITY, chat_id=CHAT, now=far_future)
-        after_claim = await claim_slot.slot_state(
-            product_key=ProductKey.PERSONALITY, chat_id=CHAT, now=far_future)
-        after_offer = await provider.context_for_offer(
-            ProductKey.PERSONALITY, user_id=BUYER, chat_id=CHAT,
-            target={"text": text}, now=far_future)
-        assert after_legacy.available is True
-        assert after_legacy.free_at is None
-        assert after_legacy.reason != "slot_occupied"
-        assert after_claim.available is True
-        assert after_claim.free_at is None
-        after_vote = await claim_slot.slot_state(
-            product_key=ProductKey.PERSONALITY_VOTE, chat_id=CHAT,
-            now=far_future)
-        assert after_vote.available is True
-        assert after_vote.free_at is None
-        assert after_offer.slot_available is True
-        after_offer_eval = stack.catalog.evaluate(
-            ProductKey.PERSONALITY, after_offer, tier_id="forever")
-        assert after_offer_eval.can_purchase is True
-        assert UnavailableReason.SLOT_OCCUPIED not in after_offer_eval.reasons
-
-        # A real second purchase can now be quoted on the freed slot.
-        draft = stack.orders.create_draft(
-            buyer_user_id=BUYER, product_key=ProductKey.PERSONALITY,
-            chat_id=CHAT, now=far_future)
-        quoted = stack.orders.freeze_quote(
-            draft.order_id, context=after_offer,
-            expected_version=draft.version, idempotency_key="rebuy-quote",
-            duration_seconds=None, tier_id="forever", now=far_future)
-        assert quoted.quote is not None
-        assert quoted.quote.terms["indefinite"] is True
-        assert quoted.quote.terms["tier_id"] == "forever"
-    finally:
-        worker.close()
-        await stack.db.close()
-        stack.store.close()
-
-
-@pytest.mark.asyncio
-async def test_indefinite_quote_passes_invoice_and_precheckout_validation(
-        tmp_path):
-    """The frozen tier id selects the indefinite tariff, not duration 0.
-
-    Both the service invoice re-validation and the Stars pre-checkout used to
-    re-evaluate with ``duration_seconds=0`` only and reject a sold indefinite
-    order with ``invalid_tier``. The quote's stable tier id must be carried.
-    """
-    from services.stars_payments import (
-        PreCheckoutRequest,
-        encode_invoice_payload,
-        validate_pre_checkout,
-    )
-
-    stack = await Stack(tmp_path, values=_indefinite_values()).init()
-    try:
-        draft = stack.orders.create_draft(
-            buyer_user_id=BUYER, product_key=ProductKey.PERSONALITY,
-            chat_id=CHAT, now=NOW)
-        context = OfferContext(
-            chat_id=CHAT, target={"text": "Ты вечный архивариус."})
-        quoted = stack.orders.freeze_quote(
-            draft.order_id, context=context, expected_version=draft.version,
-            idempotency_key="quote", duration_seconds=None,
-            tier_id="forever", now=NOW)
-        awaiting = stack.orders.begin_checkout(
-            quoted.order_id, expected_version=quoted.version,
-            idempotency_key="checkout", now=NOW)
-        assert awaiting.quote is not None
-        assert awaiting.quote.duration_seconds == 0
-
-        # Control: duration alone cannot select an indefinite tariff (there is
-        # no finite tier with duration 0). The frozen tier id is required, so
-        # this test fails if the validation seam drops it again.
-        duration_only = stack.catalog.evaluate(
-            ProductKey.PERSONALITY, context, duration_seconds=0)
-        assert duration_only.can_purchase is False
-        assert UnavailableReason.INVALID_TIER in duration_only.reasons
-
-        # Invoice re-validation uses the same real offer path.
-        stack.service._validate_offer_context(quoted, context)
-
-        payload = encode_invoice_payload(
-            order_id=awaiting.order_id, nonce=awaiting.quote.nonce,
-            amount_xtr=awaiting.quote.actual_price_xtr, secret=SECRET)
-        approval = validate_pre_checkout(
-            PreCheckoutRequest(
-                pre_checkout_query_id="pc", payer_user_id=BUYER,
-                currency="XTR", total_amount=awaiting.quote.actual_price_xtr,
-                invoice_payload=payload),
-            order=awaiting, catalog=stack.catalog, secret=SECRET,
-            context=context, now=NOW)
-        assert approval.order_id == awaiting.order_id
-        assert approval.amount_xtr == 100
-    finally:
-        await stack.db.close()
-        stack.store.close()
+    # A fresh finite purchase is now possible; its natural end also frees the
+    # slot without any stop marker.
+    order2, _grant2 = await stack.order(
+        ProductKey.PERSONALITY, target={"text": "Ты второй архивариус."},
+        duration=3600)
+    current2 = stack.store.get(order2.order_id)
+    delivered2 = stack.orders.mark_delivered(
+        current2.order_id, expected_version=current2.version,
+        idempotency_key="deliver-finite-expiry",
+        execution_ref="directive:test-expiry",
+        now=NOW + timedelta(minutes=10))
+    assert (await legacy.slot_state(
+        product_key=ProductKey.PERSONALITY, chat_id=CHAT,
+        now=NOW + timedelta(minutes=11))).available is False
+    expired = NOW + timedelta(hours=3)
+    legacy_expired = await legacy.slot_state(
+        product_key=ProductKey.PERSONALITY, chat_id=CHAT, now=expired)
+    claim_expired = await claim_slot.slot_state(
+        product_key=ProductKey.PERSONALITY, chat_id=CHAT, now=expired)
+    assert legacy_expired.available is True and legacy_expired.free_at is None
+    assert claim_expired.available is True and claim_expired.free_at is None
+    assert delivered2.status is OrderStatus.DELIVERED
 
 
 @pytest.mark.asyncio
@@ -1866,6 +1696,30 @@ async def test_personality_preview_is_human_readable(tmp_path):
     assert view["term_label"]
     assert view["price_xtr"] == 0
     assert "срок" in view["conditions"].lower()
+
+
+def test_personality_overlay_requires_a_finite_term():
+    """No-expiry personality overlays are invalid state, not eternal sessions."""
+    from services.shop_personality_session import (
+        active_personality, build_override)
+
+    with pytest.raises(ValueError):
+        build_override(order_id="o1", directive_id="d1", core_text="характер",
+                       expires_at=None)
+    with pytest.raises(ValueError):
+        build_override(order_id="o1", directive_id="d1", core_text="характер",
+                       expires_at=0)
+    assert active_personality({
+        "status": "active", "enabled": True, "core_text": "характер",
+        "expires_at": None,
+    }) is None
+    document = build_override(
+        order_id="o1", directive_id="d1", core_text="характер",
+        expires_at=int(NOW.timestamp()) + 3600)
+    assert active_personality(
+        document, now=NOW.timestamp() + 60) is not None
+    assert active_personality(
+        document, now=NOW.timestamp() + 3601) is None
 
 
 @pytest.mark.asyncio
