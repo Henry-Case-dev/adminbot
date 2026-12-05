@@ -113,9 +113,12 @@ def test_grep_audit_counts_are_stable():
     # declares a prompt). LP-REQUEST-KIND-01 (05.12.2026, P6d) removes
     # services/shop_natural_purchase.py with the legacy pre-L1 classifier, and
     # LP-SHOP-REACTION-01 adds services/shop_outcome_reaction.py with the
-    # declared shop.outcome.reaction prompt. Measured on the assembled 2.58.310
-    # tree: 376 files / 88 candidates / 86 closed / 2 allowlist / 0 outside.
-    assert files == 376, (
+    # declared shop.outcome.reaction prompt. FREE-TASK-EXECUTION-01 adds
+    # services/free_tasks.py and SHOP-CANCEL-INTENT-01 adds
+    # handlers/shop_service_cancel.py (neither declares a prompt constant).
+    # Measured on the assembled 2.58.311 tree:
+    # 377 files / 88 candidates / 86 closed / 2 allowlist / 0 outside.
+    assert files == 377, (
         f"файлов под аудитом {files}: обновите §5 контракта и этот пин")
     assert files < pr._AUDIT_TREE_MAX_FILES, (
         "потолок _AUDIT_TREE_MAX_FILES срезает обход — «294 файла» тогда "
