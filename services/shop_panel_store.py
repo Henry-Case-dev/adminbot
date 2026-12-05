@@ -150,6 +150,19 @@ _PANEL_FROM_BOT_KEY = "_panel_message_from_bot"
 #: idle cleanup, or explicit close).  /shop must offer resume from this state
 #: even if a stale message id was not cleared for some reason.
 _WINDOW_LOST_KEY = "_window_lost"
+#: Reserved keys for the durable low-volume window sweep (R-312-03).  A failed
+#: Telegram attempt keeps ``session_message_id``; the row is skipped until the
+#: delay elapsed (``_sweep_not_before``) and a crashed attempt is retried after
+#: a short lease (``_sweep_lease``).  Both live inside the existing
+#: ``reply_target_json`` blob, so no schema change is needed.
+_SWEEP_NOT_BEFORE_KEY = "_sweep_not_before"
+_SWEEP_LEASE_KEY = "_sweep_lease"
+
+#: One sweep attempt holds the row for this long.  Basis: crash safety, not a
+#: product limit — after a crash the row is retried by the next maintenance
+#: cycle (300s) because the lease has already expired; a live attempt is never
+#: skipped.  Repeating a deactivate/delete is idempotent.
+SWEEP_LEASE_SECONDS = 120.0
 
 
 @dataclass
@@ -182,6 +195,9 @@ class PanelSession:
     #: preview and reused at confirmation.  Persisted inside the existing
     #: ``reply_target_json`` blob under a reserved key, so no DDL is added.
     task_plan_state: dict | None = None
+    #: Retry state of the window sweep; ``None`` means "eligible now".
+    sweep_not_before: datetime | None = None
+    sweep_lease_until: datetime | None = None
 
 
 @dataclass
@@ -246,7 +262,21 @@ def _session_reply_blob(session: PanelSession) -> dict:
         data[_WINDOW_LOST_KEY] = True
     else:
         data.pop(_WINDOW_LOST_KEY, None)
+    if session.sweep_not_before is not None:
+        data[_SWEEP_NOT_BEFORE_KEY] = _epoch(session.sweep_not_before)
+    else:
+        data.pop(_SWEEP_NOT_BEFORE_KEY, None)
+    if session.sweep_lease_until is not None:
+        data[_SWEEP_LEASE_KEY] = _epoch(session.sweep_lease_until)
+    else:
+        data.pop(_SWEEP_LEASE_KEY, None)
     return data
+
+
+def _sweep_ready(session: PanelSession, moment: datetime) -> bool:
+    """True when the row is not waiting out a Telegram ``retry_after``."""
+    return (session.sweep_not_before is None
+            or session.sweep_not_before <= moment)
 
 
 class SessionStore:
@@ -586,13 +616,20 @@ class SessionStore:
                 and session.stage != "done"
                 and (session.stage == "cancelled" or session.superseded)
                 and session.updated_at is not None
-                and session.updated_at <= cutoff)
+                and session.updated_at <= cutoff
+                and _sweep_ready(session, moment))
 
     def claim_stale_session_window(self, token: str, message_id: int,
-                                   now: datetime | None = None) -> bool:
-        """Atomically detach one unchanged cancelled/superseded window."""
+                                   now: datetime | None = None, *,
+                                   lease_seconds: float = SWEEP_LEASE_SECONDS
+                                   ) -> bool:
+        """Atomically lease one unchanged cancelled/superseded window.
+
+        The message id is deliberately **not** cleared here: it is only
+        detached after Telegram confirmed the keyboard is gone (or the error
+        is permanent).  A retryable failure leaves the id for the next cycle.
+        """
         moment = _as_utc(now) or self._now()
-        cutoff = moment - self._window_ttl
         with self._lock:
             session = self._items.get(str(token))
             if session is None or session.session_message_id is None:
@@ -603,11 +640,16 @@ class SessionStore:
                 return False
             if not (session.stage == "cancelled" or session.superseded):
                 return False
-            if session.updated_at is None or session.updated_at > cutoff:
+            if session.updated_at is None or session.updated_at > \
+                    moment - self._window_ttl:
                 return False
-            session.session_message_id = None
-            session.window_lost = True
-            session.revision = int(session.revision or 0) + 1
+            if not _sweep_ready(session, moment):
+                return False
+            if session.sweep_lease_until is not None \
+                    and session.sweep_lease_until > moment:
+                return False
+            session.sweep_lease_until = moment + timedelta(
+                seconds=max(1.0, float(lease_seconds)))
             return True
 
     def done_session_windows_due(
@@ -621,13 +663,19 @@ class SessionStore:
                 if session.session_message_id is not None
                 and session.stage == "done"
                 and session.updated_at is not None
-                and session.updated_at <= cutoff)
+                and session.updated_at <= cutoff
+                and _sweep_ready(session, moment))
 
     def claim_done_session_window(self, token: str, message_id: int,
-                                  now: datetime | None = None) -> bool:
-        """Atomically detach a done card so its text is never reprocessed."""
+                                  now: datetime | None = None, *,
+                                  lease_seconds: float = SWEEP_LEASE_SECONDS
+                                  ) -> bool:
+        """Atomically lease a done card so its text is never reprocessed.
+
+        The message id survives a retryable Telegram failure; only a confirmed
+        keyboard removal (or a permanent error) detaches it.
+        """
         moment = _as_utc(now) or self._now()
-        cutoff = moment - self._window_ttl
         with self._lock:
             session = self._items.get(str(token))
             if session is None or session.session_message_id is None:
@@ -636,10 +684,56 @@ class SessionStore:
                 return False
             if session.stage != "done":
                 return False
-            if session.updated_at is None or session.updated_at > cutoff:
+            if session.updated_at is None or session.updated_at > \
+                    moment - self._window_ttl:
+                return False
+            if not _sweep_ready(session, moment):
+                return False
+            if session.sweep_lease_until is not None \
+                    and session.sweep_lease_until > moment:
+                return False
+            session.sweep_lease_until = moment + timedelta(
+                seconds=max(1.0, float(lease_seconds)))
+            return True
+
+    def defer_session_window(self, token: str, message_id: int,
+                             not_before: datetime,
+                             now: datetime | None = None) -> bool:
+        """Keep the message id and retry it after ``not_before``.
+
+        Called for retryable Telegram failures (FloodWait/RetryAfter, network,
+        timeout).  The release lease is cleared so the next due cycle may take
+        the row again.
+        """
+        with self._lock:
+            session = self._items.get(str(token))
+            if session is None or session.session_message_id is None:
+                return False
+            if int(session.session_message_id) != int(message_id):
+                return False
+            session.sweep_not_before = _as_utc(not_before)
+            session.sweep_lease_until = None
+            session.revision = int(session.revision or 0) + 1
+            return True
+
+    def finish_session_window_retirement(self, token: str,
+                                         message_id: int) -> bool:
+        """Detach a window id only after Telegram confirmed the outcome.
+
+        Used for a removed keyboard, a deleted message, or a permanent error
+        (message/chat gone, no rights): the row drops out of the sweep without
+        an error storm, and the terminal draft stays as evidence.
+        """
+        with self._lock:
+            session = self._items.get(str(token))
+            if session is None or session.session_message_id is None:
+                return False
+            if int(session.session_message_id) != int(message_id):
                 return False
             session.session_message_id = None
             session.window_lost = True
+            session.sweep_not_before = None
+            session.sweep_lease_until = None
             session.revision = int(session.revision or 0) + 1
             return True
 
@@ -776,6 +870,8 @@ class SQLitePanelDraftStore(SessionStore):
         task_plan_state = None
         panel_from_bot = False
         window_lost = False
+        sweep_not_before = None
+        sweep_lease_until = None
         if isinstance(reply_target, dict):
             reply_target = dict(reply_target)
             stored = reply_target.pop(_TASK_PLAN_STATE_KEY, None)
@@ -783,6 +879,10 @@ class SQLitePanelDraftStore(SessionStore):
                 task_plan_state = stored
             panel_from_bot = bool(reply_target.pop(_PANEL_FROM_BOT_KEY, False))
             window_lost = bool(reply_target.pop(_WINDOW_LOST_KEY, False))
+            sweep_not_before = _moment(
+                reply_target.pop(_SWEEP_NOT_BEFORE_KEY, None))
+            sweep_lease_until = _moment(
+                reply_target.pop(_SWEEP_LEASE_KEY, None))
         return PanelSession(
             token=str(row["token"]),
             chat_id=int(row["chat_id"]),
@@ -811,6 +911,8 @@ class SQLitePanelDraftStore(SessionStore):
             superseded=bool(row["superseded"]),
             preview_text=str(row["preview_text"] or ""),
             task_plan_state=task_plan_state,
+            sweep_not_before=sweep_not_before,
+            sweep_lease_until=sweep_lease_until,
         )
 
     def _expire_due(self) -> None:
@@ -1205,11 +1307,20 @@ class SQLitePanelDraftStore(SessionStore):
                 "AND (stage = 'cancelled' OR superseded = 1) "
                 "AND updated_at <= ? ORDER BY updated_at ASC",
                 (cutoff,)).fetchall()
-            return tuple(self._row_to_session(row) for row in rows)
+            sessions = (self._row_to_session(row) for row in rows)
+            return tuple(session for session in sessions
+                         if _sweep_ready(session, moment))
 
     def claim_stale_session_window(self, token: str, message_id: int,
-                                   now: datetime | None = None) -> bool:
-        """Atomically detach one unchanged cancelled/superseded window."""
+                                   now: datetime | None = None, *,
+                                   lease_seconds: float = SWEEP_LEASE_SECONDS
+                                   ) -> bool:
+        """Atomically lease one unchanged cancelled/superseded window.
+
+        The message id is only detached by
+        :meth:`finish_session_window_retirement` after Telegram confirmed the
+        outcome; a retryable failure keeps it for the next cycle.
+        """
         moment = _as_utc(now) or self._now()
         cutoff = _epoch(moment - self._window_ttl)
         with self.atomic():
@@ -1225,12 +1336,16 @@ class SQLitePanelDraftStore(SessionStore):
             if session.updated_at is None \
                     or session.updated_at > moment - self._window_ttl:
                 return False
-            session.session_message_id = None
-            session.window_lost = True
+            if not _sweep_ready(session, moment):
+                return False
+            if session.sweep_lease_until is not None \
+                    and session.sweep_lease_until > moment:
+                return False
+            session.sweep_lease_until = moment + timedelta(
+                seconds=max(1.0, float(lease_seconds)))
             cursor = self._conn.execute(
                 f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} "
-                "SET session_message_id=NULL, reply_target_json=?, "
-                "revision=revision+1 "
+                "SET reply_target_json=?, revision=revision+1 "
                 "WHERE token=? AND session_message_id=? AND updated_at<=? "
                 "AND stage <> 'done' "
                 "AND (stage = 'cancelled' OR superseded = 1)",
@@ -1251,11 +1366,19 @@ class SQLitePanelDraftStore(SessionStore):
                 "WHERE session_message_id IS NOT NULL AND stage = 'done' "
                 "AND updated_at <= ? ORDER BY updated_at ASC",
                 (cutoff,)).fetchall()
-            return tuple(self._row_to_session(row) for row in rows)
+            sessions = (self._row_to_session(row) for row in rows)
+            return tuple(session for session in sessions
+                         if _sweep_ready(session, moment))
 
     def claim_done_session_window(self, token: str, message_id: int,
-                                  now: datetime | None = None) -> bool:
-        """Atomically detach a done card so its text is never reprocessed."""
+                                  now: datetime | None = None, *,
+                                  lease_seconds: float = SWEEP_LEASE_SECONDS
+                                  ) -> bool:
+        """Atomically lease a done card so its text is never reprocessed.
+
+        The message id survives a retryable Telegram failure; only a confirmed
+        keyboard removal (or a permanent error) detaches it.
+        """
         moment = _as_utc(now) or self._now()
         cutoff = _epoch(moment - self._window_ttl)
         with self.atomic():
@@ -1269,17 +1392,78 @@ class SQLitePanelDraftStore(SessionStore):
             if session.updated_at is None \
                     or session.updated_at > moment - self._window_ttl:
                 return False
-            session.session_message_id = None
-            session.window_lost = True
+            if not _sweep_ready(session, moment):
+                return False
+            if session.sweep_lease_until is not None \
+                    and session.sweep_lease_until > moment:
+                return False
+            session.sweep_lease_until = moment + timedelta(
+                seconds=max(1.0, float(lease_seconds)))
             cursor = self._conn.execute(
                 f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} "
-                "SET session_message_id=NULL, reply_target_json=?, "
-                "revision=revision+1 "
+                "SET reply_target_json=?, revision=revision+1 "
                 "WHERE token=? AND session_message_id=? AND updated_at<=? "
                 "AND stage = 'done'",
                 (json.dumps(_session_reply_blob(session),
                             ensure_ascii=False),
                  str(token), int(message_id), cutoff))
+            self._conn.commit()
+            return int(cursor.rowcount or 0) > 0
+
+    def defer_session_window(self, token: str, message_id: int,
+                             not_before: datetime,
+                             now: datetime | None = None) -> bool:
+        """Keep the message id and retry it after ``not_before``.
+
+        Called for retryable Telegram failures (FloodWait/RetryAfter, network,
+        timeout).  The release lease is cleared so the next due cycle may take
+        the row again; the durable draft (text/photo/receipt) is untouched.
+        """
+        del now      # signature symmetry with the in-memory store
+        with self.atomic():
+            session = self._fetch(str(token))
+            if session is None or session.session_message_id is None:
+                return False
+            if int(session.session_message_id) != int(message_id):
+                return False
+            session.sweep_not_before = _as_utc(not_before)
+            session.sweep_lease_until = None
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} "
+                "SET reply_target_json=?, revision=revision+1 "
+                "WHERE token=? AND session_message_id=?",
+                (json.dumps(_session_reply_blob(session),
+                            ensure_ascii=False),
+                 str(token), int(message_id)))
+            self._conn.commit()
+            return int(cursor.rowcount or 0) > 0
+
+    def finish_session_window_retirement(self, token: str,
+                                         message_id: int) -> bool:
+        """Detach a window id only after Telegram confirmed the outcome.
+
+        Used for a removed keyboard, a deleted message, or a permanent error
+        (message/chat gone, no rights): the row drops out of the sweep without
+        an error storm, and the terminal draft stays as evidence.
+        """
+        with self.atomic():
+            session = self._fetch(str(token))
+            if session is None or session.session_message_id is None:
+                return False
+            if int(session.session_message_id) != int(message_id):
+                return False
+            session.session_message_id = None
+            session.window_lost = True
+            session.sweep_not_before = None
+            session.sweep_lease_until = None
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} "
+                "SET session_message_id=NULL, reply_target_json=?, "
+                "revision=revision+1 "
+                "WHERE token=? AND session_message_id=?",
+                (json.dumps(_session_reply_blob(session),
+                            ensure_ascii=False),
+                 str(token), int(message_id)))
             self._conn.commit()
             return int(cursor.rowcount or 0) > 0
 
@@ -1376,5 +1560,6 @@ __all__ = [
     "SHOP_PANEL_WINDOWS_MIGRATION_STEP_NAME",
     "SHOP_PANEL_WINDOWS_SCHEMA_VERSION",
     "SHOP_PANEL_WINDOWS_TABLE",
+    "SWEEP_LEASE_SECONDS",
     "TERMINAL_STAGES",
 ]

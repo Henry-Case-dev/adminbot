@@ -10,13 +10,24 @@
 """
 from __future__ import annotations
 
+import asyncio
 import logging
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from aiogram import F, Router, types
+from aiogram.exceptions import (
+    TelegramBadRequest,
+    TelegramForbiddenError,
+    TelegramMigrateToChat,
+    TelegramNetworkError,
+    TelegramNotFound,
+    TelegramRetryAfter,
+    TelegramServerError,
+    TelegramUnauthorizedError,
+)
 from aiogram.filters import Command
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
@@ -2646,22 +2657,131 @@ def _window_allows(callback, chat_id: int, user_id: int) -> bool:
     return int(window.message_id) == int(message_id)
 
 
-async def _deactivate_message(bot, chat_id: int,
-                              message_id: int | None) -> bool:
-    """Remove a message's inline keyboard without deleting the message."""
+#: Outcome classes for one Telegram retire attempt.
+_RETIRE_OK = "ok"            # keyboard gone / message deleted / already so
+_RETIRE_PERMANENT = "permanent"   # gone, no rights, wrong chat — do not retry
+_RETIRE_RETRY = "retry"      # FloodWait/RetryAfter, network, timeout
+
+
+def _telegram_retry_after(exc) -> float | None:
+    value = getattr(exc, "retry_after", None)
+    if value is None:
+        return None
+    try:
+        return max(0.0, float(value))
+    except (TypeError, ValueError):
+        return None
+
+
+def _classify_retire_error(exc) -> tuple[str, float | None]:
+    """Map a Telegram transport error to a retire outcome.
+
+    ``message is not modified`` means the keyboard is already absent, i.e. the
+    deactivation succeeded on an earlier (interrupted) attempt.  FloodWait and
+    transient transport errors keep the message id for a later cycle.  Client
+    errors about a missing/foreign message are permanent: retrying them would
+    only create an error storm.
+    """
+    if "message is not modified" in str(exc).lower():
+        return _RETIRE_OK, None
+    retry_after = _telegram_retry_after(exc)
+    if retry_after is not None:
+        return _RETIRE_RETRY, retry_after
+    if isinstance(exc, (asyncio.TimeoutError, TimeoutError,
+                        TelegramRetryAfter, TelegramNetworkError,
+                        TelegramServerError)):
+        return _RETIRE_RETRY, None
+    if isinstance(exc, (TelegramBadRequest, TelegramForbiddenError,
+                        TelegramNotFound, TelegramMigrateToChat,
+                        TelegramUnauthorizedError)):
+        return _RETIRE_PERMANENT, None
+    # Unknown transport failure: keep the id and retry next cycle.  Logged at
+    # INFO without a traceback so a mass failure never becomes an ERROR storm.
+    return _RETIRE_RETRY, None
+
+
+async def _disable_keyboard(bot, chat_id: int,
+                            message_id: int | None
+                            ) -> tuple[str, float | None]:
+    """Remove an inline keyboard and classify the outcome."""
     if bot is None or message_id is None:
-        return False
+        return _RETIRE_PERMANENT, None
     deactivator = getattr(bot, "edit_message_reply_markup", None)
     if not callable(deactivator):
-        return False
+        return _RETIRE_PERMANENT, None
     try:
         await deactivator(chat_id=int(chat_id), message_id=int(message_id),
                           reply_markup=None)
-        return True
-    except Exception:      # noqa: BLE001 — too old/already gone
-        logger.info("[shop-panel] window deactivate failed | message=%s",
-                    message_id, exc_info=True)
-        return False
+        return _RETIRE_OK, None
+    except Exception as exc:      # noqa: BLE001 — classified, never re-raised
+        outcome, retry_after = _classify_retire_error(exc)
+        if outcome != _RETIRE_OK:
+            logger.info("[shop-panel] window deactivate %s | message=%s | %s",
+                        outcome, message_id, type(exc).__name__)
+        return outcome, retry_after
+
+
+async def _delete_message_outcome(bot, chat_id: int,
+                                  message_id: int | None
+                                  ) -> tuple[str, float | None]:
+    """Delete a shop window and classify the outcome."""
+    if bot is None or message_id is None:
+        return _RETIRE_PERMANENT, None
+    try:
+        await bot.delete_message(chat_id=int(chat_id),
+                                 message_id=int(message_id))
+        return _RETIRE_OK, None
+    except Exception as exc:      # noqa: BLE001 — classified, never re-raised
+        outcome, retry_after = _classify_retire_error(exc)
+        if outcome == _RETIRE_OK:
+            return _RETIRE_OK, None
+        logger.info("[shop-panel] window delete %s | message=%s | %s",
+                    outcome, message_id, type(exc).__name__)
+        return outcome, retry_after
+
+
+async def _retire_message_outcome(bot, chat_id: int, message_id: int | None, *,
+                                  deactivate_first: bool) -> tuple[str, float | None]:
+    """Deactivate/delete with an explicit retry verdict.
+
+    ``deactivate_first`` keeps the required "buttons first, then delete" order
+    for cancelled/superseded windows.  A keyboard that is already gone
+    (``message is not modified``) counts as success, so a crash between the
+    Telegram call and the durable id cleanup is safely repeatable.
+    """
+    if message_id is None:
+        return _RETIRE_PERMANENT, None
+    keyboard_gone = False
+    if deactivate_first and bot is not None:
+        outcome, retry_after = await _disable_keyboard(
+            bot, chat_id, message_id)
+        if outcome == _RETIRE_RETRY:
+            return outcome, retry_after
+        if outcome in (_RETIRE_OK, _RETIRE_PERMANENT):
+            keyboard_gone = True
+    outcome, retry_after = await _delete_message_outcome(
+        bot, chat_id, message_id)
+    if outcome in (_RETIRE_OK, _RETIRE_RETRY):
+        return outcome, retry_after
+    if deactivate_first:
+        # A permanent delete failure means Telegram will not remove the
+        # message; the keyboard was already removed (or is unreachable), so the
+        # durable id can be detached without retrying forever.
+        return (_RETIRE_OK if keyboard_gone else _RETIRE_PERMANENT), None
+    # Legacy path: no explicit deactivate-first, so try the keyboard now.
+    outcome, retry_after = await _disable_keyboard(bot, chat_id, message_id)
+    if outcome == _RETIRE_OK:
+        return _RETIRE_OK, None
+    if outcome == _RETIRE_RETRY:
+        return _RETIRE_RETRY, retry_after
+    return _RETIRE_PERMANENT, None
+
+
+async def _deactivate_message(bot, chat_id: int,
+                              message_id: int | None) -> bool:
+    """Remove a message's inline keyboard without deleting the message."""
+    outcome, _retry_after = await _disable_keyboard(bot, chat_id, message_id)
+    return outcome == _RETIRE_OK
 
 
 async def _retire_message(bot, chat_id: int, message_id: int | None, *,
@@ -2913,6 +3033,9 @@ async def _send_session_message(callback, session: panel.PanelSession,
     sent_id = getattr(sent, "message_id", None)
     session.session_message_id = sent_id
     session.window_lost = False
+    # A new window never inherits an old sweep backoff (e.g. after resume).
+    session.sweep_not_before = None
+    session.sweep_lease_until = None
     if _sessions.save(session) is None:
         # Another start/save won the CAS while the message was in flight.
         # Never leave a second interactive checkout behind.  Distinguish a
@@ -3212,6 +3335,30 @@ def _showcase_url() -> str | None:
     return None
 
 
+def _defer_window_attempt(defer, session, moment: datetime,
+                          retry_after: float | None) -> bool:
+    """Persist a retry gap for one window without losing its message id."""
+    if not callable(defer):
+        return False
+    until = moment + timedelta(seconds=max(0.0, float(retry_after or 0.0)))
+    try:
+        return bool(defer(session.token, session.session_message_id, until))
+    except Exception:      # noqa: BLE001 — a defer write never kills the pass
+        logger.info("[shop-panel] window defer failed | token=%s",
+                    getattr(session, "token", "?"), exc_info=True)
+        return False
+
+
+def _defer_remaining_windows(defer, sessions, start: int, moment: datetime,
+                             retry_after: float, result: dict[str, int]) -> None:
+    """Postpone the rest of a rate-limited pass; ids are kept and retried."""
+    if not callable(defer):
+        return
+    for pending in sessions[start:]:
+        if _defer_window_attempt(defer, pending, moment, retry_after):
+            result["deferred"] += 1
+
+
 async def sweep_shop_windows(*, now=None) -> dict[str, int]:
     """Clean idle shop interface windows on the existing maintenance cycle.
 
@@ -3220,7 +3367,7 @@ async def sweep_shop_windows(*, now=None) -> dict[str, int]:
     """
     moment = now if now is not None else _now()
     result = {"windows": 0, "drafts": 0, "stale": 0, "panels": 0,
-              "done": 0, "retired": 0}
+              "done": 0, "retired": 0, "deferred": 0, "retried": 0}
     service = get_shop_panel_service()
     bot = getattr(service, "bot", None)
     if bot is None or not _supports_windows(_sessions):
@@ -3302,6 +3449,9 @@ async def sweep_shop_windows(*, now=None) -> dict[str, int]:
     # delete, so Telegram refusing the delete still removes the buttons.
     stale_reader = getattr(_sessions, "stale_session_windows_due", None)
     claim_stale = getattr(_sessions, "claim_stale_session_window", None)
+    defer_stale = getattr(_sessions, "defer_session_window", None)
+    finish_stale = getattr(_sessions,
+                           "finish_session_window_retirement", None)
     if callable(stale_reader) and callable(claim_stale):
         try:
             stale = tuple(stale_reader(moment))
@@ -3309,18 +3459,43 @@ async def sweep_shop_windows(*, now=None) -> dict[str, int]:
             logger.info("[shop-panel] stale window sweep read failed",
                         exc_info=True)
             stale = ()
-        for session in stale:
+        for index, session in enumerate(stale):
             message_id = session.session_message_id
             if not claim_stale(session.token, message_id, moment):
                 continue
-            if await _retire_message(bot, session.chat_id, message_id,
-                                     deactivate_first=True):
-                result["retired"] += 1
+            if getattr(session, "sweep_not_before", None) is not None:
+                result["retried"] += 1
+            outcome, retry_after = await _retire_message_outcome(
+                bot, session.chat_id, message_id, deactivate_first=True)
+            if outcome == _RETIRE_RETRY:
+                if _defer_window_attempt(
+                        defer_stale, session, moment, retry_after):
+                    result["deferred"] += 1
+                if retry_after is not None:
+                    _defer_remaining_windows(
+                        defer_stale, stale, index + 1, moment, retry_after,
+                        result)
+                    logger.info(
+                        "[shop-panel] stale sweep deferred | retry_after=%s "
+                        "| remaining=%s", retry_after, len(stale) - index - 1)
+                    # Bot API FloodWait is bot-global: stop this pass so the
+                    # remaining due cards are not spammed; their ids survive.
+                    return result
+                continue
+            if callable(finish_stale):
+                finish_stale(session.token, message_id)
+            elif callable(clearer):
+                clearer(session.token, message_id)
             result["stale"] += 1
+            if outcome == _RETIRE_OK:
+                result["retired"] += 1
     # A done purchase/result confirmation is durable evidence: never delete it.
     # Only an old keyboard is stripped (the text/photo/receipt stays in chat).
     done_reader = getattr(_sessions, "done_session_windows_due", None)
     claim_done = getattr(_sessions, "claim_done_session_window", None)
+    defer_done = getattr(_sessions, "defer_session_window", None)
+    finish_done = getattr(_sessions,
+                          "finish_session_window_retirement", None)
     if callable(done_reader) and callable(claim_done):
         try:
             done = tuple(done_reader(moment))
@@ -3328,11 +3503,31 @@ async def sweep_shop_windows(*, now=None) -> dict[str, int]:
             logger.info("[shop-panel] done window sweep read failed",
                         exc_info=True)
             done = ()
-        for session in done:
+        for index, session in enumerate(done):
             message_id = session.session_message_id
             if not claim_done(session.token, message_id, moment):
                 continue
-            await _deactivate_message(bot, session.chat_id, message_id)
+            if getattr(session, "sweep_not_before", None) is not None:
+                result["retried"] += 1
+            outcome, retry_after = await _disable_keyboard(
+                bot, session.chat_id, message_id)
+            if outcome == _RETIRE_RETRY:
+                if _defer_window_attempt(
+                        defer_done, session, moment, retry_after):
+                    result["deferred"] += 1
+                if retry_after is not None:
+                    _defer_remaining_windows(
+                        defer_done, done, index + 1, moment, retry_after,
+                        result)
+                    logger.info(
+                        "[shop-panel] done sweep deferred | retry_after=%s "
+                        "| remaining=%s", retry_after, len(done) - index - 1)
+                    break
+                continue
+            if callable(finish_done):
+                finish_done(session.token, message_id)
+            elif callable(clearer):
+                clearer(session.token, message_id)
             result["done"] += 1
     return result
 

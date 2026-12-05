@@ -25,6 +25,8 @@ from __future__ import annotations
 from datetime import timedelta
 
 import pytest
+from aiogram.exceptions import TelegramBadRequest
+from aiogram.methods import DeleteMessage, EditMessageReplyMarkup
 
 from handlers import shop_panel as panel_handler
 from services import shop_panel as panel
@@ -56,13 +58,18 @@ class RecordingBot(FakeBot):
     async def edit_message_reply_markup(self, **kwargs):
         message_id = int(kwargs.get("message_id", 0) or 0)
         if message_id in self.fail_deactivate_ids:
-            raise RuntimeError("Bad Request: message to edit not found")
+            raise TelegramBadRequest(
+                EditMessageReplyMarkup(chat_id=int(kwargs.get("chat_id", 0)),
+                                       message_id=message_id),
+                "Bad Request: message to edit not found")
         self.deactivated.append(dict(kwargs))
         return True
 
     async def delete_message(self, *, chat_id, message_id):
         if int(message_id) in self.fail_delete_ids:
-            raise RuntimeError("Bad Request: message can't be deleted")
+            raise TelegramBadRequest(
+                DeleteMessage(chat_id=chat_id, message_id=message_id),
+                "Bad Request: message can't be deleted")
         return await super().delete_message(
             chat_id=chat_id, message_id=message_id)
 

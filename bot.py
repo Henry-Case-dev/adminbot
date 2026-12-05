@@ -369,7 +369,8 @@ async def _shop_worker_loop(store, orders, refund_api, service) -> None:
         # existing maintenance cycle; durable drafts keep their own lifetime.
         try:
             cleaned = await _sweep_shop_windows()
-            if cleaned.get("retired"):
+            if cleaned.get("retired") or cleaned.get("deferred") \
+                    or cleaned.get("retried"):
                 logger.info("[shop] window cleanup | %s", cleaned)
         except Exception:      # noqa: BLE001 — maintenance stays alive
             logger.warning("[shop] window cleanup failed", exc_info=True)
