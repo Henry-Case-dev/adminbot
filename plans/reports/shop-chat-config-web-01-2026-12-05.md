@@ -1,0 +1,211 @@
+# SHOP-CHAT-CONFIG-WEB-01 — отчёт Builder
+
+Дата: 2026-12-05 · Ветка: `feat/shop-chat-config-web-01` · База: `f82d4c56d`
+Кандидат (код+тесты): `32426b31c`
+
+## Что сделано
+
+Объём ограничен фронтендом: `web/app.js`, `web/index.html`, frontend/UI-тесты. Серверные файлы
+(`web/api/shop.py`, `services/**`) не менялись — это зона `SHOP-CHAT-CONFIG-CORE-01`.
+
+### 1. Область чтения/записи
+- Загрузка `GET /api/shop/admin/overview` и `GET /api/shop/catalog` теперь передаёт явный
+  `X-Chat-Id` снимка `activeChatId` на момент начала запроса; поздний ответ отбрасывается по
+  epoch и при несовпадении chat_id.
+- Сохранение товара адресуется **исходному** `draft.chatId`, а не текущему заголовку.
+- Шапка админки и редактор показывают область и её источник (`shopAdminScopeSourceLabel`).
+- Если сервер ещё не заявил chat-scope (`settings.inheritance.catalog_scope='chat'` или
+  `scope.kind='chat'`), запись из chat-области блокируется понятной ошибкой. Это защита от
+  случайной глобальной записи старым CORE-less backend; глобальная запись остаётся доступной.
+
+### 2. Явные режимы
+- `shopAdminDraft.pricingMode`: `inherit | free | fixed | tiers`; legacy-payload без
+  `pricing_mode` открывается в состоянии «Выберите режим» и не угадывает free/fixed.
+- `fixed` — одно поле цены; `0` отклоняется с предложением выбрать `free`.
+- `tiers` — только строки тарифов; фиксированная цена не рендерится (не disabled).
+- Удаление последнего тарифа очищает режим (`pricingMode=''`), включает mode-picker и
+  блокирует Save; старая fixed-цена не активируется.
+- `inherit` показывает источник/значение; в глобальной области недоступен.
+- В UI больше нет строк `NULL`, `MISSING`, `CONFIGURED`; legacy-состояния сведены к
+  «Бесплатно / Цена задана / Тарифы / Ошибка конфигурации».
+
+### 3. Редактор тарифов
+- add/remove/rename, перемещение ↑/↓, стабильный `id` строки (`:key="t.id"`).
+- длительность: значение + единица `минуты / часы / дни`; на сервер уходит канонический
+  `duration_seconds`; нецелые/нулевые/дублирующиеся сроки отклоняются.
+- цена `>= 0` (0 разрешён внутри тарифов), название ≤ 64, предпросмотр draft.
+- товары без duration-механики (`tiers_supported=false` либо `default_duration_seconds<=0`)
+  не получают кнопку «Тарифы».
+- админ-таблица и витрина предпочитают серверные `price_label` / `storefront_price_label`;
+  локальный диапазон оставлен только как переходный fallback для старого payload.
+
+### 4. Блокировки и сохранение
+- Удалён `:disabled="shopAdminDraft.tiers.length > 0"`.
+- `shopAdminBusy='save'` больше не используется: `draft.saving` блокирует только Save,
+  Cancel/Close всегда доступны; `finally` снимает lock.
+- `api()` получил `signal` и `timeoutMs` (20 с как reliability-таймаут запроса, не продуктовый
+  лимит); timeout/abort типизированы (`aborted`, `timeout`) и не выглядят как network error.
+- Ошибка сохранения сохраняет draft и поля редактируемыми; есть повторное сохранение.
+- Закрытие во время сохранения отменяет запрос и очищает форму — зависшего busy нет.
+
+### 5. Гонки при смене чата
+- `shopAdminEpoch` + `AbortController`: новый overview отменяет предыдущий; ответ применяется
+  только при совпадении epoch и chat_id.
+- `draft.chatId` входит в baseline `shopAdminDraftDirty()`.
+- `setActiveChat` сначала вызывает `shopAdminEditorLeaveGuard`: dirty draft открывает
+  трёхстороннее окно «Остаться / Отменить правки / Сохранить». «Сохранить» пишет в старый
+  chat_id и только затем переключает область.
+- `hasUnsavedEdits()` и `beforeunload` видят shop-draft.
+
+### 6. Цена
+- Frontend не вычисляет эффективную цену для отображения: используются поля серверного
+  resolver (`pricing_mode`, `price_label`, `storefront_price_label`, `tiers`).
+- Legacy-fallback `shopTierMinPrice` оставлен только для старого payload до CORE-01.
+
+## Изменённые файлы
+
+| Файл | Изменение |
+|---|---|
+| `web/app.js` | scope epoch/abort, draft модель, режимы, тарифы, save/leave guard, форматтеры, `api(signal,timeoutMs)` |
+| `web/index.html` | mode picker, tri-state availability, tier rows с unit/id, preview, leave modal, убрано disabled-поле |
+| `tests/js/shop_chat_config_web_test.js` | новый JS-контракт (mode transitions, epoch/abort, save recovery, leave, HTML) |
+| `tests/js/shop_ui_test.js` | обновлены устаревшие ожидания `NULL`/shape draft под новый контракт |
+| `tests/test_webapp_js_unit.py` | регистрация нового JS-теста |
+
+## Точный ожидаемый API CORE-01
+
+### `GET /api/shop/admin/overview` (`X-Chat-Id` — единственный селектор области)
+```json
+{
+  "scope": {
+    "kind": "global|chat", "chat_id": null, "label": "Весь бот",
+    "can_edit": true, "source": "bot_settings|chat_params",
+    "updated_at": "2026-12-05T...", "revision": "..."
+  },
+  "settings": {
+    "inheritance": { "catalog_scope": "chat", "source_label": "Настройки чата" }
+  },
+  "products": [{
+    "key": "moderation",
+    "pricing_mode": "inherit|free|fixed|tiers",
+    "pricing_source": "chat_action|global_action|chat_product|global_product|legacy|default_free",
+    "pricing_issue": null,
+    "enabled": true,
+    "enabled_mode": "inherit|on|off",
+    "enabled_source": "chat_action|global_action|chat_product|global_product",
+    "tiers_supported": true,
+    "price_xtr": 250,
+    "price_label": "250–1000 ★ · 4 тарифа",
+    "storefront_price_label": "от 250 ★",
+    "tiers": [{"duration_seconds": 3600, "price_xtr": 250, "label": "Перевести дух"}],
+    "revision": "...", "updated_at": "...",
+    "image_billing": {"pack_size": 4, "free_daily": 2, "stars_enabled": true, "resume_pending": false},
+    "actions": []
+  }]
+}
+```
+- `price_label` — human-readable админ-таблица: диапазон/мин · N тарифов, `fixed` → `N ★`,
+  `free` → `0 ★ — бесплатно`, `inherit` → источник.
+- `storefront_price_label` — `от N ★` (или `Бесплатно`); без него фронт использует
+  `price_label`, затем legacy-fallback.
+- `scope.kind='chat'` или `settings.inheritance.catalog_scope='chat'` разрешает запись из
+  chat-области во фронте.
+- `actions[]` для action-level модерации: нужен контракт (ключ действия, `pricing_mode`,
+  `pricing_source`, `price_label`, `tiers`, `enabled`) — UI-подраздел действий пока не
+  реализован, т.к. CORE-01 такого массива ещё не отдаёт.
+
+### `POST /api/shop/admin/catalog/{product_key}`
+```json
+{
+  "mode": "set|inherit",
+  "enabled_mode": "inherit|on|off",
+  "enabled": true,
+  "pricing": {
+    "mode": "free|fixed|tiers|inherit",
+    "price_xtr": 250,
+    "tiers": [{"duration_seconds": 3600, "price_xtr": 250, "label": "..."}]
+  },
+  "expected_updated_at": "2026-12-05T...",
+  "expected_config_revision": "..."
+}
+```
+Требования к CORE:
+- область только из `X-Chat-Id`; тело не задаёт scope;
+- авторизация: global admin для «Весь бот»; для чата — global admin или локальный
+  admin/moderator с `can_edit_param` на каждый коммерческий ключ;
+- `mode=inherit` удаляет локальные pricing/enabled ключи, не трогая глобальные;
+- `free` — явный 0; `fixed` — `price_xtr > 0`, иначе 422; `tiers` — непустой список,
+  уникальные `duration_seconds`, `tiers_supported`, иначе 422;
+- канонизация `duration_seconds`, trim label ≤64;
+- CAS по `expected_updated_at`/`expected_config_revision` → 409 при устаревшей ревизии;
+- ответ — новый scoped effective/raw/revision/updated_at.
+
+Переходный адаптер дополнительно отправляет legacy-поля `price_xtr` / `tiers` (текущий
+backend читает только их). CORE может их игнорировать, но не должен трактовать как второй
+источник цены.
+
+### `POST /api/shop/admin/settings/voting` и `/auction`
+Принимают тот же `X-Chat-Id` и ту же серверную авторизацию. Фронт уже отправляет заголовок;
+отдельного клиентского chat_id в теле нет.
+
+## RED/GREEN и проверки
+
+- RED (до изменения): `:disabled="shopAdminDraft.tiers.length > 0"` на поле цены; save в
+  `shopAdminBusy='save'` без timeout; `loadShopAdminOverview` с early-return по `loading` и без
+  epoch/abort; draft без `chatId`; `NULL — бесплатно` в UI.
+- GREEN:
+  - `node tests/js/shop_chat_config_web_test.js` → `SHOP-CHAT-CONFIG-WEB-OK`
+    (mode transitions, remove-last-tier picker, stable tier ids, chat-scope epoch/abort,
+    save 503 recovery, save-on-switch, typed timeout, leave prompt, HTML contract).
+  - `node tests/js/shop_ui_test.js` → `SHOP-UI-OK` (обновлены устаревшие NULL-ожидания).
+  - `node tests/js/app_methods_dup_keys_guard_test.js` → `METHODS-DUP-KEYS-OK`
+    (2104 ключа, 0 duplicate-problems).
+  - `py -m pytest tests/test_webapp_js_unit.py -k "shop_ui or shop_chat_config"
+    tests/test_shop_web.py tests/test_shop_ui_backend.py -q` → **33 passed**.
+- Известные pre-existing failures (не связаны с этим изменением; воспроизводятся на базе
+  `f82d4c56d`): `tests/test_webapp_js_unit.py` — 13 fail (APP_VERSION pins,
+  `_embedModelSwapGuard`, CSP/INDEX, группы моделей), `tests/test_frontend_tab_mapping.py` —
+  3–4 fail (nav.sections/role=tabpanel/старые подписи). На ветке с изменением те же наборы,
+  новых падений нет; новый shop-тест проходит.
+
+## Честные пробелы / что не сделано
+
+1. **CORE-01 ещё не реализован** (ветка `feat/shop-chat-config-core-01` на базе без коммитов).
+   Текущий backend глобальный (`settings.inheritance.catalog_scope='global'`, `global_only`
+   ключи, `requires_global_admin` на запись). Поэтому в chat-области редактор показывает
+   предупреждение и не отправляет запись; глобальные сохранения работают через legacy-поля.
+2. **Action-level подраздел модерации** не реализован: в overview пока нет `products[].actions`
+   с режимами/ценами действий. Контракт зафиксирован выше; после CORE нужен отдельный
+   UI-проход (или расширение этой формы).
+3. **`enabled_mode`** — часть одобренной модели редактора, но в примере POST §5.1 было только
+   `enabled`. Фронт отправляет `enabled_mode` и `enabled:null` для inherit; CORE должен
+   принимать это поле (или трактовать `enabled:null` как наследование).
+4. **`storefront_price_label`** должен появиться в `GET /api/shop/catalog`; иначе витрина
+   использует legacy-расчёт минимума из серверных тарифов.
+5. Живая веб-приёмка (Playwright + независимый Browser Use) не выполнялась — по плану она
+   после CORE-01.
+
+## Что проверить живой веб-приёмкой
+
+1. «Тестовая» vs «Весь бот»: выбрать чат, открыть товар, изменить цену/тариф, сохранить;
+   вернуться в «Весь бот» — локальное значение не перезаписало глобальное; и наоборот.
+2. Реальный ввод с клавиатуры/IME (mobile): правка длительности и названия тарифа не теряет
+   фокус/caret, `compositionend` не сбрасывает draft; Save — только явный.
+3. Удалить последний тариф → появляется выбор режима, Save заблокирован, старая fixed-цена не
+   активируется; выбрать free/fixed/tiers и сохранить.
+4. Смена чата при dirty draft → окно «Остаться / Отменить / Сохранить»; каждый путь проверяет
+   отсутствие записи не в тот чат и отсутствие зависшего busy.
+5. Медленный/упавший сервер: сохранить при 503/409/timeout — draft остаётся, поля редактируемы,
+   повторное сохранение проходит; закрытие во время сохранения не оставляет блокировку.
+6. Поздний ответ предыдущего чата: переключить чат во время загрузки — в админке только данные
+   нового чата.
+7. Тарифы: диапазон в админ-таблице, «от N ★» на витрине, карточка со всеми вариантами и
+   выбранным тарифом; для `task`/`image_generation` нет кнопки «Тарифы».
+8. Доступ: глобальный админ и локальный админ чата; чужой chat_id в заголовке → 403, не запись.
+
+## Метрики кандидата
+
+- Файлов изменено: 5 (+ новый test).
+- `web/app.js`: +936/−? строк в диффе; `web/index.html`: +188.
+- JS-тестов: 3 запущенных набора (2 shop + duplicate guard), Python: 33 passed.
+- Новых зависимостей: нет.
