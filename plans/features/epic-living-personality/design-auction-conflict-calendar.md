@@ -356,8 +356,11 @@ zone (`action-runtime §8`). `weekday` required for `weekly`, `monthday` for `mo
 (clamped by `calendar.monthrange`), `anchor_date` is the local first-occurrence date.
 
 `_validate_trigger` (`services/managed_directives.py:623`) gains a `calendar` branch with the
-same strictness as the existing branches; `_bounded` (`:703`) requires `until`/`expires_at`/
-`max_runs` exactly like `interval` — no unbounded calendar schedule.
+same strictness as the existing branches. Per ARCHITECTURAL LAW §0.6 (2026-12-06), an authorized
+calendar schedule may be indefinite: `_bounded` (`:703`) must accept a first-class indefinite
+term with durable authority, persistence, cancellation and recovery, not require
+`until`/`expires_at`/`max_runs`. Finite schedules arise only from the user's own bound or an
+explicitly finite product semantic.
 
 ### 5.2 Occurrence computation (`services/schedule_calendar.py`, pure)
 
