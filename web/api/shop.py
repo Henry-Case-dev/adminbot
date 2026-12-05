@@ -1164,9 +1164,12 @@ async def _order_payload(service: Any, order: Order,
     support_text = ""
     if service is not None:
         try:
+            # Support text is buyer finance. Resolve it for the actual viewer
+            # so paysupport_text applies its own ACL; a local chat admin must
+            # not inherit the buyer's "Подтверждено Stars" line.
             support_text = await service.paysupport_text(
                 order_id=order.order_id,
-                requesting_user_id=int(order.buyer_user_id))
+                requesting_user_id=int(viewer_id))
         except Exception:      # noqa: BLE001 — статус не должен падать
             support_text = ""
     spec_title = None
@@ -1210,8 +1213,11 @@ async def _order_payload(service: Any, order: Order,
         "updated_at": _iso(order.updated_at),
         "refund": {
             "state": _refund_state(order, entries),
+            # The refund amount is buyer finance and follows the same
+            # can_view_amount gate as the order amount.
             "amount_xtr": (order.refund.amount_xtr
-                           if order.refund is not None else None),
+                           if can_view_amount and order.refund is not None
+                           else None),
         },
         "support": {
             "command": f"/paysupport {order.order_id}",

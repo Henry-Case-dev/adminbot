@@ -681,3 +681,67 @@ def test_unreadable_chat_params_fail_paid_decisions_closed():
                    for reason in offer.reasons)
 
     asyncio.run(scenario())
+
+
+def test_local_admin_global_order_masks_refund_and_support_finance():
+    """B7: own-chat GLOBAL order must not leak buyer finance to a local admin.
+
+    A chat-scoped admin can see that the order exists (it was bought in their
+    chat), but the order amount, the refund amount and the buyer support text
+    are financial data. The payload must mask refund/support for that viewer
+    while the buyer and a verified global admin keep the full data.
+    """
+    from datetime import datetime, timezone
+
+    from web.api.shop import _order_payload
+
+    from tests import test_shop_web as web
+
+    h = web._Harness()
+    order = web._make_order(h, ProductKey.AVATAR, chat_id=web.CHAT_ID)
+    # GLOBAL product: chat_id is None, the purchase chat is origin_chat_id.
+    assert order.chat_id is None
+    assert order.origin_chat_id == web.CHAT_ID
+
+    current = h.store.get(order.order_id)
+    h.orders.begin_checkout(
+        order.order_id, expected_version=current.version,
+        idempotency_key="checkout-b7")
+    web._pay(h, order.order_id, "charge-b7-refund-support")
+    paid = h.store.get(order.order_id).payment.amount_xtr
+    refund_amount = 7
+    current = h.store.get(order.order_id)
+    h.orders.record_refund_pending(
+        order.order_id,
+        web.RefundRecord(
+            refund_id="refund-b7", amount_xtr=refund_amount,
+            reason_code="late", status="pending",
+            created_at=datetime.now(timezone.utc)),
+        expected_version=current.version,
+        idempotency_key="refund-b7")
+    order = h.store.get(order.order_id)
+    full_support = f"Подтверждено Stars: {paid} ★"
+
+    async def payload(viewer_id: int, *, is_admin: bool):
+        return await _order_payload(
+            h.service, order, viewer_id=viewer_id, viewer_is_admin=is_admin)
+
+    import asyncio
+
+    local_admin = asyncio.run(payload(web.LOCAL_ADMIN_ID, is_admin=False))
+    assert local_admin["can_view_amount"] is False
+    assert local_admin["amount_xtr"] is None
+    assert local_admin["currency"] is None
+    assert local_admin["refund"]["amount_xtr"] is None
+    assert full_support not in local_admin["support"]["text"]
+    assert "★" not in local_admin["support"]["text"]
+
+    buyer = asyncio.run(payload(web.USER_ID, is_admin=False))
+    assert buyer["can_view_amount"] is True
+    assert buyer["refund"]["amount_xtr"] == refund_amount
+    assert full_support in buyer["support"]["text"]
+
+    global_admin = asyncio.run(payload(web.ADMIN_ID, is_admin=True))
+    assert global_admin["can_view_amount"] is True
+    assert global_admin["refund"]["amount_xtr"] == refund_amount
+    assert full_support in global_admin["support"]["text"]
