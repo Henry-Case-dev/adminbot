@@ -33743,6 +33743,16 @@
         if (product.pricing_mode && product.price_label) {
           return String(product.price_label);
         }
+        if (product.pricing_mode === 'inherit') {
+          var inheritSource = (typeof this.shopAdminSourceLabel === 'function')
+            ? this.shopAdminSourceLabel(product.pricing_source) : '';
+          return 'Наследует' + (inheritSource ? ': ' + inheritSource : '');
+        }
+        if (product.pricing_mode === 'free') return 'Бесплатно';
+        if (product.pricing_mode === 'fixed') {
+          return product.price_xtr == null
+            ? 'Ошибка конфигурации' : (Number(product.price_xtr) + ' ★');
+        }
         if (product.price_state === 'invalid') return 'Ошибка конфигурации';
         if (product.price_state === 'missing') return 'Бесплатно';
         if (product.has_tiers) {
