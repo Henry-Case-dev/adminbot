@@ -394,3 +394,52 @@ backend читает только их). CORE может их игнориров
   remove-last-tier, save 503/409/timeout + retry, все пути leave-modal (включая
   заблокированные Stay/Discard во время save), поздний ответ, reopen, админ-диапазон,
   витрина «от N ★», карточка со всеми вариантами.
+
+---
+
+# Fix round 3 (r4) после ревью `8bebbc125` (R1a/R2/R3a)
+
+Кандидат (код+тесты): `f9144b1573168ecbe45b5f6cf803656957a10177` (предыдущий `736d94ecc`, база `f82d4c56d`).
+
+## R1a — поздний успех заменённого prompt (исправлено)
+
+- `shopAdminOpenEditor` при открытии/замене редактора помечает существующий
+  `shopAdminLeavePrompt.cancelled = true` перед очисткой, поэтому поздний успех старого
+  save не проходит success-путь.
+- `shopAdminSaveProduct` при успехе leave-modal save выставляет `prompt.closedBySave = true`
+  только когда текущий draft — это тот же draft и текущий prompt принадлежит этому save
+  (target=`product`). `shopAdminLeaveSave` принимает отсутствие prompt после await только при
+  `closedBySave`; иначе (prompt заменён другим редактором) возвращается без `setActiveChat`.
+- RED (pre-fix HEAD): replacement-сценарий → `setActiveChat([888])`, `cancelled=undefined`.
+  GREEN: `cancelled=true`, `setActiveChat([])`, новый draft `avatar` не закрывается.
+- Регрессионный тест: `pR1LeaveRace` (блок `R1a`), отдельный независимый пробник на
+  pre-fix app.js подтвердил RED, на кандидате — GREEN.
+
+## R2/R3a — invalid/empty fixed price (исправлено)
+
+- `shopStorefrontPriceLabel`/`shopAdminPriceLabel`/`shopAdminPriceStateLabel` сначала
+  обрабатывают `pricing_issue`/`price_state==='invalid'`/`price_state_raw==='invalid'`
+  приоритетно над форматированием; пустая строка/`null`/нечисловая/`<=0` fixed-цена дают
+  «Недоступно» (витрина) / «Ошибка конфигурации» (админка), не `0 ★`/free.
+- Legacy-админ fallback без режима больше не печатает сырую `price_xtr`: «Цена задана»
+  (обновлено устаревшее ожидание в `shop_ui_test.js`).
+- RED (pre-fix HEAD): `{pricing_mode:'fixed', price_xtr:0}` → `0 ★` на витрине/в админке.
+  GREEN: `Недоступно`/`Ошибка конфигурации`; покрыты `0`, `''`, `pricing_issue`,
+  `price_state='invalid'`, отрицательная цена.
+
+## Проверки r4
+
+- `node tests/js/shop_chat_config_web_test.js` → `SHOP-CHAT-CONFIG-WEB-OK`.
+- `node tests/js/shop_ui_test.js` → `SHOP-UI-OK`.
+- `node tests/js/app_methods_dup_keys_guard_test.js` → `METHODS-DUP-KEYS-OK`
+  (2109 ключей, 0 duplicate-problems).
+- `py -m pytest tests/test_webapp_js_unit.py -k "shop_ui or shop_chat_config" tests/test_shop_web.py tests/test_shop_ui_backend.py -q` → **33 passed**.
+- RED-first подтверждён независимо: pre-fix app.js падает на новом тесте (`0 ★` вместо
+  `Недоступно`) и на replacement-пробнике (`setActiveChat([888])`); кандидат — зелёный.
+
+## Что не проверялось
+
+- Playwright и независимый Browser Use по-прежнему не выполнялись: CORE-01 отсутствует,
+  backend остаётся `catalog_scope='global'`, аутентифицированное chat-scope состояние
+  недоступно. Живая визуальная/вводная приёмка (desktop/laptop/mobile, реальный IME,
+  replacement/leave-модалка, 503/409/timeout, поздний ответ) остаётся pending до CORE.
