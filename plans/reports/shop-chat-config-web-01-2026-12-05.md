@@ -619,3 +619,70 @@ backend читает только их). CORE может их игнориров
   action-level `products[].actions`, серверная авторизация `X-Chat-Id`.
 - Playwright и независимый Browser Use не выполнялись: CORE-01 отсутствует, backend
   `catalog_scope='global'`, аутентифицированное chat-scope состояние недоступно.
+
+---
+
+# Fix round r8 после ревью `7f56d7cd0` (R7-1/R7-2/R7-3)
+
+Кандидат (код+тесты): `f6521b2953e9f43a0d21801f5fd5fcfc371391ba` (на базе `f064fa425`).
+
+## R7-1 — inherit как эксклюзивное состояние (исправлено)
+
+- `shopPricingResolution`: любой `pricing_mode === 'inherit'` и любой tier `inherit:true`
+  теперь сразу возвращают `{state:'unresolved', price:null, label:'Наследует'}` —
+  независимо от `price_xtr`, `free`, `indefinite`, enabled/available. Локальная цена/free
+  из inherited-данных больше не печатается.
+- `shopTierViewOf`/`shopTierPriceText`: inherit обнуляет локальные `free`, `indefinite`,
+  `price_xtr`, `price_label` и даёт `durationLabel:'Наследует'`/`priceLabel:'Наследует'`.
+- Admin: `shopAdminCanonicalTiers` для inherit всегда отправляет `inherit:true`, `free:false`,
+  `price_xtr:null`, `duration_seconds:null`, `indefinite:false`. `shopAdminValidateDraft`
+  блокирует inherit+free/indefinite/local price с объяснением. Новый
+  `shopAdminSetTierInherit` при включении сбрасывает local free/indefinite/price; чекбоксы
+  free/indefinite/duration/price disabled при inherit.
+- RED на `1fdfa4ee8`: inherit+0 показывался как «Бесплатно» (actual `'Бесплатно'`,
+  expected `'Наследует'`) — behavioral assertion, не TypeError.
+
+## R7-2 — серверный order в админ-редакторе (исправлено)
+
+- `shopAdminOpenEditor` берёт tier source в том же порядке, что `shopTiersOf`
+  (по `order`), и маппит обратно в raw tiers, чтобы не сохранять синтетические имена.
+- `shopAdminCanonicalTiers` сохраняет исходный `order` каждого тарифа при неизменном
+  сохранении; переписывает `order` в позиции массива только после явного
+  `shopAdminMoveTier` (`_orderDirty`).
+- `shopAdminAddTier` назначает новый `order` после максимального существующего.
+- RED: A(order:3), B(order:1), C(order:2) — pre-fix редактор A,B,C; fixed — B,C,A,
+  unchanged save order `[1,2,3]`; explicit reorder — C,B,A и `[0,1,2]`. Card/checkout
+  используют тот же порядок B,C,A.
+
+## R7-3 — чистый RED для dynamic/P0 теста (исправлено)
+
+- Behavioral inherit RED и admin order RED идут до вызова новых `shopTiers`-методов.
+- Перед dynamic-блоком добавлена явная проверка `typeof methods.shopTiers === 'function'`,
+  чтобы отсутствие view-model давало AssertionError, а не
+  `TypeError: Cannot read properties of undefined (reading 'call')`.
+- Прогон нового теста против `1fdfa4ee8` падает на assertion
+  `R7-1 RED: inherit+0 не показывается как free` (actual `'Бесплатно'`), не на TypeError.
+
+## Проверки r8
+
+- `node --check web/app.js` → ok.
+- `node tests/js/shop_chat_config_web_test.js` → `SHOP-CHAT-CONFIG-WEB-OK`.
+- `node tests/js/shop_ui_test.js` → `SHOP-UI-OK`.
+- `node tests/js/app_methods_dup_keys_guard_test.js` → `METHODS-DUP-KEYS-OK`
+  (2122 ключа, 0 duplicate-problems; pre-existing `_prefersReducedMotion` warning).
+- `py -m pytest tests/test_webapp_js_unit.py -k "shop_ui or shop_chat_config" tests/test_shop_web.py tests/test_shop_ui_backend.py -q` → **33 passed**.
+
+## CORE / live остатки
+
+- Tier schema: `id`, `name`, `description`, `order`, `indefinite`, `inherit`, `free`,
+  `available`, `enabled`, duration/price; текущий backend `_read_tiers` понимает только
+  duration/price/label и не сохраняет остальное.
+- Vote readiness: нужен `vote_ready`/`voting.available` или `vote_unavailable` reason;
+  backend пока отдаёт available без runtime-проверки.
+- Checkout CAS: `tier_id`/`expected_config_revision`/`expected_updated_at`/`catalog_version`
+  должен проверять CORE (409/stale).
+- Scoped voting (`scope/chat_id/can_access_chat/can_edit_param`), `enabled_mode`,
+  `tiers_supported`, `storefront_price_label`, action-level `products[].actions`,
+  серверная авторизация `X-Chat-Id`.
+- Playwright и независимый Browser Use не выполнялись: CORE-01 отсутствует, backend
+  `catalog_scope='global'`, аутентифицированное chat-scope состояние недоступно.
