@@ -1940,6 +1940,13 @@ _SCHEMA_VERSION_SHOP_PANEL_DRAFTS = 58
 _SCHEMA_VERSION_SHOP_CLAIMS = 59
 #: Adaptive voting v60: policy fixation columns/triggers + ballot first_cast.
 _SCHEMA_VERSION_SHOP_VOTE_POLICY = 60
+#: SHOP-WINDOW-LIFECYCLE-02: v61 — additive current-shop-window registry
+#: (``shop_panel_windows``).  It is transport identity only: owner
+#: (chat_id,user_id), message_id and activity/expiry.  Additive only; old code
+#: does not read the table (cold revert safe).  The durable checkout drafts
+#: (v58) keep their own 24h lifetime; the visual window has an independent
+#: short lifetime and is cleaned by the existing shop maintenance loop.
+_SCHEMA_VERSION_SHOP_PANEL_WINDOWS = 61
 # ── SHOP-CONFLICT-MODEL-01 — end ────────────────────────────────────────────
 
 
@@ -3408,6 +3415,14 @@ class DatabaseService:
                 _SCHEMA_VERSION_SHOP_VOTE_POLICY,
                 shop_votes.SHOP_VOTE_POLICY_MIGRATION_STEP_NAME,
                 lambda svc: svc._migrate_shop_vote_policy_v60()),
+            # SHOP-WINDOW-LIFECYCLE-02: v61 — additive registry of the single
+            # current shop window per user/chat.  DDL is owned by
+            # ``services.shop_panel_store``; no row is backfilled and old code
+            # never reads it (cold revert safe).
+            MigrationStep(
+                _SCHEMA_VERSION_SHOP_PANEL_WINDOWS,
+                shop_panel_store.SHOP_PANEL_WINDOWS_MIGRATION_STEP_NAME,
+                lambda svc: svc._migrate_shop_panel_windows_v61()),
         ]
 
     async def _guard_shop_requires_grants(self, current: int) -> None:
@@ -4388,6 +4403,25 @@ class DatabaseService:
         logger.info("[database] migration v60: adaptive vote policy ready")
         await self.db.execute(
             f"PRAGMA user_version = {_SCHEMA_VERSION_SHOP_VOTE_POLICY}")
+        await self.db.commit()
+
+    async def _migrate_shop_panel_windows_v61(self) -> None:
+        """v61 (SHOP-WINDOW-LIFECYCLE-02): current shop-window registry.
+
+        Additive only: ``shop_panel_windows`` + one index.  The same DDL is
+        applied idempotently by ``SQLitePanelDraftStore.ensure_schema``; this
+        step keeps the durable version in sync before workers start.  No
+        existing table/row is changed and the old code does not read it.
+        """
+        from services import shop_panel_store
+        for statement in shop_panel_store.SHOP_PANEL_WINDOWS_DDL:
+            await self.db.execute(statement)
+        for statement in shop_panel_store.SHOP_PANEL_DRAFTS_SINGLE_ACTIVE_DDL:
+            await self.db.execute(statement)
+        await self.db.commit()
+        logger.info("[database] migration v61: shop window registry ready")
+        await self.db.execute(
+            f"PRAGMA user_version = {_SCHEMA_VERSION_SHOP_PANEL_WINDOWS}")
         await self.db.commit()
 
     async def _migrate_shop_claims_v59(self) -> None:

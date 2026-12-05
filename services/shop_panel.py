@@ -1356,6 +1356,21 @@ def home_view(views: Sequence[ShopProductOffer], *,
     return PanelView("\n".join(lines), tuple(rows))
 
 
+def with_resume(view: PanelView, token: str) -> PanelView:
+    """Add the single «continue saved checkout» entry to the current panel.
+
+    The old checkout message may have been cleaned up as an idle/inactive
+    window; the durable draft survives and is resumed from the live shop
+    surface instead of a chain of old messages.
+    """
+    rows: list[tuple[PanelButton, ...]] = [
+        (PanelButton("▶ Продолжить оформление",
+                     f"{PANEL_CALLBACK_PREFIX}:r:{token}"),),
+        *view.rows,
+    ]
+    return PanelView(view.text, tuple(rows))
+
+
 def product_view(view: ShopProductOffer, *,
                  live: PanelLive | None = None,
                  viewer_user_id: int | None = None,
@@ -1823,10 +1838,8 @@ def intake_view(session: PanelSession, outcome: IntakeOutcome) -> PanelView:
         ))
         return PanelView(text, tuple(rows))
     if status == INTAKE_CANCELLED:
-        return PanelView(text, ((
-            PanelButton("Мои покупки", f"{PANEL_CALLBACK_PREFIX}:mine"),
-            PanelButton("Закрыть", f"{PANEL_CALLBACK_PREFIX}:close"),
-        ),))
+        # Same rule as cancelled_session_view: no leftover keyboard.
+        return PanelView(text)
     return PanelView(text, ((
         PanelButton("← Назад", f"{PANEL_CALLBACK_PREFIX}:bk:{session.token}"),
         PanelButton("Отмена", f"{PANEL_CALLBACK_PREFIX}:ix:{session.token}"),
@@ -2337,11 +2350,12 @@ def expired_view(session: PanelSession) -> PanelView:
 
 
 def cancelled_session_view() -> PanelView:
-    return PanelView(
-        "Оформление отменено. Звёзды не списаны.",
-        ((PanelButton("Мои покупки", f"{PANEL_CALLBACK_PREFIX}:mine"),
-          PanelButton("Закрыть", f"{PANEL_CALLBACK_PREFIX}:close")),),
-    )
+    """Terminal cancelled text; the caller deletes/deactivates its window.
+
+    No navigation buttons here: an abandoned checkout must not leave another
+    interactive surface behind. The live shop is reached with ``/shop``.
+    """
+    return PanelView("Оформление отменено. Звёзды не списаны.")
 
 
 def close_view() -> PanelView:

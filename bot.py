@@ -65,7 +65,10 @@ from handlers.admin_commands import admin_commands_router, setup_admin_commands
 from handlers.meme_command import meme_command_router, setup_meme_command
 from handlers.shop import shop_router, setup_shop
 from handlers.shop_avatar import avatar_router, setup_avatar_shop
-from handlers.shop_panel import try_pending_session as _try_pending_session
+from handlers.shop_panel import (
+    sweep_shop_windows as _sweep_shop_windows,
+    try_pending_session as _try_pending_session,
+)
 # SHOP-CANCEL-INTENT-01: post-L1 dispatcher. `start` delegates to the existing
 # panel checkout; `cancel` stops the buyer's own active session through the
 # same effect/directive seam as the panel's active-action stop.
@@ -362,6 +365,14 @@ async def _shop_worker_loop(store, orders, refund_api, service) -> None:
 
     last_reconcile: float | None = None
     while True:
+        # ── SHOP-WINDOW-LIFECYCLE-02: idle visual windows are cleaned on the
+        # existing maintenance cycle; durable drafts keep their own lifetime.
+        try:
+            cleaned = await _sweep_shop_windows()
+            if cleaned.get("retired"):
+                logger.info("[shop] window cleanup | %s", cleaned)
+        except Exception:      # noqa: BLE001 — maintenance stays alive
+            logger.warning("[shop] window cleanup failed", exc_info=True)
         # ── SHOP-AVATAR-SLICE: expiry restore on the existing maintenance
         # cycle (no second scheduler). ──────────────────────────────────────
         lifecycle = _avatar_lifecycle_ref
