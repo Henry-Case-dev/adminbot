@@ -110,24 +110,35 @@ assert.strictEqual(methods.shopPriceLabel.call(tierCtx, personality, tier),
 assert.strictEqual(methods.shopProductPriceLabel.call(tierCtx, personality),
   '25 ★', 'цена товара по выбранному тарифу');
 
-// Витрина: «от N ★» для тарифов, «Бесплатно» для нулевого/отсутствующего.
+// Витрина: только серверная метка; локального min-расчёта нет.
 const storeCtx = {
   shopTierOptions: methods.shopTierOptions,
-  shopTierMinPrice: methods.shopTierMinPrice,
   shopSelectedTier: methods.shopSelectedTier,
   shopSelected: {},
 };
+assert.strictEqual(methods.shopStorefrontPriceLabel.call(storeCtx, {
+  key: 'personality', has_tiers: true, tiers: personality.tiers,
+  storefront_price_label: 'от 10 ★',
+}), 'от 10 ★', 'витрина показывает серверный storefront_price_label');
 assert.strictEqual(methods.shopStorefrontPriceLabel.call(storeCtx, personality),
-  'от 10 ★', 'витрина показывает минимальную цену тарифа');
+  'Тарифы', 'без серверной метки витрина не считает «от N ★» сама');
+assert.notStrictEqual(methods.shopStorefrontPriceLabel.call(storeCtx, personality),
+  'от 10 ★', 'legacy-тарифы не дают вычисленную цену');
 assert.strictEqual(methods.shopStorefrontPriceLabel.call(storeCtx, {
   key: 'task', has_tiers: false, price_state: 'missing', price_xtr: null,
-}), 'Бесплатно', 'NULL price на витрине — бесплатно');
+}), '—', 'без серверной метки и цены — нейтральное состояние');
 assert.strictEqual(methods.shopStorefrontPriceLabel.call(storeCtx, {
-  key: 'zero', has_tiers: false, price_state: 'configured', price_xtr: 0,
-}), 'Бесплатно', '0 Stars на витрине — бесплатно');
+  key: 'zero', has_tiers: false, pricing_mode: 'free', price_state: 'configured',
+  price_xtr: 0,
+}), 'Бесплатно', 'явный free на витрине — бесплатно');
 assert.strictEqual(methods.shopStorefrontPriceLabel.call(storeCtx, {
-  key: 'paid', has_tiers: false, price_state: 'configured', price_xtr: 7,
-}), '7 ★', '>0 Stars на витрине — цена');
+  key: 'paid', has_tiers: false, pricing_mode: 'fixed', price_state: 'configured',
+  price_xtr: 7,
+}), '7 ★', 'серверная эффективная цена fixed отображается');
+assert.strictEqual(methods.shopStorefrontPriceLabel.call(storeCtx, {
+  key: 'tiers-no-label', pricing_mode: 'tiers', has_tiers: true,
+  tiers: [{ duration_seconds: 60, price_xtr: 3 }],
+}), 'Тарифы', 'режим tiers без метки не вычисляет минимум');
 
 // Админский редактор не печатает внутренние NULL/MISSING/CONFIGURED.
 assert.strictEqual(methods.shopAdminPriceLabel.call({}, {

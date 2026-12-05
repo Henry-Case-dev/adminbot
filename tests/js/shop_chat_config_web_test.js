@@ -87,6 +87,12 @@ function baseCtx(extra) {
     shopAdminAddTier: methods.shopAdminAddTier,
     shopAdminRemoveTier: methods.shopAdminRemoveTier,
     shopAdminMoveTier: methods.shopAdminMoveTier,
+    shopAdminVotingScopeAvailable: methods.shopAdminVotingScopeAvailable,
+    shopAdminVotingScopeNotice: methods.shopAdminVotingScopeNotice,
+    shopAdminVotingSnapshot: methods.shopAdminVotingSnapshot,
+    shopAdminVotingDirty: methods.shopAdminVotingDirty,
+    shopAdminVotingLeaveGuard: methods.shopAdminVotingLeaveGuard,
+    shopAdminSaveVoting: methods.shopAdminSaveVoting,
     shopAdminChooseMode: methods.shopAdminChooseMode,
     shopAdminSaveErrorMessage: methods.shopAdminSaveErrorMessage,
     shopAdminScopeWritesAvailable: function () { return true; },
@@ -99,6 +105,11 @@ function baseCtx(extra) {
     shopAdminNotice: '',
     shopAdminLeavePrompt: null,
     shopAdminSaveAbort: null,
+    shopAdminVotingDraft: null,
+    shopAdminVotingDraftOriginal: '',
+    shopAdminVotingError: '',
+    shopAdminVotingBusy: false,
+    shopAdminOverview: null,
     loadShop: async function () {},
     loadShopAdminOverview: async function () {},
   };
@@ -175,6 +186,18 @@ function tieredProduct() {
   assert.strictEqual(draft.tiers.length, 1);
   draft.tiers[0].duration_value = 90;
   draft.tiers[0].duration_unit = 'minutes';
+  draft.tiers[0].price_xtr = '';
+  assert.ok(/Укажите цену тарифа/.test(
+    methods.shopAdminValidateDraft.call(ctx, draft)),
+  'B2 RED: пустая цена тарифа — ошибка, а не бесплатно');
+  const emptyCanon = methods.shopAdminCanonicalTiers.call(ctx, draft);
+  assert.strictEqual(emptyCanon[0].price_xtr, null,
+    'B2: пустая строка не превращается в price_xtr=0');
+  assert.notStrictEqual(emptyCanon[0].price_xtr, 0,
+    'B2: пустой ввод не публикует free-тариф');
+  draft.tiers[0].price_xtr = 0;
+  assert.strictEqual(methods.shopAdminValidateDraft.call(ctx, draft), '',
+    'явный 0 в тарифе допустим как бесплатный вариант');
   draft.tiers[0].price_xtr = 25;
   assert.strictEqual(methods.shopAdminTierSeconds.call(ctx, draft.tiers[0]),
     5400, 'минуты конвертируются в канонические секунды');
@@ -227,6 +250,29 @@ function tieredProduct() {
     tiers: [],
   });
   assert.strictEqual(chatCtx.shopAdminDraft.pricingMode, 'inherit');
+  chatCtx.shopAdminDraft.expectedUpdatedAt = 'chat-updated-1';
+  chatCtx.shopAdminDraft.expectedConfigRevision = 'config-rev-1';
+  const inheritBody = methods.shopAdminBuildSaveBody.call(
+    chatCtx, chatCtx.shopAdminDraft);
+  assert.strictEqual(inheritBody.mode, 'inherit');
+  assert.strictEqual(inheritBody.pricing, undefined,
+    'B-contract: inherit не отправляет pricing.mode=inherit');
+  assert.strictEqual(inheritBody.price_xtr, undefined);
+  assert.strictEqual(inheritBody.tiers, undefined);
+  assert.strictEqual(inheritBody.expected_updated_at, 'chat-updated-1',
+    'chat CAS использует scope.updated_at');
+  assert.strictEqual(inheritBody.expected_config_revision, undefined,
+    'chat-запись не подмешивает global revision');
+  const globalInheritCtx = baseCtx();
+  globalInheritCtx.activeChatId = null;
+  const globalBody = methods.shopAdminBuildSaveBody.call(globalInheritCtx, {
+    key: 'personality', chatId: null, pricingMode: 'free', enabledMode: 'on',
+    expectedUpdatedAt: 'chat-updated-1',
+    expectedConfigRevision: 'config-rev-1', priceXtr: '', tiers: [],
+  });
+  assert.strictEqual(globalBody.expected_config_revision, 'config-rev-1',
+    'global-запись использует config revision');
+  assert.strictEqual(globalBody.expected_updated_at, undefined);
   assert.ok(/Наследует/.test(
     methods.shopAdminPriceStateLabel.call(chatCtx,
       { pricing_mode: 'inherit', pricing_source: 'global_product' })),
@@ -272,6 +318,11 @@ const pEpochRace = (async function epochRace() {
     shopAdminTab: 'products',
     shopAdminOverview: null,
     shopAdminVotingDraft: null,
+    shopAdminVotingDraftOriginal: '',
+    shopAdminVotingError: '',
+    shopAdminVotingScopeAvailable: methods.shopAdminVotingScopeAvailable,
+    shopAdminVotingDirty: function () { return false; },
+    shopAdminVotingSnapshot: methods.shopAdminVotingSnapshot,
     api: function (path, opts) {
       const d = deferred();
       calls.push({ path, opts, d });
@@ -330,7 +381,8 @@ const pSaveRecovery = (async function saveRecovery() {
   const body = JSON.parse(bodies[0].opts.body);
   assert.strictEqual(body.pricing.mode, 'fixed');
   assert.strictEqual(body.pricing.price_xtr, 42);
-  assert.strictEqual(body.expected_updated_at, null);
+  assert.strictEqual(body.expected_updated_at, undefined);
+  assert.strictEqual(body.expected_config_revision, undefined);
 
   shouldFail = false;
   const second = await methods.shopAdminSaveProduct.call(ctx);
@@ -429,9 +481,22 @@ const pApiTimeout = (async function apiTimeout() {
 // ── 9. Display uses server labels, no internal NULL/MISSING/CONFIGURED ──
 {
   assert.strictEqual(methods.shopStorefrontPriceLabel.call({}, {
-    pricing_mode: 'tiers', price_label: 'от 250 ★',
+    pricing_mode: 'tiers', storefront_price_label: 'от 250 ★',
+    price_label: '250–1000 ★ · 4 тарифа',
     tiers: [{ duration_seconds: 60, price_xtr: 250 }],
-  }), 'от 250 ★', 'витрина берёт серверную метку, а не считает min');
+  }), 'от 250 ★', 'витрина берёт storefront_price_label сервера');
+  assert.strictEqual(methods.shopStorefrontPriceLabel.call({}, {
+    pricing_mode: 'tiers',
+    tiers: [{ duration_seconds: 60, price_xtr: 250 }],
+  }), 'Тарифы', 'B4 RED: без серверной метки нет вычисленной «от N ★»');
+  assert.notStrictEqual(methods.shopStorefrontPriceLabel.call({}, {
+    pricing_mode: 'tiers',
+    tiers: [{ duration_seconds: 60, price_xtr: 250 }],
+  }), 'от 250 ★', 'B4: фронт не считает минимум тарифов');
+  assert.strictEqual(methods.shopStorefrontPriceLabel.call({}, {
+    has_tiers: true,
+    tiers: [{ duration_seconds: 3600, price_xtr: 10 }],
+  }), 'Тарифы', 'legacy-тарифы без метки — нейтральное состояние');
   assert.ok(!/NULL|MISSING|CONFIGURED/.test(
     methods.shopAdminPriceStateLabel.call({
       shopAdminSourceLabel: methods.shopAdminSourceLabel,
@@ -458,14 +523,174 @@ const pApiTimeout = (async function apiTimeout() {
   assert.ok(html.includes('data-shop-admin-mode="tiers"'));
   assert.ok(html.includes('data-shop-admin-mode-picker'));
   assert.ok(html.includes('data-shop-admin-leave'));
+  assert.ok(html.includes('data-shop-admin-leave-error'),
+    'B3: leave-modal рендерит ошибку');
+  assert.ok(html.includes(':disabled="shopAdminLeavePrompt.saving"'),
+    'B3: Save в модалке блокируется на время запроса');
+  assert.ok(html.includes('data-shop-admin-voting-scope-note'),
+    'B1: chat-область показывает состояние голосований');
   assert.ok(html.includes('data-shop-admin-save'));
   assert.ok(html.includes('data-shop-admin-enabled-mode'));
   assert.ok(html.includes('shopAdminDraft.priceXtr'),
     'fixed-поле привязано к новому draft.priceXtr');
 }
 
+// ── 11. B1: voting is global until CORE supplies chat scope ─────────────
+const pB1Voting = (async function votingScope() {
+  const ctx = baseCtx();
+  ctx.shopAdminOverview = {
+    scope: { kind: 'chat', chat_id: -100 },
+    settings: { voting: {
+      available: true, scope: 'global', chat_id: null,
+      poll_seconds: 60, quorum: 2, session_ttl_seconds: 3600,
+      note: 'Общие параметры.',
+    } },
+  };
+  assert.strictEqual(methods.shopAdminVotingScopeAvailable.call(ctx), false,
+    'B1: в chat-области глобальные голосования недоступны для записи');
+  assert.ok(/Весь бот/.test(methods.shopAdminVotingScopeNotice.call(ctx)),
+    'B1: явное состояние «управляются в области всего бота»');
+  ctx.shopAdminVotingDraft = {
+    poll_seconds: 60, quorum: 2, session_ttl_seconds: 3600, revision: 'g1',
+  };
+  let calls = 0;
+  ctx.api = async function () { calls += 1; return { ok: true }; };
+  const blocked = await methods.shopAdminSaveVoting.call(ctx);
+  assert.strictEqual(blocked, false);
+  assert.strictEqual(calls, 0,
+    'B1: chat-область не отправляет глобальную запись голосований');
+  assert.ok(/Весь бот/.test(ctx.shopAdminVotingError));
+  ctx.shopAdminVotingDraftOriginal = methods.shopAdminVotingSnapshot.call(
+    ctx, ctx.shopAdminVotingDraft);
+  assert.strictEqual(methods.shopAdminVotingDirty.call(ctx), false);
+  ctx.shopAdminVotingDraft.quorum = 5;
+  assert.strictEqual(methods.shopAdminVotingDirty.call(ctx), true);
+  assert.strictEqual(ctx.shopAdminVotingLeaveGuard(222), false,
+    'B1: dirty voting draft блокирует смену чата');
+  assert.strictEqual(ctx.shopAdminLeavePrompt.target, 'voting');
+  methods.shopAdminLeaveStay.call(ctx);
+  assert.strictEqual(ctx.shopAdminLeavePrompt, null);
+  assert.ok(ctx.shopAdminVotingDraft, '«Остаться» сохраняет voting draft');
+
+  // CORE-scoped voting is allowed and uses chat CAS, not global revision.
+  ctx.shopAdminOverview.settings.voting.scope = 'chat';
+  ctx.shopAdminOverview.settings.voting.chat_id = -100;
+  assert.strictEqual(methods.shopAdminVotingScopeAvailable.call(ctx), true);
+  const sent = [];
+  ctx.api = async function (path, opts) {
+    sent.push({ path, opts });
+    return { ok: true, note: 'saved' };
+  };
+  const ok = await methods.shopAdminSaveVoting.call(ctx);
+  assert.strictEqual(ok, true, 'CORE scoped voting сохраняется');
+  assert.strictEqual(sent.length, 1);
+  assert.strictEqual(sent[0].opts.chatId, -100);
+  const body = JSON.parse(sent[0].opts.body);
+  assert.strictEqual(body.expected_updated_at, 'g1');
+  assert.strictEqual(body.expected_config_revision, undefined);
+
+  // Chat overview must not create a global voting draft from a global payload.
+  const loadCtx = {
+    isGlobalAdmin: true, activeChatId: -100,
+    shopAdminEpoch: 0, shopAdminLoading: false, shopAdminError: '',
+    shopAdminTab: 'products', shopAdminOverview: null,
+    shopAdminVotingDraft: null, shopAdminVotingDraftOriginal: '',
+    shopAdminVotingError: '',
+    shopAdminVotingScopeAvailable: methods.shopAdminVotingScopeAvailable,
+    api: async function () {
+      return {
+        scope: { kind: 'chat', chat_id: -100 },
+        settings: { voting: {
+          available: true, scope: 'global', chat_id: null,
+          poll_seconds: 60, quorum: 2, session_ttl_seconds: 3600,
+        } },
+      };
+    },
+  };
+  await methods.loadShopAdminOverview.call(loadCtx);
+  assert.strictEqual(loadCtx.shopAdminVotingDraft, null,
+    'B1: overview в чате не превращает глобальный voting в chat-draft');
+  loadCtx.shopAdminVotingDraft = {
+    poll_seconds: 60, quorum: 9, session_ttl_seconds: 3600, revision: 'g1',
+  };
+  loadCtx.shopAdminVotingDraftOriginal = JSON.stringify({
+    poll_seconds: 60, quorum: 2, session_ttl_seconds: 3600,
+  });
+  await methods.loadShopAdminOverview.call(loadCtx);
+  assert.strictEqual(loadCtx.shopAdminVotingDraft.quorum, 9,
+    'B1: reload overview не стирает dirty voting draft');
+})();
+
+// ── 12. B3: leave-modal shows save error, blocks repeat, preserves draft ─
+const pB3LeaveErrors = (async function leaveErrors() {
+  const cases = [
+    { err: { status: 503 }, want: /базе|Черновик сохранён/ },
+    { err: { status: 409 }, want: /изменились в другом окне/ },
+    { err: { aborted: true, timeout: true }, want: /не ответил вовремя/ },
+  ];
+  for (const item of cases) {
+    const ctx = baseCtx();
+    const switched = [];
+    ctx.setActiveChat = function (id) { switched.push(id); };
+    methods.shopAdminOpenEditor.call(ctx, {
+      key: 'task', title: 'Поручение', enabled: true,
+      pricing_mode: 'fixed', price_xtr: 10,
+      default_duration_seconds: 0, tiers: [],
+    });
+    ctx.shopAdminDraft.priceXtr = 11;
+    assert.strictEqual(
+      methods.shopAdminEditorLeaveGuard.call(ctx, 444), false);
+    ctx.api = async function () { throw item.err; };
+    await methods.shopAdminLeaveSave.call(ctx);
+    assert.ok(ctx.shopAdminLeavePrompt,
+      'B3: leave-modal остаётся после ошибки');
+    assert.ok(item.want.test(ctx.shopAdminLeavePrompt.error),
+      'B3: ошибка save-on-switch видна внутри модалки');
+    assert.ok(ctx.shopAdminDraft, 'B3: dirty draft сохранён');
+    assert.strictEqual(ctx.shopAdminLeavePrompt.saving, false,
+      'B3: save-lock снят после ошибки');
+    assert.deepStrictEqual(switched, [],
+      'B3: область не меняется при ошибке');
+  }
+
+  // While a request is pending the Save button is blocked (repeat is a no-op).
+  const ctx = baseCtx();
+  const switched = [];
+  ctx.setActiveChat = function (id) { switched.push(id); };
+  methods.shopAdminOpenEditor.call(ctx, {
+    key: 'task', title: 'Поручение', enabled: true,
+    pricing_mode: 'fixed', price_xtr: 10,
+    default_duration_seconds: 0, tiers: [],
+  });
+  ctx.shopAdminDraft.priceXtr = 12;
+  methods.shopAdminEditorLeaveGuard.call(ctx, 555);
+  let rejectSave = null;
+  let calls = 0;
+  ctx.api = function () {
+    calls += 1;
+    return new Promise(function (resolve, reject) { rejectSave = reject; });
+  };
+  const pending = methods.shopAdminLeaveSave.call(ctx);
+  assert.strictEqual(ctx.shopAdminLeavePrompt.saving, true,
+    'B3: saving=true виден в модалке');
+  await methods.shopAdminLeaveSave.call(ctx);
+  assert.strictEqual(calls, 1,
+    'B3: повторный Save во время запроса не отправляется');
+  rejectSave({ status: 409 });
+  await pending;
+  assert.ok(/изменились в другом окне/.test(
+    ctx.shopAdminLeavePrompt.error));
+  ctx.api = async function () { return { ok: true }; };
+  await methods.shopAdminLeaveSave.call(ctx);
+  assert.strictEqual(ctx.shopAdminLeavePrompt, null,
+    'B3: retry после ошибки закрывает модалку');
+  assert.deepStrictEqual(switched, [555],
+    'B3: retry успешно переключает область');
+})();
+
 Promise.all([
   pEpochRace, pSaveRecovery, pSaveOnSwitch, pApiTimeout,
+  pB1Voting, pB3LeaveErrors,
 ]).then(function () {
   console.log('SHOP-CHAT-CONFIG-WEB-OK');
 }).catch(function (err) {

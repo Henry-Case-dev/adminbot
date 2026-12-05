@@ -17631,9 +17631,9 @@
                                   @click="shopAdminSaveVoting()">Сохранить голосования</button>
                         </div>
                       </div>
-                      <div v-else class="shop-note shop-note--muted">
-                        {{ (shopAdminOverview.settings.voting || {}).note
-                          || 'Параметры голосований недоступны.' }}
+                      <div v-else class="shop-note shop-note--muted"
+                           data-shop-admin-voting-scope-note>
+                        {{ shopAdminVotingScopeNotice() }}
                       </div>
                       <details class="shop-details-block">
                         <summary>Исполнители товаров</summary>
@@ -18059,7 +18059,10 @@
                     <div class="min-w-0">
                       <div class="shop-modal__title">Несохранённые изменения</div>
                       <div class="shop-modal__sub">
-                        Настройки {{ shopAdminDraft && shopAdminDraft.scope_label }} ещё не сохранены.
+                        Настройки {{ shopAdminLeavePrompt.target === 'voting'
+                          ? 'голосований (весь бот)'
+                          : (shopAdminDraft && shopAdminDraft.scope_label) }}
+                        ещё не сохранены.
                       </div>
                     </div>
                   </header>
@@ -18067,6 +18070,11 @@
                     <div class="shop-note shop-note--warn">
                       Сохранить в исходную область, отменить правки или остаться
                       в редакторе. Смена чата не переносит черновик.
+                    </div>
+                    <div v-if="shopAdminLeavePrompt.error"
+                         class="shop-note shop-note--err"
+                         data-shop-admin-leave-error>
+                      {{ shopAdminLeavePrompt.error }}
                     </div>
                   </div>
                   <footer class="shop-modal__foot shop-modal__foot--wrap">
@@ -18078,7 +18086,11 @@
                             @click="shopAdminLeaveDiscard()">Отменить правки</button>
                     <button type="button" class="btn-accent"
                             data-shop-admin-leave-save
-                            @click="shopAdminLeaveSave()">Сохранить</button>
+                            :disabled="shopAdminLeavePrompt.saving"
+                            @click="shopAdminLeaveSave()">
+                      {{ shopAdminLeavePrompt.saving
+                        ? 'Сохранение…' : 'Сохранить' }}
+                    </button>
                   </footer>
                 </div>
               </div>

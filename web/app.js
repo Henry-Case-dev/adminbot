@@ -8346,6 +8346,8 @@
         shopAdminOrderDetail: null,
         shopAdminOrderDetailBusy: '',
         shopAdminVotingDraft: null,
+        shopAdminVotingDraftOriginal: '',
+        shopAdminVotingError: '',
         shopAdminVotingBusy: false,
         shopAdminAvatarUpload: null,
         shopAdminAvatarBusy: false,
@@ -16460,6 +16462,10 @@
             && this.shopAdminDraftDirty()) {
           return true;
         }
+        if (typeof this.shopAdminVotingDirty === 'function'
+            && this.shopAdminVotingDirty()) {
+          return true;
+        }
         // personaDraft инициализируется серверными значениями → сравниваем
         // с baseline (personaMeta.values), а не с null.
         if (this.personaDraft) {
@@ -16565,7 +16571,9 @@
             || self.workspacePromptDirty === true
             || self.speechBlockDirty === true
             || (typeof self.shopAdminDraftDirty === 'function'
-                && self.shopAdminDraftDirty());
+                && self.shopAdminDraftDirty())
+            || (typeof self.shopAdminVotingDirty === 'function'
+                && self.shopAdminVotingDirty());
           if (!dirty) return undefined;
           if (ev) {
             ev.preventDefault();
@@ -16583,6 +16591,12 @@
         // runs first so the generic confirm does not replace it.
         if (typeof this.shopAdminEditorLeaveGuard === 'function'
             && !this.shopAdminEditorLeaveGuard(id)) {
+          return;
+        }
+        // SHOP-CHAT-CONFIG-WEB-01 B1: a dirty global voting draft is also
+        // lost when the overview is reloaded for another scope.
+        if (typeof this.shopAdminVotingLeaveGuard === 'function'
+            && !this.shopAdminVotingLeaveGuard(id)) {
           return;
         }
         // F3 (§5.1/§5.2) + D13 (§18I.3): смена области при несохранённых
@@ -33653,39 +33667,35 @@
         };
         return map[key] || 'shopping_bag';
       },
-      shopTierMinPrice: function (product) {
-        var tiers = this.shopTierOptions(product);
-        var min = null;
-        for (var i = 0; i < tiers.length; i++) {
-          var price = Number(tiers[i].price_xtr);
-          if (!isFinite(price)) continue;
-          if (min == null || price < min) min = price;
-        }
-        return min;
-      },
-      // Витрина: формат цены приходит с сервера (единый resolver). Локальный
-      // расчёт остаётся только переходным адаптером для старого payload
-      // CORE-01 ещё не поставляет storefront_price_label.
+      // Витрина: только серверная метка. Frontend не считает минимум/диапазон
+      // из тарифов: единственный источник цены — resolver CORE-01.
       shopStorefrontPriceLabel: function (product) {
         if (!product) return '—';
         if (product.storefront_price_label) {
           return String(product.storefront_price_label);
         }
-        if (product.pricing_mode && product.price_label) {
+        if (product.pricing_mode === 'inherit' && product.price_label) {
           return String(product.price_label);
         }
-        if (product.price_state === 'invalid') return 'Недоступно';
-        if (product.price_state === 'missing') return 'Бесплатно';
-        if (product.has_tiers) {
-          var min = this.shopTierMinPrice(product);
-          if (min == null) return 'Бесплатно';
-          if (Number(min) === 0) return 'Бесплатно';
-          return 'от ' + min + ' ★';
+        if (product.pricing_mode === 'free') return 'Бесплатно';
+        if (product.pricing_mode === 'fixed') {
+          return product.price_xtr == null
+            ? '—' : (Number(product.price_xtr) + ' ★');
         }
-        var price = product.price_xtr;
-        if (price == null) return 'Бесплатно';
-        if (Number(price) === 0) return 'Бесплатно';
-        return Number(price) + ' ★';
+        if (product.pricing_mode === 'tiers'
+            || product.has_tiers || product.tiers_raw_present) {
+          return 'Тарифы';
+        }
+        if (product.price_state === 'invalid') return 'Недоступно';
+        if (product.price_xtr != null && Number(product.price_xtr) > 0) {
+          return Number(product.price_xtr) + ' ★';
+        }
+        if (product.price_xtr != null && Number(product.price_xtr) === 0) {
+          return 'Бесплатно';
+        }
+        // Legacy payload without an explicit mode is a neutral state until
+        // CORE supplies storefront_price_label.
+        return '—';
       },
       shopAdminModeLabel: function (mode) {
         var map = {
@@ -34380,26 +34390,91 @@
           this.shopAdminOrderDetailBusy = '';
         }
       },
+      shopAdminVotingScopeAvailable: function (voting) {
+        var v = voting
+          || (this.shopAdminOverview && this.shopAdminOverview.settings
+              && this.shopAdminOverview.settings.voting) || {};
+        if (this.activeChatId == null) return true;
+        // CORE contract: voting.scope='chat' and voting.chat_id equal to the
+        // header scope. Until then voting is global-only and this UI must not
+        // pretend the chat selector edits it.
+        return v.scope === 'chat' && v.chat_id != null
+          && String(v.chat_id) === String(this.activeChatId);
+      },
+      shopAdminVotingScopeNotice: function () {
+        if (this.activeChatId != null
+            && !this.shopAdminVotingScopeAvailable()) {
+          return 'Параметры голосования управляются в области «Весь бот». '
+            + 'Выберите «Весь бот», чтобы изменить их.';
+        }
+        var v = (this.shopAdminOverview && this.shopAdminOverview.settings
+                 && this.shopAdminOverview.settings.voting) || {};
+        return v.note || 'Параметры голосований недоступны.';
+      },
+      shopAdminVotingSnapshot: function (draft) {
+        if (!draft) return '';
+        return JSON.stringify({
+          poll_seconds: Number(draft.poll_seconds),
+          quorum: Number(draft.quorum),
+          session_ttl_seconds: Number(draft.session_ttl_seconds),
+        });
+      },
+      shopAdminVotingDirty: function () {
+        if (!this.shopAdminVotingDraft) return false;
+        return this.shopAdminVotingSnapshot(this.shopAdminVotingDraft)
+          !== (this.shopAdminVotingDraftOriginal || '');
+      },
+      shopAdminVotingLeaveGuard: function (nextChatId) {
+        if (!this.shopAdminVotingDirty()) return true;
+        if (this.shopAdminLeavePrompt) return false;
+        this.shopAdminLeavePrompt = {
+          target: 'voting',
+          kind: 'switch',
+          nextChatId: nextChatId,
+          saving: false,
+          error: '',
+        };
+        return false;
+      },
       shopAdminSaveVoting: async function () {
         var d = this.shopAdminVotingDraft;
-        if (!d || this.shopAdminVotingBusy) return;
+        if (!d || this.shopAdminVotingBusy) return false;
+        if (!this.shopAdminVotingScopeAvailable()) {
+          this.shopAdminVotingError =
+            this.shopAdminVotingScopeNotice();
+          this.shopAdminNotice = this.shopAdminVotingError;
+          return false;
+        }
         this.shopAdminVotingBusy = true;
+        this.shopAdminVotingError = '';
         try {
+          var body = {
+            poll_seconds: Number(d.poll_seconds),
+            quorum: Number(d.quorum),
+            session_ttl_seconds: Number(d.session_ttl_seconds),
+          };
+          if (this.activeChatId != null) {
+            body.expected_updated_at = d.revision || null;
+          } else {
+            body.expected_config_revision = d.revision || null;
+          }
           var resp = await this.api('/api/shop/admin/settings/voting', {
             method: 'POST',
-            body: JSON.stringify({
-              poll_seconds: Number(d.poll_seconds),
-              quorum: Number(d.quorum),
-              session_ttl_seconds: Number(d.session_ttl_seconds),
-            }),
+            body: JSON.stringify(body),
+            chatId: this.activeChatId,
+            timeoutMs: 20000,
           });
           this.shopAdminNotice = (resp && resp.note)
             || 'Параметры голосований сохранены.';
+          // Mark the current draft clean before reloading, otherwise the
+          // dirty-draft preservation above would keep stale local values.
+          this.shopAdminVotingDraftOriginal = this.shopAdminVotingSnapshot(d);
           await this.loadShopAdminOverview();
+          return true;
         } catch (e) {
-          this.shopAdminNotice = (e && e.detail)
-            ? String(e.detail)
-            : 'Не удалось сохранить параметры голосований.';
+          this.shopAdminVotingError = this.shopAdminSaveErrorMessage(e);
+          this.shopAdminNotice = this.shopAdminVotingError;
+          return false;
         } finally {
           this.shopAdminVotingBusy = false;
         }
@@ -34515,9 +34590,14 @@
         var tiers = (draft && draft.tiers) || [];
         for (var i = 0; i < tiers.length; i++) {
           var t = tiers[i];
+          var rawPrice = t.price_xtr;
+          // An empty field is not an explicit free price. Keep null instead of
+          // letting Number('') turn it into 0; save validation rejects it.
+          var price = (rawPrice === '' || rawPrice == null)
+            ? null : Math.round(Number(rawPrice));
           out.push({
             duration_seconds: this.shopAdminTierSeconds(t),
-            price_xtr: Math.round(Number(t.price_xtr)),
+            price_xtr: price,
             label: String(t.label || '').trim(),
           });
         }
@@ -34591,8 +34671,12 @@
         }
         var owner = this.shopAdminOverview || {};
         var ownerScope = owner.scope || {};
-        var revision = product.revision || product.updated_at
-          || ownerScope.updated_at || ownerScope.revision || null;
+        // CORE distinguishes chat_params CAS (expected_updated_at) from the
+        // global config revision. Never send one value as both.
+        var expectedUpdatedAt = ownerScope.updated_at
+          || product.chat_updated_at || null;
+        var expectedConfigRevision = product.revision
+          || product.config_revision || ownerScope.revision || null;
         var draft = {
           key: product.key,
           actionKey: product.action_key || null,
@@ -34600,7 +34684,8 @@
           description: this.shopProductDescription(product),
           chatId: chatId,
           scopeEpoch: this.scopeEpoch,
-          revision: revision,
+          expectedUpdatedAt: expectedUpdatedAt,
+          expectedConfigRevision: expectedConfigRevision,
           scope_label: chatId == null
             ? 'Весь бот' : ('Чат: ' + (this.activeChatTitleLabel || chatId)),
           canInherit: chatId != null,
@@ -34672,7 +34757,10 @@
           return;
         }
         if (this.shopAdminDraftDirty()) {
-          this.shopAdminLeavePrompt = { kind: 'close', nextChatId: null };
+          this.shopAdminLeavePrompt = {
+            target: 'product', kind: 'close', nextChatId: null,
+            saving: false, error: '',
+          };
           return;
         }
         this.shopAdminCloseEditorNow();
@@ -34681,7 +34769,10 @@
         var d = this.shopAdminDraft;
         if (!d || !this.shopAdminDraftDirty()) return true;
         if (this.shopAdminLeavePrompt) return false;
-        this.shopAdminLeavePrompt = { kind: 'switch', nextChatId: nextChatId };
+        this.shopAdminLeavePrompt = {
+          target: 'product', kind: 'switch', nextChatId: nextChatId,
+          saving: false, error: '',
+        };
         return false;
       },
       shopAdminLeaveStay: function () {
@@ -34690,15 +34781,35 @@
       shopAdminLeaveDiscard: function () {
         var prompt = this.shopAdminLeavePrompt || {};
         this.shopAdminLeavePrompt = null;
-        this.shopAdminCloseEditorNow();
+        if (prompt.target === 'voting') {
+          this.shopAdminVotingDraft = null;
+          this.shopAdminVotingDraftOriginal = '';
+          this.shopAdminVotingError = '';
+        } else {
+          this.shopAdminCloseEditorNow();
+        }
         if (prompt.kind === 'switch') {
           this.setActiveChat(prompt.nextChatId);
         }
       },
       shopAdminLeaveSave: async function () {
-        var prompt = this.shopAdminLeavePrompt || {};
-        var ok = await this.shopAdminSaveProduct();
-        if (!ok) return;
+        var prompt = this.shopAdminLeavePrompt;
+        if (!prompt || prompt.saving) return;
+        prompt.saving = true;
+        prompt.error = '';
+        var ok = prompt.target === 'voting'
+          ? await this.shopAdminSaveVoting()
+          : await this.shopAdminSaveProduct();
+        prompt.saving = false;
+        if (!ok) {
+          prompt.error = prompt.target === 'voting'
+            ? (this.shopAdminVotingError
+               || 'Не удалось сохранить параметры голосований.')
+            : ((this.shopAdminDraft && this.shopAdminDraft.error)
+               || 'Не удалось сохранить настройки. Черновик сохранён.');
+          return;
+        }
+        this.shopAdminLeavePrompt = null;
         if (prompt.kind === 'switch') {
           this.setActiveChat(prompt.nextChatId);
         }
@@ -34791,7 +34902,12 @@
             if (!isFinite(seconds) || seconds <= 0) {
               return 'Срок тарифа должен быть больше нуля.';
             }
-            var price = Number(tier.price_xtr);
+            var rawPrice = tier.price_xtr;
+            if (rawPrice === '' || rawPrice == null) {
+              return 'Укажите цену тарифа. Пустое поле не означает «бесплатно»; '
+                + 'для бесплатного тарифа введите 0 явно.';
+            }
+            var price = Number(rawPrice);
             if (!isFinite(price) || price < 0
                 || Math.round(price) !== price) {
               return 'Цена тарифа — целое число ≥ 0.';
@@ -34841,18 +34957,28 @@
           enabled_mode: d.enabledMode || 'on',
           enabled: d.enabledMode === 'inherit'
             ? null : d.enabledMode === 'on',
-          pricing: { mode: d.pricingMode },
-          expected_updated_at: d.revision || null,
-          expected_config_revision: d.revision || null,
         };
+        // Inherit is expressed by the top-level mode only; pricing.mode never
+        // carries 'inherit' (design §5.1).
+        if (d.pricingMode && d.pricingMode !== 'inherit') {
+          body.pricing = { mode: d.pricingMode };
+        }
         if (d.pricingMode === 'fixed') {
           body.pricing.price_xtr = Math.round(Number(d.priceXtr));
         } else if (d.pricingMode === 'tiers') {
           body.pricing.tiers = this.shopAdminCanonicalTiers(d);
         }
+        // CORE distinguishes the chat_params CAS token from the global config
+        // revision; send only the one that belongs to this scope.
+        if (d.chatId != null && d.expectedUpdatedAt) {
+          body.expected_updated_at = d.expectedUpdatedAt;
+        } else if (d.chatId == null && d.expectedConfigRevision) {
+          body.expected_config_revision = d.expectedConfigRevision;
+        }
         // Transitional legacy fields: the current CORE-less handler reads
         // these; CORE-01 reads pricing/enabled_mode/mode. Sending both keeps
-        // the same form usable while the server contract lands.
+        // the same form usable while the server contract lands. Inherit must
+        // not touch a legacy fixed/tier value.
         if (d.pricingMode === 'free') {
           body.price_xtr = 0;
           body.tiers = null;
@@ -35133,12 +35259,17 @@
           });
         }
         if (s.voting) {
+          var votingGlobalInChat = s.voting.available
+            && this.activeChatId != null
+            && !this.shopAdminVotingScopeAvailable(s.voting);
           rows.push({
             label: 'Параметры голосований',
             value: s.voting.available
-              ? (s.voting.poll_seconds + ' с · кворум ' + s.voting.quorum)
+              ? (votingGlobalInChat
+                 ? 'Управляются в области «Весь бот»'
+                 : (s.voting.poll_seconds + ' с · кворум ' + s.voting.quorum))
               : (s.voting.note || 'Недоступны'),
-            tone: s.voting.available ? 'ok' : 'muted',
+            tone: (s.voting.available && !votingGlobalInChat) ? 'ok' : 'muted',
           });
         }
         if (s.image) {
@@ -35515,14 +35646,25 @@
           }
           this.shopAdminOverview = data;
           var voting = data && data.settings && data.settings.voting;
-          if (voting && voting.available) {
-            this.shopAdminVotingDraft = {
-              poll_seconds: voting.poll_seconds,
-              quorum: voting.quorum,
-              session_ttl_seconds: voting.session_ttl_seconds,
-            };
-          } else {
+          if (voting && voting.available
+              && this.shopAdminVotingScopeAvailable(voting)) {
+            // A product save reloads the overview; never overwrite a dirty
+            // voting draft with server values behind the leave guard.
+            if (!this.shopAdminVotingDirty()) {
+              this.shopAdminVotingDraft = {
+                poll_seconds: voting.poll_seconds,
+                quorum: voting.quorum,
+                session_ttl_seconds: voting.session_ttl_seconds,
+                revision: voting.revision || voting.updated_at || null,
+              };
+              this.shopAdminVotingDraftOriginal = this.shopAdminVotingSnapshot(
+                this.shopAdminVotingDraft);
+            }
+            this.shopAdminVotingError = '';
+          } else if (!this.shopAdminVotingDirty()) {
             this.shopAdminVotingDraft = null;
+            this.shopAdminVotingDraftOriginal = '';
+            this.shopAdminVotingError = '';
           }
           if (this.shopAdminTab === 'orders') {
             await this.loadShopAdminOrders();
