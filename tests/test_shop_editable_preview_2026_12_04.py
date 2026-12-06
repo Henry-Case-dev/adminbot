@@ -203,9 +203,8 @@ async def test_edit_addressee_button_uses_reply_identity_and_edits_in_place():
         text = str(messages[-1].get("content") or "")
         if "Изменяемое поле: target" in text:
             # The corrected addressee is the replied message's author; the
-            # exact display name is the identity key (an inflected wording is
-            # not silently accepted).
-            return json.dumps({"target_mention": "Алина",
+            # inflected wording is understood semantically by the model.
+            return json.dumps({"target_mention": "Алину",
                                "needs_clarification": False})
         return json.dumps({"capability": "mute", "duration_seconds": 3600,
                            "target_ref": "reply",

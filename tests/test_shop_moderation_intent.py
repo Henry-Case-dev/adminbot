@@ -191,11 +191,11 @@ def _reply(user_id=TARGET, message_id=77, username="target", name="Лёха"):
                           message_id=message_id)
 
 
-def test_build_intent_uses_model_ref_with_matching_mention():
-    # The model resolved the reply candidate and the mention matches that
-    # exact display name; the ref remains usable.
+def test_build_intent_uses_model_ref_over_inflected_mention():
+    # The model resolved the reply candidate; an inflected mention is
+    # semantic evidence, not an exact surface-name key.
     parsed = mi.ParsedIntent(capability=mi.CAP_MUTE, duration_seconds=86400,
-                             target_ref="reply", target_mention="Лёха")
+                             target_ref="reply", target_mention="Лёху")
     intent, reason, missing = mi.build_intent(
         parsed, reply=_reply(), buyer_user_id=BUYER, fallback_seconds=None,
         max_seconds=7 * 86400, proposal_text="заткнуть Лёху на день")

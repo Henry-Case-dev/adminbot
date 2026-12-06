@@ -158,7 +158,7 @@ class FakeLLM:
 
 MUTE_JSON = json.dumps({
     "capability": "mute", "duration_seconds": 86400,
-    "target_ref": "reply", "target_mention": "Лёха",
+    "target_ref": "reply", "target_mention": "Лёху",
     "needs_clarification": False})
 
 
@@ -700,7 +700,7 @@ async def test_source_unavailable_username_accepts_matching_reply(tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_mismatched_mention_rejects_roster_ref_without_preview(tmp_path):
+async def test_mention_uses_model_roster_ref_as_semantic_resolution(tmp_path):
     payload = json.dumps({
         "capability": "mute", "duration_seconds": 3600,
         "target_ref": "p1", "target_mention": "Алиса",
@@ -712,17 +712,15 @@ async def test_mismatched_mention_rejects_roster_ref_without_preview(tmp_path):
         outcome = await stack.intake.describe(
             user_id=BUYER, chat_id=CHAT, product_key="moderation",
             text="замьютить Алису на час", reply=None)
-        assert outcome.status == STATUS_CLARIFICATION
-        assert outcome.preview == {}
-        assert "Алиса" in outcome.question
-        assert "ответьте на сообщение" in outcome.question.lower()
+        assert outcome.status == STATUS_PREVIEW
+        assert outcome.preview["intent"]["target_user_id"] == TARGET
         assert stack.orders.store.list_by_user(BUYER) == []
     finally:
         _close(stack)
 
 
 @pytest.mark.asyncio
-async def test_mismatched_mention_rejects_reply_ref_without_preview(tmp_path):
+async def test_mention_uses_model_reply_ref_as_semantic_resolution(tmp_path):
     payload = json.dumps({
         "capability": "mute", "duration_seconds": 3600,
         "target_ref": "reply", "target_mention": "Алиса",
@@ -733,9 +731,25 @@ async def test_mismatched_mention_rejects_reply_ref_without_preview(tmp_path):
             user_id=BUYER, chat_id=CHAT, product_key="moderation",
             text="замьютить Алису на час",
             reply=_reply(user_id=TARGET, username="bob", name="Боб"))
+        assert outcome.status == STATUS_PREVIEW
+        assert outcome.preview["intent"]["target_user_id"] == TARGET
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_mention_without_ref_does_not_use_unselected_reply(tmp_path):
+    payload = json.dumps({
+        "capability": "mute", "duration_seconds": 3600,
+        "target_mention": "Алиса", "needs_clarification": False})
+    stack = _stack(tmp_path, llm_payload=payload)
+    try:
+        outcome = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="замьютить Алису на час",
+            reply=_reply(user_id=TARGET, username="bob", name="Боб"))
         assert outcome.status == STATUS_CLARIFICATION
         assert outcome.preview == {}
-        assert "Алиса" in outcome.question
         assert "ответьте на сообщение" in outcome.question.lower()
     finally:
         _close(stack)

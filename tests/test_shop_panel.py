@@ -253,7 +253,7 @@ def make_stack(*, effects=None, values=None, access=None, vote=None,
 
 MUTE_JSON = json.dumps({
     "capability": "mute", "duration_seconds": 86400,
-    "target_ref": "reply", "target_mention": "Лёха",
+    "target_ref": "reply", "target_mention": "Лёху",
     "needs_clarification": False})
 _INTAKE_STORES = []
 

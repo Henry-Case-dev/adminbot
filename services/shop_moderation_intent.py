@@ -863,21 +863,28 @@ def _explicit_target(parsed: ParsedIntent, *, roster, reply: ReplyTarget | None,
         return None, "target_ambiguous"
     named_target = unique_named[0] if unique_named else None
 
-    explicit_identity = bool(username or mention)
-    if explicit_identity:
+    if username:
+        # A Telegram @username is a formal key: a ref/reply is usable only if
+        # its live username matches exactly (F11 safety).
         if named_target is not None:
-            # The explicit username/display name resolved to a real candidate;
-            # it wins over any mismatched ref/reply.
             return named_target, ""
-        reply_target = _target_from_reply(reply) if reply is not None else None
         if ref_target is not None and _target_matches_explicit(
-                ref_target, username=username, mention=mention):
+                ref_target, username=username, mention=""):
             return ref_target, ""
+        reply_target = _target_from_reply(reply) if reply is not None else None
         if reply_target is not None and _target_matches_explicit(
-                reply_target, username=username, mention=mention):
+                reply_target, username=username, mention=""):
             return reply_target, ""
-        # Explicit identity was given but not proven.  Never replace it with a
-        # different reply author/ref; ask for the reply to that same person.
+        return None, "target_unresolved_reply"
+
+    if mention:
+        # Display names/nicknames/inflections are semantic: the LLM selects a
+        # real roster/reply ref, and the server verifies that candidate and
+        # membership later.  Exact surface match is not required.
+        if named_target is not None:
+            return named_target, ""
+        if ref_target is not None:
+            return ref_target, ""
         return None, "target_unresolved_reply"
 
     if ref_target is not None:

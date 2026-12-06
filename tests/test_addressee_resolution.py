@@ -150,7 +150,9 @@ async def test_explicit_name_wins_over_reply():
 
 
 @pytest.mark.asyncio
-async def test_mismatched_mention_rejects_ref_and_reply():
+async def test_mention_uses_model_ref_and_reply_as_semantic_resolution():
+    # Display name/никнейм/склонение understands the LLM; the server accepts
+    # its chosen real candidate rather than demanding an exact surface match.
     roster = await addr.build_roster(
         chat_id=CHAT,
         db=FakeDb(participants=[{"user_id": BOB, "author_name": "Кэрол",
@@ -160,8 +162,7 @@ async def test_mismatched_mention_rejects_ref_and_reply():
         mi.ParsedIntent(capability=mi.CAP_MUTE, target_ref="p1",
                         target_mention="Алиса"),
         reply=None, buyer_user_id=BUYER, roster=roster)
-    assert target.user_id is None
-    assert reason == "target_unresolved_reply"
+    assert reason == "" and target.user_id == BOB
 
     reply_roster = await addr.build_roster(
         chat_id=CHAT, reply=_reply(user_id=BOB, username="bob", name="Боб"))
@@ -170,6 +171,17 @@ async def test_mismatched_mention_rejects_ref_and_reply():
                         target_mention="Алиса"),
         reply=_reply(user_id=BOB, username="bob", name="Боб"),
         buyer_user_id=BUYER, roster=reply_roster)
+    assert reason == "" and target.user_id == BOB
+
+
+@pytest.mark.asyncio
+async def test_mention_without_model_ref_does_not_use_unselected_reply():
+    roster = await addr.build_roster(
+        chat_id=CHAT, reply=_reply(user_id=BOB, username="bob", name="Боб"))
+    target, reason = mi.resolve_target(
+        mi.ParsedIntent(capability=mi.CAP_MUTE, target_mention="Алиса"),
+        reply=_reply(user_id=BOB, username="bob", name="Боб"),
+        buyer_user_id=BUYER, roster=roster)
     assert target.user_id is None
     assert reason == "target_unresolved_reply"
 
