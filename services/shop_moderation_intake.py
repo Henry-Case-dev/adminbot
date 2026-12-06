@@ -30,6 +30,7 @@ from dataclasses import dataclass, field
 from typing import Any, Mapping
 
 from services import addressee_resolution as addressees
+from services import participant_directory
 from services import shop_moderation_intent as moderation
 from services import shop_vote_conditions as conditions
 from services import shop_vote_policy as vote_policy
@@ -78,6 +79,9 @@ _REASON_TEXT: dict[str, str] = {
         "Владельца чата, администраторов и бота нельзя выбирать целью."),
     "target_self": "Нельзя применить действие к самому себе.",
     "target_not_member": "Этот участник сейчас не в чате.",
+    "target_identity_changed": (
+        "Пользователь сменил имя или @username. Уточните его текущий "
+        "@username или ответьте на сообщение."),
     "duration_required": (
         "На какой срок? Например: «на день» или «на 2 часа»."),
     # Duration bounds are rendered from the live ProductSpec (below), never
@@ -513,7 +517,11 @@ class ShopModerationIntake:
                 buyer_is_reply_author=bool(
                     reply is not None and reply.user_id == int(user_id)),
                 roster=roster,
-                lookup_member=lambda uid: self._lookup_member(chat_id, uid))
+                lookup_member=lambda uid: self._lookup_member(chat_id, uid),
+                chat_id=int(chat_id), db=self._db,
+                bot=getattr(self._service, "bot", None),
+                mtproto=getattr(participant_directory.get_runtime(),
+                                "mtproto", None))
         except moderation.IntentError as exc:
             text = duration_bounds_text(spec, exc.reason_code)
             return await self._clarify(

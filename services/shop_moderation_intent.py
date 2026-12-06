@@ -153,8 +153,9 @@ class IntentError(ValueError):
 class IntentDraft:
     """Типизированное намерение после серверной проверки.
 
-    ``target_user_id`` — только реальный Telegram id (из reply), не из текста
-    и не из аргументов модели. ``revision`` — immutable отпечаток намерения.
+    ``target_user_id`` — только реальный Telegram id (из reply или канонического
+    серверного разрешения), не из текста и не из аргументов модели.
+    ``revision`` — immutable отпечаток намерения.
     """
 
     capability: str
@@ -292,6 +293,11 @@ class ParsedIntent:
     target_ref: str = ""
     target_username: str = ""
     target_mention: str = ""
+    # Server-resolved identity (never from model text).  ``target_resolution``
+    # carries the typed canonical status so a failed lookup is reported as a
+    # concrete reason instead of re-asking the same username.
+    target_user_id: int | None = None
+    target_resolution: str = ""
     reason: str = ""
     needs_clarification: bool = False
     question: str = ""
@@ -325,34 +331,50 @@ def parse_llm_intent(raw: str) -> ParsedIntent:
 
 
 async def _materialize_target(parsed: ParsedIntent, *, roster,
-                              lookup_member=None) -> ParsedIntent:
-    """Map an explicit @username to a verified roster ref when possible.
+                              lookup_member=None, chat_id: int | None = None,
+                              db=None, bot=None,
+                              mtproto=None) -> ParsedIntent:
+    """Resolve an explicit @username through the canonical identity source.
 
-    The model may name a username that is not in the prompt roster (usernames
-    are not stored in the DB).  Resolve it against live members and keep it as
-    a structured explicit name otherwise; ``resolve_target`` will ask instead
-    of guessing.
+    The model may name a username that is not in the prompt roster.  The
+    server resolves it against the canonical directory / contacts.resolveUsername
+    and stores a verified ``target_user_id`` plus a typed status.  A failed
+    lookup is never silently retried against the same bounded roster.
     """
-    if roster is None:
-        return parsed
     username = str(parsed.target_username or "").strip().lstrip("@")
     if not username:
         # ``target_ref`` is strictly a roster handle ("reply"/"pN"/"mN").
         # Anything else is handled as an invented ref by resolve_target.
         return parsed
+    if chat_id is not None and (db is not None or bot is not None
+                                or mtproto is not None):
+        candidate, status = await addressees.resolve_explicit_identity(
+            username, "username", chat_id=int(chat_id), db=db, bot=bot,
+            mtproto=mtproto)
+        if candidate is not None and candidate.user_id is not None:
+            return replace(
+                parsed, target_ref="", target_user_id=int(candidate.user_id),
+                target_username=(candidate.username or username),
+                target_resolution="resolved")
+        return replace(parsed, target_ref="", target_user_id=None,
+                       target_username=username, target_resolution=status)
+    # Legacy direct callers without chat context: exact roster match only.
+    if roster is None:
+        return parsed
     candidate, ambiguous = await addressees.resolve_username(
         username, roster=roster, lookup_member=lookup_member)
     if candidate is not None:
         return replace(parsed, target_ref=candidate.ref, target_username="")
-    if ambiguous:
-        return replace(parsed, target_ref="", target_username=username)
-    return replace(parsed, target_ref="", target_username=username)
+    return replace(parsed, target_ref="", target_username=username,
+                   target_resolution=("ambiguous" if ambiguous else ""))
 
 
 async def parse_intent(llm, text: str, *, chat_title: str = "",
                        reply_author: Mapping | None = None,
                        buyer_is_reply_author: bool = False,
-                       roster=None, lookup_member=None) -> ParsedIntent:
+                       roster=None, lookup_member=None,
+                       chat_id: int | None = None, db=None, bot=None,
+                       mtproto=None) -> ParsedIntent:
     """LLM-разбор свободного текста. Сбой модели — ``llm_unavailable``."""
     body = str(text or "").strip()
     if not body:
@@ -380,7 +402,8 @@ async def parse_intent(llm, text: str, *, chat_title: str = "",
         logger.warning("[shop-moderation] intent LLM failed", exc_info=True)
         raise IntentError("llm_unavailable")
     return await _materialize_target(
-        parse_llm_intent(raw), roster=roster, lookup_member=lookup_member)
+        parse_llm_intent(raw), roster=roster, lookup_member=lookup_member,
+        chat_id=chat_id, db=db, bot=bot, mtproto=mtproto)
 
 
 _EDIT_SYSTEM_PROMPT = (
@@ -540,6 +563,19 @@ def _dedupe_targets(items: Sequence[ReplyTarget], *, needs_user: bool,
     return list(merged.values())
 
 
+_RESOLUTION_REASONS = {
+    "unknown_user": "target_unresolved",
+    "invalid_username": "target_unresolved",
+    "not_a_user": "target_unresolved",
+    "not_member": "target_not_member",
+    "ambiguous": "target_ambiguous",
+    "source_unavailable": "target_unavailable",
+    "no_rights": "target_unavailable",
+    "username_changed": "target_identity_changed",
+    "name_changed": "target_identity_changed",
+}
+
+
 def _explicit_target(parsed: ParsedIntent, *, roster, reply: ReplyTarget | None,
                      needs_user: bool = False, needs_message: bool = False
                      ) -> tuple[ReplyTarget | None, str]:
@@ -549,6 +585,22 @@ def _explicit_target(parsed: ParsedIntent, *, roster, reply: ReplyTarget | None,
     and ``target_mention`` are exact identity keys.  A resolvable explicit name
     wins over a reply reference; conflicting explicit candidates are clarified.
     """
+    if parsed.target_user_id is not None:
+        # Canonical server resolution (registry/contacts/membership) already
+        # proved this real Telegram user; no roster membership is required.
+        uid = int(parsed.target_user_id)
+        return ReplyTarget(
+            user_id=uid,
+            username=str(parsed.target_username or "").strip().lstrip("@"),
+            ref=f"u{uid}", source="реестр"), ""
+    if parsed.target_resolution:
+        reason = _RESOLUTION_REASONS.get(str(parsed.target_resolution))
+        if reason is None and str(parsed.target_resolution) == "resolved":
+            # "resolved" without an id is inconsistent evidence.
+            reason = "target_unresolved"
+        if reason is not None:
+            return None, reason
+
     ref = str(parsed.target_ref or "").strip()
     username = str(parsed.target_username or "").strip().lstrip("@")
     mention = str(parsed.target_mention or "").strip()

@@ -491,10 +491,13 @@ class MTProtoIdentityClient:
         chat_ids = await self._known_chat_ids()
         forced = {int(cid) for cid in self._requested_chats}
         self._requested_chats.difference_update(forced)
+        # Requested chats must be processed even when the provider did not
+        # return them (e.g. joined during an MTProto outage).
+        targets = sorted(set(int(cid) for cid in chat_ids) | forced)
         # A restart may have missed chat_member updates: reconcile every known
         # chat once, then fall back to the normal adaptive cadence.
         startup_pass = not self._startup_reconcile_done
-        for chat_id in chat_ids:
+        for chat_id in targets:
             if self._stop.is_set():
                 return
             if int(chat_id) >= 0:
@@ -505,6 +508,10 @@ class MTProtoIdentityClient:
                 state = None
             if state:
                 if int(state.get("retry_after_at") or 0) > now:
+                    if int(chat_id) in forced:
+                        # A requested chat is not dropped by an existing
+                        # FloodWait/retry window; drain it after the window.
+                        self._requested_chats.add(int(chat_id))
                     continue
                 last = int(state.get("last_sync_at") or 0)
                 if (not startup_pass and int(chat_id) not in forced and last
@@ -523,8 +530,12 @@ class MTProtoIdentityClient:
                         retry_after_at=now + delay,
                         source=directory.SOURCE_MT_PARTIAL)
                     return
+                if int(chat_id) in forced:
+                    self._requested_chats.add(int(chat_id))
                 logger.warning("[mtproto] reconcile failed | chat=%s | %s",
                                chat_id, _safe_error(exc))
+                if not self.available:
+                    return
         self._startup_reconcile_done = True
         try:
             self._last_sync_at = int(time.time())
@@ -532,14 +543,14 @@ class MTProtoIdentityClient:
             pass
 
     async def _known_chat_ids(self) -> list[int]:
+        provider_ids: list[int] = []
         if callable(self.chat_ids_provider):
             try:
                 result = self.chat_ids_provider()
                 if asyncio.iscoroutine(result):
                     result = await result
-                ids = [int(value) for value in (result or ()) if value is not None]
-                if ids:
-                    return sorted(set(ids))
+                provider_ids = [int(value) for value in (result or ())
+                                if value is not None]
             except Exception:      # noqa: BLE001
                 logger.debug("[mtproto] chat id provider failed",
                              exc_info=True)
@@ -551,7 +562,10 @@ class MTProtoIdentityClient:
             known = await self.db.get_tg_known_chat_ids()
         except Exception:      # noqa: BLE001
             known = []
-        return sorted({int(x) for x in list(smart) + list(known)
+        # Provider is not exclusive: a chat joined during an outage exists only
+        # in tg_chat_membership until its first sync.
+        return sorted({int(x) for x in
+                       list(provider_ids) + list(smart) + list(known)
                        if int(x) < 0})
 
     # ── participant sync ───────────────────────────────────────────────────
@@ -640,27 +654,31 @@ class MTProtoIdentityClient:
                     raise
                 reason = _classify_sync_error(exc)
                 partial = offset > 0
-                # A transient error retries after the reconnect cadence; a
-                # permission denial is retried on the normal reconcile cadence
-                # (a my_chat_member promotion triggers an immediate request).
-                retry_delay = (self.config.reconnect_seconds if partial
-                               else self.config.reconcile_seconds)
+                forbidden = _is_forbidden_sync_error(exc)
+                if forbidden:
+                    completeness = directory.COMPLETENESS_FORBIDDEN
+                    last_sync_at = 0
+                    retry_delay = self.config.reconcile_seconds
+                else:
+                    completeness = (directory.COMPLETENESS_PARTIAL if partial
+                                    else directory.COMPLETENESS_ERROR)
+                    last_sync_at = now if partial else 0
+                    retry_delay = self.config.reconnect_seconds
                 return await self._save_state(
-                    chat_id,
-                    completeness=(directory.COMPLETENESS_PARTIAL if partial
-                                  else directory.COMPLETENESS_FORBIDDEN),
-                    reason=reason, telegram_count=total,
+                    chat_id, completeness=completeness, reason=reason,
+                    telegram_count=total,
                     source=(directory.SOURCE_MT_PARTIAL if partial
                             else directory.SOURCE_MT_SYNC),
-                    peer_json=peer_json,
-                    last_sync_at=(now if partial else 0),
+                    peer_json=peer_json, last_sync_at=last_sync_at,
                     retry_after_at=now + retry_delay)
             total = int(getattr(result, "count", total) or 0)
             for participant in getattr(result, "participants", ()) or ():
                 status = _participant_status(participant, types)
                 uid = _participant_user_id(participant)
                 if uid:
-                    participants[uid] = {"status": status}
+                    participants[uid] = {
+                        "status": status,
+                        "rights": _participant_rights(participant)}
             for user in getattr(result, "users", ()) or ():
                 uid = int(getattr(user, "id", 0) or 0)
                 if uid:
@@ -710,11 +728,15 @@ class MTProtoIdentityClient:
                 raise MtprotoUnavailable("session_invalid")
             if _is_flood_wait(exc):
                 raise
+            forbidden = _is_forbidden_sync_error(exc)
             return await self._save_state(
-                chat_id, completeness=directory.COMPLETENESS_ERROR,
+                chat_id,
+                completeness=(directory.COMPLETENESS_FORBIDDEN if forbidden
+                              else directory.COMPLETENESS_ERROR),
                 reason=_classify_sync_error(exc), peer_json=peer_json,
                 source=directory.SOURCE_MT_SYNC, last_sync_at=0,
-                retry_after_at=now + self.config.reconnect_seconds)
+                retry_after_at=now + (self.config.reconcile_seconds if forbidden
+                                      else self.config.reconnect_seconds))
         full_chat = getattr(result, "full_chat", None)
         participants_obj = getattr(full_chat, "participants", None)
         if isinstance(participants_obj, types.ChatParticipantsForbidden):
@@ -737,7 +759,16 @@ class MTProtoIdentityClient:
             uid = _participant_user_id(participant)
             if uid:
                 participants[uid] = {
-                    "status": _participant_status(participant, types)}
+                    "status": _participant_status(participant, types),
+                    "rights": _participant_rights(participant)}
+        if not participants:
+            # Never treat an empty basic-group vector as a complete list and
+            # mark every known member left.
+            return await self._save_state(
+                chat_id, completeness=directory.COMPLETENESS_PARTIAL,
+                reason="participants_unavailable", peer_json=peer_json,
+                source=directory.SOURCE_MT_PARTIAL, last_sync_at=0,
+                retry_after_at=now + self.config.reconnect_seconds)
         await self._persist_sync(
             chat_id, participants, users,
             completeness=directory.COMPLETENESS_FULL,
@@ -763,10 +794,17 @@ class MTProtoIdentityClient:
                                    directory.STATUS_ADMINISTRATOR,
                                    directory.STATUS_MEMBER,
                                    directory.STATUS_RESTRICTED)
+            rights = str(meta.get("rights") or "")
+            # A live/full list that says member/left proves stale admin rights
+            # are gone; keep parsed MTProto admin/banned rights when present.
+            clear_rights = bool(
+                not rights and status not in (directory.STATUS_CREATOR,
+                                              directory.STATUS_ADMINISTRATOR))
             await directory.persist_identity(
                 self.db, user, source=source, confidence=0.95, now=now)
             await directory.persist_membership(
                 self.db, chat_id, user, status=status, is_member=is_member,
+                rights=rights or None, clear_rights=clear_rights,
                 source=source, confidence=0.95, now=now)
         if completeness == directory.COMPLETENESS_FULL:
             try:
@@ -980,12 +1018,21 @@ class MTProtoIdentityClient:
         except Exception:      # noqa: BLE001
             return None
         full_chat = getattr(result, "full_chat", None)
+        if full_chat is None:
+            return None
         participants_obj = getattr(full_chat, "participants", None)
-        if isinstance(participants_obj, types.ChatParticipantsForbidden):
+        if participants_obj is None or isinstance(
+                participants_obj, types.ChatParticipantsForbidden):
+            return None
+        participants = list(
+            getattr(participants_obj, "participants", ()) or ())
+        if not participants:
+            # An empty participant vector is not proof of absence: the bot
+            # itself must be present in a basic group it can inspect.
             return None
         user = next((u for u in (getattr(result, "users", ()) or ())
                      if int(getattr(u, "id", 0) or 0) == int(user_id)), None)
-        for participant in (getattr(participants_obj, "participants", ()) or ()):
+        for participant in participants:
             if _participant_user_id(participant) == int(user_id):
                 return {"status": _participant_status(participant, types),
                         "is_member": True,
@@ -1082,6 +1129,18 @@ def _safe_error(exc: Exception) -> str:
     return exc.__class__.__name__ if exc is not None else "unknown"
 
 
+_FORBIDDEN_SYNC_ERRORS = frozenset({
+    "ChatAdminRequiredError", "ChannelPrivateError", "ChatForbiddenError",
+    "ChannelInvalidError", "PeerIdInvalidError", "UserBannedInChannelError",
+    "ChatWriteForbiddenError", "ChannelMonoforumUnsupported",
+})
+
+
+def _is_forbidden_sync_error(exc: Exception) -> bool:
+    """Only a permission/private/peer denial is a stable forbidden state."""
+    return exc.__class__.__name__ in _FORBIDDEN_SYNC_ERRORS
+
+
 def _classify_sync_error(exc: Exception) -> str:
     name = exc.__class__.__name__
     mapping = {
@@ -1091,6 +1150,8 @@ def _classify_sync_error(exc: Exception) -> str:
         "ChannelInvalidError": "channel_invalid",
         "PeerIdInvalidError": "peer_invalid",
         "UserBannedInChannelError": "bot_banned",
+        "ChatWriteForbiddenError": "chat_forbidden",
+        "ChannelMonoforumUnsupported": "monoforum_unsupported",
     }
     return mapping.get(name, "error:" + name)
 
@@ -1106,6 +1167,29 @@ def _participant_user_id(participant: Any) -> int:
         if uid:
             return int(uid)
     return 0
+
+
+def _participant_rights(participant: Any) -> str:
+    """Persist boolean MTProto admin/banned rights when Telegram returned them.
+
+    Bot API-style rights_json keys are reused where possible; admin rights are
+    prefixed to avoid colliding with banned-rights names.
+    """
+    data: dict[str, bool] = {}
+    for attr, prefix in (("admin_rights", "admin_"),
+                         ("banned_rights", "banned_")):
+        rights = getattr(participant, attr, None)
+        if rights is None:
+            continue
+        try:
+            items = vars(rights).items()
+        except TypeError:      # no __dict__ on a TLObject
+            continue
+        for name, value in items:
+            if name.startswith("_") or not isinstance(value, bool):
+                continue
+            data[prefix + name] = bool(value)
+    return json.dumps(data, sort_keys=True) if data else ""
 
 
 def _participant_status(participant: Any, types) -> str:

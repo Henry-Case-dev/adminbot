@@ -290,6 +290,16 @@ def test_question_states_action_target_and_term():
     assert "Бесплатно" in terms
 
 
+def test_typed_username_status_is_reported_without_reasking():
+    parsed = mi.ParsedIntent(
+        capability=mi.CAP_MUTE, target_username="old_name",
+        target_resolution="username_changed")
+    target, reason = mi.resolve_target(
+        parsed, reply=None, buyer_user_id=BUYER, roster=None)
+    assert target.user_id is None
+    assert reason == "target_identity_changed"
+
+
 # ── live validation ───────────────────────────────────────────────────────
 @pytest.mark.asyncio
 async def test_verify_target_checks_rights_membership_and_protection():

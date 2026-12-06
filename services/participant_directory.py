@@ -233,6 +233,8 @@ async def persist_membership(db, chat_id: int, user: Any, *,
                              status: str | None = None,
                              is_member: bool | None = None,
                              rights: str | None = None,
+                             clear_rights: bool = False,
+                             authority: int = 0,
                              source: str = "",
                              confidence: float = 0.0,
                              now: int | None = None) -> None:
@@ -243,7 +245,8 @@ async def persist_membership(db, chat_id: int, user: Any, *,
     try:
         await db.upsert_tg_membership(
             int(chat_id), uid, status=status, is_member=is_member,
-            rights_json=rights, source=source, confidence=confidence, now=now)
+            rights_json=rights, clear_rights=clear_rights,
+            authority=authority, source=source, confidence=confidence, now=now)
     except Exception:      # noqa: BLE001
         logger.warning("[membership] upsert failed | chat=%s user=%s",
                        chat_id, uid, exc_info=True)
@@ -275,15 +278,19 @@ class ParticipantDirectory:
                            status: str | None = None,
                            is_member: bool | None = None,
                            rights: str | None = None,
+                           clear_rights: bool = False,
+                           authority: int = 0,
                            source: str = SOURCE_BOT_EVENT,
                            confidence: float = 0.6) -> None:
         await persist_identity(self.db, user, source=source,
                                confidence=confidence)
-        if chat_id is not None and (status is not None or is_member is not None
-                                    or rights):
+        if chat_id is not None and (
+                status is not None or is_member is not None or rights
+                or clear_rights):
             await persist_membership(
                 self.db, int(chat_id), user, status=status, is_member=is_member,
-                rights=rights, source=source, confidence=confidence)
+                rights=rights, clear_rights=clear_rights, authority=authority,
+                source=source, confidence=confidence)
 
     async def observe_message(self, message: Any) -> None:
         """Record the real author of an ordinary message (Bot API update).
@@ -293,26 +300,25 @@ class ParticipantDirectory:
         """
         if message is None or self.db is None:
             return
-        chat = getattr(message, "chat", None)
-        chat_id = int(getattr(chat, "id", 0) or 0) or None
-        membership_chat = chat_id if chat_id is not None and chat_id < 0 else None
         reply = getattr(message, "reply_to_message", None)
         reply_user = getattr(reply, "from_user", None) if reply is not None else None
         if reply_user is not None and getattr(reply_user, "id", None) \
                 and getattr(reply, "sender_chat", None) is None:
+            # A reply may point at a former member or a forwarded/old author:
+            # it is identity evidence only, never current membership.
             await self.observe_user(
-                reply_user, chat_id=membership_chat, status=STATUS_MEMBER,
-                is_member=True, source=SOURCE_MESSAGE_AUTHOR, confidence=0.55)
+                reply_user, source=SOURCE_MESSAGE_AUTHOR, confidence=0.5)
         # Channel/anonymous posts are not a user identity.
         if getattr(message, "sender_chat", None) is not None:
             return
         user = getattr(message, "from_user", None)
         if user is None or not getattr(user, "id", None):
             return
-        # DM scope is not a chat membership: keep the global identity only.
+        # Message authorship updates identity only.  Membership/status/rights
+        # come from chat_member/get_chat_member/MTProto sync, which cannot be
+        # downgraded by an ordinary message.
         await self.observe_user(
-            user, chat_id=membership_chat, status=STATUS_MEMBER,
-            is_member=True, source=SOURCE_MESSAGE_AUTHOR, confidence=0.6)
+            user, source=SOURCE_MESSAGE_AUTHOR, confidence=0.6)
 
     async def observe_chat_member(self, event: Any, *, is_my: bool = False
                                   ) -> None:
@@ -333,9 +339,11 @@ class ParticipantDirectory:
         is_my = bool(is_my) or (
             str(getattr(event, "event_type", "") or "") == "my_chat_member")
         membership_chat = chat_id if chat_id < 0 else None
+        rights = rights_json(new_member)
         await self.observe_user(
             user, chat_id=membership_chat, status=status, is_member=is_member,
-            rights=rights_json(new_member),
+            rights=rights, clear_rights=(not rights and status not in (
+                STATUS_CREATOR, STATUS_ADMINISTRATOR)),
             source=(SOURCE_BOT_MY_EVENT if is_my else SOURCE_BOT_EVENT),
             confidence=0.95)
         # Bot gained access/permissions in a chat → schedule an initial sync.
@@ -362,13 +370,16 @@ class ParticipantDirectory:
                     # proof: fall through to MTProto/registry.
                     status = _status_value(member)
                     is_member = _is_member_value(member, status)
+                    rights = rights_json(member)
                     await persist_identity(
                         self.db, getattr(member, "user", None),
                         source=SOURCE_BOT_GET_MEMBER, confidence=0.95)
                     await persist_membership(
                         self.db, int(chat_id), getattr(member, "user", None),
                         status=status, is_member=is_member,
-                        rights=rights_json(member),
+                        rights=rights, clear_rights=(
+                            not rights and status not in (
+                                STATUS_CREATOR, STATUS_ADMINISTRATOR)),
                         source=SOURCE_BOT_GET_MEMBER, confidence=0.95)
                     return {"status": status, "is_member": is_member,
                             "source": SOURCE_BOT_GET_MEMBER, "verified": True,
@@ -377,7 +388,7 @@ class ParticipantDirectory:
                 if _is_not_member_error(exc):
                     await persist_membership(
                         self.db, int(chat_id), {"id": int(user_id)},
-                        status=STATUS_LEFT, is_member=False,
+                        status=STATUS_LEFT, is_member=False, clear_rights=True,
                         source=SOURCE_BOT_GET_MEMBER, confidence=0.9)
                     return {"status": STATUS_LEFT, "is_member": False,
                             "source": SOURCE_BOT_GET_MEMBER, "verified": True}
@@ -752,10 +763,10 @@ async def observe_message(message: Any) -> None:
         await runtime.observe_message(message)
 
 
-async def observe_chat_member(event: Any) -> None:
+async def observe_chat_member(event: Any, *, is_my: bool = False) -> None:
     runtime = _runtime
     if runtime is not None:
-        await runtime.observe_chat_member(event)
+        await runtime.observe_chat_member(event, is_my=is_my)
 
 
 async def resolve_explicit(value: str, kind: str, *, chat_id: int,
@@ -769,13 +780,15 @@ async def resolve_explicit(value: str, kind: str, *, chat_id: int,
     built from the supplied dependencies.
     """
     runtime = _runtime
-    if runtime is None or (chat_id and runtime.db is None):
-        runtime = ParticipantDirectory(db, bot=bot, mtproto=mtproto)
-    else:
-        # A caller may hold a fresher Bot API client than the singleton.
-        if bot is not None and runtime.bot is None:
-            runtime = ParticipantDirectory(runtime.db, bot=bot,
-                                           mtproto=runtime.mtproto)
+    # Fill missing dependencies from the process runtime, but never override
+    # an explicitly supplied db/bot/mtproto.  This is the same canonical
+    # directory, not a second registry.
+    resolved_db = db if db is not None else getattr(runtime, "db", None)
+    resolved_bot = bot if bot is not None else getattr(runtime, "bot", None)
+    resolved_mtproto = (mtproto if mtproto is not None
+                        else getattr(runtime, "mtproto", None))
+    runtime = ParticipantDirectory(
+        resolved_db, bot=resolved_bot, mtproto=resolved_mtproto)
     if not str(value or "").strip():
         return ResolutionResult(UNKNOWN_USER)
     if str(kind or "").strip().casefold() == "username":

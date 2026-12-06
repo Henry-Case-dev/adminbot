@@ -529,17 +529,19 @@ async def test_history_name_resolves_target_when_no_aliases(tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_explicit_username_resolves_via_canonical_source(tmp_path):
-    # MODERATION-MTPROTO-IDENTITY-01 §6: usernames are resolved through the
-    # canonical directory / contacts.resolveUsername, not by scanning the
-    # limited recent-activity roster. The intake wiring is owned by the
-    # moderation slice; this test pins the shared resolver contract it uses.
-    from services import addressee_resolution as addressees
+async def test_explicit_username_resolves_never_active_member_end_to_end(
+        tmp_path):
+    # MODERATION-MTPROTO-IDENTITY-01 §6/§8: an explicit @username known only
+    # from MTProto must become a verified target and reach preview, even when
+    # the participant never wrote a message and is absent from the roster.
     from services import participant_directory as pdir
 
-    db = FakeParticipantsDb([
-        {"user_id": TARGET, "author_name": "Лёха", "cnt": 4}])
-    stack = _stack(tmp_path, db=db, bot=FakeBot(usernames={TARGET: "leha"}))
+    db = FakeParticipantsDb([])  # no activity at all
+    payload = json.dumps({
+        "capability": "mute", "duration_seconds": 86400,
+        "target_username": "leha", "needs_clarification": False})
+    stack = _stack(tmp_path, llm_payload=payload, db=db,
+                   bot=FakeBot(usernames={TARGET: "leha"}))
 
     class _FakeMt:
         available = True
@@ -555,12 +557,45 @@ async def test_explicit_username_resolves_via_canonical_source(tmp_path):
     pdir.set_runtime(pdir.ParticipantDirectory(
         db, bot=stack.bot, mtproto=_FakeMt()))
     try:
-        candidate, status = await addressees.resolve_explicit_identity(
-            "leha", "username", chat_id=CHAT, db=db, bot=stack.bot,
-            mtproto=pdir.get_runtime().mtproto)
-        assert status == pdir.RESOLVED
-        assert candidate is not None and candidate.user_id == TARGET
-        assert candidate.username == "leha"
+        outcome = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="Заткнуть @leha на день", reply=None)
+        assert outcome.status == STATUS_PREVIEW
+        assert outcome.preview["intent"]["target_user_id"] == TARGET
+        assert outcome.preview["intent"]["target_username"] == "leha"
+        assert "@leha" in outcome.text
+    finally:
+        pdir.set_runtime(None)
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_explicit_username_outage_reports_reason_not_reask(tmp_path):
+    from services import participant_directory as pdir
+    from services.mtproto_identity import MtprotoUnavailable
+
+    db = FakeParticipantsDb([])
+    payload = json.dumps({
+        "capability": "mute", "duration_seconds": 86400,
+        "target_username": "leha", "needs_clarification": False})
+    stack = _stack(tmp_path, llm_payload=payload, db=db)
+
+    class _FakeMt:
+        available = False
+
+        async def resolve_username(self, username):
+            raise MtprotoUnavailable("network_unavailable")
+
+    pdir.set_runtime(pdir.ParticipantDirectory(
+        db, bot=stack.bot, mtproto=_FakeMt()))
+    try:
+        outcome = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="Заткнуть @leha на день", reply=None)
+        assert outcome.status == STATUS_CLARIFICATION
+        assert "Не удалось проверить участника" in outcome.question
+        # The same stale username is not requested again as if it were valid.
+        assert "Назовите @username" not in outcome.question
     finally:
         pdir.set_runtime(None)
         _close(stack)
