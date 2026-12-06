@@ -21,6 +21,8 @@ from types import SimpleNamespace
 import pytest
 
 from config.settings import settings
+from handlers import shop as shop_handler
+from services import shop_catalog
 from services import shop_grants
 from services.shop_catalog import (
     AuthorizationSource,
@@ -32,6 +34,7 @@ from services.shop_catalog import (
     UnavailableReason,
     ViewerContext,
 )
+from services.shop_avatar_effect import AvatarPurchaseError
 from services.shop_context import RolesAccessPort, ShopContextProvider
 from services.shop_execution import ShopEffectRegistry
 from services import shop_panel as panel
@@ -51,7 +54,16 @@ from tests.test_shop_adaptive_votes import (
     NOW as VOTE_NOW,
     _now as vote_now,
 )
+from tests.test_shop_avatar_effect import (
+    BUYER as AVATAR_BUYER,
+    CHAT as AVATAR_CHAT,
+    PNG as AVATAR_PNG,
+    AvatarSource,
+    close_stack as close_avatar_stack,
+    make_stack as make_avatar_stack,
+)
 from tests.test_shop_panel import (
+    FakeMessage,
     add_effect,
     make_stack,
     settings_values,
@@ -508,6 +520,158 @@ async def test_owner_natural_language_intake_is_free_with_public_price(
     finally:
         stack.vote_store.close()
         stack.shop_store.close()
+
+
+@pytest.mark.asyncio
+async def test_shop_buy_owner_invalid_fixed_price_rejected(monkeypatch):
+    """Legacy /shop buy must not create a free order from an invalid price."""
+    _non_admin_access(monkeypatch)
+    values = settings_values()
+    values["shop.products.personality.pricing_mode"] = "fixed"
+    values["shop.products.personality.price_xtr"] = "abc"
+    values["shop.products.personality.tiers"] = []
+    stack = make_stack(
+        effects=_effects(ProductKey.PERSONALITY), values=values,
+        access=RolesAccessPort())
+    try:
+        monkeypatch.setattr(shop_handler, "_shop_service", stack.service)
+        message = FakeMessage(
+            "/shop buy personality 1", user_id=OWNER_ID, chat_id=NOW_CHAT,
+            bot=stack.bot)
+        await shop_handler.shop_command(message)
+        assert stack.store.list_by_user(OWNER_ID) == []
+        assert stack.bot.invoices == []
+        assert message.answers
+        assert "недоступ" in message.answers[-1][0].lower()
+    finally:
+        stack.store.close()
+
+
+@pytest.mark.asyncio
+async def test_avatar_owner_invalid_tier_prepare_rejected(tmp_path):
+    stack = await make_avatar_stack(tmp_path, price="abc", admin=True)
+    try:
+        with pytest.raises(shop_catalog.OfferUnavailable):
+            await stack.avatar.prepare(
+                source=AvatarSource(AVATAR_PNG, "image/png", "sent"),
+                user_id=AVATAR_BUYER, chat_id=AVATAR_CHAT,
+                duration_seconds=3600)
+        assert stack.store.list_by_user(AVATAR_BUYER) == []
+        assert stack.bot.invoices == []
+    finally:
+        await close_avatar_stack(stack)
+
+
+@pytest.mark.asyncio
+async def test_avatar_owner_stale_invalid_tier_confirm_rejected(tmp_path):
+    stack = await make_avatar_stack(tmp_path, price=15, admin=True)
+    try:
+        preview = await stack.avatar.prepare(
+            source=AvatarSource(AVATAR_PNG, "image/png", "sent"),
+            user_id=AVATAR_BUYER, chat_id=AVATAR_CHAT,
+            duration_seconds=3600)
+        invalid_catalog = ShopCatalog(settings=MappingSettings({
+            "shop.products.avatar.enabled": True,
+            "shop.products.avatar.pricing_mode": "tiers",
+            "shop.products.avatar.tiers": [
+                {"duration_seconds": 3600, "price_xtr": "abc", "label": "1 ч"},
+                {"duration_seconds": 86400, "price_xtr": 40, "label": "24 ч"},
+            ],
+        }))
+        stack.service.catalog = invalid_catalog
+        stack.orders.catalog = invalid_catalog
+        with pytest.raises(AvatarPurchaseError) as err:
+            await stack.avatar.confirm(
+                preview.order_id, user_id=AVATAR_BUYER, chat_id=AVATAR_CHAT)
+        assert err.value.reason == "invalid_price"
+        assert stack.bot.invoices == []
+        order = stack.store.get(preview.order_id)
+        assert order is not None
+        assert order.payment is None
+        assert order.status not in (
+            OrderStatus.PAID, OrderStatus.AUTHORIZED_UNPAID,
+            OrderStatus.EXECUTING)
+    finally:
+        await close_avatar_stack(stack)
+
+
+@pytest.mark.asyncio
+async def test_explicit_admin_invalid_price_still_free_runs(monkeypatch):
+    _non_admin_access(monkeypatch)
+    values = settings_values()
+    values["shop.products.personality.pricing_mode"] = "fixed"
+    values["shop.products.personality.price_xtr"] = "abc"
+    values["shop.products.personality.tiers"] = []
+    stack = make_stack(
+        effects=_effects(ProductKey.PERSONALITY), values=values,
+        access=RolesAccessPort())
+    try:
+        result = await stack.service.admin_execute(
+            ProductKey.PERSONALITY, user_id=OWNER_ID, chat_id=DM_CHAT,
+            duration_seconds=3600)
+        assert result.enqueued is True
+        assert result.order.financial_state is FinancialState.ADMIN_BYPASS
+        assert result.order.quote is not None
+        assert result.order.quote.actual_price_xtr == 0
+        assert stack.bot.invoices == []
+    finally:
+        stack.store.close()
+
+
+@pytest.mark.asyncio
+async def test_avatar_explicit_admin_invalid_tier_still_free_runs(tmp_path):
+    stack = await make_avatar_stack(tmp_path, price="abc", admin=True)
+    try:
+        preview = await stack.avatar.prepare(
+            source=AvatarSource(AVATAR_PNG, "image/png", "sent"),
+            user_id=AVATAR_BUYER, chat_id=AVATAR_CHAT,
+            duration_seconds=3600, mode="admin")
+        confirm = await stack.avatar.confirm(
+            preview.order_id, user_id=AVATAR_BUYER, chat_id=AVATAR_CHAT)
+        assert confirm.kind == "free"
+        assert stack.bot.invoices == []
+    finally:
+        await close_avatar_stack(stack)
+
+
+@pytest.mark.asyncio
+async def test_avatar_valid_price_owner_free_flow_unchanged(tmp_path):
+    stack = await make_avatar_stack(tmp_path, price=15, admin=True)
+    try:
+        preview = await stack.avatar.prepare(
+            source=AvatarSource(AVATAR_PNG, "image/png", "sent"),
+            user_id=AVATAR_BUYER, chat_id=AVATAR_CHAT,
+            duration_seconds=3600)
+        confirm = await stack.avatar.confirm(
+            preview.order_id, user_id=AVATAR_BUYER, chat_id=AVATAR_CHAT)
+        assert confirm.kind == "free"
+        assert confirm.order.financial_state is FinancialState.ADMIN_BYPASS
+        assert confirm.order.quote is not None
+        assert confirm.order.quote.list_price_xtr == 15
+        assert confirm.order.quote.actual_price_xtr == 0
+        assert stack.bot.invoices == []
+    finally:
+        await close_avatar_stack(stack)
+
+
+@pytest.mark.asyncio
+async def test_avatar_member_paid_flow_unchanged(tmp_path):
+    stack = await make_avatar_stack(tmp_path, price=15, admin=False)
+    try:
+        preview = await stack.avatar.prepare(
+            source=AvatarSource(AVATAR_PNG, "image/png", "sent"),
+            user_id=AVATAR_BUYER, chat_id=AVATAR_CHAT,
+            duration_seconds=3600)
+        confirm = await stack.avatar.confirm(
+            preview.order_id, user_id=AVATAR_BUYER, chat_id=AVATAR_CHAT)
+        assert confirm.kind == "invoice"
+        assert stack.bot.invoices
+        order = stack.store.get(preview.order_id)
+        assert order is not None
+        assert order.quote is not None
+        assert order.quote.authorization_source is AuthorizationSource.STARS
+    finally:
+        await close_avatar_stack(stack)
 
 
 @pytest.mark.asyncio

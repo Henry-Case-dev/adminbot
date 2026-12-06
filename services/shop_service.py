@@ -787,6 +787,10 @@ class ShopPaymentService:
                                   expected_price_xtr)
         if not offer.can_purchase:
             raise shop_catalog.OfferUnavailable(spec.key.value, offer.reasons)
+        # Quote/execution boundary: an owner-free normal purchase never turns
+        # a missing/invalid commercial price into a free run. Explicit admin
+        # intervention (admin_run) keeps its separate semantics.
+        shop_catalog.assert_owner_price_runnable(offer, context.viewer)
         draft = self.orders.create_draft(
             buyer_user_id=int(user_id), product_key=spec.key,
             chat_id=chat_id, now=moment)
@@ -1334,7 +1338,7 @@ class ShopPaymentService:
         if not await self.grants.is_global_admin(user_id, chat_id):
             raise AdminRequired()
         viewer = ViewerContext(user_id=user_id, is_global_admin=True,
-                               global_admin_acl=True)
+                               global_admin_acl=True, admin_run=True)
         draft = self.orders.create_draft(
             buyer_user_id=user_id, product_key=product_key, chat_id=chat_id,
             now=self._now(now))

@@ -519,15 +519,18 @@ async def _require_shop_edit(request: Request, user, chat_id: int | None,
 
 
 def _viewer(user_id: int, *, admin_flag: bool,
-            admin_bypass: bool) -> ViewerContext:
+            admin_bypass: bool, explicit_admin: bool = False,
+            ) -> ViewerContext:
     # Owner/global-admin privilege waives payment only. It is resolved
     # server-side for every checkout of this viewer, not selected by the
     # client `kind`; the same ViewerContext still drives all technical
-    # execution/vote/target checks in ShopCatalog.
+    # execution/vote/target checks in ShopCatalog. Only the explicit admin
+    # checkout may free-run a missing/invalid commercial price.
     return ViewerContext(
         user_id=int(user_id),
         is_global_admin=bool(admin_flag or admin_bypass),
         global_admin_acl=bool((admin_flag or admin_bypass) and admin_bypass),
+        admin_run=bool(explicit_admin),
     )
 
 
@@ -1621,7 +1624,8 @@ async def _create_order_quote(
     context = replace(
         context,
         viewer=_viewer(user_id, admin_flag=admin_flag,
-                       admin_bypass=admin_bypass))
+                       admin_bypass=admin_bypass,
+                       explicit_admin=explicit_admin))
     if normalized_target is not None:
         # Не подменяем вердикт провайдера: если он говорит, что цель
         # недоступна, quote/evaluate отклонит продажу до оплаты. Мы лишь

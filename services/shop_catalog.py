@@ -629,6 +629,11 @@ class ViewerContext:
     is_global_admin: bool = False
     global_admin_acl: bool = False
     is_chat_admin: bool = False
+    #: Explicit administrative intervention (e.g. web ``kind="admin"`` or
+    #: ``/shop_admin``). Only this flag lets an admin bypass a missing/invalid
+    #: commercial price; the normal owner-free privilege requires a valid
+    #: configured price.
+    admin_run: bool = False
 
     @property
     def has_global_bypass(self) -> bool:
@@ -1330,6 +1335,30 @@ def _parse_mode(raw: Any) -> tuple[PricingMode | None, bool]:
         return PricingMode(text), False
     except ValueError:
         return None, True
+
+
+def assert_owner_price_runnable(offer: Offer,
+                                viewer: ViewerContext | None) -> None:
+    """Reject an owner-free run when the commercial price is not configured.
+
+    The owner-free privilege waives payment only. A missing/invalid price is a
+    configuration error for the normal owner path; only an explicit
+    administrative intervention (``ViewerContext.admin_run``) may proceed.
+    Members/local admins are not affected because they never carry the
+    ``ADMIN_BYPASS`` authorization option.
+    """
+    if viewer is not None and viewer.admin_run:
+        return
+    options = getattr(offer, "authorization_options", ()) or ()
+    if AuthorizationSource.ADMIN_BYPASS not in tuple(options):
+        return
+    if (offer.price_state is PriceState.CONFIGURED
+            and offer.price_xtr is not None):
+        return
+    reason = (UnavailableReason.INVALID_PRICE
+              if offer.price_state is not PriceState.MISSING
+              else UnavailableReason.PRICE_MISSING)
+    raise OfferUnavailable(offer.product.key.value, (reason,))
 
 
 class ShopCatalog:
@@ -2165,9 +2194,11 @@ class ShopCatalog:
                               directives=directives)
         viewer = context.viewer
         bypass = bool(viewer and viewer.has_global_bypass)
+        admin_run = bool(viewer and viewer.admin_run)
+        assert_owner_price_runnable(offer, viewer)
         if (not offer.can_execute
                 or (offer.price_state is not PriceState.CONFIGURED
-                    and not bypass)
+                    and not admin_run)
                 or offer.price_xtr is None):
             raise OfferUnavailable(offer.product.key.value, offer.reasons)
         price = int(offer.price_xtr)
