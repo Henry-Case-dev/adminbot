@@ -1534,6 +1534,7 @@ async def _create_order_quote(
     target: dict[str, Any] | None,
     admin_bypass: bool,
     admin_flag: bool,
+    explicit_admin: bool = False,
     task_plan: dict[str, Any] | None = None,
     tier_id: str | None = None,
     catalog: ShopCatalog | None = None,
@@ -1552,9 +1553,17 @@ async def _create_order_quote(
     except ShopCatalogError:
         return None, "unknown_product", None
     effective = catalog.effective(spec.key)
-    if effective.price_state is PriceState.INVALID and not admin_bypass:
-        # Owner privilege waives the commercial price, not execution safety;
-        # the core still re-checks availability/vote/target/executor.
+    # A normal owner/global-admin purchase waives payment only for a valid
+    # configured price. An invalid/missing commercial configuration is a
+    # server-side error, not a free run. Only the explicit admin checkout
+    # (`kind="admin"`) keeps the legacy free-run semantics for such prices.
+    if admin_bypass and not explicit_admin:
+        if effective.price_state is PriceState.INVALID:
+            return None, "invalid_price", None
+        if effective.price_state is not PriceState.CONFIGURED:
+            return None, "price_missing", None
+    elif effective.price_state is PriceState.INVALID and not admin_bypass:
+        # Members are already blocked; keep that contract unchanged.
         return None, "invalid_price", None
     if spec.scope is ProductScope.CHAT and chat_id is None:
         return None, "chat_required", None
@@ -1753,6 +1762,7 @@ async def shop_checkout(
         raise HTTPException(status_code=403,
                             detail="привилегия владельца доступна только "
                                    "владельцу/глобальному администратору")
+    explicit_admin = bool(body.kind == "admin" and admin_flag)
     if admin_bypass and not state["admin_bypass"]:
         return {"status": "closed", "reason": state["reason"],
                 "message": state["message"]}
@@ -1803,6 +1813,7 @@ async def shop_checkout(
         target=body.target,
         admin_bypass=admin_bypass,
         admin_flag=admin_flag,
+        explicit_admin=explicit_admin,
         task_plan=task_plan,
         tier_id=body.tier_id,
         catalog=checkout_catalog,

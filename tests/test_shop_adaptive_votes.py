@@ -139,8 +139,7 @@ class AdaptiveBot:
 
 
 class FakeGrants:
-    def __init__(self, *, admin=False):
-        self.admin = bool(admin)
+    def __init__(self):
         self.stopped = False
         self.registered = []
         self.consumed = []
@@ -150,7 +149,7 @@ class FakeGrants:
         return f"grant:{order.order_id}"
 
     async def is_global_admin(self, user_id, chat_id=None):
-        return self.admin
+        return False
 
     async def register_managed_action(self, action_ref, grant_id, scope_key):
         self.registered.append((action_ref, grant_id, scope_key))
@@ -728,7 +727,7 @@ MUTE_5M = json.dumps({
 
 
 def _intake_stack(tmp_path, *, member_count, owner_id=OWNER, price=0,
-                  members=None, access=None, admin_grants=False):
+                  members=None):
     path = str(tmp_path / "intake-adaptive.db")
     shop_store = SQLiteShopStore(path)
     catalog = ShopCatalog(settings=MappingSettings(
@@ -739,14 +738,13 @@ def _intake_stack(tmp_path, *, member_count, owner_id=OWNER, price=0,
     vote_store = ShopVoteStore(path, now_fn=_now)
     bot = IntakeBot(member_count=member_count, owner_id=owner_id,
                     members=members or {TARGET: ("member", False)})
-    grants = FakeGrants(admin=admin_grants)
+    grants = FakeGrants()
     effects = ShopEffectRegistry()
     for product in (ProductKey.MODERATION, ProductKey.PERSONALITY_VOTE):
         effects.register(product, lambda *a, **k: "ok")
     provider = ShopContextProvider(
-        catalog=catalog, access_port=access or FakeAccess(),
-        slot_port=FakeSlot(), vote_port=FakeVote(), effects=effects,
-        now_fn=lambda: NOW)
+        catalog=catalog, access_port=FakeAccess(), slot_port=FakeSlot(),
+        vote_port=FakeVote(), effects=effects, now_fn=lambda: NOW)
     service = ShopPaymentService(
         order_service=orders, catalog=catalog, ledger=shop_store, bot=bot,
         execution_queue=FakeQueue(), grant_port=grants, secret=b"x" * 32,

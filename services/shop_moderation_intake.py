@@ -1707,6 +1707,16 @@ class ShopModerationIntake:
                 text=_UNAVAILABLE_TEXT.get(reason,
                                            "Услуга временно недоступна."),
                 reason=reason)
+        if _owner_price_error(offer):
+            # A preview created before the configuration guard may still be
+            # confirmable. Re-check at the execution boundary: a bad price is
+            # never a free owner run and must not create an order.
+            return IntakeOutcome(
+                STATUS_UNAVAILABLE, session_id=session_id,
+                text=_UNAVAILABLE_TEXT.get(
+                    UnavailableReason.INVALID_PRICE.value,
+                    "Цена настроена некорректно; запуск недоступен."),
+                reason=UnavailableReason.INVALID_PRICE.value)
         # The edit/describe path may have replaced the preview while this
         # confirm was pricing it. Only the exact revision that was read may
         # become an order; otherwise show the fresh card, never charge twice.

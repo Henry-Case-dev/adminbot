@@ -2161,6 +2161,12 @@ async def preview_for_session(
     except Exception:      # noqa: BLE001 — честный отказ без stack trace
         logger.warning("[shop-panel] preview context failed", exc_info=True)
         return None, None, "Не удалось проверить условия. Попробуйте позже."
+    if owner_price_error(offer):
+        # A stale card from a pre-fix build may still carry an owner bypass
+        # for an invalid/missing price. It must never reach checkout.
+        return unavailable_session_view(
+            session, _reasons_text((UnavailableReason.INVALID_PRICE,))), \
+            None, None
     if not offer.can_purchase:
         reason = _reasons_text(offer.reasons)
         return unavailable_session_view(session, reason or None), None, None
