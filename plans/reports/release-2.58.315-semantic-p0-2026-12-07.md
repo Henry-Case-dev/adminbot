@@ -50,6 +50,13 @@ correction in a file already touched by the speech delta, not a behavior change.
   `test_evol018_prompt_audit`, `test_q07_field_stats`).
 - Commercial regression subset: **132 passed, 1 skipped** (`test_shop_web`,
   `test_shop_owner_free_privilege_01`, `test_shop_panel`).
+- Additional known base failures (confirmed on the production/candidate base, not
+  release regressions):
+  - `tests/test_verbilizer_response_modes_round1023.py::TestTwoCallModes::test_summary_kill_switch_off_prev_narrator`
+    plus 2 setup errors in `TestDeepResearchPromptConsistency::test_no_bullet_ban_in_deep_research`
+    (giant parametrization ids);
+  - `tests/test_soul1_registry_completeness.py::test_registry_consumer_pointers_point_at_real_lines`
+    (lore_worker.py consumer line pointer drift).
 - `py_compile` on changed files: OK.
 - `git diff --check`: OK.
 
