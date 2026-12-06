@@ -57,13 +57,49 @@ def _anchor(
     *,
     classes: str = "reply-markup-button is-link",
     href: str = "https://mini.example/app?initData=SENTINEL-NOT-A-SECRET",
+    icon: str = "",
+    record: str = "this.textContent.trim()",
 ) -> str:
     return (
         f'<a class="{classes}" href="{href}" '
         'onclick="event.preventDefault();'
         'window.__clicks = (window.__clicks || []).concat(['
-        "this.textContent.trim()]);\">"
-        f'<span class="reply-markup-button-text">{label}</span></a>'
+        f'{record}]);">'
+        f'{icon}<span class="reply-markup-button-text">{label}</span></a>'
+    )
+
+
+def _icon_anchor(
+    label: str,
+    *,
+    icon_class: str,
+    glyph: str,
+    aria_hidden: bool = True,
+) -> str:
+    """WebK-like URL button: decorative icon node + semantic label node."""
+    hidden = ' aria-hidden="true"' if aria_hidden else ""
+    icon = (
+        f'<span class="{icon_class}"{hidden}>{glyph}</span>\n'
+    )
+    return _anchor(
+        label,
+        icon=icon,
+        record=(
+            "this.querySelector('.reply-markup-button-text')"
+            "?.textContent.trim() || this.textContent.trim()"
+        ),
+    )
+
+
+def _text_anchor(body: str) -> str:
+    """URL button whose label is plain text nodes, without a label span."""
+    return (
+        '<a class="reply-markup-button" '
+        'href="https://mini.example/app?initData=SENTINEL-NOT-A-SECRET" '
+        'onclick="event.preventDefault();'
+        'window.__clicks = (window.__clicks || []).concat(['
+        'this.innerText.trim()]);">'
+        f"{body}</a>"
     )
 
 
@@ -256,3 +292,142 @@ async def test_inline_duplicate_beyond_twenty_controls_is_refused():
         with pytest.raises(BrowserUiError, match="more than one"):
             await adapter.click_inline_button_by_text(744, "Target")
         assert await page.evaluate("window.__clicks") is None
+
+
+@pytest.mark.asyncio
+async def test_inline_label_ignores_decorative_icon_before_caption():
+    """Live-like WebK URL button: icon glyph + LF must not hide the caption."""
+    html = _message(
+        744,
+        _reply_markup(
+            _icon_anchor(
+                "Открыть мини-приложение",
+                icon_class="tgico icon-mirror reply-markup-button-icon",
+                glyph="&#xE918;",
+                aria_hidden=False,
+            )
+        ),
+    )
+    async with _page(html) as page:
+        adapter = TelegramWebPage(page, timeout_ms=2000)
+        runner = BrowserRunner(adapter)
+        raw = await page.evaluate(MESSAGE_EXTRACTION_JS)
+        assert raw[0]["buttons"] == 1
+
+        result = await runner.click_inline_button(
+            744, button_text="Открыть мини-приложение"
+        )
+
+        assert result == {
+            "message_id": 744,
+            "button_text": "Открыть мини-приложение",
+            "clicked": True,
+        }
+        assert await page.evaluate("window.__clicks") == [
+            "Открыть мини-приложение"
+        ]
+
+
+@pytest.mark.asyncio
+async def test_inline_index_selects_decorative_icon_control():
+    """The index path uses the same complete control set and message scope."""
+    html = _message(
+        744,
+        _reply_markup(
+            _icon_anchor(
+                "Открыть мини-приложение",
+                icon_class="tgico icon-mirror reply-markup-button-icon",
+                glyph="&#xE918;",
+                aria_hidden=False,
+            )
+        ),
+    )
+    async with _page(html) as page:
+        adapter = TelegramWebPage(page, timeout_ms=2000)
+        runner = BrowserRunner(adapter)
+
+        result = await runner.click_inline_button(744, button_index=0)
+
+        assert result == {
+            "message_id": 744,
+            "button_index": 0,
+            "clicked": True,
+        }
+        assert await page.evaluate("window.__clicks") == [
+            "Открыть мини-приложение"
+        ]
+
+
+@pytest.mark.asyncio
+async def test_inline_label_keeps_integral_emoji():
+    """An intentional emoji in the caption is part of the exact label."""
+    label = "🔥 Открыть мини-приложение"
+    html = _message(744, _reply_markup(_anchor(label)))
+    async with _page(html) as page:
+        adapter = TelegramWebPage(page, timeout_ms=2000)
+        runner = BrowserRunner(adapter)
+
+        result = await runner.click_inline_button(744, button_text=label)
+
+        assert result["clicked"] is True
+        assert await page.evaluate("window.__clicks") == [label]
+        with pytest.raises(BrowserUiError, match="no inline control"):
+            await adapter.click_inline_button_by_text(
+                744, "Открыть мини-приложение"
+            )
+
+
+@pytest.mark.asyncio
+async def test_inline_label_reads_plain_text_nodes():
+    """A label made of text nodes works without the semantic label span."""
+    html = _message(
+        744,
+        _reply_markup(_text_anchor("Open <b>App</b>")),
+    )
+    async with _page(html) as page:
+        adapter = TelegramWebPage(page, timeout_ms=2000)
+        runner = BrowserRunner(adapter)
+
+        result = await runner.click_inline_button(744, button_text="Open App")
+
+        assert result["clicked"] is True
+        assert await page.evaluate("window.__clicks") == ["Open App"]
+
+
+@pytest.mark.asyncio
+async def test_inline_duplicate_labels_with_different_icons_are_refused():
+    """Different decorative icons do not make the same caption unambiguous."""
+    html = _message(
+        744,
+        _reply_markup(
+            _icon_anchor(
+                "Target",
+                icon_class="tgico icon-mirror reply-markup-button-icon",
+                glyph="&#xE918;",
+            )
+            + _icon_anchor(
+                "Target",
+                icon_class="tgico icon-forward reply-markup-button-icon",
+                glyph="&#xE919;",
+            )
+        ),
+    )
+    async with _page(html) as page:
+        adapter = TelegramWebPage(page, timeout_ms=500)
+        with pytest.raises(BrowserUiError, match="more than one"):
+            await adapter.click_inline_button_by_text(744, "Target")
+        assert await page.evaluate("window.__clicks") is None
+
+
+@pytest.mark.asyncio
+async def test_callback_only_inline_control_still_clicks():
+    """A callback-only button keeps the pre-existing plain-label contract."""
+    html = _message(744, _reply_markup(_button("Callback")))
+    async with _page(html) as page:
+        adapter = TelegramWebPage(page, timeout_ms=2000)
+        runner = BrowserRunner(adapter)
+
+        result = await runner.click_inline_button(744, button_text="Callback")
+
+        assert result["clicked"] is True
+        assert await page.evaluate("window.__clicks") == ["Callback"]

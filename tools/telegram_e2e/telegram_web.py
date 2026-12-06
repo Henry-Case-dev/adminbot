@@ -322,6 +322,15 @@ def _menu_labels(text: str | None) -> list[str]:
     return labels
 
 
+def _normalize_visible_label(text: str | None) -> str:
+    """Collapse layout whitespace without changing the label's characters.
+
+    Intentional emoji and other non-whitespace characters stay; only layout
+    whitespace (including a newline after an icon-font glyph) is normalized.
+    """
+    return " ".join(str(text or "").split())
+
+
 def _file_input_selectors(multiple: bool | None) -> tuple[str, ...]:
     """Prefer the multi-file input for albums and the single one for a photo."""
     preferred: list[str] = []
@@ -879,6 +888,27 @@ class TelegramWebPage:
                     return text
         return ""
 
+    async def _inline_control_label(self, control: Any) -> str:
+        """Return the human-visible label of one inline control.
+
+        Telegram WebK wraps the real label in ``.reply-markup-button-text`` and
+        draws the button-type icon as a sibling ``.reply-markup-button-icon``
+        glyph.  Reading the semantic label node keeps intentional emoji and
+        excludes the decorative glyph; controls without that node use their
+        rendered text.
+        """
+        try:
+            text_node = control.locator(
+                "[class*='reply-markup-button-text']"
+            )
+            if await text_node.count() > 0:
+                return _normalize_visible_label(
+                    await text_node.first.inner_text()
+                )
+        except Exception:
+            pass
+        return _normalize_visible_label(await control.inner_text())
+
     async def _file_input(self, *, multiple: bool | None = None) -> Any:
         selectors = _file_input_selectors(multiple)
         timeout = max(1, int(self._timeout_ms))
@@ -1110,7 +1140,9 @@ class TelegramWebPage:
         Telegram Web renders callback buttons as ``<button>`` and URL/Mini App
         buttons as ``<a href>``.  The union selector above covers both while
         staying inside the target message's reply markup, so a text link in the
-        bubble is never a candidate.  The href/initData is never read.
+        bubble is never a candidate.  The label is read from the semantic
+        ``.reply-markup-button-text`` node, so a decorative icon-font glyph does
+        not become part of the caption.  The href/initData is never read.
         """
         node = self._page.locator(self._message_selector(message_id)).first
         try:
@@ -1119,7 +1151,7 @@ class TelegramWebPage:
             raise BrowserUiError(
                 f"message {message_id} is not visible for an inline button"
             ) from exc
-        wanted = text.strip()
+        wanted = _normalize_visible_label(text)
         controls = node.locator(_INLINE_BUTTON_SELECTOR_CSS)
         try:
             count = await controls.count()
@@ -1138,7 +1170,7 @@ class TelegramWebPage:
             try:
                 if not await control.is_visible():
                     continue
-                label = (await control.inner_text()).strip()
+                label = await self._inline_control_label(control)
             except Exception:
                 continue
             if label == wanted:
