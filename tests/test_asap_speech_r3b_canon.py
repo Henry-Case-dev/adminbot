@@ -344,10 +344,10 @@ def test_labels_and_fingerprint_consistent():
     # LP-12-B (01.12.2026): метка L1 — ревизия SC12 (правило 4 §12.1).
     # LP-REQUEST-KIND-01 (05.12.2026): метка L1 — ревизия категории запроса.
     # DIRECT-CHAT-SPEECH-01 (06.12.2026): метка L1 — пересказ/время/предмет.
-    assert "l1-planner-recap-temporal-subject" in pr.factory_revision(
+    assert "l1-planner-reply-anchor-content" in pr.factory_revision(
         "direct.base.l1_planner")
     # EVOL v5 §12.2 (04.11.2026): метка L2 — ревизия с секцией возражения.
-    assert "l2-writer-self-correction-rca1" in pr.factory_revision(
+    assert "l2-writer-material-attribution-subject" in pr.factory_revision(
         "direct.base.l2_writer")
     assert "toolphase-runtime-evidence" in pr.factory_revision(
         "direct.base.tool_phase")

@@ -630,7 +630,8 @@ class TestRealHandlePayload:
         from tests.test_asap7_direct_l1 import (
             _FakeLLM, _bot_reply, _drive, _plan_json)
 
-        llm = _FakeLLM(l1=_plan_json(), l2="ладно, я смешал две вещи")
+        llm = _FakeLLM(l1=_plan_json(own_claim_relevant=True),
+                       l2="ладно, я смешал две вещи")
         svc, react, bot, msg, user = _drive(
             monkeypatch, "это так не работает",
             reply=_bot_reply(7, "ты спрашивал про это трижды"), llm=llm,
@@ -659,3 +660,78 @@ class TestRealHandlePayload:
         assert user_content.count("ты спрашивал про это трижды") == 1
         # Один вызов Writer'а (нет скрытой перегенерации).
         assert len(calls) == 1
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# SEM-P0 live 2.58.317 / owner 2026-12-07: Reply на своё сообщение — якорь
+# ветки, а не автоматическое возражение. План (содержание) решает, нужна ли
+# рамка; нейтральный вопрос о третьих лицах не тянет прошлый текст как
+# «оспариваемый». Без детектора недовольства и без фильтра местоимений.
+# ═══════════════════════════════════════════════════════════════════════════
+
+def _writer_user_content(llm) -> str:
+    calls = llm.calls_of("l2_writer")
+    assert calls, "L2 должен был вызваться"
+    return "\n".join(str(m.get("content")) for m in calls[-1]["messages"]
+                     if m.get("role") == "user")
+
+
+class TestReplyAnchorNotObjection:
+    def test_plan_field_is_strict_boolean(self):
+        """own_claim_relevant — строгий boolean; мусор/строки → False."""
+        from services import direct_l1 as l1
+        from tests.test_asap7_direct_l1 import _plan_dict
+        assert l1.own_claim_relevant(
+            l1.normalize_l1_plan(_plan_dict(own_claim_relevant=True))) is True
+        for bad in ("true", 1, None, "yes", False):
+            plan = l1.normalize_l1_plan(
+                _plan_dict(own_claim_relevant=bad))
+            assert l1.own_claim_relevant(plan) is False, bad
+        # отсутствие поля → False (план валиден)
+        assert l1.own_claim_relevant(
+            l1.normalize_l1_plan(_plan_dict())) is False
+
+    @pytest.mark.asyncio
+    async def test_neutral_question_replying_to_bot_has_no_correction_frame(
+            self, monkeypatch, speech_on):
+        """Нейтральный вопрос о третьих лицах, отправленный reply на прошлое
+        сообщение бота, НЕ создаёт correction-frame и не подаёт прошлый текст
+        как оспариваемый."""
+        from tests.test_asap7_direct_l1 import _FakeLLM, _bot_reply, _drive, \
+            _plan_json
+
+        llm = _FakeLLM(
+            l1=_plan_json(own_claim_relevant=False, response_act="answer"),
+            l2="не знаю, о ком речь")
+        svc, _react, bot, msg, user = _drive(
+            monkeypatch, "напомни, из-за чего они тогда посрались",
+            reply=_bot_reply(772, "FEEDBACK-D1: тестовый отчёт про конфликт"),
+            llm=llm, real_user_content=True)
+        await svc.handle(bot, msg, user)
+
+        user_content = _writer_user_content(llm)
+        assert "<Correction_Frame" not in user_content
+        # Прошлый текст не подан как предмет возражения.
+        assert "оспаривают" not in user_content
+        assert "твоё прежнее утверждение" not in user_content
+
+    @pytest.mark.asyncio
+    async def test_plan_confirmed_relevance_keeps_correction_frame(
+            self, monkeypatch, speech_on):
+        """Если план (содержание) подтверждает, что ход касается прежнего
+        ответа, рамка сохраняется и называет оспариваемое утверждение."""
+        from tests.test_asap7_direct_l1 import _FakeLLM, _bot_reply, _drive, \
+            _plan_json
+
+        llm = _FakeLLM(
+            l1=_plan_json(own_claim_relevant=True, response_act="disagreement"),
+            l2="признаю, я ошибся в подсчёте")
+        svc, _react, bot, msg, user = _drive(
+            monkeypatch, "это неверно, ты сам писал другое",
+            reply=_bot_reply(773, "я насчитал четыре случая"),
+            llm=llm, real_user_content=True)
+        await svc.handle(bot, msg, user)
+
+        user_content = _writer_user_content(llm)
+        assert "<Correction_Frame" in user_content
+        assert "оспаривают" in user_content

@@ -157,10 +157,10 @@ def test_p0a_verbalizer_registered_editable_resettable_and_used_in_l2():
     # ASAP-EVIDENCE-ROUTING-01 v3 (волна 5): метка сменилась на
     # l2-writer-evidence-discipline (секция «ДОСТАВЛЕННЫЕ ДОКАЗАТЕЛЬСТВА»);
     # RC v5 (2.58.155): секция самокоррекции RCA1 сменила метку на
-    # l2-writer-self-correction-rca1. Ожидание в этом файле отставало от
+    # l2-writer-material-attribution-subject. Ожидание в этом файле отставало от
     # фактической метки — переутверждено по факту фабрики.
     assert pr.factory_revision(block_id).startswith("fac:") and \
-        "l2-writer-self-correction-rca1" in pr.factory_revision(block_id)
+        "l2-writer-material-attribution-subject" in pr.factory_revision(block_id)
     # L2-сборка (каналы композера) сохраняет канон головой payload
     composed = psb.compose_verbalizer_system(
         cp.DIRECT_VERBALIZER_SYSTEM_PROMPT, "", "plain",
@@ -456,9 +456,9 @@ def test_91_factory_and_active_revisions_distinguishable():
     # Метка l2_writer сменилась в волне 5 (было l2-writer-tech-reasoning,
     # стало l2-writer-evidence-discipline: секция «ДОСТАВЛЕННЫЕ
     # ДОКАЗАТЕЛЬСТВА»), затем в RC v5 (2.58.155) — на
-    # l2-writer-self-correction-rca1 (секция «ВОЗРАЖЕНИЕ И СВОЙ ПРЕДЫДУЩИЙ
+    # l2-writer-material-attribution-subject (секция «ВОЗРАЖЕНИЕ И СВОЙ ПРЕДЫДУЩИЙ
     # ОТВЕТ»). Пин в этом файле отставал от фактической метки — переутверждён.
-    assert rev.startswith("fac:") and "l2-writer-self-correction-rca1" in rev
+    assert rev.startswith("fac:") and "l2-writer-material-attribution-subject" in rev
     eff = pr.effective_prompt("direct.base.l2_writer")
     assert eff.factory_revision.startswith("fac:")
     assert eff.revision.startswith("act:") or eff.revision == ""

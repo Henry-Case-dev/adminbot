@@ -195,12 +195,12 @@ def test_34_factory_and_ladder_and_custom_preserved():
     # фабрики обоих ключей = новые каноны; метки бампнуты
     assert pr.factory_text("direct.base.l1_planner") == CANON_L1
     assert pr.factory_text("direct.base.l2_writer") == CANON_L2
-    assert "l1-planner-recap-temporal-subject" in pr.factory_revision(
+    assert "l1-planner-reply-anchor-content" in pr.factory_revision(
         "direct.base.l1_planner")
     # EVOL v5 §12.2 (04.11.2026): метка L2 — ревизия с секцией возражения на
     # собственный прежний ответ (44736968bc76). Пин обновлён вместе с фактом:
     # прежняя метка l2-writer-tech-reasoning устарела ещё до этой задачи.
-    assert "l2-writer-self-correction-rca1" in pr.factory_revision(
+    assert "l2-writer-material-attribution-subject" in pr.factory_revision(
         "direct.base.l2_writer")
     # лестница: прод-байты 2.58.111 ведутся на новые каноны при рестарте
     steps_l1 = {src: dst for src, dst in

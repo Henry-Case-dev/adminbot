@@ -209,7 +209,7 @@ def test_writer_prev_snapshot_and_step():
     # ASAP-EVIDENCE-ROUTING-01 v3 (волна 5): ступень отката снимает секцию
     # «ДОСТАВЛЕННЫЕ ДОКАЗАТЕЛЬСТВА» → байты EVR0 (канон PA5W2).
     # RC v5 (2.58.155, ревью 04.11.2026): новый канон
-    # l2-writer-self-correction-rca1 (44736968bc76) встал верхней ступенью,
+    # l2-writer-material-attribution-subject (44736968bc76) встал верхней ступенью,
     # прежний канон сохранён слепком PREV_CHAT_VERBALIZER_EVR1 — лестница
     # стала на шаг длиннее, прежние ступени не переписаны.
     assert pm.ROLLBACK_MIGRATIONS[L2_KEY][0] == (
@@ -347,7 +347,7 @@ def test_l1_w1_section_bytes_unchanged_and_snapshot_pins():
     # LP-REQUEST-KIND-01 (05.12.2026): активные байты — SC14 + категория.
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC14) == "1d3fac099fb2"
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC15) == "9c0468a30fd4"
-    assert _sha12(canon) == "47a75214b9ad"
+    assert _sha12(canon) == "d619decec7b4"
     steps = dict(pm.PROMPT_MIGRATIONS[L1_KEY])
     assert steps[prev5] == canon
     assert steps[cp.PREV_DIRECT_L1_PLANNER_EVR0] == canon
@@ -539,7 +539,7 @@ def test_labels_and_fingerprint_after_bump():
     # Волна 5: метки трёх канонов Direct отражают правку контракта evidence
     # (прежние метки — в слепках PREV_*_EVR0). EVOL W17: метка L1 — EVR2.
     # RC v5 (2.58.155, ревью 04.11.2026): L2-писатель получил метку
-    # l2-writer-self-correction-rca1 (44736968bc76) — прежняя
+    # l2-writer-material-attribution-subject (44736968bc76) — прежняя
     # l2-writer-evidence-discipline осталась в слепке PREV_CHAT_VERBALIZER_EVR1.
     # P0-GOAL-MEDIA (25.11.2026): метка L1 — ревизия P0GM (правило 7 «конечный
     # результат vs материал» + поле final_goal); прежняя метка
@@ -553,10 +553,10 @@ def test_labels_and_fingerprint_after_bump():
     # доставки); прежняя — в слепке PREV_DIRECT_L1_PLANNER_SC12.
     # LP-REQUEST-KIND-01 (05.12.2026): метка L1 — l1-planner-request-kind.
     # DIRECT-CHAT-SPEECH-01 (06.12.2026): метка L1 — пересказ/время/предмет.
-    assert "l1-planner-recap-temporal-subject" in pr.factory_revision(
+    assert "l1-planner-reply-anchor-content" in pr.factory_revision(
         "direct.base.l1_planner")
     assert "toolphase-runtime-evidence" in pr.factory_revision(
         "direct.base.tool_phase")
-    assert "l2-writer-self-correction-rca1" in pr.factory_revision(
+    assert "l2-writer-material-attribution-subject" in pr.factory_revision(
         "direct.base.l2_writer")
     assert pr.factory_set_fingerprint() == pr.FACTORY_SET_SHA256_12

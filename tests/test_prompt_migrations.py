@@ -1000,11 +1000,11 @@ class TestMca23Migration:
         # LP-REQUEST-KIND-01 (05.12.2026): активные байты L1 — ревизия
         # категории запроса; r3 admin_action wording -> 9c0468a30fd4.
         # DIRECT-CHAT-SPEECH-01 (06.12.2026): активные байты L1 — ревизия
-        # пересказа/хронологии/предмета -> 47a75214b9ad; L2 не менялся.
+        # пересказа/хронологии/предмета -> d619decec7b4; L2 не менялся.
         cache = FakeCache(values={l1_key: DIRECT_L1_PLANNER_SYSTEM_PROMPT,
                                   l2_key: DIRECT_VERBALIZER_SYSTEM_PROMPT})
         assert (sha12(cache.values[l1_key]), sha12(cache.values[l2_key])) == \
-            ("47a75214b9ad", "44736968bc76")
+            ("d619decec7b4", "2f9686947328")
 
         # лестница снята: любые вызовы — отказ без записи
         assert await rollback_prompt_canons(cache) == {}

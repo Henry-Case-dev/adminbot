@@ -36,6 +36,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 from services import direct_l1 as l1  # noqa: E402
+from services import chat_prompts  # noqa: E402
 from services import prompt_style_blocks as psb  # noqa: E402
 from services import response_extent as rext  # noqa: E402
 from services import telegram_markup as tm  # noqa: E402
@@ -690,6 +691,78 @@ def test_history_window_accepts_arbitrary_explicit_bounds():
         {"last_seconds": 200 * 24 * 3600}, now=now)
     assert reason == "" and wide is not None
     assert wide[1] - wide[0] == 200 * 24 * 3600
+
+
+def test_simple_period_recap_is_conversational_not_report():
+    recap = _plan(response_act="summarization", structure="summary",
+                  extent="auto")
+    assert l1.plan_response_mode(recap) == "casual"
+    hist = _plan(response_act="historical_recall", structure="answer",
+                 extent="normal")
+    assert l1.plan_response_mode(hist) == "casual"
+    # Explicit detailed analysis/report is preserved (P15).
+    detailed = _plan(response_act="summarization", structure="summary",
+                     extent="detailed")
+    assert l1.plan_response_mode(detailed) == "serious"
+    report = _plan(response_act="research", structure="report",
+                   extent="detailed")
+    assert l1.plan_response_mode(report) == "deep_research"
+
+
+def test_l1_planner_distinguishes_news_from_commands_and_counts():
+    """P05/P06: the semantic plan carries the content-type/count contract (no
+    word lists). own_claim_relevant gates the correction frame."""
+    canon = chat_prompts.DIRECT_L1_PLANNER_SYSTEM_PROMPT
+    assert "own_claim_relevant" in canon
+    assert "новость или анонс" in canon
+    assert "команду, тест, задачу" in canon
+    assert "Числовое ранжирование" in canon
+    assert "качественный список тем без выдуманных" in canon
+
+
+def test_writer_canon_keeps_material_attribution_and_subject():
+    """P05/P06/P11/P13: Writer must not present commands as news, must use
+    actual authors and resolve references from the conversation."""
+    canon = chat_prompts.DIRECT_VERBALIZER_SYSTEM_PROMPT
+    assert "МАТЕРИАЛ, АВТОР И ПРЕДМЕТ" in canon
+    assert "новостей нет" in canon
+    assert "качественный список без чисел" in canon
+    assert "не приписывай все реплики одному человеку или боту" in canon
+    assert "антецедент неоднозначен" in canon
+
+
+def test_resolved_period_block_uses_message_time_and_chat_tz():
+    """SEM-P0 live (P03): Writer gets ABSOLUTE bounds from the request and the
+    message time/chat timezone, so a guessed year or narrowed window cannot
+    substitute them."""
+    from services.direct_chat_service import _resolved_period_block
+
+    snap = SimpleNamespace(
+        as_of_utc=datetime.datetime(2026, 12, 7, 12, 0, tzinfo=UTC),
+        timezone="UTC")
+    block = _resolved_period_block("что было за последние 7 дней", snap)
+    assert "<Resolved_Period>" in block
+    # 7 days back from 07.12.2026 12:00 UTC.
+    assert "30.11.2026 12:00" in block
+    assert "07.12.2026 12:00" in block
+    assert "2025" not in block
+
+    # A plain current-state question is not a period request.
+    assert _resolved_period_block("как дела сегодня", snap) == ""
+
+
+def test_resolved_period_block_uses_chat_timezone_boundaries():
+    """Chat timezone changes the printed wall-clock bounds, not the request."""
+    from services.direct_chat_service import _resolved_period_block
+
+    snap = SimpleNamespace(
+        as_of_utc=datetime.datetime(2026, 12, 7, 0, 0, tzinfo=UTC),
+        timezone="Asia/Bishkek")           # UTC+6
+    block = _resolved_period_block("что было за 1 день", snap)
+    assert "Asia/Bishkek" in block
+    assert "06.12.2026 06:00" in block
+    assert "07.12.2026 06:00" in block
+
 
 
 @pytest.mark.asyncio

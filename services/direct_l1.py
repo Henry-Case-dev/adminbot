@@ -713,6 +713,14 @@ class L1Plan:
     # первое про число сообщений, второе про канал.
     delivery_shape: str = "single"          # single | multi
     reply_to_part: str = "first"            # first | each
+    # ── SEM-P0 live 2.58.317 (owner 2026-12-07): Telegram-reply на своё
+    # сообщение — это якорь ветки, а не автоматическое возражение. Строгий
+    # boolean (прецедент `recheck`): true только когда содержание текущей
+    # реплики действительно обсуждает/оспаривает/уточняет прежний ответ бота.
+    # Для нейтрального нового вопроса, вопроса о третьих лицах или о другом
+    # предмете — false. Управляет только рамкой возражения; смысл решает
+    # модель, код не выводит его из слов/местоимений.
+    own_claim_relevant: bool = False
     # ── LP-REQUEST-KIND-01 (05.12.2026, contract B.1/P1): категория запроса и
     # служебные поля ТОЛЬКО для `managed_service`. Цена/сумма/валюта/order id/
     # grant/chat/user id сюда не входят — их нет в схеме, нормализатор их
@@ -896,6 +904,18 @@ def plan_response_mode(plan) -> str:
             if plan.is_longform() or plan.response_act == "research" \
                     or plan.structure in (
                         "explanation", "comparison", "summary", "steps"):
+                # DIRECT-CHAT-SEMANTIC-P0-01 live 2.58.317 (P14/P15): a simple
+                # period recap is a conversational summary, not a technical
+                # report. A longform/extent request or an explicit report
+                # (structure=report above) still gets the analysis form; only
+                # the plain summarization/historical_recall chat answer is
+                # demoted to casual. This is the semantic plan mapping, not a
+                # post-filter and not a word list.
+                if (not plan.is_longform()
+                        and plan.response_act in ("summarization",
+                                                  "historical_recall")
+                        and plan.structure in ("summary", "chat", "answer")):
+                    return "casual"
                 return "serious"
             return "casual"
         if getattr(plan, "is_longform", lambda: False)():
@@ -1020,6 +1040,22 @@ def reply_binding_requested(plan) -> bool:
         return (getattr(plan, "action", "") == "reply"
                 and getattr(plan, "delivery", "") == "reply"
                 and bool(getattr(plan, "target_message_id", None)))
+    except Exception:      # pragma: no cover - защитная ветка
+        return False
+
+
+def own_claim_relevant(plan) -> bool:
+    """SEM-P0 live (owner 2026-12-07): текущий ход действительно ли касается
+    прежнего ответа бота.
+
+    True — только если план (решение модели по содержанию) отметил, что
+    реплика обсуждает/оспаривает/уточняет именно собственную прошлую реплику
+    бота. Telegram-reply сам по себе — якорь ветки, не возражение: план без
+    явного true → False. Fallback/пустой/неизвестный план → False (честное
+    отсутствие подтверждённого возражения). Ничего не бросает, не смотрит на
+    слова/местоимения."""
+    try:
+        return bool(getattr(plan, "own_claim_relevant", False)) is True
     except Exception:      # pragma: no cover - защитная ветка
         return False
 
@@ -1403,6 +1439,11 @@ def normalize_l1_plan(data) -> L1Plan | None:
                                   L1_DELIVERY_SHAPES, "single")
     plan.reply_to_part = _closed(data.get("reply_to_part"),
                                  L1_REPLY_PARTS, "first")
+    # SEM-P0 live (owner 2026-12-07): strict boolean (precedent `recheck`).
+    # Only a real `true` enables the correction frame; a Reply to the bot is
+    # a thread anchor, not an objection. Absent/garbage -> False (no invented
+    # objection). The model, not a word/propnoun filter, decides the meaning.
+    plan.own_claim_relevant = data.get("own_claim_relevant") is True
     # ── LP-REQUEST-KIND-01 (05.12.2026): категория запроса. Отсутствие поля →
     # ordinary; явно невалидное → ordinary+degraded (честный вопрос у
     # вызывающего); managed_service требует известный service_id из
@@ -4473,7 +4514,8 @@ __all__ = [
     "FAILURE_MODE_PROVIDER_FALLBACK", "FAILURE_MODE_DETERMINISTIC_FALLBACK",
     "FAILURE_MODE_FAILED", "FAILURE_MODES",
     "L1_DELIVERY_MODES", "EXECUTION_MODES", "normalize_l1_plan",
-    "parse_l1_plan", "reply_binding_requested", "L1_PROFILE_SECTION",
+    "parse_l1_plan", "reply_binding_requested", "own_claim_relevant",
+    "L1_PROFILE_SECTION",
     "plan_delivery_is_semantic",
     "L1_DELIVERY_SHAPES", "L1_REPLY_PARTS", "plan_delivery_is_multi",
     "L1_REQUEST_KINDS", "REQUEST_KIND_ORDINARY",

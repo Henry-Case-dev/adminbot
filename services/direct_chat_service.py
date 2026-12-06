@@ -559,6 +559,43 @@ def _with_time_zone_legend(time_line) -> str:
     return f"{text}\n{_TIME_ZONE_LEGEND}"
 
 
+def _resolved_period_block(query: str, snap) -> str:
+    """SEM-P0 live 2.58.317 / owner 2026-12-07: точные абсолютные границы
+    запрошенного периода для Writer.
+
+    Использует СУЩЕСТВУЮЩИЕ извлечение/резолв окна (`tool_router`) и часы
+    хода; новых парсеров/списков слов нет. Данные-блок, а не инструкция:
+    Writer называет период ровно этими границами и не подставляет угаданный
+    год/суженное окно. Пусто, если период не запрошен или не разрешён.
+    Никогда не бросает."""
+    try:
+        from services import tool_router as _tr
+        text = str(query or "")
+        spec = _tr.extract_history_window(text)
+        if spec is None or spec.kind == "unresolved":
+            return ""
+        if not _tr.is_history_period_request(text, spec):
+            return ""
+        as_of = int(snap.as_of_utc.timestamp())
+        resolved = _tr.resolve_history_window_at(
+            spec, as_of=as_of, timezone=snap.timezone)
+        if not resolved or resolved.get("reason") or not resolved.get("from"):
+            return ""
+        import zoneinfo
+        zone = zoneinfo.ZoneInfo(snap.timezone)
+        start = datetime.datetime.fromtimestamp(int(resolved["from"]), zone)
+        end = datetime.datetime.fromtimestamp(int(resolved["to"]), zone)
+        label = (f"{start.strftime('%d.%m.%Y %H:%M')} - "
+                 f"{end.strftime('%d.%m.%Y %H:%M')} ({snap.timezone})")
+        return ("<Resolved_Period>\n"
+                "Окно запроса, вычисленное по времени сообщения и часовому "
+                f"поясу чата: {label}. Называй период ровно этими границами; "
+                "не подменяй год и не сужай окно без причины.\n"
+                "</Resolved_Period>")
+    except Exception:                                  # pragma: no cover
+        return ""
+
+
 def _ha_row_in_window(row, win: tuple) -> bool:
     """Предикат членства строки в выборке (§0, timestamp + id): границы
     [oldest..anchor] с точным tie-break по id — строки с ts == oldest_ts и
@@ -7393,6 +7430,24 @@ class DirectChatService:
             # Writer получает `time_line` в payload (ниже) — отметка стоит на
             # фактической доставке; инструменты отмечаются в `_l1_tool_phase`,
             # планировщик — в `_plan_direct_l1`.
+            # SEM-P0 live 2.58.317 / owner 2026-12-07 (reply anchor ≠ objection):
+            # the correction frame is built from transport structure (a Reply to
+            # the bot). A Reply is only a thread anchor; the frame must appear
+            # only when the semantic plan confirms the current turn actually
+            # engages the bot's own prior answer. Otherwise remove it from the
+            # Writer payload so a neutral/multi-subject question is not dragged
+            # into the bot's own prior correction (FEEDBACK-D1 dominance).
+            if l1_plan is not None and not _l1.own_claim_relevant(l1_plan):
+                user_blocks = [
+                    block for block in (user_blocks or ())
+                    if not str(block).lstrip().startswith("<Correction_Frame")]
+            # SEM-P0 live 2.58.317 / owner 2026-12-07 (P03 period/year): the
+            # Writer must use the ABSOLUTE bounds computed from the request and
+            # the message time/chat timezone, not a guessed year or a narrowed
+            # window. The block carries only existing extraction/resolution.
+            _resolved_period = _resolved_period_block(query, _turn_snap)
+            if _resolved_period:
+                user_blocks = list(user_blocks or ()) + [_resolved_period]
             # ASAP-VISION-SYNC-01 §4.4: финальная сборка payload перечитывает
             # медиа-состояние БЕЗ ожидания — если анализ завершился после L1,
             # Writer получает актуальную ревизию (старый pending-снимок
