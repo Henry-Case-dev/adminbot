@@ -549,3 +549,251 @@ async def test_inline_label_duplicate_beyond_twenty_with_hidden_first_node_refus
         with pytest.raises(BrowserUiError, match="more than one"):
             await runner.click_inline_button(744, button_text="Open App")
         assert await page.evaluate("window.__clicks || []") == []
+
+
+@pytest.mark.asyncio
+async def test_inline_label_opacity_zero_only_does_not_click():
+    """An opacity-0-only caption is not a visible label."""
+    html = _message(
+        744,
+        _reply_markup(
+            _identified_control(
+                "ghost",
+                _caption("Open App", attrs='style="opacity:0"'),
+            )
+        ),
+    )
+    async with _page(html) as page:
+        adapter = TelegramWebPage(page, timeout_ms=500)
+        runner = BrowserRunner(adapter)
+
+        with pytest.raises(BrowserUiError, match="no inline control"):
+            await runner.click_inline_button(744, button_text="Open App")
+        assert await page.evaluate("window.__clicks || []") == []
+
+
+@pytest.mark.asyncio
+async def test_inline_label_offscreen_only_does_not_click():
+    """An off-control-only caption is not a visible label."""
+    html = _message(
+        744,
+        _reply_markup(
+            _identified_control(
+                "ghost",
+                _caption(
+                    "Open App",
+                    attrs='style="position:absolute;left:-10000px"',
+                ),
+                attrs='style="display:inline-block;width:60px;height:20px"',
+            )
+        ),
+    )
+    async with _page(html) as page:
+        adapter = TelegramWebPage(page, timeout_ms=500)
+        runner = BrowserRunner(adapter)
+
+        with pytest.raises(BrowserUiError, match="no inline control"):
+            await runner.click_inline_button(744, button_text="Open App")
+        assert await page.evaluate("window.__clicks || []") == []
+
+
+@pytest.mark.asyncio
+async def test_inline_label_zero_size_only_does_not_resurrect_hidden_text():
+    """A zero-size semantic caption must not fall back to hidden text."""
+    html = _message(
+        744,
+        _reply_markup(
+            _identified_control(
+                "ghost",
+                _caption(
+                    "Open App",
+                    attrs=(
+                        'style="display:inline-block;width:0;height:0;'
+                        'overflow:hidden"'
+                    ),
+                ),
+                attrs='style="display:inline-block;width:60px;height:20px"',
+            )
+        ),
+    )
+    async with _page(html) as page:
+        adapter = TelegramWebPage(page, timeout_ms=500)
+        runner = BrowserRunner(adapter)
+
+        with pytest.raises(BrowserUiError, match="no inline control"):
+            await runner.click_inline_button(744, button_text="Open App")
+        assert await page.evaluate("window.__clicks || []") == []
+
+
+@pytest.mark.asyncio
+async def test_inline_label_aria_hidden_only_does_not_resurrect_hidden_text():
+    """An aria-hidden-only semantic caption must not fall back to its text."""
+    html = _message(
+        744,
+        _reply_markup(
+            _identified_control(
+                "ghost",
+                _caption("Open App", attrs='aria-hidden="true"'),
+            )
+        ),
+    )
+    async with _page(html) as page:
+        adapter = TelegramWebPage(page, timeout_ms=500)
+        runner = BrowserRunner(adapter)
+
+        with pytest.raises(BrowserUiError, match="no inline control"):
+            await runner.click_inline_button(744, button_text="Open App")
+        assert await page.evaluate("window.__clicks || []") == []
+
+
+@pytest.mark.asyncio
+async def test_inline_label_opacity_zero_caption_cannot_authorize_other_action():
+    """An opacity-0 caption must not select a different visible action."""
+    html = _message(
+        744,
+        _reply_markup(
+            _identified_control(
+                "wrong-action",
+                _caption("Open App", attrs='style="opacity:0"')
+                + "<span>Cancel order</span>",
+            )
+        ),
+    )
+    async with _page(html) as page:
+        adapter = TelegramWebPage(page, timeout_ms=500)
+        runner = BrowserRunner(adapter)
+
+        with pytest.raises(BrowserUiError, match="no inline control"):
+            await runner.click_inline_button(744, button_text="Open App")
+        assert await page.evaluate("window.__clicks || []") == []
+
+        result = await runner.click_inline_button(
+            744, button_text="Cancel order"
+        )
+        assert result["clicked"] is True
+        assert await page.evaluate("window.__clicks") == ["wrong-action"]
+
+
+@pytest.mark.asyncio
+async def test_inline_label_offscreen_caption_cannot_authorize_other_action():
+    """An off-control caption must not select a different visible action."""
+    html = _message(
+        744,
+        _reply_markup(
+            _identified_control(
+                "wrong-action",
+                _caption(
+                    "Open App",
+                    attrs='style="position:absolute;left:-10000px"',
+                )
+                + "<span>Cancel order</span>",
+            )
+        ),
+    )
+    async with _page(html) as page:
+        adapter = TelegramWebPage(page, timeout_ms=500)
+        runner = BrowserRunner(adapter)
+
+        with pytest.raises(BrowserUiError, match="no inline control"):
+            await runner.click_inline_button(744, button_text="Open App")
+        assert await page.evaluate("window.__clicks || []") == []
+
+        result = await runner.click_inline_button(
+            744, button_text="Cancel order"
+        )
+        assert result["clicked"] is True
+        assert await page.evaluate("window.__clicks") == ["wrong-action"]
+
+
+@pytest.mark.asyncio
+async def test_inline_label_ignores_opacity_zero_stale_fragment():
+    """A hidden stale fragment must not poison the visible caption."""
+    html = _message(
+        744,
+        _reply_markup(
+            _identified_control(
+                "app",
+                _caption("Stale label", attrs='style="opacity:0"')
+                + _caption("Open App"),
+            )
+        ),
+    )
+    async with _page(html) as page:
+        adapter = TelegramWebPage(page, timeout_ms=500)
+        runner = BrowserRunner(adapter)
+
+        result = await runner.click_inline_button(744, button_text="Open App")
+        assert result["clicked"] is True
+        assert await page.evaluate("window.__clicks") == ["app"]
+
+
+@pytest.mark.asyncio
+async def test_inline_label_opacity_zero_duplicate_does_not_create_ambiguity():
+    """An opacity-0 duplicate control must not create false ambiguity."""
+    html = _message(
+        744,
+        _reply_markup(
+            _identified_control("visible", _caption("Open App"))
+            + _identified_control(
+                "ghost",
+                _caption("Open App", attrs='style="opacity:0"'),
+            )
+        ),
+    )
+    async with _page(html) as page:
+        adapter = TelegramWebPage(page, timeout_ms=500)
+        runner = BrowserRunner(adapter)
+
+        result = await runner.click_inline_button(744, button_text="Open App")
+        assert result["clicked"] is True
+        assert await page.evaluate("window.__clicks") == ["visible"]
+
+
+@pytest.mark.asyncio
+async def test_inline_label_mixed_text_fragment_builds_complete_caption():
+    """Visible text-node fragments belong to the complete caption."""
+    html = _message(
+        744,
+        _reply_markup(
+            _identified_control(
+                "wrong-action",
+                _caption("Open") + " App",
+            )
+        ),
+    )
+    async with _page(html) as page:
+        adapter = TelegramWebPage(page, timeout_ms=500)
+        runner = BrowserRunner(adapter)
+
+        with pytest.raises(BrowserUiError, match="no inline control"):
+            await runner.click_inline_button(744, button_text="Open")
+        assert await page.evaluate("window.__clicks || []") == []
+
+        result = await runner.click_inline_button(744, button_text="Open App")
+        assert result["clicked"] is True
+        assert await page.evaluate("window.__clicks") == ["wrong-action"]
+
+
+@pytest.mark.asyncio
+async def test_inline_label_no_whitespace_fragments_keep_no_space():
+    """Adjacent fragments with no whitespace render as one word."""
+    html = _message(
+        744,
+        _reply_markup(
+            _identified_control(
+                "wrong-action",
+                _caption("Open") + _caption("App"),
+            )
+        ),
+    )
+    async with _page(html) as page:
+        adapter = TelegramWebPage(page, timeout_ms=500)
+        runner = BrowserRunner(adapter)
+
+        with pytest.raises(BrowserUiError, match="no inline control"):
+            await runner.click_inline_button(744, button_text="Open App")
+        assert await page.evaluate("window.__clicks || []") == []
+
+        result = await runner.click_inline_button(744, button_text="OpenApp")
+        assert result["clicked"] is True
+        assert await page.evaluate("window.__clicks") == ["wrong-action"]

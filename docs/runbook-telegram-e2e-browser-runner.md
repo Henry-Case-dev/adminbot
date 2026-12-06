@@ -250,10 +250,11 @@ use `--text` (exact visible label) so it cannot click an unrelated control.
 `--text` matches both callback `<button>` controls and URL/deep-link
 `<a href>` inline buttons rendered inside the message's reply markup; ordinary
 text links and disabled controls are not clickable. The matched label is the
-human-visible caption from the button's semantic label node, so decorative
-icon-font glyphs are excluded while intentional emoji in the caption remain
-part of the exact label. The link target/initData is never read, logged or
-returned. There is **no** `navigate` command and no `login` command any more.
+complete caption the user actually sees: hidden, aria-hidden, opacity-0,
+offscreen/clipped and decorative fragments are excluded, real inter-fragment
+spacing is preserved, and intentional emoji remain part of the label. The link
+target/initData is never read, logged or returned. There is **no** `navigate`
+command and no `login` command any more.
 
 `cleanup` preserves the live test: natural requests, bot answers, photos,
 attachments, polls, votes and execution results stay in «Тестовая», and a

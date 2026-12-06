@@ -173,13 +173,6 @@ INLINE_BUTTON_SELECTORS: tuple[str, ...] = tuple(
 )
 _INLINE_BUTTON_SELECTOR_CSS = ", ".join(INLINE_BUTTON_SELECTORS)
 
-# Telegram WebK's semantic caption node.  Hidden/aria-hidden nodes are not a
-# visible caption even when their text is still present in the DOM.
-_SEMANTIC_LABEL_SELECTOR = (
-    "[class*='reply-markup-button-text']"
-    ":not([aria-hidden='true']):not([hidden])"
-)
-
 POLL_OPTION_SELECTORS: tuple[str, ...] = (
     # Current Web K renders every real option with this stable data attribute;
     # the previous class-name guesses never matched a live poll.
@@ -301,6 +294,112 @@ MESSAGE_EXTRACTION_JS = """
 MESSAGE_EXTRACTION_JS = MESSAGE_EXTRACTION_JS.replace(
     "__INLINE_BUTTON_SELECTORS__", json.dumps(_INLINE_BUTTON_SELECTOR_CSS)
 )
+
+# Return the complete caption a user actually sees on one inline control.
+# The traversal keeps real text-node spacing (so adjacent fragments stay
+# "OpenApp" and a real space stays "Open App"), skips decorative icon nodes,
+# and drops fragments hidden by CSS, aria-hidden, zero-size boxes, off-control
+# positioning or clipping.  It never reads href/initData or page storage.
+VISIBLE_CONTROL_LABEL_JS = """
+(control) => {
+  if (!control || !control.isConnected) return "";
+  const TEXT_NODE = 3;
+  const ELEMENT_NODE = 1;
+  const pieces = [];
+
+  const styleHidden = (el) => {
+    if (!el || el.nodeType !== ELEMENT_NODE) return false;
+    const style = window.getComputedStyle(el);
+    if (!style) return false;
+    if (style.display === "none"
+        || style.visibility === "hidden"
+        || style.visibility === "collapse") return true;
+    const opacity = Number.parseFloat(style.opacity);
+    return Number.isFinite(opacity) && opacity === 0;
+  };
+
+  const decorative = (el) => {
+    if (!el || el.nodeType !== ELEMENT_NODE) return false;
+    const tag = (el.tagName || "").toLowerCase();
+    if (tag === "script" || tag === "style" || tag === "noscript"
+        || tag === "template" || tag === "svg") return true;
+    const ariaHidden = (el.getAttribute("aria-hidden") || "").toLowerCase();
+    if (ariaHidden === "true") return true;
+    if (el.hasAttribute("hidden")) return true;
+    const role = (el.getAttribute("role") || "").toLowerCase();
+    if (role === "presentation" || role === "none") return true;
+    const classes = el.classList;
+    if (classes && classes.contains("reply-markup-button-icon")) return true;
+    return false;
+  };
+
+  const ancestorHidden = (start) => {
+    for (let el = start; el; el = el.parentElement) {
+      if (el.getAttribute
+          && (el.getAttribute("aria-hidden") || "").toLowerCase() === "true") {
+        return true;
+      }
+      if (el.hasAttribute && el.hasAttribute("hidden")) return true;
+      if (styleHidden(el)) return true;
+    }
+    return false;
+  };
+
+  const clippedOut = (rect, start) => {
+    for (let el = start; el; el = el.parentElement) {
+      const style = window.getComputedStyle(el);
+      if (style && style.overflow && style.overflow !== "visible") {
+        const box = el.getBoundingClientRect();
+        if (rect.right <= box.left || rect.left >= box.right
+            || rect.bottom <= box.top || rect.top >= box.bottom) {
+          return true;
+        }
+      }
+      if (el === control) break;
+    }
+    return false;
+  };
+
+  const controlBox = control.getBoundingClientRect();
+  const textVisible = (node) => {
+    const raw = node.nodeValue || "";
+    if (!raw) return false;
+    // A whitespace-only node carries real inter-fragment spacing; keep it
+    // unless an ancestor hides the subtree.
+    if (!raw.trim()) return true;
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    const rects = Array.from(range.getClientRects());
+    for (const rect of rects) {
+      if (rect.width <= 0 || rect.height <= 0) continue;
+      if (rect.right <= controlBox.left || rect.left >= controlBox.right
+          || rect.bottom <= controlBox.top || rect.top >= controlBox.bottom) {
+        continue;
+      }
+      if (clippedOut(rect, node.parentElement)) continue;
+      return true;
+    }
+    return false;
+  };
+
+  const walk = (node) => {
+    if (node.nodeType === TEXT_NODE) {
+      if (ancestorHidden(node.parentElement)) return;
+      if (!textVisible(node)) return;
+      pieces.push(node.nodeValue || "");
+      return;
+    }
+    if (node.nodeType !== ELEMENT_NODE) return;
+    if (decorative(node) || styleHidden(node)) return;
+    for (const child of node.childNodes) walk(child);
+  };
+
+  if (decorative(control) || styleHidden(control)) return "";
+  if (ancestorHidden(control.parentElement)) return "";
+  for (const child of control.childNodes) walk(child);
+  return pieces.join("");
+}
+"""
 
 STORAGE_PRESENT_JS = """
 () => {
@@ -896,35 +995,24 @@ class TelegramWebPage:
         return ""
 
     async def _inline_control_label(self, control: Any) -> str:
-        """Return the complete, genuinely visible label of one inline control.
+        """Return the complete caption a user actually sees on this control.
 
-        Telegram WebK wraps the real caption in one or more
-        ``.reply-markup-button-text`` nodes and draws button-type icons in
-        sibling ``.reply-markup-button-icon`` glyphs.  Use every visible
-        semantic label node (skipping hidden, aria-hidden and zero-size nodes),
-        joining fragments in DOM order; if none is visible, fall back to the
-        control's rendered visible text.  This keeps intentional emoji and
-        excludes decorative icon glyphs without a glyph dictionary.
+        The browser-side traversal collects visible text nodes in DOM order,
+        preserving real inter-fragment spacing.  It skips decorative icon
+        nodes and fragments hidden by ``display``/``visibility``/``opacity``,
+        ``aria-hidden``, ``hidden``, zero-size boxes, off-control positioning
+        or clipping.  It never reads href/initData.  The simple ``inner_text``
+        fallback exists only for non-Playwright test doubles; a real control
+        with a failed evaluation stays unselectable instead of resurrecting
+        hidden text.
         """
-        labels: list[str] = []
-        try:
-            nodes = control.locator(_SEMANTIC_LABEL_SELECTOR)
-            count = await nodes.count()
-            for index in range(count):
-                node = nodes.nth(index)
-                try:
-                    if not await node.is_visible():
-                        continue
-                    text = _normalize_visible_label(await node.inner_text())
-                except Exception:
-                    continue
-                if text:
-                    labels.append(text)
-        except Exception:
-            labels = []
-        if labels:
-            return " ".join(labels)
-        return _normalize_visible_label(await control.inner_text())
+        evaluate = getattr(control, "evaluate", None)
+        if evaluate is None:
+            return _normalize_visible_label(await control.inner_text())
+        value = await evaluate(VISIBLE_CONTROL_LABEL_JS)
+        if not isinstance(value, str):
+            return ""
+        return _normalize_visible_label(value)
 
     async def _file_input(self, *, multiple: bool | None = None) -> Any:
         selectors = _file_input_selectors(multiple)
@@ -1157,9 +1245,10 @@ class TelegramWebPage:
         Telegram Web renders callback buttons as ``<button>`` and URL/Mini App
         buttons as ``<a href>``.  The union selector above covers both while
         staying inside the target message's reply markup, so a text link in the
-        bubble is never a candidate.  The label is read from the semantic
-        ``.reply-markup-button-text`` node, so a decorative icon-font glyph does
-        not become part of the caption.  The href/initData is never read.
+        bubble is never a candidate.  The label is the complete caption the
+        user actually sees: hidden/aria-hidden/opacity-0/offscreen/clipped and
+        decorative fragments are excluded, real inter-fragment spacing is
+        preserved.  The href/initData is never read.
         """
         node = self._page.locator(self._message_selector(message_id)).first
         try:
