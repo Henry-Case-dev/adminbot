@@ -108,15 +108,18 @@ async def test_no_aliases_configured_does_not_block():
 
 
 @pytest.mark.asyncio
-async def test_explicit_username_is_verified_against_live_members():
+async def test_explicit_username_is_not_guessed_from_a_bounded_roster():
+    # MODERATION-MTPROTO-IDENTITY-01 §6: the roster is no longer searched for
+    # *some* live member carrying the requested username.  Without a canonical
+    # directory / contacts.resolveUsername source the explicit name stays
+    # unresolved instead of depending on 24h/150 recent activity.
     roster = await addr.build_roster(chat_id=CHAT, db=_db(), reply=None)
-    # Username is not stored in the chat DB; it is read from the live member.
     bot = FakeBot(members={BOB: _person(BOB, "Борис", "boris")})
     candidate, ambiguous = await addr.resolve_username(
         "boris", roster=roster,
         lookup_member=lambda uid: bot.get_chat_member(CHAT, uid))
     assert not ambiguous
-    assert candidate is not None and candidate.user_id == BOB
+    assert candidate is None
 
 
 @pytest.mark.asyncio

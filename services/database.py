@@ -2662,6 +2662,71 @@ class DatabaseService:
         CREATE INDEX IF NOT EXISTS idx_users_meta_chat_last
             ON users_meta (chat_id, last_seen DESC);
 
+        -- ── MODERATION-MTPROTO-IDENTITY-01 (2026-12-07): каноническая
+        -- идентичность Telegram-пользователя (глобальная) и его членство в
+        -- конкретном чате. Это не второй реестр алиасов (алиасы остаются в
+        -- summary_aliases/config) и не замена users_meta (активность и
+        -- отношения). Сведения обновляются Bot API-событиями, авторами
+        -- сообщений, адресными MTProto-запросами и фоновыми сверками;
+        -- membership отделён от глобальной identity. Аддитивно:
+        -- CREATE IF NOT EXISTS, user_version НЕ поднимается (прецедент
+        -- users_meta/persona_dossier_overrides). Удаление таблиц = откат.
+        CREATE TABLE IF NOT EXISTS tg_identity (
+            user_id        INTEGER PRIMARY KEY,
+            username       TEXT    NOT NULL DEFAULT '',
+            username_norm  TEXT    NOT NULL DEFAULT '',
+            first_name     TEXT    NOT NULL DEFAULT '',
+            last_name      TEXT    NOT NULL DEFAULT '',
+            is_bot         INTEGER NOT NULL DEFAULT 0,
+            access_hash    INTEGER NOT NULL DEFAULT 0,
+            source         TEXT    NOT NULL DEFAULT '',
+            confidence     REAL    NOT NULL DEFAULT 0,
+            updated_at     INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE INDEX IF NOT EXISTS idx_tg_identity_username
+            ON tg_identity (username_norm);
+        -- Исторический username полезен для поиска, но НЕ является
+        -- доказательством актуальной идентичности (только current username
+        -- в tg_identity/справка из contacts.resolveUsername).
+        CREATE TABLE IF NOT EXISTS tg_identity_username_history (
+            user_id        INTEGER NOT NULL,
+            username_norm  TEXT    NOT NULL,
+            first_seen     INTEGER NOT NULL DEFAULT 0,
+            last_seen      INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (user_id, username_norm)
+        );
+        CREATE INDEX IF NOT EXISTS idx_tg_identity_history_username
+            ON tg_identity_username_history (username_norm);
+        CREATE TABLE IF NOT EXISTS tg_chat_membership (
+            chat_id        INTEGER NOT NULL,
+            user_id        INTEGER NOT NULL,
+            status         TEXT    NOT NULL DEFAULT 'unknown',
+            is_member      INTEGER,
+            rights_json    TEXT    NOT NULL DEFAULT '',
+            source         TEXT    NOT NULL DEFAULT '',
+            confidence     REAL    NOT NULL DEFAULT 0,
+            updated_at     INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (chat_id, user_id)
+        );
+        CREATE INDEX IF NOT EXISTS idx_tg_chat_membership_chat
+            ON tg_chat_membership (chat_id, status);
+        -- Состояние синхронизации участников конкретного чата: полнота,
+        -- причина недоступности, Telegram-count, retry_after (FloodWait),
+        -- кэш InputPeer (access_hash) для корректного MTProto InputPeer.
+        CREATE TABLE IF NOT EXISTS tg_chat_sync_state (
+            chat_id          INTEGER PRIMARY KEY,
+            peer_json        TEXT    NOT NULL DEFAULT '',
+            telegram_count   INTEGER,
+            known_count      INTEGER NOT NULL DEFAULT 0,
+            completeness     TEXT    NOT NULL DEFAULT 'unknown',
+            reason           TEXT    NOT NULL DEFAULT '',
+            source           TEXT    NOT NULL DEFAULT '',
+            last_sync_at     INTEGER NOT NULL DEFAULT 0,
+            last_attempt_at  INTEGER NOT NULL DEFAULT 0,
+            retry_after_at   INTEGER NOT NULL DEFAULT 0,
+            updated_at       INTEGER NOT NULL DEFAULT 0
+        );
+
         -- ── Раунд 10.20 (БЛОК 3.2/T-1896): ручные правки Досье участника ──
         -- Аддитивное хранилище, CREATE IF NOT EXISTS, user_version НЕ
         -- поднимается (прецедент smart_cache/bot_reply_parents/users_meta).
@@ -12545,6 +12610,396 @@ class DatabaseService:
         )
         await self.db.commit()
         return len(upserts)
+
+    # ── MODERATION-MTPROTO-IDENTITY-01: каноническая identity/membership ──
+    # Глобальная идентичность пользователя и его членство в чате разделены.
+    # Эти методы — единственный путь записи; потребители (addressee
+    # resolution, модерация, диагностика) читают отсюда, а не из ограниченной
+    # выборки недавно активных участников.
+    @staticmethod
+    def normalize_tg_username(value) -> str:
+        return str(value or "").strip().lstrip("@").casefold()
+
+    @_serialized_write
+    async def upsert_tg_identity(
+        self,
+        user_id: int,
+        *,
+        username: str | None = None,
+        first_name: str | None = None,
+        last_name: str | None = None,
+        is_bot: bool | None = None,
+        access_hash: int | None = None,
+        source: str = "",
+        confidence: float = 0.0,
+        now: int | None = None,
+    ) -> None:
+        """UPSERT глобальной identity; username=None/… — «не менять».
+
+        ``username=""`` — явное «username сейчас отсутствует» (его смена
+        сохраняется в историю как поисковая подсказка, не как доказательство).
+        """
+        uid = int(user_id)
+        if uid <= 0:
+            return
+        ts = int(now) if now is not None else int(time.time())
+        cursor = await self.db.execute(
+            "SELECT username, username_norm, first_name, last_name, is_bot, "
+            "access_hash FROM tg_identity WHERE user_id = ?", (uid,))
+        previous = await cursor.fetchone()
+        new_username = None
+        new_norm = None
+        if username is not None:
+            new_username = str(username or "").strip().lstrip("@")
+            new_norm = self.normalize_tg_username(new_username)
+            if previous is not None:
+                old_norm = str(previous["username_norm"] or "")
+                # Keep the old name as a search hint even when the account
+                # currently has no username at all (explicit clear).
+                if old_norm and old_norm != (new_norm or ""):
+                    await self.db.execute(
+                        "INSERT INTO tg_identity_username_history "
+                        "(user_id, username_norm, first_seen, last_seen) "
+                        "VALUES (?, ?, ?, ?) "
+                        "ON CONFLICT(user_id, username_norm) DO UPDATE SET "
+                        "last_seen = excluded.last_seen",
+                        (uid, old_norm, ts, ts))
+        if previous is None:
+            await self.db.execute(
+                "INSERT INTO tg_identity "
+                "(user_id, username, username_norm, first_name, last_name, "
+                "is_bot, access_hash, source, confidence, updated_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (uid, new_username or "", new_norm or "",
+                 str(first_name or ""), str(last_name or ""),
+                 int(bool(is_bot)) if is_bot is not None else 0,
+                 int(access_hash or 0), str(source or ""),
+                 float(confidence or 0.0), ts))
+        else:
+            sets: list[str] = []
+            params: list = []
+            if username is not None:
+                sets.extend(("username = ?", "username_norm = ?"))
+                params.extend((new_username, new_norm))
+            if first_name is not None:
+                sets.append("first_name = ?")
+                params.append(str(first_name or ""))
+            if last_name is not None:
+                sets.append("last_name = ?")
+                params.append(str(last_name or ""))
+            if is_bot is not None:
+                sets.append("is_bot = ?")
+                params.append(int(bool(is_bot)))
+            if access_hash:
+                sets.append("access_hash = ?")
+                params.append(int(access_hash))
+            if source:
+                sets.append("source = ?")
+                params.append(str(source))
+            if confidence:
+                sets.append("confidence = max(confidence, ?)")
+                params.append(float(confidence))
+            sets.append("updated_at = ?")
+            params.append(ts)
+            params.append(uid)
+            await self.db.execute(
+                "UPDATE tg_identity SET " + ", ".join(sets) +
+                " WHERE user_id = ?", tuple(params))
+        await self.db.commit()
+
+    async def get_tg_identity(self, user_id: int) -> dict | None:
+        cursor = await self.db.execute(
+            "SELECT * FROM tg_identity WHERE user_id = ?", (int(user_id),))
+        row = await cursor.fetchone()
+        return dict(row) if row is not None else None
+
+    async def find_tg_identities_by_username(self, username: str) -> list[dict]:
+        norm = self.normalize_tg_username(username)
+        if not norm:
+            return []
+        cursor = await self.db.execute(
+            "SELECT * FROM tg_identity WHERE username_norm = ? "
+            "ORDER BY updated_at DESC", (norm,))
+        return [dict(row) for row in await cursor.fetchall()]
+
+    async def find_tg_identities_by_username_history(
+            self, username: str) -> list[dict]:
+        """Исторический username — только поисковая подсказка, не proof."""
+        norm = self.normalize_tg_username(username)
+        if not norm:
+            return []
+        cursor = await self.db.execute(
+            "SELECT i.* FROM tg_identity_username_history h "
+            "JOIN tg_identity i ON i.user_id = h.user_id "
+            "WHERE h.username_norm = ? ORDER BY h.last_seen DESC", (norm,))
+        return [dict(row) for row in await cursor.fetchall()]
+
+    @_serialized_write
+    async def upsert_tg_membership(
+        self,
+        chat_id: int,
+        user_id: int,
+        *,
+        status: str | None = None,
+        is_member: bool | None = None,
+        rights_json: str | None = None,
+        source: str = "",
+        confidence: float = 0.0,
+        now: int | None = None,
+    ) -> None:
+        """UPSERT членства; None — «не менять» (неизвестность не затирается)."""
+        ts = int(now) if now is not None else int(time.time())
+        await self.db.execute(
+            "INSERT INTO tg_chat_membership "
+            "(chat_id, user_id, status, is_member, rights_json, source, "
+            "confidence, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?) "
+            "ON CONFLICT(chat_id, user_id) DO UPDATE SET "
+            "status = CASE WHEN excluded.status = '' "
+            "THEN tg_chat_membership.status ELSE excluded.status END, "
+            "is_member = CASE WHEN excluded.is_member IS NULL "
+            "THEN tg_chat_membership.is_member ELSE excluded.is_member END, "
+            "rights_json = CASE WHEN excluded.rights_json = '' "
+            "THEN tg_chat_membership.rights_json ELSE excluded.rights_json END, "
+            "source = CASE WHEN excluded.source = '' "
+            "THEN tg_chat_membership.source ELSE excluded.source END, "
+            "confidence = max(tg_chat_membership.confidence, excluded.confidence), "
+            "updated_at = excluded.updated_at",
+            (int(chat_id), int(user_id), str(status or ""),
+             None if is_member is None else int(bool(is_member)),
+             str(rights_json or ""), str(source or ""),
+             float(confidence or 0.0), ts))
+        await self.db.commit()
+
+    async def get_tg_membership(self, chat_id: int, user_id: int) -> dict | None:
+        cursor = await self.db.execute(
+            "SELECT * FROM tg_chat_membership WHERE chat_id = ? AND user_id = ?",
+            (int(chat_id), int(user_id)))
+        row = await cursor.fetchone()
+        return dict(row) if row is not None else None
+
+    async def get_tg_memberships(self, chat_id: int, *,
+                                 statuses=None, limit: int | None = None
+                                 ) -> list[dict]:
+        sql = "SELECT * FROM tg_chat_membership WHERE chat_id = ?"
+        params: list = [int(chat_id)]
+        if statuses:
+            items = [str(s) for s in statuses]
+            sql += " AND status IN (%s)" % ",".join("?" * len(items))
+            params.extend(items)
+        sql += " ORDER BY updated_at DESC, user_id ASC"
+        if limit is not None:
+            sql += " LIMIT ?"
+            params.append(int(limit))
+        cursor = await self.db.execute(sql, params)
+        return [dict(row) for row in await cursor.fetchall()]
+
+    async def count_tg_memberships(self, chat_id: int, *,
+                                   member_only: bool = True) -> int:
+        sql = "SELECT COUNT(*) FROM tg_chat_membership WHERE chat_id = ?"
+        if member_only:
+            sql += " AND (is_member = 1 OR status IN "
+            sql += "('member','restricted','administrator','creator'))"
+        cursor = await self.db.execute(sql, (int(chat_id),))
+        row = await cursor.fetchone()
+        return int(row[0] or 0) if row is not None else 0
+
+    async def find_tg_chat_members_by_name(self, chat_id: int,
+                                           name: str) -> list[dict]:
+        """Точное совпадение display name среди известных участников чата.
+
+        Возвращает только реальные identity-строки; пустое имя — не матч.
+        """
+        norm = " ".join(str(name or "").split()).casefold()
+        if not norm:
+            return []
+        cursor = await self.db.execute(
+            "SELECT i.*, m.status AS membership_status, "
+            "m.is_member AS membership_is_member "
+            "FROM tg_identity i JOIN tg_chat_membership m "
+            "ON m.user_id = i.user_id WHERE m.chat_id = ? "
+            "AND (m.is_member = 1 OR m.status IN "
+            "('member','restricted','administrator','creator')) "
+            "AND lower(trim(i.first_name || ' ' || i.last_name)) = ?",
+            (int(chat_id), norm))
+        return [dict(row) for row in await cursor.fetchall()]
+
+    async def find_tg_chat_identities_by_name(self, chat_id: int,
+                                              name: str) -> list[dict]:
+        """Exact display-name match among *all* known identities of a chat.
+
+        Includes former members (left/kicked) so callers can distinguish
+        "known target who left" from "unknown user"; membership must still be
+        verified live before any action.
+        """
+        norm = " ".join(str(name or "").split()).casefold()
+        if not norm:
+            return []
+        # SQLite lower()/NOCASE are ASCII-only, so Cyrillic names must be
+        # compared in Python after a narrow chat-scoped read.
+        cursor = await self.db.execute(
+            "SELECT i.*, m.status AS membership_status, "
+            "m.is_member AS membership_is_member "
+            "FROM tg_identity i JOIN tg_chat_membership m "
+            "ON m.user_id = i.user_id WHERE m.chat_id = ? "
+            "AND trim(i.first_name || ' ' || i.last_name) <> ''",
+            (int(chat_id),))
+        rows = [dict(row) for row in await cursor.fetchall()]
+        return [
+            row for row in rows
+            if " ".join((str(row.get("first_name") or "") + " "
+                         + str(row.get("last_name") or "")).split()
+                        ).casefold() == norm]
+
+    async def list_tg_identity_members(self, chat_id: int,
+                                       limit: int | None = None) -> list[dict]:
+        sql = ("SELECT i.*, m.status AS membership_status, "
+               "m.is_member AS membership_is_member, m.updated_at AS member_at "
+               "FROM tg_chat_membership m JOIN tg_identity i "
+               "ON i.user_id = m.user_id WHERE m.chat_id = ? "
+               "AND (m.is_member = 1 OR m.status IN "
+               "('member','restricted','administrator','creator')) "
+               "ORDER BY i.first_name COLLATE NOCASE, i.user_id")
+        params: list = [int(chat_id)]
+        if limit is not None:
+            sql += " LIMIT ?"
+            params.append(int(limit))
+        cursor = await self.db.execute(sql, params)
+        return [dict(row) for row in await cursor.fetchall()]
+
+    async def list_tg_identity_chat_rows(self, chat_id: int,
+                                         limit: int | None = None
+                                         ) -> list[dict]:
+        """All known identities of a chat, including left/banned former members.
+
+        This is the canonical full-access lookup used when identity (not current
+        membership) is what needs resolving. Availability is not capped by the
+        recent-activity context sample; callers must still verify membership.
+        """
+        sql = ("SELECT i.*, m.status AS membership_status, "
+               "m.is_member AS membership_is_member, m.updated_at AS member_at "
+               "FROM tg_chat_membership m JOIN tg_identity i "
+               "ON i.user_id = m.user_id WHERE m.chat_id = ? "
+               "ORDER BY i.first_name COLLATE NOCASE, i.user_id")
+        params: list = [int(chat_id)]
+        if limit is not None:
+            sql += " LIMIT ?"
+            params.append(int(limit))
+        cursor = await self.db.execute(sql, params)
+        return [dict(row) for row in await cursor.fetchall()]
+
+    @_serialized_write
+    async def mark_tg_memberships_absent(self, chat_id: int,
+                                         present_ids, *,
+                                         source: str = "mtproto_full_sync",
+                                         now: int | None = None) -> int:
+        """Полная выборка Telegram не содержит участника → left (confidence
+        средняя). Вызывать ТОЛЬКО при доказанной полноте списка."""
+        ts = int(now) if now is not None else int(time.time())
+        ids = {int(x) for x in present_ids or () if x}
+        rows = await self.get_tg_memberships(
+            chat_id, statuses=("member", "restricted"))
+        changed = 0
+        for row in rows:
+            uid = int(row["user_id"])
+            if uid in ids:
+                continue
+            await self.db.execute(
+                "UPDATE tg_chat_membership SET status = 'left', is_member = 0, "
+                "source = ?, confidence = 0.5, updated_at = ? "
+                "WHERE chat_id = ? AND user_id = ?",
+                (str(source or ""), ts, int(chat_id), uid))
+            changed += 1
+        if changed:
+            await self.db.commit()
+        return changed
+
+    async def get_tg_chat_sync_state(self, chat_id: int) -> dict | None:
+        cursor = await self.db.execute(
+            "SELECT * FROM tg_chat_sync_state WHERE chat_id = ?",
+            (int(chat_id),))
+        row = await cursor.fetchone()
+        return dict(row) if row is not None else None
+
+    @_serialized_write
+    async def upsert_tg_chat_sync_state(
+        self,
+        chat_id: int,
+        *,
+        peer_json: str | None = None,
+        telegram_count: int | None = None,
+        known_count: int | None = None,
+        completeness: str | None = None,
+        reason: str | None = None,
+        source: str | None = None,
+        last_sync_at: int | None = None,
+        last_attempt_at: int | None = None,
+        retry_after_at: int | None = None,
+        now: int | None = None,
+    ) -> None:
+        ts = int(now) if now is not None else int(time.time())
+
+        def _keep(value, current):
+            return current if value is None else value
+
+        cursor = await self.db.execute(
+            "SELECT * FROM tg_chat_sync_state WHERE chat_id = ?",
+            (int(chat_id),))
+        row = await cursor.fetchone()
+        current = dict(row) if row is not None else {}
+        values = {
+            "peer_json": _keep(peer_json, current.get("peer_json", "")),
+            "telegram_count": _keep(telegram_count,
+                                    current.get("telegram_count")),
+            "known_count": _keep(known_count, current.get("known_count", 0)),
+            "completeness": _keep(completeness,
+                                  current.get("completeness", "unknown")),
+            "reason": _keep(reason, current.get("reason", "")),
+            "source": _keep(source, current.get("source", "")),
+            "last_sync_at": _keep(last_sync_at,
+                                  current.get("last_sync_at", 0)),
+            "last_attempt_at": _keep(last_attempt_at,
+                                     current.get("last_attempt_at", 0)),
+            "retry_after_at": _keep(retry_after_at,
+                                    current.get("retry_after_at", 0)),
+        }
+        await self.db.execute(
+            "INSERT INTO tg_chat_sync_state "
+            "(chat_id, peer_json, telegram_count, known_count, completeness, "
+            "reason, source, last_sync_at, last_attempt_at, retry_after_at, "
+            "updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+            "ON CONFLICT(chat_id) DO UPDATE SET "
+            "peer_json = excluded.peer_json, "
+            "telegram_count = excluded.telegram_count, "
+            "known_count = excluded.known_count, "
+            "completeness = excluded.completeness, "
+            "reason = excluded.reason, source = excluded.source, "
+            "last_sync_at = excluded.last_sync_at, "
+            "last_attempt_at = excluded.last_attempt_at, "
+            "retry_after_at = excluded.retry_after_at, "
+            "updated_at = excluded.updated_at",
+            (int(chat_id), str(values["peer_json"] or ""),
+             values["telegram_count"], int(values["known_count"] or 0),
+             str(values["completeness"] or "unknown"),
+             str(values["reason"] or ""), str(values["source"] or ""),
+             int(values["last_sync_at"] or 0),
+             int(values["last_attempt_at"] or 0),
+             int(values["retry_after_at"] or 0), ts))
+        await self.db.commit()
+
+    @_serialized_write
+    async def clear_tg_peer_cache(self) -> None:
+        """Access hashes are account-scoped: discard them with an invalidated
+        session so the next sync re-resolves real InputPeers."""
+        await self.db.execute(
+            "UPDATE tg_chat_sync_state SET peer_json = '', updated_at = ?",
+            (int(time.time()),))
+        await self.db.commit()
+
+    async def get_tg_known_chat_ids(self) -> list[int]:
+        """Все чаты, по которым уже есть identity/membership-данные."""
+        cursor = await self.db.execute(
+            "SELECT DISTINCT chat_id FROM tg_chat_membership")
+        return [int(row[0]) for row in await cursor.fetchall()]
 
     async def count_user_msg30(self, chat_id: int, user_id: int, *,
                                now: int | None = None) -> int:

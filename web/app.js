@@ -7928,6 +7928,9 @@
         relationsEnabled: false,       // per-chat тумблер relations_enabled
         chatRelations: [],             // строки GET /chat_lore/{id}/relations
         relationsBusy: false,          // загрузка/сохранение отношений
+        // MODERATION-MTPROTO-IDENTITY-01: диагностика источника идентичности
+        chatIdentity: null,            // GET /chat_lore/{id}/identity
+        identityBusy: false,           // re-sync в полёте
         relationDraft: null,           // {user_id, stage_manual, note} в работе
         // Раунд 9 (AGI Memory, spec §3.6.3, T-831/F4): «Синтез (сон)» и
         // «Ностальгия» — мини-блоки вкладок «Сон»/«Ностальгия».
@@ -16942,6 +16945,7 @@
         // старый список чата A, а запись уходит в чат B); при открытой
         // вкладке relations — сразу перезагрузка для нового чата.
         this.chatRelations = [];
+        this.chatIdentity = null;
         if (this.activeTab === 'relations' && this.canViewTab('relations')
             && this.activeChatId != null && !this.isDmCtx()
             && !this.relationsBusy) {
@@ -46750,8 +46754,52 @@
 
       // GET /chat_lore/{id}/relations: SQLite-скоры/авто-стадии (users_meta)
       // + PG manual (relations JSONB); строим черновики строки для правки.
+      // MODERATION-MTPROTO-IDENTITY-01: компактная диагностика источника
+      // идентичности (MTProto state/known/Telegram count/last sync/полнота).
+      loadIdentity: async function (chatId) {
+        if (chatId == null || chatId === '') return;
+        var epoch = this.scopeEpoch;
+        try {
+          var data = await this.api('/api/chat_lore/' + chatId + '/identity');
+          if (!this._scopeGuard(epoch)) return;
+          this.chatIdentity = data || null;
+        } catch (e) {
+          if (!this._scopeGuard(epoch)) return;
+          this.chatIdentity = null;
+        }
+      },
+      resyncIdentity: async function (chatId) {
+        if (chatId == null || chatId === '' || this.identityBusy) return;
+        var epoch = this.scopeEpoch;
+        this.identityBusy = true;
+        try {
+          var data = await this.api(
+            '/api/chat_lore/' + chatId + '/identity/resync',
+            { method: 'POST' });
+          if (!this._scopeGuard(epoch)) return;
+          this.chatIdentity = data || null;
+          if (data && data.requested) {
+            this.toast('Синхронизация участников запущена', 'ok');
+          } else {
+            this.toast('Синхронизация недоступна: '
+              + ((data && (data.reason || data.request_reason)) || 'MTProto'),
+              'err');
+          }
+        } catch (e) {
+          if (this._scopeGuard(epoch)) {
+            this.toast('Не удалось запустить синхронизацию: '
+              + this.loreErrText(e), 'err');
+          }
+        } finally {
+          if (this._scopeGuard(epoch)) this.identityBusy = false;
+        }
+      },
+
       loadRelations: async function (chatId) {
         if (chatId == null || chatId === '') return;
+        if (typeof this.loadIdentity === 'function') {
+          this.loadIdentity(chatId);   // не блокирует список участников
+        }
         var self = this;
         var epoch = this.scopeEpoch;   // D2: снимок scope
         this.relationsBusy = true;

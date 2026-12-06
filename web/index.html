@@ -13888,6 +13888,32 @@
                     пометка админа приоритетнее расчёта (влияет на тон
                     ответов бота при включённом флаге ниже).
                   </div>
+                  <!-- MODERATION-MTPROTO-IDENTITY-01: источник участников -->
+                  <div class="rounded-lg border border-white/10 px-3 py-2 mb-3"
+                       v-if="chatIdentity">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <div class="text-sm">Источник идентичности участников</div>
+                      <span class="badge"
+                            :class="chatIdentity.mtproto && chatIdentity.mtproto.state === 'ready' ? 'badge-ok' : 'badge-info'">
+                        MTProto: {{ (chatIdentity.mtproto && chatIdentity.mtproto.state) || 'disabled' }}
+                      </span>
+                      <button class="btn-ghost text-xs ml-auto shrink-0"
+                              :disabled="identityBusy || !chatIdentity.can_resync"
+                              @click="resyncIdentity(activeChatId)"
+                              title="Повторить синхронизацию участников этого чата">
+                        Синхронизировать
+                      </button>
+                    </div>
+                    <div class="text-xs text-gray-500 mt-1 flex flex-wrap gap-x-4 gap-y-1">
+                      <span>известно: {{ chatIdentity.known_participants }}</span>
+                      <span v-if="chatIdentity.telegram_participants != null">в Telegram: {{ chatIdentity.telegram_participants }}</span>
+                      <span>полнота: {{ chatIdentity.completeness }}</span>
+                      <span v-if="chatIdentity.last_sync_at">сверка: {{ fmtTs(chatIdentity.last_sync_at) }}</span>
+                      <span v-if="chatIdentity.retry_after_at">повтор после FloodWait</span>
+                      <span v-if="chatIdentity.reason">причина: {{ chatIdentity.reason }}</span>
+                      <span v-else-if="chatIdentity.mtproto && chatIdentity.mtproto.reason">MTProto: {{ chatIdentity.mtproto.reason }}</span>
+                    </div>
+                  </div>
                   <div class="flex items-center justify-between gap-3
                               rounded-lg border border-white/10 px-3 py-2 mb-3">
                     <div>

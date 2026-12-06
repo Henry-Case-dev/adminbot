@@ -40,6 +40,7 @@ from pydantic import BaseModel, Field
 from config.settings import settings
 from services import chat_params, lore_runtime
 from services import dossier_rebuild_jobs as drj
+from services import participant_directory
 from services.chat_lore_store import ChatLoreConflict, ChatLorePgUnavailable
 from services.database import row_get
 from services import summary_aliases
@@ -656,6 +657,47 @@ async def list_relations(
         "relations_enabled": bool(profile.relations_enabled),
         "users": users[:_RELATIONS_LIST_MAX],
     }
+
+
+# ── MODERATION-MTPROTO-IDENTITY-01: identity/MTProto diagnostics ────────────
+# Small read-only panel in the existing chat management UI: connection state,
+# known participants, Telegram count (when available), last sync, completeness
+# and the concrete reason. Manual re-sync targets one chat; no new admin module.
+@chat_lore_router.get("/chat_lore/{chat_id}/identity")
+async def get_identity_status(
+    chat_id: int,
+    request: Request,
+    user: Annotated[WebAppUser, Depends(get_tma_user)],
+):
+    cache = get_cache(request)
+    store, _cache_c, _worker = _components()
+    resolved = await _require_chat(cache, store, user, chat_id)
+    runtime = participant_directory.get_runtime()
+    if runtime is not None:
+        return await runtime.chat_snapshot(resolved)
+    db, _relations = _db_component()
+    snapshot = await participant_directory.ParticipantDirectory(
+        db).chat_snapshot(resolved)
+    snapshot["chat_id"] = resolved
+    snapshot["mtproto"] = {"state": "disabled"}
+    snapshot["can_resync"] = False
+    return snapshot
+
+
+@chat_lore_router.post("/chat_lore/{chat_id}/identity/resync")
+async def resync_identity(
+    chat_id: int,
+    request: Request,
+    user: Annotated[WebAppUser, Depends(get_tma_user)],
+):
+    cache = get_cache(request)
+    store, _cache_c, _worker = _components()
+    resolved = await _require_chat(cache, store, user, chat_id)
+    runtime = participant_directory.get_runtime()
+    if runtime is None:
+        raise HTTPException(status_code=503,
+                            detail="identity source is not initialized")
+    return await runtime.resync(resolved)
 
 
 async def _participant_names(db, chat_id: int) -> dict | None:

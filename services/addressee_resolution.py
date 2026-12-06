@@ -10,8 +10,11 @@ Candidates are built only from existing sources:
 * recent chat participants (``smart_messages`` aggregate, the same source as
   the Direct ``UserResolutionMap``);
 * configured aliases (``services.summary_aliases.AliasResolver``);
-* an explicit ``@username`` from the current text, verified against live chat
-  members (Telegram usernames are not stored in the chat DB);
+* the canonical identity/membership directory
+  (``services.participant_directory``) and ``contacts.resolveUsername`` for an
+  explicit ``@username`` — not a scan of the limited recent-activity roster;
+* a compact sample of participants known from that directory (including people
+  who never wrote a message after the bot joined);
 * verified Telegram message links (``t.me/c/<peer>/<id>`` or a public group
   link whose username matches the chat) resolved through the chat-scoped
   ``smart_messages`` record.
@@ -70,6 +73,16 @@ def _row_get(row: Any, key: str) -> Any:
         return getattr(row, key, None)
 
 
+def _display_name_from_row(row: Any) -> str:
+    name = _text(_row_get(row, "display_name"))
+    if name:
+        return name
+    return _text(" ".join(filter(None, [
+        str(_row_get(row, "first_name") or ""),
+        str(_row_get(row, "last_name") or ""),
+    ])))
+
+
 @dataclass(frozen=True)
 class AddresseeCandidate:
     """One resolvable target from real chat data."""
@@ -82,6 +95,10 @@ class AddresseeCandidate:
     is_bot: bool = False
     aliases: tuple[str, ...] = ()
     sources: tuple[str, ...] = ()
+    # Actual chat membership status when known (member/administrator/left/...).
+    # Identity resolution does not treat "known" as "currently a member";
+    # verify_target still checks membership before an irreversible action.
+    membership_status: str = ""
 
     @property
     def label(self) -> str:
@@ -118,6 +135,16 @@ class AddresseeRoster:
     def persons(self) -> tuple[AddresseeCandidate, ...]:
         return tuple(item for item in self.candidates
                      if item.user_id is not None)
+
+    def extended(self, candidate: AddresseeCandidate) -> "AddresseeRoster":
+        """Return a new roster with one server-verified candidate appended.
+
+        Used when an explicit username/display name was resolved from the
+        canonical directory and is not among the compact prompt candidates.
+        """
+        if candidate is None or self.get(candidate.ref) is not None:
+            return self
+        return AddresseeRoster(self.candidates + (candidate,))
 
     def find_username(self, username: str) -> tuple[AddresseeCandidate, ...]:
         token = _text(username).lstrip("@").casefold()
@@ -174,6 +201,8 @@ class AddresseeRoster:
                 bits.append(f"сообщение #{int(item.message_id)}")
             if item.sources:
                 bits.append("источник: " + ", ".join(item.sources))
+            if item.membership_status:
+                bits.append("статус: " + item.membership_status)
             lines.append(f"- {item.ref}: " + "; ".join(bits))
         return "\n".join(lines)
 
@@ -201,10 +230,11 @@ def _participant_window(now_ts: int) -> tuple[int, int]:
 
 def _merge_person(store: dict[int, dict], user_id: int, *,
                   name: str = "", username: str = "", alias: str = "",
-                  source: str = "", is_bot: bool | None = None) -> None:
+                  source: str = "", is_bot: bool | None = None,
+                  membership_status: str = "") -> None:
     entry = store.setdefault(int(user_id), {
         "user_id": int(user_id), "name": "", "username": "", "aliases": [],
-        "sources": [], "is_bot": False})
+        "sources": [], "is_bot": False, "membership_status": ""})
     if name and not entry["name"]:
         entry["name"] = _text(name)
     if username and not entry["username"]:
@@ -216,6 +246,8 @@ def _merge_person(store: dict[int, dict], user_id: int, *,
         entry["sources"].append(source)
     if is_bot is not None:
         entry["is_bot"] = bool(is_bot)
+    if membership_status:
+        entry["membership_status"] = _text(membership_status)
 
 
 async def _chat_public_username(bot, chat_id: int, cache: dict) -> str:
@@ -291,16 +323,24 @@ async def _message_link_candidates(*, text: str, chat_id: int, db, bot,
 async def build_roster(*, chat_id: int, db=None, bot=None, reply=None,
                        aliases: Mapping[str, str] | None = None,
                        text: str = "", known_users: Mapping | None = None,
-                       now_ts: int | None = None) -> AddresseeRoster:
+                       now_ts: int | None = None,
+                       identity_limit: int | None = None) -> AddresseeRoster:
     """Build the candidate set from real chat data.
 
     ``reply`` is a ``ReplyTarget``-like object (user_id/username/name/
     message_id/is_bot).  ``aliases`` is the existing ``AliasResolver`` map
     ``{user_id: name}``.  ``known_users`` may carry live turn data
     ``{user_id: {...}}`` (usernames are not stored in the DB historically).
+
+    ``identity_limit`` bounds only the compact prompt sample.  By default it
+    reuses the existing chat-map participant cap (no newly invented number);
+    explicit resolution is never bounded by this sample nor by recent
+    activity: a username/display name is resolved against the canonical
+    directory/``contacts.resolveUsername``.
     """
     now = int(now_ts if now_ts is not None else time.time())
     since, cap = _participant_window(now)
+    compact_limit = max(1, int(identity_limit)) if identity_limit else cap
     persons: dict[int, dict] = {}
     messages: list[dict] = []
 
@@ -314,7 +354,55 @@ async def build_roster(*, chat_id: int, db=None, bot=None, reply=None,
             username=_text(getattr(reply, "username", "")).lstrip("@"),
             source="ответ", is_bot=reply_is_bot)
 
+    # Canonical identity/membership registry: participants who never wrote a
+    # message after the bot joined.  The prompt sample is compact, but it is
+    # not the source used to decide whether a person exists or is a member.
     if db is not None:
+        lister = getattr(db, "list_tg_identity_chat_rows", None)
+        if not callable(lister):
+            lister = getattr(db, "list_tg_identity_members", None)
+        if callable(lister):
+            try:
+                rows = await lister(int(chat_id), limit=compact_limit)
+            except Exception:      # noqa: BLE001 — registry unavailable
+                logger.info("[addressee] identity directory unavailable | "
+                            "chat=%s", chat_id, exc_info=True)
+                rows = []
+            for row in rows or ():
+                uid = _as_int(_row_get(row, "user_id"))
+                if uid is None:
+                    continue
+                raw_name = _display_name_from_row(row)
+                status = _text(_row_get(row, "membership_status"))
+                is_member = _row_get(row, "membership_is_member")
+                if not status:
+                    status = ("member" if is_member in (1, True)
+                              else ("left" if is_member == 0 else ""))
+                _merge_person(
+                    persons, uid, name=raw_name,
+                    username=_text(_row_get(row, "username")).lstrip("@"),
+                    source="реестр",
+                    is_bot=(True if _row_get(row, "is_bot") else None),
+                    membership_status=status)
+
+    if db is not None:
+        # All historical participants known by the existing relationship store
+        # (not only the 24h active window). This is identity presence, not a
+        # proof of current membership; names remain empty until a trusted
+        # source (reply/identity/message) supplies them.
+        meta_getter = getattr(db, "get_users_meta", None)
+        if callable(meta_getter):
+            try:
+                meta_rows = await meta_getter(
+                    int(chat_id), limit=compact_limit)
+            except Exception:      # noqa: BLE001
+                meta_rows = []
+            for row in meta_rows or ():
+                uid = _as_int(_row_get(row, "user_id"))
+                if uid is None:
+                    continue
+                _merge_person(persons, uid, source="метаданные")
+
         getter = getattr(db, "get_active_participants", None)
         if callable(getter):
             try:
@@ -373,7 +461,8 @@ async def build_roster(*, chat_id: int, db=None, bot=None, reply=None,
             username=_text(entry.get("username")),
             is_bot=reply_is_bot,
             aliases=tuple(entry.get("aliases") or ()),
-            sources=tuple(entry.get("sources") or ("ответ",))))
+            sources=tuple(entry.get("sources") or ("ответ",)),
+            membership_status=_text(entry.get("membership_status"))))
         used_refs.add("reply")
 
     if reply_user_id is None and reply_message_id is not None:
@@ -409,57 +498,184 @@ async def build_roster(*, chat_id: int, db=None, bot=None, reply=None,
             username=_text(entry.get("username")),
             is_bot=bool(entry.get("is_bot")),
             aliases=tuple(entry.get("aliases") or ()),
-            sources=tuple(entry.get("sources") or ())))
+            sources=tuple(entry.get("sources") or ()),
+            membership_status=_text(entry.get("membership_status"))))
 
     return AddresseeRoster(tuple(candidates))
 
 
-async def resolve_username(username: str, *, roster: AddresseeRoster,
-                           lookup_member: Callable[[int], Awaitable[Any]] | None
-                           = None) -> tuple[AddresseeCandidate | None, bool]:
-    """Resolve ``@username`` against known usernames and live members.
+async def known_participants(chat_id: int, *, db=None,
+                             limit: int | None = None
+                             ) -> tuple[AddresseeCandidate, ...]:
+    """Full known-identity access for a chat (no 24h/150 activity window).
 
-    Returns ``(candidate, ambiguous)``.  ``lookup_member(uid)`` must return a
-    real chat member (username/name) or ``None``; it is the only way to learn
-    usernames that were never stored, and every result is still verified for
-    membership by ``verify_target`` afterwards.
+    Returns everyone the canonical directory knows for this chat, including
+    former members (left/banned) with their actual status.  This is the
+    public lookup for callers that need identity beyond the compact context
+    sample; it does not create a second registry and does not prove current
+    membership.  ``limit`` is an optional caller-side technical bound, not a
+    product availability limit.
+    """
+    directory = None
+    if db is None:
+        try:
+            from services import participant_directory
+            directory = participant_directory.get_runtime()
+            db = directory.db if directory is not None else None
+        except Exception:      # noqa: BLE001 — no runtime = empty result
+            db = None
+    if db is None:
+        return ()
+    lister = getattr(db, "list_tg_identity_chat_rows", None)
+    if not callable(lister):
+        lister = getattr(db, "list_tg_identity_members", None)
+    if not callable(lister):
+        return ()
+    try:
+        rows = await lister(int(chat_id), limit=limit)
+    except Exception:      # noqa: BLE001 — unavailable registry is not proof
+        logger.info("[addressee] known_participants unavailable | chat=%s",
+                    chat_id, exc_info=True)
+        rows = []
+    out: list[AddresseeCandidate] = []
+    seen: set[int] = set()
+    for row in rows or ():
+        uid = _as_int(_row_get(row, "user_id"))
+        if uid is None or uid in seen:
+            continue
+        seen.add(uid)
+        status = _text(_row_get(row, "membership_status"))
+        is_member = _row_get(row, "membership_is_member")
+        if not status:
+            status = ("member" if is_member in (1, True)
+                      else ("left" if is_member == 0 else ""))
+        out.append(AddresseeCandidate(
+            ref=f"k{uid}", user_id=uid,
+            name=_display_name_from_row(row),
+            username=_text(_row_get(row, "username")).lstrip("@"),
+            is_bot=bool(_row_get(row, "is_bot")),
+            sources=("реестр",), membership_status=status))
+    # Existing relationship store adds historical participants that predate
+    # the identity directory; uid-only rows are still real identities.
+    meta_getter = getattr(db, "get_users_meta", None)
+    if callable(meta_getter):
+        try:
+            meta_rows = await meta_getter(int(chat_id), limit=limit)
+        except Exception:      # noqa: BLE001
+            meta_rows = []
+        for row in meta_rows or ():
+            uid = _as_int(_row_get(row, "user_id"))
+            if uid is None or uid in seen:
+                continue
+            seen.add(uid)
+            out.append(AddresseeCandidate(
+                ref=f"k{uid}", user_id=uid, sources=("метаданные",)))
+    return tuple(out)
+
+
+async def known_participants_roster(chat_id: int, *, db=None,
+                                    limit: int | None = None) -> AddresseeRoster:
+    """Roster form of :func:`known_participants` for existing consumers."""
+    return AddresseeRoster(await known_participants(chat_id, db=db, limit=limit))
+
+
+async def resolve_username(
+        username: str, *, roster: AddresseeRoster,
+        lookup_member: Callable[[int], Awaitable[Any]] | None = None,
+        chat_id: int | None = None, db=None, bot=None, mtproto=None,
+) -> tuple[AddresseeCandidate | None, bool]:
+    """Resolve an explicit ``@username`` against real server data.
+
+    The canonical directory (current username + membership) and
+    ``contacts.resolveUsername`` are authoritative.  The roster is only an
+    exact-match fast path: this function no longer walks a limited list of
+    recently active participants looking for a matching live username.
+
+    Returns ``(candidate, ambiguous)`` for backward compatibility.  Callers
+    that need the precise failure reason use
+    :func:`resolve_explicit_identity` (or ``participant_directory.resolve_explicit``).
     """
     token = _text(username).lstrip("@")
     if not token or not USERNAME_RE.match(token):
         return None, False
+    if chat_id is not None and (db is not None or bot is not None
+                                or mtproto is not None):
+        from services.participant_directory import (  # local: avoid import cycle
+            AMBIGUOUS, RESOLVED, resolve_explicit,
+        )
+        result = await resolve_explicit(
+            token, "username", chat_id=int(chat_id), db=db, bot=bot,
+            mtproto=mtproto)
+        if result.status == RESOLVED and result.match is not None:
+            match = result.match
+            return AddresseeCandidate(
+                ref=f"u{match.user_id}", user_id=int(match.user_id),
+                name=_text(match.name),
+                username=_text(match.username).lstrip("@"),
+                is_bot=bool(match.is_bot),
+                sources=(match.source or "реестр",)), False
+        if result.status == AMBIGUOUS:
+            return None, True
+        if result.status not in ("source_unavailable", "unknown_user"):
+            # not_member / username_changed / not_a_user / invalid_username:
+            # an unresolved identity must not fall back to another person.
+            return None, False
+    # Exact roster match only (a candidate already carries a real user_id and
+    # a live-verified username, e.g. from the replied message).
     matches = roster.find_username(token)
     if len(matches) == 1:
-        return matches[0], False
+        candidate = matches[0]
+        if chat_id is not None and candidate.user_id is not None \
+                and callable(lookup_member):
+            member = await _verified_member(lookup_member,
+                                            int(candidate.user_id))
+            if member is None:
+                return None, False
+        return candidate, False
     if len(matches) > 1:
         return None, True
-    if not callable(lookup_member):
-        return None, False
-    for candidate in roster.persons():
-        if candidate.username or candidate.user_id is None:
-            continue
-        if candidate.is_bot:
-            continue
-        try:
-            member = await lookup_member(int(candidate.user_id))
-        except Exception:      # noqa: BLE001 — one member unavailable
-            continue
-        if member is None:
-            continue
-        # ``get_chat_member`` returns a ChatMember; some callers pass the user.
-        user = getattr(member, "user", None)
-        member_username = _text(
-            getattr(member, "username", "")
-            or getattr(user, "username", "")).lstrip("@")
-        if member_username and member_username.casefold() == token.casefold():
-            return AddresseeCandidate(
-                ref=candidate.ref, user_id=candidate.user_id,
-                message_id=candidate.message_id, name=candidate.name,
-                username=member_username, is_bot=False,
-                aliases=candidate.aliases, sources=candidate.sources), False
     return None, False
+
+
+async def resolve_explicit_identity(
+        value: str, kind: str, *, chat_id: int, db=None, bot=None,
+        mtproto=None) -> tuple[AddresseeCandidate | None, str]:
+    """Resolve a model-named username/display name with a typed status.
+
+    ``kind`` is ``"username"`` or ``"name"`` (formal selector).  The returned
+    status distinguishes unknown user, absent member, unavailable source,
+    ambiguity and changed username.
+    """
+    from services.participant_directory import (  # local: avoid import cycle
+        AMBIGUOUS, RESOLVED, resolve_explicit,
+    )
+    result = await resolve_explicit(
+        value, kind, chat_id=int(chat_id), db=db, bot=bot, mtproto=mtproto)
+    if result.status == RESOLVED and result.match is not None:
+        match = result.match
+        return AddresseeCandidate(
+            ref=f"u{match.user_id}", user_id=int(match.user_id),
+            name=_text(match.name),
+            username=_text(match.username).lstrip("@"),
+            is_bot=bool(match.is_bot),
+            sources=(match.source or "реестр",)), RESOLVED
+    return None, (AMBIGUOUS if result.status == AMBIGUOUS else result.status)
+
+
+async def _verified_member(lookup_member, user_id: int) -> bool | None:
+    """True iff the live member exists; None when the source is unavailable."""
+    if not callable(lookup_member):
+        return None
+    try:
+        member = await lookup_member(int(user_id))
+    except Exception:      # noqa: BLE001 — source unavailable
+        return None
+    return member is not None
 
 
 __all__ = [
     "AddresseeCandidate", "AddresseeRoster", "MESSAGE_LINK_RE",
-    "USERNAME_RE", "build_roster", "resolve_username",
+    "USERNAME_RE", "build_roster", "known_participants",
+    "known_participants_roster", "resolve_explicit_identity",
+    "resolve_username",
 ]

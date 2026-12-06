@@ -1,0 +1,798 @@
+"""Canonical Telegram identity + chat-membership directory.
+
+MODERATION-MTPROTO-IDENTITY-01 (2026-12-07).
+
+The directory is the one place that keeps *who a Telegram user is* (global
+identity) and *whether that user belongs to a particular chat* (membership).
+It is deliberately separate from the pre-existing stores, without becoming a
+second alias registry:
+
+* ``users_meta`` continues to own activity/relationship statistics;
+* configured aliases continue to live in ``summary_aliases``/chat params;
+* this module adds identity facts (current username/display name) and
+  membership facts, updated by Bot API events, message authors, targeted
+  MTProto calls and background reconciliation.
+
+Resolution never treats a historical username as proof, never iterates a
+limited "recently active" list as the source of truth, and never fabricates a
+``user_id`` from model text.  ``services.addressee_resolution`` consumes this
+module; the MTProto transport lives in ``services.mtproto_identity``.
+"""
+from __future__ import annotations
+
+import json
+import logging
+import re
+import time
+from dataclasses import dataclass
+from typing import Any, Callable, Mapping
+
+from services.database import row_get
+
+logger = logging.getLogger(__name__)
+
+# Formal Telegram protocol token (not a semantic hint).
+USERNAME_RE = re.compile(r"^[A-Za-z0-9_]{4,32}$")
+
+# Membership statuses (Bot API / MTProto vocabulary).
+STATUS_CREATOR = "creator"
+STATUS_ADMINISTRATOR = "administrator"
+STATUS_MEMBER = "member"
+STATUS_RESTRICTED = "restricted"
+STATUS_LEFT = "left"
+STATUS_KICKED = "kicked"
+STATUS_UNKNOWN = "unknown"
+
+_MEMBER_STATUSES = frozenset({
+    STATUS_CREATOR, STATUS_ADMINISTRATOR, STATUS_MEMBER, STATUS_RESTRICTED,
+})
+_ACTIVE_SQL_STATUSES = ("member", "restricted", "administrator", "creator")
+
+SOURCE_BOT_EVENT = "bot_api_event"
+SOURCE_BOT_MY_EVENT = "bot_api_my_chat_member"
+SOURCE_MESSAGE_AUTHOR = "message_author"
+SOURCE_MT_CALL = "mtproto_addressed"
+SOURCE_MT_SYNC = "mtproto_full_sync"
+SOURCE_MT_PARTIAL = "mtproto_partial_sync"
+SOURCE_BOT_GET_MEMBER = "bot_api_get_chat_member"
+
+COMPLETENESS_FULL = "full"
+COMPLETENESS_PARTIAL = "partial"
+COMPLETENESS_FORBIDDEN = "forbidden"
+COMPLETENESS_UNKNOWN = "unknown"
+COMPLETENESS_ERROR = "error"
+
+# Resolution statuses (explicit, so callers can distinguish causes).
+RESOLVED = "resolved"
+UNKNOWN_USER = "unknown_user"
+NOT_MEMBER = "not_member"
+AMBIGUOUS = "ambiguous"
+SOURCE_UNAVAILABLE = "source_unavailable"
+USERNAME_CHANGED = "username_changed"
+NAME_CHANGED = "name_changed"
+NOT_A_USER = "not_a_user"
+NO_RIGHTS = "no_rights"
+INVALID_USERNAME = "invalid_username"
+
+
+@dataclass(frozen=True)
+class IdentityMatch:
+    """A real Telegram user confirmed to belong to the requested chat."""
+
+    user_id: int
+    username: str = ""
+    name: str = ""
+    is_bot: bool = False
+    source: str = ""
+    membership_status: str = ""
+    confidence: float = 0.0
+
+
+@dataclass(frozen=True)
+class ResolutionResult:
+    """Outcome of an explicit-identity lookup.
+
+    ``status`` is one of the module ``RESOLVED``/``UNKNOWN_USER``/... codes;
+    only ``RESOLVED`` carries a target.  ``actual_username`` lets a caller
+    mention the current name after a username change without re-asking for
+    the old one.
+    """
+
+    status: str
+    match: IdentityMatch | None = None
+    actual_username: str = ""
+    reason: str = ""
+
+    @property
+    def ok(self) -> bool:
+        return self.match is not None and self.status == RESOLVED
+
+
+# ── normalization helpers ───────────────────────────────────────────────────
+def normalize_username(value: Any) -> str:
+    return str(value or "").strip().lstrip("@").casefold()
+
+
+def _clean(value: Any) -> str:
+    return " ".join(str(value or "").split())
+
+
+def _display_name(first: Any, last: Any) -> str:
+    return _clean(" ".join(filter(None, [str(first or ""), str(last or "")])))
+
+
+def _status_value(member: Any) -> str:
+    status = getattr(member, "status", "")
+    value = getattr(status, "value", status)
+    if isinstance(value, str):
+        return value
+    return str(value or "")
+
+
+def _is_member_value(member: Any, status: str) -> bool | None:
+    explicit = getattr(member, "is_member", None)
+    if explicit is not None:
+        return bool(explicit)
+    if status in _MEMBER_STATUSES:
+        return True
+    if status in (STATUS_LEFT, STATUS_KICKED):
+        return False
+    return None
+
+
+_RIGHTS_ATTRS = (
+    "can_be_edited", "can_manage_chat", "can_delete_messages",
+    "can_manage_video_chats", "can_restrict_members", "can_promote_members",
+    "can_change_info", "can_invite_users", "can_post_stories",
+    "can_edit_stories", "can_delete_stories", "can_post_messages",
+    "can_edit_messages", "can_pin_messages", "can_manage_topics",
+    "can_send_messages", "can_send_audios", "can_send_documents",
+    "can_send_photos", "can_send_videos", "can_send_video_notes",
+    "can_send_voice_notes", "can_send_polls", "can_send_other_messages",
+    "can_add_web_page_previews", "can_manage_direct_messages",
+)
+
+
+def rights_json(member: Any) -> str:
+    """Compact available-rights snapshot from a Bot API ChatMember.
+
+    Only booleans that Telegram actually returned are stored; no inference.
+    """
+    data: dict[str, bool] = {}
+    permissions = getattr(member, "permissions", None)
+    for name in _RIGHTS_ATTRS:
+        value = getattr(member, name, None)
+        if value is None and permissions is not None:
+            value = getattr(permissions, name, None)
+        if isinstance(value, bool):
+            data[name] = value
+    return json.dumps(data, sort_keys=True) if data else ""
+
+
+def user_facts(user: Any) -> dict:
+    """Normalize aiogram/Telethon-ish user object to identity facts."""
+    if user is None:
+        return {}
+    if isinstance(user, Mapping):
+        uid = user.get("id") or user.get("user_id")
+        return {
+            "user_id": int(uid) if uid else 0,
+            "username": _clean(user.get("username")),
+            "first_name": _clean(user.get("first_name")),
+            "last_name": _clean(user.get("last_name")),
+            "is_bot": bool(user.get("is_bot", user.get("bot", False))),
+            "access_hash": int(user.get("access_hash") or 0),
+        }
+    uid = getattr(user, "id", None)
+    return {
+        "user_id": int(uid) if uid else 0,
+        "username": _clean(getattr(user, "username", "")),
+        "first_name": _clean(getattr(user, "first_name", "")),
+        "last_name": _clean(getattr(user, "last_name", "")),
+        # aiogram uses ``is_bot``; Telethon's raw User uses ``bot``.
+        "is_bot": bool(getattr(user, "is_bot", False)
+                       or getattr(user, "bot", False)),
+        "access_hash": int(getattr(user, "access_hash", 0) or 0),
+    }
+
+
+def _row_get(row: Any, key: str) -> Any:
+    try:
+        return row_get(row, key)
+    except Exception:      # noqa: BLE001 — plain-dict rows are supported too
+        try:
+            return row[key]
+        except Exception:  # noqa: BLE001
+            return None
+
+
+# ── persistence façade (works with/without MTProto) ────────────────────────
+async def persist_identity(db, user: Any, *,
+                           source: str = "",
+                           confidence: float = 0.0,
+                           now: int | None = None) -> dict:
+    facts = user_facts(user)
+    uid = int(facts.get("user_id") or 0)
+    if db is None or uid <= 0:
+        return facts
+    try:
+        await db.upsert_tg_identity(
+            uid, username=facts.get("username", ""),
+            first_name=facts.get("first_name", ""),
+            last_name=facts.get("last_name", ""),
+            is_bot=facts.get("is_bot"),
+            access_hash=facts.get("access_hash") or None,
+            source=source, confidence=confidence, now=now)
+    except Exception:      # noqa: BLE001 — identity write must not break chat
+        logger.warning("[identity] upsert failed | user_id=%s | source=%s",
+                       uid, source, exc_info=True)
+    return facts
+
+
+async def persist_membership(db, chat_id: int, user: Any, *,
+                             status: str | None = None,
+                             is_member: bool | None = None,
+                             rights: str | None = None,
+                             source: str = "",
+                             confidence: float = 0.0,
+                             now: int | None = None) -> None:
+    facts = user_facts(user)
+    uid = int(facts.get("user_id") or 0)
+    if db is None or uid <= 0 or int(chat_id or 0) == 0:
+        return
+    try:
+        await db.upsert_tg_membership(
+            int(chat_id), uid, status=status, is_member=is_member,
+            rights_json=rights, source=source, confidence=confidence, now=now)
+    except Exception:      # noqa: BLE001
+        logger.warning("[membership] upsert failed | chat=%s user=%s",
+                       chat_id, uid, exc_info=True)
+
+
+class ParticipantDirectory:
+    """Process-wide registry façade + resolution.
+
+    ``mtproto`` is a duck-typed port (``services.mtproto_identity``).  It may
+    be ``None``/unavailable: observation and Bot API resolution keep working,
+    which is what makes ordinary conversation independent of MTProto.
+    """
+
+    def __init__(self, db=None, *, bot=None, mtproto=None):
+        self.db = db
+        self.bot = bot
+        self.mtproto = mtproto
+
+    def bind(self, *, db=None, bot=None, mtproto=None) -> None:
+        if db is not None:
+            self.db = db
+        if bot is not None:
+            self.bot = bot
+        if mtproto is not None:
+            self.mtproto = mtproto
+
+    # ── observation (no network) ───────────────────────────────────────────
+    async def observe_user(self, user: Any, *, chat_id: int | None = None,
+                           status: str | None = None,
+                           is_member: bool | None = None,
+                           rights: str | None = None,
+                           source: str = SOURCE_BOT_EVENT,
+                           confidence: float = 0.6) -> None:
+        await persist_identity(self.db, user, source=source,
+                               confidence=confidence)
+        if chat_id is not None and (status is not None or is_member is not None
+                                    or rights):
+            await persist_membership(
+                self.db, int(chat_id), user, status=status, is_member=is_member,
+                rights=rights, source=source, confidence=confidence)
+
+    async def observe_message(self, message: Any) -> None:
+        """Record the real author of an ordinary message (Bot API update).
+
+        Also records the author of a replied-to message: that user was a real
+        author in this chat even if they have not written anything recently.
+        """
+        if message is None or self.db is None:
+            return
+        chat = getattr(message, "chat", None)
+        chat_id = int(getattr(chat, "id", 0) or 0) or None
+        membership_chat = chat_id if chat_id is not None and chat_id < 0 else None
+        reply = getattr(message, "reply_to_message", None)
+        reply_user = getattr(reply, "from_user", None) if reply is not None else None
+        if reply_user is not None and getattr(reply_user, "id", None) \
+                and getattr(reply, "sender_chat", None) is None:
+            await self.observe_user(
+                reply_user, chat_id=membership_chat, status=STATUS_MEMBER,
+                is_member=True, source=SOURCE_MESSAGE_AUTHOR, confidence=0.55)
+        # Channel/anonymous posts are not a user identity.
+        if getattr(message, "sender_chat", None) is not None:
+            return
+        user = getattr(message, "from_user", None)
+        if user is None or not getattr(user, "id", None):
+            return
+        # DM scope is not a chat membership: keep the global identity only.
+        await self.observe_user(
+            user, chat_id=membership_chat, status=STATUS_MEMBER,
+            is_member=True, source=SOURCE_MESSAGE_AUTHOR, confidence=0.6)
+
+    async def observe_chat_member(self, event: Any, *, is_my: bool = False
+                                  ) -> None:
+        """Record a Bot API ``chat_member``/``my_chat_member`` update."""
+        if event is None or self.db is None:
+            return
+        chat = getattr(event, "chat", None)
+        chat_id = int(getattr(chat, "id", 0) or 0)
+        new_member = getattr(event, "new_chat_member", None)
+        user = getattr(new_member, "user", None)
+        if user is None or chat_id == 0:
+            return
+        status = _status_value(new_member)
+        is_member = _is_member_value(new_member, status)
+        # aiogram's ChatMemberUpdated has no ``event_type``; the handler knows
+        # which update type it is.  Keep the attribute fallback for callers
+        # that pass a wrapper with the label.
+        is_my = bool(is_my) or (
+            str(getattr(event, "event_type", "") or "") == "my_chat_member")
+        membership_chat = chat_id if chat_id < 0 else None
+        await self.observe_user(
+            user, chat_id=membership_chat, status=status, is_member=is_member,
+            rights=rights_json(new_member),
+            source=(SOURCE_BOT_MY_EVENT if is_my else SOURCE_BOT_EVENT),
+            confidence=0.95)
+        # Bot gained access/permissions in a chat → schedule an initial sync.
+        if is_my and is_member and chat_id < 0 and self.mtproto is not None:
+            requester = getattr(self.mtproto, "request_sync", None)
+            if callable(requester):
+                try:
+                    await requester(chat_id, reason="bot_joined")
+                except Exception:      # noqa: BLE001
+                    logger.warning("[identity] sync request failed | chat=%s",
+                                   chat_id, exc_info=True)
+
+    # ── resolution ─────────────────────────────────────────────────────────
+    async def _membership_for(self, chat_id: int, user_id: int) -> dict | None:
+        """Live Bot API check first; MTProto fallback; DB last (marked)."""
+        getter = getattr(self.bot, "get_chat_member", None) if self.bot else None
+        no_rights = False
+        if callable(getter):
+            try:
+                member = await getter(chat_id=int(chat_id),
+                                      user_id=int(user_id))
+                if member is not None:
+                    # A Bot API call that returns nothing is not an absence
+                    # proof: fall through to MTProto/registry.
+                    status = _status_value(member)
+                    is_member = _is_member_value(member, status)
+                    await persist_identity(
+                        self.db, getattr(member, "user", None),
+                        source=SOURCE_BOT_GET_MEMBER, confidence=0.95)
+                    await persist_membership(
+                        self.db, int(chat_id), getattr(member, "user", None),
+                        status=status, is_member=is_member,
+                        rights=rights_json(member),
+                        source=SOURCE_BOT_GET_MEMBER, confidence=0.95)
+                    return {"status": status, "is_member": is_member,
+                            "source": SOURCE_BOT_GET_MEMBER, "verified": True,
+                            "user": getattr(member, "user", None)}
+            except Exception as exc:      # noqa: BLE001
+                if _is_not_member_error(exc):
+                    await persist_membership(
+                        self.db, int(chat_id), {"id": int(user_id)},
+                        status=STATUS_LEFT, is_member=False,
+                        source=SOURCE_BOT_GET_MEMBER, confidence=0.9)
+                    return {"status": STATUS_LEFT, "is_member": False,
+                            "source": SOURCE_BOT_GET_MEMBER, "verified": True}
+                if _is_permission_error(exc):
+                    no_rights = True
+                logger.info("[identity] get_chat_member unavailable | chat=%s",
+                            chat_id, exc_info=True)
+        if self.mtproto is not None:
+            checker = getattr(self.mtproto, "membership_fact", None)
+            if callable(checker):
+                try:
+                    fact = await checker(int(chat_id), int(user_id))
+                except Exception:      # noqa: BLE001
+                    fact = None
+                if fact:
+                    return fact
+        row = None
+        if self.db is not None:
+            try:
+                row = await self.db.get_tg_membership(int(chat_id),
+                                                      int(user_id))
+            except Exception:      # noqa: BLE001
+                row = None
+        if row is not None:
+            status = str(row.get("status") or STATUS_UNKNOWN)
+            is_member = row.get("is_member")
+            result = {"status": status,
+                      "is_member": None if is_member is None else bool(is_member),
+                      "source": str(row.get("source") or ""),
+                      "verified": False}
+            if no_rights:
+                result["error"] = NO_RIGHTS
+            return result
+        if no_rights:
+            return {"status": STATUS_UNKNOWN, "is_member": None,
+                    "source": "", "verified": False, "error": NO_RIGHTS}
+        return None
+
+    async def resolve_username(self, username: str, chat_id: int
+                               ) -> ResolutionResult:
+        token = _clean(username).lstrip("@")
+        if not token or not USERNAME_RE.match(token):
+            return ResolutionResult(INVALID_USERNAME)
+        norm = normalize_username(token)
+        identity_user = None
+        source = ""
+        username_verified = False
+        # 1) Current canonical username (not history) from the local registry.
+        if self.db is not None:
+            try:
+                rows = await self.db.find_tg_identities_by_username(norm)
+            except Exception:      # noqa: BLE001
+                rows = []
+            if len(rows) > 1:
+                return ResolutionResult(AMBIGUOUS)
+            if rows:
+                identity_user = rows[0]
+                source = "registry"
+        # 2) Authoritative current mapping from Telegram (bots may call it).
+        resolved = None
+        source_failed = False
+        if self.mtproto is not None:
+            resolver = getattr(self.mtproto, "resolve_username", None)
+            if callable(resolver):
+                try:
+                    resolved = await resolver(token)
+                except Exception:      # noqa: BLE001 — handled as unavailable
+                    logger.info("[identity] resolveUsername unavailable")
+                    source_failed = True
+                    resolved = None
+            else:
+                source_failed = True
+        if resolved is not None and resolved.get("kind") == "none":
+            # Telegram authoritatively says the username is currently free;
+            # a historical owner is still only a search hint below.
+            resolved = None
+        elif resolved is not None:
+            if resolved.get("kind") != "user":
+                return ResolutionResult(NOT_A_USER,
+                                        actual_username=str(
+                                            resolved.get("username") or ""))
+            current_norm = normalize_username(resolved.get("username"))
+            if current_norm and current_norm != norm:
+                # The token belongs to somebody else now; never treat the old
+                # username as the requested identity.
+                return ResolutionResult(USERNAME_CHANGED,
+                                        actual_username=str(
+                                            resolved.get("username") or ""))
+            identity_user = dict(resolved)
+            source = "contacts.resolveUsername"
+            username_verified = True
+            await persist_identity(
+                self.db, identity_user, source=SOURCE_MT_CALL,
+                confidence=0.99)
+        probe_failed = False
+        no_rights_seen = False
+        if identity_user is None and self.db is not None:
+            # Historical username is a search hint only: use it to find the
+            # candidate uid, then verify the *current* username through a live
+            # Bot API/MTProto membership fact. The old name alone never wins.
+            try:
+                history = await self.db.find_tg_identities_by_username_history(
+                    norm)
+            except Exception:      # noqa: BLE001
+                history = []
+            for row in history:
+                uid = int(row.get("user_id") or 0)
+                if uid <= 0:
+                    continue
+                # The stored current username is a local hint, not live proof.
+                local_current = _clean(_row_get(row, "username"))
+                if local_current and normalize_username(local_current) != norm:
+                    return ResolutionResult(USERNAME_CHANGED,
+                                            actual_username=local_current)
+                membership = await self._membership_for(int(chat_id), uid)
+                if membership is not None and \
+                        membership.get("error") == NO_RIGHTS:
+                    no_rights_seen = True
+                    probe_failed = True
+                    continue
+                if membership is None or not membership.get("verified"):
+                    probe_failed = True
+                    continue
+                user = membership.get("user")
+                if user is None:
+                    # No live entity means the *current* username cannot be
+                    # checked; a historical/local hint alone is not proof.
+                    probe_failed = True
+                    continue
+                current = _clean(getattr(user, "username", "")) or local_current
+                if current and normalize_username(current) == norm:
+                    identity_user = dict(row)
+                    identity_user.update({
+                        "user_id": uid, "username": current,
+                        "first_name": getattr(user, "first_name", "") or "",
+                        "last_name": getattr(user, "last_name", "") or "",
+                        "is_bot": bool(getattr(user, "is_bot", False)),
+                    })
+                    source = "history+live"
+                    username_verified = True
+                    break
+                if current and normalize_username(current) != norm:
+                    return ResolutionResult(USERNAME_CHANGED,
+                                            actual_username=current)
+        if identity_user is None:
+            if no_rights_seen:
+                return ResolutionResult(NO_RIGHTS)
+            if source_failed or probe_failed:
+                return ResolutionResult(SOURCE_UNAVAILABLE)
+            if self.mtproto is None:
+                return ResolutionResult(SOURCE_UNAVAILABLE)
+            return ResolutionResult(UNKNOWN_USER)
+        uid = int(_row_get(identity_user, "user_id")
+                  or _row_get(identity_user, "id") or 0)
+        if uid <= 0:
+            return ResolutionResult(UNKNOWN_USER)
+        membership = await self._membership_for(int(chat_id), uid)
+        if membership is None:
+            return ResolutionResult(SOURCE_UNAVAILABLE)
+        if membership.get("error") == NO_RIGHTS:
+            return ResolutionResult(NO_RIGHTS)
+        status = str(membership.get("status") or STATUS_UNKNOWN)
+        is_member = membership.get("is_member")
+        if not membership.get("verified"):
+            # A stale local row (even one that says "left") is not proof of
+            # current membership and must not be reported as absence.
+            return ResolutionResult(SOURCE_UNAVAILABLE)
+        if is_member is False or status in (STATUS_LEFT, STATUS_KICKED):
+            return ResolutionResult(NOT_MEMBER)
+        if bool(_row_get(identity_user, "is_bot")):
+            return ResolutionResult(NOT_A_USER)
+        live_user = membership.get("user")
+        if not username_verified:
+            if live_user is None:
+                # Membership is known, but without a live entity the stored
+                # username remains an unverified hint.
+                return ResolutionResult(SOURCE_UNAVAILABLE)
+            live_username = _clean(getattr(live_user, "username", ""))
+            if normalize_username(live_username) != norm:
+                # The registry/historical token is stale; the live entity has
+                # a different (possibly empty) current username.
+                return ResolutionResult(USERNAME_CHANGED,
+                                        actual_username=live_username)
+        username_current = _clean(
+            _row_get(identity_user, "username") or token).lstrip("@")
+        name = _display_name(_row_get(identity_user, "first_name"),
+                             _row_get(identity_user, "last_name"))
+        return ResolutionResult(
+            RESOLVED,
+            match=IdentityMatch(
+                user_id=uid, username=username_current, name=name,
+                is_bot=False, source=source, membership_status=status,
+                confidence=float(membership.get("confidence") or
+                                 (0.99 if membership.get("verified") else 0.7))),
+            actual_username=username_current)
+
+    async def resolve_display_name(self, value: str, chat_id: int
+                                   ) -> ResolutionResult:
+        name = _clean(value)
+        if not name or self.db is None:
+            return ResolutionResult(UNKNOWN_USER)
+        finder = getattr(self.db, "find_tg_chat_identities_by_name", None)
+        if not callable(finder):
+            finder = getattr(self.db, "find_tg_chat_members_by_name", None)
+        try:
+            rows = await finder(int(chat_id), name)
+        except Exception:      # noqa: BLE001
+            logger.info("[identity] display-name lookup unavailable | chat=%s",
+                        chat_id, exc_info=True)
+            return ResolutionResult(SOURCE_UNAVAILABLE)
+        if not rows:
+            return ResolutionResult(UNKNOWN_USER)
+        if len(rows) > 1:
+            return ResolutionResult(AMBIGUOUS)
+        row = rows[0]
+        uid = int(row.get("user_id") or 0)
+        if uid <= 0:
+            return ResolutionResult(UNKNOWN_USER)
+        membership = await self._membership_for(int(chat_id), uid)
+        if membership is None:
+            return ResolutionResult(SOURCE_UNAVAILABLE)
+        if membership.get("error") == NO_RIGHTS:
+            return ResolutionResult(NO_RIGHTS)
+        is_member = membership.get("is_member")
+        status = str(membership.get("status") or STATUS_UNKNOWN)
+        if not membership.get("verified"):
+            return ResolutionResult(SOURCE_UNAVAILABLE)
+        if is_member is False or status in (STATUS_LEFT, STATUS_KICKED):
+            return ResolutionResult(NOT_MEMBER)
+        live_user = membership.get("user")
+        if live_user is None:
+            return ResolutionResult(SOURCE_UNAVAILABLE)
+        live_name = _display_name(
+            getattr(live_user, "first_name", ""),
+            getattr(live_user, "last_name", ""))
+        if live_name and " ".join(live_name.split()).casefold() != \
+                " ".join(name.split()).casefold():
+            return ResolutionResult(NAME_CHANGED)
+        return ResolutionResult(
+            RESOLVED,
+            match=IdentityMatch(
+                user_id=uid,
+                username=_clean(row.get("username")).lstrip("@"),
+                name=_display_name(row.get("first_name"),
+                                   row.get("last_name")),
+                is_bot=bool(row.get("is_bot")),
+                source="registry", membership_status=status,
+                confidence=float(row.get("confidence") or 0.7)))
+
+    # ── diagnostics / manual resync ────────────────────────────────────────
+    async def chat_snapshot(self, chat_id: int) -> dict:
+        state = None
+        known_count = 0
+        try:
+            state = await self.db.get_tg_chat_sync_state(int(chat_id))
+        except Exception:      # noqa: BLE001
+            state = None
+        try:
+            known_count = await self.db.count_tg_memberships(int(chat_id))
+        except Exception:      # noqa: BLE001
+            known_count = 0
+        mt_state = _safe_state(self.mtproto)
+        telegram_count = None
+        if state is not None:
+            telegram_count = state.get("telegram_count")
+        return {
+            "chat_id": int(chat_id),
+            "mtproto": mt_state,
+            "known_participants": int(known_count),
+            "telegram_participants": (int(telegram_count)
+                                      if telegram_count is not None else None),
+            "last_sync_at": int((state or {}).get("last_sync_at") or 0),
+            "last_attempt_at": int((state or {}).get("last_attempt_at") or 0),
+            "completeness": str((state or {}).get("completeness")
+                                or COMPLETENESS_UNKNOWN),
+            "reason": str((state or {}).get("reason") or ""),
+            "retry_after_at": int((state or {}).get("retry_after_at") or 0),
+            "peer_known": bool((state or {}).get("peer_json")),
+            "can_resync": bool(self.mtproto is not None
+                               and getattr(self.mtproto, "available", False)),
+        }
+
+    async def resync(self, chat_id: int) -> dict:
+        snapshot = await self.chat_snapshot(int(chat_id))
+        if self.mtproto is None or not getattr(self.mtproto, "available", False):
+            snapshot["requested"] = False
+            snapshot["request_reason"] = "mtproto_unavailable"
+            return snapshot
+        scheduler = getattr(self.mtproto, "schedule_sync", None)
+        if callable(scheduler):
+            started = bool(scheduler(int(chat_id), reason="manual"))
+            snapshot["requested"] = started
+            snapshot["request_reason"] = "" if started else "already_running"
+            return snapshot
+        syncer = getattr(self.mtproto, "sync_chat", None)
+        if not callable(syncer):
+            snapshot["requested"] = False
+            snapshot["request_reason"] = "sync_unsupported"
+            return snapshot
+        try:
+            await syncer(int(chat_id), reason="manual")
+            snapshot = await self.chat_snapshot(int(chat_id))
+            if snapshot.get("reason") == "flood_wait":
+                snapshot["requested"] = False
+                snapshot["request_reason"] = "flood_wait"
+            else:
+                snapshot["requested"] = True
+            return snapshot
+        except Exception:      # noqa: BLE001 — honest reason, no fake success
+            logger.warning("[identity] manual sync failed | chat=%s",
+                           chat_id, exc_info=True)
+            snapshot = await self.chat_snapshot(int(chat_id))
+            snapshot["requested"] = False
+            snapshot["request_reason"] = "sync_failed"
+            return snapshot
+
+
+def _is_not_member_error(exc: Exception) -> bool:
+    """Only a Telegram *Bad Request* proves absence; network errors do not."""
+    name = exc.__class__.__name__
+    if name not in ("TelegramBadRequest", "BadRequest", "TelegramNotFound"):
+        return False
+    text = str(exc).casefold()
+    return any(token in text for token in (
+        "user not found", "participant_id_invalid", "user_not_participant",
+        "member not found", "not a member"))
+
+
+def _is_permission_error(exc: Exception) -> bool:
+    """Bot lacks the right to inspect membership (not an absence proof)."""
+    if exc.__class__.__name__ in ("TelegramForbiddenError", "Forbidden"):
+        return True
+    text = str(exc).casefold()
+    return any(token in text for token in (
+        "not enough rights", "chat_admin_required", "administrator rights",
+        "have no rights"))
+
+
+def _safe_state(mtproto) -> dict:
+    if mtproto is None:
+        return {"state": "disabled"}
+    try:
+        state = mtproto.state()
+        if isinstance(state, Mapping):
+            return dict(state)
+    except Exception:      # noqa: BLE001
+        pass
+    return {"state": "unknown"}
+
+
+# ── process singleton used by handlers/web/resolver ────────────────────────
+_runtime: ParticipantDirectory | None = None
+
+
+def set_runtime(service: ParticipantDirectory | None) -> None:
+    global _runtime
+    _runtime = service
+
+
+def get_runtime() -> ParticipantDirectory | None:
+    return _runtime
+
+
+def get_directory() -> ParticipantDirectory | None:
+    """Alias kept explicit for consumers that read diagnostics."""
+    return _runtime
+
+
+async def observe_message(message: Any) -> None:
+    runtime = _runtime
+    if runtime is not None:
+        await runtime.observe_message(message)
+
+
+async def observe_chat_member(event: Any) -> None:
+    runtime = _runtime
+    if runtime is not None:
+        await runtime.observe_chat_member(event)
+
+
+async def resolve_explicit(value: str, kind: str, *, chat_id: int,
+                           db=None, bot=None,
+                           mtproto=None) -> ResolutionResult:
+    """Resolve a model-named username/display name against real server data.
+
+    ``kind`` is a formal selector: ``"username"`` or ``"name"``.  A directory
+    runtime (if bound to the same db) is preferred so live Bot API checks and
+    MTProto calls use one configured client; otherwise a temporary façade is
+    built from the supplied dependencies.
+    """
+    runtime = _runtime
+    if runtime is None or (chat_id and runtime.db is None):
+        runtime = ParticipantDirectory(db, bot=bot, mtproto=mtproto)
+    else:
+        # A caller may hold a fresher Bot API client than the singleton.
+        if bot is not None and runtime.bot is None:
+            runtime = ParticipantDirectory(runtime.db, bot=bot,
+                                           mtproto=runtime.mtproto)
+    if not str(value or "").strip():
+        return ResolutionResult(UNKNOWN_USER)
+    if str(kind or "").strip().casefold() == "username":
+        return await runtime.resolve_username(value, int(chat_id))
+    return await runtime.resolve_display_name(value, int(chat_id))
+
+
+__all__ = [
+    "IdentityMatch", "ParticipantDirectory", "ResolutionResult",
+    "STATUS_ADMINISTRATOR", "STATUS_CREATOR", "STATUS_KICKED", "STATUS_LEFT",
+    "STATUS_MEMBER", "STATUS_RESTRICTED", "STATUS_UNKNOWN",
+    "NAME_CHANGED", "NO_RIGHTS", "USERNAME_RE", "COMPLETENESS_FULL",
+    "COMPLETENESS_PARTIAL",
+    "COMPLETENESS_FORBIDDEN", "COMPLETENESS_UNKNOWN", "COMPLETENESS_ERROR",
+    "SOURCE_BOT_EVENT", "SOURCE_BOT_MY_EVENT", "SOURCE_MESSAGE_AUTHOR",
+    "SOURCE_MT_CALL", "SOURCE_MT_SYNC", "SOURCE_MT_PARTIAL",
+    "get_directory", "get_runtime", "normalize_username", "observe_chat_member",
+    "observe_message", "persist_identity", "persist_membership",
+    "resolve_explicit", "rights_json", "set_runtime", "user_facts",
+]

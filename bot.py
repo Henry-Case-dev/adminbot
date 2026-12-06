@@ -331,6 +331,10 @@ _vision_worker = None
 # worker-thread (не демон) не даёт процессу выйти после graceful-фаз →
 # SIGKILL по TimeoutStopSec (см. `_close_runtime_sqlite_db`).
 _runtime_sqlite_db = None
+# MODERATION-MTPROTO-IDENTITY-01 — supplementary MTProto read source and the
+# canonical identity/membership directory (refs for on_shutdown).
+_mtproto_identity = None
+_participant_directory = None
 # F-STALL-01 — ref для on_shutdown: bounded loop-lag watchdog (наблюдаемость;
 # продуктовое поведение не меняет, см. `services/loop_lag_watchdog.py`).
 _loop_lag_watchdog = None
@@ -1707,6 +1711,51 @@ async def on_startup():
             pass
     logger.info("Relay channel media group tracker registered (Epic 14)")
 
+    # ── MODERATION-MTPROTO-IDENTITY-01 (2026-12-07) ────────────────────────
+    # Canonical identity/membership directory + supplementary MTProto read
+    # source (Telethon, bot_token). Fail-open: missing api_id/api_hash,
+    # package or network leaves ordinary chat/memory untouched; Bot API
+    # observations still populate the registry.
+    global _mtproto_identity, _participant_directory
+    try:
+        from services import participant_directory
+        from services.mtproto_identity import MTProtoIdentityClient
+
+        async def _mtproto_chat_ids():
+            ids = set()
+            try:
+                ids.update(int(c) for c in await db.get_smart_chat_ids()
+                           if c is not None)
+            except Exception:      # noqa: BLE001
+                pass
+            try:
+                cache = hot.get_config_cache()
+                pg = cache.pg if cache is not None else None
+                if pg is not None and getattr(pg, "pool", None) is not None:
+                    rows = await pg.pool.fetch(
+                        "SELECT chat_id FROM chat_profiles WHERE chat_id < 0")
+                    ids.update(int(r["chat_id"]) for r in rows)
+            except Exception:      # noqa: BLE001 — PG down: local ids only
+                logger.info("[identity] PG chat list unavailable — local only")
+            return sorted(cid for cid in ids if cid < 0)
+
+        _mtproto_identity = MTProtoIdentityClient(
+            db, bot=bot, chat_ids_provider=_mtproto_chat_ids)
+        _participant_directory = participant_directory.ParticipantDirectory(
+            db, bot=bot, mtproto=_mtproto_identity)
+        participant_directory.set_runtime(_participant_directory)
+        await _mtproto_identity.start()
+
+        # Bot API observation: one outer middleware on the existing update
+        # stream (no second dispatcher/handler chain, no router ordering risk).
+        from handlers.participant_sync import ParticipantObservationMiddleware
+        dp.update.outer_middleware(ParticipantObservationMiddleware())
+        logger.info("[identity] participant directory ready | mtproto=%s",
+                    _mtproto_identity.state().get("state"))
+    except Exception:
+        logger.warning("[identity] participant directory init failed — "
+                       "fail-open", exc_info=True)
+
     # MEM-08-S2: ТОТ ЖЕ экземпляр `MemoryManager` уходит в web-приложение
     # (main() → create_app(memory=...)): гибридный поиск /api/memory/search
     # без него молча теряет векторный канал. Общего состояния/второго
@@ -1742,6 +1791,10 @@ async def on_shutdown():
     # не давала ложных срабатываний на синхронных shutdown-операциях.
     await _safe("loop_lag_watchdog",
                 _loop_lag_watchdog.shutdown if _loop_lag_watchdog else None)
+    # MODERATION-MTPROTO-IDENTITY-01: close the supplementary MTProto client
+    # before the SQLite database closer; the session lock is released too.
+    await _safe("mtproto_identity",
+                _mtproto_identity.stop if _mtproto_identity else None)
     await _safe("shop_refund_worker", _stop_shop_worker)
     await _safe("nostalgia_worker",
                 _nostalgia_worker.stop if _nostalgia_worker else None)
@@ -2206,7 +2259,20 @@ async def main():
     # переустанавливает хендлер последним и `server.should_exit` не
     # выставляется → serve() не завершается → graceful shutdown не наступает
     # (прод: SIGKILL через 60 с, фантом `running` у Summary-прогона).
-    polling = asyncio.create_task(dp.start_polling(bot, handle_signals=False))
+    # MODERATION-MTPROTO-IDENTITY-01: keep every existing update type and
+    # explicitly subscribe to chat_member/my_chat_member so membership changes
+    # reach the canonical directory; ordinary updates are not dropped.
+    allowed_updates = None
+    try:
+        allowed_updates = list(dp.resolve_used_update_types())
+    except Exception:      # noqa: BLE001 — aiogram resolves its own defaults
+        allowed_updates = None
+    if allowed_updates is not None:
+        for _update_type in ("chat_member", "my_chat_member"):
+            if _update_type not in allowed_updates:
+                allowed_updates.append(_update_type)
+    polling = asyncio.create_task(dp.start_polling(
+        bot, handle_signals=False, allowed_updates=allowed_updates))
     status.set_polling_state("polling")
 
     def _watch_polling(task: asyncio.Task) -> None:

@@ -1,0 +1,923 @@
+"""MODERATION-MTPROTO-IDENTITY-01: canonical identity/membership + MTProto.
+
+The tests exercise the real DatabaseService schema and the real resolver
+entrypoints.  The external MTProto transport is faked at its boundary (the
+Telethon module/client), never the directory or moderation logic itself.
+"""
+from __future__ import annotations
+
+import time
+from types import SimpleNamespace
+
+import pytest
+
+from services import addressee_resolution as addr
+from services import participant_directory as pd
+from services.database import DatabaseService
+from services.mtproto_identity import (
+    MTProtoIdentityClient, MtprotoConfig, MtprotoUnavailable, _SessionLock,
+)
+
+CHAT = -1005778012842
+BOT_ID = 42
+ALICE = 5005
+BOB = 5006
+
+
+async def _db(tmp_path, name="identity.db"):
+    service = DatabaseService(str(tmp_path / name))
+    await service.initialize()
+    return service
+
+
+class TelegramBadRequest(Exception):
+    pass
+
+
+class FakeBot:
+    id = BOT_ID
+
+    def __init__(self, members=None, *, not_found=None):
+        self.members = members or {}
+        self.not_found = set(not_found or ())
+
+    async def get_chat_member(self, chat_id, user_id):
+        if int(user_id) in self.not_found:
+            raise TelegramBadRequest("Bad Request: user not found")
+        return self.members.get(int(user_id))
+
+    async def get_me(self):
+        return SimpleNamespace(id=BOT_ID, username="adminbot")
+
+
+def _member(uid, username="", first="", last="", is_bot=False,
+            status="member", is_member=True):
+    return SimpleNamespace(
+        status=SimpleNamespace(value=status), is_member=is_member,
+        user=SimpleNamespace(id=uid, username=username, first_name=first,
+                             last_name=last, is_bot=is_bot))
+
+
+# ── canonical registry ──────────────────────────────────────────────────────
+@pytest.mark.asyncio
+async def test_identity_username_change_keeps_current_and_history(tmp_path):
+    db = await _db(tmp_path)
+    try:
+        await db.upsert_tg_identity(ALICE, username="old_name",
+                                    first_name="Алиса", source="test")
+        await db.upsert_tg_identity(ALICE, username="new_name",
+                                    source="test")
+        current = await db.get_tg_identity(ALICE)
+        assert current["username"] == "new_name"
+        assert current["username_norm"] == "new_name"
+        assert await db.find_tg_identities_by_username("old_name") == []
+        assert [r["user_id"] for r in
+                await db.find_tg_identities_by_username("new_name")] == [ALICE]
+        history = await db.find_tg_identities_by_username_history("old_name")
+        assert [r["user_id"] for r in history] == [ALICE]
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_full_sync_marks_absent_but_partial_does_not(tmp_path):
+    db = await _db(tmp_path)
+    try:
+        for uid in (ALICE, BOB):
+            await db.upsert_tg_identity(uid, username=f"u{uid}", source="test")
+            await db.upsert_tg_membership(
+                CHAT, uid, status="member", is_member=True, source="test")
+        changed = await db.mark_tg_memberships_absent(
+            CHAT, {ALICE}, source="mtproto_full_sync")
+        assert changed == 1
+        assert (await db.get_tg_membership(CHAT, BOB))["status"] == "left"
+        assert (await db.get_tg_membership(CHAT, BOB))["is_member"] == 0
+    finally:
+        await db.close()
+
+
+# ── roster / resolver ───────────────────────────────────────────────────────
+class FakeDbForRoster:
+    """No smart_messages activity at all: only the canonical directory."""
+    async def get_active_participants(self, *a, **k):
+        return []
+
+    async def list_tg_identity_members(self, chat_id, limit=None):
+        return [{"user_id": BOB, "username": "boris", "first_name": "Борис",
+                 "last_name": "", "is_bot": 0}]
+
+    async def get_tg_membership(self, chat_id, user_id):
+        return {"status": "member", "is_member": 1, "source": "test"}
+
+    async def get_tg_identity(self, user_id):
+        return {"user_id": BOB, "username": "boris", "first_name": "Борис",
+                "last_name": "", "is_bot": 0, "access_hash": 0}
+
+
+@pytest.mark.asyncio
+async def test_roster_includes_member_who_never_wrote():
+    roster = await addr.build_roster(chat_id=CHAT, db=FakeDbForRoster())
+    candidates = roster.persons()
+    assert any(c.user_id == BOB and c.username == "boris" for c in candidates)
+    assert any("реестр" in c.sources for c in candidates)
+
+
+@pytest.mark.asyncio
+async def test_known_participants_finds_banned_former_member(tmp_path):
+    db = await _db(tmp_path, "banned.db")
+    try:
+        await db.upsert_tg_identity(BOB, username="boris", first_name="Борис",
+                                    source="test")
+        await db.upsert_tg_membership(CHAT, BOB, status="kicked",
+                                      is_member=False, source="test")
+        rows = await addr.known_participants(CHAT, db=db)
+        assert [(c.user_id, c.membership_status) for c in rows] == [
+            (BOB, "kicked")]
+        roster = await addr.build_roster(chat_id=CHAT, db=db)
+        assert any(c.user_id == BOB for c in roster.persons())
+        # Identity is known, membership is not: resolver must distinguish.
+        bot = FakeBot({}, not_found={BOB})
+        candidate, status = await addr.resolve_explicit_identity(
+            "boris", "username", chat_id=CHAT, db=db, bot=bot)
+        assert candidate is None and status == pd.NOT_MEMBER
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_explicit_username_uses_directory_not_recent_activity(tmp_path):
+    db = await _db(tmp_path)
+    try:
+        await db.upsert_tg_identity(BOB, username="boris", first_name="Борис",
+                                    source="test")
+        await db.upsert_tg_membership(CHAT, BOB, status="member",
+                                      is_member=True, source="test")
+        bot = FakeBot({BOB: _member(BOB, "boris", "Борис")})
+        roster = await addr.build_roster(chat_id=CHAT, db=db)
+        candidate, ambiguous = await addr.resolve_username(
+            "boris", roster=roster, chat_id=CHAT, db=db, bot=bot)
+        assert not ambiguous
+        assert candidate is not None and candidate.user_id == BOB
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_username_resolution_distinguishes_membership_failure(tmp_path):
+    db = await _db(tmp_path)
+    try:
+        await db.upsert_tg_identity(BOB, username="boris", source="test")
+        await db.upsert_tg_membership(CHAT, BOB, status="member",
+                                      is_member=True, source="test")
+        bot = FakeBot({}, not_found={BOB})
+        candidate, status = await addr.resolve_explicit_identity(
+            "boris", "username", chat_id=CHAT, db=db, bot=bot)
+        assert candidate is None
+        assert status == pd.NOT_MEMBER
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_contacts_resolution_when_registry_is_empty(tmp_path):
+    db = await _db(tmp_path)
+    try:
+        class FakeMt:
+            def resolve_username(self, username):
+                async def _go():
+                    return {"kind": "user", "user_id": BOB,
+                            "username": "boris", "first_name": "Борис",
+                            "last_name": "", "is_bot": False,
+                            "access_hash": 7}
+                return _go()
+
+        bot = FakeBot({BOB: _member(BOB, "boris", "Борис")})
+        candidate, status = await addr.resolve_explicit_identity(
+            "boris", "username", chat_id=CHAT, db=db, bot=bot,
+            mtproto=FakeMt())
+        assert status == pd.RESOLVED
+        assert candidate is not None and candidate.user_id == BOB
+        assert (await db.get_tg_identity(BOB))["username"] == "boris"
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_live_username_change_invalidates_stale_registry_row(tmp_path):
+    db = await _db(tmp_path, "live-rename.db")
+    try:
+        await db.upsert_tg_identity(BOB, username="old_name", source="test")
+        await db.upsert_tg_membership(
+            CHAT, BOB, status="member", is_member=True, source="test")
+        bot = FakeBot({BOB: _member(BOB, "new_name", "Борис")})
+        candidate, status = await addr.resolve_explicit_identity(
+            "old_name", "username", chat_id=CHAT, db=db, bot=bot,
+            mtproto=None)
+        assert candidate is None
+        assert status == pd.USERNAME_CHANGED
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_live_display_name_change_is_not_resolved(tmp_path):
+    db = await _db(tmp_path, "live-rename-name.db")
+    try:
+        await db.upsert_tg_identity(BOB, first_name="Старое", source="test")
+        await db.upsert_tg_membership(
+            CHAT, BOB, status="member", is_member=True, source="test")
+        bot = FakeBot({BOB: _member(BOB, "", "Новое")})
+        candidate, status = await addr.resolve_explicit_identity(
+            "Старое", "name", chat_id=CHAT, db=db, bot=bot, mtproto=None)
+        assert candidate is None and status == pd.NAME_CHANGED
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_username_belonging_to_new_owner_is_not_resolved(tmp_path):
+    db = await _db(tmp_path)
+    try:
+        class FakeMt:
+            def resolve_username(self, username):
+                async def _go():
+                    return {"kind": "user", "user_id": ALICE,
+                            "username": "someone_else", "first_name": "Другой",
+                            "last_name": "", "is_bot": False,
+                            "access_hash": 7}
+                return _go()
+
+        candidate, status = await addr.resolve_explicit_identity(
+            "old_name", "username", chat_id=CHAT, db=db,
+            bot=FakeBot({}), mtproto=FakeMt())
+        assert candidate is None
+        assert status == pd.USERNAME_CHANGED
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_mtproto_outage_does_not_break_known_member(tmp_path):
+    db = await _db(tmp_path)
+    try:
+        await db.upsert_tg_identity(BOB, username="boris", first_name="Борис",
+                                    source="bot_api_event")
+        await db.upsert_tg_membership(CHAT, BOB, status="member",
+                                      is_member=True, source="bot_api_event")
+        bot = FakeBot({BOB: _member(BOB, "boris", "Борис")})
+        candidate, status = await addr.resolve_explicit_identity(
+            "boris", "username", chat_id=CHAT, db=db, bot=bot, mtproto=None)
+        assert status == pd.RESOLVED and candidate.user_id == BOB
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_unknown_username_without_mtproto_is_source_unavailable(tmp_path):
+    db = await _db(tmp_path)
+    try:
+        candidate, status = await addr.resolve_explicit_identity(
+            "nobody", "username", chat_id=CHAT, db=db, bot=FakeBot({}),
+            mtproto=None)
+        assert candidate is None
+        assert status == pd.SOURCE_UNAVAILABLE
+    finally:
+        await db.close()
+
+
+# ── MTProto transport boundary (faked Telethon) ────────────────────────────
+def _telethon_namespace(pages=None, flood=None):
+    def req(name):
+        def _init(self, *args, **kwargs):
+            self.__dict__.update(kwargs)
+            self.args = args
+            if args and "channel_id" not in kwargs:
+                self.channel_id = args[0]
+            self.kind = name
+        return type(name, (), {"__init__": _init})
+
+    def typ(name):
+        return type(name, (), {})
+
+    types = SimpleNamespace(
+        ChannelParticipantsSearch=req("ChannelParticipantsSearch"),
+        ChannelParticipantsRecent=req("ChannelParticipantsRecent"),
+        InputChannel=req("InputChannel"), InputPeerChat=req("InputPeerChat"),
+        InputPeerUser=req("InputPeerUser"), PeerChannel=req("PeerChannel"),
+        ChannelParticipantCreator=typ("ChannelParticipantCreator"),
+        ChannelParticipantAdmin=typ("ChannelParticipantAdmin"),
+        ChannelParticipantBanned=typ("ChannelParticipantBanned"),
+        ChannelParticipant=typ("ChannelParticipant"),
+        ChatParticipantCreator=typ("ChatParticipantCreator"),
+        ChatParticipantAdmin=typ("ChatParticipantAdmin"),
+        ChatParticipant=typ("ChatParticipant"),
+        ChatParticipantsForbidden=typ("ChatParticipantsForbidden"),
+    )
+    functions = SimpleNamespace(
+        channels=SimpleNamespace(
+            GetParticipantsRequest=req("GetParticipantsRequest"),
+            GetParticipantRequest=req("GetParticipantRequest")),
+        messages=SimpleNamespace(GetFullChatRequest=req("GetFullChatRequest")),
+        contacts=SimpleNamespace(ResolveUsernameRequest=req("ResolveUsernameRequest")),
+    )
+
+    class FloodWaitError(Exception):
+        def __init__(self, seconds):
+            self.seconds = seconds
+
+    class AuthKeyUnregisteredError(Exception):
+        pass
+
+    class SessionRevokedError(Exception):
+        pass
+
+    class TelegramClient:
+        def __init__(self, *a, **k):
+            raise AssertionError("tests inject the client explicitly")
+
+    return SimpleNamespace(
+        TelegramClient=TelegramClient, tl=SimpleNamespace(types=types,
+                                                          functions=functions),
+        errors=SimpleNamespace(FloodWaitError=FloodWaitError,
+                               AuthKeyUnregisteredError=AuthKeyUnregisteredError,
+                               SessionRevokedError=SessionRevokedError))
+
+
+class _FakeMtClient:
+    def __init__(self, responses):
+        self.responses = list(responses)
+        self.calls = []
+        self.connected = True
+
+    def is_connected(self):
+        return self.connected
+
+    async def get_entity(self, peer):
+        return SimpleNamespace(access_hash=111)
+
+    async def get_dialogs(self):
+        return []
+
+    async def __call__(self, request):
+        self.calls.append(request)
+        handler = self.responses.pop(0)
+        return handler(request)
+
+
+def _participant(uid, types, cls="ChannelParticipant"):
+    obj = getattr(types, cls)()
+    obj.user_id = uid
+    return obj
+
+
+@pytest.mark.asyncio
+async def test_supergroup_pagination_is_full_and_persists(tmp_path, monkeypatch):
+    db = await _db(tmp_path, "sync.db")
+    try:
+        fake = _telethon_namespace()
+        monkeypatch.setattr(
+            "services.mtproto_identity._import_telethon", lambda: fake)
+        types = fake.tl.types
+        pages = [
+            SimpleNamespace(count=2,
+                            participants=[_participant(ALICE, types)],
+                            users=[SimpleNamespace(id=ALICE, username="alice",
+                                                   first_name="Alice",
+                                                   last_name="",
+                                                   is_bot=False)]),
+            SimpleNamespace(count=2,
+                            participants=[_participant(BOB, types)],
+                            users=[SimpleNamespace(id=BOB, username="bob",
+                                                   first_name="Bob",
+                                                   last_name="",
+                                                   is_bot=False)]),
+        ]
+        fake_client = _FakeMtClient([lambda r: pages[0], lambda r: pages[1]])
+        svc = MTProtoIdentityClient(
+            db, bot=FakeBot(), config=MtprotoConfig(
+                api_id=1, api_hash="x", bot_token="t",
+                session_path=str(tmp_path / "s")))
+        svc.client = fake_client
+        svc._state = "ready"
+        result = await svc.sync_chat(CHAT, reason="test")
+        assert result["completeness"] == pd.COMPLETENESS_FULL
+        assert await db.count_tg_memberships(CHAT) == 2
+        assert (await db.get_tg_identity(ALICE))["username"] == "alice"
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_partial_list_is_not_marked_full_or_absent(tmp_path, monkeypatch):
+    db = await _db(tmp_path, "partial.db")
+    try:
+        await db.upsert_tg_identity(ALICE, username="alice", source="test")
+        await db.upsert_tg_membership(CHAT, ALICE, status="member",
+                                      is_member=True, source="test")
+        fake = _telethon_namespace()
+        monkeypatch.setattr(
+            "services.mtproto_identity._import_telethon", lambda: fake)
+        types = fake.tl.types
+        page = SimpleNamespace(
+            count=5, participants=[_participant(BOB, types)],
+            users=[SimpleNamespace(id=BOB, username="bob", first_name="Bob",
+                                   last_name="", is_bot=False)])
+        empty = SimpleNamespace(count=5, participants=[], users=[])
+        fake_client = _FakeMtClient([lambda r: page, lambda r: empty])
+        svc = MTProtoIdentityClient(
+            db, bot=FakeBot(), config=MtprotoConfig(
+                api_id=1, api_hash="x", bot_token="t",
+                session_path=str(tmp_path / "s2")))
+        svc.client = fake_client
+        svc._state = "ready"
+        result = await svc.sync_chat(CHAT, reason="test")
+        assert result["completeness"] == pd.COMPLETENESS_PARTIAL
+        # ALICE was absent from the partial sample but must not be marked left.
+        assert (await db.get_tg_membership(CHAT, ALICE))["status"] == "member"
+        assert await db.count_tg_memberships(CHAT) == 2
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_flood_wait_preserves_retry_state(tmp_path, monkeypatch):
+    db = await _db(tmp_path, "flood.db")
+    try:
+        fake = _telethon_namespace()
+        monkeypatch.setattr(
+            "services.mtproto_identity._import_telethon", lambda: fake)
+
+        def _raise(_request):
+            raise fake.errors.FloodWaitError(120)
+
+        svc = MTProtoIdentityClient(
+            db, bot=FakeBot(), config=MtprotoConfig(
+                api_id=1, api_hash="x", bot_token="t",
+                session_path=str(tmp_path / "s3")),
+            chat_ids_provider=lambda: [CHAT])
+        svc.client = _FakeMtClient([_raise])
+        svc._state = "ready"
+        await svc._run_due_syncs()
+        state = await db.get_tg_chat_sync_state(CHAT)
+        assert state["reason"] == "flood_wait"
+        assert state["completeness"] == pd.COMPLETENESS_PARTIAL
+        assert state["retry_after_at"] > int(time.time())
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_missing_credentials_are_reported_without_secret_values():
+    svc = MTProtoIdentityClient(
+        None, bot=FakeBot(), config=MtprotoConfig(
+            api_id=0, api_hash="", bot_token="",
+            session_path="var/mtproto/test"))
+    await svc.start()
+    try:
+        state = svc.state()
+        assert state["state"] == "credentials_missing"
+        assert set(state["credentials_missing"]) == {
+            "TELEGRAM_API_ID", "TELEGRAM_API_HASH", "API_TOKEN"}
+        assert "api_hash" not in state and "bot_token" not in state
+    finally:
+        await svc.stop()
+
+
+def test_single_instance_session_lock(tmp_path):
+    path = str(tmp_path / "s")
+    first = _SessionLock(path)
+    second = _SessionLock(path)
+    assert first.acquire() is True
+    try:
+        assert second.acquire() is False
+    finally:
+        first.release()
+    assert second.acquire() is True
+    second.release()
+
+
+@pytest.mark.asyncio
+async def test_chat_snapshot_reports_counts_and_reason(tmp_path):
+    db = await _db(tmp_path, "snap.db")
+    try:
+        await db.upsert_tg_identity(ALICE, username="alice", source="test")
+        await db.upsert_tg_membership(CHAT, ALICE, status="member",
+                                      is_member=True, source="test")
+        await db.upsert_tg_chat_sync_state(
+            CHAT, telegram_count=7, known_count=1,
+            completeness="partial", reason="flood_wait",
+            retry_after_at=int(time.time()) + 60, peer_json="{}")
+        directory = pd.ParticipantDirectory(db)
+        snapshot = await directory.chat_snapshot(CHAT)
+        assert snapshot["known_participants"] == 1
+        assert snapshot["telegram_participants"] == 7
+        assert snapshot["completeness"] == "partial"
+        assert snapshot["reason"] == "flood_wait"
+        assert snapshot["mtproto"]["state"] == "disabled"
+    finally:
+        await db.close()
+
+
+# ── identity/membership edge cases (MODERATION-MTPROTO-IDENTITY-01 §4/§9) ───
+@pytest.mark.asyncio
+async def test_cleared_username_remains_search_history(tmp_path):
+    db = await _db(tmp_path, "clear.db")
+    try:
+        await db.upsert_tg_identity(ALICE, username="alice", source="test")
+        await db.upsert_tg_identity(ALICE, username="", source="test")
+        assert (await db.get_tg_identity(ALICE))["username"] == ""
+        assert [r["user_id"] for r in
+                await db.find_tg_identities_by_username_history("alice")] == [
+            ALICE]
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_unverified_left_row_is_source_unavailable_not_absence(tmp_path):
+    db = await _db(tmp_path, "unverified.db")
+    try:
+        await db.upsert_tg_identity(BOB, username="boris", source="test")
+        await db.upsert_tg_membership(
+            CHAT, BOB, status="left", is_member=False, source="test")
+
+        class _BrokenBot:
+            async def get_chat_member(self, chat_id, user_id):
+                raise ConnectionError("network down")
+
+        candidate, status = await addr.resolve_explicit_identity(
+            "boris", "username", chat_id=CHAT, db=db, bot=_BrokenBot(),
+            mtproto=None)
+        assert candidate is None
+        assert status == pd.SOURCE_UNAVAILABLE
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_former_member_display_name_is_not_member(tmp_path):
+    db = await _db(tmp_path, "former.db")
+    try:
+        await db.upsert_tg_identity(BOB, first_name="Борис", last_name="",
+                                    username="", source="test")
+        await db.upsert_tg_membership(
+            CHAT, BOB, status="kicked", is_member=False, source="test")
+        bot = FakeBot({}, not_found={BOB})
+        candidate, status = await addr.resolve_explicit_identity(
+            "Борис", "name", chat_id=CHAT, db=db, bot=bot)
+        assert candidate is None
+        assert status == pd.NOT_MEMBER
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_duplicate_display_names_are_ambiguous(tmp_path):
+    db = await _db(tmp_path, "dupname.db")
+    try:
+        for uid in (ALICE, BOB):
+            await db.upsert_tg_identity(uid, first_name="Саша", last_name="",
+                                        source="test")
+            await db.upsert_tg_membership(
+                CHAT, uid, status="member", is_member=True, source="test")
+        bot = FakeBot({
+            ALICE: _member(ALICE, "", "Саша"),
+            BOB: _member(BOB, "", "Саша"),
+        })
+        candidate, status = await addr.resolve_explicit_identity(
+            "Саша", "name", chat_id=CHAT, db=db, bot=bot)
+        assert candidate is None and status == pd.AMBIGUOUS
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_free_username_is_unknown_not_source_outage(tmp_path):
+    db = await _db(tmp_path, "free.db")
+    try:
+        class FakeMt:
+            async def resolve_username(self, username):
+                return {"kind": "none", "username": ""}
+
+        candidate, status = await addr.resolve_explicit_identity(
+            "nobody", "username", chat_id=CHAT, db=db, bot=FakeBot({}),
+            mtproto=FakeMt())
+        assert candidate is None and status == pd.UNKNOWN_USER
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_missing_rights_is_reported_separately(tmp_path):
+    db = await _db(tmp_path, "no-rights.db")
+    try:
+        await db.upsert_tg_identity(BOB, username="boris", source="test")
+        await db.upsert_tg_membership(
+            CHAT, BOB, status="member", is_member=True, source="test")
+
+        class TelegramForbiddenError(Exception):
+            pass
+
+        class _NoRightsBot:
+            async def get_chat_member(self, chat_id, user_id):
+                raise TelegramForbiddenError("not enough rights")
+
+        candidate, status = await addr.resolve_explicit_identity(
+            "boris", "username", chat_id=CHAT, db=db, bot=_NoRightsBot(),
+            mtproto=None)
+        assert candidate is None and status == pd.NO_RIGHTS
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_membership_without_live_user_cannot_prove_username(tmp_path):
+    db = await _db(tmp_path, "no-live-user.db")
+    try:
+        await db.upsert_tg_identity(BOB, username="boris", source="test")
+        await db.upsert_tg_membership(
+            CHAT, BOB, status="member", is_member=True, source="test")
+
+        class _BrokenBot:
+            async def get_chat_member(self, chat_id, user_id):
+                raise ConnectionError("bot api down")
+
+        class FakeMt:
+            async def membership_fact(self, chat_id, user_id):
+                return {"status": "member", "is_member": True,
+                        "verified": True}
+
+        candidate, status = await addr.resolve_explicit_identity(
+            "boris", "username", chat_id=CHAT, db=db, bot=_BrokenBot(),
+            mtproto=FakeMt())
+        assert candidate is None and status == pd.SOURCE_UNAVAILABLE
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_username_source_outage_is_not_unknown_user(tmp_path):
+    db = await _db(tmp_path, "outage.db")
+    try:
+        class FakeMt:
+            async def resolve_username(self, username):
+                raise MtprotoUnavailable("network_unavailable")
+
+        candidate, status = await addr.resolve_explicit_identity(
+            "nobody", "username", chat_id=CHAT, db=db, bot=FakeBot({}),
+            mtproto=FakeMt())
+        assert candidate is None and status == pd.SOURCE_UNAVAILABLE
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_my_chat_member_requests_initial_sync(tmp_path):
+    db = await _db(tmp_path, "join.db")
+    try:
+        calls = []
+
+        class FakeMt:
+            async def request_sync(self, chat_id, reason=""):
+                calls.append((int(chat_id), reason))
+
+        directory = pd.ParticipantDirectory(db, mtproto=FakeMt())
+        event = SimpleNamespace(
+            chat=SimpleNamespace(id=CHAT),
+            new_chat_member=_member(BOT_ID, "adminbot", status="administrator"))
+        await directory.observe_chat_member(event, is_my=True)
+        assert calls == [(CHAT, "bot_joined")]
+        row = await db.get_tg_membership(CHAT, BOT_ID)
+        assert row["status"] == "administrator" and row["is_member"] == 1
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_update_middleware_observes_before_handlers(monkeypatch):
+    from handlers.participant_sync import ParticipantObservationMiddleware
+
+    seen = []
+
+    async def _observe(event, *, is_my=False):
+        seen.append((event, is_my))
+
+    monkeypatch.setattr(pd, "observe_chat_member", _observe)
+    update = SimpleNamespace(message=None, edited_message=None,
+                             chat_member=None, my_chat_member="member-event")
+
+    async def _next(event, data):
+        return "handled"
+
+    result = await ParticipantObservationMiddleware()(_next, update, {})
+    assert result == "handled"
+    assert seen == [("member-event", True)]
+
+
+@pytest.mark.asyncio
+async def test_reply_author_is_recorded_even_without_own_message(tmp_path):
+    db = await _db(tmp_path, "reply.db")
+    try:
+        directory = pd.ParticipantDirectory(db)
+        reply = SimpleNamespace(
+            sender_chat=None,
+            from_user=SimpleNamespace(
+                id=BOB, username="boris", first_name="Борис", last_name="",
+                is_bot=False))
+        message = SimpleNamespace(
+            chat=SimpleNamespace(id=CHAT), sender_chat=None,
+            from_user=SimpleNamespace(
+                id=ALICE, username="alice", first_name="Алиса", last_name="",
+                is_bot=False),
+            reply_to_message=reply)
+        await directory.observe_message(message)
+        assert (await db.get_tg_identity(BOB))["username"] == "boris"
+        assert (await db.get_tg_membership(CHAT, BOB))["status"] == "member"
+    finally:
+        await db.close()
+
+
+# ── lifecycle (identity mismatch, auth recovery, forced request) ────────────
+class _LifecycleClient:
+    def __init__(self, me=None, auth_error=None):
+        self.me = me
+        self.auth_error = auth_error
+        self.connected = True
+        self.disconnected = False
+
+    def is_connected(self):
+        return self.connected
+
+    async def connect(self):
+        self.connected = True
+
+    async def is_user_authorized(self):
+        return True
+
+    async def get_me(self):
+        if self.auth_error is not None:
+            raise self.auth_error
+        return self.me
+
+    async def disconnect(self):
+        self.connected = False
+        self.disconnected = True
+
+
+@pytest.mark.asyncio
+async def test_mtproto_identity_mismatch_disables_source(tmp_path, monkeypatch):
+    db = await _db(tmp_path, "mismatch.db")
+    try:
+        fake = _telethon_namespace()
+        monkeypatch.setattr(
+            "services.mtproto_identity._import_telethon", lambda: fake)
+        svc = MTProtoIdentityClient(
+            db, bot=FakeBot(), config=MtprotoConfig(
+                api_id=1, api_hash="x", bot_token="t",
+                session_path=str(tmp_path / "mismatch-s")))
+        svc.client = _LifecycleClient(
+            me=SimpleNamespace(id=999, username="other_bot"))
+        assert await svc._ensure_ready() is False
+        assert svc.state()["state"] == "identity_mismatch"
+        assert svc.state()["reason"] == "mtproto_identity_mismatch"
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_auth_key_unregistered_recovers_session(tmp_path, monkeypatch):
+    db = await _db(tmp_path, "revoked.db")
+    try:
+        fake = _telethon_namespace()
+        monkeypatch.setattr(
+            "services.mtproto_identity._import_telethon", lambda: fake)
+        svc = MTProtoIdentityClient(
+            db, bot=FakeBot(), config=MtprotoConfig(
+                api_id=1, api_hash="x", bot_token="t",
+                session_path=str(tmp_path / "revoked-s")))
+        svc.client = _LifecycleClient(
+            auth_error=fake.errors.AuthKeyUnregisteredError())
+        assert await svc._ensure_ready() is False
+        assert svc.state()["state"] == "session_invalid"
+        assert svc.state()["reason"] == "auth_key_unregistered"
+        assert svc.client is None
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_requested_chat_syncs_even_when_reconcile_is_fresh(
+        tmp_path, monkeypatch):
+    db = await _db(tmp_path, "forced.db")
+    try:
+        fake = _telethon_namespace()
+        monkeypatch.setattr(
+            "services.mtproto_identity._import_telethon", lambda: fake)
+        types = fake.tl.types
+        page = SimpleNamespace(
+            count=1, participants=[_participant(ALICE, types)],
+            users=[SimpleNamespace(id=ALICE, username="alice",
+                                   first_name="Alice", last_name="",
+                                   is_bot=False)])
+        svc = MTProtoIdentityClient(
+            db, bot=FakeBot(), config=MtprotoConfig(
+                api_id=1, api_hash="x", bot_token="t",
+                session_path=str(tmp_path / "forced-s")),
+            chat_ids_provider=lambda: [CHAT])
+        svc.client = _FakeMtClient([lambda r: page, lambda r: page])
+        svc._state = "ready"
+        svc._startup_reconcile_done = True
+        now = int(time.time())
+        await db.upsert_tg_chat_sync_state(
+            CHAT, last_sync_at=now, retry_after_at=0, completeness="full")
+        svc._requested_chats.add(CHAT)
+        await svc._run_due_syncs()
+        assert await db.count_tg_memberships(CHAT) == 1
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_startup_pass_reconciles_recent_chat(tmp_path, monkeypatch):
+    db = await _db(tmp_path, "startup.db")
+    try:
+        fake = _telethon_namespace()
+        monkeypatch.setattr(
+            "services.mtproto_identity._import_telethon", lambda: fake)
+        types = fake.tl.types
+        page = SimpleNamespace(
+            count=1, participants=[_participant(ALICE, types)],
+            users=[SimpleNamespace(id=ALICE, username="alice",
+                                   first_name="Alice", last_name="",
+                                   is_bot=False)])
+        svc = MTProtoIdentityClient(
+            db, bot=FakeBot(), config=MtprotoConfig(
+                api_id=1, api_hash="x", bot_token="t",
+                session_path=str(tmp_path / "startup-s")),
+            chat_ids_provider=lambda: [CHAT])
+        svc.client = _FakeMtClient([lambda r: page, lambda r: page])
+        svc._state = "ready"
+        now = int(time.time())
+        await db.upsert_tg_chat_sync_state(
+            CHAT, last_sync_at=now, retry_after_at=0, completeness="full")
+        await svc._run_due_syncs()
+        assert await db.count_tg_memberships(CHAT) == 1
+    finally:
+        await db.close()
+
+
+# ── basic groups / non-Flood errors ─────────────────────────────────────────
+@pytest.mark.asyncio
+async def test_basic_group_forbidden_does_not_mark_members_left(
+        tmp_path, monkeypatch):
+    db = await _db(tmp_path, "basic-forbidden.db")
+    try:
+        await db.upsert_tg_identity(ALICE, username="alice", source="test")
+        await db.upsert_tg_membership(
+            CHAT, ALICE, status="member", is_member=True, source="test")
+        fake = _telethon_namespace()
+        monkeypatch.setattr(
+            "services.mtproto_identity._import_telethon", lambda: fake)
+        types = fake.tl.types
+        result = SimpleNamespace(
+            full_chat=SimpleNamespace(
+                participants=types.ChatParticipantsForbidden()),
+            users=[])
+        svc = MTProtoIdentityClient(
+            db, bot=FakeBot(), config=MtprotoConfig(
+                api_id=1, api_hash="x", bot_token="t",
+                session_path=str(tmp_path / "basic-forbidden-s")))
+        svc.client = _FakeMtClient([lambda r: result])
+        svc._state = "ready"
+        state = await svc._sync_basic_group(CHAT, int(time.time()))
+        assert state["completeness"] == pd.COMPLETENESS_FORBIDDEN
+        assert (await db.get_tg_membership(CHAT, ALICE))["status"] == "member"
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_peer_error_sets_retry_instead_of_hot_loop(tmp_path, monkeypatch):
+    db = await _db(tmp_path, "peer-error.db")
+    try:
+        fake = _telethon_namespace()
+        monkeypatch.setattr(
+            "services.mtproto_identity._import_telethon", lambda: fake)
+
+        def _raise(_request):
+            raise RuntimeError("boom")
+
+        svc = MTProtoIdentityClient(
+            db, bot=FakeBot(), config=MtprotoConfig(
+                api_id=1, api_hash="x", bot_token="t",
+                session_path=str(tmp_path / "peer-error-s")),
+            chat_ids_provider=lambda: [CHAT])
+        svc.client = _FakeMtClient([_raise])
+        svc._state = "ready"
+        now = int(time.time())
+        await svc.sync_chat(CHAT, reason="test")
+        state = await db.get_tg_chat_sync_state(CHAT)
+        assert state["completeness"] == pd.COMPLETENESS_FORBIDDEN
+        assert state["retry_after_at"] > now
+    finally:
+        await db.close()

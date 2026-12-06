@@ -20,6 +20,11 @@ deploy_result.json
 # SQLite WAL/SHM runtime-файлы (в т.ч. воркера импорта истории) — не в git
 *.db-wal
 *.db-shm
+# Telethon MTProto session (MODERATION-MTPROTO-IDENTITY-01) — никогда в Git.
+*.session
+*.session-journal
+*.session-wal
+*.session-shm
 deploy_commands.txt
 
 # ── Python ────────────────────────────────────────────────────────
