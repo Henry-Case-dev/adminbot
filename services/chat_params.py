@@ -547,6 +547,8 @@ async def set_chat_params(chat_id: int, patch: dict, *, changed_by=None,
                           record_history: bool = True,
                           conn=None,
                           removed=frozenset(),
+                          ensure_profile: bool = False,
+                          dm: bool = False,
                           ) -> dict:
     """Атомарная запись патча в chat_params (spec §4.3).
 
@@ -559,6 +561,12 @@ async def set_chat_params(chat_id: int, patch: dict, *, changed_by=None,
     Тогда вызывающий владеет commit/rollback, in-process lock и advisory-lock
     сериализует журнал, а инвалидацию чат-кэша делает владелец транзакции
     ПОСЛЕ commit. Поведение по умолчанию (``conn=None``) не меняется.
+
+    ``ensure_profile`` (shop first save in a chat/DM without a profile):
+    внутри той же транзакции создаётся канонический профиль (DM defaults for
+    ``dm=True``) before the patch, so the first per-chat save is not a
+    spurious ``ChatParamsConflict``. An explicit ``expected_updated_at`` still
+    requires an existing row and keeps normal 409 semantics.
     """
     from services.chat_lore_store import (
         ChatLorePgUnavailable as _PgUnavailable,
@@ -570,7 +578,8 @@ async def set_chat_params(chat_id: int, patch: dict, *, changed_by=None,
                 conn, chat_id, patch,
                 expected_updated_at=expected_updated_at,
                 changed_by=changed_by, history_field=history_field,
-                record_history=record_history, removed=removed)
+                record_history=record_history, removed=removed,
+                ensure_profile=ensure_profile, dm=dm)
         # Кэш инвалидирует владелец транзакции после commit (§3.2 п.9):
         # инвалидация до commit вернула бы читателям незакоммиченное.
         return ChatParamsResult(_root_with_meta(new_root),
@@ -599,7 +608,8 @@ async def set_chat_params(chat_id: int, patch: dict, *, changed_by=None,
                     conn, chat_id, patch,
                     expected_updated_at=expected_updated_at,
                     changed_by=changed_by, history_field=history_field,
-                    record_history=record_history, removed=removed)
+                    record_history=record_history, removed=removed,
+                    ensure_profile=ensure_profile, dm=dm)
     cache = _chat_params_cache
     if cache is not None:
         try:
@@ -751,10 +761,33 @@ async def _apply_chat_patch(conn, chat_id: int, patch: dict, *,
                             expected_updated_at: str | None,
                             changed_by, history_field: str,
                             record_history: bool,
-                            removed=frozenset()
+                            removed=frozenset(),
+                            ensure_profile: bool = False,
+                            dm: bool = False,
                             ) -> tuple[dict, bool, str | None]:
     """Тело записи профиля на уже открытом коннекте (транзакция у владельца)."""
     row = await conn.fetchrow(SELECT_PROFILE_SQL, chat_id)
+    if row is None and expected_updated_at is not None:
+        # A caller that presents an optimistic token is addressing an existing
+        # row; an absent row stays a real conflict, not a silent overwrite.
+        raise ChatParamsConflict(chat_id, None)
+    created_dm_defaults = False
+    if row is None and ensure_profile:
+        # First per-scope save (shop DM/chat): create the canonical profile in
+        # the SAME transaction as the patch. DM keeps the existing heavy-module
+        # defaults; a group profile uses the chat-lore default row.
+        if dm:
+            params = json.dumps(_root_with_meta({
+                "gates": dict(_DM_DISABLED_GATES),
+                "overrides": dict(_DM_DISABLED_OVERRIDES),
+            }))
+            await conn.execute(INSERT_SCOPE_PROFILE_SQL, chat_id, False,
+                               True, params, False)
+            created_dm_defaults = True
+        else:
+            from services.chat_lore_store import INSERT_DEFAULT_PROFILE
+            await conn.execute(INSERT_DEFAULT_PROFILE, chat_id)
+        row = await conn.fetchrow(SELECT_PROFILE_SQL, chat_id)
     if row is None:
         raise ChatParamsConflict(chat_id, None)
     old_raw = _load_chat_params(row.get("chat_params"))
@@ -763,7 +796,15 @@ async def _apply_chat_patch(conn, chat_id: int, patch: dict, *,
     for ns in ("overrides", "gates", "keys", "perm_overrides",
                "meta"):
         if ns in patch and isinstance(patch[ns], dict):
-            new_root[ns] = dict(patch[ns])
+            if ns == "overrides" and created_dm_defaults:
+                # The patch carries the caller's shop keys; the new DM profile
+                # already owns the heavy-module OFF defaults. Merge instead of
+                # replacing them on this first write.
+                merged = dict(old_root.get("overrides") or {})
+                merged.update(dict(patch[ns]))
+                new_root[ns] = merged
+            else:
+                new_root[ns] = dict(patch[ns])
     new_root["v"] = patch.get("v", 1)
     _assert_prompt_overrides_journaled(chat_id, old_root, new_root)
     revalidated = False

@@ -1659,9 +1659,45 @@ const pP0CheckoutCas = (async function checkoutCas() {
   assert.strictEqual(staleResp && staleResp.status, 'stale');
 })();
 
+const pLiveFiniteGate = (async function liveFiniteGate() {
+  const ctx = baseCtx({
+    api: async function () { ctx.calls += 1; return { ok: true }; },
+  });
+  ctx.calls = 0;
+  methods.shopAdminOpenEditor.call(ctx, {
+    key: 'personality', title: 'Личность', enabled: true,
+    pricing_mode: 'tiers', has_tiers: true, tiers_raw_present: true,
+    tiers_supported: true, supports_indefinite: false,
+    tiers: [{ id: 'p1', name: 'Час', duration_seconds: 3600,
+              price_xtr: 10, order: 0 }],
+  });
+  // A new finite-only row starts empty; no silent 1-hour default.
+  methods.shopAdminAddTier.call(ctx, ctx.shopAdminDraft);
+  const added = ctx.shopAdminDraft.tiers[ctx.shopAdminDraft.tiers.length - 1];
+  assert.strictEqual(added.duration_value, '');
+  ctx.shopAdminDraft.tiers[0].duration_value = '';
+  ctx.shopAdminDraft.tiers[0].price_xtr = '';
+  const before = ctx.calls;
+  const saved = await methods.shopAdminSaveProduct.call(ctx);
+  assert.strictEqual(saved, false, 'empty finite term blocks Save');
+  assert.strictEqual(ctx.calls, before,
+    'no save request when a finite-only term is empty');
+  assert.ok(methods.shopAdminTierError.call(
+    ctx, ctx.shopAdminDraft.tiers[0].id, 'duration'),
+  'inline duration error is shown');
+
+  // A missing profile is not misreported as a concurrent-edit conflict.
+  assert.ok(/создать настройки чата/i.test(
+    methods.shopAdminSaveErrorMessage.call({}, {
+      status: 409,
+      message: { code: 'conflict', current_updated_at: null },
+    })));
+})();
+
 Promise.all([
   pEpochRace, pSaveRecovery, pSaveOnSwitch, pApiTimeout,
   pB1Voting, pB3LeaveErrors, pR1LeaveRace, pP0CheckoutCas,
+  pLiveFiniteGate,
 ]).then(function () {
   console.log('SHOP-CHAT-CONFIG-WEB-OK');
 }).catch(function (err) {

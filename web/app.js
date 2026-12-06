@@ -35353,7 +35353,9 @@
           id: this.shopAdminNextTierId(),
           name: '',
           label: '',
-          duration_value: d.supportsIndefinite ? '' : 1,
+          // Start empty: for a finite-only product the owner must type a term,
+          // otherwise Save is blocked. A silent 1-hour default is forbidden.
+          duration_value: '',
           duration_unit: 'hours',
           indefinite: d.supportsIndefinite === true,
           price_xtr: '',
@@ -35553,6 +35555,13 @@
             : 'Сохранение отменено. Черновик сохранён.';
         }
         if (e && e.status === 409) {
+          var conflict = e.message;
+          if (conflict && typeof conflict === 'object'
+              && conflict.code === 'conflict'
+              && conflict.current_updated_at == null) {
+            return 'Не удалось создать настройки чата. Черновик сохранён — '
+              + 'повторите сохранение.';
+          }
           return 'Настройки изменились в другом окне. Черновик сохранён: '
             + 'обновите данные и повторите.';
         }

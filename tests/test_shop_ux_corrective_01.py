@@ -145,15 +145,18 @@ def test_real_save_round_trips_30_minutes_empty_price_and_indefinite(
             "/api/shop/admin/catalog/moderation",
             headers=headers(ADMIN_ID, chat_id=None),
             json={"pricing_mode": "tiers", "tiers": [
+                {"id": "thirty", "name": "Тридцать минут",
+                 "duration_seconds": 1800, "price_xtr": 12},
                 {"id": "forever", "name": "Навсегда",
                  "indefinite": True, "price_xtr": ""},
             ]})
         assert resp.status_code == 200, resp.text
         written = [value for key, value, _cat in cache.written
                    if key == "shop.products.moderation.tiers"][-1]
-        assert written[0]["indefinite"] is True
-        assert written[0]["duration_seconds"] is None
-        assert written[0]["price_xtr"] == 0
+        forever = next(row for row in written if row["tier_id"] == "forever")
+        assert forever["indefinite"] is True
+        assert forever["duration_seconds"] is None
+        assert forever["price_xtr"] == 0
 
 
 def test_fixed_zero_is_stored_as_free_not_as_a_second_switch(monkeypatch):

@@ -1671,6 +1671,34 @@ class ShopCatalog:
             return 0, (), PriceState.CONFIGURED, None
         return int(price or 0), (), PriceState.CONFIGURED, None
 
+    def _inherited_fixed_for_action(
+            self, spec: ProductSpec,
+            source: ConfigSource) -> tuple[PriceState, int | None]:
+        """Compatible fixed/free price for a fixed-only moderation action.
+
+        A product-level duration grid cannot price an action that only supports
+        a one-shot fixed term. Preserve the fixed/free value that belongs to
+        the same scope as the resolved product source. A chat-scope tier grid
+        does not silently borrow the global base price (the old contract); the
+        save path pins the effective value as an action-level fixed price
+        instead. No price is ever invented from an unrelated tier.
+        """
+        if source in (ConfigSource.CHAT_PRODUCT, ConfigSource.CHAT_ACTION):
+            _present, raw = self._local(spec.price_setting_key)
+        else:
+            raw = self._global(spec.price_setting_key, _MISSING)
+        state, price = _read_price(raw)
+        if state is PriceState.INVALID:
+            return PriceState.INVALID, None
+        if state is PriceState.CONFIGURED:
+            # An explicit zero is free; a positive value is the preserved
+            # fixed price. Both are compatible with a fixed-only action.
+            return PriceState.CONFIGURED, int(price or 0)
+        # No compatible fixed/free value exists. Do not invent one from the
+        # duration grid: a fixed-only action must not be silently priced by an
+        # unrelated tier. The save guard prevents entering this state.
+        return PriceState.MISSING, None
+
     def _resolve_pricing(self, spec: ProductSpec, *,
                          action_key: str | None = None
                          ) -> tuple[int | None, tuple[PriceTier, ...],
@@ -1713,6 +1741,28 @@ class ShopCatalog:
             if int(price or 0) <= 0:
                 return None, (), PriceState.INVALID, "zero_fixed_price", mode, source
             return int(price or 0), (), PriceState.CONFIGURED, None, mode, source
+        if (mode is PricingMode.TIERS and action_key
+                and spec.key is ProductKey.MODERATION
+                and _action_duration_policy(action_key) != "tiers"
+                and source in (ConfigSource.GLOBAL_PRODUCT,
+                               ConfigSource.CHAT_PRODUCT)):
+            # The product editor temporarily switched the default to a
+            # duration grid. Fixed-only actions keep their own compatible
+            # fixed/free commercial state instead of inheriting an
+            # unexecutable tier mode.
+            state, inherited_price = self._inherited_fixed_for_action(
+                spec, source)
+            if state is PriceState.INVALID:
+                return (None, (), PriceState.INVALID, "invalid_price",
+                        PricingMode.FIXED, source)
+            if state is PriceState.CONFIGURED:
+                if int(inherited_price or 0) == 0:
+                    return (0, (), PriceState.CONFIGURED, None,
+                            PricingMode.FREE, source)
+                return (int(inherited_price), (), PriceState.CONFIGURED, None,
+                        PricingMode.FIXED, source)
+            # No compatible fixed/free value: keep the historical invalid
+            # state instead of inventing a price from the duration grid.
         if mode is PricingMode.TIERS:
             if not spec.tiers_supported:
                 return None, (), PriceState.INVALID, "tiers_not_supported", mode, source

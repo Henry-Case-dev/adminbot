@@ -338,7 +338,9 @@ async def _write_scope_items(request: Request, user, chat_id: int | None,
         await chat_params.set_chat_params(
             int(chat_id), {"overrides": overrides},
             changed_by=getattr(user, "id", None), pg=cache.pg,
-            expected_updated_at=expected_updated_at)
+            expected_updated_at=expected_updated_at,
+            ensure_profile=expected_updated_at is None,
+            dm=int(chat_id) > 0)
     except Exception as exc:      # noqa: BLE001
         from services.chat_params import ChatParamsConflict
         if isinstance(exc, ChatParamsConflict):
@@ -3472,7 +3474,8 @@ async def shop_admin_catalog_update(
         spec = catalog.get_spec(product_key)
     except (ShopCatalogError, ValueError):
         raise HTTPException(status_code=404, detail="Товар не найден.")
-    items, removed = _pricing_write_plan(spec, body, chat_id=chat_id)
+    items, removed = _pricing_write_plan(
+        spec, body, chat_id=chat_id, catalog=catalog)
     await _require_shop_edit(
         request, user, chat_id,
         [key for key, _value, _cat in items] + list(removed), auth=auth)
@@ -3523,7 +3526,8 @@ def _inherit_row_state(tiers: Any) -> tuple[bool, bool]:
     return all(flags), not all(flags)
 
 
-def _pricing_write_plan(spec: Any, body: CatalogUpdateRequest, *, chat_id):
+def _pricing_write_plan(spec: Any, body: CatalogUpdateRequest, *,
+                        chat_id, catalog: Any = None):
     """Собрать ровно один pricing-unit для записи в выбранную область."""
     items: list[tuple[str, Any, str]] = []
     removed: list[str] = []
@@ -3623,10 +3627,85 @@ def _pricing_write_plan(spec: Any, body: CatalogUpdateRequest, *, chat_id):
                     status_code=422,
                     detail="Пустой список тарифов не является режимом; "
                            "выберите free/fixed или добавьте тариф.")
+            if spec.key is ProductKey.MODERATION:
+                # A product-level grid prices every duration action. Actions
+                # that can only sell a finite term cannot inherit an
+                # indefinite-only grid: they would silently become
+                # unavailable. Name them instead of saving a broken config.
+                finite_rows = [row for row in validated
+                               if not row.get("indefinite")]
+                blocked = [] if finite_rows else [
+                    action for action, policy
+                    in MODERATION_ACTION_POLICIES.items()
+                    if policy == "tiers"
+                    and not action_supports_indefinite(spec, action)
+                ]
+                if blocked:
+                    raise HTTPException(
+                        status_code=422,
+                        detail={
+                            "code": "tier_invalid",
+                            "field": "tiers",
+                            "message": (
+                                "Тариф без конечного срока не подходит "
+                                "действиям: " + ", ".join(blocked)
+                                + ". Добавьте тариф с конечным сроком."
+                            ),
+                        })
+                if catalog is not None:
+                    incompatible = []
+                    for action, policy in MODERATION_ACTION_POLICIES.items():
+                        if policy != "fixed_only":
+                            continue
+                        effective = catalog.effective(
+                            ProductKey.MODERATION, action_key=action)
+                        if (effective.price_state is not PriceState.CONFIGURED
+                                or effective.price_xtr is None):
+                            incompatible.append(action)
+                            continue
+                        # Pin the compatible fixed/free state as an action-level
+                        # price before the product default becomes a duration
+                        # grid. The fixed-only action then never depends on the
+                        # product-level tier mode.
+                        action_mode_key = (
+                            f"shop.moderation.actions.{action}.pricing_mode")
+                        action_price_key = (
+                            f"shop.moderation.actions.{action}.price_xtr")
+                        action_tiers_key = (
+                            f"shop.moderation.actions.{action}.tiers")
+                        price_value = int(effective.price_xtr or 0)
+                        items.append((
+                            action_mode_key,
+                            "free" if price_value == 0 else "fixed",
+                            CATEGORY_LIMITS))
+                        items.append((action_price_key, price_value,
+                                      CATEGORY_LIMITS))
+                        items.append((action_tiers_key, None,
+                                      CATEGORY_LIMITS))
+                    if incompatible:
+                        raise HTTPException(
+                            status_code=422,
+                            detail={
+                                "code": "tier_invalid",
+                                "field": "tiers",
+                                "message": (
+                                    "Сначала сохраните совместимую единую "
+                                    "цену для действий: "
+                                    + ", ".join(incompatible)
+                                    + ". Иначе тарифная сетка сделает их "
+                                    "неисполнимыми."
+                                ),
+                            })
             items.append((mode_key, "tiers", CATEGORY_LIMITS))
             items.append((spec.tiers_setting_key, validated,
                           CATEGORY_LIMITS))
             for key in price_keys:
+                # Moderation also has fixed-only actions. Keep the existing
+                # product fixed/free value so those actions remain executable
+                # when the product-level default switches to a duration grid.
+                if (spec.key is ProductKey.MODERATION
+                        and key == spec.price_setting_key):
+                    continue
                 items.append((key, None, CATEGORY_LIMITS))
         add_enabled()
     else:

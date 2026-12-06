@@ -1,0 +1,103 @@
+{
+  "live01_save": 200,
+  "live01_actions": {
+    "mute": {
+      "available": "available",
+      "pricing_mode": "tiers",
+      "price_state": "configured",
+      "pricing_issue": null,
+      "price_xtr": null
+    },
+    "temp_ban": {
+      "available": "available",
+      "pricing_mode": "tiers",
+      "price_state": "configured",
+      "pricing_issue": null,
+      "price_xtr": null
+    },
+    "delete_new_messages": {
+      "available": "available",
+      "pricing_mode": "tiers",
+      "price_state": "configured",
+      "pricing_issue": null,
+      "price_xtr": null
+    },
+    "media_restrict": {
+      "available": "available",
+      "pricing_mode": "tiers",
+      "price_state": "configured",
+      "pricing_issue": null,
+      "price_xtr": null
+    },
+    "permanent_ban": {
+      "available": "available",
+      "pricing_mode": "fixed",
+      "price_state": "configured",
+      "pricing_issue": null,
+      "price_xtr": 3
+    },
+    "unmute": {
+      "available": "available",
+      "pricing_mode": "fixed",
+      "price_state": "configured",
+      "pricing_issue": null,
+      "price_xtr": 3
+    },
+    "unban": {
+      "available": "available",
+      "pricing_mode": "fixed",
+      "price_state": "configured",
+      "pricing_issue": null,
+      "price_xtr": 3
+    },
+    "kick": {
+      "available": "available",
+      "pricing_mode": "fixed",
+      "price_state": "configured",
+      "pricing_issue": null,
+      "price_xtr": 3
+    },
+    "delete_message": {
+      "available": "available",
+      "pricing_mode": "fixed",
+      "price_state": "configured",
+      "pricing_issue": null,
+      "price_xtr": 3
+    },
+    "media_allow": {
+      "available": "available",
+      "pricing_mode": "fixed",
+      "price_state": "configured",
+      "pricing_issue": null,
+      "price_xtr": 3
+    }
+  },
+  "live01_tiers": [
+    {
+      "name": "30 минут",
+      "duration_seconds": 1800,
+      "indefinite": false,
+      "price_xtr": 12
+    },
+    {
+      "name": "Навсегда",
+      "duration_seconds": null,
+      "indefinite": true,
+      "price_xtr": 0
+    }
+  ],
+  "live02_requests": 0,
+  "live02_errors": [
+    "Этот товар не поддерживает бессрочный срок."
+  ],
+  "live02_still_open": true,
+  "live03_save": 200,
+  "live03_reopen_price": "7",
+  "live03_unknown": 0,
+  "live03_overview": {
+    "price_xtr": 7,
+    "price_state": "configured",
+    "pricing_source": "chat_product",
+    "availability": "available"
+  }
+}
