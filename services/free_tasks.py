@@ -479,7 +479,11 @@ async def submit_plan(plan, message, *, chat_id: int, snapshot=None,
     task = getattr(plan, "free_task", None)
     request_kind = str(getattr(plan, "request_kind", "") or "")
     source = str(getattr(plan, "source", "") or "")
-    if request_kind not in ("ordinary", "deferred_self") \
+    # A composite turn may carry a free part and a protected `admin_action`
+    # part in the same L1 plan.  The free part still runs only through the
+    # existing free-safe step compiler (no moderation/paid tool can ride here);
+    # the protected part is executed separately by the server moderation path.
+    if request_kind not in ("ordinary", "deferred_self", "admin_action") \
             or source not in ("llm", "repair") \
             or str(getattr(plan, "action", "") or "") != "reply":
         return {HANDLED: False, REASON: "not_free_task"}

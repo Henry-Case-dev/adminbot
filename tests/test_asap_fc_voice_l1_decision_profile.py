@@ -634,7 +634,16 @@ def test_canon_revision_keeps_deployed_bytes_as_rollback_target():
     # разбора (SC15) и две семантические секции. Снимается ровно это.
     assert cp._DIRECT_L1_RECAP_TIME_SC15 in CANON
     assert cp._DIRECT_L1_SUBJECT_SC15 in CANON
-    sc15 = (CANON
+    # MODERATION-STRUCTURED-PARAMS-01 (08.12.2026): поверх SC15 — аддитивные
+    # поля service_params (схема + абзац). Снимается ровно это.
+    sc16 = (CANON
+            .replace(cp._DIRECT_L1_SERVICE_PARAMS, "")
+            .replace(cp._DIRECT_L1_SERVICE_PARAMS_SCHEMA_NEW,
+                     cp._DIRECT_L1_SERVICE_PARAMS_SCHEMA_OLD, 1)
+            .replace(cp._DIRECT_L1_SERVICE_ID_SCOPE_NEW,
+                     cp._DIRECT_L1_SERVICE_ID_SCOPE_OLD, 1))
+    assert cp.PREV_DIRECT_L1_PLANNER_SC16 == sc16
+    sc15 = (sc16
             .replace(cp._DIRECT_L1_RECAP_TIME_SC15, "")
             .replace(cp._DIRECT_L1_SUBJECT_SC15, "")
             .replace(cp._DIRECT_L1_PLANNER_RULES_SC15,
@@ -707,7 +716,9 @@ def test_migration_and_rollback_only_match_exact_deployed_bytes():
     # затем SC12 → SC0.
     # LP-REQUEST-KIND-01: активные байты откатываются на SC14, затем SC13.
     # DIRECT-CHAT-SPEECH-01: сначала снимаются пересказ/время/предмет -> SC15.
-    assert rollback[CANON] == cp.PREV_DIRECT_L1_PLANNER_SC15
+    assert rollback[CANON] == cp.PREV_DIRECT_L1_PLANNER_SC16
+    assert rollback[cp.PREV_DIRECT_L1_PLANNER_SC16] == \
+        cp.PREV_DIRECT_L1_PLANNER_SC15
     assert rollback[cp.PREV_DIRECT_L1_PLANNER_SC15] == \
         cp.PREV_DIRECT_L1_PLANNER_SC14
     assert rollback[cp.PREV_DIRECT_L1_PLANNER_SC14] == \
@@ -733,7 +744,7 @@ def test_migration_and_rollback_only_match_exact_deployed_bytes():
     label, sealed = pr.FACTORY_REVISION_SEALS["direct.base.l1_planner"]
     # LP-REQUEST-KIND-01 (05.12.2026): метка — ревизия категории запроса.
     # DIRECT-CHAT-SPEECH-01 (06.12.2026): метка — пересказ/время/предмет.
-    assert label == "l1-planner-history-span-counts"
+    assert label == "l1-planner-history-span-counts-service-params"
     assert sealed == pr.sha12(CANON)
     assert pr.sealed_factory_revision("direct.base.l1_planner").endswith(
         pr.sha12(label))

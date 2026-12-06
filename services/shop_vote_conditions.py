@@ -142,6 +142,43 @@ def _target_key(chat_id: int, target_scope: str, target_ref: Any) -> str:
     return "target:" + hashlib.sha256(raw).hexdigest()
 
 
+def _effect_document(*, duration_seconds: int | None, cadence: int | None,
+                     target_scope: str, indefinite: bool,
+                     existing_remaining_seconds: int | None = None,
+                     projected_total_seconds: int | None = None,
+                     match_media: str = "",
+                     schedule: Mapping[str, Any] | None = None,
+                     effect_duration_seconds: int | None = None,
+                     ) -> dict[str, Any]:
+    """Typed effect document; a finite payload keeps its historical shape."""
+    effect: dict[str, Any] = {
+        "duration_seconds": (_int_or_none(duration_seconds)
+                             if duration_seconds is not None else None),
+        "cadence": int(cadence or 1),
+        "target_scope": str(target_scope),
+        "completion_condition": ("duration"
+                                 if duration_seconds else "manual"),
+    }
+    if match_media:
+        effect["match_media"] = str(match_media)
+    if schedule:
+        effect["schedule"] = dict(schedule)
+        if effect_duration_seconds is not None:
+            effect["effect_duration_seconds"] = int(effect_duration_seconds)
+    if existing_remaining_seconds is not None:
+        effect["existing_remaining_seconds"] = int(existing_remaining_seconds)
+    if projected_total_seconds is not None:
+        # The accumulated logical end, not just this purchase.  The planner can
+        # therefore choose conditions for a short purchase that extends a
+        # heavy restriction instead of allowing a split bypass.
+        effect["projected_total_seconds"] = int(projected_total_seconds)
+    if indefinite:
+        # Explicit indefinite term: no duration, no fabricated end.
+        effect["indefinite"] = True
+        effect["completion_condition"] = "permanent"
+    return effect
+
+
 def build_plan_input(
     *,
     chat_id: int,
@@ -161,6 +198,14 @@ def build_plan_input(
     already_restricted: bool = False,
     active_services: Sequence[Mapping[str, Any]] = (),
     policy_bounds: Mapping[str, Any] | None = None,
+    indefinite: bool = False,
+    current_restriction: Mapping[str, Any] | None = None,
+    projected_total_seconds: int | None = None,
+    existing_remaining_seconds: int | None = None,
+    contribution_count: int = 0,
+    match_media: str = "",
+    schedule: Mapping[str, Any] | None = None,
+    effect_duration_seconds: int | None = None,
 ) -> tuple[dict[str, Any] | None, str]:
     """Build ``vote_plan_input/v1`` or an honest refusal reason.
 
@@ -171,9 +216,19 @@ def build_plan_input(
     """
     bounds = policy.resolve_class_bounds(
         {"policy_bounds": dict(policy_bounds)} if policy_bounds else None)
+    effective_total = None
+    projected = _int_or_none(projected_total_seconds)
+    remaining = _int_or_none(existing_remaining_seconds)
+    purchased = _int_or_none(duration_seconds)
+    if projected is not None and projected > 0:
+        effective_total = int(projected)
+    elif remaining is not None and purchased is not None \
+            and remaining > 0 and purchased > 0:
+        effective_total = int(remaining) + int(purchased)
     consequence = policy.classify_consequence(
-        capability, duration_seconds=duration_seconds, cadence=cadence or 1,
-        target_scope=target_scope, bounds=bounds)
+        capability, duration_seconds=duration_seconds,
+        effective_total_seconds=effective_total, cadence=cadence or 1,
+        target_scope=target_scope, bounds=bounds, indefinite=indefinite)
     if consequence is None:
         return None, policy.REASON_CAPABILITY_NOT_EXECUTABLE
     profile_data = profile_snapshot(profile)
@@ -199,14 +254,13 @@ def build_plan_input(
         "schema": policy.SCHEMA_PLAN_INPUT,
         "action": {
             "capability": str(capability),
-            "effect": {
-                "duration_seconds": (_int_or_none(duration_seconds)
-                                     if duration_seconds is not None else None),
-                "cadence": int(cadence or 1),
-                "target_scope": str(target_scope),
-                "completion_condition": ("duration"
-                                         if duration_seconds else "manual"),
-            },
+            "effect": _effect_document(
+                duration_seconds=duration_seconds, cadence=cadence,
+                target_scope=target_scope, indefinite=indefinite,
+                existing_remaining_seconds=existing_remaining_seconds,
+                projected_total_seconds=projected_total_seconds,
+                match_media=match_media, schedule=schedule,
+                effect_duration_seconds=effect_duration_seconds),
             "target": {
                 "confirmed": bool(target_present),
                 "user_present": bool(target_present),
@@ -223,6 +277,9 @@ def build_plan_input(
             "start_time": "now",
             "server_consequence": consequence.as_dict(),
             "bot_rights": dict(bot_rights or {}),
+            "current_restriction": (dict(current_restriction)
+                                    if current_restriction else None),
+            "contribution_count": int(contribution_count or 0),
             "already_restricted": bool(already_restricted),
             "initiator_is_owner": bool(initiator_is_owner),
         },
@@ -256,6 +313,31 @@ def build_plan_input(
         },
     }
     return plan_input, ""
+
+
+def _policy_effect_document(*, capability: str, duration_seconds: Any,
+                            cadence: Any, scope: str, indefinite: bool,
+                            match_media: str = "",
+                            schedule: Mapping[str, Any] | None = None,
+                            effect_duration_seconds: int | None = None
+                            ) -> dict[str, Any]:
+    effect: dict[str, Any] = {
+        "capability": capability,
+        "duration_seconds": _int_or_none(duration_seconds),
+        "cadence": _int_or_none(cadence),
+        "starts_at": "on_apply",
+        "target_scope": scope,
+    }
+    if match_media:
+        effect["match_media"] = str(match_media)
+    if schedule:
+        effect["schedule"] = dict(schedule)
+        if effect_duration_seconds is not None:
+            effect["effect_duration_seconds"] = int(effect_duration_seconds)
+    if indefinite:
+        effect["indefinite"] = True
+        effect["completion_condition"] = "permanent"
+    return effect
 
 
 def build_policy_document(
@@ -309,13 +391,16 @@ def build_policy_document(
             "message_id": target_message_id,
             "scope": scope,
         },
-        "effect": {
-            "capability": capability or "personality_change",
-            "duration_seconds": _int_or_none(intent.get("duration_seconds")),
-            "cadence": _int_or_none(intent.get("cadence")),
-            "starts_at": "on_apply",
-            "target_scope": scope,
-        },
+        "effect": _policy_effect_document(
+            capability=capability or "personality_change",
+            duration_seconds=intent.get("duration_seconds"),
+            cadence=intent.get("cadence"), scope=scope,
+            indefinite=bool(intent.get("indefinite")),
+            match_media=str(intent.get("match_media") or ""),
+            schedule=(dict(intent.get("schedule") or {})
+                      if isinstance(intent.get("schedule"), Mapping) else None),
+            effect_duration_seconds=int_or_none(
+                intent.get("effect_duration_seconds"))),
         "electorate": {
             "eligible_voters": eligible,
             "source": profile_data.get("eligible_source") or "unknown",

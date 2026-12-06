@@ -181,7 +181,9 @@ SEMANTIC_PRODUCTS = frozenset({
 #: останавливается через seam эффекта, а не обычным ``orders.cancel``. Для них
 #: generic-отмена обязана сначала снять директиву и overlay, иначе
 #: личность/поручение продолжают действовать.
-EFFECT_SESSION_PRODUCTS = frozenset({ProductKey.PERSONALITY, ProductKey.TASK})
+EFFECT_SESSION_PRODUCTS = frozenset({
+    ProductKey.PERSONALITY, ProductKey.TASK, ProductKey.MODERATION,
+})
 
 BLOCKING_REASONS = frozenset({
     UnavailableReason.MODULE_DISABLED,

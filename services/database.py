@@ -1964,6 +1964,17 @@ _SCHEMA_VERSION_SHOP_VOTE_POLICY = 60
 #: (v58) keep their own 24h lifetime; the visual window has an independent
 #: short lifetime and is cleaned by the existing shop maintenance loop.
 _SCHEMA_VERSION_SHOP_PANEL_WINDOWS = 61
+#: OBLIGATIONS-CORE: v62 — additive durable obligation substrate shared by the
+#: moderation slice and the full core. Adds only nullable/defaulted columns and
+#: one journal table (``obligation_effects``); DDL lives in
+#: ``services.obligation_effects``. Old code never reads the new columns/table,
+#: so a code-only rollback after v62 is safe.
+_SCHEMA_VERSION_OBLIGATIONS = 62
+
+#: v63 - forward additive upgrade of an already-v62 effect journal. The runner
+#: skips v62 once ``user_version`` is 62, so later journal columns need their
+#: own idempotent step for existing and fresh databases alike.
+_SCHEMA_VERSION_OBLIGATION_EFFECTS = 63
 # ── SHOP-CONFLICT-MODEL-01 — end ────────────────────────────────────────────
 
 
@@ -3506,6 +3517,22 @@ class DatabaseService:
                 _SCHEMA_VERSION_SHOP_PANEL_WINDOWS,
                 shop_panel_store.SHOP_PANEL_WINDOWS_MIGRATION_STEP_NAME,
                 lambda svc: svc._migrate_shop_panel_windows_v61()),
+            # OBLIGATIONS-CORE: v62 — additive obligation identity,
+            # explicit indefinite, logical run keys, and the single
+            # ``obligation_effects`` journal. DDL is owned by
+            # ``services.obligation_effects`` (applied verbatim); repeat runs
+            # are no-ops and existing data is kept.
+            MigrationStep(
+                _SCHEMA_VERSION_OBLIGATIONS,
+                "obligations_v62",
+                lambda svc: svc._migrate_obligations_v62()),
+            # OBLIGATIONS-CORE follow-up: v63 - ensure the additive journal
+            # columns exist on a database already marked v62. Additive and
+            # idempotent; no row is rewritten.
+            MigrationStep(
+                _SCHEMA_VERSION_OBLIGATION_EFFECTS,
+                "obligations_effect_journal_v63",
+                lambda svc: svc._migrate_obligation_effects_v63()),
         ]
 
     async def _guard_shop_requires_grants(self, current: int) -> None:
@@ -4506,6 +4533,32 @@ class DatabaseService:
         await self.db.execute(
             f"PRAGMA user_version = {_SCHEMA_VERSION_SHOP_PANEL_WINDOWS}")
         await self.db.commit()
+
+    async def _migrate_obligations_v62(self) -> None:
+        """v62 (OBLIGATIONS-CORE): additive obligation identity + journal."""
+        from services import obligation_effects
+        await obligation_effects.apply_v62(self.db)
+        cursor = await self.db.execute("PRAGMA user_version")
+        current = int((await cursor.fetchone())[0])
+        if current < _SCHEMA_VERSION_OBLIGATIONS:
+            await self.db.execute(
+                f"PRAGMA user_version = {_SCHEMA_VERSION_OBLIGATIONS}")
+        await self.db.commit()
+        logger.info(
+            "[database] migration v62: obligation substrate ready")
+
+    async def _migrate_obligation_effects_v63(self) -> None:
+        """v63: install the additive effect-journal columns on existing v62 DBs."""
+        from services import obligation_effects
+        await obligation_effects.ensure_journal_schema(self.db)
+        cursor = await self.db.execute("PRAGMA user_version")
+        current = int((await cursor.fetchone())[0])
+        if current < _SCHEMA_VERSION_OBLIGATION_EFFECTS:
+            await self.db.execute(
+                f"PRAGMA user_version = {_SCHEMA_VERSION_OBLIGATION_EFFECTS}")
+        await self.db.commit()
+        logger.info(
+            "[database] migration v63: effect journal shape ready")
 
     async def _migrate_shop_claims_v59(self) -> None:
         """v59 (SHOP-CONFLICT-MODEL-01 A): claim/conflict primitives.
@@ -7945,6 +7998,13 @@ class DatabaseService:
             # backup/read-back обвязка (v13+). OFF → legacy hardcoded-путь
             # (точный паритет baseline 7165ff7).
             await self._run_migrations()
+            # Startup reconciliation for the additive effect journal: an
+            # installation can already report the current schema version (or
+            # carry a book row) while a later additive journal column is still
+            # missing after a restore/rollback. Idempotent, no row rewrite;
+            # the same shape upgrade also exists as migration v63.
+            from services import obligation_effects
+            await obligation_effects.ensure_journal_schema(self.db)
         else:
             logger.debug(
                 "database: schema migrations runner OFF (legacy path)")

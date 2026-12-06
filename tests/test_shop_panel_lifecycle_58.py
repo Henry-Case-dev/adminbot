@@ -34,6 +34,7 @@ from tests.test_shop_panel import (
     add_effect,
     flat_labels,
     make_stack,
+    pending_answer,
     settings_values,
 )
 
@@ -57,7 +58,7 @@ async def _preview_personality(stack):
     start = FakeCallback("sp:start:personality:3600", bot=stack.bot)
     await panel_handler.shop_panel_callback(start)
     await panel_handler.shop_panel_pending_input(
-        FakeMessage("Будь дерзким", bot=stack.bot))
+        pending_answer("Будь дерзким", bot=stack.bot))
     session = panel_handler._sessions.get(CHAT, BUYER)
     assert session is not None and session.stage == "preview"
     return session
@@ -101,7 +102,7 @@ async def test_free_task_preview_survives_reopen_then_confirm(tmp_path):
         start = FakeCallback("sp:start:task:0", bot=stack.bot)
         await panel_handler.shop_panel_callback(start)
         await panel_handler.shop_panel_pending_input(
-            FakeMessage("Поручение: считай до десяти", bot=stack.bot))
+            pending_answer("Поручение: считай до десяти", bot=stack.bot))
         session = panel_handler._sessions.get(CHAT, BUYER)
         assert session is not None and session.stage == "preview"
         token = session.token
@@ -313,7 +314,7 @@ async def test_free_task_copy_and_same_message_status_refresh(tmp_path):
         start = FakeCallback("sp:start:task:0", bot=stack.bot)
         await panel_handler.shop_panel_callback(start)
         await panel_handler.shop_panel_pending_input(
-            FakeMessage("Полить цветы", bot=stack.bot))
+            pending_answer("Полить цветы", bot=stack.bot))
         session = panel_handler._sessions.get(CHAT, BUYER)
         preview_edit = stack.bot.edited[-1]
         preview_text = preview_edit["text"]
@@ -367,7 +368,7 @@ async def test_same_chat_users_have_independent_drafts(tmp_path):
             "sp:start:personality:3600", user_id=OTHER, bot=stack.bot)
         await panel_handler.shop_panel_callback(other_start)
         await panel_handler.shop_panel_pending_input(
-            FakeMessage("Будь добрее", user_id=OTHER, bot=stack.bot))
+            pending_answer("Будь добрее", user_id=OTHER, bot=stack.bot))
         second = panel_handler._sessions.get(CHAT, OTHER)
         assert second is not None and second.token != first.token
         assert panel_handler._sessions.get(CHAT, BUYER).description == "Будь дерзким"

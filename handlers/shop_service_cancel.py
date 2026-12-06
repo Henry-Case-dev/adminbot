@@ -37,6 +37,7 @@ logger = logging.getLogger(__name__)
 _PRODUCT_LABELS = {
     ProductKey.PERSONALITY: "смена личности",
     ProductKey.TASK: "поручение",
+    ProductKey.MODERATION: "модерация",
 }
 
 
@@ -60,6 +61,8 @@ def _effect_for(product: ProductKey):
         from services import shop_personality_effect as module
     elif product is ProductKey.TASK:
         from services import shop_task_effect as module
+    elif product is ProductKey.MODERATION:
+        from services import shop_moderation_effect as module
     if module is None:
         return None
     try:

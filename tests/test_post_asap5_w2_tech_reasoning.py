@@ -319,11 +319,12 @@ def test_l1_w1_section_bytes_unchanged_and_snapshot_pins():
             ' "reply_to_part": "first|each"}', 1)
         + cp._DIRECT_L1_DELIVERY_SHAPE)
     assert canon == (
-        cp.PREV_DIRECT_L1_PLANNER_SC15.replace(
-            cp._DIRECT_L1_PLANNER_RULES_SC13,
-            cp._DIRECT_L1_PLANNER_RULES_SC15, 1)
-        + cp._DIRECT_L1_RECAP_TIME_SC15
-        + cp._DIRECT_L1_SUBJECT_SC15)
+        cp.PREV_DIRECT_L1_PLANNER_SC16.replace(
+            cp._DIRECT_L1_SERVICE_PARAMS_SCHEMA_OLD,
+            cp._DIRECT_L1_SERVICE_PARAMS_SCHEMA_NEW, 1)
+        .replace(cp._DIRECT_L1_SERVICE_ID_SCOPE_OLD,
+                 cp._DIRECT_L1_SERVICE_ID_SCOPE_NEW, 1)
+        + cp._DIRECT_L1_SERVICE_PARAMS)
     assert len(cp.PREV_DIRECT_L1_PLANNER_PA5W1) == 9750
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_PA5W1) == "422e9d73d316"
     assert _sha12(prev5) == "902dd00edf52"
@@ -347,7 +348,7 @@ def test_l1_w1_section_bytes_unchanged_and_snapshot_pins():
     # LP-REQUEST-KIND-01 (05.12.2026): активные байты — SC14 + категория.
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC14) == "1d3fac099fb2"
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC15) == "9c0468a30fd4"
-    assert _sha12(canon) == "eb9f2d17468f"
+    assert _sha12(canon) == "66251821dbdf"
     steps = dict(pm.PROMPT_MIGRATIONS[L1_KEY])
     assert steps[prev5] == canon
     assert steps[cp.PREV_DIRECT_L1_PLANNER_EVR0] == canon
@@ -356,7 +357,8 @@ def test_l1_w1_section_bytes_unchanged_and_snapshot_pins():
     # из правила 8 → SC13; затем форма доставки → SC12; далее прежняя
     # цепочка (P0T/GOAL-MEDIA/…/2.58.113).
     assert rollback == [
-        (canon, cp.PREV_DIRECT_L1_PLANNER_SC15),
+        (canon, cp.PREV_DIRECT_L1_PLANNER_SC16),
+        (cp.PREV_DIRECT_L1_PLANNER_SC16, cp.PREV_DIRECT_L1_PLANNER_SC15),
         (cp.PREV_DIRECT_L1_PLANNER_SC15, cp.PREV_DIRECT_L1_PLANNER_SC14),
         (cp.PREV_DIRECT_L1_PLANNER_SC14, cp.PREV_DIRECT_L1_PLANNER_SC13),
         (cp.PREV_DIRECT_L1_PLANNER_SC13, cp.PREV_DIRECT_L1_PLANNER_SC12),

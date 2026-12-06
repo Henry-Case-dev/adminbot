@@ -1998,6 +1998,51 @@ DIRECT_L1_PLANNER_SYSTEM_PROMPT = (
     + _DIRECT_L1_RECAP_TIME_SC15
     + _DIRECT_L1_SUBJECT_SC15)
 
+# ── MODERATION-STRUCTURED-PARAMS-01 (08.12.2026) ────────────────────────────
+# The L1 plan already understands the request; carrying the established
+# action/target/conditions in the SAME plan stops the specialized intake from
+# guessing them again. This is one more allowlisted shape of the existing
+# ``service_params`` object — no second classifier and no phrase lists.
+# Identity stays server-side: a numeric user_id is never accepted from the
+# model; ``target_username``/``target_label``/``target_ref`` are references
+# that the canonical resolver must confirm. Previous bytes (SC15) are the
+# rollback step and keep every 2.58.320 speech instruction intact.
+PREV_DIRECT_L1_PLANNER_SC16 = DIRECT_L1_PLANNER_SYSTEM_PROMPT
+
+_DIRECT_L1_SERVICE_PARAMS_SCHEMA_OLD = (
+    ' "service_params": {"description": "", '
+    '"duration_seconds": null}}')
+_DIRECT_L1_SERVICE_PARAMS_SCHEMA_NEW = (
+    ' "service_params": {"description": "", '
+    '"duration_seconds": null,\n'
+    '  "action": "", "target_username": "", "target_label": "", '
+    '"target_ref": "",\n'
+    '  "indefinite": false, "schedule": null, '
+    '"match_media": "", "effect_duration_seconds": null}}')
+_DIRECT_L1_SERVICE_ID_SCOPE_OLD = (
+    "Для остальных категорий service_id и service_params не заполняй.")
+_DIRECT_L1_SERVICE_ID_SCOPE_NEW = (
+    "Для ordinary, deferred_self и disallowed service_id и service_params не "
+    "заполняй; для admin_action заполняй service_params (service_id не нужен).")
+_DIRECT_L1_SERVICE_PARAMS = """
+
+ПАРАМЕТРЫ УПРАВЛЯЕМОЙ УСЛУГИ (service_params)
+Помимо description и duration_seconds, для "managed_service" и "admin_action" перенеси в service_params уже понятые тобой параметры поручения, чтобы специализированный механизм не угадывал их заново:
+- action - названное человеком действие модерации: mute, kick, ban, unmute, unban, delete_message или delete_new_messages. Не подменяй одно действие другим: кик не делает человека замученным, бан не равен муту, снятие ограничения - отдельное действие.
+- target_username - точный @username без @, только если человек сам его написал; target_label - имя, которым он назвал участника; target_ref - ссылка на кандидата из контекста (reply, pN, mN), если она однозначна. Если ни один источник не даёт однозначной личности, не выдумывай её.
+- indefinite - true только при явной просьбе действовать бессрочно/навсегда и только для действия, где это применимо; тогда duration_seconds=null, а не большое число.
+- schedule - расписание повторяющегося действия (интервал или календарь) в том же смысле, что и у бесплатного поручения; match_media - тип сообщений для длительного удаления; effect_duration_seconds - срок одного ограничения при периодическом запуске.
+- duration_seconds - срок действия самой услуги, если человек его назвал. Если срок объективно нужен, а человек его не назвал, не выдумывай число: оставь null, и сервер задаст один недостающий вопрос.
+В service_params по-прежнему НЕТ цены, суммы, валюты, order id, grant, chat id или user id. Идентичность участника окончательно разрешает сервер по проверенным источникам; номер пользователя от модели не принимается. Если параметр не назван и не установлен, не добавляй его. Для ordinary, deferred_self и disallowed оставляй service_params пустыми."""
+
+DIRECT_L1_PLANNER_SYSTEM_PROMPT = (
+    PREV_DIRECT_L1_PLANNER_SC16
+    .replace(_DIRECT_L1_SERVICE_PARAMS_SCHEMA_OLD,
+             _DIRECT_L1_SERVICE_PARAMS_SCHEMA_NEW, 1)
+    .replace(_DIRECT_L1_SERVICE_ID_SCOPE_OLD,
+             _DIRECT_L1_SERVICE_ID_SCOPE_NEW, 1)
+    + _DIRECT_L1_SERVICE_PARAMS)
+
 # ── SHOP-CANCEL-INTENT-01 (05.12.2026) ──────────────────────────────────────
 # Действие над уже купленной услугой — необязательное поле ТОГО ЖЕ L1-плана.
 # Передаётся как ДАННЫЕ того же вызова (`build_l1_context(service_actions=)`),
@@ -2033,9 +2078,11 @@ DIRECT_L1_FREE_TASK_ADDENDUM = """
 - message/reminder/addressed: text - точный текст, который ты отправишь в этот чат; для addressed обратись к адресату по имени. parts - если по смыслу нужны несколько отдельных сообщений, каждый элемент станет отдельным сообщением.
 - analysis/composite: goal - короткая цель, capabilities - существующие возможности (например, история чата или поиск); сервер выполнит их существующими инструментами и пришлёт результат. composite - когда нужны и действия, и собранный текст.
 - due - локальное время чата из Chat_Time_Context: day_offset от сегодняшней даты (0 сегодня, 1 завтра, -1 вчера), hour и minute. Без due поручение исполняется сейчас.
-- Повторяющееся поручение: every_seconds - период в секундах, repeat - сколько всего раз доставить, как назвал человек ("каждые 2 минуты, всего 2 раза" - every_seconds 120, repeat 2). Это явная пользовательская граница: не превращай повтор в одноразовое поручение и не добавляй повторы, которых человек не просил.
-- Если человек просит отменить или снять ранее созданное бесплатное отложенное поручение (в том числе повторяющееся), не создавай новое: при request_kind ordinary/deferred_self укажи "service_action": "cancel". Сервер сам найдёт твоё активное поручение в этом чате и честно ответит, если отменять нечего.
-- В free_task нет цены, гранта, chat id или user id: чат и адресат берутся из проверенного контекста, права и оплата не предоставляются. Не заполняй free_task для managed_service, admin_action или disallowed.
+- Повторяющееся поручение: every_seconds - период в секундах, repeat - сколько ВСЕГО доставок за всю серию, как назвал человек ("каждые 2 минуты, всего 2 раза" - every_seconds 120, repeat 2). Это явная пользовательская граница: не превращай повтор в одноразовое поручение и не добавляй повторы, которых человек не просил. Повтор задаётся только repeat: не дублируй одинаковые элементы в parts и не создавай несколько одинаковых deliver-шагов ради повтора - повторяющееся действие это один текст и trigger, а не копии шага. Если за один запуск действительно нужны разные сообщения, уточни у человека, сколько всего доставок он ждёт.
+- Если человек просит отменить или снять ранее созданное бесплатное отложенное поручение (в том числе повторяющееся или подписку на событие), не создавай новое: при request_kind ordinary/deferred_self укажи "service_action": "cancel". Сервер сам найдёт твоё активное поручение в этом чате и честно ответит, если отменять нечего.
+- Точная цель отмены (необязательное поле "cancel_target"): если в контексте есть блок [АКТИВНЫЕ ПОРУЧЕНИЯ] и человек по смыслу имеет в виду одно из них, добавь "cancel_target": {"kind": "free_task|shop_order|obligation", "order_id": null, "obligation_id": null}. Возьми obligation_id из этого блока; для заказа магазина можно указать order_id того же пункта. Однозначный kind ("shop_order" для только что оформленного заказа, "free_task" для напоминания) помогает серверу выбрать именно это обязательство, даже если живо не одно. Если подходящих живых обязательств несколько, а человек их не различил, не угадывай: используй "needs_clarification": true. Если живо ровно одно обязательство, поле можно не заполнять.
+- "cancel_target" — это данные о цели, а не право: сервер сам проверяет владельца, чат и живое состояние и не отменяет чужое.
+- В free_task нет цены, гранта, chat id или user id: чат и адресат берутся из проверенного контекста, права и оплата не предоставляются. Не заполняй free_task для managed_service, admin_action или disallowed, если человек просит только защищённое/платное действие. Если в одной просьбе есть И отдельная свободная часть (например, текст/ответ/напоминание), И защищённая административная часть, заполни free_task для свободной части и одновременно request_kind=admin_action для защищённой: сервер выполнит свободную часть бесплатно, а защищённую — только через существующие авторизацию, голосование и оплату. Не превращай в free_task само административное действие. Изменение поведения для всего чата или другого участника не является бесплатным поручением: не утверждай, что применил его.
 """
 
 DIRECT_L1_DIAGNOSTIC_RESEARCH_ADDENDUM = """

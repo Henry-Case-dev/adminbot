@@ -1558,11 +1558,19 @@ async def on_startup():
             store=_shop_vote_store, orders=_shop_orders, bot=bot,
             grants=_ShopVoteGrants(db), db=db,
             notifier=_shop_vote_notifier)
+        from services.shop_moderation_effect import (
+            build_moderation_effect as _build_moderation_lifecycle_effect,
+            set_default_effect as _set_moderation_effect,
+        )
+        _moderation_effect = _build_moderation_lifecycle_effect(
+            lifecycle=_shop_vote_lifecycle)
+        _set_moderation_effect(_moderation_effect)
         _shop_register(
             _ShopProductKey.MODERATION,
             _build_moderation_effect(
                 bot=bot, store=_shop_vote_store,
-                lifecycle=_shop_vote_lifecycle, llm=_llm_client))
+                lifecycle=_shop_vote_lifecycle, llm=_llm_client),
+            cancel=_moderation_effect.cancel)
         _shop_register(
             _ShopProductKey.PERSONALITY_VOTE,
             _build_personality_vote_effect(

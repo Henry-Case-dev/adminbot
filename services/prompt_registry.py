@@ -217,7 +217,7 @@ FACTORY_REVISION_LABELS: dict[str, str] = {
     # LP-12-B (01.12.2026, §12.1): ревизия SC12 — правило 4 получает пять
     # смысловых приоритетов источников; прочие правила/секции/схема и тексты
     # владельца байт-в-байт. Прежние байты — PREV_DIRECT_L1_PLANNER_SC0.
-    "direct.base.l1_planner": "l1-planner-history-span-counts",
+    "direct.base.l1_planner": "l1-planner-history-span-counts-service-params",
     # Режимы вербализатора (легаси-совместимость)
     "verbilizer.mode.casual": "mode-r1023",
     "verbilizer.mode.serious": "mode-r1023",
@@ -425,9 +425,11 @@ FACTORY_REVISION_LABELS: dict[str, str] = {
     "shop.vote_policy": "shop-vote-policy-01",
     # ADDRESSEE-RESOLUTION-01 (2026-12-04): реестр участников и точное
     # разрешение адресата вместо reply-only.
-    "shop.moderation.intent": "shop-moderation-intent-02",
+    # MODERATION-INDEFINITE-01 (2026-12-06): the model now emits an explicit
+    # ``indefinite`` flag instead of encoding permanence as a huge duration.
+    "shop.moderation.intent": "shop-moderation-intent-04",
     # Editable pre-confirmation: one-field correction of the shown proposal.
-    "shop.moderation.edit_intent": "shop-moderation-edit-intent-01",
+    "shop.moderation.edit_intent": "shop-moderation-edit-intent-02",
     # LP-REQUEST-KIND-01 (05.12.2026): ``shop.natural_purchase.intent``
     # removed with the legacy pre-L1 classifier (contract P6d).
     # LP-SHOP-REACTION-01: separate channel-contract task for the personality
@@ -479,8 +481,8 @@ FACTORY_REVISION_SEALS: dict[str, tuple[str, str]] = {
     # автора/адресата/reply-родителя (третье лицо ≠ бот; гипотеза/шутка/
     # серьёзность по контексту). Печать 47a75214b9ad. Прежние байты —
     # PREV_DIRECT_L1_PLANNER_SC15.
-    "direct.base.l1_planner": ("l1-planner-history-span-counts",
-                               "eb9f2d17468f"),
+    "direct.base.l1_planner": ("l1-planner-history-span-counts-service-params",
+                               "66251821dbdf"),
     "verbilizer.mode.casual": ("mode-r1023", "60feacddfea8"),
     "verbilizer.mode.serious": ("mode-r1023", "0ffb292caf70"),
     "verbilizer.mode.deep_research": ("mode-no-meta-lexical", "81721f7406a9"),
@@ -650,9 +652,9 @@ FACTORY_REVISION_SEALS: dict[str, tuple[str, str]] = {
     # LP-VOTING-POLICY-01: the policy planner canon; seal is sha12 of
     # services.shop_vote_policy.SYSTEM_PROMPT.
     "shop.vote_policy": ("shop-vote-policy-01", "0a1ea8cff5af"),
-    "shop.moderation.intent": ("shop-moderation-intent-02", "183dbd4b7540"),
-    "shop.moderation.edit_intent": ("shop-moderation-edit-intent-01",
-                                    "a6e3755a7738"),
+    "shop.moderation.intent": ("shop-moderation-intent-04", "b3bb64f9a17e"),
+    "shop.moderation.edit_intent": ("shop-moderation-edit-intent-02",
+                                    "9730ad2187ea"),
     # LP-REQUEST-KIND-01 (05.12.2026): legacy ``shop.natural_purchase.intent``
     # seal removed with its prompt block (contract P6d).
     # LP-SHOP-REACTION-01: dedicated outcome-reaction task (facts-only JSON
@@ -3354,7 +3356,7 @@ def factory_set_fingerprint() -> str:
 #: Release 2.58.315 merges production 2.58.314 commercial with the approved
 #: speech candidate; set pin recomputed for the merged registry:
 #: ``11c71c2d9fdb``.
-FACTORY_SET_SHA256_12 = "8cb8c225ad38"
+FACTORY_SET_SHA256_12 = "476234998383"
 
 
 

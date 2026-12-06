@@ -175,11 +175,12 @@ def test_scenario25_canon_has_two_phase_contract():
                  cp._DIRECT_L1_REQUEST_KIND_SCHEMA_NEW, 1)
         + cp._DIRECT_L1_REQUEST_KIND)
     assert canon == (
-        cp.PREV_DIRECT_L1_PLANNER_SC15.replace(
-            cp._DIRECT_L1_PLANNER_RULES_SC13,
-            cp._DIRECT_L1_PLANNER_RULES_SC15, 1)
-        + cp._DIRECT_L1_RECAP_TIME_SC15
-        + cp._DIRECT_L1_SUBJECT_SC15)
+        cp.PREV_DIRECT_L1_PLANNER_SC16.replace(
+            cp._DIRECT_L1_SERVICE_PARAMS_SCHEMA_OLD,
+            cp._DIRECT_L1_SERVICE_PARAMS_SCHEMA_NEW, 1)
+        .replace(cp._DIRECT_L1_SERVICE_ID_SCOPE_OLD,
+                 cp._DIRECT_L1_SERVICE_ID_SCOPE_NEW, 1)
+        + cp._DIRECT_L1_SERVICE_PARAMS)
     # Обе фазы названы, и у каждой свой маркер из СУЩЕСТВУЮЩИХ полей плана.
     assert "САММАРИ И ПРОВЕРКА" in canon
     assert "response_act=summarization" in canon
@@ -201,7 +202,7 @@ def test_scenario25_canon_has_two_phase_contract():
     assert "подробную хронику, исследование, полный" in canon
     # Печать и метка — та же ревизия, что в реестре (канон не «висит» мимо).
     label, seal = pr.FACTORY_REVISION_SEALS["direct.base.l1_planner"]
-    assert label == "l1-planner-history-span-counts"
+    assert label == "l1-planner-history-span-counts-service-params"
     assert pr.FACTORY_REVISION_LABELS["direct.base.l1_planner"] == label
     assert pr.sha12(pr.factory_text("direct.base.l1_planner")) == seal
     assert pr.seal_integrity() == {}
@@ -349,8 +350,9 @@ def test_scenario25_migration_applies_only_to_deployed_bytes():
     # ступени W17/FC-VOICE не тронуты.
     # DIRECT-CHAT-SPEECH-01 (06.12.2026): верхняя ступень — SC15 (прежние
     # активные байты с request_kind) на новый канон; затем прежний стек.
-    assert steps[0] == (cp.PREV_DIRECT_L1_PLANNER_SC15, active)
-    assert steps[1] == (cp.PREV_DIRECT_L1_PLANNER_SC14, active)
+    assert steps[0] == (cp.PREV_DIRECT_L1_PLANNER_SC16, active)
+    assert steps[1] == (cp.PREV_DIRECT_L1_PLANNER_SC15, active)
+    assert steps[2] == (cp.PREV_DIRECT_L1_PLANNER_SC14, active)
     assert steps[0][0] != active
     assert (cp.PREV_DIRECT_L1_PLANNER_SC13, active) in steps
     assert (cp.PREV_DIRECT_L1_PLANNER_SC12, active) in steps
@@ -358,7 +360,9 @@ def test_scenario25_migration_applies_only_to_deployed_bytes():
     assert (cp.PREV_DIRECT_L1_PLANNER_EVR6, active) in steps
     assert (cp.PREV_DIRECT_L1_PLANNER_EVR5, active) in steps
     rollback = pm.ROLLBACK_MIGRATIONS[L1_KEY]
-    assert (active, cp.PREV_DIRECT_L1_PLANNER_SC15) in rollback
+    assert (active, cp.PREV_DIRECT_L1_PLANNER_SC16) in rollback
+    assert (cp.PREV_DIRECT_L1_PLANNER_SC16,
+            cp.PREV_DIRECT_L1_PLANNER_SC15) in rollback
     assert (cp.PREV_DIRECT_L1_PLANNER_SC15,
             cp.PREV_DIRECT_L1_PLANNER_SC14) in rollback
     assert (cp.PREV_DIRECT_L1_PLANNER_SC14,

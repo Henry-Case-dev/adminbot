@@ -274,3 +274,43 @@ def test_moderation_rule_cadence_at_sqlite_limit_roundtrips(tmp_path):
         assert store.rule("r-max").cadence == limit
     finally:
         store.close()
+
+def test_match_media_additive_migration_is_idempotent_and_preserves_rows(
+        tmp_path):
+    """§9: one additive column, old rows stay readable as "any message"."""
+    import sqlite3
+    path = str(tmp_path / "old-rules.db")
+    with sqlite3.connect(path) as conn:
+        conn.execute(
+            "CREATE TABLE shop_moderation_rules ("
+            "rule_id TEXT PRIMARY KEY, vote_id TEXT NOT NULL UNIQUE, "
+            "order_id TEXT NOT NULL, grant_id TEXT NOT NULL, "
+            "chat_id INTEGER NOT NULL, target_user_id INTEGER NOT NULL, "
+            "cadence INTEGER NOT NULL, state TEXT NOT NULL, "
+            "activated_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, "
+            "seen_count INTEGER NOT NULL DEFAULT 0, "
+            "matched_count INTEGER NOT NULL DEFAULT 0, "
+            "last_message_id INTEGER, failure_reason TEXT NOT NULL DEFAULT '')")
+        conn.execute(
+            "INSERT INTO shop_moderation_rules "
+            "(rule_id,vote_id,order_id,grant_id,chat_id,target_user_id,"
+            "cadence,state,activated_at,expires_at) "
+            "VALUES ('old','v','o','g',-100,7,1,'active',1,2)")
+    store = shop_votes.ShopVoteStore(path)
+    try:
+        columns = {row[1] for row in store._conn.execute(
+            "PRAGMA table_info(shop_moderation_rules)").fetchall()}
+        assert "match_media" in columns
+        old = store.rule("old")
+        assert old is not None and old.match_media == ""
+    finally:
+        store.close()
+    # Re-opening runs the same additive seam; no duplicate/rebuild.
+    store = shop_votes.ShopVoteStore(path)
+    try:
+        columns2 = {row[1] for row in store._conn.execute(
+            "PRAGMA table_info(shop_moderation_rules)").fetchall()}
+        assert columns2 == columns
+        assert store.rule("old").match_media == ""
+    finally:
+        store.close()

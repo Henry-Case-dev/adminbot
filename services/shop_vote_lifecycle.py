@@ -54,6 +54,7 @@ from services.shop_votes import (
     OPTION_NO,
     OPTION_YES,
     RULE_ACTIVE,
+    RULE_CANCELLED,
     RULE_COMPLETED,
     VOTE_APPROVED,
     VOTE_CANCELLED,
@@ -174,6 +175,65 @@ class ActionGrantsVotePort:
         except Exception:      # noqa: BLE001 — grant останется до expiry
             logger.warning("[shop-vote] grant revoke failed", exc_info=True)
             return False
+    async def _vote_authority(self, *, vote: VoteRecord, order,
+                              operation_key: str,
+                              preferred_capability: str):
+        try:
+            from services import action_grants, effect_authority, shop_grants
+            grant = await action_grants.get_grant(self._db, vote.grant_id)
+            if grant is None or order is None:
+                return None
+            caps = tuple(grant.capabilities)
+            capability = (preferred_capability
+                          if preferred_capability in caps
+                          else (caps[0] if caps else ""))
+            target = shop_grants.authority_target_for_order(
+                order, vote_id=vote.vote_id)
+            obligation = str(getattr(order, "obligation_id", "") or "")
+            if not obligation:
+                obligation = str(getattr(grant, "obligation_id", "") or "")
+            if not obligation:
+                obligation = f"{VOTE_REF_PREFIX}{vote.vote_id}"
+            return effect_authority.AuthorityContext(
+                obligation_id=obligation,
+                grant_id=grant.grant_id,
+                grant_generation=int(grant.generation),
+                scope_key=action_grants.scope_key_for(grant.chat_id),
+                capability=capability, target=target,
+                operation_key=operation_key,
+                actor_user_id=int(vote.buyer_user_id),
+                basis=effect_authority.BASIS_VOTE)
+        except Exception:      # noqa: BLE001 — нет контекста = нет записи
+            logger.warning("[shop-vote] vote authority unavailable — "
+                           "closed | vote=%s", vote.vote_id, exc_info=True)
+            return None
+
+
+    async def identity_authority(self, *, vote: VoteRecord, order,
+                                 operation_key: str):
+        """EFFECT-AUTHORITY-01: vote-basis context для persona save.
+
+        Полномочие — уже выданный заказом durable grant; vote-факт читает
+        единый guard из durable ``shop_votes``. Здесь нет второго registry.
+        """
+        return await self._vote_authority(
+            vote=vote, order=order, operation_key=operation_key,
+            preferred_capability="shop_vote_publish")
+
+
+    async def moderation_authority(self, *, vote: VoteRecord, order,
+                                   operation_key: str):
+        """Vote-basis context for a renewable moderation sub-interval.
+
+        The same already-issued order grant authorizes the continuation; the
+        durable vote row and the frozen plan are the only extra facts.  No
+        second grant or scheduler is created.
+        """
+        return await self._vote_authority(
+            vote=vote, order=order, operation_key=operation_key,
+            preferred_capability="shop_moderation_action")
+
+
 
 
 @dataclass(frozen=True)
@@ -284,6 +344,9 @@ class ShopVoteLifecycle:
         self._persona = persona or BotPersonaPort()
         self._notifier = notifier
         self._now = now_fn or _now
+        #: per-order moderation execution locks (lost-update guard between
+        #: concurrent executions in the running process).
+        self._moderation_locks: dict[tuple[int, int, str], asyncio.Lock] = {}
 
     @property
     def store(self) -> votes.ShopVoteStore:
@@ -1484,6 +1547,21 @@ class ShopVoteLifecycle:
 
     async def _apply_moderation(self, vote: VoteRecord,
                                 result: Mapping[str, Any], now: int) -> bool:
+        current = self._store.get(vote.vote_id)
+        if current is not None and current.state == VOTE_EXECUTED:
+            # Heal a delivery record that failed after the durable executed
+            # transition, but a repeated execution is never a new effect.
+            self._complete_delivery(current, current.execution_ref)
+            # The durable executed transition is proof that this exact
+            # operation finished.  A crash before the executor's ``finally``
+            # must not leave its resource reservation armed forever; only this
+            # proven owner is released, never an unproven unknown one.
+            await moderation.finalize_proven_reservations(
+                self._db, now=int(self._now()),
+                operation_key=f"vote:{current.vote_id}:moderation")
+            return False
+        if current is None or current.state != VOTE_EXECUTING:
+            return False
         execution_intent = dict(vote.intent)
         document = self._verified_policy(vote)
         if document is not None:
@@ -1494,14 +1572,23 @@ class ShopVoteLifecycle:
             canonical = {
                 "capability": str(effect.get("capability") or ""),
                 "duration_seconds": effect.get("duration_seconds"),
+                "indefinite": bool(effect.get("indefinite")),
                 "cadence": effect.get("cadence"),
+                "match_media": effect.get("match_media"),
+                "schedule": effect.get("schedule"),
+                "effect_duration_seconds": effect.get("effect_duration_seconds"),
                 "target_user_id": target.get("user_id"),
                 "target_message_id": target.get("message_id"),
             }
             mirror = {
                 "capability": str(vote.intent.get("capability") or ""),
                 "duration_seconds": vote.intent.get("duration_seconds"),
+                "indefinite": bool(vote.intent.get("indefinite")),
                 "cadence": vote.intent.get("cadence"),
+                "match_media": vote.intent.get("match_media"),
+                "schedule": vote.intent.get("schedule"),
+                "effect_duration_seconds": vote.intent.get(
+                    "effect_duration_seconds"),
                 "target_user_id": vote.intent.get("target_user_id"),
                 "target_message_id": vote.intent.get("message_id"),
             }
@@ -1517,10 +1604,200 @@ class ShopVoteLifecycle:
             return False
         needs_restrict, needs_delete = moderation.capability_needs(
             intent.capability)
+        affected = intent.capability
+        reverse_cap = {moderation.CAP_UNMUTE: moderation.CAP_MUTE,
+                       moderation.CAP_UNBAN: moderation.CAP_BAN}.get(affected)
+        if reverse_cap:
+            affected = reverse_cap
+        lock_target = (int(intent.target_user_id)
+                       if intent.target_user_id is not None
+                       else int(intent.target_message_id or 0))
+        operation = f"vote:{vote.vote_id}:moderation"
+        from services import obligation_model as obligations
+        prior = await moderation._read_effect(
+            self._db, obligations.effect_key(operation, -1, -1))
+        if prior and prior["state"] in ("unknown", "applied"):
+            recovered = await moderation.reconcile_execution(
+                self._bot, self._db, operation_key=operation,
+                chat_id=int(vote.chat_id), now=int(self._now()))
+            if recovered is None:
+                await self._hold_unknown_moderation(vote)
+                return False
+            import json
+            desired = json.loads(prior.get("desired_json") or "{}")
+            if desired.get("indefinite"):
+                authority = await self._moderation_authority(
+                    vote, _order_of(self._orders, vote.order_id))
+                if authority is not None:
+                    await moderation._ensure_indefinite_obligation(
+                        self._db, authority=authority, intent=execution_intent,
+                        now=int(self._now()))
+            return await self._finish_moderation(
+                vote, result, recovered, execution_intent,
+                desired.get("logical_end"),
+                int(desired.get("logical_start") or self._now()))
+        async with self._moderation_lock(
+                chat_id=int(vote.chat_id), target_id=lock_target,
+                capability=affected):
+            guard = await moderation.claim_execution(
+                self._db, chat_id=int(vote.chat_id),
+                user_id=intent.target_user_id,
+                message_id=intent.target_message_id,
+                operation_key=operation, now=int(self._now()))
+            if guard is None:
+                # A crash may leave a completed operation's reservation armed
+                # (unknown) even though its durable effect is terminal.  Free
+                # only reservations whose own operation is proven terminal and
+                # retry once; a genuinely uncertain reservation stays held, so
+                # the defer below remains the honest path.
+                released = await moderation.finalize_proven_reservations(
+                    self._db, now=int(self._now()),
+                    chat_id=int(vote.chat_id),
+                    user_id=intent.target_user_id,
+                    message_id=intent.target_message_id)
+                if released:
+                    guard = await moderation.claim_execution(
+                        self._db, chat_id=int(vote.chat_id),
+                        user_id=intent.target_user_id,
+                        message_id=intent.target_message_id,
+                        operation_key=operation, now=int(self._now()))
+            if guard is None:
+                own = await moderation.resolve_own_reservation(
+                    self._db, chat_id=int(vote.chat_id),
+                    user_id=intent.target_user_id,
+                    message_id=intent.target_message_id,
+                    operation_key=operation, now=int(self._now()))
+                if own is not None:
+                    if own.ok or own.effect_state in ("pending", "unknown"):
+                        # The armed reservation proves a previous attempt may
+                        # have reached Telegram: attention/reconcile only.
+                        await self._hold_unknown_moderation(vote)
+                    else:
+                        await self._fail_execution(vote, own.reason, result)
+                    return False
+            if guard is None:
+                # Another proven operation still owns this target. Defer
+                # durably; recovery resumes this order instead of treating
+                # a never-started attempt as an unknown external outcome.
+                self._store.transition(
+                    vote.vote_id, expected=(VOTE_EXECUTING,),
+                    state=VOTE_EXECUTING,
+                    result={**dict(result), "execution_deferred": True})
+                self._store.record_event(vote.vote_id, "execution_deferred",
+                                         actor="system", detail="resource_busy")
+                return False
+            try:
+                return await self._apply_moderation_locked(
+                    vote, result, intent=intent,
+                    execution_intent=execution_intent,
+                    needs_restrict=needs_restrict, needs_delete=needs_delete,
+                    resource_guard=guard)
+            finally:
+                current = self._store.get(vote.vote_id)
+                await moderation.release_execution(
+                    self._db, guard,
+                    known=bool(current and current.state == VOTE_EXECUTED),
+                    now=int(self._now()))
+
+    async def _schedule_periodic_moderation(
+            self, *, vote: VoteRecord, authority, intent,
+            trigger: Mapping[str, Any], now: int,
+            resource_key: str) -> str:
+        """Create the existing durable directive for a paid periodic effect.
+
+        The purchased ``duration_seconds`` is the obligation term; one
+        occurrence applies ``effect_duration_seconds``. The directive runner
+        executes the one-shot moderation step at each trigger occurrence. No
+        second scheduler or executor is introduced.
+        """
+        if self._db is None or authority is None:
+            return ""
+        from services import managed_directives as md
+        capability = str(getattr(intent, "capability", "") or "")
+        user_id = int(getattr(intent, "target_user_id", 0) or 0)
+        effect_seconds = int(getattr(intent, "effect_duration_seconds", 0) or 0)
+        term_seconds = int(getattr(intent, "duration_seconds", 0) or 0)
+        if not capability or not user_id or effect_seconds <= 0 \
+                or term_seconds <= 0:
+            return ""
+        expires = int(now) + term_seconds
+        targets = dict(getattr(authority, "target", None) or {})
+        targets.update({
+            "kind": "moderation_periodic",
+            "capability": capability,
+            "target_user_id": user_id,
+            "effect_duration_seconds": effect_seconds,
+            "resource_key": str(resource_key),
+            "grant_capability": str(
+                getattr(authority, "capability", "") or
+                "shop_moderation_action"),
+            "basis": str(getattr(authority, "basis", "") or ""),
+            "schedule": dict(trigger),
+        })
+        order = _order_of(self._orders, vote.order_id)
+        source_text = ""
+        quote = getattr(order, "quote", None) if order is not None else None
+        if quote is not None:
+            terms = getattr(quote, "terms", None) or {}
+            if isinstance(terms, Mapping):
+                source_text = str(terms.get("proposal_text") or "")
+        try:
+            created = await md.create_directive(
+                self._db, owner_user_id=int(vote.buyer_user_id),
+                chat_id=int(vote.chat_id),
+                steps=[{"action": "moderation"}],
+                trigger=dict(trigger), grant_id=str(authority.grant_id),
+                grant_generation=int(authority.grant_generation),
+                source_text=source_text,
+                source_kind=md.SOURCE_SHOP_ORDER, order_id=vote.order_id,
+                # One transient occurrence failure must not kill the paid
+                # recurring obligation; the existing runner advances to the
+                # next occurrence and keeps the directive active. Unresolved
+                # outcomes still persist the unknown/attention fact.
+                limits={"stop_on_failure": False},
+                targets=targets, starts_at=int(now),
+                expires_at=expires,
+                idempotency_key=f"moderation-periodic:{vote.vote_id}",
+                obligation_id=str(getattr(authority, "obligation_id", "") or ""),
+                actor_source="shop", now=int(now))
+        except Exception:      # noqa: BLE001 — no directive = fail closed
+            logger.warning("[shop-vote] periodic moderation schedule failed | "
+                           "vote=%s", vote.vote_id, exc_info=True)
+            return ""
+        if not created.ok or created.directive is None:
+            logger.warning("[shop-vote] periodic moderation refused | vote=%s "
+                           "| reason=%s", vote.vote_id,
+                           created.reason_code or "-")
+            return ""
+        return str(created.directive.directive_id)
+
+    async def _apply_moderation_locked(
+            self, vote: VoteRecord, result: Mapping[str, Any], *,
+            intent, execution_intent: Mapping[str, Any],
+            needs_restrict: bool, needs_delete: bool,
+            resource_guard: str = "") -> bool:
+        """Read-classify-execute under the per-resource lock.
+
+        The actual Telegram state is re-read here, after every earlier network
+        round-trip, and the pure ``interaction.classify`` decision (the same
+        state machine the focused tests exercise) owns accumulation,
+        cancellation, overrides and no-effect repeats.  The executor then
+        applies exactly that decision through the single effect-authority /
+        journal boundary.
+        """
+        from services import moderation_interaction as interaction
+        affected = intent.capability
+        reverse_cap = {moderation.CAP_UNMUTE: moderation.CAP_MUTE,
+                       moderation.CAP_UNBAN: moderation.CAP_BAN}.get(affected)
+        if reverse_cap:
+            affected = reverse_cap
         facts = await moderation.verify_target(
             self._bot, chat_id=int(vote.chat_id),
             user_id=intent.target_user_id, needs_restrict=needs_restrict,
-            needs_delete=needs_delete, buyer_user_id=int(vote.buyer_user_id))
+            needs_delete=needs_delete, buyer_user_id=int(vote.buyer_user_id),
+            reverse=intent.capability in (moderation.CAP_UNMUTE,
+                                          moderation.CAP_UNBAN),
+            allow_banned=intent.capability == moderation.CAP_BAN)
         if not facts.ok:
             # Цель/права изменились после голосования: санкция не исполняется,
             # модерация возвращает оплату (§7.6/§7.4).
@@ -1533,52 +1810,146 @@ class ShopVoteLifecycle:
             await self._cleanup_poll(vote)
             order = _order_of(self._orders, vote.order_id)
             if order is not None:
-                self._refund(order, scenario=RefundScenario.
-                             MODERATION_TARGET_UNAVAILABLE,
-                             reason="moderation_target_unavailable")
+                self._refund(
+                    order,
+                    scenario=RefundScenario.MODERATION_TARGET_UNAVAILABLE,
+                    reason="moderation_target_unavailable")
             return False
-        # Compute the paid term from the *send* moment, not from the time the
-        # finalization started: ``verify_target`` above performs network calls.
-        # A stale ``now`` could already put a 60 s term inside Telegram's
-        # "less than 30 s => permanent" window.
-        send_now = self._now()
-        restriction = await moderation.existing_restriction_state(
+        # Ownership snapshot BEFORE the native read, so an operation committed
+        # while Telegram is observed cannot enter this cleanup's bound.
+        fence = await moderation.observe_moderation_resource(
+            self._db, chat_id=int(vote.chat_id),
+            user_id=int(intent.target_user_id or 0),
+            capability=affected)
+        state = await moderation.read_moderation_state(
             self._bot, chat_id=int(vote.chat_id),
-            user_id=intent.target_user_id, capability=intent.capability,
-            duration_seconds=intent.duration_seconds, now=int(send_now))
-        if restriction == "unknown":
+            user_id=intent.target_user_id,
+            message_id=intent.target_message_id, db=self._db,
+            now=int(self._now()))
+        if state is None:
             await self._fail_execution(
                 vote, "membership_unverified", result, attention=True)
             return False
-        if restriction == "equal_or_stronger":
-            self._store.transition(
-                vote.vote_id, expected=(VOTE_EXECUTING,), state=VOTE_FAILED,
-                result=dict(result), failure_reason="already_restricted")
-            self._store.record_event(vote.vote_id, "execution_failed",
-                                     actor="system",
-                                     detail="already_restricted")
-            await self._cleanup_poll(vote)
-            order = _order_of(self._orders, vote.order_id)
-            if order is not None:
-                self._refund(
-                    order, scenario=RefundScenario.SYSTEM_DELIVERY_FAILURE,
-                    reason="already_restricted", attention=False,
-                    reason_override=RefundReason.ALREADY_RESTRICTED)
-                await self._announce(
-                    vote, "Участник уже находится под этим ограничением. "
-                          "Действие не повторялось; оплата возвращается.")
+        state = await moderation.with_durable_term(
+            self._db, state, chat_id=int(vote.chat_id),
+            user_id=int(intent.target_user_id or 0),
+            capability=affected, fence=fence, now=int(self._now()))
+        send_now = int(self._now())
+        decision = moderation.classify_intent(
+            state, execution_intent, chat_id=int(vote.chat_id),
+            user_id=intent.target_user_id, now=send_now)
+        if not decision.ok:
+            # A repeated/absent reverse or an already-deleted message is never
+            # a paid effect.  This is the second check (the intake path checks
+            # before the invoice); the state may have changed after payment.
+            reason = decision.reason or decision.outcome
+            await self._fail_execution(vote, reason, result)
             return False
-        until_ts = _duration_until(execution_intent, send_now)
-        if (until_ts is not None
-                and until_ts - send_now < MODERATION_MIN_DURATION_SECONDS):
+        if intent.capability in interaction.REVERSE_ACTIONS:
+            if not await moderation.reverse_has_shop_origin(
+                    self._db, chat_id=int(vote.chat_id),
+                    user_id=int(intent.target_user_id or 0),
+                    capability=intent.capability, state=state,
+                    now=send_now):
+                await self._fail_execution(
+                    vote, moderation.REASON_PROTECTED_RESTRICTION, result)
+                return False
+        indefinite = bool(decision.indefinite)
+        finite = intent.capability in (moderation.CAP_MUTE,
+                                       moderation.CAP_BAN)
+        if intent.capability in interaction.REVERSE_ACTIONS or indefinite:
+            until_ts = None
+        else:
+            until_ts = decision.effective_until
+            if intent.capability == moderation.CAP_DELETE_NEW:
+                until_ts = send_now + int(intent.duration_seconds or 0)
+        if finite and not indefinite and until_ts is not None \
+                and until_ts - send_now < MODERATION_MIN_DURATION_SECONDS:
             # A legacy/frozen intent below the safe minimum must never be sent:
             # Telegram would turn it into a permanent restriction. Fail closed
             # and refund instead of applying a different term.
             await self._fail_execution(vote, "duration_too_short", result)
             return False
-        outcome = await moderation.execute_capability(
-            self._bot, chat_id=int(vote.chat_id), intent=execution_intent,
-            until_ts=until_ts)
+        if finite and not indefinite and until_ts is None:
+            await self._fail_execution(vote, "duration_required", result)
+            return False
+        external = intent.capability in (
+            moderation.CAP_MUTE, moderation.CAP_BAN, moderation.CAP_KICK,
+            moderation.CAP_UNMUTE, moderation.CAP_UNBAN,
+            moderation.CAP_DELETE_MESSAGE)
+        authority = None
+        if indefinite or external:
+            # Every external moderation effect — permanent, finite, reverse or
+            # delete — passes the same approved effect-authority boundary and
+            # its durable journal.  A lifecycle constructed without a durable
+            # store (embedded/legacy unit fixture) has no journal to write; the
+            # production lifecycle always receives the DatabaseService.
+            has_store = bool(
+                self._db is not None and (
+                    getattr(self._db, "db", None) is not None
+                    or hasattr(self._db, "execute")))
+            journal_required = (has_store or indefinite
+                                or intent.capability
+                                in interaction.REVERSE_ACTIONS)
+            if journal_required:
+                authority = await self._moderation_authority(
+                    vote, _order_of(self._orders, vote.order_id))
+                if authority is None:
+                    await self._fail_execution(
+                        vote, "moderation_authority_unavailable", result)
+                    return False
+        exec_intent = dict(execution_intent)
+        exec_intent["indefinite"] = bool(indefinite)
+        if intent.capability in (moderation.CAP_MUTE, moderation.CAP_UNMUTE):
+            preserved = await moderation.preserved_permissions_for(
+                self._db, chat_id=int(vote.chat_id),
+                user_id=int(intent.target_user_id or 0), state=state,
+                now=send_now)
+            if not preserved and intent.capability == moderation.CAP_MUTE:
+                preserved = dict(state.send_permissions)
+            exec_intent["preserved_permissions"] = dict(preserved)
+        if intent.capability == moderation.CAP_DELETE_MESSAGE \
+                and intent.target_message_id is not None:
+            res_key = interaction.message_resource_key(
+                int(vote.chat_id), int(intent.target_message_id))
+        else:
+            res_key = interaction.resource_key(
+                int(vote.chat_id), int(intent.target_user_id or 0), affected)
+        exec_intent["resource_key"] = res_key
+        order = _order_of(self._orders, vote.order_id)
+        if order is not None:
+            from services import shop_claims
+            try:
+                shop_claims.assert_moderation_agreement(
+                    order, self._orders.store, now=send_now)
+            except shop_claims.ShopClaimError:
+                await self._fail_execution(vote, "moderation_agreement_stale", result)
+                return False
+        periodic = getattr(intent, "schedule", None)
+        if isinstance(periodic, Mapping) and periodic:
+            # The directive is created after the order's delivery transition:
+            # its authority target must carry the authoritative order version
+            # (the execution marks the order delivered, bumping that version).
+            outcome = moderation.ExecutionOutcome(
+                True, ref="periodic_pending")
+        else:
+            outcome = await moderation.execute_capability(
+                self._bot, chat_id=int(vote.chat_id), intent=exec_intent,
+                until_ts=until_ts, authority=authority, db=self._db,
+                now=int(send_now), resource_key=res_key,
+                plan=(decision.plan if decision.plan is not None else None),
+                resource_guard=resource_guard)
+        if not outcome.ok:
+            if outcome.effect_state in ("pending", "unknown"):
+                reconciled = await moderation.reconcile_execution(
+                    self._bot, self._db,
+                    operation_key=f"vote:{vote.vote_id}:moderation",
+                    chat_id=int(vote.chat_id), now=int(self._now()))
+                if reconciled is not None:
+                    outcome = reconciled
+                else:
+                    await self._hold_unknown_moderation(vote)
+                    return False
         if not outcome.ok:
             await self._fail_execution(vote, outcome.reason, result)
             return False
@@ -1591,13 +1962,45 @@ class ShopVoteLifecycle:
                 target_user_id=int(intent.target_user_id or 0),
                 cadence=int(intent.cadence or 1), state=RULE_ACTIVE,
                 activated_at=int(send_now),
-                expires_at=int(until_ts or send_now))
+                expires_at=int(until_ts or send_now),
+                match_media=str(getattr(intent, "match_media", "") or ""))
             if not self._store.create_rule(rule):
                 await self._fail_execution(vote, "rule_store_failed", result)
                 return False
             rule_id = rule.rule_id
             outcome = moderation.ExecutionOutcome(
                 True, ref=f"rule:{rule_id}", rule_id=rule_id)
+        finished = await self._finish_moderation(
+            vote, result, outcome, exec_intent, until_ts, send_now,
+            periodic=bool(isinstance(periodic, Mapping) and periodic))
+        if finished and isinstance(periodic, Mapping) and periodic:
+            fresh_order = _order_of(self._orders, vote.order_id)
+            fresh_authority = await self._moderation_authority(
+                vote, fresh_order)
+            directive_id = await self._schedule_periodic_moderation(
+                vote=vote, authority=fresh_authority, intent=intent,
+                trigger=periodic, now=int(send_now),
+                resource_key=str(res_key))
+            if directive_id:
+                self._store.transition(
+                    vote.vote_id, expected=(VOTE_EXECUTED,),
+                    state=VOTE_EXECUTED,
+                    execution_ref=f"directive:{directive_id}")
+                self._store.record_event(
+                    vote.vote_id, "periodic_scheduled", actor="system",
+                    detail=f"directive:{directive_id}")
+            else:
+                self._store.record_event(
+                    vote.vote_id, "periodic_schedule_failed", actor="system",
+                    detail="directive_create_failed")
+                if fresh_order is not None:
+                    self._record_attention(fresh_order,
+                                           "periodic_schedule_failed")
+        return finished
+
+    async def _finish_moderation(self, vote, result, outcome, exec_intent,
+                                  until_ts, send_now, *, periodic: bool = False
+                                  ) -> bool:
         if not self._store.transition(
                 vote.vote_id, expected=(VOTE_EXECUTING,),
                 state=VOTE_EXECUTED, result=dict(result),
@@ -1608,8 +2011,23 @@ class ShopVoteLifecycle:
         logger.info("[shop-vote] moderation executed | vote=%s | ref=%s",
                     vote.vote_id, outcome.ref)
         # Delivery = фактически выполненное действие, не публикация опроса.
-        self._complete_delivery(vote, outcome.ref)
-        if self._decision_mode(vote) == DECISION_OWNER_CONFIRMATION:
+        # A periodic obligation is not delivered when its directive is created:
+        # the first real occurrence settles the order. Keeping it EXECUTING
+        # prevents a paid "DELIVERED" order with zero applied effect.
+        if not periodic:
+            self._complete_delivery(vote, outcome.ref)
+        # A logical term longer than one Telegram sub-interval continues in
+        # the existing durable directive runner.  Scheduling happens only
+        # after the durable executed transition above; a short term never
+        # creates a directive.  Stale same-resource directives were already
+        # superseded by the executor, so exactly one chain remains.
+        await self._schedule_moderation_renewal(
+            vote, exec_intent, until_ts, send_now)
+        if periodic:
+            await self._announce(
+                vote, "Голосование прошло. Периодическое действие "
+                      "запланировано; первый запуск произойдёт по расписанию.")
+        elif self._decision_mode(vote) == DECISION_OWNER_CONFIRMATION:
             await self._announce(
                 vote, "Действие подтверждено владельцем группы и выполнено.")
         else:
@@ -1617,6 +2035,84 @@ class ShopVoteLifecycle:
                 vote, "Голосование прошло. Действие выполнено.")
         await self._cleanup_poll(vote)
         return True
+
+    async def _hold_unknown_moderation(self, vote: VoteRecord) -> None:
+        self._store.record_event(vote.vote_id, "execution_attention",
+                                 actor="system", detail="outcome_unknown")
+        order = _order_of(self._orders, vote.order_id)
+        if order is not None and order.payment is not None:
+            self._record_attention(order, "moderation_outcome_unknown")
+
+    async def _schedule_moderation_renewal(
+            self, vote: VoteRecord, execution_intent: Mapping[str, Any],
+            until_ts: int | None, now: int) -> None:
+        """Create the next sub-interval through the existing directive runner.
+
+        The first native call above applied only one platform window.  A
+        long paid term is an ordered chain; the next window is scheduled from
+        the same frozen plan/hash so a restart resumes exactly that chain.
+        Failure to schedule is audited but cannot undo the already applied
+        first window; it never turns the vote into a rejected/refunded one.
+        """
+        if self._db is None or until_ts is None:
+            return
+        if isinstance(execution_intent.get("schedule"), Mapping) \
+                and execution_intent.get("schedule"):
+            # A periodic obligation already owns its durable directive; the
+            # renewal chain belongs to one long one-shot term only.
+            return
+        from services import moderation_interaction as interaction
+        capability = str(execution_intent.get("capability") or "")
+        if capability not in interaction.FINITE_ACTIONS:
+            return
+        try:
+            if int(until_ts) - int(now) <= int(
+                    interaction.SUB_INTERVAL_SECONDS):
+                return
+            plan = interaction.plan_between(int(now), int(until_ts))
+        except Exception:      # noqa: BLE001 — нет плана = нет цепочки
+            return
+        if plan.count <= 1:
+            return
+        builder = getattr(self._grants, "moderation_authority", None)
+        if not callable(builder):
+            self._renewal_event(vote, "renewal_schedule_failed",
+                                "authority_unavailable")
+            return
+        try:
+            order = _order_of(self._orders, vote.order_id)
+            authority = await builder(
+                vote=vote, order=order,
+                operation_key=f"{VOTE_REF_PREFIX}{vote.vote_id}:renewal")
+        except Exception:      # noqa: BLE001 — полномочие не собрано
+            authority = None
+        if authority is None:
+            self._renewal_event(vote, "renewal_schedule_failed",
+                                "authority_unavailable")
+            return
+        try:
+            scheduled, reason = await moderation.schedule_renewal_directive(
+                self._db, authority=authority, plan=plan, sub_index=1,
+                now=self._now())
+        except Exception:      # noqa: BLE001 — первый интервал уже применён
+            logger.warning("[shop-vote] renewal schedule failed | vote=%s",
+                           vote.vote_id, exc_info=True)
+            scheduled, reason = False, "renewal_store_unavailable"
+        detail = (f"sub=1;plan={str(plan.plan_hash)[:16]};"
+                  f"scheduled={int(bool(scheduled))};reason={reason or '-'}")
+        self._renewal_event(
+            vote,
+            "renewal_scheduled" if scheduled else "renewal_schedule_failed",
+            detail)
+
+    def _renewal_event(self, vote: VoteRecord, action: str,
+                       detail: str) -> None:
+        try:
+            self._store.record_event(vote.vote_id, action, actor="system",
+                                     detail=str(detail)[:500])
+        except Exception:      # noqa: BLE001 — эффект уже durable
+            logger.warning("[shop-vote] renewal audit failed | vote=%s",
+                           vote.vote_id, exc_info=True)
 
     async def _apply_personality(self, vote: VoteRecord,
                                  result: Mapping[str, Any], now: int) -> bool:
@@ -2114,6 +2610,17 @@ class ShopVoteLifecycle:
             vote = terminal[-1]
             financial = str(getattr(order.financial_state, "value",
                                     order.financial_state or ""))
+            if vote.kind == KIND_MODERATION and vote.state == VOTE_EXECUTED:
+                intent = vote.intent if isinstance(vote.intent, Mapping) else {}
+                periodic = isinstance(intent.get("schedule"), Mapping) \
+                    and bool(intent.get("schedule"))
+                if periodic or str(vote.execution_ref or "").startswith(
+                        "directive:"):
+                    # A periodic moderation order is delivered only by the
+                    # directive settlement after a real occurrence. This
+                    # reconcile tick must not manufacture "delivered" before
+                    # delivery_confirmed/ran.
+                    continue
             if vote.state in (VOTE_EXECUTED, VOTE_EXPIRED):
                 if self._complete_delivery(
                         vote, vote.execution_ref or vote.vote_id):
@@ -2200,8 +2707,100 @@ class ShopVoteLifecycle:
                 finished.append(rule.rule_id)
         return finished
 
+    async def standing_rule_live(self, *, order_id: str) -> bool:
+        """True when a delivered order still has an active standing rule."""
+        if not order_id:
+            return False
+        for vote in self._store.list_for_order(str(order_id)):
+            if vote.kind != KIND_MODERATION:
+                continue
+            if self._store.active_rules_for_vote(vote.vote_id):
+                return True
+        if self._db is not None:
+            from services import managed_directives as md
+            try:
+                directives = await md.list_by_order(self._db, str(order_id))
+            except Exception:      # noqa: BLE001 — no proof = not live
+                directives = ()
+            for directive in directives:
+                if (directive.state in md.LIVE_STATES
+                        and str((directive.targets or {}).get("kind") or "")
+                        == "moderation_periodic"):
+                    return True
+        return False
+
+    async def stop_standing_rule(
+            self, *, order_id: str, actor_user_id: int | None = None,
+            actor_source: str = "shop_panel",
+            reason: str = "admin_stop") -> bool:
+        """Stop future deletes of a delivered standing rule (admin seam).
+
+        This stops only the standing obligation: an already-applied native
+        effect is never reverted or refunded here. The rule row moves to
+        ``cancelled``, so the event hook can no longer match it; the grant is
+        revoked as defense in depth. The order/session stop bookkeeping stays
+        in the existing panel/service-cancel seam.
+        """
+        if not order_id:
+            return False
+        stopped = False
+        vote_ids: list[str] = []
+        for vote in self._store.list_for_order(str(order_id)):
+            if vote.kind != KIND_MODERATION:
+                continue
+            for rule in self._store.active_rules_for_vote(vote.vote_id):
+                if self._store.finish_rule(
+                        rule.rule_id, state=RULE_CANCELLED,
+                        failure_reason=str(reason)[:200]):
+                    stopped = True
+                    self._store.record_event(
+                        rule.vote_id, "rule_stopped", actor=str(actor_source),
+                        detail=str(reason)[:120])
+            if stopped and vote.vote_id not in vote_ids:
+                vote_ids.append(vote.vote_id)
+        if self._db is not None:
+            from services import managed_directives as md
+            try:
+                directives = await md.list_by_order(self._db, str(order_id))
+            except Exception:      # noqa: BLE001 — rule rows already stopped
+                directives = ()
+            for directive in directives:
+                if (directive.state not in md.LIVE_STATES
+                        or str((directive.targets or {}).get("kind") or "")
+                        != "moderation_periodic"):
+                    continue
+                try:
+                    result = await md.cancel_directive(
+                        self._db, directive.directive_id,
+                        actor_user_id=actor_user_id,
+                        actor_source=str(actor_source or "shop_panel"),
+                        reason=str(reason or "admin_stop"),
+                        now=int(self._now()))
+                    stopped = bool(stopped or result.ok)
+                except Exception:      # noqa: BLE001 — grant revoke is next
+                    logger.warning(
+                        "[shop-vote] periodic moderation cancel failed | "
+                        "directive=%s", directive.directive_id, exc_info=True)
+        if stopped:
+            for vote in self._store.list_for_order(str(order_id)):
+                if vote.kind == KIND_MODERATION \
+                        and vote.vote_id not in vote_ids:
+                    vote_ids.append(vote.vote_id)
+        for vote_id in vote_ids:
+            vote = self._store.get(vote_id)
+            if vote is None:
+                continue
+            try:
+                await self._grants.revoke_grant(
+                    vote.grant_id, f"standing_rule_stop:{reason}"[:128])
+            except Exception:      # noqa: BLE001 — rule row is already stopped
+                logger.warning("[shop-vote] standing rule grant revoke failed | "
+                               "vote=%s", vote_id, exc_info=True)
+        return stopped
+
     async def handle_message(self, *, chat_id: int, user_id: int,
-                             message_id: int) -> bool:
+                             message_id: int,
+                             media_kind: str | None = None) -> bool:
         """Событийное правило §7.6: удалить N-е новое сообщение цели.
 
         Считаются только новые сообщения цели после активации; альбом/дубликат
@@ -2211,10 +2810,28 @@ class ShopVoteLifecycle:
         if not rules:
             return False
         deleted = False
+        actual_kind = str(media_kind or "").strip().lower()
+        now = int(self._now())
         for rule in rules:
             if int(message_id) <= 0:
                 continue
+            # Expiry is enforced on the event path too, not only by the
+            # periodic worker: a message arriving after expires_at must never
+            # be deleted by a stale rule.
+            if int(rule.expires_at) <= now:
+                if self._store.finish_rule(
+                        rule.rule_id, state=RULE_COMPLETED):
+                    self._store.record_event(
+                        rule.vote_id, "rule_expired", actor="system",
+                        detail=f"expires_at={int(rule.expires_at)}")
+                continue
             if rule.last_message_id == int(message_id):
+                continue
+            # A message-kind filter is a formal, deterministic property of the
+            # message.  A non-matching message must not count toward cadence
+            # and must never be deleted: that would silently broaden the
+            # purchased obligation ("only photos" -> every message).
+            if rule.match_media and actual_kind != rule.match_media:
                 continue
             seen = int(rule.seen_count) + 1
             matched = (seen % max(1, int(rule.cadence))) == 0
@@ -2402,6 +3019,334 @@ class ShopVoteLifecycle:
                              reason="publish_unconfirmed", attention=True)
             resolved.append(vote.vote_id)
         return resolved
+    async def _capture_frozen_roster(
+            self, *, chat_id: int, opens_at: int,
+            initiator_user_id: int | None,
+            target_user_id: int | None) -> dict[str, Any]:
+        """Verifiable snapshot of known eligible IDs at publication (§8).
+
+        Sources: durable ``users_meta`` (known chat participants), the live
+        administrator roster and freshly verified initiator/target.  Bot API
+        cannot enumerate every member, so absence from this snapshot is *not*
+        proof that a voter joined later; enforcement uses durable join events
+        compared to ``opens_at`` (see ``_tally``).  The snapshot is stored so
+        the frozen electorate is auditable.
+        """
+        bot_id = getattr(self._bot, "id", None)
+        if bot_id is None:
+            me = getattr(self._bot, "me", None)
+            bot_id = getattr(me, "id", None)
+        bot_id = _int_or_none(bot_id)
+        ids: set[int] = set()
+        sources: list[str] = []
+        if self._db is not None:
+            try:
+                rows = await self._db.get_users_meta(int(chat_id))
+            except Exception:      # noqa: BLE001 — снапшот не блокирует опрос
+                rows = None
+            if rows is not None:
+                sources.append("users_meta")
+                for row in rows:
+                    user_id = _int_or_none(row.get("user_id"))
+                    if user_id and user_id != bot_id:
+                        ids.add(user_id)
+        admins = None
+        getter = getattr(self._bot, "get_chat_administrators", None)
+        if callable(getter):
+            try:
+                admins = list(await getter(chat_id=int(chat_id),
+                                           return_bots=True) or ())
+            except Exception:      # noqa: BLE001 — права/транспорт недоступны
+                admins = None
+        if admins is not None:
+            sources.append("chat_administrators")
+            for member in admins:
+                user = getattr(member, "user", None)
+                user_id = _int_or_none(getattr(user, "id", None))
+                if not user_id or user_id == bot_id:
+                    continue
+                if bool(getattr(user, "is_bot", False)):
+                    continue
+                ids.add(user_id)
+        verified = 0
+        for user_id in (initiator_user_id, target_user_id):
+            if not user_id or user_id == bot_id or user_id in ids:
+                continue
+            try:
+                member = await self._bot.get_chat_member(
+                    chat_id=int(chat_id), user_id=int(user_id))
+            except Exception:      # noqa: BLE001 — недоступный = не включаем
+                continue
+            verdict = integrity.voter_eligibility(
+                member, bot_id=bot_id, user_id=int(user_id))
+            if verdict.eligible:
+                ids.add(int(user_id))
+                verified += 1
+        if verified:
+            sources.append("chat_member")
+        return {
+            "schema": "vote-roster/v1",
+            "opens_at": int(opens_at),
+            "count": len(ids),
+            "ids": sorted(int(item) for item in ids),
+            "sources": sources,
+            "available": bool(sources),
+        }
+
+
+    def _closed_total_horizon(self, vote: VoteRecord) -> int | None:
+        """Latest instant a delayed authoritative closed total is recoverable.
+
+        The frozen proposal validity (``valid_until``) is the owner/LLM-chosen
+        execution-freshness bound: while it holds, a late ``poll`` update can
+        still be reconciled without inventing a total.  Only a legacy v60 row
+        with no frozen validity falls back to the engineering self-close grace;
+        with neither bound there is no objective recovery window.
+        """
+        if not conditions.is_v60(vote):
+            return None
+        valid_until = int(vote.valid_until or 0)
+        if valid_until > 0:
+            return valid_until
+        closes_at = int(vote.closes_at or 0)
+        if closes_at > 0:
+            return closes_at + _self_close_grace_seconds()
+        return None
+
+
+    async def _moderation_authority(self, vote: VoteRecord, order):
+        """Effect-authority context for an indefinite native moderation call.
+
+        The durable grant is the authority; the frozen order/quote is the
+        server fact that the purchased term is indefinite.  A missing row or
+        any mismatch is ``None`` (fail closed), never a synthesized grant.
+        """
+        if self._db is None or order is None:
+            return None
+        try:
+            from services import action_grants, effect_authority, shop_grants
+            grant = await action_grants.get_grant(self._db, vote.grant_id)
+            if grant is None:
+                return None
+            caps = tuple(grant.capabilities)
+            capability = ("shop_moderation_action"
+                          if "shop_moderation_action" in caps
+                          else (caps[0] if caps else ""))
+            target = shop_grants.authority_target_for_order(
+                order, vote_id=vote.vote_id)
+            return effect_authority.AuthorityContext(
+                obligation_id=str(getattr(grant, "obligation_id", "") or ""),
+                grant_id=grant.grant_id,
+                grant_generation=int(grant.generation),
+                scope_key=action_grants.scope_key_for(grant.chat_id),
+                capability=capability, target=target,
+                operation_key="%s%s:moderation" % (VOTE_REF_PREFIX,
+                                                   vote.vote_id),
+                actor_user_id=int(vote.buyer_user_id),
+                basis=effect_authority.BASIS_VOTE)
+        except Exception:      # noqa: BLE001 — no proof = no permanent call
+            logger.warning("[shop-vote] moderation authority unavailable — "
+                           "closed | vote=%s", vote.vote_id, exc_info=True)
+            return None
+
+
+    def _moderation_lock(self, *, chat_id: int, target_id: int,
+                         capability: str) -> asyncio.Lock:
+        key = (int(chat_id), int(target_id), str(capability or ""))
+        lock = self._moderation_locks.get(key)
+        if lock is None:
+            lock = asyncio.Lock()
+            self._moderation_locks[key] = lock
+        return lock
+
+
+    def _settle_moderation_commerce(self, vote, order) -> None:
+        """Publish contributions or settle the frozen aggregate reverse.
+
+        Uses the existing claim registry, replacement record and refund outbox
+        in the delivery transaction. Payment and poll publication do not
+        displace anyone; only the proven external effect reaches this method.
+        """
+        if vote.kind != KIND_MODERATION or order.quote is None:
+            return
+        from services import shop_claims as claims, shop_auction as auction
+        from services.shop_orders import FinancialState
+        terms = order.quote.terms
+        if not isinstance(terms, Mapping) or "claims" not in terms:
+            return  # pre-claim legacy order; native provenance still enforced
+        try:
+            specs = claims.claim_specs_from_terms(terms)
+        except claims.ShopClaimError:
+            return
+        if not specs:
+            return
+        capability = str(vote.intent.get("capability") or "")
+        lifted = {"unmute": "mute", "unban": "ban"}.get(capability)
+        key = specs[0].resource_key
+        store = self._orders.store
+        moment = int(self._now())
+        current_vote = self._store.get(vote.vote_id) or vote
+        until = (current_vote.baseline or {}).get("moderation_until")
+        probe = getattr(store, "claim_store_available", None)
+        if callable(probe) and not probe():
+            return  # pre-v59 schema: the legacy delivery contract is intact
+        try:
+            live = tuple(store.live_claims((key,), now=moment))
+        except claims.ClaimStoreUnavailable:
+            return
+        source = (auction.BID_SOURCE_STARS if order.payment is not None
+                  else auction.BID_SOURCE_ZERO)
+        if capability in ("mute", "ban"):
+            if any(c.holder_order_id == order.order_id for c in
+                   store.claims_for_order(order.order_id)):
+                return
+            for c in live:
+                if c.value.get("kind") != "moderation_contribution":
+                    # A concurrently created protected claim is not evidence
+                    # that the already-applied external mute failed. Leave it
+                    # untouched; a later reverse stays protected by the
+                    # pre-send agreement check.
+                    continue
+                compatible = c.value.get("capability") == capability
+                store.transition_claim(
+                    key, c.holder_order_id, expected_revision=c.revision,
+                    expected_state=c.state.value,
+                    new_state="held" if compatible else "released",
+                    active_until=int(until or 0), now=moment,
+                    **({} if compatible else {"release_reason": "ban_dominates_mute"}))
+            store.insert_claim(claims.Claim(
+                resource_key=key, holder_order_id=order.order_id,
+                holder_user_id=order.buyer_user_id,
+                mode=claims.ClaimMode.SHARED, state=claims.ClaimState.HELD,
+                protected=True, holder_ref=vote.execution_ref,
+                value={"kind": "moderation_contribution", "capability": capability,
+                       "vote_id": vote.vote_id},
+                bid_xtr=int(order.payment.amount_xtr if order.payment else 0),
+                bid_source=source, revision=1, active_until=int(until or 0),
+                created_at=moment, updated_at=moment))
+        elif lifted:
+            if store.replacements_for_new(order.order_id):
+                return
+            agreement = terms.get("replace")
+            if not isinstance(agreement, Mapping):
+                return
+            old = claims.moderation_contributions(live, lifted)
+            if claims.moderation_contribution_terms(old) != agreement.get("moderation_contributions"):
+                raise claims.ReplaceStale(claims.REASON_HOLDER_CHANGED)
+            refunded = []
+            for c in old:
+                store.transition_claim(
+                    key, c.holder_order_id, expected_revision=c.revision,
+                    expected_state=c.state.value, new_state="released",
+                    release_reason="authorized_reverse", now=moment)
+                displaced = store.get(c.holder_order_id)
+                if (displaced is not None and displaced.payment is not None
+                        and displaced.financial_state is FinancialState.STARS_PAID):
+                    self._record_pending(displaced, "superseded_by_bid",
+                                         displaced.payment.amount_xtr)
+                    refunded.append(displaced.order_id)
+            first = old[0]
+            store.insert_replacement(auction.Replacement(
+                replacement_id=auction.replacement_id_for(order.order_id, key),
+                resource_key=key, kind=auction.KIND_REPLACE,
+                new_order_id=order.order_id, new_user_id=order.buyer_user_id,
+                new_bid_xtr=order.quote.actual_price_xtr,
+                replaced_order_id=first.holder_order_id,
+                replaced_user_id=first.holder_user_id,
+                replaced_bid_xtr=sum(c.bid_xtr for c in old),
+                replaced_revision=first.revision,
+                factor_millis=int(agreement.get("factor_millis") or 0),
+                refund_required=bool(refunded), refund_queued=bool(refunded),
+                state=auction.STATE_APPLIED,
+                snapshot={"moderation_contributions":
+                          claims.moderation_contribution_terms(old),
+                          "refunded_order_ids": refunded},
+                reason="authorized_reverse", created_at=moment, updated_at=moment))
+
+
+    def record_ballot_outcome(self, poll_id: str, *, user_id: int,
+                              option_ids: Sequence[int],
+                              update_order: int = 0,
+                              update_id: int = 0
+                              ) -> votes.BallotOutcome:
+        """Record one PollAnswer and return a typed decision.
+
+        Unknown/stale poll ids and responses after the durable vote state has
+        left ``open`` are refused inside the same transaction as the ballot
+        write; they are never counted.  A PollAnswer delivered after
+        ``closes_at`` while the durable state is still ``open`` is a *lawful*
+        ballot: Telegram gives PollAnswer no reliable vote timestamp, so the
+        transition ``open→finalizing`` (not wall-clock) is the refusal
+        boundary (§8).  Such a late-but-lawful delivery is audited so the
+        ambiguity is visible and never presented as proven on time.
+        """
+        vote = self._store.find_by_poll(str(poll_id or ""))
+        if vote is None:
+            return votes.BallotOutcome(
+                False, integrity.BALLOT_UNKNOWN_VOTE,
+                user_id=int(user_id), update_order=int(update_order))
+        closes_at = int(vote.closes_at or 0)
+        late_delivery = (closes_at > 0 and int(self._now()) >= closes_at)
+        outcome = self._store.record_ballot_open_result(
+            vote.vote_id, int(user_id), option_ids,
+            update_order=int(update_order), update_id=int(update_id))
+        try:
+            if (outcome.accepted and late_delivery
+                    and not bool(outcome.duplicate)):
+                # Honest audit: accepted on durable validity, but delivered
+                # after the nominal deadline.  Never counts as a second vote.
+                self._store.record_event(
+                    vote.vote_id, "ballot_late_accepted", actor="transport",
+                    detail=(f"user={int(user_id)};"
+                            f"delivered_at={int(self._now())};"
+                            f"closes_at={closes_at};"
+                            f"update_id={int(update_id)}"))
+            if not outcome.accepted:
+                self._store.record_event(
+                    vote.vote_id, "ballot_rejected", actor="transport",
+                    detail=(f"reason={outcome.reason};"
+                            f"user={int(user_id)};"
+                            f"order={int(update_order)};"
+                            f"update_id={int(update_id)}"))
+            else:
+                if outcome.retracted:
+                    action = "ballot_retract"
+                elif outcome.duplicate:
+                    action = "ballot_repeat"
+                elif outcome.first_cast:
+                    action = "ballot"
+                else:
+                    action = "ballot_change"
+                self._store.record_event(
+                    vote.vote_id, action, actor="transport",
+                    detail=(f"choice={outcome.choice};"
+                            f"user={int(user_id)};"
+                            f"order={int(update_order)};"
+                            f"update_id={int(update_id)}"))
+        except Exception:      # noqa: BLE001 — audit never blocks the vote
+            logger.warning("[shop-vote] ballot audit failed | vote=%s",
+                           vote.vote_id, exc_info=True)
+        return outcome
+
+
+    def record_member_join(self, *, chat_id: int, user_id: int,
+                           at: int | None = None) -> bool:
+        """Durably remember an observed join for the frozen electorate.
+
+        Called from the real ``chat_member`` / ``new_chat_members`` transport
+        signals.  ``opens_at`` is frozen at publication; at tally a ballot
+        from a user whose recorded join is later than it is excluded.
+        """
+        moment = int(at) if at is not None else int(self._now())
+        try:
+            return self._store.record_member_join(
+                int(chat_id), int(user_id), moment)
+        except Exception:      # noqa: BLE001 — join evidence is best-effort
+            logger.warning("[shop-vote] join evidence write failed | "
+                           "chat=%s", chat_id, exc_info=True)
+            return False
+
+
 
 
 def _human_seconds(seconds: int | None) -> str:
@@ -2485,3 +3430,140 @@ __all__ = [
     "GrantsPort", "PersonaConflict", "PersonaPort", "PublishResult",
     "ShopVoteLifecycle", "ShopVoteLifecycleWorker", "VOTE_REF_PREFIX",
 ]
+
+
+# --- moderation support (approved 71d9340f) ---
+
+_DEFINITIVE_STOP_POLL_MARKERS = (
+    "poll has already been closed",
+)
+
+
+def _poll_closed_definitive(exc: BaseException) -> bool:
+    """True only for verified "poll already closed" evidence.
+
+    A timeout, transport failure, 5xx, generic inability/not-found or any
+    unrecognised error says nothing definitive about the poll state.  Treating
+    such an unknown as confirmed closure would set a permanent
+    ``self_closed_waiting`` marker and disable the authoritative reconciliation
+    that is still available while the frozen proposal validity holds.  A
+    trusted closed update and a successful ``stopPoll`` are the other confirmed
+    closure sources.
+    """
+    text = str(getattr(exc, "message", "") or exc or "").lower()
+    return any(marker in text for marker in _DEFINITIVE_STOP_POLL_MARKERS)
+
+
+def _retry_after_seconds(exc: BaseException) -> int | None:
+    """Provider-mandated wait from a real Telegram flood-control refusal.
+
+    The installed aiogram ``check_response`` parses HTTP 429
+    ``parameters.retry_after`` and raises ``TelegramRetryAfter(retry_after=N)``;
+    the attribute is the authoritative provider bound.  Other errors carry no
+    provider wait.
+    """
+    raw = getattr(exc, "retry_after", None)
+    if raw is None:
+        response = getattr(exc, "response", None)
+        parameters = getattr(response, "parameters", None)
+        raw = getattr(parameters, "retry_after", None)
+    if raw is None:
+        return None
+    try:
+        seconds = int(float(raw))
+    except (TypeError, ValueError):
+        return None
+    return seconds if seconds > 0 else None
+
+
+TELEGRAM_MESSAGE_LIMIT = 4096
+
+
+def _utf16_units(value: str) -> int:
+    """Length of ``value`` in the units Telegram applies to its 4096 limit."""
+    return len(str(value).encode("utf-16-le")) // 2
+
+
+def _split_for_telegram(text: str, *,
+                        limit: int = TELEGRAM_MESSAGE_LIMIT) -> list[str]:
+    """Continuation split for one logical control message.
+
+    ``TELEGRAM_MESSAGE_LIMIT`` is the Bot API's physical per-message ceiling, so
+    an over-long message is continued in the next message instead of being
+    truncated. The whole text is preserved; boundaries prefer a newline, then
+    whitespace, and only a single token longer than the ceiling is hard-cut.
+    """
+    raw = str(text or "")
+    if not raw:
+        return [""]
+    if _utf16_units(raw) <= limit:
+        return [raw]
+    chunks: list[str] = []
+    remaining = raw
+    while _utf16_units(remaining) > limit:
+        # Largest character prefix whose UTF-16 length fits the ceiling.
+        low, high = 0, len(remaining)
+        while low < high:
+            mid = (low + high + 1) // 2
+            if _utf16_units(remaining[:mid]) <= limit:
+                low = mid
+            else:
+                high = mid - 1
+        window = remaining[:low]
+        cut = max(window.rfind("\n"), window.rfind(" "))
+        if cut <= 0:
+            cut = low
+        # Keep every character: the split point (a space or newline) stays at
+        # the start of the continuation, so joining the parts is byte-identical
+        # to the original logical text.
+        chunks.append(remaining[:cut])
+        remaining = remaining[cut:]
+    if remaining:
+        chunks.append(remaining)
+    return chunks
+
+
+def _int_or_none(value: Any) -> int | None:
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _frozen_roster(vote: VoteRecord) -> dict[str, Any]:
+    """Audit snapshot captured at publication (never authorizes by absence)."""
+    intent = vote.intent if isinstance(vote.intent, Mapping) else {}
+    freeze = intent.get("freeze") if isinstance(intent.get("freeze"),
+                                                Mapping) else {}
+    roster = freeze.get("roster") if isinstance(freeze.get("roster"),
+                                                 Mapping) else {}
+    return dict(roster)
+
+
+TELEGRAM_TEXT_LIMIT = 4096
+
+
+def _split_telegram_text(text: str, *,
+                         limit: int = TELEGRAM_TEXT_LIMIT) -> list[str]:
+    """Split delivery at Telegram's physical limit; never truncate content."""
+    source = str(text or "")
+    if not source:
+        return [""]
+    if len(source.encode("utf-16-le")) // 2 <= limit:
+        return [source]
+    chunks: list[str] = []
+    current: list[str] = []
+    current_units = 0
+    for char in source:
+        units = len(char.encode("utf-16-le")) // 2
+        if current and current_units + units > limit:
+            chunks.append("".join(current))
+            current = []
+            current_units = 0
+        current.append(char)
+        current_units += units
+    if current:
+        chunks.append("".join(current))
+    return chunks or [source]

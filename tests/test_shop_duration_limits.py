@@ -124,7 +124,13 @@ def test_moderation_keeps_telegram_platform_window():
                       target=_moderation_target())
     assert UnavailableReason.INVALID_DURATION not in boundary.reasons
 
-    too_long = _offer(catalog, ProductKey.MODERATION, 400 * DAY,
+    # A 400-day finite term is a real chain of bounded Telegram sub-intervals.
+    chained = _offer(catalog, ProductKey.MODERATION, 400 * DAY,
+                     target=_moderation_target())
+    assert UnavailableReason.INVALID_DURATION not in chained.reasons
+    spec = catalog.get_spec(ProductKey.MODERATION)
+    too_long = _offer(catalog, ProductKey.MODERATION,
+                      int(spec.max_term_seconds) + 1,
                       target=_moderation_target())
     assert UnavailableReason.INVALID_DURATION in too_long.reasons
 

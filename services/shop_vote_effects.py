@@ -19,13 +19,14 @@ durable ``shop_order_execute`` worker уже проверил gate и списа
 from __future__ import annotations
 
 import logging
+from dataclasses import replace
 
 from services import shop_moderation_intent as moderation
 from services import shop_vote_conditions as conditions
 from services import shop_votes as votes
 from services.shop_catalog import (
     AuthorizationSource,
-    MODERATION_MAX_DURATION_SECONDS,
+    MODERATION_MAX_LOGICAL_TERM_SECONDS,
     ProductKey,
 )
 from services.shop_execution import (
@@ -111,7 +112,7 @@ def _frozen_params(order) -> dict:
 def _full_proposal(store: votes.ShopVoteStore, params: dict) -> str:
     """Полный текст предложения: durable-сеанс, затем короткий params."""
     ref = str(params.get("proposal_ref") or "")
-    if ref:
+    if ref and store is not None:
         session = store.session(ref)
         if session is not None and session.proposal_text:
             return str(session.proposal_text)
@@ -125,9 +126,17 @@ async def _intent_for_order(order, *, store, llm, bot) -> moderation.IntentDraft
         # Замороженное typed-намерение уже подтверждено до оплаты: повторно
         # проверяем только форму и границы.
         try:
-            return moderation.validate_frozen_intent(params)
+            intent = moderation.validate_frozen_intent(params)
         except moderation.IntentError as exc:
             raise ShopEffectFailed(exc.reason_code) from exc
+        if not intent.proposal_text:
+            # The full proposal lives in the durable checkout session (or the
+            # legacy short params). Grant params are bounded metadata, so the
+            # text is restored here instead of being truncated into the quote.
+            proposal = _full_proposal(store, params)
+            if proposal:
+                intent = replace(intent, proposal_text=proposal)
+        return intent
     proposal = _full_proposal(store, params)
     if not proposal:
         raise ShopEffectFailed(INTENT_MISSING)
@@ -149,15 +158,25 @@ async def _intent_for_order(order, *, store, llm, bot) -> moderation.IntentDraft
         name=str(params.get("target_label") or ""),
         message_id=(params.get("message_id")
                     if isinstance(params.get("message_id"), int) else None))
-    quote_terms = (order.quote.terms
-                   if order.quote is not None
-                   and isinstance(order.quote.terms, dict) else {})
+    indefinite = bool(params.get("indefinite")
+                      or bool(getattr(order.quote, "indefinite", False)))
+    parsed = moderation.ParsedIntent(
+        capability=parsed.capability, duration_seconds=parsed.duration_seconds,
+        indefinite=indefinite, cadence=parsed.cadence,
+        target_ref=parsed.target_ref, target_username=parsed.target_username,
+        target_mention=parsed.target_mention, reason=parsed.reason,
+        needs_clarification=parsed.needs_clarification,
+        question=parsed.question)
     intent, reason, _missing = moderation.build_intent(
         parsed, reply=reply, buyer_user_id=int(order.buyer_user_id),
-        fallback_seconds=(int(order.quote.duration_seconds)
-                          if order.quote and order.quote.duration_seconds else None),
-        max_seconds=MODERATION_MAX_DURATION_SECONDS, proposal_text=proposal,
-        indefinite=bool(quote_terms.get("indefinite")))
+        fallback_seconds=(None if indefinite else int(
+            order.quote.duration_seconds)
+            if order.quote and order.quote.duration_seconds else None),
+        # The frozen quote may carry a logical term longer than one Telegram
+        # sub-interval; validate against the representable logical ceiling, not
+        # the per-sub-interval 366-day window.
+        max_seconds=MODERATION_MAX_LOGICAL_TERM_SECONDS,
+        proposal_text=proposal)
     if intent is None:
         raise ShopEffectFailed(reason or INTENT_MISSING)
     return intent
@@ -194,7 +213,10 @@ def build_moderation_handler(*, bot, store: votes.ShopVoteStore,
             bot, chat_id=int(order.chat_id),
             user_id=intent.target_user_id, needs_restrict=needs_restrict,
             needs_delete=needs_delete,
-            buyer_user_id=int(order.buyer_user_id))
+            buyer_user_id=int(order.buyer_user_id),
+            reverse=intent.capability in (moderation.CAP_UNMUTE,
+                                          moderation.CAP_UNBAN),
+            allow_banned=intent.capability == moderation.CAP_BAN)
         if not facts.ok:
             raise ShopEffectFailed(f"target:{facts.reason}")
         if facts.username and not intent.target_username:
@@ -205,6 +227,7 @@ def build_moderation_handler(*, bot, store: votes.ShopVoteStore,
                 target_username=facts.username,
                 target_message_id=intent.target_message_id,
                 duration_seconds=intent.duration_seconds,
+                indefinite=intent.indefinite,
                 cadence=intent.cadence, reason=intent.reason,
                 proposal_text=intent.proposal_text,
                 revision=intent.revision)

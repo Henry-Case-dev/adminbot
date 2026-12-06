@@ -226,11 +226,17 @@ def test_l1_owner_contract_byte_intact():
             ' "reply_to_part": "first|each"}', 1)
         + cp._DIRECT_L1_DELIVERY_SHAPE)
     assert cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT == (
-        cp.PREV_DIRECT_L1_PLANNER_SC15.replace(
-            cp._DIRECT_L1_PLANNER_RULES_SC13,
-            cp._DIRECT_L1_PLANNER_RULES_SC15, 1)
-        + cp._DIRECT_L1_RECAP_TIME_SC15
-        + cp._DIRECT_L1_SUBJECT_SC15)
+        cp.PREV_DIRECT_L1_PLANNER_SC16.replace(
+            cp._DIRECT_L1_SERVICE_PARAMS_SCHEMA_OLD,
+            cp._DIRECT_L1_SERVICE_PARAMS_SCHEMA_NEW, 1)
+        .replace(cp._DIRECT_L1_SERVICE_ID_SCOPE_OLD,
+                 cp._DIRECT_L1_SERVICE_ID_SCOPE_NEW, 1)
+        + cp._DIRECT_L1_SERVICE_PARAMS)
+    # MODERATION-STRUCTURED-PARAMS-01: the additive service params are really
+    # in the canon, not only in a side addendum.
+    for field in ("target_username", "target_label", "target_ref",
+                  "indefinite", "match_media", "effect_duration_seconds"):
+        assert field in cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT
     assert "явная просьба короткого ответа - compact или micro" in \
         cp._DIRECT_L1_PLANNER_RULES_SC13
     assert "одного слова - one_word" in cp._DIRECT_L1_PLANNER_RULES_SC13
@@ -272,6 +278,8 @@ def test_ladder_and_rollback_chain():
     # 2.58.113, L2 — evidence-discipline (EVR1) → tech-reasoning (EVR0) → R3b
     assert pm.ROLLBACK_MIGRATIONS[L1_KEY] == [
         (cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT,
+         cp.PREV_DIRECT_L1_PLANNER_SC16),
+        (cp.PREV_DIRECT_L1_PLANNER_SC16,
          cp.PREV_DIRECT_L1_PLANNER_SC15),
         (cp.PREV_DIRECT_L1_PLANNER_SC15,
          cp.PREV_DIRECT_L1_PLANNER_SC14),

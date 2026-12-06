@@ -307,11 +307,12 @@ def test_l1_canon_persona_and_rules_bytes_preserved():
                  ' "reply_to_part": "first|each"}', 1)
         + cp._DIRECT_L1_DELIVERY_SHAPE)
     assert canon == (
-        cp.PREV_DIRECT_L1_PLANNER_SC15.replace(
-            cp._DIRECT_L1_PLANNER_RULES_SC13,
-            cp._DIRECT_L1_PLANNER_RULES_SC15, 1)
-        + cp._DIRECT_L1_RECAP_TIME_SC15
-        + cp._DIRECT_L1_SUBJECT_SC15)
+        cp.PREV_DIRECT_L1_PLANNER_SC16.replace(
+            cp._DIRECT_L1_SERVICE_PARAMS_SCHEMA_OLD,
+            cp._DIRECT_L1_SERVICE_PARAMS_SCHEMA_NEW, 1)
+        .replace(cp._DIRECT_L1_SERVICE_ID_SCOPE_OLD,
+                 cp._DIRECT_L1_SERVICE_ID_SCOPE_NEW, 1)
+        + cp._DIRECT_L1_SERVICE_PARAMS)
     assert cp.PREV_DIRECT_L1_PLANNER_SC13.count(
         cp._DIRECT_L1_PLANNER_RULES_SC12) == 1
     assert canon.count(cp._DIRECT_L1_PLANNER_RULES_SC15) == 1
@@ -384,7 +385,7 @@ def test_pa5w1_snapshot_is_exact_previous_active_bytes():
     # DIRECT-CHAT-SPEECH-01 (06.12.2026): активный канон — SC15-редакция
     # пересказа/хронологии/предмета (eb9f2d17468f).
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC15) == "9c0468a30fd4"
-    assert _sha12(cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) == "eb9f2d17468f"
+    assert _sha12(cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) == "66251821dbdf"
     assert "ИЗМЕНЕНИЕ ЗАДАЧИ И ВОЗРАЖЕНИЯ" not in prev
 
 
@@ -398,8 +399,10 @@ def test_pa5w1_migration_step_and_rollback_head():
     # LP-REQUEST-KIND-01 (05.12.2026): head = категория → SC14 → SC13 → SC12;
     # глубокая цепочка не изменилась (см. проверку PA5W1 ниже и сьюты
     # test_speech_p0_corrective_l1_route / test_direct_l1_l1d_contract).
-    assert rollback[:5] == [
+    assert rollback[:6] == [
         (cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT,
+         cp.PREV_DIRECT_L1_PLANNER_SC16),
+        (cp.PREV_DIRECT_L1_PLANNER_SC16,
          cp.PREV_DIRECT_L1_PLANNER_SC15),
         (cp.PREV_DIRECT_L1_PLANNER_SC15,
          cp.PREV_DIRECT_L1_PLANNER_SC14),

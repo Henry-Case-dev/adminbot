@@ -354,6 +354,29 @@ class FakeCallback:
         self.answers.append({"text": text, "show_alert": show_alert})
 
 
+def pending_answer(text, *, bot, message_id=700, photo=None, user_id=BUYER):
+    """A user answer anchored to the bot's currently open prompt.
+
+    The open draft is state, not a text mode: only an explicit continuation
+    (reply to the bot's question, an edit stage or a photo) is consumed.
+    """
+    session = panel_handler._sessions.get(CHAT, user_id)
+    message = FakeMessage(text, user_id=user_id, bot=bot,
+                          message_id=message_id, photo=photo)
+    anchor = None
+    if session is not None:
+        anchor = session.session_message_id or session.panel_message_id
+    if anchor is not None:
+        # A real Telegram reply to the bot's prompt carries the bot author and
+        # the bot flag; that is what keeps the original target untouched.
+        message.reply_to_message = SimpleNamespace(
+            message_id=anchor,
+            from_user=SimpleNamespace(
+                id=int(getattr(bot, "id", 0) or 0), username="adminbot",
+                first_name="Adminbot", last_name="", is_bot=True))
+    return message
+
+
 def flat_labels(message) -> list[str]:
     text, kwargs = message.edited[-1] if message.edited else message.answers[-1]
     markup = kwargs.get("reply_markup")
@@ -434,7 +457,7 @@ async def test_free_personality_preview_has_no_stars_copy():
     start = FakeCallback("sp:start:personality:2592000", bot=stack.bot)
     await panel_handler.shop_panel_callback(start)
     await panel_handler.shop_panel_pending_input(
-        FakeMessage("Будь пиратом", bot=stack.bot))
+        pending_answer("Будь пиратом", bot=stack.bot))
     preview = stack.bot.edited[-1]["text"]
     assert "Оплата звёздами" not in preview
     assert "⭐" not in preview
@@ -450,7 +473,7 @@ async def test_paid_personality_preview_keeps_stars_copy():
     start = FakeCallback("sp:start:personality:3600", bot=stack.bot)
     await panel_handler.shop_panel_callback(start)
     await panel_handler.shop_panel_pending_input(
-        FakeMessage("Будь пиратом", bot=stack.bot))
+        pending_answer("Будь пиратом", bot=stack.bot))
     preview = stack.bot.edited[-1]["text"]
     assert "Оплата звёздами Telegram" in preview
     assert "10 ⭐" in preview
@@ -558,7 +581,7 @@ async def test_personality_checkout_collects_description_and_creates_invoice():
     session = panel_handler._sessions.get(CHAT, BUYER)
     assert session is not None and session.stage == "awaiting_description"
 
-    message = FakeMessage("Будь дерзким", bot=stack.bot, message_id=700)
+    message = pending_answer("Будь дерзким", bot=stack.bot, message_id=700)
     await panel_handler.shop_panel_pending_input(message)
     assert session.stage == "preview"
     preview = stack.bot.edited[-1]
@@ -602,7 +625,7 @@ async def test_confirmation_token_is_bound_to_real_user():
     start = FakeCallback("sp:start:personality:3600", bot=stack.bot)
     await panel_handler.shop_panel_callback(start)
     await panel_handler.shop_panel_pending_input(
-        FakeMessage("Будь дерзким", bot=stack.bot))
+        pending_answer("Будь дерзким", bot=stack.bot))
     session = panel_handler._sessions.get(CHAT, BUYER)
     other = FakeCallback(f"sp:c:{session.token}", user_id=OTHER, bot=stack.bot)
     await panel_handler.shop_panel_callback(other)
@@ -626,11 +649,14 @@ async def test_pending_input_is_per_user_and_ignores_commands():
         FakeMessage("чужое", user_id=OTHER, bot=stack.bot)) is False
     assert panel_handler._has_pending_session(
         FakeMessage("/menu", user_id=BUYER, bot=stack.bot)) is False
+    # An open draft is not a global text mode: unrelated text is left to L1.
     assert panel_handler._has_pending_session(
-        FakeMessage("нормальный текст", user_id=BUYER, bot=stack.bot)) is True
+        FakeMessage("нормальный текст", user_id=BUYER,
+                    bot=stack.bot)) is False
+    answer = pending_answer("Будь спокойным", bot=stack.bot)
+    assert panel_handler._has_pending_session(answer) is True
     assert session.description == ""
-    await panel_handler.shop_panel_pending_input(
-        FakeMessage("Будь спокойным", bot=stack.bot))
+    await panel_handler.shop_panel_pending_input(answer)
     assert session.description == "Будь спокойным"
     assert "Будь спокойным" in stack.bot.edited[-1]["text"]
 
@@ -644,7 +670,7 @@ async def test_stale_preview_recomputes_price_from_catalog():
     start = FakeCallback("sp:start:personality:3600", bot=stack.bot)
     await panel_handler.shop_panel_callback(start)
     await panel_handler.shop_panel_pending_input(
-        FakeMessage("Будь дерзким", bot=stack.bot))
+        pending_answer("Будь дерзким", bot=stack.bot))
     session = panel_handler._sessions.get(CHAT, BUYER)
     values["shop.products.personality.tiers"] = [
         {"duration_seconds": 3600, "price_xtr": 15, "label": "1 час"},
@@ -665,7 +691,7 @@ async def test_stale_tier_removed_blocks_invoice():
     start = FakeCallback("sp:start:personality:3600", bot=stack.bot)
     await panel_handler.shop_panel_callback(start)
     await panel_handler.shop_panel_pending_input(
-        FakeMessage("Будь дерзким", bot=stack.bot))
+        pending_answer("Будь дерзким", bot=stack.bot))
     session = panel_handler._sessions.get(CHAT, BUYER)
     values["shop.products.personality.tiers"] = [
         {"duration_seconds": 7200, "price_xtr": 15, "label": "2 часа"},
@@ -696,7 +722,7 @@ async def test_zero_price_says_free_and_authorizes_without_invoice():
     start = FakeCallback("sp:start:task:0", bot=stack.bot)
     await panel_handler.shop_panel_callback(start)
     await panel_handler.shop_panel_pending_input(
-        FakeMessage("Напомни полить цветы", bot=stack.bot))
+        pending_answer("Напомни полить цветы", bot=stack.bot))
     session = panel_handler._sessions.get(CHAT, BUYER)
     confirm = FakeCallback(f"sp:c:{session.token}", bot=stack.bot)
     await panel_handler.shop_panel_callback(confirm)
@@ -716,7 +742,7 @@ async def test_admin_free_run_is_shown_as_free_without_revenue():
     start = FakeCallback("sp:start:personality:3600", bot=stack.bot)
     await panel_handler.shop_panel_callback(start)
     await panel_handler.shop_panel_pending_input(
-        FakeMessage("Будь дерзким", bot=stack.bot))
+        pending_answer("Будь дерзким", bot=stack.bot))
     session = panel_handler._sessions.get(CHAT, BUYER)
     confirm = FakeCallback(f"sp:c:{session.token}", bot=stack.bot)
     await panel_handler.shop_panel_callback(confirm)
@@ -755,7 +781,7 @@ async def test_missing_price_free_checkout_works_with_real_catalog():
     start = FakeCallback("sp:start:task:0", bot=stack.bot)
     await panel_handler.shop_panel_callback(start)
     await panel_handler.shop_panel_pending_input(
-        FakeMessage("Напомни полить цветы", bot=stack.bot))
+        pending_answer("Напомни полить цветы", bot=stack.bot))
     session = panel_handler._sessions.get(CHAT, BUYER)
     preview = stack.bot.edited[-1]["text"]
     assert "Бесплатно" in preview
@@ -896,7 +922,7 @@ async def test_moderation_clarification_keeps_original_reply_target():
     assert session.reply_target["user_id"] == 5005
 
     # Ответ на уточняющий вопрос бота (не на цель) не должен потерять target.
-    second = FakeMessage("на день", bot=stack.bot)
+    second = pending_answer("на день", bot=stack.bot)
     await panel_handler.shop_panel_pending_input(second)
     assert session.stage == "intake_preview"
     assert "u5005" in stack.bot.edited[-1]["text"]
@@ -914,7 +940,7 @@ async def test_personality_vote_uses_shared_intake_and_free_checkout():
     start = FakeCallback("sp:start:personality_vote:86400", bot=stack.bot)
     await panel_handler.shop_panel_callback(start)
     await panel_handler.shop_panel_pending_input(
-        FakeMessage("Сделай бота добрее", bot=stack.bot))
+        pending_answer("Сделай бота добрее", bot=stack.bot))
     session = panel_handler._sessions.get(CHAT, BUYER)
     assert session is not None and session.stage == "intake_preview"
     preview = stack.bot.edited[-1]["text"]
@@ -936,7 +962,7 @@ async def test_session_edit_cancel_and_back_navigation():
     start = FakeCallback("sp:start:personality:3600", bot=stack.bot)
     await panel_handler.shop_panel_callback(start)
     await panel_handler.shop_panel_pending_input(
-        FakeMessage("Будь дерзким", bot=stack.bot))
+        pending_answer("Будь дерзким", bot=stack.bot))
     session = panel_handler._sessions.get(CHAT, BUYER)
 
     edit = FakeCallback(f"sp:e:{session.token}", bot=stack.bot)
@@ -961,7 +987,7 @@ async def test_session_cancel_clears_session_without_order():
     start = FakeCallback("sp:start:personality:3600", bot=stack.bot)
     await panel_handler.shop_panel_callback(start)
     await panel_handler.shop_panel_pending_input(
-        FakeMessage("Будь дерзким", bot=stack.bot))
+        pending_answer("Будь дерзким", bot=stack.bot))
     session = panel_handler._sessions.get(CHAT, BUYER)
     assert session is not None and session.stage == "preview"
 
@@ -1006,7 +1032,7 @@ async def test_long_description_is_bounded_in_preview_but_payload_is_full():
     await panel_handler.shop_panel_callback(start)
     long_text = "Сделай полезное дело. " * 180
     await panel_handler.shop_panel_pending_input(
-        FakeMessage(long_text, bot=stack.bot))
+        pending_answer(long_text, bot=stack.bot))
     preview = stack.bot.edited[-1]["text"]
     assert len(preview) < 4096
     assert "Показано начало описания" in preview
@@ -1020,7 +1046,7 @@ async def test_long_description_is_bounded_in_preview_but_payload_is_full():
     short = FakeCallback("sp:start:task:0", bot=stack.bot)
     await panel_handler.shop_panel_callback(short)
     await panel_handler.shop_panel_pending_input(
-        FakeMessage("Полить цветы", bot=stack.bot))
+        pending_answer("Полить цветы", bot=stack.bot))
     short_session = panel_handler._sessions.get(CHAT, BUYER)
     confirm_short = FakeCallback(f"sp:c:{short_session.token}", bot=stack.bot)
     await panel_handler.shop_panel_callback(confirm_short)

@@ -685,11 +685,21 @@ def classify_consequence(
     capability: Any,
     *,
     duration_seconds: Any = None,
+    effective_total_seconds: Any = None,
+    effect_duration_seconds: Any = None,
     cadence: Any = 1,
     target_scope: str = "member",
     bounds: Mapping[str, ClassBounds] | None = None,
+    indefinite: Any = False,
 ) -> ConsequenceClass | None:
     """Deterministic capability + effect → class (owner-editable thresholds).
+
+    ``effective_total_seconds`` is the *accumulated* logical impact when a new
+    finite purchase is added to an already active compatible restriction
+    (``existing remaining + purchased``).  Classifying only the newest slice
+    would let a series of short purchases stay below the collective-consent
+    threshold while the actual restriction keeps growing (§14).  The server
+    computes this value; the model never supplies the class.
 
     ``None`` means the effect cannot be executed/classified. This is a
     capability table, not a phrase table: the model never supplies the class.
@@ -702,16 +712,37 @@ def classify_consequence(
     moderate = effect_bounds[CLASS_MODERATE]
     finite = _is_int(duration_seconds) and duration_seconds > 0
     duration = int(duration_seconds) if _is_int(duration_seconds) else None
+    projected = (int(effective_total_seconds)
+                 if _is_int(effective_total_seconds)
+                 and int(effective_total_seconds) > 0 else None)
+    # The class is a property of the actual state change, not only of the
+    # latest invoice line.  A larger total can only raise the class; it can
+    # never be used to weaken an already heavier concrete slice.
+    per_occurrence = (int(effect_duration_seconds)
+                      if _is_int(effect_duration_seconds)
+                      and int(effect_duration_seconds) > 0 else None)
+    impact_duration = duration
+    if projected is not None or per_occurrence is not None:
+        impact_duration = max(int(duration or 0), int(projected or 0),
+                              int(per_occurrence or 0))
     scope = target_scope if target_scope in TARGET_SCOPES else "member"
+    permanent = bool(indefinite)
 
     rights = _SPEND_RIGHTS[name]
+    if permanent and name not in ("mute", "ban"):
+        # Only the capabilities with a real permanent executor are classifiable
+        # as indefinite; the rest genuinely remain unsupported.
+        return None
     if name == "mute":
-        if duration is None:
+        if permanent:
+            return ConsequenceClass(CLASS_SERIOUS, "reversible_with_effort",
+                                    "permanent", scope, rights)
+        if impact_duration is None:
             return None
-        if duration <= light.light_mute_max_seconds:
+        if impact_duration <= light.light_mute_max_seconds:
             return ConsequenceClass(CLASS_LIGHT, "reversible", "short", scope,
                                     rights)
-        if duration <= moderate.moderate_mute_max_seconds:
+        if impact_duration <= moderate.moderate_mute_max_seconds:
             return ConsequenceClass(CLASS_MODERATE, "reversible", "bounded",
                                     scope, rights)
         return ConsequenceClass(CLASS_SERIOUS, "reversible", "long", scope,
@@ -722,6 +753,11 @@ def classify_consequence(
     if name == "delete_new_messages":
         return ConsequenceClass(CLASS_SERIOUS, "reversible_with_effort",
                                 "bounded", scope, rights)
+    if name in ("unmute", "unban"):
+        # Authorized lift of an existing restriction; cannot itself ban or
+        # restrict anyone, so it is the light reversible class.
+        return ConsequenceClass(CLASS_LIGHT, "reversible", "short", scope,
+                                rights)
     if name == "kick":
         return ConsequenceClass(CLASS_SERIOUS, "reversible_with_effort",
                                 "short", scope, rights)
@@ -988,6 +1024,24 @@ def _fallback_mode() -> str:
         else "class_defaults"
 
 
+def _finite_impact_total(effect: Mapping) -> int | None:
+    """Accumulated finite impact from the server effect document.
+
+    ``projected_total_seconds`` is authoritative when present.  If an older
+    producer supplied only ``existing_remaining_seconds``, combine it with the
+    purchased slice so the class still reflects the actual remaining impact.
+    """
+    projected = effect.get("projected_total_seconds")
+    if _is_int(projected) and int(projected) > 0:
+        return int(projected)
+    remaining = effect.get("existing_remaining_seconds")
+    duration = effect.get("duration_seconds")
+    if _is_int(remaining) and _is_int(duration) \
+            and int(remaining) > 0 and int(duration) > 0:
+        return int(remaining) + int(duration)
+    return None
+
+
 def _class_for_action(
     plan_input: Mapping,
     bounds: Mapping[str, ClassBounds],
@@ -997,6 +1051,8 @@ def _class_for_action(
     consequence = classify_consequence(
         action.get("capability"),
         duration_seconds=effect.get("duration_seconds"),
+        effective_total_seconds=_finite_impact_total(effect),
+        effect_duration_seconds=effect.get("effect_duration_seconds"),
         cadence=effect.get("cadence", 1),
         target_scope=str(action.get("target_scope")
                          or effect.get("target_scope") or "member"),
@@ -1045,6 +1101,22 @@ def _effect_mismatch(
         expected_duration = _opt_int(effect.get("duration_seconds"))
         resolved_duration = _opt_int(resolved_effect.get("duration_seconds"))
         if expected_duration != resolved_duration:
+            return True
+    if "indefinite" in resolved_effect:
+        if bool(effect.get("indefinite")) != bool(
+                resolved_effect.get("indefinite")):
+            return True
+    if "match_media" in resolved_effect:
+        if str(effect.get("match_media") or "") != str(
+                resolved_effect.get("match_media") or ""):
+            return True
+    if "effect_duration_seconds" in resolved_effect:
+        if _opt_int(effect.get("effect_duration_seconds")) != _opt_int(
+                resolved_effect.get("effect_duration_seconds")):
+            return True
+    if "schedule" in resolved_effect:
+        if dict(effect.get("schedule") or {}) != dict(
+                resolved_effect.get("schedule") or {}):
             return True
     _, target_user_id = _target_facts(plan_input)
     resolved_target = _opt_int(resolved_effect.get("target_user_id"))

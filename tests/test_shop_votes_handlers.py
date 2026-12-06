@@ -104,8 +104,9 @@ class StubLifecycle:
         self.calls.append(("closed", poll_id, native_total))
         return True
 
-    async def handle_message(self, *, chat_id, user_id, message_id):
-        self.calls.append(("rule", chat_id, user_id, message_id))
+    async def handle_message(self, *, chat_id, user_id, message_id,
+                             media_kind=None):
+        self.calls.append(("rule", chat_id, user_id, message_id, media_kind))
         return True
 
 

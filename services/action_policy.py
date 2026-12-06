@@ -446,3 +446,25 @@ __all__ = [
     "ignored_authority_fields", "target_claims", "foreign_chat_claim",
     "decide",
 ]
+
+def effect_auth_class(capability_id) -> str:
+    """Класс конкретного исполнительного эффекта (EFFECT-AUTHORITY-01).
+
+    Дополняет ``auth_class_of`` статическими native-эффектами (mute/kick/…),
+    которые не являются model-callable инструментами. Класс всё равно обязан
+    входить в закрытую таблицу ``AUTH_CLASS_REQUIREMENT``; иначе — ``""``.
+    """
+    auth_class = _caps.effect_auth_class(capability_id)
+    return auth_class if auth_class in AUTH_CLASS_REQUIREMENT else ""
+
+
+def is_protected_capability(capability_id) -> bool:
+    """Capability требует durable authority (grant-класс), а не free-путь."""
+    return effect_auth_class(capability_id) in GRANT_AUTH_CLASSES
+
+
+def grant_capability_for(capability_id) -> str:
+    """Grant-facing capability id (статическая связь, без догадок)."""
+    return _caps.grant_capability_for(capability_id)
+
+

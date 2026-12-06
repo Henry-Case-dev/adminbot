@@ -171,6 +171,29 @@ class ActionGrantsPort:
     def available(self) -> bool:
         return self._grants is not None
 
+    async def authorize_effect(self, *, ctx, capability: str = "",
+                               target=None, operation_key: str = "",
+                               basis: str = "", now=None):
+        """Делегировать единому ``effect_authority`` guard'у на этом же db.
+
+        Порт не создаёт второй ACL: он передаёт durable grant/store этого
+        заказа и возвращает типизированное решение. Сбой импорта/guard —
+        fail-closed решение, а не allow.
+        """
+        try:
+            from services import effect_authority
+            return await effect_authority.require_effect_authority(
+                ctx=ctx, capability=capability, target=target,
+                operation_key=operation_key, basis=basis,
+                db=self._db, now=now)
+        except Exception:      # pragma: no cover - defensive fail closed
+            logger.warning("[shop] effect authority unavailable; deny")
+            from services import effect_authority
+            return effect_authority.EffectAuthorityDecision(
+                allowed=False,
+                reason_code=effect_authority.REASON_STORE_UNAVAILABLE)
+
+
     async def is_global_admin(self, user_id: int,
                               chat_id: int | None) -> bool:
         try:
@@ -366,3 +389,35 @@ __all__ = [
     "SHOP_DIRECTIVE_CAPABILITIES",
     "install_shop_capabilities",
 ]
+
+
+def authority_target_for_order(order, *, vote_id: str | None = None,
+                               extra: Mapping | None = None) -> dict:
+    """Собрать target для ``AuthorityContext`` из замороженного заказа."""
+    quote = getattr(order, "quote", None)
+    target: dict = {}
+    if quote is not None and isinstance(quote.terms, Mapping):
+        params = quote.terms.get("params")
+        if isinstance(params, Mapping):
+            target.update(dict(params))
+    target["order_id"] = str(getattr(order, "order_id", "") or "")
+    target["order_version"] = int(getattr(order, "version", 0) or 0)
+    target["chat_id"] = getattr(order, "chat_id", None)
+    if quote is not None:
+        target["plan_version"] = int(getattr(quote, "revision", 0) or 0)
+        target["amount_xtr"] = int(
+            getattr(quote, "actual_price_xtr", 0) or 0)
+        target["currency"] = str(getattr(quote, "currency", "") or "")
+        if bool(getattr(quote, "indefinite", False)):
+            target["indefinite"] = True
+        quote_id = str(getattr(quote, "quote_id", "") or "")
+        if quote_id:
+            target["quote_id"] = quote_id
+    charge_id = getattr(order, "payment_charge_id", None)
+    if charge_id:
+        target["payment_charge_id"] = str(charge_id)
+    if vote_id:
+        target["vote_id"] = str(vote_id)
+    if extra:
+        target.update(dict(extra))
+    return target
