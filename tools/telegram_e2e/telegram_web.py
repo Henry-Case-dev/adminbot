@@ -1128,7 +1128,12 @@ class TelegramWebPage:
                 f"message {message_id} inline controls could not be queried"
             ) from exc
         matches: list[Any] = []
-        for index in range(min(count, 20)):
+        # Scan the complete control set.  A message's reply markup is finite and
+        # a fixed prefix would hide a valid callback behind URL buttons or miss
+        # a duplicate label beyond the prefix, turning an ambiguous request into
+        # a successful click.  The caller's label is matched against every
+        # visible control; uniqueness is decided after the full scan.
+        for index in range(count):
             control = controls.nth(index)
             try:
                 if not await control.is_visible():

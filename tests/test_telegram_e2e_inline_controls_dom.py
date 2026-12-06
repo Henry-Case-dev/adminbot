@@ -222,3 +222,37 @@ async def test_duplicate_inline_control_labels_are_refused():
                 744, "Открыть мини-приложение"
             )
         assert await page.evaluate("window.__clicks") is None
+
+
+@pytest.mark.asyncio
+async def test_inline_search_finds_callback_after_twenty_anchors():
+    """A complete scan reaches a callback behind 20 URL controls (R1)."""
+    fillers = "".join(_anchor(f"Filler-{index}") for index in range(20))
+    html = _message(744, _reply_markup(fillers + _button("Callback")))
+    async with _page(html) as page:
+        adapter = TelegramWebPage(page, timeout_ms=2000)
+        runner = BrowserRunner(adapter)
+
+        result = await runner.click_inline_button(744, button_text="Callback")
+
+        assert result == {
+            "message_id": 744,
+            "button_text": "Callback",
+            "clicked": True,
+        }
+        assert await page.evaluate("window.__clicks") == ["Callback"]
+
+
+@pytest.mark.asyncio
+async def test_inline_duplicate_beyond_twenty_controls_is_refused():
+    """A second matching label beyond the old prefix still refuses (R1)."""
+    fillers = "".join(_anchor(f"Filler-{index}") for index in range(19))
+    html = _message(
+        744,
+        _reply_markup(_button("Target") + fillers + _anchor("Target")),
+    )
+    async with _page(html) as page:
+        adapter = TelegramWebPage(page, timeout_ms=500)
+        with pytest.raises(BrowserUiError, match="more than one"):
+            await adapter.click_inline_button_by_text(744, "Target")
+        assert await page.evaluate("window.__clicks") is None
