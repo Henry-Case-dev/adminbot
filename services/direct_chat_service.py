@@ -8556,6 +8556,34 @@ class DirectChatService:
                         logger.info(
                             "[direct] reply target unavailable — plain send | "
                             "chat=%s | code=%s", chat_id, _binding_code)
+                    else:
+                        # SEM-P0 live 2.58.317 (own-message reply): a user may
+                        # thread a fresh question by Telegram-replying to their
+                        # OWN previous message to make it addressed in the
+                        # group. That quoted parent is a thread anchor, not the
+                        # semantic addressee of THIS turn. If L1 selected that
+                        # very anchor, the answer still belongs to the current
+                        # message: otherwise a queued/second question answers
+                        # an earlier message (795 → 792 instead of 793).
+                        # Cross-participant semantic targets (P0T-REPLY-01) and
+                        # the trigger itself are untouched.
+                        _quoted = getattr(message, "reply_to_message", None)
+                        _quoted_tg = (getattr(_quoted, "message_id", None)
+                                      if _quoted is not None else None)
+                        _from_uid = getattr(getattr(_quoted, "from_user", None),
+                                            "id", None)
+                        _trigger_uid = getattr(
+                            getattr(message, "from_user", None), "id", None)
+                        _same_author = (
+                            isinstance(_from_uid, int)
+                            and isinstance(_trigger_uid, int)
+                            and _from_uid == _trigger_uid)
+                        if (_reply_target is not None
+                                and _quoted_tg is not None
+                                and message.message_id is not None
+                                and _same_author
+                                and int(_reply_target) == int(_quoted_tg)):
+                            _reply_target = getattr(message, "message_id", None)
             # LP-ARCH A (04.12.2026): форма доставки — структурное решение
             # модели в том же L1-плане (`delivery_shape`), а не разбор текста
             # запроса. L1 недоступен/fallback → одно сообщение (fail-closed,

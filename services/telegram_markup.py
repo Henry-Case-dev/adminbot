@@ -354,9 +354,18 @@ def _render_nodes(nodes: Iterable[InlineNode], mode: str) -> str:
 
 def _pseudo_heading(line: str) -> str | None:
     stripped = line.strip()
-    for pattern in (_PSEUDO_BOLD_RE, _PSEUDO_UNDERSCORE_RE):
-        if pattern.fullmatch(stripped):
-            return pattern.fullmatch(stripped).group(1)
+    for pattern, delim in ((_PSEUDO_BOLD_RE, "**"),
+                           (_PSEUDO_UNDERSCORE_RE, "__")):
+        match = pattern.fullmatch(stripped)
+        if match is None:
+            continue
+        inner = match.group(1)
+        # A line with several emphasis spans is a normal paragraph, not a
+        # pseudo-heading: `**a** и **b**` must render as two bold spans. The
+        # heading shortcut is only for one whole-line span.
+        if delim in inner:
+            continue
+        return inner
     return None
 
 

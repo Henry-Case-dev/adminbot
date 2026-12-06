@@ -312,6 +312,12 @@ class TestDirectChatConcurrency:
         # Настоящий ответ доставлен после busy-фразы (не только заглушка).
         assert bot3.send_message.await_count >= 2
         assert bot3.send_message.await_args.args[1] == llm.text
+        # C1/own-target (live 2.58.317): the queued real answer must thread to
+        # its OWN message (3), not to the busy phrase or an earlier turn.
+        real_calls = [c for c in bot3.send_message.await_args_list
+                      if len(c.args) > 1 and c.args[1] == llm.text]
+        assert real_calls, "real answer not delivered"
+        assert real_calls[-1].kwargs.get("reply_to_message_id") == 3
 
     @pytest.mark.asyncio
     async def test_queued_turn_uses_message_date_for_clock(

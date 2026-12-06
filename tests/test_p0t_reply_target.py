@@ -27,7 +27,7 @@ import time
 from types import SimpleNamespace
 
 import pytest
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, MagicMock
 
 from config.settings import Settings
 from services import direct_chat_service as dcs
@@ -165,7 +165,7 @@ def _message(text: str, *, tg_id: int, user_id: int):
 
 async def _run(tmp_path, monkeypatch, *, plan, text="бот, что это за трек?",
                tg_id=TRIGGER_TG, user_id=AUDIO_AUTHOR, answer="ответ",
-               l1_error=None, l1_enabled=True):
+               l1_error=None, l1_enabled=True, reply=None):
     """Реальный Direct-ход: fake LLM/бот, реальная БД, реальный `_send_direct_answer`."""
     from tests.test_direct_chat import _make_service
     monkeypatch.setattr(Settings, "DIRECT_L1_ENABLED", l1_enabled)
@@ -181,6 +181,8 @@ async def _run(tmp_path, monkeypatch, *, plan, text="бот, что это за 
     svc.remember_bot_reply = AsyncMock()
     bot = _Bot()
     msg = _message(text, tg_id=tg_id, user_id=user_id)
+    if reply is not None:
+        msg.reply_to_message = reply
     await svc.handle(bot, msg, _user_ref(user_id))
     await db.close()
     return svc, bot, db, msg
@@ -326,6 +328,37 @@ async def test_plan_target_trigger_is_honoured(tmp_path, monkeypatch):
     _svc, bot, _db2, msg = await _run(tmp_path, monkeypatch, plan=plan)
     assert bot.sent
     assert _reply_of(bot.sent[0]) == msg.message_id == TRIGGER_TG
+
+
+@pytest.mark.asyncio
+async def test_own_quoted_parent_redirects_to_current_message(
+        tmp_path, monkeypatch):
+    """SEM-P0 live 2.58.317: a fresh question threaded by replying to the
+    person's OWN previous message answers the CURRENT message.
+
+    The user replies to their own earlier prompt (the quoted parent) only to
+    make the new turn addressed in the group. L1 may select that anchor; the
+    delivered answer must still thread to the turn's own ``message_id``
+    (795 must reply to 793, not to 792).
+    """
+    db = await _db(tmp_path)
+    parent_row = await _insert(db, tg_id=700, user_id=AUDIO_AUTHOR,
+                               media_type="text", text="прошлый вопрос",
+                               age_s=40)
+    await db.close()
+    parent = MagicMock()
+    parent.message_id = 700
+    parent.from_user = MagicMock()
+    parent.from_user.id = AUDIO_AUTHOR
+    plan = _plan(delivery="reply", target_message_id=parent_row,
+                 target_user_id=AUDIO_AUTHOR)
+    _svc, bot, _db2, msg = await _run(
+        tmp_path, monkeypatch, plan=plan, tg_id=701, user_id=AUDIO_AUTHOR,
+        reply=parent)
+    assert bot.sent, "ответ должен быть доставлен"
+    assert _reply_of(bot.sent[0]) == 701, (
+        "ответ на собственную ветку должен прийти на текущее сообщение")
+    assert _reply_of(bot.sent[0]) != 700
 
 
 # ═══ 8. fallback / L1 OFF — байт-паритет: reply на триггер ══════════════════

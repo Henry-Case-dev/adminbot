@@ -385,6 +385,30 @@ def test_heading_bold_and_code_still_structured():
     assert "<code>код</code>" in html
 
 
+def test_adjacent_bold_spans_heading_table_quote_no_raw_markers():
+    """Live 2.58.317: a paragraph with two inline bold spans ending the line
+    was mistaken for a pseudo-heading, leaving literal ``**`` in delivery.
+
+    Regression covers the whole block-aware path the rich channel uses:
+    inline bold + heading + table + quote, no raw Markdown back to the user.
+    """
+    text = ("**реальной беседы не было** и **Что происходило:**\n\n"
+            "## Итог\n\n"
+            "| Тема | Сообщений |\n|---|---|\n| Игры | 4 |\n\n"
+            "> цитата")
+    plain = tm.render_plain(text)
+    html = tm.render_tables_for_safe_html(text)
+    for rendered in (plain, html):
+        assert "**" not in rendered
+        assert "##" not in rendered
+        assert "|---|" not in rendered
+    # Both spans are bold, not one heading swallowing the inner markers.
+    assert "<b>реальной беседы не было</b>" in html
+    assert "<b>Что происходило:</b>" in html
+    assert "<b>Итог</b>" in html
+    assert "<pre>" in html and "<blockquote>" in html
+
+
 def test_table_inside_blockquote_is_rendered_not_leaked():
     text = "> | Тема | N |\n> |---|---|\n> | Новости | 5 |"
     mode, reason = tm.decide_markup(text)
