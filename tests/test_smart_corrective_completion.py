@@ -499,6 +499,46 @@ class TestNoInfiniteLoop:
         assert "продолжение не дало новых данных" in report
 
     @pytest.mark.asyncio
+    async def test_repeated_identical_calls_offer_alternatives_not_fixed_stop(
+            self, monkeypatch):
+        """Owner amendment 2026-12-07 §7: a fixed number of no-execution
+        rounds is not universal proof of impossibility. After the model
+        repeats an already-failed call, the existing progress mechanism offers
+        alternatives; a subsequent DIFFERENT call reaches real material.
+        """
+        _allow_policy(monkeypatch)
+        reader = _Reader([_error_payload("auth_failed"),
+                          _confirmed_payload()])
+        same = {"operation": "locate", "query": "watchdog.jobs"}
+        other = {"operation": "locate", "query": "watchdog.jobs process_id"}
+        llm = _ScriptedLLM([
+            LLMChatResult(content=None, tool_calls=[
+                _tc("c1", "read_source_code", same)],
+                finish_reason="tool_calls"),
+            LLMChatResult(content=None, tool_calls=[
+                _tc("c2", "read_source_code", same)],
+                finish_reason="tool_calls"),
+            LLMChatResult(content=None, tool_calls=[
+                _tc("c4", "read_source_code", other)],
+                finish_reason="tool_calls"),
+            LLMChatResult(content="Подтверждено по коду.",
+                          tool_calls=None, finish_reason="stop"),
+        ])
+        result = await chat_with_tools(
+            llm, [{"role": "user", "content": "найди watchdog.jobs"}],
+            tools=caps.schemas_for_names(
+                ["read_source_code"], tool_schemas.active_tools(False, False)),
+            router=_router(reader),
+            ctx=ToolContext(CHAT_ID, "watchdog.jobs", user_id=1),
+            chat_id=CHAT_ID, ensure_research_completion=True)
+
+        assert llm.calls == 4
+        assert len(reader.calls) == 2          # different args really executed
+        assert str(result) == "Подтверждено по коду."
+        assert result.research_state["status"] == RESEARCH_COMPLETE
+        assert _directive_messages(llm)        # alternative was offered
+
+    @pytest.mark.asyncio
     async def test_ordinary_dialog_does_not_re_research(self, monkeypatch):
         """Без opt-in общие диалоги не получают директиву продолжения."""
         _allow_policy(monkeypatch)

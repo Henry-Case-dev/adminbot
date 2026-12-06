@@ -585,3 +585,54 @@ class TestFallbackCapabilityInference:
             plan.capabilities_needed, announced, skip_capabilities=skip)
         assert resolved == ["execute_web_search"]
         assert rejected == []
+
+
+# ── Owner amendment 2026-12-07 §4/§6: continuation after insufficient source ─
+
+
+class TestContinuationAfterInsufficientSource:
+    @pytest.mark.asyncio
+    async def test_empty_first_source_continues_with_another_tool(self):
+        """The first planned source is empty; the model chooses another
+        available tool in the same turn and reaches real material.
+
+        No hardcoded tool sequence and no second executor: the existing simple
+        step runs, its typed insufficiency is visible to the existing
+        adaptive contour, and the model's own decision selects the next tool.
+        """
+        plan = _plan(execution_mode="simple_tools",
+                     capabilities_needed=["chat_memory"])
+        plan.search_intent = _l1.SEARCH_NOT_APPLICABLE
+        router = _Router(outputs={
+            "query_chat_memory": json.dumps(
+                {"status": "unsupported", "reason": "registry_empty"},
+                ensure_ascii=False),
+            "get_recent_history": "ПОЛУГОДИЕ_МАРКЕР: обсуждали релиз",
+        })
+        llm = _OrchLLM([
+            {"action": "call_tool", "tool": "get_recent_history",
+             "arguments": {"time_window": {
+                 "since": "2024-01-01T00:00:00Z",
+                 "until": "2024-06-30T23:59:59Z"}},
+             "reason": "registry_empty"},
+            {"action": "finish", "reason": "material_found"},
+        ])
+        result = await _dx.run_tool_phase(
+            plan=plan, router=router, ctx=object(),
+            query="что обсуждали за первое полугодие 2024",
+            chat_id=1, correlation_id="sem-p0-cont",
+            tool_schemas=[{"function": {"name": "query_chat_memory"}},
+                          {"function": {"name": "get_recent_history"}}],
+            llm=llm, emit_trace=False)
+
+        assert result is not None
+        assert [row["tool"] for row in router.dispatched] == [
+            "query_chat_memory", "get_recent_history"]
+        # The orchestrator saw the first typed emptiness, not a blind retry.
+        first_prompt = str(llm.calls[0]["messages"])
+        assert "registry_empty" in first_prompt
+        # Real material from the alternate tool reached the turn evidence.
+        assert "ПОЛУГОДИЕ_МАРКЕР" in (result.raw.tool_context or "")
+        # The explicit half-year bounds were passed verbatim to the tool.
+        history_call = router.dispatched[-1]["arguments"]
+        assert history_call["time_window"]["since"].startswith("2024-01-01")

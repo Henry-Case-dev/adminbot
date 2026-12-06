@@ -284,8 +284,9 @@ class TestDirectChatConcurrency:
     @pytest.mark.asyncio
     async def test_third_handle_busy_phrase_on_timeout(self, pool_n,
                                                        lock_wait_short):
-        """N исчерпан и таймаут истёк → CHAT_LOCK_BUSY_PHRASES (реплика на
-        ВЫЗОВ), лог «direct: lock wait timeout» сохранён."""
+        """N исчерпан и таймаут истёк → CHAT_LOCK_BUSY_PHRASES, но ход НЕ
+        выбрасывается: после освобождения слота приходит настоящий ответ
+        (live 2.58.315, SEM-P0-B5 — «занят» не должен терять запрос)."""
         pool_n(2)
         llm = GateLLM()
         service = _make_service(llm=llm, concurrency_pool=ChatConcurrencyPool())
@@ -296,11 +297,20 @@ class TestDirectChatConcurrency:
         task2 = asyncio.ensure_future(
             service.handle(bot2, _message(message_id=2), _user()))
         assert await _until(lambda: llm.call_count == 2)
-        await service.handle(bot3, _message(message_id=3), _user())
+        task3 = asyncio.ensure_future(
+            service.handle(bot3, _message(message_id=3), _user()))
+        # Дать реальному таймауту ожидания слота (0.05 c) истечь.
+        await asyncio.sleep(0.2)
+        assert bot3.send_message.await_count == 1
         assert bot3.send_message.await_args.args[1] in CHAT_LOCK_BUSY_PHRASES
         assert bot3.send_message.await_args.kwargs["reply_to_message_id"] == 3
+        assert not task3.done()          # ход ждёт слот, а не завершён
         llm.gate.set()
-        await asyncio.gather(task1, task2)
+        await asyncio.wait_for(
+            asyncio.gather(task1, task2, task3), timeout=5)
+        # Настоящий ответ доставлен после busy-фразы (не только заглушка).
+        assert bot3.send_message.await_count >= 2
+        assert bot3.send_message.await_args.args[1] == llm.text
 
     @pytest.mark.asyncio
     async def test_busy_chat_a_does_not_block_chat_b(self, pool_n):

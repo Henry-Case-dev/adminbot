@@ -892,7 +892,8 @@ class TestLogs:
         finally:
             await db.db.close()
         record = next(r for r in caplog.records
-                      if "get_recent_history |" in r.message)
+                      if "get_recent_history |" in r.message
+                      and "sample=hs_" in r.message)
         assert "sample=hs_" in record.message
         assert "processed=5" in record.message
         assert "remaining=0" in record.message

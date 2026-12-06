@@ -309,14 +309,23 @@ def _walk_nodes(nodes: Iterable[InlineNode]) -> Iterable[InlineNode]:
 
 
 def _render_nodes(nodes: Iterable[InlineNode], mode: str) -> str:
+    html_like = mode in ("html", "safe")
     parts: list[str] = []
     for node in nodes:
         kind = node[0]
         if kind == "text":
-            parts.append(_escape_html(node[1]) if mode == "html" else node[1])
+            if mode == "html":
+                parts.append(_escape_html(node[1]))
+            elif mode == "safe":
+                # Report/lore path: whitelisted Telegram tags written by the
+                # author survive; everything else is escaped. Markdown inline
+                # markers are parsed before this point, so they become tags.
+                parts.append(escape_lore_html(node[1]))
+            else:
+                parts.append(node[1])
         elif kind in ("bold", "italic", "strike"):
             inner = _render_nodes(node[1], mode)
-            if mode == "html":
+            if html_like:
                 tag = {"bold": "b", "italic": "i", "strike": "s"}[kind]
                 parts.append(f"<{tag}>{inner}</{tag}>")
             else:
@@ -324,20 +333,20 @@ def _render_nodes(nodes: Iterable[InlineNode], mode: str) -> str:
         elif kind == "code":
             parts.append(
                 f"<code>{_escape_html(node[1])}</code>"
-                if mode == "html" else node[1])
+                if html_like else node[1])
         elif kind == "link":
             label_nodes, url = node[1], node[2]
-            if mode == "html":
+            if html_like:
                 parts.append(
                     f'<a href="{_escape_html(url)}">'
-                    f'{_render_nodes(label_nodes, "html")}</a>')
+                    f'{_render_nodes(label_nodes, mode)}</a>')
             else:
                 label = _render_nodes(label_nodes, "plain")
                 parts.append(url if label.strip() == url
                              else f"{label} ({url})")
         else:                              # pragma: no cover - defensive
             parts.append(_escape_html(str(node[1]))
-                         if mode == "html" else str(node[1]))
+                         if html_like else str(node[1]))
     return "".join(parts)
 
 
@@ -501,6 +510,7 @@ def _render_table_block(header, rows, *, mode: str, tier: int) -> str:
 
 
 def _render_blocks(blocks: Iterable[Block], *, mode: str, tier: int) -> str:
+    html_like = mode in ("html", "safe")
     parts: list[str] = []
     for block in blocks:
         kind = block[0]
@@ -512,7 +522,7 @@ def _render_blocks(blocks: Iterable[Block], *, mode: str, tier: int) -> str:
                 for line in block[1]))
         elif kind == "fence":
             language, code = block[1], block[2]
-            if mode == "html":
+            if html_like:
                 language_class = (
                     f' class="language-{_escape_html(language)}"'
                     if _LANGUAGE_RE.match(language) else "")
@@ -523,7 +533,7 @@ def _render_blocks(blocks: Iterable[Block], *, mode: str, tier: int) -> str:
                 parts.append(code)
         elif kind == "heading":
             inner = _render_nodes(_parse_inline(block[2], tier=tier), mode)
-            parts.append(f"<b>{inner}</b>" if mode == "html" else inner)
+            parts.append(f"<b>{inner}</b>" if html_like else inner)
         elif kind == "quote":
             # Parse the quoted lines as a nested document so a table or another
             # block inside a blockquote is interpreted, not leaked as raw
@@ -532,14 +542,15 @@ def _render_blocks(blocks: Iterable[Block], *, mode: str, tier: int) -> str:
                                    mode=mode, tier=tier)
             parts.append(
                 f"<blockquote>{inner}</blockquote>"
-                if mode == "html" else inner)
+                if html_like else inner)
         elif kind == "ul":
             for item in block[1]:
                 inner = _render_nodes(_parse_inline(item, tier=tier), mode)
                 parts.append(f"• {inner}")
         elif kind == "table":
-            parts.append(_render_table_block(block[1], block[2],
-                                             mode=mode, tier=tier))
+            parts.append(_render_table_block(
+                block[1], block[2],
+                mode=("html" if mode == "safe" else mode), tier=tier))
         elif kind == "ol":
             for number, item in block[1]:
                 inner = _render_nodes(_parse_inline(item, tier=tier), mode)
@@ -549,97 +560,35 @@ def _render_blocks(blocks: Iterable[Block], *, mode: str, tier: int) -> str:
     return "\n".join(parts)
 
 
-def _render_block_aware(text: str, *, mode: str) -> str:
-    """Report/lore renderer that understands blocks, not just lines.
+def render_tables_as_plain(text: str) -> str:
+    """Plain fallback of the report branch: full block-aware Markdown → text.
 
-    Handles Markdown tables, blockquotes and fenced code as structure:
-
-    * a table becomes an aligned ``<pre>`` (HTML) / aligned text (plain);
-    * a table inside a blockquote is rendered recursively and stays inside
-      ``<blockquote>`` (no ``&gt; |`` / raw ``|---|``);
-    * fenced code is copied verbatim (escaped) and is never parsed as a table,
-      so its content and language marker are preserved/represented as code;
-    * every other line keeps the previous report-branch escaping: whitelisted
-      HTML tags preserved in HTML mode, plain text untouched in plain mode.
-
-    Used only by the explicit-report/rich-fallback delivery. Never raises.
+    Headings/bold/code markers are interpreted (not leaked raw), tables become
+    aligned text, blockquote content stays readable, fenced code stays code and
+    no content is dropped. Never raises.
     """
     source = str(text or "")
     try:
-        normalized = source.replace("\r\n", "\n").replace("\r", "\n")
-        lines = normalized.split("\n")
-        out: list[str] = []
-        index = 0
-        while index < len(lines):
-            line = lines[index]
-            fence = _FENCE_OPEN_RE.match(line)
-            if fence is not None:
-                language = fence.group(1)
-                index += 1
-                code_lines: list[str] = []
-                while index < len(lines) \
-                        and not _FENCE_CLOSE_RE.match(lines[index]):
-                    code_lines.append(lines[index])
-                    index += 1
-                if index < len(lines):
-                    index += 1
-                code = "\n".join(code_lines)
-                if mode == "html":
-                    language_class = (
-                        f' class="language-{_escape_html(language)}"'
-                        if _LANGUAGE_RE.match(language) else "")
-                    out.append(f"<pre><code{language_class}>"
-                               f"{_escape_html(code)}</code></pre>")
-                else:
-                    out.append(code)
-                continue
-            if _QUOTE_RE.match(line):
-                quoted: list[str] = []
-                while index < len(lines) and _QUOTE_RE.match(lines[index]):
-                    quoted.append(_QUOTE_RE.match(lines[index]).group(1))
-                    index += 1
-                inner = _render_block_aware("\n".join(quoted), mode=mode)
-                out.append(f"<blockquote>{inner}</blockquote>"
-                           if mode == "html" else inner)
-                continue
-            if (_looks_like_table_row(line) and index + 1 < len(lines)
-                    and _TABLE_SEPARATOR_RE.match(lines[index + 1] or "")):
-                header = _split_table_row(line)
-                index += 2
-                rows: list[list[str]] = []
-                while index < len(lines) \
-                        and _looks_like_table_row(lines[index]):
-                    rows.append(_split_table_row(lines[index]))
-                    index += 1
-                out.append(_render_table_block(header, rows, mode=mode,
-                                               tier=0))
-                continue
-            out.append(escape_lore_html(line) if mode == "html" else line)
-            index += 1
-        return "\n".join(out)
+        tier, _ = _tier_for(source)
+        return _render_blocks(_parse_blocks(source), mode="plain", tier=tier)
     except Exception:      # pragma: no cover - защитная ветка
-        return escape_lore_html(source) if mode == "html" else str(text or "")
-
-
-def render_tables_as_plain(text: str) -> str:
-    """Plain fallback of the report branch: block-aware, no raw separators.
-
-    Tables become aligned text, tables inside quotes stay aligned inside the
-    quote, fenced code stays code, and no content is dropped. Never raises.
-    """
-    return _render_block_aware(text, mode="plain")
+        return source
 
 
 def render_tables_for_safe_html(text: str) -> str:
-    """Safe Telegram HTML for the report/lore branch, block-aware.
+    """Safe Telegram HTML for the report/rich branch, full block-aware.
 
-    Tables become escaped ``<pre>`` blocks; blockquote tables stay in
-    ``<blockquote><pre>``; fenced code is preserved as ``<pre><code>`` and is
-    not parsed as a table. Every other line keeps the current
-    ``escape_lore_html`` behaviour (whitelisted tags preserved, rest escaped).
-    Never raises.
+    Headings, bold/italic, code spans, lists, quotes, fenced code and tables
+    are interpreted; tables become escaped ``<pre>`` (blockquote tables stay in
+    ``<blockquote>``), fenced code is preserved as ``<pre><code>``. Whitelisted
+    author HTML tags survive; everything else is escaped. Never raises.
     """
-    return _render_block_aware(text, mode="html")
+    source = str(text or "")
+    try:
+        tier, _ = _tier_for(source)
+        return _render_blocks(_parse_blocks(source), mode="safe", tier=tier)
+    except Exception:      # pragma: no cover - защитная ветка
+        return escape_lore_html(source)
 
 
 # ── решение о канале ──────────────────────────────────────────────────────

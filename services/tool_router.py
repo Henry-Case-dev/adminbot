@@ -671,20 +671,31 @@ def _history_parse_time_window(raw, *, now: float | None = None
                                ) -> tuple[tuple[int, int] | None, str]:
     """Валидация ``time_window`` инструмента через общий `parse_time_window`.
 
-    Здесь нет второй реализации: предел/хвост передаются как технические
-    параметры (`_HISTORY_WINDOW_MAX_SECONDS`/`_HISTORY_WINDOW_DEFAULT_SECONDS`).
+    Здесь нет второй реализации: хвост по умолчанию передаётся как
+    технический параметр (`_HISTORY_WINDOW_DEFAULT_SECONDS`).
     Пустой объект — не «окно по умолчанию», а явный отказ: для истории
     безымянный период вернул бы произвольный час. Непустой словарь
-    валидируется построчно."""
+    валидируется построчно.
+
+    Owner amendment 2026-12-07 §5: user periods are not limited by the
+    31-day source segment width — the model understands the period, code
+    computes exact boundaries/timezones. The physical guard is only the
+    representable epoch (start ≥ 0, end ≤ now), whatever form the model used
+    (``since``/``until`` or ``last_seconds``). No phrase handlers are added.
+    """
     if not isinstance(raw, dict):
         return None, "time_window_must_be_object"
     if not raw:
         return None, "invalid_time_window"
     from services.runtime_probes import parse_time_window
+    now_value = time.time() if now is None else float(now)
+    # Любой корректный диапазон внутри представимой эпохи; это не
+    # продуктовый лимит периода, а физическая граница времени.
+    max_seconds = max(1, int(now_value) + 300)
     return parse_time_window(
-        raw, now=time.time() if now is None else float(now),
+        raw, now=now_value,
         default_seconds=_HISTORY_WINDOW_DEFAULT_SECONDS,
-        max_seconds=_HISTORY_WINDOW_MAX_SECONDS)
+        max_seconds=max_seconds)
 
 
 def _history_window_unsupported(reason: str) -> str:
@@ -3408,6 +3419,48 @@ class ToolRouter:
         return max(low, min(high, value))
 
     @staticmethod
+    def _topics_period_bounds(period: str, *,
+                              as_of: int = 0) -> tuple[int, int] | None:
+        """``[from_ts, to_ts]`` календарного периода ``YYYY``/``YYYY-MM`` (UTC).
+
+        Та же нарезка, что у ``memory_topics`` (месяц/год, UTC). Текущий
+        (period-to-date) период заканчивается на ``as_of`` хода, прошлый — на
+        своей календарной границе. Нужен только для честного продолжения по
+        main history при пустом реестре тем; нового разбора периода нет.
+        Невалидный/неподдержанный период → ``None``. Никогда не бросает.
+        """
+        try:
+            parts = str(period or "").strip().split("-")
+            year = int(parts[0])
+            if year < 1970 or year > 9999:
+                return None
+            if len(parts) == 1:
+                start = datetime.datetime(
+                    year, 1, 1, tzinfo=datetime.timezone.utc)
+                nxt = datetime.datetime(
+                    year + 1, 1, 1, tzinfo=datetime.timezone.utc)
+            elif len(parts) == 2 and 1 <= int(parts[1]) <= 12:
+                month = int(parts[1])
+                start = datetime.datetime(
+                    year, month, 1, tzinfo=datetime.timezone.utc)
+                if month == 12:
+                    nxt = datetime.datetime(
+                        year + 1, 1, 1, tzinfo=datetime.timezone.utc)
+                else:
+                    nxt = datetime.datetime(
+                        year, month + 1, 1, tzinfo=datetime.timezone.utc)
+            else:
+                return None
+            low = int(start.timestamp())
+            high = int(nxt.timestamp()) - 1
+            as_of = int(as_of or 0)
+            if as_of and low <= as_of < int(nxt.timestamp()):
+                high = min(high, as_of)
+            return low, high
+        except (TypeError, ValueError, OverflowError):
+            return None
+
+    @staticmethod
     def _topics_period_from_window(sample, *, as_of: int = 0) -> tuple[str, str]:
         """Период каталога тем из УЖЕ установленного окна хода.
 
@@ -3561,6 +3614,25 @@ class ToolRouter:
             # history tools if the derived topic registry is insufficient
             # (DIRECT-CHAT-SEMANTIC-P0-01 §9/§10). Data only, no instruction.
             payload.setdefault("same_period_window", same_window)
+        # DIRECT-CHAT-SEMANTIC-P0-01 §9/§10 + owner amendment 2026-12-07 §4/§6:
+        # an EMPTY registry for a representable year/month is an insufficiency
+        # of THIS source, not an answer and not a stop. Report it as a typed
+        # empty result (top-level status) with the same period bounds, so the
+        # existing generic agentic contour can continue with another available
+        # tool. No special "topics → fixed history call" chain is created here.
+        if (mode == "catalog" and period is not None
+                and isinstance(payload, dict)
+                and not (payload.get("topics") or [])):
+            bounds = self._topics_period_bounds(
+                period, as_of=int(getattr(ctx, "turn_as_of", 0) or 0))
+            payload["registry_status"] = "insufficient"
+            payload["reason"] = "registry_empty"
+            payload["status"] = "unsupported"
+            payload["unit"] = "topics"
+            payload["value"] = None
+            if bounds is not None:
+                payload["same_period_window"] = {
+                    "from_ts": int(bounds[0]), "to_ts": int(bounds[1])}
         return json.dumps(_mt.jsonable(payload), ensure_ascii=False)
 
     # ── dig_into_lore (раунд 9, AGI Memory T-820, spec §3.2.1/Q6) ────────

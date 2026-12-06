@@ -1681,12 +1681,21 @@ class TestChatLock:
         await asyncio.sleep(0)
         await asyncio.sleep(0)
         assert gated.call_count == 1              # первая генерация висит на gated
-        await service.handle(bot2, _message(message_id=2), _user())
+        # Live 2.58.315 (SEM-P0-B5): таймаут слота даёт busy-фразу, но ход не
+        # теряется — он ждёт слот и затем доставляет настоящий ответ.
+        second = asyncio.ensure_future(
+            service.handle(bot2, _message(message_id=2), _user()))
+        await asyncio.sleep(0.2)
+        assert bot2.send_message.await_count == 1
         assert bot2.send_message.await_args.args[1] in CHAT_LOCK_BUSY_PHRASES
         assert bot2.send_message.await_args.kwargs["reply_to_message_id"] == 2
+        assert not second.done()
         gated.enter.set()
-        await task
+        await asyncio.wait_for(
+            asyncio.gather(task, second), timeout=5)
         assert bot1.send_message.await_args.args[1] == gated.text   # первая не пострадала
+        assert bot2.send_message.await_count >= 2                   # настоящий ответ
+        assert bot2.send_message.await_args.args[1] == gated.text
 
     @pytest.mark.asyncio
     async def test_different_chats_not_blocked(self, fake_time, serial_pool):

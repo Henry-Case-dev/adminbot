@@ -120,10 +120,11 @@ logger = logging.getLogger(__name__)
 # `flags.budgets_enabled=true`; `0` = политика не задана. Аварийный fuse —
 # `MCA_TOOL_CHAIN_TIMEOUT_SECONDS>0` (тоже operator-declared; 0 = нет).
 
-#: Сколько раундов подряд без единого нового исполнения считаются
-#: отсутствием прогресса (§B4 п.2: «дальнейшие вызовы не дают новых данных»).
-#: Это НЕ квота объёма: раунд с новыми вызовами всегда прогресс.
-_NO_PROGRESS_ROUNDS = 2
+# Завершение без нового исполнения инструмента не является «доказательством
+# невозможности» по фиксированному числу раундов (owner amendment 2026-12-07
+# §7): реальный цикл/отсутствие прогресса определяются существующим
+# `_research_state`/`_offer_continuation` (подпись пробелов + доступные
+# альтернативы), а не счётчиком.
 
 # Метка «платного»/внешнего вызова (ADR-1026-15 D3). `worker_budget.image_calls`
 # внутри `generate_image` НЕ дублируется. Free/local: memory/dig/history/health.
@@ -753,7 +754,13 @@ def _research_state(items, *, stop_reason: str = "", degraded: bool = False,
     else:
         status = RESEARCH_COMPLETE
     options = _continuation_options(gaps, attempts, available_tools, reason)
-    available = bool(options) and status == RESEARCH_PARTIAL and not degraded
+    # Owner amendment 2026-12-07 §4/§7: a hard failure of the first source is
+    # not proof that the goal is unreachable — if the existing gap options
+    # offer an alternative way (refine/alternate route/untried tool), the model
+    # may continue. The signature gate in `_offer_continuation` still prevents
+    # repeating the same state or an endless loop.
+    available = (bool(options) and not degraded
+                 and status in (RESEARCH_PARTIAL, RESEARCH_FAILED))
     token = ""
     for gap in gaps:
         if gap.get("token"):
@@ -2168,18 +2175,26 @@ async def chat_with_tools(llm, messages: list[dict], *,
                       finalize_mode=mode)
         return _wrap(text, degraded=True, reason=reason, finalize_mode=mode)
 
-    def _offer_continuation(state, *, assistant_text: str | None = None
-                            ) -> bool:
+    def _offer_continuation(state, *, assistant_text: str | None = None,
+                            require_policy: bool = True) -> bool:
         """Продолжить исследование в ТОМ ЖЕ цикле (единый механизм).
 
-        Условия — структурные и прогрессные: политика потребителя включена,
-        состояние ``partial`` с доступным продолжением, отпечаток пробелов
-        новый, в журнале появились новые записи. Фиксированного числа
-        продолжений нет: границей служит прогресс/отпечаток (§6.4)."""
+        Условия — структурные и прогрессные: состояние ``partial``/``failed``
+        с доступным продолжением, отпечаток пробелов новый, в журнале
+        появились новые записи. Фиксированного числа продолжений нет:
+        границей служит прогресс/отпечаток (§6.4).
+
+        ``require_policy=False`` — реальный цикл (раунд без единого нового
+        исполнения): альтернативы предлагаются независимо от opt-in
+        потребителя, потому что это не «повторное исследование обычного
+        диалога», а уже случившийся повтор. Сам отпечаток/прогресс-гейт
+        остаётся тем же.
+        """
         nonlocal continuation_offers, last_offer_journal
-        if not completion_enabled:
+        if require_policy and not completion_enabled:
             return False
-        if str((state or {}).get("status") or "") != RESEARCH_PARTIAL:
+        if str((state or {}).get("status") or "") not in (
+                RESEARCH_PARTIAL, RESEARCH_FAILED):
             return False
         if not ((state or {}).get("continuation") or {}).get("available"):
             return False
@@ -2507,7 +2522,6 @@ async def chat_with_tools(llm, messages: list[dict], *,
             pass
     round_index = 0
     llm_rounds = 0
-    no_progress_rounds = 0
     while True:
         # Аварийный операторский fuse: только граница раунда (in-flight не
         # отменяем; уже полученный результат не рушим).
@@ -2932,14 +2946,22 @@ async def chat_with_tools(llm, messages: list[dict], *,
         if limit_hit:
             break
         round_index += 1
-        # §B4 п.2: раунд без единого нового исполнения — данные не прибавились.
         if dispatched_this_round:
-            no_progress_rounds = 0
-        else:
-            no_progress_rounds += 1
-            if no_progress_rounds >= _NO_PROGRESS_ROUNDS:
-                degrade_reason = NO_PROGRESS_REASON
-                break
+            continue
+        # Раунд без единого нового исполнения (все вызовы — повтор/отказ/
+        # пропуск). Это реальный сигнал цикла, но не «фиксированное число
+        # раундов = невозможно». Даём существующий механизм продолжения один
+        # раз на НОВОЕ структурное состояние (пробелы + доступные альтернативы,
+        # включая неиспробованные инструменты); повтор того же состояния
+        # завершается честным частичным результатом с причиной.
+        state = _research_state(
+            tool_results, available_tools=announced_tools,
+            continuation_passes=continuation_offers,
+            requests_by_fp=requests_by_fp)
+        if _offer_continuation(state, require_policy=False):
+            continue
+        degrade_reason = NO_PROGRESS_REASON
+        break
     # Мягкая деградация: ответ формирует финальная фаза §G по накопленным
     # данным (а не последний промежуточный текст модели/заглушка).
     if degrade_reason:

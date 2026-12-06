@@ -1429,7 +1429,9 @@ def _has_evidence_growth(results) -> bool:
 async def run_adaptive_chain(*, llm, router, ctx, plan, query: str,
                              tool_schemas, chat_id, correlation_id,
                              reply_text: str = "",
-                             time_context: str = "") -> ChainResult | None:
+                             time_context: str = "",
+                             seed_sources=(), seed_steps=(),
+                             seed_results=()) -> ChainResult | None:
     """adaptive_tool_chain (§18C.7): orchestrator ↔ allowlisted tools →
     evidence sources (существующий путь, не второй tool-loop).
 
@@ -1486,12 +1488,19 @@ async def run_adaptive_chain(*, llm, router, ctx, plan, query: str,
         max_steps or "none", max_tokens or "none",
         budget.fuse_seconds or "none")
     spent_tokens = 0
-    tool_results: list = []
+    # Owner amendment 2026-12-07 §4/§6: a continuation round must SEE what the
+    # previous (planned/deterministic) step already returned, including an
+    # empty/unsupported/partial result. Seeds are read-only copies of the same
+    # envelope/journal, not a second source of truth.
+    tool_results: list = list(seed_results or ())
     tool_trace: list = []
-    evidence_sources: list[EvidenceSource] = []
+    evidence_sources: list[EvidenceSource] = list(seed_sources or ())
     limitations: list[str] = []
-    steps_done: list[dict] = []
-    seen_fps: set[str] = set()
+    steps_done: list[dict] = list(seed_steps or ())
+    seen_fps: set[str] = {
+        str(row.get("args_fingerprint") or "")
+        for row in tool_results
+        if isinstance(row, dict) and row.get("args_fingerprint")}
     stop_reason = "finish"
     step_index = 0
     try:
@@ -1593,11 +1602,27 @@ async def run_adaptive_chain(*, llm, router, ctx, plan, query: str,
                 break
             new_results = tool_results[results_before:]
             if not _has_evidence_growth(new_results):
-                # UR-07.3/UR-BAN-02: шаг не дал нового материала (пустой
-                # вывод/duplicate/ошибка) — adaptive-добор останавливается,
-                # а не крутит новые prompt'ы без прироста доказательств.
-                stop_reason = "step_skipped"
-                break
+                # Owner amendment 2026-12-07 §4: a typed empty/unsupported/
+                # error/partial result of the first source is information for
+                # the model (it narrows the source), not a reason to stop the
+                # whole investigation. Only a step that executed yet returned
+                # NO typed outcome at all (silent no-op) is a dead loop.
+                _executed = [row for row in new_results
+                             if isinstance(row, dict)
+                             and not row.get("duplicate")]
+                _typed = any(
+                    str(row.get("status") or "") in (
+                        tool_result.STATUS_EMPTY,
+                        tool_result.STATUS_ERROR,
+                        tool_result.STATUS_TIMEOUT,
+                        tool_result.STATUS_CANCELLED) or row.get("partial")
+                    for row in _executed)
+                if not _typed:
+                    # UR-07.3/UR-BAN-02: шаг не дал нового материала и не
+                    # назвал типизированную причину — adaptive-добор
+                    # останавливается, а не крутит prompt'ы без результата.
+                    stop_reason = "step_skipped"
+                    break
             spent_tokens += sum(_safe_count_tokens(s.content)
                                 for s in new_sources)
             if max_tokens is not None and spent_tokens > max_tokens:
@@ -2418,6 +2443,52 @@ class ToolPhaseResult:
     demote_reason: str = ""
 
 
+def _chain_source_insufficient(raw) -> bool:
+    """Структурная недостаточность выполненной цепочки (данные, не семантика).
+
+    Owner amendment 2026-12-07 §4: a successful tool call is not task success.
+    Empty/unsupported/error/partial result of the first source is a reason to
+    let the model continue with another available tool — not a final answer and
+    not a special tool sequence. Never raises.
+    """
+    try:
+        rows = [row for row in (getattr(raw, "tool_results", ()) or ())
+                if isinstance(row, dict) and not row.get("duplicate")]
+        for row in rows:
+            status = str(row.get("status") or "")
+            if status in (tool_result.STATUS_EMPTY,
+                          tool_result.STATUS_ERROR,
+                          tool_result.STATUS_TIMEOUT,
+                          tool_result.STATUS_DENIED,
+                          tool_result.STATUS_CANCELLED):
+                return True
+            if row.get("partial") or row.get("truncated"):
+                return True
+        return False
+    except Exception:      # pragma: no cover - защитная ветка
+        return False
+
+
+def _seed_steps_from(raw) -> list[dict]:
+    """Шаги уже выполненной цепочки → ``steps_done`` для orchestrator-payload."""
+    try:
+        return [{"tool": str(row.get("tool") or ""),
+                 "reason": str(row.get("status") or "")}
+                for row in (getattr(raw, "tool_results", ()) or ())
+                if isinstance(row, dict) and not row.get("duplicate")]
+    except Exception:      # pragma: no cover - защитная ветка
+        return []
+
+
+def _chain_grew(before, after) -> bool:
+    """Появился ли в продолжении новый источник (а не только seed-копии)."""
+    try:
+        return len(list(getattr(after, "evidence_sources", ()) or ())) > \
+            len(list(getattr(before, "evidence_sources", ()) or ()))
+    except Exception:      # pragma: no cover - защитная ветка
+        return False
+
+
 def _merge_chain_results(first, second) -> ChainResult | None:
     """Объединить два прогона цепочки (search-first + plan-mode) без потерь."""
     if first is None:
@@ -2886,14 +2957,18 @@ async def run_tool_phase(*, plan, router, ctx, query: str, chat_id,
                             llm=llm, router=router, ctx=ctx, plan=plan_view,
                             query=query, tool_schemas=remaining, chat_id=chat_id,
                             correlation_id=correlation_id,
-                            time_context=time_context)
+                            time_context=time_context,
+                            seed_sources=getattr(raw, "evidence_sources", ()),
+                            seed_steps=_seed_steps_from(raw),
+                            seed_results=getattr(raw, "tool_results", ()))
                     except asyncio.CancelledError:
                         raise
                     except Exception:      # источник уже прочитан — не теряем
                         logger.warning(
                             "[direct-exec] adaptive continuation failed | "
                             "chat=%s", chat_id, exc_info=True)
-                raw = _merge_chain_results(raw, second)
+                if second is not None and _chain_grew(raw, second):
+                    raw = second
             elif search_needed:
                 # Search-first: реальный дет. поиск, затем adaptive по остальным
                 # (не более одного поиска за ход — второй не дублируется).
@@ -2911,14 +2986,18 @@ async def run_tool_phase(*, plan, router, ctx, query: str, chat_id,
                         llm=llm, router=router, ctx=ctx, plan=plan_view,
                         query=query, tool_schemas=remaining, chat_id=chat_id,
                         correlation_id=correlation_id,
-                        time_context=time_context)
+                        time_context=time_context,
+                        seed_sources=getattr(raw, "evidence_sources", ()),
+                        seed_steps=_seed_steps_from(raw),
+                        seed_results=getattr(raw, "tool_results", ()))
                 except asyncio.CancelledError:
                     raise
                 except Exception:      # поиск уже выполнен — не теряем его
                     logger.warning(
                         "[direct-exec] adaptive continuation failed | chat=%s",
                         chat_id, exc_info=True)
-                raw = _merge_chain_results(raw, second)
+                if second is not None and _chain_grew(raw, second):
+                    raw = second
             else:
                 # Ось, решившая «поиск не нужен» (`not_applicable`) или запрет
                 # сети человеком, действует и в adaptive: инструмент не
@@ -2949,6 +3028,45 @@ async def run_tool_phase(*, plan, router, ctx, query: str, chat_id,
                 search_forbidden=search_forbidden)
             if raw is not None:
                 mode = EXECUTION_SIMPLE
+                # Owner amendment 2026-12-07 §4/§6: if the planned/deterministic
+                # step left a structural insufficiency (empty registry,
+                # unsupported, partial, error), the model must be able to pick
+                # ANOTHER available tool in the same turn. This is the existing
+                # adaptive contour with the previous results as context — not a
+                # hardcoded tool sequence and not a second executor.
+                if _chain_source_insufficient(raw):
+                    adaptive_schemas = list(tool_schemas or ())
+                    if suppress_search:
+                        adaptive_schemas = [
+                            schema for schema in adaptive_schemas
+                            if str(((schema or {}).get("function") or {})
+                                   .get("name") or "")
+                            != "execute_web_search"]
+                    if adaptive_schemas:
+                        try:
+                            continuation = await run_adaptive_chain(
+                                llm=llm, router=router, ctx=ctx,
+                                plan=plan_view, query=query,
+                                tool_schemas=adaptive_schemas,
+                                chat_id=chat_id,
+                                correlation_id=correlation_id,
+                                time_context=time_context,
+                                seed_sources=getattr(
+                                    raw, "evidence_sources", ()),
+                                seed_steps=_seed_steps_from(raw),
+                                seed_results=getattr(
+                                    raw, "tool_results", ()))
+                        except asyncio.CancelledError:
+                            raise
+                        except Exception:
+                            logger.warning(
+                                "[direct-exec] adaptive continuation after "
+                                "simple failed | chat=%s", chat_id,
+                                exc_info=True)
+                            continuation = None
+                        if continuation is not None \
+                                and _chain_grew(raw, continuation):
+                            raw = continuation
     except asyncio.CancelledError:
         raise
     except Exception:      # паритет fail-soft прежнего tool-пути

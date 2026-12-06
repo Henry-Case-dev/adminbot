@@ -6115,8 +6115,15 @@ class DirectChatService:
             await _reply(bot, chat_id, random.choice(CHAT_LOCK_BUSY_PHRASES),
                          message.message_id)
             self._mark_turn_text_replied(chat_id)     # F6: текст в ходе есть
-            await self._close_turn_deferral(_deferred_intent_id)
-            return
+            # DIRECT-CHAT-SEMANTIC-P0-01 live 2.58.315 (SEM-P0-B5): the
+            # request must not be dropped after the "still thinking" reply.
+            # Keep THIS turn in the pool's FIFO queue and deliver the real
+            # answer when the slot is released (release is in `finally`); no
+            # second generation, no duplicate question. If the waiting turn is
+            # cancelled on shutdown, the busy reply is the last output — same
+            # as before, but a normal slow turn now completes instead of
+            # silently losing the user's request.
+            permit = await self._concurrency.acquire(chat_id)
         # MCA-22 (C7, T-4307; ADR-1028-6 D8): update-identity дедуп — строгий
         # ключ `(chat_id, tg_message_id, revision)` в smart_cache (24 h),
         # НЕ по тексту. Инвариант §16/§19: same update → idempotent
@@ -11522,6 +11529,11 @@ class DirectChatService:
             verbalizer_system, _c_manifest = await self._compose_speech_system(
                 chat_id=chat_id, writer=writer, run_id=correlation_id,
                 speaker_user_id=speaker_user_id,
+                # Direct has a real safe-HTML/rich delivery path; the channel
+                # block must reflect that, otherwise the text-only block keeps
+                # the categorical table ban active on the main direct path
+                # (SEM-P0-F1-R / live 2.58.315).
+                channel="plain", html_safe=True,
                 base_prompt=verbalizer_template,
                 base_key="prompts.direct_chat_verbalizer_system_prompt",
                 base_default=DIRECT_VERBALIZER_SYSTEM_PROMPT,
@@ -12225,14 +12237,21 @@ class DirectChatService:
                 return first_id
         if rich:
             try:
-                _rich_payload = strip_lore_html(doc.rich_text())
-                _verify_style_payload(_rich_payload, style_outcome, chat_id,
+                # DIRECT-CHAT-SEMANTIC-P0-01 live 2.58.315: rich success must
+                # deliver an interpreted representation, not raw Markdown.
+                # Reuse the single block-aware renderer (headings, bold, code,
+                # tables, quotes, fences) and send it as rich HTML; no second
+                # LLM generation and no semantic censorship.
+                _rich_source = doc.rich_text()
+                _rich_payload = _tm.render_tables_for_safe_html(_rich_source)
+                _verify_style_payload(strip_lore_html(_rich_source),
+                                      style_outcome, chat_id,
                                       stage="direct_rich",
                                       correlation_id=correlation_id)
                 _ttrace.note_op(correlation_id, _ttrace.OP_RICH,
                                 _rich_payload)
-                sent = await _tg_send.send_rich_message(bot, chat_id,
-                                                        _rich_payload)
+                sent = await _tg_send.send_rich_message(
+                    bot, chat_id, _rich_payload, content_format="html")
                 sent_id = getattr(sent, "message_id", None)
                 if sent_id is not None:
                     _ttrace.note_delivery(
@@ -19775,6 +19794,8 @@ class DirectChatService:
         chain_ids = {str(getattr(item, "item_id", "") or "")
                      for item in (chain or ())}
         chain_ids.discard("")
+        chain_by_id = {str(getattr(item, "item_id", "") or ""): item
+                       for item in (chain or ()) if getattr(item, "item_id", "")}
 
         reply = getattr(message, "reply_to_message", None)
         link = subject = ""
@@ -19807,6 +19828,18 @@ class DirectChatService:
                     claim_in_payload = (
                         resolve_item_id(tg_message_id=reply_tg) in chain_ids)
                     source_present = claim_in_payload or bool(reply_text)
+                # Live 2.58.315 (SEM-P0-B4): a rich/compiled own answer may
+                # arrive as a Telegram message without transport text. The
+                # already-resolved chain item (bot_replies/durable ledger) IS
+                # the same own claim, so use its text instead of leaving the
+                # frame without the object being corrected.
+                if not reply_text and reply_tg is not None:
+                    _own_item = chain_by_id.get(
+                        resolve_item_id(tg_message_id=reply_tg))
+                    if _own_item is not None:
+                        reply_text = str(
+                            getattr(_own_item, "text", "") or "").strip()
+                        source_present = bool(reply_text)
                 claim_text = reply_text
             elif reply_uid is not None:
                 link = CORRECTION_LINK_REPLY
