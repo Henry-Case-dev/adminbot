@@ -733,7 +733,7 @@ def test_migration_and_rollback_only_match_exact_deployed_bytes():
     label, sealed = pr.FACTORY_REVISION_SEALS["direct.base.l1_planner"]
     # LP-REQUEST-KIND-01 (05.12.2026): метка — ревизия категории запроса.
     # DIRECT-CHAT-SPEECH-01 (06.12.2026): метка — пересказ/время/предмет.
-    assert label == "l1-planner-history-span-counts"
+    assert label == "l1-planner-history-recall-counts"
     assert sealed == pr.sha12(CANON)
     assert pr.sealed_factory_revision("direct.base.l1_planner").endswith(
         pr.sha12(label))

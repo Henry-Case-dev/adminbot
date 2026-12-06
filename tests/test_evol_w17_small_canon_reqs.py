@@ -201,7 +201,7 @@ def test_scenario25_canon_has_two_phase_contract():
     assert "подробную хронику, исследование, полный" in canon
     # Печать и метка — та же ревизия, что в реестре (канон не «висит» мимо).
     label, seal = pr.FACTORY_REVISION_SEALS["direct.base.l1_planner"]
-    assert label == "l1-planner-history-span-counts"
+    assert label == "l1-planner-history-recall-counts"
     assert pr.FACTORY_REVISION_LABELS["direct.base.l1_planner"] == label
     assert pr.sha12(pr.factory_text("direct.base.l1_planner")) == seal
     assert pr.seal_integrity() == {}

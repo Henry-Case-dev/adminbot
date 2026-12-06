@@ -740,6 +740,16 @@ def test_l1_planner_uses_history_span_for_detailed_history():
     assert "per-topic" in canon
 
 
+def test_l1_planner_marks_past_recall_as_historical():
+    """P10/P08: a request to recall/explain a past event/conflict is a
+    historical_recall/summarization plan with memory_scope=historical, not a
+    current shop/topic search."""
+    canon = chat_prompts.DIRECT_L1_PLANNER_SYSTEM_PROMPT
+    assert "historical_recall или" in canon
+    assert "memory_scope=historical" in canon
+    assert "а не на текущие темы, услуги или магазин" in canon
+
+
 def test_writer_forbids_count_table_without_counts():
     """P06: no «how many times» table when per-topic counts are absent."""
     canon = chat_prompts.DIRECT_VERBALIZER_SYSTEM_PROMPT
