@@ -6871,9 +6871,8 @@
       if (!selected) {
         return { state: 'select', price: null, label: 'Выберите тариф' };
       }
-      if (selected.inherit === true) {
-        return { state: 'unresolved', price: null, label: 'Наследует' };
-      }
+      // The effective tier already carries the inherited duration/price; the
+      // source marker must not replace the value or block checkout.
       if (selected.enabled === false || selected.available === false) {
         return { state: 'invalid', price: null, label: 'Недоступно' };
       }
@@ -6954,10 +6953,11 @@
          + (raw.duration_seconds != null ? raw.duration_seconds : 'indef')
          + '-' + index);
     var inherit = raw.inherit === true;
-    var free = inherit ? false
-      : (raw.free === true || raw.price_semantics === 'free'
-        || (raw.price_xtr !== '' && raw.price_xtr != null
-            && Number(raw.price_xtr) === 0));
+    // R7: inheritance is a technical source marker, not a user-facing value.
+    // The effective payload still carries the real duration/price; show those.
+    var free = raw.free === true || raw.price_semantics === 'free'
+      || (raw.price_xtr !== '' && raw.price_xtr != null
+          && Number(raw.price_xtr) === 0);
     var enabled = raw.enabled !== false;
     var available = raw.available !== false;
     return {
@@ -6966,18 +6966,18 @@
       name: shopTierNameText(raw),
       nameLabel: shopTierNameText(raw),
       description: raw.description != null ? String(raw.description) : '',
-      duration_seconds: inherit ? null : raw.duration_seconds,
-      durationLabel: inherit ? 'Наследует' : shopTierDurationText(raw),
-      indefinite: inherit ? false : raw.indefinite === true,
-      price_xtr: inherit ? null : raw.price_xtr,
-      price_label: inherit ? null : raw.price_label,
+      duration_seconds: raw.duration_seconds,
+      durationLabel: shopTierDurationText(raw),
+      indefinite: raw.indefinite === true,
+      price_xtr: raw.price_xtr,
+      price_label: raw.price_label,
       free: free,
       inherit: inherit,
       enabled: enabled,
       available: available,
       order: raw.order,
       label: raw.label,
-      priceLabel: shopTierPriceText(raw, free, inherit),
+      priceLabel: shopTierPriceText(raw, free, false),
       selectable: enabled && available,
       _index: index,
     };
@@ -34856,10 +34856,9 @@
       },
       shopAdminTierFromServer: function (tier) {
         var indefinite = !!(tier && tier.indefinite === true);
-        var inherit = !!(tier && tier.inherit === true);
         var seconds = Number((tier && tier.duration_seconds) || 0);
         var unit = 'minutes';
-        var value = seconds > 0 ? seconds / 60 : 0;
+        var value = seconds > 0 ? seconds / 60 : '';
         if (seconds > 0 && seconds % 86400 === 0) {
           unit = 'days';
           value = seconds / 86400;
@@ -34873,30 +34872,27 @@
           value = Math.round((seconds / 60) * 10000) / 10000;
         }
         var name = (tier && (tier.name || tier.label)) || '';
-        var free = !inherit && !!(tier && (tier.free === true
-          || tier.price_semantics === 'free'));
         return {
           id: (tier && tier.id != null) ? String(tier.id)
             : this.shopAdminNextTierId(),
           name: name,
           label: name,
+          // R4: the editor has no description field, but an existing stored
+          // description must survive rename/price/reorder saves unchanged.
           description: (tier && tier.description) || '',
-          duration_value: inherit ? 0 : value,
+          duration_value: indefinite ? '' : value,
           duration_unit: unit,
-          indefinite: inherit ? false : indefinite,
-          inherit: inherit,
-          price_xtr: (!inherit && tier && tier.price_xtr != null)
-            ? tier.price_xtr : '',
-          free: free,
+          indefinite: indefinite,
+          price_xtr: (tier && tier.price_xtr != null) ? tier.price_xtr : '',
           enabled: !(tier && tier.enabled === false),
           order: (tier && tier.order != null) ? tier.order : null,
         };
       },
       shopAdminTierSeconds: function (tier) {
-        if (!tier || tier.indefinite === true || tier.inherit === true) {
-          return null;
-        }
-        var value = Number(tier.duration_value);
+        if (!tier) return null;
+        var raw = tier.duration_value;
+        if (raw === '' || raw == null) return null;
+        var value = Number(raw);
         if (!isFinite(value)) return NaN;
         var unit = tier.duration_unit || 'minutes';
         var factor = unit === 'days' ? 86400
@@ -34906,10 +34902,12 @@
       shopAdminTierUnitLabel: function (unit) {
         return unit === 'days' ? 'дн.' : (unit === 'hours' ? 'ч.' : 'мин.');
       },
-      shopAdminTierDurationLabel: function (tier) {
+      shopAdminTierDurationLabel: function (tier, supportsIndefinite) {
         if (!tier) return '—';
-        if (tier.indefinite === true) return 'Бессрочно';
-        if (tier.inherit === true) return 'Наследует';
+        if ((tier.duration_value === '' || tier.duration_value == null)
+            && supportsIndefinite !== false) {
+          return 'Бессрочно';
+        }
         var value = Number(tier.duration_value);
         if (!isFinite(value)) return '—';
         var shown = Math.round(value * 100) / 100;
@@ -34938,17 +34936,18 @@
         var lastOrder = null;
         for (var i = 0; i < tiers.length; i++) {
           var t = tiers[i];
-          var inherit = t.inherit === true;
           var rawPrice = t.price_xtr;
-          var free = !inherit && (t.free === true
-            || (rawPrice !== '' && rawPrice != null
-                && Number(rawPrice) === 0));
-          var indefinite = !inherit && t.indefinite === true;
-          // An empty field is not an explicit free price. Keep null instead of
-          // letting Number('') turn it into 0; save validation rejects it.
-          var price = inherit ? null : (free ? 0
-            : ((rawPrice === '' || rawPrice == null)
-              ? null : Math.round(Number(rawPrice))));
+          // Owner §6: the price field is the only free/paid switch. An
+          // explicitly empty editor field is serialized as 0 (free), never as
+          // an omitted key; an invalid non-empty value is rejected by the
+          // field validator before this point.
+          var free = (rawPrice === '' || rawPrice == null
+            || Number(rawPrice) === 0);
+          var price = free ? 0 : Math.round(Number(rawPrice));
+          // The numeric field is the only duration source: a non-empty value
+          // means finite, an empty value means indefinite when supported.
+          var indefinite = (t.duration_value === ''
+                            || t.duration_value == null);
           var name = String(t.name != null ? t.name : (t.label || '')).trim();
           var originalOrder = orders[i];
           var resolvedOrder;
@@ -34967,13 +34966,12 @@
             id: t.id,
             name: name,
             label: name,
+            // Description is not edited by the owner; keep a stored legacy
+            // value only if it already exists. No new description UI/API.
             description: String(t.description || '').trim(),
-            duration_seconds: (indefinite || inherit)
-              ? null : this.shopAdminTierSeconds(t),
+            duration_seconds: indefinite ? null : this.shopAdminTierSeconds(t),
             indefinite: indefinite,
-            inherit: inherit,
             price_xtr: price,
-            free: free,
             enabled: t.enabled !== false,
             order: resolvedOrder,
           });
@@ -34985,12 +34983,10 @@
         var tiers = ((draft.tiers) || []).map(function (t) {
           return {
             name: String(t.name != null ? t.name : (t.label || '')),
-            description: String(t.description || ''),
-            duration_value: Number(t.duration_value),
+            duration_value: (t.duration_value === '' || t.duration_value == null)
+              ? '' : Number(t.duration_value),
             duration_unit: t.duration_unit || 'minutes',
-            indefinite: t.indefinite === true,
-            inherit: t.inherit === true,
-            free: t.free === true,
+            indefinite: (t.duration_value === '' || t.duration_value == null),
             price_xtr: (t.price_xtr === '' || t.price_xtr == null)
               ? '' : Number(t.price_xtr),
             enabled: t.enabled !== false,
@@ -35004,7 +35000,7 @@
           priceXtr: draft.priceXtr === '' || draft.priceXtr == null
             ? '' : Number(draft.priceXtr),
           tiers: tiers,
-          enabledMode: draft.enabledMode || 'on',
+          enabled: draft.enabled !== false,
           pack_size: draft.pack_size === '' || draft.pack_size == null
             ? '' : Number(draft.pack_size),
           free_daily: draft.free_daily === '' || draft.free_daily == null
@@ -35013,24 +35009,13 @@
           resume_pending: draft.resume_pending !== false,
         });
       },
-      shopAdminScopeWritesAvailable: function () {
-        if (this.activeChatId == null) return true;
-        var overview = this.shopAdminOverview || {};
-        var settings = overview.settings || {};
-        var inheritance = settings.inheritance || {};
-        var scope = overview.scope || {};
-        return settings.catalog_scope === 'chat'
-          || inheritance.catalog_scope === 'chat'
-          || scope.kind === 'chat';
-      },
       shopAdminOpenEditor: function (product) {
         if (!product) return;
         var chatId = this.activeChatId;
-        var explicitMode = product.pricing_mode != null
-          && product.pricing_mode !== '';
         var tiersSupported = product.tiers_supported != null
           ? !!product.tiers_supported
           : Number(product.default_duration_seconds || 0) > 0;
+        var supportsIndefinite = product.supports_indefinite === true;
         var tiers = [];
         // Use the same order rule as the card/checkout, not raw array order.
         // Map back to raw tiers so an empty name is not persisted as a
@@ -35039,26 +35024,55 @@
           return (Array.isArray(product.tiers) ? product.tiers : [])[view._index];
         }).filter(function (tier) { return !!tier; });
         if (tiersSupported
-            && ((explicitMode && product.pricing_mode === 'tiers')
-                || (!explicitMode
-                    && (product.has_tiers || product.tiers_raw_present)))
+            && (product.pricing_mode === 'tiers'
+                || product.has_tiers || product.tiers_raw_present)
             && typeof this.shopAdminTierFromServer === 'function') {
           tiers = tierSource.map(this.shopAdminTierFromServer, this);
         }
-        var pricingMode = explicitMode ? product.pricing_mode : '';
-        if (pricingMode === 'tiers' && !tiersSupported) {
-          // A non-duration product cannot be priced by duration tiers even if
-          // an old explicit mode says so. Ask for free/fixed explicitly.
-          pricingMode = '';
+        var storedMode = String(product.pricing_mode || '');
+        var pricingMode;
+        if (tiersSupported && (storedMode === 'tiers'
+                               || (!storedMode
+                                   && (product.has_tiers
+                                       || product.tiers_raw_present)))) {
+          pricingMode = 'tiers';
+        } else {
+          pricingMode = 'fixed';
         }
         var priceDraft = '';
-        if (explicitMode && product.pricing_mode === 'fixed') {
-          priceDraft = product.price_xtr == null ? '' : product.price_xtr;
-        } else if (!explicitMode
-                   && product.price_state_raw === 'paid'
-                   && product.price_xtr_raw != null) {
-          priceDraft = product.price_xtr_raw;
+        if (storedMode !== 'tiers') {
+          if (storedMode === 'free') {
+            priceDraft = 0;
+          } else if (product.price_xtr != null) {
+            priceDraft = product.price_xtr;
+          } else if (product.price_xtr_raw != null) {
+            priceDraft = product.price_xtr_raw;
+          }
         }
+        // R1: unset/invalid/read-error is not a free price. Only an explicit
+        // free mode, explicit 0/paid price or an explicit empty saved value is
+        // known. Unknown states keep Save blocked until the admin types a
+        // price (including an explicit 0).
+        var rawPriceState = String(product.price_state_raw || '');
+        var priceIssue = String(product.pricing_issue || '');
+        // R1B: an inherited effective fixed price (configured + numeric) is
+        // known even when this chat has no local raw override. The raw view
+        // deliberately says "unset" for an inherited value.
+        var effectiveConfigured = String(product.price_state || '') === 'configured'
+          && product.price_xtr != null && product.price_xtr !== ''
+          && !priceIssue;
+        var knownPrice = storedMode === 'free' || effectiveConfigured
+          || rawPriceState === 'zero' || rawPriceState === 'paid'
+          || rawPriceState === 'null';
+        var priceUnknown = pricingMode === 'fixed'
+          && !knownPrice
+          && (!!priceIssue || rawPriceState === 'unset'
+              || rawPriceState === 'invalid');
+        // An inherited fixed price is effective but has no local override yet.
+        // Explicit Save must create that local override even when the shown
+        // value did not change (the no-op guard is only for fully local rows).
+        var inheritedFixed = pricingMode === 'fixed'
+          && String(product.pricing_source || '').indexOf('global_') === 0;
         var owner = this.shopAdminOverview || {};
         var ownerScope = owner.scope || {};
         // CORE distinguishes chat_params CAS (expected_updated_at) from the
@@ -35071,38 +35085,37 @@
           key: product.key,
           actionKey: product.action_key || null,
           title: product.title,
-          description: this.shopProductDescription(product),
           chatId: chatId,
           scopeEpoch: this.scopeEpoch,
           expectedUpdatedAt: expectedUpdatedAt,
           expectedConfigRevision: expectedConfigRevision,
           scope_label: chatId == null
-            ? 'Весь бот' : ('Чат: ' + (this.activeChatTitleLabel || chatId)),
-          canInherit: chatId != null,
+            ? 'Весь бот'
+            : ((typeof this.chatTitleFor === 'function'
+                && this.chatTitleFor(chatId))
+              || this.activeChatTitleLabel || 'Выбранный чат'),
           tiersSupported: tiersSupported,
-          // An explicit mode is a stored decision. A legacy payload has no
-          // mode, so the editor asks the admin to choose instead of guessing.
+          supportsIndefinite: supportsIndefinite,
+          // One meaningful commercial choice: a single price or a duration
+          // grid. Inherit/free modes stay internal and are never re-exposed.
           pricingMode: pricingMode,
-          legacyMode: !explicitMode || !pricingMode,
-          modePicker: !pricingMode,
-          inheritLabel: explicitMode && product.pricing_mode === 'inherit'
-            ? (product.price_label
-               || ((typeof this.shopAdminSourceLabel === 'function')
-                 ? this.shopAdminSourceLabel(product.pricing_source) : '')
-               || 'Настройки уровня выше')
-            : '',
+          modeChoice: tiersSupported,
+          minDuration: Number(product.min_duration_seconds || 0) || 0,
+          maxDuration: (product.max_duration_seconds == null)
+            ? null : Number(product.max_duration_seconds),
           priceXtr: priceDraft,
+          priceUnknown: priceUnknown,
+          priceTouched: false,
+          inheritedFixed: inheritedFixed,
           tiers: tiers,
-          enabledMode: product.enabled_mode
-            || (product.enabled === false ? 'off' : 'on'),
-          enabledSourceLabel: (typeof this.shopAdminSourceLabel === 'function')
-            ? this.shopAdminSourceLabel(product.enabled_source) : '',
+          enabled: product.enabled !== false,
           pack_size: '',
           free_daily: '',
           stars_enabled: true,
           resume_pending: true,
           saving: false,
           error: '',
+          fieldErrors: { price: '', tiers: {} },
           original: '',
         };
         if (product.key === 'image_generation') {
@@ -35123,6 +35136,54 @@
         }
         this.shopAdminLeavePrompt = null;
         this.shopAdminNotice = '';
+        if (typeof this.ensureScopeAvatars === 'function') {
+          this.ensureScopeAvatars();
+        }
+      },
+      shopAdminChatRow: function () {
+        var d = this.shopAdminDraft;
+        if (!d || d.chatId == null) return null;
+        var id = d.chatId;
+        var rows = this.accessChats || [];
+        for (var i = 0; i < rows.length; i++) {
+          if (rows[i] && String(rows[i].chat_id) === String(id)) {
+            return rows[i];
+          }
+        }
+        return null;
+      },
+      shopAdminChatTitle: function () {
+        var d = this.shopAdminDraft;
+        if (!d || d.chatId == null) return 'Весь бот';
+        var row = this.shopAdminChatRow();
+        return (row && row.title)
+          || (typeof this.chatTitleFor === 'function'
+              && this.chatTitleFor(d.chatId))
+          || d.scope_label || 'Выбранный чат';
+      },
+      shopAdminChatAvatar: function () {
+        if (this.shopAdminDraft && this.shopAdminDraft.chatAvatarBroken) {
+          return '';
+        }
+        var row = this.shopAdminChatRow();
+        return (row && row.avatarUrl) || '';
+      },
+      shopAdminChatInitial: function () {
+        if (!this.shopAdminDraft || this.shopAdminDraft.chatId == null) {
+          return '★';
+        }
+        return String(this.shopAdminChatTitle() || '?').slice(0, 1);
+      },
+      shopAdminTierPriceFree: function (tier) {
+        if (!tier) return true;
+        var raw = tier.price_xtr;
+        return raw === '' || raw == null || Number(raw) === 0;
+      },
+      shopAdminShowFreePrice: function () {
+        var d = this.shopAdminDraft;
+        if (!d) return false;
+        if (d.priceUnknown && !d.priceTouched) return false;
+        return this.shopAdminTierPriceFree({ price_xtr: d.priceXtr });
       },
       shopAdminDraftDirty: function () {
         if (!this.shopAdminDraft) return false;
@@ -35208,11 +35269,14 @@
         if (prompt.cancelled) return;
         if (!ok) {
           if (this.shopAdminLeavePrompt !== prompt) return;
-          prompt.error = prompt.target === 'voting'
-            ? (this.shopAdminVotingError
-               || 'Не удалось сохранить параметры голосований.')
-            : ((this.shopAdminDraft && this.shopAdminDraft.error)
-               || 'Не удалось сохранить настройки. Черновик сохранён.');
+          if (prompt.target === 'product') {
+            // Stay in the original editor/scope: field errors are already
+            // rendered next to the exact tariff. No second modal on top.
+            this.shopAdminLeavePrompt = null;
+            return;
+          }
+          prompt.error = this.shopAdminVotingError
+            || 'Не удалось сохранить параметры голосований.';
           return;
         }
         // Product save closes the editor/prompt itself on success; voting
@@ -35240,17 +35304,36 @@
         }
         this.loadShopAdminOverview();
       },
+      shopAdminSetEnabled: function (value) {
+        var d = this.shopAdminDraft;
+        if (!d) return;
+        d.enabled = !!value;
+        d.fieldErrors = { price: '', tiers: {}, general: '' };
+      },
+      shopAdminMarkPriceTouched: function () {
+        var d = this.shopAdminDraft;
+        if (!d) return;
+        d.priceTouched = true;
+        d.fieldErrors = { price: '', tiers: {}, general: '' };
+      },
+      shopAdminSetMode: function (mode) {
+        var d = this.shopAdminDraft;
+        if (!d) return;
+        if (mode !== 'fixed' && mode !== 'tiers') return;
+        if (mode === 'tiers' && !d.tiersSupported) return;
+        d.pricingMode = mode;
+        d.fieldErrors = { price: '', tiers: {}, general: '' };
+      },
       shopAdminAddTier: function () {
         var d = this.shopAdminDraft;
         if (!d) return;
         if (!d.tiersSupported) {
-          d.error = 'Для этого товара тарифы по сроку не поддерживаются.';
-          this.shopAdminNotice = d.error;
+          d.fieldErrors = { price: '', tiers: {}, general:
+            'Для этого товара тарифы по сроку не поддерживаются.' };
           return;
         }
         if (d.pricingMode !== 'tiers') d.pricingMode = 'tiers';
-        d.modePicker = false;
-        d.error = '';
+        d.fieldErrors = { price: '', tiers: {}, general: '' };
         d.tiers = d.tiers || [];
         var nextOrder = d.tiers.length;
         var maxOrder = null;
@@ -35270,13 +35353,10 @@
           id: this.shopAdminNextTierId(),
           name: '',
           label: '',
-          description: '',
-          duration_value: 1,
+          duration_value: d.supportsIndefinite ? '' : 1,
           duration_unit: 'hours',
-          indefinite: false,
-          inherit: false,
-          price_xtr: 0,
-          free: false,
+          indefinite: d.supportsIndefinite === true,
+          price_xtr: '',
           enabled: true,
           order: nextOrder,
         });
@@ -35285,27 +35365,15 @@
         var d = this.shopAdminDraft;
         if (!d || !d.tiers) return;
         d.tiers.splice(index, 1);
+        d.fieldErrors = { price: '', tiers: {}, general: '' };
         if (!d.tiers.length && d.pricingMode === 'tiers') {
-          // Deleting the last tier must not silently revive a previous fixed
-          // price. Ask for an explicit mode again and block Save.
-          d.pricingMode = '';
-          d.modePicker = true;
+          d.fieldErrors.general = 'Добавьте хотя бы один тариф.';
         }
       },
-      shopAdminSetTierInherit: function (index, checked) {
+      shopAdminSetTierEnabled: function (index, enabled) {
         var d = this.shopAdminDraft;
-        if (!d || !d.tiers) return;
-        var t = d.tiers[index];
-        if (!t) return;
-        t.inherit = !!checked;
-        if (t.inherit) {
-          // Inherit is exclusive: drop local free/indefinite/price state so a
-          // stale value cannot be sent or displayed next to «Наследует».
-          t.free = false;
-          t.indefinite = false;
-          t.price_xtr = '';
-        }
-        d.error = '';
+        if (!d || !d.tiers || !d.tiers[index]) return;
+        d.tiers[index].enabled = enabled !== false;
       },
       shopAdminMoveTier: function (index, direction) {
         var d = this.shopAdminDraft;
@@ -35316,86 +35384,85 @@
         var moved = d.tiers.splice(index, 1)[0];
         d.tiers.splice(target, 0, moved);
       },
-      shopAdminChooseMode: function (mode) {
-        var d = this.shopAdminDraft;
-        if (!d) return;
-        if (mode === 'inherit' && !d.canInherit) return;
-        if (mode === 'tiers' && !d.tiersSupported) return;
-        d.pricingMode = mode || '';
-        d.modePicker = !mode;
-        d.error = '';
-      },
       shopAdminComposition: function (active) {
         // Keeps tier rows keyed by stable id; IME composition never recreates
         // a row or resets the draft.
         this._shopTierComposing = !!active;
       },
-      shopAdminValidateDraft: function (d) {
-        if (!d) return 'Редактор не открыт.';
-        if (!d.pricingMode) {
-          return 'Выберите режим: тарифы, фиксированная цена, бесплатно'
-            + (d.canInherit ? ' или наследование' : '') + '.';
-        }
-        if (d.pricingMode === 'inherit' && !d.canInherit) {
-          return 'Глобальные настройки не могут наследовать сами себя.';
+      shopAdminDurationText: function (seconds) {
+        var value = Number(seconds);
+        if (!isFinite(value) || value <= 0) return '';
+        if (value % 86400 === 0) return (value / 86400) + ' дн';
+        if (value % 3600 === 0) return (value / 3600) + ' ч';
+        if (value % 60 === 0) return (value / 60) + ' мин';
+        return value + ' с';
+      },
+      shopAdminDraftIssues: function (d) {
+        var issues = { general: '', price: '', tiers: {} };
+        if (!d) {
+          issues.general = 'Редактор не открыт.';
+          return issues;
         }
         if (d.pricingMode === 'tiers') {
           if (!d.tiersSupported) {
-            return 'Для этого товара тарифы по сроку не поддерживаются.';
+            issues.general = 'Для этого товара тарифы по сроку не поддерживаются.';
+            return issues;
           }
           var tiers = d.tiers || [];
-          if (!tiers.length) return 'Добавьте хотя бы один тариф.';
-          var seen = {};
+          if (!tiers.length) {
+            issues.general = 'Добавьте хотя бы один тариф.';
+            return issues;
+          }
           for (var i = 0; i < tiers.length; i++) {
             var tier = tiers[i];
+            var row = {};
             var nameText = String(tier.name != null
               ? tier.name : (tier.label || '')) || '';
             if (nameText.length > 64) {
-              return 'Название тарифа длиннее 64 символов.';
+              row.name = 'Название длиннее 64 символов.';
             }
-            if (String(tier.description || '').length > 200) {
-              return 'Описание тарифа длиннее 200 символов.';
-            }
-            if (tier.inherit === true) {
-              if (tier.free === true || tier.indefinite === true
-                  || (tier.price_xtr !== '' && tier.price_xtr != null)) {
-                return 'Наследование несовместимо с локальной ценой, '
-                  + '«Бесплатно» или «Бессрочно». Оставьте только наследование.';
+            var rawDuration = tier.duration_value;
+            var indefinite = rawDuration === '' || rawDuration == null;
+            if (indefinite) {
+              if (!d.supportsIndefinite) {
+                row.duration = 'Этот товар не поддерживает бессрочный срок.';
               }
-              continue;
-            }
-            var seconds = null;
-            if (tier.indefinite !== true) {
-              seconds = this.shopAdminTierSeconds(tier);
+            } else {
+              var seconds = this.shopAdminTierSeconds(tier);
               if (!isFinite(seconds) || seconds <= 0) {
-                return 'Срок тарифа должен быть больше нуля.';
+                row.duration = 'Укажите срок больше нуля.';
+              } else if (d.minDuration && seconds < d.minDuration) {
+                row.duration = 'Минимальный срок — '
+                  + this.shopAdminDurationText(d.minDuration) + '.';
+              } else if (d.maxDuration != null && seconds > d.maxDuration) {
+                row.duration = 'Максимальный срок — '
+                  + this.shopAdminDurationText(d.maxDuration) + '.';
               }
-              if (seen[seconds]) {
-                return 'У двух тарифов одинаковый срок.';
-              }
-              seen[seconds] = true;
             }
-            if (tier.free === true) continue;
             var rawPrice = tier.price_xtr;
-            if (rawPrice === '' || rawPrice == null) {
-              return 'Укажите цену тарифа. Пустое поле не означает «бесплатно»; '
-                + 'для бесплатного тарифа включите «Бесплатно» или введите 0 явно.';
+            if (rawPrice !== '' && rawPrice != null) {
+              var price = Number(rawPrice);
+              if (!isFinite(price) || price < 0
+                  || Math.round(price) !== price) {
+                row.price = 'Цена — целое число ≥ 0.';
+              }
             }
-            var price = Number(rawPrice);
-            if (!isFinite(price) || price < 0
-                || Math.round(price) !== price) {
-              return 'Цена тарифа — целое число ≥ 0.';
+            if (row.name || row.duration || row.price) {
+              issues.tiers[tier.id] = row;
             }
           }
-        }
-        if (d.pricingMode === 'fixed') {
-          var fixed = Number(d.priceXtr);
-          if (d.priceXtr === '' || d.priceXtr == null
-              || !isFinite(fixed) || fixed <= 0
-              || Math.round(fixed) !== fixed) {
-            return 'Для фиксированной цены укажите целое число больше нуля. '
-              + 'Для бесплатной цены выберите режим «Бесплатно».';
+        } else if (d.pricingMode === 'fixed') {
+          if (d.priceUnknown && !d.priceTouched) {
+            issues.price = 'Цена не прочитана. Введите цену явно (0 — бесплатно).';
+          } else if (d.priceXtr !== '' && d.priceXtr != null) {
+            var fixed = Number(d.priceXtr);
+            if (!isFinite(fixed) || fixed < 0
+                || Math.round(fixed) !== fixed) {
+              issues.price = 'Цена — целое число ≥ 0.';
+            }
           }
+        } else {
+          issues.general = 'Выберите единую цену или тарифы.';
         }
         if (d.key === 'image_generation') {
           var pack = Number(d.pack_size);
@@ -35403,37 +35470,62 @@
           if (d.pack_size !== '' && d.pack_size != null
               && (!isFinite(pack) || pack < 1
                   || Math.round(pack) !== pack)) {
-            return 'Размер пакета — целое число больше нуля.';
+            issues.general = 'Размер пакета — целое число больше нуля.';
           }
           if (d.free_daily !== '' && d.free_daily != null
               && (!isFinite(free) || free < 0
                   || Math.round(free) !== free)) {
-            return 'Суточная квота — целое число ≥ 0.';
+            issues.general = 'Суточная квота — целое число ≥ 0.';
           }
+        }
+        return issues;
+      },
+      shopAdminTierError: function (tierId, field) {
+        var d = this.shopAdminDraft;
+        var rows = (d && d.fieldErrors && d.fieldErrors.tiers) || {};
+        var row = rows[tierId];
+        return (row && row[field]) || '';
+      },
+      shopAdminValidateDraft: function (d) {
+        var issues = this.shopAdminDraftIssues(d);
+        if (issues.general) return issues.general;
+        if (issues.price) return issues.price;
+        var tiers = (d && d.tiers) || [];
+        for (var i = 0; i < tiers.length; i++) {
+          var tier = tiers[i];
+          var row = issues.tiers[tier.id];
+          if (!row) continue;
+          var name = String(tier.name || tier.label || '').trim();
+          var prefix = name ? ('Тариф «' + name + '»: ') : '';
+          if (row.name) return prefix + row.name;
+          if (row.duration) return prefix + row.duration;
+          if (row.price) return prefix + row.price;
         }
         return '';
       },
       shopAdminSaveReady: function () {
         var d = this.shopAdminDraft;
         if (!d || d.saving) return false;
-        return this.shopAdminValidateDraft(d) === '';
+        // Unknown/read-error price must never silently become 0. The inline
+        // field error explains why Save is blocked; typing a price re-enables.
+        if (d.pricingMode === 'fixed' && d.priceUnknown && !d.priceTouched) {
+          return false;
+        }
+        return true;
       },
       shopAdminBuildSaveBody: function (d) {
         var body = {
-          mode: d.pricingMode === 'inherit' ? 'inherit' : 'set',
-          enabled_mode: d.enabledMode || 'on',
-          enabled: d.enabledMode === 'inherit'
-            ? null : d.enabledMode === 'on',
+          mode: 'set',
+          enabled: d.enabled !== false,
         };
-        // Inherit is expressed by the top-level mode only; pricing.mode never
-        // carries 'inherit' (design §5.1).
-        if (d.pricingMode && d.pricingMode !== 'inherit') {
-          body.pricing = { mode: d.pricingMode };
-        }
-        if (d.pricingMode === 'fixed') {
-          body.pricing.price_xtr = Math.round(Number(d.priceXtr));
-        } else if (d.pricingMode === 'tiers') {
-          body.pricing.tiers = this.shopAdminCanonicalTiers(d);
+        if (d.pricingMode === 'tiers') {
+          body.pricing = { mode: 'tiers',
+                           tiers: this.shopAdminCanonicalTiers(d) };
+        } else if (!(d.priceUnknown && !d.priceTouched)) {
+          var price = (d.priceXtr === '' || d.priceXtr == null)
+            ? 0 : Math.round(Number(d.priceXtr));
+          // 0 is sent explicitly: the one price field owns free/paid.
+          body.pricing = { mode: 'fixed', price_xtr: price };
         }
         // CORE distinguishes the chat_params CAS token from the global config
         // revision; send only the one that belongs to this scope.
@@ -35441,19 +35533,6 @@
           body.expected_updated_at = d.expectedUpdatedAt;
         } else if (d.chatId == null && d.expectedConfigRevision) {
           body.expected_config_revision = d.expectedConfigRevision;
-        }
-        // Transitional legacy fields: the current CORE-less handler reads
-        // these; CORE-01 reads pricing/enabled_mode/mode. Sending both keeps
-        // the same form usable while the server contract lands. Inherit must
-        // not touch a legacy fixed/tier value.
-        if (d.pricingMode === 'free') {
-          body.price_xtr = 0;
-          body.tiers = null;
-        } else if (d.pricingMode === 'fixed') {
-          body.price_xtr = Math.round(Number(d.priceXtr));
-          body.tiers = null;
-        } else if (d.pricingMode === 'tiers') {
-          body.tiers = this.shopAdminCanonicalTiers(d);
         }
         if (d.key === 'image_generation') {
           if (d.pack_size !== '' && d.pack_size != null) {
@@ -35477,8 +35556,13 @@
           return 'Настройки изменились в другом окне. Черновик сохранён: '
             + 'обновите данные и повторите.';
         }
-        if (e && e.status === 422 && e.message) {
-          return 'Проверьте настройки: ' + e.message;
+        var detail = e && e.message;
+        if (detail && typeof detail === 'object') {
+          return String(detail.message || detail.code || 'Не удалось сохранить.');
+        }
+        if (e && e.status === 422) {
+          return typeof detail === 'string' && detail
+            ? detail : 'Проверьте выделенные поля.';
         }
         if (e && e.status === 403) {
           return 'Недостаточно прав для записи этой области.';
@@ -35490,62 +35574,51 @@
         return 'Не удалось сохранить настройки. Черновик сохранён — '
           + 'повторите или закройте редактор.';
       },
-      shopAdminDraftPreviewLabel: function () {
-        var d = this.shopAdminDraft;
-        if (!d) return '';
-        if (d.pricingMode === 'inherit') {
-          return 'Наследует: ' + (d.inheritLabel || 'настройки уровня выше');
+      shopAdminApplyServerError: function (d, e) {
+        var detail = e && e.message;
+        if (!detail || typeof detail !== 'object'
+            || detail.code !== 'tier_invalid') {
+          d.error = this.shopAdminSaveErrorMessage(e);
+          return;
         }
-        if (d.pricingMode === 'free') return '0 ★ — бесплатно';
-        if (d.pricingMode === 'fixed') {
-          var fixed = Number(d.priceXtr);
-          return isFinite(fixed) && fixed > 0 ? (fixed + ' ★') : '—';
+        var msg = String(detail.message || 'Проверьте значение.');
+        var tierId = String(detail.tier_id || '');
+        var field = String(detail.field || '');
+        if (tierId && (field === 'duration' || field === 'price'
+                       || field === 'name')) {
+          d.fieldErrors = d.fieldErrors || { price: '', tiers: {} };
+          d.fieldErrors.tiers = d.fieldErrors.tiers || {};
+          d.fieldErrors.tiers[tierId] = d.fieldErrors.tiers[tierId] || {};
+          d.fieldErrors.tiers[tierId][field] = msg;
+          d.error = '';
+        } else if (field === 'price') {
+          d.fieldErrors = d.fieldErrors || { price: '', tiers: {} };
+          d.fieldErrors.price = msg;
+          d.error = '';
+        } else {
+          d.fieldErrors = d.fieldErrors || { price: '', tiers: {} };
+          d.fieldErrors.general = msg;
+          d.error = '';
         }
-        if (d.pricingMode === 'tiers') {
-          if (!(d.tiers || []).length) return 'Тарифы не добавлены';
-          return d.tiers.map(function (t) {
-            var name = String(t.name != null ? t.name : (t.label || '')).trim()
-              || 'Без названия';
-            var duration = this.shopAdminTierDurationLabel(t);
-            var price;
-            if (t.inherit === true) {
-              price = 'наследует';
-            } else if (t.free === true) {
-              price = 'бесплатно';
-            } else if (t.price_xtr === '' || t.price_xtr == null) {
-              price = 'укажите цену';
-            } else {
-              var numeric = Number(t.price_xtr);
-              price = numeric === 0 ? 'бесплатно' : (numeric + ' ★');
-            }
-            return name + ' — ' + duration + ' — ' + price;
-          }, this).join(' · ');
-        }
-        return 'Выберите режим';
+        this.shopAdminNotice = '';
       },
       shopAdminValidationMessage: function () {
-        var d = this.shopAdminDraft;
-        if (!d || d.saving) return '';
-        return this.shopAdminValidateDraft(d);
+        // No global "Проверьте настройки": issues render next to the field.
+        return '';
       },
       shopAdminSaveProduct: async function () {
         var d = this.shopAdminDraft;
         if (!d || d.saving) return false;
-        if (!this.shopAdminDraftDirty()) {
+        if (!this.shopAdminDraftDirty() && !d.inheritedFixed) {
           this.shopAdminCloseEditorNow();
           return true;
         }
-        var validation = this.shopAdminValidateDraft(d);
-        if (validation) {
-          d.error = validation;
-          this.shopAdminNotice = validation;
-          return false;
-        }
-        if (d.chatId != null && !this.shopAdminScopeWritesAvailable()) {
-          d.error = 'Серверная часть ещё не поддерживает настройки по чатам. '
-            + 'Обновите CORE-01; чтобы не записать цену всему боту, '
-            + 'сохранение остановлено.';
-          this.shopAdminNotice = d.error;
+        var issues = this.shopAdminDraftIssues(d);
+        d.fieldErrors = issues;
+        if (issues.general || issues.price
+            || Object.keys(issues.tiers || {}).length) {
+          d.error = '';
+          this.shopAdminNotice = '';
           return false;
         }
         var body = this.shopAdminBuildSaveBody(d);
@@ -35581,38 +35654,13 @@
           return true;
         } catch (e) {
           if (this.shopAdminDraft !== d) return false;
-          d.error = this.shopAdminSaveErrorMessage(e);
-          this.shopAdminNotice = d.error;
+          this.shopAdminApplyServerError(d, e);
           return false;
         } finally {
           if (d) d.saving = false;
           if (this.shopAdminSaveAbort === controller) {
             this.shopAdminSaveAbort = null;
           }
-        }
-      },
-      shopAdminResetProduct: function () {
-        var d = this.shopAdminDraft;
-        if (!d) return;
-        var confirmed = true;
-        if (!d.canInherit) {
-          try {
-            confirmed = typeof window === 'undefined'
-              || typeof window.confirm !== 'function'
-              || window.confirm('Сделать товар бесплатным для всего бота?');
-          } catch (e) { confirmed = false; }
-          if (!confirmed) return;
-        }
-        d.priceXtr = '';
-        d.tiers = [];
-        d.modePicker = false;
-        d.error = '';
-        if (d.canInherit) {
-          d.pricingMode = 'inherit';
-          d.enabledMode = 'inherit';
-        } else {
-          d.pricingMode = 'free';
-          d.enabledMode = 'on';
         }
       },
       shopAdminCancelAction: async function (action) {
@@ -35781,6 +35829,13 @@
       shopTiers: function (product) {
         return shopTiersOf(product);
       },
+      shopStorefrontTiers: function (product) {
+        // A disabled tariff is visible in the admin editor but not offered on
+        // the public storefront card.
+        return shopTiersOf(product).filter(function (tier) {
+          return tier.selectable === true;
+        });
+      },
       shopTierOptions: function (product) {
         return shopTiersOf(product);
       },
@@ -35792,8 +35847,8 @@
       },
       shopTierPriceLabel: function (tier) {
         if (!tier) return 'Цена не указана';
-        return shopTierPriceText(
-          tier, tier.free === true, tier.inherit === true);
+        // Effective tariff value, never the internal "Наследует" marker.
+        return shopTierPriceText(tier, tier.free === true, false);
       },
       shopTierRowLabel: function (tier) {
         if (!tier) return '';

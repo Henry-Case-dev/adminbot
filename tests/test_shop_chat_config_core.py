@@ -20,6 +20,7 @@ from services.shop_catalog import (
     UnavailableReason,
     UnscopedShopCatalogError,
     ViewerContext,
+    action_supports_indefinite,
     canonicalize_tiers,
 )
 from services.shop_config import (
@@ -882,12 +883,12 @@ def test_canonical_tiers_accept_r9_id_alias_and_emit_both_ids():
 
 
 def test_indefinite_gate_refuses_products_without_a_real_executor():
-    # The capability is grounded in a real executor, not a switch to flip. No
-    # product in this branch can persist an unbounded term: a bought
-    # personality is a finite temporary session, and moderation's permanent
-    # ban is a fixed action rather than an unbounded timed term.
-    for key in PRODUCT_SPECS:
-        assert PRODUCT_SPECS[key].supports_indefinite is False
+    # The capability is grounded in a real executor, not a switch to flip.
+    # Moderation can omit until_date and persist an unbounded mute/ban; a
+    # bought personality and an avatar remain finite temporary sessions.
+    assert PRODUCT_SPECS[ProductKey.MODERATION].supports_indefinite is True
+    assert PRODUCT_SPECS[ProductKey.PERSONALITY].supports_indefinite is False
+    assert PRODUCT_SPECS[ProductKey.AVATAR].supports_indefinite is False
 
     values = {
         "shop.products.personality.pricing_mode": "tiers",
@@ -908,6 +909,25 @@ def test_indefinite_gate_refuses_products_without_a_real_executor():
         catalog.build_quote(
             ProductKey.PERSONALITY, context, buyer_user_id=42,
             tier_id="forever")
+
+    # Moderation's executor can persist an unbounded muted/banned state.
+    values = {
+        "shop.products.moderation.pricing_mode": "tiers",
+        "shop.products.moderation.tiers": [
+            {"tier_id": "forever", "name": "Навсегда", "indefinite": True,
+             "price_xtr": 100, "order": 0},
+        ],
+    }
+    catalog = make_catalog(values)
+    moderation = catalog.effective(ProductKey.MODERATION)
+    assert moderation.tiers[0].indefinite is True
+    assert moderation.tier_supported(moderation.tiers[0]) is True
+    assert action_supports_indefinite(PRODUCT_SPECS[ProductKey.MODERATION],
+                                      "mute") is True
+    assert action_supports_indefinite(PRODUCT_SPECS[ProductKey.MODERATION],
+                                      "ban") is True
+    assert action_supports_indefinite(PRODUCT_SPECS[ProductKey.MODERATION],
+                                      "delete_new_messages") is False
 
     values = {
         "shop.products.avatar.pricing_mode": "tiers",

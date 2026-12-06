@@ -51,6 +51,7 @@ from services.shop_catalog import (
     TARGET_SCOPED_PRODUCTS,
     UnavailableReason,
     ViewerContext,
+    action_supports_indefinite,
     canonicalize_tiers,
     duration_is_representable,
     normalize_image_target,
@@ -621,8 +622,10 @@ def _tier_word(count: int) -> str:
     return "тарифов"
 
 
-def _tier_prices(effective) -> list[int]:
-    return [int(tier.price_xtr) for tier in effective.tiers
+def _tier_prices(effective, *, only_purchasable: bool = False) -> list[int]:
+    tiers = (effective.purchasable_tiers if only_purchasable
+             else effective.tiers)
+    return [int(tier.price_xtr) for tier in tiers
             if tier.price_xtr is not None]
 
 
@@ -659,12 +662,14 @@ def _storefront_price_label(effective) -> str:
     """Storefront label (§5.3): visible minimum, free tier is explicit."""
     if effective.price_state is PriceState.INVALID:
         return "Недоступно"
-    prices = _tier_prices(effective)
+    prices = _tier_prices(effective, only_purchasable=True)
     if prices:
         low = min(prices)
         if low == 0:
             return "от 0 ★ · есть бесплатный"
         return f"от {low} ★"
+    if effective.has_tiers:
+        return "Нет доступных тарифов"
     if effective.price_xtr is None or int(effective.price_xtr) == 0:
         return "Бесплатно"
     return f"{int(effective.price_xtr)} ★"
@@ -691,7 +696,8 @@ def _product_availability(effective, spec, chat_id: int | None, *,
         reasons.append(UnavailableReason.INVALID_SCOPE.value)
     if effective.has_tiers and not effective.purchasable_tiers:
         indefinite_only = bool(effective.tiers) and all(
-            tier.indefinite and not spec.supports_indefinite
+            tier.indefinite and not action_supports_indefinite(
+                effective.spec, effective.action_key)
             for tier in effective.tiers)
         reasons.append(
             UnavailableReason.INDEFINITE_UNSUPPORTED.value
@@ -737,7 +743,8 @@ def _tier_payloads(effective) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     for tier in effective.tiers:
         payload = tier.as_payload()
-        if tier.indefinite and not effective.spec.supports_indefinite:
+        if tier.indefinite and not action_supports_indefinite(
+                effective.spec, effective.action_key):
             payload["available"] = False
             payload["unavailable_reason"] = (
                 UnavailableReason.INDEFINITE_UNSUPPORTED.value)
@@ -782,6 +789,7 @@ def _product_payload(effective, chat_id: int | None, *,
         "price_semantics": _price_semantics(effective),
         "enabled_mode": _enabled_mode(effective, chat_id),
         "tiers_supported": bool(spec.tiers_supported),
+        "supports_indefinite": bool(spec.supports_indefinite),
         # CAS tokens the accepted r9 client reads: the effective config
         # revision of THIS product and the chat_params updated_at of the
         # current scope. Both are the same values the checkout endpoint
@@ -928,6 +936,11 @@ def _action_payload(action_eff: Any, action_key: str,
         "duration_policy": duration_policy,
         "tiers_supported": bool(spec.tiers_supported
                                 and duration_policy == "tiers"),
+        "supports_indefinite": bool(
+            action_supports_indefinite(spec, action_key)
+            and duration_policy == "tiers"),
+        "min_duration_seconds": int(spec.min_duration_seconds or 0),
+        "max_duration_seconds": spec.max_duration_seconds,
         "pricing_mode": action_eff.pricing_mode.value,
         "pricing_source": action_eff.pricing_source.value,
         "pricing_issue": action_eff.pricing_issue,
@@ -3248,46 +3261,193 @@ async def shop_admin_cancel_vote(
     return {"ok": True, "vote_id": vote_id, "state": "cancelled",
             "refunded": bool(getattr(result, "refunded", False))}
 
+def _tier_duration_label(seconds: int) -> str:
+    """Compact honest range label for a localized field error."""
+    value = int(seconds)
+    if value and value % 86400 == 0:
+        return f"{value // 86400} дн"
+    if value and value % 3600 == 0:
+        return f"{value // 3600} ч"
+    if value and value % 60 == 0:
+        return f"{value // 60} мин"
+    return f"{value} с"
+
+
+def _tier_error(message: str, *, field: str, tier_id: str = "",
+                tier_name: str = "") -> HTTPException:
+    """Field-localized 422 for the editor (never a generic "check settings")."""
+    return HTTPException(
+        status_code=422,
+        detail={
+            "code": "tier_invalid",
+            "field": field,
+            "tier_id": str(tier_id or ""),
+            "tier_name": str(tier_name or ""),
+            "message": message,
+        })
+
+
+def _tier_row_issue(spec: Any, row: Any, *, action_key: str | None
+                    ) -> tuple[str, str, str] | None:
+    """Return ``(tier_id, field, message)`` for the first invalid row field.
+
+    This mirrors the canonical parser's authoritative checks only to name the
+    exact tariff/field in the UI; ``canonicalize_tiers`` still owns the stored
+    shape and runs after it.
+    """
+    if not isinstance(row, dict):
+        return ("", "tiers", "Тариф должен быть строкой таблицы.")
+    tier_id = str(row.get("id") or row.get("tier_id") or "").strip()
+    raw_name = row.get("name")
+    if raw_name is None:
+        raw_name = row.get("label")
+    name = str(raw_name or "").strip()
+    if len(name) > 64:
+        return (tier_id, "name", "Название тарифа длиннее 64 символов.")
+
+    # Price: an explicitly present empty/0 value is free; a missing key or an
+    # invalid value is not. Absent fields in a partial request never become 0.
+    if "price_xtr" not in row:
+        return (tier_id, "price", "Укажите цену тарифа (0 или пусто — бесплатно).")
+    raw_price = row.get("price_xtr")
+    if raw_price is None or (isinstance(raw_price, str)
+                             and not raw_price.strip()):
+        price = 0
+    elif isinstance(raw_price, bool):
+        return (tier_id, "price", "Цена тарифа — целое число ≥ 0.")
+    elif isinstance(raw_price, int):
+        price = raw_price
+    elif isinstance(raw_price, str) and raw_price.strip().lstrip("+").isdigit():
+        price = int(raw_price.strip())
+    else:
+        return (tier_id, "price", "Цена тарифа — целое число ≥ 0.")
+    if price < 0:
+        return (tier_id, "price", "Цена тарифа — целое число ≥ 0.")
+
+    # Duration: explicit boolean indefinite is valid only for a capability
+    # that can persist an unbounded term. Truthy strings such as "false"/"0"
+    # are invalid, never an accidental unbounded term.
+    supports_indefinite = action_supports_indefinite(spec, action_key)
+    raw_indefinite = row.get("indefinite")
+    if raw_indefinite is None or raw_indefinite is False:
+        indefinite = False
+    elif raw_indefinite is True:
+        indefinite = True
+    elif isinstance(raw_indefinite, int) \
+            and not isinstance(raw_indefinite, bool) \
+            and raw_indefinite in (0, 1):
+        indefinite = bool(raw_indefinite)
+    else:
+        return (tier_id, "duration", "Бессрочность указана неверно.")
+    raw_duration = row.get("duration_seconds")
+    explicit_empty_duration = (
+        "duration_seconds" in row
+        and (raw_duration is None
+             or (isinstance(raw_duration, str)
+                 and not raw_duration.strip())))
+    if indefinite:
+        if not supports_indefinite:
+            return (tier_id, "duration",
+                    "Этот товар/действие не поддерживает бессрочный срок.")
+        return None
+    if explicit_empty_duration:
+        if not supports_indefinite:
+            return (tier_id, "duration",
+                    "Для этого товара срок обязателен.")
+        return None
+    if raw_duration is None or (
+            isinstance(raw_duration, str) and not raw_duration.strip()):
+        return (tier_id, "duration",
+                "Укажите срок или оставьте поле пустым для бессрочности.")
+    if isinstance(raw_duration, bool):
+        return (tier_id, "duration", "Срок тарифа — положительное число.")
+    if isinstance(raw_duration, int):
+        duration = raw_duration
+    elif isinstance(raw_duration, float) and raw_duration.is_integer():
+        # JSON serializes very large JS numbers with an exponent, so a real
+        # integer can arrive as an integral float. It is still a number; the
+        # technical representability check below decides.
+        duration = int(raw_duration)
+    elif isinstance(raw_duration, str) and raw_duration.strip().lstrip(
+            "+").isdigit():
+        duration = int(raw_duration.strip())
+    else:
+        return (tier_id, "duration", "Срок тарифа — положительное число.")
+    if duration <= 0:
+        return (tier_id, "duration", "Срок тарифа должен быть больше нуля.")
+    minimum = int(getattr(spec, "min_duration_seconds", 0) or 0)
+    maximum = getattr(spec, "max_duration_seconds", None)
+    if minimum and duration < minimum:
+        return (tier_id, "duration",
+                f"Минимальный срок для этого товара — "
+                f"{_tier_duration_label(minimum)}.")
+    if maximum is not None and duration > int(maximum):
+        return (tier_id, "duration",
+                f"Максимальный срок для этого товара — "
+                f"{_tier_duration_label(int(maximum))}.")
+    if not duration_is_representable(duration):
+        return (tier_id, "duration",
+                "Такой срок нельзя сохранить и отобразить.")
+    return None
+
+
 def _validate_tiers(spec: Any, tiers: list[dict[str, Any]], *,
                     action_key: str | None = None) -> list[dict[str, Any]]:
     """Validate/reorder tiers through the one canonical parser.
 
     Preserves the client-provided stable ``tier_id`` (rename/reorder/price
-    edits keep it), accepts an indefinite tier (duration null) and repeated
-    durations (uniqueness is the tier id). Returns canonical dicts ready to be
-    stored, never a client price.
+    edits keep it), accepts an explicitly empty price as free, an indefinite
+    tier (duration null) only where the capability can execute it, and
+    repeated durations (uniqueness is the tier id). Returns canonical dicts
+    ready to be stored, never a client price.
     """
     if not isinstance(tiers, list) or not tiers:
-        raise HTTPException(status_code=422, detail="Добавьте хотя бы один тариф.")
+        raise _tier_error("Добавьте хотя бы один тариф.", field="tiers")
+    for row in tiers:
+        issue = _tier_row_issue(spec, row, action_key=action_key)
+        if issue is not None:
+            tier_id, field, message = issue
+            name = ""
+            if isinstance(row, dict):
+                name = str(row.get("name") or row.get("label") or "").strip()
+            raise _tier_error(message, field=field, tier_id=tier_id,
+                              tier_name=name)
     product_key = getattr(getattr(spec, "key", None), "value", str(
         getattr(spec, "key", "")))
     state, canonical = canonicalize_tiers(
         tiers, product_key=product_key, action_key=action_key)
     if state is not PriceState.CONFIGURED or not canonical:
-        raise HTTPException(
-            status_code=422,
-            detail="Тарифы некорректны: проверьте срок, цену, название и "
-                   "уникальность идентификаторов.")
-    # Product/platform duration bounds still apply to concrete terms; an
-    # indefinite term is not a far-future date and is validated separately.
-    min_duration = getattr(spec, "min_duration_seconds", 0) or 0
-    max_duration = getattr(spec, "max_duration_seconds", None)
+        raise _tier_error(
+            "Не удалось прочитать тарифы: проверьте названия, сроки, цены "
+            "и идентификаторы.", field="tiers")
+    # Final safety pass on the canonical values (the row pre-check already
+    # produced user-facing errors; this keeps the stored shape honest).
+    minimum = int(getattr(spec, "min_duration_seconds", 0) or 0)
+    maximum = getattr(spec, "max_duration_seconds", None)
     for tier in canonical:
         if tier.indefinite:
+            if not action_supports_indefinite(spec, action_key):
+                raise _tier_error(
+                    "Этот товар/действие не поддерживает бессрочный срок.",
+                    field="duration", tier_id=tier.tier_id,
+                    tier_name=tier.display_name)
             continue
         duration = tier.duration_seconds
-        if duration is None or duration < min_duration \
-                or (max_duration is not None and duration > max_duration):
-            raise HTTPException(
-                status_code=422,
-                detail="Срок тарифа выходит за допустимые границы товара.")
+        if duration is None or duration <= 0 or duration < minimum \
+                or (maximum is not None and duration > maximum):
+            raise _tier_error(
+                "Срок тарифа не соответствует допустимому диапазону товара.",
+                field="duration", tier_id=tier.tier_id,
+                tier_name=tier.display_name)
         if not duration_is_representable(duration):
-            raise HTTPException(
-                status_code=422,
-                detail="Срок тарифа не может быть сохранён и отображён.")
+            raise _tier_error(
+                "Такой срок нельзя сохранить и отобразить.",
+                field="duration", tier_id=tier.tier_id,
+                tier_name=tier.display_name)
         if len(tier.display_name) > 64:
-            raise HTTPException(status_code=422,
-                                detail="Название тарифа слишком длинное.")
+            raise _tier_error("Название тарифа длиннее 64 символов.",
+                              field="name", tier_id=tier.tier_id,
+                              tier_name=tier.display_name)
     return [tier.as_payload() for tier in canonical]
 
 
@@ -3432,16 +3592,23 @@ def _pricing_write_plan(spec: Any, body: CatalogUpdateRequest, *, chat_id):
         if mode not in ("free", "fixed", "tiers"):
             raise HTTPException(status_code=422,
                                 detail="Неизвестный режим цены.")
+        if mode == "fixed" and not isinstance(price, bool) \
+                and isinstance(price, int) and int(price) == 0:
+            # §6 owner semantics: the one price element is authoritative.
+            # An explicitly saved 0 (or empty editor field serialized as 0)
+            # is free; it is the same commercial state as mode=free.
+            mode = "free"
         if mode == "free":
             items.append((mode_key, "free", CATEGORY_LIMITS))
             for key in price_keys:
                 items.append((key, 0, CATEGORY_LIMITS))
             items.append((spec.tiers_setting_key, None, CATEGORY_LIMITS))
         elif mode == "fixed":
-            if isinstance(price, bool) or not isinstance(price, int) or price <= 0:
+            if isinstance(price, bool) or not isinstance(price, int) or price < 0:
                 raise HTTPException(
                     status_code=422,
-                    detail="Фиксированная цена должна быть > 0; для 0 выберите free.")
+                    detail={"code": "price_invalid", "field": "price",
+                            "message": "Цена — целое число ≥ 0."})
             items.append((mode_key, "fixed", CATEGORY_LIMITS))
             for key in price_keys:
                 items.append((key, int(price), CATEGORY_LIMITS))
@@ -3567,13 +3734,16 @@ async def shop_admin_moderation_update(
                     status_code=422,
                     detail="Для действия по сроку доступны только inherit, "
                            "free или тарифы.")
+            if mode == "fixed" and not isinstance(price, bool) \
+                    and isinstance(price, int) and int(price) == 0:
+                mode = "free"
             if mode == "fixed":
                 if (isinstance(price, bool) or not isinstance(price, int)
-                        or price <= 0):
+                        or price < 0):
                     raise HTTPException(
                         status_code=422,
-                        detail="Фиксированная цена должна быть > 0; "
-                               "для 0 выберите free.")
+                        detail={"code": "price_invalid", "field": "price",
+                                "message": "Цена — целое число ≥ 0."})
                 items.extend([(mode_key, "fixed", CATEGORY_LIMITS),
                               (price_key, int(price), CATEGORY_LIMITS),
                               (tiers_key, None, CATEGORY_LIMITS)])

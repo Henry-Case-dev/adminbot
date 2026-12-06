@@ -80,6 +80,9 @@ class ModerationCapability:
     needs_duration: bool = False
     needs_reply_message: bool = False
     allows_cadence: bool = False
+    #: The executor can persist an unbounded restriction by omitting
+    #: ``until_date``. Rule-based actions (delete_new_messages) stay finite.
+    allows_indefinite: bool = False
 
     def as_prompt_row(self) -> dict:
         return {
@@ -102,6 +105,7 @@ MODERATION_CAPABILITIES: dict[str, ModerationCapability] = {
         description=("Временно запретить участнику отправлять сообщения в этом "
                      "чате на указанный срок. Требует срока."),
         needs_duration=True,
+        allows_indefinite=True,
     ),
     CAP_KICK: ModerationCapability(
         key=CAP_KICK,
@@ -115,6 +119,7 @@ MODERATION_CAPABILITIES: dict[str, ModerationCapability] = {
         description=("Запретить участнику вход в чат на указанный срок. "
                      "Требует срока."),
         needs_duration=True,
+        allows_indefinite=True,
     ),
     CAP_DELETE_MESSAGE: ModerationCapability(
         key=CAP_DELETE_MESSAGE,
@@ -158,6 +163,7 @@ class IntentDraft:
     target_username: str = ""
     target_message_id: int | None = None
     duration_seconds: int | None = None
+    indefinite: bool = False
     cadence: int = 1
     reason: str = ""
     proposal_text: str = ""
@@ -176,6 +182,10 @@ class IntentDraft:
             params["message_id"] = int(self.target_message_id)
         if self.duration_seconds is not None:
             params["duration_seconds"] = int(self.duration_seconds)
+        if self.indefinite:
+            # Explicit unbounded term: an omitted duration_seconds must never be
+            # read as "the field was absent from a partial request".
+            params["indefinite"] = True
         if self.capability == CAP_DELETE_NEW:
             params["cadence"] = int(self.cadence)
         if self.proposal_text:
@@ -646,10 +656,16 @@ def resolve_target(parsed: ParsedIntent, *, reply: ReplyTarget | None,
 
 
 def capability_duration(parsed: ParsedIntent, *, fallback_seconds: int | None,
-                        max_seconds: int) -> tuple[int | None, str]:
+                        max_seconds: int,
+                        indefinite: bool = False) -> tuple[int | None, str]:
     """Срок из текста/тарифа; обязательный срок без значения — уточнение."""
     capability = MODERATION_CAPABILITIES.get(parsed.capability)
     if capability is None or not capability.needs_duration:
+        return None, ""
+    if indefinite:
+        if not capability.allows_indefinite:
+            return None, "indefinite_unsupported"
+        # Explicit unbounded term. Never fabricate 366 days/permanent date.
         return None, ""
     value = parsed.duration_seconds or fallback_seconds
     if not value:
@@ -666,7 +682,8 @@ def build_intent(parsed: ParsedIntent, *, reply: ReplyTarget | None,
                  buyer_user_id: int, fallback_seconds: int | None,
                  max_seconds: int, proposal_text: str, roster=None,
                  established: ReplyTarget | None = None,
-                 target: ReplyTarget | None = None) -> tuple[
+                 target: ReplyTarget | None = None,
+                 indefinite: bool = False) -> tuple[
                      IntentDraft | None, str, tuple[str, ...]]:
     """Серверная сборка намерения: (intent, reason, missing)."""
     if not parsed.capability:
@@ -685,7 +702,8 @@ def build_intent(parsed: ParsedIntent, *, reply: ReplyTarget | None,
     elif target_reason:
         return None, target_reason, ()
     duration, duration_reason = capability_duration(
-        parsed, fallback_seconds=fallback_seconds, max_seconds=max_seconds)
+        parsed, fallback_seconds=fallback_seconds, max_seconds=max_seconds,
+        indefinite=indefinite)
     if duration_reason == "duration_required":
         missing.append("duration")
     elif duration_reason:
@@ -718,6 +736,7 @@ def build_intent(parsed: ParsedIntent, *, reply: ReplyTarget | None,
         target_username=str(target.username or ""),
         target_message_id=(int(message_id) if message_id is not None else None),
         duration_seconds=duration,
+        indefinite=bool(indefinite and duration is None),
         cadence=cadence,
         reason=parsed.reason,
         proposal_text=str(proposal_text or "")[:256],
@@ -1223,14 +1242,21 @@ async def execute_capability(bot, *, chat_id: int, intent: Mapping[str, Any],
     message_id = intent.get("message_id")
     try:
         if capability == CAP_MUTE:
-            if not isinstance(user_id, int) or until_ts is None:
+            if not isinstance(user_id, int):
                 return ExecutionOutcome(False, reason="intent_invalid")
+            # An explicit indefinite mute omits until_date; Telegram then
+            # persists the restriction until it is removed. A fabricated
+            # far-future date would be a different, lossy state.
+            mute_kwargs = ({} if until_ts is None
+                           else {"until_date": int(until_ts)})
             await bot.restrict_chat_member(
                 chat_id=int(chat_id), user_id=int(user_id),
-                permissions=_mute_permissions(), until_date=int(until_ts),
-                use_independent_chat_permissions=True)
+                permissions=_mute_permissions(),
+                use_independent_chat_permissions=True, **mute_kwargs)
             return ExecutionOutcome(
-                True, ref=f"mute:{int(user_id)}:{int(until_ts)}")
+                True,
+                ref=(f"mute:{int(user_id)}:forever" if until_ts is None
+                     else f"mute:{int(user_id)}:{int(until_ts)}"))
         if capability == CAP_KICK:
             if not isinstance(user_id, int):
                 return ExecutionOutcome(False, reason="intent_invalid")
@@ -1291,14 +1317,17 @@ def validate_frozen_intent(intent: Mapping[str, Any]) -> IntentDraft:
     user_id = _opt_int("target_user_id")
     message_id = _opt_int("message_id")
     duration = _opt_int("duration_seconds")
+    indefinite = bool(intent.get("indefinite"))
     cadence_raw = _opt_int("cadence")
     cadence = 1 if cadence_raw is None else cadence_raw
     if spec.needs_target_user and user_id is None:
         raise IntentError("target_required")
     if spec.needs_reply_message and message_id is None:
         raise IntentError("message_required")
-    if spec.needs_duration and (duration is None
-                                or duration < MIN_RESTRICTION_SECONDS):
+    if indefinite and not spec.allows_indefinite:
+        raise IntentError("indefinite_unsupported")
+    if spec.needs_duration and not indefinite and (
+            duration is None or duration < MIN_RESTRICTION_SECONDS):
         raise IntentError("duration_required")
     if duration is not None and duration > MAX_RESTRICTION_SECONDS:
         raise IntentError("duration_too_long")
@@ -1311,6 +1340,7 @@ def validate_frozen_intent(intent: Mapping[str, Any]) -> IntentDraft:
         target_label=str(intent.get("target_label") or ""),
         target_username=str(intent.get("target_username") or ""),
         target_message_id=message_id, duration_seconds=duration,
+        indefinite=bool(indefinite and duration is None),
         cadence=cadence, reason=str(intent.get("reason") or ""),
         proposal_text=str(intent.get("proposal") or ""),
         revision=str(intent.get("proposal_revision") or ""),

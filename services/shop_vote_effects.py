@@ -149,11 +149,15 @@ async def _intent_for_order(order, *, store, llm, bot) -> moderation.IntentDraft
         name=str(params.get("target_label") or ""),
         message_id=(params.get("message_id")
                     if isinstance(params.get("message_id"), int) else None))
+    quote_terms = (order.quote.terms
+                   if order.quote is not None
+                   and isinstance(order.quote.terms, dict) else {})
     intent, reason, _missing = moderation.build_intent(
         parsed, reply=reply, buyer_user_id=int(order.buyer_user_id),
         fallback_seconds=(int(order.quote.duration_seconds)
                           if order.quote and order.quote.duration_seconds else None),
-        max_seconds=MODERATION_MAX_DURATION_SECONDS, proposal_text=proposal)
+        max_seconds=MODERATION_MAX_DURATION_SECONDS, proposal_text=proposal,
+        indefinite=bool(quote_terms.get("indefinite")))
     if intent is None:
         raise ShopEffectFailed(reason or INTENT_MISSING)
     return intent

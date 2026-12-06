@@ -203,10 +203,21 @@ class ActionGrantsPort:
             return None
         terms = quote.terms if isinstance(quote.terms, Mapping) else {}
         spec = shop_catalog.PRODUCT_SPECS.get(order.product_key)
+        params = terms.get("params") if isinstance(terms.get("params"), Mapping) \
+            else {}
+        action_key = (shop_catalog.moderation_action_key(params)
+                      if order.product_key is shop_catalog.ProductKey.MODERATION
+                      else None)
+        indefinite_without_action = (
+            order.product_key is shop_catalog.ProductKey.MODERATION
+            and action_key is None)
         if terms.get("indefinite") and (
-                spec is None or not spec.supports_indefinite):
-            # No product in this branch has a real unbounded executor. A stale
-            # or crafted indefinite quote must never mint a no-expiry grant.
+                indefinite_without_action
+                or not shop_catalog.action_supports_indefinite(
+                    spec, action_key)):
+            # A stale or crafted indefinite quote must never mint a no-expiry
+            # grant. An indefinite moderation term needs a concrete executable
+            # action; params without capability/action_key fail closed.
             logger.warning("[shop] indefinite grant refused | order=%s",
                            order.order_id)
             return None

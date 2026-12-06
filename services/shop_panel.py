@@ -2727,7 +2727,10 @@ def parse_callback(data: str | None) -> PanelAction | None:
             seconds = int(raw_duration)
         except (TypeError, ValueError):
             return None
-        if seconds <= 0 or seconds > 90 * 86400:
+        # No duplicated 90-day product cap: the handler re-validates the real
+        # term against the scoped catalog/platform contract. Only the shape is
+        # checked here (positive integer / explicit indefinite via tier id).
+        if seconds <= 0:
             return None
         return PanelAction("intake_edit_duration", token=token,
                            duration_seconds=seconds)
