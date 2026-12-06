@@ -775,6 +775,14 @@ class ShopVoteNotifier:
                     return settings(int(chat_id), key, default)
                 except TypeError:
                     pass
+            else:
+                # ``ShopConfigResolver.setting_for`` is 3-arg.  Passing the
+                # key as its first argument would make it parse the key as a
+                # chat id (``ValueError``) on the no-chat finalize gate.
+                try:
+                    return settings(None, key, default)
+                except TypeError:
+                    pass
             return settings(key, default)
         if isinstance(settings, Mapping):
             return settings.get(key, default)

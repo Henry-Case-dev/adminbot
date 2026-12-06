@@ -16,6 +16,7 @@ import pytest
 
 from services import shop_votes as votes
 from services.shop_catalog import MappingSettings, ProductKey, ShopCatalog
+from services.shop_config import ShopConfigResolver
 from services.shop_orders import OrderService
 from services.shop_store import SQLiteShopStore
 from services.shop_vote_lifecycle import ShopVoteLifecycle
@@ -1190,6 +1191,80 @@ async def test_poll_without_recognised_severity_fails_closed(
         assert notifier.finalize_gate(vote, now=1000) == "wait"
         assert notifier.finalize_gate(
             vote, now=int(vote.closes_at) + 121) == "undelivered"
+    finally:
+        store.close()
+
+
+@pytest.mark.asyncio
+async def test_no_chat_id_setting_uses_three_arg_resolver(tmp_path):
+    """The production ``setting_for(chat_id, key, default)`` seam is 3-arg.
+
+    The no-chat finalize gate passes no chat id; the key must never be sent as
+    the first positional argument (it would be parsed as a chat id).  The same
+    seam must still resolve a chat-scoped override when a chat id is supplied.
+    """
+    key = "shop.votes.notify.finalize_grace_seconds"
+
+    async def reader(chat_id):
+        return {"overrides": {key: 55}}, "persisted", True
+
+    resolver = ShopConfigResolver(
+        settings=MappingSettings({key: 45}), chat_params_reader=reader)
+    await resolver.scope(CHAT)
+    store = _store(tmp_path / "three-arg-settings.db")
+    try:
+        notifier = ShopVoteNotifier(
+            store=store, bot=FakeBot(), db=MetaDb([]), now_fn=_now,
+            settings=resolver.setting_for,
+            timezone_resolver=lambda _chat: "UTC")
+        assert notifier._setting(key, 120) == 45
+        assert notifier._setting(key, 120, chat_id=CHAT) == 55
+    finally:
+        store.close()
+
+
+def test_unrecognised_severity_uses_configured_grace_without_exception(
+        tmp_path, caplog):
+    """The no-chat gate must use the configured grace, not the 120 s fallback."""
+    import logging
+
+    key = "shop.votes.notify.finalize_grace_seconds"
+    resolver = ShopConfigResolver(settings=MappingSettings({key: 45}))
+    store = _store(tmp_path / "unresolved-severity-grace.db")
+    vote = _with_notification(
+        _make_vote(vote_id="unresolved-severity-grace", severity="serious",
+                   minimum="known_members", intent={"target_user_id": None},
+                   closes_at=1600),
+        {"severity": "mystery", "minimum": "none"})
+    store.create(vote)
+    try:
+        notifier = ShopVoteNotifier(
+            store=store, bot=FakeBot(), db=MetaDb([]), now_fn=_now,
+            settings=resolver.setting_for,
+            timezone_resolver=lambda _chat: "UTC")
+        with caplog.at_level(logging.WARNING):
+            assert notifier.finalize_gate(vote, now=1644) == "wait"
+            assert notifier.finalize_gate(vote, now=1645) == "undelivered"
+        assert "ValueError" not in caplog.text
+        assert "Traceback" not in caplog.text
+    finally:
+        store.close()
+
+
+def test_legacy_two_arg_settings_callable_still_works(tmp_path):
+    """A legacy ``settings(key, default)`` callable keeps working."""
+    key = "shop.votes.notify.finalize_grace_seconds"
+
+    def settings(arg, default):
+        return 33 if arg == key else default
+
+    store = _store(tmp_path / "legacy-settings.db")
+    try:
+        notifier = ShopVoteNotifier(
+            store=store, bot=FakeBot(), db=MetaDb([]), now_fn=_now,
+            settings=settings, timezone_resolver=lambda _chat: "UTC")
+        assert notifier._setting(key, 120) == 33
+        assert notifier._setting(key, 120, chat_id=CHAT) == 33
     finally:
         store.close()
 
