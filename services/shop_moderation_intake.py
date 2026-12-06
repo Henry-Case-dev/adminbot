@@ -306,11 +306,14 @@ def _unresolved_target_text(parsed) -> str:
     is a reply to the real participant (or a corrected current @username).
     """
     token = str(getattr(parsed, "target_username", "") or "").strip().lstrip("@")
+    mention = " ".join(
+        str(getattr(parsed, "target_mention", "") or "").split())
     status = str(getattr(parsed, "target_resolution", "") or "")
     prefix = ("Не удалось проверить участника"
               if status == "source_unavailable" else "Не нашёл участника")
-    if token:
-        return (f"{prefix} @{token}. Ответьте на сообщение именно этого "
+    label = f"@{token}" if token else (f"«{mention}»" if mention else "")
+    if label:
+        return (f"{prefix} {label}. Ответьте на сообщение именно этого "
                 "участника.")
     return _REASON_TEXT["target_unresolved_reply"]
 

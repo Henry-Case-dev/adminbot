@@ -191,11 +191,11 @@ def _reply(user_id=TARGET, message_id=77, username="target", name="Лёха"):
                           message_id=message_id)
 
 
-def test_build_intent_uses_model_ref_over_inflected_mention():
-    # The model resolved the reply candidate; an inflected mention must not
-    # force the server into name matching.
+def test_build_intent_uses_model_ref_with_matching_mention():
+    # The model resolved the reply candidate and the mention matches that
+    # exact display name; the ref remains usable.
     parsed = mi.ParsedIntent(capability=mi.CAP_MUTE, duration_seconds=86400,
-                             target_ref="reply", target_mention="Лёху")
+                             target_ref="reply", target_mention="Лёха")
     intent, reason, missing = mi.build_intent(
         parsed, reply=_reply(), buyer_user_id=BUYER, fallback_seconds=None,
         max_seconds=7 * 86400, proposal_text="заткнуть Лёху на день")
@@ -215,7 +215,7 @@ def test_build_intent_without_any_target_asks_and_never_guesses():
         parsed, reply=None, buyer_user_id=BUYER, fallback_seconds=None,
         max_seconds=7 * 86400, proposal_text="заткнуть Лёху на день")
     assert intent is None
-    assert reason == "target_unresolved"
+    assert reason == "target_unresolved_reply"
 
     parsed = mi.ParsedIntent(capability=mi.CAP_MUTE, duration_seconds=86400)
     intent, reason, missing = mi.build_intent(
@@ -233,7 +233,7 @@ def test_build_intent_explicit_name_is_not_replaced_by_reply():
         buyer_user_id=BUYER, fallback_seconds=None, max_seconds=7 * 86400,
         proposal_text="заткнуть Алину")
     assert intent is None
-    assert reason == "target_unresolved"
+    assert reason == "target_unresolved_reply"
 
 
 def test_build_intent_never_targets_self_or_bot():

@@ -763,11 +763,6 @@ def _dedupe_targets(items: Sequence[ReplyTarget], *, needs_user: bool,
     return list(merged.values())
 
 
-#: Canonical sources that may legitimately be retried against the existing
-#: roster/reply: the registry did not prove absence, only that this one lookup
-#: could not complete (or found no current username).
-_RESOLUTION_FALLBACK_STATUSES = frozenset({"source_unavailable", "unknown_user"})
-
 _RESOLUTION_REASONS = {
     "invalid_username": "target_unresolved",
     "not_a_user": "target_unresolved",
@@ -779,21 +774,22 @@ _RESOLUTION_REASONS = {
 }
 
 
-def _reply_matches_explicit(reply: ReplyTarget | None, *, username: str,
-                            mention: str) -> bool:
-    """True only when the replied author is the explicitly named identity.
+def _target_matches_explicit(target: ReplyTarget | None, *, username: str,
+                             mention: str) -> bool:
+    """True only when ``target`` is the explicitly named identity.
 
-    A reply is never a substitute for a different person merely because the
-    canonical username lookup failed.
+    A ref/reply is never a substitute for a different person merely because
+    canonical username resolution failed.  A username is the strongest key;
+    a display-name mention is accepted only as an exact normalized match.
     """
-    if reply is None:
+    if target is None:
         return False
     if username:
-        return bool(str(reply.username or "").strip()) and (
-            str(reply.username).lstrip("@").casefold() == username.casefold())
+        return bool(str(target.username or "").strip()) and (
+            str(target.username).lstrip("@").casefold() == username.casefold())
     if mention:
-        return bool(str(reply.name or "").strip()) and (
-            " ".join(str(reply.name).split()).casefold()
+        return bool(str(target.name or "").strip()) and (
+            " ".join(str(target.name).split()).casefold()
             == " ".join(mention.split()).casefold())
     return False
 
@@ -867,27 +863,27 @@ def _explicit_target(parsed: ParsedIntent, *, roster, reply: ReplyTarget | None,
         return None, "target_ambiguous"
     named_target = unique_named[0] if unique_named else None
 
-    if ref_target is not None:
-        if named_target is not None and not _same_target(named_target, ref_target):
-            # Explicit name (username/display name) wins over a reply ref.
+    explicit_identity = bool(username or mention)
+    if explicit_identity:
+        if named_target is not None:
+            # The explicit username/display name resolved to a real candidate;
+            # it wins over any mismatched ref/reply.
             return named_target, ""
+        reply_target = _target_from_reply(reply) if reply is not None else None
+        if ref_target is not None and _target_matches_explicit(
+                ref_target, username=username, mention=mention):
+            return ref_target, ""
+        if reply_target is not None and _target_matches_explicit(
+                reply_target, username=username, mention=mention):
+            return reply_target, ""
+        # Explicit identity was given but not proven.  Never replace it with a
+        # different reply author/ref; ask for the reply to that same person.
+        return None, "target_unresolved_reply"
+
+    if ref_target is not None:
         return ref_target, ""
     if named_target is not None:
         return named_target, ""
-    if (username and parsed.target_resolution
-            in _RESOLUTION_FALLBACK_STATUSES and reply is not None
-            and _reply_matches_explicit(reply, username=username,
-                                        mention=mention)):
-        # The explicit username could not be verified (outage/unknown); the
-        # reply is usable only when its author is that same named identity.
-        return _target_from_reply(reply), ""
-    if username or mention:
-        # A name was given but does not identify a real candidate.  For a
-        # failed canonical lookup ask for the reply instead of repeating the
-        # same username as a new instruction.
-        if username and parsed.target_resolution in _RESOLUTION_FALLBACK_STATUSES:
-            return None, "target_unresolved_reply"
-        return None, "target_unresolved"
     if ref and not ref_is_reply:
         # Defensive: a non-reply ref must never fall through to reply/established.
         return None, "target_unresolved"

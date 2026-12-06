@@ -158,7 +158,7 @@ class FakeLLM:
 
 MUTE_JSON = json.dumps({
     "capability": "mute", "duration_seconds": 86400,
-    "target_ref": "reply", "target_mention": "Лёху",
+    "target_ref": "reply", "target_mention": "Лёха",
     "needs_clarification": False})
 
 
@@ -246,9 +246,10 @@ async def test_missing_target_or_mismatch_asks_only_for_reply(tmp_path):
             user_id=BUYER, chat_id=CHAT, product_key="moderation",
             text="Заткнуть Лёху на день", reply=None)
         assert no_reply.status == STATUS_CLARIFICATION
-        # No source is mandatory: the bot asks whom, offering @username or reply.
-        assert "назовите" in no_reply.question.lower()
-        assert "@username" in no_reply.question
+        # An unresolved explicit name asks for the reply to that person; it
+        # does not repeat the same username/name instruction.
+        assert "ответьте на сообщение" in no_reply.question.lower()
+        assert "назовите @username" not in no_reply.question.lower()
         assert stack.orders.store.list_by_user(BUYER) == []
     finally:
         _close(stack)
@@ -699,6 +700,66 @@ async def test_source_unavailable_username_accepts_matching_reply(tmp_path):
 
 
 @pytest.mark.asyncio
+async def test_mismatched_mention_rejects_roster_ref_without_preview(tmp_path):
+    payload = json.dumps({
+        "capability": "mute", "duration_seconds": 3600,
+        "target_ref": "p1", "target_mention": "Алиса",
+        "needs_clarification": False})
+    db = FakeParticipantsDb([
+        {"user_id": TARGET, "author_name": "Кэрол", "cnt": 2}])
+    stack = _stack(tmp_path, llm_payload=payload, db=db)
+    try:
+        outcome = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="замьютить Алису на час", reply=None)
+        assert outcome.status == STATUS_CLARIFICATION
+        assert outcome.preview == {}
+        assert "Алиса" in outcome.question
+        assert "ответьте на сообщение" in outcome.question.lower()
+        assert stack.orders.store.list_by_user(BUYER) == []
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_mismatched_mention_rejects_reply_ref_without_preview(tmp_path):
+    payload = json.dumps({
+        "capability": "mute", "duration_seconds": 3600,
+        "target_ref": "reply", "target_mention": "Алиса",
+        "needs_clarification": False})
+    stack = _stack(tmp_path, llm_payload=payload)
+    try:
+        outcome = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="замьютить Алису на час",
+            reply=_reply(user_id=TARGET, username="bob", name="Боб"))
+        assert outcome.status == STATUS_CLARIFICATION
+        assert outcome.preview == {}
+        assert "Алиса" in outcome.question
+        assert "ответьте на сообщение" in outcome.question.lower()
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_matching_mention_with_reply_ref_reaches_preview(tmp_path):
+    payload = json.dumps({
+        "capability": "mute", "duration_seconds": 3600,
+        "target_ref": "reply", "target_mention": "Алиса",
+        "needs_clarification": False})
+    stack = _stack(tmp_path, llm_payload=payload)
+    try:
+        outcome = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="замьютить Алису на час",
+            reply=_reply(user_id=TARGET, username="alice", name="Алиса"))
+        assert outcome.status == STATUS_PREVIEW
+        assert outcome.preview["intent"]["target_user_id"] == TARGET
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
 async def test_unknown_username_asks_reply_without_repeating_instruction(tmp_path):
     from services import participant_directory as pdir
 
@@ -953,7 +1014,8 @@ def test_web_describe_confirm_cancel_and_isolation(web):
     assert described.status_code == 200, described.text
     body = described.json()
     assert body["status"] == STATUS_CLARIFICATION
-    assert "назовите" in body["message"].lower()
+    assert "ответьте на сообщение" in body["message"].lower()
+    assert "назовите @username" not in body["message"].lower()
 
     # Чужой пользователь не видит и не подтверждает чужой сеанс.
     session_id = body["session_id"]

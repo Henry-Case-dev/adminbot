@@ -150,6 +150,63 @@ async def test_explicit_name_wins_over_reply():
 
 
 @pytest.mark.asyncio
+async def test_mismatched_mention_rejects_ref_and_reply():
+    roster = await addr.build_roster(
+        chat_id=CHAT,
+        db=FakeDb(participants=[{"user_id": BOB, "author_name": "Кэрол",
+                                 "cnt": 2}]),
+        reply=None, aliases={})
+    target, reason = mi.resolve_target(
+        mi.ParsedIntent(capability=mi.CAP_MUTE, target_ref="p1",
+                        target_mention="Алиса"),
+        reply=None, buyer_user_id=BUYER, roster=roster)
+    assert target.user_id is None
+    assert reason == "target_unresolved_reply"
+
+    reply_roster = await addr.build_roster(
+        chat_id=CHAT, reply=_reply(user_id=BOB, username="bob", name="Боб"))
+    target, reason = mi.resolve_target(
+        mi.ParsedIntent(capability=mi.CAP_MUTE, target_ref="reply",
+                        target_mention="Алиса"),
+        reply=_reply(user_id=BOB, username="bob", name="Боб"),
+        buyer_user_id=BUYER, roster=reply_roster)
+    assert target.user_id is None
+    assert reason == "target_unresolved_reply"
+
+
+@pytest.mark.asyncio
+async def test_matching_mention_accepts_ref_and_reply():
+    roster = await addr.build_roster(
+        chat_id=CHAT,
+        db=FakeDb(participants=[{"user_id": BOB, "author_name": "Алиса",
+                                 "cnt": 2}]),
+        reply=None, aliases={})
+    target, reason = mi.resolve_target(
+        mi.ParsedIntent(capability=mi.CAP_MUTE, target_ref="p1",
+                        target_mention="Алиса"),
+        reply=None, buyer_user_id=BUYER, roster=roster)
+    assert reason == "" and target.user_id == BOB
+
+    reply = _reply(user_id=BOB, username="alice", name="Алиса")
+    reply_roster = await addr.build_roster(chat_id=CHAT, reply=reply)
+    target, reason = mi.resolve_target(
+        mi.ParsedIntent(capability=mi.CAP_MUTE, target_ref="reply",
+                        target_mention="Алиса"),
+        reply=reply, buyer_user_id=BUYER, roster=reply_roster)
+    assert reason == "" and target.user_id == BOB
+
+
+@pytest.mark.asyncio
+async def test_unresolved_explicit_mention_without_reply_asks_reply():
+    roster = await addr.build_roster(chat_id=CHAT, reply=None, aliases={})
+    target, reason = mi.resolve_target(
+        mi.ParsedIntent(capability=mi.CAP_MUTE, target_mention="Алиса"),
+        reply=None, buyer_user_id=BUYER, roster=roster)
+    assert target.user_id is None
+    assert reason == "target_unresolved_reply"
+
+
+@pytest.mark.asyncio
 async def test_model_invented_ref_is_never_accepted():
     roster = await addr.build_roster(chat_id=CHAT, db=_db(), reply=None)
     target, reason = mi.resolve_target(
@@ -195,7 +252,7 @@ async def test_misplaced_display_name_in_username_stays_unresolved():
     target, reason = mi.resolve_target(
         parsed, reply=_reply(), buyer_user_id=BUYER, roster=roster)
     assert target.user_id is None
-    assert reason == "target_unresolved"
+    assert reason == "target_unresolved_reply"
 
 
 @pytest.mark.asyncio
@@ -205,7 +262,7 @@ async def test_unknown_explicit_name_never_falls_back_to_reply():
         mi.ParsedIntent(capability=mi.CAP_MUTE, target_mention="Никого"),
         reply=_reply(), buyer_user_id=BUYER, roster=roster)
     assert target.user_id is None
-    assert reason == "target_unresolved"
+    assert reason == "target_unresolved_reply"
 
 
 @pytest.mark.asyncio
