@@ -1046,3 +1046,62 @@ def test_canonicalize_tiers_rejects_ambiguous_and_mixed_rows():
          {"tier_id": "x", "duration_seconds": 7200, "price_xtr": 20}],
         product_key="personality")
     assert state is PriceState.INVALID          # duplicate stable id
+
+
+def test_persisted_chat_override_survives_resolver_restart_and_stays_isolated():
+    """A new process reads the persisted chat_profiles row, not process state.
+
+    The one-time migration writes the target chat's overrides into
+    ``chat_profiles.chat_params``; a fresh resolver (the next process after a
+    restart) must resolve the same tiers from that stored row while every other
+    chat keeps the post-migration global configuration.
+    """
+    import asyncio
+
+    settings = {
+        **GLOBAL_PAID,
+        "shop.products.moderation.enabled": True,
+    }
+    fingerprint = compute_source_fingerprint(settings)
+    profile = {
+        "chat_id": TARGET_CHAT_ID,
+        "chat_params": {"overrides": {"memory.dream_enabled": False}},
+    }
+    conn = _StrictMigrationConn(settings, [profile])
+    cache = _FakeCache(conn)
+    report = asyncio.run(run_shop_pricing_migration(
+        cache, expected_fingerprint=fingerprint,
+        target_chat_id=TARGET_CHAT_ID, test_chat_id=-1000000009))
+    assert report["state"] == "applied"
+
+    # Reconstruct the committed bot_settings and chat_profiles row from the
+    # real migration's SQL calls: this is the durable state a restart sees.
+    settings_after = dict(settings)
+    for sql, args in conn.executed:
+        if "INSERT INTO bot_settings" in sql:
+            settings_after[str(args[0])] = json.loads(args[1])
+    update_args = next(args for sql, args in conn.executed
+                       if "UPDATE chat_profiles" in sql)
+    persisted_root = json.loads(update_args[1])
+    assert persisted_root["overrides"]["memory.dream_enabled"] is False
+
+    async def reader(chat_id):
+        if int(chat_id) == int(TARGET_CHAT_ID):
+            return persisted_root, "persisted", True
+        return {"overrides": {}}, "persisted", True
+
+    async def scenario():
+        resolver = ShopConfigResolver(
+            settings=MappingSettings(settings_after),
+            chat_params_reader=reader)
+        target = await resolver.catalog(TARGET_CHAT_ID)
+        other = await resolver.catalog(-1000000009)
+        assert target.effective(ProductKey.MODERATION).pricing_source.value \
+            == "chat_product"
+        assert target.price_for_duration(ProductKey.MODERATION, 3600) == 250
+        # The other chat inherits the post-migration global free decision and
+        # is never affected by the target chat's stored tiers.
+        assert other.effective(ProductKey.MODERATION).price_xtr == 0
+        assert other.price_for_duration(ProductKey.MODERATION, 3600) == 0
+
+    asyncio.run(scenario())
