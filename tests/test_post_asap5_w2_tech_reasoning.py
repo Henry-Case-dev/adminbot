@@ -228,9 +228,9 @@ def test_writer_prev_snapshot_and_step():
 def test_l1_rule4_search_decision_semantics():
     # LP-12-B (01.12.2026): активные правила — редакция SC12; правило 4
     # (семантика поиска и приоритет источников) входит в неё.
-    rules_flat = _flat(cp._DIRECT_L1_PLANNER_RULES_SC13)
+    rules_flat = _flat(cp._DIRECT_L1_PLANNER_RULES_SC15)
     canon = cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT
-    assert canon.count(cp._DIRECT_L1_PLANNER_RULES_SC13) == 1
+    assert canon.count(cp._DIRECT_L1_PLANNER_RULES_SC15) == 1
     # категории §5.2 — семантические, без слов инцидента
     for anchor in ("Запрашивай поиск (web_search)",
                    "существенно зависит от внешних сведений",
@@ -319,12 +319,11 @@ def test_l1_w1_section_bytes_unchanged_and_snapshot_pins():
             ' "reply_to_part": "first|each"}', 1)
         + cp._DIRECT_L1_DELIVERY_SHAPE)
     assert canon == (
-        cp.PREV_DIRECT_L1_PLANNER_SC13.replace(
-            cp._DIRECT_L1_PLANNER_RULES_SC12,
-            cp._DIRECT_L1_PLANNER_RULES_SC13)
-        .replace(cp._DIRECT_L1_REQUEST_KIND_SCHEMA_OLD,
-                 cp._DIRECT_L1_REQUEST_KIND_SCHEMA_NEW, 1)
-        + cp._DIRECT_L1_REQUEST_KIND)
+        cp.PREV_DIRECT_L1_PLANNER_SC15.replace(
+            cp._DIRECT_L1_PLANNER_RULES_SC13,
+            cp._DIRECT_L1_PLANNER_RULES_SC15, 1)
+        + cp._DIRECT_L1_RECAP_TIME_SC15
+        + cp._DIRECT_L1_SUBJECT_SC15)
     assert len(cp.PREV_DIRECT_L1_PLANNER_PA5W1) == 9750
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_PA5W1) == "422e9d73d316"
     assert _sha12(prev5) == "902dd00edf52"
@@ -347,7 +346,8 @@ def test_l1_w1_section_bytes_unchanged_and_snapshot_pins():
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC13) == "6e4dab7eb3b5"
     # LP-REQUEST-KIND-01 (05.12.2026): активные байты — SC14 + категория.
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC14) == "1d3fac099fb2"
-    assert _sha12(canon) == "9c0468a30fd4"
+    assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC15) == "9c0468a30fd4"
+    assert _sha12(canon) == "47a75214b9ad"
     steps = dict(pm.PROMPT_MIGRATIONS[L1_KEY])
     assert steps[prev5] == canon
     assert steps[cp.PREV_DIRECT_L1_PLANNER_EVR0] == canon
@@ -356,7 +356,8 @@ def test_l1_w1_section_bytes_unchanged_and_snapshot_pins():
     # из правила 8 → SC13; затем форма доставки → SC12; далее прежняя
     # цепочка (P0T/GOAL-MEDIA/…/2.58.113).
     assert rollback == [
-        (canon, cp.PREV_DIRECT_L1_PLANNER_SC14),
+        (canon, cp.PREV_DIRECT_L1_PLANNER_SC15),
+        (cp.PREV_DIRECT_L1_PLANNER_SC15, cp.PREV_DIRECT_L1_PLANNER_SC14),
         (cp.PREV_DIRECT_L1_PLANNER_SC14, cp.PREV_DIRECT_L1_PLANNER_SC13),
         (cp.PREV_DIRECT_L1_PLANNER_SC13, cp.PREV_DIRECT_L1_PLANNER_SC12),
         (cp.PREV_DIRECT_L1_PLANNER_SC12, cp.PREV_DIRECT_L1_PLANNER_SC0),
@@ -551,7 +552,8 @@ def test_labels_and_fingerprint_after_bump():
     # LP-ARCH A (04.12.2026): метка L1 — l1-planner-explicit-form (форма
     # доставки); прежняя — в слепке PREV_DIRECT_L1_PLANNER_SC12.
     # LP-REQUEST-KIND-01 (05.12.2026): метка L1 — l1-planner-request-kind.
-    assert "l1-planner-request-kind" in pr.factory_revision(
+    # DIRECT-CHAT-SPEECH-01 (06.12.2026): метка L1 — пересказ/время/предмет.
+    assert "l1-planner-recap-temporal-subject" in pr.factory_revision(
         "direct.base.l1_planner")
     assert "toolphase-runtime-evidence" in pr.factory_revision(
         "direct.base.tool_phase")

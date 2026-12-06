@@ -8468,14 +8468,14 @@ class DirectChatService:
             # ResponseDocument; plain и rich рендерят ОДИН документ
             # (Rich fail → Plain того же документа без регенерации).
             response_document = _rd.document_from_answer(answer)
-            _rich_wanted = (
-                response_plan is not None
-                and response_plan.delivery_hint == "rich"
-                and _extent.rich_delivery_enabled()
-                and (response_mode == "deep_research"
-                     or response_plan.structure == "report")
-                and len(answer) >= _extent.RICH_MIN_ANSWER_CHARS
-                and not getattr(tool_ctx, "lore_compiled", False))
+            # DIRECT-CHAT-SEMANTIC-P0-01 §5: rich is a transport channel, not
+            # a result form. The model's explicit ``delivery_hint`` and the
+            # real content size decide it; report/deep-research status no
+            # longer gates the channel, and the channel no longer selects the
+            # form (that feedback was removed from ``plan_response_mode``).
+            _rich_wanted = _extent.rich_delivery_wanted(
+                response_plan, answer,
+                lore_compiled=bool(getattr(tool_ctx, "lore_compiled", False)))
             # ── P0T-REPLY-01 (28.11.2026, owner §190/192): цель reply —
             # решение L1 по смыслу ответа, а не событие, запустившее
             # генерацию. Никакого выбора в коде: цель приходит ТОЛЬКО из
@@ -12291,7 +12291,19 @@ class DirectChatService:
                 bot, chat_id, _tm.render_plain(_markup_source), reply_to,
                 correlation_id=correlation_id, op_name=_ttrace.OP_PLAIN,
                 channel="plain")
-        escaped = escape_lore_html(text)
+        if lore:
+            _html_source = escape_lore_html(text)
+            _table_plain = text
+        else:
+            # DIRECT-CHAT-SEMANTIC-P0-01 §15 (SEM-P0-F1): an explicit report
+            # (`deep_research`) and a rich-failure fallback go through the same
+            # structural table representation as the normal path. Markdown
+            # tables become escaped <pre>; every other line keeps the existing
+            # safe-HTML semantics (whitelisted tags preserved, rest escaped).
+            # No second LLM generation and no content loss.
+            _html_source = _tm.render_tables_for_safe_html(text)
+            _table_plain = _tm.render_tables_as_plain(text)
+        escaped = _html_source
         if len(escaped) <= _LORE_HTML_MAX_SINGLE_CHARS:
             try:
                 _verify_style_payload(escaped, style_outcome, chat_id,
@@ -12322,12 +12334,12 @@ class DirectChatService:
                     "chat=%s | error=%s", chat_id, _exc_brief(exc))
                 # Тот же смысловой payload уходит plain — это НЕ регенерация.
                 return await _send_traced(
-                    bot, chat_id, text, reply_to,
+                    bot, chat_id, _table_plain, reply_to,
                     correlation_id=correlation_id, op_name=_ttrace.OP_PLAIN,
                     channel="plain", reason="html_fallback")
         logger.info("[direct] text too long for safe HTML — plain | "
                     "chat=%s | chars=%d", chat_id, len(escaped))
-        _plain_payload = strip_lore_html(text)
+        _plain_payload = strip_lore_html(_table_plain)
         _verify_style_payload(_plain_payload, style_outcome, chat_id,
                               stage="direct_plain_long",
                               correlation_id=correlation_id)

@@ -83,6 +83,7 @@ from services.chat_prompts import (
     PREV_DIRECT_L1_PLANNER_SC12,
     PREV_DIRECT_L1_PLANNER_SC13,
     PREV_DIRECT_L1_PLANNER_SC14,
+    PREV_DIRECT_L1_PLANNER_SC15,
     PREV_CHAT_W2_SYSTEM_PROMPT,
     CORE_REAL_EVENTS_PARAGRAPH,
     CORE_FREE_SPEECH_PARAGRAPH,
@@ -275,6 +276,11 @@ PROMPT_MIGRATIONS: dict[str, list[tuple[str, str]]] = {
     # ace6246bd360 (deploy-миграция 07:26) — на рестарте уедет на новый
     # канон этой ступенью.
     "prompts.direct_l1_planner_system_prompt": [
+        # DIRECT-CHAT-SPEECH-01 (06.12.2026, §§6/§7/§9): активный канон с
+        # семантикой пересказа/хронологии и предмета/адресата ведёт на прежние
+        # активные байты (ревизия SC15, категория запроса без этих правок).
+        # Только точное совпадение байт; кастом владельца ступень не трогает.
+        (PREV_DIRECT_L1_PLANNER_SC15, DIRECT_L1_PLANNER_SYSTEM_PROMPT),
         # LP-REQUEST-KIND-01 (05.12.2026): активный канон с категорией запроса
         # (request_kind/service_id/service_params в схеме + абзац) ведёт на
         # прежние активные байты (ревизия SC14, форма доставки без категории).
@@ -644,10 +650,15 @@ ROLLBACK_MIGRATIONS: dict[str, list[tuple[str, str]]] = {
     # в правиле 4 — на активные байты ред.5 (PREV_..._PA5W2 = канон W1);
     # стек прежних ступеней цел (ADR-1013-3).
     "prompts.direct_l1_planner_system_prompt": [
+        # верхняя ступень (DIRECT-CHAT-SPEECH-01, 06.12.2026): активный канон с
+        # семантикой пересказа/хронологии и предмета/адресата -> прежние
+        # активные байты SC15; ниже — прежняя цепочка.
+        (DIRECT_L1_PLANNER_SYSTEM_PROMPT,
+         PREV_DIRECT_L1_PLANNER_SC15),
         # верхняя ступень (LP-REQUEST-KIND-01, 05.12.2026): активный канон с
         # категорией запроса -> прежние активные байты SC14 (без категории);
         # ниже — прежняя цепочка.
-        (DIRECT_L1_PLANNER_SYSTEM_PROMPT,
+        (PREV_DIRECT_L1_PLANNER_SC15,
          PREV_DIRECT_L1_PLANNER_SC14),
         # верхняя ступень (LEXR-1, 04.12.2026): активный канон с явной формой
         # ответа -> байты SC13 (форма доставки, без предложения правила 8);
@@ -1006,8 +1017,9 @@ async def migrate_prompt_canons(cache) -> dict[str, str]:
         больше не существуют: решение об активации принимает автомат
         ``prompt_registry.activation_plan`` по МЕТКЕ заводской ревизии и
         печати содержимого;
-      * новая заводская метка активируется автоматически даже поверх ручной
-        правки (прежний текст остаётся неизменяемой ревизией);
+      * новая заводская метка активируется поверх известного заводского
+        канона; активная авторская manual/restored-редакция сохраняется
+        (прежний текст остаётся активным и неизменяемой ревизией);
       * рестарт без новой метки не меняет ничего (в т.ч. активную ручную
         правку);
       * первый запуск: снимок фактических активных текстов (``origin=legacy``,

@@ -875,13 +875,18 @@ def lore_story_delivery_allowed(l1_plan=None, response_plan=None) -> bool:
 
 def plan_response_mode(plan) -> str:
     """Дет. response_mode для L2 (легаси-алиасы casual/serious/deep_research):
-    rich/report → deep_research; полная форма/разбор → serious; болтовня →
-    casual. Никогда не бросает."""
+    явная отчётная форма → deep_research; полная форма/разбор → serious;
+    болтовня → casual. Транспорт (``delivery_hint``) режим НЕ выбирает:
+    rich-доставка не делает ответ отчётом. Никогда не бросает."""
     try:
         if plan is None:
             return "serious"
-        if getattr(plan, "delivery_hint", "") == "rich" \
-                or getattr(plan, "structure", "") == "report":
+        # DIRECT-CHAT-SEMANTIC-P0-01 §5: transport and result form are
+        # independent model decisions. ``delivery_hint`` (how the answer is
+        # delivered) must not select the analysis mode: a rich-delivered
+        # answer keeps whatever form the person asked for. Only an explicitly
+        # requested report still needs the full analysis instruction.
+        if getattr(plan, "structure", "") == "report":
             return "deep_research"
         if isinstance(plan, L1Plan):
             # P0-CORRECTIVE (§1.1): исследование уже сказанного — серьёзный
@@ -3684,6 +3689,23 @@ def delta_instruction_needed(plan) -> bool:
         return False
 
 
+def _needs_time_presentation(plan) -> bool:
+    """Нужен ли контракт подачи времени в plan-блоке Writer (§7).
+
+    Только существующие поля плана: пересказ/исторический рассказ/разбор и
+    формы summary/report. Это не классификатор: решение о самом ответе уже
+    принято L1; helper лишь выбирает релевантную инструкцию подачи времени.
+    Никогда не бросает.
+    """
+    try:
+        act = str(getattr(plan, "response_act", "") or "")
+        structure = str(getattr(plan, "structure", "") or "")
+        return (act in ("summarization", "historical_recall", "research")
+                or structure in ("summary", "report"))
+    except Exception:      # pragma: no cover - защитная ветка
+        return False
+
+
 def build_l2_plan_block(plan: L1Plan | None, *, rejected=(),
                         clarification: bool = False,
                         low_confidence: bool = False,
@@ -3761,6 +3783,18 @@ def build_l2_plan_block(plan: L1Plan | None, *, rejected=(),
                 f"цель хода: {goal} - ответ даёт именно это; найденный "
                 f"материал и результаты шагов служат входом, а не заменой "
                 f"этой цели")
+        # DIRECT-CHAT-SPEECH-01 §7: пересказ/хронология/исследование получают
+        # контракт подачи времени. Смысл ответа и его длина не меняются:
+        # строка только просит называть время понятно участникам чата и не
+        # вставлять UTC/служебные метки без смысловой необходимости. При
+        # точной хронологии точность и атрибуция сохраняются. Условие — те же
+        # существующие поля плана (response_act/structure), без классификатора.
+        if _needs_time_presentation(plan):
+            lines.append(
+                "время в ответе: называй время понятными собеседнику "
+                "локальными обозначениями; не вставляй UTC и служебные метки "
+                "без смысловой необходимости; при точной хронологии сохраняй "
+                "точность времени и атрибуцию источников")
         # LP-ARCH A (04.12.2026): форма доставки из плана. Writer получает
         # структурную инструкцию — ТОТ ЖЕ единственный контракт разбиения,
         # что исполняет `_separate_answer_parts`: граница — пустая строка;

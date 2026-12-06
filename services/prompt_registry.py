@@ -217,7 +217,7 @@ FACTORY_REVISION_LABELS: dict[str, str] = {
     # LP-12-B (01.12.2026, §12.1): ревизия SC12 — правило 4 получает пять
     # смысловых приоритетов источников; прочие правила/секции/схема и тексты
     # владельца байт-в-байт. Прежние байты — PREV_DIRECT_L1_PLANNER_SC0.
-    "direct.base.l1_planner": "l1-planner-request-kind",
+    "direct.base.l1_planner": "l1-planner-recap-temporal-subject",
     # Режимы вербализатора (легаси-совместимость)
     "verbilizer.mode.casual": "mode-r1023",
     "verbilizer.mode.serious": "mode-r1023",
@@ -336,7 +336,7 @@ FACTORY_REVISION_LABELS: dict[str, str] = {
     "style.bot_knowledge": "bot-knowledge-r1021",
     # SOUL-1 (W3): hint Speech Style Policy (SOUL-16.1.2/16.4.1)
     "style.policy.hint": "style-hint-soul16-w3",
-    "style.format.plain_html": "format-plain-html",
+    "style.format.plain_html": "format-plain-html-table",
     "style.format.plain_text": "format-plain-text",
     "style.format.rich": "format-rich",
     "retry.cliche": "retry-cliche-r1022",
@@ -471,8 +471,16 @@ FACTORY_REVISION_SEALS: dict[str, tuple[str, str]] = {
     # l1-planner-request-kind, печать 9c0468a30fd4 (r3: admin_action описан
     # как существующая услуга модерации через голосование/грант, дубль из
     # managed_service убран). Прежние байты — PREV_DIRECT_L1_PLANNER_SC14.
-    "direct.base.l1_planner": ("l1-planner-request-kind",
-                               "9c0468a30fd4"),
+    # DIRECT-CHAT-SPEECH-01 (06.12.2026, §§6/§7/§9): правило 7 различает
+    # пересказ (summarization/summary) и разбор материала (research);
+    # правило 8 отделяет подробность ответа от глубины разбора и запрещает
+    # заранее заданные квоты; добавлены семантические секции про хронологию/
+    # время (локальная подача, без произвольной границы утра) и про предмет/
+    # автора/адресата/reply-родителя (третье лицо ≠ бот; гипотеза/шутка/
+    # серьёзность по контексту). Печать 47a75214b9ad. Прежние байты —
+    # PREV_DIRECT_L1_PLANNER_SC15.
+    "direct.base.l1_planner": ("l1-planner-recap-temporal-subject",
+                               "47a75214b9ad"),
     "verbilizer.mode.casual": ("mode-r1023", "60feacddfea8"),
     "verbilizer.mode.serious": ("mode-r1023", "0ffb292caf70"),
     "verbilizer.mode.deep_research": ("mode-no-meta-lexical", "81721f7406a9"),
@@ -549,7 +557,7 @@ FACTORY_REVISION_SEALS: dict[str, tuple[str, str]] = {
     "style.typography": ("typography-r1023", "3270d0220360"),
     "style.bot_knowledge": ("bot-knowledge-r1021", "87a768657fd3"),
     "style.policy.hint": ("style-hint-soul16-w3", "b98c2bb6b669"),
-    "style.format.plain_html": ("format-plain-html", "d08b5345d3ad"),
+    "style.format.plain_html": ("format-plain-html-table", "fb84261930e2"),
     "style.format.plain_text": ("format-plain-text", "bdb8a3825b8b"),
     "style.format.rich": ("format-rich", "a48445702be3"),
     "retry.cliche": ("retry-cliche-r1022", "a89ffa304fe3"),
@@ -850,6 +858,12 @@ PLAN_LEGACY_CUTOVER = "legacy_cutover" # первый запуск: снимок
 #: ревизия — в историю, значение не пишется, указатель применённой метки
 #: двигается (следующий рестарт — истинный no-op). Контракт EPIC-PV-UX §2.4 п.3.
 PLAN_ACTIVATE_PINNED = "activate_pinned"
+#: Новая заводская метка при АКТИВНОЙ авторской (ручной/восстановленной)
+#: редакции без owner baseline: заводская ревизия — в историю, авторский
+#: текст остаётся активным, указатель двигается (рестарт — истинный no-op).
+#: Это провенанс-граница: известный заводской канон апгрейдится, авторский
+#: текст не перетирается без явной активации владельца.
+PLAN_PRESERVE_ACTIVE = "preserve_active"
 
 #: Виды записей журнала активаций (контракт §1.2). ``restart`` строку не пишет.
 #: ``baseline_assign``/``baseline_clear`` — owner baseline (указатель, не текст);
@@ -884,19 +898,27 @@ class ActivationPlan:
 
 def activation_plan(*, code_label: str, sealed_sha: str, text_sha12: str,
                     applied_factory_revision: str, has_import: bool,
-                    pinned: bool = False) -> ActivationPlan:
+                    pinned: bool = False,
+                    active_manual: bool = False) -> ActivationPlan:
     """Автомат активации заводской ревизии (контракт §1.3/§1.4, чистая).
 
     Вход: метка из кода, печать из кода, фактический sha заводского текста,
     применённая заводская ревизия журнала (``fac:<sha12(метки)>``), есть ли
     legacy-снимок, закреплён ли scope владельцем (``pinned`` — существует
-    owner baseline этого scope). Выход — одно действие. Сравнение строк с
-    PREV_*/канонами запрещено и здесь отсутствует: «новая заводская ревизия» =
-    сменившаяся МЕТКА при целой печати содержимого, не сам факт другого sha и
-    не рестарт.
+    owner baseline этого scope), и активна ли авторская редакция
+    (``active_manual`` — активный указатель ведёт на manual/restored-ревизию,
+    чьи байты совпадают с текущим текстом и не являются известным каноном).
+    Выход — одно действие. Сравнение строк с PREV_*/канонами запрещено и
+    здесь отсутствует: «новая заводская ревизия» = сменившаяся МЕТКА при
+    целой печати содержимого, не сам факт другого sha и не рестарт.
 
-    ``pinned=False`` (по умолчанию) сохраняет прежнюю семантику релиза:
-    существующие вызовы и тесты валидны без изменений.
+    ``active_manual=True`` — провенанс-граница: новая заводская метка не
+    перетирает авторскую редакцию; ревизия пишется в историю, активный текст
+    сохраняется. Известный заводской канон (``active_manual=False``) по-прежнему
+    апгрейдится. Явная активация владельца/baseline обрабатывается выше.
+
+    ``pinned=False``/``active_manual=False`` (по умолчанию) сохраняют прежнюю
+    семантику релиза: существующие вызовы и тесты валидны без изменений.
     """
     code_revision = (FACTORY_PREFIX + sha12(code_label)) if code_label else ""
     # 1) Fail-closed: печать не соответствует байтам кода (текст правили без
@@ -929,6 +951,14 @@ def activation_plan(*, code_label: str, sealed_sha: str, text_sha12: str,
     if pinned:
         return ActivationPlan(PLAN_ACTIVATE_PINNED, "deploy_activate",
                               "skipped_same", "factory_superseded_pinned",
+                              code_revision, applied_factory_revision)
+    # 3b) Активная авторская редакция без owner baseline: новая метка не
+    #     перетирает её. Заводская ревизия едет в историю, указатель метки
+    #     двигается, следующий рестарт — истинный no-op. Известный заводской
+    #     канон сюда не попадает (active_manual=False) и апгрейдится ниже.
+    if active_manual:
+        return ActivationPlan(PLAN_PRESERVE_ACTIVE, "deploy_activate",
+                              "skipped_same", "factory_superseded_manual",
                               code_revision, applied_factory_revision)
     # 4) Первый запуск механизма: снять legacy-снимок, затем активировать.
     if not has_import:
@@ -3314,7 +3344,17 @@ def factory_set_fingerprint() -> str:
 #: LP-SHOP-REACTION-01 (2026-12-05) adds the registered
 #: ``shop.outcome.reaction`` task. Release 2.58.310 set pin is recomputed once
 #: from the merged registry below.
-FACTORY_SET_SHA256_12 = "bd9e3f3cd932"
+#: DIRECT-CHAT-SPEECH-01 (2026-12-06, §§6/§7/§9): ``direct.base.l1_planner``
+#: gains the recap/chronology/time/subject semantics (label
+#: ``l1-planner-recap-temporal-subject`` / seal ``47a75214b9ad``); every other
+#: factory text stays byte-identical.
+#: DIRECT-CHAT-SEMANTIC-P0-01 (2026-12-06, §15): ``style.format.plain_html``
+#: stops categorically banning tables and allows a requested table; transport
+#: renders it (label ``format-plain-html-table`` / seal ``fb84261930e2``).
+#: Release 2.58.315 merges production 2.58.314 commercial with the approved
+#: speech candidate; set pin recomputed for the merged registry:
+#: ``11c71c2d9fdb``.
+FACTORY_SET_SHA256_12 = "11c71c2d9fdb"
 
 
 

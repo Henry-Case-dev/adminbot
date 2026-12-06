@@ -3,10 +3,13 @@
 Нормативная база:
   * ``plans/features/evol/arch/contracts.md`` CONTRACT 1 (заморожен) —
     автомат активации, схема журнала, снимок legacy, scope-правила;
-  * решение владельца 29.10.2026 (EVOL-012): новая заводская ревизия в
-    составе релиза активируется автоматически ДАЖЕ поверх ручной правки;
-    рестарт без новой метки ничего не меняет; ручные правки становятся
-    неизменяемой историей; строковые сравнения с канонами запрещены;
+  * решение владельца 29.10.2026 (EVOL-012) в редакции
+    DIRECT-CHAT-SPEECH-01 (2026-12-06): известный заводской канон
+    апгрейдится автоматически; активная авторская manual/restored-редакция
+    без owner baseline сохраняется, новая заводская ревизия пишется в
+    историю; рестарт без новой метки ничего не меняет; ручные правки
+    становятся неизменяемой историей; строковые сравнения канонов как
+    лестница миграции запрещены, provenance — метка+печать+журнал+байты;
   * ``plans/current_task.md`` §5 (EVOL-016/017/018) — семантика приоритетов
     1–5, граница «нового заводского релиза», надёжность.
 
@@ -675,8 +678,9 @@ def history_reason_text(status: str, *, schema_compat: str = "",
         return ("Закреплённый владельцем промпт: новая заводская версия "
                 "записана в историю, действующий текст сохранён.")
     if detail_code in ("factory_superseded_manual",):
-        return ("Сохранённая редакция чата: новая заводская версия записана "
-                "в историю, действующий текст чата сохранён.")
+        return ("Сохранённая авторская редакция (global или чат): новая "
+                "заводская версия записана в историю, действующий текст "
+                "сохранён.")
     if detail_code in ("factory_same", "restart_same_revision"):
         return "Текст совпал с действующим: применять нечего."
     if detail_code in ("legacy_snapshot", "legacy_empty"):
@@ -993,15 +997,25 @@ def journal_write_granted(block_id: str, scope: str,
 
 
 def _as_doc(raw) -> dict:
-    """JSON-документ из значения слоя (``{}``, если документа нет)."""
+    """JSON-документ из значения слоя (``{}``, если документа нет).
+
+    Принимает dict (PG JSONB), JSON-строку и Python repr(dict) — memory-стор
+    исторически отдаёт ``str(dict)``; для doc-field provenance это тот же
+    документ, а не пустое значение.
+    """
     if isinstance(raw, dict):
         return dict(raw)
     if isinstance(raw, (str, bytes, bytearray)):
+        text = raw.decode("utf-8") if isinstance(raw, (bytes, bytearray)) \
+            else raw
         try:
-            parsed = json.loads(raw.decode("utf-8") if isinstance(
-                raw, (bytes, bytearray)) else raw)
+            parsed = json.loads(text)
         except Exception:
-            return {}
+            try:
+                import ast
+                parsed = ast.literal_eval(text)
+            except Exception:
+                return {}
         return dict(parsed) if isinstance(parsed, dict) else {}
     return {}
 
@@ -2166,8 +2180,9 @@ async def apply_release(cache, *, release_id: str, store=None,
 
     Детерминизм:
       * рестарт с той же применённой меткой → no-op (ни строки, ни записи);
-      * новая метка при целой печати → заводской текст активен даже поверх
-        ручной правки (прежний текст остаётся ревизией);
+      * новая метка при целой печати → известный заводской канон
+        активируется; активная авторская manual/restored-редакция (global
+        или chat) сохраняется, заводская ревизия пишется в историю;
       * первый запуск (нет legacy-снимка/cutover-строки) → снимок, затем
         активация (``release_id=evol-016-cutover``);
       * печать не цела → fail-closed: ERROR, БД не тронута (весь пакет);
@@ -2388,6 +2403,56 @@ async def _record_legacy_snapshot(store, spec, *, scope: str,
         "skipped_empty", "legacy_import"))
 
 
+def _doc_from_override(raw) -> dict:
+    """Документ из chat-override: dict, JSON-строка или repr(dict).
+
+    PG отдаёт JSONB как dict; memory-стор исторически отдаёт ``str(dict)``
+    (Python repr, не JSON). Оба представления — один и тот же документ;
+    без нормализации provenance/doc-field сравнение ложно, а drift падает.
+    """
+    return _as_doc(raw)
+
+
+def _chat_override_text(spec, override) -> str:
+    """Текст поля doc-field chat-override или скалярное значение.
+
+    PG отдаёт JSONB-документ как dict, memory-стор — как dict/repr; для
+    provenance/drift нужен именно текст поля блока, а не строковое
+    представление всего документа.
+    """
+    if getattr(spec, "pg_doc_field", ""):
+        return pr.doc_field_text(_doc_from_override(override),
+                                 spec.pg_doc_field)
+    return "" if override is None else str(override)
+
+
+async def _shared_doc_has_authored_field(store, spec, *, chat_id: int,
+                                         doc) -> bool:
+    """Есть ли в общем chat-документе (character.core) авторское поле.
+
+    Один документ обслуживает ``core.personality`` и
+    ``core.personality.compact``; если хотя бы одно поле — активная
+    manual/restored-ревизия, весь документ нельзя снимать ради завода
+    соседнего блока. Проверка идёт по тому же провенансу, что и для
+    собственного поля.
+    """
+    if not spec.pg_key or not spec.pg_doc_field or not isinstance(doc, dict):
+        return False
+    for sibling in pr.all_blocks():
+        if sibling.pg_key != spec.pg_key or not sibling.pg_doc_field:
+            continue
+        text = pr.doc_field_text(doc, sibling.pg_doc_field)
+        if not text.strip():
+            continue
+        state = await store.read_applied(sibling.block_id, "chat", chat_id)
+        if await _active_authored_manual(
+                store, sibling, scope="chat", chat_id=chat_id, state=state,
+                current=text,
+                factory_body=pr._factory_text_raw(sibling.block_id)):
+            return True
+    return False
+
+
 async def _apply_block_release(store, spec, cache, *,
                                release_id: str,
                                doc_state: dict[str, dict] | None = None
@@ -2422,11 +2487,21 @@ async def _apply_block_release(store, spec, cache, *,
         for chat_id, override in await store.iter_chat_overrides(spec.pg_key):
             chat_state = await store.read_applied(spec.block_id, "chat",
                                                   chat_id)
+            chat_doc = None
+            chat_current = override
+            if spec.pg_doc_field:
+                chat_doc = _doc_from_override(override)
+                chat_current = _chat_override_text(spec, override)
+            shared_manual = (
+                await _shared_doc_has_authored_field(
+                    store, spec, chat_id=chat_id, doc=chat_doc)
+                if chat_doc is not None else False)
             await _apply_scope_release(
                 store, spec, scope="chat", chat_id=chat_id,
                 code_label=code_label, sealed_sha=seal[1],
-                factory_body=factory_body, current=override, cache=cache,
+                factory_body=factory_body, current=chat_current, cache=cache,
                 release_id=release_id, results=results, state=chat_state,
+                current_doc=chat_doc, shared_manual=shared_manual,
                 has_import=(await store.has_import(spec.block_id, "chat",
                                                    chat_id))
                 or chat_state is not None)
@@ -2453,8 +2528,7 @@ def _spec_current_text(spec, cache) -> str:
             return ""
         if not spec.pg_doc_field:
             return str(raw) if isinstance(raw, str) else ""
-        from services.prompt_factory import _doc_from_raw
-        return pr.doc_field_text(_doc_from_raw(raw), spec.pg_doc_field)
+        return pr.doc_field_text(_doc_from_override(raw), spec.pg_doc_field)
     except Exception:          # pragma: no cover — PG down: cutover отложится
         return ""
 
@@ -2466,11 +2540,45 @@ def _spec_current_doc(spec, cache) -> dict:
     не теряя остальные поля и выбор владельца.
     """
     try:
-        from services.prompt_factory import _doc_from_raw
         raw = cache.get(spec.pg_key, None) if cache is not None else None
-        return _doc_from_raw(raw)
+        return _doc_from_override(raw)
     except Exception:          # pragma: no cover
         return {}
+
+
+async def _active_authored_manual(store, spec, *, scope: str,
+                                  chat_id: int | None,
+                                  state: AppliedState | None,
+                                  current: str | None,
+                                  factory_body: str) -> bool:
+    """Активна ли авторская (manual/restored) редакция, а не заводской канон.
+
+    Провенанс, а не догадка: активный указатель журнала обязан вести на
+    manual/restored-ревизию, чьи байты совпадают с фактическим текстом.
+    Известный заводской канон (в т.ч. восстановленный владельцем старый
+    канон) сюда не попадает — он апгрейдится новой меткой. Никогда не
+    бросает: сбой чтения провенанса не должен ронять релиз.
+    """
+    try:
+        if not spec.pg_key or not str(current or "").strip():
+            return False
+        if state is None or not state.revision_id:
+            return False
+        text = str(current or "")
+        # Только global-pristine factory апгрейдится: если активный global
+        # текст совпал с заводским/известным каноном, это не авторская
+        # редакция. Для CHAT manual/restored ревизии это исключение НЕ
+        # применяется: владелец мог сохранить в чате байты известного канона
+        # (SMART-CORRECTIVE-01 §8.1/AC-19), и они должны сохраниться.
+        if scope == "global" and (text == factory_body
+                                  or pr.is_known_canon(text)):
+            return False
+        revision = await store.get_revision(state.revision_id)
+        if revision is None or revision.content_sha12 != pr.sha12(text):
+            return False
+        return revision.origin in ("manual", "restored")
+    except Exception:          # pragma: no cover — провенанс не роняет релиз
+        return False
 
 
 async def _apply_scope_release(store, spec, *, scope: str,
@@ -2482,7 +2590,8 @@ async def _apply_scope_release(store, spec, *, scope: str,
                                state: AppliedState | None,
                                has_import: bool,
                                current_doc: dict | None = None,
-                               doc_state: dict[str, dict] | None = None
+                               doc_state: dict[str, dict] | None = None,
+                               shared_manual: bool = False
                                ) -> None:
     """Один прогон автомата для (block, scope, chat_id). Контракт §1.3/§1.4."""
     # §2.4 п.3: закреплённый владельцем scope (есть owner baseline) не
@@ -2493,12 +2602,19 @@ async def _apply_scope_release(store, spec, *, scope: str,
     pinned = bool(baseline_event is not None
                   and baseline_event.kind == "baseline_assign"
                   and baseline_event.revision_id)
+    active_manual = await _active_authored_manual(
+        store, spec, scope=scope, chat_id=chat_id, state=state,
+        current=current, factory_body=factory_body)
+    if shared_manual:
+        # Общий character.core: авторское поле соседнего блока защищает весь
+        # документ, даже если у этого поля нет собственной активной ревизии.
+        active_manual = True
     plan = pr.activation_plan(
         code_label=code_label, sealed_sha=sealed_sha,
         text_sha12=pr.sha12(factory_body),
         applied_factory_revision=(state.factory_revision_applied
                                   if state is not None else ""),
-        has_import=has_import, pinned=pinned)
+        has_import=has_import, pinned=pinned, active_manual=active_manual)
 
     if plan.action == pr.PLAN_NOOP:
         # Рестарт: ни строки, ни записи — ручная правка остаётся активной.
@@ -2578,17 +2694,20 @@ async def _apply_scope_release(store, spec, *, scope: str,
                     baseline_event.revision_id if baseline_event else "")
         return
 
-    # SMART-CORRECTIVE-01 §8.1 / AC-15 / AC-19: сохранённая владельцем ручная
-    # редакция чата не заменяется новой заводской поставкой, даже если
-    # ``baseline_assign`` не назначался (прежний EVOL-016 признак pin был уже
-    # §8.1). Заводская ревизия пишется в историю — поставка не теряется;
-    # значение и chat-override НЕ трогаются. Явный owner baseline обработан
-    # выше и имеет приоритет.
+    # SMART-CORRECTIVE-01 §8.1 / AC-15 / AC-19 + DIRECT-CHAT-SPEECH-01
+    # DCS-F1: активная авторская редакция (глобальная или чатовая) не
+    # заменяется новой заводской поставкой, если owner baseline не назначен.
+    # Заводская ревизия пишется в историю — поставка не теряется; значение
+    # и chat-override НЕ трогаются. Явный owner baseline/pinned обработан
+    # выше и имеет приоритет. Провенанс активной ревизии уже проверен
+    # `activation_plan(active_manual=True)`; здесь только исполнение.
     manual_revision = None
-    if scope == "chat" and spec.pg_key and plan.action in (
-            pr.PLAN_ACTIVATE, pr.PLAN_LEGACY_CUTOVER):
-        manual_revision = await store.read_live_manual_revision(
-            spec.block_id, scope, chat_id)
+    if plan.action == pr.PLAN_PRESERVE_ACTIVE:
+        if state is not None and state.revision_id:
+            manual_revision = await store.get_revision(state.revision_id)
+        if manual_revision is None:
+            manual_revision = await store.read_live_manual_revision(
+                spec.block_id, scope, chat_id)
     if manual_revision is not None:
         revision = await _insert_revision_once(
             store, spec, origin="factory", body=factory_body, scope=scope,
@@ -2612,6 +2731,32 @@ async def _apply_scope_release(store, spec, *, scope: str,
                     "записана в историю, сохранённая редакция %s остаётся "
                     "активной | block=%s | scope=%s | chat=%s",
                     revision.revision_id, manual_revision.revision_id,
+                    spec.block_id, scope, chat_id)
+        return
+
+    if shared_manual and plan.action == pr.PLAN_PRESERVE_ACTIVE:
+        # Общий character.core: у этого поля нет собственной активной
+        # manual-ревизии, но авторское поле соседнего блока уже защитило
+        # документ. Заводскую ревизию — в историю, документ не трогаем.
+        revision = await _insert_revision_once(
+            store, spec, origin="factory", body=factory_body, scope=scope,
+            chat_id=chat_id, factory_revision=plan.code_revision,
+            reason="factory_release", release_id=release_id)
+        active_revision = state.revision_id if state is not None else ""
+        await store.insert_activation(ActivationRow(
+            block_id=spec.block_id, scope=scope, chat_id=chat_id,
+            revision_id=active_revision,
+            factory_revision_applied=plan.code_revision,
+            kind="deploy_activate", outcome="skipped_same",
+            release_id=release_id, actor="",
+            detail_code="factory_superseded_manual"))
+        results.append(BlockReleaseResult(
+            spec.block_id, scope, chat_id, plan.action, "skipped_same",
+            "factory_superseded_manual", revision_id=active_revision,
+            factory_revision_applied=plan.code_revision))
+        logger.info("[prompt_release] shared document: заводская ревизия %s "
+                    "записана в историю, общий character.core сохранён | "
+                    "block=%s | scope=%s | chat=%s", revision.revision_id,
                     spec.block_id, scope, chat_id)
         return
 
@@ -2680,6 +2825,10 @@ async def _check_activation_drift(store, spec, scope, chat_id,
     же транзакции вызывающим; при неизменённой метке активации нет (рестарт —
     истинный no-op, снимок известен журналу, повторных ERROR не будет).
     """
+    if not isinstance(current, str):
+        # Defensive: doc-field chat-override из PG приходит dict; вызывающий
+        # нормализует его заранее, но drift-проверка не должна падать.
+        current = _chat_override_text(spec, current)
     if not current.strip():
         return None             # пустой активный текст — не дрейф
     rev = await store.get_revision(state.revision_id)
@@ -2727,7 +2876,21 @@ async def _write_active_value(store, spec, scope: str, chat_id: int | None,
     """Записать активное значение в той же транзакции (нет второго источника)."""
     doc_state = doc_state if doc_state is not None else {}
     if scope == "chat":
-        await store.set_chat_override(int(chat_id), spec.pg_key, value)
+        if spec.pg_doc_field:
+            # character.core: пишем ПОЛЕ документа, не подменяя весь
+            # chat-override строкой; соседнее поле владельца сохраняется.
+            from services.prompt_factory import _doc_with_field
+            doc = dict(current_doc) if current_doc is not None else {}
+            if not doc:
+                for cid, raw in await store.iter_chat_overrides(spec.pg_key):
+                    if int(cid) == int(chat_id):
+                        doc = _doc_from_override(raw)
+                        break
+            doc = _doc_with_field(doc, spec.pg_doc_field, value,
+                                  set_level=set_level)
+            await store.set_chat_override(int(chat_id), spec.pg_key, doc)
+        else:
+            await store.set_chat_override(int(chat_id), spec.pg_key, value)
         await store.notify_chat(int(chat_id))
         return
     if spec.pg_doc_field:

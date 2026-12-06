@@ -55,41 +55,60 @@ def _payload(plan: l1.L1Plan) -> tuple[str, str, str]:
 # ── 1. Семантика канона ─────────────────────────────────────────────────────
 
 def test_l1_canon_separates_material_from_opinion():
-    # P0-GOAL-MEDIA (25.11.2026): активные правила — редакция P0GM (правило 7:
-    # конечный результат vs материал; прежняя редакция PA5W2 заморожена)
-    rules = cp._DIRECT_L1_PLANNER_RULES_SC13
+    # DIRECT-CHAT-SPEECH-01: активные правила — редакция SC15 (пересказ vs
+    # разбор; подробность не задаётся глубиной). Прежние редакции заморожены.
+    rules = cp._DIRECT_L1_PLANNER_RULES_SC15
     assert cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT.count(rules) == 1
 
+    flat = " ".join(rules.split())
     # ветка «разобрать материал» → research
-    assert "разбор материала" in rules
-    assert "response_act=research" in rules
+    assert "разбор материала" in flat
+    assert "response_act=research" in flat
     # смешанная просьба: разбор материала не отменяется вопросом-оценкой
-    assert "вопрос-оценка" in rules
-    assert "оценка - его вывод, не замена" in rules
+    assert "вопрос-оценка" in flat
+    assert "оценка - его вывод, не замена" in flat
     # тональность не меняет акт: грубость — только tone
-    assert "меняют ТОЛЬКО tone" in rules
-    assert "response_act - это то, что ты ДЕЛАЕШЬ по существу" in rules
+    assert "меняют ТОЛЬКО tone" in flat
+    assert "response_act - это запрошенный результат" in flat
     # P0-GOAL-MEDIA: конечный результат не подменяется подготовкой
-    assert "Разделяй конечный результат и материал для него" in rules
-    assert "Такой ход не становится исследованием" in rules
+    assert "конечный результат - этот новый текст" in flat
+    assert "Такой ход не становится исследованием" in flat
+    # DIRECT-CHAT-SPEECH-01: обычный пересказ → summarization/summary
+    assert "пересказ: response_act= summarization" in flat
+    assert "summarization, structure=summary" in flat
     # ветка «только мнение/оценка» → answer без эссе
-    assert "structure=answer" in rules
-    assert "без хроники, биографии и" in rules
-    # глубина не задаёт длину; detailed/report — только по явной просьбе
-    assert "Глубина разбора не задаёт длину ответа" in rules
-    assert "Обычная просьба - compact или" in rules
+    assert "structure=answer" in flat
+    assert "без хроники, биографии и" in flat
+    # глубина не задаёт длину и форму; detailed/report — только по запросу
+    assert "Глубина разбора не задаёт длину и форму ответа" in flat
+    assert "Обычная просьба - compact или normal" in flat
     # LEXR-1: явная короткая/однословная форма названа в каноне
-    assert "явная просьба короткого ответа - compact или micro" in rules
-    assert "одного слова - one_word" in rules
-    assert "явная просьба подробного разбора - detailed" in rules
-    assert "полного отчёта -" in rules
+    assert "явная просьба короткого ответа - compact или micro" in flat
+    assert "одного слова - one_word" in flat
+    assert "явная просьба подробного ответа или разбора - detailed" in flat
+    assert "полного отчёта - detailed или longform" in flat
+    # §6: объём чтения не задаёт объём ответа и не добавляет квоты
+    assert "объём извлечённого материала" in flat
+    assert "Не ограничивай заранее число событий, абзацев" in flat
     # при нехватке материала — существующие возможности, не догадка
-    assert "истории или памяти из списка выше" in rules
-    assert "не выдавай догадку за подтверждённое" in rules
+    assert "истории или памяти из списка выше" in flat
+    assert "не выдавай догадку за подтверждённое" in flat
     # JSON — правило 9, дисциплина не отменена
-    assert "9. В ответе - ровно одна JSON-строка" in rules
+    assert "9. В ответе - ровно одна JSON-строка" in flat
     assert rules.index("7. Сначала определи") < \
         rules.index("8. Глубина разбора") < rules.index("9. В ответе")
+
+    # §9: предмет/автор/адресат и различение третьего лица, гипотезы, шутки
+    assert "КТО И О ЧЁМ" in cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT
+    subject = " ".join(cp._DIRECT_L1_SUBJECT_SC15.split())
+    assert "автора высказывания, адресата" in subject
+    assert "не приписывай их боту или собеседнику" in subject
+    assert "не автоматически о боте" in subject
+    # §7: хронология и время без произвольной границы утра
+    recap = " ".join(cp._DIRECT_L1_RECAP_TIME_SC15.split())
+    assert "фактическим временным границам запроса" in recap
+    assert "не вводи фиксированную границу утра" in recap
+    assert "UTC и служебные метки" in recap
 
     # запрет §1.1: никаких литеральных фраз запроса как триггеров
     low = rules.casefold()
@@ -98,16 +117,13 @@ def test_l1_canon_separates_material_from_opinion():
         assert phrase not in low, phrase
 
     # правила 1-3 — байт-в-байт из замороженного R3b; правило 4 расширено
-    # W2 (семантика поиска); правила 5-6 и 8-9 не менялись (дельта P0GM —
-    # только правило 7)
+    # W2 (семантика поиска); правила 5-6 и 9 не менялись.
     assert cp._DIRECT_L1_PLANNER_RULES_R3B.split(
         "4. capabilities_needed")[0] == rules.split("4. capabilities_needed")[0]
     assert rules.split("7. Сначала определи")[0].split(
         "5. needs_clarification")[1] == \
         cp._DIRECT_L1_PLANNER_RULES_PA5W2.split(
             "7. Сначала определи")[0].split("5. needs_clarification")[1]
-    assert rules.split("8. Глубина разбора")[1] == \
-        cp._DIRECT_L1_PLANNER_RULES_SC13.split("8. Глубина разбора")[1]
     # текст владельца (контракт §4.1) не менялся
     assert cp._DIRECT_L1_CLARIFICATION_CONTRACT in \
         cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT
@@ -210,7 +226,10 @@ def test_l1_prev_p0cs2_is_previous_active_bytes():
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC12) == "8e6536a6226d"
     # LP-REQUEST-KIND-01 (05.12.2026): активные байты — SC14 + категория.
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC14) == "1d3fac099fb2"
-    assert _sha12(cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) == "9c0468a30fd4"
+    # DIRECT-CHAT-SPEECH-01 (06.12.2026): активный канон — SC15-редакция
+    # пересказа/хронологии/предмета; прежние байты SC14 сохранены слепком.
+    assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC15) == "9c0468a30fd4"
+    assert _sha12(cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) == "47a75214b9ad"
     # усиление не отменило прежние ветки
     assert "response_act=research" in prev2
     # ступень вперёд и цель отката указывают на новый слепок
@@ -245,8 +264,10 @@ def test_l1_prev_p0cs2_is_previous_active_bytes():
     # далее прежний стек.
     # LP-REQUEST-KIND-01 (05.12.2026): верхняя ступень снимает категорию
     # запроса -> SC14; далее прежний стек (LEXR-1 -> SC13, LP-ARCH A -> SC12).
-    assert rollback[:16] == [
+    assert rollback[:17] == [
         (cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT,
+         cp.PREV_DIRECT_L1_PLANNER_SC15),
+        (cp.PREV_DIRECT_L1_PLANNER_SC15,
          cp.PREV_DIRECT_L1_PLANNER_SC14),
         (cp.PREV_DIRECT_L1_PLANNER_SC14,
          cp.PREV_DIRECT_L1_PLANNER_SC13),

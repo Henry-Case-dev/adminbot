@@ -195,7 +195,7 @@ def test_34_factory_and_ladder_and_custom_preserved():
     # фабрики обоих ключей = новые каноны; метки бампнуты
     assert pr.factory_text("direct.base.l1_planner") == CANON_L1
     assert pr.factory_text("direct.base.l2_writer") == CANON_L2
-    assert "l1-planner-request-kind" in pr.factory_revision(
+    assert "l1-planner-recap-temporal-subject" in pr.factory_revision(
         "direct.base.l1_planner")
     # EVOL v5 §12.2 (04.11.2026): метка L2 — ревизия с секцией возражения на
     # собственный прежний ответ (44736968bc76). Пин обновлён вместе с фактом:
@@ -237,7 +237,9 @@ def test_34_factory_and_ladder_and_custom_preserved():
     # POST-ASAP5 W2: первой снимается семантика поиска в правиле 4
     # (→ PA5W2 = байты ред.5/W1), второй — секция W1 (→ PA5W1 = ред.4).
     assert pm.ROLLBACK_MIGRATIONS["prompts.direct_l1_planner_system_prompt"] \
-        == [(CANON_L1, cp.PREV_DIRECT_L1_PLANNER_SC14),
+        == [(CANON_L1, cp.PREV_DIRECT_L1_PLANNER_SC15),
+            (cp.PREV_DIRECT_L1_PLANNER_SC15,
+             cp.PREV_DIRECT_L1_PLANNER_SC14),
             (cp.PREV_DIRECT_L1_PLANNER_SC14,
              cp.PREV_DIRECT_L1_PLANNER_SC13),
             (cp.PREV_DIRECT_L1_PLANNER_SC13,

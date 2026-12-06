@@ -39,7 +39,8 @@ from aiogram.exceptions import TelegramBadRequest, TelegramRetryAfter
 from config.settings import settings
 from services import hot_config as hot
 from services.outgoing_guard import sanitize_outgoing
-from services.smartmodule_utils import _CHUNK_LIMIT, send_chunked_reply
+from services.smartmodule_utils import (
+    _CHUNK_LIMIT, escape_lore_html, send_chunked_reply)
 from services.telegram_send import send_text
 
 logger = logging.getLogger(__name__)
@@ -59,6 +60,13 @@ _HEADING_RE = re.compile(r"^[ \t]{0,3}(#{1,6})[ \t]+(.+?)[ \t]*#*[ \t]*$")
 _QUOTE_RE = re.compile(r"^[ \t]{0,3}>[ \t]?(.*)$")
 _UL_RE = re.compile(r"^[ \t]{0,3}[-*+][ \t]+(.+?)[ \t]*$")
 _OL_RE = re.compile(r"^[ \t]{0,3}(\d{1,9})[.)][ \t]+(.+?)[ \t]*$")
+# DIRECT-CHAT-SEMANTIC-P0-01 §15: Markdown tables are syntax, not semantics.
+# Telegram has no table entity, so a real table is parsed structurally and
+# rendered as an aligned monospaced block (<pre>), preserving every cell.
+# This recognises the delimiter row that distinguishes a table from a
+# paragraph that merely contains pipes.
+_TABLE_SEPARATOR_RE = re.compile(
+    r"^[ \t]{0,3}\|?[ \t]*:?-{3,}:?[ \t]*(?:\|[ \t]*:?-{3,}:?[ \t]*)+\|?[ \t]*$")
 _PSEUDO_BOLD_RE = re.compile(r"\*\*(?!\s)(.+?)(?<!\s)\*\*")
 _PSEUDO_UNDERSCORE_RE = re.compile(r"__(?!\s)(.+?)(?<!\s)__")
 _TAG_RE = re.compile(r"<[^>]{1,8192}>")
@@ -343,6 +351,11 @@ def _pseudo_heading(line: str) -> str | None:
     return None
 
 
+def _looks_like_table_row(line: str) -> bool:
+    """Строка похожа на строку таблицы (ячейки через ``|``)."""
+    return "|" in str(line or "")
+
+
 def _is_block_start(line: str) -> bool:
     return bool(
         _FENCE_OPEN_RE.match(line)
@@ -350,8 +363,21 @@ def _is_block_start(line: str) -> bool:
         or _QUOTE_RE.match(line)
         or _UL_RE.match(line)
         or _OL_RE.match(line)
+        or _looks_like_table_row(line)
         or _pseudo_heading(line) is not None
     )
+
+
+def _split_table_row(line: str) -> list[str]:
+    """Ячейки строки таблицы; ``\\|`` — буквальная вертикальная черта."""
+    source = str(line or "").strip()
+    if source.startswith("|"):
+        source = source[1:]
+    if source.endswith("|") and not source.endswith("\\|"):
+        source = source[:-1]
+    cells = [cell.strip().replace("\\|", "|")
+             for cell in re.split(r"(?<!\\)\|", source)]
+    return cells
 
 
 def _parse_blocks(text: str) -> list[Block]:
@@ -379,6 +405,17 @@ def _parse_blocks(text: str) -> list[Block]:
             if index < len(lines):
                 index += 1
             blocks.append(("fence", language, "\n".join(code_lines)))
+            continue
+
+        if (_looks_like_table_row(line) and index + 1 < len(lines)
+                and _TABLE_SEPARATOR_RE.match(lines[index + 1] or "")):
+            header = _split_table_row(line)
+            index += 2
+            rows: list[list[str]] = []
+            while index < len(lines) and _looks_like_table_row(lines[index]):
+                rows.append(_split_table_row(lines[index]))
+                index += 1
+            blocks.append(("table", header, rows))
             continue
 
         heading = _HEADING_RE.match(line)
@@ -430,6 +467,39 @@ def _parse_blocks(text: str) -> list[Block]:
     return blocks
 
 
+def _render_table_block(header, rows, *, mode: str, tier: int) -> str:
+    """Align table cells into a monospaced block (Telegram has no tables).
+
+    Cells are rendered as their plain text (inline markers do not leak raw);
+    the whole table is placed in ``<pre>`` for HTML delivery, or emitted as
+    aligned text for the plain path. No cell content is dropped.
+    """
+    def cells(row) -> list[str]:
+        raw = [_render_nodes(_parse_inline(str(cell), tier=tier), "plain")
+               for cell in row]
+        return [_escape_html(cell) for cell in raw] if mode == "html" else raw
+
+    matrix = [cells(header)] + [cells(row) for row in rows]
+    columns = max((len(row) for row in matrix), default=0)
+    if columns == 0:
+        return ""
+    normalized = [row + [""] * (columns - len(row)) for row in matrix]
+    widths = [max(len(row[col]) for row in normalized)
+              for col in range(columns)]
+
+    def line(row) -> str:
+        return " | ".join(
+            row[col].ljust(widths[col]) for col in range(columns)).rstrip()
+
+    lines = [line(normalized[0])]
+    lines.append("-+-".join("-" * max(3, width) for width in widths))
+    lines.extend(line(row) for row in normalized[1:])
+    aligned = "\n".join(lines)
+    if mode == "html":
+        return f"<pre>{aligned}</pre>"
+    return aligned
+
+
 def _render_blocks(blocks: Iterable[Block], *, mode: str, tier: int) -> str:
     parts: list[str] = []
     for block in blocks:
@@ -455,9 +525,11 @@ def _render_blocks(blocks: Iterable[Block], *, mode: str, tier: int) -> str:
             inner = _render_nodes(_parse_inline(block[2], tier=tier), mode)
             parts.append(f"<b>{inner}</b>" if mode == "html" else inner)
         elif kind == "quote":
-            inner = "\n".join(
-                _render_nodes(_parse_inline(line, tier=tier), mode)
-                for line in block[1])
+            # Parse the quoted lines as a nested document so a table or another
+            # block inside a blockquote is interpreted, not leaked as raw
+            # Markdown separators (DIRECT-CHAT-SEMANTIC-P0-01 §15).
+            inner = _render_blocks(_parse_blocks("\n".join(block[1])),
+                                   mode=mode, tier=tier)
             parts.append(
                 f"<blockquote>{inner}</blockquote>"
                 if mode == "html" else inner)
@@ -465,6 +537,9 @@ def _render_blocks(blocks: Iterable[Block], *, mode: str, tier: int) -> str:
             for item in block[1]:
                 inner = _render_nodes(_parse_inline(item, tier=tier), mode)
                 parts.append(f"• {inner}")
+        elif kind == "table":
+            parts.append(_render_table_block(block[1], block[2],
+                                             mode=mode, tier=tier))
         elif kind == "ol":
             for number, item in block[1]:
                 inner = _render_nodes(_parse_inline(item, tier=tier), mode)
@@ -472,6 +547,99 @@ def _render_blocks(blocks: Iterable[Block], *, mode: str, tier: int) -> str:
         else:                              # pragma: no cover - defensive
             parts.append(str(block[1]) if len(block) > 1 else "")
     return "\n".join(parts)
+
+
+def _render_block_aware(text: str, *, mode: str) -> str:
+    """Report/lore renderer that understands blocks, not just lines.
+
+    Handles Markdown tables, blockquotes and fenced code as structure:
+
+    * a table becomes an aligned ``<pre>`` (HTML) / aligned text (plain);
+    * a table inside a blockquote is rendered recursively and stays inside
+      ``<blockquote>`` (no ``&gt; |`` / raw ``|---|``);
+    * fenced code is copied verbatim (escaped) and is never parsed as a table,
+      so its content and language marker are preserved/represented as code;
+    * every other line keeps the previous report-branch escaping: whitelisted
+      HTML tags preserved in HTML mode, plain text untouched in plain mode.
+
+    Used only by the explicit-report/rich-fallback delivery. Never raises.
+    """
+    source = str(text or "")
+    try:
+        normalized = source.replace("\r\n", "\n").replace("\r", "\n")
+        lines = normalized.split("\n")
+        out: list[str] = []
+        index = 0
+        while index < len(lines):
+            line = lines[index]
+            fence = _FENCE_OPEN_RE.match(line)
+            if fence is not None:
+                language = fence.group(1)
+                index += 1
+                code_lines: list[str] = []
+                while index < len(lines) \
+                        and not _FENCE_CLOSE_RE.match(lines[index]):
+                    code_lines.append(lines[index])
+                    index += 1
+                if index < len(lines):
+                    index += 1
+                code = "\n".join(code_lines)
+                if mode == "html":
+                    language_class = (
+                        f' class="language-{_escape_html(language)}"'
+                        if _LANGUAGE_RE.match(language) else "")
+                    out.append(f"<pre><code{language_class}>"
+                               f"{_escape_html(code)}</code></pre>")
+                else:
+                    out.append(code)
+                continue
+            if _QUOTE_RE.match(line):
+                quoted: list[str] = []
+                while index < len(lines) and _QUOTE_RE.match(lines[index]):
+                    quoted.append(_QUOTE_RE.match(lines[index]).group(1))
+                    index += 1
+                inner = _render_block_aware("\n".join(quoted), mode=mode)
+                out.append(f"<blockquote>{inner}</blockquote>"
+                           if mode == "html" else inner)
+                continue
+            if (_looks_like_table_row(line) and index + 1 < len(lines)
+                    and _TABLE_SEPARATOR_RE.match(lines[index + 1] or "")):
+                header = _split_table_row(line)
+                index += 2
+                rows: list[list[str]] = []
+                while index < len(lines) \
+                        and _looks_like_table_row(lines[index]):
+                    rows.append(_split_table_row(lines[index]))
+                    index += 1
+                out.append(_render_table_block(header, rows, mode=mode,
+                                               tier=0))
+                continue
+            out.append(escape_lore_html(line) if mode == "html" else line)
+            index += 1
+        return "\n".join(out)
+    except Exception:      # pragma: no cover - защитная ветка
+        return escape_lore_html(source) if mode == "html" else str(text or "")
+
+
+def render_tables_as_plain(text: str) -> str:
+    """Plain fallback of the report branch: block-aware, no raw separators.
+
+    Tables become aligned text, tables inside quotes stay aligned inside the
+    quote, fenced code stays code, and no content is dropped. Never raises.
+    """
+    return _render_block_aware(text, mode="plain")
+
+
+def render_tables_for_safe_html(text: str) -> str:
+    """Safe Telegram HTML for the report/lore branch, block-aware.
+
+    Tables become escaped ``<pre>`` blocks; blockquote tables stay in
+    ``<blockquote><pre>``; fenced code is preserved as ``<pre><code>`` and is
+    not parsed as a table. Every other line keeps the current
+    ``escape_lore_html`` behaviour (whitelisted tags preserved, rest escaped).
+    Never raises.
+    """
+    return _render_block_aware(text, mode="html")
 
 
 # ── решение о канале ──────────────────────────────────────────────────────
@@ -482,7 +650,7 @@ def _tier_for(source: str) -> tuple[int, str]:
 
     blocks = _parse_blocks(source)
     block_tier_two = any(
-        block[0] in ("fence", "heading", "quote", "ul", "ol")
+        block[0] in ("fence", "heading", "quote", "ul", "ol", "table")
         for block in blocks)
     has_tier_one = False
     has_strike = False
@@ -840,6 +1008,8 @@ __all__ = [
     "html_to_plain",
     "render_plain",
     "render_telegram_html",
+    "render_tables_as_plain",
+    "render_tables_for_safe_html",
     "send_structured",
     "split_telegram_html",
     "to_plain",

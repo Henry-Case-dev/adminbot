@@ -3,8 +3,8 @@
 Матрица контракта ``plans/features/evol/arch/contracts.md`` §1.9 и
 ``plans/current_task.md`` §5 (EVOL-018, тесты обязательны):
 
-  1. factory A → manual M → factory B (новая метка) — активен B, M в истории
-     (origin=manual);
+  1. factory A → manual M → factory B (новая метка) — активен M, B в истории
+     (провенанс-граница DCS-F1: авторская редакция не перетирается);
   2. рестарт без новой метки после M — активен M, новых ревизий нет;
   3. manual/restore A после B — активен A, рестарт не возвращает B;
   4. factory C (ещё одна новая метка) — активен C, A и M на месте;
@@ -89,9 +89,11 @@ class FactoryEdition:
     def __init__(self, monkeypatch):
         self._monkeypatch = monkeypatch
         self._texts: dict[str, str] = {}
+        self._known_text_shas: set[str] = set()
         self._seals = dict(pr.FACTORY_REVISION_SEALS)
         self._labels = dict(pr.FACTORY_REVISION_LABELS)
         monkeypatch.setattr(pr, "factory_text", self._factory_text)
+        monkeypatch.setattr(pr, "is_known_canon", self._is_known_canon)
         monkeypatch.setattr(pr, "FACTORY_REVISION_SEALS", self._seals)
         monkeypatch.setattr(pr, "FACTORY_REVISION_LABELS", self._labels)
 
@@ -100,8 +102,21 @@ class FactoryEdition:
             return self._texts[block_id]
         return _real_factory_text(block_id)
 
+    def _is_known_canon(self, text: str) -> bool:
+        """Patched factory editions are known canons (production parity).
+
+        In production every factory/PREV canon is in ``known_canon_hashes``.
+        The test fixture replaces the factory text, so it must register the
+        replaced bytes too; otherwise a restored old factory would look like
+        an authored custom and would be preserved instead of upgraded.
+        """
+        if pr.sha12(text) in self._known_text_shas:
+            return True
+        return _real_is_known_canon(text)
+
     def set_edition(self, block_id: str, label: str, text: str) -> None:
         self._texts[block_id] = text
+        self._known_text_shas.add(pr.sha12(text))
         self._labels[block_id] = label
         self._seals[block_id] = (label, pr.sha12(text))
 
@@ -111,6 +126,7 @@ class FactoryEdition:
 
 
 _real_factory_text = pr.factory_text
+_real_is_known_canon = pr.is_known_canon
 
 
 @pytest.fixture()
@@ -177,30 +193,38 @@ async def test_transition_table_owner_semantics(edition, store):
     await _cutover(cache, store, release_id="restart-2")
     assert cache.values[PG_KEY] == MANUAL_M
 
-    # factory B (новая метка): автоматическая активация ПОВЕРХ ручной правки
+    # factory B (новая метка): авторская правка M остаётся активной,
+    # заводская B пишется в историю (провенанс-граница DCS-F1).
     edition.set_edition(BLOCK, "narrator-b", FACTORY_B)
     r3 = await _cutover(cache, store, release_id="deploy-b")
     rows = _rows_by_outcome(r3)
-    assert rows[(BLOCK, "global", None)].outcome == "applied"
-    assert cache.values[PG_KEY] == FACTORY_B
-    # M сохранён в истории как ручная ревизия
+    row_b = rows[(BLOCK, "global", None)]
+    assert row_b.action == pr.PLAN_PRESERVE_ACTIVE
+    assert (row_b.outcome, row_b.detail_code) == (
+        "skipped_same", "factory_superseded_manual")
+    assert cache.values[PG_KEY] == MANUAL_M
+    # M сохранён в истории как ручная ревизия; B тоже записана.
     manual = [r for r in _revisions_of(store, origin="manual")
               if r.content_sha12 == pr.sha12(MANUAL_M)]
     assert len(manual) == 1
+    assert pr.sha12(FACTORY_B) in {
+        r.content_sha12 for r in _revisions_of(store, origin="factory")}
 
-    # рестарт после B: B остаётся, дублей нет
+    # рестарт после B: M остаётся, дублей нет, указатель метки сдвинут.
     before = len(store.activations)
     await _cutover(cache, store, release_id="restart-3")
     assert len(store.activations) == before
-    assert cache.values[PG_KEY] == FACTORY_B
+    assert cache.values[PG_KEY] == MANUAL_M
 
-    # manual/restore A после B: активен A, рестарт НЕ возвращает B
+    # manual/restore A после B: активен A (известный заводской канон),
+    # рестарт НЕ возвращает B.
     restored_a = await _activate_text_like_restore(cache, store, FACTORY_A)
     assert restored_a["applied"] and cache.values[PG_KEY] == FACTORY_A
     await _cutover(cache, store, release_id="restart-4")
     assert cache.values[PG_KEY] == FACTORY_A
 
-    # factory C: снова автоматическая активация, A и M остаются в истории
+    # factory C: активный известный заводской канон A апгрейдится;
+    # M и B остаются в истории.
     edition.set_edition(BLOCK, "narrator-c", FACTORY_C)
     r4 = await _cutover(cache, store, release_id="deploy-c")
     assert cache.values[PG_KEY] == FACTORY_C
@@ -230,6 +254,15 @@ async def test_manual_restore_via_activate_revision(edition, store):
                                     actor="owner")
     edition.set_edition(BLOCK, "narrator-b", FACTORY_B)
     await _cutover(cache, store, release_id="deploy-b")
+    # DCS-F1: B сохранена в истории, но M остаётся активной. Чтобы проверить
+    # откат/вперёд, владелец сначала явно активирует заводскую B, затем
+    # возвращает M и снова B.
+    factory_b = [r for r in _revisions_of(store, origin="factory")
+                 if r.content_sha12 == pr.sha12(FACTORY_B)][0]
+    first_fwd = await prp.activate_revision(BLOCK, factory_b.revision_id,
+                                            cache=cache, store=store,
+                                            actor="owner")
+    assert first_fwd["applied"] and cache.values[PG_KEY] == FACTORY_B
     manual = [r for r in _revisions_of(store, origin="manual")
               if r.content_sha12 == pr.sha12(MANUAL_M)][0]
     res = await prp.activate_revision(BLOCK, manual.revision_id, cache=cache,
@@ -245,8 +278,6 @@ async def test_manual_restore_via_activate_revision(edition, store):
     await _cutover(cache, store, release_id="restart-after-rollback")
     assert cache.values[PG_KEY] == MANUAL_M
     # вперед: возврат к заводской B — тоже через журнал
-    factory_b = [r for r in _revisions_of(store, origin="factory")
-                 if r.content_sha12 == pr.sha12(FACTORY_B)][0]
     revs_before = len(store.revisions)
     fwd = await prp.activate_revision(BLOCK, factory_b.revision_id,
                                       cache=cache, store=store, actor="owner")

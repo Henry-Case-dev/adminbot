@@ -156,12 +156,11 @@ def test_l1_rules_positive_criteria_present():
             ' "reply_to_part": "first|each"}', 1) \
         + cp._DIRECT_L1_DELIVERY_SHAPE
     assert DIRECT_L1_PLANNER_SYSTEM_PROMPT == (
-        cp.PREV_DIRECT_L1_PLANNER_SC13.replace(
-            cp._DIRECT_L1_PLANNER_RULES_SC12,
-            cp._DIRECT_L1_PLANNER_RULES_SC13)
-        .replace(cp._DIRECT_L1_REQUEST_KIND_SCHEMA_OLD,
-                 cp._DIRECT_L1_REQUEST_KIND_SCHEMA_NEW, 1)
-        + cp._DIRECT_L1_REQUEST_KIND)
+        cp.PREV_DIRECT_L1_PLANNER_SC15.replace(
+            cp._DIRECT_L1_PLANNER_RULES_SC13,
+            cp._DIRECT_L1_PLANNER_RULES_SC15, 1)
+        + cp._DIRECT_L1_RECAP_TIME_SC15
+        + cp._DIRECT_L1_SUBJECT_SC15)
     assert '"action": "reply|react|silent"' in new_canon
 
 

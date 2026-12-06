@@ -208,7 +208,16 @@ def test_factory_fingerprint_and_labels_after_p0_changes():
     # shop.natural_purchase.intent block (P6d); LP-SHOP-REACTION-01 adds
     # shop.outcome.reaction -> set pin recomputed once on the assembled
     # 2.58.310 registry.
-    assert pr.FACTORY_SET_SHA256_12 == "bd9e3f3cd932"
+    # F2 R11: shop.task_plan teaches renewable duration_seconds for an
+    # indefinite finite-personality series -> set pin recomputed.
+    # DIRECT-CHAT-SPEECH-01 (06.12.2026, §§6/§7/§9): direct.base.l1_planner
+    # recap/chronology/time/subject semantics (seal 47a75214b9ad) -> set pin
+    # recomputed from the merged registry.
+    # DIRECT-CHAT-SEMANTIC-P0-01 (06.12.2026, §15): style.format.plain_html
+    # allows a requested table (seal fb84261930e2) -> set pin recomputed.
+    # Release 2.58.315 merges production 2.58.314 commercial with the approved
+    # speech candidate -> set pin recomputed for the merged registry.
+    assert pr.FACTORY_SET_SHA256_12 == "11c71c2d9fdb"
     # Пин — литерал (сторожевая функция): он обязан совпадать с фактической
     # печатью набора, иначе будущая неучтённая правка канона пройдёт молча.
     assert pr.FACTORY_SET_SHA256_12 == pr.factory_set_fingerprint()

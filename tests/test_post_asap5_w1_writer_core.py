@@ -307,15 +307,14 @@ def test_l1_canon_persona_and_rules_bytes_preserved():
                  ' "reply_to_part": "first|each"}', 1)
         + cp._DIRECT_L1_DELIVERY_SHAPE)
     assert canon == (
-        cp.PREV_DIRECT_L1_PLANNER_SC13.replace(
-            cp._DIRECT_L1_PLANNER_RULES_SC12,
-            cp._DIRECT_L1_PLANNER_RULES_SC13)
-        .replace(cp._DIRECT_L1_REQUEST_KIND_SCHEMA_OLD,
-                 cp._DIRECT_L1_REQUEST_KIND_SCHEMA_NEW, 1)
-        + cp._DIRECT_L1_REQUEST_KIND)
+        cp.PREV_DIRECT_L1_PLANNER_SC15.replace(
+            cp._DIRECT_L1_PLANNER_RULES_SC13,
+            cp._DIRECT_L1_PLANNER_RULES_SC15, 1)
+        + cp._DIRECT_L1_RECAP_TIME_SC15
+        + cp._DIRECT_L1_SUBJECT_SC15)
     assert cp.PREV_DIRECT_L1_PLANNER_SC13.count(
         cp._DIRECT_L1_PLANNER_RULES_SC12) == 1
-    assert canon.count(cp._DIRECT_L1_PLANNER_RULES_SC13) == 1
+    assert canon.count(cp._DIRECT_L1_PLANNER_RULES_SC15) == 1
     assert canon.count(cp._DIRECT_L1_INTENT_UPDATE_PA5) == 1
     assert canon.count(cp._DIRECT_L1_CLARIFICATION_CONTRACT) == 1
     assert canon.count(cp._DIRECT_L1_CONTINUATION_R3B) == 1
@@ -382,7 +381,10 @@ def test_pa5w1_snapshot_is_exact_previous_active_bytes():
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC12) == "8e6536a6226d"
     # LP-REQUEST-KIND-01 (05.12.2026): активные байты — SC14 + категория.
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC14) == "1d3fac099fb2"
-    assert _sha12(cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) == "9c0468a30fd4"
+    # DIRECT-CHAT-SPEECH-01 (06.12.2026): активный канон — SC15-редакция
+    # пересказа/хронологии/предмета (47a75214b9ad).
+    assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC15) == "9c0468a30fd4"
+    assert _sha12(cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) == "47a75214b9ad"
     assert "ИЗМЕНЕНИЕ ЗАДАЧИ И ВОЗРАЖЕНИЯ" not in prev
 
 
@@ -396,8 +398,10 @@ def test_pa5w1_migration_step_and_rollback_head():
     # LP-REQUEST-KIND-01 (05.12.2026): head = категория → SC14 → SC13 → SC12;
     # глубокая цепочка не изменилась (см. проверку PA5W1 ниже и сьюты
     # test_speech_p0_corrective_l1_route / test_direct_l1_l1d_contract).
-    assert rollback[:4] == [
+    assert rollback[:5] == [
         (cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT,
+         cp.PREV_DIRECT_L1_PLANNER_SC15),
+        (cp.PREV_DIRECT_L1_PLANNER_SC15,
          cp.PREV_DIRECT_L1_PLANNER_SC14),
         (cp.PREV_DIRECT_L1_PLANNER_SC14,
          cp.PREV_DIRECT_L1_PLANNER_SC13),
@@ -411,7 +415,7 @@ def test_pa5w1_migration_step_and_rollback_head():
     from services import prompt_registry as pr
     assert pr.is_known_canon(cp.PREV_DIRECT_L1_PLANNER_PA5W1)
     assert pr.is_known_canon(cp.PREV_DIRECT_L1_PLANNER_PA5W2)
-    assert "l1-planner-request-kind" in pr.factory_revision(
+    assert "l1-planner-recap-temporal-subject" in pr.factory_revision(
         "direct.base.l1_planner")
     assert pr.factory_set_fingerprint() == pr.FACTORY_SET_SHA256_12
 

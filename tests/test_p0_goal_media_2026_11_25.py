@@ -62,21 +62,21 @@ def test_rule7_distinguishes_product_from_material():
     """Правило 7 больше не превращает «изучи X и напиши Y» в исследование
     вместо Y, но сохраняет research для настоящего разбора материала."""
     canon = cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT
-    rule = cp._DIRECT_L1_RULE7_PRODUCT_P0GM
+    rule = cp._DIRECT_L1_RULE7_RECAP_SC15
     assert canon.count(rule) == 1
+    flat = " ".join(rule.split())
     # продукт назван результатом, подготовка — не результат
-    assert "Разделяй конечный результат и материал для него" in rule
-    assert "конечный результат - этот новый текст или действие" in rule
-    assert "Такой ход не становится исследованием" in rule
+    assert "конечный результат - этот новый текст" in flat
+    assert "Такой ход не становится исследованием" in flat
     # обе запрошенные части обязательны (запрет обратного перекоса)
-    assert "в ответе\n   нужны обе части" in rule or "нужны обе части" in rule
+    assert "нужны обе части" in flat
     # манера речи — стиль, не биография
-    assert "служит стилем, а не\n   поводом рассказывать биографию" in rule \
-        or "служит стилем" in rule
+    assert "служит стилем" in flat
     # настоящий разбор/исследование сохранены
-    assert "это разбор материала: response_act=research" in rule
-    assert "Исследование, фактчек, исторический рассказ, сводка и технический" \
-        in rule
+    assert "разбор материала, а не пересказ" in flat
+    assert "response_act=research" in flat
+    # DIRECT-CHAT-SPEECH-01: пересказ разговора не research
+    assert "пересказ: response_act= summarization" in flat
     # прежняя ветка «разбор материала» не осталась активной в старом виде
     assert cp._DIRECT_L1_RULE7_PRODUCT_PREV_P0GM not in canon
     # прежние байты канона — точный слепок (ступень отката ADR-1013-3);
@@ -87,7 +87,9 @@ def test_rule7_distinguishes_product_from_material():
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC12) == "8e6536a6226d"
     # LP-REQUEST-KIND-01 (05.12.2026): активные байты = SC14 + категория.
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC14) == "1d3fac099fb2"
-    assert _sha12(cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) == "9c0468a30fd4"
+    # DIRECT-CHAT-SPEECH-01: SC15 (пересказ/время/предмет) -> новый active.
+    assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC15) == "9c0468a30fd4"
+    assert _sha12(cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) == "47a75214b9ad"
     assert cp.PREV_DIRECT_L1_PLANNER_EVR6 != canon
 
 
@@ -287,9 +289,11 @@ def test_canon_ladder_has_p0gm_step():
     from services import prompt_migrations as pm
     key = "prompts.direct_l1_planner_system_prompt"
     steps = pm.PROMPT_MIGRATIONS[key]
-    # LP-REQUEST-KIND-01 (05.12.2026): верхняя ступень — байты SC14
-    # (форма доставки без категории) на активный канон; ниже — прежний стек.
-    assert steps[0] == (cp.PREV_DIRECT_L1_PLANNER_SC14,
+    # DIRECT-CHAT-SPEECH-01 (06.12.2026): верхняя ступень — SC15
+    # (пересказ/время/предмет) на активный канон; ниже — SC14 и прежний стек.
+    assert steps[0] == (cp.PREV_DIRECT_L1_PLANNER_SC15,
+                        cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT)
+    assert steps[1] == (cp.PREV_DIRECT_L1_PLANNER_SC14,
                         cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT)
     assert (cp.PREV_DIRECT_L1_PLANNER_SC13,
             cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) in steps
@@ -303,16 +307,18 @@ def test_canon_ladder_has_p0gm_step():
             cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) in steps
     rollback = pm.ROLLBACK_MIGRATIONS[key]
     assert rollback[0] == (cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT,
+                           cp.PREV_DIRECT_L1_PLANNER_SC15)
+    assert rollback[1] == (cp.PREV_DIRECT_L1_PLANNER_SC15,
                            cp.PREV_DIRECT_L1_PLANNER_SC14)
-    assert rollback[1] == (cp.PREV_DIRECT_L1_PLANNER_SC14,
+    assert rollback[2] == (cp.PREV_DIRECT_L1_PLANNER_SC14,
                            cp.PREV_DIRECT_L1_PLANNER_SC13)
-    assert rollback[2] == (cp.PREV_DIRECT_L1_PLANNER_SC13,
+    assert rollback[3] == (cp.PREV_DIRECT_L1_PLANNER_SC13,
                            cp.PREV_DIRECT_L1_PLANNER_SC12)
-    assert rollback[3] == (cp.PREV_DIRECT_L1_PLANNER_SC12,
+    assert rollback[4] == (cp.PREV_DIRECT_L1_PLANNER_SC12,
                            cp.PREV_DIRECT_L1_PLANNER_SC0)
-    assert rollback[4] == (cp.PREV_DIRECT_L1_PLANNER_SC0,
+    assert rollback[5] == (cp.PREV_DIRECT_L1_PLANNER_SC0,
                            cp.PREV_DIRECT_L1_PLANNER_P0GM)
-    assert rollback[5] == (cp.PREV_DIRECT_L1_PLANNER_P0GM,
+    assert rollback[6] == (cp.PREV_DIRECT_L1_PLANNER_P0GM,
                            cp.PREV_DIRECT_L1_PLANNER_EVR6)
-    assert rollback[6] == (cp.PREV_DIRECT_L1_PLANNER_EVR6,
+    assert rollback[7] == (cp.PREV_DIRECT_L1_PLANNER_EVR6,
                            cp.PREV_DIRECT_L1_PLANNER_EVR5)

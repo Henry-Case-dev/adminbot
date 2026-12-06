@@ -255,8 +255,14 @@ MODE_ALIAS_PLANS: dict[str, ResponsePlan] = {
     "serious": ResponsePlan(task_kind="explanation", extent="normal",
                             structure="answer", delivery_hint="plain",
                             tool_policy="auto", source="mode_alias"),
-    "deep_research": ResponsePlan(task_kind="research", extent="detailed",
-                                  structure="report", delivery_hint="rich",
+    # DIRECT-CHAT-SEMANTIC-P0-01 §5/§2: the legacy ``deep_research`` alias
+    # used to bundle four independent properties (task kind, depth, report
+    # form and rich transport) into one preset, which made an explicit
+    # research depth silently force a report and a rich delivery. The alias
+    # keeps only its semantic meaning (research task); depth, result form and
+    # transport stay independent model decisions and are not inferred here.
+    "deep_research": ResponsePlan(task_kind="research", extent="normal",
+                                  structure="answer", delivery_hint="plain",
                                   tool_policy="auto", source="mode_alias"),
 }
 
@@ -651,6 +657,26 @@ def clarification_question(plan: ResponsePlan | None, *,
 def is_media_delivery(plan: ResponsePlan | None) -> bool:
     """План требует media-канала (media_download/media_generation)."""
     return plan is not None and plan.delivery_hint == "media"
+
+
+def rich_delivery_wanted(plan: ResponsePlan | None, answer, *,
+                          lore_compiled: bool = False) -> bool:
+    """Нужен ли rich-канал для этого результата.
+
+    DIRECT-CHAT-SEMANTIC-P0-01 §5/§15: rich — способ ТРАНСПОРТА, а не форма
+    результата. Канал выбирается по явному ``delivery_hint`` модели и
+    реальному объёму ответа; он не требует отчёта/deep-research и не задаёт
+    форму. Лор-история и выключенный kill-switch остаются прежними
+    исключениями. Никогда не бросает.
+    """
+    try:
+        if plan is None or getattr(plan, "delivery_hint", "") != "rich":
+            return False
+        if not rich_delivery_enabled() or lore_compiled:
+            return False
+        return len(str(answer or "")) >= RICH_MIN_ANSWER_CHARS
+    except Exception:      # pragma: no cover - защитная ветка
+        return False
 
 
 def media_writer_needed(plan: ResponsePlan | None, raw) -> bool:

@@ -229,7 +229,15 @@ TOOL_QUERY_CHAT_MEMORY = {
                         "series, coverage and episode/back-links, measured "
                         "by the same code as the admin read API. Unknown or "
                         "partial coverage is reported honestly (no invented "
-                        "zeros, no subjective ratings)."),
+                        "zeros, no subjective ratings). When the request's "
+                        "period cannot be represented as one calendar year "
+                        "or month, the result is 'unsupported' with "
+                        "reason='period_not_representable' and carries "
+                        "`same_period_window` {from_ts,to_ts}. Continue with "
+                        "get_recent_history on exactly those bounds; if the "
+                        "range is wider than that tool's per-call window, "
+                        "read it as consecutive segments instead of widening "
+                        "or substituting another period."),
                     "properties": {
                         "mode": {
                             "type": "string",
@@ -242,8 +250,13 @@ TOOL_QUERY_CHAT_MEMORY = {
                         },
                         "period": {
                             "type": "string",
-                            "description": "Optional YYYY or YYYY-MM; "
-                                           "omitted = all history. A period "
+                            "description": "Period of the request as the "
+                                           "person actually named it: YYYY "
+                                           "or YYYY-MM, including the "
+                                           "current year when they say "
+                                           "'this year' or an equivalent. "
+                                           "Omit only when the request is "
+                                           "about all history. A period "
                                            "with no corpus is 'unknown', "
                                            "not zero.",
                         },
@@ -469,8 +482,13 @@ TOOL_GET_RECENT_HISTORY = {
                         "- search among the last hours' messages. For a "
                         "RELATIVE PERIOD ('what happened in the last couple "
                         "of hours', 'since this morning') pass time_window "
-                        "with last_seconds (2 hours → 7200) or since/until "
-                        "(ISO-8601 UTC) - never put that phrase into query. "
+                        "with since/until (ISO-8601 UTC) resolved from the "
+                        "actual local period in Chat_Time_Context (use the "
+                        "chat's local date and time; do not invent a fixed "
+                        "morning boundary or an arbitrary constant range), "
+                        "or last_seconds for an exact relative length "
+                        "(2 hours = 7200 seconds); never put that phrase "
+                        "into query. "
                         "time_window WITHOUT query returns the full "
                         "chronology of that period; time_window WITH query "
                         "returns only matches inside it. If the result "

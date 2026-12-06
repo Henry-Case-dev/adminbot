@@ -126,12 +126,11 @@ def test_canon_schema_has_delivery_fields():
                  ' "reply_to_part": "first|each"}', 1)
         + cp._DIRECT_L1_DELIVERY_SHAPE)
     assert canon == (
-        cp.PREV_DIRECT_L1_PLANNER_SC13.replace(
-            cp._DIRECT_L1_PLANNER_RULES_SC12,
-            cp._DIRECT_L1_PLANNER_RULES_SC13)
-        .replace(cp._DIRECT_L1_REQUEST_KIND_SCHEMA_OLD,
-                 cp._DIRECT_L1_REQUEST_KIND_SCHEMA_NEW, 1)
-        + cp._DIRECT_L1_REQUEST_KIND)
+        cp.PREV_DIRECT_L1_PLANNER_SC15.replace(
+            cp._DIRECT_L1_PLANNER_RULES_SC13,
+            cp._DIRECT_L1_PLANNER_RULES_SC15, 1)
+        + cp._DIRECT_L1_RECAP_TIME_SC15
+        + cp._DIRECT_L1_SUBJECT_SC15)
     assert cp.PREV_DIRECT_L1_PLANNER_EVR0 == (
         _DIRECT_L1_PLANNER_BASE_R3
         + _DIRECT_L1_CLARIFICATION_CONTRACT
@@ -303,6 +302,8 @@ def test_migration_ladder_leads_prod_109_to_new_canon():
     # active→SC13→SC12→SC0→P0GM→EVR6→…→2.58.113
     assert ROLLBACK_MIGRATIONS["prompts.direct_l1_planner_system_prompt"] == [
         (DIRECT_L1_PLANNER_SYSTEM_PROMPT,
+         cp.PREV_DIRECT_L1_PLANNER_SC15),
+        (cp.PREV_DIRECT_L1_PLANNER_SC15,
          cp.PREV_DIRECT_L1_PLANNER_SC14),
         (cp.PREV_DIRECT_L1_PLANNER_SC14, cp.PREV_DIRECT_L1_PLANNER_SC13),
         (cp.PREV_DIRECT_L1_PLANNER_SC13, cp.PREV_DIRECT_L1_PLANNER_SC12),

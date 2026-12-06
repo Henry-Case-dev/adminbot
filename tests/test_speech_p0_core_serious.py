@@ -269,18 +269,25 @@ def test_analysis_directive_matrix():
     assert l1.analysis_directive_needed(rich, modes_on=False) is True
     # deep + непустой extent (normal) → режимный блок вытеснен → нужна
     assert l1.analysis_directive_needed(rich, modes_on=True) is True
-    # deep + пустой extent → режимный блок несёт тексты → не нужна
+    # rich сам по себе — только транспорт: deep-режим не выбран, поэтому
+    # analysis-тексты приходят из плана (ровно один раз).
     auto_rich = _research_plan(delivery_hint="rich", extent="auto")
-    assert l1.analysis_directive_needed(auto_rich, modes_on=True) is False
+    assert l1.analysis_directive_needed(auto_rich, modes_on=True) is True
+    # Явно запрошенный отчёт + пустой extent → режимный блок несёт тексты.
+    auto_report = _research_plan(delivery_hint="rich", extent="auto",
+                                 structure="report")
+    assert l1.plan_response_mode(auto_report) == "deep_research"
+    assert l1.analysis_directive_needed(auto_report, modes_on=True) is False
     # ResponsePlan-путь (L2 Writer получает именно его)
     rp = chat.to_response_plan()
     assert l1.analysis_directive_needed(rp) is False
     assert l1.analysis_directive_needed(_research_plan().to_response_plan())
     assert l1.analysis_directive_needed(
         _research_plan(delivery_hint="rich").to_response_plan()) is True
+    # rich без отчётной формы больше не подменяет форму режимом deep.
     assert l1.analysis_directive_needed(
         _research_plan(delivery_hint="rich",
-                       extent="auto").to_response_plan()) is False
+                       extent="auto").to_response_plan()) is True
 
 
 def test_plan_block_analysis_survives_noise_flags():
@@ -310,24 +317,25 @@ def test_l1_rule_routes_material_to_research_and_opinion_to_answer():
     P0-GOAL-MEDIA (25.11.2026): активные правила — редакция P0GM; правило 7
     дополнительно различает конечный результат и материал, ветка «разбор
     материала» сохранена."""
-    # LEXR-1 (04.12.2026): активные правила — редакция SC13; правило 8
-    # получает явную форму ответа (короткий ответ → compact/micro, ровно
-    # одно слово → one_word). Правило 7 (routing) не менялось.
-    rules = cp._DIRECT_L1_PLANNER_RULES_SC13
+    # DIRECT-CHAT-SPEECH-01 (06.12.2026): активные правила — редакция SC15;
+    # правило 7 различает пересказ/разбор, правило 8 отделяет подробность от
+    # глубины. Правила 1-3/5-6/9 и JSON-дисциплина не менялись.
+    rules = cp._DIRECT_L1_PLANNER_RULES_SC15
     assert "Просьба оценить человека" not in rules
     assert "response_act=research" in rules
     assert "structure=answer" in rules
-    assert "Разделяй конечный результат и материал для него" in rules
+    assert "конечный результат - этот новый текст" in rules
     assert "9. В ответе - ровно одна JSON-строка" in rules
     assert cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT.count(rules) == 1
     # прежние правила 1-3 байт-в-байт (правило 4 расширено W2); правило 7 —
-    # дельта P0GM; правило 8 расширено LEXR-1 явной формой; хвост с правила 9
-    # байт-в-байт как в PA5W2.
+    # дельта пересказа/продукта; правило 8 расширено LEXR-1 явной формой;
+    # хвост с правила 9 байт-в-байт как в PA5W2.
     assert cp._DIRECT_L1_PLANNER_RULES_R3B.split(
         "4. capabilities_needed")[0] == rules.split(
         "4. capabilities_needed")[0]
-    assert "явная просьба короткого ответа - compact или micro, ровно" in rules
-    assert "одного слова - one_word" in rules
+    flat = " ".join(rules.split())
+    assert "явная просьба короткого ответа - compact или micro, ровно" in flat
+    assert "одного слова - one_word" in flat
     assert rules.split("9. В ответе")[1] == \
         cp._DIRECT_L1_PLANNER_RULES_PA5W2.split("9. В ответе")[1]
 

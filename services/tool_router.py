@@ -3369,7 +3369,8 @@ class ToolRouter:
     # ── query_chat_memory topics-режим (LP-11-C, §11.5-11.6) ──────────────
 
     @staticmethod
-    def _topics_unsupported_payload(reason: str, detail: str = "") -> str:
+    def _topics_unsupported_payload(reason: str, detail: str = "",
+                                    extra: dict | None = None) -> str:
         """Честный structured-отказ topics-режима (не число и не ноль).
 
         Единица `topics`: значение неизвестно, поэтому `value=null`; причина
@@ -3381,6 +3382,9 @@ class ToolRouter:
             "invalid_topic": "укажите тему: topic_key или topic_id",
             "topic_not_found": "тема не найдена в этом чате",
             "invalid_period": "период тем: YYYY или YYYY-MM",
+            "period_not_representable":
+                "период запроса не сводится к одному году или месяцу; "
+                "используй историю за тот же диапазон",
             "ambiguous_arguments":
                 "нельзя одновременно запрашивать темы и точечную статистику",
             "db_unavailable": "база памяти недоступна",
@@ -3390,6 +3394,8 @@ class ToolRouter:
                    "reason": reason, "message": message}
         if detail:
             payload["scope"] = {"detail": detail}
+        if isinstance(extra, dict):
+            payload.update(extra)
         return json.dumps(payload, ensure_ascii=False)
 
     @staticmethod
@@ -3400,6 +3406,75 @@ class ToolRouter:
         except (TypeError, ValueError):
             return default
         return max(low, min(high, value))
+
+    @staticmethod
+    def _topics_period_from_window(sample, *, as_of: int = 0) -> tuple[str, str]:
+        """Период каталога тем из УЖЕ установленного окна хода.
+
+        DIRECT-CHAT-SEMANTIC-P0-01 §10: один семантически определённый
+        диапазон применяется ко всем потребителям. Если модель не передала
+        явный ``period``, но на ходу уже есть окно ``history_sample`` (его
+        зафиксировал существующий механизм периода), каталог тем читается за
+        ЭТОТ период, а не за всю историю. Месяцы считаются в UTC — та же
+        календарная нарезка, что у ``memory_topics``. Нового разбора периода
+        здесь нет.
+
+        Переход в ``YYYY``/``YYYY-MM`` допустим ТОЛЬКО когда окно точно
+        совпадает с полным календарным годом/месяцем (включительно или
+        эксклюзивно на следующей границе) либо является корректным
+        period-to-date: начинается на календарной границе и заканчивается
+        ровно в ``as_of`` текущего хода, не выходя за границу. Любой частичный
+        диапазон внутри года/месяца → ``period_not_representable``: расширять
+        его нельзя. Никогда не бросает.
+        """
+        try:
+            if not isinstance(sample, dict):
+                return "", "no_window"
+            if str(sample.get("window_kind") or "") != "time_range":
+                return "", "no_window"
+            start = int(sample.get("window_from") or 0)
+            end = int(sample.get("window_to") or 0)
+            if start <= 0 or end < start:
+                return "", "no_window"
+            as_of = int(as_of or 0)
+            first = datetime.datetime.fromtimestamp(
+                start, tz=datetime.timezone.utc)
+            year_start = datetime.datetime(
+                first.year, 1, 1, tzinfo=datetime.timezone.utc)
+            year_next = datetime.datetime(
+                first.year + 1, 1, 1, tzinfo=datetime.timezone.utc)
+            month_start = datetime.datetime(
+                first.year, first.month, 1, tzinfo=datetime.timezone.utc)
+            if first.month == 12:
+                month_next = datetime.datetime(
+                    first.year + 1, 1, 1, tzinfo=datetime.timezone.utc)
+            else:
+                month_next = datetime.datetime(
+                    first.year, first.month + 1, 1,
+                    tzinfo=datetime.timezone.utc)
+
+            def _matches(boundary_start, boundary_next) -> bool:
+                low = int(boundary_start.timestamp())
+                high = int(boundary_next.timestamp())
+                if start != low:
+                    return False
+                # Полный календарный период: конец включительно (high-1) или
+                # эксклюзивная граница следующего периода (high).
+                if end in (high - 1, high):
+                    return True
+                # Корректный period-to-date: ровно до as_of, не выходя за
+                # текущую календарную границу.
+                if as_of and end == as_of and low <= as_of < high:
+                    return True
+                return False
+
+            if _matches(month_start, month_next):
+                return f"{first.year:04d}-{first.month:02d}", ""
+            if _matches(year_start, year_next):
+                return f"{first.year:04d}", ""
+            return "", "period_not_representable"
+        except Exception:      # pragma: no cover - защитная ветка
+            return "", "period_not_representable"
 
     async def _query_chat_memory_topics(self, topics_arg: dict,
                                         ctx: ToolContext) -> str:
@@ -3417,6 +3492,32 @@ class ToolRouter:
         if mode not in ("catalog", "topic"):
             return self._topics_unsupported_payload("invalid_mode", mode)
         period = str(topics_arg.get("period") or "").strip() or None
+        same_window = None
+        sample = getattr(ctx, "history_sample", None)
+        if isinstance(sample, dict) \
+                and str(sample.get("window_kind") or "") == "time_range":
+            try:
+                _w_from = int(sample.get("window_from") or 0)
+                _w_to = int(sample.get("window_to") or 0)
+                if _w_from > 0 and _w_to >= _w_from:
+                    same_window = {"from_ts": _w_from, "to_ts": _w_to}
+            except (TypeError, ValueError):
+                same_window = None
+        if period is None:
+            # DIRECT-CHAT-SEMANTIC-P0-01 §10/§9: use the turn's established
+            # range instead of silently returning the all-history catalogue.
+            # If that range is not expressible as one year/month, report it
+            # honestly so the agent continues with the main history for the
+            # same window rather than presenting older topics as the answer.
+            derived, reason = self._topics_period_from_window(
+                sample, as_of=int(getattr(ctx, "turn_as_of", 0) or 0))
+            if derived:
+                period = derived
+            elif reason == "period_not_representable":
+                return self._topics_unsupported_payload(
+                    "period_not_representable",
+                    extra=({"same_period_window": same_window}
+                           if same_window else None))
         if db is None:
             return self._topics_unsupported_payload("db_unavailable")
         try:
@@ -3455,6 +3556,11 @@ class ToolRouter:
                 ctx.chat_id, mode)
             return self._topics_unsupported_payload("topics_unavailable")
         ctx.metric_results.extend(_mt.flatten_metric_results(payload))
+        if same_window and isinstance(payload, dict):
+            # The same semantic range is available to the agent for the main
+            # history tools if the derived topic registry is insufficient
+            # (DIRECT-CHAT-SEMANTIC-P0-01 §9/§10). Data only, no instruction.
+            payload.setdefault("same_period_window", same_window)
         return json.dumps(_mt.jsonable(payload), ensure_ascii=False)
 
     # ── dig_into_lore (раунд 9, AGI Memory T-820, spec §3.2.1/Q6) ────────
@@ -7349,15 +7455,31 @@ class ToolRouter:
         query_text = query_arg or str(getattr(ctx, "query", "") or "").strip()
         extracted_depth = extract_history_depth(query_text)
         bound = self._history_bound_from_ctx(ctx)
-        if bound is not None and window is not None \
-                and str(bound.get("window_kind") or "") == "time_range" \
-                and str(bound.get("range_status") or "") \
-                in _HISTORY_RANGE_ERROR_STATUSES:
-            # F1: новый валидный explicit window — это retry. Старый
-            # error-bound не имеет права маскировать новую попытку; успешный
-            # range-bound (ok/empty) по-прежнему первичен (H8).
-            ctx.history_sample = None
-            bound = None
+        if bound is not None and window is not None:
+            # DCS-F2: явный time_window модели авторитетен для этого вызова.
+            # Широкая пред-выборка хода («сегодня»/счётчик) не имеет права
+            # молча подменить запрошенный период. Пред-выборку переиспользуем
+            # ТОЛЬКО если она уже точно равна этому диапазону (пагинация) и не
+            # является error-bound; иначе сбрасываем и захватываем заново.
+            is_range = str(bound.get("window_kind") or "") == "time_range"
+            same_range = (
+                is_range
+                and _bound_int(bound.get("window_from"), -1) == int(window[0])
+                and _bound_int(bound.get("window_to"), -1) == int(window[1]))
+            range_error = (
+                is_range and str(bound.get("range_status") or "")
+                in _HISTORY_RANGE_ERROR_STATUSES)
+            if range_error or not same_range:
+                # F1: новый валидный explicit window — это retry; старый
+                # error-bound/широкий bound не маскирует новую попытку.
+                ctx.history_sample = None
+                bound = None
+            elif query_arg:
+                # DCS-F2: time_window WITH query обязан применить фильтр
+                # внутри периода. Ранее захваченная хронология того же окна
+                # не должна молча вернуть всю стенограмму вместо совпадений.
+                ctx.history_sample = None
+                bound = None
         if bound is not None \
                 and str(bound.get("window_kind") or "") == "time_range":
             # 2a. Диапазон хода — всегда хронология; query/FTS не подменяют

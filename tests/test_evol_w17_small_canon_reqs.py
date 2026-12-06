@@ -163,13 +163,23 @@ def test_scenario25_canon_has_two_phase_contract():
                  ' "delivery_shape": "single|multi",\n'
                  ' "reply_to_part": "first|each"}', 1)
         + cp._DIRECT_L1_DELIVERY_SHAPE)
-    assert canon == (
+    assert cp.PREV_DIRECT_L1_PLANNER_SC14 == (
         cp.PREV_DIRECT_L1_PLANNER_SC13.replace(
             cp._DIRECT_L1_PLANNER_RULES_SC12,
-            cp._DIRECT_L1_PLANNER_RULES_SC13)
+            cp._DIRECT_L1_PLANNER_RULES_SC13))
+    # DIRECT-CHAT-SPEECH-01: активный канон = точные байты SC14 + request_kind
+    # (SC15) с заменой правил 7/8 (SC15) + семантические секции.
+    assert cp.PREV_DIRECT_L1_PLANNER_SC15 == (
+        cp.PREV_DIRECT_L1_PLANNER_SC14
         .replace(cp._DIRECT_L1_REQUEST_KIND_SCHEMA_OLD,
                  cp._DIRECT_L1_REQUEST_KIND_SCHEMA_NEW, 1)
         + cp._DIRECT_L1_REQUEST_KIND)
+    assert canon == (
+        cp.PREV_DIRECT_L1_PLANNER_SC15.replace(
+            cp._DIRECT_L1_PLANNER_RULES_SC13,
+            cp._DIRECT_L1_PLANNER_RULES_SC15, 1)
+        + cp._DIRECT_L1_RECAP_TIME_SC15
+        + cp._DIRECT_L1_SUBJECT_SC15)
     # Обе фазы названы, и у каждой свой маркер из СУЩЕСТВУЮЩИХ полей плана.
     assert "САММАРИ И ПРОВЕРКА" in canon
     assert "response_act=summarization" in canon
@@ -181,22 +191,17 @@ def test_scenario25_canon_has_two_phase_contract():
     assert "уже сделанный пересказ не переписывает" in canon
     assert "Исходные сообщения в обеих фазах неизменны" in canon
     # W17c (блокер ревью): приоритет над правилом 7 обязан стоять В ТОМ ЖЕ
-    # блоке. Без него в одном payload живут два взаимоисключающих указания
-    # («обобщить материал → research» против «свод → summarization»), и
-    # планировщик может вернуть research, потеряв маркер сводки.
+    # блоке. DIRECT-CHAT-SPEECH-01 сохраняет приоритет: двухфазная просьба
+    # (пересказ + проверка) остаётся summarization+summary+external_claims.
     assert "это правило старше правила 7" in canon
     assert "в response_act=research не превращает" in canon
-    # Разрешение конфликта — приоритетом, а не правкой правила 7: его текст
-    # (и весь owner-текст) на месте байт-в-байт.
-    assert "обобщить сообщения, переписку, историю" in canon
-    assert "Материал важнее оценки" in canon
+    # DIRECT-CHAT-SPEECH-01: обычный пересказ больше не research; явная
+    # хронология/полный отчёт по-прежнему research.
+    assert "пересказ: response_act=\n   summarization, structure=summary" in canon
+    assert "подробную хронику, исследование, полный" in canon
     # Печать и метка — та же ревизия, что в реестре (канон не «висит» мимо).
-    # P0-GOAL-MEDIA (25.11.2026): метка ревизии — P0GM (прежняя
-    # l1-planner-memory-scope осталась в слепке PREV_DIRECT_L1_PLANNER_EVR6).
     label, seal = pr.FACTORY_REVISION_SEALS["direct.base.l1_planner"]
-    # P0T-REPLY-01 (28.11.2026): метка ревизии — R4 (прежняя
-    # l1-planner-final-goal осталась в слепке PREV_DIRECT_L1_PLANNER_P0GM).
-    assert label == "l1-planner-request-kind"
+    assert label == "l1-planner-recap-temporal-subject"
     assert pr.FACTORY_REVISION_LABELS["direct.base.l1_planner"] == label
     assert pr.sha12(pr.factory_text("direct.base.l1_planner")) == seal
     assert pr.seal_integrity() == {}
@@ -342,7 +347,10 @@ def test_scenario25_migration_applies_only_to_deployed_bytes():
     # P0T-REPLY-01 (28.11.2026): P0GM → R4 (секция участия);
     # LP-12-B: R4 → SC12 (правило 4); LP-ARCH A: SC12 → форма доставки;
     # ступени W17/FC-VOICE не тронуты.
-    assert steps[0] == (cp.PREV_DIRECT_L1_PLANNER_SC14, active)
+    # DIRECT-CHAT-SPEECH-01 (06.12.2026): верхняя ступень — SC15 (прежние
+    # активные байты с request_kind) на новый канон; затем прежний стек.
+    assert steps[0] == (cp.PREV_DIRECT_L1_PLANNER_SC15, active)
+    assert steps[1] == (cp.PREV_DIRECT_L1_PLANNER_SC14, active)
     assert steps[0][0] != active
     assert (cp.PREV_DIRECT_L1_PLANNER_SC13, active) in steps
     assert (cp.PREV_DIRECT_L1_PLANNER_SC12, active) in steps
@@ -350,7 +358,9 @@ def test_scenario25_migration_applies_only_to_deployed_bytes():
     assert (cp.PREV_DIRECT_L1_PLANNER_EVR6, active) in steps
     assert (cp.PREV_DIRECT_L1_PLANNER_EVR5, active) in steps
     rollback = pm.ROLLBACK_MIGRATIONS[L1_KEY]
-    assert (active, cp.PREV_DIRECT_L1_PLANNER_SC14) in rollback
+    assert (active, cp.PREV_DIRECT_L1_PLANNER_SC15) in rollback
+    assert (cp.PREV_DIRECT_L1_PLANNER_SC15,
+            cp.PREV_DIRECT_L1_PLANNER_SC14) in rollback
     assert (cp.PREV_DIRECT_L1_PLANNER_SC14,
             cp.PREV_DIRECT_L1_PLANNER_SC13) in rollback
     assert (cp.PREV_DIRECT_L1_PLANNER_SC13,

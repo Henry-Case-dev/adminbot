@@ -96,26 +96,31 @@ def _rule(text: str, number: int) -> str:
 
 def test_rule7_material_request_is_research_regardless_of_trailing_question():
     rule = _rule(cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT, 7)
-    assert "response_act=research" in rule
-    assert "разбор материала" in rule
+    flat = " ".join(rule.split())
+    assert "response_act=research" in flat
+    assert "разбор материала" in flat
     # Вопрос-оценка не отменяет разбор: оценка — вывод разбора.
-    assert "вопрос-оценка" in rule
-    assert "оценка - его вывод, не замена" in rule
+    assert "вопрос-оценка" in flat
+    assert "оценка - его вывод, не замена" in flat
     # Материал приоритетнее оценки.
-    assert "Материал важнее оценки" in rule
+    assert "Материал важнее оценки" in flat
     # Оценка БЕЗ разбора материала остаётся answer.
-    assert "answer по существу" in rule
+    assert "answer по существу" in flat
+    # DIRECT-CHAT-SPEECH-01: пересказ разговора — summarization, не research.
+    assert "пересказ: response_act= summarization" in flat
+    assert "summarization, structure=summary" in flat
 
 
 def test_rule7_separates_tone_from_response_act():
     """probes_final5-rerun §4: грубая претензия уводила B в disagreement."""
     rule = _rule(cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT, 7)
-    assert "response_act - это то, что ты ДЕЛАЕШЬ по существу" in rule
-    assert "tone - манера ответа" in rule
-    assert "меняют ТОЛЬКО tone" in rule
+    flat = " ".join(rule.split())
+    assert "response_act - это запрошенный результат" in flat
+    assert "tone - манера ответа" in flat
+    assert "меняют ТОЛЬКО tone" in flat
     # Враждебные акты — только когда материала для разбора нет.
-    assert "только когда материала" in rule
-    assert "для разбора в просьбе нет" in rule
+    assert "только когда материала" in flat
+    assert "для разбора в просьбе нет" in flat
 
 
 def test_rule7_forbids_hostile_acts_for_material_review():
@@ -129,7 +134,7 @@ def test_rule7_forbids_hostile_acts_for_material_review():
 def test_rule7_precedes_rule8_and_keeps_depth_clause():
     text = cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT
     assert text.index("7. Сначала определи") < text.index("8. Глубина разбора")
-    assert "Глубина разбора не задаёт длину ответа" in text
+    assert "Глубина разбора не задаёт длину и форму ответа" in text
 
 
 def test_rule7_order_material_before_evaluation_and_tone_first():
@@ -191,7 +196,8 @@ def test_canon_has_no_hardcoded_user_phrases():
     """Никаких списков фраз запроса: решение остаётся семантическим."""
     low = cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT.lower()
     for phrase in ("проанализируй мои сообщения", "мои сообщения", "в чате",
-                   "злобный", "злобоный"):
+                   "злобный", "злобоный", "утром", "с утра", "06:00",
+                   "09:00"):
         assert phrase not in low, phrase
 
 

@@ -118,7 +118,9 @@ def test_grep_audit_counts_are_stable():
     # handlers/shop_service_cancel.py (neither declares a prompt constant).
     # Measured on the assembled 2.58.311 tree:
     # 377 files / 88 candidates / 86 closed / 2 allowlist / 0 outside.
-    assert files == 377, (
+    # Release 2.58.315 = production 2.58.314 commercial + approved speech
+    # delta (without the 2.58.314 assembly): measured 379 files.
+    assert files == 379, (
         f"файлов под аудитом {files}: обновите §5 контракта и этот пин")
     assert files < pr._AUDIT_TREE_MAX_FILES, (
         "потолок _AUDIT_TREE_MAX_FILES срезает обход — «294 файла» тогда "
@@ -173,12 +175,16 @@ def test_grep_audit_counts_are_stable():
     # LP-SHOP-REACTION-01 adds services/shop_outcome_reaction.py with its
     # declared shop.outcome.reaction prompt -> assembled 2.58.310 tree:
     # 375 / 88 / 86 / 2 / 0.
-    assert len(every) == 88, (
+    # DIRECT-CHAT-SPEECH-01 (06.12.2026) adds one more
+    # `DIRECT_L1_PLANNER_SYSTEM_PROMPT` reassignment (SC15 snapshot before the
+    # active recap/temporal/subject canon): no new candidate constant outside
+    # the registry, one more counted reassignment -> 89 / 87 / 2 / 0.
+    assert len(every) == 89, (
         f"кандидатов {len(every)}: обновите §5 контракта и этот пин")
     assert len(every) - len(after_allowlist) == 2, (
         "кандидатов в allowlist "
         f"{len(every) - len(after_allowlist)}: обновите §5 и этот пин")
-    assert len(after_allowlist) == 86, (
+    assert len(after_allowlist) == 87, (
         f"закрыто code_source {len(after_allowlist)}: обновите §5 и этот пин")
     assert outside == [], (
         "кандидаты вне реестра: " + repr(outside))

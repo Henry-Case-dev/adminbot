@@ -49,6 +49,7 @@ from services.tool_router import (
     _history_cursor_decode,
     _history_sample_id,
     _history_window_label,
+    capture_history_range,
     capture_history_sample,
     parse_history_sample,
 )
@@ -559,8 +560,12 @@ class TestWindowBoundaries:
     @pytest.mark.asyncio
     async def test_windowed_tool_does_not_touch_old_episode_pipeline(
             self, monkeypatch):
-        """Новый путь окна не вызывает L1-retrieval/Old_Episode и не мутирует
-        выборку хода: это H37-совместимая изоляция, не второй пайплайн."""
+        """Явное окно не вызывает L1-retrieval/Old_Episode и не теряет период.
+
+        DCS-F2: широкая/иная пред-выборка хода не подменяет явный
+        ``time_window`` модели; выборка хода заменяется точным диапазоном,
+        Old_Episode-пайплайн не вызывается.
+        """
         calls: list[str] = []
 
         def _boom(*args, **kwargs):
@@ -571,8 +576,11 @@ class TestWindowBoundaries:
             "services.mca_retrieval_context.retrieve", _boom)
         db = await _make_db(_window_rows(6))
         try:
-            bound = await capture_history_sample(db, CHAT_ID, 6)
+            # Пред-выборка хода — только последние 2 сообщения; явное окно
+            # модели шире и обязано победить.
+            bound = await capture_history_sample(db, CHAT_ID, 2)
             ctx = _ctx(query="последние пару часов")
+            ctx.turn_as_of = T0 + 10 * 60
             ctx.history_sample = dict(bound)
             out = await ToolRouter(_deps(db=db)).dispatch(
                 "get_recent_history",
@@ -581,11 +589,54 @@ class TestWindowBoundaries:
             await db.db.close()
         assert calls == []
         header = _header(out)
-        # Зафиксированная выборка хода сильнее окна: контракт Old_Episode
-        # (реальные края N-выборки) не подменён.
+        assert header["window_kind"] == "time_range"
+        assert header["window_from"] == T0 + 10 * 60 - 7200
+        assert header["window_to"] == T0 + 10 * 60
         assert header["requested"] == 6
+        assert header["available"] == 6
         assert header["boundary_from"].endswith(f"{T0}:1")
-        assert ctx.history_sample == bound
+        assert _texts(out) == [f"m{i}" for i in range(6)]
+        # Выборка хода заменена точным диапазоном, а не оставлена прежней.
+        assert ctx.history_sample != bound
+        assert ctx.history_sample["window_kind"] == "time_range"
+        assert ctx.history_sample["window_from"] == T0 + 10 * 60 - 7200
+
+    @pytest.mark.asyncio
+    async def test_explicit_window_query_filters_even_with_chronology_bound(
+            self):
+        """DCS-F2: time_window + query применяет фильтр внутри периода.
+
+        Ранее захваченная хронология того же окна не должна молча вернуть
+        всю стенограмму вместо совпадений; границы окна остаются точными.
+        """
+        db = await _make_db(_window_rows(4))
+        memory = MagicMock()
+        memory.search_long_term = AsyncMock(return_value=[
+            {"id": 1, "timestamp": T0, "text": "alpha", "author_name": "вася",
+             "chat_id": CHAT_ID},
+        ])
+        router = ToolRouter(_deps(db=db, memory=memory))
+        try:
+            bound = await capture_history_range(
+                db, CHAT_ID, T0 - 10, T0 + 300, as_of=T0 + 300)
+            ctx = _ctx(query="alpha")
+            ctx.turn_as_of = T0 + 300
+            ctx.history_sample = dict(bound)
+            out = await router.dispatch(
+                "get_recent_history",
+                {"time_window": {"since": _iso(T0 - 10),
+                                 "until": _iso(T0 + 300)},
+                 "query": "alpha"},
+                ctx)
+        finally:
+            await db.db.close()
+        header = _header(out)
+        assert header["window_from"] == T0 - 10
+        assert header["window_to"] == T0 + 300
+        assert header["status"] == "ok"
+        assert "alpha" in out
+        assert "m1" not in out
+        memory.search_long_term.assert_awaited()
 
     @pytest.mark.asyncio
     async def test_cursor_rejects_foreign_window_shape(self):

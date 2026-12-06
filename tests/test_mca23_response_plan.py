@@ -181,7 +181,10 @@ class TestModeAliasPlans:
     @pytest.mark.parametrize("mode,extent,structure,delivery", [
         ("casual", "compact", "chat", "plain"),
         ("serious", "normal", "answer", "plain"),
-        ("deep_research", "detailed", "report", "rich"),
+        # DIRECT-CHAT-SEMANTIC-P0-01 §5: the legacy alias keeps only the
+        # research task kind; depth/form/transport are independent decisions
+        # and must not be bundled by the alias anymore.
+        ("deep_research", "normal", "answer", "plain"),
     ])
     def test_alias_mapping(self, mode, extent, structure, delivery):
         plan = rext.plan_from_response_mode(mode)

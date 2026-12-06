@@ -319,8 +319,14 @@ async def test_pinned_global_scope_survives_new_factory_release(edition, store):
 
 
 @pytest.mark.asyncio
-async def test_unpinned_global_scope_keeps_release_policy(edition, store):
-    """Для незакреплённых промптов сохраняется прежняя релизная политика."""
+async def test_unpinned_global_scope_preserves_author_edit(edition, store):
+    """Незакреплённый global: авторская правка не перетирается новой меткой.
+
+    DCS-F1: известный заводской канон апгрейдится, но активная manual/
+    restored-редакция без owner baseline остаётся активной; новая заводская
+    ревизия сохраняется в истории. Это провенанс-граница, а не отказ от
+    релизной поставки.
+    """
     cache = FakeCache({PG_KEY: FACTORY_A})
     await _cutover(cache, store)
     await _manual_global(cache, store)
@@ -330,11 +336,17 @@ async def test_unpinned_global_scope_keeps_release_policy(edition, store):
     release = await _cutover(cache, store, release_id="deploy-b")
 
     row = _result_row(release)
-    assert row.outcome == "applied" and row.detail_code == "factory_activate"
-    assert cache.values[PG_KEY].encode() == FACTORY_B.encode()
+    assert row.action == pr.PLAN_PRESERVE_ACTIVE
+    assert (row.outcome, row.detail_code) == (
+        "skipped_same", "factory_superseded_manual")
+    assert cache.values[PG_KEY].encode() == MANUAL_M.encode()
     # Ручная правка остаётся историей (не удалена), baseline не появился.
     assert pr.sha12(MANUAL_M) in {r.content_sha12 for r in
                                   store.revisions.values()}
+    # Новая заводская ревизия не потеряна — она в истории.
+    assert pr.sha12(FACTORY_B) in {r.content_sha12 for r in
+                                   store.revisions.values()
+                                   if r.origin == "factory"}
     assert (await _baseline(store, cache))["baseline"] is None
 
 

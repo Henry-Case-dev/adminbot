@@ -239,7 +239,7 @@ def test_manual_chat_edition_survives_label_bump(previous_deploy, store):
     release = _release(cache, store, "deploy-2.58.203")
 
     row = _row(release, scope="chat", chat_id=CHAT_MANUAL)
-    assert row.action == pr.PLAN_ACTIVATE
+    assert row.action == pr.PLAN_PRESERVE_ACTIVE
     assert (row.outcome, row.detail_code) == ("skipped_same",
                                               "factory_superseded_manual")
     # Действующие байты чата — сохранённая редакция; override не снят.

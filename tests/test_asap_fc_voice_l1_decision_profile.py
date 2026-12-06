@@ -630,7 +630,17 @@ def test_canon_revision_keeps_deployed_bytes_as_rollback_target():
     # LEXR-1: перед этим снимается предложение формы из правила 8 → SC13.
     # LP-REQUEST-KIND-01 (05.12.2026): снимается категория запроса (абзац +
     # три строки схемы) → байты SC14, затем предложение формы правила 8 → SC13.
-    sc14 = CANON.replace(
+    # DIRECT-CHAT-SPEECH-01 (06.12.2026): поверх SC14 — правила пересказа/
+    # разбора (SC15) и две семантические секции. Снимается ровно это.
+    assert cp._DIRECT_L1_RECAP_TIME_SC15 in CANON
+    assert cp._DIRECT_L1_SUBJECT_SC15 in CANON
+    sc15 = (CANON
+            .replace(cp._DIRECT_L1_RECAP_TIME_SC15, "")
+            .replace(cp._DIRECT_L1_SUBJECT_SC15, "")
+            .replace(cp._DIRECT_L1_PLANNER_RULES_SC15,
+                     cp._DIRECT_L1_PLANNER_RULES_SC13, 1))
+    assert cp.PREV_DIRECT_L1_PLANNER_SC15 == sc15
+    sc14 = sc15.replace(
         cp._DIRECT_L1_REQUEST_KIND_SCHEMA_NEW,
         cp._DIRECT_L1_REQUEST_KIND_SCHEMA_OLD, 1).replace(
         cp._DIRECT_L1_REQUEST_KIND, "")
@@ -696,7 +706,10 @@ def test_migration_and_rollback_only_match_exact_deployed_bytes():
     # LP-ARCH A: активные байты откатываются на SC13, затем SC13 → SC12,
     # затем SC12 → SC0.
     # LP-REQUEST-KIND-01: активные байты откатываются на SC14, затем SC13.
-    assert rollback[CANON] == cp.PREV_DIRECT_L1_PLANNER_SC14
+    # DIRECT-CHAT-SPEECH-01: сначала снимаются пересказ/время/предмет -> SC15.
+    assert rollback[CANON] == cp.PREV_DIRECT_L1_PLANNER_SC15
+    assert rollback[cp.PREV_DIRECT_L1_PLANNER_SC15] == \
+        cp.PREV_DIRECT_L1_PLANNER_SC14
     assert rollback[cp.PREV_DIRECT_L1_PLANNER_SC14] == \
         cp.PREV_DIRECT_L1_PLANNER_SC13
     assert rollback[cp.PREV_DIRECT_L1_PLANNER_SC13] == \
@@ -719,7 +732,8 @@ def test_migration_and_rollback_only_match_exact_deployed_bytes():
     assert pr.seal_integrity() == {}
     label, sealed = pr.FACTORY_REVISION_SEALS["direct.base.l1_planner"]
     # LP-REQUEST-KIND-01 (05.12.2026): метка — ревизия категории запроса.
-    assert label == "l1-planner-request-kind"
+    # DIRECT-CHAT-SPEECH-01 (06.12.2026): метка — пересказ/время/предмет.
+    assert label == "l1-planner-recap-temporal-subject"
     assert sealed == pr.sha12(CANON)
     assert pr.sealed_factory_revision("direct.base.l1_planner").endswith(
         pr.sha12(label))
