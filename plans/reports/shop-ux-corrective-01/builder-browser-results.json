@@ -1,0 +1,49 @@
+{
+  "r1b_price": "100",
+  "r1b_unknown": 0,
+  "r1b_save_enabled": true,
+  "r1b_save": 200,
+  "r1b_source": "chat_product",
+  "r1b_price_after": 100,
+  "r1b_reopen_price": "100",
+  "r1b_reopen_unknown": 0,
+  "r7_card_text": "\nПереписать личность\nВременный характер бота в этом чате — свой срок и тариф.\nот 10 ★\nЧас\n1 ч.\n10 ★\nСутки\n1 дн.\n50 ★\nДоступно\n",
+  "r7_tier_texts": [
+    "Час\n1 ч.\n10 ★",
+    "Сутки\n1 дн.\n50 ★"
+  ],
+  "r7_has_inherit": false,
+  "r7_card_unavailable": false,
+  "r7_checkout_tier_price": "10 ★",
+  "r7_checkout_total": "10 ★",
+  "r7_checkout_cta": "Запустить бесплатно",
+  "r7_checkout_text": "Переписать личность\nВременный характер бота в этом чате — свой срок и тариф.\n×\nТАРИФ\nЧас\n1 ч.\n10 ★\nСутки\n1 дн.\n50 ★\nДоступно\nКАКИМ ДОЛЖЕН СТАТЬ БОТ\nПосле подтверждения характер изменится только в выбранном чате.\nТариф\nЧас\nСрок\n1 ч.\nЦена тарифа\n10 ★\nСтоимость\n10 ★\nДля вас\nБесплатно — привилегия владельца\nОбласть\nВ выбранном чате\nПосле запуска\nЗаказ и статус в «Моих покупках»\nДля вас оплата Stars не требуется — привилегия владельца. Кнопка запускает штатное исполнение без перехода к оплате.\nОтмена\nЗапустить бесплатно",
+  "r7_checkout_has_inherit": false,
+  "r7_checkout_blocked": "",
+  "r2_aria_off": "Тариф выключен: Отключенный",
+  "r2_save": 200,
+  "r2_enabled": false,
+  "r4_description": "legacy-desc",
+  "r2_storefront_hidden": true,
+  "r2_reopen_unchecked": true,
+  "r2_aria_on": "Тариф включён: Отключенный",
+  "r3_has_indefinite": false,
+  "r3_required_hint": 1,
+  "r3_errors": [
+    "Этот товар не поддерживает бессрочный срок."
+  ],
+  "r3_required_after_save": 0,
+  "r2_reenable": 200,
+  "r1_unknown": 1,
+  "r1_save_disabled": true,
+  "r1_unchanged": true,
+  "b_before": "Час",
+  "b_save": 200,
+  "a_after_b": "Отключенный",
+  "mobile": {
+    "docScrollWidth": 390,
+    "innerWidth": 390,
+    "bodyScrollWidth": 388,
+    "bodyClientWidth": 388
+  }
+}

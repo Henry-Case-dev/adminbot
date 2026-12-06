@@ -232,8 +232,10 @@ methods.shopAdminOpenEditor.call(editorCtx, {
 });
 assert.strictEqual(editorCtx.shopAdminDraft.priceXtr, '',
   'legacy unset не подставляет 0');
-assert.strictEqual(editorCtx.shopAdminDraft.pricingMode, '',
-  'legacy запись требует явного выбора режима');
+assert.strictEqual(editorCtx.shopAdminDraft.pricingMode, 'fixed',
+  'legacy single-price product opens as a normal price field');
+assert.strictEqual(editorCtx.shopAdminDraft.modeChoice, false,
+  'non-tier product has no meaningless mode choice');
 assert.strictEqual(editorCtx.shopAdminDraft.chatId, -100,
   'draft привязан к исходному chat_id');
 editorCtx.shopAdminDraft = null;
@@ -242,8 +244,10 @@ methods.shopAdminOpenEditor.call(editorCtx, {
   price_state_raw: 'zero', price_xtr_raw: 0, tiers_raw_present: false,
   tiers: [], scope_label: 'В выбранном чате',
 });
-assert.strictEqual(editorCtx.shopAdminDraft.pricingMode, '',
-  'legacy zero не становится молча режимом free');
+assert.strictEqual(editorCtx.shopAdminDraft.pricingMode, 'fixed',
+  'legacy zero opens the single price field');
+assert.strictEqual(editorCtx.shopAdminDraft.priceXtr, 0,
+  'explicit zero is shown as a free price, not a separate mode');
 editorCtx.shopAdminDraft = null;
 methods.shopAdminOpenEditor.call(editorCtx, {
   key: 'moderation', title: 'Модерация', enabled: true,
@@ -264,9 +268,10 @@ assert.ok(editorCtx.shopAdminDraft.tiers[0].id,
 
 let saveCalled = false;
 const baseDraft = {
-  key: 'task', chatId: 777, pricingMode: 'free', priceXtr: '', tiers: [],
-  enabledMode: 'on', pack_size: '', free_daily: '', stars_enabled: true,
-  resume_pending: true, saving: false, error: '', original: '',
+  key: 'task', chatId: 777, pricingMode: 'fixed', priceXtr: '', tiers: [],
+  enabled: true, pack_size: '', free_daily: '', stars_enabled: true,
+  resume_pending: true, saving: false, error: '',
+  fieldErrors: { price: '', tiers: {}, general: '' }, original: '',
 };
 baseDraft.original = methods.shopAdminDraftSnapshot.call({}, baseDraft);
 const saveCtx = {
@@ -274,9 +279,11 @@ const saveCtx = {
   shopAdminDraftOriginal: baseDraft.original,
   shopAdminDraftSnapshot: methods.shopAdminDraftSnapshot,
   shopAdminDraftDirty: methods.shopAdminDraftDirty,
+  shopAdminDraftIssues: methods.shopAdminDraftIssues,
+  shopAdminBuildSaveBody: methods.shopAdminBuildSaveBody,
+  shopAdminApplyServerError: methods.shopAdminApplyServerError,
   shopAdminCloseEditorNow: methods.shopAdminCloseEditorNow,
   shopAdminNotice: '',
-  shopAdminScopeWritesAvailable: function () { return true; },
   api: async function () { saveCalled = true; },
   loadShop: async function () {},
   loadShopAdminOverview: async function () {},

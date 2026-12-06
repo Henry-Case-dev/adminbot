@@ -445,12 +445,10 @@ class ProductSpec:
     #: тарифы: это не скрытый фикс, а запрет несогласованной формы цены.
     tiers_supported: bool = True
     #: Whether this product's real executor can persist a truly unbounded term.
-    #: No product in this branch has one: a bought personality is explicitly a
-    #: finite temporary session (a finite directive + overlay), and moderation's
-    #: ``permanent_ban`` is a fixed action, not an unbounded timed term. The
-    #: capability therefore stays honest for every product. An indefinite tier
-    #: remains stored/displayed for configuration compatibility but is reported
-    #: unavailable and can neither be quoted nor executed.
+    #: Moderation can omit ``until_date`` (permanent mute/ban) and therefore
+    #: supports an indefinite *duration-tier* action; fixed-only actions never
+    #: render the tier editor. A bought personality stays a finite temporary
+    #: session (owner exception), so its capability is explicitly false.
     supports_indefinite: bool = False
 
     @property
@@ -481,7 +479,10 @@ PRODUCT_SPECS: dict[ProductKey, ProductSpec] = {
         scope=ProductScope.CHAT,
         slot=SlotKind.CHAT,
         allowed_directives=(Directive.CORE_OVERRIDE, Directive.BEHAVIOR),
-        min_duration_seconds=3600,
+        # No product-invented 1-hour floor: a temporary personality is finite,
+        # but any positive term (including minutes) is executable. The owner's
+        # previous "one hour" minimum was an artificial product limit.
+        min_duration_seconds=0,
         max_duration_seconds=None,
         default_duration_seconds=86400,
         # A temporary personality always has a finite term. An indefinite
@@ -515,6 +516,10 @@ PRODUCT_SPECS: dict[ProductKey, ProductSpec] = {
         max_duration_seconds=MODERATION_MAX_DURATION_SECONDS,
         default_duration_seconds=3600,
         requires_vote=True,
+        # A duration-tier mute/ban can be indefinite by omitting until_date.
+        # The action editor still hides indefinite for fixed-only/rule actions
+        # (see ``action_supports_indefinite``), so no fake expiry is invented.
+        supports_indefinite=True,
     ),
     ProductKey.PERSONALITY_VOTE: ProductSpec(
         key=ProductKey.PERSONALITY_VOTE,
@@ -523,7 +528,8 @@ PRODUCT_SPECS: dict[ProductKey, ProductSpec] = {
         scope=ProductScope.CHAT,
         slot=SlotKind.CHAT,
         allowed_directives=(Directive.VOTE_PUBLISH,),
-        min_duration_seconds=3600,
+        # Finite vote term; no artificial one-hour floor.
+        min_duration_seconds=0,
         max_duration_seconds=None,
         default_duration_seconds=86400,
         requires_vote=True,
@@ -535,7 +541,8 @@ PRODUCT_SPECS: dict[ProductKey, ProductSpec] = {
         scope=ProductScope.GLOBAL,
         slot=SlotKind.GLOBAL,
         allowed_directives=(Directive.AVATAR_REPLACE,),
-        min_duration_seconds=3600,
+        # Finite temporary global profile change; no artificial one-hour floor.
+        min_duration_seconds=0,
         max_duration_seconds=None,
         default_duration_seconds=86400,
         global_action=True,
@@ -553,6 +560,24 @@ PRODUCT_SPECS: dict[ProductKey, ProductSpec] = {
         tiers_supported=False,
     ),
 }
+
+#: Duration-tier moderation actions whose executor can omit ``until_date`` and
+#: persist an unbounded restriction. Fixed-only actions never render tiers;
+#: ``delete_new_messages`` uses a NOT NULL rule expiry and stays finite.
+MODERATION_INDEFINITE_ACTIONS = frozenset({"mute", "temp_ban"})
+
+
+def action_supports_indefinite(spec: ProductSpec | None,
+                               action_key: str | None = None) -> bool:
+    """Whether this concrete editor may offer an indefinite tier."""
+    if spec is None or not bool(getattr(spec, "supports_indefinite", False)):
+        return False
+    if action_key is None:
+        return True
+    canonical = MODERATION_CAPABILITY_ACTION.get(
+        str(action_key), str(action_key))
+    return canonical in MODERATION_INDEFINITE_ACTIONS
+
 
 # §16: примеры тарифной лестницы (документация/тесты), НЕ применяются
 # автоматически. SHOP-PRICE-FREE-SEMANTICS-01 (owner 2026-12-04): NULL/unset
@@ -701,7 +726,8 @@ class EffectiveProduct:
         """
         if not tier.is_purchasable:
             return False
-        if tier.indefinite and not self.spec.supports_indefinite:
+        if tier.indefinite and not action_supports_indefinite(
+                self.spec, self.action_key):
             return False
         return True
 
@@ -1030,16 +1056,45 @@ def canonicalize_tiers(raw: Any, *, product_key: str = "",
     seen_ids: set[str] = set()
     occurrence_by_duration: dict[Any, int] = {}
     any_explicit_order = False
+    indefinite_supported = False
+    try:
+        key_obj = (product_key if isinstance(product_key, ProductKey)
+                   else ProductKey(str(product_key)))
+        indefinite_supported = action_supports_indefinite(
+            PRODUCT_SPECS.get(key_obj), action_key)
+    except (TypeError, ValueError):
+        indefinite_supported = False
     for index, row in enumerate(rows):
         if not isinstance(row, Mapping):
             return PriceState.INVALID, ()
-        indefinite = bool(row.get("indefinite")) if isinstance(
-            row.get("indefinite"), (bool, int)) else False
-        if row.get("indefinite") not in (None, "", 0, False):
+        # Only an explicit boolean (or the strict 0/1 integer legacy form)
+        # decides indefinite. Truthy strings such as "false"/"0" are invalid,
+        # never an accidental unbounded term.
+        raw_indef = row.get("indefinite", _MISSING)
+        if raw_indef is _MISSING or raw_indef is None or raw_indef is False:
+            indefinite = False
+        elif raw_indef is True:
             indefinite = True
-        raw_duration = row.get("duration_seconds")
+        elif isinstance(raw_indef, int) and not isinstance(raw_indef, bool) \
+                and raw_indef in (0, 1):
+            indefinite = bool(raw_indef)
+        else:
+            return PriceState.INVALID, ()
+        raw_duration = row.get("duration_seconds", _MISSING)
+        explicit_empty_duration = (
+            "duration_seconds" in row
+            and (raw_duration is None
+                 or (isinstance(raw_duration, str)
+                     and not raw_duration.strip())))
         duration: int | None
         if indefinite:
+            duration = None
+        elif explicit_empty_duration:
+            # §7: an explicitly empty duration is indefinite when the
+            # capability can persist it. A missing key is NOT indefinite.
+            if not indefinite_supported:
+                return PriceState.INVALID, ()
+            indefinite = True
             duration = None
         else:
             duration = _coerce_int(raw_duration)
@@ -1048,7 +1103,19 @@ def canonicalize_tiers(raw: Any, *, product_key: str = "",
         # ``inherit`` в effective-view — индикатор источника, а не значение
         # для записи: локальная строка всегда конкретна. Ключ игнорируется,
         # чтобы подготовленный WEB-редактор мог сохранить показанный список.
-        state, price = _read_price(row.get("price_xtr", _MISSING))
+        #
+        # Owner semantics 2026-12-06 (§6): an explicitly present empty price on
+        # a tier means free. A *missing* key in a partial request is not free;
+        # an invalid value is not free. The editor always sends the key.
+        if "price_xtr" not in row:
+            return PriceState.INVALID, ()
+        raw_price_value = row.get("price_xtr")
+        if raw_price_value is None or (
+                isinstance(raw_price_value, str)
+                and not raw_price_value.strip()):
+            state, price = PriceState.CONFIGURED, 0
+        else:
+            state, price = _read_price(raw_price_value)
         if state is not PriceState.CONFIGURED or price is None:
             return PriceState.INVALID, ()
         raw_name = row.get("name")
@@ -1306,6 +1373,11 @@ def normalize_product_payload(target: Any, *, chat_id: int | None) -> dict | Non
 
 def _validate_duration(spec: ProductSpec, duration_seconds: Any) -> int:
     if isinstance(duration_seconds, bool) or not isinstance(duration_seconds, int):
+        raise InvalidDuration(spec.key.value, duration_seconds,
+                              spec.min_duration_seconds, spec.max_duration_seconds)
+    # A product with a meaningful default term cannot have a zero-length term.
+    # Products whose duration is inapplicable (task/image, default 0) keep 0.
+    if duration_seconds == 0 and spec.default_duration_seconds > 0:
         raise InvalidDuration(spec.key.value, duration_seconds,
                               spec.min_duration_seconds, spec.max_duration_seconds)
     if duration_seconds < spec.min_duration_seconds:
@@ -1966,7 +2038,8 @@ class ShopCatalog:
                 if not candidate.is_purchasable:
                     reasons.append(UnavailableReason.TIER_DISABLED)
                 elif (candidate.indefinite
-                      and not effective.spec.supports_indefinite):
+                      and not action_supports_indefinite(
+                          effective.spec, effective.action_key)):
                     # Never fabricate a far-future/permanent term just to make
                     # an unrepresentable tariff sellable.
                     reasons.append(UnavailableReason.INDEFINITE_UNSUPPORTED)

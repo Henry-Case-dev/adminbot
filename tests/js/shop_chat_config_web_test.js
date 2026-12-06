@@ -73,9 +73,15 @@ function baseCtx(extra) {
     shopAdminNextTierId: methods.shopAdminNextTierId,
     shopAdminDraftSnapshot: methods.shopAdminDraftSnapshot,
     shopAdminDraftDirty: methods.shopAdminDraftDirty,
-    shopAdminDraftPreviewLabel: methods.shopAdminDraftPreviewLabel,
     shopAdminValidationMessage: methods.shopAdminValidationMessage,
     shopAdminValidateDraft: methods.shopAdminValidateDraft,
+    shopAdminDraftIssues: methods.shopAdminDraftIssues,
+    shopAdminTierError: methods.shopAdminTierError,
+    shopAdminDurationText: methods.shopAdminDurationText,
+    shopAdminMarkPriceTouched: methods.shopAdminMarkPriceTouched,
+    shopAdminShowFreePrice: methods.shopAdminShowFreePrice,
+    shopAdminSetTierEnabled: methods.shopAdminSetTierEnabled,
+    shopAdminSaveReady: methods.shopAdminSaveReady,
     shopAdminBuildSaveBody: methods.shopAdminBuildSaveBody,
     shopAdminCanonicalTiers: methods.shopAdminCanonicalTiers,
     shopAdminTierSeconds: methods.shopAdminTierSeconds,
@@ -83,6 +89,7 @@ function baseCtx(extra) {
     shopAdminTierUnitLabel: methods.shopAdminTierUnitLabel,
     shopAdminCloseEditorNow: methods.shopAdminCloseEditorNow,
     shopAdminSaveProduct: methods.shopAdminSaveProduct,
+    shopAdminApplyServerError: methods.shopAdminApplyServerError,
     shopAdminEditorLeaveGuard: methods.shopAdminEditorLeaveGuard,
     shopAdminLeaveSave: methods.shopAdminLeaveSave,
     shopAdminLeaveStay: methods.shopAdminLeaveStay,
@@ -90,15 +97,15 @@ function baseCtx(extra) {
     shopAdminAddTier: methods.shopAdminAddTier,
     shopAdminRemoveTier: methods.shopAdminRemoveTier,
     shopAdminMoveTier: methods.shopAdminMoveTier,
+    shopAdminSetMode: methods.shopAdminSetMode,
+    shopAdminSetEnabled: methods.shopAdminSetEnabled,
     shopAdminVotingScopeAvailable: methods.shopAdminVotingScopeAvailable,
     shopAdminVotingScopeNotice: methods.shopAdminVotingScopeNotice,
     shopAdminVotingSnapshot: methods.shopAdminVotingSnapshot,
     shopAdminVotingDirty: methods.shopAdminVotingDirty,
     shopAdminVotingLeaveGuard: methods.shopAdminVotingLeaveGuard,
     shopAdminSaveVoting: methods.shopAdminSaveVoting,
-    shopAdminChooseMode: methods.shopAdminChooseMode,
     shopAdminSaveErrorMessage: methods.shopAdminSaveErrorMessage,
-    shopAdminScopeWritesAvailable: function () { return true; },
     activeChatId: -100,
     activeChatTitleLabel: 'Тестовая',
     scopeEpoch: 4,
@@ -138,161 +145,252 @@ function tieredProduct() {
   };
 }
 
-// ── 1. Explicit modes: tiers → remove last → picker, never fixed ─────────
+// ── 1. Owner editor: one price element, one duration element, no modes ───
 {
   const ctx = baseCtx();
   methods.shopAdminOpenEditor.call(ctx, tieredProduct());
   const draft = ctx.shopAdminDraft;
   assert.strictEqual(draft.pricingMode, 'tiers');
-  assert.strictEqual(draft.chatId, -100, 'draft привязан к исходному чату');
+  assert.strictEqual(draft.modeChoice, true,
+    'one meaningful single-price / tiers choice is available');
+  assert.strictEqual(draft.chatId, -100, 'draft is bound to the selected chat');
   assert.strictEqual(draft.tiers.length, 2);
-  assert.notStrictEqual(draft.tiers[0].id, draft.tiers[1].id,
-    'у строк тарифов уникальные стабильные id');
+  assert.notStrictEqual(draft.tiers[0].id, draft.tiers[1].id);
   assert.strictEqual(draft.tiers[0].duration_unit, 'hours');
-  assert.strictEqual(draft.tiers[1].duration_unit, 'hours');
+  assert.strictEqual(draft.tiers[0].price_xtr, 10);
   const firstTierId = draft.tiers[0].id;
   methods.shopAdminMoveTier.call(ctx, 0, 1);
-  assert.strictEqual(draft.tiers[1].id, firstTierId,
-    'порядок тарифов меняется без потери строки');
+  assert.strictEqual(draft.tiers[1].id, firstTierId);
   methods.shopAdminMoveTier.call(ctx, 1, -1);
 
   methods.shopAdminRemoveTier.call(ctx, 0);
   assert.strictEqual(draft.tiers.length, 1);
   assert.strictEqual(draft.pricingMode, 'tiers',
-    'удаление не последнего тарифа не меняет режим');
+    'removing a non-last tier keeps the grid editor');
   methods.shopAdminRemoveTier.call(ctx, 0);
-  assert.strictEqual(draft.pricingMode, '',
-    'удаление последнего тарифа не активирует старую fixed-цену');
-  assert.strictEqual(draft.modePicker, true);
-  assert.ok(/Выберите режим/.test(
+  assert.strictEqual(draft.pricingMode, 'tiers',
+    'removing the last tier does not revive a hidden fixed price');
+  assert.ok(/Добавьте хотя бы один тариф/.test(
     methods.shopAdminValidateDraft.call(ctx, draft)),
-  'Save заблокирован до выбора нового режима');
+  'an empty grid is a field/table error');
+  assert.ok(/Добавьте хотя бы один тариф/.test(
+    draft.fieldErrors.general || ''));
 
-  methods.shopAdminChooseMode.call(ctx, 'fixed');
-  draft.priceXtr = 0;
-  assert.ok(/больше нуля/.test(
-    methods.shopAdminValidateDraft.call(ctx, draft)),
-  'fixed 0 отклоняется: для бесплатного есть отдельный режим');
-  draft.priceXtr = 300;
+  methods.shopAdminSetMode.call(ctx, 'fixed');
+  draft.priceXtr = '';
   assert.strictEqual(methods.shopAdminValidateDraft.call(ctx, draft), '');
   let body = methods.shopAdminBuildSaveBody.call(ctx, draft);
   assert.strictEqual(body.mode, 'set');
   assert.strictEqual(body.pricing.mode, 'fixed');
+  assert.strictEqual(body.pricing.price_xtr, 0,
+    'explicit empty price serializes as free 0');
+  assert.strictEqual(body.price_xtr, undefined,
+    'no second legacy price field');
+  assert.strictEqual(body.tiers, undefined,
+    'no legacy tier field in fixed mode');
+  draft.priceXtr = 300;
+  assert.strictEqual(methods.shopAdminValidateDraft.call(ctx, draft), '');
+  body = methods.shopAdminBuildSaveBody.call(ctx, draft);
   assert.strictEqual(body.pricing.price_xtr, 300);
-  assert.strictEqual(body.price_xtr, 300,
-    'переходный legacy-контракт получает ту же цену');
-  assert.strictEqual(body.tiers, null);
 
-  methods.shopAdminChooseMode.call(ctx, 'tiers');
+  methods.shopAdminSetMode.call(ctx, 'tiers');
   methods.shopAdminAddTier.call(ctx, draft);
   assert.strictEqual(draft.pricingMode, 'tiers');
   assert.strictEqual(draft.tiers.length, 1);
   draft.tiers[0].duration_value = 90;
   draft.tiers[0].duration_unit = 'minutes';
   draft.tiers[0].price_xtr = '';
-  assert.ok(/Укажите цену тарифа/.test(
-    methods.shopAdminValidateDraft.call(ctx, draft)),
-  'B2 RED: пустая цена тарифа — ошибка, а не бесплатно');
+  assert.strictEqual(methods.shopAdminValidateDraft.call(ctx, draft), '');
   const emptyCanon = methods.shopAdminCanonicalTiers.call(ctx, draft);
-  assert.strictEqual(emptyCanon[0].price_xtr, null,
-    'B2: пустая строка не превращается в price_xtr=0');
-  assert.notStrictEqual(emptyCanon[0].price_xtr, 0,
-    'B2: пустой ввод не публикует free-тариф');
-  const emptyPreview = methods.shopAdminDraftPreviewLabel.call(ctx);
-  assert.ok(/укажите цену/i.test(emptyPreview),
-    'R2 RED: preview пустой цены объясняет отсутствие цены');
-  assert.ok(!/бесплатно/i.test(emptyPreview),
-    'R2: preview не показывает пустую цену как бесплатную');
-  const emptySnapshot = JSON.parse(
-    methods.shopAdminDraftSnapshot.call(ctx, draft));
-  assert.strictEqual(emptySnapshot.tiers[0].price_xtr, '',
-    'R2 RED: snapshot сохраняет пустоту, а не превращает в 0');
-  assert.notStrictEqual(emptySnapshot.tiers[0].price_xtr, 0);
-  assert.ok(/Укажите цену тарифа/.test(
-    methods.shopAdminValidationMessage.call(ctx)),
-  'R2: причина disabled Save доступна для inline-показа');
-  draft.tiers[0].price_xtr = 0;
-  assert.strictEqual(methods.shopAdminValidateDraft.call(ctx, draft), '',
-    'явный 0 в тарифе допустим как бесплатный вариант');
-  draft.tiers[0].price_xtr = 25;
-  assert.strictEqual(methods.shopAdminTierSeconds.call(ctx, draft.tiers[0]),
-    5400, 'минуты конвертируются в канонические секунды');
-  body = methods.shopAdminBuildSaveBody.call(ctx, draft);
-  assert.strictEqual(body.pricing.mode, 'tiers');
-  assert.strictEqual(body.pricing.tiers[0].duration_seconds, 5400);
-  assert.strictEqual(body.price_xtr, undefined,
-    'в режиме tiers фиксированная цена не отправляется');
+  assert.strictEqual(emptyCanon[0].price_xtr, 0,
+    'explicitly empty price is free');
+  assert.strictEqual(emptyCanon[0].duration_seconds, 5400);
+  assert.ok(!('free' in emptyCanon[0]), 'no second free flag');
+  assert.ok(!('inherit' in emptyCanon[0]), 'no inherit in stored row');
 
-  draft.tiers.push({
-    id: 'dup', duration_value: 90, duration_unit: 'minutes',
-    price_xtr: 30, label: 'Дубль',
+  draft.tiers[0].duration_value = '';
+  const finite = baseCtx();
+  methods.shopAdminOpenEditor.call(finite, {
+    key: 'personality', title: 'Личность', enabled: true,
+    pricing_mode: 'tiers', has_tiers: true, tiers_raw_present: true,
+    tiers_supported: true, supports_indefinite: false,
+    tiers: [{ id: 'p1', name: 'Час', duration_seconds: 3600,
+              price_xtr: 10 }],
   });
-  assert.ok(/одинаковый срок/.test(
-    methods.shopAdminValidateDraft.call(ctx, draft)),
-  'дубликат duration_seconds — ошибка');
+  finite.shopAdminDraft.tiers[0].duration_value = '';
+  assert.ok(/не поддерживает бессроч/i.test(
+    methods.shopAdminValidateDraft.call(finite, finite.shopAdminDraft)));
+
+  // Server field error maps to the exact tariff; no modal, no global text.
+  const errorCtx = baseCtx();
+  errorCtx.shopAdminDraft = { fieldErrors: { price: '', tiers: {} }, error: '' };
+  methods.shopAdminApplyServerError.call(errorCtx, errorCtx.shopAdminDraft, {
+    status: 422,
+    message: { code: 'tier_invalid', field: 'duration', tier_id: 't9',
+               tier_name: 'Долгий',
+               message: 'Максимальный срок — 366 дн.' },
+  });
+  assert.strictEqual(errorCtx.shopAdminDraft.error, '');
+  assert.strictEqual(errorCtx.shopAdminDraft.fieldErrors.tiers.t9.duration,
+    'Максимальный срок — 366 дн.');
 }
 
-// ── 2. Legacy mode is not guessed; explicit free/inherit are honest ─────
+// ── 2. Owner duration semantics: finite, indefinite, no inherited flags ──
 {
   const ctx = baseCtx();
-  ctx.activeChatId = null;
   methods.shopAdminOpenEditor.call(ctx, {
-    key: 'task', title: 'Поручение', enabled: true,
-    price_state_raw: 'paid', price_xtr_raw: 25, tiers_raw_present: false,
-    tiers: [], default_duration_seconds: 0,
+    key: 'moderation', title: 'Управление чатом', enabled: true,
+    pricing_mode: 'tiers', has_tiers: true, tiers_raw_present: true,
+    tiers_supported: true, supports_indefinite: true, min_duration_seconds: 60,
+    max_duration_seconds: 366 * 86400,
+    tiers: [{ id: 'm1', name: 'Час', duration_seconds: 3600, price_xtr: 10 }],
   });
-  const legacy = ctx.shopAdminDraft;
-  assert.strictEqual(legacy.pricingMode, '',
-    'legacy payload требует явного режима');
-  assert.strictEqual(legacy.priceXtr, 25,
-    'сохранённая цена доступна для выбора fixed');
-  assert.strictEqual(legacy.tiersSupported, false,
-    'товар без duration-механики не навязывает тарифы');
-  methods.shopAdminChooseMode.call(ctx, 'inherit');
-  assert.strictEqual(legacy.pricingMode, '',
-    'inherit недоступен в глобальной области');
-  methods.shopAdminChooseMode.call(ctx, 'free');
-  assert.strictEqual(methods.shopAdminValidateDraft.call(ctx, legacy), '');
-  const body = methods.shopAdminBuildSaveBody.call(ctx, legacy);
-  assert.strictEqual(body.pricing.mode, 'free');
-  assert.strictEqual(body.price_xtr, 0);
-  assert.strictEqual(body.tiers, null);
+  const draft = ctx.shopAdminDraft;
+  assert.strictEqual(draft.supportsIndefinite, true);
+  draft.tiers[0].price_xtr = '';
+  draft.tiers[0].duration_value = '';
+  assert.strictEqual(methods.shopAdminValidateDraft.call(ctx, draft), '');
+  let canon = methods.shopAdminCanonicalTiers.call(ctx, draft);
+  assert.strictEqual(canon[0].price_xtr, 0);
+  assert.strictEqual(canon[0].indefinite, true);
+  assert.strictEqual(canon[0].duration_seconds, null);
 
-  const chatCtx = baseCtx();
-  methods.shopAdminOpenEditor.call(chatCtx, {
+  // Explicitly finite 30 minutes is accepted (old 1-hour floor removed).
+  draft.tiers[0].duration_value = 30;
+  draft.tiers[0].duration_unit = 'minutes';
+  assert.strictEqual(methods.shopAdminValidateDraft.call(ctx, draft), '');
+  canon = methods.shopAdminCanonicalTiers.call(ctx, draft);
+  assert.strictEqual(canon[0].duration_seconds, 1800);
+
+  // The real Telegram moderation window remains a field-local error.
+  draft.tiers[0].duration_value = 400;
+  draft.tiers[0].duration_unit = 'days';
+  const issue = methods.shopAdminValidateDraft.call(ctx, draft);
+  assert.ok(/Максимальный срок/.test(issue));
+  assert.ok(!/366.*\.\./.test(issue), 'single, readable range punctuation');
+}
+
+// ── 2b. R1/R2/R3/R4 contract checks from the independent review ─────────
+{
+  // R1: a read error / unknown price is not free and cannot become 0.
+  const unknown = baseCtx();
+  methods.shopAdminOpenEditor.call(unknown, {
     key: 'personality', title: 'Личность', enabled: true,
-    pricing_mode: 'inherit', pricing_source: 'global_product',
-    price_label: 'Наследует: 10–50 ★', default_duration_seconds: 3600,
-    tiers: [],
+    pricing_mode: 'fixed', price_xtr: null,
+    price_state_raw: 'unset', pricing_issue: 'scope_unavailable',
+    tiers_supported: false,
   });
-  assert.strictEqual(chatCtx.shopAdminDraft.pricingMode, 'inherit');
-  chatCtx.shopAdminDraft.expectedUpdatedAt = 'chat-updated-1';
-  chatCtx.shopAdminDraft.expectedConfigRevision = 'config-rev-1';
-  const inheritBody = methods.shopAdminBuildSaveBody.call(
-    chatCtx, chatCtx.shopAdminDraft);
-  assert.strictEqual(inheritBody.mode, 'inherit');
-  assert.strictEqual(inheritBody.pricing, undefined,
-    'B-contract: inherit не отправляет pricing.mode=inherit');
-  assert.strictEqual(inheritBody.price_xtr, undefined);
-  assert.strictEqual(inheritBody.tiers, undefined);
-  assert.strictEqual(inheritBody.expected_updated_at, 'chat-updated-1',
-    'chat CAS использует scope.updated_at');
-  assert.strictEqual(inheritBody.expected_config_revision, undefined,
-    'chat-запись не подмешивает global revision');
-  const globalInheritCtx = baseCtx();
-  globalInheritCtx.activeChatId = null;
-  const globalBody = methods.shopAdminBuildSaveBody.call(globalInheritCtx, {
-    key: 'personality', chatId: null, pricingMode: 'free', enabledMode: 'on',
-    expectedUpdatedAt: 'chat-updated-1',
-    expectedConfigRevision: 'config-rev-1', priceXtr: '', tiers: [],
+  const draft = unknown.shopAdminDraft;
+  assert.strictEqual(draft.priceUnknown, true);
+  assert.strictEqual(methods.shopAdminShowFreePrice.call(unknown), false);
+  assert.ok(/не прочитана/i.test(
+    methods.shopAdminValidateDraft.call(unknown, draft)));
+  assert.strictEqual(methods.shopAdminSaveReady.call(unknown), false,
+    'unknown price keeps Save blocked');
+  const blockedBody = methods.shopAdminBuildSaveBody.call(unknown, draft);
+  assert.strictEqual(blockedBody.pricing, undefined,
+    'unknown price must not become free/0');
+  methods.shopAdminMarkPriceTouched.call(unknown);
+  draft.priceXtr = 0;
+  assert.strictEqual(methods.shopAdminValidateDraft.call(unknown, draft), '');
+  assert.strictEqual(methods.shopAdminSaveReady.call(unknown), true);
+  const explicitFree = methods.shopAdminBuildSaveBody.call(unknown, draft);
+  assert.strictEqual(explicitFree.pricing.price_xtr, 0,
+    'typing an explicit 0 is the only free write');
+
+  // R1B: an inherited effective fixed price is known even when this chat has
+  // no local raw override; Save must remain enabled and send that price.
+  const inheritedFixed = baseCtx();
+  methods.shopAdminOpenEditor.call(inheritedFixed, {
+    key: 'personality_vote', title: 'Решение конфы', enabled: true,
+    pricing_mode: 'fixed', price_xtr: 100, price_state: 'configured',
+    pricing_source: 'global_product', pricing_issue: null,
+    price_state_raw: 'unset', tiers_supported: false,
   });
-  assert.strictEqual(globalBody.expected_config_revision, 'config-rev-1',
-    'global-запись использует config revision');
-  assert.strictEqual(globalBody.expected_updated_at, undefined);
-  assert.ok(/Наследует/.test(
-    methods.shopAdminPriceStateLabel.call(chatCtx,
-      { pricing_mode: 'inherit', pricing_source: 'global_product' })),
-  'наследование прозрачно в таблице');
+  assert.strictEqual(inheritedFixed.shopAdminDraft.priceUnknown, false);
+  assert.strictEqual(inheritedFixed.shopAdminDraft.priceXtr, 100);
+  assert.strictEqual(inheritedFixed.shopAdminDraft.inheritedFixed, true);
+  assert.strictEqual(methods.shopAdminSaveReady.call(inheritedFixed), true);
+  assert.strictEqual(
+    methods.shopAdminBuildSaveBody.call(
+      inheritedFixed, inheritedFixed.shopAdminDraft).pricing.price_xtr, 100);
+
+  // R7: inherited tier grids show effective duration/price, not the internal
+  // "Наследует" marker.
+  const inheritedTiers = methods.shopTiers.call({}, {
+    key: 'personality_vote', pricing_mode: 'tiers', has_tiers: true,
+    tiers: [{ id: 'i1', name: 'Час', inherit: true,
+              duration_seconds: 3600, price_xtr: 10 }],
+  });
+  assert.strictEqual(inheritedTiers[0].durationLabel, '1 ч.');
+  assert.strictEqual(inheritedTiers[0].priceLabel, '10 ★');
+  assert.ok(!/Наследует/.test(
+    inheritedTiers[0].durationLabel + inheritedTiers[0].priceLabel));
+
+  // R2: one compact enabled control per row, hidden on storefront.
+  const tiers = baseCtx();
+  methods.shopAdminOpenEditor.call(tiers, {
+    key: 'personality', title: 'Личность', enabled: true,
+    pricing_mode: 'tiers', has_tiers: true, tiers_raw_present: true,
+    tiers_supported: true,
+    tiers: [{ id: 'off', name: 'Выключен', duration_seconds: 1800,
+              price_xtr: 10, enabled: false }],
+  });
+  const row = tiers.shopAdminDraft.tiers[0];
+  assert.strictEqual(row.enabled, false);
+  let enabledRows = methods.shopAdminCanonicalTiers.call(
+    tiers, tiers.shopAdminDraft);
+  assert.strictEqual(enabledRows[0].enabled, false,
+    'disabled state survives canonicalization');
+  methods.shopAdminSetTierEnabled.call(tiers, 0, true);
+  enabledRows = methods.shopAdminCanonicalTiers.call(
+    tiers, tiers.shopAdminDraft);
+  assert.strictEqual(enabledRows[0].enabled, true);
+  const publicViews = methods.shopTiers.call(tiers, {
+    key: 'personality', pricing_mode: 'tiers', has_tiers: true,
+    tiers: [{ id: 'off', name: 'Выключен', duration_seconds: 1800,
+              price_xtr: 10, enabled: false }],
+  });
+  assert.strictEqual(publicViews[0].selectable, false,
+    'storefront excludes a disabled tariff');
+  const publicCardTiers = methods.shopStorefrontTiers.call(tiers, {
+    key: 'personality', pricing_mode: 'tiers', has_tiers: true,
+    tiers: [{ id: 'off', name: 'Выключен', duration_seconds: 1800,
+              price_xtr: 10, enabled: false }],
+  });
+  assert.strictEqual(publicCardTiers.length, 0,
+    'public product card hides the disabled tariff');
+
+  // R3: finite-only products never advertise indefinite.
+  const finite = baseCtx();
+  methods.shopAdminOpenEditor.call(finite, {
+    key: 'personality', title: 'Личность', enabled: true,
+    pricing_mode: 'tiers', has_tiers: true, tiers_raw_present: true,
+    tiers_supported: true, supports_indefinite: false,
+    tiers: [{ id: 'empty', name: 'Пустой', duration_seconds: 1800,
+              price_xtr: 10 }],
+  });
+  finite.shopAdminDraft.tiers[0].duration_value = '';
+  assert.ok(/не поддерживает бессроч|срок обязателен/i.test(
+    methods.shopAdminValidateDraft.call(finite, finite.shopAdminDraft)));
+  assert.notStrictEqual(
+    methods.shopAdminTierDurationLabel.call(
+      finite, finite.shopAdminDraft.tiers[0], false), 'Бессрочно');
+
+  // R4: legacy description survives rename/price/reorder with no UI field.
+  const described = baseCtx();
+  methods.shopAdminOpenEditor.call(described, {
+    key: 'personality', title: 'Личность', enabled: true,
+    pricing_mode: 'tiers', has_tiers: true, tiers_raw_present: true,
+    tiers_supported: true,
+    tiers: [{ id: 'd', name: 'Старое', description: 'legacy-desc',
+              duration_seconds: 1800, price_xtr: 10 }],
+  });
+  described.shopAdminDraft.tiers[0].name = 'Новое';
+  described.shopAdminDraft.tiers[0].price_xtr = 12;
+  const describedRows = methods.shopAdminCanonicalTiers.call(
+    described, described.shopAdminDraft);
+  assert.strictEqual(describedRows[0].description, 'legacy-desc');
 }
 
 // ── 3. Dirty draft includes chat_id ─────────────────────────────────────
@@ -413,7 +511,7 @@ const pSaveRecovery = (async function saveRecovery() {
   const switched = [];
   ctx.setActiveChat = function (id) { switched.push(id); };
   methods.shopAdminOpenEditor.call(ctx, tieredProduct());
-  methods.shopAdminChooseMode.call(ctx, 'fixed');
+  methods.shopAdminSetMode.call(ctx, 'fixed');
   ctx.shopAdminDraft.priceXtr = 300;
   assert.strictEqual(
     methods.shopAdminEditorLeaveGuard.call(ctx, 222), false);
@@ -567,39 +665,46 @@ const pApiTimeout = (async function apiTimeout() {
     })), 'UI не печатает внутренние состояния');
 }
 
-// ── 10. HTML contract: no disabled price field, stable rows, mode picker ─
+// ── 10. HTML contract: simplified editor, one control per user parameter ─
 {
   const html = fs.readFileSync(path.join(__dirname, '..', '..', 'web',
     'index.html'), 'utf8');
-  assert.ok(!html.includes(':disabled="shopAdminDraft.tiers.length > 0"'),
-    'поле цены больше не disabled при тарифах');
-  assert.ok(!html.includes('duration_hours'),
-    'редактор не привязан к часам — есть единицы измерения');
   assert.ok(html.includes(':key="t.id"'),
-    'строки тарифов используют стабильный id');
-  assert.ok(html.includes('data-shop-admin-mode="inherit"'));
-  assert.ok(html.includes('data-shop-admin-mode="free"'));
+    'tier rows use a stable id');
+  assert.ok(html.includes('data-shop-admin-editor-scope'),
+    'one informational chat badge inside the editor');
+  assert.ok(html.includes('shopAdminChatTitle()'));
+  assert.ok(html.includes('data-shop-admin-enabled'),
+    'single availability switch');
+  assert.ok(!html.includes('data-shop-admin-enabled-mode'),
+    'no inherit/on/off availability select');
   assert.ok(html.includes('data-shop-admin-mode="fixed"'));
   assert.ok(html.includes('data-shop-admin-mode="tiers"'));
-  assert.ok(html.includes('data-shop-admin-mode-picker'));
+  assert.ok(!html.includes('data-shop-admin-mode="inherit"'),
+    'inherit is not in the owner editor');
+  assert.ok(!html.includes('data-shop-admin-mode="free"'),
+    'free is not a separate mode');
+  assert.ok(!html.includes('data-shop-admin-tier-free'),
+    'no free checkbox');
+  assert.ok(!html.includes('data-shop-admin-tier-indefinite'),
+    'no indefinite checkbox');
+  assert.ok(!html.includes('data-shop-admin-tier-inherit'),
+    'no inherit checkbox');
+  assert.ok(!html.includes('data-shop-admin-preview-card'),
+    'no duplicate preview section');
+  assert.ok(!html.includes('data-shop-admin-validation'),
+    'no global validation banner');
+  assert.ok(!html.includes('shopAdminResetProduct'),
+    'no undefined reset button');
   assert.ok(html.includes('data-shop-admin-leave'));
-  assert.ok(html.includes('data-shop-admin-leave-error'),
-    'B3: leave-modal рендерит ошибку');
-  assert.ok(html.includes(':disabled="shopAdminLeavePrompt.saving"'),
-    'B3: Save в модалке блокируется на время запроса');
-  assert.ok(html.includes('data-shop-admin-voting-scope-note'),
-    'B1: chat-область показывает состояние голосований');
-  assert.ok(html.includes('data-shop-admin-validation'),
-    'R2: редактор показывает причину disabled Save');
-  assert.ok(html.includes('data-shop-admin-leave-stay')
-    && html.includes('data-shop-admin-leave-discard'),
-  'R1: кнопки leave-modal присутствуют');
-  assert.ok(html.includes(':disabled="shopAdminLeavePrompt.saving"'),
-    'R1: leave-modal блокирует действия на время save');
+  assert.ok(html.includes('Продолжить редактирование')
+    && html.includes('Не сохранять'));
   assert.ok(html.includes('data-shop-admin-save'));
-  assert.ok(html.includes('data-shop-admin-enabled-mode'));
+  assert.ok(html.includes('data-shop-admin-help'));
   assert.ok(html.includes('shopAdminDraft.priceXtr'),
-    'fixed-поле привязано к новому draft.priceXtr');
+    'fixed price is bound to the single draft price field');
+  assert.ok(html.includes('data-shop-tier-duration'));
+  assert.ok(html.includes('data-shop-tier-price'));
 }
 
 // ── 11. B1: voting is global until CORE supplies chat scope ─────────────
@@ -709,15 +814,13 @@ const pB3LeaveErrors = (async function leaveErrors() {
       methods.shopAdminEditorLeaveGuard.call(ctx, 444), false);
     ctx.api = async function () { throw item.err; };
     await methods.shopAdminLeaveSave.call(ctx);
-    assert.ok(ctx.shopAdminLeavePrompt,
-      'B3: leave-modal остаётся после ошибки');
-    assert.ok(item.want.test(ctx.shopAdminLeavePrompt.error),
-      'B3: ошибка save-on-switch видна внутри модалки');
-    assert.ok(ctx.shopAdminDraft, 'B3: dirty draft сохранён');
-    assert.strictEqual(ctx.shopAdminLeavePrompt.saving, false,
-      'B3: save-lock снят после ошибки');
+    assert.strictEqual(ctx.shopAdminLeavePrompt, null,
+      'failure returns to the editor instead of stacking a second modal');
+    assert.ok(ctx.shopAdminDraft, 'dirty draft is preserved');
+    assert.ok(item.want.test(ctx.shopAdminDraft.error || ''),
+      'the save error is visible in the original editor');
     assert.deepStrictEqual(switched, [],
-      'B3: область не меняется при ошибке');
+      'the scope never changes when save fails');
   }
 
   // While a request is pending the Save button is blocked (repeat is a no-op).
@@ -745,14 +848,17 @@ const pB3LeaveErrors = (async function leaveErrors() {
     'B3: повторный Save во время запроса не отправляется');
   rejectSave({ status: 409 });
   await pending;
-  assert.ok(/изменились в другом окне/.test(
-    ctx.shopAdminLeavePrompt.error));
-  ctx.api = async function () { return { ok: true }; };
-  await methods.shopAdminLeaveSave.call(ctx);
   assert.strictEqual(ctx.shopAdminLeavePrompt, null,
-    'B3: retry после ошибки закрывает модалку');
-  assert.deepStrictEqual(switched, [555],
-    'B3: retry успешно переключает область');
+    'B3: failure closes the prompt and keeps the editor');
+  assert.ok(/изменились в другом окне/.test(ctx.shopAdminDraft.error));
+  assert.deepStrictEqual(switched, [],
+    'B3: failed save does not switch the scope');
+  ctx.api = async function () { return { ok: true }; };
+  await methods.shopAdminSaveProduct.call(ctx);
+  assert.strictEqual(ctx.shopAdminDraft, null,
+    'B3: an explicit retry saves and closes the editor');
+  assert.deepStrictEqual(switched, [],
+    'B3: a direct retry never switches the scope');
 })();
 
 // ── 13. R1: leave-modal actions are stable during a pending save ────────
@@ -1038,10 +1144,11 @@ function p0Ctx(extra) {
 {
   const ctx = p0Ctx();
 
-  // R7-1 RED: inherit is an exclusive state, never free/local price.
+  // R7: an inherited tier is an effective offer. Its real duration/price are
+  // used for display and checkout; the source marker is not a user value.
   const inheritTier = {
     id: 'inh', name: 'Inherited', inherit: true,
-    price_xtr: 0, free: true, indefinite: true, duration_seconds: 3600,
+    price_xtr: 0, free: true, duration_seconds: 3600,
   };
   const inheritProduct = {
     key: 'inherit', pricing_mode: 'tiers', has_tiers: true,
@@ -1053,69 +1160,41 @@ function p0Ctx(extra) {
   inheritCtx.shopCheckoutTier = inheritTier;
   assert.strictEqual(
     methods.shopPriceLabel.call(inheritCtx, inheritProduct, inheritTier),
-    'Наследует', 'R7-1 RED: inherit+0 не показывается как free');
+    'Бесплатно', 'R7: inherited effective zero is free');
   assert.strictEqual(
     methods.shopPriceLabel.call(inheritCtx, inheritProduct,
       Object.assign({}, inheritTier, { price_xtr: 25, free: false })),
-    'Наследует', 'R7-1 RED: inherit+positive не показывает локальную цену');
+    '25 ★', 'R7: inherited effective price is shown');
+  assert.strictEqual(
+    methods.shopPriceLabel.call(inheritCtx, inheritProduct,
+      Object.assign({}, inheritTier, { price_xtr: null, free: false })),
+    'Недоступно', 'R7: unresolved inherited price is not a technical label');
+  // A product whose own mode is unresolved inheritance (invalid config) stays
+  // neutral here; the storefront server label/availability owns that state.
   assert.strictEqual(
     methods.shopPriceLabel.call(inheritCtx, {
       key: 'product-inherit', pricing_mode: 'inherit',
       price_xtr: 25, price_label: '25 ★',
       availability: { state: 'available' },
-    }), 'Наследует', 'R7-1 RED: product mode inherit нейтрален');
+    }), 'Наследует', 'R7-1: product mode inherit remains a neutral state');
   assert.strictEqual(methods.shopCheckoutPriceLabel.call(inheritCtx),
-    'Наследует', 'R7-1: checkout не печатает free/amount для inherit');
+    'Бесплатно', 'R7: checkout uses the inherited effective price');
   assert.strictEqual(methods.shopCheckoutCtaLabel.call(inheritCtx),
-    'Покупка недоступна', 'R7-1: inherit блокирует CTA');
-  assert.ok(/недоступ|наследует/i.test(
-    methods.shopCheckoutBlocked.call(inheritCtx, inheritProduct)),
-  'R7-1: inherit блокирует checkout');
-
-  const inheritAdmin = baseCtx();
-  methods.shopAdminOpenEditor.call(inheritAdmin, {
-    key: 'personality', title: 'Личность', enabled: true,
-    pricing_mode: 'tiers', has_tiers: true, tiers_raw_present: true,
-    default_duration_seconds: 3600,
-    tiers: [{ id: 'i1', name: 'I', inherit: true, free: true,
-      price_xtr: 0, indefinite: true, duration_seconds: 3600 }],
+    'Запустить бесплатно', 'R7: inherited free tier is purchasable');
+  const paidInheritCtx = Object.assign({}, inheritCtx, {
+    shopCheckoutTier: Object.assign({}, inheritTier,
+      { price_xtr: 25, free: false }),
   });
-  const inheritDraft = inheritAdmin.shopAdminDraft;
-  assert.strictEqual(inheritDraft.tiers[0].inherit, true);
-  assert.strictEqual(inheritDraft.tiers[0].free, false,
-    'R7-1: inherit сбрасывает локальный free');
-  assert.strictEqual(inheritDraft.tiers[0].indefinite, false,
-    'R7-1: inherit сбрасывает локальную indefinite');
-  assert.strictEqual(inheritDraft.tiers[0].price_xtr, '',
-    'R7-1: inherit сбрасывает локальную цену');
-  let inheritCanon = methods.shopAdminCanonicalTiers.call(
-    inheritAdmin, inheritDraft);
-  assert.strictEqual(inheritCanon[0].inherit, true);
-  assert.strictEqual(inheritCanon[0].free, false);
-  assert.strictEqual(inheritCanon[0].price_xtr, null);
-  assert.strictEqual(inheritCanon[0].duration_seconds, null);
-  inheritDraft.tiers[0].free = true;
-  assert.ok(/несовместим/i.test(
-    methods.shopAdminValidateDraft.call(inheritAdmin, inheritDraft)),
-  'R7-1: inherit+free блокируется validation');
-  inheritDraft.tiers[0].free = false;
-  inheritDraft.tiers[0].price_xtr = 25;
-  assert.ok(/несовместим/i.test(
-    methods.shopAdminValidateDraft.call(inheritAdmin, inheritDraft)),
-  'R7-1: inherit+local price блокируется validation');
-  assert.strictEqual(typeof methods.shopAdminSetTierInherit, 'function',
-    'R7-1 RED: admin inherit setter отсутствует');
-  inheritDraft.tiers[0].price_xtr = '';
-  inheritDraft.tiers[0].free = true;
-  inheritDraft.tiers[0].indefinite = true;
-  methods.shopAdminSetTierInherit.call(inheritAdmin, 0, true);
-  assert.strictEqual(inheritDraft.tiers[0].free, false);
-  assert.strictEqual(inheritDraft.tiers[0].indefinite, false);
-  assert.strictEqual(inheritDraft.tiers[0].price_xtr, '');
-  inheritCanon = methods.shopAdminCanonicalTiers.call(
-    inheritAdmin, inheritDraft);
-  assert.strictEqual(inheritCanon[0].free, false);
-  assert.strictEqual(inheritCanon[0].price_xtr, null);
+  assert.strictEqual(methods.shopCheckoutPriceLabel.call(paidInheritCtx),
+    '25 ★', 'R7: paid inherited tier shows its price');
+  assert.strictEqual(methods.shopCheckoutCtaLabel.call(paidInheritCtx),
+    'Оплатить 25 ★', 'R7: paid inherited tier stays purchasable');
+  assert.strictEqual(
+    methods.shopCheckoutBlocked.call(inheritCtx, inheritProduct), '',
+    'R7: inherited tier does not block checkout');
+  assert.strictEqual(
+    methods.shopCanPurchase.call(inheritCtx, inheritProduct), true,
+    'R7: inherited tier keeps the card purchasable');
 
   // R7-2 RED: admin editor must preserve server order; explicit reorder wins.
   const orderTiers = [
@@ -1305,12 +1384,12 @@ function p0Ctx(extra) {
   assert.strictEqual(byId.nu.free, false);
   assert.strictEqual(byId.indef.durationLabel, 'Бессрочно');
   assert.strictEqual(byId.indef.priceLabel, '25 ★');
-  assert.strictEqual(byId.inh.priceLabel, 'Наследует');
+  assert.strictEqual(byId.inh.priceLabel, 'Бесплатно',
+    'R7: effective price is shown, not the source marker');
   assert.strictEqual(byId.inh.inherit, true);
-  assert.strictEqual(byId.inh.free, false,
-    'R7-1: inherit не выводит free из нулевой цены');
-  assert.strictEqual(byId.inh.durationLabel, 'Наследует',
-    'R7-1: inherit не показывает локальную/indefinite длительность');
+  assert.strictEqual(byId.inh.free, true);
+  assert.strictEqual(byId.inh.durationLabel, 'Бессрочно',
+    'R7: effective duration is shown, not "Наследует"');
 
   // 4) Explicit order is respected; absent order keeps server order.
   const ordered = methods.shopTiers.call(ctx, {
@@ -1354,10 +1433,11 @@ function p0Ctx(extra) {
     key: 'task', title: 'Поручение', enabled: true,
     pricing_mode: 'tiers', pricing_source: 'chat_action',
     has_tiers: true, tiers_raw_present: true,
+    tiers_supported: true, supports_indefinite: true,
     default_duration_seconds: 3600,
     tiers: [
-      { id: 'srv-1', name: 'Быстрый', description: 'd1',
-        duration_seconds: 600, price_xtr: 10, order: 1 },
+      { id: 'srv-1', name: 'Быстрый', duration_seconds: 600,
+        price_xtr: 10, order: 1 },
       { id: 'srv-2', name: 'Долгий', duration_seconds: 86400,
         price_xtr: 100, order: 2 },
     ],
@@ -1369,52 +1449,52 @@ function p0Ctx(extra) {
   methods.shopAdminAddTier.call(adminCtx, adminDraft);
   assert.strictEqual(adminDraft.tiers.length, 3, 'P0: добавление строки');
   adminDraft.tiers[2].name = 'Бессрочный';
-  adminDraft.tiers[2].description = 'без срока';
-  adminDraft.tiers[2].indefinite = true;
-  adminDraft.tiers[2].price_xtr = 0;
+  adminDraft.tiers[2].price_xtr = '';
   assert.strictEqual(
     methods.shopAdminValidateDraft.call(adminCtx, adminDraft), '',
-    'P0: indefinite + explicit 0 допустимы');
+    'P0: indefinite + explicit empty price=free');
   let canon = methods.shopAdminCanonicalTiers.call(adminCtx, adminDraft);
   assert.strictEqual(canon[2].name, 'Бессрочный');
-  assert.strictEqual(canon[2].description, 'без срока');
   assert.strictEqual(canon[2].indefinite, true);
   assert.strictEqual(canon[2].duration_seconds, null);
   assert.strictEqual(canon[2].price_xtr, 0);
-  assert.strictEqual(canon[2].free, true);
+  assert.ok(!('free' in canon[2]));
   assert.strictEqual(canon[2].order, 3,
-    'P0: новый тариф добавляется после серверного order, не переписывает его');
+    'P0: новый тариф добавляется после серверного order');
   methods.shopAdminMoveTier.call(adminCtx, 2, -1);
   canon = methods.shopAdminCanonicalTiers.call(adminCtx, adminDraft);
   assert.deepStrictEqual(canon.map(function (t) { return t.name; }),
     ['Быстрый', 'Бессрочный', 'Долгий'],
     'P0: порядок сохраняется и уходит в payload');
   assert.deepStrictEqual(canon.map(function (t) { return t.order; }), [0, 1, 2]);
-  adminDraft.tiers[0].free = true;
   adminDraft.tiers[0].price_xtr = '';
-  methods.shopAdminSetTierInherit.call(adminCtx, 1, true);
   assert.strictEqual(
     methods.shopAdminValidateDraft.call(adminCtx, adminDraft), '',
-    'P0: free/inherit не требуют цены/срока');
+    'P0: empty price is free');
   canon = methods.shopAdminCanonicalTiers.call(adminCtx, adminDraft);
-  assert.strictEqual(canon[0].free, true);
   assert.strictEqual(canon[0].price_xtr, 0);
-  assert.strictEqual(canon[1].inherit, true);
   methods.shopAdminRemoveTier.call(adminCtx, 2);
   assert.strictEqual(adminDraft.tiers.length, 2, 'P0: удаление строки');
   const body = methods.shopAdminBuildSaveBody.call(adminCtx, adminDraft);
   assert.strictEqual(body.pricing.tiers.length, 2);
   assert.ok(body.pricing.tiers[0].name);
   assert.ok('enabled' in body.pricing.tiers[0]);
+  assert.ok(!('free' in body.pricing.tiers[0]));
+  assert.ok(!('inherit' in body.pricing.tiers[0]));
 
   const shopHtml = fs.readFileSync(path.join(__dirname, '..', '..', 'web',
     'index.html'), 'utf8');
-  ['data-shop-admin-tier-free', 'data-shop-admin-tier-indefinite',
-    'data-shop-admin-tier-inherit', 'data-shop-admin-tier-enabled',
-    'v-model="t.name"', 'v-model="t.description"'].forEach(function (marker) {
+  ['data-shop-tier-name', 'data-shop-tier-duration', 'data-shop-tier-price',
+    'v-model="t.name"', 'v-model="t.duration_value"'].forEach(function (marker) {
     assert.ok(shopHtml.indexOf(marker) >= 0,
       'P0 HTML: редактор тарифа содержит ' + marker);
   });
+  ['data-shop-admin-tier-free', 'data-shop-admin-tier-indefinite',
+    'data-shop-admin-tier-inherit', 'data-shop-tier-enabled'].forEach(
+    function (marker) {
+      assert.ok(shopHtml.indexOf(marker) < 0,
+        'P0 HTML: удалён старый элемент ' + marker);
+    });
 
   // 7) Order confirmation separates name, duration and price; admin keeps
   //    the public tariff visible.
