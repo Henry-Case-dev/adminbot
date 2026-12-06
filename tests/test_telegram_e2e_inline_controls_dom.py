@@ -1,0 +1,224 @@
+"""Real-DOM contract tests for Telegram Web inline controls.
+
+Telegram Web renders an inline URL button as an ``<a href>`` (WebK
+``ReplyMarkupLayout.Button`` uses ``as: 'a'`` for ``inlineButtonTypeUrl``)
+and a callback button as ``<button>``.  The old button-only selector counted
+zero controls for a URL button, so the runner refused before clicking
+(UI-EVIDENCE-01).  These tests exercise the real extraction selector and the
+real click path against a local HTML fixture.
+
+No Telegram account, network, navigation or credential is used: the fixture
+records a click synchronously and never follows the link target.  The tests
+skip when Playwright or its Chromium binary is unavailable.
+"""
+from __future__ import annotations
+
+from contextlib import asynccontextmanager
+from typing import AsyncIterator
+
+import pytest
+
+pytest.importorskip("playwright.async_api")
+
+from playwright.async_api import Page, async_playwright  # noqa: E402
+
+from tools.telegram_e2e.browser import BrowserRunner  # noqa: E402
+from tools.telegram_e2e.errors import BrowserUiError, ScenarioError  # noqa: E402
+from tools.telegram_e2e.telegram_web import (  # noqa: E402
+    MESSAGE_EXTRACTION_JS,
+    TelegramWebPage,
+)
+
+
+@asynccontextmanager
+async def _page(html: str) -> AsyncIterator[Page]:
+    playwright = await async_playwright().start()
+    browser = None
+    try:
+        try:
+            browser = await playwright.chromium.launch()
+        except Exception as exc:  # browser binary missing / host unsupported
+            pytest.skip(f"Chromium is not available: {type(exc).__name__}")
+        page = await browser.new_page()
+        await page.set_content(html)
+        yield page
+    finally:
+        if browser is not None:
+            await browser.close()
+        await playwright.stop()
+
+
+def _message(message_id: int, body: str) -> str:
+    return f'<div data-mid="{message_id}">{body}</div>'
+
+
+def _anchor(
+    label: str,
+    *,
+    classes: str = "reply-markup-button is-link",
+    href: str = "https://mini.example/app?initData=SENTINEL-NOT-A-SECRET",
+) -> str:
+    return (
+        f'<a class="{classes}" href="{href}" '
+        'onclick="event.preventDefault();'
+        'window.__clicks = (window.__clicks || []).concat(['
+        "this.textContent.trim()]);\">"
+        f'<span class="reply-markup-button-text">{label}</span></a>'
+    )
+
+
+def _button(label: str, *, attrs: str = "") -> str:
+    return (
+        f'<button class="reply-markup-button" {attrs} '
+        'onclick="window.__clicks = (window.__clicks || []).concat(['
+        "this.textContent.trim()]);\">"
+        f"{label}</button>"
+    )
+
+
+def _reply_markup(control: str) -> str:
+    return f'<div class="reply-markup"><div class="reply-markup-row">{control}</div></div>'
+
+
+def _text_link(label: str, href: str = "https://evil.example/x?initData=SENTINEL-NOT-A-SECRET") -> str:
+    return f'<div class="text"><a href="{href}">{label}</a></div>'
+
+
+ANCHOR_HTML = _message(
+    744,
+    _text_link("Открыть мини-приложение", "https://mini.example/not-a-button")
+    + _reply_markup(_anchor("Открыть мини-приложение")),
+)
+
+
+@pytest.mark.asyncio
+async def test_extraction_counts_inline_url_anchor_and_ignores_text_link():
+    """The extraction gate must see the delivered URL button (RED before fix)."""
+    html = _message(
+        744,
+        _reply_markup(_anchor("Открыть мини-приложение")),
+    ) + _message(745, _text_link("Открыть мини-приложение"))
+    async with _page(html) as page:
+        raw = await page.evaluate(MESSAGE_EXTRACTION_JS)
+        by_id = {item["id"]: item for item in raw}
+        assert by_id[744]["buttons"] == 1
+        assert by_id[745]["buttons"] == 0
+
+
+@pytest.mark.asyncio
+async def test_runner_clicks_inline_url_anchor_by_text_without_exposing_href():
+    """The full runner path must click the anchor and keep its href private."""
+    async with _page(ANCHOR_HTML) as page:
+        adapter = TelegramWebPage(page, timeout_ms=2000)
+        runner = BrowserRunner(adapter)
+
+        result = await runner.click_inline_button(
+            744, button_text="Открыть мини-приложение"
+        )
+
+        assert result == {
+            "message_id": 744,
+            "button_text": "Открыть мини-приложение",
+            "clicked": True,
+        }
+        assert "SENTINEL-NOT-A-SECRET" not in repr(result)
+        assert await page.evaluate("window.__clicks") == [
+            "Открыть мини-приложение"
+        ]
+
+
+@pytest.mark.asyncio
+async def test_existing_callback_button_still_clicks():
+    """The pre-existing <button> contract is unchanged."""
+    html = _message(744, _reply_markup(_button("OK")))
+    async with _page(html) as page:
+        adapter = TelegramWebPage(page, timeout_ms=2000)
+        runner = BrowserRunner(adapter)
+
+        result = await runner.click_inline_button(744, button_text="OK")
+
+        assert result["clicked"] is True
+        assert await page.evaluate("window.__clicks") == ["OK"]
+
+
+@pytest.mark.asyncio
+async def test_mixed_callback_and_url_controls_are_both_selectable():
+    """A keyboard with both control tags must keep the text contract."""
+    html = _message(
+        744,
+        _reply_markup(
+            _button("OK") + _anchor("Открыть мини-приложение")
+        ),
+    )
+    async with _page(html) as page:
+        adapter = TelegramWebPage(page, timeout_ms=2000)
+        runner = BrowserRunner(adapter)
+
+        result = await runner.click_inline_button(
+            744, button_text="Открыть мини-приложение"
+        )
+
+        assert result["clicked"] is True
+        assert await page.evaluate("window.__clicks") == [
+            "Открыть мини-приложение"
+        ]
+
+
+@pytest.mark.asyncio
+async def test_plain_text_link_is_not_an_inline_control():
+    """A text link in the bubble must be refused, not navigated."""
+    html = _message(745, _text_link("Открыть мини-приложение"))
+    async with _page(html) as page:
+        adapter = TelegramWebPage(page, timeout_ms=500)
+        runner = BrowserRunner(adapter)
+
+        with pytest.raises(ScenarioError, match="no enabled inline controls"):
+            await runner.click_inline_button(
+                745, button_text="Открыть мини-приложение"
+            )
+        assert await page.evaluate("window.__clicks") is None
+
+
+@pytest.mark.asyncio
+async def test_disabled_inline_control_is_not_counted_or_clicked():
+    """Disabled controls (native and class-marked) are not success."""
+    html = _message(
+        744,
+        _reply_markup(
+            _button("OK", attrs="disabled")
+            + _anchor(
+                "Открыть мини-приложение",
+                classes="reply-markup-button is-disabled",
+            )
+        ),
+    )
+    async with _page(html) as page:
+        raw = await page.evaluate(MESSAGE_EXTRACTION_JS)
+        assert raw[0]["buttons"] == 0
+
+        adapter = TelegramWebPage(page, timeout_ms=500)
+        runner = BrowserRunner(adapter)
+        with pytest.raises(ScenarioError, match="no enabled inline controls"):
+            await runner.click_inline_button(
+                744, button_text="Открыть мини-приложение"
+            )
+        assert await page.evaluate("window.__clicks") is None
+
+
+@pytest.mark.asyncio
+async def test_duplicate_inline_control_labels_are_refused():
+    """Two matching controls are ambiguous; neither may be clicked."""
+    html = _message(
+        744,
+        _reply_markup(
+            _anchor("Открыть мини-приложение")
+            + _anchor("Открыть мини-приложение")
+        ),
+    )
+    async with _page(html) as page:
+        adapter = TelegramWebPage(page, timeout_ms=500)
+        with pytest.raises(BrowserUiError, match="more than one"):
+            await adapter.click_inline_button_by_text(
+                744, "Открыть мини-приложение"
+            )
+        assert await page.evaluate("window.__clicks") is None

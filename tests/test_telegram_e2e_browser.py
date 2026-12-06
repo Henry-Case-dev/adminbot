@@ -188,6 +188,9 @@ class FakeWebPage:
     async def click_inline_button(self, message_id: int, index: int) -> None:
         self.calls.append(("click_inline", message_id, index))
 
+    async def click_inline_button_by_text(self, message_id: int, text: str) -> None:
+        self.calls.append(("click_inline_text", message_id, text))
+
     async def vote_poll(self, message_id: int, indexes) -> "PollVoteOutcome":
         self.calls.append(("vote", message_id, tuple(indexes)))
         return PollVoteOutcome(
@@ -935,6 +938,33 @@ async def test_browser_click_inline_button_validates_index():
     runner2 = await _open_runner(own_plain)
     with pytest.raises(ScenarioError):
         await runner2.click_inline_button(11, 0)
+
+
+@pytest.mark.asyncio
+async def test_browser_click_by_text_rechecks_the_canonical_chat():
+    """The anchor/button path must not bypass the live-chat guard."""
+    class WrongChatPage(FakeWebPage):
+        async def snapshot(self) -> PageState:
+            return PageState(
+                url="https://web.telegram.org/a/",
+                has_composer=True,
+                chat_title="Не та",
+                ui_variant="a",
+                storage_present=True,
+                profile_persistence=PERSISTED_PROFILE,
+            )
+
+    page = WrongChatPage(messages=[
+        {"id": 10, "own": False, "text": "card", "media": "text", "buttons": 1},
+    ])
+    runner = BrowserRunner(page, recheck_chat=True)
+    with pytest.raises(BrowserChatMismatch):
+        await runner.click_inline_button(
+            10, button_text="Открыть мини-приложение"
+        )
+    assert not [
+        call for call in page.calls if call[0] == "click_inline_text"
+    ]
 
 
 @pytest.mark.asyncio

@@ -12,6 +12,7 @@ tests; only :class:`TelegramWebPage` touches Playwright.
 from __future__ import annotations
 
 import asyncio
+import json
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -148,11 +149,29 @@ NOTICE_SELECTORS: tuple[str, ...] = (
     ".error",
 )
 
-INLINE_BUTTON_SELECTORS: tuple[str, ...] = (
+# Inline keyboards render callback buttons as <button> and URL buttons as
+# <a href> (WebK ``ReplyMarkupLayout.Button`` uses ``as: 'a'`` for
+# ``inlineButtonTypeUrl``; WebA uses anchor buttons too).  A URL button is a
+# real control of the message, not page navigation: it is scoped to the
+# message's own reply markup, so an ordinary text link in the bubble is never
+# mistaken for a button.  Disabled controls are excluded from both the count
+# and the click path: clicking them would do nothing while looking successful.
+_INLINE_CONTROL_SELECTORS: tuple[str, ...] = (
     "[class*='reply-markup'] button",
+    "[class*='reply-markup'] a[href]",
     "[class*='InlineButtons'] button",
+    "[class*='InlineButtons'] a[href]",
     ".inline-buttons button",
+    ".inline-buttons a[href]",
 )
+_INLINE_CONTROL_ENABLED_SUFFIX = (
+    ":not([disabled]):not([aria-disabled='true']):not(.is-disabled)"
+)
+INLINE_BUTTON_SELECTORS: tuple[str, ...] = tuple(
+    f"{selector}{_INLINE_CONTROL_ENABLED_SUFFIX}"
+    for selector in _INLINE_CONTROL_SELECTORS
+)
+_INLINE_BUTTON_SELECTOR_CSS = ", ".join(INLINE_BUTTON_SELECTORS)
 
 POLL_OPTION_SELECTORS: tuple[str, ...] = (
     # Current Web K renders every real option with this stable data attribute;
@@ -263,12 +282,18 @@ MESSAGE_EXTRACTION_JS = """
       'img.media-photo, .media-photo, video, .document, .audio, .voice'
     ) ? 'media' : (text ? 'text' : 'none');
     const buttons = node.querySelectorAll(
-      "[class*='reply-markup'] button, [class*='InlineButtons'] button, .inline-buttons button"
+      __INLINE_BUTTON_SELECTORS__
     ).length;
     return {id, own, text, media, buttons};
   }).filter(Boolean);
 }
 """
+# One source of truth: the count and the click path both use the selector list
+# above.  JSON-encoding keeps the embedded JS string quoted and escaped without
+# an f-string that would require doubling every JS brace.
+MESSAGE_EXTRACTION_JS = MESSAGE_EXTRACTION_JS.replace(
+    "__INLINE_BUTTON_SELECTORS__", json.dumps(_INLINE_BUTTON_SELECTOR_CSS)
+)
 
 STORAGE_PRESENT_JS = """
 () => {
@@ -1063,26 +1088,30 @@ class TelegramWebPage:
             raise BrowserUiError(
                 f"message {message_id} is not visible for an inline button"
             ) from exc
-        buttons = None
-        for selector in INLINE_BUTTON_SELECTORS:
-            candidate = node.locator(selector)
-            try:
-                if await candidate.count() > index:
-                    buttons = candidate
-                    break
-            except Exception:
-                continue
-        if buttons is None:
+        controls = node.locator(_INLINE_BUTTON_SELECTOR_CSS)
+        try:
+            count = await controls.count()
+        except Exception as exc:
             raise BrowserUiError(
-                f"message {message_id} has no inline button at index {index}"
+                f"message {message_id} inline controls could not be queried"
+            ) from exc
+        if index >= count:
+            raise BrowserUiError(
+                f"message {message_id} has no inline control at index {index}"
             )
-        await buttons.nth(index).click()
+        await controls.nth(index).click()
         await self.dismiss_alert_popup()
 
     async def click_inline_button_by_text(
         self, message_id: int, text: str
     ) -> None:
-        """Click exactly one visible inline button whose label matches ``text``."""
+        """Click exactly one visible inline control whose label matches ``text``.
+
+        Telegram Web renders callback buttons as ``<button>`` and URL/Mini App
+        buttons as ``<a href>``.  The union selector above covers both while
+        staying inside the target message's reply markup, so a text link in the
+        bubble is never a candidate.  The href/initData is never read.
+        """
         node = self._page.locator(self._message_selector(message_id)).first
         try:
             await node.wait_for(state="visible", timeout=self._timeout_ms)
@@ -1091,37 +1120,34 @@ class TelegramWebPage:
                 f"message {message_id} is not visible for an inline button"
             ) from exc
         wanted = text.strip()
-        for selector in INLINE_BUTTON_SELECTORS:
-            candidate = node.locator(selector)
+        controls = node.locator(_INLINE_BUTTON_SELECTOR_CSS)
+        try:
+            count = await controls.count()
+        except Exception as exc:
+            raise BrowserUiError(
+                f"message {message_id} inline controls could not be queried"
+            ) from exc
+        matches: list[Any] = []
+        for index in range(min(count, 20)):
+            control = controls.nth(index)
             try:
-                count = await candidate.count()
+                if not await control.is_visible():
+                    continue
+                label = (await control.inner_text()).strip()
             except Exception:
                 continue
-            if count == 0:
-                continue
-            matches: list[Any] = []
-            for index in range(min(count, 20)):
-                button = candidate.nth(index)
-                try:
-                    if not await button.is_visible():
-                        continue
-                    label = (await button.inner_text()).strip()
-                except Exception:
-                    continue
-                if label == wanted:
-                    matches.append(button)
-            if not matches:
-                continue
-            if len(matches) > 1:
-                raise BrowserUiError(
-                    f"more than one inline button matches {wanted!r}"
-                )
-            await matches[0].click()
-            await self.dismiss_alert_popup()
-            return
-        raise BrowserUiError(
-            f"no inline button with the exact label {wanted!r}"
-        )
+            if label == wanted:
+                matches.append(control)
+        if not matches:
+            raise BrowserUiError(
+                f"no inline control with the exact label {wanted!r}"
+            )
+        if len(matches) > 1:
+            raise BrowserUiError(
+                f"more than one inline control matches {wanted!r}"
+            )
+        await matches[0].click()
+        await self.dismiss_alert_popup()
 
     async def vote_poll(
         self, message_id: int, indexes: Sequence[int]

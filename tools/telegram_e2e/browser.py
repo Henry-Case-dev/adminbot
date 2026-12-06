@@ -1243,7 +1243,7 @@ class BrowserRunner:
         raw = record.raw if isinstance(record.raw, dict) else {}
         total = int(raw.get("buttons") or 0)
         if total == 0:
-            raise ScenarioError("message has no inline buttons")
+            raise ScenarioError("message has no enabled inline controls")
         if button_text is None and button_index >= total:
             raise ScenarioError(
                 f"button index {button_index} is out of range: message has "
