@@ -49,6 +49,8 @@ from typing import Any, Awaitable, Callable, Mapping
 
 from services import action_grants as _grants
 from services import action_policy as _policy
+from services import obligation_effects as _effects
+from services import obligation_model as _obligations
 from services import action_runtime as _ar
 from services import capability_registry as _caps
 from services import schedule_calendar as _calendar
@@ -239,6 +241,9 @@ GRANT_KIND = _grants.KIND_PAID_DIRECTIVE
 #: authorization applies); ``deliver`` stays part of the purchased directive.
 PROTECTED_STEP_CAPABILITIES: dict[str, str] = {
     "behavior": MANAGED_BEHAVIOR_CAPABILITY,
+    # A renewable sub-interval re-applies the exact native moderation effect;
+    # the durable moderation grant must name the same capability.
+    "moderation": "shop_moderation_action",
 }
 
 # ── reason codes (machine codes; never user prose) ────────────────────────
@@ -266,6 +271,34 @@ REASON_DIRECTIVE_FREE_TOOL_FORBIDDEN = "directive_free_tool_forbidden"
 REASON_DIRECTIVE_CHANGED = "directive_changed"
 REASON_DIRECTIVE_EXECUTOR_UNAVAILABLE = "directive_executor_unavailable"
 REASON_DIRECTIVE_STEP_OUTCOME_UNKNOWN = "directive_step_outcome_unknown"
+
+#: Native moderation failures that cannot be fixed by retrying the same
+#: obligation: the target/chat/rights/authority no longer permit the effect.
+#: A generic transport failure (telegram_failed) is not in this set.
+PERMANENT_MODERATION_REASONS = frozenset({
+    "target_not_member", "target_banned", "chat_unavailable",
+    "message_already_deleted",
+    "bot_cannot_restrict", "bot_cannot_delete", "bot_rights_unavailable",
+    "bot_unavailable", "forbidden", "invalid_target", "intent_invalid",
+    "unsupported_capability", "term_expired", "term_too_short",
+    "moderation_journal_unavailable",
+    "directive_effect_journal_unavailable", "effect_failed",
+    "effect_terminal", "effect_authority_denied",
+    "effect_authority_invalid", "effect_authority_target_mismatch",
+    "effect_authority_chat_mismatch", "effect_authority_capability_mismatch",
+    "effect_authority_class_mismatch", "effect_authority_order_mismatch",
+    "effect_authority_actor_mismatch", "effect_authority_replanned",
+    "effect_authority_basis_invalid", "effect_authority_basis_mismatch",
+    "effect_authority_admin_required", "effect_authority_grant_not_found",
+    "effect_authority_grant_inactive", "effect_authority_grant_expired",
+})
+#: OBligations v62: a step whose journal row already records ``applied`` is
+#: reconciled as done, never executed a second time.
+REASON_DIRECTIVE_STEP_ALREADY_APPLIED = "directive_step_already_applied"
+#: The v62 effect journal exists but its required row could not be written.
+#: The claim/settlement transaction is rolled back and no external effect may
+#: run on the unmarked step.
+REASON_DIRECTIVE_EFFECT_JOURNAL_UNAVAILABLE = "directive_effect_journal_unavailable"
 REASON_DIRECTIVE_DELIVERY_UNAVAILABLE = "directive_delivery_unavailable"
 REASON_DIRECTIVE_EVENT_INVALID = "directive_event_invalid"
 REASON_DIRECTIVE_NO_DUE = "directive_no_due"
@@ -478,6 +511,13 @@ class ManagedDirective:
     last_error: str
     created_at: int
     updated_at: int
+    #: v62 obligation identity of the directive; the moderation executor uses
+    #: it as the authority context id without inventing a second key.
+    obligation_id: str = ""
+    indefinite: bool = False
+    terms_version: int = 0
+    plan_hash: str = ""
+    last_reconciled_at: int | None = None
 
     @property
     def limits(self) -> dict:
@@ -588,6 +628,9 @@ class DirectiveStepContext:
     #: ``action_directive_steps`` so it survives a restart between steps.
     step_results: dict = dataclasses.field(default_factory=dict)
     order_id: str = ""
+    #: v62 obligation identity of the directive; the moderation executor uses
+    #: it as the authority context id without inventing a second key.
+    obligation_id: str = ""
     #: The directive's own chat id (``None`` for a global directive); distinct
     #: from ``chat_id`` (the effective execution chat) so ``$ref`` can prove
     #: it never crosses chats.
@@ -639,7 +682,7 @@ def _directive_from_row(row) -> ManagedDirective | None:
     if row is None:
         return None
     try:
-        return ManagedDirective(
+        directive = ManagedDirective(
             directive_id=str(_row_get(row, "directive_id", 0)),
             owner_user_id=_int_or_none(_row_get(row, "owner_user_id", 1)),
             chat_id=_int_or_none(_row_get(row, "chat_id", 2)),
@@ -674,7 +717,24 @@ def _directive_from_row(row) -> ManagedDirective | None:
             last_error=str(_row_get(row, "last_error", 29) or ""),
             created_at=int(_row_get(row, "created_at", 30) or 0),
             updated_at=int(_row_get(row, "updated_at", 31) or 0),
+            obligation_id=str(_row_get(row, "obligation_id", 32) or ""),
+            indefinite=bool(_row_get(row, "indefinite", 33)),
+            terms_version=int(_row_get(row, "terms_version", 34) or 0),
+            plan_hash=str(_row_get(row, "plan_hash", 35) or ""),
+            last_reconciled_at=_int_or_none(
+                _row_get(row, "last_reconciled_at", 38)),
         )
+        if not directive.obligation_id:
+            # Lazy legacy normalisation: a pre-v62 row keeps a deterministic
+            # id even before the backfill runs, so resume cannot create a
+            # second run/effect.
+            from services import obligation_model as obligations
+            object.__setattr__(
+                directive, "obligation_id",
+                obligations.legacy_obligation_id(
+                    order_id=directive.order_id,
+                    directive_id=directive.directive_id))
+        return directive
     except (TypeError, ValueError):      # pragma: no cover - defensive
         return None
 
@@ -710,7 +770,9 @@ TELEGRAM_MESSAGE_LIMIT = 4096
 #: It is the resume cursor for a multi-part delivery (``deliver`` text list or
 #: ``loop`` with ``separate``) and survives a restart between parts.
 _DELIVERY_PROGRESS_KEY = "delivery"
-_STEP_ACTIONS = frozenset({"tool", "deliver", "noop", "behavior", "loop"})
+_STEP_ACTIONS = frozenset({
+    "tool", "deliver", "noop", "behavior", "loop", "moderation",
+})
 
 #: Typed ``$ref`` grammar (whole value only, never interpolation/JSONPath).
 REF_KEY = "$ref"
@@ -1053,6 +1115,10 @@ def _validate_steps(steps, *, trigger=None) -> tuple[list[dict] | None, str]:
             step["tools"] = clean_tools
             if step.get("separate") is not None:
                 step["separate"] = bool(step.get("separate"))
+        elif action == "moderation":
+            # The renewable native moderation sub-interval; the executor and
+            # the effect-authority guard re-check the frozen target.
+            step["action"] = "moderation"
         else:
             step = {"action": "noop"}
         clean_steps.append(step)
@@ -1248,8 +1314,11 @@ def _validate_limits(limits) -> tuple[dict | None, str]:
     return clean, ""
 
 
-def _bounded(trigger: dict, limits: dict, expires_at: int | None) -> bool:
+def _bounded(trigger: dict, limits: dict, expires_at: int | None,
+             *, indefinite: bool = False) -> bool:
     kind = trigger.get("kind")
+    if indefinite:
+        return True
     if kind == TRIGGER_AT:
         return True
     if expires_at is not None or limits.get("max_runs"):
@@ -1294,6 +1363,7 @@ def _initial_next_due(trigger: dict, *, starts_at: int | None,
 
 
 _RUNS_COMPLETED_KEY = "_runs_completed"
+_CONSECUTIVE_FAILURES_KEY = "_consecutive_failures"
 #: Internal durable fact: at least one occurrence completed with every step
 #: ``done``. ``run_count`` alone is not delivery (a skipped/failed last step
 #: can also advance it). Kept in the existing limits blob, never public.
@@ -1339,7 +1409,7 @@ def _public_limits(limits: Mapping) -> dict:
     if not isinstance(limits, Mapping):
         return {}
     internal = {_RUNS_COMPLETED_KEY, _DELIVERY_CONFIRMED_KEY,
-                _OUTCOME_UNKNOWN_KEY}
+                _OUTCOME_UNKNOWN_KEY, _CONSECUTIVE_FAILURES_KEY}
     return {key: value for key, value in limits.items()
             if key not in internal}
 
@@ -1587,15 +1657,25 @@ def _idempotency_material(*, owner, chat, source_kind, ref, revision,
 
 
 async def _grant_problem(db, *, grant_id, owner, chat, grant_generation,
-                         now: int) -> tuple[Any, str, int]:
+                         now: int, steps=None) -> tuple[Any, str, int]:
     grant = await _grants.get_grant(db, grant_id)
     if grant is None:
         return None, REASON_DIRECTIVE_GRANT_INVALID, 0
+    required = _required_effect_capabilities(steps or ())
+    moderation_only = (
+        grant.kind == getattr(_grants, "KIND_MODERATION", "moderation")
+        and required == frozenset({"shop_moderation_action"})
+        and required.issubset(set(getattr(grant, "capabilities", ()) or ())))
     if grant.kind != GRANT_KIND:
+        # A renewable native moderation sub-interval may reuse its own
+        # durable moderation grant. This is not a generic directive grant: the
+        # plan must require exactly the moderation effect capability, which the
+        # grant must already name. Any other kind stays a mismatch.
+        if not moderation_only:
+            return None, REASON_DIRECTIVE_GRANT_MISMATCH, 0
+    elif MANAGED_DIRECTIVE_CAPABILITY not in grant.capabilities:
         return None, REASON_DIRECTIVE_GRANT_MISMATCH, 0
     if grant.owner_user_id != owner or grant.chat_id != chat:
-        return None, REASON_DIRECTIVE_GRANT_MISMATCH, 0
-    if MANAGED_DIRECTIVE_CAPABILITY not in grant.capabilities:
         return None, REASON_DIRECTIVE_GRANT_MISMATCH, 0
     expected = int(grant_generation if grant_generation is not None
                    else grant.generation)
@@ -1613,6 +1693,8 @@ async def create_directive(
         intent_id=None, revision: int = 1, limits=None, targets=None,
         starts_at=None, expires_at=None, idempotency_key=None,
         admin_verified: bool = False, actor_source: str = "server",
+        obligation_id: str | None = None, indefinite: bool = False,
+        terms_version: int = 0, plan_hash: str = "",
         now: float | int | None = None) -> DirectiveResult:
     """Create a durable directive, or idempotently return the same one.
 
@@ -1688,7 +1770,8 @@ async def create_directive(
         return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
     if starts is not None and expires is not None and starts >= expires:
         return DirectiveResult(False, reason_code=REASON_DIRECTIVE_INVALID)
-    if not _bounded(clean_trigger, clean_limits, expires):
+    if not _bounded(clean_trigger, clean_limits, expires,
+                    indefinite=bool(indefinite)):
         return DirectiveResult(False, reason_code=REASON_DIRECTIVE_UNBOUNDED)
     if not _behavior_has_bound(clean_steps, expires):
         # A behavior overlay mutates the chat's live personality; it must have
@@ -1700,7 +1783,7 @@ async def create_directive(
     targets = dict(targets)
     grant, grant_reason, grant_generation = await _grant_problem(
         db, grant_id=grant_id, owner=owner, chat=chat,
-        grant_generation=grant_generation, now=ts)
+        grant_generation=grant_generation, now=ts, steps=clean_steps)
     if grant is None:
         return DirectiveResult(False, reason_code=grant_reason)
     effect_reason = _effect_grant_problem(grant, clean_steps)
@@ -1726,6 +1809,11 @@ async def create_directive(
         targets_json=targets_json, expires_at=expires,
         grant_id=grant.grant_id)
     directive_id = "md1_" + uuid.uuid4().hex
+    resolved_obligation = _clean(obligation_id) or (
+        _obligations.legacy_obligation_id(
+            order_id=_clean(order_id), directive_id=directive_id))
+    resolved_terms = int(terms_version or revision)
+    resolved_plan = _clean(plan_hash) or idem
     # The grant was issued from the paid term before this typed plan existed;
     # its expiry can therefore precede the directive's own last grid slot by
     # the checkout->plan lag. Keep the authorization valid for exactly the
@@ -1761,6 +1849,11 @@ async def create_directive(
                 detail={"steps": len(clean_steps),
                         "trigger": clean_trigger.get("kind"),
                         "bounded": True}, ts=ts)
+            await _apply_new_row_obligation(
+                conn, directive_id, obligation_id=str(resolved_obligation),
+                indefinite=bool(indefinite),
+                terms_version=int(resolved_terms),
+                plan_hash_value=str(resolved_plan))
         return int(cursor.rowcount or 0) > 0
 
     try:
@@ -2105,10 +2198,17 @@ async def update_directive(
                 and new_expires is None:
             return DirectiveResult(False, directive=row,
                                    reason_code=REASON_DIRECTIVE_INVALID)
+        if bool(row.indefinite) and expires_at is not _UNSET \
+                and new_expires is not None:
+            # An indefinite obligation has no end; a later finite date is a
+            # contradictory term, not an edit.
+            return DirectiveResult(False, directive=row,
+                                   reason_code=REASON_DIRECTIVE_INVALID)
         if new_expires is not None and new_expires <= ts:
             return DirectiveResult(False, directive=row,
                                    reason_code=REASON_DIRECTIVE_INVALID)
-        if not _bounded(new_trigger, new_limits, new_expires):
+        if not _bounded(new_trigger, new_limits, new_expires,
+                        indefinite=bool(row.indefinite)):
             return DirectiveResult(False, directive=row,
                                    reason_code=REASON_DIRECTIVE_UNBOUNDED)
         if not _behavior_has_bound(new_steps, new_expires):
@@ -2134,22 +2234,43 @@ async def update_directive(
             # bounds; settle it instead of leaving an active/paused row that
             # can never fire (same honesty as an exhausted run budget).
             new_state = STATE_COMPLETED
+        new_terms_version = int(row.terms_version or row.revision) + 1
+        new_plan_hash = _idempotency_material(
+            owner=row.owner_user_id, chat=row.chat_id,
+            source_kind=row.source_kind,
+            ref=_clean(row.order_id) or _clean(row.session_id)
+            or _clean(row.intent_id), revision=new_revision,
+            steps_json=_json_dump(list(new_steps)),
+            trigger_json=_json_dump(new_trigger),
+            limits_json=_json_dump(new_limits),
+            targets_json=_json_dump(new_targets),
+            expires_at=new_expires, grant_id=row.grant_id)
         cursor = await conn.execute(
-            "UPDATE %s SET revision=?, generation=?, steps_json=?, "
-            "trigger_json=?, limits_json=?, targets_json=?, source_text=?, "
-            "state=?, expires_at=?, next_due_at=?, completed_steps=0, "
-            "event_counter=0, event_pending=0, last_event_key='', "
-            "lease_owner='', lease_until=NULL, updated_at=? "
+            "UPDATE %s SET revision=?, generation=?, terms_version=?, "
+            "plan_hash=?, steps_json=?, trigger_json=?, limits_json=?, "
+            "targets_json=?, source_text=?, state=?, expires_at=?, "
+            "next_due_at=?, completed_steps=0, event_counter=0, "
+            "event_pending=0, last_event_key='', lease_owner='', "
+            "lease_until=NULL, updated_at=? "
             "WHERE directive_id=? AND revision=? AND generation=? "
             "AND state IN (?,?)" % ACTION_DIRECTIVES_TABLE,
-            (new_revision, new_generation, _json_dump(list(new_steps)),
-             _json_dump(new_trigger), _json_dump(new_limits),
-             _json_dump(new_targets), new_source, new_state, new_expires,
-             next_due, ts, directive_id, row.revision, row.generation,
-             STATE_ACTIVE, STATE_PAUSED))
+            (new_revision, new_generation, new_terms_version, new_plan_hash,
+             _json_dump(list(new_steps)), _json_dump(new_trigger),
+             _json_dump(new_limits), _json_dump(new_targets), new_source,
+             new_state, new_expires, next_due, ts, directive_id, row.revision,
+             row.generation, STATE_ACTIVE, STATE_PAUSED))
         if int(cursor.rowcount or 0) != 1:
             return DirectiveResult(False, directive=row,
                                    reason_code=REASON_DIRECTIVE_CAS_CONFLICT)
+        # Only a committed replan supersedes the old plan's effects. The new
+        # immutable version owns the next effect key, so recovery cannot
+        # re-use an applied occurrence of the previous version.
+        if row.obligation_id:
+            await _effects.reconcile_plan(
+                conn, obligation_id=row.obligation_id,
+                plan_version=int(row.terms_version or 0) or int(row.revision),
+                target_state=_obligations.EFFECT_SUPERSEDED,
+                reason=f"replanned:{new_revision}", now=ts)
         await conn.execute(
             "DELETE FROM %s WHERE directive_id=? AND revision<>?" % (
                 ACTION_DIRECTIVE_EVENTS_TABLE), (directive_id, new_revision))
@@ -2238,6 +2359,15 @@ async def _transition(
         if int(cursor.rowcount or 0) != 1:
             return DirectiveResult(False, directive=row,
                                    reason_code=REASON_DIRECTIVE_CAS_CONFLICT)
+        if target_state == STATE_CANCELLED and row.obligation_id:
+            # Cancellation is a durable withdrawal of the plan: applied/
+            # unknown occurrences are recorded as reverted and a pending
+            # marker is superseded, so a retry can never re-apply them.
+            await _effects.reconcile_plan(
+                conn, obligation_id=row.obligation_id,
+                plan_version=int(row.terms_version or 0) or int(row.revision),
+                target_state=_obligations.EFFECT_REVERTED,
+                reason=f"cancelled:{_clean(reason, 128)}", now=ts)
         if target_state in TERMINAL_STATES or target_state == STATE_STOPPED:
             await _skip_steps_from(
                 conn, row, occurrence=row.run_count, start_index=0,
@@ -2834,15 +2964,47 @@ async def claim_step(db, *, directive_id, expected_generation,
             if state == STEP_RUNNING and existing_lease is not None \
                     and existing_lease > ts:
                 return False, REASON_DIRECTIVE_STEP_BUSY, None
-            if free_task and state == STEP_RUNNING:
+            if state == STEP_RUNNING:
                 previous = _json_load(_row_get(existing, "result_json", 3), {})
-                if isinstance(previous, Mapping) \
-                        and previous.get("executing") is True \
-                        and not _free_step_resumable(previous):
-                    # The previous worker may already have produced the
-                    # external effect. Never call the executor again.
+                if not isinstance(previous, Mapping):
+                    previous = {}
+                step_def = (row.steps[int(step_index)]
+                            if 0 <= int(step_index) < len(row.steps) else {})
+                resumable = _delivery_resume_state(step_def, previous) is not None
+                if free_task and _free_step_resumable(previous):
+                    resumable = True
+                if previous.get("executing") is True and not resumable:
+                    # The previous worker crossed the durable attempt/effect
+                    # boundary. Never call the executor again; resolve the
+                    # occurrence as an honest unknown.
                     return (False, REASON_DIRECTIVE_STEP_OUTCOME_UNKNOWN,
                             None)
+            if state == STEP_RUNNING and not _legacy_directive_row(row):
+                # Recovery/reconcile: read the durable effect journal in this
+                # same claim transaction before any executor sees the step.
+                effect_key = _effect_key_for(row, occurrence, step_index)
+                try:
+                    available = await _effects.journal_available(conn)
+                    prior = (await _effects.get_effect(conn, effect_key)
+                             if available else None)
+                except Exception as exc:
+                    raise _effects.EffectJournalError(
+                        "effect journal read failed during claim") from exc
+                if available:
+                    if prior is None:
+                        return (False,
+                                REASON_DIRECTIVE_EFFECT_JOURNAL_UNAVAILABLE,
+                                None)
+                    estate = str(prior.get("state") or "")
+                    if estate == _obligations.EFFECT_APPLIED:
+                        return (False, REASON_DIRECTIVE_STEP_ALREADY_APPLIED,
+                                {"effect_state": estate})
+                    if estate == _obligations.EFFECT_UNKNOWN:
+                        return (False, REASON_DIRECTIVE_STEP_OUTCOME_UNKNOWN,
+                                {"effect_state": estate})
+                    if estate != _obligations.EFFECT_PENDING:
+                        return (False, REASON_DIRECTIVE_STEP_INVALID,
+                                {"effect_state": estate})
             update = await conn.execute(
                 "UPDATE %s SET state=?, reason='', lease_owner=?, "
                 "lease_until=?, updated_at=? WHERE directive_id=? AND "
@@ -2854,6 +3016,11 @@ async def claim_step(db, *, directive_id, expected_generation,
                  state, ts))
             if int(update.rowcount or 0) != 1:
                 return False, REASON_DIRECTIVE_STEP_BUSY, None
+            await _record_step_pending(
+                conn, row, occurrence=int(occurrence),
+                step_index=int(step_index), action_key=action_key,
+                desired=(row.steps[int(step_index)]
+                         if 0 <= int(step_index) < len(row.steps) else None))
             return True, "", {"action_key": action_key}
         cursor = await conn.execute(
             "INSERT OR IGNORE INTO %s (directive_id, revision, occurrence, "
@@ -2865,10 +3032,17 @@ async def claim_step(db, *, directive_id, expected_generation,
              str(worker_id), ts + lease, ts))
         if int(cursor.rowcount or 0) != 1:
             return False, REASON_DIRECTIVE_STEP_BUSY, None
+        await _record_step_pending(
+            conn, row, occurrence=int(occurrence), step_index=int(step_index),
+            action_key=action_key,
+            desired=(row.steps[int(step_index)]
+                     if 0 <= int(step_index) < len(row.steps) else None))
         return True, "", {"action_key": action_key}
 
     try:
         return await _write(db, op, op_name="directive_claim_step")
+    except _effects.EffectJournalError:
+        return False, REASON_DIRECTIVE_EFFECT_JOURNAL_UNAVAILABLE, None
     except DirectiveStoreUnavailable:
         return False, REASON_DIRECTIVE_STORE_UNAVAILABLE, None
 
@@ -3114,7 +3288,8 @@ async def complete_step(
         result=None, actor_user_id=None, actor_source: str = "scheduler",
         event_key: str | None = None, now=None,
         expected_worker_id: str | None = None,
-        allow_stale_lease: bool = False) -> DirectiveResult:
+        allow_stale_lease: bool = False,
+        terminal_failure: bool = False) -> DirectiveResult:
     """Record one step outcome and advance/settle the directive truthfully.
 
     ``expected_worker_id`` binds the transition to the current step lease
@@ -3183,6 +3358,12 @@ async def complete_step(
         if int(update.rowcount or 0) != 1:
             return DirectiveResult(False, directive=row,
                                    reason_code=REASON_DIRECTIVE_STEP_BUSY)
+        # Same transaction as the step transition: the external effect's
+        # observed state is never written without its step outcome.
+        await _settle_step_effect(
+            conn, row, occurrence=int(occurrence),
+            step_index=int(step_index), step_state=step_state,
+            reason=reason, now=ts)
         stop_on_failure = bool(row.limits.get("stop_on_failure", True))
         is_failure = step_state in (STEP_FAILED, STEP_UNKNOWN)
         last_index = len(row.steps) - 1
@@ -3201,11 +3382,30 @@ async def complete_step(
         completed_steps = max(row.completed_steps,
                               int(step_index) + (0 if is_failure else 1))
         last_error = row.last_error
-        if is_failure and stop_on_failure:
+        consecutive_failures = 0
+        terminal = bool(terminal_failure)
+        if is_failure:
+            last_error = _clean(reason, 128) or "step_failed"
+            try:
+                consecutive_failures = int(
+                    new_limits.get(_CONSECUTIVE_FAILURES_KEY, 0) or 0) + 1
+            except (TypeError, ValueError):
+                consecutive_failures = 1
+            new_limits[_CONSECUTIVE_FAILURES_KEY] = consecutive_failures
+            if consecutive_failures >= 2:
+                # A repeated unresolvable occurrence failure (e.g. a persistent
+                # transport/refusal error) must not retry forever or leave a
+                # paid obligation silently alive.
+                terminal = True
+        else:
+            # A successful occurrence clears the prior error and the retry
+            # streak; the directive must not keep reporting a stale failure.
+            new_limits.pop(_CONSECUTIVE_FAILURES_KEY, None)
+            last_error = ""
+        if is_failure and (stop_on_failure or terminal):
             new_state = STATE_FAILED
             new_generation = row.generation + 1
             next_due = None
-            last_error = _clean(reason, 128) or "step_failed"
             await _skip_steps_from(
                 conn, row, occurrence=int(occurrence),
                 start_index=int(step_index) + 1, reason=last_error, ts=ts)
@@ -3290,6 +3490,11 @@ async def complete_step(
 
     try:
         result_or_loader = await _write(db, op, op_name="directive_step")
+    except _effects.EffectJournalError:
+        # The transaction rolled back: the step transition and its journal
+        # settlement are one fact. Never report success without the journal.
+        return DirectiveResult(
+            False, reason_code=REASON_DIRECTIVE_EFFECT_JOURNAL_UNAVAILABLE)
     except DirectiveStoreUnavailable:
         return DirectiveResult(False,
                                reason_code=REASON_DIRECTIVE_STORE_UNAVAILABLE)
@@ -4192,6 +4397,214 @@ def _delivery_result(parts, parts_state, message_ids, sent_count,
     }
 
 
+async def _execute_moderation_step(step, ctx, *, db, bot,
+                                   now_fn=None) -> dict:
+    """Execute one renewable moderation sub-interval through the executor.
+
+    The durable directive runner already wrote the step's ``pending`` effect
+    marker and consumed the same operation key (the action key) before calling
+    this executor, so the native call uses the executor's read-only authority
+    check (``consume_authority=False`` and ``journal=False``) instead of
+    journaling/consuming a second time. The next sub-interval directive is
+    created idempotently by the executor helper; no second scheduler exists.
+    """
+    from services import effect_authority
+    from services import moderation_interaction as interaction
+    from services import shop_moderation_intent as moderation
+    targets = dict(ctx.targets or {})
+    capability = str(targets.get("capability") or "")
+    user_id = _int_or_none(targets.get("target_user_id"))
+    logical_start = _int_or_none(targets.get("logical_start"))
+    logical_end = _int_or_none(targets.get("logical_end"))
+    sub_index = _int_or_none(targets.get("sub_index"))
+    # M28: periodic moderation.  Each occurrence is one finite native effect
+    # whose duration is separate from the obligation schedule/term.  There is
+    # no logical_start/end chain here and no second scheduler.
+    if logical_start is None and logical_end is None and sub_index is None:
+        effect_seconds = _int_or_none(targets.get("effect_duration_seconds"))
+        if (not capability or user_id is None or ctx.chat_id is None
+                or effect_seconds is None
+                or capability not in ("mute", "ban")
+                or effect_seconds < int(interaction.SEND_MIN_DURATION_SECONDS)
+                or effect_seconds > int(interaction.SUB_INTERVAL_SECONDS)):
+            return {"ok": False, "reason": REASON_DIRECTIVE_STEP_INVALID}
+        moment = int(ctx.now or (now_fn() if now_fn is not None
+                                 else time.time()))
+        until = moment + int(effect_seconds)
+        try:
+            plan = interaction.plan_between(moment, until)
+        except ValueError:
+            return {"ok": False, "reason": REASON_DIRECTIVE_STEP_INVALID}
+        resource_key = str(targets.get("resource_key") or
+                           interaction.resource_key(
+                               int(ctx.chat_id), int(user_id), capability))
+        authority = effect_authority.AuthorityContext(
+            obligation_id=str(ctx.obligation_id or ""),
+            grant_id=str(ctx.grant_id or ""),
+            grant_generation=int(ctx.grant_generation or 0),
+            scope_key=str(ctx.scope_key or ""),
+            capability=str(targets.get("grant_capability")
+                           or "shop_moderation_action"),
+            target=dict(targets),
+            operation_key=str(ctx.action_key or ""),
+            actor_user_id=_int_or_none(ctx.owner_user_id),
+            basis=str(targets.get("basis") or effect_authority.BASIS_SYSTEM))
+        intent = {
+            "capability": capability,
+            "target_user_id": int(user_id),
+            "duration_seconds": int(effect_seconds),
+            "logical_start": int(moment),
+            "logical_end": int(until),
+            "sub_index": 0,
+            "plan_hash": str(plan.plan_hash),
+            "resource_key": resource_key,
+        }
+
+        async def periodic_before_send():
+            if callable(ctx.lease_guard) and not await ctx.lease_guard():
+                return False
+            current = await get_directive(db, ctx.directive_id)
+            return bool(current is not None
+                        and current.state == STATE_ACTIVE
+                        and current.generation == ctx.directive_generation
+                        and current.revision == ctx.directive_revision)
+
+        outcome = await moderation.execute_capability(
+            bot, chat_id=int(ctx.chat_id), intent=intent,
+            until_ts=until, authority=authority, db=db, now=moment,
+            consume_authority=False, journal=False, plan=plan, sub_index=0,
+            resource_key=resource_key, schedule_renewal=False,
+            retryable_occurrence=True,
+            before_send=periodic_before_send)
+        permanent = bool(
+            not outcome.ok and str(outcome.reason or "")
+            in PERMANENT_MODERATION_REASONS)
+        outcome_unknown = (not outcome.ok) and not permanent \
+            and outcome.reason in (
+                "telegram_failed", "effect_outcome_unknown",
+                "effect_authority_replayed")
+        return {
+            "ok": bool(outcome.ok),
+            "reason": "" if outcome.ok else (
+                outcome.reason or "moderation_failed"),
+            "result": {
+                "ok": bool(outcome.ok),
+                "ref": str(outcome.ref or ""),
+                "capability": capability,
+                "effect_seconds": int(effect_seconds),
+                "periodic": True,
+                "outcome": str(outcome.outcome or ""),
+            },
+            "outcome_unknown": bool(outcome_unknown),
+            "permanent_failure": bool(permanent),
+        }
+    if not capability or user_id is None or logical_start is None \
+            or logical_end is None or sub_index is None:
+        return {"ok": False, "reason": REASON_DIRECTIVE_STEP_INVALID}
+    try:
+        plan = interaction.plan_between(int(logical_start), int(logical_end))
+    except ValueError:
+        return {"ok": False, "reason": REASON_DIRECTIVE_STEP_INVALID}
+    if sub_index < 0 or sub_index >= plan.count:
+        return {"ok": False, "reason": REASON_DIRECTIVE_STEP_INVALID}
+    if ctx.chat_id is None:
+        return {"ok": False, "reason": REASON_DIRECTIVE_DELIVERY_UNAVAILABLE}
+    sub = plan.sub(sub_index)
+    moment = int(ctx.now or (now_fn() if now_fn is not None else time.time()))
+    # The actual remaining window of THIS call (a renewal may run late); the
+    # guard must bound the call by what is still left, never by the scheduled
+    # sub-interval length from the frozen directive.
+    guard_target = dict(targets)
+    guard_target["renewal_remaining_seconds"] = max(0, int(sub.end) - moment)
+    authority = effect_authority.AuthorityContext(
+        obligation_id=str(ctx.obligation_id or ""),
+        grant_id=str(ctx.grant_id or ""),
+        grant_generation=int(ctx.grant_generation or 0),
+        scope_key=str(ctx.scope_key or ""),
+        capability=str(targets.get("grant_capability")
+                       or "shop_moderation_action"),
+        target=guard_target,
+        operation_key=str(ctx.action_key or ""),
+        actor_user_id=_int_or_none(ctx.owner_user_id),
+        basis=str(targets.get("basis") or effect_authority.BASIS_SYSTEM))
+    intent = {
+        "capability": capability,
+        "target_user_id": int(user_id),
+        "duration_seconds": int(sub.duration),
+        "logical_start": int(plan.logical_start),
+        "logical_end": int(plan.logical_end),
+        "sub_index": int(sub_index),
+        "plan_hash": str(plan.plan_hash),
+        "resource_key": interaction.resource_key(
+            int(ctx.chat_id), int(user_id), capability),
+    }
+    async def before_send():
+        if callable(ctx.lease_guard) and not await ctx.lease_guard():
+            return False
+        current = await get_directive(db, ctx.directive_id)
+        if (current is None or current.state != STATE_ACTIVE
+                or current.generation != ctx.directive_generation
+                or current.revision != ctx.directive_revision):
+            return False
+        origin = await moderation.latest_resource_effect(
+            db, resource_key=intent["resource_key"], effect_kind=capability)
+        if (not origin or str(origin.get("state") or "") != "applied"
+                or origin["obligation_id"] != ctx.obligation_id):
+            # Only a durable applied origin of this exact operation authorizes
+            # a continuation.  An unknown/replaced/superseded origin must never
+            # be blindly re-sent, even at a natural due time.
+            return False
+        observed = await moderation.read_moderation_state(
+            bot, chat_id=int(ctx.chat_id), user_id=user_id, db=db, now=moment)
+        if observed is None:
+            return False
+        expected = origin.get("expected_until")
+        if expected is not None and int(expected) > moment:
+            return moderation.effect_matches_state(
+                origin, observed, capability=capability, now=moment)
+        # Natural previous sub-interval expiry permits the already purchased
+        # continuation, but a new restriction with a different end does not.
+        active_until = (observed.mute_until if capability == "mute"
+                        else observed.ban_until)
+        permanent = (observed.mute_indefinite if capability == "mute"
+                     else observed.ban_indefinite)
+        return not permanent and (active_until is None or int(active_until) <= moment)
+
+    outcome = await moderation.execute_capability(
+        bot, chat_id=int(ctx.chat_id), intent=intent,
+        until_ts=int(sub.end), authority=authority, db=db, now=moment,
+        consume_authority=False, journal=False, plan=plan,
+        sub_index=int(sub_index), resource_key=intent["resource_key"],
+        schedule_renewal=True, before_send=before_send)
+    if outcome.ok:
+        origin = await moderation.latest_resource_effect(
+            db, resource_key=intent["resource_key"], effect_kind=capability)
+        if origin and origin["obligation_id"] == ctx.obligation_id:
+            async def note_renewal(conn):
+                await conn.execute(
+                    "UPDATE obligation_effects SET expected_until=?,updated_at=? "
+                    "WHERE effect_key=? AND state='applied'",
+                    (outcome.expected_until, moment, origin["effect_key"]))
+            await moderation._journal_write(db, note_renewal)
+    outcome_unknown = (not outcome.ok) and outcome.reason in (
+        "telegram_failed", "effect_outcome_unknown",
+        "effect_authority_replayed")
+    return {
+        "ok": bool(outcome.ok),
+        "reason": "" if outcome.ok else (
+            outcome.reason or "moderation_failed"),
+        "result": {
+            "ok": bool(outcome.ok),
+            "ref": str(outcome.ref or ""),
+            "capability": capability,
+            "sub_index": int(sub_index),
+            "plan_hash": str(plan.plan_hash),
+            "outcome": str(outcome.outcome or ""),
+        },
+        "outcome_unknown": bool(outcome_unknown),
+    }
+
+
 def build_tool_executor(tool_router, bot, *, sender=None, db=None, llm=None,
                         overrides=None, now_fn=None) -> Executor:
     """Build the production step executor over the existing ToolRouter.
@@ -4257,6 +4670,9 @@ def build_tool_executor(tool_router, bot, *, sender=None, db=None, llm=None,
                 return {"ok": False, "reason": effect_reason}
             return await _execute_behavior(
                 step, ctx, overrides=overrides, now_fn=now_fn)
+        if action == "moderation":
+            return await _execute_moderation_step(
+                step, ctx, db=db, bot=bot, now_fn=now_fn)
         if action == "loop":
             return await _execute_loop(
                 step, ctx, tool_router=tool_router, bot=bot, llm=llm,
@@ -4935,23 +5351,30 @@ class DirectiveRunner:
             if not claimed:
                 if reason in STEP_TERMINAL:
                     continue
-                if is_free_directive \
-                        and reason == REASON_DIRECTIVE_STEP_OUTCOME_UNKNOWN:
-                    # A previous worker already crossed the durable executing
-                    # marker. Never run the executor here; record the honest
-                    # at-most-once unknown and stop the occurrence per policy.
+                if reason in (REASON_DIRECTIVE_STEP_OUTCOME_UNKNOWN,
+                              REASON_DIRECTIVE_STEP_ALREADY_APPLIED):
+                    # Recovery read the journal in the claim transaction: a
+                    # previous worker already crossed the effect boundary (or
+                    # its outcome is ambiguous). Never run the executor here;
+                    # reconcile the durable step from the observed marker.
+                    reconcile_state = (
+                        STEP_DONE
+                        if reason == REASON_DIRECTIVE_STEP_ALREADY_APPLIED
+                        else STEP_UNKNOWN)
                     completed = await complete_step(
                         self.db, directive_id=directive_id,
                         expected_generation=directive.generation,
                         expected_revision=directive.revision,
                         occurrence=occurrence, step_index=step_index,
-                        step_state=STEP_UNKNOWN,
-                        reason=REASON_DIRECTIVE_STEP_OUTCOME_UNKNOWN,
+                        step_state=reconcile_state,
+                        reason=(reason if reconcile_state == STEP_UNKNOWN
+                                else "effect_already_applied"),
                         event_key=event_key, now=ts,
                         allow_stale_lease=True)
                     if not completed.ok:
                         break
-                    free_outcome_unknown = True
+                    if reconcile_state == STEP_UNKNOWN:
+                        free_outcome_unknown = True
                     steps_run += 1
                     if not completed.directive or \
                             completed.directive.state != STATE_ACTIVE:
@@ -5087,6 +5510,7 @@ class DirectiveRunner:
                         self.db, directive_id, revision=directive.revision,
                         occurrence=occurrence, before_index=step_index),
                     order_id=str(directive.order_id or ""),
+                    obligation_id=str(directive.obligation_id or ""),
                     directive_chat_id=directive.chat_id,
                     expires_at=directive.expires_at,
                     expires_grace_seconds=_interval_expiry_grace(directive),
@@ -5376,7 +5800,8 @@ class DirectiveRunner:
                 occurrence=occurrence, step_index=step_index,
                 step_state=step_state,
                 reason="" if ok else reason,
-                result=dict(result), event_key=event_key, now=ts)
+                result=dict(result), event_key=event_key, now=ts,
+                terminal_failure=bool(outcome.get("permanent_failure")))
             if not completed.ok:
                 break
             steps_run += 1
@@ -5682,3 +6107,525 @@ __all__ = [
     "start_scheduler", "stop_scheduler", "scheduler_running",
     "recover_orphan_jobs", "prune_event_dedup", "behavior_targets",
 ]
+
+
+# --- moderation support (approved 71d9340f) ---
+
+REASON_DIRECTIVE_ALREADY_TARGET = "directive_already_target_state"
+
+
+REASON_DIRECTIVE_FREE_BEHAVIOR_SCOPE_DENIED = (
+    "directive_free_behavior_scope_denied")
+
+
+def _delivery_step_signature(step) -> str | None:
+    """Structural signature of a ``deliver`` step, or ``None`` otherwise.
+
+    Two separate deliver steps with the same cleaned payload are the same
+    message described twice in one occurrence. This is a structural identity
+    check, not text understanding: the step dict is compared after the shared
+    validator normalized it.
+    """
+    if not isinstance(step, Mapping):
+        return None
+    if str(step.get("action") or "tool").strip() != "deliver":
+        return None
+    try:
+        return json.dumps(step, sort_keys=True, ensure_ascii=False,
+                          separators=(",", ":"))
+    except (TypeError, ValueError):      # pragma: no cover - normalized data
+        return None
+
+
+def identical_delivery_step_pair(steps) -> tuple[int, int] | None:
+    """Indices of the first two structurally identical ``deliver`` steps.
+
+    A repeated action belongs to the trigger (interval/calendar/event plus
+    ``limits.max_runs``), and several parts of one answer belong to several
+    *distinct* deliver steps. Identical separate deliver steps are ambiguous.
+    """
+    seen: dict[str, int] = {}
+    for index, step in enumerate(steps or ()):
+        signature = _delivery_step_signature(step)
+        if signature is None:
+            continue
+        first = seen.get(signature)
+        if first is not None:
+            return first, index
+        seen[signature] = index
+    return None
+
+
+def dedupe_identical_delivery_steps(steps) -> list:
+    """Collapse structurally identical ``deliver`` steps, keeping the first.
+
+    A deterministic normalization of an already-validated plan: the duplicate
+    step is the same message and never an extra repetition. Non-deliver steps
+    are preserved in order.
+    """
+    seen: set[str] = set()
+    result: list = []
+    for step in steps or ():
+        signature = _delivery_step_signature(step)
+        if signature is not None:
+            if signature in seen:
+                continue
+            seen.add(signature)
+        result.append(step)
+    return result
+
+
+def _is_behavior_only_series(steps) -> bool:
+    """True when every step is a ``behavior.set`` (a pure overlay series)."""
+    items = list(steps or ())
+    if not items:
+        return False
+    for step in items:
+        if not isinstance(step, Mapping):
+            return False
+        if str(step.get("action") or "") != "behavior":
+            return False
+        if str(step.get("mode") or "set") != "set":
+            return False
+    return True
+
+
+def _has_absolute_only_behavior_set(steps) -> bool:
+    """True when a ``behavior.set`` cannot refresh its window per occurrence.
+
+    An indefinite series needs a *relative* window (``duration_seconds``) so
+    every occurrence can install a fresh finite overlay. A step with one
+    absolute ``expires_at`` is evaluated against that same instant forever, so
+    later occurrences are inapplicable. A step carrying both is equally doomed:
+    the absolute cap cannot be refreshed. Only a pure duration step is a valid
+    indefinite-series member.
+
+    This is a refusal of those executable shapes, not a blanket ban on an
+    indefinite sequence of finite personality changes.
+    """
+    for step in steps or ():
+        if not isinstance(step, Mapping):
+            continue
+        if str(step.get("action") or "") != "behavior":
+            continue
+        if str(step.get("mode") or "set") != "set":
+            continue
+        if step.get("duration_seconds") is None \
+                or step.get("expires_at") is not None:
+            return True
+    return False
+
+
+_BEHAVIOR_DEADLINE_KEY = "_behavior_deadline"
+
+
+def _behavior_deadline(directive: ManagedDirective) -> int | None:
+    """Nominal effect cutoff of a finite free behavior series, if stored.
+
+    This is the user-authorized end captured at creation. It is intentionally
+    independent of ``directive.expires_at``, which may be raised by bounded
+    delivery grace for a late one-off occurrence.
+    """
+    return _int_or_none(_raw_limits(directive).get(_BEHAVIOR_DEADLINE_KEY))
+
+
+def _free_behavior_window_end(directive: ManagedDirective) -> int | None:
+    """Earliest end of a free, behavior-only overlay series, else ``None``.
+
+    A free repeating ``behavior`` task is a chain of finite overlays: every
+    occurrence installs the same requester-scoped overlay until the absolute
+    window end. Only occurrences with ``now < end`` can install a live
+    overlay, so the series is not applicable *at* or after that instant.
+
+    The helper is deliberately restricted to free directives whose every step
+    is ``behavior``/``set`` with either a static absolute ``expires_at`` or a
+    relative ``duration_seconds`` (the series term then comes from the
+    directive's own ``expires_at``). Paid schedules, mixed-step plans and
+    ``behavior.clear`` keep the existing term/grace semantics. It is a
+    scheduling boundary, not a new effect right: the overlay's own expiry
+    remains the authority for what readers see.
+    """
+    if str(getattr(directive, "source_kind", "")) != SOURCE_FREE:
+        return None
+    steps = getattr(directive, "steps", None) or ()
+    if not steps:
+        return None
+    bounds: list[int] = []
+    for step in steps:
+        if not isinstance(step, Mapping) \
+                or str(step.get("action") or "") != "behavior" \
+                or str(step.get("mode") or "set") != "set":
+            return None
+        expires = step.get("expires_at")
+        if expires is not None:
+            if isinstance(expires, Mapping):
+                # A ref can only be resolved per occurrence; without a static
+                # absolute bound this helper cannot prove the series' end.
+                return None
+            value = _int_or_none(expires)
+            if value is None:
+                return None
+            bounds.append(int(value))
+        elif _int_or_none(step.get("duration_seconds")) is None:
+            return None
+    end = _int_or_none(getattr(directive, "expires_at", None))
+    if end is not None:
+        bounds.append(int(end))
+    deadline = _behavior_deadline(directive)
+    if deadline is not None:
+        # The nominal effect end wins over a row term raised by delivery
+        # grace: grace keeps the row claimable, never the personality live.
+        bounds.append(int(deadline))
+    return min(bounds) if bounds else None
+
+
+def _is_missing_column(exc: BaseException) -> bool:
+    """True for both SQLite ``ALTER``-less variants of a missing column.
+
+    SQLite reports ``no such column`` for SELECT/UPDATE and ``table X has no
+    column named Y`` for INSERT; both mean an additive v62 column is absent on
+    a pre-v62 fixture, where the caller must preserve the old behaviour.
+    """
+    text = str(exc).lower()
+    return "no such column" in text or "has no column named" in text
+
+
+def _plan_document(trigger, steps, limits, targets) -> dict:
+    """Canonical plan document whose hash identifies the immutable version."""
+    return {
+        "trigger": trigger if isinstance(trigger, Mapping) else {},
+        "steps": list(steps or []),
+        "limits": limits if isinstance(limits, Mapping) else {},
+        "targets": targets if isinstance(targets, Mapping) else {},
+    }
+
+
+async def _order_obligation_id(db, order_id) -> str:
+    """Read the order's obligation id when the parent order already exists."""
+    ref = _clean(order_id)
+    if not ref:
+        return ""
+    conn = _conn_of(db)
+    if conn is None:
+        return ""
+    try:
+        cursor = await conn.execute(
+            "SELECT obligation_id FROM shop_orders WHERE order_id=?",
+            (ref,))
+        row = await cursor.fetchone()
+    except Exception:      # noqa: BLE001 — pre-v53/v62 schema
+        return ""
+    if row is None:
+        return ""
+    try:
+        value = row["obligation_id"]
+    except (TypeError, KeyError, IndexError):
+        try:
+            value = row[0]
+        except (TypeError, IndexError):
+            return ""
+    return _clean(value or "")
+
+
+def _run_key_for(directive: ManagedDirective, occurrence) -> str:
+    """Logical run key for a scheduled/event occurrence (legacy-compatible)."""
+    version = int(directive.terms_version or 0) or int(directive.revision or 1)
+    return _obligations.normalize_logical_run_key(
+        obligation_id=directive.obligation_id,
+        plan_version=version,
+        slot_or_event_key=int(occurrence),
+        terms_version=directive.terms_version,
+        plan_hash_value=directive.plan_hash)
+
+
+async def _apply_new_row_obligation(
+        conn, directive_id, *, obligation_id: str, indefinite: bool,
+        terms_version: int, plan_hash_value: str) -> None:
+    """Set the additive v62 columns on a freshly inserted directive row.
+
+    A pre-v62 fixture has no such columns; the write is then a quiet no-op so
+    existing behaviour stays valid.  The header row is never updated on an
+    idempotent replay (the caller only invokes this for a real insert).
+    """
+    try:
+        await conn.execute(
+            "UPDATE %s SET obligation_id=?, indefinite=?, terms_version=?, "
+            "plan_hash=? WHERE directive_id=?" % ACTION_DIRECTIVES_TABLE,
+            (str(obligation_id), 1 if indefinite else 0,
+             int(terms_version), str(plan_hash_value), _clean(directive_id)))
+    except Exception as exc:      # noqa: BLE001 — pre-v62 schema
+        if not _is_missing_column(exc):
+            raise
+
+
+def _effect_key_for(directive: ManagedDirective, occurrence,
+                    step_index) -> str:
+    return _obligations.effect_key(
+        _run_key_for(directive, occurrence), step_index, -1)
+
+
+def _legacy_directive_row(directive: ManagedDirective) -> bool:
+    """True for a pre-v62 row that predates the durable effect journal.
+
+    Such a row may legitimately have no journal row; a current/new row must
+    never silently skip it.
+    """
+    return _obligations.is_legacy_row(
+        terms_version=directive.terms_version,
+        plan_hash_value=directive.plan_hash)
+
+
+async def _record_step_pending(
+        conn, directive: ManagedDirective, *, occurrence, step_index,
+        action_key: str, desired: Mapping | None = None) -> None:
+    """Durable effect marker written in the same transaction as the claim.
+
+    On a v62 database a failure to prove the marker raises
+    ``EffectJournalError`` so ``_write`` rolls the claim back.  Only a truly
+    absent pre-v62 journal is a compatibility no-op.
+    """
+    if not directive.obligation_id:
+        return
+    run_key = _run_key_for(directive, occurrence)
+    effect_key = _effect_key_for(directive, occurrence, step_index)
+    try:
+        await conn.execute(
+            "UPDATE %s SET logical_run_key=?, operation_key=?, "
+            "effect_ref=?, effect_state=? WHERE directive_id=? AND "
+            "revision=? AND occurrence=? AND step_index=?" % (
+                ACTION_DIRECTIVE_STEPS_TABLE),
+            (run_key, run_key, effect_key, _obligations.EFFECT_PENDING,
+             directive.directive_id, int(directive.revision),
+             int(occurrence), int(step_index)))
+    except Exception as exc:      # noqa: BLE001 — pre-v62 schema
+        if not _is_missing_column(exc):
+            raise
+    try:
+        available = await _effects.journal_available(conn)
+    except Exception as exc:      # noqa: BLE001 — schema probe raised
+        raise _effects.EffectJournalError(
+            "effect journal availability check failed") from exc
+    if not available:
+        return
+    try:
+        await _effects.record_pending(
+            conn, effect_key=effect_key,
+            obligation_id=directive.obligation_id,
+            order_id=directive.order_id, logical_run_key=run_key,
+            step_index=int(step_index), occurrence_index=-1,
+            resource_key="", effect_kind="directive_step",
+            desired=desired if isinstance(desired, Mapping)
+            else {"action_key": action_key})
+        row = await _effects.get_effect(conn, effect_key)
+    except Exception as exc:      # noqa: BLE001 — real journal write failed
+        raise _effects.EffectJournalError(
+            "effect pending marker not durable") from exc
+    if row is None:
+        raise _effects.EffectJournalError(
+            "effect pending marker missing after write")
+
+
+async def _settle_step_effect(
+        conn, directive: ManagedDirective, *, occurrence, step_index,
+        step_state: str, reason: str, now: int) -> None:
+    """Apply the step outcome to the journal (same transaction).
+
+    A v62 journal that cannot be settled raises ``EffectJournalError`` and
+    rolls the step transition back; success is never recorded while the
+    durable observed effect disagrees.
+    """
+    if not directive.obligation_id:
+        return
+    effect_key = _effect_key_for(directive, occurrence, step_index)
+    state = {
+        STEP_DONE: _obligations.EFFECT_APPLIED,
+        STEP_UNKNOWN: _obligations.EFFECT_UNKNOWN,
+        STEP_FAILED: _obligations.EFFECT_FAILED,
+        STEP_SKIPPED: _obligations.EFFECT_SUPERSEDED,
+    }.get(step_state)
+    if state is None:
+        return
+    try:
+        await conn.execute(
+            "UPDATE %s SET effect_state=? WHERE directive_id=? AND "
+            "revision=? AND occurrence=? AND step_index=?" % (
+                ACTION_DIRECTIVE_STEPS_TABLE),
+            (state, directive.directive_id, int(directive.revision),
+             int(occurrence), int(step_index)))
+    except Exception as exc:      # noqa: BLE001 — pre-v62 schema
+        if not _is_missing_column(exc):
+            raise
+    try:
+        available = await _effects.journal_available(conn)
+    except Exception as exc:      # noqa: BLE001 — schema probe raised
+        raise _effects.EffectJournalError(
+            "effect journal availability check failed") from exc
+    if not available:
+        return
+    try:
+        current = await _effects.get_effect(conn, effect_key)
+    except Exception as exc:      # noqa: BLE001 — real journal read failed
+        raise _effects.EffectJournalError(
+            "effect journal read failed while settling") from exc
+    if current is None:
+        if _legacy_directive_row(directive):
+            # A step claimed before v62 has no journal row; keep the old
+            # behaviour for that single in-flight legacy occurrence.
+            return
+        raise _effects.EffectJournalError(
+            "effect journal row missing while settling a current step")
+    if str(current.get("state") or "") == state:
+        return              # idempotent replay of the same settlement
+    try:
+        settled = await _effects.transition(
+            conn, effect_key, state,
+            observed={"state": step_state,
+                      "reason": _clean(reason, 128)},
+            reconciled_at=now, now=now)
+    except Exception as exc:      # noqa: BLE001 — real journal write failed
+        raise _effects.EffectJournalError(
+            "effect journal settlement failed") from exc
+    if not settled:
+        raise _effects.EffectJournalError(
+            "effect journal settlement was refused by the state machine")
+
+
+async def latest_directive_for_source(db, *, scope_key, owner_user_id,
+                                      source_kind) -> ManagedDirective | None:
+    """Newest directive of one source for a chat/user, without a page window.
+
+    Used for factual state reporting (e.g. the last free task after the live
+    queue is empty). A bounded oldest-first list would silently miss the
+    newest row in a long-lived chat.
+    """
+    conn = _conn_of(db)
+    if conn is None:
+        return None
+    cursor = await conn.execute(
+        "SELECT * FROM %s WHERE scope_key=? AND owner_user_id=? "
+        "AND source_kind=? ORDER BY created_at DESC, directive_id DESC "
+        "LIMIT 1" % ACTION_DIRECTIVES_TABLE,
+        (str(scope_key), int(owner_user_id), str(source_kind)))
+    row = await cursor.fetchone()
+    return _directive_from_row(row) if row is not None else None
+
+
+async def list_live_obligations(db, *, chat_id, owner_user_id
+                                ) -> list[ManagedDirective]:
+    """Cancellable live obligations of one owner in one chat, newest first.
+
+    Unlike a bounded chat window this query filters live rows *in the data*
+    and has no artificial ``LIMIT``: a live obligation the user actually
+    created must never fall outside the result (SHOP-CANCEL-ORDER-TRUTH-01
+    F5-02). ``created_at`` has one-second resolution, so creation order is
+    completed with the append-only ``create`` audit's AUTOINCREMENT id — the
+    transaction that inserted the row records its true order even when two
+    rows share the same second. A ``LEFT JOIN`` keeps rows created before the
+    audit table existed.
+    """
+    conn = _conn_of(db)
+    if conn is None:
+        return []
+    live = sorted(str(state) for state in LIVE_STATES)
+    sql = (
+        "SELECT d.* FROM %s d "
+        "LEFT JOIN ("
+        "SELECT directive_id, MAX(audit_id) AS audit_id "
+        "FROM %s WHERE action='create' GROUP BY directive_id"
+        ") a ON a.directive_id=d.directive_id "
+        "WHERE d.scope_key=? AND d.owner_user_id=? "
+        "AND d.state IN (%s) AND d.source_kind IN (?,?) "
+        "ORDER BY d.created_at DESC, COALESCE(a.audit_id, 0) DESC, "
+        "d.directive_id DESC"
+        % (ACTION_DIRECTIVES_TABLE, ACTION_DIRECTIVE_AUDIT_TABLE,
+           ",".join("?" * len(live))))
+    params: tuple[Any, ...] = (
+        _normalize_scope_key(chat_id), int(owner_user_id), *live,
+        SOURCE_FREE, SOURCE_SHOP_ORDER)
+    cursor = await conn.execute(sql, params)
+    return [_directive_from_row(row) for row in await cursor.fetchall()
+            if _directive_from_row(row) is not None]
+
+
+async def list_live_for_chat(db, *, chat_id, owner_user_id=None,
+                             include_global: bool = False
+                             ) -> list[ManagedDirective]:
+    """Live directives visible in one chat, newest first, without a count cap.
+
+    This is the read-only projection the admin/obligations UI needs. It does
+    not add a second registry or scheduler: it reads the same durable
+    ``action_directives`` rows the runner owns and only selects live states.
+
+    * ``owner_user_id`` filters to that participant (the Telegram viewer sees
+      only their own obligations; another owner's row is never returned).
+    * ``include_global`` also returns ``scope_key='global'`` rows, which affect
+      the chat and are what the existing admin overview already showed.
+    * No artificial ``LIMIT``: every live obligation in scope is returned, so a
+      UI is free to paginate for the transport instead of silently dropping
+      rows. ``created_at`` has one-second resolution, so ``directive_id`` is
+      the deterministic tie-breaker.
+    """
+    conn = _conn_of(db)
+    if conn is None:
+        return []
+    live = sorted(str(state) for state in LIVE_STATES)
+    clauses = ["d.state IN (%s)" % ",".join("?" * len(live))]
+    params: list[Any] = [*live]
+    if chat_id is not None:
+        if include_global:
+            clauses.append("(d.scope_key=? OR d.scope_key=?)")
+            params.extend([_normalize_scope_key(chat_id),
+                           _grants.SCOPE_GLOBAL])
+        else:
+            clauses.append("d.scope_key=?")
+            params.append(_normalize_scope_key(chat_id))
+    if owner_user_id is not None:
+        clauses.append("d.owner_user_id=?")
+        params.append(int(owner_user_id))
+    sql = (
+        "SELECT d.* FROM %s d WHERE %s "
+        "ORDER BY d.created_at DESC, d.directive_id DESC"
+        % (ACTION_DIRECTIVES_TABLE, " AND ".join(clauses)))
+    cursor = await conn.execute(sql, tuple(params))
+    return [_directive_from_row(row) for row in await cursor.fetchall()
+            if _directive_from_row(row) is not None]
+
+
+async def list_terminal_for_chat(db, *, chat_id, since: int,
+                                 owner_user_id=None,
+                                 include_global: bool = False
+                                 ) -> list[ManagedDirective]:
+    """Terminal directives finished at/after ``since``, newest first.
+
+    This is the same durable table as :func:`list_live_for_chat`; the admin
+    "recently finished" summary reads it without inventing a second registry.
+    ``since`` is a display window supplied by the caller, never a row cap.
+    """
+    conn = _conn_of(db)
+    if conn is None:
+        return []
+    live = sorted(str(state) for state in TERMINAL_STATES)
+    clauses = [
+        "d.state IN (%s)" % ",".join("?" * len(live)),
+        "d.updated_at>=?",
+    ]
+    params: list[Any] = [*live, int(since)]
+    if chat_id is not None:
+        if include_global:
+            clauses.append("(d.scope_key=? OR d.scope_key=?)")
+            params.extend([_normalize_scope_key(chat_id),
+                           _grants.SCOPE_GLOBAL])
+        else:
+            clauses.append("d.scope_key=?")
+            params.append(_normalize_scope_key(chat_id))
+    if owner_user_id is not None:
+        clauses.append("d.owner_user_id=?")
+        params.append(int(owner_user_id))
+    sql = (
+        "SELECT d.* FROM %s d WHERE %s "
+        "ORDER BY d.updated_at DESC, d.directive_id DESC"
+        % (ACTION_DIRECTIVES_TABLE, " AND ".join(clauses)))
+    cursor = await conn.execute(sql, tuple(params))
+    return [_directive_from_row(row) for row in await cursor.fetchall()
+            if _directive_from_row(row) is not None]
+

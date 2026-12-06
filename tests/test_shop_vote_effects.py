@@ -51,7 +51,9 @@ from services.stars_payments import encode_invoice_payload
 from tests.support.grant_clock import grant_clock
 
 NOW = datetime(2026, 12, 4, 12, 0, tzinfo=timezone.utc)
-CLOCK = {"now": 1_800_000_000}
+# The paid grant must still cover the native effect at finalize: the vote clock
+# and the order/grant calendar are the same instant, not a far-future epoch.
+CLOCK = {"now": int(NOW.timestamp())}
 
 
 @pytest.fixture(autouse=True)

@@ -856,3 +856,104 @@ def test_v55_database_is_additively_upgraded_to_v60(tmp_path):
         assert "shop_votes_policy_immutable" in triggers
     finally:
         store.close()
+
+
+# -- VOTING-ABUSE-INTEGRITY-01: effect-dependent execution freshness --------
+@pytest.mark.asyncio
+async def test_v60_approved_restart_within_validity_executes(tmp_path):
+    """A restart inside the frozen proposal validity re-executes the obligation.
+
+    The execution-freshness bound is the per-vote ``valid_until`` the model
+    chose, not a developer constant; at +100 s the approval is still current.
+    """
+    stack = await _stack(tmp_path, price=75, member_count=5, members={
+        sim.DEFAULT_TARGET: "member", sim.DEFAULT_BUYER: "member",
+        11: "member", 12: "member", 13: "member"})
+    try:
+        document = make_document(class_key=policy.CLASS_LIGHT,
+                                 duration=60, eligible=4, poll=10,
+                                 min_open=2, validity=300, quorum=2)
+        order, vote = await _publish_v60(
+            stack, document, duration=60, price=75)
+        assert vote.valid_until == vote.opens_at + 300
+        assert stack.vote_store.transition(
+            vote.vote_id, expected=(votes.VOTE_OPEN,),
+            state=votes.VOTE_APPROVED,
+            result={"yes": 2, "no": 0, "approved": True})
+        stack.advance(100)      # stale for retry, well inside validity
+        stack = await sim.restart(stack)
+        await stack.lifecycle.recover_stale()
+        fresh = stack.vote_store.get(vote.vote_id)
+        assert fresh.state == votes.VOTE_EXECUTED, fresh.failure_reason
+        assert len(stack.session.restricted) == 1
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_v60_approved_restart_after_validity_refunds_honestly(tmp_path):
+    """Past the frozen validity the approval is no longer current: honest refund.
+
+    No hidden 900 s window and no silent expiry: the model-chosen validity is
+    the effect-dependent bound, and its crossing refunds with
+    ``proposal_expired`` without applying the action.
+    """
+    stack = await _stack(tmp_path, price=75, member_count=5, members={
+        sim.DEFAULT_TARGET: "member", sim.DEFAULT_BUYER: "member",
+        11: "member", 12: "member", 13: "member"})
+    try:
+        document = make_document(class_key=policy.CLASS_LIGHT,
+                                 duration=60, eligible=4, poll=10,
+                                 min_open=2, validity=300, quorum=2)
+        order, vote = await _publish_v60(
+            stack, document, duration=60, price=75)
+        assert vote.valid_until == vote.opens_at + 300
+        assert stack.vote_store.transition(
+            vote.vote_id, expected=(votes.VOTE_OPEN,),
+            state=votes.VOTE_APPROVED,
+            result={"yes": 2, "no": 0, "approved": True})
+        stack.advance(301)      # frozen validity elapsed
+        stack = await sim.restart(stack)
+        await stack.lifecycle.recover_stale()
+        fresh = stack.vote_store.get(vote.vote_id)
+        assert fresh.state == votes.VOTE_FAILED
+        assert fresh.failure_reason == "proposal_expired"
+        assert stack.session.restricted == []
+        outbox = stack.shop_store.outbox_entries()
+        assert outbox and any(entry.requires_refund for entry in outbox)
+    finally:
+        await stack.close()
+
+def test_accumulated_impact_raises_the_consequence_class():
+    """§14: a short purchase that extends a heavy restriction is not light.
+
+    The class and collective-consent floor must follow the actual total
+    remaining effect (existing remaining + purchased), not only the newest
+    invoice slice, otherwise a series of short buys bypasses §8/§14.
+    """
+    accumulated = conditions.build_plan_input(
+        chat_id=sim.DEFAULT_CHAT, capability="mute", duration_seconds=3600,
+        cadence=1, target_scope="member",
+        target_user_id=sim.DEFAULT_TARGET, target_present=True,
+        initiator_user_id=sim.DEFAULT_OWNER, initiator_is_owner=False,
+        profile=profile(eligible=20, participant=21, confirmed=20),
+        bot_rights={"can_restrict_members": True}, now=1_700_000_000,
+        projected_total_seconds=15 * 3600,
+        existing_remaining_seconds=3 * 3600, contribution_count=2)[0]
+    consequence, issues = policy.consequence_for_input(accumulated)
+    assert not issues
+    assert consequence is not None and consequence.key == policy.CLASS_SERIOUS
+    policy_bounds = policy.resolve_class_bounds(accumulated)
+    required = policy.required_quorum(policy_bounds[policy.CLASS_SERIOUS], 20)
+    assert required >= policy_bounds[policy.CLASS_SERIOUS].floor
+    # A plain one-hour mute with no accumulated state stays moderate.
+    plain = conditions.build_plan_input(
+        chat_id=sim.DEFAULT_CHAT, capability="mute", duration_seconds=3600,
+        cadence=1, target_scope="member",
+        target_user_id=sim.DEFAULT_TARGET, target_present=True,
+        initiator_user_id=sim.DEFAULT_OWNER, initiator_is_owner=False,
+        profile=profile(eligible=20, participant=21, confirmed=20),
+        bot_rights={"can_restrict_members": True}, now=1_700_000_000)[0]
+    plain_consequence, _ = policy.consequence_for_input(plain)
+    assert plain_consequence is not None
+    assert plain_consequence.key == policy.CLASS_MODERATE

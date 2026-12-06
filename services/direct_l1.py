@@ -567,11 +567,24 @@ class ServiceParams:
     """Свободные параметры управляемой услуги (без цены/прав/идентификаторов).
 
     ``duration_seconds`` — пожелание пользователя; сервер сводит его к
-    реальному тарифу. Только эти два поля разрешены схемой (contract B.1).
+    реальному тарифу. ``description`` — исходная формулировка. Дополнительные
+    поля (действие/цель/условия) — аддитивный контракт: специализированный
+    intake переиспользует уже установленные параметры, а не угадывает их
+    заново. Числовой user_id сюда не входит: идентичность разрешает сервер.
     """
 
     description: str = ""
     duration_seconds: int | None = None
+    # Additive contract: parameters the L1 plan already established are
+    # preserved for the specialized intake instead of being guessed again.
+    action: str = ""
+    target_username: str = ""
+    target_label: str = ""
+    target_ref: str = ""
+    indefinite: bool = False
+    schedule: dict | None = None
+    match_media: str = ""
+    effect_duration_seconds: int | None = None
 
 
 @dataclass(frozen=True)
@@ -1137,9 +1150,24 @@ def normalize_service_params(raw) -> "ServiceParams | None":
     if isinstance(description, str) and description.strip():
         text = _WS_RE.sub(" ", description).strip()[:SERVICE_DESCRIPTION_MAX]
     duration = _optional_positive_int(raw.get("duration_seconds"))
-    if not text and duration is None:
+    action = str(raw.get("action") or "").strip().lower()[:32]
+    target_username = str(raw.get("target_username") or "").strip().lstrip("@")[:32]
+    target_label = str(raw.get("target_label") or "").strip()[:128]
+    target_ref = str(raw.get("target_ref") or "").strip()[:64]
+    indefinite = bool(raw.get("indefinite"))
+    schedule_raw = raw.get("schedule")
+    schedule = dict(schedule_raw) if isinstance(schedule_raw, dict) else None
+    match_media = str(raw.get("match_media") or "").strip().lower()[:32]
+    effect_duration = _optional_positive_int(
+        raw.get("effect_duration_seconds"))
+    if not text and duration is None and not action and not target_username \
+            and not target_ref:
         return None
-    return ServiceParams(description=text, duration_seconds=duration)
+    return ServiceParams(
+        description=text, duration_seconds=duration, action=action,
+        target_username=target_username, target_label=target_label,
+        target_ref=target_ref, indefinite=indefinite, schedule=schedule,
+        match_media=match_media, effect_duration_seconds=effect_duration)
 
 
 def _bounded_int(value, *, minimum: int, maximum: int) -> int | None:
@@ -1466,13 +1494,15 @@ def normalize_l1_plan(data) -> L1Plan | None:
         plan.request_kind = REQUEST_KIND_ORDINARY
         plan.request_kind_source = REQUEST_KIND_SOURCE_DEGRADED
     normalize_service_request(data, plan)
-    # FREE-TASK-EXECUTION-01: бесплатное структурное поручение допустимо
-    # только для ordinary/deferred_self. Категория — решение модели в том же
-    # плане; код лишь проверяет закрытое поле и маршрутизирует. Для
-    # managed_service/admin_action/disallowed поле игнорируется, чтобы платный
-    # или запрещённый путь нельзя было протащить «бесплатным» объектом.
+    # FREE-TASK-EXECUTION-01 / M29: a free structural task is valid for
+    # ordinary/deferred_self and, as a *separate* free part, alongside an
+    # `admin_action` composite. The model chooses `admin_action` for the
+    # protected part; the free part can never carry a moderation/paid tool
+    # (the free compiler accepts only free-safe steps). For managed_service or
+    # disallowed the field is still ignored.
     if plan.request_kind in (REQUEST_KIND_ORDINARY,
-                             REQUEST_KIND_DEFERRED_SELF):
+                             REQUEST_KIND_DEFERRED_SELF,
+                             REQUEST_KIND_ADMIN_ACTION):
         plan.free_task = normalize_free_task(data.get("free_task"))
     else:
         plan.free_task = None

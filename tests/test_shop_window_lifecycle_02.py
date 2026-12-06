@@ -45,6 +45,7 @@ from tests.test_shop_panel import (
     flat_data,
     make_intake,
     make_stack,
+    pending_answer,
     settings_values,
 )
 
@@ -146,7 +147,7 @@ async def _preview_personality(stack, text="Будь дерзким"):
     start = FakeCallback("sp:start:personality:3600", bot=stack.bot)
     await panel_handler.shop_panel_callback(start)
     await panel_handler.shop_panel_pending_input(
-        FakeMessage(text, bot=stack.bot))
+        pending_answer(text, bot=stack.bot))
     session = panel_handler._sessions.get(CHAT, BUYER)
     assert session is not None and session.stage == "preview"
     return session
@@ -365,7 +366,7 @@ async def test_late_render_cannot_revive_superseded_window():
     new_start = FakeCallback("sp:start:personality:21600", bot=stack.bot)
     await panel_handler.shop_panel_callback(new_start)
     await panel_handler.shop_panel_pending_input(
-        FakeMessage("Новая личность", bot=stack.bot))
+        pending_answer("Новая личность", bot=stack.bot))
     new = panel_handler._sessions.get(CHAT, BUYER)
     assert new is not None and new.token != old.token
     assert (CHAT, old_id) in stack.bot.deleted
@@ -417,7 +418,7 @@ async def test_schema_v61_registers_the_window_table(tmp_path):
     await db.initialize()
     try:
         cursor = await db.db.execute("PRAGMA user_version")
-        assert int((await cursor.fetchone())[0]) == \
+        assert int((await cursor.fetchone())[0]) >= \
             SHOP_PANEL_WINDOWS_SCHEMA_VERSION
         cursor = await db.db.execute(
             "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
@@ -460,7 +461,7 @@ async def test_v60_copy_upgrades_to_v61_without_touching_drafts(tmp_path):
     await upgraded.initialize()
     try:
         with sqlite3.connect(path) as conn:
-            assert conn.execute("PRAGMA user_version").fetchone()[0] == 61
+            assert conn.execute("PRAGMA user_version").fetchone()[0] == 63
             assert conn.execute(
                 "SELECT value FROM release_marker").fetchone()[0] == "keep-me"
             names = {row[0] for row in conn.execute(
@@ -484,7 +485,7 @@ async def test_starting_new_checkout_retires_previous_window():
     start = FakeCallback("sp:start:personality:21600", bot=stack.bot)
     await panel_handler.shop_panel_callback(start)
     await panel_handler.shop_panel_pending_input(
-        FakeMessage("Новая личность", bot=stack.bot))
+        pending_answer("Новая личность", bot=stack.bot))
     assert (CHAT, old_id) in stack.bot.deleted
     new = panel_handler._sessions.get(CHAT, BUYER)
     assert new is not None and new.token != old.token
@@ -856,7 +857,7 @@ async def test_pending_input_during_first_send_keeps_valid_draft(tmp_path):
 
         # The user types the description while the first prompt send is blocked.
         await panel_handler.shop_panel_pending_input(
-            FakeMessage("Будь дерзким", bot=stack.bot))
+            pending_answer("Будь дерзким", bot=stack.bot))
         during = store.get(CHAT, BUYER)
         assert during is not None and during.stage == "preview"
         preview_id = during.session_message_id
@@ -998,7 +999,7 @@ async def test_repair_legacy_duplicate_active_drafts(tmp_path):
     try:
         with sqlite3.connect(path) as conn:
             assert conn.execute(
-                "PRAGMA user_version").fetchone()[0] == 61
+                "PRAGMA user_version").fetchone()[0] == 63
             active = conn.execute(
                 f"SELECT token FROM {SHOP_PANEL_DRAFTS_TABLE} "
                 "WHERE chat_id=? AND user_id=? AND superseded=0 "

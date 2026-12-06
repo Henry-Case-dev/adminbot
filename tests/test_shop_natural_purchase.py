@@ -33,6 +33,7 @@ from services.direct_l1 import (
     REQUEST_KIND_SOURCE_DEGRADED,
     REQUEST_KIND_SOURCE_LLM,
     ServiceParams,
+    normalize_service_params,
     confidence_bucket,
     normalize_l1_plan,
     parse_l1_plan,
@@ -340,7 +341,9 @@ async def test_managed_personality_missing_description_asks_one_question():
     assert session is not None and session.stage == "awaiting_description"
     assert "Опишите" in stack.bot.sent[0]["text"]
 
-    follow = FakeMessage("как старый пират", bot=stack.bot, message_id=780)
+    follow = FakeMessage(
+        "как старый пират", bot=stack.bot, message_id=780,
+        reply_to_message=SimpleNamespace(message_id=session.panel_message_id))
     assert await panel_handler.try_pending_session(
         stack.bot, follow, follow.text) is True
     assert session.stage == "preview"
@@ -361,7 +364,9 @@ async def test_edit_and_cancel_do_not_create_order():
     await panel_handler.shop_panel_callback(edit)
     assert session.stage == "awaiting_description"
 
-    follow = FakeMessage("второе поручение", bot=stack.bot, message_id=782)
+    follow = FakeMessage(
+        "второе поручение", bot=stack.bot, message_id=782,
+        reply_to_message=SimpleNamespace(message_id=session.panel_message_id))
     assert await panel_handler.try_pending_session(
         stack.bot, follow, follow.text) is True
     assert session.stage == "preview"
@@ -913,3 +918,261 @@ def test_autonomous_admin_action_plan_is_ignored():
     assert returned is plan
     assert plan.request_kind == REQUEST_KIND_ORDINARY
     assert plan.request_kind_is_degraded() is True
+
+@pytest.mark.asyncio
+async def test_composite_admin_action_runs_free_and_protected_parts(monkeypatch):
+    """M29: both the free and the protected parts execute; no free bypass."""
+    service = make_direct_service()
+    calls = []
+
+    async def fake_plan(*args, **kwargs):
+        return normalize_l1_plan({
+            "action": "reply",
+            "request_kind": "admin_action",
+            "free_task": {"needed": True, "kind": "message",
+                          "text": "Сейчас ограничу."},
+        }), {}
+
+    async def free_task(plan, message, *, chat_id, snapshot=None):
+        calls.append(("free", chat_id))
+        return {"handled": True, "suppress_writer": True,
+                "reason": "delivered"}
+
+    async def service_request(plan, message):
+        calls.append(("protected", plan.request_kind))
+        return True
+
+    monkeypatch.setattr(service, "_plan_direct_l1", fake_plan)
+    service.free_task = free_task
+    service.service_request = service_request
+    await service.handle(direct_bot(),
+                         direct_message(text="ограничь Петю и скажи об этом"),
+                         direct_user())
+    assert calls == [("free", -1001234567890), ("protected", REQUEST_KIND_ADMIN_ACTION)]
+    assert service.llm.call_count == 0
+
+
+@pytest.mark.asyncio
+async def test_composite_free_part_does_not_mask_failed_protected_part(monkeypatch):
+    """M29 negative: free success must not make a failed admin part look done."""
+    service = make_direct_service()
+    bot = direct_bot()
+
+    async def fake_plan(*args, **kwargs):
+        return normalize_l1_plan({
+            "action": "reply",
+            "request_kind": "admin_action",
+            "free_task": {"needed": True, "kind": "message", "text": "Готово."},
+        }), {}
+
+    async def free_task(plan, message, *, chat_id, snapshot=None):
+        return {"handled": True, "suppress_writer": True}
+
+    async def service_request(plan, message):
+        return False
+
+    monkeypatch.setattr(service, "_plan_direct_l1", fake_plan)
+    service.free_task = free_task
+    service.service_request = service_request
+    await service.handle(bot, direct_message(text="ограничь и скажи"),
+                         direct_user())
+    sent = " ".join(str(call.kwargs.get("text") or (call.args[-1] if call.args else "")) for call in bot.send_message.await_args_list)
+    assert "Свободная часть выполнена" in sent
+    assert "ничего не исполнено" not in sent
+
+@pytest.mark.asyncio
+async def test_composite_free_and_moderation_uses_real_adapters(tmp_path):
+    """M29 e2e: real free_tasks adapter + real moderation checkout/invoice."""
+    from services import free_tasks, managed_directives
+    from services.database import DatabaseService
+    from tests.test_shop_panel import (
+        FakeCallback, NOW, make_intake, make_stack,
+    )
+
+    db = DatabaseService(str(tmp_path / "composite.db"))
+    await db.initialize()
+    effects = _effects()
+    stack = _setup(make_stack(effects=effects))
+    make_intake(stack)
+    try:
+        async def _sender(chat_id, text, reply_to=None):
+            return await stack.bot.send_message(
+                chat_id=chat_id, text=text,
+                reply_to_message_id=reply_to)
+
+        free_tasks.setup(
+            db,
+            executor=managed_directives.build_tool_executor(
+                None, stack.bot, db=db, sender=_sender,
+                now_fn=lambda: int(NOW.timestamp())),
+            sender=_sender, clock=lambda: NOW.timestamp())
+        service = make_direct_service()
+        service.free_task = free_tasks.submit_plan
+        service.service_request = panel_handler.execute_service_request
+
+        async def fake_plan(*args, **kwargs):
+            return normalize_l1_plan({
+                "action": "reply",
+                "request_kind": "admin_action",
+                "free_task": {"needed": True, "kind": "message",
+                              "text": "Сейчас ограничу."},
+            }), {}
+
+        service._plan_direct_l1 = fake_plan
+        reply = SimpleNamespace(
+            message_id=301, text="сообщение Лёхи",
+            from_user=SimpleNamespace(
+                id=5005, username="u5005", first_name="Лёха"))
+        message = direct_message(text="ограничь Лёху и скажи об этом",
+                                 user=direct_user(10))
+        message.reply_to_message = reply
+        message.bot = stack.bot
+        message.send_message = None
+        message.edit_message_text = None
+
+        async def _answer(text, **kwargs):
+            return None
+
+        message.answer = _answer
+        await service.handle(stack.bot, message, direct_user(10))
+
+        # Free part really sent through the existing free-task directive
+        # runner; it has no invoice/payment.
+        free_texts = [str(item.get("text") or "")
+                      for item in stack.bot.sent]
+        assert any("Сейчас ограничу" in text for text in free_texts)
+        session = panel_handler._sessions.get(int(message.chat.id), 10)
+        assert session is not None and session.stage == "intake_preview"
+        assert stack.bot.invoices == []
+
+        # Protected part goes through the existing moderation checkout and
+        # creates the standard invoice/order only after confirmation.
+        confirm = FakeCallback(
+            f"sp:ic:{session.token}", user_id=10,
+            chat_id=int(message.chat.id), bot=stack.bot)
+        await panel_handler.shop_panel_callback(confirm)
+        assert session.stage == "done"
+        assert len(stack.bot.invoices) == 1
+        order = stack.store.list_by_user(10)[0]
+        assert order.product_key is ProductKey.MODERATION
+        assert any(str(item.get("chat_id")) == str(message.chat.id)
+                   for item in stack.bot.invoices)
+    finally:
+        free_tasks.reset()
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_open_session_does_not_swallow_unrelated_text():
+    """An open checkout is state, not a global text mode."""
+    stack = _setup(make_stack(effects=_effects()))
+    message = FakeMessage("бот, измени характер на час", bot=stack.bot,
+                          message_id=783)
+    plan = make_service_plan("personality", description="",
+                             duration_seconds=3600)
+    assert await panel_handler.execute_service_request(plan, message) is True
+    session = panel_handler._sessions.get(CHAT, BUYER)
+    assert session is not None and session.stage == "awaiting_description"
+
+    unrelated = FakeMessage("что нового в мире?", bot=stack.bot,
+                            message_id=784)
+    assert await panel_handler.try_pending_session(
+        stack.bot, unrelated, unrelated.text) is False
+    assert session.stage == "awaiting_description"
+    assert panel_handler._sessions.get(CHAT, BUYER) is session
+
+
+def test_l1_service_params_preserve_action_target_and_term():
+    """L1-established moderation params survive into the specialized intake."""
+    params = normalize_service_params({
+        "description": "замьютить Лёху на час",
+        "duration_seconds": 3600,
+        "action": "mute",
+        "target_username": "Leha",
+        "target_label": "Лёха",
+        "target_ref": "p3",
+        "match_media": "video",
+        "effect_duration_seconds": 600,
+    })
+    assert params is not None
+    assert params.action == "mute"
+    assert params.target_username == "Leha"
+    assert params.target_label == "Лёха"
+    assert params.target_ref == "p3"
+    assert params.duration_seconds == 3600
+    assert params.match_media == "video"
+    assert params.effect_duration_seconds == 600
+
+
+def test_kick_is_not_converted_to_a_timed_mute():
+    from services import shop_moderation_intent as moderation
+
+    target = moderation.ReplyTarget(user_id=777, name="Target")
+    intent, reason, _missing = moderation.build_intent(
+        moderation.ParsedIntent(capability=moderation.CAP_KICK),
+        reply=None, buyer_user_id=1, fallback_seconds=None,
+        max_seconds=366 * 86400, proposal_text="кикни его", target=target)
+    assert reason == ""
+    assert intent is not None
+    assert intent.capability == moderation.CAP_KICK
+    assert intent.duration_seconds is None
+
+
+@pytest.mark.asyncio
+async def test_open_moderation_draft_continues_same_durable_intake():
+    """A later L1 turn of the same product continues the open draft.
+
+    Recreating the panel session on every turn would discard
+    ``intake_session_id`` and the parameters already established, producing
+    the cyclic "what action?" clarification. A genuinely different product
+    still supersedes (see ``_continuable_session``).
+    """
+    effects = _effects()
+    stack = make_stack(effects=effects)
+    make_intake(stack, payload=json.dumps({
+        "capability": "mute", "duration_seconds": None,
+        "target_ref": "reply", "needs_clarification": False}))
+    _setup(stack)
+    reply = FakeMessage("сообщение Лёхи", user_id=5005, message_id=301,
+                        chat_id=CHAT)
+    reply.from_user.first_name = "Лёха"
+    reply.from_user.username = "u5005"
+    message = FakeMessage("бот, заткни Лёху", bot=stack.bot,
+                          message_id=788, reply_to_message=reply)
+    plan = make_service_plan("moderation", description="заткнуть Лёху")
+    assert await panel_handler.execute_service_request(plan, message) is True
+    session = panel_handler._sessions.get(CHAT, BUYER)
+    assert session is not None and session.stage == "awaiting_description"
+    first_intake_id = session.intake_session_id
+    assert first_intake_id
+
+    second = FakeMessage("на час", bot=stack.bot, message_id=789)
+    plan2 = make_service_plan("moderation", description="на час",
+                              duration_seconds=3600)
+    assert await panel_handler.execute_service_request(plan2, second) is True
+    same = panel_handler._sessions.get(CHAT, BUYER)
+    assert same is session
+    # Same durable intake: the established action/target were not discarded.
+    assert same.intake_session_id == first_intake_id
+    stored = same.intake_session_id
+    assert stored and same.stage in ("awaiting_description", "intake_preview")
+
+
+@pytest.mark.asyncio
+async def test_open_personality_draft_continues_without_a_telegram_reply():
+    """An L1 `managed_service` turn answers the open draft; reply is optional."""
+    stack = make_stack(effects=_effects())
+    _setup(stack)
+    start = FakeCallback("sp:start:personality:3600", bot=stack.bot)
+    await panel_handler.shop_panel_callback(start)
+    session = panel_handler._sessions.get(CHAT, BUYER)
+    assert session is not None and session.stage == "awaiting_description"
+
+    message = FakeMessage("Будь дерзким", bot=stack.bot, message_id=791)
+    plan = make_service_plan("personality", description="Будь дерзким",
+                             duration_seconds=3600)
+    assert await panel_handler.execute_service_request(plan, message) is True
+    same = panel_handler._sessions.get(CHAT, BUYER)
+    assert same is session
+    assert same.stage == "preview"
+    assert same.description == "Будь дерзким"

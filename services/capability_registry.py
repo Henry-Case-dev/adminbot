@@ -1503,3 +1503,55 @@ __all__ = [
     "AUTH_PAID_MEDIA", "AUTH_ADMIN", "AUTH_PAID_DIRECTIVE",
     "MANAGED_BEHAVIOR_CAPABILITY",
 ]
+
+EFFECT_CAPABILITY_AUTH_CLASSES: dict[str, str] = {
+    "mute": "moderation",
+    "unmute": "moderation",
+    "kick": "moderation",
+    "ban": "moderation",
+    "unban": "moderation",
+    "delete_message": "moderation",
+    "delete_new_messages": "moderation",
+    "external_send": "external_send",
+}
+
+
+CAPABILITY_GRANT_BINDINGS: dict[str, str] = {
+    "mute": "shop_moderation_action",
+    "unmute": "shop_moderation_action",
+    "kick": "shop_moderation_action",
+    "ban": "shop_moderation_action",
+    "unban": "shop_moderation_action",
+    "delete_message": "shop_moderation_action",
+    "delete_new_messages": "shop_moderation_action",
+}
+
+
+def effect_auth_class(capability_id) -> str:
+    """Registered auth class for a concrete effect capability (``""`` — unknown).
+
+    Reads the existing ``CAPABILITY_METADATA`` first (the same source as
+    ``action_policy.auth_class_of``) and falls back to the static executor
+    table for native effects that are not model-callable tools.
+    """
+    cap = str(capability_id or "").strip()
+    if not cap:
+        return ""
+    meta = CAPABILITY_METADATA.get(cap)
+    if isinstance(meta, dict):
+        value = str(meta.get("auth_class") or "")
+        if value in AUTH_CLASSES:
+            return value
+        if value:
+            # An explicitly declared but unknown class is fail-closed, not
+            # silently replaced by the native-effect fallback.
+            return ""
+    return EFFECT_CAPABILITY_AUTH_CLASSES.get(cap, "")
+
+
+def grant_capability_for(capability_id) -> str:
+    """Grant-facing capability id for a concrete effect (stable mapping)."""
+    cap = str(capability_id or "").strip()
+    return CAPABILITY_GRANT_BINDINGS.get(cap, cap)
+
+

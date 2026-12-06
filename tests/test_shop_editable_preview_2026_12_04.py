@@ -24,6 +24,7 @@ from tests.test_shop_panel import (
     add_effect,
     make_intake,
     make_stack,
+    pending_answer,
     settings_values,
 )
 
@@ -413,7 +414,7 @@ async def test_personality_vote_card_uses_selected_term_and_offers_edit():
     start = FakeCallback("sp:start:personality_vote:604800", bot=stack.bot)
     await panel_handler.shop_panel_callback(start)
     await panel_handler.shop_panel_pending_input(
-        FakeMessage("Сделай бота пиратом", bot=stack.bot))
+        pending_answer("Сделай бота пиратом", bot=stack.bot))
     latest = stack.bot.edited[-1]
     assert "7 дн" in latest["text"] or "7 ч" in latest["text"]
     assert "300 ⭐" in latest["text"]

@@ -26,7 +26,7 @@ import hashlib
 import json
 import logging
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Mapping
 
 from services import addressee_resolution as addressees
@@ -91,6 +91,24 @@ _REASON_TEXT: dict[str, str] = {
         "запретить вход или удалять сообщения."),
     "cadence_invalid": "Шаг удаления должен быть целым числом от 1.",
     "cadence_too_large": "Слишком большой шаг удаления. Укажите шаг поменьше.",
+    "condition_invalid": (
+        "Уточните, сообщения какого типа удалять: фото, видео, документы, "
+        "анимации, аудио, голосовые, видеосообщения, стикеры или текст."),
+    "condition_not_applicable": (
+        "Это условие относится к длительному удалению сообщений; для "
+        "выбранного действия оно неприменимо."),
+    "schedule_required": "Укажите, как часто повторять действие.",
+    "schedule_invalid": "Не удалось разобрать расписание. Уточните его.",
+    "schedule_not_supported": (
+        "Периодическое действие поддерживается только для мута и бана."),
+    "schedule_indefinite_not_supported": (
+        "Периодическое действие требует конечного срока обязательства."),
+    "effect_duration_required": (
+        "На сколько времени действует одно ограничение при каждом запуске?"),
+    "effect_duration_too_short": "Слишком короткое ограничение для одного запуска.",
+    "effect_duration_too_long": (
+        "Одно ограничение не может превышать нативный предел Telegram; "
+        "уменьшите длительность одного эффекта."),
     "unsupported_capability": "Такое действие сейчас не продаётся.",
     "llm_unavailable": (
         "Не удалось разобрать просьбу. Опишите действие чуть иначе."),
@@ -137,6 +155,91 @@ _ACTION_TEXT: dict[str, str] = {
     moderation.CAP_DELETE_MESSAGE: "удалить сообщение",
     moderation.CAP_DELETE_NEW: "удалять новые сообщения",
 }
+
+#: Параметры уже установленного поручения. Хранятся в intent сеанса и
+#: восстанавливаются при каждом уточнении, чтобы ответ на один вопрос не
+#: заставлял заново угадывать действие/срок/условия (§3/§5 владельца).
+_ESTABLISHED_KEYS = (
+    "action",
+    "duration_seconds",
+    "indefinite",
+    "match_media",
+    "cadence",
+    "schedule",
+    "effect_duration_seconds",
+)
+
+
+def _meaningful(value) -> bool:
+    """A parameter is established only when it carries a real value."""
+    return value not in (None, "", False, 0, [], {})
+
+
+def _params_from_parsed(parsed) -> dict[str, Any]:
+    values = {
+        "action": getattr(parsed, "capability", ""),
+        "duration_seconds": getattr(parsed, "duration_seconds", None),
+        "indefinite": getattr(parsed, "indefinite", False),
+        "match_media": getattr(parsed, "match_media", ""),
+        "cadence": getattr(parsed, "cadence", None),
+        "schedule": getattr(parsed, "schedule", None),
+        "effect_duration_seconds": getattr(
+            parsed, "effect_duration_seconds", None),
+    }
+    return {key: value for key, value in values.items()
+            if _meaningful(value)}
+
+
+def _params_from_intent(intent) -> dict[str, Any]:
+    values = {
+        "action": getattr(intent, "capability", ""),
+        "duration_seconds": getattr(intent, "duration_seconds", None),
+        "indefinite": getattr(intent, "indefinite", False),
+        "match_media": getattr(intent, "match_media", ""),
+        "cadence": getattr(intent, "cadence", None),
+        "schedule": getattr(intent, "schedule", None),
+        "effect_duration_seconds": getattr(
+            intent, "effect_duration_seconds", None),
+    }
+    return {key: value for key, value in values.items()
+            if _meaningful(value)}
+
+
+def _apply_established(parsed, params: Mapping | None):
+    """Fill *only* fields the current message left empty from established ones.
+
+    Newly parsed values always win: a clarification answer may change a
+    parameter, while an answer that addresses one question must not erase the
+    others already agreed by the user.
+    """
+    if not isinstance(params, Mapping) or not params:
+        return parsed
+    action = str(params.get("capability")
+                 or params.get("action") or "").strip().lower()
+    duration = conditions.int_or_none(params.get("duration_seconds"))
+    effect = conditions.int_or_none(params.get("effect_duration_seconds"))
+    cadence = conditions.int_or_none(params.get("cadence"))
+    media = str(params.get("match_media") or "").strip().lower()
+    schedule = params.get("schedule")
+    current_duration = getattr(parsed, "duration_seconds", None)
+    current_schedule = getattr(parsed, "schedule", None)
+    current_effect = getattr(parsed, "effect_duration_seconds", None)
+    return replace(
+        parsed,
+        capability=(str(getattr(parsed, "capability", "") or "") or action),
+        duration_seconds=(current_duration if current_duration is not None
+                          else duration),
+        indefinite=bool(getattr(parsed, "indefinite", False)
+                        or params.get("indefinite")),
+        match_media=(str(getattr(parsed, "match_media", "") or "") or media),
+        cadence=(getattr(parsed, "cadence", None) or cadence
+                 or getattr(parsed, "cadence", None)),
+        schedule=(current_schedule if current_schedule is not None
+                  else (dict(schedule) if isinstance(schedule, Mapping)
+                        else None)),
+        effect_duration_seconds=(current_effect if current_effect is not None
+                                 else effect),
+    )
 
 
 @dataclass(frozen=True)
@@ -334,7 +437,8 @@ class ShopModerationIntake:
             return votes.vote_policy()
 
     async def _offer(self, *, product_key: str, user_id: int, chat_id: int,
-                     duration_seconds: int | None, target: Mapping | None):
+                     duration_seconds: int | None, target: Mapping | None,
+                     indefinite: bool = False):
         provider = getattr(self._service, "context_provider", None)
         if provider is None:
             return None, "context_provider_missing"
@@ -350,7 +454,9 @@ class ShopModerationIntake:
             return None, "context_unavailable"
         try:
             offer = (await self._scoped_catalog(int(chat_id))).evaluate(
-                product_key, context, duration_seconds=duration_seconds)
+                product_key, context,
+                duration_seconds=(None if indefinite else duration_seconds),
+                indefinite=bool(indefinite))
         except Exception:      # noqa: BLE001
             logger.warning("[shop-intake] offer evaluation failed | product=%s",
                            product_key, exc_info=True)
@@ -367,9 +473,19 @@ class ShopModerationIntake:
         if product_key == ProductKey.MODERATION.value and intent is not None:
             params = intent.as_params()
         else:
+            # Sensitive grant params are bounded metadata, not the durable
+            # proposal. The full text lives in the checkout session referenced
+            # by ``proposal_ref``; a short bounded proposal keeps the
+            # personality/task preview available without putting an unbounded
+            # user text into typed params.
             params = {"proposal": str(proposal_text or "")[:256]}
-        # Полный текст предложения хранится в durable-сеансе; в замороженный
-        # quote идёт короткая ссылка, чтобы не обрезать пользовательский текст.
+        if isinstance(params.get("schedule"), Mapping):
+            # Grant/quote target params accept only JSON primitives. The typed
+            # schedule remains structured in the vote intent/policy; the
+            # durable grant target carries its canonical JSON string.
+            params["schedule"] = json.dumps(
+                dict(params["schedule"]), sort_keys=True,
+                separators=(",", ":"))
         params["proposal_ref"] = session_id
         params["chat_id"] = int(chat_id)
         return params
@@ -433,12 +549,48 @@ class ShopModerationIntake:
             return None
         return moderation.ReplyTarget.from_mapping(intent.get("addressee"))
 
+    @staticmethod
+    def _stored_params(session) -> dict[str, Any]:
+        """Established parameters from a durable session (flat + nested).
+
+        ``IntentDraft.as_intent`` stores flat keys while a preview also carries
+        a ``params`` mapping; both are one source of truth and must be read
+        together or an edit would lose the action or term.
+        """
+        intent = getattr(session, "intent", None)
+        if not isinstance(intent, Mapping):
+            return {}
+        data: dict[str, Any] = {}
+        nested = intent.get("params")
+        if isinstance(nested, Mapping):
+            for key, value in nested.items():
+                if _meaningful(value):
+                    data[key] = value
+        flat = {
+            "action": intent.get("capability") or intent.get("action"),
+            "duration_seconds": intent.get("duration_seconds"),
+            "indefinite": intent.get("indefinite"),
+            "match_media": intent.get("match_media"),
+            "cadence": intent.get("cadence"),
+            "schedule": intent.get("schedule"),
+            "effect_duration_seconds": intent.get("effect_duration_seconds"),
+        }
+        for key, value in flat.items():
+            if _meaningful(value):
+                data[key] = value
+        action = str(data.get("action") or "").strip().lower()
+        if action:
+            data["action"] = action
+            data["capability"] = action
+        return data
+
     # ── describe / preview ─────────────────────────────────────────────
     async def describe(self, *, user_id: int, chat_id: int,
                        product_key: str, text: str,
                        reply: moderation.ReplyTarget | None = None,
                        session_id: str = "",
-                       duration_seconds: int | None = None) -> IntakeOutcome:
+                       duration_seconds: int | None = None,
+                       established: Mapping | None = None) -> IntakeOutcome:
         try:
             product = ProductKey(str(product_key))
         except ValueError:
@@ -489,7 +641,8 @@ class ShopModerationIntake:
         return await self._describe_moderation(
             user_id=user_id, chat_id=chat_id, session_id=session_id,
             proposal_text=proposal_text, product=product, reply=reply,
-            existing=session, expected_state=expected_state,
+            existing=session, established_params=established,
+            expected_state=expected_state,
             expected_revision=expected_revision)
 
     async def _describe_moderation(self, *, user_id: int, chat_id: int,
@@ -497,11 +650,28 @@ class ShopModerationIntake:
                                    product: ProductKey,
                                    reply: moderation.ReplyTarget | None,
                                    existing,
+                                   established_params: Mapping | None = None,
                                    expected_state: str | None = None,
                                    expected_revision: int | None = None
                                    ) -> IntakeOutcome:
         spec = self._catalog.get_spec(product)
         established = self._stored_addressee(existing)
+        carried: dict[str, Any] = self._stored_params(existing)
+        if isinstance(established_params, Mapping):
+            for key in _ESTABLISHED_KEYS:
+                value = established_params.get(key)
+                if _meaningful(value):
+                    carried[key] = value
+            # The plan may name a target, never grant an identity by numeric
+            # id: the server-side resolver is the only source of user_id.
+            l1_target = moderation.ReplyTarget(
+                username=str(established_params.get("target_username") or ""),
+                name=str(established_params.get("target_label") or ""),
+                message_id=conditions.int_or_none(
+                    established_params.get("target_message_id")))
+            if (l1_target.username or l1_target.name
+                    or l1_target.message_id is not None):
+                established = l1_target
         roster = await self._roster(
             chat_id=chat_id, reply=reply, text=proposal_text)
         try:
@@ -520,15 +690,18 @@ class ShopModerationIntake:
                 session_id=session_id, user_id=user_id, chat_id=chat_id,
                 product=product, proposal_text=proposal_text,
                 question=text, missing=(exc.reason_code,),
-                established=established,
+                established=established, params=carried,
                 expected_state=expected_state,
                 expected_revision=expected_revision)
+        parsed = _apply_established(parsed, carried)
+        keep_params = _params_from_parsed(parsed)
         if parsed.needs_clarification and not parsed.capability:
             return await self._clarify(
                 session_id=session_id, user_id=user_id, chat_id=chat_id,
                 product=product, proposal_text=proposal_text,
                 question=parsed.question or _REASON_TEXT["capability_required"],
                 missing=("capability",), established=established,
+                params=keep_params,
                 expected_state=expected_state,
                 expected_revision=expected_revision)
         # Resolve once so a target established before a clarification is kept
@@ -549,6 +722,16 @@ class ShopModerationIntake:
             established=established)
         if intent is None:
             question = parsed.question if parsed.needs_clarification else ""
+            target_codes = {"target", "target_required", "target_unresolved",
+                            "target_ambiguous"}
+            if parsed.target_username and (
+                    target_codes & set(missing or ()) or reason in target_codes):
+                # Retrying the same username cannot produce a different
+                # result when the resolver has no authoritative match. Ask for
+                # a reply to the intended person instead of a cyclic retry.
+                question = ("Не удалось однозначно сопоставить @%s с "
+                            "участником. Ответьте на сообщение нужного человека."
+                            % parsed.target_username)
             if reason in ("missing_parameters", "duration_required"):
                 question = question or self._missing_question(missing)
             if not question:
@@ -557,9 +740,23 @@ class ShopModerationIntake:
                 session_id=session_id, user_id=user_id, chat_id=chat_id,
                 product=product, proposal_text=proposal_text,
                 question=question, missing=missing or (reason,),
-                established=keep,
+                established=keep, params=keep_params,
                 expected_state=expected_state,
                 expected_revision=expected_revision)
+        if intent.schedule:
+            resolved_schedule = await moderation.resolve_schedule(
+                int(chat_id), intent.schedule)
+            if resolved_schedule is None:
+                return await self._clarify(
+                    session_id=session_id, user_id=user_id, chat_id=chat_id,
+                    product=product, proposal_text=proposal_text,
+                    question="Не удалось определить часовой пояс чата для "
+                             "расписания. Укажите расписание иначе.",
+                    missing=("schedule",), established=keep,
+                    params=keep_params,
+                    expected_state=expected_state,
+                    expected_revision=expected_revision)
+            intent = replace(intent, schedule=resolved_schedule)
         if (intent.duration_seconds is not None
                 and intent.duration_seconds < spec.min_duration_seconds):
             # build_intent still knows Telegram's absolute 30 s floor, while
@@ -570,6 +767,7 @@ class ShopModerationIntake:
                 product=product, proposal_text=proposal_text,
                 question=duration_bounds_text(spec, "duration_too_short"),
                 missing=("duration",), established=keep,
+                params=keep_params,
                 expected_state=expected_state,
                 expected_revision=expected_revision)
         return await self._finalize_moderation(
@@ -590,6 +788,7 @@ class ShopModerationIntake:
         field edit go through this path, so an edited addressee can never
         bypass membership/protection checks.
         """
+        intent_params = _params_from_intent(intent)
         needs_restrict, needs_delete = moderation.capability_needs(
             intent.capability)
         facts = await moderation.verify_target(
@@ -603,19 +802,15 @@ class ShopModerationIntake:
                 product=product, proposal_text=proposal_text,
                 question=_REASON_TEXT.get(facts.reason,
                                           "Не удалось подтвердить участника."),
-                missing=(facts.reason,), expected_state=expected_state,
+                missing=(facts.reason,), params=intent_params,
+                expected_state=expected_state,
                 expected_revision=expected_revision)
         if facts.username and not intent.target_username:
-            intent = moderation.IntentDraft(
-                capability=intent.capability,
-                target_user_id=intent.target_user_id,
-                target_label=intent.target_label or facts.name,
-                target_username=facts.username,
-                target_message_id=intent.target_message_id,
-                duration_seconds=intent.duration_seconds,
-                cadence=intent.cadence, reason=intent.reason,
-                proposal_text=intent.proposal_text,
-                revision=intent.revision)
+            # Keep every other established parameter; only the resolved
+            # username is filled in.
+            intent = replace(
+                intent, target_label=intent.target_label or facts.name,
+                target_username=facts.username)
         decision = await self._decision_facts(
             chat_id=chat_id, user_id=user_id)
         return await self._preview(
@@ -678,6 +873,10 @@ class ShopModerationIntake:
             parts.append(_REASON_TEXT["duration_required"])
         if "capability" in missing:
             parts.append(_REASON_TEXT["capability_required"])
+        if "schedule" in missing:
+            parts.append("Уточните расписание: например, «каждый вечер в 19:00».")
+        if "effect_duration" in missing:
+            parts.append("На сколько времени ограничивать при каждом запуске?")
         return " ".join(parts) or "Уточните действие."
 
     def _late_state(self, session, session_id: str) -> IntakeOutcome:
@@ -709,17 +908,59 @@ class ShopModerationIntake:
                        question: str, missing: tuple[str, ...],
                        intent: Mapping[str, Any] | None = None,
                        established: moderation.ReplyTarget | None = None,
+                       params: Mapping[str, Any] | None = None,
                        expected_state: str | None = None,
                        expected_revision: int | None = None
                        ) -> IntakeOutcome:
         now = self._now()
+        current = self._store.session(session_id) if session_id else None
         stored_intent = dict(intent or {})
+        if current is not None and isinstance(
+                getattr(current, "intent", None), Mapping):
+            stored_intent = {**dict(current.intent), **stored_intent}
         if (established is not None
                 and (established.user_id is not None
                      or established.message_id is not None)):
             # Keep the already resolved participant across a clarification:
             # a second question must not lose the verified addressee.
             stored_intent.setdefault("addressee", established.as_mapping())
+        merged_params: dict[str, Any] = {}
+        if current is not None:
+            merged_params.update(self._stored_params(current))
+        if isinstance(intent, Mapping) and isinstance(
+                intent.get("params"), Mapping):
+            merged_params.update(
+                {key: value for key, value in intent["params"].items()
+                 if _meaningful(value)})
+        if isinstance(params, Mapping):
+            # The caller passes the full effective parameter set for this
+            # turn: a key it omits is genuinely not part of the request (e.g.
+            # a kick has no duration, so an old one must not survive).
+            for key in _ESTABLISHED_KEYS:
+                if key in params and _meaningful(params[key]):
+                    merged_params[key] = params[key]
+                else:
+                    merged_params.pop(key, None)
+            merged_params["capability"] = str(
+                merged_params.get("capability")
+                or merged_params.get("action") or "").strip().lower()
+        capability = str(merged_params.get("capability")
+                         or merged_params.get("action") or "").strip().lower()
+        if capability:
+            merged_params["capability"] = capability
+            merged_params["action"] = capability
+            # Mirror the flat durable shape (`IntentDraft.as_intent`) used by
+            # the edit path, so action/term are read from one source.
+            stored_intent["capability"] = capability
+            stored_intent["duration_seconds"] = merged_params.get(
+                "duration_seconds")
+            stored_intent["indefinite"] = bool(
+                merged_params.get("indefinite"))
+            stored_intent["match_media"] = str(
+                merged_params.get("match_media") or "")
+            stored_intent["cadence"] = int(merged_params.get("cadence") or 1)
+        if merged_params:
+            stored_intent["params"] = merged_params
         session = votes.CheckoutSession(
             session_id=session_id, user_id=int(user_id),
             chat_id=int(chat_id), product_key=product.value,
@@ -728,7 +969,6 @@ class ShopModerationIntake:
             missing=tuple(str(item) for item in missing),
             question=question, expires_at=now + (await self._policy(int(chat_id))).session_ttl_seconds,
             created_at=now, updated_at=now)
-        current = self._store.session(session_id)
         if current is None:
             if not self._store.create_session(session):
                 return self._late_state(self._store.session(session_id),
@@ -827,17 +1067,41 @@ class ShopModerationIntake:
                            "chat=%s", chat_id, exc_info=True)
             return None, None, "electorate_unverified"
         rights = await self._bot_rights(chat_id)
+        moment = int(self._now())
         already_restricted = False
-        if capability == moderation.CAP_MUTE and target_user_id is not None:
-            state = await moderation.existing_restriction_state(
-                bot, chat_id=int(chat_id), user_id=int(target_user_id),
-                capability=capability,
-                duration_seconds=(int(effect_seconds)
-                                  if effect_seconds is not None else None),
-                now=int(self._now()))
-            if state == "equal_or_stronger":
-                return None, None, vote_policy.REASON_ALREADY_RESTRICTED
-            already_restricted = state == "equal_or_stronger"
+        current_restriction: dict | None = None
+        projected_total: int | None = None
+        existing_remaining: int | None = None
+        contributions = 0
+        if intent is not None and target_user_id is not None:
+            decision, state, applicability = await moderation.assess_intent(
+                bot, self._db, chat_id=int(chat_id),
+                intent=intent.as_params(), now=moment)
+            if applicability:
+                return None, None, applicability
+            current_restriction = moderation.restriction_snapshot(
+                state, capability)
+            if capability in (moderation.CAP_MUTE, moderation.CAP_BAN,
+                              moderation.CAP_UNMUTE, moderation.CAP_UNBAN):
+                affected = {moderation.CAP_UNMUTE: moderation.CAP_MUTE,
+                            moderation.CAP_UNBAN: moderation.CAP_BAN}.get(
+                                capability, capability)
+                contributions = await moderation.contribution_count(
+                    self._db, chat_id=int(chat_id),
+                    user_id=int(target_user_id), capability=affected,
+                    state=state, now=moment)
+                current_until = None
+                if state is not None:
+                    current_until = (state.mute_until
+                                     if affected == moderation.CAP_MUTE
+                                     else state.ban_until)
+                if current_until is not None:
+                    existing_remaining = max(0, int(current_until) - moment)
+                if decision is not None and decision.effective_until is not None:
+                    projected_total = max(
+                        0, int(decision.effective_until) - moment)
+        indefinite = bool(getattr(intent, "indefinite", False)) \
+            if intent is not None else False
         plan_input, input_reason = conditions.build_plan_input(
             chat_id=int(chat_id), capability=capability,
             duration_seconds=(int(effect_seconds)
@@ -849,7 +1113,20 @@ class ShopModerationIntake:
             initiator_user_id=int(user_id),
             initiator_is_owner=initiator_is_owner, profile=profile,
             bot_rights=rights, now=int(self._now()),
-            already_restricted=already_restricted)
+            already_restricted=already_restricted,
+            indefinite=indefinite,
+            current_restriction=current_restriction,
+            projected_total_seconds=projected_total,
+            existing_remaining_seconds=existing_remaining,
+            contribution_count=contributions,
+            match_media=(str(getattr(intent, "match_media", "") or "")
+                         if intent is not None else ""),
+            schedule=(dict(getattr(intent, "schedule", None) or {})
+                      if intent is not None and getattr(
+                          intent, "schedule", None) else None),
+            effect_duration_seconds=(getattr(
+                intent, "effect_duration_seconds", None)
+                if intent is not None else None))
         if plan_input is None:
             return None, None, input_reason or "input_invalid"
         bounds = vote_policy.resolve_class_bounds(plan_input)
@@ -878,6 +1155,14 @@ class ShopModerationIntake:
             "duration_seconds": (int(effect_seconds)
                                  if effect_seconds is not None else None),
             "target_user_id": target_user_id,
+            "match_media": (str(getattr(intent, "match_media", "") or "")
+                            if intent is not None else ""),
+            "schedule": (dict(getattr(intent, "schedule", None) or {})
+                         if intent is not None and getattr(
+                             intent, "schedule", None) else None),
+            "effect_duration_seconds": (getattr(
+                intent, "effect_duration_seconds", None)
+                if intent is not None else None),
         }
         scoped_policy = await self._policy(int(chat_id))
         outcome = await vote_policy.plan_vote_policy(
@@ -894,6 +1179,14 @@ class ShopModerationIntake:
                 "duration_seconds": (int(effect_seconds)
                                      if effect_seconds is not None else None),
                 "cadence": cadence,
+                "match_media": (str(getattr(intent, "match_media", "") or "")
+                                if intent is not None else ""),
+                "schedule": (dict(getattr(intent, "schedule", None) or {})
+                             if intent is not None and getattr(
+                                 intent, "schedule", None) else None),
+                "effect_duration_seconds": (getattr(
+                    intent, "effect_duration_seconds", None)
+                    if intent is not None else None),
                 "target_user_id": target_user_id,
                 "target_username": (getattr(intent, "target_username", "")
                                     if intent is not None else ""),
@@ -933,18 +1226,49 @@ class ShopModerationIntake:
         if (current is not None and expected_revision is not None
                 and int(current.revision) != int(expected_revision)):
             return self._late_state(current, session_id)
+        indefinite = bool(intent.indefinite) if intent is not None else False
         params = self._target_params(
             product_key=product.value, session_id=session_id, intent=intent,
             proposal_text=proposal_text, chat_id=int(chat_id))
         offer, reason = await self._offer(
             product_key=product.value, user_id=int(user_id),
-            chat_id=int(chat_id), duration_seconds=duration_seconds,
-            target=params)
+            chat_id=int(chat_id),
+            duration_seconds=(None if indefinite else duration_seconds),
+            target=params, indefinite=indefinite)
         if offer is not None and _owner_price_error(offer):
             # A configuration error is never a free owner run. The same
             # unavailable branch below clears the stale confirm fingerprint.
             offer, reason = None, UnavailableReason.INVALID_PRICE.value
         if offer is None:
+            # §3: an absent exact term is not silently rounded, upgraded or
+            # turned into an indefinite purchase.  When the live catalog has
+            # real terms, ask with those actual terms so the user chooses the
+            # final conditions.  No option/price is invented here: every entry
+            # came from the same scoped catalog evaluation as the main card.
+            if reason in (UnavailableReason.INVALID_TIER.value,
+                          UnavailableReason.INVALID_DURATION.value) \
+                    and product is ProductKey.MODERATION:
+                question = await self._duration_alternative_question(
+                    product=product, user_id=int(user_id), chat_id=int(chat_id),
+                    target=params, requested=duration_seconds,
+                    indefinite=indefinite)
+                if question:
+                    stored = self._store.session(session_id)
+                    established = self._stored_addressee(stored)
+                    pending = None
+                    if intent is not None:
+                        # Keep every already verified typed parameter across
+                        # the new-term question; only the duration is open.
+                        pending = dict(intent.as_intent())
+                        pending["params"] = dict(intent.as_params())
+                    return await self._clarify(
+                        session_id=session_id, user_id=user_id,
+                        chat_id=chat_id, product=product,
+                        proposal_text=proposal_text, question=question,
+                        missing=("duration",), intent=pending,
+                        established=established,
+                        expected_state=expected_state,
+                        expected_revision=expected_revision)
             text = _UNAVAILABLE_TEXT.get(reason, "Услуга временно недоступна.")
             # A card that is no longer purchasable must not keep confirming
             # the previous, still-valid-looking fingerprint. Clear it while
@@ -1021,10 +1345,17 @@ class ShopModerationIntake:
                 if intent.duration_seconds:
                     lines.append(
                         f"Срок действия: {_human(intent.duration_seconds)}.")
+                if intent.schedule:
+                    lines.append(
+                        "Расписание: "
+                        f"{moderation.schedule_phrase(intent)}; одно "
+                        f"ограничение — {_human(intent.effect_duration_seconds)}.")
                 if intent.capability == moderation.CAP_DELETE_NEW:
                     every = ("каждое" if intent.cadence <= 1
                              else f"каждое {intent.cadence}-е")
-                    lines.append(f"Удалять: {every} новое сообщение.")
+                    media = moderation.media_phrase(intent)
+                    only = f" (только {media})" if media else ""
+                    lines.append(f"Удалять: {every} новое сообщение{only}.")
                 lines.append(f"Стоимость: {price_text}.")
                 lines.append(
                     "Условия: оплата не списывалась; возврат Stars не "
@@ -1246,6 +1577,45 @@ class ShopModerationIntake:
             intent=intent, expected_state=session.state,
                         expected_revision=session.revision)
 
+    async def _duration_alternative_question(
+            self, *, product: ProductKey, user_id: int, chat_id: int,
+            target: Mapping[str, Any], requested: int | None,
+            indefinite: bool = False) -> str:
+        """Ask with the live catalog terms when no exact tier matched.
+
+        Returns an empty string when the catalog has no real purchasable term;
+        the caller then keeps the existing honest unavailable answer.  The
+        question lists only server-evaluated options, never a synthetic
+        duration, price, or an automatically chosen "nearest" value.
+        """
+        base, _reason = await self._offer(
+            product_key=product.value, user_id=int(user_id),
+            chat_id=int(chat_id), duration_seconds=None, target=target)
+        options = await self._duration_options(
+            product=product, user_id=int(user_id), chat_id=int(chat_id),
+            target=target, current=base)
+        entries: list[str] = []
+        seen: set[tuple[int, bool]] = set()
+        for item in options:
+            seconds = int(item.get("seconds") or 0)
+            is_indefinite = bool(item.get("indefinite"))
+            key = (seconds, is_indefinite)
+            if key in seen:
+                continue
+            seen.add(key)
+            label = "бессрочно" if is_indefinite else _human(seconds)
+            price = str(item.get("price_text") or "")
+            entries.append(f"{label} — {price}" if price else label)
+        if not entries:
+            return ""
+        if indefinite:
+            head = "Бессрочного тарифа сейчас нет."
+        elif requested:
+            head = f"На {_duration_label(requested)} тарифа нет."
+        else:
+            head = "Такого тарифа нет."
+        return f"{head} Доступно: {', '.join(entries)}. Какой берём?"
+
     async def _duration_options(self, *, product: ProductKey, user_id: int,
                                 chat_id: int, target: Mapping[str, Any],
                                 current) -> list[dict]:
@@ -1255,11 +1625,19 @@ class ShopModerationIntake:
         the main card; unavailable tiers are simply not offered. There is no
         invented duration and no client-supplied price.
         """
-        tiers = tuple(getattr(getattr(current, "effective", None), "tiers",
-                              ()) or ())
+        effective = getattr(current, "effective", None)
+        if effective is None:
+            # No valid base offer (e.g. the default tier was disabled): the
+            # live scoped catalog still determines the real applicable terms.
+            from services.shop_catalog import moderation_action_key
+            catalog = await self._scoped_catalog(int(chat_id))
+            effective = catalog.effective(
+                ProductKey(product),
+                action_key=moderation_action_key(target))
+        tiers = tuple(getattr(effective, "tiers", ()) or ())
         durations = [int(getattr(tier, "duration_seconds", 0) or 0)
                      for tier in tiers]
-        if not durations:
+        if not durations and current is not None:
             durations = [int(getattr(current, "duration_seconds", 0) or 0)]
         options: list[dict] = []
         seen: set[int] = set()
@@ -1275,11 +1653,25 @@ class ShopModerationIntake:
             options.append({"seconds": int(seconds),
                             "price_text": _price_text(offer),
                             "label": _human(seconds)})
-        if not options:
-            seconds = int(getattr(current, "duration_seconds", 0) or 0)
-            options.append({"seconds": seconds,
-                            "price_text": _price_text(current),
-                            "label": _human(seconds)})
+        if getattr(effective, "indefinite_tier", None) is not None:
+            offer, _reason = await self._offer(
+                product_key=product.value, user_id=int(user_id),
+                chat_id=int(chat_id), duration_seconds=None, target=target,
+                indefinite=True)
+            if offer is not None:
+                options.append({"seconds": 0, "indefinite": True,
+                                "price_text": _price_text(offer),
+                                "label": "бессрочно"})
+        if not options and current is not None:
+            if bool(getattr(current, "indefinite", False)):
+                options.append({"seconds": 0, "indefinite": True,
+                                "price_text": _price_text(current),
+                                "label": "бессрочно"})
+            else:
+                seconds = int(getattr(current, "duration_seconds", 0) or 0)
+                options.append({"seconds": seconds,
+                                "price_text": _price_text(current),
+                                "label": _human(seconds)})
         return options
 
     @staticmethod
@@ -1443,10 +1835,15 @@ class ShopModerationIntake:
         except (TypeError, ValueError):
             current_duration = None
         cadence = int(params.get("cadence") or 1)
+        match_media = str(params.get("match_media")
+                          or stored.get("match_media") or "")
+        current_indefinite = bool(stored.get("indefinite")
+                                  or params.get("indefinite"))
         current_reply = self._reply_from_intent(stored)
         spec = self._catalog.get_spec(product)
         new_cap = current_cap
         new_duration = current_duration
+        new_indefinite = current_indefinite
         target_mention = ""
         current_state = {
             "capability": current_cap,
@@ -1544,7 +1941,12 @@ class ShopModerationIntake:
                         expected_state=session.state,
                         expected_revision=session.revision)
                 new_cap = parsed_edit.capability
-                if (new_duration is None
+                if parsed_edit.match_media:
+                    match_media = parsed_edit.match_media
+                if parsed_edit.indefinite:
+                    new_indefinite = True
+                    new_duration = None
+                if (new_duration is None and not new_indefinite
                         and moderation.MODERATION_CAPABILITIES[
                             new_cap].needs_duration
                         and parsed_edit.duration_seconds):
@@ -1552,6 +1954,12 @@ class ShopModerationIntake:
                     # the same correction; this fills a genuinely missing
                     # parameter rather than overriding an existing one.
                     new_duration = int(parsed_edit.duration_seconds)
+            new_meta = moderation.MODERATION_CAPABILITIES.get(new_cap)
+            if new_indefinite and (new_meta is None
+                                   or not new_meta.allows_indefinite):
+                new_indefinite = False
+            if new_meta is None or not new_meta.allows_media_filter:
+                match_media = ""
         else:
             return IntakeOutcome(STATUS_ERROR, session_id=session_id,
                                  text="Это поле нельзя изменить.")
@@ -1582,6 +1990,7 @@ class ShopModerationIntake:
             duration_seconds=(int(new_duration)
                               if new_duration is not None else None),
             cadence=cadence,
+            match_media=match_media,
             target_ref=mentioned_ref,
             needs_clarification=False)
         intent, reason, missing = moderation.build_intent(
@@ -1590,6 +1999,18 @@ class ShopModerationIntake:
             max_seconds=int(spec.max_duration_seconds or 0),
             proposal_text=session.proposal_text, roster=roster,
             established=self._stored_addressee(session))
+        if intent is not None and intent.schedule:
+            resolved_schedule = await moderation.resolve_schedule(
+                int(chat_id), intent.schedule)
+            if resolved_schedule is None:
+                return await self._clarify(
+                    session_id=session_id, user_id=user_id, chat_id=chat_id,
+                    product=product, proposal_text=session.proposal_text,
+                    question="Не удалось определить часовой пояс чата для "
+                             "расписания. Укажите расписание иначе.",
+                    missing=("schedule",), expected_state=session.state,
+                    expected_revision=session.revision)
+            intent = replace(intent, schedule=resolved_schedule)
         if intent is None:
             question = (self._missing_question(missing) if missing
                         else _REASON_TEXT.get(reason, "Уточните действие."))
@@ -1601,10 +2022,17 @@ class ShopModerationIntake:
             pending["duration_seconds"] = new_duration
             pending["cadence"] = (cadence if new_meta is not None
                                   and new_meta.allows_cadence else 1)
+            pending["match_media"] = (match_media if new_meta is not None
+                                      and new_meta.allows_media_filter else "")
             pending_params = dict(params)
             pending_params["capability"] = new_cap
-            if new_duration is not None:
-                pending_params["duration_seconds"] = int(new_duration)
+            if pending["match_media"]:
+                pending_params["match_media"] = pending["match_media"]
+            else:
+                pending_params.pop("match_media", None)
+            if new_indefinite:
+                pending_params["indefinite"] = True
+                pending_params.pop("duration_seconds", None)
             else:
                 pending_params.pop("duration_seconds", None)
             if current_reply is not None and new_meta is not None:

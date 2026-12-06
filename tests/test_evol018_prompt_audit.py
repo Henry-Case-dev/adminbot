@@ -120,7 +120,7 @@ def test_grep_audit_counts_are_stable():
     # 377 files / 88 candidates / 86 closed / 2 allowlist / 0 outside.
     # Release 2.58.315 = production 2.58.314 commercial + approved speech
     # delta (without the 2.58.314 assembly): measured 379 files.
-    assert files == 379, (
+    assert files == 386, (
         f"файлов под аудитом {files}: обновите §5 контракта и этот пин")
     assert files < pr._AUDIT_TREE_MAX_FILES, (
         "потолок _AUDIT_TREE_MAX_FILES срезает обход — «294 файла» тогда "

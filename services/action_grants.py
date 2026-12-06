@@ -1799,3 +1799,35 @@ __all__ = [
     "ControlDatabaseUnavailable", "set_control_db", "get_control_db",
     "reset_control_db",
 ]
+
+def grant_authority_view(grant: ActionGrant) -> dict:
+    """Read-only formal bindings of a durable grant (EFFECT-AUTHORITY-01).
+
+    Единая проекция для ``effect_authority``/UI: ids, состояние, срок,
+    generation, source/basis и замороженные scope params/binding. Сама по
+    себе ничего не разрешает и не меняет; решение принимает guard.
+    """
+    scope = grant.scope if isinstance(grant.scope, dict) else {}
+    params = scope.get("params")
+    binding = scope.get("binding")
+    return {
+        "grant_id": grant.grant_id,
+        "kind": grant.kind,
+        "owner_user_id": grant.owner_user_id,
+        "chat_id": grant.chat_id,
+        "scope_key": grant.scope_key,
+        "capabilities": tuple(grant.capabilities),
+        "order_id": grant.order_id,
+        "session_id": grant.session_id,
+        "intent_id": grant.intent_id,
+        "revision": int(grant.revision),
+        "generation": int(grant.generation),
+        "state": grant.state,
+        "expires_at": grant.expires_at,
+        "source_kind": grant.source_kind,
+        "authorization_source": grant.authorization_source,
+        "global": scope.get("global") is True,
+        "params": dict(params) if isinstance(params, dict) else {},
+        "binding": dict(binding) if isinstance(binding, dict) else {},
+        "obligation_id": str(getattr(grant, "obligation_id", "") or ""),
+    }

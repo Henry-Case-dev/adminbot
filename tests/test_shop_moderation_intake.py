@@ -1341,3 +1341,188 @@ async def test_long_duration_refusal_states_platform_maximum(tmp_path):
         assert stack.orders.store.list_by_user(BUYER) == []
     finally:
         _close(stack)
+
+@pytest.mark.asyncio
+async def test_missing_exact_tier_offers_only_real_catalog_options(tmp_path):
+    """§3: no exact duration is never rounded; ask with live alternatives."""
+    payload = json.dumps({
+        "capability": "mute", "duration_seconds": 7200,
+        "target_ref": "reply", "needs_clarification": False})
+    stack = _stack(tmp_path, llm_payload=payload,
+                   tiers=[_tier(3600, 50), _tier(6 * 3600, 90)])
+    try:
+        outcome = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="Заткнуть Лёху на два часа", reply=_reply())
+        assert outcome.status == STATUS_CLARIFICATION
+        assert "1 ч" in outcome.question and "6 ч" in outcome.question
+        assert "50 ★" in outcome.question and "90 ★" in outcome.question
+        # No nearest/indefinite substitution and no order before the user
+        # actually chooses one of the offered terms.
+        assert stack.orders.store.list_by_user(BUYER) == []
+        assert stack.bot.invoices == []
+        stored = stack.vote_store.session(outcome.session_id)
+        assert stored is not None and stored.question == outcome.question
+        # The requested term is kept as the user's intent; it is not replaced
+        # by a neighbouring tariff and no order exists yet.
+        assert stored.intent.get("duration_seconds") == 7200
+        assert stored.intent.get("params", {}).get("duration_seconds") == 7200
+    finally:
+        _close(stack)
+
+@pytest.mark.asyncio
+async def test_conditional_media_delete_is_explicit_before_purchase(tmp_path):
+    """§7: "only photos" is shown as a condition, never widened to all."""
+    payload = json.dumps({
+        "capability": "delete_new_messages", "duration_seconds": 3600,
+        "cadence": 1, "match_media": "photo", "target_ref": "reply",
+        "needs_clarification": False})
+    stack = _stack(tmp_path, llm_payload=payload, tiers=[_tier(3600, 50)])
+    try:
+        outcome = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="Удаляй его сообщения с фотографиями сутки",
+            reply=_reply())
+        assert outcome.status == STATUS_PREVIEW
+        assert "только фото" in outcome.text
+        assert outcome.preview["intent"]["match_media"] == "photo"
+        assert stack.orders.store.list_by_user(BUYER) == []
+    finally:
+        _close(stack)
+
+@pytest.mark.asyncio
+async def test_editing_term_keeps_conditional_delete_filter(tmp_path):
+    """A duration edit must not silently widen "only photos" to all messages."""
+    payload = json.dumps({
+        "capability": "delete_new_messages", "duration_seconds": 3600,
+        "cadence": 1, "match_media": "photo", "target_ref": "reply",
+        "needs_clarification": False})
+    stack = _stack(tmp_path, llm_payload=payload,
+                   tiers=[_tier(3600, 50), _tier(7200, 90)])
+    try:
+        preview = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="Удаляй его фото в течение часа", reply=_reply())
+        assert preview.status == STATUS_PREVIEW
+        edited = await stack.intake.edit_field(
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
+            field="duration", duration_seconds=7200)
+        assert edited.status == STATUS_PREVIEW
+        assert "только фото" in edited.text
+        assert edited.preview["intent"]["match_media"] == "photo"
+        assert stack.orders.store.list_by_user(BUYER) == []
+    finally:
+        _close(stack)
+
+@pytest.mark.asyncio
+async def test_periodic_moderation_preview_shows_schedule_and_effect(tmp_path):
+    payload = json.dumps({
+        "capability": "mute", "duration_seconds": 86400,
+        "schedule": {"kind": "interval", "every": 3600},
+        "effect_duration_seconds": 600,
+        "target_ref": "reply", "needs_clarification": False})
+    stack = _stack(tmp_path, llm_payload=payload, tiers=[_tier(86400, 0)])
+    try:
+        outcome = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="Каждый час мут на десять минут на сутки", reply=_reply())
+        assert outcome.status == STATUS_PREVIEW, (outcome.reason, outcome.text)
+        assert "Расписание:" in outcome.text
+        assert "каждые 1 ч" in outcome.text
+        assert "10 мин" in outcome.text
+        assert outcome.preview["intent"]["schedule"] == {
+            "kind": "interval", "every": 3600}
+        assert outcome.preview["intent"]["effect_duration_seconds"] == 600
+        assert stack.orders.store.list_by_user(BUYER) == []
+    finally:
+        _close(stack)
+
+
+def _request_text(messages) -> str:
+    content = str(messages[-1].get("content") or "")
+    marker = "Просьба пользователя:"
+    return content.rsplit(marker, 1)[-1].strip() if marker in content else content
+
+
+@pytest.mark.asyncio
+async def test_clarification_answer_keeps_established_action_and_term(tmp_path):
+    """A missing-term answer must not make the bot forget the chosen action.
+
+    The second model call sees only the short answer, so the established
+    action/target have to travel through the durable intake session instead of
+    being guessed again (no cyclic clarification).
+    """
+
+    def payload(messages):
+        request = _request_text(messages)
+        if "на час" in request:
+            # The answer alone carries only the term: the action must come
+            # from the established parameters, not from another guess.
+            return json.dumps({
+                "capability": None, "duration_seconds": 3600,
+                "needs_clarification": False})
+        return json.dumps({
+            "capability": "ban", "duration_seconds": None,
+            "indefinite": False, "needs_clarification": True,
+            "question": "На какой срок?"})
+
+    stack = _stack(tmp_path, llm_payload=payload)
+    try:
+        first = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="Забань его навсегда?", reply=_reply())
+        assert first.status == STATUS_CLARIFICATION
+        assert "срок" in first.question.lower()
+        answer = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="на час", session_id=first.session_id)
+        assert answer.status == STATUS_PREVIEW, (answer.reason, answer.text)
+        # Action came from the established parameter, not from "на час".
+        assert "запретить вход в чат" in answer.text
+        assert "@u5005" in answer.text
+        assert "1 ч" in answer.text
+        assert stack.orders.store.list_by_user(BUYER) == []
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_kick_does_not_ask_for_a_term_and_is_not_a_mute(tmp_path):
+    payload = json.dumps({
+        "capability": "kick", "needs_clarification": False,
+        "target_ref": "reply"})
+    stack = _stack(tmp_path, llm_payload=payload)
+    try:
+        outcome = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="Кикни его из чата", reply=_reply())
+        assert outcome.status == STATUS_PREVIEW, (outcome.reason, outcome.text)
+        assert "исключить из чата" in outcome.text
+        assert "ограничить отправку" not in outcome.text
+        assert "На какой срок" not in outcome.text
+        assert outcome.preview["intent"]["capability"] == "kick"
+        assert outcome.preview["intent"].get("duration_seconds") is None
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_unresolved_username_asks_for_reply_not_same_username_again(
+        tmp_path):
+    payload = json.dumps({
+        "capability": "mute", "duration_seconds": 3600,
+        "target_username": "nobody_here", "needs_clarification": False})
+    stack = _stack(tmp_path, llm_payload=payload)
+    try:
+        outcome = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="замьютить @nobody_here на час", reply=None)
+        assert outcome.status == STATUS_CLARIFICATION
+        question = outcome.question.lower()
+        assert "ответьте на сообщение" in question
+        assert "nobody_here" in outcome.question
+        # The action and term are already established and must not be asked.
+        assert "какое действие" not in question
+        assert "на какой срок" not in question
+    finally:
+        _close(stack)

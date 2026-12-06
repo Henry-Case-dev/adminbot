@@ -405,6 +405,8 @@ class ModerationRule:
     state: str
     activated_at: int
     expires_at: int
+    #: Formal message-kind filter (empty = all messages by the target).
+    match_media: str = ""
     seen_count: int = 0
     matched_count: int = 0
     last_message_id: int | None = None
@@ -505,6 +507,7 @@ CREATE TABLE IF NOT EXISTS shop_moderation_rules (
     state           TEXT NOT NULL,
     activated_at    INTEGER NOT NULL,
     expires_at      INTEGER NOT NULL,
+    match_media     TEXT NOT NULL DEFAULT '',
     seen_count      INTEGER NOT NULL DEFAULT 0,
     matched_count   INTEGER NOT NULL DEFAULT 0,
     last_message_id INTEGER,
@@ -709,6 +712,10 @@ SHOP_VOTE_BALLOT_ADDITIVE_COLUMNS: tuple[tuple[str, str], ...] = (
     ("first_cast_at", "INTEGER NOT NULL DEFAULT 0"),
 )
 
+SHOP_MODERATION_RULE_ADDITIVE_COLUMNS: tuple[tuple[str, str], ...] = (
+    ("match_media", "TEXT NOT NULL DEFAULT ''"),
+)
+
 _SHOP_VOTE_POLICY_INDEX_DDL = (
     "CREATE INDEX IF NOT EXISTS idx_shop_votes_valid_until "
     "ON shop_votes(state, valid_until)",
@@ -733,6 +740,8 @@ def ensure_schema(conn: sqlite3.Connection) -> None:
                              SHOP_VOTES_ADDITIVE_COLUMNS)
     _ensure_additive_columns(conn, SHOP_VOTE_BALLOTS_TABLE,
                              SHOP_VOTE_BALLOT_ADDITIVE_COLUMNS)
+    _ensure_additive_columns(conn, SHOP_MODERATION_RULES_TABLE,
+                             SHOP_MODERATION_RULE_ADDITIVE_COLUMNS)
     for statement in _SHOP_VOTE_POLICY_INDEX_DDL:
         conn.execute(statement)
     for statement in SHOP_VOTE_POLICY_TRIGGERS:
@@ -1489,14 +1498,15 @@ class ShopVoteStore:
                 f"INSERT OR IGNORE INTO {SHOP_MODERATION_RULES_TABLE} "
                 "(rule_id, vote_id, order_id, grant_id, chat_id, "
                 "target_user_id, cadence, state, activated_at, expires_at, "
-                "seen_count, matched_count, last_message_id, failure_reason) "
-                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                "match_media, seen_count, matched_count, last_message_id, "
+                "failure_reason) "
+                "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 (rule.rule_id, rule.vote_id, rule.order_id, rule.grant_id,
                  int(rule.chat_id), int(rule.target_user_id),
                  int(rule.cadence), rule.state, int(rule.activated_at),
-                 int(rule.expires_at), int(rule.seen_count),
-                 int(rule.matched_count), rule.last_message_id,
-                 rule.failure_reason))
+                 int(rule.expires_at), str(rule.match_media or ""),
+                 int(rule.seen_count), int(rule.matched_count),
+                 rule.last_message_id, rule.failure_reason))
             return int(cursor.rowcount or 0) > 0
 
     def rule(self, rule_id: str) -> ModerationRule | None:
@@ -1516,6 +1526,7 @@ class ShopVoteStore:
             cadence=int(row["cadence"]), state=str(row["state"]),
             activated_at=int(row["activated_at"]),
             expires_at=int(row["expires_at"]),
+            match_media=str(row["match_media"] or ""),
             seen_count=int(row["seen_count"] or 0),
             matched_count=int(row["matched_count"] or 0),
             last_message_id=(int(row["last_message_id"])
@@ -1538,6 +1549,15 @@ class ShopVoteStore:
                 f"SELECT * FROM {SHOP_MODERATION_RULES_TABLE} "
                 "WHERE chat_id=? AND state=?", (int(chat_id),
                                                RULE_ACTIVE)).fetchall()
+        return [self._rule_from_row(row) for row in rows]
+
+    def active_rules_for_vote(self, vote_id: str) -> list[ModerationRule]:
+        """Active standing rules created by one exact vote (stop target)."""
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT * FROM {SHOP_MODERATION_RULES_TABLE} "
+                "WHERE vote_id=? AND state=?", (str(vote_id),
+                                                RULE_ACTIVE)).fetchall()
         return [self._rule_from_row(row) for row in rows]
 
     def bump_rule(self, rule_id: str, *, matched: bool,

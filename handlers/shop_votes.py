@@ -62,6 +62,21 @@ def get_shop_lifecycle():
     return _lifecycle
 
 
+def message_media_kind(message: types.Message) -> str:
+    """Formal Telegram message kind for a standing delete obligation.
+
+    The filter is a protocol property of the update, not a semantic phrase
+    match: a photo is ``message.photo`` even if it also has a caption.
+    """
+    for attr in ("photo", "video", "document", "animation", "audio",
+                 "voice", "video_note", "sticker"):
+        if getattr(message, attr, None) is not None:
+            return attr
+    if getattr(message, "text", None) is not None:
+        return "text"
+    return "other"
+
+
 def _reply_target(message: types.Message) -> moderation.ReplyTarget | None:
     reply = getattr(message, "reply_to_message", None)
     if reply is None:
@@ -322,7 +337,8 @@ async def shop_vote_message(message: types.Message) -> Any:
             await lifecycle.handle_message(
                 chat_id=int(message.chat.id),
                 user_id=int(message.from_user.id),
-                message_id=int(message.message_id))
+                message_id=int(message.message_id),
+                media_kind=message_media_kind(message))
         except Exception:      # noqa: BLE001 — правило не ломает обработку
             logger.warning("[shop-vote] rule handling failed", exc_info=True)
     return UNHANDLED

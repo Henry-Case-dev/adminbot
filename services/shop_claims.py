@@ -1362,3 +1362,62 @@ __all__ = [
     "slot_resource_keys",
     "static_claims",
 ]
+
+def moderation_contributions(live: Sequence[Claim], capability: str) -> tuple[Claim, ...]:
+    """Only settled shop effects are commercially reversible contributions.
+
+    Protected pending votes, owner stops and unrelated claims retain the
+    ordinary conflict rules. This marker is produced after confirmed effect,
+    never accepted from a user's target or a model's plan.
+    """
+    return tuple(c for c in live if c.state is ClaimState.HELD
+                 and c.mode is ClaimMode.SHARED
+                 and c.value.get("kind") == "moderation_contribution"
+                 and c.value.get("capability") == capability)
+
+
+def moderation_contribution_terms(live: Sequence[Claim]) -> list[dict]:
+    return [{"holder_order_id": c.holder_order_id,
+             "holder_user_id": c.holder_user_id, "revision": c.revision,
+             "bid_xtr": c.bid_xtr, "active_until": c.active_until}
+            for c in sorted(live, key=lambda c: c.holder_order_id)]
+
+
+def assert_moderation_agreement(order, store, *, now: int) -> None:
+    quote = order.quote
+    terms = quote.terms if quote and isinstance(quote.terms, Mapping) else {}
+    params = terms.get("params") or {}
+    capability = str(params.get("capability") or "")
+    lifted = {"unmute": "mute", "unban": "ban"}.get(capability)
+    uid = _target_user_id(params)
+    if uid is None:
+        return
+    key = moderation_key(order.chat_id, uid)
+    live = tuple(store.live_claims((key,), now=now))
+    candidates = moderation_contributions(live, lifted or capability)
+    agreement = terms.get("replace")
+    if not lifted:
+        # Compatible additions keep all paid contributions. Ban dominance is
+        # handled after the native effect and is not an auction replacement.
+        if all(c.value.get("kind") == "moderation_contribution" for c in live):
+            return
+        raise ProtectedClaim(key)
+    if any(c not in candidates for c in live):
+        raise ProtectedClaim(key)
+    if not candidates and not isinstance(agreement, Mapping):
+        return  # legacy shop effect: provenance is checked at execution
+    if not isinstance(agreement, Mapping) or (
+            agreement.get("moderation_contributions")
+            != moderation_contribution_terms(candidates)):
+        raise ReplaceStale(REASON_HOLDER_CHANGED)
+    from services import shop_auction
+    admin = str(getattr(quote.authorization_source, "value", "")) == "admin_bypass"
+    expected = shop_auction.required_price(
+        tier_price_xtr=shop_auction.frozen_tier_price(terms),
+        active_bid_xtr=sum(c.bid_xtr for c in candidates),
+        factor_millis=shop_auction.frozen_factor(terms), admin=admin,
+        holder_is_buyer=all(c.holder_user_id == order.buyer_user_id for c in candidates))
+    if expected != quote.actual_price_xtr:
+        raise ReplaceStale(REASON_BID_PRICE_STALE)
+
+

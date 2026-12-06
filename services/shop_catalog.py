@@ -132,6 +132,12 @@ MODERATION_MAX_DURATION_SECONDS = 366 * 86400
 MAX_REPRESENTABLE_EPOCH_SECONDS = int(
     datetime(9999, 12, 31, 23, 59, 59, tzinfo=timezone.utc).timestamp())
 
+#: Logical ceiling for a renewable multi-sub-interval product (moderation):
+#: the applied Telegram restriction stays within the 366-day platform window,
+#: while the priced logical term may be longer and is renewed sub-interval by
+#: sub-interval. Bounded only by real representability, never a product quota.
+MODERATION_MAX_LOGICAL_TERM_SECONDS = MAX_REPRESENTABLE_EPOCH_SECONDS
+
 
 def duration_is_representable(duration_seconds: Any, *,
                               now: float | None = None) -> bool:
@@ -439,6 +445,9 @@ class ProductSpec:
     #: window); a priced term grid is enforced by ``EffectiveProduct.tiers``.
     max_duration_seconds: int | None
     default_duration_seconds: int
+    #: Logical ceiling for a renewable multi-sub-interval product. ``None``
+    #: means the logical term is bounded by ``max_duration_seconds``.
+    max_term_seconds: int | None = None
     requires_vote: bool = False
     global_action: bool = False
     #: Товары без duration-механики (`task`, `image_generation`) не принимают
@@ -514,6 +523,9 @@ PRODUCT_SPECS: dict[ProductKey, ProductSpec] = {
         # запас до порога платформы на момент отправки вызова.
         min_duration_seconds=MODERATION_MIN_DURATION_SECONDS,
         max_duration_seconds=MODERATION_MAX_DURATION_SECONDS,
+        # A priced finite term may outlive one 366-day Telegram sub-interval;
+        # it is applied/renewed as multiple real restrictions.
+        max_term_seconds=MODERATION_MAX_LOGICAL_TERM_SECONDS,
         default_duration_seconds=3600,
         requires_vote=True,
         # A duration-tier mute/ban can be indefinite by omitting until_date.
@@ -764,6 +776,20 @@ class EffectiveProduct:
             return None
         return tier.duration_seconds
 
+    @property
+    def indefinite_tier(self) -> PriceTier | None:
+        """The explicit indefinite tier, only when the product supports it."""
+        if not self.spec.supports_indefinite:
+            return None
+        for tier in self.tiers:
+            if tier.indefinite:
+                return tier
+        return None
+
+    @property
+    def finite_tiers(self) -> tuple[PriceTier, ...]:
+        return tuple(tier for tier in self.tiers if not tier.indefinite)
+
 
 def replace_effective_issue(effective: EffectiveProduct,
                             issue: str) -> EffectiveProduct:
@@ -823,6 +849,8 @@ class Quote:
     terms: Mapping[str, Any]
     frozen_at: datetime
     tier_label: str | None = None
+    #: Explicitly frozen indefinite term (``duration_seconds`` is then 0).
+    indefinite: bool = False
 
     @property
     def is_free(self) -> bool:
@@ -1383,10 +1411,15 @@ def _validate_duration(spec: ProductSpec, duration_seconds: Any) -> int:
     if duration_seconds < spec.min_duration_seconds:
         raise InvalidDuration(spec.key.value, duration_seconds,
                               spec.min_duration_seconds, spec.max_duration_seconds)
-    if (spec.max_duration_seconds is not None
-            and duration_seconds > spec.max_duration_seconds):
+    # ``max_duration_seconds`` stays the per-sub-interval platform cap; a
+    # renewable product bounds the whole logical term by ``max_term_seconds``
+    # instead. Both are real bounds, never silent clamps.
+    logical_ceiling = (spec.max_term_seconds
+                       if spec.max_term_seconds is not None
+                       else spec.max_duration_seconds)
+    if logical_ceiling is not None and duration_seconds > logical_ceiling:
         raise InvalidDuration(spec.key.value, duration_seconds,
-                              spec.min_duration_seconds, spec.max_duration_seconds)
+                              spec.min_duration_seconds, logical_ceiling)
     if not duration_is_representable(duration_seconds):
         # A 10**19-second term would pass ``build_quote`` and only explode in
         # SQLite ``action_grants`` after payment. Reject it before any charge.
@@ -2025,7 +2058,8 @@ class ShopCatalog:
     def evaluate(self, product_key: ProductKey | str, context: OfferContext, *,
                  duration_seconds: int | None = None,
                  tier_id: str | None = None,
-                 directives: Sequence[Directive | str] = ()) -> Offer:
+                 directives: Sequence[Directive | str] = (),
+                 indefinite: bool = False) -> Offer:
         spec = self.get_spec(product_key)
         action_key = moderation_action_key(context.target)
         effective = self.effective(spec.key, action_key=action_key)
@@ -2052,12 +2086,31 @@ class ShopCatalog:
             else:
                 reasons.append(UnavailableReason.INVALID_PRICE)
 
-        # --- canonical tier selection (id > explicit duration > default) ---
+        # --- canonical tier selection (indefinite > id > duration > default) ---
         tier: PriceTier | None = None
-        indefinite = False
+        explicit_indefinite = bool(indefinite)
+        indefinite = explicit_indefinite
         duration: int | None = duration_seconds
-        if effective.has_tiers:
-            price: int | None = None
+        price: int | None = None
+        if explicit_indefinite:
+            # An explicit indefinite term is never a finite duration.
+            duration = 0
+            if duration_seconds not in (None, 0):
+                reasons.append(UnavailableReason.INVALID_DURATION)
+            elif not action_supports_indefinite(effective.spec,
+                                                effective.action_key):
+                reasons.append(UnavailableReason.INVALID_DURATION)
+            else:
+                candidate = (effective.tier_by_id(tier_id) if tier_id
+                             else effective.indefinite_tier)
+                if candidate is None or not candidate.indefinite:
+                    reasons.append(UnavailableReason.INVALID_TIER)
+                elif not candidate.is_purchasable:
+                    reasons.append(UnavailableReason.TIER_DISABLED)
+                else:
+                    tier = candidate
+                    price = candidate.price_xtr
+        elif effective.has_tiers:
             if tier_id:
                 candidate = effective.tier_by_id(tier_id)
                 if candidate is None:
@@ -2308,13 +2361,15 @@ class ShopCatalog:
                     directives: Sequence[Directive | str] = (),
                     revision: int = 1,
                     quote_id: str | None = None,
-                    now: datetime | None = None) -> Quote:
+                    now: datetime | None = None,
+                    indefinite: bool = False) -> Quote:
         if isinstance(buyer_user_id, bool) or not isinstance(buyer_user_id, int):
             raise ShopCatalogError("buyer_user_id must be an integer")
         offer = self.evaluate(product_key, context,
                               duration_seconds=duration_seconds,
                               tier_id=tier_id,
-                              directives=directives)
+                              directives=directives,
+                              indefinite=bool(indefinite))
         viewer = context.viewer
         bypass = bool(viewer and viewer.has_global_bypass)
         admin_run = bool(viewer and viewer.admin_run)
@@ -2368,6 +2423,19 @@ class ShopCatalog:
                 "tier": (offer.tier.as_payload() if offer.tier else None),
             },
         }
+        if offer.indefinite:
+            # Explicit indefinite term: no logical end, no sub-interval chain
+            # and no far-future date. Consumers must render "бессрочно".
+            terms["indefinite"] = True
+            terms["duration_seconds"] = 0
+        elif offer.product.max_term_seconds is not None:
+            # Immutable logical term for a multi-sub-interval product
+            # (moderation). The applied Telegram call is still <= the
+            # per-sub-interval cap in ``max_duration_seconds``.
+            terms["logical_term_seconds"] = int(offer.duration_seconds)
+            terms["sub_interval_max_seconds"] = int(
+                offer.product.max_duration_seconds
+                or offer.duration_seconds)
         if context.vote_policy:
             # Additive snapshot; ``terms["vote_policy"]`` remains the refund
             # policy string and is not overwritten.
@@ -2485,6 +2553,7 @@ class ShopCatalog:
             terms=terms,
             frozen_at=frozen_at,
             tier_label=offer.tier.display_name if offer.tier else None,
+            indefinite=bool(offer.indefinite),
         )
 
     def assert_quote_scope(self, quote: Quote, context: OfferContext) -> None:

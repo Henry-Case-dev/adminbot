@@ -1307,6 +1307,7 @@ class ShopOrderExecuteWorker:
     # --- task directive settlement --------------------------------------
     _DIRECTIVE_REF_PREFIX = "directive:"
     _TASK_TARGET_KIND = "shop_task"
+    _MODERATION_PERIODIC_KIND = "moderation_periodic"
 
     @classmethod
     def _directive_id_from_ref(cls, ref) -> str:
@@ -1342,7 +1343,8 @@ class ShopOrderExecuteWorker:
         if directive_id:
             directive = await directives.get_directive(self._db, directive_id)
             return directive, True
-        if order.product_key is not ProductKey.TASK or order.chat_id is None:
+        if order.product_key not in (ProductKey.TASK, ProductKey.MODERATION) \
+                or order.chat_id is None:
             return None, False
         try:
             candidates = await directives.list_for_chat(
@@ -1356,7 +1358,9 @@ class ShopOrderExecuteWorker:
                 continue
             targets = directive.targets if isinstance(
                 directive.targets, Mapping) else {}
-            if str(targets.get("kind") or "") == self._TASK_TARGET_KIND:
+            if str(targets.get("kind") or "") in (
+                    self._TASK_TARGET_KIND,
+                    self._MODERATION_PERIODIC_KIND):
                 return directive, True
         return None, False
 
@@ -1381,9 +1385,12 @@ class ShopOrderExecuteWorker:
         if not order_id:
             return None
         targets = getattr(directive, "targets", None)
-        if not isinstance(targets, Mapping) \
-                or str(targets.get("kind") or "") != self._TASK_TARGET_KIND:
+        kind = (str(targets.get("kind") or "")
+                if isinstance(targets, Mapping) else "")
+        if kind not in (self._TASK_TARGET_KIND,
+                        self._MODERATION_PERIODIC_KIND):
             return None
+        periodic = kind == self._MODERATION_PERIODIC_KIND
         order = self._store.get(order_id)
         if order is None:
             return None
@@ -1399,6 +1406,42 @@ class ShopOrderExecuteWorker:
         # proof — a skipped/failed last step can advance it.
         ran = directives.delivery_confirmed(directive)
         state = str(getattr(directive, "state", "") or "")
+        if periodic:
+            # A periodic moderation order is delivered only after a real
+            # occurrence applied its one-shot effect. The directive may still
+            # be active for future occurrences.
+            if ran:
+                ref = f"{self._DIRECTIVE_REF_PREFIX}{directive.directive_id}"
+                if await self._confirm_delivery(order_id, execution_ref=ref):
+                    return "delivered"
+                await self._fail_order_attention_safe(
+                    order_id, "delivery_record_failed")
+                return "failed"
+            if state in directives.TERMINAL_STATES \
+                    or state == directives.STATE_STOPPED:
+                last_error = str(getattr(directive, "last_error", "") or "")
+                permanent = last_error in {
+                    str(item) for item in
+                    directives.PERMANENT_MODERATION_REASONS}
+                attention = (not permanent) and (
+                    directives.outcome_unknown(directive)
+                    or last_error in (
+                        "outcome_unknown", "delivery_unknown",
+                        directives.REASON_DIRECTIVE_STEP_OUTCOME_UNKNOWN))
+                reason = f"periodic_{state}"[:128]
+                await self._fail_order(
+                    order_id, reason, refund_attention=attention)
+                if state in (directives.STATE_EXPIRED,
+                             directives.STATE_FAILED):
+                    await self._notify_task_failure(
+                        order, reason=reason, attention=attention)
+                logger.info(
+                    "[shop] periodic moderation terminal without delivery | "
+                    "order=%s | directive=%s | state=%s | last_error=%s",
+                    order_id, directive.directive_id, state,
+                    last_error or "-")
+                return "failed"
+            return "pending"
         # OBS-1 (2.58.303 live): a multi-run task is not finished after its
         # first occurrence. While the directive is active/paused there are
         # further runs ahead (a one-shot ``at`` run settles ``completed`` inside

@@ -41,6 +41,7 @@ from tests.test_shop_panel import (
     FakeMessage,
     add_effect,
     make_stack,
+    pending_answer,
     settings_values,
 )
 
@@ -118,7 +119,7 @@ async def _open_task_preview(stack, text: str = "Напомни мне о вст
     await panel_handler.shop_panel_callback(
         FakeCallback("sp:start:task:0", bot=stack.bot))
     await panel_handler.shop_panel_pending_input(
-        FakeMessage(text, bot=stack.bot))
+        pending_answer(text, bot=stack.bot))
     session = panel_handler._sessions.get(CHAT, BUYER)
     assert session is not None and session.stage == "preview"
     return session
@@ -179,7 +180,7 @@ async def test_each_needs_kind_asks_before_order_then_answer_charges(
 
         # The answer is recompiled by the same planner, not charged yet.
         await panel_handler.shop_panel_pending_input(
-            FakeMessage("завтра в 18:00", bot=stack.bot))
+            pending_answer("завтра в 18:00", bot=stack.bot))
         assert len(planner_stub.calls) == 2
         assert "завтра в 18:00" in planner_stub.calls[1]["text"]
         assert "Напомни мне о встрече" in planner_stub.calls[1]["text"]
@@ -421,7 +422,7 @@ async def test_legacy_shop_buy_task_opens_answerable_question():
         assert session is not None and session.stage == "awaiting_clarification"
 
         await panel_handler.shop_panel_pending_input(
-            FakeMessage("завтра утром", bot=stack.bot))
+            pending_answer("завтра утром", bot=stack.bot))
         session = panel_handler._sessions.by_token(
             session.token, CHAT, BUYER)
         assert session is not None and session.stage == "preview"

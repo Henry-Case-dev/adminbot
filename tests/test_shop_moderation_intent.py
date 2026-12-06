@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import time
 from types import SimpleNamespace
 
@@ -447,3 +448,151 @@ def test_cadence_rejects_non_positive_step():
         mi.validate_frozen_intent({
             "capability": mi.CAP_DELETE_NEW, "target_user_id": TARGET,
             "duration_seconds": 3600, "cadence": 0})
+
+def test_media_filter_is_typed_only_for_standing_delete():
+    parsed = mi.parse_llm_intent(json.dumps({
+        "capability": mi.CAP_DELETE_NEW, "duration_seconds": 3600,
+        "cadence": 1, "match_media": "photo",
+        "target_ref": "reply", "needs_clarification": False}))
+    assert parsed.match_media == "photo"
+    with pytest.raises(mi.IntentError):
+        mi.parse_llm_intent(json.dumps({
+            "capability": mi.CAP_DELETE_NEW, "duration_seconds": 3600,
+            "match_media": "photos-with-cats"}))
+    # A media filter cannot silently attach to a one-shot mute.
+    with pytest.raises(mi.IntentError):
+        mi.validate_frozen_intent({
+            "capability": mi.CAP_MUTE, "target_user_id": TARGET,
+            "duration_seconds": 3600, "match_media": "photo"})
+    frozen = mi.validate_frozen_intent({
+        "capability": mi.CAP_DELETE_NEW, "target_user_id": TARGET,
+        "duration_seconds": 3600, "cadence": 1, "match_media": "photo"})
+    assert frozen.match_media == "photo"
+    assert frozen.as_params()["match_media"] == "photo"
+    assert "фото" in mi.build_question(frozen)
+
+def test_periodic_moderation_keeps_term_effect_and_schedule_separate():
+    parsed = mi.parse_llm_intent(json.dumps({
+        "capability": mi.CAP_MUTE,
+        "duration_seconds": 2 * 86400,
+        "schedule": {"kind": "interval", "every": 86400},
+        "effect_duration_seconds": 8 * 3600,
+        "target_ref": "reply", "needs_clarification": False}))
+    assert parsed.schedule == {"kind": "interval", "every": 86400}
+    assert parsed.effect_duration_seconds == 8 * 3600
+    intent, reason, missing = mi.build_intent(
+        parsed, reply=_reply(), buyer_user_id=BUYER,
+        fallback_seconds=None, max_seconds=7 * 86400,
+        proposal_text="каждый вечер мут на ночь")
+    assert reason == "" and not missing
+    assert intent is not None
+    assert intent.duration_seconds == 2 * 86400        # obligation term
+    assert intent.effect_duration_seconds == 8 * 3600  # one occurrence
+    assert intent.schedule == {"kind": "interval", "every": 86400}
+    frozen = mi.validate_frozen_intent(intent.as_params())
+    assert frozen.schedule == intent.schedule
+    assert frozen.effect_duration_seconds == intent.effect_duration_seconds
+    assert "каждые 1 ч (сут.)" not in mi.build_question(frozen)
+    assert "Ограничивать" in mi.build_question(frozen)
+
+
+def test_periodic_schedule_requires_effect_and_finite_term():
+    parsed = mi.parse_llm_intent(json.dumps({
+        "capability": mi.CAP_MUTE, "duration_seconds": 86400,
+        "schedule": {"kind": "interval", "every": 3600},
+        "target_ref": "reply", "needs_clarification": False}))
+    intent, reason, _ = mi.build_intent(
+        parsed, reply=_reply(), buyer_user_id=BUYER,
+        fallback_seconds=None, max_seconds=7 * 86400,
+        proposal_text="каждый час мут")
+    assert intent is None and reason == "effect_duration_required"
+    with pytest.raises(mi.IntentError):
+        mi.validate_frozen_intent({
+            "capability": mi.CAP_MUTE, "target_user_id": TARGET,
+            "duration_seconds": 86400,
+            "schedule": {"kind": "interval", "every": 3600}})
+
+@pytest.mark.asyncio
+async def test_calendar_schedule_resolves_server_zone_not_model_utc():
+    resolved = await mi.resolve_schedule(
+        CHAT, {"kind": "calendar", "freq": "daily", "at": "19:00"})
+    assert resolved is not None
+    assert resolved["kind"] == "calendar"
+    assert resolved["freq"] == "daily" and resolved["at"] == "19:00"
+    assert resolved["tz"] and resolved["anchor_date"]
+    # Already-resolved schedules are idempotent and never drift.
+    again = await mi.resolve_schedule(CHAT, resolved)
+    assert again == resolved
+
+def test_45s_is_rejected_before_purchase_while_60s_is_sellable():
+    parsed = mi.parse_llm_intent(json.dumps({
+        "capability": mi.CAP_MUTE, "duration_seconds": 45,
+        "target_ref": "reply", "needs_clarification": False}))
+    intent, reason, _ = mi.build_intent(
+        parsed, reply=_reply(), buyer_user_id=BUYER,
+        fallback_seconds=None, max_seconds=86400,
+        proposal_text="мут на 45 секунд")
+    assert intent is None and reason == "duration_too_short"
+    with pytest.raises(mi.IntentError) as exc:
+        mi.validate_frozen_intent({
+            "capability": mi.CAP_MUTE, "target_user_id": TARGET,
+            "duration_seconds": 45})
+    assert exc.value.reason_code == "duration_too_short"
+    parsed60 = mi.parse_llm_intent(json.dumps({
+        "capability": mi.CAP_MUTE, "duration_seconds": 60,
+        "target_ref": "reply", "needs_clarification": False}))
+    intent60, reason60, _ = mi.build_intent(
+        parsed60, reply=_reply(), buyer_user_id=BUYER,
+        fallback_seconds=None, max_seconds=86400,
+        proposal_text="мут на минуту")
+    assert reason60 == "" and intent60 is not None
+    assert mi.validate_frozen_intent(intent60.as_params()).duration_seconds == 60
+
+
+@pytest.mark.asyncio
+async def test_executor_rejects_45s_and_applies_60s():
+    bot = FakeBot()
+    short = await mi.execute_capability(
+        bot, chat_id=CHAT,
+        intent={"capability": mi.CAP_MUTE, "target_user_id": TARGET},
+        until_ts=int(time.time()) + 45)
+    assert short.ok is False and short.reason == "term_too_short"
+    assert bot.calls == []
+    ok = await mi.execute_capability(
+        bot, chat_id=CHAT,
+        intent={"capability": mi.CAP_MUTE, "target_user_id": TARGET},
+        until_ts=int(time.time()) + 60)
+    assert ok.ok is True
+    assert [call[0] for call in bot.calls] == ["restrict"]
+
+def test_real_telegram_exceptions_map_to_permanent_or_transient():
+    from aiogram.exceptions import (
+        TelegramBadRequest, TelegramForbiddenError, TelegramNetworkError,
+        TelegramRetryAfter, TelegramUnauthorizedError,
+    )
+
+    def kind(exc):
+        return mi.classify_telegram_failure(exc, mi.CAP_MUTE)
+
+    assert kind(TelegramForbiddenError(
+        method=None, message="Forbidden: bot is not an administrator")
+    ) == "bot_cannot_restrict"
+    assert kind(TelegramBadRequest(
+        method=None, message="Bad Request: USER_NOT_PARTICIPANT")
+    ) == "target_not_member"
+    assert kind(TelegramBadRequest(
+        method=None, message="Bad Request: CHAT_ADMIN_REQUIRED")
+    ) == "bot_cannot_restrict"
+    assert kind(TelegramBadRequest(
+        method=None, message="Bad Request: chat not found")
+    ) == "chat_unavailable"
+    assert kind(TelegramBadRequest(
+        method=None, message="Bad Request: MESSAGE_ID_INVALID")
+    ) == "message_already_deleted"
+    assert kind(TelegramUnauthorizedError(
+        method=None, message="Unauthorized")) == "bot_unavailable"
+    assert kind(TelegramNetworkError(
+        method=None, message="timeout")) == "telegram_failed"
+    assert kind(TelegramRetryAfter(
+        method=None, message="Too Many Requests", retry_after=2)
+    ) == "telegram_failed"

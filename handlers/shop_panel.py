@@ -99,6 +99,13 @@ _EDIT_STAGES = {
     "awaiting_edit_proposal": "proposal",
 }
 
+#: Stages of an open draft that a later L1 turn of the same product continues
+#: instead of starting a second intake (the established parameters stay).
+_CONTINUABLE_STAGES = frozenset({
+    "awaiting_description", "awaiting_clarification", "awaiting_duration",
+    "awaiting_image", *_EDIT_STAGES,
+})
+
 
 class PanelUnavailable(Exception):
     """Магазин/каталог недоступен; текст уже человеческий."""
@@ -216,11 +223,13 @@ def _has_pending_session(message: types.Message) -> bool:
     text = getattr(message, "text", None)
     if isinstance(text, str) and text.startswith("/"):
         return False
-    if session.stage == "awaiting_description" \
-            or session.stage in _EDIT_STAGES \
-            or session.stage == "awaiting_clarification":
-        return bool(isinstance(text, str) and text.strip())
-    return _extract_image_file_id(message) is not None
+    # Same acceptance rule the handler uses: an open draft must not swallow a
+    # new independent turn before L1 sees it.
+    if not _pending_session_accepts_text(message, session):
+        return False
+    if session.stage == "awaiting_image":
+        return _extract_image_file_id(message) is not None
+    return bool(isinstance(text, str) and text.strip())
 
 
 # ---------------------------------------------------------------------------
@@ -887,6 +896,10 @@ async def shop_panel_pending_input(message: types.Message) -> None:
     session = _sessions.get(chat_id, user_id)
     if session is None:
         return
+    if not _pending_session_accepts_text(message, session):
+        # An open checkout is not a global text mode: a non-reply message is a
+        # new turn for the normal (L1) path, not an answer to this draft.
+        return
     if session.stage in _EDIT_STAGES:
         text = (getattr(message, "text", None) or "").strip()
         if text:
@@ -950,6 +963,76 @@ def _extract_image_file_id(message: types.Message) -> str | None:
 # shop service request (contract P6a/P6b): state continuation pre-L1 and the
 # post-L1 `managed_service` executor. No semantic classification lives here.
 # ---------------------------------------------------------------------------
+def _is_reply_to_session(message, session: panel.PanelSession) -> bool:
+    reply = getattr(message, "reply_to_message", None)
+    reply_id = int(getattr(reply, "message_id", 0) or 0) if reply else 0
+    if not reply_id:
+        return False
+    ids = {session.panel_message_id, session.session_message_id}
+    return reply_id in {int(value) for value in ids if value is not None}
+
+
+def _continuable_session(previous, product: ProductKey):
+    """Return the open draft this turn continues, if it is one.
+
+    A pending question for the same product is a state to continue, not a
+    reason to start a second intake and lose the established parameters. A
+    completed preview is not continued here: a later turn is a new request and
+    is superseded by the caller.
+    """
+    if previous is None or previous.product_key is not product:
+        return None
+    if previous.stage not in _CONTINUABLE_STAGES:
+        return None
+    return previous
+
+
+def _session_expects_target(session: panel.PanelSession) -> bool:
+    """True when the open draft's next answer is the participant identity."""
+    if session.product_key is not ProductKey.MODERATION:
+        return False
+    if not session.intake_session_id:
+        return session.stage == "awaiting_description"
+    intake = _get_intake()
+    if intake is None:
+        return False
+    try:
+        view = intake.session_view(
+            user_id=session.user_id, chat_id=session.chat_id,
+            session_id=session.intake_session_id)
+    except Exception:      # noqa: BLE001 — a read failure must not swallow text
+        return False
+    if view is None:
+        return False
+    return bool(set(view.missing or ()) & {
+        "target", "target_required", "target_unresolved", "target_ambiguous"})
+
+
+def _pending_session_accepts_text(message, session: panel.PanelSession) -> bool:
+    """Only an explicit answer/edit continues the open checkout.
+
+    A checkout session is not a global text mode. A reply to its own prompt, an
+    explicit edit stage, a photo for an image request, or a reply to the
+    intended person's message (when the bot asked whom) is a continuation.
+    Any other message belongs to normal conversation/L1 and must not be
+    swallowed just because a draft exists.
+    """
+    if session.stage in _EDIT_STAGES:
+        return True
+    if session.stage == "awaiting_image":
+        return True
+    if _is_reply_to_session(message, session):
+        return True
+    reply = getattr(message, "reply_to_message", None)
+    if reply is not None:
+        author = getattr(reply, "from_user", None)
+        if not bool(getattr(author, "is_bot", False)):
+            # The bot asked whom to act on: replying to the person's message
+            # is the explicit answer (§1/§5 owner input).
+            return _session_expects_target(session)
+    return False
+
+
 async def try_pending_session(bot, message, text: str) -> bool:
     """Pre-L1: continue an ALREADY OPEN checkout session (state, not intent).
 
@@ -970,6 +1053,8 @@ async def try_pending_session(bot, message, text: str) -> bool:
     body = str(getattr(message, "text", None) or text or "").strip()
     session = _sessions.peek(int(chat.id), int(user.id))
     if session is None:
+        return False
+    if not _pending_session_accepts_text(message, session):
         return False
     return await _consume_pending_session(message, session, body)
 
@@ -1031,20 +1116,73 @@ async def execute_service_request(plan, message) -> bool:
         await _reply(message, "Такой срок слишком велик. Назовите реальный срок.")
         return True
     previous = _sessions.get(chat_id, user_id)
+    continued = _continuable_session(previous, product)
+    if continued is not None and product not in INTAKE_PRODUCTS \
+            and continued.stage != "awaiting_image":
+        # The same open draft continues: this L1-classified turn answers its
+        # open question rather than starting a second order, so a Telegram
+        # reply is not mandatory for a legitimate continuation.
+        if raw_seconds is not None:
+            continued.duration_seconds = raw_seconds
+        if continued.stage == "awaiting_duration":
+            duration = await _resolve_natural_duration_scoped(
+                service, product, raw_seconds, chat_id=chat_id)
+            if duration is not None:
+                continued.duration_seconds = duration
+                if description.strip() and not continued.description:
+                    continued.description = description.strip()
+                if product in (ProductKey.PERSONALITY, ProductKey.TASK) \
+                        and not continued.description.strip():
+                    continued.stage = "awaiting_description"
+                    sent = await _send_session_message(
+                        message, continued, panel.prompt_view(continued),
+                        mention=False)
+                else:
+                    continued.stage = "preview"
+                    sent = await _render_session_preview_outcome(
+                        message, continued, mention=False)
+            else:
+                sent = await _send_duration_choice_outcome(message, continued)
+            return await _report_execute_outcome(message, continued, sent)
+        if continued.stage in ("awaiting_description",
+                               "awaiting_clarification"):
+            text = description.strip() or body
+            if text:
+                return bool(await _consume_pending_session(
+                    message, continued, text))
     if product in INTAKE_PRODUCTS:
         # Same durable intake and same panel callbacks as /shop: the
         # moderation executor stays the single execution path. The moderation
         # intent parser is the plan of an already-started order (contract E5).
-        session = _sessions.create(
-            chat_id=chat_id, user_id=user_id, product_key=product,
-            duration_seconds=raw_seconds,
-            stage="awaiting_description",
-            panel_message_id=getattr(message, "message_id", None))
-        if previous is not None:
-            await _retire_message(_bot_of(message), previous.chat_id,
-                                  previous.session_message_id)
-        outcome = await _handle_intake_describe(message, session,
-                                                description or body)
+        established_params: dict = {}
+        if params is not None:
+            for key in ("action", "target_username", "target_label",
+                        "target_ref", "indefinite", "schedule", "match_media",
+                        "effect_duration_seconds"):
+                value = getattr(params, key, None)
+                if value not in (None, "", False, 0, {}, []):
+                    established_params[key] = value
+        session = _continuable_session(previous, product)
+        if session is None:
+            session = _sessions.create(
+                chat_id=chat_id, user_id=user_id, product_key=product,
+                duration_seconds=raw_seconds,
+                stage="awaiting_description",
+                panel_message_id=getattr(message, "message_id", None))
+            if previous is not None:
+                await _retire_message(_bot_of(message), previous.chat_id,
+                                      previous.session_message_id)
+        else:
+            # Continue the same durable intake so its session id and stored
+            # parameters are not thrown away; new values from this turn still
+            # win during parsing.
+            if raw_seconds is not None:
+                session.duration_seconds = raw_seconds
+            session.panel_message_id = getattr(
+                message, "message_id", session.panel_message_id)
+        outcome = await _handle_intake_describe(
+            message, session, description or body,
+            established=established_params or None)
         return await _report_execute_outcome(message, session, outcome)
     if product is ProductKey.TASK and not description.strip():
         # A task is the user's own wording; never invent a shorter paraphrase.
@@ -1350,7 +1488,9 @@ def _session_reply_target(session: panel.PanelSession):
 
 
 async def _handle_intake_describe(message, session: panel.PanelSession,
-                                  text: str) -> SendOutcome:
+                                  text: str,
+                                  established: Mapping | None = None
+                                  ) -> SendOutcome:
     intake = _get_intake()
     if intake is None:
         ok = await _edit_session_message(
@@ -1375,7 +1515,8 @@ async def _handle_intake_describe(message, session: panel.PanelSession,
             user_id=session.user_id, chat_id=session.chat_id,
             product_key=session.product_key.value, text=text,
             reply=reply, session_id=session.intake_session_id or "",
-            duration_seconds=session.duration_seconds)
+            duration_seconds=session.duration_seconds,
+            established=established)
     except Exception:      # noqa: BLE001 — no stack trace to chat
         logger.warning("[shop-panel] intake describe failed", exc_info=True)
         ok = await _edit_session_message(
@@ -2327,6 +2468,8 @@ async def _effect_for(order):
         from services import shop_personality_effect as module
     elif order.product_key is ProductKey.TASK:
         from services import shop_task_effect as module
+    elif order.product_key is ProductKey.MODERATION:
+        from services import shop_moderation_effect as module
     if module is None:
         return None
     try:
@@ -2358,7 +2501,8 @@ async def _live_effect_ids(orders) -> set[str]:
             continue
         if order.status is not OrderStatus.DELIVERED:
             continue
-        if order.product_key not in panel.EFFECT_SESSION_PRODUCTS:
+        if (order.product_key not in panel.EFFECT_SESSION_PRODUCTS
+                and order.product_key is not ProductKey.MODERATION):
             continue
         if await _effect_live(order):
             live.add(order.order_id)

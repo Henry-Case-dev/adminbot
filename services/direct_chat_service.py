@@ -327,6 +327,14 @@ ADMIN_ACTION_UNAVAILABLE_PHRASE = (
     "и грантом модерации. Сейчас запустить его не удалось — ничего не "
     "исполнено и не списано.")
 
+#: Composite free + protected turn: the free part may already be durable, so
+#: the refusal must not claim that nothing happened. The protected part is
+#: still fail-closed and no Stars are charged when its server path cannot start.
+ADMIN_ACTION_PARTIAL_FREE_PHRASE = (
+    "Свободная часть выполнена. Административное действие исполняется только "
+    "существующим голосованием и грантом модерации; сейчас запустить его не "
+    "удалось — оно не исполнено и не списано.")
+
 #: Contract B.2: `disallowed` means the server executes nothing. A fixed
 #: protocol refusal keeps the Writer from narrating a non-existent effect.
 DISALLOWED_REQUEST_PHRASE = (
@@ -7105,6 +7113,32 @@ class DirectChatService:
                         _ttrace.note_stop(correlation_id, "refuse",
                                           "service_request_action")
                         return
+                    # M29: a composite turn may contain a free part and a
+                    # protected `admin_action` part.  Run the free part through
+                    # the existing free-safe durable compiler; the protected
+                    # part still needs its own vote/grant/payment below.  The
+                    # free executor cannot run moderation/paid tools.
+                    _free_part_done = False
+                    if (getattr(l1_plan, "free_task", None) is not None
+                            and self.free_task is not None):
+                        try:
+                            _free_result = await self.free_task(
+                                l1_plan, message, chat_id=chat_id,
+                                snapshot=l1_meta.get("time_snapshot")) or {}
+                        except Exception:
+                            logger.warning(
+                                "[direct] composite free part failed | chat=%s",
+                                chat_id, exc_info=True)
+                            _free_result = {}
+                        _free_part_done = bool(
+                            _free_result.get("handled")
+                            or _free_result.get("deferred")
+                            or _free_result.get("suppress_writer"))
+                        if bool(_free_result.get("suppress_writer")):
+                            l1_meta["free_task"] = str(
+                                _free_result.get("reason") or "executed")
+                        elif bool(_free_result.get("deferred")):
+                            l1_meta["free_task"] = "deferred"
                     handled = False
                     if self.service_request is not None:
                         try:
@@ -7126,7 +7160,13 @@ class DirectChatService:
                         return
                     # Fail closed: an unexecutable paid/admin request must not
                     # fall through to the Writer as an ordinary free answer.
-                    await _reply(bot, chat_id, _req_refusal,
+                    # A composite turn whose free part already ran says so
+                    # honestly instead of claiming that nothing happened.
+                    _refusal = (_req_refusal
+                                if not (_free_part_done and _req_kind
+                                        == _l1.REQUEST_KIND_ADMIN_ACTION)
+                                else ADMIN_ACTION_PARTIAL_FREE_PHRASE)
+                    await _reply(bot, chat_id, _refusal,
                                  message.message_id)
                     self._mark_turn_text_replied(chat_id)
                     _ttrace.note_stop(correlation_id, "refuse",

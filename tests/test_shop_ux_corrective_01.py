@@ -347,7 +347,8 @@ class _RestrictBot:
         self.calls.append(kwargs)
 
 
-def test_indefinite_mute_executes_without_fabricated_until_date():
+def test_indefinite_mute_without_authority_fails_closed():
+    """A permanent effect needs the durable authority/journal boundary."""
     bot = _RestrictBot()
     intent = {
         "capability": "mute",
@@ -355,10 +356,9 @@ def test_indefinite_mute_executes_without_fabricated_until_date():
     }
     result = asyncio.run(moderation.execute_capability(
         bot, chat_id=-100123, intent=intent, until_ts=None))
-    assert result.ok is True
-    assert bot.calls
-    assert "until_date" not in bot.calls[0]
-    assert "forever" in result.ref
+    assert result.ok is False
+    assert result.reason == "indefinite_authority_required"
+    assert bot.calls == []
 
 
 def test_indefinite_intent_round_trips_and_stays_finite_for_rules():
@@ -383,4 +383,4 @@ def test_indefinite_intent_round_trips_and_stays_finite_for_rules():
         max_seconds=366 * 86400, proposal_text="удалять новое навсегда",
         target=target, indefinite=True)
     assert rejected is None
-    assert reason == "indefinite_unsupported"
+    assert reason == "indefinite_not_available"
