@@ -35,6 +35,7 @@ from pydantic import BaseModel, Field
 
 from handlers.shop import get_shop_service
 from services import action_grants as grants
+from services import chat_access
 from services.param_catalog import CATEGORY_LIMITS
 from services.shop_catalog import (
     AuthorizationSource,
@@ -68,7 +69,7 @@ from services.shop_task_plan import (
     PlanClarificationRequired,
     TaskPlanUnavailable,
 )
-from web.api.deps import get_tma_user, requires_global_admin, user_is_global_admin
+from web.api.deps import get_tma_user, requires_global_admin
 
 logger = logging.getLogger(__name__)
 
@@ -388,11 +389,16 @@ def _configured_price_is_paid(catalog: Any, product_key: str,
 
 
 def _is_global_admin(request: Request, user) -> bool:
+    """Owner/global-admin canon for the shop (single trusted identity).
+
+    Uses the same ``chat_access.is_admin_with_cache`` predicate as the bot
+    side: the explicitly configured owner (``settings.ADMIN_USER_ID``) or an
+    effective global-admin role. This is the owner-free privilege for all shop
+    products; a Telegram chat-admin title alone is never enough.
+    """
     cache = getattr(request.app.state, "cache", None)
-    if cache is None:
-        return False
     try:
-        return bool(user_is_global_admin(cache, int(user.id)))
+        return bool(chat_access.is_admin_with_cache(int(user.id), cache))
     except Exception:      # noqa: BLE001 — RBAC unavailable = deny
         return False
 
@@ -447,7 +453,7 @@ async def _shop_access(request: Request, user, chat_id: int | None,
         raise HTTPException(status_code=503,
                             detail="Права магазина временно недоступны.")
     try:
-        is_global = bool(user_is_global_admin(cache, int(user.id)))
+        is_global = _is_global_admin(request, user)
     except Exception as exc:      # noqa: BLE001 — RBAC unavailable = deny
         raise HTTPException(status_code=503,
                             detail="Не удалось проверить права магазина.") \
@@ -514,13 +520,14 @@ async def _require_shop_edit(request: Request, user, chat_id: int | None,
 
 def _viewer(user_id: int, *, admin_flag: bool,
             admin_bypass: bool) -> ViewerContext:
-    # Обычная покупка админа НЕ включает bypass: has_global_bypass требует
-    # одновременно титул и действующее ACL, а здесь ACL выставляется только
-    # для явного admin-режима.
+    # Owner/global-admin privilege waives payment only. It is resolved
+    # server-side for every checkout of this viewer, not selected by the
+    # client `kind`; the same ViewerContext still drives all technical
+    # execution/vote/target checks in ShopCatalog.
     return ViewerContext(
         user_id=int(user_id),
-        is_global_admin=bool(admin_flag),
-        global_admin_acl=bool(admin_flag and admin_bypass),
+        is_global_admin=bool(admin_flag or admin_bypass),
+        global_admin_acl=bool((admin_flag or admin_bypass) and admin_bypass),
     )
 
 
@@ -1015,6 +1022,10 @@ async def _catalog_payload(request: Request, user,
         "catalog_version": _catalog_version(catalog),
         "updated_at": scope_updated,
         "is_global_admin": admin_flag,
+        # One server-resolved owner-free privilege for the storefront and the
+        # checkout modal; ordinary members in the same chat get false and pay
+        # the scoped per-chat price.
+        "owner_privilege": admin_flag,
         "checkout": _checkout_state(service),
         "auction": shop_auction.auction_settings(catalog).as_payload(),
         "products": products,
@@ -1541,7 +1552,9 @@ async def _create_order_quote(
     except ShopCatalogError:
         return None, "unknown_product", None
     effective = catalog.effective(spec.key)
-    if effective.price_state is PriceState.INVALID:
+    if effective.price_state is PriceState.INVALID and not admin_bypass:
+        # Owner privilege waives the commercial price, not execution safety;
+        # the core still re-checks availability/vote/target/executor.
         return None, "invalid_price", None
     if spec.scope is ProductScope.CHAT and chat_id is None:
         return None, "chat_required", None
@@ -1689,8 +1702,8 @@ async def _checkout_response(service: Any, order: Order,
                         + ". Stars не списывались."),
         }
     if admin_bypass:
-        message = ("Admin-запуск подтверждён. Stars не списаны; покупка не "
-                   "попадает в выручку.")
+        message = ("Привилегия владельца: запуск подтверждён. Stars не "
+                   "списаны; покупка не попадает в выручку.")
     else:
         message = "Бесплатный запуск подтверждён. Stars не списывались."
     if not result.enqueued:
@@ -1722,7 +1735,10 @@ async def shop_checkout(
                 "message": _CHECKOUT_CLOSED_MESSAGES["service_unavailable"]}
     state = _checkout_state(service)
     admin_flag = _is_global_admin(request, user)
-    admin_bypass = body.kind == "admin"
+    # Owner/global-admin privilege applies to the normal purchase flow too:
+    # the client `kind` is only an intent hint and is never an authorization.
+    # A member without the trusted identity still pays the per-chat price.
+    admin_bypass = bool(admin_flag)
     if body.product_key in {key.value for key in TARGET_SCOPED_PRODUCTS}:
         # §7.2: ручная форма с mute/kick/delete_message и числовыми id
         # заменена семантическим вводом; заказ здесь не создаётся.
@@ -1733,9 +1749,10 @@ async def shop_checkout(
             "endpoints": ["/api/shop/describe", "/api/shop/confirm",
                           "/api/shop/cancel"],
         }
-    if admin_bypass and not admin_flag:
+    if body.kind == "admin" and not admin_flag:
         raise HTTPException(status_code=403,
-                            detail="admin bypass доступен только глобальному админу")
+                            detail="привилегия владельца доступна только "
+                                   "владельцу/глобальному администратору")
     if admin_bypass and not state["admin_bypass"]:
         return {"status": "closed", "reason": state["reason"],
                 "message": state["message"]}

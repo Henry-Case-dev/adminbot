@@ -36,6 +36,7 @@ from services import shop_vote_policy as vote_policy
 from services import shop_votes as votes
 from services.shop_participation import ParticipationProfileService
 from services.shop_catalog import (
+    AuthorizationSource,
     ProductKey,
     UnavailableReason,
 )
@@ -208,6 +209,12 @@ def _price_text(offer) -> str:
     except (TypeError, ValueError):
         price = 0
     return "Бесплатно" if price <= 0 else f"{price} ★"
+
+
+def _owner_free(offer) -> bool:
+    """Server-resolved owner-free privilege, never a client/chat-title claim."""
+    options = getattr(offer, "authorization_options", ()) or ()
+    return AuthorizationSource.ADMIN_BYPASS in tuple(options)
 
 
 #: Formal field ids for the editable preview card. Labels are UI text; ids are
@@ -945,7 +952,8 @@ class ShopModerationIntake:
                                  text=text, reason=reason)
         policy = await self._policy(int(chat_id))
         price_text = _price_text(offer)
-        free = int(offer.price_xtr or 0) <= 0
+        owner_free = _owner_free(offer)
+        free = owner_free or int(offer.price_xtr or 0) <= 0
         plan, policy_document, plan_reason = await self._plan_vote(
             chat_id=int(chat_id), user_id=int(user_id), intent=intent,
             duration_seconds=duration_seconds, decision=decision,
@@ -1038,8 +1046,12 @@ class ShopModerationIntake:
                      if decision is not None else None),
                     poll_seconds, approval_text))
                 text = "\n".join(lines)
+        if owner_free:
+            text = (f"{text}\nДля вас: бесплатно — привилегия владельца. "
+                    f"Публичная цена чата: {price_text}.")
         confirm_label = ("Подтвердить действие" if owner_mode
-                         else "Подтвердить и оплатить")
+                         else ("Подтвердить бесплатно" if owner_free
+                               else "Подтвердить и оплатить"))
         edit_label = "Изменить" if owner_mode else "Изменить действие"
         fields = [{"id": field_id, "label": label}
                   for field_id, label in EDIT_FIELDS.get(product, ())]
@@ -1063,6 +1075,7 @@ class ShopModerationIntake:
             "price_xtr": int(offer.price_xtr or 0),
             "price_text": price_text,
             "free": bool(free),
+            "owner_privilege": bool(owner_free),
             "conditions": text,
             "buttons": [
                 {"id": "confirm", "label": confirm_label},

@@ -174,7 +174,16 @@ class ActionGrantsPort:
     async def is_global_admin(self, user_id: int,
                               chat_id: int | None) -> bool:
         try:
+            # Owner-free privilege is the existing trusted bot identity:
+            # ADMIN_USER_ID or the same global-admin role canon used by
+            # ``roles.access_for``. It includes the R6 ADMIN_USER_ID fallback
+            # that plain access_for does not, so the owner is recognized even
+            # when the role cache is cold. ``access_for`` remains the source
+            # for a real global-admin role and fails closed on ACL errors.
+            from services import chat_access
             from services.roles import access_for
+            if chat_access.is_admin(int(user_id)):
+                return True
             actor = await access_for(int(user_id), chat_id)
             return bool(getattr(actor, "is_global_admin", False))
         except Exception:      # noqa: BLE001 — ACL unavailable means deny

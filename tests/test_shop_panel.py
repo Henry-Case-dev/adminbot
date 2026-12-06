@@ -725,7 +725,7 @@ async def test_admin_free_run_is_shown_as_free_without_revenue():
     assert order.status is OrderStatus.AUTHORIZED_UNPAID
     assert order.financial_state is FinancialState.ADMIN_BYPASS
     assert order.quote.actual_price_xtr == 0
-    assert "Бесплатный запуск администратора" in stack.bot.edited[-1]["text"]
+    assert "Бесплатный запуск владельца" in stack.bot.edited[-1]["text"]
     assert stack.store.balance_xtr() == 0
 
 

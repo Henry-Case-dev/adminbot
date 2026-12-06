@@ -727,7 +727,7 @@ MUTE_5M = json.dumps({
 
 
 def _intake_stack(tmp_path, *, member_count, owner_id=OWNER, price=0,
-                  members=None):
+                  members=None, access=None):
     path = str(tmp_path / "intake-adaptive.db")
     shop_store = SQLiteShopStore(path)
     catalog = ShopCatalog(settings=MappingSettings(
@@ -743,8 +743,9 @@ def _intake_stack(tmp_path, *, member_count, owner_id=OWNER, price=0,
     for product in (ProductKey.MODERATION, ProductKey.PERSONALITY_VOTE):
         effects.register(product, lambda *a, **k: "ok")
     provider = ShopContextProvider(
-        catalog=catalog, access_port=FakeAccess(), slot_port=FakeSlot(),
-        vote_port=FakeVote(), effects=effects, now_fn=lambda: NOW)
+        catalog=catalog, access_port=access or FakeAccess(),
+        slot_port=FakeSlot(), vote_port=FakeVote(), effects=effects,
+        now_fn=lambda: NOW)
     service = ShopPaymentService(
         order_service=orders, catalog=catalog, ledger=shop_store, bot=bot,
         execution_queue=FakeQueue(), grant_port=grants, secret=b"x" * 32,

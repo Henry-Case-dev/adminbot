@@ -552,17 +552,75 @@ def test_admin_view_is_global_admin_only(harness):
     assert products["personality"]["tiers"][1]["price_xtr"] == 25
 
 
-def test_admin_purchase_as_normal_user_does_not_enable_bypass(harness):
+def test_owner_normal_purchase_is_free_with_public_price(harness):
+    # Owner contract §7/§9: the normal (not explicitly "admin") checkout of the
+    # bot owner is free, keeps the real public price in the quote, creates no
+    # invoice and records an explicit owner authorization rather than a fake
+    # Stars payment.
     resp = harness.post(
         "/api/shop/checkout", headers=headers(ADMIN_ID),
         json={"product_key": "personality", "duration_seconds": 3600,
               "kind": "user"})
     assert resp.status_code == 200, resp.text
     body = resp.json()
+    assert body["status"] == "authorized_unpaid", body
+    assert body["amount_xtr"] is None
+    assert body["authorization_source"] == "admin_bypass"
+    assert body["list_price_xtr"] == 10
+    assert harness.harness.bot.invoices == []
+    order = harness.harness.service.orders.store.get(body["order_id"])
+    assert order.quote.authorization_source.value == "admin_bypass"
+    assert order.quote.list_price_xtr == 10
+    assert order.quote.actual_price_xtr == 0
+    assert order.financial_state.value == "admin_bypass"
+    assert order.payment is None
+    # No revenue fact was written for the owner-free run.
+    assert harness.harness.service.ledger.entries_for_order(order.order_id) == []
+
+
+def test_client_owner_privilege_fields_are_ignored(harness):
+    # A member cannot grant themselves the owner privilege by adding fields to
+    # the request; only the server-side trusted identity is consulted.
+    resp = harness.post(
+        "/api/shop/checkout", headers=headers(USER_ID),
+        json={"product_key": "personality", "duration_seconds": 3600,
+              "owner_privilege": True, "admin_bypass": True,
+              "authorization_source": "admin_bypass"})
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
     assert body["status"] == "invoice_created", body
     assert body["amount_xtr"] == 10
     order = harness.harness.service.orders.store.get(body["order_id"])
     assert order.quote.authorization_source.value == "stars"
+    assert order.financial_state.value != "admin_bypass"
+
+
+def test_owner_repeat_purchases_remain_free_without_revenue(harness):
+    # Repeat purchases inherit the same privilege; each is a real free
+    # authorization with no fake charge and no revenue ledger fact.
+    order_ids = []
+    for _ in range(2):
+        body = harness.post(
+            "/api/shop/checkout", headers=headers(ADMIN_ID),
+            json={"product_key": "personality", "duration_seconds": 3600,
+                  "kind": "user"}).json()
+        assert body["status"] == "authorized_unpaid", body
+        order_ids.append(body["order_id"])
+    assert len(set(order_ids)) == 2
+    assert harness.harness.bot.invoices == []
+    for order_id in order_ids:
+        order = harness.harness.service.orders.store.get(order_id)
+        assert order.financial_state.value == "admin_bypass"
+        assert order.payment is None
+    assert harness.harness.ledger.balance_xtr() == 0
+
+
+def test_catalog_exposes_owner_privilege_per_viewer(harness):
+    owner = harness.get("/api/shop/catalog", headers=headers(ADMIN_ID)).json()
+    member = harness.get("/api/shop/catalog", headers=headers(USER_ID)).json()
+    assert owner["owner_privilege"] is True
+    assert member["owner_privilege"] is False
+    assert member["is_global_admin"] is False
 
 
 def test_admin_bypass_moves_no_stars(harness):

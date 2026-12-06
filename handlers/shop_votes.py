@@ -79,15 +79,20 @@ def _reply_target(message: types.Message) -> moderation.ReplyTarget | None:
 
 
 def _preview_keyboard(session_id: str, *, decision_mode: str = "",
-                      fingerprint: str = ""):
+                      fingerprint: str = "", owner_free: bool = False):
     owner_mode = decision_mode == votes.DECISION_OWNER_CONFIRMATION
     confirm = f"shopmod:ok:{session_id}"
     if fingerprint:
         confirm = f"{confirm}:{fingerprint}"
+    if owner_mode:
+        confirm_label = "Подтвердить действие"
+    elif owner_free:
+        confirm_label = "Подтвердить бесплатно"
+    else:
+        confirm_label = "Подтвердить и оплатить"
     return types.InlineKeyboardMarkup(inline_keyboard=[[
         types.InlineKeyboardButton(
-            text=("Подтвердить действие" if owner_mode
-                  else "Подтвердить и оплатить"),
+            text=confirm_label,
             callback_data=confirm)], [
         types.InlineKeyboardButton(
             text=("Изменить" if owner_mode else "Изменить действие"),
@@ -136,7 +141,9 @@ async def _send_outcome(message: types.Message, outcome) -> None:
             reply_markup=_preview_keyboard(
                 outcome.session_id, decision_mode=decision_mode,
                 fingerprint=str((outcome.preview or {}).get("fingerprint")
-                                or "")))
+                                or ""),
+                owner_free=bool((outcome.preview or {}).get(
+                    "owner_privilege"))))
         return
     if outcome.status == STATUS_CLARIFICATION:
         sent = await message.reply(outcome.question or outcome.text)

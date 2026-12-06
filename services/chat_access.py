@@ -81,14 +81,35 @@ def is_global_admin(telegram_id: int) -> bool:
     return is_effective_global_admin_role(role, role_data)
 
 
-def is_admin(telegram_id: int) -> bool:
-    """Владелец (R6-фолбэк) или глобальный админ по общему канону."""
+def is_admin_with_cache(telegram_id: int, cache) -> bool:
+    """Тот же канон владельца/глобального админа для переданного снимка.
+
+    Единственная реализация привилегии ``is_admin``: явный
+    ``settings.ADMIN_USER_ID`` либо действующая глобально-админская роль.
+    Отдельный ``cache`` нужен процессу веб-админки, где ConfigCache лежит в
+    ``request.app.state``, а не в ``hot_config`` бота. Это не второй механизм
+    идентичности — тот же предикат ``is_effective_global_admin_role``.
+    """
     try:
         if int(telegram_id) == int(settings.ADMIN_USER_ID):
             return True
     except (TypeError, ValueError):
         pass
-    return is_global_admin(telegram_id)
+    role = _role_from(cache, telegram_id)
+    if role is None:
+        return False
+    try:
+        role_data = cache.roles().get(role)
+    except Exception:
+        logger.warning("chat_access: roles() failed — не админ (fail-closed)",
+                       exc_info=True)
+        return False
+    return is_effective_global_admin_role(role, role_data)
+
+
+def is_admin(telegram_id: int) -> bool:
+    """Владелец (R6-фолбэк) или глобальный админ по общему канону."""
+    return is_admin_with_cache(telegram_id, _cache())
 
 
 def is_moderator(telegram_id: int) -> bool:

@@ -45,10 +45,14 @@
       ],
       "init_data": true,
       "direct_checks": [
-        "get_tma_user",
-        "requires_global_admin"
+        "_require_shop_edit",
+        "get_tma_user"
       ],
-      "helper_checks": []
+      "helper_checks": [
+        "_is_global_admin",
+        "can_access_chat",
+        "requires_vote"
+      ]
     },
     {
       "path": "/api/shop/admin/directives/{directive_id}/cancel",
@@ -61,6 +65,22 @@
         "requires_global_admin"
       ],
       "helper_checks": []
+    },
+    {
+      "path": "/api/shop/admin/moderation/{action_key}",
+      "methods": [
+        "POST"
+      ],
+      "init_data": true,
+      "direct_checks": [
+        "_require_shop_edit",
+        "get_tma_user"
+      ],
+      "helper_checks": [
+        "_is_global_admin",
+        "can_access_chat",
+        "requires_vote"
+      ]
     },
     {
       "path": "/api/shop/admin/orders",
@@ -105,10 +125,14 @@
       ],
       "init_data": true,
       "direct_checks": [
-        "get_tma_user",
-        "requires_global_admin"
+        "get_tma_user"
       ],
-      "helper_checks": []
+      "helper_checks": [
+        "_is_global_admin",
+        "can_access_chat",
+        "can_edit_param",
+        "is_global_admin"
+      ]
     },
     {
       "path": "/api/shop/admin/settings/auction",
@@ -117,10 +141,13 @@
       ],
       "init_data": true,
       "direct_checks": [
-        "get_tma_user",
-        "requires_global_admin"
+        "_require_shop_edit",
+        "get_tma_user"
       ],
-      "helper_checks": []
+      "helper_checks": [
+        "_is_global_admin",
+        "can_access_chat"
+      ]
     },
     {
       "path": "/api/shop/admin/settings/voting",
@@ -129,10 +156,13 @@
       ],
       "init_data": true,
       "direct_checks": [
-        "get_tma_user",
-        "requires_global_admin"
+        "_require_shop_edit",
+        "get_tma_user"
       ],
-      "helper_checks": []
+      "helper_checks": [
+        "_is_global_admin",
+        "can_access_chat"
+      ]
     },
     {
       "path": "/api/shop/admin/votes/{vote_id}/cancel",
@@ -177,6 +207,7 @@
       ],
       "init_data": true,
       "direct_checks": [
+        "_assert_checkout_cas",
         "_is_global_admin",
         "get_tma_user"
       ],

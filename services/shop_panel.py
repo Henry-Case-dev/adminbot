@@ -28,6 +28,7 @@ from typing import Iterable, Mapping, Sequence
 
 from services import shop_catalog
 from services.shop_catalog import (
+    AuthorizationSource,
     Offer,
     ProductKey,
     ProductScope,
@@ -340,6 +341,18 @@ def price_label(amount: int | None) -> str:
     if amount is None or amount == 0:
         return "Бесплатно"
     return f"{amount} ⭐"
+
+
+def owner_bypass(offer: Offer | None) -> bool:
+    """True when the server already resolved the owner-free privilege.
+
+    This is the same ``AuthorizationSource.ADMIN_BYPASS`` the quote freezes;
+    it is never inferred from client input or a Telegram chat-admin title.
+    """
+    if offer is None:
+        return False
+    options = getattr(offer, "authorization_options", ()) or ()
+    return AuthorizationSource.ADMIN_BYPASS in tuple(options)
 
 
 def cta_label(amount: int | None,
@@ -1485,6 +1498,10 @@ def product_view(view: ShopProductOffer, *,
             lines.append(f"Цена: {escape(_range_label(view.offers))}")
         else:
             lines.append(f"Цена: {escape(price_label(view.offers[0].price_xtr))}")
+        if any(owner_bypass(offer) for offer in view.offers):
+            lines.append(
+                "Для вас: <b>бесплатно — привилегия владельца</b>. "
+                "Публичная цена чата показана выше.")
     else:
         lines.append("Тарифы: временно недоступны.")
 
@@ -1525,8 +1542,10 @@ def product_view(view: ShopProductOffer, *,
                 term = offer_term_label(offer)
                 name = offer_name(offer)
                 head = f"{name} · {term}" if name and name != term else term
-                price = ("Бесплатно" if offer.price_xtr in (0, None)
-                         else f"{offer.price_xtr} ⭐")
+                price = ("бесплатно"
+                         if owner_bypass(offer)
+                         else ("Бесплатно" if offer.price_xtr in (0, None)
+                               else f"{offer.price_xtr} ⭐"))
                 tariff_row.append(PanelButton(
                     f"{head} — {price}",
                     _start_callback(spec.key, offer)))
@@ -1537,7 +1556,8 @@ def product_view(view: ShopProductOffer, *,
                 rows.append(tuple(tariff_row))
         else:
             offer = buyable[0]
-            label_text = cta_label(offer.price_xtr, spec.key)
+            label_text = cta_label(
+                0 if owner_bypass(offer) else offer.price_xtr, spec.key)
             rows.append((PanelButton(
                 label_text, _start_callback(spec.key, offer)),))
     if spec.key is ProductKey.IMAGE_GENERATION and can_act:
@@ -1686,11 +1706,16 @@ def preview_view(session: PanelSession, offer: Offer, *,
             lines.append(f"Срок: {escape(_task_term_text(offer, task_plan))}")
         else:
             lines.append(f"Срок: {escape(term_text)}")
-    lines.append(f"Стоимость: {escape(price_label(offer.price_xtr))}")
     amount = offer.price_xtr
-    free = amount is None or amount == 0
+    owner = owner_bypass(offer)
+    free = owner or amount is None or amount == 0
+    lines.append(f"Стоимость: {escape(price_label(amount))}")
+    if owner:
+        lines.append(
+            "Для вас: <b>бесплатно — привилегия владельца</b>. "
+            "Публичная цена чата показана выше; оплата Stars не требуется.")
     if key in (ProductKey.MODERATION, ProductKey.PERSONALITY_VOTE):
-        if offer.price_xtr in (0, None):
+        if free:
             lines += [
                 "",
                 "Условия: оплата не списывалась; возврат Stars не "
@@ -1743,7 +1768,7 @@ def preview_view(session: PanelSession, offer: Offer, *,
             "возврат Stars.",
         ]
 
-    confirm = confirm_cta_label(key, amount)
+    confirm = confirm_cta_label(key, 0 if owner else amount)
     # Serialize both the clicked price and the material fingerprint. A changed
     # bid/term/addressee/description updates the same card and invalidates the
     # old button instead of silently charging unseen conditions.
@@ -1825,6 +1850,11 @@ def duration_choice_view(session: PanelSession,
     if excerpt:
         lines.append(f"Суть: {escape(excerpt)}")
         lines.append("")
+    if any(owner_bypass(offer) for offer in usable):
+        lines.append(
+            "Для вас: <b>бесплатно — привилегия владельца</b>. "
+            "Публичные цены чата показаны на кнопках.")
+        lines.append("")
     rows: list[tuple[PanelButton, ...]] = []
     row: list[PanelButton] = []
     for offer in usable:
@@ -1867,10 +1897,11 @@ def intake_view(session: PanelSession, outcome: IntakeOutcome) -> PanelView:
         owner_mode = (
             str((outcome.preview or {}).get("decision_mode") or "")
             == "owner_confirmation")
+        owner_free = bool((outcome.preview or {}).get("owner_privilege"))
         if owner_mode:
             confirm = "Подтвердить действие"
         else:
-            confirm = ("Получить бесплатно" if price <= 0
+            confirm = ("Получить бесплатно" if price <= 0 or owner_free
                        else "Подтвердить и оплатить")
         preview = outcome.preview or {}
         fingerprint = str(preview.get("fingerprint") or "")
@@ -2162,7 +2193,7 @@ def status_text(order: Order, *, now: datetime | None = None) -> str:
         return "Ожидаю оплату"
     if order.status is OrderStatus.AUTHORIZED_UNPAID:
         if order.financial_state is FinancialState.ADMIN_BYPASS:
-            return "Бесплатный запуск администратора"
+            return "Бесплатный запуск владельца"
         return "Бесплатный запуск"
     if order.status in (OrderStatus.DRAFT, OrderStatus.QUOTED):
         return "Ожидаю подтверждение"
@@ -2175,6 +2206,8 @@ def order_price_text(order: Order) -> str:
     quote = order.quote
     if quote is not None:
         if quote.actual_price_xtr == 0:
+            if quote.authorization_source is AuthorizationSource.ADMIN_BYPASS:
+                return "Бесплатно (привилегия владельца)"
             return "Бесплатно"
         return price_label(quote.actual_price_xtr)
     return "—"

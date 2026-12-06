@@ -6820,6 +6820,14 @@
   // prices and pricing_issue/price_state=invalid are configuration errors, not
   // free. A legacy payload without an explicit pricing_mode never exposes a
   // raw price under a chat scope; only unambiguous unset/zero stays free.
+  // Server-resolved owner/global-admin privilege. Reads the same catalog
+  // fields as the Vue method, so partial test contexts without the method
+  // still evaluate the real contract instead of throwing.
+  function shopOwnerPrivilegeOf(self) {
+    var c = (self && self.shopCatalog) || {};
+    return !!(c.owner_privilege || c.is_global_admin);
+  }
+
   function shopPricingResolution(product, tier, self) {
     if (!product) return { state: 'unresolved', price: null, label: '—' };
     // Inherit is an exclusive state, not a local commercial price. It stays
@@ -34152,14 +34160,21 @@
       },
       shopCanPurchase: function (product) {
         if (!product) return false;
-        if (shopProductAvailabilityOf(product).blocking) return false;
+        var availability = shopProductAvailabilityOf(product);
+        if (availability.blocking
+            && !(shopOwnerPrivilegeOf(this)
+                 && availability.state === 'not_configured')) return false;
         var tier = this.shopSelectedTier(product);
         if (tier && tier.selectable === false) return false;
         var res = shopPricingResolution(
           product, tier, this);
-        if (res.state !== 'free' && res.state !== 'paid') return false;
         var c = this.shopCatalog && this.shopCatalog.checkout;
         if (!c || c.state === 'unavailable' || c.state === 'closed') return false;
+        // Owner privilege waives payment, so a missing/invalid commercial
+        // price or Stars secret does not block an implemented, available
+        // product; execution/availability checks above still apply.
+        if (shopOwnerPrivilegeOf(this)) return c.admin_bypass !== false;
+        if (res.state !== 'free' && res.state !== 'paid') return false;
         if (res.state === 'free') return c.free !== false;
         return c.paid !== false;
       },
@@ -34234,13 +34249,18 @@
       shopCheckoutSummaryLabel: function () {
         var p = this.shopCheckoutProduct;
         if (!p) return 'После запуска';
-        if (this.shopCheckoutKind === 'admin' || this.shopIsFree(p)) {
+        if (shopOwnerPrivilegeOf(this)
+            || this.shopCheckoutKind === 'admin' || this.shopIsFree(p)) {
           return 'После запуска';
         }
         return 'После оплаты';
       },
       shopCheckoutFooterNote: function () {
         var p = this.shopCheckoutProduct;
+        if (p && shopOwnerPrivilegeOf(this)) {
+          return 'Для вас оплата Stars не требуется — привилегия владельца. '
+            + 'Кнопка запускает штатное исполнение без перехода к оплате.';
+        }
         if (p && (this.shopCheckoutKind === 'admin' || this.shopIsFree(p))) {
           return 'Бесплатный запуск не требует оплаты Stars. ' +
             'Результат и статус появятся после ответа сервера.';
@@ -34260,7 +34280,9 @@
             return 'Подтвердить действие';
           }
           var p = this.shopCheckoutProduct;
-          if (p && this.shopIsFree(p)) return 'Подтвердить бесплатно';
+          if (shopOwnerPrivilegeOf(this) || (p && this.shopIsFree(p))) {
+            return 'Подтвердить бесплатно';
+          }
           return 'Подтвердить и оплатить';
         }
         return 'Продолжить';
@@ -34432,12 +34454,16 @@
         if (this.shopCheckoutBusy) return 'Оформляем…';
         var p = this.shopCheckoutProduct;
         if (!p) return 'Выбрать';
+        var availability = shopProductAvailabilityOf(p);
         if (this.shopCheckoutKind !== 'admin'
-            && shopProductAvailabilityOf(p).blocking) {
+            && availability.blocking
+            && !(shopOwnerPrivilegeOf(this)
+                 && availability.state === 'not_configured')) {
           return 'Покупка недоступна';
         }
         if (this.shopUsesIntake(p)) return this.shopIntakeCtaLabel();
-        if (this.shopCheckoutKind === 'admin') return 'Запустить бесплатно';
+        if (this.shopCheckoutKind === 'admin'
+            || shopOwnerPrivilegeOf(this)) return 'Запустить бесплатно';
         var res = shopPricingResolution(
           p, this.shopCheckoutTier || null, this);
         if (res.state === 'free') {
@@ -35826,6 +35852,14 @@
         return shopPricingResolution(
           product, null, this).state === 'free';
       },
+      // Server-resolved owner/global-admin privilege for every product.
+      // It waives payment only; public per-chat prices stay visible.
+      shopOwnerPrivilege: function () {
+        return shopOwnerPrivilegeOf(this);
+      },
+      shopOwnerFreeLabel: function () {
+        return 'Бесплатно — привилегия владельца';
+      },
       shopPriceLabel: function (product, tier) {
         return shopPricingResolution(product, tier, this).label;
       },
@@ -35946,17 +35980,16 @@
       shopCheckoutBlocked: function (product) {
         if (!product) return 'Товар не выбран.';
         var availability = shopProductAvailabilityOf(product);
-        if (availability.blocking) {
+        // Owner privilege waives payment only. A missing/invalid commercial
+        // price no longer blocks the owner, while executor/scope/target/vote
+        // checks below and on the server remain mandatory.
+        if (availability.blocking
+            && !(shopOwnerPrivilegeOf(this)
+                 && availability.state === 'not_configured')) {
           return availability.label;
         }
         var res = shopPricingResolution(
           product, this.shopCheckoutTier || null, this);
-        if (res.state === 'invalid') {
-          return 'Цена настроена некорректно — нужна настройка администратора.';
-        }
-        if (res.state === 'unresolved') {
-          return 'Цена недоступна — нужна настройка администратора.';
-        }
         var c = this.shopCatalog && this.shopCatalog.checkout;
         if (!c) return 'Состояние оплаты ещё не загружено.';
         if (c.state === 'unavailable') {
@@ -35966,6 +35999,18 @@
           return 'Оформление временно закрыто. Звёзды не списываются.';
         }
         if (res.state === 'select') return 'Выберите тариф.';
+        // Owner privilege waives only payment; an implemented, available
+        // product can run even when the commercial price is absent/invalid.
+        if (shopOwnerPrivilegeOf(this)) {
+          return (c.admin_bypass === false)
+            ? 'Привилегия владельца временно недоступна.' : '';
+        }
+        if (res.state === 'invalid') {
+          return 'Цена настроена некорректно — нужна настройка администратора.';
+        }
+        if (res.state === 'unresolved') {
+          return 'Цена недоступна — нужна настройка администратора.';
+        }
         var isFree = res.state === 'free';
         if (isFree && c.free === false) {
           return 'Бесплатное оформление временно закрыто.';

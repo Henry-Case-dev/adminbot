@@ -377,12 +377,24 @@ class RolesAccessPort:
 
     async def snapshot(self, user_id: int,
                        chat_id: int | None) -> AccessSnapshot:
+        from services import chat_access
+        from services import hot_config as hot
         from services.roles import access_for
-        ctx = await access_for(int(user_id), chat_id, strict=True)
+
+        cache = hot.get_config_cache()
+        ctx = await access_for(int(user_id), chat_id, cache=cache,
+                               strict=True)
+        # Owner-free privilege uses the existing trusted bot identity
+        # (``chat_access.is_admin``: ADMIN_USER_ID or the same global-admin
+        # canon), not a Telegram chat-admin title or client data. It is
+        # deliberately merged into ViewerContext so *every* product and entry
+        # point that already builds its offer context here inherits it.
+        owner = chat_access.is_admin_with_cache(int(user_id), cache)
+        is_admin = bool(getattr(ctx, "is_global_admin", False)) or owner
         viewer = ViewerContext(
             user_id=int(user_id),
-            is_global_admin=bool(getattr(ctx, "is_global_admin", False)),
-            global_admin_acl=bool(getattr(ctx, "is_global_admin", False)),
+            is_global_admin=is_admin,
+            global_admin_acl=is_admin,
             is_chat_admin=bool(getattr(ctx, "is_local_admin", False)),
         )
         if (chat_id is not None and int(chat_id) < 0
