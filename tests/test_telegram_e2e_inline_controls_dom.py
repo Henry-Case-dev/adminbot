@@ -103,6 +103,28 @@ def _text_anchor(body: str) -> str:
     )
 
 
+def _caption(text: str, *, attrs: str = "") -> str:
+    return f'<span class="reply-markup-button-text" {attrs}>{text}</span>'
+
+
+def _identified_control(
+    identity: str,
+    body: str,
+    *,
+    tag: str = "a",
+    attrs: str = "",
+) -> str:
+    """Control whose click records a literal id, independent of label text."""
+    href = ' href="#"' if tag == "a" else ""
+    return (
+        f'<{tag} class="reply-markup-button"{href} {attrs} '
+        'onclick="event.preventDefault();'
+        'window.__clicks = (window.__clicks || []).concat(['
+        f"'{identity}']);\">"
+        f"{body}</{tag}>"
+    )
+
+
 def _button(label: str, *, attrs: str = "") -> str:
     return (
         f'<button class="reply-markup-button" {attrs} '
@@ -431,3 +453,99 @@ async def test_callback_only_inline_control_still_clicks():
 
         assert result["clicked"] is True
         assert await page.evaluate("window.__clicks") == ["Callback"]
+
+
+@pytest.mark.asyncio
+async def test_inline_label_hidden_caption_cannot_authorize_visible_other_action():
+    """A hidden semantic caption must not select a different visible action."""
+    html = _message(
+        744,
+        _reply_markup(
+            _identified_control(
+                "wrong-action",
+                _caption("Open App", attrs='style="display:none"')
+                + "<span>Cancel order</span>",
+            )
+        ),
+    )
+    async with _page(html) as page:
+        adapter = TelegramWebPage(page, timeout_ms=500)
+        runner = BrowserRunner(adapter)
+
+        with pytest.raises(BrowserUiError, match="no inline control"):
+            await runner.click_inline_button(744, button_text="Open App")
+        assert await page.evaluate("window.__clicks || []") == []
+
+
+@pytest.mark.asyncio
+async def test_inline_label_uses_later_visible_semantic_node():
+    """A hidden first semantic node must not hide a later visible caption."""
+    html = _message(
+        744,
+        _reply_markup(
+            _identified_control(
+                "app",
+                _caption("Stale label", attrs="hidden")
+                + _caption("Open App"),
+            )
+        ),
+    )
+    async with _page(html) as page:
+        adapter = TelegramWebPage(page, timeout_ms=500)
+        runner = BrowserRunner(adapter)
+
+        result = await runner.click_inline_button(744, button_text="Open App")
+
+        assert result["clicked"] is True
+        assert await page.evaluate("window.__clicks") == ["app"]
+
+
+@pytest.mark.asyncio
+async def test_inline_label_multiple_visible_fragments_are_one_caption():
+    """Visible semantic fragments form the complete caption, not a prefix."""
+    html = _message(
+        744,
+        _reply_markup(
+            _identified_control(
+                "wrong-action",
+                _caption("Open") + " " + _caption("App"),
+            )
+        ),
+    )
+    async with _page(html) as page:
+        adapter = TelegramWebPage(page, timeout_ms=500)
+        runner = BrowserRunner(adapter)
+
+        with pytest.raises(BrowserUiError, match="no inline control"):
+            await runner.click_inline_button(744, button_text="Open")
+        assert await page.evaluate("window.__clicks || []") == []
+
+        await page.evaluate("window.__clicks=[]")
+        result = await runner.click_inline_button(744, button_text="Open App")
+        assert result["clicked"] is True
+        assert await page.evaluate("window.__clicks") == ["wrong-action"]
+
+
+@pytest.mark.asyncio
+async def test_inline_label_duplicate_beyond_twenty_with_hidden_first_node_refuses():
+    """A hidden first label must not hide a duplicate at position 21."""
+    controls = (
+        _identified_control("first", _caption("Open App"))
+        + "".join(
+            _identified_control(f"filler{index}", _caption(f"Filler {index}"))
+            for index in range(19)
+        )
+        + _identified_control(
+            "second",
+            _caption("Stale label", attrs="hidden")
+            + _caption("Open App"),
+        )
+    )
+    html = _message(744, _reply_markup(controls))
+    async with _page(html) as page:
+        adapter = TelegramWebPage(page, timeout_ms=500)
+        runner = BrowserRunner(adapter)
+
+        with pytest.raises(BrowserUiError, match="more than one"):
+            await runner.click_inline_button(744, button_text="Open App")
+        assert await page.evaluate("window.__clicks || []") == []

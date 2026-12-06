@@ -173,6 +173,13 @@ INLINE_BUTTON_SELECTORS: tuple[str, ...] = tuple(
 )
 _INLINE_BUTTON_SELECTOR_CSS = ", ".join(INLINE_BUTTON_SELECTORS)
 
+# Telegram WebK's semantic caption node.  Hidden/aria-hidden nodes are not a
+# visible caption even when their text is still present in the DOM.
+_SEMANTIC_LABEL_SELECTOR = (
+    "[class*='reply-markup-button-text']"
+    ":not([aria-hidden='true']):not([hidden])"
+)
+
 POLL_OPTION_SELECTORS: tuple[str, ...] = (
     # Current Web K renders every real option with this stable data attribute;
     # the previous class-name guesses never matched a live poll.
@@ -889,24 +896,34 @@ class TelegramWebPage:
         return ""
 
     async def _inline_control_label(self, control: Any) -> str:
-        """Return the human-visible label of one inline control.
+        """Return the complete, genuinely visible label of one inline control.
 
-        Telegram WebK wraps the real label in ``.reply-markup-button-text`` and
-        draws the button-type icon as a sibling ``.reply-markup-button-icon``
-        glyph.  Reading the semantic label node keeps intentional emoji and
-        excludes the decorative glyph; controls without that node use their
-        rendered text.
+        Telegram WebK wraps the real caption in one or more
+        ``.reply-markup-button-text`` nodes and draws button-type icons in
+        sibling ``.reply-markup-button-icon`` glyphs.  Use every visible
+        semantic label node (skipping hidden, aria-hidden and zero-size nodes),
+        joining fragments in DOM order; if none is visible, fall back to the
+        control's rendered visible text.  This keeps intentional emoji and
+        excludes decorative icon glyphs without a glyph dictionary.
         """
+        labels: list[str] = []
         try:
-            text_node = control.locator(
-                "[class*='reply-markup-button-text']"
-            )
-            if await text_node.count() > 0:
-                return _normalize_visible_label(
-                    await text_node.first.inner_text()
-                )
+            nodes = control.locator(_SEMANTIC_LABEL_SELECTOR)
+            count = await nodes.count()
+            for index in range(count):
+                node = nodes.nth(index)
+                try:
+                    if not await node.is_visible():
+                        continue
+                    text = _normalize_visible_label(await node.inner_text())
+                except Exception:
+                    continue
+                if text:
+                    labels.append(text)
         except Exception:
-            pass
+            labels = []
+        if labels:
+            return " ".join(labels)
         return _normalize_visible_label(await control.inner_text())
 
     async def _file_input(self, *, multiple: bool | None = None) -> Any:
