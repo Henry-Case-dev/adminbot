@@ -246,6 +246,7 @@ DELETE_CONFIRM_TEXT = re.compile(
 
 MESSAGE_EXTRACTION_JS = """
 () => {
+  __PAINTED_ORACLE__
   const nodes = Array.from(
     document.querySelectorAll('[data-mid], [data-message-id]')
   );
@@ -281,9 +282,9 @@ MESSAGE_EXTRACTION_JS = """
     const media = node.querySelector(
       'img.media-photo, .media-photo, video, .document, .audio, .voice'
     ) ? 'media' : (text ? 'text' : 'none');
-    const buttons = node.querySelectorAll(
-      __INLINE_BUTTON_SELECTORS__
-    ).length;
+    const buttons = Array.from(
+      node.querySelectorAll(__INLINE_BUTTON_SELECTORS__)
+    ).filter((control) => __paintedOracle.controlPainted(control)).length;
     return {id, own, text, media, buttons};
   }).filter(Boolean);
 }
@@ -295,28 +296,20 @@ MESSAGE_EXTRACTION_JS = MESSAGE_EXTRACTION_JS.replace(
     "__INLINE_BUTTON_SELECTORS__", json.dumps(_INLINE_BUTTON_SELECTOR_CSS)
 )
 
-# Return the complete caption a user actually sees on one inline control.
-# The traversal keeps real text-node spacing (so adjacent fragments stay
-# "OpenApp" and a real space stays "Open App"), skips decorative icon nodes,
-# and drops fragments hidden by CSS, aria-hidden, zero-size boxes, off-control
-# positioning or clipping.  It never reads href/initData or page storage.
-VISIBLE_CONTROL_LABEL_JS = """
-(control) => {
-  if (!control || !control.isConnected) return "";
+# One browser-side painted-text oracle shared by extraction/count, text click,
+# index click and ambiguity.  It decides whether a control/text box is actually
+# painted and returns the caption from the real text-node layout.  It never
+# reads href/initData or page storage.
+PAINTED_ORACLE_JS = """
+const __paintedOracle = (() => {
   const TEXT_NODE = 3;
   const ELEMENT_NODE = 1;
-  const pieces = [];
 
-  const styleHidden = (el) => {
-    if (!el || el.nodeType !== ELEMENT_NODE) return false;
-    const style = window.getComputedStyle(el);
-    if (!style) return false;
-    if (style.display === "none"
-        || style.visibility === "hidden"
-        || style.visibility === "collapse") return true;
-    const opacity = Number.parseFloat(style.opacity);
-    return Number.isFinite(opacity) && opacity === 0;
-  };
+  const styleOf = (el) => (
+    el && el.nodeType === ELEMENT_NODE
+      ? window.getComputedStyle(el)
+      : null
+  );
 
   const decorative = (el) => {
     if (!el || el.nodeType !== ELEMENT_NODE) return false;
@@ -329,77 +322,128 @@ VISIBLE_CONTROL_LABEL_JS = """
     const role = (el.getAttribute("role") || "").toLowerCase();
     if (role === "presentation" || role === "none") return true;
     const classes = el.classList;
-    if (classes && classes.contains("reply-markup-button-icon")) return true;
-    return false;
+    return Boolean(classes && classes.contains("reply-markup-button-icon"));
   };
 
-  const ancestorHidden = (start) => {
+  const ancestorBlocks = (start) => {
     for (let el = start; el; el = el.parentElement) {
       if (el.getAttribute
           && (el.getAttribute("aria-hidden") || "").toLowerCase() === "true") {
         return true;
       }
       if (el.hasAttribute && el.hasAttribute("hidden")) return true;
-      if (styleHidden(el)) return true;
+      const style = styleOf(el);
+      if (!style) continue;
+      if (style.display === "none") return true;
+      const opacity = Number.parseFloat(style.opacity);
+      if (Number.isFinite(opacity) && opacity === 0) return true;
     }
     return false;
   };
 
-  const clippedOut = (rect, start) => {
-    for (let el = start; el; el = el.parentElement) {
-      const style = window.getComputedStyle(el);
-      if (style && style.overflow && style.overflow !== "visible") {
-        const box = el.getBoundingClientRect();
-        if (rect.right <= box.left || rect.left >= box.right
-            || rect.bottom <= box.top || rect.top >= box.bottom) {
-          return true;
-        }
-      }
-      if (el === control) break;
-    }
-    return false;
+  const effectiveVisible = (el) => {
+    const style = styleOf(el);
+    if (!style) return false;
+    return style.visibility !== "hidden" && style.visibility !== "collapse";
   };
 
-  const controlBox = control.getBoundingClientRect();
-  const textVisible = (node) => {
-    const raw = node.nodeValue || "";
-    if (!raw) return false;
-    // A whitespace-only node carries real inter-fragment spacing; keep it
-    // unless an ancestor hides the subtree.
-    if (!raw.trim()) return true;
+  const rectsOf = (node) => {
     const range = document.createRange();
     range.selectNodeContents(node);
-    const rects = Array.from(range.getClientRects());
-    for (const rect of rects) {
-      if (rect.width <= 0 || rect.height <= 0) continue;
-      if (rect.right <= controlBox.left || rect.left >= controlBox.right
-          || rect.bottom <= controlBox.top || rect.top >= controlBox.bottom) {
-        continue;
-      }
-      if (clippedOut(rect, node.parentElement)) continue;
-      return true;
+    return Array.from(range.getClientRects());
+  };
+
+  const intersectsViewport = (rect) => (
+    rect.width > 0 && rect.height > 0
+    && rect.right > 0 && rect.left < window.innerWidth
+    && rect.bottom > 0 && rect.top < window.innerHeight
+  );
+
+  const intersectsBox = (rect, box) => (
+    rect.right > box.left && rect.left < box.right
+    && rect.bottom > box.top && rect.top < box.bottom
+  );
+
+  const clippedByAncestors = (rect, start) => {
+    for (let el = start; el; el = el.parentElement) {
+      const style = styleOf(el);
+      if (!style || !style.overflow || style.overflow === "visible") continue;
+      const box = el.getBoundingClientRect();
+      if (!intersectsBox(rect, box)) return true;
     }
     return false;
   };
 
-  const walk = (node) => {
-    if (node.nodeType === TEXT_NODE) {
-      if (ancestorHidden(node.parentElement)) return;
-      if (!textVisible(node)) return;
-      pieces.push(node.nodeValue || "");
-      return;
-    }
-    if (node.nodeType !== ELEMENT_NODE) return;
-    if (decorative(node) || styleHidden(node)) return;
-    for (const child of node.childNodes) walk(child);
+  const rectPainted = (rect, control, start) => (
+    intersectsViewport(rect)
+    && intersectsBox(rect, control.getBoundingClientRect())
+    && !clippedByAncestors(rect, start)
+  );
+
+  const controlPainted = (control) => {
+    if (!control || !control.isConnected) return false;
+    if (decorative(control)) return false;
+    const controlStyle = styleOf(control);
+    if (!controlStyle || controlStyle.display === "none") return false;
+    const controlOpacity = Number.parseFloat(controlStyle.opacity);
+    if (Number.isFinite(controlOpacity) && controlOpacity === 0) return false;
+    if (ancestorBlocks(control.parentElement)) return false;
+    if (!effectiveVisible(control)) return false;
+    const box = control.getBoundingClientRect();
+    if (!intersectsViewport(box)) return false;
+    return !clippedByAncestors(box, control.parentElement);
   };
 
-  if (decorative(control) || styleHidden(control)) return "";
-  if (ancestorHidden(control.parentElement)) return "";
-  for (const child of control.childNodes) walk(child);
-  return pieces.join("");
-}
+  const textPainted = (node, control) => {
+    if (!node || node.nodeType !== TEXT_NODE) return false;
+    const parent = node.parentElement;
+    if (!parent) return false;
+    if (ancestorBlocks(parent)) return false;
+    if (!effectiveVisible(parent)) return false;
+    return rectsOf(node).some(
+      (rect) => rectPainted(rect, control, parent)
+    );
+  };
+
+  const caption = (control) => {
+    if (!controlPainted(control)) return "";
+    const pieces = [];
+    const walk = (node) => {
+      if (node.nodeType === TEXT_NODE) {
+        if (textPainted(node, control)) {
+          pieces.push(node.nodeValue || "");
+        }
+        return;
+      }
+      if (node.nodeType !== ELEMENT_NODE) return;
+      if (decorative(node)) return;
+      const style = styleOf(node);
+      if (style && style.display === "none") return;
+      const opacity = style ? Number.parseFloat(style.opacity) : 1;
+      if (Number.isFinite(opacity) && opacity === 0) return;
+      for (const child of node.childNodes) walk(child);
+    };
+    for (const child of control.childNodes) walk(child);
+    return pieces.join("");
+  };
+
+  return { controlPainted, caption };
+})();
 """
+
+PAINTED_CONTROLS_JS = (
+    "(controls) => {\n"
+    + PAINTED_ORACLE_JS
+    + "\n  return controls.map((control) => ({\n"
+    "    painted: __paintedOracle.controlPainted(control),\n"
+    "    caption: __paintedOracle.caption(control),\n"
+    "  }));\n"
+    "}"
+)
+
+MESSAGE_EXTRACTION_JS = MESSAGE_EXTRACTION_JS.replace(
+    "__PAINTED_ORACLE__", PAINTED_ORACLE_JS
+)
 
 STORAGE_PRESENT_JS = """
 () => {
@@ -994,26 +1038,6 @@ class TelegramWebPage:
                     return text
         return ""
 
-    async def _inline_control_label(self, control: Any) -> str:
-        """Return the complete caption a user actually sees on this control.
-
-        The browser-side traversal collects visible text nodes in DOM order,
-        preserving real inter-fragment spacing.  It skips decorative icon
-        nodes and fragments hidden by ``display``/``visibility``/``opacity``,
-        ``aria-hidden``, ``hidden``, zero-size boxes, off-control positioning
-        or clipping.  It never reads href/initData.  The simple ``inner_text``
-        fallback exists only for non-Playwright test doubles; a real control
-        with a failed evaluation stays unselectable instead of resurrecting
-        hidden text.
-        """
-        evaluate = getattr(control, "evaluate", None)
-        if evaluate is None:
-            return _normalize_visible_label(await control.inner_text())
-        value = await evaluate(VISIBLE_CONTROL_LABEL_JS)
-        if not isinstance(value, str):
-            return ""
-        return _normalize_visible_label(value)
-
     async def _file_input(self, *, multiple: bool | None = None) -> Any:
         selectors = _file_input_selectors(multiple)
         timeout = max(1, int(self._timeout_ms))
@@ -1215,40 +1239,14 @@ class TelegramWebPage:
                     return candidate
         return None
 
-    async def click_inline_button(self, message_id: int, index: int) -> None:
-        node = self._page.locator(self._message_selector(message_id)).first
-        try:
-            await node.wait_for(state="visible", timeout=self._timeout_ms)
-        except Exception as exc:
-            raise BrowserUiError(
-                f"message {message_id} is not visible for an inline button"
-            ) from exc
-        controls = node.locator(_INLINE_BUTTON_SELECTOR_CSS)
-        try:
-            count = await controls.count()
-        except Exception as exc:
-            raise BrowserUiError(
-                f"message {message_id} inline controls could not be queried"
-            ) from exc
-        if index >= count:
-            raise BrowserUiError(
-                f"message {message_id} has no inline control at index {index}"
-            )
-        await controls.nth(index).click()
-        await self.dismiss_alert_popup()
+    async def _painted_inline_controls(
+        self, message_id: int
+    ) -> tuple[Any, list[Any]]:
+        """Return the target message's control locator and oracle entries.
 
-    async def click_inline_button_by_text(
-        self, message_id: int, text: str
-    ) -> None:
-        """Click exactly one visible inline control whose label matches ``text``.
-
-        Telegram Web renders callback buttons as ``<button>`` and URL/Mini App
-        buttons as ``<a href>``.  The union selector above covers both while
-        staying inside the target message's reply markup, so a text link in the
-        bubble is never a candidate.  The label is the complete caption the
-        user actually sees: hidden/aria-hidden/opacity-0/offscreen/clipped and
-        decorative fragments are excluded, real inter-fragment spacing is
-        preserved.  The href/initData is never read.
+        The one in-page oracle decides both control paint and caption for every
+        control in the complete set.  Extraction/count, text click, index click
+        and ambiguity all use this same result.
         """
         node = self._page.locator(self._message_selector(message_id)).first
         try:
@@ -1257,30 +1255,55 @@ class TelegramWebPage:
             raise BrowserUiError(
                 f"message {message_id} is not visible for an inline button"
             ) from exc
-        wanted = _normalize_visible_label(text)
         controls = node.locator(_INLINE_BUTTON_SELECTOR_CSS)
         try:
-            count = await controls.count()
+            entries = await controls.evaluate_all(PAINTED_CONTROLS_JS)
         except Exception as exc:
             raise BrowserUiError(
                 f"message {message_id} inline controls could not be queried"
             ) from exc
-        matches: list[Any] = []
-        # Scan the complete control set.  A message's reply markup is finite and
-        # a fixed prefix would hide a valid callback behind URL buttons or miss
-        # a duplicate label beyond the prefix, turning an ambiguous request into
-        # a successful click.  The caller's label is matched against every
-        # visible control; uniqueness is decided after the full scan.
-        for index in range(count):
-            control = controls.nth(index)
-            try:
-                if not await control.is_visible():
-                    continue
-                label = await self._inline_control_label(control)
-            except Exception:
+        if not isinstance(entries, list):
+            raise BrowserUiError(
+                f"message {message_id} inline controls returned no paint data"
+            )
+        return controls, entries
+
+    async def click_inline_button(self, message_id: int, index: int) -> None:
+        controls, entries = await self._painted_inline_controls(message_id)
+        painted = [
+            position for position, entry in enumerate(entries)
+            if isinstance(entry, dict) and entry.get("painted")
+        ]
+        if index >= len(painted):
+            raise BrowserUiError(
+                f"message {message_id} has no inline control at index {index}"
+            )
+        await controls.nth(painted[index]).click()
+        await self.dismiss_alert_popup()
+
+    async def click_inline_button_by_text(
+        self, message_id: int, text: str
+    ) -> None:
+        """Click exactly one painted inline control whose caption matches.
+
+        Telegram Web renders callback buttons as ``<button>`` and URL/Mini App
+        buttons as ``<a href>``.  The union selector above covers both while
+        staying inside the target message's reply markup, so a text link in the
+        bubble is never a candidate.  The label is the complete caption the
+        user actually sees from the shared paint oracle: hidden/aria-hidden/
+        opacity-0/offscreen/clipped and decorative fragments are excluded and
+        real inter-fragment spacing is preserved.  The href/initData is never
+        read.
+        """
+        controls, entries = await self._painted_inline_controls(message_id)
+        wanted = _normalize_visible_label(text)
+        matches: list[int] = []
+        for position, entry in enumerate(entries):
+            if not isinstance(entry, dict) or not entry.get("painted"):
                 continue
-            if label == wanted:
-                matches.append(control)
+            caption = _normalize_visible_label(entry.get("caption"))
+            if caption and caption == wanted:
+                matches.append(position)
         if not matches:
             raise BrowserUiError(
                 f"no inline control with the exact label {wanted!r}"
@@ -1289,7 +1312,7 @@ class TelegramWebPage:
             raise BrowserUiError(
                 f"more than one inline control matches {wanted!r}"
             )
-        await matches[0].click()
+        await controls.nth(matches[0]).click()
         await self.dismiss_alert_popup()
 
     async def vote_poll(

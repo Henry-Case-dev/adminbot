@@ -1453,6 +1453,12 @@ async def test_telegram_web_click_by_text_clicks_exact_label_only():
         async def count(self):
             return len(self.labels)
 
+        async def evaluate_all(self, expression):
+            return [
+                {"painted": True, "caption": label}
+                for label in self.labels
+            ]
+
         def nth(self, index):
             return Button(self.page, self.labels[index])
 

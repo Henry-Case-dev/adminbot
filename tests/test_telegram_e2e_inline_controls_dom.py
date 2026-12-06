@@ -797,3 +797,128 @@ async def test_inline_label_no_whitespace_fragments_keep_no_space():
         result = await runner.click_inline_button(744, button_text="OpenApp")
         assert result["clicked"] is True
         assert await page.evaluate("window.__clicks") == ["wrong-action"]
+
+
+@pytest.mark.asyncio
+async def test_inline_clipped_duplicate_is_not_ambiguous():
+    """A clipped ancestor must remove its control from the painted set."""
+    clipped = (
+        '<div class="reply-markup-row" style="overflow:hidden;height:0">'
+        + _identified_control("clipped", _caption("Open App"))
+        + "</div>"
+    )
+    visible = (
+        '<div class="reply-markup-row">'
+        + _identified_control("visible", _caption("Open App"))
+        + "</div>"
+    )
+    html = _message(
+        744,
+        '<div class="reply-markup">' + clipped + visible + "</div>",
+    )
+    async with _page(html) as page:
+        adapter = TelegramWebPage(page, timeout_ms=500)
+        runner = BrowserRunner(adapter)
+
+        result = await runner.click_inline_button(744, button_text="Open App")
+
+        assert result["clicked"] is True
+        assert await page.evaluate("window.__clicks") == ["visible"]
+
+
+@pytest.mark.timeout(10)
+@pytest.mark.asyncio
+async def test_inline_clipped_only_refuses_cleanly():
+    """A clipped-only control is a clean refusal, not a click timeout."""
+    clipped = (
+        '<div class="reply-markup-row" style="overflow:hidden;height:0">'
+        + _identified_control("clipped", _caption("Open App"))
+        + "</div>"
+    )
+    html = _message(744, '<div class="reply-markup">' + clipped + "</div>")
+    async with _page(html) as page:
+        adapter = TelegramWebPage(page, timeout_ms=500)
+        runner = BrowserRunner(adapter)
+
+        with pytest.raises(ScenarioError, match="no enabled inline controls"):
+            await runner.click_inline_button(744, button_text="Open App")
+        assert await page.evaluate("window.__clicks || []") == []
+
+
+@pytest.mark.asyncio
+async def test_inline_flex_adjacent_whitespace_has_no_space():
+    """Flex layout removes inter-item whitespace from the painted caption."""
+    html = _message(
+        744,
+        _reply_markup(
+            _identified_control(
+                "wrong-action",
+                _caption("Open") + " " + _caption("App"),
+                attrs='style="display:flex"',
+            )
+        ),
+    )
+    async with _page(html) as page:
+        adapter = TelegramWebPage(page, timeout_ms=500)
+        runner = BrowserRunner(adapter)
+
+        with pytest.raises(BrowserUiError, match="no inline control"):
+            await runner.click_inline_button(744, button_text="Open App")
+        assert await page.evaluate("window.__clicks || []") == []
+
+        result = await runner.click_inline_button(744, button_text="OpenApp")
+        assert result["clicked"] is True
+        assert await page.evaluate("window.__clicks") == ["wrong-action"]
+
+
+@pytest.mark.asyncio
+async def test_inline_zero_size_whitespace_has_no_space():
+    """A zero-size whitespace span contributes no painted space."""
+    html = _message(
+        744,
+        _reply_markup(
+            _identified_control(
+                "wrong-action",
+                _caption("Open")
+                + '<span style="display:inline-block;width:0;height:0;'
+                  'overflow:hidden"> </span>'
+                + _caption("App"),
+            )
+        ),
+    )
+    async with _page(html) as page:
+        adapter = TelegramWebPage(page, timeout_ms=500)
+        runner = BrowserRunner(adapter)
+
+        with pytest.raises(BrowserUiError, match="no inline control"):
+            await runner.click_inline_button(744, button_text="Open App")
+        assert await page.evaluate("window.__clicks || []") == []
+
+        result = await runner.click_inline_button(744, button_text="OpenApp")
+        assert result["clicked"] is True
+        assert await page.evaluate("window.__clicks") == ["wrong-action"]
+
+
+@pytest.mark.asyncio
+async def test_inline_visibility_override_keeps_visible_text():
+    """A visible descendant overrides a hidden ancestor's visibility."""
+    html = _message(
+        744,
+        _reply_markup(
+            _identified_control(
+                "app",
+                '<span style="visibility:hidden">'
+                '<span style="visibility:visible">Visible Text</span>'
+                "</span>",
+            )
+        ),
+    )
+    async with _page(html) as page:
+        adapter = TelegramWebPage(page, timeout_ms=500)
+        runner = BrowserRunner(adapter)
+
+        result = await runner.click_inline_button(
+            744, button_text="Visible Text"
+        )
+        assert result["clicked"] is True
+        assert await page.evaluate("window.__clicks") == ["app"]
