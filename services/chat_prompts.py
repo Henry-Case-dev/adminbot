@@ -1998,6 +1998,51 @@ DIRECT_L1_PLANNER_SYSTEM_PROMPT = (
     + _DIRECT_L1_RECAP_TIME_SC15
     + _DIRECT_L1_SUBJECT_SC15)
 
+# ── MODERATION-STRUCTURED-PARAMS-01 (08.12.2026) ────────────────────────────
+# The L1 plan already understands the request; carrying the established
+# action/target/conditions in the SAME plan stops the specialized intake from
+# guessing them again. This is one more allowlisted shape of the existing
+# ``service_params`` object — no second classifier and no phrase lists.
+# Identity stays server-side: a numeric user_id is never accepted from the
+# model; ``target_username``/``target_label``/``target_ref`` are references
+# that the canonical resolver must confirm. Previous bytes (SC15) are the
+# rollback step and keep every 2.58.320 speech instruction intact.
+PREV_DIRECT_L1_PLANNER_SC16 = DIRECT_L1_PLANNER_SYSTEM_PROMPT
+
+_DIRECT_L1_SERVICE_PARAMS_SCHEMA_OLD = (
+    ' "service_params": {"description": "", '
+    '"duration_seconds": null}}')
+_DIRECT_L1_SERVICE_PARAMS_SCHEMA_NEW = (
+    ' "service_params": {"description": "", '
+    '"duration_seconds": null,\n'
+    '  "action": "", "target_username": "", "target_label": "", '
+    '"target_ref": "",\n'
+    '  "indefinite": false, "schedule": null, '
+    '"match_media": "", "effect_duration_seconds": null}}')
+_DIRECT_L1_SERVICE_ID_SCOPE_OLD = (
+    "Для остальных категорий service_id и service_params не заполняй.")
+_DIRECT_L1_SERVICE_ID_SCOPE_NEW = (
+    "Для ordinary, deferred_self и disallowed service_id и service_params не "
+    "заполняй; для admin_action заполняй service_params (service_id не нужен).")
+_DIRECT_L1_SERVICE_PARAMS = """
+
+ПАРАМЕТРЫ УПРАВЛЯЕМОЙ УСЛУГИ (service_params)
+Помимо description и duration_seconds, для "managed_service" и "admin_action" перенеси в service_params уже понятые тобой параметры поручения, чтобы специализированный механизм не угадывал их заново:
+- action - названное человеком действие модерации: mute, kick, ban, unmute, unban, delete_message или delete_new_messages. Не подменяй одно действие другим: кик не делает человека замученным, бан не равен муту, снятие ограничения - отдельное действие.
+- target_username - точный @username без @, только если человек сам его написал; target_label - имя, которым он назвал участника; target_ref - ссылка на кандидата из контекста (reply, pN, mN), если она однозначна. Если ни один источник не даёт однозначной личности, не выдумывай её.
+- indefinite - true только при явной просьбе действовать бессрочно/навсегда и только для действия, где это применимо; тогда duration_seconds=null, а не большое число.
+- schedule - расписание повторяющегося действия (интервал или календарь) в том же смысле, что и у бесплатного поручения; match_media - тип сообщений для длительного удаления; effect_duration_seconds - срок одного ограничения при периодическом запуске.
+- duration_seconds - срок действия самой услуги, если человек его назвал. Если срок объективно нужен, а человек его не назвал, не выдумывай число: оставь null, и сервер задаст один недостающий вопрос.
+В service_params по-прежнему НЕТ цены, суммы, валюты, order id, grant, chat id или user id. Идентичность участника окончательно разрешает сервер по проверенным источникам; номер пользователя от модели не принимается. Если параметр не назван и не установлен, не добавляй его. Для ordinary, deferred_self и disallowed оставляй service_params пустыми."""
+
+DIRECT_L1_PLANNER_SYSTEM_PROMPT = (
+    PREV_DIRECT_L1_PLANNER_SC16
+    .replace(_DIRECT_L1_SERVICE_PARAMS_SCHEMA_OLD,
+             _DIRECT_L1_SERVICE_PARAMS_SCHEMA_NEW, 1)
+    .replace(_DIRECT_L1_SERVICE_ID_SCOPE_OLD,
+             _DIRECT_L1_SERVICE_ID_SCOPE_NEW, 1)
+    + _DIRECT_L1_SERVICE_PARAMS)
+
 # ── SHOP-CANCEL-INTENT-01 (05.12.2026) ──────────────────────────────────────
 # Действие над уже купленной услугой — необязательное поле ТОГО ЖЕ L1-плана.
 # Передаётся как ДАННЫЕ того же вызова (`build_l1_context(service_actions=)`),

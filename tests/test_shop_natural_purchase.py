@@ -186,18 +186,29 @@ def test_ordinary_and_deferred_self_never_keep_service_fields():
         assert plan.service_params is None
 
 
-def test_admin_action_cannot_carry_service_fields_or_authority():
-    # Contract B.1/B.4: only `managed_service` carries service fields; the
-    # admin category never carries price/grant/user ids from the plan.
+def test_admin_action_carries_only_request_dimensions_not_authority():
+    # Contract B.1/B.4 + MODERATION-STRUCTURED-PARAMS-01: admin_action may
+    # carry the typed dimensions of the request (action/target/term/conditions)
+    # so the intake does not guess them again, but never price/grant/chat/user
+    # ids: authority and identity stay server-side.
     plan = normalize_l1_plan({
         "action": "reply", "request_kind": "admin_action",
         "service_id": "moderation",
         "service_params": {"description": "бан", "duration_seconds": 60,
+                           "action": "ban", "target_username": "leha",
                            "grant": "fake", "price_xtr": 0,
-                           "chat_id": 1, "user_id": 2}})
+                           "chat_id": 1, "user_id": 2,
+                           "target_user_id": 5005}})
     assert plan.request_kind == REQUEST_KIND_ADMIN_ACTION
     assert plan.service_id == ""
-    assert plan.service_params is None
+    params = plan.service_params
+    assert params is not None
+    assert params.action == "ban"
+    assert params.target_username == "leha"
+    assert params.duration_seconds == 60
+    for key in ("grant", "price_xtr", "chat_id", "user_id",
+                "target_user_id"):
+        assert not hasattr(params, key)
 
 
 def test_replan_is_stable_for_a_free_reminder():
@@ -1176,3 +1187,49 @@ async def test_open_personality_draft_continues_without_a_telegram_reply():
     assert same is session
     assert same.stage == "preview"
     assert same.description == "Будь дерзким"
+
+
+def test_admin_action_plan_carries_structured_moderation_params():
+    """L1 -> Action Router: admin_action keeps the typed moderation request.
+
+    The values are dimensions of the request, not authority or price: numeric
+    user_id is never accepted from the model, and the server resolver remains
+    the only identity source.
+    """
+    from services.direct_l1 import (
+        REQUEST_KIND_ADMIN_ACTION,
+        normalize_l1_plan,
+        normalize_service_params,
+    )
+
+    plan = normalize_l1_plan({
+        "action": "reply",
+        "request_kind": "admin_action",
+        "service_params": {
+            "description": "забань @leha на час",
+            "duration_seconds": 3600,
+            "action": "ban",
+            "target_username": "leha",
+            "target_label": "Лёха",
+            "indefinite": False,
+        },
+    })
+    assert plan is not None
+    assert plan.request_kind == REQUEST_KIND_ADMIN_ACTION
+    assert plan.service_id == ""
+    assert plan.service_params is not None
+    assert plan.service_params.action == "ban"
+    assert plan.service_params.target_username == "leha"
+    assert plan.service_params.target_label == "Лёха"
+    assert plan.service_params.duration_seconds == 3600
+    assert not hasattr(plan.service_params, "target_user_id")
+
+    # A numeric identity supplied by the model is dropped, never trusted.
+    params = normalize_service_params({
+        "description": "забань его",
+        "action": "ban",
+        "target_user_id": 5005,
+    })
+    assert params is not None
+    assert params.action == "ban"
+    assert not hasattr(params, "target_user_id")

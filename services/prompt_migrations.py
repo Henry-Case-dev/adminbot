@@ -84,6 +84,7 @@ from services.chat_prompts import (
     PREV_DIRECT_L1_PLANNER_SC13,
     PREV_DIRECT_L1_PLANNER_SC14,
     PREV_DIRECT_L1_PLANNER_SC15,
+    PREV_DIRECT_L1_PLANNER_SC16,
     PREV_CHAT_W2_SYSTEM_PROMPT,
     CORE_REAL_EVENTS_PARAGRAPH,
     CORE_FREE_SPEECH_PARAGRAPH,
@@ -276,6 +277,11 @@ PROMPT_MIGRATIONS: dict[str, list[tuple[str, str]]] = {
     # ace6246bd360 (deploy-миграция 07:26) — на рестарте уедет на новый
     # канон этой ступенью.
     "prompts.direct_l1_planner_system_prompt": [
+        # MODERATION-STRUCTURED-PARAMS-01 (08.12.2026): активный канон с
+        # аддитивными полями service_params (действие/цель/условия) ведёт на
+        # прежние активные байты SC15 (речевые инструкции 2.58.320 без этих
+        # полей). Только точное совпадение байт; кастом владельца не трогается.
+        (PREV_DIRECT_L1_PLANNER_SC16, DIRECT_L1_PLANNER_SYSTEM_PROMPT),
         # DIRECT-CHAT-SPEECH-01 (06.12.2026, §§6/§7/§9): активный канон с
         # семантикой пересказа/хронологии и предмета/адресата ведёт на прежние
         # активные байты (ревизия SC15, категория запроса без этих правок).
@@ -650,10 +656,15 @@ ROLLBACK_MIGRATIONS: dict[str, list[tuple[str, str]]] = {
     # в правиле 4 — на активные байты ред.5 (PREV_..._PA5W2 = канон W1);
     # стек прежних ступеней цел (ADR-1013-3).
     "prompts.direct_l1_planner_system_prompt": [
+        # верхняя ступень (MODERATION-STRUCTURED-PARAMS-01, 08.12.2026):
+        # активный канон с аддитивными полями service_params -> прежние
+        # активные байты SC15 (речевые инструкции 2.58.320); ниже — цепочка.
+        (DIRECT_L1_PLANNER_SYSTEM_PROMPT,
+         PREV_DIRECT_L1_PLANNER_SC16),
         # верхняя ступень (DIRECT-CHAT-SPEECH-01, 06.12.2026): активный канон с
         # семантикой пересказа/хронологии и предмета/адресата -> прежние
         # активные байты SC15; ниже — прежняя цепочка.
-        (DIRECT_L1_PLANNER_SYSTEM_PROMPT,
+        (PREV_DIRECT_L1_PLANNER_SC16,
          PREV_DIRECT_L1_PLANNER_SC15),
         # верхняя ступень (LP-REQUEST-KIND-01, 05.12.2026): активный канон с
         # категорией запроса -> прежние активные байты SC14 (без категории);

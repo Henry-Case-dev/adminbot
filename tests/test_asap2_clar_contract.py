@@ -237,7 +237,9 @@ def test_34_factory_and_ladder_and_custom_preserved():
     # POST-ASAP5 W2: первой снимается семантика поиска в правиле 4
     # (→ PA5W2 = байты ред.5/W1), второй — секция W1 (→ PA5W1 = ред.4).
     assert pm.ROLLBACK_MIGRATIONS["prompts.direct_l1_planner_system_prompt"] \
-        == [(CANON_L1, cp.PREV_DIRECT_L1_PLANNER_SC15),
+        == [(CANON_L1, cp.PREV_DIRECT_L1_PLANNER_SC16),
+            (cp.PREV_DIRECT_L1_PLANNER_SC16,
+             cp.PREV_DIRECT_L1_PLANNER_SC15),
             (cp.PREV_DIRECT_L1_PLANNER_SC15,
              cp.PREV_DIRECT_L1_PLANNER_SC14),
             (cp.PREV_DIRECT_L1_PLANNER_SC14,

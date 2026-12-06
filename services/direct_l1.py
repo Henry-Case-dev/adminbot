@@ -1299,14 +1299,18 @@ def normalize_free_task(raw) -> "FreeTask | None":
 
 
 def normalize_service_request(data, plan: "L1Plan") -> None:
-    """Заполнить/проверить service_id/service_params категории managed_service.
+    """Заполнить/проверить service_id/service_params управляемых категорий.
 
     ``service_id`` берётся из единственного источника истины
     ``shop_catalog.NATURAL_PRODUCTS``. Неизвестный/пустой id деградирует
     категорию до ``ordinary`` с маркером degraded (честный ответ), а не
-    запускает платёж. Никогда не бросает.
+    запускает платёж. Для ``admin_action`` параметры поручения (действие,
+    цель, срок, условия) переносятся в тот же ``service_params`` без
+    ``service_id``: это измерения запроса, а не права/цена; серверный
+    resolver остаётся единственным источником user_id. Никогда не бросает.
     """
-    if plan.request_kind != REQUEST_KIND_MANAGED_SERVICE:
+    if plan.request_kind not in (REQUEST_KIND_MANAGED_SERVICE,
+                                 REQUEST_KIND_ADMIN_ACTION):
         # FREE-TASK cancel: the same structured cancel intent applies to an
         # already-created ordinary/deferred free task. It carries no service
         # id/params and is executed by the free-task durable seam; every other
@@ -1317,6 +1321,13 @@ def normalize_service_request(data, plan: "L1Plan") -> None:
             plan.service_action = SERVICE_ACTION_START
         plan.service_id = ""
         plan.service_params = None
+        return
+    if plan.request_kind == REQUEST_KIND_ADMIN_ACTION:
+        # The handler maps every admin_action to the existing moderation
+        # checkout; no catalog id is needed to carry the typed dimensions.
+        plan.service_id = ""
+        plan.service_params = normalize_service_params(
+            data.get("service_params"))
         return
     try:
         from services import shop_catalog as _catalog
