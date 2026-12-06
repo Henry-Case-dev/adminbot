@@ -30,6 +30,7 @@ from services import shop_catalog
 from services.shop_catalog import (
     AuthorizationSource,
     Offer,
+    PriceState,
     ProductKey,
     ProductScope,
     UnavailableReason,
@@ -343,16 +344,44 @@ def price_label(amount: int | None) -> str:
     return f"{amount} ⭐"
 
 
-def owner_bypass(offer: Offer | None) -> bool:
-    """True when the server already resolved the owner-free privilege.
-
-    This is the same ``AuthorizationSource.ADMIN_BYPASS`` the quote freezes;
-    it is never inferred from client input or a Telegram chat-admin title.
-    """
+def _owner_bypass_raw(offer: Offer | None) -> bool:
+    """Server resolved an owner/admin bypass for this offer (any price state)."""
     if offer is None:
         return False
     options = getattr(offer, "authorization_options", ()) or ()
     return AuthorizationSource.ADMIN_BYPASS in tuple(options)
+
+
+def owner_price_error(offer: Offer | None) -> bool:
+    """True when an owner bypass cannot show a valid public price.
+
+    A missing/invalid commercial price is a configuration error, not a free
+    tariff. The same applies to an owner bypass whose price state is anything
+    but ``CONFIGURED`` (missing, invalid, uninheritable, unknown capability).
+    """
+    if not _owner_bypass_raw(offer):
+        return False
+    return (offer.price_state is not PriceState.CONFIGURED
+            or offer.price_xtr is None)
+
+
+def owner_bypass(offer: Offer | None) -> bool:
+    """True only for a valid, configured owner-free offer.
+
+    This is the same ``AuthorizationSource.ADMIN_BYPASS`` the quote freezes;
+    it is never inferred from client input or a Telegram chat-admin title, and
+    it is not shown when the commercial price is unconfigured or invalid.
+    """
+    return _owner_bypass_raw(offer) and not owner_price_error(offer)
+
+
+def display_price(offer: Offer | None) -> str:
+    """Price text for a panel row; configuration errors stay unavailable."""
+    if offer is None:
+        return "Недоступно"
+    if owner_price_error(offer) or offer.price_state is PriceState.INVALID:
+        return "Недоступно"
+    return price_label(offer.price_xtr)
 
 
 def cta_label(amount: int | None,
@@ -671,10 +700,13 @@ def _scope_text(scope: ProductScope) -> str:
 def _range_label(offers: Sequence[Offer]) -> str:
     if not offers:
         return "Бесплатно"
-    prices = [offer.price_xtr for offer in offers
+    valid = [offer for offer in offers
+             if not owner_price_error(offer)
+             and offer.price_state is not PriceState.INVALID]
+    prices = [offer.price_xtr for offer in valid
               if offer.price_xtr is not None]
     if not prices:
-        return "Бесплатно"
+        return "Недоступно" if offers else "Бесплатно"
     if len(set(prices)) > 1:
         minimum = min(prices)
         return "Бесплатно" if minimum == 0 else f"от {minimum} ⭐"
@@ -829,10 +861,13 @@ def _offer_line(offer: Offer, *, hide_target: bool = False) -> str:
         # The offer has no sellable price, but this is a capability refusal,
         # not a free tariff: show the configured price the admin actually set.
         price = price_label(offer.tier.price_xtr)
+    elif owner_price_error(offer) or offer.price_state is PriceState.INVALID:
+        # A configuration error is never a free tariff.
+        price = "Недоступно"
     elif free_missing:
         price = "Бесплатно"
     else:
-        price = price_label(offer.price_xtr)
+        price = display_price(offer)
     reasons = [reason for reason in offer.reasons
                if not (hide_target
                        and reason is UnavailableReason.TARGET_UNAVAILABLE)]
@@ -879,6 +914,10 @@ def _blocking_reasons(view: ShopProductOffer) -> tuple[UnavailableReason, ...]:
         return (UnavailableReason.EXECUTOR_UNAVAILABLE,)
     reasons: list[UnavailableReason] = []
     for offer in view.offers:
+        if owner_price_error(offer):
+            # Owner bypass never turns an unconfigured/invalid price into a
+            # free tariff: the commercial configuration is still an error.
+            reasons.append(UnavailableReason.INVALID_PRICE)
         reasons.extend(reason for reason in offer.reasons
                        if reason in BLOCKING_REASONS)
     return tuple(dict.fromkeys(reasons))
@@ -1497,7 +1536,7 @@ def product_view(view: ShopProductOffer, *,
         if len(view.offers) > 1:
             lines.append(f"Цена: {escape(_range_label(view.offers))}")
         else:
-            lines.append(f"Цена: {escape(price_label(view.offers[0].price_xtr))}")
+            lines.append(f"Цена: {escape(display_price(view.offers[0]))}")
         if any(owner_bypass(offer) for offer in view.offers):
             lines.append(
                 "Для вас: <b>бесплатно — привилегия владельца</b>. "
@@ -1534,6 +1573,8 @@ def product_view(view: ShopProductOffer, *,
     buyable = [
         offer for offer in view.offers
         if UnavailableReason.INDEFINITE_UNSUPPORTED not in offer.reasons
+        and not owner_price_error(offer)
+        and offer.price_state is not PriceState.INVALID
     ]
     if can_act and buyable:
         if len(view.offers) > 1:
@@ -1544,8 +1585,7 @@ def product_view(view: ShopProductOffer, *,
                 head = f"{name} · {term}" if name and name != term else term
                 price = ("бесплатно"
                          if owner_bypass(offer)
-                         else ("Бесплатно" if offer.price_xtr in (0, None)
-                               else f"{offer.price_xtr} ⭐"))
+                         else display_price(offer))
                 tariff_row.append(PanelButton(
                     f"{head} — {price}",
                     _start_callback(spec.key, offer)))
@@ -1707,14 +1747,24 @@ def preview_view(session: PanelSession, offer: Offer, *,
         else:
             lines.append(f"Срок: {escape(term_text)}")
     amount = offer.price_xtr
+    price_error = (owner_price_error(offer)
+                   or offer.price_state is PriceState.INVALID)
     owner = owner_bypass(offer)
-    free = owner or amount is None or amount == 0
-    lines.append(f"Стоимость: {escape(price_label(amount))}")
+    free = (not price_error) and (owner or amount is None or amount == 0)
+    lines.append(
+        f"Стоимость: {escape('Недоступно' if price_error else price_label(amount))}")
     if owner:
         lines.append(
             "Для вас: <b>бесплатно — привилегия владельца</b>. "
             "Публичная цена чата показана выше; оплата Stars не требуется.")
-    if key in (ProductKey.MODERATION, ProductKey.PERSONALITY_VOTE):
+    if price_error:
+        lines += [
+            "",
+            "Услуга временно недоступна: цена настроена некорректно. "
+            "Нужна настройка администратора; звёзды не списываются.",
+        ]
+        allow_confirm = False
+    elif key in (ProductKey.MODERATION, ProductKey.PERSONALITY_VOTE):
         if free:
             lines += [
                 "",
@@ -1840,7 +1890,9 @@ def duration_choice_view(session: PanelSession,
     """
     emoji, label, _, _ = PRODUCT_UI.get(session.product_key,
                                         ("🛒", "Товар", "", ""))
-    usable = [offer for offer in offers if offer.can_purchase]
+    usable = [offer for offer in offers if offer.can_purchase
+              and not owner_price_error(offer)
+              and offer.price_state is not PriceState.INVALID]
     if not usable:
         reasons = tuple(dict.fromkeys(
             reason for offer in offers for reason in offer.reasons))
@@ -1859,7 +1911,7 @@ def duration_choice_view(session: PanelSession,
     row: list[PanelButton] = []
     for offer in usable:
         term = offer_term_label(offer)
-        price = price_label(offer.price_xtr)
+        price = display_price(offer)
         tier = getattr(offer, "tier", None)
         tier_id = str(getattr(tier, "tier_id", "") or "")
         callback_data = (f"{PANEL_CALLBACK_PREFIX}:nd:{session.token}:"

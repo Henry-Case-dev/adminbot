@@ -37,6 +37,7 @@ from services import shop_votes as votes
 from services.shop_participation import ParticipationProfileService
 from services.shop_catalog import (
     AuthorizationSource,
+    PriceState,
     ProductKey,
     UnavailableReason,
 )
@@ -203,7 +204,19 @@ def _alias_records(raw) -> dict[str, str]:
     return out
 
 
+def _owner_price_error(offer) -> bool:
+    """Owner bypass with no valid configured public price is a config error."""
+    options = getattr(offer, "authorization_options", ()) or ()
+    if AuthorizationSource.ADMIN_BYPASS not in tuple(options):
+        return False
+    return (getattr(offer, "price_state", None) is not PriceState.CONFIGURED
+            or getattr(offer, "price_xtr", None) is None)
+
+
 def _price_text(offer) -> str:
+    if _owner_price_error(offer) or (
+            getattr(offer, "price_state", None) is PriceState.INVALID):
+        return "Недоступно"
     try:
         price = int(offer.price_xtr or 0)
     except (TypeError, ValueError):
@@ -214,7 +227,8 @@ def _price_text(offer) -> str:
 def _owner_free(offer) -> bool:
     """Server-resolved owner-free privilege, never a client/chat-title claim."""
     options = getattr(offer, "authorization_options", ()) or ()
-    return AuthorizationSource.ADMIN_BYPASS in tuple(options)
+    return (AuthorizationSource.ADMIN_BYPASS in tuple(options)
+            and not _owner_price_error(offer))
 
 
 #: Formal field ids for the editable preview card. Labels are UI text; ids are
@@ -926,6 +940,10 @@ class ShopModerationIntake:
             product_key=product.value, user_id=int(user_id),
             chat_id=int(chat_id), duration_seconds=duration_seconds,
             target=params)
+        if offer is not None and _owner_price_error(offer):
+            # A configuration error is never a free owner run. The same
+            # unavailable branch below clears the stale confirm fingerprint.
+            offer, reason = None, UnavailableReason.INVALID_PRICE.value
         if offer is None:
             text = _UNAVAILABLE_TEXT.get(reason, "Услуга временно недоступна.")
             # A card that is no longer purchasable must not keep confirming

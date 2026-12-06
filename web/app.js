@@ -34161,9 +34161,7 @@
       shopCanPurchase: function (product) {
         if (!product) return false;
         var availability = shopProductAvailabilityOf(product);
-        if (availability.blocking
-            && !(shopOwnerPrivilegeOf(this)
-                 && availability.state === 'not_configured')) return false;
+        if (availability.blocking) return false;
         var tier = this.shopSelectedTier(product);
         if (tier && tier.selectable === false) return false;
         var res = shopPricingResolution(
@@ -34455,10 +34453,7 @@
         var p = this.shopCheckoutProduct;
         if (!p) return 'Выбрать';
         var availability = shopProductAvailabilityOf(p);
-        if (this.shopCheckoutKind !== 'admin'
-            && availability.blocking
-            && !(shopOwnerPrivilegeOf(this)
-                 && availability.state === 'not_configured')) {
+        if (this.shopCheckoutKind !== 'admin' && availability.blocking) {
           return 'Покупка недоступна';
         }
         if (this.shopUsesIntake(p)) return this.shopIntakeCtaLabel();
@@ -35980,12 +35975,10 @@
       shopCheckoutBlocked: function (product) {
         if (!product) return 'Товар не выбран.';
         var availability = shopProductAvailabilityOf(product);
-        // Owner privilege waives payment only. A missing/invalid commercial
-        // price no longer blocks the owner, while executor/scope/target/vote
-        // checks below and on the server remain mandatory.
-        if (availability.blocking
-            && !(shopOwnerPrivilegeOf(this)
-                 && availability.state === 'not_configured')) {
+        // Payment is waived only for a valid commercial price. A
+        // missing/invalid configuration stays unavailable; executor/scope/
+        // target/vote checks below and on the server remain mandatory.
+        if (availability.blocking) {
           return availability.label;
         }
         var res = shopPricingResolution(

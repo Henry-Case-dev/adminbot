@@ -17823,7 +17823,8 @@
                         <span>Цена тарифа</span><strong>{{ shopCheckoutTier.priceLabel }}</strong>
                       </div>
                       <div><span>Стоимость</span><strong>{{ shopCheckoutPriceLabel() }}</strong></div>
-                      <div v-if="shopOwnerPrivilege()" data-shop-owner-privilege>
+                      <div v-if="shopOwnerPrivilege() && !shopCheckoutBlockedReason()"
+                           data-shop-owner-privilege>
                         <span>Для вас</span><strong>{{ shopOwnerFreeLabel() }}</strong>
                       </div>
                       <div v-if="shopCheckoutKind === 'admin'" data-shop-admin-free-note>

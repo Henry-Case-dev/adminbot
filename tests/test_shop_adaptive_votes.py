@@ -139,7 +139,8 @@ class AdaptiveBot:
 
 
 class FakeGrants:
-    def __init__(self):
+    def __init__(self, *, admin=False):
+        self.admin = bool(admin)
         self.stopped = False
         self.registered = []
         self.consumed = []
@@ -149,7 +150,7 @@ class FakeGrants:
         return f"grant:{order.order_id}"
 
     async def is_global_admin(self, user_id, chat_id=None):
-        return False
+        return self.admin
 
     async def register_managed_action(self, action_ref, grant_id, scope_key):
         self.registered.append((action_ref, grant_id, scope_key))
@@ -727,7 +728,7 @@ MUTE_5M = json.dumps({
 
 
 def _intake_stack(tmp_path, *, member_count, owner_id=OWNER, price=0,
-                  members=None, access=None):
+                  members=None, access=None, admin_grants=False):
     path = str(tmp_path / "intake-adaptive.db")
     shop_store = SQLiteShopStore(path)
     catalog = ShopCatalog(settings=MappingSettings(
@@ -738,7 +739,7 @@ def _intake_stack(tmp_path, *, member_count, owner_id=OWNER, price=0,
     vote_store = ShopVoteStore(path, now_fn=_now)
     bot = IntakeBot(member_count=member_count, owner_id=owner_id,
                     members=members or {TARGET: ("member", False)})
-    grants = FakeGrants()
+    grants = FakeGrants(admin=admin_grants)
     effects = ShopEffectRegistry()
     for product in (ProductKey.MODERATION, ProductKey.PERSONALITY_VOTE):
         effects.register(product, lambda *a, **k: "ok")
