@@ -602,6 +602,103 @@ async def test_explicit_username_outage_reports_reason_not_reask(tmp_path):
 
 
 @pytest.mark.asyncio
+async def test_source_unavailable_username_never_substitutes_mismatched_reply(
+        tmp_path):
+    from services import participant_directory as pdir
+    from services.mtproto_identity import MtprotoUnavailable
+
+    payload = json.dumps({
+        "capability": "mute", "duration_seconds": 3600,
+        "target_username": "alice", "needs_clarification": False})
+    stack = _stack(tmp_path, llm_payload=payload)
+
+    class _FakeMt:
+        available = False
+
+        async def resolve_username(self, username):
+            raise MtprotoUnavailable("network_unavailable")
+
+    pdir.set_runtime(pdir.ParticipantDirectory(
+        None, bot=stack.bot, mtproto=_FakeMt()))
+    try:
+        outcome = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="замьютить @alice на час", reply=_reply(
+                user_id=TARGET, username="bob", name="Боб"))
+        assert outcome.status == STATUS_CLARIFICATION
+        assert "alice" in outcome.question
+        assert "ответьте на сообщение" in outcome.question.lower()
+        assert outcome.preview == {}
+        # Bob must not become the target as a reply fallback.
+        assert "боб" not in outcome.question.lower()
+    finally:
+        pdir.set_runtime(None)
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_unknown_username_never_substitutes_mismatched_reply(tmp_path):
+    from services import participant_directory as pdir
+
+    payload = json.dumps({
+        "capability": "mute", "duration_seconds": 3600,
+        "target_username": "alice", "needs_clarification": False})
+    stack = _stack(tmp_path, llm_payload=payload)
+
+    class _FakeMt:
+        available = True
+
+        async def resolve_username(self, username):
+            return {"kind": "none", "username": ""}
+
+    pdir.set_runtime(pdir.ParticipantDirectory(
+        None, bot=stack.bot, mtproto=_FakeMt()))
+    try:
+        outcome = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="замьютить @alice на час", reply=_reply(
+                user_id=TARGET, username="bob", name="Боб"))
+        assert outcome.status == STATUS_CLARIFICATION
+        assert "alice" in outcome.question
+        assert "ответьте на сообщение" in outcome.question.lower()
+        assert outcome.preview == {}
+    finally:
+        pdir.set_runtime(None)
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_source_unavailable_username_accepts_matching_reply(tmp_path):
+    from services import participant_directory as pdir
+    from services.mtproto_identity import MtprotoUnavailable
+
+    payload = json.dumps({
+        "capability": "mute", "duration_seconds": 3600,
+        "target_username": "alice", "needs_clarification": False})
+    stack = _stack(tmp_path, llm_payload=payload)
+
+    class _FakeMt:
+        available = False
+
+        async def resolve_username(self, username):
+            raise MtprotoUnavailable("network_unavailable")
+
+    pdir.set_runtime(pdir.ParticipantDirectory(
+        None, bot=stack.bot, mtproto=_FakeMt()))
+    try:
+        outcome = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="замьютить @alice на час", reply=_reply(
+                user_id=TARGET, username="alice", name="Алиса"))
+        assert outcome.status == STATUS_PREVIEW
+        assert outcome.preview["intent"]["target_user_id"] == TARGET
+        assert "@alice" in outcome.text
+    finally:
+        pdir.set_runtime(None)
+        _close(stack)
+
+
+@pytest.mark.asyncio
 async def test_unknown_username_asks_reply_without_repeating_instruction(tmp_path):
     from services import participant_directory as pdir
 

@@ -779,6 +779,25 @@ _RESOLUTION_REASONS = {
 }
 
 
+def _reply_matches_explicit(reply: ReplyTarget | None, *, username: str,
+                            mention: str) -> bool:
+    """True only when the replied author is the explicitly named identity.
+
+    A reply is never a substitute for a different person merely because the
+    canonical username lookup failed.
+    """
+    if reply is None:
+        return False
+    if username:
+        return bool(str(reply.username or "").strip()) and (
+            str(reply.username).lstrip("@").casefold() == username.casefold())
+    if mention:
+        return bool(str(reply.name or "").strip()) and (
+            " ".join(str(reply.name).split()).casefold()
+            == " ".join(mention.split()).casefold())
+    return False
+
+
 def _explicit_target(parsed: ParsedIntent, *, roster, reply: ReplyTarget | None,
                      needs_user: bool = False, needs_message: bool = False
                      ) -> tuple[ReplyTarget | None, str]:
@@ -856,10 +875,11 @@ def _explicit_target(parsed: ParsedIntent, *, roster, reply: ReplyTarget | None,
     if named_target is not None:
         return named_target, ""
     if (username and parsed.target_resolution
-            in _RESOLUTION_FALLBACK_STATUSES and reply is not None):
-        # The explicit username could not be verified (outage/unknown), but
-        # the replied message is a real Telegram identity: use it rather than
-        # falling through to a guess.
+            in _RESOLUTION_FALLBACK_STATUSES and reply is not None
+            and _reply_matches_explicit(reply, username=username,
+                                        mention=mention)):
+        # The explicit username could not be verified (outage/unknown); the
+        # reply is usable only when its author is that same named identity.
         return _target_from_reply(reply), ""
     if username or mention:
         # A name was given but does not identify a real candidate.  For a

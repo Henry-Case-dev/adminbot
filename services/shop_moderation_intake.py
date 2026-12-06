@@ -310,7 +310,8 @@ def _unresolved_target_text(parsed) -> str:
     prefix = ("Не удалось проверить участника"
               if status == "source_unavailable" else "Не нашёл участника")
     if token:
-        return (f"{prefix} @{token}. Ответьте на сообщение этого участника.")
+        return (f"{prefix} @{token}. Ответьте на сообщение именно этого "
+                "участника.")
     return _REASON_TEXT["target_unresolved_reply"]
 
 
