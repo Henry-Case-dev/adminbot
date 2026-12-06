@@ -179,12 +179,15 @@ def test_grep_audit_counts_are_stable():
     # `DIRECT_L1_PLANNER_SYSTEM_PROMPT` reassignment (SC15 snapshot before the
     # active recap/temporal/subject canon): no new candidate constant outside
     # the registry, one more counted reassignment -> 89 / 87 / 2 / 0.
-    assert len(every) == 89, (
+    # MODERATION-STRUCTURED-PARAMS-01 (08.12.2026) adds one more counted
+    # `DIRECT_L1_PLANNER_SYSTEM_PROMPT` reassignment (SC16 snapshot before the
+    # active service_params schema): 90 / 88 / 2 / 0.
+    assert len(every) == 90, (
         f"кандидатов {len(every)}: обновите §5 контракта и этот пин")
     assert len(every) - len(after_allowlist) == 2, (
         "кандидатов в allowlist "
         f"{len(every) - len(after_allowlist)}: обновите §5 и этот пин")
-    assert len(after_allowlist) == 87, (
+    assert len(after_allowlist) == 88, (
         f"закрыто code_source {len(after_allowlist)}: обновите §5 и этот пин")
     assert outside == [], (
         "кандидаты вне реестра: " + repr(outside))
