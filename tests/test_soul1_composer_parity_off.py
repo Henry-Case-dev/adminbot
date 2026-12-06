@@ -218,6 +218,9 @@ CONTEXT_BLOCK = "<Context>окно чата</Context>"
 PLAN_DETAILED = _extent.ResponsePlan(
     task_kind="explanation", extent="detailed", structure="answer",
     delivery_hint="plain", tool_policy="none", source="l1")
+PLAN_REPORT = _extent.ResponsePlan(
+    task_kind="research", extent="longform", structure="report",
+    delivery_hint="plain", tool_policy="none", source="l1")
 PLAN_MICRO = _extent.ResponsePlan(
     task_kind="social_chat", extent="micro", structure="chat",
     delivery_hint="plain", tool_policy="none", source="l1")
@@ -668,4 +671,27 @@ async def test_l2_on_has_single_copy_of_speech_and_lessons_in_payload(
         psb.NO_META_CLOSING_TEXT.strip())
     assert cap2[0]["content"].count(SPEECH) == 1
     assert cap2[0]["content"].count(LESSONS) == 1
+
+
+@pytest.mark.asyncio
+async def test_direct_verbalizer_html_safe_allows_requested_table(monkeypatch):
+    """SEM-P0-F1-R (live 2.58.315): the MAIN Direct verbalizer is composed
+    with ``html_safe=True`` because Direct has a real safe-HTML/rich delivery
+    path. The text-only channel block (categorical table ban) must not be the
+    owner of the format on this path.
+    """
+    composer_on(monkeypatch)
+    Stub, D = build_service()
+    llm = StubLLM()
+    await D._l2_write_answer(
+        Stub(llm), 12345, "собери таблицу по темам", temperature=0.7,
+        correlation_id="run-sem-p0-f1", response_plan=PLAN_REPORT,
+        plan_block="<Plan>structure=report</Plan>",
+        user_blocks=[CONTEXT_BLOCK], time_line=TIME_LINE,
+        max_tokens=4096)
+    system = llm.captured[-1]["messages"][0]["content"]
+    assert psb.FORMAT_PLAIN_BLOCK in system
+    assert "оформи её обычной Markdown-таблицей" in system
+    assert psb.FORMAT_PLAIN_TEXT_BLOCK not in system
+    assert "КАТЕГОРИЧЕСКИ ЗАПРЕЩЕНЫ любые таблицы" not in system
 

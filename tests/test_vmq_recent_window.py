@@ -456,9 +456,9 @@ class TestWindowBoundaries:
     @pytest.mark.asyncio
     @pytest.mark.parametrize("window,reason", [
         ({"last_seconds": 0}, "time_window_out_of_range"),
-        ({"last_seconds": _HISTORY_WINDOW_MAX_SECONDS + 1},
-         "time_window_out_of_range"),
-        ({"since": "2020-01-01T00:00:00Z"}, "time_window_too_wide"),
+        # Owner amendment 2026-12-07 §5: neither explicit bounds nor a
+        # duration form are limited by the 31-day source segment; only the
+        # representable epoch is a physical bound (positive test below).
         ({"since": "2026-11-16T00:00:00Z", "last_seconds": 60},
          "time_window_ambiguous"),
         ({"until": "2099-01-01T00:00:00Z"}, "time_window_in_future"),
@@ -475,6 +475,26 @@ class TestWindowBoundaries:
         assert payload["reason_code"] == reason
         assert "window_from" not in payload
         assert parse_history_sample(out) is None
+
+    @pytest.mark.asyncio
+    async def test_wide_explicit_period_is_accepted(self):
+        """Owner amendment 2026-12-07 §5: any correct explicit period (wider
+        than the 31-day source segment) is accepted by the history tool."""
+        now = int(time.time())
+        old = now - 400 * 24 * 3600
+        db = await _make_db([{"text": "старое событие", "ts": old}])
+        try:
+            out = await ToolRouter(_deps(db=db)).dispatch(
+                "get_recent_history",
+                {"time_window": {"since": _iso(old), "until": _iso(now)}},
+                _ctx())
+        finally:
+            await db.db.close()
+        header = _header(out)
+        assert header["status"] == "ok"
+        assert header["window_from"] == old
+        assert header["window_to"] == now
+        assert "старое событие" in out
 
     def test_parse_time_window_without_limits_is_shared(self):
         now = 1_800_000_000

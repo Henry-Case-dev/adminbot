@@ -327,7 +327,8 @@ class TestLogCoverage:
         assert fields["available"] == 60
         assert fields["processed"] == 40 and fields["remaining"] == 20
         record = next(r for r in caplog.records
-                      if "get_recent_history |" in r.message)
+                      if "get_recent_history |" in r.message
+                      and "fetched=" in r.message)
         assert "fetched=40" in record.message
         assert "count=40" in record.message
         assert "remaining=20" in record.message
@@ -353,7 +354,8 @@ class TestLogCoverage:
             out = await ToolRouter(_deps(db=db)).dispatch(
                 "get_recent_history", {"depth": 3}, _ctx())
         record = next(r for r in caplog.records
-                      if "get_recent_history |" in r.message)
+                      if "get_recent_history |" in r.message
+                      and "fetched=" in r.message)
         assert "fetched=3" in record.message
         assert "count=2" in record.message
         assert "виден" not in caplog.text              # R17: текстов нет

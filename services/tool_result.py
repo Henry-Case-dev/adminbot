@@ -526,8 +526,13 @@ def classify_output(tool: str, output, *, signal: dict | None = None) -> dict:
                     info["error_type"] = code[:120]
             elif pstatus in _PAYLOAD_EMPTY_STATUSES:
                 info["status"] = STATUS_EMPTY
-                info["error_code"] = ("stats_unsupported"
-                                      if pstatus == "unsupported" else pstatus)
+                # Preserve the payload's own typed reason; status-based
+                # fallback remains for payloads without error/reason.
+                _code = _payload_error_code(payload)
+                if _code == "tool_error":
+                    _code = ("stats_unsupported" if pstatus == "unsupported"
+                             else pstatus)
+                info["error_code"] = _code
             elif pstatus in _PAYLOAD_DENIED_STATUSES:
                 info["status"] = STATUS_DENIED
                 info["error_code"] = _payload_error_code(payload)

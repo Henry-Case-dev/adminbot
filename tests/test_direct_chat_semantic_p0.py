@@ -227,6 +227,8 @@ class _FakeTopicsRouter:
         ToolRouter._topics_unsupported_payload)
     _topics_period_from_window = staticmethod(
         ToolRouter._topics_period_from_window)
+    _topics_period_bounds = staticmethod(
+        getattr(ToolRouter, "_topics_period_bounds", lambda *a, **k: None))
     _query_chat_memory_topics = ToolRouter._query_chat_memory_topics
 
 
@@ -600,3 +602,90 @@ def test_coverage_metadata_is_reference_not_required_report():
     text = psb.HISTORY_COVERAGE_ASSEMBLY_BLOCK
     assert "не пересказывай их" in text
     assert "если человек не попросил именно такой отчёт" in text
+
+
+# ── Owner amendment 2026-12-07 §4/§5: typed data, arbitrary bounds ─────────
+
+@pytest.mark.asyncio
+async def test_empty_topics_period_is_typed_insufficiency_not_a_stop(
+        monkeypatch):
+    """Empty registry for a representable year → typed empty data (+ bounds).
+
+    The agentic contour decides how to continue; the tool itself must not
+    report a successful empty catalogue as `ok`.
+    """
+    from services import memory_topics as mt
+
+    async def fake_list(db, chat_id, *, period=None, limit=50, offset=0):
+        return {"status": "ok", "topics": []}
+
+    monkeypatch.setattr(mt, "list_topics", fake_list)
+    monkeypatch.setattr(mt, "flatten_metric_results", lambda payload: [])
+    monkeypatch.setattr(mt, "jsonable", lambda payload: payload)
+
+    ctx = ToolContext(-100, "что обсуждали за 2024")
+    ctx.turn_as_of = _end_of_day(2024, 12, 31)
+    ctx.history_sample = {
+        "window_kind": "time_range",
+        "window_from": _epoch(2024, 1, 1),
+        "window_to": _end_of_day(2024, 12, 31),
+    }
+    out = await _FakeTopicsRouter()._query_chat_memory_topics(
+        {"mode": "catalog"}, ctx)
+    payload = json.loads(out)
+    assert payload["status"] == "unsupported"
+    assert payload["reason"] == "registry_empty"
+    assert payload["registry_status"] == "insufficient"
+    assert payload["same_period_window"] == {
+        "from_ts": _epoch(2024, 1, 1),
+        "to_ts": _end_of_day(2024, 12, 31),
+    }
+
+
+def test_history_window_accepts_arbitrary_explicit_bounds():
+    """Explicit since/until are not limited by the 31-day source segment.
+
+    The model understands «полугодие»; code computes the exact bounds. The
+    registry's YYYY/YYYY-MM format remains a source limitation, not the
+    system-wide period limit.
+    """
+    from services import tool_router as tr
+
+    now = _end_of_day(2024, 12, 31)
+    window, reason = tr._history_parse_time_window(
+        {"since": "2024-01-01T00:00:00Z",
+         "until": "2024-06-30T23:59:59Z"},
+        now=now)
+    assert reason == ""
+    assert window is not None
+    assert window[1] - window[0] > 31 * 24 * 3600     # полугодие принято
+    assert window[0] == _epoch(2024, 1, 1)
+
+    # Duration form of the same period is not a product period limit either.
+    wide, reason = tr._history_parse_time_window(
+        {"last_seconds": 200 * 24 * 3600}, now=now)
+    assert reason == "" and wide is not None
+    assert wide[1] - wide[0] == 200 * 24 * 3600
+
+
+@pytest.mark.asyncio
+async def test_rich_success_renders_markdown_instead_of_raw():
+    """Rich success must deliver interpreted markup, not raw Markdown."""
+    source = ("## Сводка\n\n"
+              "| Тема | N |\n|---|---|\n| Новости | 5 |\n\n"
+              "**жирный** и `код`")
+    bot = _ReportFakeBot()
+    await DirectChatService._send_direct_answer(
+        bot, -100, source, 42, rich=True)
+
+    assert bot.rich_calls
+    call = bot.rich_calls[0]
+    rich = call["rich"]
+    # `content_format="html"` selects InputRichMessage(html=...), not markdown.
+    assert getattr(rich, "html", None), rich
+    payload = str(rich.html)
+    for raw in ("|---|", "**", "##", "`"):
+        assert raw not in payload, raw
+    assert "<pre>" in payload
+    assert "<b>" in payload
+    assert "<code>" in payload

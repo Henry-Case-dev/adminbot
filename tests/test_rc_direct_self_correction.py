@@ -149,6 +149,52 @@ def _attrs(payload: str) -> dict:
     return dict(re.findall(r'(\w+)="([^"]*)"', found.group(1)))
 
 
+class _OwnBotDB(OwnDB):
+    """OwnDB + own answer restored ONLY by the durable ledger (no TTL cache)."""
+
+    def __init__(self, bot_outputs=None, **kwargs):
+        super().__init__(**kwargs)
+        self.bot_outputs = dict(bot_outputs or {})
+
+    async def get_bot_reply(self, chat_id, tg_message_id, now):
+        return None
+
+    async def get_bot_reply_parent(self, chat_id, tg_message_id, now):
+        return None
+
+    async def get_bot_output_by_tg(self, chat_id, tg_message_id):
+        return self.bot_outputs.get(int(tg_message_id))
+
+
+@pytest.mark.asyncio
+async def test_rich_own_answer_without_transport_text_uses_chain_text(
+        speech_on, monkeypatch):
+    """Live 2.58.315 (SEM-P0-B4): a rich/compiled own answer may arrive as a
+    Telegram message with no transport text. The TTL cache gives nothing; the
+    durable-ledger chain item is the ONLY source of the own claim. The
+    correction frame must name its text, not stay empty.
+    """
+    monkeypatch.setattr(
+        "services.bot_output_ledger.ledger_enabled", lambda: True)
+    db = _OwnBotDB(rows={900: _row(900, text="это неверно",
+                                    reply_to_db=4510)},
+                   bot_outputs={4510: {
+                       "content_text": "я насчитал четыре случая",
+                       "sent_at": TS, "parent_message_ref": ""}})
+    payload, _ = await _payload(
+        db=db,
+        message=_trigger("это неверно", reply=_bot_msg(4510, "")))
+    frame = _frame(payload)
+    assert frame, payload
+    assert 'link="telegram_reply"' in frame
+    assert 'subject="own_claim"' in frame
+    # TTL cache is empty; the ledger chain item is the only source. The frame
+    # itself must carry the claim text (not just point at a label), otherwise
+    # the Writer has no object to correct.
+    assert "я насчитал четыре случая" in frame
+    assert _attrs(frame)["source_present"] == "1"
+
+
 # ═══════════════════════════════════════════════════════════════════════════
 # §12.2 п.1/п.9 + §13.74/75: предмет возражения и роли различимы
 # ═══════════════════════════════════════════════════════════════════════════

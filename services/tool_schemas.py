@@ -229,15 +229,18 @@ TOOL_QUERY_CHAT_MEMORY = {
                         "series, coverage and episode/back-links, measured "
                         "by the same code as the admin read API. Unknown or "
                         "partial coverage is reported honestly (no invented "
-                        "zeros, no subjective ratings). When the request's "
-                        "period cannot be represented as one calendar year "
-                        "or month, the result is 'unsupported' with "
-                        "reason='period_not_representable' and carries "
-                        "`same_period_window` {from_ts,to_ts}. Continue with "
-                        "get_recent_history on exactly those bounds; if the "
-                        "range is wider than that tool's per-call window, "
-                        "read it as consecutive segments instead of widening "
-                        "or substituting another period."),
+                        "zeros, no subjective ratings). The registry is ONE "
+                        "source, not the only one: when the request's period "
+                        "cannot be represented as one calendar year or month, "
+                        "or the registry has no topics for that period, the "
+                        "result is typed 'unsupported' (reason="
+                        "'period_not_representable'/'registry_empty') and "
+                        "carries `same_period_window` {from_ts,to_ts}. Use any "
+                        "available tool that can read the SAME requested period "
+                        "and keep those bounds; if the chosen tool reads one "
+                        "page per call, read consecutive pages instead of "
+                        "widening or substituting another period. A successful "
+                        "call is not proof that the user's goal is complete."),
                     "properties": {
                         "mode": {
                             "type": "string",
@@ -541,9 +544,12 @@ TOOL_GET_RECENT_HISTORY = {
                     "additionalProperties": False,
                     "description": ("Explicit period of the request. Without "
                                     "query - full chronology of the period; "
-                                    "with query - matches inside it. Too "
-                                    "wide/invalid window is rejected "
-                                    "explicitly, never silently cut."),
+                                    "with query - matches inside it. Any "
+                                    "correct period is accepted (a year, a "
+                                    "half-year, an arbitrary date range) and "
+                                    "read page by page; invalid/unrepresentable "
+                                    "bounds are rejected explicitly, never "
+                                    "silently cut."),
                 },
                 "cursor": {"type": "string",
                            "description": ("Opaque continuation token from "

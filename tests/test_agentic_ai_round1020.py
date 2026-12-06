@@ -105,9 +105,12 @@ class TestToolLoopFailSafe:
         assert str(out) == "plain"                 # финальный LLM по evidence
         assert out.finalize_mode == "llm"
         assert out.degraded is True and out.reason == "no_progress"
-        assert out.rounds_used == 3
-        assert len(out.tool_trace) == 3
-        assert len(out.tool_results) == 3
+        # Owner amendment 2026-12-07 §7: no fixed round count is the proof.
+        # The first identical no-execution round is a real cycle stop when no
+        # completion policy is enabled; finalization is still by evidence.
+        assert out.rounds_used >= 2
+        assert len(out.tool_trace) == out.rounds_used
+        assert len(out.tool_results) == out.rounds_used
         assert all(t["ok"] for t in out.tool_trace)
 
     @pytest.mark.asyncio
