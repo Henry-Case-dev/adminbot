@@ -227,7 +227,8 @@ class _FakeTopicsRouter:
         ToolRouter._topics_unsupported_payload)
     _topics_period_from_window = staticmethod(
         ToolRouter._topics_period_from_window)
-    _topics_period_bounds = staticmethod(ToolRouter._topics_period_bounds)
+    _topics_period_bounds = staticmethod(
+        getattr(ToolRouter, "_topics_period_bounds", lambda *a, **k: None))
     _query_chat_memory_topics = ToolRouter._query_chat_memory_topics
 
 

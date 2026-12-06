@@ -1445,6 +1445,34 @@ def _message_user_text(message) -> str:
     return text.strip()
 
 
+def _message_turn_as_of(message) -> int:
+    """Исходное время обращения — время очереди не сдвигает период хода.
+
+    Owner amendment/C1: Telegram ``message.date`` фиксирует момент отправки
+    сообщения. Если поле недоступно (тесты/нестандартный объект), берётся
+    снимок времени ДО ожидания per-chat слота. ``time.time()`` после очереди
+    не используется: иначе «сегодня/с утра/за 30 дней» пересекает полночь.
+    Никогда не бросает.
+    """
+    date = getattr(message, "date", None)
+    if date is not None:
+        try:
+            if isinstance(date, datetime.datetime):
+                moment = date
+                if moment.tzinfo is None:
+                    # Telegram даёт aware UTC; naive-значение трактуем как UTC,
+                    # чтобы не зависеть от локальной зоны процесса.
+                    moment = moment.replace(tzinfo=datetime.timezone.utc)
+                ts = int(moment.timestamp())
+            else:
+                ts = int(date)
+            if ts > 0:
+                return ts
+        except (TypeError, ValueError, OverflowError, OSError):
+            pass
+    return int(time.time())
+
+
 def _strip_direct_prefix(text: str) -> str:
     """Раунд 8 (D1/T-798): текст запроса после срезания обращения к боту —
     «бот(:)», «@никнейм(:)» и пробелов в начале (тот же цикл, что хендлер
@@ -4911,6 +4939,7 @@ def _render_correction_frame(*, link: str, subject: str, trigger_label: str,
                              claim_label: str = "", claim_text: str = "",
                              claim_in_payload: bool = False,
                              claim_source_present: bool = True,
+                             claim_text_from_chain: bool = False,
                              quote_text: str = "", participant_label: str = "",
                              intervening: int = 0,
                              other_claims: tuple = (),
@@ -4920,7 +4949,11 @@ def _render_correction_frame(*, link: str, subject: str, trigger_label: str,
 
     Текст собственной реплики НЕ дублируется, если она уже есть в цепочке
     этого хода (§12.3 «не дублировать чат в каждом user-block»): в этом
-    случае роль адресуется меткой прогона."""
+    случае роль адресуется меткой прогона. Исключение — ``claim_text_from_chain``:
+    транспорт не передал текст своего rich/скомпилированного ответа, и текст
+    восстановлен из chain-item; тогда он называется явно (с пометкой, что
+    реплика также есть в цепочке), иначе предмет возражения остался бы без
+    содержания."""
     lines: list[str] = []
     challenge = _correction_challenge(link, subject)
     if subject == CORRECTION_SUBJECT_OWN:
@@ -4932,10 +4965,12 @@ def _render_correction_frame(*, link: str, subject: str, trigger_label: str,
             head = (f"твой последний доставленный ответ (роль: твои слова; "
                     f"является ли он предметом несогласия, по данным НЕ "
                     f"установлено): {claim_ref}")
-        if claim_in_payload:
+        if claim_in_payload and not claim_text_from_chain:
             head += " — эта реплика уже показана выше в цепочке"
         elif claim_text:
             head += f" — «{claim_text}»"
+            if claim_in_payload:
+                head += " (эта реплика также показана выше в цепочке)"
         else:
             head += " — текст не передан"
         head += ("; это утверждение, а не доказательство собственной "
@@ -5913,10 +5948,15 @@ class DirectChatService:
         """
         chat_id = message.chat.id
         replied = set()
+        # C1 (owner amendment): исходное время обращения фиксируется ДО
+        # per-chat очереди. Ожидание/таймаут busy-фразы не имеет права
+        # сдвинуть «сегодня/с утра/за последние N дней» на следующий день.
+        turn_as_of = _message_turn_as_of(message)
         _turn_token = _turn_text_replied.set(replied)
         try:
             await self._handle_turn(bot, message, user,
-                                    trigger_type=trigger_type)
+                                    trigger_type=trigger_type,
+                                    turn_as_of=turn_as_of)
         finally:
             _turn_text_replied.reset(_turn_token)
             try:
@@ -5973,10 +6013,14 @@ class DirectChatService:
                 "chat=%s", chat_id, exc_info=True)
 
     async def _handle_turn(self, bot, message, user,
-                           trigger_type: str | None = None) -> None:
+                           trigger_type: str | None = None,
+                           turn_as_of: int | None = None) -> None:
         """Триггер уже проверен хендлером. Кулдаун → фраза R50-7; иначе —
         контекст → LLM → Reply → memorize (fire-and-forget, ПОСЛЕ отправки).
         Epic 60 (63.2): генерация — под per-chat замком (после throttle/CB).
+
+        ``turn_as_of`` (C1): исходное время сообщения, зафиксированное в
+        ``handle`` ДО очереди. None (прямой вызов/тест) → снимок времени здесь.
 
         P0 DIRECT-TRIGGER (26.11.2026): ``trigger_type`` приходит из хендлера
         (provenance уже проверен); None — прямой вызов/тест, тогда тип
@@ -6242,7 +6286,14 @@ class DirectChatService:
             # P0-CORRECTIVE HC-COV: ровно один as_of хода — граница периода,
             # relative last_* инструмента и coverage относятся к нему, а не к
             # повторным вызовам time.time().
-            turn_as_of = int(time.time())
+            turn_as_of = int(turn_as_of or 0) or int(time.time())
+            # Один момент хода для L1/часов/периода: исходное время сообщения,
+            # а не время после ожидания слота (C1).
+            try:
+                _turn_moment = datetime.datetime.fromtimestamp(
+                    turn_as_of, tz=datetime.timezone.utc)
+            except (OverflowError, OSError, ValueError):
+                _turn_moment = datetime.datetime.now(datetime.timezone.utc)
             history_sample = await self._capture_turn_history_sample(
                 chat_id, query, turn_as_of)
             # VMQ-MEM-TIME (§2, блокер 1 ре-ревью 10.11.2026): блок памяти
@@ -6776,7 +6827,8 @@ class DirectChatService:
                 # L2 ниже получает answer-снапшот (fresh только при пересечении
                 # минуты/даты). Время идёт из ChatClock, не из контейнера/LLM
                 # (UR-BAN-05).
-                snap_plan = await _cclock.snapshot(chat_id)
+                snap_plan = await _cclock.snapshot(
+                    chat_id, at_utc=_turn_moment)
                 async with typing_active(bot, chat_id):
                     try:
                         l1_plan, l1_meta = await self._plan_direct_l1(
@@ -7323,7 +7375,8 @@ class DirectChatService:
             if direct_l1_on:
                 _turn_snap = snap_plan
             else:
-                _turn_snap = await _cclock.snapshot(chat_id)
+                _turn_snap = await _cclock.snapshot(
+                    chat_id, at_utc=_turn_moment)
             time_line_plan = _cclock.render_chat_time_context(
                 _turn_snap, phase=_cclock.PHASE_PLAN)
             time_line = _cclock.render_chat_time_context(
@@ -19801,6 +19854,7 @@ class DirectChatService:
         link = subject = ""
         claim_label = claim_text = quote_text = participant_label = ""
         claim_in_payload = False
+        claim_text_from_chain = False
         source_present = True
         intervening = 0
         other_claims: tuple = ()
@@ -19840,6 +19894,7 @@ class DirectChatService:
                         reply_text = str(
                             getattr(_own_item, "text", "") or "").strip()
                         source_present = bool(reply_text)
+                        claim_text_from_chain = bool(reply_text)
                 claim_text = reply_text
             elif reply_uid is not None:
                 link = CORRECTION_LINK_REPLY
@@ -19917,6 +19972,7 @@ class DirectChatService:
             claim_text=escape_xml_text(claim_text) if claim_text else "",
             claim_in_payload=claim_in_payload,
             claim_source_present=source_present,
+            claim_text_from_chain=claim_text_from_chain,
             quote_text=escape_xml_text(quote_text) if quote_text else "",
             participant_label=participant_label,
             intervening=intervening, other_claims=other_claims,

@@ -150,29 +150,37 @@ def _attrs(payload: str) -> dict:
 
 
 class _OwnBotDB(OwnDB):
-    """OwnDB + resolved own answer in the chain (bot_replies/ledger read)."""
+    """OwnDB + own answer restored ONLY by the durable ledger (no TTL cache)."""
 
-    def __init__(self, bot_replies=None, **kwargs):
+    def __init__(self, bot_outputs=None, **kwargs):
         super().__init__(**kwargs)
-        self.bot_replies = dict(bot_replies or {})
+        self.bot_outputs = dict(bot_outputs or {})
 
     async def get_bot_reply(self, chat_id, tg_message_id, now):
-        return self.bot_replies.get(int(tg_message_id))
+        return None
 
     async def get_bot_reply_parent(self, chat_id, tg_message_id, now):
         return None
 
+    async def get_bot_output_by_tg(self, chat_id, tg_message_id):
+        return self.bot_outputs.get(int(tg_message_id))
+
 
 @pytest.mark.asyncio
 async def test_rich_own_answer_without_transport_text_uses_chain_text(
-        speech_on):
+        speech_on, monkeypatch):
     """Live 2.58.315 (SEM-P0-B4): a rich/compiled own answer may arrive as a
-    Telegram message with no transport text. The already-resolved chain item
-    is the same own claim; the correction frame must name it, not stay empty.
+    Telegram message with no transport text. The TTL cache gives nothing; the
+    durable-ledger chain item is the ONLY source of the own claim. The
+    correction frame must name its text, not stay empty.
     """
+    monkeypatch.setattr(
+        "services.bot_output_ledger.ledger_enabled", lambda: True)
     db = _OwnBotDB(rows={900: _row(900, text="это неверно",
                                     reply_to_db=4510)},
-                   bot_replies={4510: "я насчитал четыре случая"})
+                   bot_outputs={4510: {
+                       "content_text": "я насчитал четыре случая",
+                       "sent_at": TS, "parent_message_ref": ""}})
     payload, _ = await _payload(
         db=db,
         message=_trigger("это неверно", reply=_bot_msg(4510, "")))
@@ -180,11 +188,11 @@ async def test_rich_own_answer_without_transport_text_uses_chain_text(
     assert frame, payload
     assert 'link="telegram_reply"' in frame
     assert 'subject="own_claim"' in frame
-    # Transport text is empty, but the resolved own answer is present: the
-    # frame does not claim the source is missing, and the chain line carries
-    # the actual text (no duplication inside the frame by design).
+    # TTL cache is empty; the ledger chain item is the only source. The frame
+    # itself must carry the claim text (not just point at a label), otherwise
+    # the Writer has no object to correct.
+    assert "я насчитал четыре случая" in frame
     assert _attrs(frame)["source_present"] == "1"
-    assert "я насчитал четыре случая" in payload
 
 
 # ═══════════════════════════════════════════════════════════════════════════

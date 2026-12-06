@@ -15,13 +15,19 @@
 TEST-LIFECYCLE: CONTRACT owner=ASAP8-V6/D04
 """
 import asyncio
+import datetime
 import json
+import re
+from unittest.mock import MagicMock
 
 import pytest
 
 from services import direct_execution as _dx
 from services import direct_l1 as _l1
+from services import tool_schemas as _ts
+from services.database import DatabaseService
 from services.tool_loop import ToolLoopResult
+from services.tool_router import ToolContext, ToolDeps, ToolRouter
 
 pytestmark = [pytest.mark.system2, pytest.mark.asap3]
 
@@ -636,3 +642,128 @@ class TestContinuationAfterInsufficientSource:
         # The explicit half-year bounds were passed verbatim to the tool.
         history_call = router.dispatched[-1]["arguments"]
         assert history_call["time_window"]["since"].startswith("2024-01-01")
+
+
+class _RecordingRealRouter:
+    """Delegates to the real ToolRouter and records actual dispatches."""
+
+    def __init__(self, inner):
+        self.inner = inner
+        self.calls: list[tuple[str, dict]] = []
+
+    async def dispatch(self, name, arguments, ctx):
+        self.calls.append((name, dict(arguments or {})))
+        return await self.inner.dispatch(name, arguments, ctx)
+
+
+class _RealContinuationLLM:
+    """Reads the typed empty registry and the page cursor from real results."""
+
+    def __init__(self):
+        self.calls: list = []
+        self.topics_sent = False
+        self.initial_history = False
+
+    async def generate(self, messages, **kwargs):
+        self.calls.append(messages)
+        joined = "\n".join(str(m.get("content") or "") for m in messages)
+        if not self.topics_sent:
+            self.topics_sent = True
+            return json.dumps({
+                "action": "call_tool", "tool": "query_chat_memory",
+                "arguments": {"query": "что обсуждали",
+                              "topics": {"mode": "catalog",
+                                         "period": "2024"}},
+                "reason": "catalogue"})
+        if not self.initial_history:
+            found = re.search(
+                r'"same_period_window"\s*:\s*\{\s*"from_ts"\s*:\s*'
+                r'(\d+)\s*,\s*"to_ts"\s*:\s*(\d+)', joined)
+            assert found is not None, joined
+            low, high = int(found.group(1)), int(found.group(2))
+            self.initial_history = True
+            return json.dumps({
+                "action": "call_tool", "tool": "get_recent_history",
+                "arguments": {"time_window": {
+                    "since": _iso_utc(low), "until": _iso_utc(high)}},
+                "reason": "main_history"})
+        last_has_next = re.findall(r"has_next=(\d+)", joined)
+        if last_has_next and last_has_next[-1] == "1":
+            marker = joined.rfind("has_next=1")
+            cursor = re.search(r"cursor=([^\s]+)", joined[marker:])
+            assert cursor is not None, joined[marker:]
+            return json.dumps({
+                "action": "call_tool", "tool": "get_recent_history",
+                "arguments": {"cursor": cursor.group(1)},
+                "reason": "next_page"})
+        return json.dumps({"action": "finish", "reason": "enough"})
+
+
+def _iso_utc(epoch: int) -> str:
+    return datetime.datetime.fromtimestamp(
+        int(epoch), tz=datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+class TestRealSourceContinuation:
+    @pytest.mark.asyncio
+    async def test_empty_registry_real_router_then_multipage_history(self):
+        """E1: real `query_chat_memory` topics → typed registry_empty → the
+        existing adaptive contour chooses get_recent_history with the SAME
+        period and reads all pages via cursor.
+
+        No mock of the tested handler: the real ToolRouter handles both the
+        typed empty registry and the real history pages. Only the LLM decision
+        boundary is scripted (it reads the real result content).
+        """
+        db = DatabaseService(":memory:")
+        await db.initialize()
+        chat_id = -1001
+        base = int(datetime.datetime(
+            2024, 1, 1, tzinfo=datetime.timezone.utc).timestamp())
+        rows = [(1, chat_id, f"evt-{i:03d}", base + i * 12 * 3600,
+                 "text", "Аня", i + 1) for i in range(120)]
+        try:
+            await db.db.executemany(
+                "INSERT INTO smart_messages (user_id, chat_id, text, "
+                "timestamp, media_type, author_name, tg_message_id) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?)", rows)
+            await db.db.commit()
+            real_router = ToolRouter(ToolDeps(
+                MagicMock(), MagicMock(), aliases=None, db=db))
+            router = _RecordingRealRouter(real_router)
+            plan = _plan(execution_mode="adaptive_tool_chain")
+            plan.search_intent = _l1.SEARCH_NOT_APPLICABLE
+            ctx = ToolContext(chat_id, "что обсуждали за 2024")
+            ctx.turn_as_of = int(datetime.datetime(
+                2025, 1, 1, tzinfo=datetime.timezone.utc).timestamp())
+            llm = _RealContinuationLLM()
+            result = await _dx.run_tool_phase(
+                plan=plan, router=router, ctx=ctx,
+                query="что обсуждали за 2024", chat_id=chat_id,
+                correlation_id="sem-p0-real-cont",
+                tool_schemas=[_ts.TOOL_QUERY_CHAT_MEMORY,
+                              _ts.TOOL_GET_RECENT_HISTORY],
+                llm=llm, emit_trace=False)
+
+            assert result is not None and result.raw is not None
+            # 1) Real topics handler returned a typed empty registry.
+            first = result.raw.tool_results[0]
+            assert first["tool"] == "query_chat_memory"
+            assert first["status"] == "empty"
+            assert first["error_code"] == "registry_empty"
+            bounds = first["data"]["same_period_window"]
+            # 2) The model saw the data and chose the alternate tool.
+            assert router.calls[0][0] == "query_chat_memory"
+            history = [call for call in router.calls
+                       if call[0] == "get_recent_history"]
+            assert len(history) == 3          # 120 messages / 40 per page
+            assert history[0][1]["time_window"] == {
+                "since": _iso_utc(bounds["from_ts"]),
+                "until": _iso_utc(bounds["to_ts"])}
+            # 3) All events of the exact period reached the turn evidence.
+            context = result.raw.tool_context or ""
+            for i in range(120):
+                assert f"evt-{i:03d}" in context, i
+            assert "window_from=" in context and "has_next=" in context
+        finally:
+            await db.close()

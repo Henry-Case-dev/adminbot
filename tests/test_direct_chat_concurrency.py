@@ -8,6 +8,7 @@
 Сервис получает собственный ChatConcurrencyPool (DI) — синглтон не задет.
 """
 import asyncio
+import datetime
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -311,6 +312,56 @@ class TestDirectChatConcurrency:
         # Настоящий ответ доставлен после busy-фразы (не только заглушка).
         assert bot3.send_message.await_count >= 2
         assert bot3.send_message.await_args.args[1] == llm.text
+
+    @pytest.mark.asyncio
+    async def test_queued_turn_uses_message_date_for_clock(
+            self, pool_n, lock_wait_short, monkeypatch):
+        """C1: очередь busy не сдвигает исходное время обращения.
+
+        The message arrived just before midnight; while it waits for the chat
+        slot the wall clock is already the next day. L1/ChatClock must receive
+        the ORIGINAL ``message.date``, not the post-queue time.
+        """
+        from services import chat_clock
+        real_snapshot = chat_clock.snapshot
+        seen_as_of = []
+
+        async def _record(chat_id, **kwargs):
+            seen_as_of.append(kwargs.get("at_utc"))
+            return await real_snapshot(chat_id, **kwargs)
+
+        monkeypatch.setattr(chat_clock, "snapshot", _record)
+        pool_n(1)
+        llm = GateLLM()
+        service = _make_service(llm=llm, concurrency_pool=ChatConcurrencyPool())
+        bot1, bot2 = _bot(), _bot()
+        original = datetime.datetime(
+            2026, 12, 6, 23, 59, 30, tzinfo=datetime.timezone.utc)
+        first = _message(message_id=1)
+        first.date = datetime.datetime(
+            2026, 12, 6, 23, 0, 0, tzinfo=datetime.timezone.utc)
+        second = _message(message_id=2)
+        second.date = original
+
+        task1 = asyncio.ensure_future(
+            service.handle(bot1, first, _user()))
+        assert await _until(lambda: llm.call_count == 1)
+        task2 = asyncio.ensure_future(
+            service.handle(bot2, second, _user()))
+        await asyncio.sleep(0.2)
+        assert bot2.send_message.await_count == 1
+        assert bot2.send_message.await_args.args[1] in CHAT_LOCK_BUSY_PHRASES
+        llm.gate.set()
+        await asyncio.wait_for(
+            asyncio.gather(task1, task2), timeout=10)
+
+        expected = int(original.timestamp())
+        seen_epochs = [
+            int(value.timestamp()) for value in seen_as_of
+            if isinstance(value, datetime.datetime)]
+        assert expected in seen_epochs, (
+            "queued turn did not pass message.date to ChatClock: "
+            f"expected {expected}, seen {seen_epochs!r}")
 
     @pytest.mark.asyncio
     async def test_busy_chat_a_does_not_block_chat_b(self, pool_n):
