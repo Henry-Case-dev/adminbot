@@ -150,7 +150,7 @@ FACTORY_REVISION_LABELS: dict[str, str] = {
     # прагматика насмешки ≠ буквальный вопрос; без выдуманного знания об
     # алгоритме; за свои слова; характер сохранён). Прежние байты —
     # PREV_CHAT_VERBALIZER_EVR1 (ступень миграции + откат).
-    "direct.base.l2_writer": "l2-writer-material-attribution-subject",
+    "direct.base.l2_writer": "l2-writer-history-counts-subject",
     "direct.base.synthesizer": "synthesizer-r1023",
     # P0-CORRECTIVE (25.10.2026, §1.1 corrective): маршрутизация L1 по
     # материалу просьбы, а не по объекту оценки: разбор уже сказанного →
@@ -217,7 +217,7 @@ FACTORY_REVISION_LABELS: dict[str, str] = {
     # LP-12-B (01.12.2026, §12.1): ревизия SC12 — правило 4 получает пять
     # смысловых приоритетов источников; прочие правила/секции/схема и тексты
     # владельца байт-в-байт. Прежние байты — PREV_DIRECT_L1_PLANNER_SC0.
-    "direct.base.l1_planner": "l1-planner-reply-anchor-content",
+    "direct.base.l1_planner": "l1-planner-history-span-counts",
     # Режимы вербализатора (легаси-совместимость)
     "verbilizer.mode.casual": "mode-r1023",
     "verbilizer.mode.serious": "mode-r1023",
@@ -451,8 +451,8 @@ FACTORY_REVISION_LABELS: dict[str, str] = {
 #: хеши не выдумывались. Источник проверки — ``seal_integrity()``.
 FACTORY_REVISION_SEALS: dict[str, tuple[str, str]] = {
     "direct.base.tool_phase": ("toolphase-runtime-evidence", "7a5aea1b73a4"),
-    "direct.base.l2_writer": ("l2-writer-material-attribution-subject",
-                              "2f9686947328"),
+    "direct.base.l2_writer": ("l2-writer-history-counts-subject",
+                              "654b264e5a3f"),
     "direct.base.synthesizer": ("synthesizer-r1023", "6bae7eb26bc3"),
     # P0T-REPLY-01 (28.11.2026, owner §190/192): секция «ВЫБОР УЧАСТИЯ»
     # получила область Direct и источник цели «окно или сообщение текущего
@@ -479,8 +479,8 @@ FACTORY_REVISION_SEALS: dict[str, tuple[str, str]] = {
     # автора/адресата/reply-родителя (третье лицо ≠ бот; гипотеза/шутка/
     # серьёзность по контексту). Печать 47a75214b9ad. Прежние байты —
     # PREV_DIRECT_L1_PLANNER_SC15.
-    "direct.base.l1_planner": ("l1-planner-reply-anchor-content",
-                               "d619decec7b4"),
+    "direct.base.l1_planner": ("l1-planner-history-span-counts",
+                               "eb9f2d17468f"),
     "verbilizer.mode.casual": ("mode-r1023", "60feacddfea8"),
     "verbilizer.mode.serious": ("mode-r1023", "0ffb292caf70"),
     "verbilizer.mode.deep_research": ("mode-no-meta-lexical", "81721f7406a9"),
@@ -3354,7 +3354,7 @@ def factory_set_fingerprint() -> str:
 #: Release 2.58.315 merges production 2.58.314 commercial with the approved
 #: speech candidate; set pin recomputed for the merged registry:
 #: ``11c71c2d9fdb``.
-FACTORY_SET_SHA256_12 = "7a36e0049ab5"
+FACTORY_SET_SHA256_12 = "8cb8c225ad38"
 
 
 

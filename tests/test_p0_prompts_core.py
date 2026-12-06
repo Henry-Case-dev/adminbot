@@ -217,7 +217,7 @@ def test_factory_fingerprint_and_labels_after_p0_changes():
     # allows a requested table (seal fb84261930e2) -> set pin recomputed.
     # Release 2.58.315 merges production 2.58.314 commercial with the approved
     # speech candidate -> set pin recomputed for the merged registry.
-    assert pr.FACTORY_SET_SHA256_12 == "7a36e0049ab5"
+    assert pr.FACTORY_SET_SHA256_12 == "8cb8c225ad38"
     # Пин — литерал (сторожевая функция): он обязан совпадать с фактической
     # печатью набора, иначе будущая неучтённая правка канона пройдёт молча.
     assert pr.FACTORY_SET_SHA256_12 == pr.factory_set_fingerprint()

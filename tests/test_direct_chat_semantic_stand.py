@@ -22,6 +22,7 @@ from __future__ import annotations
 import asyncio
 import datetime
 import os
+from types import SimpleNamespace
 
 import pytest
 
@@ -213,3 +214,100 @@ async def test_news_and_command_material_coexist(stand_db):
     # The repeated/similar event across periods is present too.
     assert "в прошлом году мы так же спорили" in out
     assert "15.06.2025" in out
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# P06/P15: a history/recap/statistics request WITHOUT an explicit period is
+# still a request over the AVAILABLE history span. The existing
+# `_capture_turn_history_sample` + `get_recent_history` must read that span
+# (2025–2026) so a known 2025 fact is not declared absent, and the exact window
+# count is available for ranking instead of a model guess.
+# ═══════════════════════════════════════════════════════════════════════════
+
+def _epoch(year: int, month: int, day: int) -> int:
+    return int(datetime.datetime(
+        year, month, day, tzinfo=datetime.timezone.utc).timestamp())
+
+
+async def _stand_service(path: str):
+    from tests.test_direct_chat import FakeMemory, _make_service
+    db = DatabaseService(path)
+    await db.initialize()
+    router = ToolRouter(ToolDeps(None, None, db=db))
+    svc = _make_service(memory=FakeMemory(), db=db, tool_router=router)
+    return svc, db, router
+
+
+@pytest.mark.asyncio
+async def test_history_intent_span_recovers_2025_fact(stand_db):
+    """P15: «подробная хронология» has no explicit boundary, but it is a
+    history request. The existing capture resolves the available span
+    (15.06.2025 → 07.12.2026) and the existing history tool returns the known
+    2025 message instead of "no data"."""
+    path, _ = stand_db
+    svc, db, router = await _stand_service(path)
+    try:
+        bound = await svc._capture_turn_history_sample(
+            CHAT, "подробная хронология", AS_OF)
+        assert bound is not None
+        assert bound.get("window_kind") == "time_range"
+        assert int(bound["window_from"]) <= _epoch(2025, 6, 15)
+        assert int(bound["window_to"]) == AS_OF
+        assert int(bound["available"]) == TOTAL_ROWS
+
+        ctx = ToolContext(CHAT, "подробная хронология")
+        ctx.turn_as_of = AS_OF
+        ctx.history_sample = bound
+        out = await router.dispatch(
+            "get_recent_history", {"query": "отчёт"}, ctx)
+        assert "15.06.2025" in out
+        assert "скинь отчёт" in out
+        assert "window_total=27" in out
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_rank_intent_span_has_exact_window_total(stand_db):
+    """P06: a ranking/history-intent request without an explicit period reads
+    the available span and exposes the exact `window_total` (existing count
+    mechanism); per-topic counts are not invented by the runtime."""
+    path, _ = stand_db
+    svc, db, router = await _stand_service(path)
+    try:
+        bound = await svc._capture_turn_history_sample(
+            CHAT, "что обсуждали чаще всего", AS_OF)
+        assert bound is not None
+        assert bound.get("window_kind") == "time_range"
+        assert int(bound["available"]) == TOTAL_ROWS
+
+        ctx = ToolContext(CHAT, "что обсуждали чаще всего")
+        ctx.turn_as_of = AS_OF
+        ctx.history_sample = bound
+        out = await router.dispatch(
+            "get_recent_history", {"query": "тест"}, ctx)
+        head = _head(out)
+        assert head["window_total"] == str(TOTAL_ROWS)
+        actual = await _count(path, int(head["window_from"]),
+                              int(head["window_to"]))
+        assert int(head["window_total"]) == actual
+    finally:
+        await db.close()
+
+
+def test_resolved_period_block_uses_captured_history_span():
+    """P06/P15: the Writer gets the absolute captured span, not a guessed
+    year/narrowed window, even when the query has no explicit period."""
+    from services.direct_chat_service import _resolved_period_block
+
+    snap = SimpleNamespace(
+        as_of_utc=datetime.datetime(
+            2026, 12, 7, 12, 0, tzinfo=datetime.timezone.utc),
+        timezone="UTC")
+    captured = {"window_kind": "time_range",
+                "window_from": _epoch(2025, 6, 15),
+                "window_to": AS_OF}
+    block = _resolved_period_block("подробная хронология", snap, captured)
+    assert "15.06.2025" in block
+    assert "07.12.2026" in block
+    assert "не объявляй, что данных нет" in block

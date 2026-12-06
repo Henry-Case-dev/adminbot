@@ -731,6 +731,23 @@ def test_writer_canon_keeps_material_attribution_and_subject():
     assert "антецедент неоднозначен" in canon
 
 
+def test_l1_planner_uses_history_span_for_detailed_history():
+    """P06/P15: detailed history/statistics uses the existing history tool
+    over the available span; per-topic ranking only with computed counts."""
+    canon = chat_prompts.DIRECT_L1_PLANNER_SYSTEM_PROMPT
+    assert "get_recent_history по доступному историческому диапазону" in canon
+    assert "не объявляй отсутствие" in canon
+    assert "per-topic" in canon
+
+
+def test_writer_forbids_count_table_without_counts():
+    """P06: no «how many times» table when per-topic counts are absent."""
+    canon = chat_prompts.DIRECT_VERBALIZER_SYSTEM_PROMPT
+    assert "не оформляй таблицу с колонкой количества" in canon
+    assert "Не пиши таблицу с числом повторений без чисел" in canon
+    assert "не объявляй, что данных нет" in canon
+
+
 def test_resolved_period_block_uses_message_time_and_chat_tz():
     """SEM-P0 live (P03): Writer gets ABSOLUTE bounds from the request and the
     message time/chat timezone, so a guessed year or narrowed window cannot

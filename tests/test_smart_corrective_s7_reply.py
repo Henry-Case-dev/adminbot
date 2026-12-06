@@ -223,18 +223,37 @@ class TestPreL1RecentReply:
         action, reason, _, _ = self._pre(ctx, l1_decides=True)
         assert (action, reason) == (dcs.ACTION_REPLY, dcs.REASON_DEFAULT)
 
-    def test_legacy_l1_off_keeps_old_suppression(self):
-        ctx = self._ctx(reply_to_bot=True, bot_replied_recently=True)
+    def test_legacy_l1_off_background_keeps_old_suppression(self):
+        """Background (NOT addressed) keeps legacy suppression.
+
+        P10 (owner 2026-12-07): an ADDRESSED message is never silenced by
+        `recent_reply`; only genuine background is.
+        """
+        ctx = self._ctx(addressed=False, reply_to_bot=False,
+                        bot_replied_recently=True)
         action, reason, _, _ = self._pre(ctx, l1_decides=False)
         assert (action, reason) == (
             dcs.ACTION_SILENT, dcs.REASON_RECENT_REPLY)
 
     def test_background_after_recent_reply_still_silent(self):
-        """Обычный фон (не reply-to-bot) политика по-прежнему не будит."""
-        ctx = self._ctx(reply_to_bot=False, bot_replied_recently=True)
+        """Обычный фон (не адресовано) политика по-прежнему не будит."""
+        ctx = self._ctx(addressed=False, reply_to_bot=False,
+                        bot_replied_recently=True)
         action, reason, _, _ = self._pre(ctx, l1_decides=True)
         assert (action, reason) == (
             dcs.ACTION_SILENT, dcs.REASON_RECENT_REPLY)
+
+    def test_addressed_substantive_after_recent_reply_is_reply(self):
+        """P10: «Бот, напомни, из-за чего они тогда посрались» is addressed
+        and substantive but has no «?»/imperative marker. It must be answered,
+        not silently dropped, with L1 on or off; an ambiguous reference is
+        resolved/clarified by the answer path."""
+        ctx = self._ctx(addressed=True, reply_to_bot=False,
+                        bot_replied_recently=True)
+        assert self._pre(ctx, l1_decides=True)[:2] == (
+            dcs.ACTION_REPLY, dcs.REASON_DEFAULT)
+        assert self._pre(ctx, l1_decides=False)[:2] == (
+            dcs.ACTION_REPLY, dcs.REASON_DEFAULT)
 
 
 # ── S7.1 + C: сквозной ход владельца по доставленному чекапу ────────────────

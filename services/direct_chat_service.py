@@ -263,6 +263,7 @@ from services.tool_router import (
     capture_history_sample,
     extract_history_depth,
     extract_history_window,
+    is_history_intent,
     is_history_period_request,
     parse_history_sample,
 )
@@ -559,38 +560,55 @@ def _with_time_zone_legend(time_line) -> str:
     return f"{text}\n{_TIME_ZONE_LEGEND}"
 
 
-def _resolved_period_block(query: str, snap) -> str:
+def _resolved_period_block(query: str, snap, history_sample=None) -> str:
     """SEM-P0 live 2.58.317 / owner 2026-12-07: точные абсолютные границы
-    запрошенного периода для Writer.
+    периода/исторического окна для Writer.
 
     Использует СУЩЕСТВУЮЩИЕ извлечение/резолв окна (`tool_router`) и часы
-    хода; новых парсеров/списков слов нет. Данные-блок, а не инструкция:
-    Writer называет период ровно этими границами и не подставляет угаданный
-    год/суженное окно. Пусто, если период не запрошен или не разрешён.
+    хода; новых парсеров/списков слов нет. Если ход уже захватил диапазон
+    (`history_sample`, в т.ч. полный доступный исторический span), Writer
+    получает ЕГО абсолютные границы. Данные-блок, а не инструкция: Writer
+    называет период ровно этими границами и не подставляет угаданный
+    год/суженное окно. Пусто, если период не запрошен и диапазона нет.
     Никогда не бросает."""
     try:
         from services import tool_router as _tr
         text = str(query or "")
-        spec = _tr.extract_history_window(text)
-        if spec is None or spec.kind == "unresolved":
-            return ""
-        if not _tr.is_history_period_request(text, spec):
-            return ""
         as_of = int(snap.as_of_utc.timestamp())
-        resolved = _tr.resolve_history_window_at(
-            spec, as_of=as_of, timezone=snap.timezone)
-        if not resolved or resolved.get("reason") or not resolved.get("from"):
-            return ""
+        start_ts = end_ts = 0
+        if (isinstance(history_sample, dict)
+                and str(history_sample.get("window_kind") or "")
+                == "time_range"):
+            try:
+                start_ts = int(history_sample.get("window_from") or 0)
+                end_ts = int(history_sample.get("window_to") or 0)
+            except (TypeError, ValueError):
+                start_ts = end_ts = 0
+        if not start_ts or not end_ts:
+            spec = _tr.extract_history_window(text)
+            if spec is None or spec.kind == "unresolved":
+                return ""
+            if not _tr.is_history_period_request(text, spec):
+                return ""
+            resolved = _tr.resolve_history_window_at(
+                spec, as_of=as_of, timezone=snap.timezone)
+            if not resolved or resolved.get("reason") \
+                    or not resolved.get("from"):
+                return ""
+            start_ts = int(resolved["from"])
+            end_ts = int(resolved["to"])
         import zoneinfo
         zone = zoneinfo.ZoneInfo(snap.timezone)
-        start = datetime.datetime.fromtimestamp(int(resolved["from"]), zone)
-        end = datetime.datetime.fromtimestamp(int(resolved["to"]), zone)
+        start = datetime.datetime.fromtimestamp(start_ts, zone)
+        end = datetime.datetime.fromtimestamp(end_ts, zone)
         label = (f"{start.strftime('%d.%m.%Y %H:%M')} - "
                  f"{end.strftime('%d.%m.%Y %H:%M')} ({snap.timezone})")
         return ("<Resolved_Period>\n"
-                "Окно запроса, вычисленное по времени сообщения и часовому "
-                f"поясу чата: {label}. Называй период ровно этими границами; "
-                "не подменяй год и не сужай окно без причины.\n"
+                "Окно периода/доступной истории, вычисленное по времени "
+                f"сообщения и часовому поясу чата: {label}. Называй период "
+                "ровно этими границами; не подменяй год и не сужай окно без "
+                "причины. Если в этом окне есть сообщения, не объявляй, что "
+                "данных нет.\n"
                 "</Resolved_Period>")
     except Exception:                                  # pragma: no cover
         return ""
@@ -2537,7 +2555,13 @@ def _decision_pre_action(*, message_class: str, context: DecisionContext,
         # S7: адресованный ответ на сообщение бота — это продолжение
         # разговора, а не фон; такой ход не глушится до планировщика —
         # смысл (reply/react/silent) решает L1 по содержанию.
+        # P10 (owner 2026-12-07): адресованное сообщение — не фон. Даже если
+        # бот только что отвечал, адресованный ход нельзя молча выбросить:
+        # при неоднозначной ссылке ответ должен разрешить её или уточнить, а
+        # не уйти в silent. Это существующий сигнал `addressed`, без фильтра
+        # слов/местоимений.
         if (context.bot_replied_recently and toggles.ignore_trivial
+                and not context.addressed
                 and not (l1_decides and context.reply_to_bot)):
             return ACTION_SILENT, REASON_RECENT_REPLY, None, target_message_id
         # (10) иначе — ответ.
@@ -7445,7 +7469,8 @@ class DirectChatService:
             # Writer must use the ABSOLUTE bounds computed from the request and
             # the message time/chat timezone, not a guessed year or a narrowed
             # window. The block carries only existing extraction/resolution.
-            _resolved_period = _resolved_period_block(query, _turn_snap)
+            _resolved_period = _resolved_period_block(
+                query, _turn_snap, history_sample)
             if _resolved_period:
                 user_blocks = list(user_blocks or ()) + [_resolved_period]
             # ASAP-VISION-SYNC-01 §4.4: финальная сборка payload перечитывает
@@ -10659,6 +10684,34 @@ class DirectChatService:
                 return self._history_range_marker(
                     chat_id, resolved.get("from", 0), resolved.get("to", 0),
                     as_of, "capture_failed", "db_error")
+        if spec is None and not count_requested and is_history_intent(text):
+            # P06/P15 (owner 2026-12-07): a history/recap/statistics request
+            # without an explicit boundary is still a request over the
+            # AVAILABLE history span. Capture it with the existing range
+            # primitive (time_from=0 resolves to the earliest message), so the
+            # existing get_recent_history/count tools read the relevant
+            # historical window instead of the current slice. No new engine
+            # and no new word list: the marker set is the existing history
+            # intent used by the period gate.
+            # An explicit year is NOT replaced by the available span: it is a
+            # different requested period and must keep its own honesty (P02/
+            # P03). Existing PeriodIntent already tells us.
+            _period_intent = _mca_rc.resolve_period_intent(text)
+            if not getattr(_period_intent, "is_explicit_year", False) \
+                    and not getattr(_period_intent, "years", ()):
+                try:
+                    return await asyncio.wait_for(
+                        capture_history_range(
+                            self.db, chat_id, 0, as_of, as_of=as_of),
+                        timeout=_HISTORY_TOOL_TIMEOUT)
+                except asyncio.CancelledError:
+                    raise
+                except Exception:
+                    logger.warning(
+                        "[direct] history intent span capture failed | "
+                        "chat=%s", chat_id, exc_info=True)
+                    return self._history_range_marker(
+                        chat_id, 0, 0, as_of, "capture_failed", "db_error")
         requested = count_requested
         if not requested:
             return None

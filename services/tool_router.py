@@ -1202,6 +1202,21 @@ def is_history_period_request(text, spec: HistoryWindowSpec | None) -> bool:
     return False
 
 
+def is_history_intent(text) -> bool:
+    """Turn is a chat-history/recap/statistics request (existing markers).
+
+    Uses the SAME closed marker set as :func:`is_history_period_request`
+    (``_HISTORY_INTENT_RES``); it is not a new filter. Unlike the period gate
+    it does NOT require an explicit time boundary: «подробная хронология» or
+    «что обсуждали чаще всего» are history requests over the available span,
+    so the caller may capture that span for the existing history/count tools.
+    Never raises."""
+    value = _history_normalize_text(text)
+    if not value:
+        return False
+    return any(pattern.search(value) for pattern in _HISTORY_INTENT_RES)
+
+
 def _history_zone(timezone_name):
     """IANA-зона резолва; неизвестная/пустая → явный UTC (не серверная)."""
     try:
@@ -1332,6 +1347,7 @@ def _empty_history_range_bound(chat_id: int, time_from: int, time_to: int,
         "as_of": int(as_of), "clamped": 1 if clamped else 0,
         "range_status": str(status or "empty"),
         "reason": str(reason or "range_empty"),
+        "window_total": 0,
         "captured_wall": time.time(),
     }
 
@@ -1413,6 +1429,7 @@ async def capture_history_range(db, chat_id: int, time_from: int, time_to: int,
         "window_from": lower, "window_to": upper,
         "as_of": as_of, "clamped": 1 if clamped else 0,
         "range_status": "ok", "reason": "",
+        "window_total": int(available),
         "captured_wall": time.time(),
     }
 
