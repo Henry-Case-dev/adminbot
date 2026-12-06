@@ -602,6 +602,36 @@ async def test_explicit_username_outage_reports_reason_not_reask(tmp_path):
 
 
 @pytest.mark.asyncio
+async def test_unknown_username_asks_reply_without_repeating_instruction(tmp_path):
+    from services import participant_directory as pdir
+
+    payload = json.dumps({
+        "capability": "mute", "duration_seconds": 3600,
+        "target_username": "nobody_here", "needs_clarification": False})
+    stack = _stack(tmp_path, llm_payload=payload)
+
+    class _FakeMt:
+        available = True
+
+        async def resolve_username(self, username):
+            return {"kind": "none", "username": ""}
+
+    pdir.set_runtime(pdir.ParticipantDirectory(
+        None, bot=stack.bot, mtproto=_FakeMt()))
+    try:
+        outcome = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="замьютить @nobody_here на час", reply=None)
+        assert outcome.status == STATUS_CLARIFICATION
+        assert "nobody_here" in outcome.question
+        assert "ответьте на сообщение" in outcome.question.lower()
+        assert "назовите @username" not in outcome.question.lower()
+    finally:
+        pdir.set_runtime(None)
+        _close(stack)
+
+
+@pytest.mark.asyncio
 async def test_short_unknown_ref_does_not_fall_back_through_intake(tmp_path):
     db = FakeParticipantsDb([
         {"user_id": TARGET, "author_name": "Лёха", "cnt": 4},

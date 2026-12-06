@@ -82,6 +82,8 @@ _REASON_TEXT: dict[str, str] = {
     "target_identity_changed": (
         "Пользователь сменил имя или @username. Уточните его текущий "
         "@username или ответьте на сообщение."),
+    "target_unresolved_reply": (
+        "Не удалось подтвердить участника. Ответьте на его сообщение."),
     "duration_required": (
         "На какой срок? Например: «на день» или «на 2 часа»."),
     # Duration bounds are rendered from the live ProductSpec (below), never
@@ -295,6 +297,21 @@ def duration_bounds_text(spec, code: str) -> str:
         return ("Слишком длинный срок. Максимум — "
                 f"{_duration_label(spec.max_duration_seconds)}.")
     return _REASON_TEXT.get(code, "Опишите действие иначе.")
+
+
+def _unresolved_target_text(parsed) -> str:
+    """Mention the failed username without asking to retype it.
+
+    The username is evidence the user already supplied; the next useful action
+    is a reply to the real participant (or a corrected current @username).
+    """
+    token = str(getattr(parsed, "target_username", "") or "").strip().lstrip("@")
+    status = str(getattr(parsed, "target_resolution", "") or "")
+    prefix = ("Не удалось проверить участника"
+              if status == "source_unavailable" else "Не нашёл участника")
+    if token:
+        return (f"{prefix} @{token}. Ответьте на сообщение этого участника.")
+    return _REASON_TEXT["target_unresolved_reply"]
 
 
 def _alias_records(raw) -> dict[str, str]:
@@ -742,6 +759,8 @@ class ShopModerationIntake:
                             % parsed.target_username)
             if reason in ("missing_parameters", "duration_required"):
                 question = question or self._missing_question(missing)
+            if reason == "target_unresolved_reply":
+                question = _unresolved_target_text(parsed)
             if not question:
                 question = duration_bounds_text(spec, reason)
             return await self._clarify(

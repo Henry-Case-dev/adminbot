@@ -763,13 +763,16 @@ def _dedupe_targets(items: Sequence[ReplyTarget], *, needs_user: bool,
     return list(merged.values())
 
 
+#: Canonical sources that may legitimately be retried against the existing
+#: roster/reply: the registry did not prove absence, only that this one lookup
+#: could not complete (or found no current username).
+_RESOLUTION_FALLBACK_STATUSES = frozenset({"source_unavailable", "unknown_user"})
+
 _RESOLUTION_REASONS = {
-    "unknown_user": "target_unresolved",
     "invalid_username": "target_unresolved",
     "not_a_user": "target_unresolved",
     "not_member": "target_not_member",
     "ambiguous": "target_ambiguous",
-    "source_unavailable": "target_unavailable",
     "no_rights": "target_unavailable",
     "username_changed": "target_identity_changed",
     "name_changed": "target_identity_changed",
@@ -852,8 +855,18 @@ def _explicit_target(parsed: ParsedIntent, *, roster, reply: ReplyTarget | None,
         return ref_target, ""
     if named_target is not None:
         return named_target, ""
+    if (username and parsed.target_resolution
+            in _RESOLUTION_FALLBACK_STATUSES and reply is not None):
+        # The explicit username could not be verified (outage/unknown), but
+        # the replied message is a real Telegram identity: use it rather than
+        # falling through to a guess.
+        return _target_from_reply(reply), ""
     if username or mention:
-        # A name was given but does not identify a real candidate.
+        # A name was given but does not identify a real candidate.  For a
+        # failed canonical lookup ask for the reply instead of repeating the
+        # same username as a new instruction.
+        if username and parsed.target_resolution in _RESOLUTION_FALLBACK_STATUSES:
+            return None, "target_unresolved_reply"
         return None, "target_unresolved"
     if ref and not ref_is_reply:
         # Defensive: a non-reply ref must never fall through to reply/established.

@@ -401,7 +401,7 @@ async def build_roster(*, chat_id: int, db=None, bot=None, reply=None,
                 uid = _as_int(_row_get(row, "user_id"))
                 if uid is None:
                     continue
-                _merge_person(persons, uid, source="метаданные")
+                _merge_person(persons, uid, source="история чата")
 
         getter = getattr(db, "get_active_participants", None)
         if callable(getter):
@@ -569,7 +569,7 @@ async def known_participants(chat_id: int, *, db=None,
                 continue
             seen.add(uid)
             out.append(AddresseeCandidate(
-                ref=f"k{uid}", user_id=uid, sources=("метаданные",)))
+                ref=f"k{uid}", user_id=uid, sources=("история чата",)))
     return tuple(out)
 
 

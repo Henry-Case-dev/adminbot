@@ -408,6 +408,37 @@ async def test_supergroup_pagination_is_full_and_persists(tmp_path, monkeypatch)
 
 
 @pytest.mark.asyncio
+async def test_sync_without_user_object_keeps_known_identity_fields(
+        tmp_path, monkeypatch):
+    db = await _db(tmp_path, "missing-user.db")
+    try:
+        await db.upsert_tg_identity(
+            ALICE, username="alice", first_name="Алиса", last_name="Иванова",
+            access_hash=777, source="bot_api_event")
+        fake = _telethon_namespace()
+        monkeypatch.setattr(
+            "services.mtproto_identity._import_telethon", lambda: fake)
+        types = fake.tl.types
+        page = SimpleNamespace(
+            count=1, participants=[_participant(ALICE, types)], users=[])
+        svc = MTProtoIdentityClient(
+            db, bot=FakeBot(), config=MtprotoConfig(
+                api_id=1, api_hash="x", bot_token="t",
+                session_path=str(tmp_path / "missing-user-s")))
+        svc.client = _FakeMtClient([lambda r: page])
+        svc._state = "ready"
+        await svc.sync_chat(CHAT, reason="test")
+        identity = await db.get_tg_identity(ALICE)
+        assert identity["username"] == "alice"
+        assert identity["first_name"] == "Алиса"
+        assert identity["last_name"] == "Иванова"
+        assert identity["access_hash"] == 777
+        assert (await db.get_tg_membership(CHAT, ALICE))["status"] == "member"
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
 async def test_mtproto_admin_rights_are_persisted(tmp_path, monkeypatch):
     db = await _db(tmp_path, "admin-rights.db")
     try:
@@ -570,6 +601,34 @@ async def test_existing_membership_table_gets_authority_column(tmp_path):
         await conn.close()
     db = DatabaseService(str(path))
     await db.initialize()
+    try:
+        cursor = await db.db.execute("PRAGMA table_info(tg_chat_membership)")
+        columns = {str(row[1]) for row in await cursor.fetchall()}
+        assert "authority" in columns
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_initialize_existing_adds_authority_column(tmp_path):
+    import aiosqlite
+
+    path = tmp_path / "existing-old-schema.db"
+    conn = await aiosqlite.connect(str(path))
+    try:
+        await conn.execute(
+            "CREATE TABLE tg_chat_membership ("
+            "chat_id INTEGER NOT NULL, user_id INTEGER NOT NULL, "
+            "status TEXT NOT NULL DEFAULT 'unknown', is_member INTEGER, "
+            "rights_json TEXT NOT NULL DEFAULT '', "
+            "source TEXT NOT NULL DEFAULT '', confidence REAL NOT NULL DEFAULT 0, "
+            "updated_at INTEGER NOT NULL DEFAULT 0, "
+            "PRIMARY KEY (chat_id, user_id))")
+        await conn.commit()
+    finally:
+        await conn.close()
+    db = DatabaseService(str(path))
+    await db.initialize_existing()
     try:
         cursor = await db.db.execute("PRAGMA table_info(tg_chat_membership)")
         columns = {str(row[1]) for row in await cursor.fetchall()}
@@ -1062,6 +1121,34 @@ async def test_requested_chat_not_in_provider_is_drained(tmp_path, monkeypatch):
         svc._requested_chats.add(CHAT)
         await svc._run_due_syncs()
         assert await db.count_tg_memberships(CHAT) == 1
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_requested_chat_survives_returned_flood_state(
+        tmp_path, monkeypatch):
+    db = await _db(tmp_path, "requested-flood.db")
+    try:
+        fake = _telethon_namespace()
+        monkeypatch.setattr(
+            "services.mtproto_identity._import_telethon", lambda: fake)
+
+        def _raise(_request):
+            raise fake.errors.FloodWaitError(120)
+
+        svc = MTProtoIdentityClient(
+            db, bot=FakeBot(), config=MtprotoConfig(
+                api_id=1, api_hash="x", bot_token="t",
+                session_path=str(tmp_path / "requested-flood-s")),
+            chat_ids_provider=lambda: [CHAT])
+        svc.client = _FakeMtClient([_raise])
+        svc._state = "ready"
+        svc._requested_chats.add(CHAT)
+        await svc._run_due_syncs()
+        assert CHAT in svc._requested_chats
+        state = await db.get_tg_chat_sync_state(CHAT)
+        assert state["reason"] == "flood_wait"
     finally:
         await db.close()
 

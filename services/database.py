@@ -8078,6 +8078,9 @@ class DatabaseService:
         S10.20-13: мягкая валидация существования/схемы — неверный путь или
         пустой файл дают понятную ошибку вместо «deleted=0» по несуществующим
         таблицам (R17: без полного пути в тексте).
+
+        Исключение из «без DDL»: идемпотентная аддитивная колонка
+        `tg_chat_membership.authority` (нужна каноническому реестру).
         """
         is_memory = str(self.db_path) in (":memory:", "")
         if not is_memory and not self.db_path.exists():
@@ -8103,6 +8106,9 @@ class DatabaseService:
             raise RuntimeError(
                 "В БД нет таблиц — схема не найдена (это не рабочая база "
                 "adminbot)")
+        # Narrow additive upgrade required by the identity directory even on
+        # the existing-DB CLI path (no other DDL/migrations here).
+        await self._ensure_tg_membership_authority()
 
     async def initialize_readonly(self) -> None:
         """Открыть существующую БД СТРОГО READ-ONLY (S10.21-6).

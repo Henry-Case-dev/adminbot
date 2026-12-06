@@ -518,7 +518,16 @@ class MTProtoIdentityClient:
                         and now - last < self.config.reconcile_seconds):
                     continue
             try:
-                await self.sync_chat(int(chat_id), reason="reconcile")
+                result = await self.sync_chat(int(chat_id), reason="reconcile")
+                if int(chat_id) in forced and isinstance(result, dict):
+                    # sync_chat converts FloodWait and other sync failures
+                    # into a returned state instead of raising.  Keep the
+                    # requested chat in the drain set until a real result.
+                    reason = str(result.get("reason") or "")
+                    if (reason == "flood_wait" or reason.startswith("error:")
+                            or str(result.get("completeness") or "")
+                            == directory.COMPLETENESS_ERROR):
+                        self._requested_chats.add(int(chat_id))
             except asyncio.CancelledError:
                 raise
             except Exception as exc:      # noqa: BLE001
@@ -788,7 +797,7 @@ class MTProtoIdentityClient:
             return
         now = int(time.time())
         for uid, meta in participants.items():
-            user = users.get(uid) or {"id": uid}
+            user = users.get(uid)
             status = str(meta.get("status") or directory.STATUS_MEMBER)
             is_member = status in (directory.STATUS_CREATOR,
                                    directory.STATUS_ADMINISTRATOR,
@@ -800,12 +809,17 @@ class MTProtoIdentityClient:
             clear_rights = bool(
                 not rights and status not in (directory.STATUS_CREATOR,
                                               directory.STATUS_ADMINISTRATOR))
-            await directory.persist_identity(
-                self.db, user, source=source, confidence=0.95, now=now)
+            if user is not None:
+                # Missing user object means "no identity fields supplied";
+                # never overwrite a known username/first_name/access_hash with
+                # empty defaults.
+                await directory.persist_identity(
+                    self.db, user, source=source, confidence=0.95, now=now)
             await directory.persist_membership(
-                self.db, chat_id, user, status=status, is_member=is_member,
-                rights=rights or None, clear_rights=clear_rights,
-                source=source, confidence=0.95, now=now)
+                self.db, chat_id, user or {"id": uid}, status=status,
+                is_member=is_member, rights=rights or None,
+                clear_rights=clear_rights, source=source, confidence=0.95,
+                now=now)
         if completeness == directory.COMPLETENESS_FULL:
             try:
                 await self.db.mark_tg_memberships_absent(
