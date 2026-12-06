@@ -32822,7 +32822,11 @@
       },
       loadEmbeddingChange: async function () {
         try {
-          var data = await this.api('/api/memory/embedding-change');
+          // Background admin-only read for the Models panel. A plain user
+          // must not see a false "Доступ запрещён" toast on every app open;
+          // explicit actions keep their normal 403 toast.
+          var data = await this.api('/api/memory/embedding-change',
+                                     { silent403: true });
           this.embedModelSwap = data || null;
           this._syncEmbedSwapTimer();
         } catch (e) {

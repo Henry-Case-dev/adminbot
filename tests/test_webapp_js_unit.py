@@ -35,6 +35,12 @@ def test_js_unit_routing_and_scope_guard():
     _run_js(os.path.join("tests", "js", "routing_test.js"))
 
 
+def test_js_unit_ui_false_403_toast():
+    """UI-FALSE-403-TOAST-01: background admin 403 is silent; action 403 is not."""
+    _run_js(os.path.join("tests", "js", "ui_false_403_toast_test.js"),
+            ok_marker="UI-FALSE-403-TOAST-OK")
+
+
 def test_js_unit_asap31_oversight_render():
     """ASAP-3.1 rework (H-ASAP31-2): регрессия «пустого экрана Аналитики» —
     шаблон oversight-ветки не вызывает computed как функции; хелперы метрик
