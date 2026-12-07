@@ -56,6 +56,14 @@ SOURCE_MT_SYNC = "mtproto_full_sync"
 SOURCE_MT_PARTIAL = "mtproto_partial_sync"
 SOURCE_BOT_GET_MEMBER = "bot_api_get_chat_member"
 
+# A verified addressed getParticipant/UserNotParticipant answer is the current
+# per-user membership record, i.e. a live fact, not a partial roster sample.
+# DatabaseService exposes the explicit ``authority`` override on
+# upsert_tg_membership; use its live tier so a fresh addressed fact can
+# reconcile a stale administrator, while message/partial observations stay
+# below the demotion threshold.
+ADDRESSED_FACT_AUTHORITY = 100
+
 COMPLETENESS_FULL = "full"
 COMPLETENESS_PARTIAL = "partial"
 COMPLETENESS_FORBIDDEN = "forbidden"
@@ -404,6 +412,31 @@ class ParticipantDirectory:
                 except Exception:      # noqa: BLE001
                     fact = None
                 if fact:
+                    # A verified addressed fact is authoritative for this one
+                    # user. Persist it through the same canonical membership
+                    # owner as the Bot API branch so registry readers cannot
+                    # keep contradicting a fresh trusted answer. Unknown or
+                    # unavailable answers never reach this branch, so they
+                    # cannot be mistaken for absence.
+                    status = str(fact.get("status") or STATUS_UNKNOWN)
+                    if fact.get("verified") and status in (
+                            STATUS_CREATOR, STATUS_ADMINISTRATOR,
+                            STATUS_MEMBER, STATUS_RESTRICTED,
+                            STATUS_LEFT, STATUS_KICKED):
+                        rights = str(fact.get("rights") or "")
+                        await persist_identity(
+                            self.db, fact.get("user"),
+                            source=SOURCE_MT_CALL, confidence=0.99)
+                        await persist_membership(
+                            self.db, int(chat_id),
+                            fact.get("user") or {"id": int(user_id)},
+                            status=status,
+                            is_member=fact.get("is_member"),
+                            rights=rights or None,
+                            clear_rights=(not rights and status not in (
+                                STATUS_CREATOR, STATUS_ADMINISTRATOR)),
+                            authority=ADDRESSED_FACT_AUTHORITY,
+                            source=SOURCE_MT_CALL, confidence=0.99)
                     return fact
         row = None
         if self.db is not None:

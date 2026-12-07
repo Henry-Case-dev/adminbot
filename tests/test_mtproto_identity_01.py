@@ -11,6 +11,7 @@ from types import SimpleNamespace
 
 import pytest
 
+import services.mtproto_identity as mtmod
 from services import addressee_resolution as addr
 from services import participant_directory as pd
 from services.database import DatabaseService
@@ -1317,5 +1318,452 @@ async def test_permission_error_is_forbidden_with_reconcile_retry(
         assert state["completeness"] == pd.COMPLETENESS_FORBIDDEN
         assert state["reason"] == "bot_admin_required"
         assert state["retry_after_at"] > now
+    finally:
+        await db.close()
+
+
+# ── residual ID52-01/02/03 regressions (real methods, transport-only fake) ──
+class _FrozenClock:
+    """Only the MTProto scheduler clock is frozen; DB time stays real."""
+
+    def __init__(self, ts):
+        self.ts = int(ts)
+
+    def time(self):
+        return self.ts
+
+
+def _freeze_mt_time(monkeypatch, ts):
+    monkeypatch.setattr(mtmod, "time", _FrozenClock(ts))
+
+
+async def _seed_admin(db, chat=CHAT):
+    await db.upsert_tg_identity(ALICE, username="alice", first_name="Алиса",
+                                source="test")
+    await db.upsert_tg_membership(
+        chat, ALICE, status="administrator", is_member=True,
+        rights_json='{"can_restrict_members": true}', source="bot_api_event")
+
+
+def _user(uid, username=None):
+    return SimpleNamespace(id=uid, username=username or f"user{uid}",
+                           first_name="Fixture", last_name="", is_bot=False)
+
+
+def _supergroup_svc(db, tmp_path, responses, *, providers=(CHAT,),
+                    name="residual"):
+    svc = MTProtoIdentityClient(
+        db, bot=FakeBot(), config=MtprotoConfig(
+            api_id=1, api_hash="x", bot_token="t",
+            session_path=str(tmp_path / f"{name}-s")),
+        chat_ids_provider=lambda: list(providers))
+    svc.client = _FakeMtClient(responses)
+    svc._state = "ready"
+    return svc
+
+
+class _BrokenMemberBot:
+    async def get_chat_member(self, **kwargs):
+        raise ConnectionError("isolated Bot API interruption")
+
+
+@pytest.mark.asyncio
+async def test_interrupted_page_retains_fetched_members_as_partial(
+        tmp_path, monkeypatch):
+    """ID52-01: a successful page must survive a later transport failure."""
+    db = await _db(tmp_path, "interrupted.db")
+    try:
+        await _seed_admin(db)
+        fake = _telethon_namespace()
+        monkeypatch.setattr(
+            "services.mtproto_identity._import_telethon", lambda: fake)
+        types = fake.tl.types
+        first = SimpleNamespace(
+            count=3, participants=[_participant(BOB, types)],
+            users=[_user(BOB, "bob")])
+
+        def broken(_request):
+            raise ConnectionError("isolated transport interruption")
+
+        svc = _supergroup_svc(db, tmp_path, [lambda r: first, broken],
+                              name="interrupted")
+        state = await svc.sync_chat(CHAT, reason="test")
+        assert state["completeness"] == pd.COMPLETENESS_PARTIAL
+        assert state["reason"] == "error:ConnectionError"
+        bob = await db.get_tg_membership(CHAT, BOB)
+        assert bob is not None and bob["is_member"] == 1
+        alice = await db.get_tg_membership(CHAT, ALICE)
+        assert alice["status"] == "administrator" and alice["is_member"] == 1
+        assert "can_restrict_members" in alice["rights_json"]
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_flood_wait_after_first_page_retains_fetched_members(
+        tmp_path, monkeypatch):
+    """ID52-01: FloodWait must not discard already fetched page data."""
+    db = await _db(tmp_path, "interrupted-flood.db")
+    try:
+        await _seed_admin(db)
+        fake = _telethon_namespace()
+        monkeypatch.setattr(
+            "services.mtproto_identity._import_telethon", lambda: fake)
+        types = fake.tl.types
+        first = SimpleNamespace(
+            count=3, participants=[_participant(BOB, types)],
+            users=[_user(BOB, "bob")])
+
+        def flood(_request):
+            raise fake.errors.FloodWaitError(120)
+
+        svc = _supergroup_svc(db, tmp_path, [lambda r: first, flood],
+                              name="interrupted-flood")
+        state = await svc.sync_chat(CHAT, reason="test")
+        assert state["completeness"] == pd.COMPLETENESS_PARTIAL
+        assert state["reason"] == "flood_wait"
+        assert state["retry_after_at"] > int(time.time())
+        assert (await db.get_tg_membership(CHAT, BOB))["is_member"] == 1
+        assert (await db.get_tg_membership(CHAT, ALICE))["status"] == \
+            "administrator"
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_due_retry_after_partial_error_runs_without_force(
+        tmp_path, monkeypatch):
+    """ID52-02: a due partial/error retry is not masked by full freshness."""
+    db = await _db(tmp_path, "due-error.db")
+    try:
+        await _seed_admin(db)
+        fake = _telethon_namespace()
+        monkeypatch.setattr(
+            "services.mtproto_identity._import_telethon", lambda: fake)
+        types = fake.tl.types
+        first = SimpleNamespace(
+            count=3, participants=[_participant(BOB, types)],
+            users=[_user(BOB, "bob")])
+        final = SimpleNamespace(
+            count=2, participants=[_participant(ALICE, types),
+                                   _participant(BOB, types)],
+            users=[_user(ALICE, "alice"), _user(BOB, "bob")])
+
+        def broken(_request):
+            raise ConnectionError("isolated transport interruption")
+
+        svc = _supergroup_svc(
+            db, tmp_path, [lambda r: first, broken, lambda r: final],
+            name="due-error")
+        svc._startup_reconcile_done = True
+        state = await svc.sync_chat(CHAT, reason="test")
+        calls_before = len(svc.client.calls)
+        _freeze_mt_time(monkeypatch, state["retry_after_at"])
+        await svc._run_due_syncs()
+        assert len(svc.client.calls) > calls_before
+        updated = await db.get_tg_chat_sync_state(CHAT)
+        assert updated["completeness"] == pd.COMPLETENESS_FULL
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_due_retry_after_short_partial_runs_without_force(
+        tmp_path, monkeypatch):
+    """ID52-02: a normal short partial also retries at its stored deadline."""
+    db = await _db(tmp_path, "due-short.db")
+    try:
+        await _seed_admin(db)
+        fake = _telethon_namespace()
+        monkeypatch.setattr(
+            "services.mtproto_identity._import_telethon", lambda: fake)
+        types = fake.tl.types
+        first = SimpleNamespace(
+            count=3, participants=[_participant(BOB, types)],
+            users=[_user(BOB, "bob")])
+        empty = SimpleNamespace(count=3, participants=[], users=[])
+        final = SimpleNamespace(
+            count=2, participants=[_participant(ALICE, types),
+                                   _participant(BOB, types)],
+            users=[_user(ALICE, "alice"), _user(BOB, "bob")])
+        svc = _supergroup_svc(
+            db, tmp_path, [lambda r: first, lambda r: empty,
+                           lambda r: final], name="due-short")
+        svc._startup_reconcile_done = True
+        state = await svc.sync_chat(CHAT, reason="test")
+        assert state["completeness"] == pd.COMPLETENESS_PARTIAL
+        calls_before = len(svc.client.calls)
+        _freeze_mt_time(monkeypatch, state["retry_after_at"])
+        await svc._run_due_syncs()
+        assert len(svc.client.calls) > calls_before
+        updated = await db.get_tg_chat_sync_state(CHAT)
+        assert updated["completeness"] == pd.COMPLETENESS_FULL
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_completed_full_sync_keeps_reconcile_cadence(
+        tmp_path, monkeypatch):
+    """ID52-02 positive guard: a completed full sync is not re-run early."""
+    db = await _db(tmp_path, "full-cadence.db")
+    try:
+        fake = _telethon_namespace()
+        monkeypatch.setattr(
+            "services.mtproto_identity._import_telethon", lambda: fake)
+        types = fake.tl.types
+        page = SimpleNamespace(
+            count=1, participants=[_participant(ALICE, types)],
+            users=[_user(ALICE, "alice")])
+        svc = _supergroup_svc(db, tmp_path, [lambda r: page],
+                              name="full-cadence")
+        svc._startup_reconcile_done = True
+        start = 1_000_000
+        await db.upsert_tg_chat_sync_state(
+            CHAT, last_sync_at=start, retry_after_at=0,
+            completeness=pd.COMPLETENESS_FULL)
+        _freeze_mt_time(monkeypatch, start + 60)
+        await svc._run_due_syncs()
+        assert svc.client.calls == []
+        _freeze_mt_time(monkeypatch, start + svc.config.reconcile_seconds + 1)
+        await svc._run_due_syncs()
+        assert svc.client.calls
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_stored_partial_honors_retry_deadline(tmp_path, monkeypatch):
+    """ID52-02: a stored partial waits for its own deadline, then retries."""
+    db = await _db(tmp_path, "stored-partial.db")
+    try:
+        fake = _telethon_namespace()
+        monkeypatch.setattr(
+            "services.mtproto_identity._import_telethon", lambda: fake)
+        types = fake.tl.types
+        page = SimpleNamespace(
+            count=1, participants=[_participant(ALICE, types)],
+            users=[_user(ALICE, "alice")])
+        svc = _supergroup_svc(db, tmp_path, [lambda r: page],
+                              name="stored-partial")
+        svc._startup_reconcile_done = True
+        start = 2_000_000
+        await db.upsert_tg_chat_sync_state(
+            CHAT, last_sync_at=start, retry_after_at=start + 300,
+            completeness=pd.COMPLETENESS_PARTIAL)
+        _freeze_mt_time(monkeypatch, start + 299)
+        await svc._run_due_syncs()
+        assert svc.client.calls == []
+        _freeze_mt_time(monkeypatch, start + 300)
+        await svc._run_due_syncs()
+        assert svc.client.calls
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_partial_authority_never_demotes_admin(tmp_path):
+    """ID52-03 positive guard: partial omission is below the demotion bar."""
+    db = await _db(tmp_path, "partial-authority.db")
+    try:
+        await _seed_admin(db)
+        await db.upsert_tg_membership(
+            CHAT, ALICE, status="member", is_member=True,
+            source="mtproto_partial_sync")
+        row = await db.get_tg_membership(CHAT, ALICE)
+        assert row["status"] == "administrator" and row["is_member"] == 1
+        assert "can_restrict_members" in row["rights_json"]
+    finally:
+        await db.close()
+
+
+def _addressed_result(types, uid, *, cls="ChannelParticipant",
+                      username=None, admin_rights=None):
+    participant = _participant(uid, types, cls=cls)
+    if admin_rights is not None:
+        participant.admin_rights = admin_rights
+    return SimpleNamespace(participant=participant,
+                           users=[_user(uid, username)])
+
+
+@pytest.mark.asyncio
+async def test_addressed_demotion_left_rejoin_reconciles_registry(
+        tmp_path, monkeypatch):
+    """ID52-03: a verified addressed fact updates canonical membership."""
+    db = await _db(tmp_path, "addressed-transitions.db")
+    try:
+        await _seed_admin(db)
+        fake = _telethon_namespace()
+        monkeypatch.setattr(
+            "services.mtproto_identity._import_telethon", lambda: fake)
+        types = fake.tl.types
+        member = _addressed_result(types, ALICE, username="alice")
+
+        class UserNotParticipantError(Exception):
+            pass
+
+        def absent(_request):
+            raise UserNotParticipantError()
+
+        svc = _supergroup_svc(
+            db, tmp_path, [lambda r: member, absent, lambda r: member],
+            name="addressed-transitions")
+        directory = pd.ParticipantDirectory(
+            db, bot=_BrokenMemberBot(), mtproto=svc)
+
+        fact = await directory._membership_for(CHAT, ALICE)
+        assert fact["verified"] is True and fact["status"] == pd.STATUS_MEMBER
+        row = await db.get_tg_membership(CHAT, ALICE)
+        assert row["status"] == pd.STATUS_MEMBER and row["is_member"] == 1
+        assert row["rights_json"] == ""
+        assert row["source"] == pd.SOURCE_MT_CALL
+        roster = await addr.known_participants(CHAT, db=db)
+        assert next(c for c in roster
+                    if c.user_id == ALICE).membership_status == pd.STATUS_MEMBER
+
+        fact = await directory._membership_for(CHAT, ALICE)
+        assert fact["status"] == pd.STATUS_LEFT and fact["is_member"] is False
+        row = await db.get_tg_membership(CHAT, ALICE)
+        assert row["status"] == pd.STATUS_LEFT and row["is_member"] == 0
+        assert row["rights_json"] == ""
+        roster = await addr.known_participants(CHAT, db=db)
+        assert next(c for c in roster
+                    if c.user_id == ALICE).membership_status == pd.STATUS_LEFT
+
+        fact = await directory._membership_for(CHAT, ALICE)
+        assert fact["status"] == pd.STATUS_MEMBER
+        row = await db.get_tg_membership(CHAT, ALICE)
+        assert row["status"] == pd.STATUS_MEMBER and row["is_member"] == 1
+        roster = await addr.known_participants(CHAT, db=db)
+        assert next(c for c in roster
+                    if c.user_id == ALICE).membership_status == pd.STATUS_MEMBER
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_addressed_rights_are_replaced_and_cleared(tmp_path, monkeypatch):
+    """ID52-03: addressed rights replace a stale snapshot and clear on demotion."""
+    db = await _db(tmp_path, "addressed-rights.db")
+    try:
+        await _seed_admin(db)
+        fake = _telethon_namespace()
+        monkeypatch.setattr(
+            "services.mtproto_identity._import_telethon", lambda: fake)
+        types = fake.tl.types
+        admin = _addressed_result(
+            types, ALICE, cls="ChannelParticipantAdmin", username="alice",
+            admin_rights=SimpleNamespace(can_restrict_members=True,
+                                         can_delete_messages=False))
+        member = _addressed_result(types, ALICE, username="alice")
+        svc = _supergroup_svc(db, tmp_path, [lambda r: admin,
+                                             lambda r: member],
+                              name="addressed-rights")
+        directory = pd.ParticipantDirectory(
+            db, bot=_BrokenMemberBot(), mtproto=svc)
+
+        await directory._membership_for(CHAT, ALICE)
+        row = await db.get_tg_membership(CHAT, ALICE)
+        assert row["status"] == pd.STATUS_ADMINISTRATOR
+        assert "admin_can_restrict_members" in row["rights_json"]
+        assert '"admin_can_delete_messages": false' in row["rights_json"]
+
+        await directory._membership_for(CHAT, ALICE)
+        row = await db.get_tg_membership(CHAT, ALICE)
+        assert row["status"] == pd.STATUS_MEMBER and row["is_member"] == 1
+        assert row["rights_json"] == ""
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_addressed_unavailable_does_not_mark_left(tmp_path, monkeypatch):
+    """ID52-03: unknown/unavailable source is not an absence proof."""
+    db = await _db(tmp_path, "addressed-unavailable.db")
+    try:
+        await _seed_admin(db)
+        fake = _telethon_namespace()
+        monkeypatch.setattr(
+            "services.mtproto_identity._import_telethon", lambda: fake)
+
+        def broken(_request):
+            raise ConnectionError("isolated MTProto interruption")
+
+        svc = _supergroup_svc(db, tmp_path, [broken],
+                              name="addressed-unavailable")
+        directory = pd.ParticipantDirectory(
+            db, bot=_BrokenMemberBot(), mtproto=svc)
+        fact = await directory._membership_for(CHAT, ALICE)
+        assert fact is not None and fact["verified"] is False
+        row = await db.get_tg_membership(CHAT, ALICE)
+        assert row["status"] == "administrator" and row["is_member"] == 1
+        assert "can_restrict_members" in row["rights_json"]
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_addressed_basic_group_empty_is_not_left(tmp_path, monkeypatch):
+    """ID52-03: an empty/None basic-group vector is unavailable, not absence."""
+    db = await _db(tmp_path, "addressed-basic-empty.db")
+    try:
+        await _seed_admin(db, chat=-123456)
+        fake = _telethon_namespace()
+        monkeypatch.setattr(
+            "services.mtproto_identity._import_telethon", lambda: fake)
+        empty = SimpleNamespace(
+            full_chat=SimpleNamespace(participants=SimpleNamespace(
+                participants=[])), users=[])
+        missing = SimpleNamespace(
+            full_chat=SimpleNamespace(participants=None), users=[])
+        svc = _supergroup_svc(
+            db, tmp_path, [lambda r: empty, lambda r: missing],
+            providers=(-123456,), name="addressed-basic-empty")
+        directory = pd.ParticipantDirectory(
+            db, bot=_BrokenMemberBot(), mtproto=svc)
+        for _ in range(2):
+            fact = await directory._membership_for(-123456, ALICE)
+            assert fact is not None and fact["verified"] is False
+            row = await db.get_tg_membership(-123456, ALICE)
+            assert row["status"] == "administrator" and row["is_member"] == 1
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_addressed_basic_group_absent_member_is_left(tmp_path, monkeypatch):
+    """ID52-03: a non-empty full basic list is authoritative for absence."""
+    db = await _db(tmp_path, "addressed-basic-left.db")
+    try:
+        await _seed_admin(db, chat=-123456)
+        fake = _telethon_namespace()
+        monkeypatch.setattr(
+            "services.mtproto_identity._import_telethon", lambda: fake)
+        types = fake.tl.types
+        without_alice = SimpleNamespace(
+            full_chat=SimpleNamespace(participants=SimpleNamespace(
+                participants=[_participant(BOB, types, cls="ChatParticipant")])),
+            users=[_user(BOB, "bob")])
+        with_alice = SimpleNamespace(
+            full_chat=SimpleNamespace(participants=SimpleNamespace(
+                participants=[_participant(ALICE, types, cls="ChatParticipant"),
+                              _participant(BOB, types, cls="ChatParticipant")])),
+            users=[_user(ALICE, "alice"), _user(BOB, "bob")])
+        svc = _supergroup_svc(
+            db, tmp_path, [lambda r: without_alice, lambda r: with_alice],
+            providers=(-123456,), name="addressed-basic-left")
+        directory = pd.ParticipantDirectory(
+            db, bot=_BrokenMemberBot(), mtproto=svc)
+
+        fact = await directory._membership_for(-123456, ALICE)
+        assert fact["status"] == pd.STATUS_LEFT and fact["is_member"] is False
+        row = await db.get_tg_membership(-123456, ALICE)
+        assert row["status"] == pd.STATUS_LEFT and row["is_member"] == 0
+        assert row["rights_json"] == ""
+
+        fact = await directory._membership_for(-123456, ALICE)
+        assert fact["status"] == pd.STATUS_MEMBER and fact["is_member"] is True
+        row = await db.get_tg_membership(-123456, ALICE)
+        assert row["status"] == pd.STATUS_MEMBER and row["is_member"] == 1
     finally:
         await db.close()

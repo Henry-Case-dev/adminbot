@@ -514,7 +514,16 @@ class MTProtoIdentityClient:
                         self._requested_chats.add(int(chat_id))
                     continue
                 last = int(state.get("last_sync_at") or 0)
-                if (not startup_pass and int(chat_id) not in forced and last
+                completed_full = (
+                    str(state.get("completeness") or "")
+                    == directory.COMPLETENESS_FULL)
+                # The full-refresh cadence governs only a completed full
+                # reconciliation.  An unfinished partial/error/flood result
+                # follows its own stored retry deadline above; otherwise a due
+                # 5-minute retry would be suppressed for the whole 6-hour
+                # reconcile window.
+                if (not startup_pass and int(chat_id) not in forced
+                        and completed_full and last
                         and now - last < self.config.reconcile_seconds):
                     continue
             try:
@@ -659,6 +668,14 @@ class MTProtoIdentityClient:
                 if _is_auth_error(exc):
                     await self._recover_session(exc.__class__.__name__, exc)
                     raise MtprotoUnavailable("session_invalid")
+                # Pages that already succeeded are real Telegram facts.  Keep
+                # them as an explicitly incomplete sample before the failure
+                # propagates, so an interrupted pagination never discards a
+                # member Telegram already supplied.  PARTIAL completeness
+                # never absent-marks participants omitted by the truncation.
+                if offset > 0 or participants:
+                    await self._persist_partial_fragment(
+                        chat_id, participants, users, peer_json)
                 if _is_flood_wait(exc):
                     raise
                 reason = _classify_sync_error(exc)
@@ -787,7 +804,8 @@ class MTProtoIdentityClient:
             chat_id, completeness=directory.COMPLETENESS_FULL, reason="",
             telegram_count=len(participants),
             known_count=len(participants), last_sync_at=now,
-            peer_json=peer_json, source=directory.SOURCE_MT_SYNC)
+            retry_after_at=0, peer_json=peer_json,
+            source=directory.SOURCE_MT_SYNC)
 
     async def _persist_sync(self, chat_id: int, participants: dict[int, dict],
                             users: dict[int, Any], *, completeness: str,
@@ -827,6 +845,27 @@ class MTProtoIdentityClient:
             except Exception:      # noqa: BLE001
                 logger.warning("[mtproto] absent marking failed | chat=%s",
                                chat_id, exc_info=True)
+
+    async def _persist_partial_fragment(
+            self, chat_id: int, participants: dict[int, dict],
+            users: dict[int, Any], peer_json: str) -> None:
+        """Persist pages fetched before an interrupted pagination.
+
+        The sample is explicitly incomplete, so it can add/refresh known
+        members and identities but never absent-marks the users Telegram did
+        not get to return.
+        """
+        if not participants:
+            return
+        try:
+            await self._persist_sync(
+                chat_id, participants, users,
+                completeness=directory.COMPLETENESS_PARTIAL,
+                telegram_count=None, peer_json=peer_json,
+                source=directory.SOURCE_MT_PARTIAL)
+        except Exception:      # noqa: BLE001 — retry state is still recorded
+            logger.warning("[mtproto] partial fragment persist failed | "
+                           "chat=%s", chat_id, exc_info=True)
 
     async def _save_state(self, chat_id: int, **kwargs) -> dict:
         if self.db is not None:
@@ -998,7 +1037,8 @@ class MTProtoIdentityClient:
         except Exception as exc:      # noqa: BLE001
             if exc.__class__.__name__ in ("UserNotParticipantError",):
                 return {"status": directory.STATUS_LEFT, "is_member": False,
-                        "source": directory.SOURCE_MT_CALL, "verified": True}
+                        "rights": "", "source": directory.SOURCE_MT_CALL,
+                        "verified": True}
             logger.info("[mtproto] getParticipant unavailable | %s",
                         _safe_error(exc))
             return None
@@ -1018,6 +1058,7 @@ class MTProtoIdentityClient:
             except Exception:      # noqa: BLE001
                 pass
         return {"status": status, "is_member": is_member,
+                "rights": _participant_rights(participant),
                 "source": directory.SOURCE_MT_CALL, "verified": True,
                 "user": user}
 
@@ -1050,10 +1091,12 @@ class MTProtoIdentityClient:
             if _participant_user_id(participant) == int(user_id):
                 return {"status": _participant_status(participant, types),
                         "is_member": True,
+                        "rights": _participant_rights(participant),
                         "source": directory.SOURCE_MT_CALL,
                         "verified": True, "user": user}
         return {"status": directory.STATUS_LEFT, "is_member": False,
-                "source": directory.SOURCE_MT_CALL, "verified": True}
+                "rights": "", "source": directory.SOURCE_MT_CALL,
+                "verified": True}
 
     # ── helpers ────────────────────────────────────────────────────────────
     def _flood_delay(self, exc: Exception) -> int:
