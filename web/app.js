@@ -35164,7 +35164,9 @@
             this.shopTimersDraft = this.shopTimersBuildDraft(data);
             this.shopTimersDraftOriginal = this.shopTimersDraft.original;
           }
-          this.shopTimersNotice = data.note || '';
+          // The API note is generic; the section already explains the same
+          // rule.  Keep the notice slot for confirmed saves/restores only.
+          this.shopTimersNotice = '';
         } catch (e) {
           if (epoch !== this.shopTimersEpoch) return;
           this.shopTimers = null;
@@ -35405,15 +35407,6 @@
         if (!isFinite(seconds) || seconds <= 0) return '';
         return 'осталось ~' + this.shopTimerFormat(seconds);
       },
-      shopVoteMoneyLabel: function (item) {
-        if (!item) return '';
-        var financial = String(item.financial_state || '');
-        if (financial === 'zero_price' || financial === 'admin_bypass') {
-          return 'без оплаты';
-        }
-        if (item.price_xtr == null) return '—';
-        return String(item.price_xtr) + ' ★';
-      },
       shopVoteFinancialLabel: function (item) {
         if (!item) return '';
         var state = String(item.financial_state || '');
@@ -35426,8 +35419,11 @@
           refund_pending: 'Возврат ожидается',
           refunded: 'Возвращено',
           refund_attention: 'Возврат требует внимания',
+          none: 'Без оплаты',
+          not_paid: 'Без оплаты',
         };
-        return map[state] || state || '—';
+        if (map[state]) return map[state];
+        return state && state !== 'unknown' ? state : 'Нет данных';
       },
       shopVoteRefundLabel: function (item) {
         var state = String((item && item.refund_state) || '');

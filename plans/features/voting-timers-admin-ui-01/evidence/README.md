@@ -27,18 +27,16 @@ decision history).
 ## Commands and actual results
 
 ```
-# integration rerun (2.58.331 parent):
+# integration rerun (2.58.331 parent, after hiding dead controls):
 .venv/Scripts/python.exe -m pytest -q tests/test_shop_web.py
 # 61 passed
-.venv/Scripts/python.exe -m pytest -q tests/test_shop_vote_timers_contract.py
-# 20 passed
-.venv/Scripts/python.exe -m pytest -q tests/test_voting_engine_contract.py
-# 27 passed
-.venv/Scripts/python.exe -m pytest -q tests/test_shop_vote_store.py
-# 7 passed
+.venv/Scripts/python.exe -m pytest -q tests/test_shop_vote_timers_contract.py \
+  tests/test_voting_engine_contract.py tests/test_shop_vote_store.py
+# 54 passed (20 + 27 + 7)
 .venv/Scripts/python.exe -m pytest -q tests/test_param_catalog.py
-# 41 passed (split into 5 quick class groups; same 41 tests)
-# core target total: 156 passed
+# 43 passed (includes the hidden/legacy-read regression)
+.venv/Scripts/python.exe -m pytest -q tests/test_webapp_api.py
+# 172 passed (GET /api/config hides, POST rejects hidden vote knobs)
 
 # hotfix-touched regression slice:
 # moderation_intake 72; vote_effects 10; lifecycle_adaptive 31;
@@ -51,8 +49,26 @@ node tests/js/shop_chat_config_web_test.js   # SHOP-CHAT-CONFIG-WEB-OK
 node tests/js/shop_ui_test.js                # SHOP-UI-OK
 
 .venv/Scripts/python.exe tools/ui_voting_timers_admin_e2e.py
-# UI-E2E PASS | failures=0
+# UI-E2E PASS | failures=0 (config stub 686→682 items: hidden knobs gone)
 ```
+
+## Generic-admin decisions
+
+- `shop.votes.quorum`, `shop.votes.adaptive_quorum` and `shop.votes.timers`
+  are `hidden=True`: absent from `GET /api/config`, rejected by
+  `POST /api/config`; the structured timers editor still writes
+  `shop.votes.timers` through its own endpoint.
+- `shop.votes.poll_seconds` is hidden too: new votes resolve their timer via
+  `resolve_vote_timer`, so this is a legacy-fallback value only; it remains in
+  the registry so old frozen rows stay readable.
+- `shop.votes.microgroup_owner_confirmation` stays visible: §6 direct owner
+  confirmation in microchats is still an active code path.
+- `shop.votes.session_ttl_seconds` stays visible: it is the checkout
+  confirmation window, not a vote condition.
+- Generic config item count drops 686→682 in the Playwright stub, which
+  confirms the four hidden rows disappear from the admin surface.
+- Votes/history payment fallback now renders `Нет данных` instead of raw
+  `unknown`; the duplicated timers API note is not shown on load.
 
 ## Playwright matrix (rendered real `web/` with API stubs)
 
@@ -75,8 +91,7 @@ probes. Screenshots: `shots/<viewport>-{timers,editor,oneoff,savebar,preview,vot
   by the Python tests above; no live Telegram/browser-admin session was used.
 - The shop-admin workspace no longer renders `settings.voting` or any
   quorum/threshold control, and its save payload contains only timers. The
-  generic `limits` catalog still lists the frozen legacy
-  `shop.votes.quorum`/`adaptive_quorum` entries; removing those catalog rows
-  (without touching legacy stored vote values) is residual engine work, not
-  part of this UI integration.
+  generic catalog keeps the frozen legacy rows read-only for completion but
+  hides them from the admin editor; direct legacy completion can still read
+  the stored values.
 - No deployment, SSH, Telegram or Stars action was performed.

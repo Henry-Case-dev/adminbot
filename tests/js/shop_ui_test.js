@@ -654,6 +654,12 @@ assert.ok(statusRows.some(function (r) {
 assert.ok(statusRows.some(function (r) {
   return r.label === 'Бесплатных в сутки' && /безлимит/.test(r.value);
 }), '0 бесплатных в сутки — безлимит, а не «нет»');
+assert.strictEqual(
+  methods.shopVoteFinancialLabel.call({}, { financial_state: 'unknown' }),
+  'Нет данных', 'unknown commercial state is human-readable');
+assert.strictEqual(
+  methods.shopVoteFinancialLabel.call({}, { financial_state: 'stars_paid' }),
+  'Оплачено');
 
 const imageEditorCtx = {
   shopProductDescription: function () { return 'd'; },

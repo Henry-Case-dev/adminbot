@@ -4415,11 +4415,17 @@ _SHOP_PARAMS.extend([
     ParamSpec(None, None, CATEGORY_LIMITS,
               "Длительность опроса, секунд", "int", secret=False,
               pg_id="shop.votes.poll_seconds", group="limits_service",
-              description="Окно нативного голосования; заводское 600."),
+              description=("Устаревшее глобальное окно для legacy-строк; "
+                           "новые голосования используют таймеры действия. "
+                           "В общем редакторе скрыто."),
+              hidden=True),
     ParamSpec(None, None, CATEGORY_LIMITS,
               "Кворум голосования", "int", secret=False,
               pg_id="shop.votes.quorum", group="limits_service",
-              description="Минимум уникальных действительных голосов."),
+              description=("Устаревший кворум; новые голосования решаются "
+                           "фактическим большинством. Значение хранится для "
+                           "завершения legacy-строк, но не редактируется."),
+              hidden=True),
     ParamSpec(None, None, CATEGORY_LIMITS,
               "TTL сессии подтверждения, секунд", "int", secret=False,
               pg_id="shop.votes.session_ttl_seconds", group="limits_service",
@@ -4427,22 +4433,27 @@ _SHOP_PARAMS.extend([
     ParamSpec(None, None, CATEGORY_LIMITS,
               "Адаптивный кворум", "bool", secret=False,
               pg_id="shop.votes.adaptive_quorum", group="limits_service",
-              description="Кворум учитывает размер активной аудитории."),
+              description=("Устаревший адаптивный кворум; новые голосования "
+                           "его не используют. Скрыт из общего редактора."),
+              hidden=True),
     ParamSpec(None, None, CATEGORY_LIMITS,
               "Подтверждение владельца в малой группе", "bool", secret=False,
               pg_id="shop.votes.microgroup_owner_confirmation",
               group="limits_service",
-              description="В малой группе решение может подтвердить владелец."),
+              description=("В малой группе действие может подтвердить владелец "
+                           "без отдельного опроса; отдельное право §6.")),
     # LP-VOTING-ENGINE-01 (2026-12-08): canonical per-chat timer table.  Same
-    # capability ids and the same resolver as real checkout; the UI only edits
-    # this scoped JSON, no second registry.
+    # capability ids and the same resolver as real checkout.  The raw JSON is
+    # hidden from the generic config editor; the shop workspace edits it through
+    # the structured timers endpoint, so there is no duplicate raw editor.
     ParamSpec(None, None, CATEGORY_LIMITS,
               "Таймеры голосований", "json", secret=False,
               pg_id="shop.votes.timers", group="limits_service",
               description=("Длительные действия: диапазоны срока эффекта → "
                            "таймер опроса и таймер бессрочности; one_off: "
                            "разовые и обратные действия. Per-chat override "
-                           "заменяет таблицу, отсутствие — наследует global.")),
+                           "заменяет таблицу, отсутствие — наследует global."),
+              hidden=True),
 ])
 
 _NOTIFY_USER_PARAMS: tuple[tuple[str, str, str], ...] = (

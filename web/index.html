@@ -17478,7 +17478,9 @@
                               <template v-if="item.votes_for != null">{{ item.votes_for }} за · {{ item.votes_against }} против</template>
                               <template v-else>—</template>
                             </strong></div>
-                            <div><span>Оплата</span><strong>{{ shopVoteFinancialLabel(item) }} · {{ shopVoteMoneyLabel(item) }}</strong></div>
+                            <div><span>Оплата</span><strong>
+                              {{ shopVoteFinancialLabel(item) }}<template v-if="item.price_xtr != null"> · {{ item.price_xtr }} ★</template>
+                            </strong></div>
                             <div><span>Возврат</span><strong>{{ shopVoteRefundLabel(item) || '—' }}</strong></div>
                           </div>
                           <div v-if="(item.conditions || []).length"
@@ -17607,7 +17609,9 @@
                               <template v-else>—</template>
                             </strong></div>
                             <div><span>Итог</span><strong>{{ shopVoteOutcomeLabel(item) }}</strong></div>
-                            <div><span>Оплата</span><strong>{{ shopVoteFinancialLabel(item) }} · {{ shopVoteMoneyLabel(item) }}</strong></div>
+                            <div><span>Оплата</span><strong>
+                              {{ shopVoteFinancialLabel(item) }}<template v-if="item.price_xtr != null"> · {{ item.price_xtr }} ★</template>
+                            </strong></div>
                             <div><span>Возврат</span><strong>{{ shopVoteRefundLabel(item) || '—' }}</strong></div>
                             <div v-if="item.execution_ref"><span>Эффект</span><strong>{{ item.execution_ref }}</strong></div>
                             <div v-if="item.failure_reason"><span>Причина</span><strong>{{ item.failure_reason }}</strong></div>
