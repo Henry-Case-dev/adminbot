@@ -736,17 +736,10 @@ class ShopVoteLifecycle:
             vote_id, "poll_pinned" if pin_ok else "poll_pin_failed",
             actor="system", detail=f"message={message_id}")
 
-        if self._notifier is not None:
-            fresh = self._store.get(vote_id)
-            if fresh is not None:
-                try:
-                    await self._notifier.on_published(fresh, now=moment)
-                except Exception:      # noqa: BLE001 - gate stays fail-closed
-                    logger.warning("[shop-vote] notification planning failed "
-                                   "| vote=%s", vote_id, exc_info=True)
-                    self._store.record_event(
-                        vote_id, "notification_plan_failed", actor="system",
-                        detail="planner_exception")
+        # Owner contract: no adaptive notification planning, no mass/selected
+        # mentions, no reminders, no roster reads for notification.  The native
+        # loud pin (above) is the notification.  ``shop_vote_notify`` is no
+        # longer invoked by the active vote lifecycle.
 
         control_id = await self._send_control(
             vote_id, kind=kind, intent=stored_intent,
@@ -1119,20 +1112,10 @@ class ShopVoteLifecycle:
         return True
 
     def _notification_gate(self, vote: VoteRecord) -> str:
-        if self._notifier is None:
-            return "ok"
-        gate = getattr(self._notifier, "finalize_gate", None)
-        if not callable(gate):
-            return "ok"
-        try:
-            return str(gate(vote, now=self._now()))
-        except Exception:      # noqa: BLE001 — нет доказательства доставки
-            logger.warning("[shop-vote] notification gate failed | vote=%s",
-                           vote.vote_id, exc_info=True)
-            closes_at = int(getattr(vote, "closes_at", 0) or 0)
-            if closes_at and self._now() >= closes_at + 120:
-                return "undelivered"
-            return "wait"
+        # Owner contract: adaptive notification delivery is not a vote gate.
+        # The mandatory native pin is the notification; no mention/reminder
+        # coverage can block the result.
+        return "ok"
 
     async def _fail_notification(self, vote: VoteRecord) -> None:
         """Serious/severe without any delivered notification: no approval."""

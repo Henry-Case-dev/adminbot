@@ -379,20 +379,16 @@ async def test_v60_publication_freezes_conditions_and_refuses_early_close(
 
 
 @pytest.mark.asyncio
-async def test_v60_notification_outbox_is_planned_from_frozen_policy(tmp_path):
+async def test_v60_publish_plans_no_notification_outbox(tmp_path):
+    # Owner contract: adaptive notification planning (mentions/reminders) is
+    # removed from the active lifecycle; publishing creates no notify outbox.
     stack = await _stack(tmp_path, member_count=5, members={
         sim.DEFAULT_TARGET: "member", sim.DEFAULT_BUYER: "member",
         11: "member", 12: "member", 13: "member"})
     try:
-        notifier = ShopVoteNotifier(
-            store=stack.vote_store, bot=stack.bot, db=stack.db)
-        stack.lifecycle._notifier = notifier
         document = make_document(poll=30, min_open=5, validity=300)
         order, vote = await _publish_v60(stack, document)
-        rows = stack.vote_store.notification_rows(vote.vote_id, "notify")
-        assert rows, "frozen notification policy was not planned"
-        assert vote.notification["severity"] == "moderate"
-        assert all(row["state"] == "pending" for row in rows)
+        assert stack.vote_store.notification_rows(vote.vote_id, "notify") == []
     finally:
         await stack.close()
 
