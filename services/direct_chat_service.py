@@ -456,6 +456,10 @@ def _history_body_lines(content: str) -> list[str]:
 # без имён, без чёрных списков; без выборки — байт-паритет прежнего хода.
 _HA_SUPPLEMENT_MAX_LINES = 6       # техпредел ЧИСЛА строк дополнения
 _HA_SUPPLEMENT_SNIPPET_MAX = 60    # техпредел сниппета «темы» одной строки
+#: Страница чтения существующего durable-ledger'а в одном цикле. Это НЕ кап
+#: истории: `_bot_output_history_window` продолжает по `sent_at`, пока окно
+#: не исчерпано (дубликаты по `output_id` схлопываются).
+_LEDGER_HISTORY_PAGE_ROWS = 200
 _HA_SUPPLEMENT_BANNER = ("ДОПОЛНЕНИЕ ВНЕ ВЫБОРКИ {sample_id}: не подтверждает "
                          "события внутри запрошенного диапазона.")
 _HA_SUPPLEMENT_BANNER_PLAIN = ("ДОПОЛНЕНИЕ ВНЕ ВЫБОРКИ: не подтверждает "
@@ -611,12 +615,23 @@ def _resolved_period_block(query: str, snap, history_sample=None) -> str:
         end = datetime.datetime.fromtimestamp(end_ts, zone)
         label = (f"{start.strftime('%d.%m.%Y %H:%M')} - "
                  f"{end.strftime('%d.%m.%Y %H:%M')} ({snap.timezone})")
+        total = None
+        if isinstance(history_sample, dict):
+            try:
+                total = int(history_sample.get("window_total"))
+            except (TypeError, ValueError):
+                total = None
+        count_line = ""
+        if total is not None:
+            count_line = (f" В этом окне {total} сообщений — точный счётчик "
+                          "из инструмента; если называешь число за окно, "
+                          "используй его, а не пересчёт строк вручную.")
         return ("<Resolved_Period>\n"
                 "Окно периода/доступной истории, вычисленное по времени "
-                f"сообщения и часовому поясу чата: {label}. Называй период "
-                "ровно этими границами; не подменяй год и не сужай окно без "
-                "причины. Если в этом окне есть сообщения, не объявляй, что "
-                "данных нет.\n"
+                f"сообщения и часовому поясу чата: {label}.{count_line} "
+                "Называй период ровно этими границами; не подменяй год и не "
+                "сужай окно без причины. Если в этом окне есть сообщения, не "
+                "объявляй, что данных нет.\n"
                 "</Resolved_Period>")
     except Exception:                                  # pragma: no cover
         return ""
@@ -681,6 +696,7 @@ def _evidence_contract_block(*, evidence: str, tool_results, history_sample,
                 window_total = int(match.group(1))
 
         topic_counts: list[tuple[str, int]] = []
+        topic_ranked = False
         for row in (tool_results or ()):
             tool = str(_get(row, "tool", "") or "")
             if tool not in ("query_chat_memory", "memory_topics"):
@@ -691,6 +707,8 @@ def _evidence_contract_block(*, evidence: str, tool_results, history_sample,
             topics = data.get("topics")
             if not isinstance(topics, list):
                 continue
+            if str(data.get("order") or "") == "messages":
+                topic_ranked = True
             for topic in topics:
                 if not isinstance(topic, dict):
                     continue
@@ -709,16 +727,148 @@ def _evidence_contract_block(*, evidence: str, tool_results, history_sample,
                 except (TypeError, ValueError):
                     continue
 
+        # ── P13/P15 (owner 2026-12-07): exact per-day counts separated from
+        # the transferred context. `capture_history_range` already computes
+        # them by SQL GROUP BY over the FULL requested range, so the count is
+        # independent of how many rows fit into one delivered page. The page
+        # is still used only for the honest coverage line and as a fallback
+        # when no captured full-range aggregate is available.
+        day_counts: list[tuple[str, int]] = []
+        day_counts_full_range = False
+        captured_days: list[tuple[str, int]] = []
+        coverage_line = ""
+        try:
+            raw_days = (history_sample.get("day_counts")
+                        if isinstance(history_sample, dict) else None)
+            if isinstance(raw_days, (list, tuple)):
+                for item in raw_days:
+                    if not isinstance(item, (list, tuple)) or len(item) != 2:
+                        continue
+                    day_iso, count = str(item[0] or ""), item[1]
+                    if not day_iso:
+                        continue
+                    try:
+                        count_int = int(count)
+                    except (TypeError, ValueError):
+                        continue
+                    try:
+                        day_label = datetime.datetime.strptime(
+                            day_iso, "%Y-%m-%d").strftime("%d.%m.%Y")
+                    except ValueError:
+                        day_label = day_iso
+                    captured_days.append((day_label, count_int))
+
+            sample_block = re.search(
+                r"@@HISTORY_SAMPLE v1(.*?)@@HISTORY_SAMPLE_END",
+                str(evidence or ""), re.S)
+            captured_sample_id = (
+                str(history_sample.get("sample_id") or "")
+                if isinstance(history_sample, dict) else "")
+            if sample_block:
+                raw_block = sample_block.group(0)
+                head = raw_block.split("@@END_HEADER", 1)[0]
+
+                def _head_int(key: str) -> int | None:
+                    match = re.search(rf"(?m)^{re.escape(key)}=(\d+)$", head)
+                    return int(match.group(1)) if match else None
+
+                # Only use the captured full-range aggregate for the SAME
+                # sample as the delivered page. An explicit different window
+                # from the model is a different range; a mismatch must not
+                # present one window's counts as another's.
+                page_sample = re.search(r"(?m)^sample_id=(.+)$", head)
+                page_sample_id = (page_sample.group(1).strip()
+                                  if page_sample else "")
+                same_sample = (not captured_sample_id
+                               or not page_sample_id
+                               or captured_sample_id == page_sample_id)
+                if captured_days and same_sample:
+                    day_counts = captured_days
+                    day_counts_full_range = True
+
+                processed = _head_int("processed")
+                available = _head_int("available")
+                incomplete = _head_int("incomplete")
+                shown_lines = _head_int("lines")
+                if processed is not None and available is not None:
+                    if (incomplete or processed < available
+                            or (shown_lines is not None
+                                and shown_lines < processed)):
+                        coverage_line = (
+                            f"покрытие неполное: прочитано {processed} из "
+                            f"{available} сообщений доступной истории")
+                    else:
+                        coverage_line = (
+                            f"покрытие полное для доступной истории: "
+                            f"{processed} из {available} сообщений")
+                if not day_counts:
+                    # Fallback: no captured full-range aggregate (e.g. a tool
+                    # result without the captured sample). Count the delivered
+                    # page only when it is complete, so a truncated page never
+                    # becomes a fake full count.
+                    complete_page = (
+                        incomplete == 0
+                        and processed is not None and processed == available
+                        and (shown_lines is None or shown_lines == processed))
+                    if complete_page and processed:
+                        body = raw_block.split("@@END_HEADER", 1)[1] \
+                            if "@@END_HEADER" in raw_block else ""
+                        counts: dict[str, int] = {}
+                        for match in re.finditer(
+                                r"(?m)^\[?(\d{2}\.\d{2}\.\d{4}) "
+                                r"\d{2}:\d{2} UTC", body):
+                            day = match.group(1)
+                            counts[day] = counts.get(day, 0) + 1
+                        day_counts = list(counts.items())
+            elif captured_days:
+                # No delivered page at all: the captured range is the
+                # authoritative turn range (the exact SQL aggregate is data
+                # processing, independent of page delivery).
+                day_counts = captured_days
+                day_counts_full_range = True
+        except Exception:                                  # pragma: no cover
+            day_counts = []
+            day_counts_full_range = False
+            coverage_line = ""
+
         lines = ["<Evidence_Contract>"]
         if window_total is not None:
             lines.append(
                 f"window_total={int(window_total)} — точный счётчик всего окна "
-                "из инструмента.")
-        if topic_counts:
-            rendered = "; ".join(
-                f"{name}: {count}" for name, count in topic_counts[:20])
+                "из инструмента. Если называешь число сообщений за окно, "
+                "используй ровно это число: не пересчитывай перечисленные "
+                "строки вручную и не называй другое число.")
+        if day_counts:
+            # P13: render EVERY day count. With a captured range the counts
+            # are the SQL aggregate over the FULL range (independent of the
+            # delivered page size); without it they come from a complete page.
+            rendered_days = "; ".join(
+                f"{day}: {count}" for day, count in day_counts)
+            source = ("за весь диапазон" if day_counts_full_range
+                      else "из доставленной выборки")
             lines.append(
-                "per-topic counts из инструмента: " + rendered + ".")
+                f"точные счётчики по дням {source}: "
+                + rendered_days + ". Если называешь число за конкретный день, "
+                "бери его отсюда, а не из пересчёта строк.")
+        if coverage_line:
+            lines.append(f"История: {coverage_line}.")
+            if "неполное" in coverage_line:
+                lines.append(
+                    "Не заявляй отсутствие событий или сообщений за "
+                    "пределами прочитанного: говори о том, что видно в "
+                    "доставленной выборке.")
+        if topic_counts:
+            # P06: the tool ranks the FULL active registry by measured message
+            # count and returns the final selection (the user's requested
+            # number, default page); the contract renders exactly those exact
+            # numbers. No page is presented as a research cap and no remainder
+            # warning is needed: candidates were already researched in full.
+            rendered = "; ".join(
+                f"{name}: {count}" for name, count in topic_counts)
+            head = "per-topic counts из инструмента"
+            if topic_ranked:
+                head += " (порядок — по числу сообщений)"
+            lines.append(head + ": " + rendered + ".")
             lines.append(
                 "Для ранжирования используй только эти числа; другие числа "
                 "по темам не добавляй и не оценивай на глаз.")
@@ -5946,37 +6096,195 @@ class DirectChatService:
                          exc_info=True)
             return False
 
-    async def _recent_bot_replies(self, chat_id: int,
-                                  limit: int = 3, *,
-                                  window_seconds: int | None = None
+    async def _recent_bot_replies(self, chat_id: int, *,
+                                  window_seconds: int | None = None,
+                                  anchor_tg_message_id: int | None = None,
+                                  status_out: dict | None = None
                                   ) -> tuple[str, ...]:
         """FIX-CORRECTIVE-R1 (direct-l1-rootcause P2, 21.10.2026): тексты
-        недавних ответов бота из СУЩЕСТВУЮЩЕЙ таблицы bot_replies — контекст
-        L1-планера («разговор уже завершён» видно из собственной реплики).
-        Прежнее окно ``CHAT_BOT_REPLIED_RECENTLY_SECONDS`` (default 600)
-        остаётся дефолтом Direct-пути; SPEECH-INIT-FIX R3 (r2/results.md §7.3)
-        инициатива передаёт ``window_seconds`` окна своего контекста
-        (``_initiative_context_window_seconds`` = limits.summary_window_hours),
-        иначе ответ бота старше 10 минут L1 не видел (I-07).
-        Хронологический порядок (старое → свежее). Fail-open → ()."""
+        недавних ответов бота — контекст L1-планера («разговор уже завершён»
+        видно из собственной реплики).
+
+        BOT-REPLIES-CAP-01: прежний `limit=3` (и SQL LIMIT) был искусственным
+        count-капом на РЕАЛЬНОМ чтении. R3 снял его, но чтение осталось
+        cache-only: `bot_replies` — TTL/LRU-кэш (3600 с / top 200), поэтому
+        более ранний значимый ответ (обещание) исчезал после eviction/TTL.
+        BOT-REPLIES-CACHE-01: кэш остаётся оптимизацией, а авторитетная
+        история собственных ответов читается из существующего durable ledger
+        (`mca_bot_outputs`). Окно — прежнее релевантное окно времени (Direct:
+        600 с, инициатива: её context window); ledger читается СЫРЫМИ
+        страницами по keyset `(sent_at, output_id)`, дедуп актуальной ревизии
+        выполняется по всей совокупности окна (не по странице), поэтому
+        revision/дубликаты не обрывают чтение.
+
+        `anchor_tg_message_id` — адресная выборка: ответ, на который отвечает
+        человек, восстанавливается по ledger даже старше окна.
+
+        Merge: ledger авторитетен. Для любого `tg_message_id`, по которому
+        ledger содержит актуальную строку (включая `failed`/`unknown`), кэш
+        НЕ дополняет: доставленный текст берётся из ledger, а не-доставленный
+        статус подавляет кэш (никакого воскрешения failed-output). Кэш
+        дополняет только ключи, которых ledger не знает (gate OFF /
+        pre-ledger / сбой записи). Дубликаты схлопываются по `tg_message_id`.
+
+        `status_out` (аддитивно) — типизированный статус чтения:
+        `partial`/`reason`/`ledger_status`. Сбой ledger-чтения НЕ выдаётся за
+        исчерпание окна: `partial=True`, кэш остаётся fallback, вызывающий
+        обязан показать это в L1 (не «полная история»).
+
+        Объём, реально доехавший до модели, ограничивает объективный
+        token-budget пакета `_cap_context`, а не число строк чтения."""
+        def _set_status(partial: bool, reason: str = "",
+                        ledger_status: str = "ok") -> None:
+            if status_out is not None:
+                status_out.update({
+                    "partial": bool(partial),
+                    "reason": str(reason or ""),
+                    "ledger_status": str(ledger_status or ""),
+                })
+
         window_s = (bot_replied_recently_window_seconds()
                     if window_seconds is None else max(0, int(window_seconds)))
-        if window_s <= 0 or limit <= 0:
+        if window_s <= 0:
+            _set_status(False, "", "disabled")
             return ()
+        cutoff = time.time() - window_s
+        # 1) Cache — быстрый путь; tg id нужен для dedup с ledger.
+        cache_rows: list[dict] = []
         try:
             cursor = await self.db.db.execute(
-                "SELECT text FROM bot_replies WHERE chat_id = ? "
-                "AND last_used_at > ? ORDER BY last_used_at DESC LIMIT ?",
-                (chat_id, time.time() - window_s, int(limit)))
-            rows = await cursor.fetchall()
+                "SELECT text, tg_message_id, last_used_at FROM bot_replies "
+                "WHERE chat_id = ? AND last_used_at > ? "
+                "ORDER BY last_used_at ASC, tg_message_id ASC",
+                (chat_id, cutoff))
+            cache_rows = [
+                {"text": row["text"], "tg_message_id": row["tg_message_id"],
+                 "last_used_at": row["last_used_at"]}
+                for row in await cursor.fetchall()]
         except Exception:
-            logger.debug("[l1] recent bot_replies read failed",
+            logger.debug("[l1] recent bot_replies cache read failed",
                          exc_info=True)
-            return ()
-        texts = [str(row["text"] or "").strip() for row in rows or []]
-        texts = [t for t in texts if t]
-        texts.reverse()                      # старое → свежее
-        return tuple(texts)
+        # 2) Durable ledger — сырые страницы окна + дедуп актуальной ревизии.
+        ledger_rows, authoritative, ledger_status = \
+            await self._bot_output_history_window(
+                chat_id, since_ts=int(cutoff))
+        # 3) Адресный anchor: актуальная revision, любой статус.
+        anchor_row = None
+        if anchor_tg_message_id is not None:
+            try:
+                anchor_row = await _ledger.resolve_bot_output_by_tg(
+                    self.db, chat_id, int(anchor_tg_message_id))
+            except Exception:
+                anchor_row = None
+        # 4) Merge: ledger авторитетен; кэш дополняет только неизвестные ключи.
+        merged: dict[tuple, tuple[int, int, int, str]] = {}
+        seq = 0
+        authoritative = set(authoritative or ())
+
+        def _key(tg_id, text: str) -> tuple:
+            return (("tg", int(tg_id)) if tg_id is not None
+                    else ("text", str(text)))
+
+        def _put(tg_id, text, order_ts, rank, *,
+                 authoritative_row: bool) -> None:
+            nonlocal seq
+            text = str(text or "").strip()
+            if not text:
+                return
+            key = _key(tg_id, text)
+            if key in merged and not authoritative_row:
+                return                      # кэш не перетирает ledger-строку
+            try:
+                ts = int(order_ts or 0)
+            except (TypeError, ValueError):
+                ts = 0
+            try:
+                rank_int = int(rank or 0)
+            except (TypeError, ValueError):
+                rank_int = 0
+            if key in merged and (merged[key][0], merged[key][1]) >= \
+                    (ts, rank_int):
+                return
+            seq += 1
+            merged[key] = (ts, rank_int, seq, text)
+
+        for row in ledger_rows or ():
+            tg = row.get("tg_message_id")
+            try:
+                tg = int(tg) if tg is not None else None
+            except (TypeError, ValueError):
+                tg = None
+            _put(tg, row.get("text"), row.get("sent_at"),
+                 row.get("output_id"), authoritative_row=True)
+        if isinstance(anchor_row, dict):
+            tg = anchor_row.get("tg_message_id")
+            try:
+                tg = int(tg) if tg is not None else None
+            except (TypeError, ValueError):
+                tg = None
+            if tg is not None:
+                authoritative.add(tg)
+            if str(anchor_row.get("delivery_status") or "") == "delivered":
+                _put(tg, anchor_row.get("content_text"),
+                     anchor_row.get("sent_at"), anchor_row.get("output_id"),
+                     authoritative_row=True)
+        for row in cache_rows or ():
+            tg = row.get("tg_message_id")
+            try:
+                tg = int(tg) if tg is not None else None
+            except (TypeError, ValueError):
+                tg = None
+            if tg is not None and tg in authoritative:
+                # Ledger знает ключ: либо delivered-текст уже добавлен, либо
+                # актуальная revision не delivered — кэш не воскрешает.
+                continue
+            _put(tg, row.get("text"), row.get("last_used_at"), 0,
+                 authoritative_row=False)
+        ordered = sorted(merged.values(),
+                         key=lambda item: (item[0], item[1], item[2]))
+        _set_status(ledger_status == "error",
+                    ("ledger_read_failed"
+                     if ledger_status == "error" else ""),
+                    ledger_status)
+        return tuple(text for _, _, _, text in ordered)
+
+    async def _bot_output_history_window(self, chat_id: int, *, since_ts: int):
+        """`(delivered_history, authoritative_keys, status)` по окну.
+
+        `status`: `ok` — окно прочитано полностью; `unavailable` — ledger
+        выключен/нет reader'а/pre-ledger БД (кэш остаётся легитимным legacy);
+        `error` — реальный сбой чтения (вызывающий не имеет права выдать
+        частичную выборку за полное окно и обязан сигналить partial).
+
+        Сырые страницы читает `bot_output_ledger.read_bot_output_history_raw`
+        с keyset по `(sent_at, output_id)`; исчерпание определяется по РАЗМЕРУ
+        СЫРОЙ страницы, а не по числу дедуплицированных строк. Дедуп
+        актуальной ревизии — по всей совокупности, поэтому revision/дубликаты
+        не теряют более поздние in-window ответы. `CancelledError` — проброс."""
+        if not _ledger.ledger_enabled():
+            return [], set(), "unavailable"
+        partial_raw: list = []
+        try:
+            raw = await _ledger.read_bot_output_history_raw(
+                self.db, int(chat_id), since_ts=int(since_ts),
+                page_size=_LEDGER_HISTORY_PAGE_ROWS,
+                partial_out=partial_raw)
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            cause = getattr(exc, "__cause__", None)
+            text = f"{exc} {cause or ''}".lower()
+            if "reader_unavailable" in text or "no such table" in text:
+                return [], set(), "unavailable"
+            logger.warning("[l1] recent bot_replies ledger read failed",
+                           exc_info=True)
+            if partial_raw:
+                delivered, authoritative = _ledger.dedupe_bot_output_history(
+                    partial_raw)
+                return delivered, authoritative, "error"
+            return [], set(), "error"
+        delivered, authoritative = _ledger.dedupe_bot_output_history(raw)
+        return delivered, authoritative, "ok"
 
     async def _recent_checkup_report(self, chat_id: int) -> str:
         """Совместимый делегат модульного резолвера (см. выше)."""
@@ -7026,6 +7334,14 @@ class DirectChatService:
                 # (UR-BAN-05).
                 snap_plan = await _cclock.snapshot(
                     chat_id, at_utc=_turn_moment)
+                # BOT-REPLIES-CACHE-01/R4-3: реальное чтение (кэш + durable
+                # ledger) и типизированный статусpartial, чтобы сбой чтения
+                # не выдавался за полную историю собственных ответов.
+                _bot_replies_status: dict = {}
+                _bot_replies = await self._recent_bot_replies(
+                    chat_id,
+                    anchor_tg_message_id=_replied_message_id(message),
+                    status_out=_bot_replies_status)
                 async with typing_active(bot, chat_id):
                     try:
                         l1_plan, l1_meta = await self._plan_direct_l1(
@@ -7037,7 +7353,11 @@ class DirectChatService:
                             image_enabled=bool(image_enabled),
                             reply_bot=bool(_reply_bot),
                             extra_media_markers=_extra_media_markers,
-                            bot_replies=await self._recent_bot_replies(chat_id),
+                            bot_replies=_bot_replies,
+                            bot_replies_partial=bool(
+                                _bot_replies_status.get("partial")),
+                            bot_replies_reason=str(
+                                _bot_replies_status.get("reason") or ""),
                             bot_replied_recently=bool(
                                 _dctx.bot_replied_recently
                                 if _dctx is not None else False),
@@ -9823,6 +10143,8 @@ class DirectChatService:
                               character_ctx=None,
                               extra_media_markers: tuple = (),
                               bot_replies: tuple[str, ...] = (),
+                              bot_replies_partial: bool = False,
+                              bot_replies_reason: str = "",
                               bot_replied_recently: bool = False,
                               reactions_enabled: bool = False,
                               time_snapshot=None,
@@ -10040,6 +10362,8 @@ class DirectChatService:
             force_line="; ".join(p for p in _l1_condition_parts if p),
             decision_profile=_decision_profile,
             bot_replies=tuple(bot_replies or ()),
+            bot_replies_partial=bool(bot_replies_partial),
+            bot_replies_reason=str(bot_replies_reason or ""),
             diagnostic_report=_diagnostic_report,
             # SHOP-CANCEL-INTENT-01: structured action contract of the same
             # L1 call, present only when a shop executor is wired. It is data,
@@ -21036,8 +21360,10 @@ class DirectChatService:
         # SPEECH-INIT-FIX R3: инициатива видит ответы бота в окне СВОЕГО
         # контекста (limits.summary_window_hours), а не в 600-секундном окне
         # анти-спама Direct (I-07). Direct-путь не изменён.
+        _bot_replies_status: dict = {}
         bot_replies = await self._recent_bot_replies(
-            chat_id, window_seconds=_initiative_context_window_seconds())
+            chat_id, window_seconds=_initiative_context_window_seconds(),
+            status_out=_bot_replies_status)
         row = intent_row or {}
         goal = str(row.get("goal") or "").strip()
         kind = str(row.get("kind") or "")
@@ -21159,6 +21485,10 @@ class DirectChatService:
             capabilities=list(_turn_req.tool_state.capabilities),
             force_line="; ".join(_init_conditions),
             decision_profile=_init_profile, bot_replies=bot_replies,
+            bot_replies_partial=bool(
+                _bot_replies_status.get("partial")),
+            bot_replies_reason=str(
+                _bot_replies_status.get("reason") or ""),
             # ASAP3-ACCEPT (fail-open, то же что Writer-сайт ниже): частичный DI-объект
             # (tests/__new__) не должен падать в L1-пути инициативы.
             with_ids=True, alias_resolver=getattr(self, "aliases", None),

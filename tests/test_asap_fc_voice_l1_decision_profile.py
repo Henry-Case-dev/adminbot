@@ -325,6 +325,145 @@ async def test_direct_service_l1_payload_gets_profile_from_turn_frame(
         pc.reset_state()
 
 
+@pytest.mark.asyncio
+async def test_direct_l1_planning_payload_keeps_more_than_three_bot_replies(
+        tmp_path):
+    """BOT-REPLIES-CAP-01 production planning: `_plan_direct_l1` passes the
+    reader's full window tuple to the real `build_l1_context`; an early
+    important reference survives with a sufficient L1 budget."""
+    from services import hot_config as hot
+    from services import chat_params
+    from services.summary_aliases import AliasResolver
+    from services.direct_chat_service import DirectChatService as D
+
+    class StubLLM:
+        def __init__(self):
+            self.captured = []
+
+        async def generate(self, messages, **kwargs):
+            self.captured.append({"step": kwargs.get("step"),
+                                  "messages": [dict(m) for m in messages]})
+            if kwargs.get("step") == "l1_planner":
+                return json.dumps({
+                    "action": "reply", "response_act": "explanation",
+                    "tone": "inherit", "extent": "detailed",
+                    "structure": "answer", "delivery_hint": "plain",
+                    "tool_policy": "none", "confidence": 0.8,
+                    "capabilities_needed": [],
+                }, ensure_ascii=False)
+            return "ТЕКСТ"
+
+        def _pg(self):
+            return None
+
+    class Stub:
+        _render_current_question = D._render_current_question
+        _l1_speech_hints = D._l1_speech_hints
+        _build_speech_understanding = D._build_speech_understanding
+        _attach_l1_plan_meta = D._attach_l1_plan_meta
+        _compose_speech_system = D._compose_speech_system
+        _resolve_turn_slot_meta = D._resolve_turn_slot_meta
+        _resolve_turn_tool_state = D._resolve_turn_tool_state
+        _turn_aliases_snapshot = D._turn_aliases_snapshot
+        _build_reply_parent_ref = D._build_reply_parent_ref
+        _build_turn_request = D._build_turn_request
+        _execute_turn = D._execute_turn
+
+        def _l1_reply_block(self, message, budget_tokens=None, *,
+                            preserve=False):
+            return D._l1_reply_block(
+                self, message, budget_tokens=budget_tokens,
+                preserve=preserve)
+
+        async def _history_partial(self, chat_id, window):
+            return False
+
+        def __init__(self, llm):
+            self.llm = llm
+            self.memory = type("M", (), {
+                "get_window_messages": staticmethod(
+                    lambda chat_id: _empty())})()
+            self.db = None
+            self.bot_id = 999
+            self.aliases = AliasResolver({})
+
+    async def _empty():
+        return []
+
+    import time as _time
+    from services.database import DatabaseService
+
+    class _Reader:
+        """Production reader surface (same methods as DirectChatService)."""
+        _recent_bot_replies = D._recent_bot_replies
+        _bot_output_history_window = D._bot_output_history_window
+
+        def __init__(self, db):
+            self.db = db
+
+    db = DatabaseService(str(tmp_path / "planning_recovery.db"))
+    await db.initialize()
+    try:
+        now = int(_time.time())
+        texts = ["обещал скинуть отчёт 24-го — не забудь",
+                 "промежуточная реплика один", "промежуточная реплика два",
+                 "промежуточная реплика три", "финальная реплика"]
+        for i, text in enumerate(texts):
+            await db.record_bot_output(
+                chat_id=CHAT, tg_message_id=9000 + i,
+                sent_at=now - (5 - i), output_kind="direct_reply",
+                content_text=text, delivery_status="delivered",
+                created_at=now - (5 - i))
+            await db.upsert_bot_reply(
+                CHAT, 9000 + i, text, float(now - (5 - i)))
+        anchor_tg = 424242
+        anchor_text = "давнее обещание: пришлю доступ к стенду"
+        # Older than the 600 s window and the cache TTL; only the durable
+        # ledger + the turn's reply anchor can recover it.
+        await db.record_bot_output(
+            chat_id=CHAT, tg_message_id=anchor_tg, sent_at=now - 4000,
+            output_kind="direct_reply", content_text=anchor_text,
+            delivery_status="delivered", created_at=now - 4000)
+        message = type("M", (), {
+            "text": "бот: напомни, что ты обещал", "caption": None,
+            "message_id": 1,
+            "chat": type("C", (), {"type": "supergroup"})(),
+            "reply_to_message": type("R", (), {
+                "message_id": anchor_tg,
+                "from_user": type("U", (), {"id": 999})(),
+                "text": anchor_text, "caption": None})(),
+            "from_user": None})()
+        # Actual retrieval through the production reader + the same anchor
+        # derivation the production call site uses.
+        from services.direct_chat_service import _replied_message_id
+        out = await _Reader(db)._recent_bot_replies(
+            CHAT,
+            anchor_tg_message_id=_replied_message_id(message))
+        assert len(out) == 6
+        assert any("обещал скинуть отчёт" in text for text in out)
+        assert anchor_text in out
+
+        hot.set_config_cache(None)
+        chat_params.set_chat_params_cache(None)
+        pc.reset_state()
+        try:
+            llm = StubLLM()
+            await D._plan_direct_l1(
+                Stub(llm), CHAT, message, "напомни, что ты обещал", None,
+                bundle=None, target_name="Аня", user_id=None,
+                character_block="", lore_enabled=False, image_enabled=False,
+                force_required=False, reply_bot=False, bot_replies=out)
+            captured = [c for c in llm.captured if c["step"] == "l1_planner"]
+            assert captured, "L1-вызов не состоялся"
+            payload = captured[0]["messages"][1]["content"]
+            for text in (*texts, anchor_text):
+                assert text in payload
+        finally:
+            pc.reset_state()
+    finally:
+        await db.close()
+
+
 # ═══ 2b. изоляция ходов/чатов: чужой кадр не переезжает (ревью F1) ═════════
 
 CHAT_A = 111
@@ -634,9 +773,17 @@ def test_canon_revision_keeps_deployed_bytes_as_rollback_target():
     # разбора (SC15) и две семантические секции. Снимается ровно это.
     assert cp._DIRECT_L1_RECAP_TIME_SC15 in CANON
     assert cp._DIRECT_L1_SUBJECT_SC15 in CANON
+    # SEM-P0 corrective (07.12.2026): поверх SC17 — смысловые отсылки и
+    # счётчик тем (секция + поле topic_ranking). Снимается ровно это.
+    assert cp._DIRECT_L1_REFERENCE_COUNTERS_SC17 in CANON
+    sc17 = (CANON
+            .replace(cp._DIRECT_L1_REFERENCE_COUNTERS_SC17, "")
+            .replace(cp._DIRECT_L1_REFERENCE_SCHEMA_NEW,
+                     cp._DIRECT_L1_REFERENCE_SCHEMA_OLD, 1))
+    assert cp.PREV_DIRECT_L1_PLANNER_SC17 == sc17
     # MODERATION-STRUCTURED-PARAMS-01 (08.12.2026): поверх SC15 — аддитивные
     # поля service_params (схема + абзац). Снимается ровно это.
-    sc16 = (CANON
+    sc16 = (sc17
             .replace(cp._DIRECT_L1_SERVICE_PARAMS, "")
             .replace(cp._DIRECT_L1_SERVICE_PARAMS_SCHEMA_NEW,
                      cp._DIRECT_L1_SERVICE_PARAMS_SCHEMA_OLD, 1)
@@ -716,7 +863,9 @@ def test_migration_and_rollback_only_match_exact_deployed_bytes():
     # затем SC12 → SC0.
     # LP-REQUEST-KIND-01: активные байты откатываются на SC14, затем SC13.
     # DIRECT-CHAT-SPEECH-01: сначала снимаются пересказ/время/предмет -> SC15.
-    assert rollback[CANON] == cp.PREV_DIRECT_L1_PLANNER_SC16
+    assert rollback[CANON] == cp.PREV_DIRECT_L1_PLANNER_SC17
+    assert rollback[cp.PREV_DIRECT_L1_PLANNER_SC17] == \
+        cp.PREV_DIRECT_L1_PLANNER_SC16
     assert rollback[cp.PREV_DIRECT_L1_PLANNER_SC16] == \
         cp.PREV_DIRECT_L1_PLANNER_SC15
     assert rollback[cp.PREV_DIRECT_L1_PLANNER_SC15] == \
@@ -744,7 +893,8 @@ def test_migration_and_rollback_only_match_exact_deployed_bytes():
     label, sealed = pr.FACTORY_REVISION_SEALS["direct.base.l1_planner"]
     # LP-REQUEST-KIND-01 (05.12.2026): метка — ревизия категории запроса.
     # DIRECT-CHAT-SPEECH-01 (06.12.2026): метка — пересказ/время/предмет.
-    assert label == "l1-planner-history-recall-counts-service-params"
+    # SEM-P0 corrective (07.12.2026): метка — отсылки/счётчик тем.
+    assert label == "l1-planner-ambiguity-topic-counter"
     assert sealed == pr.sha12(CANON)
     assert pr.sealed_factory_revision("direct.base.l1_planner").endswith(
         pr.sha12(label))

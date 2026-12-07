@@ -85,6 +85,8 @@ from services.chat_prompts import (
     PREV_DIRECT_L1_PLANNER_SC14,
     PREV_DIRECT_L1_PLANNER_SC15,
     PREV_DIRECT_L1_PLANNER_SC16,
+    PREV_DIRECT_L1_PLANNER_SC17,
+    PREV_DIRECT_VERBALIZER_SC17,
     PREV_CHAT_W2_SYSTEM_PROMPT,
     CORE_REAL_EVENTS_PARAGRAPH,
     CORE_FREE_SPEECH_PARAGRAPH,
@@ -229,6 +231,11 @@ PROMPT_MIGRATIONS: dict[str, list[tuple[str, str]]] = {
     # W0-факт: активное значение прода — unprovenanced-кастом 091115cadc28
     # (withheld) — ступенью НЕ обслуживается, гасится W2 с провенансом.
     "prompts.direct_chat_verbalizer_system_prompt": [
+        # SEM-P0 corrective (07.12.2026): точные числа окна/дней и границы
+        # знания. Прежние активные байты — PREV_DIRECT_VERBALIZER_SC17
+        # (EVR1 + самокоррекция без этого правила). Только точное совпадение
+        # байт; авторский кастом не перетирается.
+        (PREV_DIRECT_VERBALIZER_SC17, DIRECT_VERBALIZER_SYSTEM_PROMPT),
         (PREV_CHAT_VERBALIZER_R1023, DIRECT_VERBALIZER_SYSTEM_PROMPT),
         (PREV_CHAT_VERBALIZER_MCA23, DIRECT_VERBALIZER_SYSTEM_PROMPT),
         (PREV_CHAT_VERBALIZER_W1, DIRECT_VERBALIZER_SYSTEM_PROMPT),
@@ -277,6 +284,11 @@ PROMPT_MIGRATIONS: dict[str, list[tuple[str, str]]] = {
     # ace6246bd360 (deploy-миграция 07:26) — на рестарте уедет на новый
     # канон этой ступенью.
     "prompts.direct_l1_planner_system_prompt": [
+        # SEM-P0 corrective (07.12.2026): активный канон с семантикой
+        # неоднозначных отсылок и счётчика тем ведёт на прежние активные
+        # байты SC17 (history recall + service_params без этих правок).
+        # Только точное совпадение байт; кастом владельца не трогается.
+        (PREV_DIRECT_L1_PLANNER_SC17, DIRECT_L1_PLANNER_SYSTEM_PROMPT),
         # MODERATION-STRUCTURED-PARAMS-01 (08.12.2026): активный канон с
         # аддитивными полями service_params (действие/цель/условия) ведёт на
         # прежние активные байты SC15 (речевые инструкции 2.58.320 без этих
@@ -627,7 +639,8 @@ ROLLBACK_MIGRATIONS: dict[str, list[tuple[str, str]]] = {
     # технических расчётов — на активные байты R3b (PREV_CHAT_VERBALIZER_
     # PA5W2 = §3.1 + абзацы §4.2 + граница истории); стек ступеней цел.
     "prompts.direct_chat_verbalizer_system_prompt":
-        [(DIRECT_VERBALIZER_SYSTEM_PROMPT, PREV_CHAT_VERBALIZER_EVR1),
+        [(DIRECT_VERBALIZER_SYSTEM_PROMPT, PREV_DIRECT_VERBALIZER_SC17),
+         (PREV_DIRECT_VERBALIZER_SC17, PREV_CHAT_VERBALIZER_EVR1),
          (PREV_CHAT_VERBALIZER_EVR1, PREV_CHAT_VERBALIZER_EVR0),
          (PREV_CHAT_VERBALIZER_EVR0, PREV_CHAT_VERBALIZER_PA5W2),
          (PREV_CHAT_VERBALIZER_PA5W2, PREV_CHAT_VERBALIZER_CLAR)],
@@ -656,10 +669,12 @@ ROLLBACK_MIGRATIONS: dict[str, list[tuple[str, str]]] = {
     # в правиле 4 — на активные байты ред.5 (PREV_..._PA5W2 = канон W1);
     # стек прежних ступеней цел (ADR-1013-3).
     "prompts.direct_l1_planner_system_prompt": [
-        # верхняя ступень (MODERATION-STRUCTURED-PARAMS-01, 08.12.2026):
-        # активный канон с аддитивными полями service_params -> прежние
-        # активные байты SC15 (речевые инструкции 2.58.320); ниже — цепочка.
+        # верхняя ступень (SEM-P0 corrective, 07.12.2026): активный канон с
+        # неоднозначными отсылками и счётчиком тем -> прежние активные байты
+        # SC17 (history recall + service_params); ниже — цепочка.
         (DIRECT_L1_PLANNER_SYSTEM_PROMPT,
+         PREV_DIRECT_L1_PLANNER_SC17),
+        (PREV_DIRECT_L1_PLANNER_SC17,
          PREV_DIRECT_L1_PLANNER_SC16),
         # верхняя ступень (DIRECT-CHAT-SPEECH-01, 06.12.2026): активный канон с
         # семантикой пересказа/хронологии и предмета/адресата -> прежние

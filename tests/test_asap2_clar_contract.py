@@ -195,12 +195,12 @@ def test_34_factory_and_ladder_and_custom_preserved():
     # фабрики обоих ключей = новые каноны; метки бампнуты
     assert pr.factory_text("direct.base.l1_planner") == CANON_L1
     assert pr.factory_text("direct.base.l2_writer") == CANON_L2
-    assert "l1-planner-history-recall-counts" in pr.factory_revision(
+    assert "l1-planner-ambiguity-topic-counter" in pr.factory_revision(
         "direct.base.l1_planner")
     # EVOL v5 §12.2 (04.11.2026): метка L2 — ревизия с секцией возражения на
     # собственный прежний ответ (44736968bc76). Пин обновлён вместе с фактом:
     # прежняя метка l2-writer-tech-reasoning устарела ещё до этой задачи.
-    assert "l2-writer-history-counts-subject" in pr.factory_revision(
+    assert "l2-writer-exact-counts-coverage" in pr.factory_revision(
         "direct.base.l2_writer")
     # лестница: прод-байты 2.58.111 ведутся на новые каноны при рестарте
     steps_l1 = {src: dst for src, dst in
@@ -237,7 +237,9 @@ def test_34_factory_and_ladder_and_custom_preserved():
     # POST-ASAP5 W2: первой снимается семантика поиска в правиле 4
     # (→ PA5W2 = байты ред.5/W1), второй — секция W1 (→ PA5W1 = ред.4).
     assert pm.ROLLBACK_MIGRATIONS["prompts.direct_l1_planner_system_prompt"] \
-        == [(CANON_L1, cp.PREV_DIRECT_L1_PLANNER_SC16),
+        == [(CANON_L1, cp.PREV_DIRECT_L1_PLANNER_SC17),
+            (cp.PREV_DIRECT_L1_PLANNER_SC17,
+             cp.PREV_DIRECT_L1_PLANNER_SC16),
             (cp.PREV_DIRECT_L1_PLANNER_SC16,
              cp.PREV_DIRECT_L1_PLANNER_SC15),
             (cp.PREV_DIRECT_L1_PLANNER_SC15,
@@ -286,7 +288,8 @@ def test_34_factory_and_ladder_and_custom_preserved():
     # пара CANON_L2→PA5W2 устарела ещё до этой задачи (пин обновлён по факту).
     assert pm.ROLLBACK_MIGRATIONS[
         "prompts.direct_chat_verbalizer_system_prompt"] == [(
-            CANON_L2, cp.PREV_CHAT_VERBALIZER_EVR1), (
+            CANON_L2, cp.PREV_DIRECT_VERBALIZER_SC17), (
+            cp.PREV_DIRECT_VERBALIZER_SC17, cp.PREV_CHAT_VERBALIZER_EVR1), (
             cp.PREV_CHAT_VERBALIZER_EVR1, cp.PREV_CHAT_VERBALIZER_EVR0), (
             cp.PREV_CHAT_VERBALIZER_EVR0, cp.PREV_CHAT_VERBALIZER_PA5W2), (
             cp.PREV_CHAT_VERBALIZER_PA5W2, cp.PREV_CHAT_VERBALIZER_CLAR)]

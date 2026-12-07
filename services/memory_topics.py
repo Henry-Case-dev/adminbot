@@ -1211,15 +1211,24 @@ async def reaggregate_topic(db, chat_id: int, topic_ref, *, now=None) -> dict:
 
 async def list_topics(db, chat_id: int, *, period=None, limit: int = 50,
                       offset: int = 0, include_merged: bool = False,
-                      now=None) -> dict:
+                      now=None, order: str = "recent") -> dict:
     """Каталог тем чата с точными агрегатами и MetricResult.
 
-    Итоги страницы (`totals`) считаются объединением множеств: эпизод/сообщение,
-    общие для нескольких тем, учитываются один раз.
+    `order="recent"` (по умолчанию) — прежняя страница по свежести.
+    `order="messages"` — количественное ранжирование: агрегаты считаются для
+    ВСЕХ активных тем, сортируются по точному числу сообщений, и только затем
+    из полной совокупности берётся итоговая подборка `limit`/`offset`. Размер
+    страницы не ограничивает исследование кандидатов.
+
+    Итоги (`totals`) считаются объединением множеств: эпизод/сообщение, общие
+    для нескольких тем, учитываются один раз. Для ранжирования итоги считаются
+    по полной совокупности (`totals_scope="ranked_full_set"`).
     """
     months = _period_months(period)
     limit = max(1, int(limit))
     offset = max(0, int(offset))
+    order = "messages" if str(order or "").strip().lower() == "messages" \
+        else "recent"
     conn = db.db
     chat_period = (await _chat_period_status(conn, chat_id, months)
                    if months is not None else None)
@@ -1228,10 +1237,18 @@ async def list_topics(db, chat_id: int, *, period=None, limit: int = 50,
         f"SELECT COUNT(*) AS c FROM {MCA_TOPICS_TABLE} "
         f"WHERE chat_id = ?{state_clause}", (int(chat_id),))
     total_count = int((await cursor.fetchone())["c"] or 0)
-    cursor = await conn.execute(
-        f"SELECT * FROM {MCA_TOPICS_TABLE} WHERE chat_id = ?{state_clause} "
-        "ORDER BY COALESCE(last_ts, 0) DESC, topic_id ASC LIMIT ? OFFSET ?",
-        (int(chat_id), limit, offset))
+    if order == "messages":
+        # Full candidate set: every registered topic, then exact aggregates,
+        # then ranking. No LIMIT before the measurement.
+        cursor = await conn.execute(
+            f"SELECT * FROM {MCA_TOPICS_TABLE} WHERE chat_id = ?{state_clause} "
+            "ORDER BY COALESCE(last_ts, 0) DESC, topic_id ASC",
+            (int(chat_id),))
+    else:
+        cursor = await conn.execute(
+            f"SELECT * FROM {MCA_TOPICS_TABLE} WHERE chat_id = ?{state_clause} "
+            "ORDER BY COALESCE(last_ts, 0) DESC, topic_id ASC LIMIT ? OFFSET ?",
+            (int(chat_id), limit, offset))
     rows = [dict(row) for row in await cursor.fetchall()]
 
     topics: list[dict] = []
@@ -1261,6 +1278,30 @@ async def list_topics(db, chat_id: int, *, period=None, limit: int = 50,
             totals_raw["months"].update(raw["months"])
         topics.append(payload)
 
+    ranked_total = None
+    if order == "messages":
+        # Rank the FULL measured set, then take the final selection.
+        ranked_total = len(topics)
+
+        def _rank_key(topic: dict):
+            counts = topic.get("counts") or {}
+            try:
+                messages = int(counts.get("messages") or 0)
+            except (TypeError, ValueError):
+                messages = 0
+            try:
+                last_ts = int((topic.get("window") or {}).get("last_ts") or 0)
+            except (TypeError, ValueError):
+                last_ts = 0
+            return (-messages, -last_ts, int(topic.get("topic_id") or 0))
+
+        topics.sort(key=_rank_key)
+        page_topics = topics[offset:offset + limit]
+        has_more = offset + len(page_topics) < ranked_total
+    else:
+        page_topics = topics
+        has_more = offset + len(rows) < total_count
+
     coverage_status = "unknown"
     if months is None:
         coverage = _coverage_summary(
@@ -1278,7 +1319,8 @@ async def list_topics(db, chat_id: int, *, period=None, limit: int = 50,
     else:
         status = chat_stats.STATUS_OK
     totals = {
-        "topics": len(topics),
+        "topics": (ranked_total if ranked_total is not None
+                   else len(page_topics)),
         "episodes": (None if period_unknown
                      else len(totals_raw["episode_ids"])),
         "messages": (None if period_unknown
@@ -1286,9 +1328,12 @@ async def list_topics(db, chat_id: int, *, period=None, limit: int = 50,
         "participants": (None if period_unknown
                          else len(totals_raw["participants"])),
     }
+    # For ranking the totals and data_as_of describe the full measured set;
+    # for the recency catalogue they keep the page semantics.
+    stamp_topics = topics if order == "messages" else page_topics
     all_stamps = [
         stamp for stamp in (
-            (topic.get("window") or {}).get("last_ts") for topic in topics)
+            (topic.get("window") or {}).get("last_ts") for topic in stamp_topics)
         if stamp is not None]
     data_as_of = max(all_stamps) if all_stamps else None
     if period_unknown:
@@ -1307,7 +1352,7 @@ async def list_topics(db, chat_id: int, *, period=None, limit: int = 50,
             period=(period or "all"),
             reason=("period_unknown" if period_unknown else None))
 
-    return {
+    payload = {
         "enabled": True,
         "state": "ok",
         "chat_id": int(chat_id),
@@ -1315,16 +1360,21 @@ async def list_topics(db, chat_id: int, *, period=None, limit: int = 50,
         "generated_at": _now(now),
         "limit": limit,
         "offset": offset,
-        "has_more": offset + len(rows) < total_count,
+        "has_more": has_more,
         "total_registered": total_count,
         "coverage": coverage,
         "period_status": (chat_period["status"] if months is not None
                           else "not_applicable"),
         "totals": totals,
-        "totals_scope": "page",
-        "topics": topics,
+        "totals_scope": ("ranked_full_set" if order == "messages"
+                         else "page"),
+        "topics": page_topics,
         "metrics": total_metrics,
+        "order": order,
     }
+    if ranked_total is not None:
+        payload["ranked_total"] = ranked_total
+    return payload
 
 
 def jsonable(value):

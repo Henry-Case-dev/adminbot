@@ -155,13 +155,17 @@ def test_l1_rules_positive_criteria_present():
             ' "delivery_shape": "single|multi",\n'
             ' "reply_to_part": "first|each"}', 1) \
         + cp._DIRECT_L1_DELIVERY_SHAPE
-    assert DIRECT_L1_PLANNER_SYSTEM_PROMPT == (
-        cp.PREV_DIRECT_L1_PLANNER_SC16.replace(
-            cp._DIRECT_L1_SERVICE_PARAMS_SCHEMA_OLD,
-            cp._DIRECT_L1_SERVICE_PARAMS_SCHEMA_NEW, 1)
+    sc17 = (cp.PREV_DIRECT_L1_PLANNER_SC16.replace(
+        cp._DIRECT_L1_SERVICE_PARAMS_SCHEMA_OLD,
+        cp._DIRECT_L1_SERVICE_PARAMS_SCHEMA_NEW, 1)
         .replace(cp._DIRECT_L1_SERVICE_ID_SCOPE_OLD,
                  cp._DIRECT_L1_SERVICE_ID_SCOPE_NEW, 1)
         + cp._DIRECT_L1_SERVICE_PARAMS)
+    assert cp.PREV_DIRECT_L1_PLANNER_SC17 == sc17
+    assert DIRECT_L1_PLANNER_SYSTEM_PROMPT == (
+        sc17.replace(cp._DIRECT_L1_REFERENCE_SCHEMA_OLD,
+                     cp._DIRECT_L1_REFERENCE_SCHEMA_NEW, 1)
+        + cp._DIRECT_L1_REFERENCE_COUNTERS_SC17)
     assert '"action": "reply|react|silent"' in new_canon
 
 
@@ -261,14 +265,22 @@ def test_build_l1_context_includes_bot_replies_section():
     assert "Типичный ремонт" in ctx
 
 
-def test_build_l1_context_bot_replies_caps_and_limit():
-    lines = tuple(f"ответ-{i} " + "x" * 600 for i in range(5))
+def test_build_l1_context_bot_replies_no_hidden_caps():
+    # SXR-C3-02: the old blind 400-char per-line clip lost the middle of the
+    # previous bot reply the plan may need to argue with. The caller decides
+    # how many replies to hand over (production uses _recent_bot_replies
+    # limit), so there is no second hidden count slice in build_l1_context and
+    # no head-only truncation. Only the package budget in `_cap_context` bounds
+    # the whole pack (and it marks real clipping).
+    lines = tuple(f"ответ-{i} " + "x" * 600 + f" <END{i}>" for i in range(5))
     ctx = _l1.build_l1_context(query="?", bot_replies=lines)
     section = ctx.split(f"[{_l1.BOT_REPLIES_SECTION}]")[1]
     section = section.split("\n\n[")[0]
     body_lines = section.splitlines()[1:]          # без заголовка секции
-    assert len(body_lines) == 3                    # максимум 3 строки
-    assert all(len(ln) <= _l1.L1_REPLY_BLOCK_CHARS for ln in body_lines)
+    assert len(body_lines) == 5                    # caller-controlled, no [:3]
+    # No silent head-only truncation: the tail of every reply survives.
+    assert all(len(ln) > _l1.L1_REPLY_BLOCK_CHARS for ln in body_lines)
+    assert all(f"<END{i}>" in line for i, line in enumerate(body_lines))
 
 
 def test_build_l1_context_without_bot_replies_no_section():
@@ -337,27 +349,355 @@ class _ServiceStub:
     from services.direct_chat_service import DirectChatService as _DCS  # noqa
 
     _recent_bot_replies = _DCS._recent_bot_replies
+    _bot_output_history_window = getattr(
+        _DCS, "_bot_output_history_window", None)
 
     def __init__(self, db):
         self.db = db
 
 
 def test_recent_bot_replies_reads_window_ordered_fail_open():
-    db = _FakeDb([_FakeRow("свежий"), _FakeRow("старее")])
+    # BOT-REPLIES-CAP-01: no artificial count cap in the REAL read — the query
+    # is bounded only by the relevant time window; the package token budget is
+    # the delivery bound.
+    db = _FakeDb([_FakeRow("старее"), _FakeRow("свежий")])
     svc = _ServiceStub(db)
-    out = asyncio.run(svc._recent_bot_replies(777, limit=3))
-    # DESC-выборка разворачивается в хронологию (старое → свежее)
+    out = asyncio.run(svc._recent_bot_replies(777))
     assert out == ("старее", "свежий")
     sql, params = db.seen
     assert "FROM bot_replies" in sql and "last_used_at > ?" in sql
+    assert "LIMIT" not in sql.upper()
     assert params[0] == 777
     from services.direct_chat_service import bot_replied_recently_window_seconds
     assert params[1] == pytest.approx(
         time.time() - bot_replied_recently_window_seconds(), abs=60)
-    assert params[2] == 3
     # пусто/мусор отфильтрованы; fail-open → ()
     assert asyncio.run(_ServiceStub(_FakeDb([]))._recent_bot_replies(1)) == ()
     assert asyncio.run(
         _ServiceStub(_FakeDb([_FakeRow("  ")]))._recent_bot_replies(1)) == ()
     assert asyncio.run(
         _ServiceStub(_FakeDb(fail=True))._recent_bot_replies(1)) == ()
+
+
+@pytest.mark.asyncio
+async def test_recent_bot_replies_full_window_reaches_l1_planning_context(
+        tmp_path):
+    """BOT-REPLIES-CAP-01 real path: the production reader returns every reply
+    inside the relevant window (not 3), and the same `build_l1_context` used by
+    `_plan_direct_l1` carries an important reference from an EARLY reply when
+    the L1 budget is sufficient."""
+    from services import direct_l1 as l1
+    from services.database import DatabaseService
+
+    db = DatabaseService(str(tmp_path / "bot_replies_full.db"))
+    await db.initialize()
+    try:
+        now = time.time()
+        texts = [
+            "обещал скинуть отчёт 24-го — не забудь",   # early, important
+            "промежуточная реплика один",
+            "промежуточная реплика два",
+            "промежуточная реплика три",
+            "финальная реплика",
+        ]
+        for i, text in enumerate(texts):
+            await db.db.execute(
+                "INSERT OR REPLACE INTO bot_replies "
+                "(chat_id, tg_message_id, text, last_used_at) "
+                "VALUES (?,?,?,?)",
+                (-100777, 900 + i, text, now - (len(texts) - i)))
+        await db.db.commit()
+
+        out = await _ServiceStub(db)._recent_bot_replies(-100777)
+        assert len(out) == 5                    # no limit=3 in the real read
+        assert out[0].startswith("обещал скинуть отчёт")
+        assert out[-1] == "финальная реплика"
+
+        context = l1.build_l1_context(
+            query="напомни, что ты обещал", bot_replies=out,
+            budget_tokens=100_000)
+        assert l1.BOT_REPLIES_SECTION in context
+        # The early important reference survives with a sufficient window.
+        assert "обещал скинуть отчёт 24-го" in context
+        for text in texts:
+            assert text in context
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_bot_output_window_survives_revision_group_at_page_boundary(
+        tmp_path):
+    """R4-1: exhaustion must follow the RAW page, not the deduplicated page.
+
+    250 distinct delivered rows + revision 2 of the earliest at the same
+    sent_at; the first raw 200 contains a duplicate/revision, so the old
+    dedup-count termination returned 199/250. The raw keyset reader returns
+    the full window and the latest revision wins."""
+    from services.database import DatabaseService
+
+    chat = -100777
+    db = DatabaseService(str(tmp_path / "revision_boundary.db"))
+    await db.initialize()
+    try:
+        now = int(time.time())
+        for i in range(250):
+            await db.record_bot_output(
+                chat_id=chat, tg_message_id=5000 + i, sent_at=now - 250 + i,
+                output_kind="direct_reply", content_text=f"ответ {i}",
+                delivery_status="delivered", revision_no=1,
+                created_at=now - 250 + i)
+        await db.record_bot_output(
+            chat_id=chat, tg_message_id=5000, sent_at=now - 250,
+            output_kind="direct_reply", content_text="исправленный ранний",
+            delivery_status="delivered", revision_no=2,
+            created_at=now - 249)
+        out = await _ServiceStub(db)._recent_bot_replies(chat)
+        assert len(out) == 250
+        assert "ответ 249" in out
+        assert "исправленный ранний" in out
+        assert "ответ 0" not in out          # latest revision wins
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_bot_output_window_same_second_beyond_one_page(tmp_path):
+    """R4-1: same-second groups larger than a page must not stop the reader;
+    keyset is on (sent_at, output_id), so later rows are still read."""
+    from services.database import DatabaseService
+
+    chat = -100777
+    db = DatabaseService(str(tmp_path / "same_second.db"))
+    await db.initialize()
+    try:
+        now = int(time.time())
+        for i in range(250):
+            await db.record_bot_output(
+                chat_id=chat, tg_message_id=6000 + i, sent_at=now - 100,
+                output_kind="direct_reply", content_text=f"группа {i}",
+                delivery_status="delivered", created_at=now - 100)
+        for i in range(100):
+            await db.record_bot_output(
+                chat_id=chat, tg_message_id=7000 + i, sent_at=now - 50,
+                output_kind="direct_reply", content_text=f"позже {i}",
+                delivery_status="delivered", created_at=now - 50)
+        out = await _ServiceStub(db)._recent_bot_replies(chat)
+        assert len(out) == 350
+        assert "группа 0" in out and "группа 249" in out
+        assert "позже 99" in out
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_cache_does_not_resurrect_non_delivered_ledger(
+        tmp_path, monkeypatch):
+    """R4-2: any authoritative latest ledger row suppresses the cache for the
+    same tg key, including failed/retracted; only gate OFF/pre-ledger legacy
+    cache remains valid."""
+    from services import bot_output_ledger as ledger
+    from services.database import DatabaseService
+
+    chat = -100777
+    db = DatabaseService(str(tmp_path / "negative_control.db"))
+    await db.initialize()
+    try:
+        now = int(time.time())
+        await db.record_bot_output(
+            chat_id=chat, tg_message_id=42, sent_at=now - 10,
+            output_kind="direct_reply", content_text="failed-output",
+            delivery_status="failed", created_at=now - 10)
+        await db.upsert_bot_reply(chat, 42, "cache-text", float(now - 10))
+        # Latest revision non-delivered also suppresses an older cache row.
+        await db.record_bot_output(
+            chat_id=chat, tg_message_id=43, sent_at=now - 9,
+            output_kind="direct_reply", content_text="старый",
+            delivery_status="delivered", revision_no=1,
+            created_at=now - 9)
+        await db.record_bot_output(
+            chat_id=chat, tg_message_id=43, sent_at=now - 9,
+            output_kind="direct_reply", content_text="retracted",
+            delivery_status="failed", revision_no=2, created_at=now - 8)
+        await db.upsert_bot_reply(chat, 43, "старый", float(now - 9))
+
+        out = await _ServiceStub(db)._recent_bot_replies(chat)
+        assert "cache-text" not in out and "failed-output" not in out
+        assert "старый" not in out and "retracted" not in out
+
+        # Gate OFF / pre-ledger: cache is the valid legacy source.
+        monkeypatch.setattr(ledger, "ledger_enabled", lambda: False)
+        legacy = await _ServiceStub(db)._recent_bot_replies(chat)
+        assert "cache-text" in legacy and "старый" in legacy
+    finally:
+        await db.close()
+
+
+class _FaultConn:
+    def __init__(self, real, *, fail_after: int = 1):
+        self._real = real
+        self._fail_after = int(fail_after)
+        self._calls = 0
+
+    async def execute(self, sql, params):
+        if "mca_bot_outputs" in str(sql):
+            self._calls += 1
+            if self._calls > self._fail_after:
+                raise RuntimeError("ledger read boom")
+        return await self._real.execute(sql, params)
+
+
+class _FaultDb:
+    """Real DatabaseService with a fault injected into the ledger reader."""
+
+    def __init__(self, real, *, fail_after: int = 1):
+        self._real = real
+        self.db = _FaultConn(real.db, fail_after=fail_after)
+        self._page_calls = 0
+
+    async def list_bot_outputs_between(self, *args, **kwargs):
+        # Also faults the pre-R4 `list_bot_output_history` path (it swallows
+        # this error on the parent, which is exactly the R4-3 defect).
+        self._page_calls += 1
+        if self._page_calls > 1:
+            raise RuntimeError("ledger read boom")
+        return await self._real.list_bot_outputs_between(*args, **kwargs)
+
+    def __getattr__(self, name):
+        return getattr(self._real, name)
+
+
+@pytest.mark.asyncio
+async def test_ledger_midpage_fault_is_typed_partial_not_complete(tmp_path):
+    """R4-3: first page 200, second ledger read raises. The reader must not
+    return 200/250 as a complete history: it returns the read prefix as an
+    explicitly partial result, and the L1 context carries the typed marker."""
+    from services import direct_l1 as l1
+    from services.database import DatabaseService
+
+    chat = -100777
+    db = DatabaseService(str(tmp_path / "midpage_fault.db"))
+    await db.initialize()
+    try:
+        now = int(time.time())
+        for i in range(250):
+            await db.record_bot_output(
+                chat_id=chat, tg_message_id=8000 + i, sent_at=now - 250 + i,
+                output_kind="direct_reply", content_text=f"ответ {i}",
+                delivery_status="delivered", created_at=now - 250 + i)
+        status: dict = {}
+        out = await _ServiceStub(_FaultDb(db))._recent_bot_replies(
+            chat, status_out=status)
+        assert status["partial"] is True
+        assert status["ledger_status"] == "error"
+        assert status["reason"] == "ledger_read_failed"
+        assert len(out) == 200               # read prefix, not 250
+        assert "ответ 199" in out
+        assert "ответ 249" not in out
+        ctx = l1.build_l1_context(
+            query="напомни, что ты обещал", bot_replies=out,
+            bot_replies_partial=True,
+            bot_replies_reason=status["reason"],
+            budget_tokens=200_000)
+        assert l1.BOT_REPLIES_PARTIAL_SECTION in ctx
+        assert "ledger read error" in ctx
+        assert "неполная" in ctx
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_recent_bot_replies_initiative_scope_uses_durable_window(
+        tmp_path):
+    """The initiative caller passes its own context window; the durable
+    recovery obeys that window and chat scope (no cross-chat leak)."""
+    from services.database import DatabaseService
+
+    chat = -100777
+    other = -100888
+    db = DatabaseService(str(tmp_path / "initiative_scope.db"))
+    await db.initialize()
+    try:
+        now = int(time.time())
+        await db.record_bot_output(
+            chat_id=chat, tg_message_id=1, sent_at=now - 100,
+            output_kind="direct_reply", content_text="ответ в окне",
+            delivery_status="delivered", created_at=now - 100)
+        await db.record_bot_output(
+            chat_id=chat, tg_message_id=2, sent_at=now - 5000,
+            output_kind="direct_reply", content_text="ответ вне окна",
+            delivery_status="delivered", created_at=now - 5000)
+        await db.record_bot_output(
+            chat_id=other, tg_message_id=3, sent_at=now - 100,
+            output_kind="direct_reply", content_text="чужой чат",
+            delivery_status="delivered", created_at=now - 100)
+        out = await _ServiceStub(db)._recent_bot_replies(
+            chat, window_seconds=3600)
+        assert out == ("ответ в окне",)
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_recent_bot_replies_recovers_durable_history_and_anchor(
+        tmp_path):
+    """BOT-REPLIES-CACHE-01: the TTL/LRU cache is only an optimization. A
+    delivered promise evicted from `bot_replies` (LRU top-200) is still read
+    from the durable ledger; a reply anchored to the bot's message older than
+    both the 600 s window and the cache TTL is recovered by address; another
+    chat does not leak."""
+    from services.database import DatabaseService
+
+    chat = -100777
+    other = -100888
+    db = DatabaseService(str(tmp_path / "bot_outputs.db"))
+    await db.initialize()
+    try:
+        now = int(time.time())
+        window_texts = [f"ответ в окне {i}" for i in range(250)]
+        window_texts[0] = "обещал скинуть отчёт 24-го — не забудь"
+        anchor_tg = 424242
+        anchor_text = "давнее обещание: пришлю доступ к стенду"
+        # Durable ledger: 250 delivered outputs in the 600 s window + an
+        # anchored reply older than 600 s and older than the cache TTL.
+        for i, text in enumerate(window_texts):
+            await db.record_bot_output(
+                chat_id=chat, tg_message_id=9000 + i,
+                sent_at=now - (250 - i), output_kind="direct_reply",
+                content_text=text, delivery_status="delivered",
+                created_at=now - (250 - i))
+        await db.record_bot_output(
+            chat_id=chat, tg_message_id=anchor_tg, sent_at=now - 4000,
+            output_kind="direct_reply", content_text=anchor_text,
+            delivery_status="delivered", created_at=now - 4000)
+        await db.record_bot_output(
+            chat_id=other, tg_message_id=777, sent_at=now - 10,
+            output_kind="direct_reply", content_text="чужой чат",
+            delivery_status="delivered", created_at=now - 10)
+        # Cache: writing all 250 through the existing LRU cap drops the
+        # eldest 50, including the important promise.
+        for i, text in enumerate(window_texts):
+            await db.upsert_bot_reply(
+                chat, 9000 + i, text, float(now - (250 - i)))
+
+        out = await _ServiceStub(db)._recent_bot_replies(
+            chat, anchor_tg_message_id=anchor_tg)
+        assert any("обещал скинуть отчёт 24-го" in text for text in out)
+        assert anchor_text in out
+        assert "чужой чат" not in out
+        # 250 in-window + 1 anchored outside the window; cache rows dedup.
+        assert len(out) == 251
+        # Chronological: the anchored 4000 s reply is oldest.
+        assert out[0] == anchor_text
+        assert out[1].startswith("обещал скинуть отчёт")
+
+        # REAL planning payload: the same reader output reaches
+        # `build_l1_context` used by `_plan_direct_l1` (not an injected list).
+        from services import direct_l1 as l1
+        payload = l1.build_l1_context(
+            query="напомни, что ты обещал", bot_replies=out,
+            budget_tokens=200_000)
+        assert "обещал скинуть отчёт 24-го" in payload
+        assert anchor_text in payload
+    finally:
+        await db.close()

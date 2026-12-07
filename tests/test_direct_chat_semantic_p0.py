@@ -239,7 +239,8 @@ async def test_topics_handler_uses_window_period_not_all_history(monkeypatch):
 
     captured: dict = {}
 
-    async def fake_list(db, chat_id, *, period=None, limit=50, offset=0):
+    async def fake_list(db, chat_id, *, period=None, limit=50, offset=0,
+                        order="recent"):
         captured["period"] = period
         return {"status": "ok", "topics": []}
 
@@ -270,7 +271,8 @@ async def test_topics_handler_keeps_explicit_model_period(monkeypatch):
 
     captured: dict = {}
 
-    async def fake_list(db, chat_id, *, period=None, limit=50, offset=0):
+    async def fake_list(db, chat_id, *, period=None, limit=50, offset=0,
+                        order="recent"):
         captured["period"] = period
         return {"status": "ok", "topics": []}
 
@@ -296,7 +298,8 @@ async def test_topics_handler_refuses_unrepresentable_range(monkeypatch):
 
     called = False
 
-    async def fake_list(db, chat_id, *, period=None, limit=50, offset=0):
+    async def fake_list(db, chat_id, *, period=None, limit=50, offset=0,
+                        order="recent"):
         nonlocal called
         called = True
         return {"status": "ok", "topics": []}
@@ -641,7 +644,8 @@ async def test_empty_topics_period_is_typed_insufficiency_not_a_stop(
     """
     from services import memory_topics as mt
 
-    async def fake_list(db, chat_id, *, period=None, limit=50, offset=0):
+    async def fake_list(db, chat_id, *, period=None, limit=50, offset=0,
+                        order="recent"):
         return {"status": "ok", "topics": []}
 
     monkeypatch.setattr(mt, "list_topics", fake_list)

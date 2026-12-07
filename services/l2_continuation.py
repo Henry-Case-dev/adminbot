@@ -97,7 +97,8 @@ class ContinuationResult:
     ``stop_reason`` — видимая причина остановки:
     ``not_needed`` (обрезки не было), ``completed`` (продолжение довело
     ответ), ``cap`` (лимит продолжений исчерпан, текст всё ещё обрезан),
-    ``no_progress`` (провайдер не дал нового текста);
+    ``no_progress`` (провайдер не дал нового текста), ``empty_output``
+    (пустой первый ответ провайдера — не готовый ответ);
     ``finish_reasons`` — фактические `finish_reason` всех вызовов цепочки.
     """
 
@@ -294,6 +295,14 @@ async def complete_truncated_answer(
     """
     text = str(getattr(completion, "text", "") or "")
     reasons: list[str] = [_finish_reason_of(completion)]
+    if not text.strip():
+        # Пустой ответ провайдера (в т.ч. finish=stop при лимите вывода) —
+        # не законченный ответ и не успех: вызывающий получит честный отказ,
+        # а не пустую строку, которую form-guard мог бы принять за готовую
+        # трансформацию. Это не «обрезано» и не повод для второго автора.
+        return ContinuationResult(text="", completed=False,
+                                  stop_reason="empty_output",
+                                  finish_reasons=tuple(reasons))
     if not is_truncated_output(completion):
         return ContinuationResult(text=text, stop_reason="not_needed",
                                   finish_reasons=tuple(reasons))

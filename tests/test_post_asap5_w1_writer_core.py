@@ -306,13 +306,17 @@ def test_l1_canon_persona_and_rules_bytes_preserved():
                  ' "delivery_shape": "single|multi",\n'
                  ' "reply_to_part": "first|each"}', 1)
         + cp._DIRECT_L1_DELIVERY_SHAPE)
-    assert canon == (
-        cp.PREV_DIRECT_L1_PLANNER_SC16.replace(
-            cp._DIRECT_L1_SERVICE_PARAMS_SCHEMA_OLD,
-            cp._DIRECT_L1_SERVICE_PARAMS_SCHEMA_NEW, 1)
+    sc17 = (cp.PREV_DIRECT_L1_PLANNER_SC16.replace(
+        cp._DIRECT_L1_SERVICE_PARAMS_SCHEMA_OLD,
+        cp._DIRECT_L1_SERVICE_PARAMS_SCHEMA_NEW, 1)
         .replace(cp._DIRECT_L1_SERVICE_ID_SCOPE_OLD,
                  cp._DIRECT_L1_SERVICE_ID_SCOPE_NEW, 1)
         + cp._DIRECT_L1_SERVICE_PARAMS)
+    assert cp.PREV_DIRECT_L1_PLANNER_SC17 == sc17
+    assert canon == (
+        sc17.replace(cp._DIRECT_L1_REFERENCE_SCHEMA_OLD,
+                     cp._DIRECT_L1_REFERENCE_SCHEMA_NEW, 1)
+        + cp._DIRECT_L1_REFERENCE_COUNTERS_SC17)
     assert cp.PREV_DIRECT_L1_PLANNER_SC13.count(
         cp._DIRECT_L1_PLANNER_RULES_SC12) == 1
     assert canon.count(cp._DIRECT_L1_PLANNER_RULES_SC15) == 1
@@ -385,7 +389,8 @@ def test_pa5w1_snapshot_is_exact_previous_active_bytes():
     # DIRECT-CHAT-SPEECH-01 (06.12.2026): активный канон — SC15-редакция
     # пересказа/хронологии/предмета (9805eca91e32).
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC15) == "9c0468a30fd4"
-    assert _sha12(cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) == "cf262e9d6386"
+    assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC17) == "cf262e9d6386"
+    assert _sha12(cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) == "2b0537682e71"
     assert "ИЗМЕНЕНИЕ ЗАДАЧИ И ВОЗРАЖЕНИЯ" not in prev
 
 
@@ -399,8 +404,10 @@ def test_pa5w1_migration_step_and_rollback_head():
     # LP-REQUEST-KIND-01 (05.12.2026): head = категория → SC14 → SC13 → SC12;
     # глубокая цепочка не изменилась (см. проверку PA5W1 ниже и сьюты
     # test_speech_p0_corrective_l1_route / test_direct_l1_l1d_contract).
-    assert rollback[:6] == [
+    assert rollback[:7] == [
         (cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT,
+         cp.PREV_DIRECT_L1_PLANNER_SC17),
+        (cp.PREV_DIRECT_L1_PLANNER_SC17,
          cp.PREV_DIRECT_L1_PLANNER_SC16),
         (cp.PREV_DIRECT_L1_PLANNER_SC16,
          cp.PREV_DIRECT_L1_PLANNER_SC15),
@@ -418,7 +425,7 @@ def test_pa5w1_migration_step_and_rollback_head():
     from services import prompt_registry as pr
     assert pr.is_known_canon(cp.PREV_DIRECT_L1_PLANNER_PA5W1)
     assert pr.is_known_canon(cp.PREV_DIRECT_L1_PLANNER_PA5W2)
-    assert "l1-planner-history-recall-counts" in pr.factory_revision(
+    assert "l1-planner-ambiguity-topic-counter" in pr.factory_revision(
         "direct.base.l1_planner")
     assert pr.factory_set_fingerprint() == pr.FACTORY_SET_SHA256_12
 

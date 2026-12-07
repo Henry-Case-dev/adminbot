@@ -69,6 +69,8 @@ from services.chat_prompts import (
     PREV_DIRECT_L1_PLANNER_SC14,
     PREV_DIRECT_L1_PLANNER_SC15,
     PREV_DIRECT_L1_PLANNER_SC16,
+    PREV_DIRECT_L1_PLANNER_SC17,
+    PREV_DIRECT_VERBALIZER_SC17,
     PREV_R8_CHAT_SYSTEM_PROMPT,
     PREV_R9_CHAT_SYSTEM_PROMPT,
     PREV_R1022_CHAT_SYSTEM_PROMPT,
@@ -320,7 +322,7 @@ _ROLLBACK_TARGET_BY_KEY: dict[str, str] = {
     # снимает ТОЛЬКО секцию «ВОЗРАЖЕНИЕ И СВОЙ ПРЕДЫДУЩИЙ ОТВЕТ» → байты
     # EVR1 (EVR0 + дисциплина доказательств); стек ступеней цел.
     "prompts.direct_chat_verbalizer_system_prompt":
-        PREV_CHAT_VERBALIZER_EVR1,
+        PREV_DIRECT_VERBALIZER_SC17,
     # ASAP W1 (P0-G, §3.7): откат → прод-канон L1D 2.58.110 (ace6246bd360).
     # ASAP 2 (23.10.2026): откат снимает ТОЛЬКО ступень уточнений → канон
     # W1 (прод 2.58.111, f8ab20121c02); стек ступеней цел.
@@ -371,7 +373,9 @@ _ROLLBACK_TARGET_BY_KEY: dict[str, str] = {
     # семантику пересказа/хронологии/предмета → байты SC15 (9c0468a30fd4).
     # MODERATION-STRUCTURED-PARAMS-01 (08.12.2026): первый откат снимает ТОЛЬКО
     # аддитивные поля service_params → байты SC15 (PREV_..._SC16).
-    "prompts.direct_l1_planner_system_prompt": PREV_DIRECT_L1_PLANNER_SC16,
+    # SEM-P0 corrective (07.12.2026): первый откат снимает ТОЛЬКО отсылки/
+    # счётчик тем → байты SC17 (PREV_..._SC17).
+    "prompts.direct_l1_planner_system_prompt": PREV_DIRECT_L1_PLANNER_SC17,
     # ASAP W1 (P0-F «точечно»): откат → прод-канон 2.58.110 (с identity).
     # ASAP-FC-VOICE-01 / A (02.11.2026): первый откат снимает ТОЛЬКО новый
     # канон голоса → байты прода 2.58.148 (PREV_FACTCHECK_VERBALIZER_VOICE01).
@@ -901,6 +905,8 @@ class TestMca23Migration:
         steps = PROMPT_MIGRATIONS[
             "prompts.direct_chat_verbalizer_system_prompt"]
         assert steps == [
+            # SEM-P0 corrective (07.12.2026): точные числа/покрытие.
+            (PREV_DIRECT_VERBALIZER_SC17, DIRECT_VERBALIZER_SYSTEM_PROMPT),
             (PREV_CHAT_VERBALIZER_R1023, DIRECT_VERBALIZER_SYSTEM_PROMPT),
             (PREV_CHAT_VERBALIZER_MCA23, DIRECT_VERBALIZER_SYSTEM_PROMPT),
             # ASAP W1 (P0-A, §3.1): прод-канон 2.58.110 → канон владельца.
@@ -948,7 +954,8 @@ class TestMca23Migration:
         assert ROLLBACK_MIGRATIONS[
             "prompts.direct_chat_verbalizer_system_prompt"] == [
                 (DIRECT_VERBALIZER_SYSTEM_PROMPT,
-                 PREV_CHAT_VERBALIZER_EVR1),
+                 PREV_DIRECT_VERBALIZER_SC17),
+                (PREV_DIRECT_VERBALIZER_SC17, PREV_CHAT_VERBALIZER_EVR1),
                 (PREV_CHAT_VERBALIZER_EVR1, PREV_CHAT_VERBALIZER_EVR0),
                 (PREV_CHAT_VERBALIZER_EVR0, PREV_CHAT_VERBALIZER_PA5W2),
                 (PREV_CHAT_VERBALIZER_PA5W2, PREV_CHAT_VERBALIZER_CLAR)]
@@ -1007,7 +1014,7 @@ class TestMca23Migration:
         cache = FakeCache(values={l1_key: DIRECT_L1_PLANNER_SYSTEM_PROMPT,
                                   l2_key: DIRECT_VERBALIZER_SYSTEM_PROMPT})
         assert (sha12(cache.values[l1_key]), sha12(cache.values[l2_key])) == \
-            ("cf262e9d6386", "654b264e5a3f")
+            ("2b0537682e71", "998c53543505")
 
         # лестница снята: любые вызовы — отказ без записи
         assert await rollback_prompt_canons(cache) == {}

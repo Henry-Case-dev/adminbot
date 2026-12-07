@@ -536,6 +536,16 @@ AUTONOMOUS_LINE = ("автономный контекст (ответ на со�
 # (тексты берутся из существующей таблицы bot_replies, вызывающий передаёт).
 BOT_REPLIES_SECTION = "ОТВЕТЫ БОТА (недавние)"
 
+#: BOT-REPLIES-CACHE-01/R4-3: если durable-ledger чтение собственных ответов
+#: реально упало (не gate OFF/pre-ledger), L1 не имеет права считать список
+#: недавних ответов полной историей. Секция — типизированная пометка об ошибке
+#: (не замена лимиту), защищена от бюджетного сжатия.
+BOT_REPLIES_PARTIAL_SECTION = "ИСТОРИЯ ОТВЕТОВ БОТА (неполная)"
+BOT_REPLIES_PARTIAL_LINE = (
+    "часть истории собственных ответов не прочитана (ledger read error): "
+    "не утверждай, что других ответов или обещаний не было; при "
+    "необходимости продолжи поиск по истории.")
+
 #: SELF-DIAG-01 corrective (§4 owner input): доставленный отчёт чекапа — такая
 #: же часть разговора, как любое сообщение бота. Секция адресуется структурно
 #: (output_kind доставленного отчёта), не по словам текущего запроса.
@@ -734,6 +744,12 @@ class L1Plan:
     # предмете — false. Управляет только рамкой возражения; смысл решает
     # модель, код не выводит его из слов/местоимений.
     own_claim_relevant: bool = False
+    # ── SEM-P0 corrective (07.12.2026, owner P06): модель просит посчитанное
+    # ранжирование по темам. Строгий boolean (прецедент `recheck`); это
+    # решение модели о нужных данных, а не разбор слов. Деривация
+    # `chat_memory` превращает его в существующий topics-режим
+    # `query_chat_memory`; без поля — прежний путь байт-в-байт.
+    topic_ranking: bool = False
     # ── LP-REQUEST-KIND-01 (05.12.2026, contract B.1/P1): категория запроса и
     # служебные поля ТОЛЬКО для `managed_service`. Цена/сумма/валюта/order id/
     # grant/chat/user id сюда не входят — их нет в схеме, нормализатор их
@@ -1483,6 +1499,18 @@ def normalize_l1_plan(data) -> L1Plan | None:
     # a thread anchor, not an objection. Absent/garbage -> False (no invented
     # objection). The model, not a word/propnoun filter, decides the meaning.
     plan.own_claim_relevant = data.get("own_claim_relevant") is True
+    # SEM-P0 corrective (owner P06): strict boolean (precedent `recheck`).
+    # The model says it needs a computed per-topic ranking. A real `true`
+    # expands the SAME capability set the model already controls (chat_memory)
+    # so the existing deterministic derivation can call the existing topics
+    # counter; absent/garbage -> False (previous path byte-identical).
+    plan.topic_ranking = data.get("topic_ranking") is True
+    if plan.topic_ranking and "chat_memory" not in plan.capabilities_needed:
+        plan.capabilities_needed = tuple(plan.capabilities_needed) + (
+            "chat_memory",)
+        if plan.execution_mode_source != "llm":
+            plan.execution_mode = derive_execution_mode(
+                plan.capabilities_needed)
     # ── LP-REQUEST-KIND-01 (05.12.2026): категория запроса. Отсутствие поля →
     # ordinary; явно невалидное → ordinary+degraded (честный вопрос у
     # вызывающего); managed_service требует известный service_id из
@@ -3038,6 +3066,8 @@ def build_l1_context(*, query, current_question: str = "",
                      capabilities=(), force_line: str = "",
                      decision_profile: str = "",
                      bot_replies: tuple[str, ...] = (),
+                     bot_replies_partial: bool = False,
+                     bot_replies_reason: str = "",
                      diagnostic_report: str = "",
                      service_actions: str = "",
                      budget_tokens: int | None = None,
@@ -3142,11 +3172,21 @@ def build_l1_context(*, query, current_question: str = "",
         # SXR-C3-02: собственная прежняя реплика — ДАННЫЕ плана; 400-символьный
         # срез терял предмет возражения. Полный текст сжимает `_cap_context`
         # по реальному бюджету L1 (секция unprotected), а не эта ветка.
+        # BOT-REPLIES-CAP-01: набор реплик задаёт релевантное окно времени
+        # (`_recent_bot_replies`), а не скрытый count-срез; объём доставки
+        # ограничивает объективный token-budget пакета.
         bot_lines = [str(line or "").strip()
                      for line in (bot_replies or ())]
-        bot_lines = [line for line in bot_lines if line][:3]
+        bot_lines = [line for line in bot_lines if line]
         if bot_lines:
             sections.append((BOT_REPLIES_SECTION, "\n".join(bot_lines)))
+        if bot_replies_partial:
+            # R4-3: реальный сбой ledger-чтения — типизированная пометка, не
+            # «полная история». Секция защищена от бюджетного сжатия.
+            _partial_body = BOT_REPLIES_PARTIAL_LINE
+            if str(bot_replies_reason or "").strip():
+                _partial_body += (f" (reason={str(bot_replies_reason).strip()})")
+            sections.append((BOT_REPLIES_PARTIAL_SECTION, _partial_body))
         # SELF-DIAG-01 corrective (§4): доставленный чек-ап — полноценное
         # сообщение разговора для продолжения, а не набор угаданных слов.
         # Источник секции — структурный output_kind ledger'а (передаёт
@@ -3433,7 +3473,8 @@ def _cap_context(text: str, *, sections_budget, budget: int,
                      "ДОСТУПНЫЕ ВОЗМОЖНОСТИ", "УСЛОВИЯ", HISTORY_SCOPE_SECTION,
                      HISTORY_RANGE_SECTION, L1_PROFILE_SECTION,
                      L1_TIME_SECTION, TRUST_BOUNDARY_SECTION,
-                     SERVICE_ACTIONS_SECTION, FREE_TASK_SECTION}
+                     SERVICE_ACTIONS_SECTION, FREE_TASK_SECTION,
+                     BOT_REPLIES_PARTIAL_SECTION}
         protected.update(str(name) for name in (preserve_sections or ()))
 
         def _render(pairs) -> str:

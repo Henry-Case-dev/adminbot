@@ -340,6 +340,54 @@ async def test_limit_is_a_page_bound_not_hidden_data(tmp_path):
 
 
 @pytest.mark.asyncio
+async def test_ranked_catalog_researches_full_registry_not_a_page(tmp_path):
+    """P06: ranking must measure the FULL registry, then take the final page.
+
+    25 topics have message counts 1..25. The true top-10 by count is t25..t16;
+    a recency/arbitrary page of 20 (or 100) would not be the same set. The
+    payload's totals describe the full measured set, not just the page.
+    """
+    db = await _new_db(tmp_path / "lp11c_rank.db")
+    try:
+        base = _ts(2024, 1, 1)
+        for i in range(1, 26):
+            ids = []
+            for j in range(i):
+                ids.append(await _message(
+                    db, CHAT, base + i * 1000 + j, i))
+            await _episode(db, CHAT, f"er{i}", ids, [str(i)],
+                           base + i * 1000, base + i * 1000 + i)
+            await mt.upsert_topic(db, CHAT, f"t{i}", name=f"Тема {i}")
+            await mt.link_episode(db, CHAT, f"t{i}", episode_id=f"er{i}")
+
+        payload = await mt.list_topics(db, CHAT, order="messages", limit=10)
+        assert payload["order"] == "messages"
+        assert payload["ranked_total"] == 25
+        assert payload["has_more"] is True
+        assert payload["totals_scope"] == "ranked_full_set"
+        keys = [t["topic_key"] for t in payload["topics"]]
+        assert keys == [f"t{i}" for i in range(25, 15, -1)]
+        assert [t["counts"]["messages"] for t in payload["topics"]] \
+            == list(range(25, 15, -1))
+        # Exact aggregates over the whole candidate set, not the returned page.
+        assert payload["totals"]["topics"] == 25
+        assert payload["totals"]["messages"] == sum(range(1, 26))
+
+        # The SAME existing tool exposes the same full-set ranking; no schema
+        # field and no raised page limit are needed.
+        ctx = ToolContext(CHAT, "какие темы обсуждали чаще всего")
+        tool = await _topics(
+            db, ctx, {"mode": "catalog", "order": "messages", "limit": 10})
+        assert [t["topic_key"] for t in tool["topics"]] == keys
+        assert tool["topics"][0]["counts"]["messages"] == 25
+        assert tool["topics"][-1]["counts"]["messages"] == 16
+        # The numeric guard has the exact topic claims.
+        assert any(r.unit == "messages" for r in ctx.metric_results)
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
 async def test_topics_mode_is_read_only(tmp_path):
     db = await _new_db(tmp_path / "lp11c_ro.db")
     try:

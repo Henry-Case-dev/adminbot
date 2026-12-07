@@ -229,7 +229,8 @@ def test_l1_prev_p0cs2_is_previous_active_bytes():
     # DIRECT-CHAT-SPEECH-01 (06.12.2026): активный канон — SC15-редакция
     # пересказа/хронологии/предмета; прежние байты SC14 сохранены слепком.
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC15) == "9c0468a30fd4"
-    assert _sha12(cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) == "cf262e9d6386"
+    assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC17) == "cf262e9d6386"
+    assert _sha12(cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) == "2b0537682e71"
     # усиление не отменило прежние ветки
     assert "response_act=research" in prev2
     # ступень вперёд и цель отката указывают на новый слепок
@@ -264,8 +265,10 @@ def test_l1_prev_p0cs2_is_previous_active_bytes():
     # далее прежний стек.
     # LP-REQUEST-KIND-01 (05.12.2026): верхняя ступень снимает категорию
     # запроса -> SC14; далее прежний стек (LEXR-1 -> SC13, LP-ARCH A -> SC12).
-    assert rollback[:18] == [
+    assert rollback[:19] == [
         (cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT,
+         cp.PREV_DIRECT_L1_PLANNER_SC17),
+        (cp.PREV_DIRECT_L1_PLANNER_SC17,
          cp.PREV_DIRECT_L1_PLANNER_SC16),
         (cp.PREV_DIRECT_L1_PLANNER_SC16,
          cp.PREV_DIRECT_L1_PLANNER_SC15),
