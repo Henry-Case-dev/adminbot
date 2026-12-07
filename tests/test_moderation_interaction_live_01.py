@@ -440,6 +440,55 @@ async def test_reply_to_prompt_edit_agrees_and_keeps_target():
 
 
 @pytest.mark.asyncio
+async def test_handler_draft_create_yields_to_writer_release(tmp_path):
+    """F2: the real handler entrypoint must not block the event loop."""
+    from services.shop_panel_store import SQLitePanelDraftStore
+    from tests.test_shop_panel import NOW
+
+    stack = _make_tiered_stack()
+    store = SQLitePanelDraftStore(str(tmp_path / "handler-drafts.db"),
+                                  now_fn=lambda: NOW)
+    panel_handler.reset_shop_panel_state()
+    panel_handler.setup_shop_panel(stack.service, store=store)
+    make_intake(stack, payload=[_payload("mute", 3600)])
+    path = str(tmp_path / "handler-drafts.db")
+    writer = sqlite3.connect(path)
+    writer.execute("BEGIN IMMEDIATE")
+    released: list[int] = []
+    ticks: list[int] = []
+
+    async def release():
+        await asyncio.sleep(0.02)
+        writer.rollback()
+        released.append(1)
+
+    async def heartbeat():
+        for _ in range(30):
+            ticks.append(1)
+            await asyncio.sleep(0.01)
+
+    release_task = asyncio.create_task(release())
+    beat_task = asyncio.create_task(heartbeat())
+    await asyncio.sleep(0)
+    message = FakeMessage("мут LightNight34 на 1 час", bot=stack.bot,
+                          message_id=900,
+                          reply_to_message=_target_message())
+    try:
+        assert await panel_handler.execute_service_request(
+            _plan("mute", "мут LightNight34 на 1 час", 3600,
+                  relation="new"), message) is True
+        await release_task
+        await beat_task
+        assert released, "handler blocked the release coroutine"
+        assert len(ticks) >= 2, "event loop did not progress"
+        assert panel_handler._sessions.get(CHAT, BUYER) is not None
+    finally:
+        panel_handler._sessions = panel.SessionStore()
+        store.close()
+        writer.close()
+
+
+@pytest.mark.asyncio
 async def test_sustained_lock_is_typed_and_next_attempt_succeeds(tmp_path):
     """F2: long contention is a typed failure, not an event-loop freeze."""
     from services.shop_panel_store import SQLitePanelDraftStore
