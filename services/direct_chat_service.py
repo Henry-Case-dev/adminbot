@@ -6098,7 +6098,8 @@ class DirectChatService:
 
     async def _recent_bot_replies(self, chat_id: int, *,
                                   window_seconds: int | None = None,
-                                  anchor_tg_message_id: int | None = None
+                                  anchor_tg_message_id: int | None = None,
+                                  status_out: dict | None = None
                                   ) -> tuple[str, ...]:
         """FIX-CORRECTIVE-R1 (direct-l1-rootcause P2, 21.10.2026): тексты
         недавних ответов бота — контекст L1-планера («разговор уже завершён»
@@ -6109,21 +6110,43 @@ class DirectChatService:
         cache-only: `bot_replies` — TTL/LRU-кэш (3600 с / top 200), поэтому
         более ранний значимый ответ (обещание) исчезал после eviction/TTL.
         BOT-REPLIES-CACHE-01: кэш остаётся оптимизацией, а авторитетная
-        история собственных ДОСТАВЛЕННЫХ ответов читается из существующего
-        durable ledger (`mca_bot_outputs` / `bot_output_ledger`). Окно —
-        прежнее релевантное окно времени (Direct: 600 с, инициатива: её
-        context window), ledger читается постранично до исчерпания окна.
+        история собственных ответов читается из существующего durable ledger
+        (`mca_bot_outputs`). Окно — прежнее релевантное окно времени (Direct:
+        600 с, инициатива: её context window); ledger читается СЫРЫМИ
+        страницами по keyset `(sent_at, output_id)`, дедуп актуальной ревизии
+        выполняется по всей совокупности окна (не по странице), поэтому
+        revision/дубликаты не обрывают чтение.
+
         `anchor_tg_message_id` — адресная выборка: ответ, на который отвечает
         человек, восстанавливается по ledger даже старше окна.
 
-        Merge: ledger авторитетен (актуальная revision, delivered-only,
-        хронология); кэш дополняет строки, которых нет в ledger (gate OFF /
-        pre-ledger / сбой записи). Дубликаты по `tg_message_id` схлопываются.
+        Merge: ledger авторитетен. Для любого `tg_message_id`, по которому
+        ledger содержит актуальную строку (включая `failed`/`unknown`), кэш
+        НЕ дополняет: доставленный текст берётся из ledger, а не-доставленный
+        статус подавляет кэш (никакого воскрешения failed-output). Кэш
+        дополняет только ключи, которых ledger не знает (gate OFF /
+        pre-ledger / сбой записи). Дубликаты схлопываются по `tg_message_id`.
+
+        `status_out` (аддитивно) — типизированный статус чтения:
+        `partial`/`reason`/`ledger_status`. Сбой ledger-чтения НЕ выдаётся за
+        исчерпание окна: `partial=True`, кэш остаётся fallback, вызывающий
+        обязан показать это в L1 (не «полная история»).
+
         Объём, реально доехавший до модели, ограничивает объективный
         token-budget пакета `_cap_context`, а не число строк чтения."""
+        def _set_status(partial: bool, reason: str = "",
+                        ledger_status: str = "ok") -> None:
+            if status_out is not None:
+                status_out.update({
+                    "partial": bool(partial),
+                    "reason": str(reason or ""),
+                    "ledger_status": str(ledger_status or ""),
+                })
+
         window_s = (bot_replied_recently_window_seconds()
                     if window_seconds is None else max(0, int(window_seconds)))
         if window_s <= 0:
+            _set_status(False, "", "disabled")
             return ()
         cutoff = time.time() - window_s
         # 1) Cache — быстрый путь; tg id нужен для dedup с ledger.
@@ -6141,15 +6164,11 @@ class DirectChatService:
         except Exception:
             logger.debug("[l1] recent bot_replies cache read failed",
                          exc_info=True)
-        # 2) Durable ledger — авторитетная история ДОСТАВЛЕННЫХ output'ов
-        #    в том же окне (постранично) + адресный anchor вне окна.
-        ledger_rows: list[dict] = []
-        try:
-            ledger_rows = await self._bot_output_history_window(
+        # 2) Durable ledger — сырые страницы окна + дедуп актуальной ревизии.
+        ledger_rows, authoritative, ledger_status = \
+            await self._bot_output_history_window(
                 chat_id, since_ts=int(cutoff))
-        except Exception:
-            logger.warning("[l1] recent bot_replies ledger read failed",
-                           exc_info=True)
+        # 3) Адресный anchor: актуальная revision, любой статус.
         anchor_row = None
         if anchor_tg_message_id is not None:
             try:
@@ -6157,22 +6176,23 @@ class DirectChatService:
                     self.db, chat_id, int(anchor_tg_message_id))
             except Exception:
                 anchor_row = None
-        # 3) Merge: ledger авторитетен; кэш только дополняет.
+        # 4) Merge: ledger авторитетен; кэш дополняет только неизвестные ключи.
         merged: dict[tuple, tuple[int, int, int, str]] = {}
         seq = 0
+        authoritative = set(authoritative or ())
 
         def _key(tg_id, text: str) -> tuple:
             return (("tg", int(tg_id)) if tg_id is not None
                     else ("text", str(text)))
 
         def _put(tg_id, text, order_ts, rank, *,
-                 authoritative: bool) -> None:
+                 authoritative_row: bool) -> None:
             nonlocal seq
             text = str(text or "").strip()
             if not text:
                 return
             key = _key(tg_id, text)
-            if key in merged and not authoritative:
+            if key in merged and not authoritative_row:
                 return                      # кэш не перетирает ledger-строку
             try:
                 ts = int(order_ts or 0)
@@ -6189,96 +6209,82 @@ class DirectChatService:
             merged[key] = (ts, rank_int, seq, text)
 
         for row in ledger_rows or ():
-            if not isinstance(row, dict):
-                continue
-            if str(row.get("delivery_status") or "delivered") != "delivered":
-                continue
             tg = row.get("tg_message_id")
             try:
                 tg = int(tg) if tg is not None else None
             except (TypeError, ValueError):
                 tg = None
             _put(tg, row.get("text"), row.get("sent_at"),
-                 row.get("output_id"), authoritative=True)
-        if isinstance(anchor_row, dict) \
-                and str(anchor_row.get("delivery_status") or "delivered") \
-                == "delivered":
+                 row.get("output_id"), authoritative_row=True)
+        if isinstance(anchor_row, dict):
             tg = anchor_row.get("tg_message_id")
             try:
                 tg = int(tg) if tg is not None else None
             except (TypeError, ValueError):
                 tg = None
-            _put(tg, anchor_row.get("content_text"),
-                 anchor_row.get("sent_at"), anchor_row.get("output_id"),
-                 authoritative=True)
+            if tg is not None:
+                authoritative.add(tg)
+            if str(anchor_row.get("delivery_status") or "") == "delivered":
+                _put(tg, anchor_row.get("content_text"),
+                     anchor_row.get("sent_at"), anchor_row.get("output_id"),
+                     authoritative_row=True)
         for row in cache_rows or ():
             tg = row.get("tg_message_id")
             try:
                 tg = int(tg) if tg is not None else None
             except (TypeError, ValueError):
                 tg = None
+            if tg is not None and tg in authoritative:
+                # Ledger знает ключ: либо delivered-текст уже добавлен, либо
+                # актуальная revision не delivered — кэш не воскрешает.
+                continue
             _put(tg, row.get("text"), row.get("last_used_at"), 0,
-                 authoritative=False)
+                 authoritative_row=False)
         ordered = sorted(merged.values(),
                          key=lambda item: (item[0], item[1], item[2]))
+        _set_status(ledger_status == "error",
+                    ("ledger_read_failed"
+                     if ledger_status == "error" else ""),
+                    ledger_status)
         return tuple(text for _, _, _, text in ordered)
 
-    async def _bot_output_history_window(self, chat_id: int, *,
-                                         since_ts: int) -> list[dict]:
-        """Полная история ledger'а в окне `[since_ts, now]`, постранично.
+    async def _bot_output_history_window(self, chat_id: int, *, since_ts: int):
+        """`(delivered_history, authoritative_keys, status)` по окну.
 
-        `list_bot_output_history` — существующий read-path (`delivered`-only,
-        актуальная revision, хронология). Его `limit` — страница чтения, а не
-        потолок объёма: здесь продолжение по `sent_at` до исчерпания окна,
-        дубликаты по `output_id` схлопываются. Если окно закончилось, цикл
-        останавливается; частичная страница не выдаётся за полное окно.
-        Никогда не бросает (CancelledError — проброс)."""
-        out: list[dict] = []
-        seen: set = set()
-        cursor = int(since_ts or 0)
-        page_rows = _LEDGER_HISTORY_PAGE_ROWS
-        while True:
-            try:
-                page = await _ledger.list_bot_output_history(
-                    self.db, int(chat_id), since_ts=cursor,
-                    limit=page_rows)
-            except asyncio.CancelledError:
-                raise
-            except Exception:
-                return out
-            if not page:
-                break
-            new = 0
-            max_sent = cursor
-            for row in page:
-                if not isinstance(row, dict):
-                    continue
-                oid = row.get("output_id")
-                try:
-                    oid = int(oid) if oid is not None else None
-                except (TypeError, ValueError):
-                    oid = None
-                if oid is not None and oid in seen:
-                    continue
-                if oid is not None:
-                    seen.add(oid)
-                out.append(row)
-                new += 1
-                try:
-                    max_sent = max(max_sent, int(row.get("sent_at") or 0))
-                except (TypeError, ValueError):
-                    pass
-            if len(page) < page_rows:
-                break
-            if new == 0:
-                # Страница целиком состоит из уже прочитанных строк на
-                # границе секунды. Увеличиваем страницу чтения (это не
-                # продуктовый кап, а продолжение), пока не появится прогресс
-                # или диапазон не будет исчерпан.
-                page_rows *= 2
-                continue
-            cursor = max_sent
-        return out
+        `status`: `ok` — окно прочитано полностью; `unavailable` — ledger
+        выключен/нет reader'а/pre-ledger БД (кэш остаётся легитимным legacy);
+        `error` — реальный сбой чтения (вызывающий не имеет права выдать
+        частичную выборку за полное окно и обязан сигналить partial).
+
+        Сырые страницы читает `bot_output_ledger.read_bot_output_history_raw`
+        с keyset по `(sent_at, output_id)`; исчерпание определяется по РАЗМЕРУ
+        СЫРОЙ страницы, а не по числу дедуплицированных строк. Дедуп
+        актуальной ревизии — по всей совокупности, поэтому revision/дубликаты
+        не теряют более поздние in-window ответы. `CancelledError` — проброс."""
+        if not _ledger.ledger_enabled():
+            return [], set(), "unavailable"
+        partial_raw: list = []
+        try:
+            raw = await _ledger.read_bot_output_history_raw(
+                self.db, int(chat_id), since_ts=int(since_ts),
+                page_size=_LEDGER_HISTORY_PAGE_ROWS,
+                partial_out=partial_raw)
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            cause = getattr(exc, "__cause__", None)
+            text = f"{exc} {cause or ''}".lower()
+            if "reader_unavailable" in text or "no such table" in text:
+                return [], set(), "unavailable"
+            logger.warning("[l1] recent bot_replies ledger read failed",
+                           exc_info=True)
+            if partial_raw:
+                delivered, authoritative = _ledger.dedupe_bot_output_history(
+                    partial_raw)
+                return delivered, authoritative, "error"
+            return [], set(), "error"
+        delivered, authoritative = _ledger.dedupe_bot_output_history(raw)
+        return delivered, authoritative, "ok"
 
     async def _recent_checkup_report(self, chat_id: int) -> str:
         """Совместимый делегат модульного резолвера (см. выше)."""
@@ -7328,6 +7334,14 @@ class DirectChatService:
                 # (UR-BAN-05).
                 snap_plan = await _cclock.snapshot(
                     chat_id, at_utc=_turn_moment)
+                # BOT-REPLIES-CACHE-01/R4-3: реальное чтение (кэш + durable
+                # ledger) и типизированный статусpartial, чтобы сбой чтения
+                # не выдавался за полную историю собственных ответов.
+                _bot_replies_status: dict = {}
+                _bot_replies = await self._recent_bot_replies(
+                    chat_id,
+                    anchor_tg_message_id=_replied_message_id(message),
+                    status_out=_bot_replies_status)
                 async with typing_active(bot, chat_id):
                     try:
                         l1_plan, l1_meta = await self._plan_direct_l1(
@@ -7339,10 +7353,11 @@ class DirectChatService:
                             image_enabled=bool(image_enabled),
                             reply_bot=bool(_reply_bot),
                             extra_media_markers=_extra_media_markers,
-                            bot_replies=await self._recent_bot_replies(
-                                chat_id,
-                                anchor_tg_message_id=(
-                                    _replied_message_id(message))),
+                            bot_replies=_bot_replies,
+                            bot_replies_partial=bool(
+                                _bot_replies_status.get("partial")),
+                            bot_replies_reason=str(
+                                _bot_replies_status.get("reason") or ""),
                             bot_replied_recently=bool(
                                 _dctx.bot_replied_recently
                                 if _dctx is not None else False),
@@ -10128,6 +10143,8 @@ class DirectChatService:
                               character_ctx=None,
                               extra_media_markers: tuple = (),
                               bot_replies: tuple[str, ...] = (),
+                              bot_replies_partial: bool = False,
+                              bot_replies_reason: str = "",
                               bot_replied_recently: bool = False,
                               reactions_enabled: bool = False,
                               time_snapshot=None,
@@ -10345,6 +10362,8 @@ class DirectChatService:
             force_line="; ".join(p for p in _l1_condition_parts if p),
             decision_profile=_decision_profile,
             bot_replies=tuple(bot_replies or ()),
+            bot_replies_partial=bool(bot_replies_partial),
+            bot_replies_reason=str(bot_replies_reason or ""),
             diagnostic_report=_diagnostic_report,
             # SHOP-CANCEL-INTENT-01: structured action contract of the same
             # L1 call, present only when a shop executor is wired. It is data,
@@ -21341,8 +21360,10 @@ class DirectChatService:
         # SPEECH-INIT-FIX R3: инициатива видит ответы бота в окне СВОЕГО
         # контекста (limits.summary_window_hours), а не в 600-секундном окне
         # анти-спама Direct (I-07). Direct-путь не изменён.
+        _bot_replies_status: dict = {}
         bot_replies = await self._recent_bot_replies(
-            chat_id, window_seconds=_initiative_context_window_seconds())
+            chat_id, window_seconds=_initiative_context_window_seconds(),
+            status_out=_bot_replies_status)
         row = intent_row or {}
         goal = str(row.get("goal") or "").strip()
         kind = str(row.get("kind") or "")
@@ -21464,6 +21485,10 @@ class DirectChatService:
             capabilities=list(_turn_req.tool_state.capabilities),
             force_line="; ".join(_init_conditions),
             decision_profile=_init_profile, bot_replies=bot_replies,
+            bot_replies_partial=bool(
+                _bot_replies_status.get("partial")),
+            bot_replies_reason=str(
+                _bot_replies_status.get("reason") or ""),
             # ASAP3-ACCEPT (fail-open, то же что Writer-сайт ниже): частичный DI-объект
             # (tests/__new__) не должен падать в L1-пути инициативы.
             with_ids=True, alias_resolver=getattr(self, "aliases", None),

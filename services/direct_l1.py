@@ -536,6 +536,16 @@ AUTONOMOUS_LINE = ("автономный контекст (ответ на со�
 # (тексты берутся из существующей таблицы bot_replies, вызывающий передаёт).
 BOT_REPLIES_SECTION = "ОТВЕТЫ БОТА (недавние)"
 
+#: BOT-REPLIES-CACHE-01/R4-3: если durable-ledger чтение собственных ответов
+#: реально упало (не gate OFF/pre-ledger), L1 не имеет права считать список
+#: недавних ответов полной историей. Секция — типизированная пометка об ошибке
+#: (не замена лимиту), защищена от бюджетного сжатия.
+BOT_REPLIES_PARTIAL_SECTION = "ИСТОРИЯ ОТВЕТОВ БОТА (неполная)"
+BOT_REPLIES_PARTIAL_LINE = (
+    "часть истории собственных ответов не прочитана (ledger read error): "
+    "не утверждай, что других ответов или обещаний не было; при "
+    "необходимости продолжи поиск по истории.")
+
 #: SELF-DIAG-01 corrective (§4 owner input): доставленный отчёт чекапа — такая
 #: же часть разговора, как любое сообщение бота. Секция адресуется структурно
 #: (output_kind доставленного отчёта), не по словам текущего запроса.
@@ -3056,6 +3066,8 @@ def build_l1_context(*, query, current_question: str = "",
                      capabilities=(), force_line: str = "",
                      decision_profile: str = "",
                      bot_replies: tuple[str, ...] = (),
+                     bot_replies_partial: bool = False,
+                     bot_replies_reason: str = "",
                      diagnostic_report: str = "",
                      service_actions: str = "",
                      budget_tokens: int | None = None,
@@ -3168,6 +3180,13 @@ def build_l1_context(*, query, current_question: str = "",
         bot_lines = [line for line in bot_lines if line]
         if bot_lines:
             sections.append((BOT_REPLIES_SECTION, "\n".join(bot_lines)))
+        if bot_replies_partial:
+            # R4-3: реальный сбой ledger-чтения — типизированная пометка, не
+            # «полная история». Секция защищена от бюджетного сжатия.
+            _partial_body = BOT_REPLIES_PARTIAL_LINE
+            if str(bot_replies_reason or "").strip():
+                _partial_body += (f" (reason={str(bot_replies_reason).strip()})")
+            sections.append((BOT_REPLIES_PARTIAL_SECTION, _partial_body))
         # SELF-DIAG-01 corrective (§4): доставленный чек-ап — полноценное
         # сообщение разговора для продолжения, а не набор угаданных слов.
         # Источник секции — структурный output_kind ledger'а (передаёт
@@ -3454,7 +3473,8 @@ def _cap_context(text: str, *, sections_budget, budget: int,
                      "ДОСТУПНЫЕ ВОЗМОЖНОСТИ", "УСЛОВИЯ", HISTORY_SCOPE_SECTION,
                      HISTORY_RANGE_SECTION, L1_PROFILE_SECTION,
                      L1_TIME_SECTION, TRUST_BOUNDARY_SECTION,
-                     SERVICE_ACTIONS_SECTION, FREE_TASK_SECTION}
+                     SERVICE_ACTIONS_SECTION, FREE_TASK_SECTION,
+                     BOT_REPLIES_PARTIAL_SECTION}
         protected.update(str(name) for name in (preserve_sections or ()))
 
         def _render(pairs) -> str:

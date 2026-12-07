@@ -387,10 +387,92 @@ RED/GREEN (real paths, not an injected list):
 | VMQ broad (`vmq_m1`, `vmq_mem_slice_b`) | **51 passed, 4 failed** — identical baseline (test_vmq_m1 ×3, memsliceB ×1) |
 | static | `py_compile` changed `.py` OK; `git diff --check a457be3c6` clean |
 
+## Review follow-up R5 — R4-1/R4-2/R4-3
+
+Independent review of `a4ce260c` confirmed the eviction/TTL/window recovery,
+but found three completeness/error-honesty defects in the new pagination.
+
+### R4-1 (blocking) — dedup page size drove exhaustion
+
+`_bot_output_history_window` stopped when `len(page) < 200`, but
+`list_bot_output_history` returns the DEDUPLICATED page (one row per
+`tg_message_id`, latest revision). A full raw page containing a revision had
+`len(page) == 199`, so later in-window rows were never read (probe: 250 distinct
++ revision 2 of the earliest → 199/250).
+
+Fix:
+- `bot_output_ledger.read_bot_output_history_raw` reads RAW rows with a keyset
+  on `(sent_at, output_id)` (strictly after the last raw row), all delivery
+  statuses, until a raw page is shorter than the page size. Exhaustion is based
+  on the RAW page, not the deduplicated count.
+- `bot_output_ledger.dedupe_bot_output_history` dedups the latest revision per
+  `tg_message_id` over the WHOLE window (not per page), so a revision/duplicate
+  at a page or second boundary cannot drop later rows.
+- `db.list_bot_outputs_between` is unchanged; no `database.py` edit. The additive
+  raw reader lives in the existing ledger module. No new runtime/index/cap.
+
+### R4-2 — cache could resurrect a non-delivered ledger row
+
+The merge only added `delivered` ledger rows and then supplemented cache, so a
+`failed`/`unknown` latest row for the same `tg_message_id` did not suppress the
+cache (probe: `failed-output` + cache → cache text returned).
+
+Fix: `dedupe_bot_output_history` returns both the delivered history and the set
+of AUTHORITATIVE `tg_message_id`s (latest row of any status). `_recent_bot_replies`
+suppresses cache for every authoritative key; the delivered text comes from the
+ledger, a non-delivered latest status yields no text and no cache resurrection.
+Cache remains valid only for keys the ledger does not know (gate OFF /
+pre-ledger / failed ledger write), preserving legacy semantics.
+
+### R4-3 — mid-pagination fault presented as complete
+
+The old loop returned the first 200 rows with only a warning when page 2 raised,
+so a partial window looked complete; the docstring claimed the opposite.
+
+Fix: the raw reader PROPAGATES read faults (`RuntimeError` from the underlying
+error) and can expose the already-read prefix through `partial_out`.
+`_bot_output_history_window` returns `(rows, authoritative, status)` with
+`status ∈ {ok, unavailable, error}`; on `error` the prefix is returned as an
+explicit PARTIAL, never as a complete window. `_recent_bot_replies` accepts
+`status_out` and sets `partial`/`reason`/`ledger_status`. The Direct and
+initiative production callers pass the flag to `build_l1_context`; the protected
+section `[ИСТОРИЯ ОТВЕТОВ БОТА (неполная)]` tells L1 the history is incomplete
+and not to claim absence. Gate OFF / pre-ledger DB is `unavailable` (cache
+legacy), not an error.
+
+RED/GREEN (real SQLite; RED on `a4ce260c`, GREEN after):
+
+- `test_bot_output_window_survives_revision_group_at_page_boundary` — 250 rows
+  + revision 2 at the same `sent_at`: **199/250 RED**, **250/250 GREEN**, latest
+  revision wins, `ответ 249` present.
+- `test_bot_output_window_same_second_beyond_one_page` — 250 same-second + 100
+  later: **350/350** via keyset continuation.
+- `test_cache_does_not_resurrect_non_delivered_ledger` — failed latest + cache:
+  cache text absent; gate OFF keeps the cache legacy.
+- `test_ledger_midpage_fault_is_typed_partial_not_complete` — first raw page 200,
+  second raises: `status.partial=True`, `ledger_status=error`, 200-row prefix
+  (not 250) and the L1 context carries `[ИСТОРИЯ ОТВЕТОВ БОТА (неполная)]`.
+
+### Re-run after R5
+
+| batch | result |
+|---|---|
+| direct/tool broad (`direct_chat`, prompts, handlers, hc coverage, semantic stand/p0, vmq recent, lp11a/lp11c, corrective R1, FC voice L1, UR-14/UR-23 ledger) | **524 passed** |
+| 4-file moderation/identity | **176 passed** |
+| `-k moderation` (chunked; prior/current) | **159 passed** |
+| db/audit | **133 passed, 1 known base failure** |
+| seal fan-out (+ corrective) | **299 passed, 1 known base failure** |
+| `test_asap_speech_i_matrix.py` | **16 passed, 9 failed** — baseline |
+| VMQ broad (`vmq_m1`, `vmq_mem_slice_b`) | **51 passed, 4 failed** — baseline |
+| static | `py_compile` changed `.py` OK; `git diff --check a4ce260c` clean |
+
+No prompt file changed, so L1/L2 seals and `FACTORY_SET_SHA256_12` remain
+`2b0537682e71` / `998c53543505` / `725aa2d7517d`.
+
 **Live-only:** the model-level positive P-classes (P05/P06/P08/P09/P10/P11/
 P12/P13/P14/P15) still require the configured provider on the VPS stand; this
-sandbox proves the deterministic retrieval, aggregation, ranking, count and
-contract behavior only.
+sandbox proves the deterministic retrieval, aggregation, ranking, count,
+error/partial and contract behavior only.
 
 ## Rollback
 

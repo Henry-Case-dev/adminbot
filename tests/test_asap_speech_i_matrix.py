@@ -294,7 +294,11 @@ async def test_i07_recent_bot_replies_reach_l1_context(tmp_path):
          time.time() - 60))
     await db.db.commit()
     texts = await DirectChatService._recent_bot_replies(
-        type("_S", (), {"db": db})(), CHAT)
+        type("_S", (), {
+            "db": db,
+            "_bot_output_history_window":
+                DirectChatService._bot_output_history_window,
+        })(), CHAT)
     assert texts == ("Читаю, но отвечаю, когда есть что сказать.",)
     context = _l1.build_l1_context(
         query="повод", window=[{"id": 1, "user_id": USER,
@@ -360,7 +364,7 @@ async def test_i07_bot_reply_older_than_600s_reaches_initiative_l1(
     assert _l1.BOT_REPLIES_SECTION in user_msg
     assert "Я уже отвечал на это." in user_msg
     # Direct-дефолт (без параметра) остаётся прежним 600-секундным окном
-    direct_texts = await DirectChatService._recent_bot_replies(fake, CHAT)
+    direct_texts = await svc._recent_bot_replies(CHAT)
     assert direct_texts == ()
     await db.close()
 

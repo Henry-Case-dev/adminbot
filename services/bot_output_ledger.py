@@ -379,3 +379,113 @@ async def list_bot_output_history(db, chat_id: int, *, since_ts: int = 0,
     order.sort(key=lambda rec: (int(rec.get("sent_at") or 0),
                                 int(rec.get("output_id") or 0)))
     return order
+
+
+async def read_bot_output_history_raw(db, chat_id: int, *, since_ts: int = 0,
+                                      until_ts: int = 0,
+                                      page_size: int = 200,
+                                      partial_out: list | None = None
+                                      ) -> list[dict]:
+    """RAW ledger-строки окна `[since_ts, until_ts]` (все delivery-статусы).
+
+    Отличие от :func:`list_bot_output_history`: здесь НЕТ дедупликации и
+    фильтра `delivered` — это сырой поток для корректной пагинации. Порядок —
+    `(sent_at, output_id)`, keyset-продолжение строго после последней строки,
+    поэтому группы ревизий/дубликаты не обрывают чтение. `page_size` — размер
+    страницы чтения с продолжением, не потолок объёма.
+
+    Ошибка чтения ПОДНИМАЕТСЯ (`RuntimeError`): вызывающий обязан отличить
+    сбой от исчерпания окна и не выдавать частичную выборку за полную.
+    Недоступный ledger-reader — тоже ошибка (не пустой результат).
+    `partial_out` (аддитивно) получает уже прочитанные RAW-строки до сбоя:
+    вызывающий может отдать их как явно partial, но не как полное окно.
+    """
+    conn = getattr(db, "db", None)
+    if conn is None or not hasattr(conn, "execute"):
+        raise RuntimeError("bot_output_ledger_reader_unavailable")
+    row_to_dict = getattr(db, "_bot_output_row_to_dict", None)
+    if row_to_dict is None:
+        raise RuntimeError("bot_output_ledger_reader_unavailable")
+    clauses = ["chat_id = ?", "sent_at IS NOT NULL"]
+    params: list = [int(chat_id)]
+    if until_ts:
+        clauses.append("sent_at <= ?")
+        params.append(int(until_ts))
+    if since_ts:
+        clauses.append("sent_at >= ?")
+        params.append(int(since_ts))
+    out: list[dict] = []
+    after: tuple[int, int] | None = None
+    while True:
+        page_clauses = list(clauses)
+        page_params = list(params)
+        if after is not None:
+            page_clauses.append(
+                "(sent_at > ? OR (sent_at = ? AND output_id > ?))")
+            page_params.extend([after[0], after[0], after[1]])
+        sql = ("SELECT * FROM mca_bot_outputs WHERE "
+               + " AND ".join(page_clauses)
+               + " ORDER BY sent_at ASC, output_id ASC LIMIT ?")
+        page_params.append(max(1, int(page_size)))
+        try:
+            cursor = await conn.execute(sql, tuple(page_params))
+            rows = await cursor.fetchall()
+        except Exception as exc:
+            if partial_out is not None:
+                partial_out.extend(out)
+            raise RuntimeError("bot_output_ledger_read_failed") from exc
+        page = [row_to_dict(row) for row in rows or ()]
+        page = [row for row in page if isinstance(row, dict)]
+        out.extend(page)
+        if len(page) < int(page_size):
+            break
+        last = page[-1]
+        try:
+            after = (int(last.get("sent_at") or 0),
+                     int(last.get("output_id") or 0))
+        except (TypeError, ValueError):
+            if partial_out is not None:
+                partial_out.extend(out)
+            raise RuntimeError("bot_output_ledger_bad_cursor") from None
+    return out
+
+
+def dedupe_bot_output_history(raw_rows) -> tuple[list[dict], set[int]]:
+    """Схлопнуть сырые ledger-строки в актуальную ревизию на `tg_message_id`.
+
+    Возвращает `(delivered_history, authoritative_keys)`:
+    * `delivered_history` — `delivered`-only в хронологии (как
+      :func:`list_bot_output_history`);
+    * `authoritative_keys` — ВСЕ `tg_message_id`, для которых ledger содержит
+      актуальную строку, включая `failed`/`unknown`. Кэш не имеет права
+      воскрешать такой ключ: отсутствие в `delivered_history` при наличии в
+      `authoritative_keys` — это авторитетный отрицательный ответ, а не
+      «ledger не знает».
+    Дедуп — по всей совокупности окна, а не по странице.
+    """
+    latest: dict[int, dict] = {}
+    untagged: list[dict] = []
+    for row in raw_rows or ():
+        if not isinstance(row, dict):
+            continue
+        record = _normalize_history_record(row)
+        tg = record.get("tg_message_id")
+        if tg is None:
+            untagged.append(record)
+            continue
+        try:
+            tg = int(tg)
+        except (TypeError, ValueError):
+            untagged.append(record)
+            continue
+        current = latest.get(tg)
+        if current is None or int(record["revision"]) >= int(
+                current["revision"]):
+            latest[tg] = record
+    delivered = [record for record in latest.values()
+                 if str(record.get("delivery_status") or "") == "delivered"]
+    delivered.extend(record for record in untagged
+                     if str(record.get("delivery_status") or "") == "delivered")
+    delivered.sort(key=lambda rec: (int(rec.get("sent_at") or 0),
+                                    int(rec.get("output_id") or 0)))
+    return delivered, set(latest)
