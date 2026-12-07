@@ -196,6 +196,7 @@ the test files copied in, then on the candidate.
 | `test_shop_moderation_intent.py::test_kick_ignores_model_indefinite_and_builds_a_one_shot` | FAIL `indefinite_not_available` | PASS |
 | `test_shop_moderation_intent.py::test_finite_mute_ignores_effect_duration_without_schedule` | FAIL `schedule_required` | PASS |
 | `test_shop_moderation_intent.py::test_one_shot_capabilities_ignore_indefinite_and_effect_artifacts` | FAIL on kick `indefinite_not_available` | PASS |
+| `test_shop_moderation_intent.py::test_term_required_capability_treats_indefinite_artifact_as_finite` | FAIL `indefinite_not_available` | PASS |
 
 Positive guards (green on both sides; they prove the fix does not weaken the
 normal path):
@@ -212,7 +213,7 @@ Command shape:
 
 ```text
 python -m pytest -q <the listed node ids> --no-header -p no:cacheprovider
-# base: 12 failed (5 lock/loop/identity + 7 identity/intent additions)
+# base: 13 failed (5 lock/loop/identity + 8 identity/intent additions)
 # candidate: all listed tests passed
 ```
 
@@ -220,8 +221,8 @@ python -m pytest -q <the listed node ids> --no-header -p no:cacheprovider
 
 - Moderation 4-file core (`test_moderation_production_fix`,
   `test_shop_moderation_intake`, `test_shop_moderation_intent`,
-  `test_mtproto_identity_01`) → **175 passed**.
-- `pytest tests -k moderation` → **158 passed**, 26325 deselected.
+  `test_mtproto_identity_01`) → **176 passed**.
+- `pytest tests -k moderation` → **159 passed**, 26325 deselected.
 - Intent/edit regression set (`test_shop_moderation_intent`,
   `test_shop_moderation_intake`, `test_shop_ux_corrective_01`,
   `test_shop_duration_limits`, `test_moderation_durable_slice_corrective`) →

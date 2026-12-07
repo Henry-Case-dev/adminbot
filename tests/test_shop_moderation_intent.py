@@ -332,6 +332,30 @@ def test_one_shot_capabilities_ignore_indefinite_and_effect_artifacts():
         assert intent.effect_duration_seconds is None
 
 
+def test_term_required_capability_treats_indefinite_artifact_as_finite():
+    # A model artifact on a rule capability must not dead-end: with an explicit
+    # duration it becomes a finite rule; without one it asks only for the term.
+    parsed = mi.ParsedIntent(
+        capability=mi.CAP_DELETE_NEW, duration_seconds=3600, indefinite=True,
+        target_ref="reply")
+    intent, reason, missing = mi.build_intent(
+        parsed, reply=_reply(message_id=321), buyer_user_id=BUYER,
+        fallback_seconds=None, max_seconds=7 * 86400,
+        proposal_text="удалять новые сообщения час")
+    assert reason == "" and missing == ()
+    assert intent is not None and intent.indefinite is False
+    assert intent.duration_seconds == 3600
+
+    parsed = mi.ParsedIntent(
+        capability=mi.CAP_DELETE_NEW, indefinite=True, target_ref="reply")
+    intent, reason, missing = mi.build_intent(
+        parsed, reply=_reply(message_id=321), buyer_user_id=BUYER,
+        fallback_seconds=None, max_seconds=7 * 86400,
+        proposal_text="удалять новые сообщения")
+    assert intent is None and reason == "missing_parameters"
+    assert "duration" in missing
+
+
 def test_explicit_indefinite_on_term_required_capability_is_still_refused():
     parsed = mi.ParsedIntent(
         capability=mi.CAP_DELETE_NEW, target_ref="reply")
