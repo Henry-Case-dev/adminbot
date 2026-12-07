@@ -268,6 +268,10 @@ async def persist_identity(db, user: Any, *,
     return facts
 
 
+class MembershipPersistenceError(RuntimeError):
+    """A CAS membership write failed at the storage layer (not a CAS loss)."""
+
+
 async def persist_membership(db, chat_id: int, user: Any, *,
                              status: str | None = None,
                              is_member: bool | None = None,
@@ -295,9 +299,13 @@ async def persist_membership(db, chat_id: int, user: Any, *,
             authority=authority, source=source, confidence=confidence, now=now,
             expected_generation=expected_generation,
             expected_absent=expected_absent))
-    except Exception:      # noqa: BLE001
+    except Exception as exc:      # noqa: BLE001
         logger.warning("[membership] upsert failed | chat=%s user=%s",
                        chat_id, uid, exc_info=True)
+        if expected_generation is not None or expected_absent:
+            # A CAS caller must distinguish a storage failure from a
+            # successful zero-row conditional update; False is only a loss.
+            raise MembershipPersistenceError("membership_write_failed") from exc
         return False
 
 
@@ -494,17 +502,26 @@ class ParticipantDirectory:
                             if baseline is not None:
                                 expected_generation = int(
                                     _row_get(baseline, "generation") or 0)
-                            applied = await persist_membership(
-                                self.db, int(chat_id),
-                                fact.get("user") or {"id": int(user_id)},
-                                status=status,
-                                is_member=fact.get("is_member"),
-                                rights=rights or None,
-                                clear_rights=clear_rights,
-                                authority=ADDRESSED_FACT_AUTHORITY,
-                                source=SOURCE_MT_CALL, confidence=0.99,
-                                expected_generation=expected_generation,
-                                expected_absent=(baseline is None))
+                            try:
+                                applied = await persist_membership(
+                                    self.db, int(chat_id),
+                                    fact.get("user") or {"id": int(user_id)},
+                                    status=status,
+                                    is_member=fact.get("is_member"),
+                                    rights=rights or None,
+                                    clear_rights=clear_rights,
+                                    authority=ADDRESSED_FACT_AUTHORITY,
+                                    source=SOURCE_MT_CALL, confidence=0.99,
+                                    expected_generation=expected_generation,
+                                    expected_absent=(baseline is None))
+                            except MembershipPersistenceError:
+                                # Storage failure is not a CAS loss. Do not
+                                # certify the unchanged cached row; the
+                                # addressed producer fact itself is a fresh
+                                # live observation, but persistence is
+                                # explicitly unconfirmed.
+                                fact["persisted"] = False
+                                return fact
                             if not applied:
                                 # The atomic CAS refused a stale snapshot
                                 # (newer observation or concurrent insert).

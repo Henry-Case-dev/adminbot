@@ -2447,3 +2447,153 @@ async def test_membership_generation_migration_both_init_paths(tmp_path):
         assert "generation" in columns
     finally:
         await fresh.close()
+
+
+# ── R72: storage failure is not a CAS loss and cannot certify stale cache ───
+@pytest.mark.parametrize("old_status", ["left", "administrator"])
+@pytest.mark.asyncio
+async def test_storage_error_does_not_certify_stale_row(
+        tmp_path, monkeypatch, old_status):
+    db, other = await _open_two(tmp_path, f"r72-busy-{old_status}.db")
+    try:
+        if old_status == "administrator":
+            await _observe_event(db, "administrator", True, 100)
+        else:
+            await _observe_event(db, "left", None, 100)
+        baseline = await db.get_tg_membership(CHAT, ALICE)
+        fake = _telethon_namespace()
+        monkeypatch.setattr(
+            "services.mtproto_identity._import_telethon", lambda: fake)
+        result = SimpleNamespace(
+            participant=_participant(ALICE, fake.tl.types), users=[])
+        svc = _supergroup_svc(
+            db, tmp_path,
+            [lambda r: result, lambda r: result],
+            name=f"r72-busy-{old_status}")
+        directory = pd.ParticipantDirectory(
+            db, bot=_BrokenMemberBot(), mtproto=svc)
+        # A real independent writer reservation, with no membership change.
+        # The production busy_timeout (5000 ms) is left untouched.
+        await other.db.execute("BEGIN IMMEDIATE")
+        returned = await asyncio.wait_for(
+            directory._membership_for(CHAT, ALICE), 15)
+        stored = await db.get_tg_membership(CHAT, ALICE)
+        # The live MTProto member fact may be used, but the unchanged cached
+        # row must not be certified as a winning verified fact.
+        assert returned["status"] == "member"
+        assert returned["verified"] is True
+        assert returned.get("persisted") is False
+        assert not (returned["status"] == old_status
+                    and returned["verified"])
+        assert stored["status"] == old_status
+        assert stored["generation"] == baseline["generation"]
+        assert db.db.in_transaction is False
+        await other.db.rollback()
+        recovered = await asyncio.wait_for(
+            directory._membership_for(CHAT, ALICE), 15)
+        row = await db.get_tg_membership(CHAT, ALICE)
+        assert recovered["status"] == "member" and recovered["verified"]
+        assert row["status"] == "member"
+        assert row["generation"] == baseline["generation"] + 1
+    finally:
+        if other.db.in_transaction:
+            await other.db.rollback()
+        if db.db.in_transaction:
+            await db.db.rollback()
+        await other.close()
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_storage_error_missing_row_does_not_invent_absence(
+        tmp_path, monkeypatch):
+    db, other = await _open_two(tmp_path, "r72-busy-missing.db")
+    try:
+        fake = _telethon_namespace()
+        monkeypatch.setattr(
+            "services.mtproto_identity._import_telethon", lambda: fake)
+        result = SimpleNamespace(
+            participant=_participant(ALICE, fake.tl.types), users=[])
+        svc = _supergroup_svc(
+            db, tmp_path, [lambda r: result, lambda r: result],
+            name="r72-busy-missing")
+        directory = pd.ParticipantDirectory(
+            db, bot=_BrokenMemberBot(), mtproto=svc)
+        await other.db.execute("BEGIN IMMEDIATE")
+        returned = await asyncio.wait_for(
+            directory._membership_for(CHAT, ALICE), 15)
+        assert returned["status"] == "member"
+        assert returned["verified"] is True
+        assert returned.get("persisted") is False
+        assert await db.get_tg_membership(CHAT, ALICE) is None
+        assert db.db.in_transaction is False
+        await other.db.rollback()
+        recovered = await asyncio.wait_for(
+            directory._membership_for(CHAT, ALICE), 15)
+        row = await db.get_tg_membership(CHAT, ALICE)
+        assert recovered["status"] == "member" and recovered["verified"]
+        assert row["status"] == "member" and row["generation"] == 1
+    finally:
+        if other.db.in_transaction:
+            await other.db.rollback()
+        if db.db.in_transaction:
+            await db.db.rollback()
+        await other.close()
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_non_cas_persist_membership_error_remains_fail_open(tmp_path):
+    db, other = await _open_two(tmp_path, "r72-busy-noncas.db")
+    try:
+        await other.db.execute("BEGIN IMMEDIATE")
+        result = await asyncio.wait_for(pd.persist_membership(
+            db, CHAT, {"id": ALICE}, status="member", is_member=True,
+            source="test"), 15)
+        assert result is False
+        assert db.db.in_transaction is False
+        await other.db.rollback()
+        retried = await pd.persist_membership(
+            db, CHAT, {"id": ALICE}, status="member", is_member=True,
+            source="test")
+        assert retried is True
+        assert (await db.get_tg_membership(CHAT, ALICE))["generation"] == 1
+    finally:
+        if other.db.in_transaction:
+            await other.db.rollback()
+        if db.db.in_transaction:
+            await db.db.rollback()
+        await other.close()
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_storage_error_resolver_does_not_report_not_member(
+        tmp_path, monkeypatch):
+    db, other = await _open_two(tmp_path, "r72-busy-resolver.db")
+    try:
+        await pd.ParticipantDirectory(db).observe_chat_member(SimpleNamespace(
+            chat=SimpleNamespace(id=CHAT),
+            new_chat_member=_member(ALICE, "alice", "Alice", status="left",
+                                    is_member=False)))
+        fake = _telethon_namespace()
+        monkeypatch.setattr(
+            "services.mtproto_identity._import_telethon", lambda: fake)
+        result = SimpleNamespace(
+            participant=_participant(ALICE, fake.tl.types), users=[])
+        svc = _supergroup_svc(
+            db, tmp_path, [lambda r: result], name="r72-busy-resolver")
+        directory = pd.ParticipantDirectory(
+            db, bot=_BrokenMemberBot(), mtproto=svc)
+        await other.db.execute("BEGIN IMMEDIATE")
+        actual = await asyncio.wait_for(
+            directory.resolve_display_name("Alice", CHAT), 15)
+        assert actual.status != pd.NOT_MEMBER
+        await other.db.rollback()
+    finally:
+        if other.db.in_transaction:
+            await other.db.rollback()
+        if db.db.in_transaction:
+            await db.db.rollback()
+        await other.close()
+        await db.close()

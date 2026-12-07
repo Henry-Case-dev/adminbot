@@ -12861,6 +12861,15 @@ class DatabaseService:
     def _tg_source_authority(source: str) -> int:
         return int(_TG_AUTHORITY_BY_SOURCE.get(str(source or ""), 0))
 
+    async def _rollback_open_write(self) -> None:
+        """Best-effort rollback after a failed write on the shared connection."""
+        try:
+            if self.db is not None and self.db.in_transaction:
+                await self.db.rollback()
+        except Exception:      # noqa: BLE001 — cleanup must not mask original
+            logger.debug("[database] rollback after failed write skipped",
+                         exc_info=True)
+
     @_serialized_write
     async def upsert_tg_membership(
         self,
@@ -12898,8 +12907,23 @@ class DatabaseService:
         ts = int(now) if now is not None else int(time.time())
         incoming_authority = max(int(authority or 0),
                                  self._tg_source_authority(source))
+
+        async def _exec(sql, params=()):
+            try:
+                return await self.db.execute(sql, params)
+            except Exception:
+                await self._rollback_open_write()
+                raise
+
+        async def _commit():
+            try:
+                await self.db.commit()
+            except Exception:
+                await self._rollback_open_write()
+                raise
+
         for _attempt in range(2):
-            cursor = await self.db.execute(
+            cursor = await _exec(
                 "SELECT * FROM tg_chat_membership "
                 "WHERE chat_id = ? AND user_id = ?",
                 (int(chat_id), int(user_id)))
@@ -12910,7 +12934,7 @@ class DatabaseService:
                 # INSERT OR IGNORE keeps a concurrent insertion from raising;
                 # rowcount==0 then falls through to the normal update path so
                 # authority/preservation semantics are still applied.
-                cursor = await self.db.execute(
+                cursor = await _exec(
                     "INSERT OR IGNORE INTO tg_chat_membership "
                     "(chat_id, user_id, status, is_member, rights_json, source, "
                     "confidence, authority, generation, updated_at) "
@@ -12921,7 +12945,7 @@ class DatabaseService:
                      str(source or ""), float(confidence or 0.0),
                      incoming_authority, ts))
                 inserted = int(cursor.rowcount or 0) > 0
-                await self.db.commit()
+                await _commit()
                 if inserted:
                     return True
                 if expected_absent:
@@ -12964,21 +12988,21 @@ class DatabaseService:
                       int(chat_id), int(user_id))
             if expected_generation is not None:
                 # Check + mutation + generation bump in one statement.
-                cursor = await self.db.execute(
+                cursor = await _exec(
                     "UPDATE tg_chat_membership SET status = ?, is_member = ?, "
                     "rights_json = ?, source = ?, confidence = ?, authority = ?, "
                     "generation = generation + 1, updated_at = ? "
                     "WHERE chat_id = ? AND user_id = ? AND generation = ?",
                     params + (int(expected_generation),))
             else:
-                cursor = await self.db.execute(
+                cursor = await _exec(
                     "UPDATE tg_chat_membership SET status = ?, is_member = ?, "
                     "rights_json = ?, source = ?, confidence = ?, authority = ?, "
                     "generation = generation + 1, updated_at = ? "
                     "WHERE chat_id = ? AND user_id = ?",
                     params)
             applied = int(cursor.rowcount or 0) > 0
-            await self.db.commit()
+            await _commit()
             return applied
         return False
 
