@@ -30,6 +30,7 @@ from tests.test_shop_vote_availability_corrective import (
     _CombinedLLM,
     _FakeBot,
     _make_db,
+    _plan,
     _seed_registry,
     _service,
 )
@@ -338,3 +339,145 @@ async def test_clarify_synchronizes_effective_action_term_and_target(tmp_path):
         assert not fresh.preview
     finally:
         await stack.close()
+
+
+# ── rev92 counterexamples: source quality / per-identity precedence ────────
+async def _meta(db, ids) -> None:
+    for uid in ids:
+        await db.db.execute(
+            "INSERT INTO users_meta (chat_id, user_id) VALUES (?, ?)",
+            (CHAT, uid))
+    await db.db.commit()
+
+
+@pytest.mark.asyncio
+async def test_inconsistent_full_cannot_reconfirm_through_history(tmp_path):
+    db = await _make_db(tmp_path)
+    try:
+        await _seed_registry(db, humans=99, telegram_count=100)
+        await _meta(db, range(100001, 100100))
+        profile = await _service(db).profile(
+            _FakeBot(member_count=10), chat_id=CHAT)
+    finally:
+        await db.close()
+    assert "membership_sources_inconsistent" in profile.unknown_reasons
+    assert profile.roster_quality != "complete"
+    assert profile.confirmed_people < 5
+
+
+@pytest.mark.asyncio
+async def test_agreeing_counts_do_not_hide_contradictory_rows(tmp_path):
+    db = await _make_db(tmp_path)
+    try:
+        await _seed_registry(db, humans=99, telegram_count=10)
+        profile = await _service(db).profile(
+            _FakeBot(member_count=10), chat_id=CHAT)
+    finally:
+        await db.close()
+    assert "membership_sources_inconsistent" in profile.unknown_reasons
+    assert profile.roster_quality != "complete"
+
+
+@pytest.mark.asyncio
+async def test_partial_failed_sync_cannot_clamp_stale_rows_into_full(tmp_path):
+    db = await _make_db(tmp_path)
+    try:
+        await _seed_registry(db, humans=99, completeness=PARTIAL,
+                             telegram_count=100)
+        profile = await _service(db).profile(
+            _FakeBot(member_count=10), chat_id=CHAT)
+    finally:
+        await db.close()
+    assert "membership_sources_inconsistent" in profile.unknown_reasons
+    assert profile.roster_quality != "complete"
+
+
+@pytest.mark.asyncio
+async def test_unknown_membership_is_not_current_confirmation(tmp_path):
+    db = await _make_db(tmp_path)
+    try:
+        await _seed_registry(db, humans=1, completeness=PARTIAL,
+                             telegram_count=20)
+        for uid in range(300001, 300011):
+            await db.upsert_tg_identity(
+                uid, is_bot=False, source="bot_api", now=NOW)
+            await db.upsert_tg_membership(
+                CHAT, uid, status="unknown", is_member=None,
+                source="bot_api", now=NOW)
+        await _meta(db, range(300001, 300011))
+        profile = await _service(db).profile(
+            _FakeBot(member_count=20), chat_id=CHAT)
+    finally:
+        await db.close()
+    assert profile.confirmed_people <= 2
+
+
+@pytest.mark.asyncio
+async def test_live_left_is_not_resurrected_from_registry(tmp_path):
+    db = await _make_db(tmp_path)
+    try:
+        await _seed_registry(db, humans=4, completeness=PARTIAL,
+                             telegram_count=100)
+        profile = await _service(db).profile(
+            _FakeBot(member_count=100, members={100001: "left"}),
+            chat_id=CHAT, target_user_id=100001)
+    finally:
+        await db.close()
+    assert profile.confirmed_people < 5
+
+
+@pytest.mark.asyncio
+async def test_live_rejoin_can_override_old_negative(tmp_path):
+    db = await _make_db(tmp_path)
+    try:
+        uid = 100001
+        await _seed_registry(db, humans=1, completeness=PARTIAL,
+                             telegram_count=20)
+        await db.upsert_tg_membership(
+            CHAT, uid, status="left", is_member=False,
+            source="bot_api", now=NOW + 10)
+        profile = await _service(db).profile(
+            _FakeBot(member_count=20, members={uid: "member"}),
+            chat_id=CHAT, target_user_id=uid)
+    finally:
+        await db.close()
+    assert profile.confirmed_people == 2
+
+
+@pytest.mark.asyncio
+async def test_present_only_adapter_keeps_voting_available(tmp_path):
+    db = await _make_db(tmp_path)
+    try:
+        await _seed_registry(db, humans=99, telegram_count=100)
+
+        class Adapter:
+            list_tg_identity_chat_rows = None
+
+            def __getattr__(self, name):
+                return getattr(db, name)
+
+        from services.shop_participation import ParticipationProfileService
+        profile = await ParticipationProfileService(
+            db=Adapter(), ttl_seconds=0, now_fn=lambda: NOW,
+            timezone_name="UTC").profile(
+            _FakeBot(member_count=100), chat_id=CHAT)
+    finally:
+        await db.close()
+    assert profile.confirmed_people == 99
+    assert profile.roster_quality == "complete"
+
+
+@pytest.mark.asyncio
+async def test_inconsistent_history_cannot_pass_real_serious_vote_gate(
+        tmp_path):
+    stack = await sim.build_stack(
+        tmp_path, member_count=10,
+        members={BUYER: "member", TARGET: "member"}, owner_id=OWNER)
+    try:
+        await _seed_registry(stack.db, humans=99, telegram_count=100)
+        await _meta(stack.db, range(100001, 100100))
+        plan, document, reason = await _plan(stack)
+    finally:
+        await stack.close()
+    assert reason == "electorate_unverified"
+    assert plan is None and document is None

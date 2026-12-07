@@ -271,14 +271,15 @@ def _active_vote_ref(chat_id: int, vote: VoteRecord) -> ActiveVoteRef:
 
 def _roster_quality(eligible: int | None, confirmed: int | None,
                     unaccounted: int | None,
-                    upper: int | None) -> str:
+                    upper: int | None,
+                    *, complete_allowed: bool = True) -> str:
     if eligible is None or confirmed is None or confirmed == 0:
         return "unknown"
     threshold = min(ROSTER_MIN_CONFIRMED,
                     upper if upper is not None else eligible)
     if confirmed < threshold:
         return "sparse"
-    if unaccounted == 0:
+    if unaccounted == 0 and complete_allowed:
         return "complete"
     return "partial"
 
@@ -366,8 +367,9 @@ class ParticipationProfileService:
 
         # The canonical identity/membership directory (populated by Bot API
         # events and the supplementary MTProto full/partial sync) is the
-        # actual chat composition.  The limited recently-active sample and
-        # `users_meta` are not a substitute for it.
+        # actual chat composition.  `users_meta` is historical activity, not a
+        # current-membership attestation; it is only a legacy fallback when the
+        # canonical directory has no rows at all for this chat.
         registry = await self._read_membership_registry(chat_id)
         sync_state = registry.get("sync")
         present_human_ids = set(registry.get("human_ids") or ())
@@ -376,16 +378,13 @@ class ParticipationProfileService:
         negative_ids = set(registry.get("negative_ids") or ())
         is_bot_by_id = dict(registry.get("is_bot_by_id") or {})
         registry_total = registry.get("total")
-        registry_humans = registry.get("humans")
+        registry_row_count = registry.get("row_count")
+        canonical_evidence = bool(registry_row_count)
         sync_completeness = str(
             (sync_state or {}).get("completeness") or "")
         sync_total = _int_or_none((sync_state or {}).get("telegram_count"))
         registry_complete = sync_completeness == _REGISTRY_COMPLETENESS_FULL
-        registry_known = (
-            registry_humans is not None
-            and (registry_humans > 0 or bool(registry_total)
-                 or registry_complete))
-        if registry_known:
+        if canonical_evidence:
             sources.append("tg_chat_membership")
         if sync_state is not None:
             sources.append("chat_sync_state")
@@ -401,23 +400,41 @@ class ParticipationProfileService:
                 if "member_count_unavailable" in reasons:
                     reasons.remove("member_count_unavailable")
 
-        # A full-sync claim is only as current as the live Telegram count.
-        # When they disagree, the registry's "present" rows are stale: do not
-        # turn them into currently confirmed people (F2).  This is an explicit
-        # inconsistent state, not a silent clamp of one number to another.
+        # Reconcile BOTH count sources AND the actual registry rows.  Agreeing
+        # saved/live totals do not prove the stored rows are that same current
+        # roster (a full 99-row set with saved/live 10 is still wrong).  A
+        # partial set may be smaller than the possible electorate, but it can
+        # never be larger.  Any contradiction is an explicit inconsistent
+        # state; stale rows are then not current confirmation.
+        expected_total: int | None = None
+        if participant_count is not None:
+            expected_total = int(participant_count)
+        elif sync_total is not None:
+            expected_total = int(sync_total)
+        # The registry roster may include the current bot or omit its own row
+        # while Telegram's count still includes it, so a row count equal to
+        # count or count-1 is coherent.  Anything else is a contradiction.
+        row_bounds: set[int] | None = None
+        if expected_total is not None:
+            row_bounds = {int(expected_total)}
+            if expected_total > 0:
+                row_bounds.add(int(expected_total) - 1)
         inconsistent = False
-        if registry_complete:
-            if participant_count is not None and sync_total is not None:
-                inconsistent = int(participant_count) != int(sync_total)
-            elif participant_count is not None and registry_total is not None:
-                expected_total = int(registry_total)
-                if bot_id is not None and bot_id not in present_ids:
-                    expected_total += 1
-                inconsistent = int(participant_count) != expected_total
-            if inconsistent:
-                reasons.append("membership_sources_inconsistent")
-        registry_usable = bool(registry_known) and (
-            not registry_complete or not inconsistent)
+        if (participant_count is not None and sync_total is not None
+                and int(participant_count) != int(sync_total)):
+            inconsistent = True
+        if registry_total is not None and row_bounds is not None:
+            if registry_complete:
+                if int(registry_total) not in row_bounds:
+                    inconsistent = True
+            elif int(registry_total) > max(row_bounds):
+                inconsistent = True
+        if inconsistent:
+            reasons.append("membership_sources_inconsistent")
+        registry_usable = canonical_evidence and not inconsistent
+        trusted_full = (registry_complete and canonical_evidence
+                        and not inconsistent)
+        complete_allowed = (not canonical_evidence) or trusted_full
 
         meta_rows = None
         try:
@@ -432,6 +449,9 @@ class ParticipationProfileService:
 
         confirmed_ids: set[int] = set()
         known_bot_ids: set[int] = set()
+        live_present_humans: set[int] = set()
+        live_absent_ids: set[int] = set()
+        live_bot_ids: set[int] = set()
         regular_participants: int | None = None
         if meta_rows is not None:
             regular_participants = 0
@@ -439,9 +459,16 @@ class ParticipationProfileService:
                 user_id = _int_or_none(row.get("user_id"))
                 if user_id is None or user_id == bot_id:
                     continue
-                # Canonical current membership beats historical activity:
-                # an explicit left/kicked (or is_member=0) fact is negative
-                # evidence and must not be confirmed as a present person (F3).
+                stage = str(row.get("relationship_stage") or "")
+                if stage in _REGULAR_STAGES:
+                    # users_meta is the existing activity aggregate; it stays
+                    # useful for activity/notification choices.
+                    regular_participants += 1
+                if canonical_evidence:
+                    # Historical activity is not current-membership evidence
+                    # once the canonical directory has observed this chat.
+                    continue
+                # Legacy fallback only when no canonical rows exist at all.
                 if user_id in negative_ids:
                     continue
                 if (is_bot_by_id.get(user_id) is True
@@ -449,10 +476,6 @@ class ParticipationProfileService:
                     known_bot_ids.add(user_id)
                     continue
                 confirmed_ids.add(user_id)
-                stage = str(row.get("relationship_stage") or "")
-                if stage in _REGULAR_STAGES:
-                    # users_meta — существующий авторитетный агрегат стадии.
-                    regular_participants += 1
 
         admins = await _fetch_administrators(bot, chat_id)
         if admins is not None:
@@ -465,8 +488,10 @@ class ParticipationProfileService:
                 if bool(getattr(user, "is_bot", False)):
                     if user_id != bot_id:
                         known_bot_ids.add(user_id)
+                        live_bot_ids.add(user_id)
                 else:
                     confirmed_ids.add(user_id)
+                    live_present_humans.add(user_id)
         else:
             reasons.append("administrators_unavailable")
 
@@ -474,7 +499,6 @@ class ParticipationProfileService:
         member_check_failed = False
         for user_id in (initiator_user_id, target_user_id):
             if (user_id is None or user_id == bot_id
-                    or user_id in confirmed_ids
                     or user_id in known_bot_ids):
                 continue
             try:
@@ -488,10 +512,13 @@ class ParticipationProfileService:
             if bool(getattr(user, "is_bot", False)):
                 confirmed_ids.discard(user_id)
                 known_bot_ids.add(user_id)
+                live_bot_ids.add(user_id)
             elif _member_is_present(member):
                 confirmed_ids.add(user_id)
+                live_present_humans.add(user_id)
             else:
                 confirmed_ids.discard(user_id)
+                live_absent_ids.add(user_id)
         if member_checks:
             sources.append("chat_member")
         if member_check_failed:
@@ -501,29 +528,28 @@ class ParticipationProfileService:
             + (1 if admins is not None else 0)
             + (1 if member_checks else 0))
         if (roster_sources == 0 and not known_bot_ids
-                and not registry_known):
+                and not canonical_evidence):
             reasons.append("roster_unavailable")
 
+        if registry_usable:
+            confirmed_ids.update(present_human_ids)
+            known_bot_ids.update(present_bot_ids)
+        if bot_id is not None:
+            known_bot_ids.discard(bot_id)
+        # Per-identity current evidence wins: a freshly observed negative
+        # removes an older canonical positive; a freshly observed rejoin adds
+        # the person even if the stored canonical row still says left.
+        confirmed_ids.difference_update(live_absent_ids)
+        confirmed_ids.update(live_present_humans - known_bot_ids)
+        known_bot_ids.update(live_bot_ids)
         confirmed_ids -= known_bot_ids
         if bot_id is not None:
             confirmed_ids.discard(bot_id)
-        if registry_usable:
-            # Positive canonical evidence (present humans/bots) is usable only
-            # when a full sync agrees with the live count, or when the sync is
-            # partial (a present row is still a real person).  A stale full
-            # list is not current membership.
-            confirmed_ids.update(present_human_ids)
-            known_bot_ids.update(present_bot_ids)
-            if bot_id is not None:
-                known_bot_ids.discard(bot_id)
-            confirmed_ids -= known_bot_ids
-            if bot_id is not None:
-                confirmed_ids.discard(bot_id)
-        has_roster = (roster_sources > 0) or bool(registry_known)
+        has_roster = (roster_sources > 0) or canonical_evidence
         confirmed_people = len(confirmed_ids) if has_roster else None
         known_bots = (len(known_bot_ids)
                       if admins is not None or known_bot_ids
-                      or registry_usable else None)
+                      or canonical_evidence else None)
 
         if eligible is None:
             voter_upper_bound = None
@@ -534,8 +560,7 @@ class ParticipationProfileService:
             if confirmed_people is not None:
                 # Integrity invariant: currently confirmed people can never
                 # exceed the current human upper bound.  This is a safety
-                # invariant, not a substitute for the explicit inconsistency
-                # handling above.
+                # invariant, not a substitute for the reconciliation above.
                 confirmed_people = min(int(confirmed_people),
                                        int(voter_upper_bound))
             unaccounted_people = (
@@ -550,7 +575,7 @@ class ParticipationProfileService:
             identity_coverage = min(1.0, confirmed_people / eligible)
         roster_quality = _roster_quality(
             eligible, confirmed_people, unaccounted_people,
-            voter_upper_bound)
+            voter_upper_bound, complete_allowed=complete_allowed)
         if roster_quality == "partial":
             reasons.append("member_roster_partial")
         elif roster_quality == "sparse":
@@ -733,7 +758,7 @@ class ParticipationProfileService:
         empty: dict[str, Any] = {
             "total": None, "humans": None, "human_ids": None,
             "bot_ids": None, "present_ids": None, "negative_ids": None,
-            "is_bot_by_id": {}, "sync": None,
+            "is_bot_by_id": {}, "row_count": None, "sync": None,
         }
         db = self._db
         if db is None:
@@ -780,7 +805,8 @@ class ParticipationProfileService:
                     bot_ids=present_bots,
                     present_ids=present_ids,
                     negative_ids=negative_ids,
-                    is_bot_by_id=is_bot_by_id)
+                    is_bot_by_id=is_bot_by_id,
+                    row_count=len(rows))
         sync_state: dict | None = None
         getter = getattr(db, "get_tg_chat_sync_state", None)
         if callable(getter):
