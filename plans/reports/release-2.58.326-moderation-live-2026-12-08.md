@@ -99,9 +99,10 @@ Verified on the exact base by the independent review:
 now fails: it asserts `"7 дн"`/`"7 ч"` while the approved day-label change
 renders `"Срок роли: 7 сут."`. This file was **not** in the independent review's
 GREEN selection. It is a stale test oracle relative to the approved behaviour;
-the immutable candidate was not modified. Resolution (update the assertion to
-`7 сут` or confirm the label contract) is for the independent review, not this
-assembly.
+the immutable candidate was not modified. Resolution: the independent Reviewer
+approved the product artifact `21d2005b` for controlled delivery and required
+this test-only correction; the assertion is now updated to `7 сут` (with a
+negative `7 ч (сут.)` check). See the addendum below. No product bytes change.
 
 ## Pending (not claimed here)
 
@@ -110,3 +111,26 @@ changes were performed. Remaining acceptance: real Telegram + Playwright +
 independent Browser Use for the changed duration/new-goal/edit UI, plus the
 whole moderation interaction matrix, after independent exact-candidate review.
 Assembly is not delivery authorization.
+
+## Reviewer stale-oracle correction (test-only, 2026-12-08)
+
+The independent Reviewer APPROVED the product artifact `21d2005b` for controlled
+delivery and required only this stale-oracle correction. This commit is
+**test/doc-only**: it changes `tests/test_shop_editable_preview_2026_12_04.py`
+(the assertion now requires `7 сут` and rejects the stale `7 ч (сут.)` label) and
+this report. Product, database, prompts, version and pins are byte-identical to
+`21d2005b`; `git diff 21d2005b --stat` shows only these two files.
+
+Re-run after correction:
+
+- `tests/test_shop_editable_preview_2026_12_04.py`: **10 passed** (was 9 + 1).
+- `tests/test_moderation_interaction_live_01.py`: **16 passed**.
+- focused panel/intake/duration/direct: **196 passed**.
+- prompt/audit/version unchanged: `test_evol018_prompt_audit`,
+  `test_p0_prompts_core`, `test_q07_field_stats`, `test_prompt_migrations` pass.
+- `py_compile` OK; `git diff --check` clean for the touched files.
+
+The known baseline remains the same 3 pre-existing failures above. The exact new
+SHA is this test/doc-only commit (not self-hashed, per convention). No
+DONE/approval claim; controlled delivery with quiesced writers and live
+acceptance remain separate steps.

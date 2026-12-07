@@ -416,7 +416,10 @@ async def test_personality_vote_card_uses_selected_term_and_offers_edit():
     await panel_handler.shop_panel_pending_input(
         pending_answer("Сделай бота пиратом", bot=stack.bot))
     latest = stack.bot.edited[-1]
-    assert "7 дн" in latest["text"] or "7 ч" in latest["text"]
+    # 604800 s is a 7-day term: the approved label contract renders it as
+    # "7 сут" (not "7 дн" or the stale "7 ч (сут.)" hour label).
+    assert "7 сут" in latest["text"]
+    assert "7 ч (сут.)" not in latest["text"]
     assert "300 ⭐" in latest["text"]
     assert "Изменить срок" in _labels(stack.bot)
 
