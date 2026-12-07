@@ -383,9 +383,9 @@ def test_pa5w1_snapshot_is_exact_previous_active_bytes():
     # LP-REQUEST-KIND-01 (05.12.2026): активные байты — SC14 + категория.
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC14) == "1d3fac099fb2"
     # DIRECT-CHAT-SPEECH-01 (06.12.2026): активный канон — SC15-редакция
-    # пересказа/хронологии/предмета (eb9f2d17468f).
+    # пересказа/хронологии/предмета (9805eca91e32).
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC15) == "9c0468a30fd4"
-    assert _sha12(cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) == "66251821dbdf"
+    assert _sha12(cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) == "cf262e9d6386"
     assert "ИЗМЕНЕНИЕ ЗАДАЧИ И ВОЗРАЖЕНИЯ" not in prev
 
 
@@ -418,7 +418,7 @@ def test_pa5w1_migration_step_and_rollback_head():
     from services import prompt_registry as pr
     assert pr.is_known_canon(cp.PREV_DIRECT_L1_PLANNER_PA5W1)
     assert pr.is_known_canon(cp.PREV_DIRECT_L1_PLANNER_PA5W2)
-    assert "l1-planner-history-span-counts" in pr.factory_revision(
+    assert "l1-planner-history-recall-counts" in pr.factory_revision(
         "direct.base.l1_planner")
     assert pr.factory_set_fingerprint() == pr.FACTORY_SET_SHA256_12
 

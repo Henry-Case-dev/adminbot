@@ -217,7 +217,9 @@ FACTORY_REVISION_LABELS: dict[str, str] = {
     # LP-12-B (01.12.2026, §12.1): ревизия SC12 — правило 4 получает пять
     # смысловых приоритетов источников; прочие правила/секции/схема и тексты
     # владельца байт-в-байт. Прежние байты — PREV_DIRECT_L1_PLANNER_SC0.
-    "direct.base.l1_planner": "l1-planner-history-span-counts-service-params",
+    # 2.58.322: merged speech (historical_recall/summarization) with
+    # moderation service_params — the code carries both instruction sets.
+    "direct.base.l1_planner": "l1-planner-history-recall-counts-service-params",
     # Режимы вербализатора (легаси-совместимость)
     "verbilizer.mode.casual": "mode-r1023",
     "verbilizer.mode.serious": "mode-r1023",
@@ -481,8 +483,9 @@ FACTORY_REVISION_SEALS: dict[str, tuple[str, str]] = {
     # автора/адресата/reply-родителя (третье лицо ≠ бот; гипотеза/шутка/
     # серьёзность по контексту). Печать 47a75214b9ad. Прежние байты —
     # PREV_DIRECT_L1_PLANNER_SC15.
-    "direct.base.l1_planner": ("l1-planner-history-span-counts-service-params",
-                               "66251821dbdf"),
+    # 2.58.322 merged L1: history recall + per-topic counts + service_params.
+    "direct.base.l1_planner": ("l1-planner-history-recall-counts-service-params",
+                               "cf262e9d6386"),
     "verbilizer.mode.casual": ("mode-r1023", "60feacddfea8"),
     "verbilizer.mode.serious": ("mode-r1023", "0ffb292caf70"),
     "verbilizer.mode.deep_research": ("mode-no-meta-lexical", "81721f7406a9"),
@@ -3356,7 +3359,7 @@ def factory_set_fingerprint() -> str:
 #: Release 2.58.315 merges production 2.58.314 commercial with the approved
 #: speech candidate; set pin recomputed for the merged registry:
 #: ``11c71c2d9fdb``.
-FACTORY_SET_SHA256_12 = "476234998383"
+FACTORY_SET_SHA256_12 = "25af18230141"
 
 
 

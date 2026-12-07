@@ -622,6 +622,134 @@ def _resolved_period_block(query: str, snap, history_sample=None) -> str:
         return ""
 
 
+def _history_supplement_allowed(query: str, plan) -> bool:
+    """P10/P08/P15: when may the captured history page supplement the Writer?
+
+    Only for an explicit period request or a semantic history/recall plan
+    (`memory_scope=historical` / `historical_recall`/`summarization`/`research`).
+    A generic «statistics» request without a history plan must not add a
+    history tool call. Existing signals only; no word/pronoun filter. Never
+    raises."""
+    try:
+        from services import tool_router as _tr
+        spec = _tr.extract_history_window(str(query or ""))
+        if spec is not None and _tr.is_history_period_request(
+                str(query or ""), spec):
+            return True
+        if plan is None:
+            return False
+        if str(getattr(plan, "memory_scope", "") or "") == "historical":
+            return True
+        return str(getattr(plan, "response_act", "") or "") in (
+            "historical_recall", "summarization", "research")
+    except Exception:                                  # pragma: no cover
+        return False
+
+
+def _evidence_contract_block(*, evidence: str, tool_results, history_sample,
+                             chat_timezone: str = "",
+                             utc_offset: str = "") -> str:
+    """Deterministic plan/evidence contract for the Writer (owner 2026-12-07).
+
+    P06: the Writer may use ONLY the exact window count and the per-topic
+    numbers actually provided by tools. If per-topic counts are absent it must
+    not draw a count/rank table or invent numbers; a qualitative list is used.
+
+    P08: an asserted cause/premise must be checked against the delivered
+    evidence; an unverified premise is not confirmed.
+
+    TZ: history timestamps are UTC; the answer uses the chat timezone from
+    <Chat_Time_Context> and never presents the UTC date as local.
+
+    This is data/contract construction from existing tool output, not a
+    post-filter and not a new statistics engine. Never raises."""
+    try:
+        def _get(row, key, default=None):
+            if isinstance(row, dict):
+                return row.get(key, default)
+            return getattr(row, key, default)
+
+        window_total = None
+        if isinstance(history_sample, dict):
+            try:
+                window_total = int(history_sample.get("window_total"))
+            except (TypeError, ValueError):
+                window_total = None
+        if window_total is None:
+            match = re.search(r"window_total=(\d+)", str(evidence or ""))
+            if match:
+                window_total = int(match.group(1))
+
+        topic_counts: list[tuple[str, int]] = []
+        for row in (tool_results or ()):
+            tool = str(_get(row, "tool", "") or "")
+            if tool not in ("query_chat_memory", "memory_topics"):
+                continue
+            data = _get(row, "data", None)
+            if not isinstance(data, dict):
+                continue
+            topics = data.get("topics")
+            if not isinstance(topics, list):
+                continue
+            for topic in topics:
+                if not isinstance(topic, dict):
+                    continue
+                counts = topic.get("counts")
+                if not isinstance(counts, dict):
+                    continue
+                value = counts.get("messages")
+                if value is None:
+                    continue
+                name = str(topic.get("name") or topic.get("topic_key")
+                           or "").strip()
+                if not name:
+                    continue
+                try:
+                    topic_counts.append((name, int(value)))
+                except (TypeError, ValueError):
+                    continue
+
+        lines = ["<Evidence_Contract>"]
+        if window_total is not None:
+            lines.append(
+                f"window_total={int(window_total)} — точный счётчик всего окна "
+                "из инструмента.")
+        if topic_counts:
+            rendered = "; ".join(
+                f"{name}: {count}" for name, count in topic_counts[:20])
+            lines.append(
+                "per-topic counts из инструмента: " + rendered + ".")
+            lines.append(
+                "Для ранжирования используй только эти числа; другие числа "
+                "по темам не добавляй и не оценивай на глаз.")
+        else:
+            lines.append(
+                "per-topic counts НЕ предоставлены инструментом.")
+            lines.append(
+                "Не создавай таблицу с колонкой количества или ранга и не "
+                "пиши числа по темам. Если window_total известен, назови "
+                "только общий объём окна и дай качественный список тем.")
+        lines.append(
+            "Если вопрос утверждает причину или предпосылку, сверь её с "
+            "переданными сведениями: не подтверждай неподтверждённую "
+            "предпосылку, назови реальную причину и участников из evidence.")
+        if chat_timezone:
+            lines.append(
+                f"Часовой пояс чата: {chat_timezone} (UTC{utc_offset}). "
+                "Даты в истории даны в UTC: в ответе переводи их в этот пояс, "
+                "не называй UTC-дату локальной; событие поздним вечером UTC "
+                "может относиться к следующей локальной дате.")
+        else:
+            lines.append(
+                "Даты в истории даны в UTC; в ответе переводи их в часовой "
+                "пояс чата из <Chat_Time_Context> и не называй UTC-дату "
+                "локальной.")
+        lines.append("</Evidence_Contract>")
+        return "\n".join(lines)
+    except Exception:                                  # pragma: no cover
+        return ""
+
+
 def _ha_row_in_window(row, win: tuple) -> bool:
     """Предикат членства строки в выборке (§0, timestamp + id): границы
     [oldest..anchor] с точным tie-break по id — строки с ts == oldest_ts и
@@ -7035,6 +7163,26 @@ class DirectChatService:
                             "[f6] future_intent producer failed — skipped",
                             exc_info=True)
                 _l1_action = l1_plan.action
+                # P10/P08/P15 (owner 2026-12-07): a semantic recall/history
+                # plan without a captured boundary reads the AVAILABLE
+                # conversation history. This is the plan/evidence signal
+                # (`memory_scope`/`response_act`), not a pronoun/word filter;
+                # an explicit year is not replaced.
+                if (history_sample is None
+                        and str(getattr(l1_plan, "action", "") or "")
+                        == "reply"):
+                    _wants_history = (
+                        str(getattr(l1_plan, "memory_scope", "") or "")
+                        == "historical"
+                        or str(getattr(l1_plan, "response_act", "") or "")
+                        == "historical_recall")
+                    if _wants_history:
+                        _span_intent = _mca_rc.resolve_period_intent(query)
+                        if not getattr(_span_intent, "is_explicit_year", False) \
+                                and not getattr(_span_intent, "years", ()):
+                            history_sample = \
+                                await self._capture_available_history_span(
+                                    chat_id, turn_as_of)
                 # P0 (26.11.2026): принудительного переопределения решения L1
                 # после срабатывания ключевого слова больше нет — команда
                 # запускает контур, формат действия выбирает L1 (ветки ниже —
@@ -8285,6 +8433,35 @@ class DirectChatService:
                 _evidence = self._ensure_history_range_coverage(
                     history_sample, _evidence)
                 _evidence_delivered = _evidence
+                # P10/P08 (owner 2026-12-07): when a range was captured, make
+                # the existing history page available to the Writer even if the
+                # model did not call `get_recent_history` (the ambiguous
+                # reference/real conflict then is in the payload). Same tool/
+                # reader; no duplicate when the tool already ran.
+                _history_supp = await self._history_evidence_supplement(
+                    tool_ctx=tool_ctx, history_sample=history_sample, raw=raw,
+                    allow=_history_supplement_allowed(query, l1_plan))
+                if _history_supp:
+                    _evidence = (f"{_history_supp}\n\n{_evidence}"
+                                 if _evidence else _history_supp)
+                    _evidence_delivered = _evidence
+                # P06/P08/TZ (owner 2026-12-07): plan/evidence contract built
+                # from the ACTUAL tool output: only tool-provided per-topic
+                # counts are allowed; without them no count/rank table; an
+                # asserted premise is checked; history dates are converted to
+                # the chat timezone. No post-filter, no new statistics engine.
+                _plan_block = (_plan_block + "\n\n"
+                               + _evidence_contract_block(
+                                   evidence=_evidence,
+                                   tool_results=(getattr(raw, "tool_results", ())
+                                                 if isinstance(
+                                                     raw, ToolLoopResult)
+                                                 else ()),
+                                   history_sample=history_sample,
+                                   chat_timezone=str(
+                                       getattr(_turn_snap, "timezone", "") or ""),
+                                   utc_offset=str(
+                                       getattr(_turn_snap, "utc_offset", "") or "")))
                 # ── RLR-06-OBSERVABILITY (§7): вызовы инструментов
                 # (имя/статус/ошибка/размер/источники) + coverage
                 # доставленного Writer'у evidence. Текстов и URL нет.
@@ -10765,6 +10942,68 @@ class DirectChatService:
             logger.debug("[direct] history sample capture failed | chat=%s",
                          chat_id, exc_info=True)
             return None
+
+    async def _capture_available_history_span(self, chat_id: int,
+                                              as_of: int) -> dict | None:
+        """Capture the AVAILABLE history span [earliest..as_of] (P10/P08).
+
+        Uses the existing ``capture_history_range`` (time_from=0 resolves to
+        the earliest message) and the same error markers; no new reader/engine.
+        Returns None only when the DB/tool path is unavailable. Never raises
+        CancelledError silently."""
+        as_of = int(as_of)
+        try:
+            return await asyncio.wait_for(
+                capture_history_range(self.db, chat_id, 0, as_of,
+                                      as_of=as_of),
+                timeout=_HISTORY_TOOL_TIMEOUT)
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            logger.warning(
+                "[direct] addressed history span capture failed | chat=%s",
+                chat_id, exc_info=True)
+            return self._history_range_marker(
+                chat_id, 0, 0, as_of, "capture_failed", "db_error")
+
+    async def _history_evidence_supplement(self, *, tool_ctx, history_sample,
+                                           raw, allow: bool = False) -> str:
+        """P10/P08 (owner 2026-12-07): for a captured history range, ensure the
+        Writer receives the existing history page even when the model chose not
+        to call ``get_recent_history``.
+
+        This is the SAME existing tool/reader (`ToolRouter.dispatch` with the
+        captured `history_sample`), not a new engine; nothing is pre-baked or
+        post-filtered. Returns a bounded page or "". Skips when the turn already
+        has a `get_recent_history` result (no duplicate) or the captured sample
+        is not a time range. Never raises."""
+        try:
+            if not allow:
+                return ""
+            if not isinstance(history_sample, dict):
+                return ""
+            if str(history_sample.get("window_kind") or "") != "time_range":
+                return ""
+            if self.tool_router is None or tool_ctx is None:
+                return ""
+            for row in (getattr(raw, "tool_results", ()) or ()):
+                tool = (row.get("tool") if isinstance(row, dict)
+                        else getattr(row, "tool", "")) or ""
+                if str(tool) == "get_recent_history":
+                    return ""
+            page = await self.tool_router.dispatch(
+                "get_recent_history", {}, tool_ctx)
+            text = str(page or "")
+            if "@@HISTORY_SAMPLE" not in text:
+                return ""
+            return ("<History_Range_Evidence>\n"
+                    "Существующая выборка истории за доступный диапазон "
+                    "(для разрешения ссылок и проверки предпосылок):\n"
+                    f"{text}\n"
+                    "</History_Range_Evidence>")
+        except Exception:                              # pragma: no cover
+            logger.debug("[direct] history supplement failed", exc_info=True)
+            return ""
 
     async def _iter_history_sample_entries(self, hist, bound, *,
                                            stats: dict | None = None):

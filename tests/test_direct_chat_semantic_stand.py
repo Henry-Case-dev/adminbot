@@ -311,3 +311,97 @@ def test_resolved_period_block_uses_captured_history_span():
     assert "15.06.2025" in block
     assert "07.12.2026" in block
     assert "не объявляй, что данных нет" in block
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# P06/P08/TZ: Writer contract is built from ACTUAL tool output; no per-topic
+# counts -> no count/rank table; premise checked; history dates converted to
+# the chat timezone. P10: the captured history page reaches the Writer when
+# the model did not call `get_recent_history`.
+# ═══════════════════════════════════════════════════════════════════════════
+
+def test_evidence_contract_qualitative_without_per_topic_counts():
+    from services.direct_chat_service import _evidence_contract_block
+
+    block = _evidence_contract_block(
+        evidence="@@HISTORY_SAMPLE\nwindow_total=27\n@@END_HEADER",
+        tool_results=[], history_sample={"window_total": 27},
+        chat_timezone="Asia/Yekaterinburg", utc_offset="+06:00")
+    assert "window_total=27" in block
+    assert "per-topic counts НЕ предоставлены" in block
+    assert "Не создавай таблицу с колонкой количества или ранга" in block
+    assert "качественный список тем" in block
+    assert "предпосылку" in block
+    assert "Часовой пояс чата: Asia/Yekaterinburg" in block
+    assert "UTC+06:00" in block
+    assert "следующей локальной дате" in block
+
+
+def test_evidence_contract_uses_only_tool_topic_counts():
+    from services.direct_chat_service import _evidence_contract_block
+
+    tool_results = [{
+        "tool": "query_chat_memory",
+        "data": {"topics": [
+            {"name": "Игры", "counts": {"messages": 4}},
+            {"name": "Метро", "counts": {"messages": 7}},
+        ]},
+    }]
+    block = _evidence_contract_block(
+        evidence="", tool_results=tool_results,
+        history_sample={"window_total": 11})
+    assert "Игры: 4; Метро: 7" in block
+    assert "только эти числа" in block
+    assert "per-topic counts НЕ предоставлены" not in block
+
+
+@pytest.mark.asyncio
+async def test_history_supplement_brings_real_conflict(stand_db):
+    """P10/P08: without a model `get_recent_history` call, the existing history
+    page over the captured span is added to the Writer evidence, so the real
+    25.11 report conflict is available instead of the latest shop topic."""
+    path, _ = stand_db
+    svc, db, router = await _stand_service(path)
+    try:
+        bound = await svc._capture_available_history_span(CHAT, AS_OF)
+        assert bound is not None and bound.get("window_kind") == "time_range"
+        ctx = ToolContext(CHAT, "напомни, из-за чего они тогда посрались")
+        ctx.turn_as_of = AS_OF
+        ctx.history_sample = bound
+        raw = SimpleNamespace(tool_results=[])
+        supp = await svc._history_evidence_supplement(
+            tool_ctx=ctx, history_sample=bound, raw=raw, allow=True)
+        assert "обещал скинуть отчёт" in supp
+        assert "Не обещал" in supp
+        assert "15.06.2025" in supp
+        # No duplicate when the model already called the history tool.
+        raw2 = SimpleNamespace(tool_results=[{"tool": "get_recent_history"}])
+        assert await svc._history_evidence_supplement(
+            tool_ctx=ctx, history_sample=bound, raw=raw2, allow=True) == ""
+        # A generic request without a history plan does not add a tool call.
+        assert await svc._history_evidence_supplement(
+            tool_ctx=ctx, history_sample=bound, raw=raw, allow=False) == ""
+    finally:
+        await db.close()
+
+
+def test_history_supplement_gate_uses_plan_and_explicit_period():
+    """P06/P10: the supplement runs only for an explicit period or a semantic
+    history/recall plan; a generic statistics request is not turned into a
+    history tool call."""
+    from services.direct_chat_service import _history_supplement_allowed
+
+    class _Plan:
+        def __init__(self, *, memory_scope="auto", response_act="answer"):
+            self.memory_scope = memory_scope
+            self.response_act = response_act
+
+    assert _history_supplement_allowed("бот, статистика", _Plan()) is False
+    assert _history_supplement_allowed(
+        "напомни, из-за чего они тогда посрались",
+        _Plan(response_act="historical_recall")) is True
+    assert _history_supplement_allowed(
+        "напомни, из-за чего они тогда посрались",
+        _Plan(memory_scope="historical")) is True
+    assert _history_supplement_allowed(
+        "что было за последние 7 дней", _Plan()) is True

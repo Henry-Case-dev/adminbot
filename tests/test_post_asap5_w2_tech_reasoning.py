@@ -348,7 +348,7 @@ def test_l1_w1_section_bytes_unchanged_and_snapshot_pins():
     # LP-REQUEST-KIND-01 (05.12.2026): активные байты — SC14 + категория.
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC14) == "1d3fac099fb2"
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC15) == "9c0468a30fd4"
-    assert _sha12(canon) == "66251821dbdf"
+    assert _sha12(canon) == "cf262e9d6386"
     steps = dict(pm.PROMPT_MIGRATIONS[L1_KEY])
     assert steps[prev5] == canon
     assert steps[cp.PREV_DIRECT_L1_PLANNER_EVR0] == canon
@@ -555,7 +555,7 @@ def test_labels_and_fingerprint_after_bump():
     # доставки); прежняя — в слепке PREV_DIRECT_L1_PLANNER_SC12.
     # LP-REQUEST-KIND-01 (05.12.2026): метка L1 — l1-planner-request-kind.
     # DIRECT-CHAT-SPEECH-01 (06.12.2026): метка L1 — пересказ/время/предмет.
-    assert "l1-planner-history-span-counts" in pr.factory_revision(
+    assert "l1-planner-history-recall-counts" in pr.factory_revision(
         "direct.base.l1_planner")
     assert "toolphase-runtime-evidence" in pr.factory_revision(
         "direct.base.tool_phase")

@@ -294,7 +294,7 @@ def test_subject_semantics_is_in_canon_and_core_is_unchanged():
 
 def test_factory_revision_seal_and_migration_ladder_updated():
     label, seal = pr.FACTORY_REVISION_SEALS["direct.base.l1_planner"]
-    assert label == "l1-planner-history-span-counts-service-params"
+    assert label == "l1-planner-history-recall-counts-service-params"
     assert seal == pr.sha12(cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT)
     assert pr.FACTORY_REVISION_LABELS["direct.base.l1_planner"] == label
     assert pr.seal_integrity() == {}

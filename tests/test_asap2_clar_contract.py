@@ -195,7 +195,7 @@ def test_34_factory_and_ladder_and_custom_preserved():
     # фабрики обоих ключей = новые каноны; метки бампнуты
     assert pr.factory_text("direct.base.l1_planner") == CANON_L1
     assert pr.factory_text("direct.base.l2_writer") == CANON_L2
-    assert "l1-planner-history-span-counts" in pr.factory_revision(
+    assert "l1-planner-history-recall-counts" in pr.factory_revision(
         "direct.base.l1_planner")
     # EVOL v5 §12.2 (04.11.2026): метка L2 — ревизия с секцией возражения на
     # собственный прежний ответ (44736968bc76). Пин обновлён вместе с фактом:
