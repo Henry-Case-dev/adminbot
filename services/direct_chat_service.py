@@ -134,6 +134,7 @@ from services.chat_prompts import (
     DIRECT_L1_SERVICE_ACTION_ADDENDUM,
     DIRECT_VERBALIZER_SYSTEM_PROMPT,
     PREV_CHAT_VERBALIZER_R1023,
+    ensure_service_context_boundary,
 )
 from services.dossier_prompts import format_dossier_block
 from services.llm_client import (
@@ -1816,6 +1817,20 @@ def _message_turn_as_of(message) -> int:
         except (TypeError, ValueError, OverflowError, OSError):
             pass
     return int(time.time())
+
+
+def resolve_verbalizer_template(modes_on: bool) -> str:
+    """Resolve the Writer base and guarantee the service/panel boundary.
+
+    The base can be a persisted owner prompt, an older registered canon or the
+    legacy-mode canon; all of them may predate the rule.  The boundary is a
+    functional instruction, so it is normalised on the resolved bytes (owner
+    text is preserved) instead of relying on a particular mode or PG revision.
+    """
+    base = (resolve_prompt("prompts.direct_chat_verbalizer_system_prompt",
+                           DIRECT_VERBALIZER_SYSTEM_PROMPT)
+            if modes_on else PREV_CHAT_VERBALIZER_R1023)
+    return ensure_service_context_boundary(base)
 
 
 def _strip_direct_prefix(text: str, bot_username: str = "") -> str:
@@ -12293,10 +12308,10 @@ class DirectChatService:
         time_line = _with_time_zone_legend(time_line)
         modes_on = getattr(settings, "SMART_VERBALIZER_MODES_ENABLED", True)
         response_mode = _l1.plan_response_mode(response_plan)
-        verbalizer_template = (
-            resolve_prompt("prompts.direct_chat_verbalizer_system_prompt",
-                           DIRECT_VERBALIZER_SYSTEM_PROMPT)
-            if modes_on else PREV_CHAT_VERBALIZER_R1023)
+        # The service/panel boundary is a functional rule, not a mode.  A
+        # persisted base or the legacy canon can predate it, so the resolved
+        # template is normalised here, before any composition/scrub.
+        verbalizer_template = resolve_verbalizer_template(modes_on)
         _plan_extent_block = (_extent.render_extent_block(response_plan)
                               if response_plan is not None else "")
         # ── SOUL-1 (W2, §4 п.2/§4 п.3): у блоков speech/lessons РОВНО один
@@ -12420,6 +12435,9 @@ class DirectChatService:
         if history_assembly_block:
             verbalizer_system = (verbalizer_system + "\n\n"
                                  + history_assembly_block)
+        # Final guarantee: composer/scrub/hot-base variants must still carry
+        # the service/panel rule.  Idempotent when already present.
+        verbalizer_system = ensure_service_context_boundary(verbalizer_system)
         base_messages = [
             {"role": "system", "content": verbalizer_system},
             {"role": "user", "content": user_content},

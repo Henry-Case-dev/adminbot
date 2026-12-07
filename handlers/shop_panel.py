@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -1629,28 +1630,39 @@ def _session_reply_target(session: panel.PanelSession):
 
 
 def _intake_clarification_made_progress(before, after, outcome) -> bool:
-    """True when a clarification changed the question/parameters or preview.
+    """True when a clarification would visibly change the panel.
 
-    A conversational reply that cannot be resolved as the expected target or
-    parameter comes back as the *same* clarification.  Rendering it is a
-    no-op (Telegram can even say "message is not modified"), and treating that
-    as handled would swallow the turn.  A genuine answer changes at least one
-    of question/missing/preview/text and must still render.
+    The only effect of a repeated clarification is rendering the panel.  A
+    re-parse can change a durable parameter (for example the parser returns a
+    different ``duration_seconds`` on the appended text) while the rendered
+    question stays byte-identical; Telegram then answers "message is not
+    modified" and the turn was silently swallowed.  Compare the *rendered*
+    clarification (status/question/missing category/preview/text), not the raw
+    parameter fingerprint, so an unchanged card falls through to Direct and a
+    genuinely changed card (or a preview) still renders.
     """
     if before is None or after is None:
         return True
     if getattr(outcome, "status", "") != INTAKE_CLARIFICATION:
         return True
-    before_key = str(getattr(before, "progress_key", "") or "")
-    after_key = str(getattr(after, "progress_key", "") or "")
-    if before_key and after_key:
-        return before_key != after_key
+
+    def _missing_category(value) -> str:
+        token = str(value or "")
+        if token.startswith("target"):
+            return "target"
+        if token.startswith("duration"):
+            return "duration"
+        return token
 
     def _shape(item):
         return (
+            str(getattr(item, "status", "") or ""),
             str(getattr(item, "question", "") or ""),
-            frozenset(getattr(item, "missing", ()) or ()),
-            dict(getattr(item, "preview", {}) or {}),
+            tuple(sorted(
+                _missing_category(value)
+                for value in (getattr(item, "missing", ()) or ()))),
+            json.dumps(dict(getattr(item, "preview", {}) or {}),
+                       sort_keys=True, ensure_ascii=False, default=str),
             str(getattr(item, "text", "") or ""),
         )
 
@@ -1675,6 +1687,8 @@ async def _handle_intake_describe(message, session: panel.PanelSession,
                 user_id=session.user_id, chat_id=session.chat_id,
                 session_id=session.intake_session_id)
         except Exception:      # noqa: BLE001 — drift falls back to old render
+            logger.warning("[shop-panel] intake pre-read failed | token=%s",
+                           session.token, exc_info=True)
             before = None
     reply = _reply_target(message)
     if reply is not None and not getattr(reply, "is_bot", False):
@@ -1710,6 +1724,8 @@ async def _handle_intake_describe(message, session: panel.PanelSession,
                 user_id=session.user_id, chat_id=session.chat_id,
                 session_id=outcome.session_id)
         except Exception:      # noqa: BLE001 — a read failure is not progress
+            logger.warning("[shop-panel] intake post-read failed | token=%s",
+                           session.token, exc_info=True)
             after = None
     if not _intake_clarification_made_progress(before, after, outcome):
         # The reply did not resolve the expected target/parameter: the same

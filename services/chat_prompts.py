@@ -706,9 +706,31 @@ PREV_DIRECT_VERBALIZER_REV191 = DIRECT_VERBALIZER_SYSTEM_PROMPT
 
 _VERBALIZER_SERVICE_CONTEXT_BOUNDARY = """СЛУЖЕБНЫЕ СООБЩЕНИЯ И ОТКРЫТОЕ ОФОРМЛЕНИЕ
 Окна оформления, карточки заказа, вопросы модерации и кнопки - это служебный интерфейс бота, а не реплика собеседника и не текущая тема. Если человек в текущей реплике не отвечает на такой вопрос и не просит продолжить или изменить это оформление, не продолжай его и не упоминай в ответе его действие, участника, срок, цену или статус. Отвечай на смысл текущей реплики; открытое оформление остаётся в силе, но не становится частью обычного ответа."""
+#: Stable marker for the service/panel boundary.  Used to decide whether a
+#: resolved (possibly persisted or legacy-mode) Writer base already carries
+#: the rule; the rule itself is functional and must not depend on which base
+#: prompt or mode is active.
+_SERVICE_CONTEXT_BOUNDARY_MARKER = "СЛУЖЕБНЫЕ СООБЩЕНИЯ И ОТКРЫТОЕ ОФОРМЛЕНИЕ"
 DIRECT_VERBALIZER_SYSTEM_PROMPT = (PREV_DIRECT_VERBALIZER_REV191
                                    + "\n\n"
                                    + _VERBALIZER_SERVICE_CONTEXT_BOUNDARY)
+
+
+def ensure_service_context_boundary(text: str) -> str:
+    """Append the service/panel boundary when the resolved base lacks it.
+
+    The Writer base can come from a persisted prompt (hot layer), an owner
+    edit or the legacy-mode canon.  Those bytes must never silently drop the
+    rule that an open checkout panel is service UI, not the current topic.
+    Only the missing functional rule is added; existing text is preserved
+    byte-for-byte.
+    """
+    body = str(text or "")
+    if _SERVICE_CONTEXT_BOUNDARY_MARKER in body:
+        return body
+    if not body.strip():
+        return _VERBALIZER_SERVICE_CONTEXT_BOUNDARY
+    return body.rstrip() + "\n\n" + _VERBALIZER_SERVICE_CONTEXT_BOUNDARY
 
 # ── ASAP 7 (F1, §1.3 architecture.md): L1 Planner Direct — новый канон. ─────
 # L1 — планировщик (что делать и каким должен быть ответ), НЕ писатель:
