@@ -880,8 +880,21 @@ class ShopModerationIntake:
                                    expected_revision: int | None = None
                                    ) -> IntakeOutcome:
         spec = self._catalog.get_spec(product)
+        bot = getattr(self._service, "bot", None)
         established = self._stored_addressee(existing)
+        if established is not None and moderation.is_bot_target(
+                bot=bot, username=established.username,
+                user_id=established.user_id, name=established.name):
+            established = None
         carried: dict[str, Any] = self._stored_params(existing)
+        # A previously stored bot identity (e.g. from an older parser) is not a
+        # moderation target either; do not carry it into this turn.
+        stored_bot_username = str(carried.get("target_username") or "")
+        stored_bot_mention = str(carried.get("target_mention") or "")
+        if moderation.is_bot_target(bot=bot, username=stored_bot_username):
+            carried.pop("target_username", None)
+        if moderation.is_bot_target(bot=bot, name=stored_bot_mention):
+            carried.pop("target_mention", None)
         if isinstance(established_params, Mapping):
             for key in _ESTABLISHED_KEYS:
                 value = established_params.get(key)
@@ -889,9 +902,25 @@ class ShopModerationIntake:
                     carried[key] = value
             # The plan may name a target, never grant an identity by numeric
             # id: the server-side resolver is the only source of user_id.
+            plan_username = str(
+                established_params.get("target_username") or "")
+            plan_label = str(established_params.get("target_label") or "")
+            plan_mention = str(
+                established_params.get("target_mention") or "")
+            if moderation.is_bot_target(bot=bot, username=plan_username):
+                # A self/bot mention is the addressee, not the target.  Drop
+                # only the identity fields that really are the bot; a human
+                # display-name/mention in the same plan is preserved.
+                carried.pop("target_username", None)
+                plan_username = ""
+            if moderation.is_bot_target(bot=bot, name=plan_label):
+                plan_label = ""
+            if moderation.is_bot_target(bot=bot, name=plan_mention):
+                carried.pop("target_mention", None)
+                plan_mention = ""
             l1_target = moderation.ReplyTarget(
-                username=str(established_params.get("target_username") or ""),
-                name=str(established_params.get("target_label") or ""),
+                username=plan_username,
+                name=plan_label or plan_mention,
                 message_id=conditions.int_or_none(
                     established_params.get("target_message_id")))
             if (l1_target.username or l1_target.name
@@ -910,7 +939,7 @@ class ShopModerationIntake:
                 roster=roster,
                 lookup_member=lambda uid: self._lookup_member(chat_id, uid),
                 chat_id=int(chat_id), db=self._db,
-                bot=getattr(self._service, "bot", None),
+                bot=bot,
                 mtproto=getattr(participant_directory.get_runtime(),
                                 "mtproto", None),
                 known_unresolved=carried)
@@ -1282,7 +1311,7 @@ class ShopModerationIntake:
             question=question, expires_at=now + (await self._policy(int(chat_id))).session_ttl_seconds,
             created_at=now, updated_at=now)
         if current is None:
-            if not self._store.create_session(session):
+            if not await self._store.run_async("create_session", session):
                 return self._late_state(self._store.session(session_id),
                                         session_id)
         else:
@@ -1291,7 +1320,7 @@ class ShopModerationIntake:
             expected_rev = (int(expected_revision)
                             if expected_revision is not None
                             else int(current.revision))
-            updated = self._store.update_session(
+            updated = await self._store.run_async("update_session",
                 session_id, state=votes.SESSION_COLLECTING,
                 proposal_text=proposal_text, intent=stored_intent,
                 question=question, missing=missing,
@@ -1609,7 +1638,7 @@ class ShopModerationIntake:
                 expected_rev = (int(expected_revision)
                                 if expected_revision is not None
                                 else int(stored.revision))
-                updated = self._store.update_session(
+                updated = await self._store.run_async("update_session",
                     session_id,
                     preview={"fingerprint": "", "conditions": text,
                              "unavailable": str(reason), "price_xtr": None},
@@ -1868,14 +1897,15 @@ class ShopModerationIntake:
             ).as_mapping()
         current = self._store.session(session_id)
         if current is None:
-            created = self._store.create_session(votes.CheckoutSession(
-                session_id=session_id, user_id=int(user_id),
-                chat_id=int(chat_id), product_key=product.value,
-                state=votes.SESSION_PREVIEW,
-                proposal_text=proposal_text, intent=stored_intent,
-                preview=preview, question="", order_id="",
-                expires_at=now + policy.session_ttl_seconds,
-                created_at=now, updated_at=now))
+            created = await self._store.run_async(
+                "create_session", votes.CheckoutSession(
+                    session_id=session_id, user_id=int(user_id),
+                    chat_id=int(chat_id), product_key=product.value,
+                    state=votes.SESSION_PREVIEW,
+                    proposal_text=proposal_text, intent=stored_intent,
+                    preview=preview, question="", order_id="",
+                    expires_at=now + policy.session_ttl_seconds,
+                    created_at=now, updated_at=now))
             if not created:
                 return self._late_state(self._store.session(session_id),
                                         session_id)
@@ -1885,7 +1915,7 @@ class ShopModerationIntake:
             expected_rev = (int(expected_revision)
                             if expected_revision is not None
                             else int(current.revision))
-            updated = self._store.update_session(
+            updated = await self._store.run_async("update_session",
                 session_id, state=votes.SESSION_PREVIEW,
                 proposal_text=proposal_text, intent=stored_intent,
                 missing=(), preview=preview, question="",
@@ -2170,7 +2200,8 @@ class ShopModerationIntake:
                     parsed_duration = await moderation.parse_edit_intent(
                         self._llm, text, field=field,
                         current={"duration_seconds": current_vote_duration,
-                                 "product": product.value})
+                                 "product": product.value},
+                        bot=getattr(self._service, "bot", None))
                 except moderation.IntentError as exc:
                     return await self._clarify(
                         session_id=session_id, user_id=user_id,
@@ -2251,7 +2282,8 @@ class ShopModerationIntake:
                                       if reply is not None else None),
                         buyer_is_reply_author=bool(
                             reply is not None
-                            and reply.user_id == int(user_id)))
+                            and reply.user_id == int(user_id)),
+                        bot=getattr(self._service, "bot", None))
                 except moderation.IntentError as exc:
                     return await self._clarify(
                         session_id=session_id, user_id=user_id,
@@ -2263,6 +2295,12 @@ class ShopModerationIntake:
                         expected_state=session.state,
                         expected_revision=session.revision)
                 target_mention = parsed_edit.target_mention
+                if moderation.is_bot_target(
+                        bot=getattr(self._service, "bot", None),
+                        name=target_mention):
+                    # A self/bot mention is the addressee, not the target of a
+                    # correction; keep the established or clarified addressee.
+                    target_mention = ""
             current_reply = reply
         elif field == EDIT_FIELD_DURATION:
             if duration_seconds is not None:
@@ -2270,7 +2308,8 @@ class ShopModerationIntake:
             else:
                 try:
                     parsed_edit = await moderation.parse_edit_intent(
-                        self._llm, text, field=field, current=current_state)
+                        self._llm, text, field=field, current=current_state,
+                        bot=getattr(self._service, "bot", None))
                 except moderation.IntentError as exc:
                     return await self._clarify(
                         session_id=session_id, user_id=user_id,
@@ -2301,7 +2340,8 @@ class ShopModerationIntake:
             else:
                 try:
                     parsed_edit = await moderation.parse_edit_intent(
-                        self._llm, text, field=field, current=current_state)
+                        self._llm, text, field=field, current=current_state,
+                        bot=getattr(self._service, "bot", None))
                 except moderation.IntentError as exc:
                     return await self._clarify(
                         session_id=session_id, user_id=user_id,
@@ -2468,7 +2508,7 @@ class ShopModerationIntake:
                     text="Подтверждение уже обрабатывается.")
             # Зависший pre-claim (сбой между CAS и созданием заказа) можно
             # безопасно вернуть в preview: заказ не создавался.
-            self._store.update_session(
+            await self._store.run_async("update_session",
                 session_id, state=votes.SESSION_PREVIEW,
                 expected_state=votes.SESSION_PURCHASING)
             session = self._store.session(session_id) or session
@@ -2485,7 +2525,7 @@ class ShopModerationIntake:
                                  text="Сначала опишите действие.")
         session_revision = int(session.revision)
         if int(session.expires_at) <= self._now():
-            self._store.update_session(
+            await self._store.run_async("update_session",
                 session_id, state=votes.SESSION_EXPIRED,
                 expected_state=votes.SESSION_PREVIEW)
             return IntakeOutcome(STATUS_EXPIRED, session_id=session_id,
@@ -2623,7 +2663,7 @@ class ShopModerationIntake:
                          "звёзды не списаны.",
                     reason="preview_changed")
         # Атомарный pre-claim: только один конкурентный confirm создаёт заказ.
-        if not self._store.update_session(
+        if not await self._store.run_async("update_session",
                 session_id, state=votes.SESSION_PURCHASING,
                 expected_state=votes.SESSION_PREVIEW,
                 expected_revision=session_revision):
@@ -2654,7 +2694,7 @@ class ShopModerationIntake:
         except Exception as exc:      # noqa: BLE001 — честный отказ без кодов
             logger.info("[shop-intake] purchase rejected | product=%s | %s",
                         product.value, exc.__class__.__name__)
-            self._store.update_session(
+            await self._store.run_async("update_session",
                 session_id, state=votes.SESSION_PREVIEW,
                 expected_state=votes.SESSION_PURCHASING)
             return IntakeOutcome(
@@ -2662,7 +2702,7 @@ class ShopModerationIntake:
                 text="Не удалось создать покупку. Звёзды не списаны.",
                 reason=exc.__class__.__name__)
         order = result.order
-        self._store.update_session(
+        await self._store.run_async("update_session",
             session_id, state=votes.SESSION_PURCHASED,
             order_id=order.order_id, expected_state=votes.SESSION_PURCHASING)
         if result.requires_stars:
@@ -2693,7 +2733,7 @@ class ShopModerationIntake:
         if session.state != votes.SESSION_PREVIEW:
             return IntakeOutcome(STATUS_ERROR, session_id=session_id,
                                  text="Предложение уже нельзя изменить.")
-        if not self._store.update_session(
+        if not await self._store.run_async("update_session",
                 session_id, state=votes.SESSION_COLLECTING,
                 expected_state=votes.SESSION_PREVIEW):
             return IntakeOutcome(STATUS_ERROR, session_id=session_id,
@@ -2719,7 +2759,7 @@ class ShopModerationIntake:
                 session_id=session_id, order_id=session.order_id,
                 text=("Заказ уже создан." if session.order_id
                       else "Подтверждение уже обрабатывается."))
-        updated = self._store.update_session(
+        updated = await self._store.run_async("update_session",
             session_id, state=votes.SESSION_CANCELLED,
             expected_state=session.state,
                         expected_revision=session.revision)
@@ -2826,9 +2866,10 @@ class ShopModerationIntake:
             product_key=session.product_key, text=text, reply=reply,
             session_id=session.session_id)
 
-    def set_prompt_message(self, session_id: str, message_id: int) -> None:
-        self._store.update_session(session_id,
-                                   prompt_message_id=int(message_id))
+    async def set_prompt_message(self, session_id: str,
+                                 message_id: int) -> None:
+        await self._store.run_async("update_session", session_id,
+                                    prompt_message_id=int(message_id))
 
     # ── internals ──────────────────────────────────────────────────────
     def _load_session(self, session_id: str, *, user_id: int,

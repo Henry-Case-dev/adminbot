@@ -19,6 +19,7 @@ SQLite-файлу, как у ``services.shop_store`` (без второго хр
 from __future__ import annotations
 
 import contextlib
+import asyncio
 import json
 import sqlite3
 import threading
@@ -810,9 +811,11 @@ class ShopVoteStore:
     def __init__(self, db_path: str, *, timeout: float = 5.0,
                  now_fn=None):
         self._lock = threading.RLock()
+        self._read_lock = threading.RLock()
         self._tx_depth = 0
         self._now = now_fn or now_ts
-        self._conn = sqlite3.connect(str(db_path), timeout=timeout,
+        self._path = str(db_path)
+        self._conn = sqlite3.connect(self._path, timeout=timeout,
                                      check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
         self._conn.execute("PRAGMA journal_mode=WAL")
@@ -820,10 +823,70 @@ class ShopVoteStore:
         self._conn.execute("PRAGMA busy_timeout=5000")
         ensure_schema(self._conn)
         self._conn.commit()
+        # Dedicated WAL read connection: readers never share the write RLock,
+        # so a routing/peek read on the event loop does not wait for a blocked
+        # ``BEGIN IMMEDIATE`` held by an off-loop write.  An in-memory DB has
+        # no cross-connection visibility, so it keeps the old single-connection
+        # read path (with the write lock) and stays correct for tests.
+        self._read_conn = None
+        if not self._is_memory_db(self._path):
+            try:
+                self._read_conn = self._open_read_conn(self._path, timeout)
+            except BaseException:
+                self._conn.close()
+                raise
+
+    @staticmethod
+    def _is_memory_db(path: str) -> bool:
+        token = str(path or "").strip()
+        return (not token or token == ":memory:"
+                or token.startswith("file::memory:")
+                or "mode=memory" in token)
+
+    @staticmethod
+    def _open_read_conn(path: str, timeout: float) -> sqlite3.Connection:
+        conn = sqlite3.connect(path, timeout=timeout,
+                               check_same_thread=False)
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA busy_timeout=5000")
+        return conn
+
+    @contextlib.contextmanager
+    def _read_ctx(self):
+        """Serialized read cursor that never shares the write lock.
+
+        For file-backed stores this is the dedicated WAL connection; readers
+        proceed while the write connection is blocked in ``BEGIN IMMEDIATE``.
+        For in-memory stores the write connection is the only one that can see
+        the data, so the old lock-protected path is preserved.
+        """
+        if self._read_conn is None:
+            with self._lock:
+                yield self._conn
+        else:
+            with self._read_lock:
+                yield self._read_conn
 
     def close(self) -> None:
         with self._lock:
             self._conn.close()
+            if self._read_conn is not None:
+                # Wait for an in-flight read on the dedicated connection; the
+                # read lock is never acquired together with the write lock on
+                # the read path, so this cannot deadlock the read worker.
+                with self._read_lock:
+                    self._read_conn.close()
+                    self._read_conn = None
+
+    async def run_async(self, op: str, *args, **kwargs):
+        """Run a blocking store operation off the event loop.
+
+        The vote/session store uses its own SQLite connection.  A blocked
+        ``BEGIN IMMEDIATE`` must not freeze the Direct turn or prevent the
+        lock-holder's coroutine from running.  Reads are safe to offload too:
+        they use the dedicated WAL read connection.
+        """
+        return await asyncio.to_thread(getattr(self, op), *args, **kwargs)
 
     @contextlib.contextmanager
     def atomic(self):
@@ -884,16 +947,16 @@ class ShopVoteStore:
             return int(cursor.rowcount or 0) > 0
 
     def get(self, vote_id: str) -> VoteRecord | None:
-        with self._lock:
-            row = self._conn.execute(
+        with self._read_ctx() as conn:
+            row = conn.execute(
                 f"SELECT {_VOTE_COLUMNS} FROM {SHOP_VOTES_TABLE} "
                 "WHERE vote_id=?", (str(vote_id),)).fetchone()
         return _vote_from_row(row) if row is not None else None
 
     def find_by_order(self, order_id: str, revision: int,
                       kind: str) -> VoteRecord | None:
-        with self._lock:
-            row = self._conn.execute(
+        with self._read_ctx() as conn:
+            row = conn.execute(
                 f"SELECT {_VOTE_COLUMNS} FROM {SHOP_VOTES_TABLE} "
                 "WHERE order_id=? AND revision=? AND kind=?",
                 (str(order_id), int(revision), str(kind))).fetchone()
@@ -902,8 +965,8 @@ class ShopVoteStore:
     def find_by_poll(self, poll_id: str) -> VoteRecord | None:
         if not poll_id:
             return None
-        with self._lock:
-            row = self._conn.execute(
+        with self._read_ctx() as conn:
+            row = conn.execute(
                 f"SELECT {_VOTE_COLUMNS} FROM {SHOP_VOTES_TABLE} "
                 "WHERE poll_id=?", (str(poll_id),)).fetchone()
         return _vote_from_row(row) if row is not None else None
@@ -927,8 +990,8 @@ class ShopVoteStore:
 
     def due_validity(self, now: int, *, limit: int = 20) -> list[VoteRecord]:
         """Rejected/approved rows whose proposal validity has elapsed."""
-        with self._lock:
-            rows = self._conn.execute(
+        with self._read_ctx() as conn:
+            rows = conn.execute(
                 f"SELECT {_VOTE_COLUMNS} FROM {SHOP_VOTES_TABLE} "
                 "WHERE state IN (?,?) AND valid_until IS NOT NULL "
                 "AND valid_until <= ? ORDER BY valid_until LIMIT ?",
@@ -1048,8 +1111,8 @@ class ShopVoteStore:
             return int(cursor.rowcount or 0) > 0
 
     def due(self, now: int, *, limit: int = 20) -> list[VoteRecord]:
-        with self._lock:
-            rows = self._conn.execute(
+        with self._read_ctx() as conn:
+            rows = conn.execute(
                 f"SELECT {_VOTE_COLUMNS} FROM {SHOP_VOTES_TABLE} "
                 "WHERE state=? AND closes_at>0 AND closes_at<=? "
                 "ORDER BY closes_at LIMIT ?",
@@ -1058,8 +1121,8 @@ class ShopVoteStore:
 
     def publishing_stale(self, now: int, *, limit: int = 20) -> list[VoteRecord]:
         """Записи, застрявшие в publishing (публикация не подтверждена)."""
-        with self._lock:
-            rows = self._conn.execute(
+        with self._read_ctx() as conn:
+            rows = conn.execute(
                 f"SELECT {_VOTE_COLUMNS} FROM {SHOP_VOTES_TABLE} "
                 "WHERE state=? AND created_at<=? ORDER BY created_at LIMIT ?",
                 (VOTE_PUBLISHING, int(now), int(limit))).fetchall()
@@ -1067,8 +1130,8 @@ class ShopVoteStore:
 
     def _stale_by_state(self, state: str, older_than: int, *,
                         limit: int) -> list[VoteRecord]:
-        with self._lock:
-            rows = self._conn.execute(
+        with self._read_ctx() as conn:
+            rows = conn.execute(
                 f"SELECT {_VOTE_COLUMNS} FROM {SHOP_VOTES_TABLE} "
                 "WHERE state=? AND updated_at<=? ORDER BY updated_at LIMIT ?",
                 (str(state), int(older_than), int(limit))).fetchall()
@@ -1088,8 +1151,8 @@ class ShopVoteStore:
 
     def roles_due(self, now: int, *, limit: int = 20) -> list[VoteRecord]:
         """Исполненные роли личности с истёкшим сроком."""
-        with self._lock:
-            rows = self._conn.execute(
+        with self._read_ctx() as conn:
+            rows = conn.execute(
                 f"SELECT {_VOTE_COLUMNS} FROM {SHOP_VOTES_TABLE} "
                 "WHERE kind=? AND state=? AND role_until IS NOT NULL "
                 "AND role_until<=? ORDER BY role_until LIMIT ?",
@@ -1098,8 +1161,8 @@ class ShopVoteStore:
         return [_vote_from_row(row) for row in rows]
 
     def open_for_scope(self, scope_key: str) -> list[VoteRecord]:
-        with self._lock:
-            rows = self._conn.execute(
+        with self._read_ctx() as conn:
+            rows = conn.execute(
                 f"SELECT {_VOTE_COLUMNS} FROM {SHOP_VOTES_TABLE} "
                 "WHERE scope_key=? AND state IN (?,?,?)",
                 (str(scope_key), VOTE_PUBLISHING, VOTE_OPEN,
@@ -1107,8 +1170,8 @@ class ShopVoteStore:
         return [_vote_from_row(row) for row in rows]
 
     def list_for_order(self, order_id: str) -> list[VoteRecord]:
-        with self._lock:
-            rows = self._conn.execute(
+        with self._read_ctx() as conn:
+            rows = conn.execute(
                 f"SELECT {_VOTE_COLUMNS} FROM {SHOP_VOTES_TABLE} "
                 "WHERE order_id=? ORDER BY revision",
                 (str(order_id),)).fetchall()
@@ -1123,8 +1186,8 @@ class ShopVoteStore:
         ``MIN(updated_at)`` по всем бюллетеням, включая legacy ``0``
         (вызывающий профиль обязан исключить нулевое/неизвестное время).
         """
-        with self._lock:
-            rows = self._conn.execute(
+        with self._read_ctx() as conn:
+            rows = conn.execute(
                 f"SELECT v.vote_id, v.created_at, v.closes_at, v.state, "
                 "v.intent_json, "
                 "SUM(CASE WHEN b.option_ids IS NOT NULL "
@@ -1142,8 +1205,8 @@ class ShopVoteStore:
 
     def open_for_scope_all(self, *, limit: int = 10) -> list[VoteRecord]:
         """Открытые предложения по всем областям (для проверки stop)."""
-        with self._lock:
-            rows = self._conn.execute(
+        with self._read_ctx() as conn:
+            rows = conn.execute(
                 f"SELECT {_VOTE_COLUMNS} FROM {SHOP_VOTES_TABLE} "
                 "WHERE state IN (?,?,?) ORDER BY created_at LIMIT ?",
                 (VOTE_PUBLISHING, VOTE_OPEN, VOTE_FINALIZING,
@@ -1204,8 +1267,8 @@ class ShopVoteStore:
                 vote_id, user_id, option_ids, update_order=update_order)
 
     def ballots(self, vote_id: str) -> list[Ballot]:
-        with self._lock:
-            rows = self._conn.execute(
+        with self._read_ctx() as conn:
+            rows = conn.execute(
                 f"SELECT * FROM {SHOP_VOTE_BALLOTS_TABLE} WHERE vote_id=? "
                 "ORDER BY user_id", (str(vote_id),)).fetchall()
         out: list[Ballot] = []
@@ -1230,8 +1293,8 @@ class ShopVoteStore:
                  str(detail)[:500]))
 
     def events(self, vote_id: str) -> list[dict]:
-        with self._lock:
-            rows = self._conn.execute(
+        with self._read_ctx() as conn:
+            rows = conn.execute(
                 f"SELECT * FROM {SHOP_VOTE_EVENTS_TABLE} WHERE vote_id=? "
                 "ORDER BY event_id", (str(vote_id),)).fetchall()
         return [dict(row) for row in rows]
@@ -1268,16 +1331,16 @@ class ShopVoteStore:
             sql += " AND step=?"
             params.append(str(step))
         sql += " ORDER BY step, chunk_index"
-        with self._lock:
+        with self._read_ctx() as conn:
             return [dict(row) for row in
-                    self._conn.execute(sql, params).fetchall()]
+                    conn.execute(sql, params).fetchall()]
 
     def notification_summary(self, vote_id: str,
                              step: str = "notify") -> dict[str, int]:
         counts = {"rows": 0, "sent": 0, "pending": 0, "sending": 0,
                   "failed": 0, "cancelled": 0}
-        with self._lock:
-            rows = self._conn.execute(
+        with self._read_ctx() as conn:
+            rows = conn.execute(
                 f"SELECT state, COUNT(*) AS n FROM "
                 f"{SHOP_VOTE_NOTIFICATIONS_TABLE} WHERE vote_id=? AND step=? "
                 "GROUP BY state", (str(vote_id), str(step))).fetchall()
@@ -1484,8 +1547,8 @@ class ShopVoteStore:
             return True
 
     def open_votes_with_notifications(self) -> list[VoteRecord]:
-        with self._lock:
-            rows = self._conn.execute(
+        with self._read_ctx() as conn:
+            rows = conn.execute(
                 f"SELECT {_VOTE_COLUMNS} FROM {SHOP_VOTES_TABLE} "
                 "WHERE state=? AND notification_json <> '{}' "
                 "ORDER BY closes_at", (VOTE_OPEN,)).fetchall()
@@ -1510,8 +1573,8 @@ class ShopVoteStore:
             return int(cursor.rowcount or 0) > 0
 
     def rule(self, rule_id: str) -> ModerationRule | None:
-        with self._lock:
-            row = self._conn.execute(
+        with self._read_ctx() as conn:
+            row = conn.execute(
                 f"SELECT * FROM {SHOP_MODERATION_RULES_TABLE} "
                 "WHERE rule_id=?", (str(rule_id),)).fetchone()
         return self._rule_from_row(row) if row is not None else None
@@ -1535,8 +1598,8 @@ class ShopVoteStore:
 
     def active_rules(self, chat_id: int, target_user_id: int
                      ) -> list[ModerationRule]:
-        with self._lock:
-            rows = self._conn.execute(
+        with self._read_ctx() as conn:
+            rows = conn.execute(
                 f"SELECT * FROM {SHOP_MODERATION_RULES_TABLE} "
                 "WHERE chat_id=? AND target_user_id=? AND state=?",
                 (int(chat_id), int(target_user_id),
@@ -1544,8 +1607,8 @@ class ShopVoteStore:
         return [self._rule_from_row(row) for row in rows]
 
     def active_rules_for_chat(self, chat_id: int) -> list[ModerationRule]:
-        with self._lock:
-            rows = self._conn.execute(
+        with self._read_ctx() as conn:
+            rows = conn.execute(
                 f"SELECT * FROM {SHOP_MODERATION_RULES_TABLE} "
                 "WHERE chat_id=? AND state=?", (int(chat_id),
                                                RULE_ACTIVE)).fetchall()
@@ -1553,8 +1616,8 @@ class ShopVoteStore:
 
     def active_rules_for_vote(self, vote_id: str) -> list[ModerationRule]:
         """Active standing rules created by one exact vote (stop target)."""
-        with self._lock:
-            rows = self._conn.execute(
+        with self._read_ctx() as conn:
+            rows = conn.execute(
                 f"SELECT * FROM {SHOP_MODERATION_RULES_TABLE} "
                 "WHERE vote_id=? AND state=?", (str(vote_id),
                                                 RULE_ACTIVE)).fetchall()
@@ -1584,8 +1647,8 @@ class ShopVoteStore:
             return int(cursor.rowcount or 0) > 0
 
     def rules_due(self, now: int, *, limit: int = 20) -> list[ModerationRule]:
-        with self._lock:
-            rows = self._conn.execute(
+        with self._read_ctx() as conn:
+            rows = conn.execute(
                 f"SELECT * FROM {SHOP_MODERATION_RULES_TABLE} "
                 "WHERE state=? AND expires_at<=? ORDER BY expires_at LIMIT ?",
                 (RULE_ACTIVE, int(now), int(limit))).fetchall()
@@ -1612,8 +1675,8 @@ class ShopVoteStore:
             return int(cursor.rowcount or 0) > 0
 
     def session(self, session_id: str) -> CheckoutSession | None:
-        with self._lock:
-            row = self._conn.execute(
+        with self._read_ctx() as conn:
+            row = conn.execute(
                 f"SELECT * FROM {SHOP_CHECKOUT_SESSIONS_TABLE} "
                 "WHERE session_id=?", (str(session_id),)).fetchone()
         return self._session_from_row(row) if row is not None else None
@@ -1700,8 +1763,8 @@ class ShopVoteStore:
 
     def active_session(self, user_id: int, chat_id: int,
                        product_key: str) -> CheckoutSession | None:
-        with self._lock:
-            row = self._conn.execute(
+        with self._read_ctx() as conn:
+            row = conn.execute(
                 f"SELECT * FROM {SHOP_CHECKOUT_SESSIONS_TABLE} "
                 "WHERE user_id=? AND chat_id=? AND product_key=? "
                 "AND state IN (?,?,?) ORDER BY updated_at DESC LIMIT 1",
@@ -1712,8 +1775,8 @@ class ShopVoteStore:
 
     def expired_sessions(self, now: int, *, limit: int = 20
                          ) -> list[CheckoutSession]:
-        with self._lock:
-            rows = self._conn.execute(
+        with self._read_ctx() as conn:
+            rows = conn.execute(
                 f"SELECT * FROM {SHOP_CHECKOUT_SESSIONS_TABLE} "
                 "WHERE state IN (?,?) AND expires_at<=? LIMIT ?",
                 (SESSION_COLLECTING, SESSION_PREVIEW, int(now),
@@ -1723,8 +1786,8 @@ class ShopVoteStore:
     def session_by_prompt(self, chat_id: int,
                           message_id: int) -> CheckoutSession | None:
         """Сеанс, которому принадлежит заданный уточняющий вопрос бота."""
-        with self._lock:
-            row = self._conn.execute(
+        with self._read_ctx() as conn:
+            row = conn.execute(
                 f"SELECT * FROM {SHOP_CHECKOUT_SESSIONS_TABLE} "
                 "WHERE chat_id=? AND prompt_message_id=? "
                 "AND state IN (?,?) ORDER BY updated_at DESC LIMIT 1",
@@ -1749,8 +1812,8 @@ class ShopVoteStore:
             sql += "AND product_key=? "
             params.append(str(product_key))
         sql += "ORDER BY updated_at DESC LIMIT 1"
-        with self._lock:
-            row = self._conn.execute(sql, params).fetchone()
+        with self._read_ctx() as conn:
+            row = conn.execute(sql, params).fetchone()
         return self._session_from_row(row) if row is not None else None
 
     def expire_sessions(self, now: int, *, limit: int = 50) -> int:

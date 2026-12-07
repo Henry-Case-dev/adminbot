@@ -2238,7 +2238,7 @@ def test_wave6_canon_revision_seal_and_rollback_target():
     # текущего хода»; прежняя метка l1-planner-final-goal — в слепке P0GM.
     # DIRECT-CHAT-SPEECH-01 (06.12.2026): метка — пересказ/время/предмет;
     # прежняя метка l1-planner-request-kind осталась в слепке SC15.
-    assert label == "l1-planner-intake-relation"
+    assert label == "l1-planner-self-mention-relation"
     assert pr.sha12(pr.factory_text(block)) == seal
     assert pr.seal_integrity() == {}
     assert pr.sha12(cp.PREV_DIRECT_L1_PLANNER_EVR6) == "619290834387"
@@ -2248,7 +2248,7 @@ def test_wave6_canon_revision_seal_and_rollback_target():
     assert pr.sha12(cp.PREV_DIRECT_L1_PLANNER_SC14) == "1d3fac099fb2"
     assert pr.sha12(cp.PREV_DIRECT_L1_PLANNER_SC15) == "9c0468a30fd4"
     assert pr.sha12(cp.PREV_DIRECT_L1_PLANNER_SC17) == "cf262e9d6386"
-    assert pr.sha12(cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) == "6b081e4303a2"
+    assert pr.sha12(cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) == "c94bc771c346"
     assert pr.sha12(cp.PREV_DIRECT_L1_PLANNER_EVR5) == "2354a5cc57c4"
     assert pr.sha12(cp.PREV_DIRECT_L1_PLANNER_EVR4) == "8d172f40241d"
     assert pr.sha12(cp.PREV_DIRECT_L1_PLANNER_EVR3) == "ef61a9dd6798"
@@ -2267,6 +2267,8 @@ def test_wave6_canon_revision_seal_and_rollback_target():
     rollback = pm.ROLLBACK_MIGRATIONS[
         "prompts.direct_l1_planner_system_prompt"]
     assert (cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT,
+            cp.PREV_DIRECT_L1_PLANNER_SC19) in rollback
+    assert (cp.PREV_DIRECT_L1_PLANNER_SC19,
             cp.PREV_DIRECT_L1_PLANNER_SC18) in rollback
     assert (cp.PREV_DIRECT_L1_PLANNER_SC18,
             cp.PREV_DIRECT_L1_PLANNER_SC17) in rollback

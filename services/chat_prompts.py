@@ -2124,6 +2124,20 @@ DIRECT_L1_PLANNER_SYSTEM_PROMPT = (
              _DIRECT_L1_RELATION_SCHEMA_NEW, 1)
     + _DIRECT_L1_SERVICE_RELATION)
 
+# ── rev168 (08.12.2026): self/bot mention is an addressee, not a target;
+# an ordinary remark does not resume an unrelated open checkout.  Appended
+# after the preserved SC19 (2.58.326) bytes.
+PREV_DIRECT_L1_PLANNER_SC19 = DIRECT_L1_PLANNER_SYSTEM_PROMPT
+
+_DIRECT_L1_SELF_MENTION_RELATION = """
+
+КТО АДРЕСАТ И КТО ЦЕЛЬ
+Обращение к самому боту (его @username, имя или «бот») — это адресат просьбы, а не цель модерации. Если человек пишет боту «@бот, сделай X с Y», цель — Y; если кроме бота никого не назвали, не подставляй бота в target и спроси, кого именно. Несколько упоминаний различай по смыслу действия: целью может быть только участник, к которому оно относится.
+Если открыто оформление, но текущее сообщение — обычная реплика, новая тема или вопрос, который не отвечает на заданный вопрос оформления и не меняет его параметры, это relation="new": не продолжай открытое оформление и не предлагай его действия в ответе."""
+DIRECT_L1_PLANNER_SYSTEM_PROMPT = (
+    PREV_DIRECT_L1_PLANNER_SC19 + _DIRECT_L1_SELF_MENTION_RELATION)
+
+
 
 # ── SHOP-CANCEL-INTENT-01 (05.12.2026) ──────────────────────────────────────
 # Действие над уже купленной услугой — необязательное поле ТОГО ЖЕ L1-плана.

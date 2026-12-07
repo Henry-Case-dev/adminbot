@@ -317,10 +317,11 @@ def test_l1_canon_persona_and_rules_bytes_preserved():
                          cp._DIRECT_L1_REFERENCE_SCHEMA_NEW, 1)
             + cp._DIRECT_L1_REFERENCE_COUNTERS_SC17)
     assert cp.PREV_DIRECT_L1_PLANNER_SC18 == sc18
-    assert canon == (
-        sc18.replace(cp._DIRECT_L1_RELATION_SCHEMA_OLD,
-                     cp._DIRECT_L1_RELATION_SCHEMA_NEW, 1)
-        + cp._DIRECT_L1_SERVICE_RELATION)
+    sc19 = (sc18.replace(cp._DIRECT_L1_RELATION_SCHEMA_OLD,
+                         cp._DIRECT_L1_RELATION_SCHEMA_NEW, 1)
+            + cp._DIRECT_L1_SERVICE_RELATION)
+    assert cp.PREV_DIRECT_L1_PLANNER_SC19 == sc19
+    assert canon == sc19 + cp._DIRECT_L1_SELF_MENTION_RELATION
     assert cp.PREV_DIRECT_L1_PLANNER_SC13.count(
         cp._DIRECT_L1_PLANNER_RULES_SC12) == 1
     assert canon.count(cp._DIRECT_L1_PLANNER_RULES_SC15) == 1
@@ -394,7 +395,7 @@ def test_pa5w1_snapshot_is_exact_previous_active_bytes():
     # пересказа/хронологии/предмета (9805eca91e32).
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC15) == "9c0468a30fd4"
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC17) == "cf262e9d6386"
-    assert _sha12(cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) == "6b081e4303a2"
+    assert _sha12(cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) == "c94bc771c346"
     assert "ИЗМЕНЕНИЕ ЗАДАЧИ И ВОЗРАЖЕНИЯ" not in prev
 
 
@@ -408,8 +409,10 @@ def test_pa5w1_migration_step_and_rollback_head():
     # LP-REQUEST-KIND-01 (05.12.2026): head = категория → SC14 → SC13 → SC12;
     # глубокая цепочка не изменилась (см. проверку PA5W1 ниже и сьюты
     # test_speech_p0_corrective_l1_route / test_direct_l1_l1d_contract).
-    assert rollback[:8] == [
+    assert rollback[:9] == [
         (cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT,
+         cp.PREV_DIRECT_L1_PLANNER_SC19),
+        (cp.PREV_DIRECT_L1_PLANNER_SC19,
          cp.PREV_DIRECT_L1_PLANNER_SC18),
         (cp.PREV_DIRECT_L1_PLANNER_SC18,
          cp.PREV_DIRECT_L1_PLANNER_SC17),
@@ -431,7 +434,7 @@ def test_pa5w1_migration_step_and_rollback_head():
     from services import prompt_registry as pr
     assert pr.is_known_canon(cp.PREV_DIRECT_L1_PLANNER_PA5W1)
     assert pr.is_known_canon(cp.PREV_DIRECT_L1_PLANNER_PA5W2)
-    assert "l1-planner-intake-relation" in pr.factory_revision(
+    assert "l1-planner-self-mention-relation" in pr.factory_revision(
         "direct.base.l1_planner")
     assert pr.factory_set_fingerprint() == pr.FACTORY_SET_SHA256_12
 

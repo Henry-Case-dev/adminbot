@@ -74,7 +74,7 @@ class StubIntake:
         self.calls.append(("continue_reply", kwargs))
         return self.outcome
 
-    def set_prompt_message(self, session_id, message_id):
+    async def set_prompt_message(self, session_id, message_id):
         self.prompts[session_id] = message_id
 
     def session_view(self, **kwargs):

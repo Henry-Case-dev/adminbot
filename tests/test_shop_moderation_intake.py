@@ -334,7 +334,7 @@ async def test_cancel_and_edit_keep_single_session(tmp_path):
             user_id=BUYER, chat_id=CHAT, session_id=preview.session_id)
         assert edited.status == STATUS_CLARIFICATION
         # Уточнение приходит ответом на вопрос бота и продолжает тот же сеанс.
-        stack.intake.set_prompt_message(preview.session_id, 900)
+        await stack.intake.set_prompt_message(preview.session_id, 900)
         refined = await stack.intake.continue_reply(
             chat_id=CHAT, prompt_message_id=900, user_id=BUYER,
             text="на два часа", reply=_reply())

@@ -90,7 +90,7 @@ def test_rule7_distinguishes_product_from_material():
     # DIRECT-CHAT-SPEECH-01: SC15 (пересказ/время/предмет) -> новый active.
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC15) == "9c0468a30fd4"
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC17) == "cf262e9d6386"
-    assert _sha12(cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) == "6b081e4303a2"
+    assert _sha12(cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) == "c94bc771c346"
     assert cp.PREV_DIRECT_L1_PLANNER_EVR6 != canon
 
 
@@ -292,13 +292,15 @@ def test_canon_ladder_has_p0gm_step():
     steps = pm.PROMPT_MIGRATIONS[key]
     # DIRECT-CHAT-SPEECH-01 (06.12.2026): верхняя ступень — SC15
     # (пересказ/время/предмет) на активный канон; ниже — SC14 и прежний стек.
-    assert steps[0] == (cp.PREV_DIRECT_L1_PLANNER_SC18,
+    assert steps[0] == (cp.PREV_DIRECT_L1_PLANNER_SC19,
                         cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT)
-    assert steps[1] == (cp.PREV_DIRECT_L1_PLANNER_SC17,
+    assert steps[1] == (cp.PREV_DIRECT_L1_PLANNER_SC18,
                         cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT)
-    assert steps[2] == (cp.PREV_DIRECT_L1_PLANNER_SC16,
+    assert steps[2] == (cp.PREV_DIRECT_L1_PLANNER_SC17,
                         cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT)
-    assert steps[3] == (cp.PREV_DIRECT_L1_PLANNER_SC15,
+    assert steps[3] == (cp.PREV_DIRECT_L1_PLANNER_SC16,
+                        cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT)
+    assert steps[4] == (cp.PREV_DIRECT_L1_PLANNER_SC15,
                         cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT)
     assert (cp.PREV_DIRECT_L1_PLANNER_SC14,
             cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) in steps
@@ -313,25 +315,29 @@ def test_canon_ladder_has_p0gm_step():
     assert (cp.PREV_DIRECT_L1_PLANNER_EVR6,
             cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) in steps
     rollback = pm.ROLLBACK_MIGRATIONS[key]
-    assert rollback[0] == (cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT,
-                           cp.PREV_DIRECT_L1_PLANNER_SC18)
-    assert rollback[1] == (cp.PREV_DIRECT_L1_PLANNER_SC18,
-                           cp.PREV_DIRECT_L1_PLANNER_SC17)
-    assert rollback[2] == (cp.PREV_DIRECT_L1_PLANNER_SC17,
-                           cp.PREV_DIRECT_L1_PLANNER_SC16)
-    assert rollback[3] == (cp.PREV_DIRECT_L1_PLANNER_SC16,
-                           cp.PREV_DIRECT_L1_PLANNER_SC15)
-    assert rollback[4] == (cp.PREV_DIRECT_L1_PLANNER_SC15,
-                           cp.PREV_DIRECT_L1_PLANNER_SC14)
-    assert rollback[5] == (cp.PREV_DIRECT_L1_PLANNER_SC14,
-                           cp.PREV_DIRECT_L1_PLANNER_SC13)
-    assert rollback[6] == (cp.PREV_DIRECT_L1_PLANNER_SC13,
-                           cp.PREV_DIRECT_L1_PLANNER_SC12)
-    assert rollback[7] == (cp.PREV_DIRECT_L1_PLANNER_SC12,
-                           cp.PREV_DIRECT_L1_PLANNER_SC0)
-    assert rollback[8] == (cp.PREV_DIRECT_L1_PLANNER_SC0,
-                           cp.PREV_DIRECT_L1_PLANNER_P0GM)
-    assert rollback[9] == (cp.PREV_DIRECT_L1_PLANNER_P0GM,
-                           cp.PREV_DIRECT_L1_PLANNER_EVR6)
-    assert rollback[10] == (cp.PREV_DIRECT_L1_PLANNER_EVR6,
-                            cp.PREV_DIRECT_L1_PLANNER_EVR5)
+    assert rollback[:12] == [
+        (cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT,
+         cp.PREV_DIRECT_L1_PLANNER_SC19),
+        (cp.PREV_DIRECT_L1_PLANNER_SC19,
+         cp.PREV_DIRECT_L1_PLANNER_SC18),
+        (cp.PREV_DIRECT_L1_PLANNER_SC18,
+         cp.PREV_DIRECT_L1_PLANNER_SC17),
+        (cp.PREV_DIRECT_L1_PLANNER_SC17,
+         cp.PREV_DIRECT_L1_PLANNER_SC16),
+        (cp.PREV_DIRECT_L1_PLANNER_SC16,
+         cp.PREV_DIRECT_L1_PLANNER_SC15),
+        (cp.PREV_DIRECT_L1_PLANNER_SC15,
+         cp.PREV_DIRECT_L1_PLANNER_SC14),
+        (cp.PREV_DIRECT_L1_PLANNER_SC14,
+         cp.PREV_DIRECT_L1_PLANNER_SC13),
+        (cp.PREV_DIRECT_L1_PLANNER_SC13,
+         cp.PREV_DIRECT_L1_PLANNER_SC12),
+        (cp.PREV_DIRECT_L1_PLANNER_SC12,
+         cp.PREV_DIRECT_L1_PLANNER_SC0),
+        (cp.PREV_DIRECT_L1_PLANNER_SC0,
+         cp.PREV_DIRECT_L1_PLANNER_P0GM),
+        (cp.PREV_DIRECT_L1_PLANNER_P0GM,
+         cp.PREV_DIRECT_L1_PLANNER_EVR6),
+        (cp.PREV_DIRECT_L1_PLANNER_EVR6,
+         cp.PREV_DIRECT_L1_PLANNER_EVR5),
+    ]
