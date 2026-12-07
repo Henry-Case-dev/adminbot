@@ -425,6 +425,21 @@ def _apply_established(parsed, params: Mapping | None, *, reply=None,
     return replace(parsed, **updates)
 
 
+def _missing_category(value: Any) -> str:
+    """Coarse parameter category for no-progress comparison.
+
+    ``target``/``target_protected``/``target_unresolved`` are the same missing
+    parameter with different failure wording; a repeated target question is
+    not progress.  ``duration``/``duration_too_long`` likewise.
+    """
+    token = str(value or "")
+    if token.startswith("target"):
+        return "target"
+    if token.startswith("duration"):
+        return "duration"
+    return token
+
+
 @dataclass(frozen=True)
 class IntakeOutcome:
     status: str
@@ -442,6 +457,10 @@ class IntakeOutcome:
     #: the durable typed intent already exists. UI stages then keep accepting
     #: the next message instead of discarding the checkout.
     retryable: bool = False
+    #: Stable read-only fingerprint of the durable collecting state (params,
+    #: normalized missing category, question, preview).  Handlers use it to
+    #: distinguish a real clarification answer from a no-op repeat.
+    progress_key: str = ""
 
 
 def _human(seconds: int | None) -> str:
@@ -2809,6 +2828,35 @@ class ShopModerationIntake:
             return IntakeOutcome(STATUS_EXPIRED,
                                  session_id=session.session_id,
                                  text="Предложение устарело.")
+        progress_params = dict(self._stored_params(session))
+        raw_intent = session.intent if isinstance(
+            getattr(session, "intent", None), Mapping) else {}
+        for key in ("target_user_id", "target_message_id"):
+            value = raw_intent.get(key)
+            if value is not None:
+                progress_params[key] = value
+        addressee = raw_intent.get("addressee")
+        if isinstance(addressee, Mapping) and (
+                addressee.get("user_id") is not None
+                or addressee.get("message_id") is not None):
+            progress_params["addressee"] = {
+                key: addressee.get(key)
+                for key in ("user_id", "message_id", "is_bot")}
+        # Resolution diagnostics are not established parameters; a failed
+        # target lookup must not look like progress.
+        for key in ("target_username", "target_mention", "target_resolution"):
+            progress_params.pop(key, None)
+        progress_key = json.dumps(
+            {
+                "params": progress_params,
+                "missing": sorted({
+                    _missing_category(item)
+                    for item in (session.missing or ())}),
+                "question": str(session.question or ""),
+                "preview": dict(session.preview or {}),
+                "state": str(session.state or ""),
+            },
+            sort_keys=True, ensure_ascii=False, default=str)
         return IntakeOutcome(
             session.state, session_id=session.session_id,
             text=str(session.preview.get("conditions")
@@ -2816,7 +2864,8 @@ class ShopModerationIntake:
                      else session.question),
             question=session.question,
             preview=dict(session.preview or {}),
-            missing=tuple(session.missing or ()))
+            missing=tuple(session.missing or ()),
+            progress_key=progress_key)
 
     def established_action(self, *, user_id: int, chat_id: int,
                            session_id: str) -> str:
