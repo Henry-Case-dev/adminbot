@@ -182,12 +182,15 @@ def test_grep_audit_counts_are_stable():
     # MODERATION-STRUCTURED-PARAMS-01 (08.12.2026) adds one more counted
     # `DIRECT_L1_PLANNER_SYSTEM_PROMPT` reassignment (SC16 snapshot before the
     # active service_params schema): 90 / 88 / 2 / 0.
-    assert len(every) == 90, (
+    # SEM-P0 corrective (07.12.2026) adds one more counted
+    # `DIRECT_L1_PLANNER_SYSTEM_PROMPT` reassignment (SC17 snapshot before the
+    # reference/topic-counter section): 91 / 89 / 2 / 0.
+    assert len(every) == 91, (
         f"кандидатов {len(every)}: обновите §5 контракта и этот пин")
     assert len(every) - len(after_allowlist) == 2, (
         "кандидатов в allowlist "
         f"{len(every) - len(after_allowlist)}: обновите §5 и этот пин")
-    assert len(after_allowlist) == 88, (
+    assert len(after_allowlist) == 89, (
         f"закрыто code_source {len(after_allowlist)}: обновите §5 и этот пин")
     assert outside == [], (
         "кандидаты вне реестра: " + repr(outside))

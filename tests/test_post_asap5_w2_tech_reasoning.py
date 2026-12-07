@@ -213,12 +213,14 @@ def test_writer_prev_snapshot_and_step():
     # прежний канон сохранён слепком PREV_CHAT_VERBALIZER_EVR1 — лестница
     # стала на шаг длиннее, прежние ступени не переписаны.
     assert pm.ROLLBACK_MIGRATIONS[L2_KEY][0] == (
-        cp.DIRECT_VERBALIZER_SYSTEM_PROMPT, cp.PREV_CHAT_VERBALIZER_EVR1)
+        cp.DIRECT_VERBALIZER_SYSTEM_PROMPT, cp.PREV_DIRECT_VERBALIZER_SC17)
     assert pm.ROLLBACK_MIGRATIONS[L2_KEY][1] == (
-        cp.PREV_CHAT_VERBALIZER_EVR1, cp.PREV_CHAT_VERBALIZER_EVR0)
+        cp.PREV_DIRECT_VERBALIZER_SC17, cp.PREV_CHAT_VERBALIZER_EVR1)
     assert pm.ROLLBACK_MIGRATIONS[L2_KEY][2] == (
-        cp.PREV_CHAT_VERBALIZER_EVR0, prev)
+        cp.PREV_CHAT_VERBALIZER_EVR1, cp.PREV_CHAT_VERBALIZER_EVR0)
     assert pm.ROLLBACK_MIGRATIONS[L2_KEY][3] == (
+        cp.PREV_CHAT_VERBALIZER_EVR0, prev)
+    assert pm.ROLLBACK_MIGRATIONS[L2_KEY][4] == (
         prev, cp.PREV_CHAT_VERBALIZER_CLAR)
     assert pr.is_known_canon(prev)
 
@@ -318,13 +320,17 @@ def test_l1_w1_section_bytes_unchanged_and_snapshot_pins():
             ' "delivery_shape": "single|multi",\n'
             ' "reply_to_part": "first|each"}', 1)
         + cp._DIRECT_L1_DELIVERY_SHAPE)
-    assert canon == (
-        cp.PREV_DIRECT_L1_PLANNER_SC16.replace(
-            cp._DIRECT_L1_SERVICE_PARAMS_SCHEMA_OLD,
-            cp._DIRECT_L1_SERVICE_PARAMS_SCHEMA_NEW, 1)
+    sc17 = (cp.PREV_DIRECT_L1_PLANNER_SC16.replace(
+        cp._DIRECT_L1_SERVICE_PARAMS_SCHEMA_OLD,
+        cp._DIRECT_L1_SERVICE_PARAMS_SCHEMA_NEW, 1)
         .replace(cp._DIRECT_L1_SERVICE_ID_SCOPE_OLD,
                  cp._DIRECT_L1_SERVICE_ID_SCOPE_NEW, 1)
         + cp._DIRECT_L1_SERVICE_PARAMS)
+    assert cp.PREV_DIRECT_L1_PLANNER_SC17 == sc17
+    assert canon == (
+        sc17.replace(cp._DIRECT_L1_REFERENCE_SCHEMA_OLD,
+                     cp._DIRECT_L1_REFERENCE_SCHEMA_NEW, 1)
+        + cp._DIRECT_L1_REFERENCE_COUNTERS_SC17)
     assert len(cp.PREV_DIRECT_L1_PLANNER_PA5W1) == 9750
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_PA5W1) == "422e9d73d316"
     assert _sha12(prev5) == "902dd00edf52"
@@ -348,7 +354,8 @@ def test_l1_w1_section_bytes_unchanged_and_snapshot_pins():
     # LP-REQUEST-KIND-01 (05.12.2026): активные байты — SC14 + категория.
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC14) == "1d3fac099fb2"
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC15) == "9c0468a30fd4"
-    assert _sha12(canon) == "cf262e9d6386"
+    assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC17) == "cf262e9d6386"
+    assert _sha12(canon) == "2b0537682e71"
     steps = dict(pm.PROMPT_MIGRATIONS[L1_KEY])
     assert steps[prev5] == canon
     assert steps[cp.PREV_DIRECT_L1_PLANNER_EVR0] == canon
@@ -357,7 +364,8 @@ def test_l1_w1_section_bytes_unchanged_and_snapshot_pins():
     # из правила 8 → SC13; затем форма доставки → SC12; далее прежняя
     # цепочка (P0T/GOAL-MEDIA/…/2.58.113).
     assert rollback == [
-        (canon, cp.PREV_DIRECT_L1_PLANNER_SC16),
+        (canon, cp.PREV_DIRECT_L1_PLANNER_SC17),
+        (cp.PREV_DIRECT_L1_PLANNER_SC17, cp.PREV_DIRECT_L1_PLANNER_SC16),
         (cp.PREV_DIRECT_L1_PLANNER_SC16, cp.PREV_DIRECT_L1_PLANNER_SC15),
         (cp.PREV_DIRECT_L1_PLANNER_SC15, cp.PREV_DIRECT_L1_PLANNER_SC14),
         (cp.PREV_DIRECT_L1_PLANNER_SC14, cp.PREV_DIRECT_L1_PLANNER_SC13),
@@ -555,10 +563,10 @@ def test_labels_and_fingerprint_after_bump():
     # доставки); прежняя — в слепке PREV_DIRECT_L1_PLANNER_SC12.
     # LP-REQUEST-KIND-01 (05.12.2026): метка L1 — l1-planner-request-kind.
     # DIRECT-CHAT-SPEECH-01 (06.12.2026): метка L1 — пересказ/время/предмет.
-    assert "l1-planner-history-recall-counts" in pr.factory_revision(
+    assert "l1-planner-ambiguity-topic-counter" in pr.factory_revision(
         "direct.base.l1_planner")
     assert "toolphase-runtime-evidence" in pr.factory_revision(
         "direct.base.tool_phase")
-    assert "l2-writer-history-counts-subject" in pr.factory_revision(
+    assert "l2-writer-exact-counts-coverage" in pr.factory_revision(
         "direct.base.l2_writer")
     assert pr.factory_set_fingerprint() == pr.FACTORY_SET_SHA256_12

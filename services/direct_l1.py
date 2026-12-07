@@ -734,6 +734,12 @@ class L1Plan:
     # предмете — false. Управляет только рамкой возражения; смысл решает
     # модель, код не выводит его из слов/местоимений.
     own_claim_relevant: bool = False
+    # ── SEM-P0 corrective (07.12.2026, owner P06): модель просит посчитанное
+    # ранжирование по темам. Строгий boolean (прецедент `recheck`); это
+    # решение модели о нужных данных, а не разбор слов. Деривация
+    # `chat_memory` превращает его в существующий topics-режим
+    # `query_chat_memory`; без поля — прежний путь байт-в-байт.
+    topic_ranking: bool = False
     # ── LP-REQUEST-KIND-01 (05.12.2026, contract B.1/P1): категория запроса и
     # служебные поля ТОЛЬКО для `managed_service`. Цена/сумма/валюта/order id/
     # grant/chat/user id сюда не входят — их нет в схеме, нормализатор их
@@ -1483,6 +1489,18 @@ def normalize_l1_plan(data) -> L1Plan | None:
     # a thread anchor, not an objection. Absent/garbage -> False (no invented
     # objection). The model, not a word/propnoun filter, decides the meaning.
     plan.own_claim_relevant = data.get("own_claim_relevant") is True
+    # SEM-P0 corrective (owner P06): strict boolean (precedent `recheck`).
+    # The model says it needs a computed per-topic ranking. A real `true`
+    # expands the SAME capability set the model already controls (chat_memory)
+    # so the existing deterministic derivation can call the existing topics
+    # counter; absent/garbage -> False (previous path byte-identical).
+    plan.topic_ranking = data.get("topic_ranking") is True
+    if plan.topic_ranking and "chat_memory" not in plan.capabilities_needed:
+        plan.capabilities_needed = tuple(plan.capabilities_needed) + (
+            "chat_memory",)
+        if plan.execution_mode_source != "llm":
+            plan.execution_mode = derive_execution_mode(
+                plan.capabilities_needed)
     # ── LP-REQUEST-KIND-01 (05.12.2026): категория запроса. Отсутствие поля →
     # ordinary; явно невалидное → ordinary+degraded (честный вопрос у
     # вызывающего); managed_service требует известный service_id из
