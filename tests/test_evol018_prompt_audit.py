@@ -190,12 +190,14 @@ def test_grep_audit_counts_are_stable():
     # model-owned intake relation): 92 / 90 / 2 / 0.
     # rev168 (08.12.2026) adds one more counted reassignment (SC19 snapshot
     # before the self-mention/ordinary-relation addendum): 93 / 91 / 2 / 0.
-    assert len(every) == 93, (
+    # rev191 (08.12.2026) adds one more counted L2 Writer reassignment (the
+    # service/panel context boundary): 94 / 92 / 2 / 0.
+    assert len(every) == 94, (
         f"кандидатов {len(every)}: обновите §5 контракта и этот пин")
     assert len(every) - len(after_allowlist) == 2, (
         "кандидатов в allowlist "
         f"{len(every) - len(after_allowlist)}: обновите §5 и этот пин")
-    assert len(after_allowlist) == 91, (
+    assert len(after_allowlist) == 92, (
         f"закрыто code_source {len(after_allowlist)}: обновите §5 и этот пин")
     assert outside == [], (
         "кандидаты вне реестра: " + repr(outside))

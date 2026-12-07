@@ -150,7 +150,7 @@ FACTORY_REVISION_LABELS: dict[str, str] = {
     # прагматика насмешки ≠ буквальный вопрос; без выдуманного знания об
     # алгоритме; за свои слова; характер сохранён). Прежние байты —
     # PREV_CHAT_VERBALIZER_EVR1 (ступень миграции + откат).
-    "direct.base.l2_writer": "l2-writer-exact-counts-coverage",
+    "direct.base.l2_writer": "l2-writer-service-context-boundary",
     "direct.base.synthesizer": "synthesizer-r1023",
     # P0-CORRECTIVE (25.10.2026, §1.1 corrective): маршрутизация L1 по
     # материалу просьбы, а не по объекту оценки: разбор уже сказанного →
@@ -457,8 +457,8 @@ FACTORY_REVISION_LABELS: dict[str, str] = {
 #: хеши не выдумывались. Источник проверки — ``seal_integrity()``.
 FACTORY_REVISION_SEALS: dict[str, tuple[str, str]] = {
     "direct.base.tool_phase": ("toolphase-runtime-evidence", "7a5aea1b73a4"),
-    "direct.base.l2_writer": ("l2-writer-exact-counts-coverage",
-                              "998c53543505"),
+    "direct.base.l2_writer": ("l2-writer-service-context-boundary",
+                              "0de153f1c652"),
     "direct.base.synthesizer": ("synthesizer-r1023", "6bae7eb26bc3"),
     # P0T-REPLY-01 (28.11.2026, owner §190/192): секция «ВЫБОР УЧАСТИЯ»
     # получила область Direct и источник цели «окно или сообщение текущего
@@ -3369,7 +3369,9 @@ def factory_set_fingerprint() -> str:
 #: rev168 (08.12.2026): self/bot mention is an addressee, an unrelated ordinary
 #: turn is relation="new"; moderation intent/edit prompts state the same ->
 #: ``23c491b0d881``.
-FACTORY_SET_SHA256_12 = "23c491b0d881"
+#: rev191 (08.12.2026): the L2 Writer gets a service/panel context boundary
+#: (an open checkout is not ordinary conversation) -> ``36ca79830a3f``.
+FACTORY_SET_SHA256_12 = "36ca79830a3f"
 
 
 

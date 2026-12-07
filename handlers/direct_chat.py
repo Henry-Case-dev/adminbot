@@ -274,7 +274,8 @@ def _is_direct_trigger(message: types.Message,
 
 
 def _direct_trigger_type(message: types.Message,
-                         own_text: str | None = None) -> str | None:
+                         own_text: str | None = None,
+                         known_bot_reply: bool = False) -> str | None:
     """Один раз определить тип адресации и происхождение командного текста.
 
     P0 DIRECT-TRIGGER (owner 26.11.2026): команда «бот» срабатывает только на
@@ -292,6 +293,14 @@ def _direct_trigger_type(message: types.Message,
         if reply_from is not None and reply_from.id == _bot_id:
             # Epic 72 (74.C, T-556): расшифровка — НЕ direct chat; гейт даёт
             # 0i транскрибировать голосовой реплай на неё штатно.
+            if is_reply_to_transcription(message):
+                return None
+            return command_prefix.TRIGGER_REPLY_TO_BOT
+        if known_bot_reply:
+            # An old/panel bot message can arrive without a usable
+            # ``from_user`` (or after a bot identity change), but the durable
+            # own-output ledger still proves it is the bot's message.  This is
+            # the same explicit reply intent, not a text classifier.
             if is_reply_to_transcription(message):
                 return None
             return command_prefix.TRIGGER_REPLY_TO_BOT
@@ -400,6 +409,42 @@ def _is_direct_trigger_unscoped(message: types.Message) -> bool:
     или `direct_chat_handler` (per-chat резолвер).
     """
     return _direct_trigger_type(message) is not None
+
+
+async def _known_bot_reply(message: types.Message) -> bool:
+    """True when the replied message is a durable own output of this bot.
+
+    ``reply_to_message.from_user`` is normally enough, but old/panel messages
+    can arrive without a usable author (deleted/forwarded/identity change).
+    The durable ``mca_bot_outputs`` ledger is the existing source of truth for
+    the bot's own sent messages; a matching row proves the same explicit reply
+    intent without guessing from text.
+    """
+    reply = getattr(message, "reply_to_message", None)
+    if reply is None:
+        return False
+    reply_from = getattr(reply, "from_user", None)
+    if reply_from is not None and getattr(reply_from, "id", None) == _bot_id:
+        return True
+    if reply_from is not None and not bool(
+            getattr(reply_from, "is_bot", False)):
+        # A normal human reply can never be a bot own-output; skip the ledger
+        # read on the hot path.  A missing/foreign bot author still falls
+        # through to the durable proof.
+        return False
+    db = getattr(_service, "db", None) if _service is not None else None
+    chat = getattr(message, "chat", None)
+    chat_id = getattr(chat, "id", None)
+    message_id = getattr(reply, "message_id", None)
+    if db is None or chat_id is None or message_id is None:
+        return False
+    try:
+        from services import bot_output_ledger
+        record = await bot_output_ledger.resolve_bot_output_by_tg(
+            db, int(chat_id), int(message_id))
+    except Exception:      # noqa: BLE001 — fail-open to the old classifier
+        return False
+    return record is not None
 
 
 def _command_user(message: types.Message) -> bool:
@@ -716,7 +761,9 @@ async def direct_chat_handler(message: types.Message, bot: Bot = None) -> None:
     # P0 (26.11.2026): триггер вычисляется ОДИН раз здесь и передаётся в
     # сервис — там больше нет собственной повторной классификации текста.
     # Собственный текст (`text`) уже посчитан выше и переиспользуется.
-    trigger_type = _direct_trigger_type(message, own_text=text)
+    known_bot_reply = await _known_bot_reply(message)
+    trigger_type = _direct_trigger_type(
+        message, own_text=text, known_bot_reply=known_bot_reply)
     if trigger_type is None:
         return UNHANDLED                       # не триггер → пропагация живёт
     # Раунд 10.15 (F6, T-1598, ADR-1015-1): «Префикс + канонический триггер» —
@@ -736,5 +783,7 @@ async def direct_chat_handler(message: types.Message, bot: Bot = None) -> None:
     if parsed is not None:
         kind, arg = parsed
         return await _handle_memory_command(bot, message, kind, arg)
-    await _service.handle(bot, message, user, trigger_type=trigger_type)
+    await _service.handle(
+        bot, message, user, trigger_type=trigger_type,
+        known_bot_reply=known_bot_reply)
     return

@@ -697,6 +697,19 @@ DIRECT_VERBALIZER_SYSTEM_PROMPT = (PREV_DIRECT_VERBALIZER_SC17
                                    + "\n\n"
                                    + _VERBALIZER_COVERAGE_COUNTS_SC17)
 
+# ── rev191 (08.12.2026): service/panel messages are not ordinary conversation.
+# Cause: an ordinary answer referenced an open pending moderation action when
+# the panel question/card was still in the visible history.  The Writer is the
+# only source of final text, so the boundary lives here, appended after the
+# preserved 2.58.327 bytes.  Semantic rule, no phrase list, no intent table.
+PREV_DIRECT_VERBALIZER_REV191 = DIRECT_VERBALIZER_SYSTEM_PROMPT
+
+_VERBALIZER_SERVICE_CONTEXT_BOUNDARY = """СЛУЖЕБНЫЕ СООБЩЕНИЯ И ОТКРЫТОЕ ОФОРМЛЕНИЕ
+Окна оформления, карточки заказа, вопросы модерации и кнопки - это служебный интерфейс бота, а не реплика собеседника и не текущая тема. Если человек в текущей реплике не отвечает на такой вопрос и не просит продолжить или изменить это оформление, не продолжай его и не упоминай в ответе его действие, участника, срок, цену или статус. Отвечай на смысл текущей реплики; открытое оформление остаётся в силе, но не становится частью обычного ответа."""
+DIRECT_VERBALIZER_SYSTEM_PROMPT = (PREV_DIRECT_VERBALIZER_REV191
+                                   + "\n\n"
+                                   + _VERBALIZER_SERVICE_CONTEXT_BOUNDARY)
+
 # ── ASAP 7 (F1, §1.3 architecture.md): L1 Planner Direct — новый канон. ─────
 # L1 — планировщик (что делать и каким должен быть ответ), НЕ писатель:
 # финальный текст пишет только L2 Writer (Вербализатор). L1-промпт

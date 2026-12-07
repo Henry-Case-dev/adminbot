@@ -88,6 +88,7 @@ from services.chat_prompts import (
     PREV_DIRECT_L1_PLANNER_SC17,
     PREV_DIRECT_L1_PLANNER_SC18,
     PREV_DIRECT_L1_PLANNER_SC19,
+    PREV_DIRECT_VERBALIZER_REV191,
     PREV_DIRECT_VERBALIZER_SC17,
     PREV_CHAT_W2_SYSTEM_PROMPT,
     CORE_REAL_EVENTS_PARAGRAPH,
@@ -233,6 +234,9 @@ PROMPT_MIGRATIONS: dict[str, list[tuple[str, str]]] = {
     # W0-факт: активное значение прода — unprovenanced-кастом 091115cadc28
     # (withheld) — ступенью НЕ обслуживается, гасится W2 с провенансом.
     "prompts.direct_chat_verbalizer_system_prompt": [
+        # rev191 (08.12.2026): previous active 2.58.327 bytes (SC17 + exact
+        # counts/coverage) lead to the service/panel context boundary.
+        (PREV_DIRECT_VERBALIZER_REV191, DIRECT_VERBALIZER_SYSTEM_PROMPT),
         # SEM-P0 corrective (07.12.2026): точные числа окна/дней и границы
         # знания. Прежние активные байты — PREV_DIRECT_VERBALIZER_SC17
         # (EVR1 + самокоррекция без этого правила). Только точное совпадение
@@ -649,7 +653,8 @@ ROLLBACK_MIGRATIONS: dict[str, list[tuple[str, str]]] = {
     # технических расчётов — на активные байты R3b (PREV_CHAT_VERBALIZER_
     # PA5W2 = §3.1 + абзацы §4.2 + граница истории); стек ступеней цел.
     "prompts.direct_chat_verbalizer_system_prompt":
-        [(DIRECT_VERBALIZER_SYSTEM_PROMPT, PREV_DIRECT_VERBALIZER_SC17),
+        [(DIRECT_VERBALIZER_SYSTEM_PROMPT, PREV_DIRECT_VERBALIZER_REV191),
+         (PREV_DIRECT_VERBALIZER_REV191, PREV_DIRECT_VERBALIZER_SC17),
          (PREV_DIRECT_VERBALIZER_SC17, PREV_CHAT_VERBALIZER_EVR1),
          (PREV_CHAT_VERBALIZER_EVR1, PREV_CHAT_VERBALIZER_EVR0),
          (PREV_CHAT_VERBALIZER_EVR0, PREV_CHAT_VERBALIZER_PA5W2),

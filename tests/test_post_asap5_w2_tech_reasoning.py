@@ -213,14 +213,18 @@ def test_writer_prev_snapshot_and_step():
     # прежний канон сохранён слепком PREV_CHAT_VERBALIZER_EVR1 — лестница
     # стала на шаг длиннее, прежние ступени не переписаны.
     assert pm.ROLLBACK_MIGRATIONS[L2_KEY][0] == (
-        cp.DIRECT_VERBALIZER_SYSTEM_PROMPT, cp.PREV_DIRECT_VERBALIZER_SC17)
+        cp.DIRECT_VERBALIZER_SYSTEM_PROMPT,
+        cp.PREV_DIRECT_VERBALIZER_REV191)
     assert pm.ROLLBACK_MIGRATIONS[L2_KEY][1] == (
-        cp.PREV_DIRECT_VERBALIZER_SC17, cp.PREV_CHAT_VERBALIZER_EVR1)
+        cp.PREV_DIRECT_VERBALIZER_REV191,
+        cp.PREV_DIRECT_VERBALIZER_SC17)
     assert pm.ROLLBACK_MIGRATIONS[L2_KEY][2] == (
-        cp.PREV_CHAT_VERBALIZER_EVR1, cp.PREV_CHAT_VERBALIZER_EVR0)
+        cp.PREV_DIRECT_VERBALIZER_SC17, cp.PREV_CHAT_VERBALIZER_EVR1)
     assert pm.ROLLBACK_MIGRATIONS[L2_KEY][3] == (
-        cp.PREV_CHAT_VERBALIZER_EVR0, prev)
+        cp.PREV_CHAT_VERBALIZER_EVR1, cp.PREV_CHAT_VERBALIZER_EVR0)
     assert pm.ROLLBACK_MIGRATIONS[L2_KEY][4] == (
+        cp.PREV_CHAT_VERBALIZER_EVR0, prev)
+    assert pm.ROLLBACK_MIGRATIONS[L2_KEY][5] == (
         prev, cp.PREV_CHAT_VERBALIZER_CLAR)
     assert pr.is_known_canon(prev)
 
@@ -574,6 +578,6 @@ def test_labels_and_fingerprint_after_bump():
         "direct.base.l1_planner")
     assert "toolphase-runtime-evidence" in pr.factory_revision(
         "direct.base.tool_phase")
-    assert "l2-writer-exact-counts-coverage" in pr.factory_revision(
+    assert "l2-writer-service-context-boundary" in pr.factory_revision(
         "direct.base.l2_writer")
     assert pr.factory_set_fingerprint() == pr.FACTORY_SET_SHA256_12

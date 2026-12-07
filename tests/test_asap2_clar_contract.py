@@ -200,7 +200,7 @@ def test_34_factory_and_ladder_and_custom_preserved():
     # EVOL v5 §12.2 (04.11.2026): метка L2 — ревизия с секцией возражения на
     # собственный прежний ответ (44736968bc76). Пин обновлён вместе с фактом:
     # прежняя метка l2-writer-tech-reasoning устарела ещё до этой задачи.
-    assert "l2-writer-exact-counts-coverage" in pr.factory_revision(
+    assert "l2-writer-service-context-boundary" in pr.factory_revision(
         "direct.base.l2_writer")
     # лестница: прод-байты 2.58.111 ведутся на новые каноны при рестарте
     steps_l1 = {src: dst for src, dst in
@@ -292,7 +292,9 @@ def test_34_factory_and_ladder_and_custom_preserved():
     # пара CANON_L2→PA5W2 устарела ещё до этой задачи (пин обновлён по факту).
     assert pm.ROLLBACK_MIGRATIONS[
         "prompts.direct_chat_verbalizer_system_prompt"] == [(
-            CANON_L2, cp.PREV_DIRECT_VERBALIZER_SC17), (
+            CANON_L2, cp.PREV_DIRECT_VERBALIZER_REV191), (
+            cp.PREV_DIRECT_VERBALIZER_REV191,
+            cp.PREV_DIRECT_VERBALIZER_SC17), (
             cp.PREV_DIRECT_VERBALIZER_SC17, cp.PREV_CHAT_VERBALIZER_EVR1), (
             cp.PREV_CHAT_VERBALIZER_EVR1, cp.PREV_CHAT_VERBALIZER_EVR0), (
             cp.PREV_CHAT_VERBALIZER_EVR0, cp.PREV_CHAT_VERBALIZER_PA5W2), (

@@ -6438,7 +6438,8 @@ class DirectChatService:
     # ── Поток хендлера (58.4) ─────────────────────────────────
 
     async def handle(self, bot, message, user,
-                     trigger_type: str | None = None) -> None:
+                     trigger_type: str | None = None,
+                     known_bot_reply: bool = False) -> None:
         """F6 (§13.1): обёртка хода Direct + детерминированный producer
         `unanswered_question`. Сам ход — в `_handle_turn` (без изменений);
         после его завершения: пользовательское сообщение с '?' и бот НЕ
@@ -6461,7 +6462,8 @@ class DirectChatService:
         try:
             await self._handle_turn(bot, message, user,
                                     trigger_type=trigger_type,
-                                    turn_as_of=turn_as_of)
+                                    turn_as_of=turn_as_of,
+                                    known_bot_reply=known_bot_reply)
         finally:
             _turn_text_replied.reset(_turn_token)
             try:
@@ -6519,6 +6521,7 @@ class DirectChatService:
 
     async def _handle_turn(self, bot, message, user,
                            trigger_type: str | None = None,
+                           known_bot_reply: bool = False,
                            turn_as_of: int | None = None) -> None:
         """Триггер уже проверен хендлером. Кулдаун → фраза R50-7; иначе —
         контекст → LLM → Reply → memorize (fire-and-forget, ПОСЛЕ отправки).
@@ -6929,6 +6932,8 @@ class DirectChatService:
                 _reply_bot = (isinstance(_rid, int)
                               and self.bot_id is not None
                               and _rid == self.bot_id)
+            if not _reply_bot:
+                _reply_bot = bool(known_bot_reply)
             _trigger_type = _resolve_direct_trigger(
                 query, reply_to_bot=_reply_bot,
                 bot_username=self.bot_username,

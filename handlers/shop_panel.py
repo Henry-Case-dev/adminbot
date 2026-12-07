@@ -1454,8 +1454,11 @@ async def _consume_pending_session(message, session: panel.PanelSession,
         if not body:
             return False
         if session.product_key in INTAKE_PRODUCTS:
-            await _handle_intake_describe(message, session, body)
-            return True
+            delivered = await _handle_intake_describe(message, session, body)
+            # A panel edit/send can fail for an old or removed prompt.  Do not
+            # swallow the turn: falling through lets Direct answer the current
+            # message instead of leaving it silent.
+            return bool(delivered)
         session.description = body
         session.stage = "preview"
         if not await _render_session_preview(message, session, mention=False):

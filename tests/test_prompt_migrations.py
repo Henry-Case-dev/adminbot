@@ -72,6 +72,7 @@ from services.chat_prompts import (
     PREV_DIRECT_L1_PLANNER_SC17,
     PREV_DIRECT_L1_PLANNER_SC18,
     PREV_DIRECT_L1_PLANNER_SC19,
+    PREV_DIRECT_VERBALIZER_REV191,
     PREV_DIRECT_VERBALIZER_SC17,
     PREV_R8_CHAT_SYSTEM_PROMPT,
     PREV_R9_CHAT_SYSTEM_PROMPT,
@@ -324,7 +325,7 @@ _ROLLBACK_TARGET_BY_KEY: dict[str, str] = {
     # снимает ТОЛЬКО секцию «ВОЗРАЖЕНИЕ И СВОЙ ПРЕДЫДУЩИЙ ОТВЕТ» → байты
     # EVR1 (EVR0 + дисциплина доказательств); стек ступеней цел.
     "prompts.direct_chat_verbalizer_system_prompt":
-        PREV_DIRECT_VERBALIZER_SC17,
+        PREV_DIRECT_VERBALIZER_REV191,
     # ASAP W1 (P0-G, §3.7): откат → прод-канон L1D 2.58.110 (ace6246bd360).
     # ASAP 2 (23.10.2026): откат снимает ТОЛЬКО ступень уточнений → канон
     # W1 (прод 2.58.111, f8ab20121c02); стек ступеней цел.
@@ -911,6 +912,9 @@ class TestMca23Migration:
         steps = PROMPT_MIGRATIONS[
             "prompts.direct_chat_verbalizer_system_prompt"]
         assert steps == [
+            # rev191 (08.12.2026): service/panel context boundary.
+            (PREV_DIRECT_VERBALIZER_REV191,
+             DIRECT_VERBALIZER_SYSTEM_PROMPT),
             # SEM-P0 corrective (07.12.2026): точные числа/покрытие.
             (PREV_DIRECT_VERBALIZER_SC17, DIRECT_VERBALIZER_SYSTEM_PROMPT),
             (PREV_CHAT_VERBALIZER_R1023, DIRECT_VERBALIZER_SYSTEM_PROMPT),
@@ -960,6 +964,8 @@ class TestMca23Migration:
         assert ROLLBACK_MIGRATIONS[
             "prompts.direct_chat_verbalizer_system_prompt"] == [
                 (DIRECT_VERBALIZER_SYSTEM_PROMPT,
+                 PREV_DIRECT_VERBALIZER_REV191),
+                (PREV_DIRECT_VERBALIZER_REV191,
                  PREV_DIRECT_VERBALIZER_SC17),
                 (PREV_DIRECT_VERBALIZER_SC17, PREV_CHAT_VERBALIZER_EVR1),
                 (PREV_CHAT_VERBALIZER_EVR1, PREV_CHAT_VERBALIZER_EVR0),
@@ -1020,7 +1026,7 @@ class TestMca23Migration:
         cache = FakeCache(values={l1_key: DIRECT_L1_PLANNER_SYSTEM_PROMPT,
                                   l2_key: DIRECT_VERBALIZER_SYSTEM_PROMPT})
         assert (sha12(cache.values[l1_key]), sha12(cache.values[l2_key])) == \
-            ("c94bc771c346", "998c53543505")
+            ("c94bc771c346", "0de153f1c652")
 
         # лестница снята: любые вызовы — отказ без записи
         assert await rollback_prompt_canons(cache) == {}

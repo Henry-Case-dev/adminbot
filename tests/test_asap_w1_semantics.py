@@ -121,7 +121,8 @@ def test_p0a_verbalizer_is_owner_text_with_documented_adaptation():
             + cp._VERBALIZER_TECH_REASONING_PA5W2, 1)
         + "\n\n" + cp._VERBALIZER_EVIDENCE_DISCIPLINE_EVR1
         + "\n\n" + cp._VERBALIZER_SELF_CORRECTION_RCA1
-        + "\n\n" + cp._VERBALIZER_COVERAGE_COUNTS_SC17)
+        + "\n\n" + cp._VERBALIZER_COVERAGE_COUNTS_SC17
+        + "\n\n" + cp._VERBALIZER_SERVICE_CONTEXT_BOUNDARY)
     canon = cp.DIRECT_VERBALIZER_SYSTEM_PROMPT
     # вставка ровно одна, в разделе «КАК ПИСАТЬ», до «ВЫХОД»
     assert canon.count("Если намерение пользователя понятно") == 1
@@ -161,7 +162,7 @@ def test_p0a_verbalizer_registered_editable_resettable_and_used_in_l2():
     # l2-writer-history-counts-subject. Ожидание в этом файле отставало от
     # фактической метки — переутверждено по факту фабрики.
     assert pr.factory_revision(block_id).startswith("fac:") and \
-        "l2-writer-exact-counts-coverage" in pr.factory_revision(block_id)
+        "l2-writer-service-context-boundary" in pr.factory_revision(block_id)
     # L2-сборка (каналы композера) сохраняет канон головой payload
     composed = psb.compose_verbalizer_system(
         cp.DIRECT_VERBALIZER_SYSTEM_PROMPT, "", "plain",
@@ -459,7 +460,7 @@ def test_91_factory_and_active_revisions_distinguishable():
     # ДОКАЗАТЕЛЬСТВА»), затем в RC v5 (2.58.155) — на
     # l2-writer-history-counts-subject (секция «ВОЗРАЖЕНИЕ И СВОЙ ПРЕДЫДУЩИЙ
     # ОТВЕТ»). Пин в этом файле отставал от фактической метки — переутверждён.
-    assert rev.startswith("fac:") and "l2-writer-exact-counts-coverage" in rev
+    assert rev.startswith("fac:") and "l2-writer-service-context-boundary" in rev
     eff = pr.effective_prompt("direct.base.l2_writer")
     assert eff.factory_revision.startswith("fac:")
     assert eff.revision.startswith("act:") or eff.revision == ""

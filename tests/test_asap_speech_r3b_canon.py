@@ -116,9 +116,13 @@ def test_l2_owner_paragraphs_byte_intact():
     assert cp.PREV_DIRECT_VERBALIZER_SC17 == \
         cp.PREV_CHAT_VERBALIZER_EVR1 + "\n\n" \
         + cp._VERBALIZER_SELF_CORRECTION_RCA1
-    assert cp.DIRECT_VERBALIZER_SYSTEM_PROMPT == \
+    assert cp.PREV_DIRECT_VERBALIZER_REV191 == \
         cp.PREV_DIRECT_VERBALIZER_SC17 + "\n\n" \
         + cp._VERBALIZER_COVERAGE_COUNTS_SC17
+    assert cp.DIRECT_VERBALIZER_SYSTEM_PROMPT == \
+        cp.PREV_DIRECT_VERBALIZER_REV191 + "\n\n" \
+        + cp._VERBALIZER_SERVICE_CONTEXT_BOUNDARY
+    assert "не упоминай" in cp._VERBALIZER_SERVICE_CONTEXT_BOUNDARY
     assert cp.DIRECT_VERBALIZER_SYSTEM_PROMPT != prev
     assert hashlib.sha256(
         cp.PREV_CHAT_VERBALIZER_CLAR.encode("utf-8")).hexdigest()[:12] == \
@@ -345,6 +349,8 @@ def test_ladder_and_rollback_chain():
         (cp.PREV_DIRECT_L1_PLANNER_R3, cp.PREV_DIRECT_L1_PLANNER_CLAR)]
     assert pm.ROLLBACK_MIGRATIONS[L2_KEY] == [
         (cp.DIRECT_VERBALIZER_SYSTEM_PROMPT,
+         cp.PREV_DIRECT_VERBALIZER_REV191),
+        (cp.PREV_DIRECT_VERBALIZER_REV191,
          cp.PREV_DIRECT_VERBALIZER_SC17),
         (cp.PREV_DIRECT_VERBALIZER_SC17, cp.PREV_CHAT_VERBALIZER_EVR1),
         (cp.PREV_CHAT_VERBALIZER_EVR1, cp.PREV_CHAT_VERBALIZER_EVR0),
@@ -380,7 +386,7 @@ def test_labels_and_fingerprint_consistent():
     assert "l1-planner-self-mention-relation" in pr.factory_revision(
         "direct.base.l1_planner")
     # EVOL v5 §12.2 (04.11.2026): метка L2 — ревизия с секцией возражения.
-    assert "l2-writer-exact-counts-coverage" in pr.factory_revision(
+    assert "l2-writer-service-context-boundary" in pr.factory_revision(
         "direct.base.l2_writer")
     assert "toolphase-runtime-evidence" in pr.factory_revision(
         "direct.base.tool_phase")
