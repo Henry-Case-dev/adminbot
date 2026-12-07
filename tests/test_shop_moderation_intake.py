@@ -206,6 +206,10 @@ def _stack(tmp_path, *, price=75, secret=b"x" * 32, llm_payload=MUTE_JSON,
     intake = ShopModerationIntake(store=vote_store, service=service, llm=llm,
                                   now_fn=lambda: int(NOW.timestamp()),
                                   db=db, aliases=aliases)
+    if db is not None:
+        # These fixtures use a lightweight participant DB for name/reply
+        # resolution; the deterministic planner needs a verified electorate.
+        intake._profile_service = _FakeProfileService()
     return SimpleNamespace(
         path=path, shop_store=shop_store, catalog=catalog, orders=orders,
         vote_store=vote_store, bot=bot, grants=grants, service=service,
@@ -498,6 +502,23 @@ class FakeParticipantsDb:
 
     async def get_active_participants(self, chat_id, since_ts, cap):
         return list(self.participants)
+
+
+class _FakeProfileService:
+    """Deterministic electorate for legacy address-resolution fixtures.
+
+    Those tests exercise target resolution, not the participation source.  The
+    engine now always requires a verified profile (no LLM planner/legacy
+    shortcut), so the fake DB needs a concrete roster view.
+    """
+
+    async def profile(self, bot, *, chat_id, initiator_user_id,
+                      target_user_id=None):
+        return SimpleNamespace(
+            eligible_voters=3, participant_count=4, confirmed_people=3,
+            known_bots=1, voter_upper_bound=3, eligible_source="registry",
+            data_quality="confirmed", confidence="high", unknown_reasons=(),
+            active_votes=(), computed_at=0, window_days=30)
 
 
 def _ref_payload(ref, *, duration=86400):

@@ -1628,6 +1628,35 @@ def _session_reply_target(session: panel.PanelSession):
         return None
 
 
+def _intake_clarification_made_progress(before, after, outcome) -> bool:
+    """True when a clarification changed the question/parameters or preview.
+
+    A conversational reply that cannot be resolved as the expected target or
+    parameter comes back as the *same* clarification.  Rendering it is a
+    no-op (Telegram can even say "message is not modified"), and treating that
+    as handled would swallow the turn.  A genuine answer changes at least one
+    of question/missing/preview/text and must still render.
+    """
+    if before is None or after is None:
+        return True
+    if getattr(outcome, "status", "") != INTAKE_CLARIFICATION:
+        return True
+    before_key = str(getattr(before, "progress_key", "") or "")
+    after_key = str(getattr(after, "progress_key", "") or "")
+    if before_key and after_key:
+        return before_key != after_key
+
+    def _shape(item):
+        return (
+            str(getattr(item, "question", "") or ""),
+            frozenset(getattr(item, "missing", ()) or ()),
+            dict(getattr(item, "preview", {}) or {}),
+            str(getattr(item, "text", "") or ""),
+        )
+
+    return _shape(before) != _shape(after)
+
+
 async def _handle_intake_describe(message, session: panel.PanelSession,
                                   text: str,
                                   established: Mapping | None = None
@@ -1639,6 +1668,14 @@ async def _handle_intake_describe(message, session: panel.PanelSession,
             panel.unavailable_session_view(session,
                                            "сервис предложений недоступен"))
         return _delivery_outcome(session, ok)
+    before = None
+    if session.intake_session_id:
+        try:
+            before = intake.session_view(
+                user_id=session.user_id, chat_id=session.chat_id,
+                session_id=session.intake_session_id)
+        except Exception:      # noqa: BLE001 — drift falls back to old render
+            before = None
     reply = _reply_target(message)
     if reply is not None and not getattr(reply, "is_bot", False):
         session.reply_target = {
@@ -1666,6 +1703,21 @@ async def _handle_intake_describe(message, session: panel.PanelSession,
         raise
     if outcome.session_id:
         session.intake_session_id = outcome.session_id
+    after = None
+    if outcome.session_id:
+        try:
+            after = intake.session_view(
+                user_id=session.user_id, chat_id=session.chat_id,
+                session_id=outcome.session_id)
+        except Exception:      # noqa: BLE001 — a read failure is not progress
+            after = None
+    if not _intake_clarification_made_progress(before, after, outcome):
+        # The reply did not resolve the expected target/parameter: the same
+        # clarification would be a no-op.  Leave the draft/token untouched and
+        # let the caller fall through to Direct's ordinary answer.
+        logger.info("[shop-panel] clarification made no progress | token=%s",
+                    session.token)
+        return SendOutcome(False, "no_progress")
     if outcome.status == INTAKE_PREVIEW:
         session.stage = "intake_preview"
     elif outcome.status == INTAKE_CLARIFICATION:

@@ -1351,6 +1351,10 @@ _SANDWICH_REMINDER = (
 # handlers/direct_chat.py:307-308; поведение память-команд не меняется).
 _PEER_PREFIX_RE = re.compile(
     r"^(?:(?:бот(?:ина|яра|ик)?|@[\w_]+)[,:]?\s+)+", re.IGNORECASE)
+# Single-prefix variant for the addressee stripper: a message can mention the
+# bot AND a real target; only the bot prefix is an address.
+_PEER_PREFIX_ONE_RE = re.compile(
+    r"^(?:бот(?:ина|яра|ик)?|@[\w_]+)[,:]?\s+", re.IGNORECASE)
 
 # MCA-07 (T-3852, ADR-1027-7 D5/D6): EvidenceBundle в живом пути. Из user-
 # блоков извлекаются только ССЫЛКИ-идентификаторы канонического рендера
@@ -1814,19 +1818,35 @@ def _message_turn_as_of(message) -> int:
     return int(time.time())
 
 
-def _strip_direct_prefix(text: str) -> str:
+def _strip_direct_prefix(text: str, bot_username: str = "") -> str:
     """Раунд 8 (D1/T-798): текст запроса после срезания обращения к боту —
-    «бот(:)», «@никнейм(:)» и пробелов в начале (тот же цикл, что хендлер
-    память-команд). Остаток ровно равный обращению («бот», «бот,», «@ник»)
-    → "" (блок <Current_Question> не рендерится)."""
+    «бот(:)», «@<bot>(:)» и пробелов в начале (тот же цикл, что хендлер
+    память-команд). Остаток ровно равный обращению («бот», «бот,», «@<bot>»)
+    → "" (блок <Current_Question> не рендерится).
+
+    rev220: only the actual bot's @username is an addressee prefix.  Another
+    participant's @mention is the user's request (e.g. a moderation target),
+    not a direct address to the bot; stripping it would leave an empty
+    <Current_Question> and the Writer would answer the replied-to text.
+    """
     s = str(text or "").strip()
+    bot_token = ("@" + str(bot_username or "").lstrip("@")).casefold() \
+        if str(bot_username or "").strip() else ""
     while True:
-        m = _PEER_PREFIX_RE.match(s)
+        m = _PEER_PREFIX_ONE_RE.match(s)
         if not m:
             break
+        token = m.group(0).strip().split(None, 1)[0].rstrip(",:").casefold()
+        if token.startswith("@") and token != bot_token:
+            break
         s = s[m.end():].strip()
-    if re.fullmatch(r"(?:бот(?:ина|яра|ик)?|@[\w_]+)[,:]?", s, re.IGNORECASE):
+    generic = re.fullmatch(r"бот(?:ина|яра|ик)?[,:]?", s, re.IGNORECASE)
+    if generic:
         return ""
+    if bot_token and s.casefold().rstrip(",") == bot_token:
+        return ""
+    # Without a formal bot identity an arbitrary @mention is not proof of an
+    # address to this bot; keep it as the user's text.
     return s
 
 
@@ -14648,7 +14668,8 @@ class DirectChatService:
 
                 current_text, media_markers = self._current_question_source(
                     message, extra_markers=extra_media_markers,
-                    projection=projection)
+                    projection=projection,
+                    bot_username=getattr(self, "bot_username", "") or "")
                 reply_msg = getattr(message, "reply_to_message", None)
                 reply_to_tg = getattr(reply_msg, "message_id", None)
                 try:
@@ -16737,14 +16758,15 @@ class DirectChatService:
 
     @staticmethod
     def _current_question_source(message, extra_markers=(),
-                                 projection=None) -> tuple[str, tuple]:
+                                 projection=None, bot_username="") -> tuple[str, tuple]:
         """UR-C-2b: (полный текст, медиа-маркеры) без рендера блока.
 
         Единственный источник для `_render_current_question` и для
         `ContextSelection.current_question`; маркеры не дублируются и не
         теряются между live-путями.
         """
-        stripped = _strip_direct_prefix(_message_user_text(message))
+        stripped = _strip_direct_prefix(
+            _message_user_text(message), bot_username=bot_username)
         markers: list[str] = []
         speech = projection is not None and speech_projection_enabled()
         if media_context_enabled():
@@ -16812,7 +16834,8 @@ class DirectChatService:
         сообщению сохраняются. ``None``/рубильник OFF → прежний вид
         байт-в-байт (L1 — машинная стадия — всегда сырой)."""
         stripped, markers = DirectChatService._current_question_source(
-            message, extra_markers=extra_markers, projection=projection)
+            message, extra_markers=extra_markers, projection=projection,
+            bot_username=getattr(self, "bot_username", "") or "")
         if not stripped and not markers:
             return ""
         # SXR-C2-01: полный текст без символьного потолка; медиа-маркеры —
