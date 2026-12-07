@@ -625,6 +625,49 @@ _HISTORY_COUNT_IN_WINDOW_SQL = (
     "AND timestamp >= ?"
 )
 
+#: Точные счётчики по календарным дням (UTC) за ВЕСЬ диапазон выборки.
+#: Предикат окна — тот же, что у `_HISTORY_COUNT_IN_WINDOW_SQL`, поэтому сумма
+#: дневных COUNT равна `available`; страница/её размер в агрегат не входят.
+_HISTORY_COUNT_BY_DAY_SQL = (
+    "SELECT date(timestamp, 'unixepoch') AS day, COUNT(*) AS n "
+    "FROM smart_messages WHERE chat_id = ? "
+    "AND (timestamp < ? OR (timestamp = ? AND id <= ?)) "
+    "AND timestamp >= ? GROUP BY day ORDER BY day"
+)
+
+
+async def _history_count_by_day_in_window(db, chat_id: int, lower: int,
+                                          anchor_ts: int, anchor_id: int):
+    """`[[YYYY-MM-DD, n], ...]` по ВСЕМУ диапазону `[lower..anchor]`.
+
+    Это SQL-агрегация по полному диапазону, а не пересчёт уже доставленной
+    страницы: число переданных модели строк не определяет объём данных,
+    которые система способна посчитать. `None` — коннект недоступен
+    (честное «неизвестно», не ноль). Никогда не бросает."""
+    if db is None:
+        return None
+    conn = getattr(db, "db", None)
+    if conn is None or not hasattr(conn, "execute"):
+        return None
+    try:
+        cursor = await conn.execute(
+            _HISTORY_COUNT_BY_DAY_SQL,
+            (int(chat_id), int(anchor_ts), int(anchor_ts), int(anchor_id),
+             int(lower)))
+        rows = await cursor.fetchall()
+    except Exception:      # pragma: no cover - защитная ветка
+        return None
+    out: list[list] = []
+    for row in rows:
+        try:
+            day = str(row["day"] or "")
+            count = int(row["n"] or 0)
+        except (KeyError, IndexError, TypeError, ValueError):
+            continue
+        if day:
+            out.append([day, count])
+    return out
+
 
 async def _history_count_all_in_window(db, chat_id: int, time_from: int,
                                        time_to: int):
@@ -1418,7 +1461,31 @@ async def capture_history_range(db, chat_id: int, time_from: int, time_to: int,
         o_ts, o_id = _row_field(ordered[0], "timestamp"), \
             _row_field(ordered[0], "id")
         available = len(ordered)
-    return {
+    # Точные счётчики по дням — по ПОЛНОМУ диапазону, независимо от того,
+    # сколько строк попадёт в одну страницу инструмента. Считаем только для
+    # явно ограниченного нижнего края (lower > 0): запрос «весь доступный
+    # период» не запрашивает разбивку по каждому дню всей истории, а его
+    # общий объём уже несёт window_total.
+    day_counts = None
+    if lower > 0:
+        day_counts = await _history_count_by_day_in_window(
+            db, chat_id, lower, a_ts, a_id)
+        if day_counts is None:
+            # Duck-typed фейк без aiosqlite-коннекта: тот же агрегат по
+            # уже прочитанным строкам окна (без второго источника).
+            try:
+                rows_for_days = await db.get_recent_messages(chat_id, 10000)
+            except Exception:      # pragma: no cover - защитная ветка
+                rows_for_days = []
+            buckets: dict[str, int] = {}
+            for _row in rows_for_days or []:
+                _ts = _row_field(_row, "timestamp")
+                if lower <= _ts <= upper:
+                    _day = datetime.datetime.fromtimestamp(
+                        _ts, datetime.timezone.utc).strftime("%Y-%m-%d")
+                    buckets[_day] = buckets.get(_day, 0) + 1
+            day_counts = [[day, buckets[day]] for day in sorted(buckets)]
+    bound = {
         "sample_id": _history_range_sample_id(
             chat_id, lower, upper, as_of),
         "chat_id": int(chat_id),
@@ -1432,6 +1499,10 @@ async def capture_history_range(db, chat_id: int, time_from: int, time_to: int,
         "window_total": int(available),
         "captured_wall": time.time(),
     }
+    if day_counts:
+        bound["day_counts"] = day_counts
+        bound["day_counts_source"] = "sql_full_range"
+    return bound
 
 
 async def _history_count_in_window(db, bound: dict, up_to: tuple | None,
@@ -3614,9 +3685,11 @@ class ToolRouter:
                     topics_arg.get("limit"), 10, 1, 100)
                 offset = self._topics_int(
                     topics_arg.get("offset"), 0, 0, 10 ** 6)
+                order = str(
+                    topics_arg.get("order") or "recent").strip().lower()
                 payload = await _mt.list_topics(
                     db, ctx.chat_id, period=period, limit=limit,
-                    offset=offset)
+                    offset=offset, order=order)
         except ValueError as exc:
             return self._topics_unsupported_payload(
                 "invalid_period", str(exc))

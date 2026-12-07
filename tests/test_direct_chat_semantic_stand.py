@@ -28,7 +28,12 @@ from types import SimpleNamespace
 import pytest
 
 from services.database import DatabaseService
-from services.tool_router import ToolContext, ToolDeps, ToolRouter
+from services.tool_router import (
+    ToolContext,
+    ToolDeps,
+    ToolRouter,
+    capture_history_range,
+)
 from tools.history_import.loader import import_history_fts
 
 CHAT = -100990001
@@ -464,9 +469,13 @@ def test_topic_ranking_plan_expands_existing_counter():
         announced={"query_chat_memory", "get_recent_history"})
     topics = [s for s in steps if s["tool"] == "query_chat_memory"]
     assert topics and topics[0]["arguments"]["topics"]["mode"] == "catalog"
-    # P06-TOPICCAP-01: the derived step uses the tool's existing maximum page,
-    # not an arbitrary 20; any remainder is disclosed by the evidence contract.
-    assert topics[0]["arguments"]["topics"]["limit"] == 100
+    # P06 (owner 2026-12-07): rank the FULL registry by measured message count;
+    # the tool returns the final selection (default page). No arbitrary page is
+    # raised from 20 to 100 and no "shown N of M" disclosure substitutes for
+    # ranking the whole candidate set.
+    args = topics[0]["arguments"]["topics"]
+    assert args.get("order") == "messages"
+    assert "limit" not in args
     # Garbage/absent -> false, no invented capability.
     junk = l1.normalize_l1_plan({
         "action": "reply", "topic_ranking": "true"})
@@ -582,31 +591,94 @@ def test_evidence_contract_renders_all_days_without_silent_cap():
     assert "первые 10" not in block
 
 
-def test_evidence_contract_discloses_topics_beyond_the_returned_page():
-    """P06-TOPICCAP-01: never present a bounded topics page as the whole set."""
+def test_day_counts_not_attributed_to_a_different_sample():
+    """A captured range's day counts must not be presented as another page's
+    range. On a sample_id mismatch the contract falls back to the delivered
+    page (and only uses its counts when the page is complete)."""
+    from services.direct_chat_service import _evidence_contract_block
+
+    captured = {"window_total": 2, "sample_id": "hs_captured",
+                "day_counts": [["2026-11-25", 2]]}
+    page = (
+        "@@HISTORY_SAMPLE v1\n"
+        "sample_id=hs_other\n"
+        "window_total=1\n"
+        "processed=1\n"
+        "available=1\n"
+        "incomplete=0\n"
+        "lines=1\n"
+        "@@END_HEADER\n"
+        "[01.12.2026 10:00 UTC | Аня | msg:1]: x\n"
+        "@@HISTORY_SAMPLE_END")
+    block = _evidence_contract_block(
+        evidence=page, tool_results=[], history_sample=captured)
+    assert "25.11.2026: 2" not in block
+    assert "01.12.2026: 1" in block
+
+
+@pytest.mark.asyncio
+async def test_capture_range_day_counts_are_sql_over_full_range(stand_db):
+    """P13: per-day counts are a SQL aggregate over the FULL captured range,
+    independent of how many rows fit into one delivered page. The fixture has
+    12 active days (2025-06-15 + 11 in Nov/Dec 2026), beyond the old 10-day
+    render cap, and 27 messages total."""
+    from services.direct_chat_service import _evidence_contract_block
+
+    path, _ = stand_db
+    svc, db, router = await _stand_service(path)
+    try:
+        bound = await capture_history_range(
+            db, CHAT, _epoch(2025, 1, 1), AS_OF, as_of=AS_OF)
+        assert bound is not None
+        counts = {day: n for day, n in bound["day_counts"]}
+        expected = {
+            "2025-06-15": 2,
+            "2026-11-20": 3, "2026-11-21": 2, "2026-11-22": 1,
+            "2026-11-25": 4, "2026-11-26": 1,
+            "2026-12-01": 3, "2026-12-02": 2, "2026-12-03": 2,
+            "2026-12-04": 3, "2026-12-05": 3, "2026-12-06": 1,
+        }
+        assert counts == expected
+        assert len(counts) == 12 > 10          # beyond the old render cap
+        assert sum(counts.values()) == bound["window_total"] == TOTAL_ROWS
+        # The exact counts reach the Writer even with NO delivered page: the
+        # aggregate is data processing, not a page slice.
+        block = _evidence_contract_block(
+            evidence="", tool_results=[], history_sample=bound,
+            chat_timezone="UTC", utc_offset="+00:00")
+        assert "за весь диапазон" in block
+        for day, n in expected.items():
+            label = datetime.datetime.strptime(
+                day, "%Y-%m-%d").strftime("%d.%m.%Y")
+            assert f"{label}: {n}" in block
+        # An all-available-history span does not dump per-day counts; its exact
+        # total is still carried by window_total.
+        span = await capture_history_range(db, CHAT, 0, AS_OF, as_of=AS_OF)
+        assert "day_counts" not in span
+        assert span["window_total"] == TOTAL_ROWS
+    finally:
+        await db.close()
+
+
+def test_evidence_contract_renders_ranked_counts_without_warning():
+    """P06: the tool returns exact ranked counts for the final selection; the
+    contract renders every returned number and does not substitute a
+    "shown N of M" warning for full-set ranking."""
     from services.direct_chat_service import _evidence_contract_block
 
     topics = [{"name": f"Тема {i}", "counts": {"messages": i}}
               for i in range(1, 26)]
     tool_results = [{
         "tool": "query_chat_memory",
-        "data": {"topics": topics, "limit": 100, "offset": 0,
-                 "has_more": True, "total_registered": 57},
+        "data": {"topics": topics, "order": "messages", "limit": 25,
+                 "offset": 0, "has_more": False, "total_registered": 25},
     }]
     block = _evidence_contract_block(
         evidence="", tool_results=tool_results, history_sample=None)
     assert "Тема 1: 1" in block and "Тема 25: 25" in block
-    assert "Показаны 25 тем из 57" in block
-    assert "остальные темы не переданы" in block
-    assert "исчерпывающий" in block
-
-    # A complete page (no remainder) stays a plain count list, no false warning.
-    tool_results[0]["data"].update(
-        {"has_more": False, "total_registered": 25})
-    block2 = _evidence_contract_block(
-        evidence="", tool_results=tool_results, history_sample=None)
-    assert "Тема 25: 25" in block2
-    assert "Показаны 25 тем" not in block2
+    assert "порядок — по числу сообщений" in block
+    assert "Показаны " not in block
+    assert "остальные темы не переданы" not in block
 
 
 def test_resolved_period_block_carries_exact_window_total():

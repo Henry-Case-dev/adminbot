@@ -133,84 +133,129 @@ Both reproduce on `028af9666` **and** `8a11e0e1`:
 - `tests/test_asap2_clar_contract.py::test_24_truncated_window_and_branch_are_honest`
   — test harness FakeDB lacks `.db`/`record_bot_output` (stub drift).
 
-## Review follow-up R1 (same branch, 2026-12-07)
+## Review follow-up R2 (owner corrective, 2026-12-07)
 
-Three review findings were fixed on top of `40774249d`. **No prompt file changed**
-(`chat_prompts`, `direct_l1`, `prompt_registry`, `l2_continuation`,
-`prompt_migrations` untouched), so L1/L2 seals and `FACTORY_SET_SHA256_12` stay
+`1919bbad1` was committed by a prior worker after independent review and
+contained the **rejected** fix shape: it raised the topics page from 20 to 100
+and added «Показаны N тем из M … остальные не переданы». The owner explicitly
+forbids raising a limit or replacing a limit with a warning. This corrective
+commit removes both from the final tree and replaces them with full-range
+aggregation on the server side. **No prompt file changed** (`chat_prompts`,
+`prompt_registry`, `l2_continuation`, `prompt_migrations` untouched; the R2
+tests are not prompt inputs), so L1/L2 seals and `FACTORY_SET_SHA256_12` stay
 `2b0537682e71` / `998c53543505` / `725aa2d7517d`; `seal_integrity()` remains
 `{}`. Version stays `2.58.324` (same assembly, no new release number).
 
-### P13-DAYCAP-01 (blocker) — all days of a complete page
+### Removed from `1919bbad1`
 
-`_evidence_contract_block` rendered `day_counts[:10]` while also printing
-«покрытие полное» and «точные счётчики по дням»: a 27-message / 12-day page
-silently lost 05.12 and 06.12. The renderer now emits **every** day counted from
-a complete delivered page. The incomplete-page branch is unchanged: it still
-emits no day counts and only the honest partial-coverage line.
+- `direct_execution.derive_simple_steps` no longer requests `topics.limit = 100`
+  (and never `20`): it requests `order="messages"` and lets the tool return the
+  final selection.
+- `_evidence_contract_block` no longer reads `total_registered` / `offset` /
+  `has_more` to print a N-of-M disclosure; all returned exact counts are
+  rendered and nothing is described as «остальные темы не переданы».
 
-Regression test `test_evidence_contract_renders_all_days_without_silent_cap`
-builds a complete 27-message page across 12 days (25.11–06.12) and asserts all
-12 day counts are present. **RED on old code** (05.12/06.12 absent) → **GREEN**
-on the fix.
+### P13 — exact per-day counts by SQL over the full range
 
-### P06-TOPICCAP-01 — disclose the topics page instead of silent slicing
+`tool_router.capture_history_range` now runs
+`SELECT date(timestamp,'unixepoch'), COUNT(*) … GROUP BY day` over the same
+full-range predicate as the existing `available` COUNT. The aggregate is stored
+in the captured range (`day_counts`, `day_counts_source="sql_full_range"`) and
+`_evidence_contract_block` prefers it, so the count no longer depends on how
+many rows fit into one delivered page. The renderer emits **every** day (the
+old `day_counts[:10]` is gone). The delivered page is now used only for the
+honest coverage line and as a fallback when no captured range exists. An
+all-available-history span (`lower == 0`) does not dump per-day history; its
+exact total is already carried by `window_total`. If a model explicitly asks
+the history tool for a *different* window than the captured turn, the page's
+`sample_id` no longer matches the captured sample and the contract falls back to
+the delivered page instead of attributing one window's day counts to another.
 
-`direct_execution` requested `topics.limit = 20` and the evidence renderer cut
-`topic_counts[:20]` with no disclosure. Fixes at both owning points:
+REG R1 `test_capture_range_day_counts_are_sql_over_full_range` builds a real
+range over the 27-message / **12-day** fixture (2025-06-15 + 11 days in
+Nov–Dec 2026, beyond the old 10-day cap) and asserts the exact per-day counts,
+`sum == window_total == 27`, and that all 12 day lines reach the Writer with
+**no delivered page at all**. It also asserts the all-history span carries
+`window_total` without a per-day dump.
 
-- the derived step now requests the tool's existing maximum page
-  (`limit: 100`, already clamped by `tool_router._topics_int`; this is not a new
-  limit), and
-- `_evidence_contract_block` renders every topic returned and, using the
-  payload's measured `total_registered` / `offset` / `has_more`, states
-  «Показаны N тем из M … остальные темы не переданы — не утверждай, что этот
-  список исчерпывающий». A complete page gets no false truncation warning.
+### P06 — full-registry ranking, then the final selection
 
-Regression test `test_evidence_contract_discloses_topics_beyond_the_returned_page`
-uses 25 rendered topics with `total_registered=57, has_more=True`: all 25 are
-rendered plus the N-of-M disclosure; with `total_registered=25, has_more=False`
-the disclosure is absent. The derivation test now asserts `limit == 100`.
-**RED on old code** (topics 21–25 absent, no disclosure, limit 20) → **GREEN**.
+`memory_topics.list_topics(..., order="messages")` now loads **every active
+topic** (no `LIMIT` before measurement), computes the existing exact per-topic
+aggregates, sorts by measured message count, and only then slices `limit` /
+`offset`. `totals` are computed over the full measured set
+(`totals_scope="ranked_full_set"`), `ranked_total` is reported, and `has_more`
+reflects the full ranked set. The default `order="recent"` path is unchanged.
+`derive_simple_steps` uses the ranked order with no page override; the tool's
+default page is the user-facing «no more than N» selection, not a research cap.
+The evidence contract renders the exact returned counts and marks the order
+(`порядок — по числу сообщений`) without any N-of-M warning.
 
-### EVIDENCE-BASE-03 — obsolete test, not a merge defect
+REG R1 `test_ranked_catalog_researches_full_registry_not_a_page` builds **25**
+topics with message counts 1..25 and proves the top-10 is `t25..t16` by exact
+count (not a recency/arbitrary page), `ranked_total == 25`, full-set totals
+(`messages == 325`), and the same result through the existing tool.
 
-`test_build_l1_context_bot_replies_caps_and_limit` asserted each bot-reply line
-≤ `L1_REPLY_BLOCK_CHARS` (400). That per-line head cap was deliberately removed
-by SXR-C3-02 (`services/direct_l1.py`, comment above the `bot_replies` section):
-the middle/tail of the previous bot reply is plan data, so the full line is kept
-and the package-level `_cap_context` budget is the only bound; real clipping
-uses the visible ` … ` marker. The test failed identically on `028af9666`,
-`8a11e0e1` and the merged tip, so it was not introduced by the merge and
-`bot_replies` does not exceed any bot-specific limit. The test is corrected to
-the current contract, not weakened: at most 3 lines, full text retained, and
-each kept line's tail (`<ENDi>`) survives — a stronger assertion than the old
-length-only check. Live preallocated path is `_cap_context(guard_only=True)`
-(no text cut; overflow is reported in status).
+### bot_replies — no blind clip, caller-owned count
 
-### Re-run after R1
+The blind 400-char per-line clip was removed earlier by SXR-C3-02; this commit
+also removes the redundant `[:3]` slice in `build_l1_context`, which contradicted
+its own docstring («вызывающий решает, сколько давать»). The caller
+(`_recent_bot_replies`, default 3) owns the count; the package-level
+`_cap_context` budget is the only real bound and it marks real clipping with the
+visible ` … ` marker. The obsolete test is corrected to 5 replies of >600 chars
+each and asserts every tail (`<ENDi>`) survives — verifying full text, not a new
+ceiling.
+
+### Affected-class audit (current implementation)
+
+- `_evidence_contract_block`: no `[:N]` slices remain for days/topics; exact
+  counts are rendered in full; a page is never presented as a complete range.
+- History: `capture_history_range` day counts are full-range SQL; the delivered
+  page keeps its existing `_HISTORY_PAGE_ROWS` size with cursor continuation and
+  honest `has_next`/`incomplete`, so pagination — not truncation — bounds one
+  tool response.
+- Topics: `_topics_int(limit, 10, 1, 100)` is the final-selection/HTTP page
+  bound, not an intermediate research cap; the research aggregate covers every
+  active topic. `MAX_SERIES_POINTS` / `EPISODE_LINKS_MAX` are per-topic card
+  display bounds with explicit `series_truncated` / `links_truncated` flags and
+  do not affect the catalog ranking.
+- `bot_replies`: no per-line clip and no hidden count slice; the package budget
+  in `_cap_context` is the real model-context bound and marks real clipping.
+- `direct_execution`: the topic-ranking step no longer carries an arbitrary
+  page size; it carries only the semantic order and lets the tool select.
+
+### Re-run after R2
 
 | batch | result |
 |---|---|
-| speech/stand (incl. 2 new tests) | **98 passed** |
-| `test_direct_l1_corrective_r1.py` | **16 passed** (fixed test green) |
+| speech/stand (`semantic_stand`, `semantic_p0`, `speech_01`, `speech_p0_corrective_l1_route`) | **100 passed** |
 | `test_direct_chat.py` | **161 passed** |
-| prompts+handlers | **112 passed** |
-| 4-file moderation | **176 passed** |
-| `-k moderation` (chunked) | **159 passed** |
+| prompts+handlers (`test_direct_chat_prompts`, `test_direct_chat_handlers`) | **112 passed** |
+| L1/topics contract (`test_direct_l1_corrective_r1`, `test_lp11c_topic_consumers`, `test_lp11a_memory_topics`) | **35 passed** |
+| 4-file moderation/identity | **176 passed** |
+| `-k moderation` (chunked over all matching files) | **159 passed** |
 | intent/edit | **146 passed** |
 | panel/notify | **119 passed** |
 | vote domain / cross-cutting `-k vote` | **230 / 250 passed** |
 | db/audit | **133 passed, 1 known base failure** |
-| seal fan-out (+ corrective) | **310 passed, 1 known base failure** |
+| seal fan-out (+ corrective) | **298 passed, 1 known base failure** |
 | prompt audit | **11 passed** (389/91/89/2/0) |
 | prompt versioning enforcement | **28 passed** |
-| static | `py_compile`, `node --check web/app.js`, `git diff --check` clean |
+| static | `py_compile` changed `.py` OK; `node --check web/app.js` OK; `git diff --check 1919bbad1` clean |
 
 The two known base failures are the same as above
 (`test_prompt_field_audit::test_every_editable_prompt_has_reachable_surface`,
 `test_asap2_clar_contract::test_24_truncated_window_and_branch_are_honest`),
-both reproduced on `028af9666` and `8a11e0e1`.
+both reproduced on `028af9666` and `8a11e0e1`. `test_asap_speech_i_matrix.py`
+has 9 pre-existing failures on `1919bbad1` **before** this corrective work
+(random/initiative provider fallback path, `silent` instead of `sent`); this
+diff does not touch that path and did not change the count.
+
+**Live-only:** the model-level positive P-classes (P05/P06/P08/P09/P10/P11/
+P12/P13/P14/P15) still require the configured provider on the VPS stand; this
+sandbox proves the deterministic aggregation, ranking, count and contract
+behavior only.
 
 ## Rollback
 

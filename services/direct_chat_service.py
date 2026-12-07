@@ -692,13 +692,7 @@ def _evidence_contract_block(*, evidence: str, tool_results, history_sample,
                 window_total = int(match.group(1))
 
         topic_counts: list[tuple[str, int]] = []
-        # P06-TOPICCAP-01 (review 2.58.324): the topics tool page is bounded by
-        # its own `limit`; never present that page as the full catalogue. The
-        # payload already carries `total_registered`/`offset`/`has_more`, so the
-        # contract can disclose the remainder instead of silently stopping.
-        topic_total_registered: int | None = None
-        topic_page_offset = 0
-        topic_has_more = False
+        topic_ranked = False
         for row in (tool_results or ()):
             tool = str(_get(row, "tool", "") or "")
             if tool not in ("query_chat_memory", "memory_topics"):
@@ -709,21 +703,8 @@ def _evidence_contract_block(*, evidence: str, tool_results, history_sample,
             topics = data.get("topics")
             if not isinstance(topics, list):
                 continue
-            try:
-                _total = data.get("total_registered")
-                if _total is not None:
-                    _total_int = int(_total)
-                    topic_total_registered = max(
-                        topic_total_registered or 0, _total_int)
-            except (TypeError, ValueError):
-                pass
-            try:
-                _offset = int(data.get("offset") or 0)
-                topic_page_offset = max(topic_page_offset, _offset)
-            except (TypeError, ValueError):
-                pass
-            if data.get("has_more") is True:
-                topic_has_more = True
+            if str(data.get("order") or "") == "messages":
+                topic_ranked = True
             for topic in topics:
                 if not isinstance(topic, dict):
                     continue
@@ -742,19 +723,43 @@ def _evidence_contract_block(*, evidence: str, tool_results, history_sample,
                 except (TypeError, ValueError):
                     continue
 
-        # ── P13/P15 (owner 2026-12-07): exact per-day counts and coverage
-        # come from the ALREADY delivered history page, not from a guess. The
-        # header is machine-readable (`@@HISTORY_SAMPLE v1`); per-day numbers
-        # are included only when the delivered page is complete (processed ==
-        # available, no skipped lines), so a truncated page never becomes a
-        # fake full count. This is a deterministic count over delivered rows,
-        # not a second statistics engine.
+        # ── P13/P15 (owner 2026-12-07): exact per-day counts separated from
+        # the transferred context. `capture_history_range` already computes
+        # them by SQL GROUP BY over the FULL requested range, so the count is
+        # independent of how many rows fit into one delivered page. The page
+        # is still used only for the honest coverage line and as a fallback
+        # when no captured full-range aggregate is available.
         day_counts: list[tuple[str, int]] = []
+        day_counts_full_range = False
+        captured_days: list[tuple[str, int]] = []
         coverage_line = ""
         try:
+            raw_days = (history_sample.get("day_counts")
+                        if isinstance(history_sample, dict) else None)
+            if isinstance(raw_days, (list, tuple)):
+                for item in raw_days:
+                    if not isinstance(item, (list, tuple)) or len(item) != 2:
+                        continue
+                    day_iso, count = str(item[0] or ""), item[1]
+                    if not day_iso:
+                        continue
+                    try:
+                        count_int = int(count)
+                    except (TypeError, ValueError):
+                        continue
+                    try:
+                        day_label = datetime.datetime.strptime(
+                            day_iso, "%Y-%m-%d").strftime("%d.%m.%Y")
+                    except ValueError:
+                        day_label = day_iso
+                    captured_days.append((day_label, count_int))
+
             sample_block = re.search(
                 r"@@HISTORY_SAMPLE v1(.*?)@@HISTORY_SAMPLE_END",
                 str(evidence or ""), re.S)
+            captured_sample_id = (
+                str(history_sample.get("sample_id") or "")
+                if isinstance(history_sample, dict) else "")
             if sample_block:
                 raw_block = sample_block.group(0)
                 head = raw_block.split("@@END_HEADER", 1)[0]
@@ -762,6 +767,20 @@ def _evidence_contract_block(*, evidence: str, tool_results, history_sample,
                 def _head_int(key: str) -> int | None:
                     match = re.search(rf"(?m)^{re.escape(key)}=(\d+)$", head)
                     return int(match.group(1)) if match else None
+
+                # Only use the captured full-range aggregate for the SAME
+                # sample as the delivered page. An explicit different window
+                # from the model is a different range; a mismatch must not
+                # present one window's counts as another's.
+                page_sample = re.search(r"(?m)^sample_id=(.+)$", head)
+                page_sample_id = (page_sample.group(1).strip()
+                                  if page_sample else "")
+                same_sample = (not captured_sample_id
+                               or not page_sample_id
+                               or captured_sample_id == page_sample_id)
+                if captured_days and same_sample:
+                    day_counts = captured_days
+                    day_counts_full_range = True
 
                 processed = _head_int("processed")
                 available = _head_int("available")
@@ -778,22 +797,34 @@ def _evidence_contract_block(*, evidence: str, tool_results, history_sample,
                         coverage_line = (
                             f"покрытие полное для доступной истории: "
                             f"{processed} из {available} сообщений")
-                complete_page = (
-                    incomplete == 0
-                    and processed is not None and processed == available
-                    and (shown_lines is None or shown_lines == processed))
-                if complete_page and processed:
-                    body = raw_block.split("@@END_HEADER", 1)[1] \
-                        if "@@END_HEADER" in raw_block else ""
-                    counts: dict[str, int] = {}
-                    for match in re.finditer(
-                            r"(?m)^\[?(\d{2}\.\d{2}\.\d{4}) \d{2}:\d{2} UTC",
-                            body):
-                        day = match.group(1)
-                        counts[day] = counts.get(day, 0) + 1
-                    day_counts = list(counts.items())
+                if not day_counts:
+                    # Fallback: no captured full-range aggregate (e.g. a tool
+                    # result without the captured sample). Count the delivered
+                    # page only when it is complete, so a truncated page never
+                    # becomes a fake full count.
+                    complete_page = (
+                        incomplete == 0
+                        and processed is not None and processed == available
+                        and (shown_lines is None or shown_lines == processed))
+                    if complete_page and processed:
+                        body = raw_block.split("@@END_HEADER", 1)[1] \
+                            if "@@END_HEADER" in raw_block else ""
+                        counts: dict[str, int] = {}
+                        for match in re.finditer(
+                                r"(?m)^\[?(\d{2}\.\d{2}\.\d{4}) "
+                                r"\d{2}:\d{2} UTC", body):
+                            day = match.group(1)
+                            counts[day] = counts.get(day, 0) + 1
+                        day_counts = list(counts.items())
+            elif captured_days:
+                # No delivered page at all: the captured range is the
+                # authoritative turn range (the exact SQL aggregate is data
+                # processing, independent of page delivery).
+                day_counts = captured_days
+                day_counts_full_range = True
         except Exception:                                  # pragma: no cover
             day_counts = []
+            day_counts_full_range = False
             coverage_line = ""
 
         lines = ["<Evidence_Contract>"]
@@ -804,15 +835,15 @@ def _evidence_contract_block(*, evidence: str, tool_results, history_sample,
                 "используй ровно это число: не пересчитывай перечисленные "
                 "строки вручную и не называй другое число.")
         if day_counts:
-            # P13-DAYCAP-01 (review 2.58.324): render EVERY day counted from a
-            # complete delivered page. The old `[:10]` silently dropped older
-            # days while the same block claimed full coverage, so the Writer
-            # could not see them. On an incomplete page `day_counts` stays
-            # empty and only the honest coverage line is emitted.
+            # P13: render EVERY day count. With a captured range the counts
+            # are the SQL aggregate over the FULL range (independent of the
+            # delivered page size); without it they come from a complete page.
             rendered_days = "; ".join(
                 f"{day}: {count}" for day, count in day_counts)
+            source = ("за весь диапазон" if day_counts_full_range
+                      else "из доставленной выборки")
             lines.append(
-                "точные счётчики по дням из доставленной выборки: "
+                f"точные счётчики по дням {source}: "
                 + rendered_days + ". Если называешь число за конкретный день, "
                 "бери его отсюда, а не из пересчёта строк.")
         if coverage_line:
@@ -823,30 +854,17 @@ def _evidence_contract_block(*, evidence: str, tool_results, history_sample,
                     "пределами прочитанного: говори о том, что видно в "
                     "доставленной выборке.")
         if topic_counts:
-            # P06-TOPICCAP-01 (review 2.58.324): render the whole page that the
-            # tool returned (the tool's own `limit` is the only page bound) and
-            # disclose any remainder using the payload's measured counts.
+            # P06: the tool ranks the FULL active registry by measured message
+            # count and returns the final selection (the user's requested
+            # number, default page); the contract renders exactly those exact
+            # numbers. No page is presented as a research cap and no remainder
+            # warning is needed: candidates were already researched in full.
             rendered = "; ".join(
                 f"{name}: {count}" for name, count in topic_counts)
-            lines.append(
-                "per-topic counts из инструмента: " + rendered + ".")
-            shown_topics = len(topic_counts)
-            remaining_topics = (
-                topic_total_registered - shown_topics
-                if topic_total_registered is not None else None)
-            if topic_has_more or (remaining_topics is not None
-                                  and remaining_topics > 0):
-                if topic_total_registered is not None:
-                    shown_head = (f"Показаны {len(topic_counts)} тем из "
-                                  f"{topic_total_registered}")
-                else:
-                    shown_head = (f"Показаны {len(topic_counts)} тем, "
-                                  "есть ещё темы")
-                if topic_page_offset:
-                    shown_head += f" (offset {topic_page_offset})"
-                lines.append(
-                    shown_head + "; остальные темы не переданы — не утверждай, "
-                    "что этот список исчерпывающий.")
+            head = "per-topic counts из инструмента"
+            if topic_ranked:
+                head += " (порядок — по числу сообщений)"
+            lines.append(head + ": " + rendered + ".")
             lines.append(
                 "Для ранжирования используй только эти числа; другие числа "
                 "по темам не добавляй и не оценивай на глаз.")

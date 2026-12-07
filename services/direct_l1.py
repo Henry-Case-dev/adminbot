@@ -3160,9 +3160,11 @@ def build_l1_context(*, query, current_question: str = "",
         # SXR-C3-02: собственная прежняя реплика — ДАННЫЕ плана; 400-символьный
         # срез терял предмет возражения. Полный текст сжимает `_cap_context`
         # по реальному бюджету L1 (секция unprotected), а не эта ветка.
+        # Сколько реплик передать — решает вызывающий (`_recent_bot_replies`
+        # limit); второй скрытый срез здесь не нужен.
         bot_lines = [str(line or "").strip()
                      for line in (bot_replies or ())]
-        bot_lines = [line for line in bot_lines if line][:3]
+        bot_lines = [line for line in bot_lines if line]
         if bot_lines:
             sections.append((BOT_REPLIES_SECTION, "\n".join(bot_lines)))
         # SELF-DIAG-01 corrective (§4): доставленный чек-ап — полноценное

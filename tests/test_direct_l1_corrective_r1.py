@@ -265,22 +265,22 @@ def test_build_l1_context_includes_bot_replies_section():
     assert "Типичный ремонт" in ctx
 
 
-def test_build_l1_context_bot_replies_caps_and_limit():
-    # SXR-C3-02 (see build_l1_context): the old blind 400-char per-line clip was
-    # intentionally removed, because it lost the middle of the previous bot
-    # reply that the plan may need to argue with. The remaining contract is:
-    # at most 3 recent replies, full text (the package-level budget in
-    # `_cap_context` is the only bound and it marks real clipping).
+def test_build_l1_context_bot_replies_no_hidden_caps():
+    # SXR-C3-02: the old blind 400-char per-line clip lost the middle of the
+    # previous bot reply the plan may need to argue with. The caller decides
+    # how many replies to hand over (production uses _recent_bot_replies
+    # limit), so there is no second hidden count slice in build_l1_context and
+    # no head-only truncation. Only the package budget in `_cap_context` bounds
+    # the whole pack (and it marks real clipping).
     lines = tuple(f"ответ-{i} " + "x" * 600 + f" <END{i}>" for i in range(5))
     ctx = _l1.build_l1_context(query="?", bot_replies=lines)
     section = ctx.split(f"[{_l1.BOT_REPLIES_SECTION}]")[1]
     section = section.split("\n\n[")[0]
     body_lines = section.splitlines()[1:]          # без заголовка секции
-    assert len(body_lines) == 3                    # максимум 3 строки
-    # No silent head-only truncation: the tail of each kept reply survives.
+    assert len(body_lines) == 5                    # caller-controlled, no [:3]
+    # No silent head-only truncation: the tail of every reply survives.
     assert all(len(ln) > _l1.L1_REPLY_BLOCK_CHARS for ln in body_lines)
     assert all(f"<END{i}>" in line for i, line in enumerate(body_lines))
-    assert "ответ-3" not in ctx
 
 
 def test_build_l1_context_without_bot_replies_no_section():
