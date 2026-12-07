@@ -26,7 +26,7 @@ import threading
 import time
 import uuid
 from dataclasses import dataclass, field
-from typing import Any, Iterable, Mapping
+from typing import Any, Iterable, Mapping, Sequence
 
 from services import hot_config as hot
 
@@ -299,6 +299,19 @@ def resolve_quorum(configured: int, eligible_voters: int | None, *,
 #: actions use a single timer.
 TIMER_LONG_ACTIONS = ("mute", "ban", "delete_new", "media_restrict")
 
+#: Canonical action kinds for the admin read/write contract.  Long actions use
+#: an effect-duration → voting-timer table; one-off and reverse actions use a
+#: single timer.  Keys are the same capability ids, not a second catalog.
+TIMER_ONE_OFF_ACTIONS = ("kick", "delete_message")
+TIMER_REVERSE_ACTIONS = ("unmute", "unban", "stop_delete", "media_unrestrict",
+                         "stop_periodic")
+TIMER_KINDS = ("long", "one_off", "reverse")
+TIMER_ACTION_KINDS: dict[str, str] = {
+    **{action: "long" for action in TIMER_LONG_ACTIONS},
+    **{action: "one_off" for action in TIMER_ONE_OFF_ACTIONS},
+    **{action: "reverse" for action in TIMER_REVERSE_ACTIONS},
+}
+
 #: One-off / reverse action timers (no effect duration). Owner table.
 DEFAULT_ONE_OFF_TIMERS: dict[str, int] = {
     "kick": 3600,
@@ -460,6 +473,183 @@ def resolve_vote_timer(policy: "VotePolicy", capability: Any, *,
         if bound is None or effect <= int(bound):
             return int(vote)
     return int(entry["ranges"][-1][1])
+
+
+def timer_action_kind(action: Any) -> str:
+    """Canonical kind (``long``/``one_off``/``reverse``) or ``""``."""
+    return TIMER_ACTION_KINDS.get(timer_action_of(action), "")
+
+
+def canonical_timer_actions() -> tuple[str, ...]:
+    """Stable UI order: long effects, one-off, then reverse actions."""
+    return tuple(TIMER_LONG_ACTIONS) + tuple(TIMER_ONE_OFF_ACTIONS) \
+        + tuple(TIMER_REVERSE_ACTIONS)
+
+
+def validate_timers_config(raw: Any) -> dict[str, Any]:
+    """Validate/normalise the scoped ``shop.votes.timers`` write payload.
+
+    The payload is the same table the existing resolver already reads:
+    long actions at top level with ``{"ranges": [...], "indefinite": N}`` and
+    an ``one_off`` object for one-off/reverse timers.  Unknown actions are
+    rejected rather than silently ignored, so a typo cannot look saved while
+    having no effect.
+    """
+    if raw is None:
+        return {}
+    parsed = _timer_entry(raw)
+    if not isinstance(parsed, Mapping):
+        raise TimerConfigError("timer config must be an object")
+    out: dict[str, Any] = {}
+    for key, value in parsed.items():
+        if str(key) == "one_off":
+            if not isinstance(value, Mapping):
+                raise TimerConfigError("one_off timer config must be an object")
+            one_off: dict[str, int] = {}
+            for action, seconds in value.items():
+                canonical = timer_action_of(action)
+                if TIMER_ACTION_KINDS.get(canonical) not in (
+                        "one_off", "reverse"):
+                    raise TimerConfigError(
+                        f"unknown one-off timer action {action!r}")
+                if type(seconds) is not int or seconds <= 0:
+                    raise TimerConfigError(
+                        f"invalid one_off timer for {action!r}")
+                one_off[canonical] = int(seconds)
+            out["one_off"] = one_off
+            continue
+        canonical = timer_action_of(key)
+        if TIMER_ACTION_KINDS.get(canonical) != "long":
+            raise TimerConfigError(f"unknown long timer action {key!r}")
+        entry = _timer_entry(value)
+        if not isinstance(entry, Mapping):
+            raise TimerConfigError(f"invalid timer config for {key!r}")
+        ranges = entry.get("ranges")
+        indefinite = entry.get("indefinite")
+        validate_timer_ranges(ranges, indefinite)
+        out[canonical] = {
+            "ranges": [list(row) for row in ranges],
+            "indefinite": int(indefinite),
+        }
+    return out
+
+
+def _effective_timer_config(raw: Mapping[str, Any] | None) -> dict[str, Any]:
+    policy = VotePolicy(timers=raw)
+    long = effective_timer_ranges(policy)
+    one_off = effective_one_off_timers(policy)
+    config: dict[str, Any] = {action: dict(long[action])
+                              for action in TIMER_LONG_ACTIONS}
+    config["one_off"] = {action: int(seconds)
+                         for action, seconds in one_off.items()}
+    return config
+
+
+def timer_settings_view(
+    global_timers: Any = None,
+    chat_timers: Any = None,
+) -> dict[str, Any]:
+    """Admin read contract for global and per-chat timer configuration.
+
+    ``inherited`` is true when the chat has no value for that action and the
+    effective value is the global one.  ``global`` is always the effective
+    global value; ``chat`` is the raw chat override (or ``None``).
+    """
+    global_raw = validate_timers_config(global_timers)
+    chat_raw = (validate_timers_config(chat_timers)
+                if chat_timers is not None else None)
+    effective_raw = chat_raw if chat_raw is not None else global_raw
+    global_cfg = _effective_timer_config(global_raw)
+    effective_cfg = _effective_timer_config(effective_raw)
+    one_off_raw = (chat_raw or {}).get("one_off", {})
+    actions: list[dict[str, Any]] = []
+    for action in canonical_timer_actions():
+        kind = TIMER_ACTION_KINDS[action]
+        if kind == "long":
+            chat_entry = (chat_raw or {}).get(action)
+            actions.append({
+                "action": action,
+                "kind": kind,
+                "ranges": effective_cfg[action]["ranges"],
+                "indefinite": effective_cfg[action]["indefinite"],
+                "global": dict(global_cfg[action]),
+                "chat": dict(chat_entry) if isinstance(chat_entry,
+                                                        Mapping) else None,
+                "inherited": chat_entry is None,
+            })
+        else:
+            chat_value = one_off_raw.get(action)
+            actions.append({
+                "action": action,
+                "kind": kind,
+                "vote_seconds": effective_cfg["one_off"][action],
+                "global_vote_seconds": global_cfg["one_off"][action],
+                "chat_vote_seconds": (int(chat_value)
+                                      if chat_value is not None else None),
+                "inherited": chat_value is None,
+            })
+    return {
+        "schema": "vote_timers/v1",
+        "scope": ("chat" if chat_timers is not None else "global"),
+        "actions": actions,
+        "effective": effective_cfg,
+    }
+
+
+def preview_vote_timer(
+    action: Any,
+    *,
+    effect_seconds: int | None,
+    indefinite: bool = False,
+    global_timers: Any = None,
+    chat_timers: Any = None,
+) -> int:
+    """Preview a timer through the same ``resolve_vote_timer`` used by intake."""
+    canonical = timer_action_of(action)
+    if canonical not in TIMER_ACTION_KINDS:
+        raise TimerConfigError(f"unknown timer action {action!r}")
+    raw = validate_timers_config(chat_timers if chat_timers is not None
+                                 else global_timers)
+    return resolve_vote_timer(
+        VotePolicy(timers=raw), canonical,
+        effect_seconds=effect_seconds, indefinite=bool(indefinite))
+
+
+def preview_timers_view(
+    global_timers: Any = None,
+    chat_timers: Any = None,
+    *,
+    effect_samples: Sequence[int] = (60, 3600, 86400, 604800, 2592000),
+) -> dict[str, Any]:
+    """Preview every action's timer using the real resolver (UI contract)."""
+    view = timer_settings_view(global_timers, chat_timers)
+    out = dict(view)
+    previews: list[dict[str, Any]] = []
+    for entry in view["actions"]:
+        action = entry["action"]
+        if entry["kind"] == "long":
+            samples = [
+                {"effect_seconds": int(sample), "indefinite": False,
+                 "vote_seconds": preview_vote_timer(
+                     action, effect_seconds=int(sample),
+                     global_timers=global_timers, chat_timers=chat_timers)}
+                for sample in effect_samples
+            ]
+            samples.append({
+                "effect_seconds": None, "indefinite": True,
+                "vote_seconds": preview_vote_timer(
+                    action, effect_seconds=None, indefinite=True,
+                    global_timers=global_timers, chat_timers=chat_timers),
+            })
+            previews.append({"action": action, "kind": entry["kind"],
+                             "samples": samples})
+        else:
+            previews.append({
+                "action": action, "kind": entry["kind"],
+                "vote_seconds": int(entry["vote_seconds"]),
+            })
+    out["preview"] = previews
+    return out
 
 
 def is_microgroup(participant_count: int | None) -> bool:
@@ -2203,4 +2393,8 @@ __all__ = [
     "VOTE_GRANT_MARGIN_SECONDS", "vote_grant_term_seconds",
     "VoteRecord", "decision_mode_of", "ensure_schema", "is_microgroup",
     "now_ts", "resolve_quorum", "vote_policy",
+    "TIMER_ACTION_KINDS", "TIMER_KINDS", "TIMER_LONG_ACTIONS",
+    "TIMER_ONE_OFF_ACTIONS", "TIMER_REVERSE_ACTIONS",
+    "canonical_timer_actions", "preview_vote_timer", "preview_timers_view",
+    "timer_action_kind", "timer_settings_view", "validate_timers_config",
 ]
