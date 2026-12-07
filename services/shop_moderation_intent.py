@@ -1528,10 +1528,11 @@ async def verify_target(bot, *, chat_id: int, user_id: int | None,
         logger.warning("[shop-moderation] bot rights check failed | chat=%s",
                        chat_id, exc_info=True)
         return TargetFacts(False, "bot_rights_unavailable", chat_type=chat_type)
-    if needs_restrict and not bool(getattr(rights, "can_restrict_members",
-                                          False)):
+    if (needs_restrict and not _is_full_admin(rights)
+            and not bool(getattr(rights, "can_restrict_members", False))):
         return TargetFacts(False, "bot_cannot_restrict", chat_type=chat_type)
-    if needs_delete and not bool(getattr(rights, "can_delete_messages", False)):
+    if (needs_delete and not _is_full_admin(rights)
+            and not bool(getattr(rights, "can_delete_messages", False))):
         return TargetFacts(False, "bot_cannot_delete", chat_type=chat_type)
     if user_id is None:
         return TargetFacts(True, chat_type=chat_type)
@@ -1646,6 +1647,14 @@ SEND_PERMISSION_FIELDS: tuple[str, ...] = (
 #: and journaled.  A manual/admin restriction has no shop contribution and is
 #: not silently cancelled by money.
 REASON_PROTECTED_RESTRICTION = "protected_restriction"
+
+
+def _is_full_admin(member: Any) -> bool:
+    """Owner/creator has full admin rights even without admin fields."""
+    from aiogram.types import ChatMemberOwner
+
+    return (isinstance(member, ChatMemberOwner)
+            or _status_value(member) in ("creator", "owner"))
 
 
 def send_permissions_of(member: Any) -> dict[str, bool]:

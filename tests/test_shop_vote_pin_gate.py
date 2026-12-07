@@ -10,8 +10,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from services.shop_moderation_intake import STATUS_UNAVAILABLE
+from services.shop_moderation_intake import STATUS_PREVIEW, STATUS_UNAVAILABLE
 from tests.test_shop_moderation_intake import (
+    BOT_ID,
     BUYER,
     CHAT,
     _close,
@@ -42,7 +43,9 @@ def _deny_right(bot, attribute: str) -> None:
     async def denied(chat_id, user_id):
         member = await original(chat_id, user_id)
         if int(user_id) == int(bot.id):
-            setattr(member, attribute, False)
+            # Real aiogram models are frozen; replace with a real copy that
+            # carries the denied field.
+            return member.model_copy(update={attribute: False})
         return member
 
     bot.get_chat_member = denied
@@ -67,18 +70,19 @@ async def test_prepay_refuses_when_bot_cannot_pin(tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_prepay_refuses_when_bot_cannot_send_polls(tmp_path):
+async def test_admin_without_invented_poll_field_is_not_denied(tmp_path):
     stack = _stack(tmp_path)
     try:
         _use_v60_profile(stack)
-        _deny_right(stack.bot, "can_send_polls")
+        # The real administrator object has no ``can_send_polls`` at all.
+        admin = await stack.bot.get_chat_member(
+            chat_id=CHAT, user_id=BOT_ID)
+        assert not hasattr(admin, "can_send_polls")
         outcome = await stack.intake.describe(
             user_id=BUYER, chat_id=CHAT, product_key="moderation",
             text="Заткнуть Лёху на день", reply=_reply())
-        assert outcome.status == STATUS_UNAVAILABLE
-        assert outcome.reason == "bot_cannot_poll"
-        assert stack.orders.store.list_by_user(BUYER) == []
-        assert stack.bot.invoices == []
+        assert outcome.status == STATUS_PREVIEW, (outcome.reason, outcome.text)
+        assert outcome.reason != "bot_cannot_poll"
     finally:
         _close(stack)
 

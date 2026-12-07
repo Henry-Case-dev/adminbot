@@ -615,6 +615,21 @@ def test_pin_and_send_poll_rights_are_enforced():
                for issue in no_poll.issues)
 
 
+def test_unknown_bot_rights_are_recoverable_not_a_denial():
+    result = validate(
+        plan_dict(policy.CLASS_SERIOUS),
+        make_input(
+            capability="kick", duration_seconds=None,
+            bot_rights={"rights_known": False,
+                        "can_send_polls": None,
+                        "can_pin_messages": None,
+                        "can_restrict_members": None,
+                        "can_delete_messages": None}))
+    assert policy.REASON_BOT_RIGHTS_UNAVAILABLE in codes(result)
+    assert policy.REASON_BOT_RIGHTS_MISSING not in codes(result)
+    assert policy.REASON_PIN_NOT_PERMITTED not in codes(result)
+
+
 def test_moderate_class_defaults_use_fallback_strategy():
     known = policy.class_defaults(
         policy.CLASS_MODERATE, eligible_voters=50, bounds=BOUNDS,

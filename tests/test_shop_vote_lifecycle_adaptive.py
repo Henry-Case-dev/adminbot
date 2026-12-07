@@ -562,6 +562,33 @@ async def test_legacy_purchase_is_explicitly_marked_fallback(tmp_path):
 
 
 @pytest.mark.asyncio
+async def test_legacy_purchase_still_completes_on_its_stored_conditions(
+        tmp_path):
+    stack = await _stack(tmp_path, member_count=5, members={
+        sim.DEFAULT_TARGET: "member", sim.DEFAULT_BUYER: "member",
+        11: "member", 12: "member", 13: "member"})
+    try:
+        order = await sim.purchase(
+            stack, ProductKey.MODERATION, price=0, duration_seconds=600,
+            target=sim.moderation_target(duration_seconds=600))
+        await sim.publish_via_worker(stack)
+        vote = sim.latest_vote(stack, order.order_id)
+        assert vote.intent.get("legacy_fixed_policy") is True
+        # The legacy row keeps its frozen conditions: three valid yes votes
+        # still complete it even though NEW voting config has no quorum.
+        for uid in (11, 12, 13):
+            await stack.cast(vote.vote_id, uid, votes.OPTION_YES)
+        stack.advance(601)
+        await stack.lifecycle.finalize_due()
+        fresh = stack.vote_store.get(vote.vote_id)
+        assert fresh.state == votes.VOTE_EXECUTED
+        assert fresh.result["quorum_source"] in ("configured", "adaptive")
+        assert len(stack.session.restricted) == 1
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
 async def test_v60_raised_two_thirds_threshold_rejects_60_percent(tmp_path):
     stack = await _stack(tmp_path, member_count=8, members={
         sim.DEFAULT_TARGET: "member", sim.DEFAULT_BUYER: "member",

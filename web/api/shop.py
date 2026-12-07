@@ -31,7 +31,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from handlers.shop import get_shop_service
 from services import action_grants as grants
@@ -436,9 +436,10 @@ def _action_write_keys(action_key: str) -> tuple[str, ...]:
 
 
 def _shop_voting_keys() -> tuple[str, ...]:
-    return ("shop.votes.poll_seconds", "shop.votes.quorum",
-            "shop.votes.session_ttl_seconds", "shop.votes.adaptive_quorum",
-            "shop.votes.microgroup_owner_confirmation")
+    #: Only the two hot keys the NEW voting config can write.  Quorum,
+    #: adaptive turnout and thresholds are not part of the new contract; the
+    #: engine keeps frozen legacy rows on their stored values.
+    return ("shop.votes.poll_seconds", "shop.votes.session_ttl_seconds")
 
 
 def _shop_auction_keys() -> tuple[str, ...]:
@@ -2070,8 +2071,11 @@ class RefundRequest(BaseModel):
 
 
 class VotingUpdateRequest(BaseModel):
+    #: NEW voting configuration has no quorum/threshold/turnout knobs.  Extra
+    #: fields are rejected so an old client cannot silently re-introduce one.
+    model_config = ConfigDict(extra="forbid")
+
     poll_seconds: int | None = Field(default=None, ge=5, le=2_628_000)
-    quorum: int | None = Field(default=None, ge=1, le=10_000)
     session_ttl_seconds: int | None = Field(default=None, ge=60, le=7 * 86400)
 
 
@@ -2109,24 +2113,22 @@ def _voting_payload(catalog: Any = None, *,
             **scope_payload,
             "available": True,
             "poll_seconds": policy.poll_seconds,
-            "quorum": policy.quorum,
             "session_ttl_seconds": policy.session_ttl_seconds,
             "cleanup_guaranteed": policy.cleanup_guaranteed,
             "defaults": {
                 "poll_seconds": shop_votes.DEFAULT_POLL_SECONDS,
-                "quorum": shop_votes.DEFAULT_QUORUM,
                 "session_ttl_seconds": shop_votes.DEFAULT_SESSION_TTL_SECONDS,
             },
             "limits": {
                 "poll_seconds_min": shop_votes.MIN_POLL_SECONDS,
                 "poll_seconds_max": shop_votes.MAX_POLL_SECONDS,
-                "quorum_min": 1,
-                "quorum_max": 10_000,
                 "session_ttl_min": 60,
                 "session_ttl_max": 7 * 86400,
             },
             "note": ("Общие параметры голосований магазина. Действуют на "
-                     "нативные опросы модерации и решения конфы."),
+                     "нативные опросы модерации и решения конфы. Решение "
+                     "принимается фактическим большинством; кворум и пороги "
+                     "не настраиваются."),
         }
     except Exception:      # noqa: BLE001 — honest unavailable, not defaults
         return {**scope_payload,
@@ -3133,8 +3135,6 @@ async def shop_admin_update_voting(
     if "poll_seconds" in body.model_fields_set and body.poll_seconds is not None:
         items.append(("shop.votes.poll_seconds", int(body.poll_seconds),
                       CATEGORY_LIMITS))
-    if "quorum" in body.model_fields_set and body.quorum is not None:
-        items.append(("shop.votes.quorum", int(body.quorum), CATEGORY_LIMITS))
     if ("session_ttl_seconds" in body.model_fields_set
             and body.session_ttl_seconds is not None):
         items.append(("shop.votes.session_ttl_seconds",

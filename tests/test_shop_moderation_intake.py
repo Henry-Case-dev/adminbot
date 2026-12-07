@@ -17,6 +17,16 @@ from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
 import pytest
+from aiogram.types import (
+    ChatMemberAdministrator,
+    ChatMemberBanned,
+    ChatMemberLeft,
+    ChatMemberMember,
+    ChatMemberOwner,
+    ChatMemberRestricted,
+    ChatPermissions,
+    User,
+)
 from fastapi.testclient import TestClient
 
 from handlers import shop as handlers_shop
@@ -43,6 +53,7 @@ from services.shop_moderation_intake import (
     STATUS_PURCHASED,
     STATUS_UNAVAILABLE,
     ShopModerationIntake,
+    bot_member_rights,
 )
 from services.shop_orders import OrderService, OrderStatus
 from services.shop_service import ShopPaymentService
@@ -85,11 +96,26 @@ class FakeBot:
     async def get_chat_member(self, chat_id, user_id):
         uid = int(user_id)
         if uid == BOT_ID:
-            return SimpleNamespace(status="administrator",
-                                   can_restrict_members=True,
-                                   can_delete_messages=True,
-                                   can_send_polls=True,
-                                   can_pin_messages=True)
+            # Real aiogram type: ChatMemberAdministrator has no
+            # ``can_send_polls`` field at all.  Poll creation for an
+            # administrator must not depend on an invented attribute.
+            return ChatMemberAdministrator(
+                user=User(id=BOT_ID, is_bot=True, first_name="Adminbot"),
+                can_be_edited=False,
+                is_anonymous=False,
+                can_manage_chat=True,
+                can_delete_messages=True,
+                can_manage_video_chats=True,
+                can_restrict_members=True,
+                can_promote_members=False,
+                can_change_info=False,
+                can_invite_users=True,
+                can_post_stories=False,
+                can_edit_stories=False,
+                can_delete_stories=False,
+                can_send_welcome_messages=False,
+                can_pin_messages=True,
+            )
         status = self.statuses.get(uid, "member")
         return SimpleNamespace(
             status=status, is_member=status != "left",
@@ -2179,3 +2205,147 @@ async def test_unresolved_username_asks_for_reply_not_same_username_again(
         assert "на какой срок" not in question
     finally:
         _close(stack)
+
+
+# ── bot rights: real aiogram member types ───────────────────────────────────
+def _admin_member(**overrides):
+    fields = dict(
+        user=User(id=BOT_ID, is_bot=True, first_name="Adminbot"),
+        can_be_edited=False,
+        is_anonymous=False,
+        can_manage_chat=True,
+        can_delete_messages=True,
+        can_manage_video_chats=True,
+        can_restrict_members=True,
+        can_promote_members=False,
+        can_change_info=False,
+        can_invite_users=True,
+        can_post_stories=False,
+        can_edit_stories=False,
+        can_delete_stories=False,
+        can_send_welcome_messages=False,
+        can_pin_messages=True,
+    )
+    fields.update(overrides)
+    return ChatMemberAdministrator(**fields)
+
+
+def _restricted_member(**overrides):
+    fields = dict(
+        user=User(id=TARGET, is_bot=False, first_name="Target"),
+        is_member=True,
+        can_send_messages=True,
+        can_send_audios=True,
+        can_send_documents=True,
+        can_send_photos=True,
+        can_send_videos=True,
+        can_send_video_notes=True,
+        can_send_voice_notes=True,
+        can_send_polls=True,
+        can_send_other_messages=True,
+        can_add_web_page_previews=True,
+        can_react_to_messages=True,
+        can_edit_tag=False,
+        can_change_info=False,
+        can_invite_users=False,
+        can_pin_messages=False,
+        can_manage_topics=False,
+        until_date=0,
+    )
+    fields.update(overrides)
+    return ChatMemberRestricted(**fields)
+
+
+def test_administrator_without_invented_poll_field_is_allowed():
+    member = _admin_member(can_pin_messages=True)
+    # The real type has no such field; polling must not require one.
+    assert not hasattr(member, "can_send_polls")
+    rights = bot_member_rights(member)
+    assert rights["rights_known"] is True
+    assert rights["can_send_polls"] is True
+    assert rights["can_pin_messages"] is True
+    assert rights["can_restrict_members"] is True
+
+
+def test_administrator_pin_denial_keeps_poll_allowed():
+    rights = bot_member_rights(_admin_member(can_pin_messages=False))
+    assert rights["rights_known"] is True
+    assert rights["can_send_polls"] is True
+    assert rights["can_pin_messages"] is False
+
+
+def test_restricted_member_real_poll_flag_is_honoured():
+    denied = bot_member_rights(_restricted_member(can_send_polls=False))
+    allowed = bot_member_rights(_restricted_member(can_send_polls=True))
+    assert denied["rights_known"] is True
+    assert denied["can_send_polls"] is False
+    assert allowed["can_send_polls"] is True
+    assert denied["member_status"] == "restricted"
+
+
+def test_owner_has_full_rights():
+    rights = bot_member_rights(ChatMemberOwner(
+        user=User(id=1, is_bot=False, first_name="Owner"),
+        is_anonymous=False))
+    assert rights["rights_known"] is True
+    assert rights["can_send_polls"] is True
+    assert rights["can_pin_messages"] is True
+    assert rights["can_restrict_members"] is True
+    assert rights["can_delete_messages"] is True
+
+
+def test_regular_member_uses_chat_permissions_and_unknown_is_not_denial():
+    member = ChatMemberMember(
+        user=User(id=5, is_bot=False, first_name="Member"))
+    denied = bot_member_rights(
+        member, chat_permissions=ChatPermissions(can_send_polls=False),
+        chat_permissions_known=True)
+    allowed = bot_member_rights(
+        member, chat_permissions=None, chat_permissions_known=True)
+    implicit = bot_member_rights(
+        member, chat_permissions=ChatPermissions(), chat_permissions_known=True)
+    unknown = bot_member_rights(member, chat_permissions_known=False)
+    assert denied["can_send_polls"] is False
+    assert allowed["can_send_polls"] is True
+    assert implicit["can_send_polls"] is True
+    assert unknown["rights_known"] is False
+    assert unknown["can_send_polls"] is None
+    assert unknown["unknown_reason"] == "chat_permissions_unavailable"
+
+
+def test_banned_and_left_are_real_denials():
+    banned = bot_member_rights(ChatMemberBanned(
+        user=User(id=6, is_bot=False, first_name="Banned"), until_date=0))
+    left = bot_member_rights(ChatMemberLeft(
+        user=User(id=7, is_bot=False, first_name="Left")))
+    for rights in (banned, left):
+        assert rights["rights_known"] is True
+        assert rights["can_send_polls"] is False
+        assert rights["can_pin_messages"] is False
+
+
+def test_member_read_failure_is_unknown_not_no_right():
+    rights = bot_member_rights(None, member_error=True)
+    assert rights["rights_known"] is False
+    assert rights["unknown_reason"] == "get_chat_member_failed"
+    assert rights["can_send_polls"] is None
+    assert rights["can_pin_messages"] is None
+
+
+@pytest.mark.asyncio
+async def test_intake_bot_rights_read_error_is_recoverable(tmp_path):
+    bot = FakeBot()
+
+    async def boom(chat_id, user_id):
+        raise RuntimeError("telegram read failed")
+
+    bot.get_chat_member = boom
+    stack = _stack(tmp_path, bot=bot)
+    try:
+        rights = await stack.intake._bot_rights(CHAT)
+    finally:
+        _close(stack)
+    assert rights["rights_known"] is False
+    assert rights["unknown_reason"] == "get_chat_member_failed"
+    assert rights["can_send_polls"] is None
+    assert rights["can_pin_messages"] is None

@@ -13,6 +13,9 @@ from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
 import pytest
+from aiogram.exceptions import TelegramBadRequest
+from aiogram.methods import SendPoll
+from aiogram.types import ChatMemberAdministrator, User
 
 from services import shop_moderation_intent as mi
 from services import shop_votes as votes
@@ -134,9 +137,23 @@ class FakeBot:
     async def get_chat_member(self, chat_id, user_id):
         uid = int(user_id)
         if uid == BOT_ID:
-            return SimpleNamespace(status="administrator",
-                                   can_restrict_members=True,
-                                   can_delete_messages=True)
+            return ChatMemberAdministrator(
+                user=User(id=BOT_ID, is_bot=True, first_name="Adminbot"),
+                can_be_edited=False,
+                is_anonymous=False,
+                can_manage_chat=True,
+                can_delete_messages=True,
+                can_manage_video_chats=True,
+                can_restrict_members=True,
+                can_promote_members=False,
+                can_change_info=False,
+                can_invite_users=True,
+                can_post_stories=False,
+                can_edit_stories=False,
+                can_delete_stories=False,
+                can_send_welcome_messages=False,
+                can_pin_messages=True,
+            )
         return SimpleNamespace(
             status="member", is_member=True,
             user=SimpleNamespace(id=uid, username=f"u{uid}",
@@ -458,6 +475,29 @@ async def test_protected_target_fails_order_and_refunds(tmp_path):
         results = await stack.worker.tick()
         assert results[0].status == "failed", results
         assert "target" in results[0].reason
+        assert stack.bot.polls == []
+        fresh = stack.shop_store.get(order_id)
+        assert fresh.status is OrderStatus.FAILED
+        assert fresh.financial_state is FinancialState.REFUND_PENDING
+        assert stack.shop_store.outbox_entries()
+    finally:
+        await _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_send_poll_telegram_error_refunds(tmp_path):
+    stack = await _stack(tmp_path)
+    try:
+        async def failing_poll(**kwargs):
+            raise TelegramBadRequest(
+                SendPoll(chat_id=CHAT, question="Голосование?",
+                         options=["За", "Против"]),
+                "Bad Request: not enough rights to send polls")
+
+        stack.bot.send_poll = failing_poll
+        order_id, _job_id = await _paid_job(stack)
+        results = await stack.worker.tick()
+        assert results[0].status == "failed", results
         assert stack.bot.polls == []
         fresh = stack.shop_store.get(order_id)
         assert fresh.status is OrderStatus.FAILED

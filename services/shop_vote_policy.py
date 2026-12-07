@@ -116,6 +116,7 @@ REASON_PIN_NOT_PERMITTED = "pin_not_permitted"
 REASON_REMINDER_NOT_ALLOWED = "reminder_not_allowed"
 REASON_TARGET_NOT_IN_CHAT = "target_not_in_chat"
 REASON_BOT_RIGHTS_MISSING = "bot_rights_missing"
+REASON_BOT_RIGHTS_UNAVAILABLE = "bot_rights_unavailable"
 REASON_CAPABILITY_NOT_EXECUTABLE = "capability_not_executable"
 REASON_EFFECT_MISMATCH = "effect_mismatch"
 REASON_CONFLICTING_VOTE = "conflicting_vote"
@@ -190,6 +191,8 @@ _ISSUE_DETAILS = {
         "reminder is not allowed or the poll is too short for it",
     REASON_TARGET_NOT_IN_CHAT: "target is not a confirmed present member",
     REASON_BOT_RIGHTS_MISSING: "bot lacks a required capability",
+    REASON_BOT_RIGHTS_UNAVAILABLE:
+        "bot rights could not be read; retry is possible",
     REASON_CAPABILITY_NOT_EXECUTABLE:
         "capability/effect cannot produce a consequence class",
     REASON_EFFECT_MISMATCH:
@@ -1442,17 +1445,24 @@ class VotePolicyValidator:
         target_ok, _ = _target_facts(plan_input)
         if not target_ok:
             issues.append(_issue(REASON_TARGET_NOT_IN_CHAT, "target"))
-        missing_rights = _rights_missing(plan_input, consequence)
-        if missing_rights:
-            issues.append(_issue(REASON_BOT_RIGHTS_MISSING,
-                                 ",".join(missing_rights)))
         bot_rights = _mapping(
             _mapping(plan_input.get("action")).get("bot_rights"))
-        if mode == DECISION_POLL and bot_rights.get("can_send_polls") is not True:
-            issues.append(_issue(REASON_BOT_RIGHTS_MISSING, "can_send_polls"))
-        if plan.pin_important and bot_rights.get("can_pin_messages") is not True:
-            issues.append(_issue(REASON_PIN_NOT_PERMITTED,
-                                 "can_pin_messages"))
+        if bot_rights.get("rights_known") is False:
+            # A failed/unknown read is recoverable, never a permanent denial.
+            issues.append(_issue(REASON_BOT_RIGHTS_UNAVAILABLE, "rights"))
+        else:
+            missing_rights = _rights_missing(plan_input, consequence)
+            if missing_rights:
+                issues.append(_issue(REASON_BOT_RIGHTS_MISSING,
+                                     ",".join(missing_rights)))
+            if (mode == DECISION_POLL
+                    and bot_rights.get("can_send_polls") is not True):
+                issues.append(_issue(REASON_BOT_RIGHTS_MISSING,
+                                     "can_send_polls"))
+            if (plan.pin_important
+                    and bot_rights.get("can_pin_messages") is not True):
+                issues.append(_issue(REASON_PIN_NOT_PERMITTED,
+                                     "can_pin_messages"))
         if _effect_mismatch(plan_input, resolved_effect):
             issues.append(_issue(REASON_EFFECT_MISMATCH, "resolved_effect"))
         issues.extend(_conflict_issues(plan_input, now=now))
@@ -1631,7 +1641,8 @@ __all__ = [
     "PolicyBoundsError", "PolicyIssue", "PolicyValidation",
     "REMINDER_NONE", "REMINDER_ONCE", "REMINDER_STRATEGIES",
     "REASON_ALREADY_RESTRICTED", "REASON_APPROVAL_WEAKER",
-    "REASON_BOT_RIGHTS_MISSING", "REASON_CAPABILITY_NOT_EXECUTABLE",
+    "REASON_BOT_RIGHTS_MISSING", "REASON_BOT_RIGHTS_UNAVAILABLE",
+    "REASON_CAPABILITY_NOT_EXECUTABLE",
     "REASON_CONFLICTING_ACTION", "REASON_CONFLICTING_VOTE",
     "REASON_EARLY_COMPLETION_UNPROVABLE", "REASON_EFFECT_MISMATCH",
     "REASON_ELECTORATE_UNVERIFIED", "REASON_INPUT_INVALID",

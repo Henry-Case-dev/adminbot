@@ -1484,19 +1484,22 @@ def test_admin_voting_update_writes_hot_keys_and_rejects_empty(monkeypatch):
             json={"poll_seconds": 60}).status_code == 403
         resp = client.post(
             "/api/shop/admin/settings/voting", headers=headers(ADMIN_ID, chat_id=None),
-            json={"poll_seconds": 120, "quorum": 2,
-                  "session_ttl_seconds": 900})
+            json={"poll_seconds": 120, "session_ttl_seconds": 900})
         assert resp.status_code == 200, resp.text
+        assert "quorum" not in resp.json()["voting"]
+        assert "quorum" not in resp.json()["voting"].get("defaults", {})
+        assert "quorum_min" not in resp.json()["voting"].get("limits", {})
         written = set(cache.written)
         assert ("shop.votes.poll_seconds", 120, "limits") in written
-        assert ("shop.votes.quorum", 2, "limits") in written
         assert ("shop.votes.session_ttl_seconds", 900, "limits") in written
+        assert not any(key == "shop.votes.quorum" for key, _v, _c in written)
         assert client.post(
             "/api/shop/admin/settings/voting", headers=headers(ADMIN_ID, chat_id=None),
             json={}).status_code == 422
+        # A removed quorum knob is rejected, not silently accepted.
         assert client.post(
             "/api/shop/admin/settings/voting", headers=headers(ADMIN_ID, chat_id=None),
-            json={"quorum": 0}).status_code == 422
+            json={"quorum": 2}).status_code == 422
 
     no_pg = _Harness()
     with _admin_client(monkeypatch, no_pg, _Cache()) as client:
@@ -1511,6 +1514,11 @@ def test_admin_overview_exposes_real_voting_and_native_panel(harness):
     voting = body["settings"]["voting"]
     assert voting["available"] is True
     assert voting["poll_seconds"] >= 5
+    # NEW voting config no longer exposes quorum/threshold/turnout knobs.
+    assert "quorum" not in voting
+    assert "quorum" not in voting.get("defaults", {})
+    assert "quorum_min" not in voting.get("limits", {})
+    assert "adaptive_quorum" not in voting
     assert "native_panel" in body["settings"]
     assert "available" in body["settings"]["native_panel"]
     assert body["settings"]["inheritance"]["catalog_scope"] == "chat"
