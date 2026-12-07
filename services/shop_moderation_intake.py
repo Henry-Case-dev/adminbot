@@ -2793,6 +2793,20 @@ class ShopModerationIntake:
             return ""
         return str(self._stored_params(session).get("action") or "")
 
+    def latest_open_session(self, *, user_id: int, chat_id: int,
+                            product_key: str) -> Any:
+        """Durable collecting/preview session for this buyer and product."""
+        getter = getattr(self._store, "latest_open_session", None)
+        if not callable(getter):
+            return None
+        try:
+            return getter(user_id=int(user_id), chat_id=int(chat_id),
+                          product_key=str(product_key))
+        except Exception:      # noqa: BLE001 — recovery is best effort
+            logger.info("[shop-intake] durable session lookup failed",
+                        exc_info=True)
+            return None
+
     async def continue_reply(self, *, chat_id: int, prompt_message_id: int,
                              user_id: int, text: str,
                              reply: moderation.ReplyTarget | None = None

@@ -160,6 +160,13 @@ L1_SERVICE_ACTIONS = ("start", "cancel")
 SERVICE_ACTION_START = "start"
 SERVICE_ACTION_CANCEL = "cancel"
 
+#: Relation of the current turn to an open durable checkout, decided by the
+#: model.  Closed set; the code applies it and never re-classifies the text.
+L1_INTAKE_RELATIONS = ("new", "continue", "edit")
+INTAKE_RELATION_NEW = "new"
+INTAKE_RELATION_CONTINUE = "continue"
+INTAKE_RELATION_EDIT = "edit"
+
 
 RESPONSE_ACT_MAX = 32      # §1.3: открытый словарь, ≤32
 TONE_MAX = 24              # §1.3: открытый словарь, ≤24
@@ -595,6 +602,12 @@ class ServiceParams:
     schedule: dict | None = None
     match_media: str = ""
     effect_duration_seconds: int | None = None
+    #: Relation of this turn to an already open durable checkout, decided by
+    #: the model from meaning/context: ``new`` (independent order, even with
+    #: the same action/target), ``continue`` (answer/complete the open order)
+    #: or ``edit`` (change established parameters of the open order, keeping
+    #: the rest).  Empty means the model did not supply the field.
+    relation: str = ""
 
 
 @dataclass(frozen=True)
@@ -1176,6 +1189,7 @@ def normalize_service_params(raw) -> "ServiceParams | None":
     match_media = str(raw.get("match_media") or "").strip().lower()[:32]
     effect_duration = _optional_positive_int(
         raw.get("effect_duration_seconds"))
+    relation = _closed(raw.get("relation"), L1_INTAKE_RELATIONS, "")
     if not text and duration is None and not action and not target_username \
             and not target_ref:
         return None
@@ -1183,7 +1197,8 @@ def normalize_service_params(raw) -> "ServiceParams | None":
         description=text, duration_seconds=duration, action=action,
         target_username=target_username, target_label=target_label,
         target_ref=target_ref, indefinite=indefinite, schedule=schedule,
-        match_media=match_media, effect_duration_seconds=effect_duration)
+        match_media=match_media, effect_duration_seconds=effect_duration,
+        relation=relation)
 
 
 def _bounded_int(value, *, minimum: int, maximum: int) -> int | None:
@@ -4606,6 +4621,8 @@ __all__ = [
     "REQUEST_KIND_SOURCE_LLM", "REQUEST_KIND_SOURCE_DEFAULT",
     "REQUEST_KIND_SOURCE_DEGRADED", "SERVICE_DESCRIPTION_MAX",
     "L1_SERVICE_ACTIONS", "SERVICE_ACTION_START", "SERVICE_ACTION_CANCEL",
+    "L1_INTAKE_RELATIONS", "INTAKE_RELATION_NEW",
+    "INTAKE_RELATION_CONTINUE", "INTAKE_RELATION_EDIT",
     "SERVICE_ACTIONS_SECTION", "FREE_TASK_SECTION",
     "ServiceParams", "normalize_request_kind", "normalize_service_params",
     "normalize_service_request", "FREE_TASK_KINDS", "FREE_TASK_MESSAGE",

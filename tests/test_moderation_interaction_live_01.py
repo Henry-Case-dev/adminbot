@@ -15,7 +15,10 @@ input and the Telegram transport boundary), never the handler result.
 """
 from __future__ import annotations
 
+import asyncio
 import json
+import sqlite3
+import time
 
 import pytest
 
@@ -62,7 +65,8 @@ def _values() -> dict:
 
 
 def _plan(action: str, description: str, duration: int | None = None,
-          *, username: str = "light34", label: str = "LightNight34") -> L1Plan:
+          *, username: str = "light34", label: str = "LightNight34",
+          relation: str = "") -> L1Plan:
     return L1Plan(
         action="reply",
         request_kind=REQUEST_KIND_ADMIN_ACTION,
@@ -70,15 +74,18 @@ def _plan(action: str, description: str, duration: int | None = None,
         service_id="",
         service_params=ServiceParams(
             description=description, duration_seconds=duration,
-            action=action, target_username=username, target_label=label),
+            action=action, target_username=username, target_label=label,
+            relation=relation),
     )
 
 
-def _target_message(message_id: int = 301) -> FakeMessage:
-    reply = FakeMessage("сообщение цели", user_id=5005, message_id=message_id,
-                        chat_id=CHAT)
-    reply.from_user.first_name = "LightNight34"
-    reply.from_user.username = "light34"
+def _target_message(message_id: int = 301, *, user_id: int = 5005,
+                    username: str = "light34",
+                    label: str = "LightNight34") -> FakeMessage:
+    reply = FakeMessage("сообщение цели", user_id=user_id,
+                        message_id=message_id, chat_id=CHAT)
+    reply.from_user.first_name = label
+    reply.from_user.username = username
     return reply
 
 
@@ -142,7 +149,7 @@ async def test_new_kick_is_independent_from_pending_two_minute_mute():
     kick = FakeMessage("кикни LightNight34", bot=stack.bot, message_id=827,
                        reply_to_message=reply)
     assert await panel_handler.execute_service_request(
-        _plan("kick", "кикни LightNight34"), kick) is True
+        _plan("kick", "кикни LightNight34", relation="new"), kick) is True
 
     second = panel_handler._sessions.get(CHAT, BUYER)
     assert second is not None and second.token != first_token
@@ -153,6 +160,51 @@ async def test_new_kick_is_independent_from_pending_two_minute_mute():
     assert "мут" not in request_text
     # The new kick never inherits the old 2-minute tariff question.
     assert "2 мин" not in stack.bot.sent[-1]["text"]
+
+
+@pytest.mark.asyncio
+async def test_same_action_new_target_is_an_independent_order():
+    """F1a: a second mute of another participant is not a continuation.
+
+    The model marks it ``new`` even though the action is the same as the open
+    order.  The handler must create a new panel/intake, keep the new target and
+    leave the old order's target untouched.
+    """
+    stack = _make_tiered_stack()
+    intake = make_intake(stack, payload=[
+        _payload("mute", 120),
+        _payload("mute", 3600),
+    ])
+    reply_a = _target_message()
+    a = FakeMessage("мут LightNight34 на 2 минуты", bot=stack.bot,
+                    message_id=825, reply_to_message=reply_a)
+    assert await panel_handler.execute_service_request(
+        _plan("mute", "мут LightNight34 на 2 минуты", 120,
+              relation="new"), a) is True
+    first = panel_handler._sessions.get(CHAT, BUYER)
+    assert first is not None
+
+    reply_b = _target_message(302, user_id=6006, username="another",
+                              label="Другой")
+    b = FakeMessage("И отдельно запрети Другому писать на час", bot=stack.bot,
+                    message_id=827, reply_to_message=reply_b)
+    assert await panel_handler.execute_service_request(
+        _plan("mute", b.text, 3600, username="another", label="Другой",
+              relation="new"), b) is True
+    second = panel_handler._sessions.get(CHAT, BUYER)
+    assert second is not None and second.token != first.token
+    assert second.intake_session_id != first.intake_session_id
+    stored = stack.intake_store.session(second.intake_session_id)
+    assert stored.intent["params"]["target_user_id"] == 6006
+    assert stored.intent["params"]["target_username"] == "another"
+    # The first order keeps its own target; it was not overwritten.
+    old = stack.intake_store.session(first.intake_session_id)
+    assert old.intent["params"]["target_user_id"] == 5005
+    # The parser saw only the new goal, not the old one concatenated.
+    request_text = intake._llm.calls[-1][-1]["content"].split(
+        "Просьба пользователя:", 1)[-1].strip()
+    assert request_text.startswith("И отдельно запрети Другому")
+    assert "LightNight34" not in request_text
 
 
 @pytest.mark.asyncio
@@ -174,7 +226,7 @@ async def test_same_action_duration_answer_completes_open_order():
     # (no second order, no repeated question).
     answer = FakeMessage("на час", bot=stack.bot, message_id=831)
     assert await panel_handler.execute_service_request(
-        _plan("mute", "на час", 3600), answer) is True
+        _plan("mute", "на час", 3600, relation="continue"), answer) is True
 
     same = panel_handler._sessions.get(CHAT, BUYER)
     assert same is not None and same.token == first.token
@@ -279,8 +331,9 @@ async def test_intake_exception_keeps_durable_draft_and_concrete_retry(
                           message_id=831, reply_to_message=_target_message())
     assert await panel_handler.execute_service_request(
         _plan("mute", "мут LightNight34 на 2 минуты", 120), message) is True
-    sent = stack.bot.sent[-1]["text"]
-    assert "не удалось разобрать действие" in sent.lower()
+    sent = message.answers[-1][0]
+    assert "Не удалось подготовить оформление" in sent
+    assert "Параметры сохранены" in sent
     # Parameters are not thrown away: the same draft can be retried.
     session = panel_handler._sessions.get(CHAT, BUYER)
     assert session is not None and session.stage == "awaiting_description"
@@ -306,44 +359,134 @@ async def test_handler_safety_net_reports_retry_not_generic_direct_refusal(
     assert "только существующим голосованием" not in sent
 
 
-class _FlakyBeginConn:
-    def __init__(self, *, failures: int, message: str):
-        self.failures = int(failures)
-        self.message = message
-        self.calls = 0
+@pytest.mark.asyncio
+async def test_panel_store_write_does_not_block_event_loop(tmp_path):
+    """F2: a writer lock must not freeze the event loop.
 
-    def execute(self, statement: str):
-        self.calls += 1
-        if statement.startswith("BEGIN") and self.calls <= self.failures:
-            import sqlite3
-            raise sqlite3.OperationalError(self.message)
-        return None
-
-
-def test_panel_store_retries_a_transient_begin_lock():
+    The store write runs in a worker thread; a coroutine that releases the
+    lock mid-acquisition must run, and a heartbeat must progress while the
+    write waits.
+    """
     from services.shop_panel_store import SQLitePanelDraftStore
 
-    store = object.__new__(SQLitePanelDraftStore)
-    store._conn = _FlakyBeginConn(failures=2, message="database is locked")
-    store._begin_immediate()
-    assert store._conn.calls == 3          # initial + two bounded retries
+    path = str(tmp_path / "contention.db")
+    store = SQLitePanelDraftStore(path)
+    writer = sqlite3.connect(path)
+    writer.execute("BEGIN IMMEDIATE")
+    released: list[float] = []
+    ticks: list[int] = []
 
+    async def release():
+        await asyncio.sleep(0.02)
+        writer.rollback()
+        released.append(time.monotonic())
 
-def test_panel_store_does_not_mask_a_non_lock_error():
-    from services.shop_panel_store import SQLitePanelDraftStore
+    async def heartbeat():
+        for _ in range(30):
+            ticks.append(1)
+            await asyncio.sleep(0.01)
 
-    store = object.__new__(SQLitePanelDraftStore)
-    store._conn = _FlakyBeginConn(failures=99, message="no such table: x")
-    with pytest.raises(Exception, match="no such table"):
-        store._begin_immediate()
-    assert store._conn.calls == 1          # not retried
+    release_task = asyncio.create_task(release())
+    beat_task = asyncio.create_task(heartbeat())
+    await asyncio.sleep(0)
+    started = time.monotonic()
+    session = await asyncio.to_thread(
+        store.create, chat_id=CHAT, user_id=BUYER,
+        product_key=ProductKey.MODERATION, duration_seconds=3600,
+        stage="awaiting_description")
+    elapsed = time.monotonic() - started
+    await release_task
+    await beat_task
+    try:
+        assert session is not None
+        assert released, "release coroutine did not run during acquisition"
+        assert len(ticks) >= 2, "event loop did not progress during acquisition"
+        assert elapsed < 3.0
+    finally:
+        store.close()
+        writer.close()
 
 
 @pytest.mark.asyncio
-async def test_established_action_read_failure_keeps_open_order(
-        monkeypatch):
-    import sqlite3
+async def test_reply_to_prompt_edit_agrees_and_keeps_target():
+    """The pre-L1 reply path is an edit of the same open order too."""
+    stack = _make_tiered_stack()
+    intake = make_intake(stack, payload=[
+        _payload("mute", 120),
+        _payload("kick", None),
+    ])
+    reply = _target_message()
+    mute = FakeMessage("мут LightNight34 на 2 минуты", bot=stack.bot,
+                       message_id=825, reply_to_message=reply)
+    assert await panel_handler.execute_service_request(
+        _plan("mute", "мут LightNight34 на 2 минуты", 120), mute) is True
+    first = panel_handler._sessions.get(CHAT, BUYER)
+    assert first is not None and first.session_message_id is not None
 
+    prompt = FakeMessage("уточняющий вопрос", user_id=42,
+                         message_id=first.session_message_id)
+    prompt.from_user.is_bot = True
+    correction = FakeMessage(
+        "Исправь: лучше просто исключи его", bot=stack.bot, message_id=828,
+        reply_to_message=prompt)
+    assert await panel_handler.try_pending_session(
+        stack.bot, correction, correction.text) is True
+    same = panel_handler._sessions.get(CHAT, BUYER)
+    assert same is not None and same.token == first.token
+    assert same.stage == "intake_preview"
+    stored = stack.intake_store.session(same.intake_session_id)
+    assert stored.intent["capability"] == "kick"
+    assert stored.intent["params"]["target_user_id"] == 5005
+
+
+@pytest.mark.asyncio
+async def test_sustained_lock_is_typed_and_next_attempt_succeeds(tmp_path):
+    """F2: long contention is a typed failure, not an event-loop freeze."""
+    from services.shop_panel_store import SQLitePanelDraftStore
+
+    path = str(tmp_path / "sustained.db")
+    store = SQLitePanelDraftStore(path)
+    # Keep the test fast while preserving the real acquisition semantics.
+    store._conn.execute("PRAGMA busy_timeout=150")
+    writer = sqlite3.connect(path)
+    writer.execute("BEGIN IMMEDIATE")
+    ticks: list[int] = []
+
+    async def heartbeat():
+        for _ in range(40):
+            ticks.append(1)
+            await asyncio.sleep(0.01)
+
+    beat_task = asyncio.create_task(heartbeat())
+    await asyncio.sleep(0)
+    with pytest.raises(sqlite3.OperationalError, match="locked"):
+        await asyncio.to_thread(
+            store.create, chat_id=CHAT, user_id=BUYER,
+            product_key=ProductKey.MODERATION, duration_seconds=3600,
+            stage="awaiting_description")
+    assert len(ticks) >= 5, "event loop did not progress during the wait"
+    writer.rollback()
+    writer.close()
+    session = await asyncio.to_thread(
+        store.create, chat_id=CHAT, user_id=BUYER,
+        product_key=ProductKey.MODERATION, duration_seconds=3600,
+        stage="awaiting_description")
+    await beat_task
+    try:
+        assert session is not None
+    finally:
+        store.close()
+
+
+
+@pytest.mark.asyncio
+async def test_explicit_edit_changes_action_and_keeps_verified_target():
+    """F1b: an explicit correction edits the open order, not a new one.
+
+    The model marks the turn ``edit``; the handler keeps the same panel and
+    durable intake, changes the action to kick and retains the verified
+    addressee.  It must not lose the target or ask whom again.
+    """
     stack = _make_tiered_stack()
     intake = make_intake(stack, payload=[
         _payload("mute", 120),
@@ -357,19 +500,22 @@ async def test_established_action_read_failure_keeps_open_order(
     first = panel_handler._sessions.get(CHAT, BUYER)
     assert first is not None
 
-    def boom(**_kwargs):
-        raise sqlite3.OperationalError("database is locked")
-
-    monkeypatch.setattr(intake, "established_action", boom)
-    kick = FakeMessage("кикни LightNight34", bot=stack.bot, message_id=827,
-                       reply_to_message=reply)
+    correction = FakeMessage(
+        "Исправь это поручение: лучше просто исключи его", bot=stack.bot,
+        message_id=827)
     assert await panel_handler.execute_service_request(
-        _plan("kick", "кикни LightNight34"), kick) is True
-    sent = kick.answers[-1][0]
-    assert "Параметры сохранены" in sent
-    still = panel_handler._sessions.get(CHAT, BUYER)
-    assert still is not None and still.token == first.token
-    assert still.stage == "awaiting_description"
+        _plan("kick", correction.text, relation="edit",
+              username="", label=""), correction) is True
+    same = panel_handler._sessions.get(CHAT, BUYER)
+    assert same is not None and same.token == first.token
+    assert same.stage == "intake_preview"
+    stored = stack.intake_store.session(same.intake_session_id)
+    assert stored.intent["capability"] == "kick"
+    assert stored.intent["params"]["target_user_id"] == 5005
+    assert stored.intent["params"]["target_username"] == "light34"
+    preview = stack.bot.edited[-1]["text"]
+    assert "Кого именно" not in preview
+    assert "исключить из чата" in preview
 
 
 @pytest.mark.asyncio
@@ -406,7 +552,7 @@ async def test_locked_draft_save_keeps_open_order_and_reports_retry(
         monkeypatch.setattr(store, "save", locked)
         answer = FakeMessage("на час", bot=stack.bot, message_id=831)
         assert await panel_handler.execute_service_request(
-            _plan("mute", "на час", 3600), answer) is True
+            _plan("mute", "на час", 3600, relation="continue"), answer) is True
         sent = answer.answers[-1][0]
         assert "занято" in sent.lower()
         assert "не исполнено" in sent.lower() and "не списано" in sent.lower()

@@ -22,23 +22,15 @@ Safety properties:
 from __future__ import annotations
 
 import contextlib
+import asyncio
 import json
 import secrets
 import sqlite3
 import threading
-import time
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
 from services.shop_catalog import ProductKey
-
-
-#: Bounded retry for a transient SQLite writer lock on the panel draft store.
-#: ``busy_timeout`` already waits up to 5 s; these short extra attempts cover
-#: the tail where another writer commits just after that window.  Only a real
-#: "locked"/"busy" error is retried; every other OperationalError propagates
-#: unchanged, so a genuine schema/storage defect is never masked.
-_BEGIN_LOCK_RETRY_DELAYS = (0.0, 0.05, 0.1, 0.2)
 
 #: Durable drafts stay recoverable for a day.  Expiry never deletes the row or
 #: the typed text; it only turns the message into a recoverable refresh state.
@@ -368,6 +360,17 @@ class SessionStore:
                 tier_id=(str(tier_id).strip() if tier_id else None))
             self._items[token] = session
             return session
+
+    async def run_async(self, op: str, *args, **kwargs):
+        """Run a blocking store write off the event loop.
+
+        SQLite acquisition can wait on ``busy_timeout``; calling it on the
+        async handler thread freezes the bot and prevents the lock holder's
+        coroutine from making progress.  The store is thread-safe (``RLock``,
+        and the durable connection uses ``check_same_thread=False``), so the
+        write runs in a worker thread while the event loop stays responsive.
+        """
+        return await asyncio.to_thread(getattr(self, op), *args, **kwargs)
 
     def get(self, chat_id: int, user_id: int) -> PanelSession | None:
         with self._lock:
@@ -870,31 +873,6 @@ class SQLitePanelDraftStore(SessionStore):
         with self._lock:
             self._conn.close()
 
-    def _begin_immediate(self) -> None:
-        """Start a write transaction, retrying only a transient writer lock.
-
-        Production 2.58.325 live (message 831): a concurrent worker held the
-        SQLite write lock past ``busy_timeout``; ``BEGIN IMMEDIATE`` raised
-        ``database is locked`` and the whole admin checkout was lost.  The
-        write lock is transient infrastructure contention, not a product
-        refusal, so a few bounded short attempts are safe here.  The body of
-        the transaction is not replayed: only the acquisition is retried.
-        """
-        last: sqlite3.OperationalError | None = None
-        for delay in _BEGIN_LOCK_RETRY_DELAYS:
-            if delay:
-                time.sleep(delay)
-            try:
-                self._conn.execute("BEGIN IMMEDIATE")
-                return
-            except sqlite3.OperationalError as exc:
-                text = str(exc).lower()
-                if "locked" not in text and "busy" not in text:
-                    raise
-                last = exc
-        if last is not None:
-            raise last
-
     @contextlib.contextmanager
     def atomic(self):
         with self._lock:
@@ -905,7 +883,7 @@ class SQLitePanelDraftStore(SessionStore):
                 finally:
                     self._tx_depth -= 1
                 return
-            self._begin_immediate()
+            self._conn.execute("BEGIN IMMEDIATE")
             self._tx_depth = 1
             try:
                 yield self

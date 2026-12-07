@@ -69,14 +69,16 @@ CHAT_ID = CHAT
 # ---------------------------------------------------------------------------
 def make_service_plan(service_id="task", *, description="",
                       duration_seconds=None,
-                      request_kind=REQUEST_KIND_MANAGED_SERVICE) -> L1Plan:
+                      request_kind=REQUEST_KIND_MANAGED_SERVICE,
+                      relation="") -> L1Plan:
     return L1Plan(
         action="reply",
         request_kind=request_kind,
         request_kind_source=REQUEST_KIND_SOURCE_LLM,
         service_id=service_id,
         service_params=ServiceParams(description=description,
-                                     duration_seconds=duration_seconds),
+                                     duration_seconds=duration_seconds,
+                                     relation=relation),
     )
 
 
@@ -1159,7 +1161,7 @@ async def test_open_moderation_draft_continues_same_durable_intake():
 
     second = FakeMessage("на час", bot=stack.bot, message_id=789)
     plan2 = make_service_plan("moderation", description="на час",
-                              duration_seconds=3600)
+                              duration_seconds=3600, relation="continue")
     assert await panel_handler.execute_service_request(plan2, second) is True
     same = panel_handler._sessions.get(CHAT, BUYER)
     assert same is session
@@ -1181,7 +1183,7 @@ async def test_open_personality_draft_continues_without_a_telegram_reply():
 
     message = FakeMessage("Будь дерзким", bot=stack.bot, message_id=791)
     plan = make_service_plan("personality", description="Будь дерзким",
-                             duration_seconds=3600)
+                             duration_seconds=3600, relation="continue")
     assert await panel_handler.execute_service_request(plan, message) is True
     same = panel_handler._sessions.get(CHAT, BUYER)
     assert same is session

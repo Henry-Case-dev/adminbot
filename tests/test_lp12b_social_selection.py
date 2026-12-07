@@ -140,11 +140,10 @@ def test_sc12_keeps_five_anchors_once_and_rest_byte_identical():
                  ' "reply_to_part": "first|each"}', 1)
         + cp._DIRECT_L1_DELIVERY_SHAPE)
     assert cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT == (
-        cp.PREV_DIRECT_L1_PLANNER_SC15.replace(
-            cp._DIRECT_L1_PLANNER_RULES_SC13,
-            cp._DIRECT_L1_PLANNER_RULES_SC15, 1)
-        + cp._DIRECT_L1_RECAP_TIME_SC15
-        + cp._DIRECT_L1_SUBJECT_SC15)
+        cp.PREV_DIRECT_L1_PLANNER_SC18.replace(
+            cp._DIRECT_L1_RELATION_SCHEMA_OLD,
+            cp._DIRECT_L1_RELATION_SCHEMA_NEW, 1)
+        + cp._DIRECT_L1_SERVICE_RELATION)
     assert cp.PREV_DIRECT_L1_PLANNER_SC0.count(
         cp._DIRECT_L1_PLANNER_RULES_P0GM) == 1
     # прочие секции — ровно один раз
@@ -167,28 +166,28 @@ def test_sc12_keeps_five_anchors_once_and_rest_byte_identical():
 def test_prompt_migration_first_step_and_rollback():
     key = "prompts.direct_l1_planner_system_prompt"
     assert pm.PROMPT_MIGRATIONS[key][0] == (
-        cp.PREV_DIRECT_L1_PLANNER_SC15, cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT)
+        cp.PREV_DIRECT_L1_PLANNER_SC18, cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT)
     assert pm.PROMPT_MIGRATIONS[key][1] == (
-        cp.PREV_DIRECT_L1_PLANNER_SC14, cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT)
+        cp.PREV_DIRECT_L1_PLANNER_SC17, cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT)
     assert pm.PROMPT_MIGRATIONS[key][2] == (
-        cp.PREV_DIRECT_L1_PLANNER_SC13, cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT)
+        cp.PREV_DIRECT_L1_PLANNER_SC16, cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT)
     assert pm.PROMPT_MIGRATIONS[key][3] == (
-        cp.PREV_DIRECT_L1_PLANNER_SC12, cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT)
+        cp.PREV_DIRECT_L1_PLANNER_SC15, cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT)
     assert pm.ROLLBACK_MIGRATIONS[key][0] == (
         cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT,
-        cp.PREV_DIRECT_L1_PLANNER_SC15)
+        cp.PREV_DIRECT_L1_PLANNER_SC18)
     assert pm.ROLLBACK_MIGRATIONS[key][1] == (
+        cp.PREV_DIRECT_L1_PLANNER_SC18,
+        cp.PREV_DIRECT_L1_PLANNER_SC17)
+    assert pm.ROLLBACK_MIGRATIONS[key][2] == (
+        cp.PREV_DIRECT_L1_PLANNER_SC17,
+        cp.PREV_DIRECT_L1_PLANNER_SC16)
+    assert pm.ROLLBACK_MIGRATIONS[key][3] == (
+        cp.PREV_DIRECT_L1_PLANNER_SC16,
+        cp.PREV_DIRECT_L1_PLANNER_SC15)
+    assert pm.ROLLBACK_MIGRATIONS[key][4] == (
         cp.PREV_DIRECT_L1_PLANNER_SC15,
         cp.PREV_DIRECT_L1_PLANNER_SC14)
-    assert pm.ROLLBACK_MIGRATIONS[key][2] == (
-        cp.PREV_DIRECT_L1_PLANNER_SC14,
-        cp.PREV_DIRECT_L1_PLANNER_SC13)
-    assert pm.ROLLBACK_MIGRATIONS[key][3] == (
-        cp.PREV_DIRECT_L1_PLANNER_SC13,
-        cp.PREV_DIRECT_L1_PLANNER_SC12)
-    assert pm.ROLLBACK_MIGRATIONS[key][4] == (
-        cp.PREV_DIRECT_L1_PLANNER_SC12,
-        cp.PREV_DIRECT_L1_PLANNER_SC0)
 
 
 # ── A4: capability truth table ──────────────────────────────────────────────

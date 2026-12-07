@@ -294,7 +294,7 @@ def test_subject_semantics_is_in_canon_and_core_is_unchanged():
 
 def test_factory_revision_seal_and_migration_ladder_updated():
     label, seal = pr.FACTORY_REVISION_SEALS["direct.base.l1_planner"]
-    assert label == "l1-planner-ambiguity-topic-counter"
+    assert label == "l1-planner-intake-relation"
     assert seal == pr.sha12(cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT)
     assert pr.FACTORY_REVISION_LABELS["direct.base.l1_planner"] == label
     assert pr.seal_integrity() == {}
@@ -302,12 +302,14 @@ def test_factory_revision_seal_and_migration_ladder_updated():
 
     key = "prompts.direct_l1_planner_system_prompt"
     steps = pm.PROMPT_MIGRATIONS[key]
-    assert steps[0] == (cp.PREV_DIRECT_L1_PLANNER_SC17,
+    assert steps[0] == (cp.PREV_DIRECT_L1_PLANNER_SC18,
                         cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT)
     rollback = pm.ROLLBACK_MIGRATIONS[key]
     assert rollback[0] == (cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT,
+                           cp.PREV_DIRECT_L1_PLANNER_SC18)
+    assert rollback[1] == (cp.PREV_DIRECT_L1_PLANNER_SC18,
                            cp.PREV_DIRECT_L1_PLANNER_SC17)
-    assert rollback[1] == (cp.PREV_DIRECT_L1_PLANNER_SC17,
+    assert rollback[2] == (cp.PREV_DIRECT_L1_PLANNER_SC17,
                            cp.PREV_DIRECT_L1_PLANNER_SC16)
     # Прежние ступени целы: правка не переписала историю.
     assert (cp.PREV_DIRECT_L1_PLANNER_SC14,

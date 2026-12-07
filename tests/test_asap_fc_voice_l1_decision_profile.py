@@ -773,10 +773,16 @@ def test_canon_revision_keeps_deployed_bytes_as_rollback_target():
     # разбора (SC15) и две семантические секции. Снимается ровно это.
     assert cp._DIRECT_L1_RECAP_TIME_SC15 in CANON
     assert cp._DIRECT_L1_SUBJECT_SC15 in CANON
-    # SEM-P0 corrective (07.12.2026): поверх SC17 — смысловые отсылки и
+    # SEM-P0 corrective (07.12.2026): поверх SC18 — смысловые отсылки и
     # счётчик тем (секция + поле topic_ranking). Снимается ровно это.
-    assert cp._DIRECT_L1_REFERENCE_COUNTERS_SC17 in CANON
-    sc17 = (CANON
+    assert cp._DIRECT_L1_SERVICE_RELATION in CANON
+    sc18 = (CANON
+            .replace(cp._DIRECT_L1_SERVICE_RELATION, "")
+            .replace(cp._DIRECT_L1_RELATION_SCHEMA_NEW,
+                     cp._DIRECT_L1_RELATION_SCHEMA_OLD, 1))
+    assert cp.PREV_DIRECT_L1_PLANNER_SC18 == sc18
+    assert cp._DIRECT_L1_REFERENCE_COUNTERS_SC17 in sc18
+    sc17 = (sc18
             .replace(cp._DIRECT_L1_REFERENCE_COUNTERS_SC17, "")
             .replace(cp._DIRECT_L1_REFERENCE_SCHEMA_NEW,
                      cp._DIRECT_L1_REFERENCE_SCHEMA_OLD, 1))
@@ -863,7 +869,9 @@ def test_migration_and_rollback_only_match_exact_deployed_bytes():
     # затем SC12 → SC0.
     # LP-REQUEST-KIND-01: активные байты откатываются на SC14, затем SC13.
     # DIRECT-CHAT-SPEECH-01: сначала снимаются пересказ/время/предмет -> SC15.
-    assert rollback[CANON] == cp.PREV_DIRECT_L1_PLANNER_SC17
+    assert rollback[CANON] == cp.PREV_DIRECT_L1_PLANNER_SC18
+    assert rollback[cp.PREV_DIRECT_L1_PLANNER_SC18] == \
+        cp.PREV_DIRECT_L1_PLANNER_SC17
     assert rollback[cp.PREV_DIRECT_L1_PLANNER_SC17] == \
         cp.PREV_DIRECT_L1_PLANNER_SC16
     assert rollback[cp.PREV_DIRECT_L1_PLANNER_SC16] == \
@@ -894,7 +902,7 @@ def test_migration_and_rollback_only_match_exact_deployed_bytes():
     # LP-REQUEST-KIND-01 (05.12.2026): метка — ревизия категории запроса.
     # DIRECT-CHAT-SPEECH-01 (06.12.2026): метка — пересказ/время/предмет.
     # SEM-P0 corrective (07.12.2026): метка — отсылки/счётчик тем.
-    assert label == "l1-planner-ambiguity-topic-counter"
+    assert label == "l1-planner-intake-relation"
     assert sealed == pr.sha12(CANON)
     assert pr.sealed_factory_revision("direct.base.l1_planner").endswith(
         pr.sha12(label))
