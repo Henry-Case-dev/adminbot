@@ -23,13 +23,14 @@ from __future__ import annotations
 import inspect
 import json
 import logging
+import time
 import uuid
 from collections.abc import Mapping
 from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
@@ -438,7 +439,8 @@ def _action_write_keys(action_key: str) -> tuple[str, ...]:
 def _shop_voting_keys() -> tuple[str, ...]:
     return ("shop.votes.poll_seconds", "shop.votes.quorum",
             "shop.votes.session_ttl_seconds", "shop.votes.adaptive_quorum",
-            "shop.votes.microgroup_owner_confirmation")
+            "shop.votes.microgroup_owner_confirmation",
+            "shop.votes.timers")
 
 
 def _shop_auction_keys() -> tuple[str, ...]:
@@ -2134,6 +2136,344 @@ def _voting_payload(catalog: Any = None, *,
                 "note": "Параметры голосований недоступны: модуль не загружен."}
 
 
+def _poll_link(chat_id: int | None, message_id: int | None) -> str | None:
+    """Canonical Telegram link to the poll message when one is available.
+
+    Supergroups use the internal ``/c/<id>/<message>`` form; ordinary groups
+    have no stable public link without a username, so they honestly get None.
+    """
+    if chat_id is None or message_id is None:
+        return None
+    try:
+        cid = int(chat_id)
+        mid = int(message_id)
+    except (TypeError, ValueError):
+        return None
+    if mid <= 0:
+        return None
+    if cid < -1_000_000_000_000:
+        return f"https://t.me/c/{abs(cid) - 1_000_000_000_000}/{mid}"
+    return None
+
+
+_VOTE_ACTION_LABELS = {
+    "mute": "Мут",
+    "ban": "Бан",
+    "kick": "Кик",
+    "delete_message": "Удаление сообщения",
+    "delete_new": "Удаление новых сообщений",
+    "delete_new_messages": "Удаление новых сообщений",
+    "media_restrict": "Запрет медиа",
+    "restrict_media": "Запрет медиа",
+    "media_ban": "Запрет медиа",
+    "unmute": "Снятие мута",
+    "unban": "Разбан",
+    "stop_delete": "Прекращение автоудаления",
+    "media_unrestrict": "Снятие запрета медиа",
+    "stop_periodic": "Отмена периодического ограничения",
+    "personality_change": "Смена личности",
+}
+
+_MEDIA_LABELS = {
+    "photo": "фото", "video": "видео", "document": "документы",
+    "animation": "анимации", "audio": "аудио", "voice": "голосовые",
+    "video_note": "видеосообщения", "sticker": "стикеры", "text": "текст",
+}
+
+_VOTE_STATE_LABELS = {
+    "publishing": "Публикуется",
+    "open": "Идёт голосование",
+    "finalizing": "Подсчёт голосов",
+    "approved": "Одобрено, ожидает исполнения",
+    "executing": "Исполняется",
+    "executed": "Исполнено",
+    "rejected": "Отклонено",
+    "cancelled": "Отменено",
+    "failed": "Не исполнено",
+    "expired": "Истекло",
+}
+
+
+def _human_term(seconds: Any, indefinite: bool = False) -> str:
+    """Effect term for the admin UI (never raw seconds/enums)."""
+    if indefinite:
+        return "бессрочно"
+    try:
+        total = int(seconds)
+    except (TypeError, ValueError):
+        return "—"
+    if total <= 0:
+        return "—"
+    days, rest = divmod(total, 86400)
+    hours, rest = divmod(rest, 3600)
+    minutes, secs = divmod(rest, 60)
+    parts: list[str] = []
+    if days:
+        parts.append(f"{days} д")
+    if hours:
+        parts.append(f"{hours} ч")
+    if minutes:
+        parts.append(f"{minutes} мин")
+    if not parts:
+        parts.append(f"{secs} с")
+    return " ".join(parts)
+
+
+def _vote_conditions(intent: Mapping[str, Any]) -> list[str]:
+    """Formal task conditions stored with the vote (presentation only)."""
+    parts: list[str] = []
+    cadence = intent.get("cadence")
+    try:
+        cadence_int = int(cadence or 0)
+    except (TypeError, ValueError):
+        cadence_int = 0
+    if cadence_int > 1:
+        parts.append(f"каждое {cadence_int}-е сообщение")
+    media = str(intent.get("match_media") or "")
+    if media:
+        parts.append("только " + _MEDIA_LABELS.get(media, media))
+    effect = intent.get("effect_duration_seconds")
+    if effect is not None:
+        parts.append("одно срабатывание: " + _human_term(effect))
+    schedule = intent.get("schedule")
+    if isinstance(schedule, Mapping):
+        kind = str(schedule.get("kind") or "")
+        if kind == "interval":
+            parts.append("каждые " + _human_term(schedule.get("every")))
+        elif kind == "calendar":
+            when = {"daily": "ежедневно", "weekly": "еженедельно",
+                    "monthly": "ежемесячно"}.get(
+                        str(schedule.get("freq") or ""), "по расписанию")
+            at = str(schedule.get("at") or "")
+            parts.append(when + (f" в {at}" if at else ""))
+    return parts
+
+
+def _vote_outcome(vote: Any) -> str:
+    """Distinct decision/execution outcome for the history badge."""
+    state = str(getattr(vote, "state", "") or "")
+    result = getattr(vote, "result", {}) or {}
+    reason = str(result.get("reason") or "")
+    if state == "rejected":
+        if reason == "tie":
+            return "tie"
+        if reason in ("no_votes", "quorum_short"):
+            # A zero-vote close is shown as its own honest result.  A legacy
+            # quorum-short close is still a lost vote, not "no votes".
+            if reason == "no_votes":
+                return "no_votes"
+            return "rejected"
+        return "rejected"
+    if state == "cancelled":
+        return "cancelled"
+    if state == "expired":
+        return "cancelled"
+    if state == "failed":
+        return "failed"
+    if state == "executed":
+        return "executed"
+    if state == "executing":
+        return "approved_pending"
+    if state == "approved":
+        return "approved_pending"
+    if state == "finalizing":
+        return "finalizing"
+    return "open"
+
+
+def _vote_action_label(intent: Mapping[str, Any], kind: str) -> str:
+    raw = str(intent.get("capability") or intent.get("action") or "")
+    if not raw and kind == "personality":
+        raw = "personality_change"
+    return _VOTE_ACTION_LABELS.get(raw, raw or "Административное действие")
+
+
+def _vote_target_label(intent: Mapping[str, Any]) -> str:
+    label = str(intent.get("target_label") or "").strip()
+    if label:
+        return label
+    username = str(intent.get("target_username") or "").strip().lstrip("@")
+    if username:
+        return "@" + username
+    target_user = intent.get("target_user_id")
+    if target_user is not None:
+        return f"участник #{int(target_user)}"
+    message_id = intent.get("message_id")
+    if message_id is not None:
+        return f"сообщение #{int(message_id)}"
+    return ""
+
+
+async def _identity_labels(user_ids: Any) -> dict[int, str]:
+    """Best-effort @username / display name from the canonical identity table."""
+    ids = sorted({int(item) for item in user_ids
+                  if item is not None and str(item).strip()})
+    if not ids:
+        return {}
+    try:
+        from services import lore_runtime
+        db = lore_runtime.get_lore_db()
+        if db is None:
+            return {}
+        marks = ",".join("?" * len(ids))
+        cursor = await db.db.execute(
+            "SELECT user_id, username, first_name, last_name "
+            "FROM tg_identity WHERE user_id IN (" + marks + ")",
+            tuple(ids))
+        rows = await cursor.fetchall()
+    except Exception:      # noqa: BLE001 — names are enrichment, not authority
+        logger.debug("[shop-web] identity labels unavailable", exc_info=True)
+        return {}
+    labels: dict[int, str] = {}
+    for row in rows or ():
+        item = dict(row)
+        uid = int(item.get("user_id") or 0)
+        username = str(item.get("username") or "").strip()
+        full = " ".join((str(item.get("first_name") or ""),
+                         str(item.get("last_name") or ""))).strip()
+        labels[uid] = ("@" + username if username else (full or f"ID {uid}"))
+    return labels
+
+
+async def _chat_titles(chat_ids: Any) -> dict[int, str]:
+    """Best-effort real chat titles for the history scope column."""
+    titles: dict[int, str] = {}
+    try:
+        from web.api.avatars import chat_display_info
+    except Exception:      # noqa: BLE001
+        return titles
+    for chat_id in dict.fromkeys(int(item) for item in chat_ids
+                                 if item is not None):
+        try:
+            info = await chat_display_info(chat_id)
+            title = str((info or {}).get("title") or "").strip()
+        except Exception:      # noqa: BLE001 — title is cosmetic
+            title = ""
+        if title:
+            titles[chat_id] = title
+    return titles
+
+
+def _vote_commercial(service: Any, order_id: str) -> dict[str, Any]:
+    """Commercial/refund facts from the durable order and ledger."""
+    order = None
+    if service is not None and order_id:
+        try:
+            order = service.orders.store.get(order_id)
+        except Exception:      # noqa: BLE001 — store absent
+            order = None
+    if order is None:
+        return {"price_xtr": None, "financial_state": "unknown",
+                "refund_state": "unknown", "order_status": None}
+    entries: list[Any] = []
+    try:
+        entries = _ledger_entries(service, order.order_id)
+    except Exception:      # noqa: BLE001 — ledger unavailable keeps order facts
+        entries = []
+    return {
+        "price_xtr": _order_amount(order, entries),
+        "financial_state": str(getattr(order.financial_state, "value",
+                                       order.financial_state)),
+        "refund_state": _refund_state(order, entries),
+        "order_status": str(getattr(order.status, "value", order.status)),
+    }
+
+
+def _vote_admin_view(vote: Any, *, service: Any,
+                     names: Mapping[int, str] | None = None,
+                     chat_titles: Mapping[int, str] | None = None,
+                     votes_for: int | None = None,
+                     votes_against: int | None = None) -> dict[str, Any]:
+    """One durable vote as the admin reads it (active and history)."""
+    intent = vote.intent if isinstance(vote.intent, Mapping) else {}
+    result = vote.result if isinstance(vote.result, Mapping) else {}
+    state = str(vote.state or "")
+    outcome = _vote_outcome(vote)
+    if votes_for is None:
+        votes_for = result.get("yes")
+    if votes_against is None:
+        votes_against = result.get("no")
+    commercial = _vote_commercial(service, str(vote.order_id or ""))
+    labels = names or {}
+    initiator = labels.get(int(vote.buyer_user_id or 0), "")
+    if not initiator:
+        initiator = f"ID {int(vote.buyer_user_id or 0)}"
+    duration = intent.get("duration_seconds")
+    indefinite = bool(intent.get("indefinite"))
+    created = int(getattr(vote, "created_at", 0) or 0)
+    closes = int(getattr(vote, "closes_at", 0) or 0)
+    now = int(time.time())
+    return {
+        "vote_id": str(vote.vote_id),
+        "kind": str(vote.kind),
+        "chat_id": int(vote.chat_id),
+        "chat_title": (chat_titles or {}).get(
+            int(vote.chat_id), f"Чат {int(vote.chat_id)}"),
+        "scope_key": str(getattr(vote, "scope_key", "")),
+        "initiator_user_id": int(vote.buyer_user_id or 0),
+        "initiator_label": initiator,
+        "action": str(intent.get("capability")
+                      or intent.get("action")
+                      or ("personality_change"
+                          if str(vote.kind) == "personality" else "")),
+        "action_label": _vote_action_label(intent, str(vote.kind)),
+        "target_label": _vote_target_label(intent),
+        "duration_seconds": (int(duration)
+                             if duration is not None else None),
+        "duration_label": _human_term(duration, indefinite),
+        "indefinite": indefinite,
+        "effect_duration_seconds": intent.get("effect_duration_seconds"),
+        "conditions": _vote_conditions(intent),
+        "question": str(getattr(vote, "question", "") or ""),
+        "proposal_text": str(getattr(vote, "proposal_text", "") or ""),
+        "created_at": _ts_iso(created),
+        "closes_at": _ts_iso(closes),
+        "remaining_seconds": (max(0, closes - now)
+                              if closes > now and state in
+                              ("publishing", "open", "finalizing")
+                              else 0),
+        "votes_for": (int(votes_for) if votes_for is not None else None),
+        "votes_against": (int(votes_against)
+                          if votes_against is not None else None),
+        "state": state,
+        "state_label": _VOTE_STATE_LABELS.get(state, state or "—"),
+        "outcome": outcome,
+        "result_reason": str(result.get("reason") or ""),
+        "execution_ref": str(getattr(vote, "execution_ref", "") or ""),
+        "failure_reason": str(getattr(vote, "failure_reason", "") or ""),
+        "grant_id": str(getattr(vote, "grant_id", "") or ""),
+        "order_id": str(getattr(vote, "order_id", "") or ""),
+        "price_xtr": commercial["price_xtr"],
+        "financial_state": commercial["financial_state"],
+        "refund_state": commercial["refund_state"],
+        "order_status": commercial["order_status"],
+        "poll_message_id": (int(vote.message_id)
+                            if getattr(vote, "message_id", None) else None),
+        "pinned_message_id": (int(vote.pinned_message_id)
+                              if getattr(vote, "pinned_message_id", None)
+                              else None),
+        "poll_link": _poll_link(
+            int(vote.chat_id),
+            int(vote.message_id) if getattr(vote, "message_id", None) else None),
+    }
+
+
+def _vote_ballot_counts(store: Any, vote_id: str) -> tuple[int | None, int | None]:
+    yes = no = 0
+    try:
+        from services import shop_votes
+        for ballot in store.ballots(vote_id):
+            if ballot.retracted:
+                continue
+            if ballot.choice == shop_votes.OPTION_YES:
+                yes += 1
+            elif ballot.choice == shop_votes.OPTION_NO:
+                no += 1
+    except Exception:      # noqa: BLE001 — unknown is not zero
+        return None, None
+    return yes, no
+
+
 def _native_panel_payload(catalog: ShopCatalog) -> dict[str, Any]:
     """Real state of the in-chat native shop panel."""
     from services import shop_panel
@@ -3153,6 +3493,455 @@ async def shop_admin_update_voting(
             chat_id=chat_id, can_access_chat=True, can_edit_param=True))
     return {"ok": True, "voting": voting,
             "note": "Параметры голосований сохранены."}
+
+
+# ── voting timers + active votes + decision history (owner 2026-12-08) ──────
+_VOTE_TIMERS_KEY = "shop.votes.timers"
+
+_TIMER_ERROR_TEXT = {
+    "timer ranges must be a non-empty list":
+        "Нужен хотя бы один диапазон продолжительности.",
+    "each range must be [max_effect_seconds, vote_seconds]":
+        "Каждая строка должна содержать границу срока и таймер голосования.",
+    "vote timer must be a positive int":
+        "Таймер голосования должен быть положительным целым числом.",
+    "only one open-ended tail is allowed":
+        "Диапазон «свыше» может быть только один.",
+    "open-ended tail must be last":
+        "Диапазон «свыше» должен быть последним в таблице.",
+    "range bounds must be strictly increasing":
+        "Границы сроков должны строго возрастать.",
+    "a final open-ended range is required":
+        "Нужен завершающий диапазон «свыше» для всех больших сроков.",
+    "indefinite timer must be a positive int":
+        "Таймер для бессрочного эффекта должен быть положительным.",
+    "indefinite timer must be >= every finite timer":
+        "Таймер бессрочного эффекта не может быть меньше остальных "
+        "таймеров этого действия.",
+}
+
+
+def _timer_error_text(exc: Exception) -> str:
+    text = str(exc or "").strip()
+    if text in _TIMER_ERROR_TEXT:
+        return _TIMER_ERROR_TEXT[text]
+    if text.startswith("invalid one_off timer"):
+        return "Таймер разового действия должен быть положительным."
+    if text.startswith("unknown one-off timer action"):
+        return "Неизвестное разовое действие."
+    if text.startswith("unknown long timer action"):
+        return "Неизвестное длительное действие."
+    if text.startswith("no voting timer configured"):
+        return "Для этого действия не настроен таймер голосования."
+    if text.startswith("timer config"):
+        return "Настройки таймеров имеют неверный формат."
+    return "Проверьте таймеры: сервер отклонил настройку."
+
+
+class VoteTimerSaveRequest(BaseModel):
+    #: Whole-table save (atomic) or, when ``timers`` is omitted, one action.
+    action: str | None = Field(default=None, max_length=64)
+    mode: str = Field(default="set", pattern="^(set|inherit)$")
+    timers: dict[str, Any] | None = None
+    ranges: list[list[Any]] | None = None
+    indefinite: int | None = None
+    vote_seconds: int | None = None
+    expected_updated_at: str | None = None
+
+
+class VoteTimerPreviewRequest(BaseModel):
+    action: str = Field(min_length=1, max_length=64)
+    effect_seconds: int | None = None
+    indefinite: bool = False
+    #: Optional unsaved table entry for one action (server-validated).
+    ranges: list[list[Any]] | None = None
+    indefinite_seconds: int | None = None
+    vote_seconds: int | None = None
+
+
+async def _vote_timer_raw(request: Request, chat_id: int | None
+                          ) -> tuple[Any, Any, str | None]:
+    """Raw global and chat timer values plus the chat optimistic token."""
+    cache = getattr(request.app.state, "cache", None)
+    global_raw = None
+    if cache is not None:
+        try:
+            global_raw = (cache.get_all() or {}).get(_VOTE_TIMERS_KEY)
+        except Exception:      # noqa: BLE001 — cache unavailable, honest error
+            raise HTTPException(status_code=503,
+                                detail="Настройки таймеров недоступны.")
+    chat_raw = None
+    updated_at = None
+    if chat_id is not None:
+        from services import chat_params
+        try:
+            root = await chat_params.get_all_chat_params(int(chat_id))
+        except Exception as exc:      # noqa: BLE001
+            raise HTTPException(
+                status_code=503,
+                detail="Не удалось прочитать настройки чата.") from exc
+        chat_raw = (root.get("overrides") or {}).get(_VOTE_TIMERS_KEY)
+        try:
+            catalog = await _catalog_for(get_shop_service(), chat_id)
+            stamp = getattr(getattr(catalog, "scope", None), "updated_at", None)
+            if isinstance(stamp, datetime):
+                stamp = _iso(stamp)
+            updated_at = stamp
+        except HTTPException:
+            # A missing shop service does not hide the raw timer table; the
+            # optimistic token is simply unavailable in that environment.
+            updated_at = None
+    return global_raw, chat_raw, updated_at
+
+
+def _vote_timers_payload(*, global_raw: Any, chat_raw: Any,
+                         chat_id: int | None, can_edit: bool,
+                         updated_at: Any = None) -> dict[str, Any]:
+    from services import shop_votes
+    try:
+        view = shop_votes.preview_timers_view(global_raw, chat_raw)
+        global_view = shop_votes.timer_settings_view(global_raw, None)
+    except shop_votes.TimerConfigError as exc:
+        return {
+            "ok": False,
+            "available": False,
+            "scope": "chat" if chat_id is not None else "global",
+            "chat_id": chat_id,
+            "can_edit": can_edit,
+            "note": ("Сохранённые таймеры повреждены: "
+                     + _timer_error_text(exc)),
+        }
+    actions = view.get("actions") or []
+    for entry in actions:
+        entry["label"] = _VOTE_ACTION_LABELS.get(
+            str(entry.get("action") or ""), str(entry.get("action") or ""))
+    global_actions = {str(item.get("action")): item
+                      for item in (global_view.get("actions") or [])}
+    return {
+        "ok": True,
+        "available": True,
+        "schema": view.get("schema"),
+        "scope": "chat" if chat_id is not None else "global",
+        "chat_id": chat_id,
+        "can_edit": bool(can_edit),
+        "inherited": bool(chat_id is not None and chat_raw is None),
+        "updated_at": updated_at,
+        "actions": actions,
+        "global_actions": global_actions,
+        "effective": view.get("effective") or {},
+        "preview": view.get("preview") or [],
+        "raw": {"global": global_raw, "chat": chat_raw},
+        "note": ("Таймеры разрешаются тем же серверным механизмом, что и "
+                 "реальное оформление. Показаны действующие значения."),
+    }
+
+
+@shop_router.get("/admin/vote-timers")
+async def shop_admin_vote_timers(
+    request: Request,
+    user: Annotated[Any, Depends(get_tma_user)],
+    x_chat_id: Annotated[str | None, Header()] = None,
+) -> dict[str, Any]:
+    """Canonical timers read contract for the selected scope."""
+    chat_id = _chat_id_or_none(x_chat_id)
+    auth = await _shop_access(request, user, chat_id)
+    denied = await _shop_key_denials(auth, [_VOTE_TIMERS_KEY])
+    global_raw, chat_raw, updated_at = await _vote_timer_raw(request, chat_id)
+    payload = _vote_timers_payload(
+        global_raw=global_raw, chat_raw=chat_raw, chat_id=chat_id,
+        can_edit=not denied, updated_at=updated_at)
+    payload["chat_title"] = ""
+    if chat_id is not None:
+        titles = await _chat_titles([chat_id])
+        payload["chat_title"] = titles.get(int(chat_id), "")
+    return payload
+
+
+@shop_router.post("/admin/vote-timers")
+async def shop_admin_save_vote_timer(
+    body: VoteTimerSaveRequest,
+    request: Request,
+    user: Annotated[Any, Depends(get_tma_user)],
+    x_chat_id: Annotated[str | None, Header()] = None,
+) -> dict[str, Any]:
+    """Save timers into exactly the header-selected scope.
+
+    Two shapes share this one write path: a whole canonical table
+    (``timers``, atomic) and a single action (``action`` + entry).  ``inherit``
+    without ``action`` removes the chat's whole table; ``inherit`` with an
+    action removes just that entry.  All payloads go through
+    ``validate_timers_config`` before the existing scoped writer.
+    """
+    from services import shop_votes
+    chat_id = _chat_id_or_none(x_chat_id)
+    auth = await _shop_access(request, user, chat_id)
+    if body.mode == "inherit" and chat_id is None:
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "timer_invalid",
+                    "message": "У глобальной области нет родителя: "
+                               "наследование доступно только для чата."})
+    canonical = ""
+    if body.action:
+        canonical = shop_votes.timer_action_of(body.action)
+        if not shop_votes.timer_action_kind(canonical):
+            raise HTTPException(
+                status_code=422,
+                detail={"code": "timer_invalid", "action": body.action,
+                        "message": "Неизвестное действие таймера."})
+    if body.mode == "set" and body.timers is None and not canonical:
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "timer_invalid",
+                    "message": "Не переданы таймеры."})
+    global_raw, chat_raw, _updated = await _vote_timer_raw(request, chat_id)
+    scope_raw = chat_raw if chat_id is not None else global_raw
+    try:
+        if body.mode == "inherit" and body.timers is None and not canonical:
+            merged: dict[str, Any] = {}
+        elif body.timers is not None:
+            merged = shop_votes.validate_timers_config(body.timers)
+        else:
+            kind = shop_votes.timer_action_kind(canonical)
+            merged = dict(shop_votes.validate_timers_config(scope_raw))
+            one_off = dict(merged.get("one_off") or {})
+            if body.mode == "inherit":
+                merged.pop(canonical, None)
+                one_off.pop(canonical, None)
+            elif kind == "long":
+                if body.ranges is None or body.indefinite is None:
+                    raise shop_votes.TimerConfigError(
+                        "each range must be [max_effect_seconds, vote_seconds]")
+                merged[canonical] = shop_votes.validate_timers_config({
+                    canonical: {"ranges": body.ranges,
+                                "indefinite": body.indefinite},
+                })[canonical]
+            else:
+                if body.vote_seconds is None:
+                    raise shop_votes.TimerConfigError(
+                        "vote timer must be a positive int")
+                one_off[canonical] = shop_votes.validate_timers_config({
+                    "one_off": {canonical: int(body.vote_seconds)},
+                })["one_off"][canonical]
+            if one_off:
+                merged["one_off"] = one_off
+            else:
+                merged.pop("one_off", None)
+            merged = shop_votes.validate_timers_config(merged)
+    except shop_votes.TimerConfigError as exc:
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "timer_invalid", "action": canonical,
+                    "message": _timer_error_text(exc)}) from exc
+    await _require_shop_edit(request, user, chat_id, [_VOTE_TIMERS_KEY],
+                             auth=auth)
+    try:
+        if merged:
+            await _write_scope_items(
+                request, user, chat_id,
+                [(_VOTE_TIMERS_KEY, merged, CATEGORY_LIMITS)],
+                expected_updated_at=body.expected_updated_at)
+        else:
+            await _write_scope_items(
+                request, user, chat_id, [],
+                removed=frozenset({_VOTE_TIMERS_KEY}),
+                expected_updated_at=body.expected_updated_at)
+    except HTTPException:
+        raise
+    except Exception as exc:      # noqa: BLE001 — honest save failure
+        raise HTTPException(
+            status_code=503,
+            detail="Не удалось сохранить таймеры.") from exc
+    global_raw, chat_raw, updated_at = await _vote_timer_raw(request, chat_id)
+    payload = _vote_timers_payload(
+        global_raw=global_raw, chat_raw=chat_raw, chat_id=chat_id,
+        can_edit=True, updated_at=updated_at)
+    payload["saved_action"] = canonical
+    payload["note"] = "Таймеры сохранены."
+    return payload
+
+
+@shop_router.post("/admin/vote-timers/preview")
+async def shop_admin_preview_vote_timer(
+    body: VoteTimerPreviewRequest,
+    request: Request,
+    user: Annotated[Any, Depends(get_tma_user)],
+    x_chat_id: Annotated[str | None, Header()] = None,
+) -> dict[str, Any]:
+    """Preview through the exact resolver used by real checkout."""
+    from services import shop_votes
+    chat_id = _chat_id_or_none(x_chat_id)
+    await _shop_access(request, user, chat_id)
+    canonical = shop_votes.timer_action_of(body.action)
+    kind = shop_votes.timer_action_kind(canonical)
+    if not kind:
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "timer_invalid", "action": body.action,
+                    "message": "Неизвестное действие таймера."})
+    global_raw, chat_raw, _updated = await _vote_timer_raw(request, chat_id)
+    scope_raw = chat_raw if chat_id is not None else global_raw
+    used_draft = (body.ranges is not None
+                  or body.vote_seconds is not None
+                  or body.indefinite_seconds is not None)
+    try:
+        timers = dict(shop_votes.validate_timers_config(scope_raw))
+        if used_draft:
+            one_off = dict(timers.get("one_off") or {})
+            if kind == "long":
+                if body.ranges is not None:
+                    timers[canonical] = shop_votes.validate_timers_config({
+                        canonical: {
+                            "ranges": body.ranges,
+                            "indefinite": body.indefinite_seconds,
+                        },
+                    })[canonical]
+            elif body.vote_seconds is not None:
+                one_off[canonical] = shop_votes.validate_timers_config({
+                    "one_off": {canonical: int(body.vote_seconds)},
+                })["one_off"][canonical]
+                timers["one_off"] = one_off
+        detail = shop_votes.resolve_vote_timer_detail(
+            shop_votes.VotePolicy(timers=timers), canonical,
+            effect_seconds=body.effect_seconds,
+            indefinite=bool(body.indefinite))
+    except shop_votes.TimerConfigError as exc:
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "timer_invalid", "action": canonical,
+                    "message": _timer_error_text(exc)}) from exc
+    bound = detail.get("max_effect_seconds")
+    return {
+        "ok": True,
+        "action": canonical,
+        "kind": detail.get("kind"),
+        "label": _VOTE_ACTION_LABELS.get(canonical, canonical),
+        "vote_seconds": int(detail["vote_seconds"]),
+        "vote_label": _human_term(detail["vote_seconds"]),
+        "effect_seconds": body.effect_seconds,
+        "effect_label": _human_term(body.effect_seconds,
+                                    bool(body.indefinite)),
+        "indefinite": bool(body.indefinite),
+        "matched_range": {
+            "index": detail.get("range_index"),
+            "max_effect_seconds": bound,
+            "max_effect_label": _human_term(bound),
+            "indefinite": bool(detail.get("indefinite_rule")),
+        },
+        "source": ("chat" if chat_raw is not None else "global"),
+        "inherited": bool(chat_id is not None and chat_raw is None),
+        "used_draft": used_draft,
+    }
+
+
+@shop_router.get("/admin/votes")
+async def shop_admin_votes(
+    request: Request,
+    user: Annotated[Any, Depends(get_tma_user)],
+    x_chat_id: Annotated[str | None, Header()] = None,
+) -> dict[str, Any]:
+    """Actual active polls for the selected admin scope."""
+    chat_id = _chat_id_or_none(x_chat_id)
+    await _shop_access(request, user, chat_id)
+    try:
+        from handlers.shop_votes import get_shop_lifecycle
+        lifecycle = get_shop_lifecycle()
+        store = getattr(lifecycle, "store", None) if lifecycle is not None else None
+    except Exception:      # noqa: BLE001
+        store = None
+    if store is None:
+        return {"ok": False, "available": False, "scope": (
+            "chat" if chat_id is not None else "global"),
+            "chat_id": chat_id, "items": [],
+            "note": "Активные голосования недоступны: модуль не подключён."}
+    try:
+        rows = store.open_all(chat_id=chat_id)
+    except Exception as exc:      # noqa: BLE001
+        logger.warning("[shop-web] active votes read failed | %s",
+                       exc.__class__.__name__)
+        return {"ok": False, "available": False, "items": [],
+                "note": "Не удалось прочитать активные голосования."}
+    service = get_shop_service()
+    names = await _identity_labels([vote.buyer_user_id for vote in rows])
+    titles = await _chat_titles([vote.chat_id for vote in rows])
+    items = []
+    for vote in rows:
+        yes, no = _vote_ballot_counts(store, vote.vote_id)
+        items.append(_vote_admin_view(
+            vote, service=service, names=names, chat_titles=titles,
+            votes_for=yes, votes_against=no))
+    return {
+        "ok": True,
+        "available": True,
+        "scope": "chat" if chat_id is not None else "global",
+        "chat_id": chat_id,
+        "items": items,
+        "note": ("Счётчики отражают поданные голоса; итог определяется "
+                 "сервером после завершения таймера."),
+    }
+
+
+@shop_router.get("/admin/votes/history")
+async def shop_admin_votes_history(
+    request: Request,
+    user: Annotated[Any, Depends(get_tma_user)],
+    x_chat_id: Annotated[str | None, Header()] = None,
+    chat_id: int | None = Query(default=None),
+    member: int | None = Query(default=None),
+    action: str | None = Query(default=None),
+    state: str | None = Query(default=None),
+    period: str | None = Query(default=None),
+    q: str | None = Query(default=None),
+    limit: int = Query(default=25, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+) -> dict[str, Any]:
+    """Paginated decision history with existing-server filters."""
+    scope_chat = _chat_id_or_none(x_chat_id)
+    await _shop_access(request, user, scope_chat)
+    if scope_chat is None and chat_id is not None:
+        await _shop_access(request, user, int(chat_id))
+        scope_chat = int(chat_id)
+    try:
+        from handlers.shop_votes import get_shop_lifecycle
+        lifecycle = get_shop_lifecycle()
+        store = getattr(lifecycle, "store", None) if lifecycle is not None else None
+    except Exception:      # noqa: BLE001
+        store = None
+    if store is None:
+        return {"ok": False, "available": False, "items": [], "total": 0,
+                "limit": limit, "offset": offset, "has_more": False,
+                "note": "История решений недоступна: модуль не подключён."}
+    since = None
+    days = {"7d": 7, "30d": 30, "90d": 90}.get(str(period or ""))
+    if days:
+        since = int(time.time()) - days * 86400
+    try:
+        rows, total = store.admin_history_page(
+            chat_id=scope_chat, user_id=member, action=action, state=state,
+            since=since, query=str(q or ""), limit=limit, offset=offset)
+    except Exception as exc:      # noqa: BLE001
+        logger.warning("[shop-web] vote history read failed | %s",
+                       exc.__class__.__name__)
+        return {"ok": False, "available": False, "items": [], "total": 0,
+                "limit": limit, "offset": offset, "has_more": False,
+                "note": "Не удалось прочитать историю решений."}
+    service = get_shop_service()
+    names = await _identity_labels([vote.buyer_user_id for vote in rows])
+    titles = await _chat_titles([vote.chat_id for vote in rows])
+    items = [_vote_admin_view(vote, service=service, names=names,
+                              chat_titles=titles) for vote in rows]
+    return {
+        "ok": True,
+        "available": True,
+        "scope": "chat" if scope_chat is not None else "global",
+        "chat_id": scope_chat,
+        "items": items,
+        "total": int(total),
+        "limit": int(limit),
+        "offset": int(offset),
+        "has_more": int(offset) + len(items) < int(total),
+        "note": "",
+    }
 
 
 class AuctionUpdateRequest(BaseModel):

@@ -165,6 +165,78 @@
       ]
     },
     {
+      "path": "/api/shop/admin/vote-timers",
+      "methods": [
+        "GET"
+      ],
+      "init_data": true,
+      "direct_checks": [
+        "get_tma_user"
+      ],
+      "helper_checks": [
+        "_is_global_admin",
+        "can_access_chat",
+        "can_edit_param"
+      ]
+    },
+    {
+      "path": "/api/shop/admin/vote-timers",
+      "methods": [
+        "POST"
+      ],
+      "init_data": true,
+      "direct_checks": [
+        "_require_shop_edit",
+        "get_tma_user"
+      ],
+      "helper_checks": [
+        "_is_global_admin",
+        "can_access_chat"
+      ]
+    },
+    {
+      "path": "/api/shop/admin/vote-timers/preview",
+      "methods": [
+        "POST"
+      ],
+      "init_data": true,
+      "direct_checks": [
+        "get_tma_user"
+      ],
+      "helper_checks": [
+        "_is_global_admin",
+        "can_access_chat"
+      ]
+    },
+    {
+      "path": "/api/shop/admin/votes",
+      "methods": [
+        "GET"
+      ],
+      "init_data": true,
+      "direct_checks": [
+        "get_tma_user"
+      ],
+      "helper_checks": [
+        "_is_global_admin",
+        "can_access_chat"
+      ]
+    },
+    {
+      "path": "/api/shop/admin/votes/history",
+      "methods": [
+        "GET"
+      ],
+      "init_data": true,
+      "direct_checks": [
+        "get_tma_user"
+      ],
+      "helper_checks": [
+        "_is_global_admin",
+        "can_access_chat"
+      ]
+    },
+    {
       "path": "/api/shop/admin/votes/{vote_id}/cancel",
       "methods": [
         "POST"

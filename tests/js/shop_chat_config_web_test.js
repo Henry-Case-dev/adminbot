@@ -103,12 +103,29 @@ function baseCtx(extra) {
     shopAdminActionError: methods.shopAdminActionError,
     shopAdminFixedAction: methods.shopAdminFixedAction,
     shopAdminSetEnabled: methods.shopAdminSetEnabled,
-    shopAdminVotingScopeAvailable: methods.shopAdminVotingScopeAvailable,
-    shopAdminVotingScopeNotice: methods.shopAdminVotingScopeNotice,
-    shopAdminVotingSnapshot: methods.shopAdminVotingSnapshot,
-    shopAdminVotingDirty: methods.shopAdminVotingDirty,
-    shopAdminVotingLeaveGuard: methods.shopAdminVotingLeaveGuard,
-    shopAdminSaveVoting: methods.shopAdminSaveVoting,
+    shopTimersLeaveGuard: methods.shopTimersLeaveGuard,
+    shopTimersDirty: methods.shopTimersDirty,
+    shopTimersSnapshot: methods.shopTimersSnapshot,
+    shopTimersBuildDraft: methods.shopTimersBuildDraft,
+    shopTimersValidate: methods.shopTimersValidate,
+    shopTimersTable: methods.shopTimersTable,
+    shopTimersAddRow: methods.shopTimersAddRow,
+    shopTimersRemoveRow: methods.shopTimersRemoveRow,
+    shopTimersMoveRow: methods.shopTimersMoveRow,
+    shopTimersSelectAction: methods.shopTimersSelectAction,
+    shopTimersLongActions: methods.shopTimersLongActions,
+    shopTimersOneOffActions: methods.shopTimersOneOffActions,
+    shopTimersSelectedLong: methods.shopTimersSelectedLong,
+    shopTimersCanInherit: methods.shopTimersCanInherit,
+    shopTimersReadOnly: methods.shopTimersReadOnly,
+    shopTimersArmRestore: methods.shopTimersArmRestore,
+    shopTimersRestoreInheritance: methods.shopTimersRestoreInheritance,
+    shopAdminSaveTimers: methods.shopAdminSaveTimers,
+    shopTimerSplit: methods.shopTimerSplit,
+    shopTimerParse: methods.shopTimerParse,
+    shopTimerFormat: methods.shopTimerFormat,
+    shopTimersTailLabel: methods.shopTimersTailLabel,
+    shopTimersScopeSourceLabel: methods.shopTimersScopeSourceLabel,
     shopAdminSaveErrorMessage: methods.shopAdminSaveErrorMessage,
     activeChatId: -100,
     activeChatTitleLabel: 'Тестовая',
@@ -119,10 +136,17 @@ function baseCtx(extra) {
     shopAdminNotice: '',
     shopAdminLeavePrompt: null,
     shopAdminSaveAbort: null,
-    shopAdminVotingDraft: null,
-    shopAdminVotingDraftOriginal: '',
-    shopAdminVotingError: '',
-    shopAdminVotingBusy: false,
+    shopTimers: null,
+    shopTimersEpoch: 0,
+    shopTimersLoading: false,
+    shopTimersError: '',
+    shopTimersNotice: '',
+    shopTimersBusy: false,
+    shopTimersDraft: null,
+    shopTimersDraftOriginal: '',
+    shopTimersAction: 'mute',
+    shopTimersRestoreArmed: false,
+    shopTimersPreview: null,
     shopAdminOverview: null,
     loadShop: async function () {},
     loadShopAdminOverview: async function () {},
@@ -435,12 +459,9 @@ const pEpochRace = (async function epochRace() {
     shopAdminError: '',
     shopAdminTab: 'products',
     shopAdminOverview: null,
-    shopAdminVotingDraft: null,
-    shopAdminVotingDraftOriginal: '',
-    shopAdminVotingError: '',
-    shopAdminVotingScopeAvailable: methods.shopAdminVotingScopeAvailable,
-    shopAdminVotingDirty: function () { return false; },
-    shopAdminVotingSnapshot: methods.shopAdminVotingSnapshot,
+    shopTimersDraft: null,
+    shopTimersDraftOriginal: '',
+    shopTimersDirty: function () { return false; },
     api: function (path, opts) {
       const d = deferred();
       calls.push({ path, opts, d });
@@ -711,90 +732,107 @@ const pApiTimeout = (async function apiTimeout() {
   assert.ok(html.includes('data-shop-tier-price'));
 }
 
-// ── 11. B1: voting is global until CORE supplies chat scope ─────────────
-const pB1Voting = (async function votingScope() {
+// ── 11. Voting timers: editable ranges, inheritance, save contract ──────
+const pTimers = (async function timerEditor() {
+  const payload = {
+    available: true, scope: 'chat', chat_id: -100, inherited: false,
+    updated_at: 'rev1',
+    actions: [
+      { action: 'mute', kind: 'long', label: 'Мут',
+        ranges: [[3600, 600], [21600, 1200], [null, 900]],
+        indefinite: 1200, inherited: false },
+      { action: 'ban', kind: 'long', label: 'Бан',
+        ranges: [[3600, 1800], [null, 28800]],
+        indefinite: 43200, inherited: true },
+      { action: 'kick', kind: 'one_off', label: 'Кик',
+        vote_seconds: 3600, inherited: false },
+      { action: 'unban', kind: 'reverse', label: 'Разбан',
+        vote_seconds: 1800, inherited: true },
+    ],
+  };
   const ctx = baseCtx();
-  ctx.shopAdminOverview = {
-    scope: { kind: 'chat', chat_id: -100 },
-    settings: { voting: {
-      available: true, scope: 'global', chat_id: null,
-      poll_seconds: 60, quorum: 2, session_ttl_seconds: 3600,
-      note: 'Общие параметры.',
-    } },
-  };
-  assert.strictEqual(methods.shopAdminVotingScopeAvailable.call(ctx), false,
-    'B1: в chat-области глобальные голосования недоступны для записи');
-  assert.ok(/Весь бот/.test(methods.shopAdminVotingScopeNotice.call(ctx)),
-    'B1: явное состояние «управляются в области всего бота»');
-  ctx.shopAdminVotingDraft = {
-    poll_seconds: 60, quorum: 2, session_ttl_seconds: 3600, revision: 'g1',
-  };
-  let calls = 0;
-  ctx.api = async function () { calls += 1; return { ok: true }; };
-  const blocked = await methods.shopAdminSaveVoting.call(ctx);
-  assert.strictEqual(blocked, false);
-  assert.strictEqual(calls, 0,
-    'B1: chat-область не отправляет глобальную запись голосований');
-  assert.ok(/Весь бот/.test(ctx.shopAdminVotingError));
-  ctx.shopAdminVotingDraftOriginal = methods.shopAdminVotingSnapshot.call(
-    ctx, ctx.shopAdminVotingDraft);
-  assert.strictEqual(methods.shopAdminVotingDirty.call(ctx), false);
-  ctx.shopAdminVotingDraft.quorum = 5;
-  assert.strictEqual(methods.shopAdminVotingDirty.call(ctx), true);
-  assert.strictEqual(ctx.shopAdminVotingLeaveGuard(222), false,
-    'B1: dirty voting draft блокирует смену чата');
-  assert.strictEqual(ctx.shopAdminLeavePrompt.target, 'voting');
+  ctx.shopTimers = payload;
+  ctx.shopTimersDraft = methods.shopTimersBuildDraft.call(ctx, payload);
+  ctx.shopTimersDraftOriginal = ctx.shopTimersDraft.original;
+  assert.strictEqual(ctx.shopTimersDraft.actions.mute.rows.length, 3);
+  assert.strictEqual(methods.shopTimersDirty.call(ctx), false);
+  assert.strictEqual(methods.shopTimersCanInherit.call(ctx), true);
+
+  // Add a finite row before the tail; bounds stay ordered and the draft dirty.
+  ctx.shopTimersAction = 'mute';
+  methods.shopTimersAddRow.call(ctx);
+  assert.strictEqual(ctx.shopTimersDraft.actions.mute.rows.length, 4);
+  assert.strictEqual(methods.shopTimersDirty.call(ctx), true);
+  const rows = ctx.shopTimersDraft.actions.mute.rows;
+  assert.strictEqual(rows[rows.length - 1].tail, true,
+    'tail stays last');
+  const firstBound = methods.shopTimerParse.call(
+    ctx, rows[0].bound, rows[0].boundUnit);
+  const secondBound = methods.shopTimerParse.call(
+    ctx, rows[1].bound, rows[1].boundUnit);
+  assert.ok(secondBound > firstBound, 'new bound stays increasing');
+
+  // A duplicate bound is rejected next to the row and keeps the input.
+  rows[1].bound = rows[0].bound;
+  rows[1].boundUnit = rows[0].boundUnit;
+  assert.strictEqual(methods.shopTimersValidate.call(ctx, ctx.shopTimersDraft),
+    false);
+  assert.ok(/больше предыдущего/.test(rows[1].errorBound));
+  assert.strictEqual(rows[1].bound, rows[0].bound,
+    'invalid input is preserved for correction');
+  rows[1].bound = 5;
+  rows[1].boundUnit = 3600;
+  assert.strictEqual(methods.shopTimersValidate.call(ctx, ctx.shopTimersDraft),
+    true);
+
+  // Dirty timers block a scope switch; stay keeps the draft.
+  assert.strictEqual(methods.shopTimersLeaveGuard.call(ctx, 222), false);
+  assert.strictEqual(ctx.shopAdminLeavePrompt.target, 'timers');
   methods.shopAdminLeaveStay.call(ctx);
   assert.strictEqual(ctx.shopAdminLeavePrompt, null);
-  assert.ok(ctx.shopAdminVotingDraft, '«Остаться» сохраняет voting draft');
+  assert.ok(ctx.shopTimersDraft, 'stay keeps the timer draft');
 
-  // CORE-scoped voting is allowed and uses chat CAS, not global revision.
-  ctx.shopAdminOverview.settings.voting.scope = 'chat';
-  ctx.shopAdminOverview.settings.voting.chat_id = -100;
-  assert.strictEqual(methods.shopAdminVotingScopeAvailable.call(ctx), true);
+  // Save sends the whole canonical table to the captured scope + CAS token.
   const sent = [];
   ctx.api = async function (path, opts) {
     sent.push({ path, opts });
-    return { ok: true, note: 'saved' };
+    return Object.assign({}, payload, { note: 'Таймеры сохранены.' });
   };
-  const ok = await methods.shopAdminSaveVoting.call(ctx);
-  assert.strictEqual(ok, true, 'CORE scoped voting сохраняется');
+  assert.strictEqual(await methods.shopAdminSaveTimers.call(ctx), true);
   assert.strictEqual(sent.length, 1);
   assert.strictEqual(sent[0].opts.chatId, -100);
   const body = JSON.parse(sent[0].opts.body);
-  assert.strictEqual(body.expected_updated_at, 'g1');
-  assert.strictEqual(body.expected_config_revision, undefined);
+  assert.strictEqual(body.expected_updated_at, 'rev1');
+  assert.ok(Array.isArray(body.timers.mute.ranges));
+  assert.strictEqual(body.timers.mute.ranges[0][0], 3600);
+  assert.strictEqual(body.timers.one_off.kick, 3600);
+  assert.strictEqual(body.timers.one_off.unban, 1800);
 
-  // Chat overview must not create a global voting draft from a global payload.
-  const loadCtx = {
-    isGlobalAdmin: true, activeChatId: -100,
-    shopAdminEpoch: 0, shopAdminLoading: false, shopAdminError: '',
-    shopAdminTab: 'products', shopAdminOverview: null,
-    shopAdminVotingDraft: null, shopAdminVotingDraftOriginal: '',
-    shopAdminVotingError: '',
-    shopAdminVotingScopeAvailable: methods.shopAdminVotingScopeAvailable,
-    api: async function () {
-      return {
-        scope: { kind: 'chat', chat_id: -100 },
-        settings: { voting: {
-          available: true, scope: 'global', chat_id: null,
-          poll_seconds: 60, quorum: 2, session_ttl_seconds: 3600,
-        } },
-      };
-    },
+  // A scope changed mid-edit never writes the draft to another scope.
+  ctx.shopTimersDraft.chatId = -100;
+  ctx.activeChatId = -200;
+  let blockedCalls = 0;
+  ctx.api = async function () { blockedCalls += 1; return payload; };
+  assert.strictEqual(await methods.shopAdminSaveTimers.call(ctx), false);
+  assert.strictEqual(blockedCalls, 0);
+  assert.ok(/Область изменилась/.test(ctx.shopTimersError));
+
+  // Restore inheritance is a whole-table delete in the chat scope.
+  ctx.activeChatId = -100;
+  ctx.shopTimersDraft = methods.shopTimersBuildDraft.call(ctx, payload);
+  const restore = [];
+  ctx.api = async function (path, opts) {
+    restore.push({ path, opts });
+    return Object.assign({}, payload, { inherited: true,
+      actions: payload.actions.map(function (a) {
+        return Object.assign({}, a, { inherited: true });
+      }) });
   };
-  await methods.loadShopAdminOverview.call(loadCtx);
-  assert.strictEqual(loadCtx.shopAdminVotingDraft, null,
-    'B1: overview в чате не превращает глобальный voting в chat-draft');
-  loadCtx.shopAdminVotingDraft = {
-    poll_seconds: 60, quorum: 9, session_ttl_seconds: 3600, revision: 'g1',
-  };
-  loadCtx.shopAdminVotingDraftOriginal = JSON.stringify({
-    poll_seconds: 60, quorum: 2, session_ttl_seconds: 3600,
-  });
-  await methods.loadShopAdminOverview.call(loadCtx);
-  assert.strictEqual(loadCtx.shopAdminVotingDraft.quorum, 9,
-    'B1: reload overview не стирает dirty voting draft');
+  assert.strictEqual(await methods.shopTimersRestoreInheritance.call(ctx),
+    true);
+  const restoreBody = JSON.parse(restore[0].opts.body);
+  assert.strictEqual(restoreBody.mode, 'inherit');
+  assert.strictEqual(restore[0].opts.chatId, -100);
 })();
 
 // ── 12. B3: leave-modal shows save error, blocks repeat, preserves draft ─
@@ -1902,7 +1940,7 @@ const pFixedActionPricing = (async function fixedActionPricing() {
 
 Promise.all([
   pEpochRace, pSaveRecovery, pSaveOnSwitch, pApiTimeout,
-  pB1Voting, pB3LeaveErrors, pR1LeaveRace, pP0CheckoutCas,
+  pTimers, pB3LeaveErrors, pR1LeaveRace, pP0CheckoutCas,
   pLiveFiniteGate, pFixedActionPricing, pFixedActionScope,
 ]).then(function () {
   console.log('SHOP-CHAT-CONFIG-WEB-OK');

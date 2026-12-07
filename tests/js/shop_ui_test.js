@@ -637,17 +637,17 @@ const statusCtx = {
     context_provider_configured: true,
     scope_label: 'Весь бот',
     native_panel: { available: true },
-    voting: { available: true, poll_seconds: 600, quorum: 3 },
     image: { pack_size: 3, price_label: '25 ★', free_daily: 0 },
   } },
+  shopTimers: { available: true, scope: 'chat', inherited: false },
 };
 const statusRows = methods.shopAdminStatusRows.call(statusCtx);
 assert.ok(statusRows.some(function (r) {
   return r.label === 'Нативная панель' && /Подключена/.test(r.value);
 }), 'настройки показывают реальное состояние нативной панели');
 assert.ok(statusRows.some(function (r) {
-  return r.label === 'Параметры голосований' && /600/.test(r.value);
-}), 'настройки показывают реальные параметры голосований');
+  return r.label === 'Таймеры голосований' && /Свои таймеры чата/.test(r.value);
+}), 'настройки показывают источник таймеров голосований');
 assert.ok(statusRows.some(function (r) {
   return r.label === 'Пакет генераций' && /3/.test(r.value);
 }), 'настройки показывают реальный размер пакета генераций');
@@ -701,8 +701,12 @@ for (const marker of ['data-shop-page', 'data-shop-products',
   'data-shop-intake-error',
   'data-shop-admin-orders-error', 'data-shop-admin-order',
   'data-shop-admin-order-detail', 'data-shop-admin-refund',
-  'data-shop-admin-cancel', 'data-shop-admin-voting',
-  'data-shop-admin-voting-save', 'data-shop-admin-avatar-upload']) {
+  'data-shop-admin-cancel', 'data-shop-timers',
+  'data-shop-timers-save', 'data-shop-admin-avatar-upload',
+  'data-shop-admin-votes', 'data-shop-admin-history',
+  'data-shop-timer-editor', 'data-shop-timer-add',
+  'data-shop-timer-indefinite', 'data-shop-preview-run',
+  'data-shop-history-next', 'data-shop-history-prev']) {
   assert.ok(html.indexOf(marker) >= 0, 'в index.html нет ' + marker);
 }
 // Старые технические поля модерации запрещены контрактом §7/§25.

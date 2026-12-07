@@ -17336,6 +17336,16 @@
                               data-shop-admin-tab="products"
                               @click="shopAdminSelectTab('products')">Товары</button>
                       <button type="button" class="shop-tab" role="tab"
+                              :aria-selected="shopAdminTab === 'votes'"
+                              :class="{ 'is-active': shopAdminTab === 'votes' }"
+                              data-shop-admin-tab="votes"
+                              @click="shopAdminSelectTab('votes')">Голосования</button>
+                      <button type="button" class="shop-tab" role="tab"
+                              :aria-selected="shopAdminTab === 'history'"
+                              :class="{ 'is-active': shopAdminTab === 'history' }"
+                              data-shop-admin-tab="history"
+                              @click="shopAdminSelectTab('history')">История решений</button>
+                      <button type="button" class="shop-tab" role="tab"
                               :aria-selected="shopAdminTab === 'orders'"
                               :class="{ 'is-active': shopAdminTab === 'orders' }"
                               data-shop-admin-tab="orders"
@@ -17408,6 +17418,225 @@
                             </span>
                           </div>
                         </div>
+                      </div>
+                    </div>
+
+                    <div v-else-if="shopAdminTab === 'votes'" data-shop-admin-votes>
+                      <div class="shop-section-head">
+                        <div class="shop-section-head__title">Активные голосования</div>
+                        <button type="button" class="btn-ghost text-xs"
+                                :disabled="shopVotesLoading"
+                                data-shop-votes-refresh
+                                @click="loadShopVotes()">Обновить</button>
+                      </div>
+                      <div class="shop-note shop-note--muted">
+                        Область: {{ shopScopeLabel() }}. Счётчики показывают
+                        фактически поданные голоса; итог определяется сервером
+                        после завершения таймера.
+                      </div>
+                      <div v-if="shopVotesError" class="shop-note shop-note--err"
+                           data-shop-votes-error>{{ shopVotesError }}</div>
+                      <div v-else-if="shopVotes && shopVotes.note"
+                           class="shop-note shop-note--muted"
+                           data-shop-votes-note>{{ shopVotes.note }}</div>
+                      <div v-if="shopVotesLoading && !(shopVotes && shopVotes.items && shopVotes.items.length)"
+                           class="shop-skeleton">
+                        <div class="shop-skeleton__card"></div>
+                      </div>
+                      <div v-else-if="!shopVotesError && !(shopVotes && shopVotes.items && shopVotes.items.length)"
+                           class="shop-empty" data-shop-votes-empty>
+                        Активных голосований в этой области нет.
+                      </div>
+                      <div v-else class="shop-vote-list" data-shop-votes-list>
+                        <article v-for="item in (shopVotes && shopVotes.items) || []"
+                                 :key="'shop-vote-' + item.vote_id"
+                                 class="shop-vote-card"
+                                 :data-shop-vote="item.vote_id">
+                          <header class="shop-vote-card__head">
+                            <div class="min-w-0">
+                              <div class="shop-vote-card__title">
+                                {{ item.action_label }}
+                                <span v-if="item.target_label"
+                                      class="shop-vote-card__target">· {{ item.target_label }}</span>
+                              </div>
+                              <div class="shop-vote-card__sub">
+                                {{ item.chat_title }} · {{ item.initiator_label }}
+                              </div>
+                            </div>
+                            <span class="shop-state"
+                                  :class="'is-' + shopVoteOutcomeTone(item)"
+                                  data-shop-vote-state>
+                              {{ shopVoteOutcomeLabel(item) }}
+                            </span>
+                          </header>
+                          <div class="shop-vote-grid">
+                            <div><span>Срок эффекта</span><strong>{{ item.duration_label }}</strong></div>
+                            <div><span>Опубликовано</span><strong>{{ shopVoteDateTime(item.created_at) || '—' }}</strong></div>
+                            <div><span>Завершение</span><strong>{{ shopVoteDateTime(item.closes_at) || '—' }}</strong></div>
+                            <div><span>Осталось</span><strong>{{ shopVoteRemainingLabel(item) || '—' }}</strong></div>
+                            <div><span>Голоса</span><strong>
+                              <template v-if="item.votes_for != null">{{ item.votes_for }} за · {{ item.votes_against }} против</template>
+                              <template v-else>—</template>
+                            </strong></div>
+                            <div><span>Оплата</span><strong>{{ shopVoteFinancialLabel(item) }} · {{ shopVoteMoneyLabel(item) }}</strong></div>
+                            <div><span>Возврат</span><strong>{{ shopVoteRefundLabel(item) || '—' }}</strong></div>
+                          </div>
+                          <div v-if="(item.conditions || []).length"
+                               class="shop-vote-card__conditions">
+                            Условия: {{ (item.conditions || []).join(' · ') }}
+                          </div>
+                          <div v-if="item.proposal_text"
+                               class="shop-vote-card__proposal">{{ item.proposal_text }}</div>
+                          <a v-if="item.poll_link" class="shop-link"
+                             :href="item.poll_link" target="_blank"
+                             rel="noopener noreferrer"
+                             data-shop-vote-link>Открыть опрос в Telegram</a>
+                        </article>
+                      </div>
+                    </div>
+
+                    <div v-else-if="shopAdminTab === 'history'" data-shop-admin-history>
+                      <div class="shop-section-head">
+                        <div class="shop-section-head__title">История решений</div>
+                        <button type="button" class="btn-ghost text-xs"
+                                :disabled="shopHistory.loading"
+                                data-shop-history-refresh
+                                @click="shopHistoryApplyFilters()">Обновить</button>
+                      </div>
+                      <div class="shop-filters shop-filters--history">
+                        <input type="search" class="field text-xs"
+                               placeholder="Поиск по предложению"
+                               aria-label="Поиск по предложению"
+                               v-model="shopHistory.filters.q"
+                               @keyup.enter="shopHistoryApplyFilters()"
+                               data-shop-history-q>
+                        <select v-if="activeChatId == null" class="field text-xs"
+                                aria-label="Фильтр по чату"
+                                v-model="shopHistory.filters.chat_id"
+                                @change="shopHistoryApplyFilters()"
+                                data-shop-history-chat>
+                          <option value="">Все чаты</option>
+                          <option v-for="c in accessChats.filter(x => !x.is_dm)"
+                                  :key="'shop-hist-chat-' + c.chat_id"
+                                  :value="String(c.chat_id)">{{ c.title || ('Чат ' + c.chat_id) }}</option>
+                        </select>
+                        <input type="number" class="field text-xs" min="1"
+                               placeholder="Участник ID"
+                               aria-label="Фильтр по участнику"
+                               v-model="shopHistory.filters.member"
+                               @keyup.enter="shopHistoryApplyFilters()"
+                               data-shop-history-member>
+                        <select class="field text-xs" aria-label="Фильтр по действию"
+                                v-model="shopHistory.filters.action"
+                                @change="shopHistoryApplyFilters()"
+                                data-shop-history-action>
+                          <option value="">Все действия</option>
+                          <option v-for="a in shopVoteActionFilterOptions()"
+                                  :key="'shop-hist-action-' + a.value"
+                                  :value="a.value">{{ a.label }}</option>
+                        </select>
+                        <select class="field text-xs" aria-label="Фильтр по состоянию"
+                                v-model="shopHistory.filters.state"
+                                @change="shopHistoryApplyFilters()"
+                                data-shop-history-state>
+                          <option value="">Все состояния</option>
+                          <option v-for="s in shopHistoryStateOptions()"
+                                  :key="'shop-hist-state-' + s.value"
+                                  :value="s.value">{{ s.label }}</option>
+                        </select>
+                        <select class="field text-xs" aria-label="Период"
+                                v-model="shopHistory.filters.period"
+                                @change="shopHistoryApplyFilters()"
+                                data-shop-history-period>
+                          <option value="all">За всё время</option>
+                          <option value="7d">7 дней</option>
+                          <option value="30d">30 дней</option>
+                          <option value="90d">90 дней</option>
+                        </select>
+                      </div>
+                      <div v-if="shopHistory.error" class="shop-note shop-note--err"
+                           data-shop-history-error>{{ shopHistory.error }}</div>
+                      <div v-if="shopHistory.loading && !shopHistory.items.length"
+                           class="shop-skeleton">
+                        <div class="shop-skeleton__card"></div>
+                      </div>
+                      <div v-else-if="!shopHistory.error && !shopHistory.items.length"
+                           class="shop-empty" data-shop-history-empty>
+                        Решений по выбранным условиям нет.
+                      </div>
+                      <div v-else class="shop-history" data-shop-history-list>
+                        <article v-for="item in shopHistory.items"
+                                 :key="'shop-hist-' + item.vote_id"
+                                 class="shop-history__row"
+                                 :data-shop-history="item.vote_id">
+                          <button type="button" class="shop-history__head"
+                                  :aria-expanded="shopHistoryIsOpen(item.vote_id) ? 'true' : 'false'"
+                                  @click="shopHistoryToggle(item.vote_id)">
+                            <span class="shop-history__main">
+                              <span class="shop-history__title">
+                                {{ item.proposal_text || item.question || item.action_label }}
+                              </span>
+                              <span class="shop-history__sub">
+                                {{ item.chat_title }} · {{ item.initiator_label }}
+                                <template v-if="item.target_label"> · {{ item.target_label }}</template>
+                                · {{ shopVoteDateTime(item.created_at) }}
+                              </span>
+                            </span>
+                            <span class="shop-history__votes">
+                              <template v-if="item.votes_for != null">{{ item.votes_for }}:{{ item.votes_against }}</template>
+                              <template v-else>—</template>
+                            </span>
+                            <span class="shop-state"
+                                  :class="'is-' + shopVoteOutcomeTone(item)">
+                              {{ shopVoteOutcomeLabel(item) }}
+                            </span>
+                            <span class="msr shop-history__chevron" aria-hidden="true">
+                              {{ iconGlyph(shopHistoryIsOpen(item.vote_id) ? 'expand_less' : 'expand_more') }}
+                            </span>
+                          </button>
+                          <div v-if="shopHistoryIsOpen(item.vote_id)"
+                               class="shop-history__details"
+                               :data-shop-history-details="item.vote_id">
+                            <div><span>Действие</span><strong>{{ item.action_label }}</strong></div>
+                            <div><span>Цель</span><strong>{{ item.target_label || '—' }}</strong></div>
+                            <div><span>Срок</span><strong>{{ item.duration_label }}</strong></div>
+                            <div><span>Инициатор</span><strong>{{ item.initiator_label }}</strong></div>
+                            <div><span>Чат</span><strong>{{ item.chat_title }}</strong></div>
+                            <div><span>Голоса</span><strong>
+                              <template v-if="item.votes_for != null">{{ item.votes_for }} за · {{ item.votes_against }} против</template>
+                              <template v-else>—</template>
+                            </strong></div>
+                            <div><span>Итог</span><strong>{{ shopVoteOutcomeLabel(item) }}</strong></div>
+                            <div><span>Оплата</span><strong>{{ shopVoteFinancialLabel(item) }} · {{ shopVoteMoneyLabel(item) }}</strong></div>
+                            <div><span>Возврат</span><strong>{{ shopVoteRefundLabel(item) || '—' }}</strong></div>
+                            <div v-if="item.execution_ref"><span>Эффект</span><strong>{{ item.execution_ref }}</strong></div>
+                            <div v-if="item.failure_reason"><span>Причина</span><strong>{{ item.failure_reason }}</strong></div>
+                            <div v-if="item.conditions && item.conditions.length" class="shop-history__wide">
+                              <span>Условия</span><strong>{{ item.conditions.join(' · ') }}</strong>
+                            </div>
+                            <div v-if="item.proposal_text" class="shop-history__wide">
+                              <span>Предложение</span><strong>{{ item.proposal_text }}</strong>
+                            </div>
+                          </div>
+                          <a v-if="item.poll_link" class="shop-link"
+                             :href="item.poll_link" target="_blank"
+                             rel="noopener noreferrer">Сообщение опроса в Telegram</a>
+                        </article>
+                      </div>
+                      <div v-if="!shopHistory.error" class="shop-pager"
+                           data-shop-history-pager>
+                        <button type="button" class="btn-ghost text-xs"
+                                :disabled="shopHistory.loading || shopHistory.offset <= 0"
+                                data-shop-history-prev
+                                @click="shopHistoryPrev()">Назад</button>
+                        <span class="shop-pager__info">
+                          {{ shopHistory.total ? (shopHistory.offset + 1) : 0 }}–{{ Math.min(shopHistory.offset + shopHistory.items.length, shopHistory.total) }}
+                          из {{ shopHistory.total }}
+                        </span>
+                        <button type="button" class="btn-ghost text-xs"
+                                :disabled="shopHistory.loading || !shopHistory.hasMore"
+                                data-shop-history-next
+                                @click="shopHistoryNext()">Дальше</button>
                       </div>
                     </div>
 
@@ -17641,39 +17870,335 @@
                           <strong :class="'shop-state is-' + (row.tone || 'muted')">{{ row.value }}</strong>
                         </div>
                       </div>
-                      <div class="shop-section-head" data-shop-admin-voting
-                           v-if="shopAdminVotingDraft">
-                        <div class="shop-section-head__title">Параметры голосований</div>
-                        <div class="shop-list__sub">
-                          Общие для нативных опросов модерации и решения конфы.
+                      <div class="shop-timers" data-shop-timers>
+                        <div class="shop-section-head">
+                          <div>
+                            <div class="shop-section-head__title">Таймеры голосований</div>
+                            <div class="shop-list__sub">
+                              Продолжительность наказания и таймер голосования —
+                              разные параметры. Таймер действия определяется
+                              сервером по этой таблице.
+                            </div>
+                          </div>
+                          <div class="shop-timer-scope">
+                            <span class="badge badge-info" data-shop-timers-scope>
+                              {{ shopTimersScopeLabel() }}
+                            </span>
+                            <span class="shop-hint" data-shop-timers-source>
+                              {{ shopTimersScopeSourceLabel() }}
+                            </span>
+                          </div>
                         </div>
-                      </div>
-                      <div v-if="shopAdminVotingDraft" class="shop-editor-grid">
-                        <div class="shop-field">
-                          <label class="shop-field__label" for="shop-vote-seconds">Длительность, секунд</label>
-                          <input id="shop-vote-seconds" class="field" type="number" min="5"
-                                 v-model.number="shopAdminVotingDraft.poll_seconds">
+                        <div class="shop-rules" data-shop-timer-rules>
+                          <div class="shop-rules__title">Постоянные правила</div>
+                          <ul>
+                            <li>Решение принимается простым большинством.</li>
+                            <li>При равенстве голосов предложение не принимается.</li>
+                            <li>Опрос завершается по таймеру.</li>
+                            <li>Каждый опрос закрепляется с уведомлением.</li>
+                            <li>Завершённые опросы остаются в закреплениях.</li>
+                          </ul>
                         </div>
-                        <div class="shop-field">
-                          <label class="shop-field__label" for="shop-vote-quorum">Кворум голосов</label>
-                          <input id="shop-vote-quorum" class="field" type="number" min="1"
-                                 v-model.number="shopAdminVotingDraft.quorum">
+                        <div class="shop-note shop-note--muted">
+                          Область меняется в шапке приложения: «Весь бот» или
+                          конкретный чат. Здесь редактируются только таймеры
+                          выбранной области.
                         </div>
-                        <div class="shop-field">
-                          <label class="shop-field__label" for="shop-vote-ttl">Окно оформления, секунд</label>
-                          <input id="shop-vote-ttl" class="field" type="number" min="60"
-                                 v-model.number="shopAdminVotingDraft.session_ttl_seconds">
+
+                        <div v-if="shopTimersError" class="shop-note shop-note--err"
+                             data-shop-timers-error>{{ shopTimersError }}</div>
+                        <div v-if="shopTimersNotice" class="shop-note shop-note--info"
+                             data-shop-timers-notice>{{ shopTimersNotice }}</div>
+                        <div v-if="shopTimersReadOnly()" class="shop-note shop-note--warn"
+                             data-shop-timers-readonly>
+                          Только просмотр: нет права изменять таймеры этой области.
                         </div>
-                        <div class="shop-field">
-                          <button type="button" class="btn-accent"
-                                  :disabled="shopAdminVotingBusy"
-                                  data-shop-admin-voting-save
-                                  @click="shopAdminSaveVoting()">Сохранить голосования</button>
+                        <div v-if="shopTimersLoading && !shopTimersDraft"
+                             class="shop-skeleton">
+                          <div class="shop-skeleton__card"></div>
                         </div>
-                      </div>
-                      <div v-else class="shop-note shop-note--muted"
-                           data-shop-admin-voting-scope-note>
-                        {{ shopAdminVotingScopeNotice() }}
+
+                        <template v-if="shopTimersDraft && shopTimersDraft.available !== false">
+                          <div class="shop-timer-tabs" role="tablist"
+                               aria-label="Действия с длительным эффектом">
+                            <button v-for="a in shopTimersLongActions()"
+                                    :key="'shop-timer-tab-' + a.action"
+                                    type="button" class="shop-timer-tab"
+                                    role="tab"
+                                    :aria-selected="shopTimersAction === a.action ? 'true' : 'false'"
+                                    :class="{ 'is-active': shopTimersAction === a.action }"
+                                    :data-shop-timer-action="a.action"
+                                    @click="shopTimersSelectAction(a.action)">
+                              {{ a.label }}
+                            </button>
+                          </div>
+
+                          <div v-if="shopTimersSelectedLong()" class="shop-timer-editor"
+                               :data-shop-timer-editor="shopTimersSelectedLong().action">
+                            <div class="shop-timer-editor__head">
+                              <strong>{{ shopTimersSelectedLong().label }}</strong>
+                              <span class="shop-hint">
+                                Укажите верхнюю границу срока эффекта и таймер
+                                голосования для этой строки.
+                              </span>
+                            </div>
+                            <div v-if="shopTimersSelectedLong().errors.general"
+                                 class="shop-note shop-note--err">
+                              {{ shopTimersSelectedLong().errors.general }}
+                            </div>
+                            <div class="shop-timer-table" role="table"
+                                 :aria-label="'Диапазоны: ' + shopTimersSelectedLong().label">
+                              <div class="shop-timer-table__head" role="row">
+                                <span role="columnheader">Продолжительность эффекта</span>
+                                <span role="columnheader">Таймер голосования</span>
+                                <span role="columnheader">Строка</span>
+                              </div>
+                              <div v-for="(row, index) in shopTimersSelectedLong().rows"
+                                   :key="'shop-timer-row-' + shopTimersSelectedLong().action + '-' + index"
+                                   class="shop-timer-row" role="row"
+                                   :data-shop-timer-row="index">
+                                <div class="shop-timer-cell" role="cell">
+                                  <span class="shop-timer-mobile-label">Продолжительность эффекта</span>
+                                  <template v-if="!row.tail">
+                                    <div class="shop-timer-inputs">
+                                      <input class="field text-xs" type="number"
+                                             min="0" step="any" inputmode="decimal"
+                                             :aria-label="'Граница срока, строка ' + (index + 1)"
+                                             :aria-invalid="row.errorBound ? 'true' : 'false'"
+                                             v-model="row.bound"
+                                             :class="{ 'is-invalid': !!row.errorBound }">
+                                      <select class="field text-xs"
+                                              :aria-label="'Единица срока, строка ' + (index + 1)"
+                                              v-model="row.boundUnit">
+                                        <option v-for="u in shopTimerUnits()"
+                                                :key="'shop-timer-bu-' + u.value"
+                                                :value="u.value">{{ u.label }}</option>
+                                      </select>
+                                    </div>
+                                    <div v-if="row.errorBound" class="shop-field__error">
+                                      {{ row.errorBound }}
+                                    </div>
+                                  </template>
+                                  <span v-else class="shop-timer-tail" data-shop-timer-tail>
+                                    Свыше {{ shopTimersTailLabel(index) }}
+                                  </span>
+                                </div>
+                                <div class="shop-timer-cell" role="cell">
+                                  <span class="shop-timer-mobile-label">Таймер голосования</span>
+                                  <div class="shop-timer-inputs">
+                                    <input class="field text-xs" type="number"
+                                           min="0" step="any" inputmode="decimal"
+                                           :aria-label="'Таймер голосования, строка ' + (index + 1)"
+                                           :aria-invalid="row.errorVote ? 'true' : 'false'"
+                                           v-model="row.voteValue"
+                                           :class="{ 'is-invalid': !!row.errorVote }">
+                                    <select class="field text-xs"
+                                            :aria-label="'Единица таймера, строка ' + (index + 1)"
+                                            v-model="row.voteUnit">
+                                      <option v-for="u in shopTimerUnits()"
+                                              :key="'shop-timer-vu-' + u.value"
+                                              :value="u.value">{{ u.label }}</option>
+                                    </select>
+                                  </div>
+                                  <div v-if="row.errorVote" class="shop-field__error">
+                                    {{ row.errorVote }}
+                                  </div>
+                                </div>
+                                <div class="shop-timer-row-actions" role="cell">
+                                  <template v-if="!row.tail">
+                                    <button type="button" class="btn-ghost text-xs"
+                                            :disabled="index === 0"
+                                            aria-label="Переместить строку выше"
+                                            @click="shopTimersMoveRow(index, -1)">↑</button>
+                                    <button type="button" class="btn-ghost text-xs"
+                                            :disabled="index >= shopTimersSelectedLong().rows.length - 2"
+                                            aria-label="Переместить строку ниже"
+                                            @click="shopTimersMoveRow(index, 1)">↓</button>
+                                    <button type="button" class="btn-ghost text-xs"
+                                            aria-label="Удалить диапазон"
+                                            data-shop-timer-remove
+                                            @click="shopTimersRemoveRow(index)">Удалить</button>
+                                  </template>
+                                </div>
+                              </div>
+                              <div class="shop-timer-row shop-timer-row--indefinite"
+                                   role="row" data-shop-timer-indefinite>
+                                <div class="shop-timer-cell" role="cell">
+                                  <span class="shop-timer-mobile-label">Бессрочный эффект</span>
+                                  <span class="shop-timer-tail">Бессрочно</span>
+                                  <span class="shop-hint">
+                                    Наибольший таймер этого действия; не меньше
+                                    любого конечного таймера.
+                                  </span>
+                                </div>
+                                <div class="shop-timer-cell" role="cell">
+                                  <span class="shop-timer-mobile-label">Таймер голосования</span>
+                                  <div class="shop-timer-inputs">
+                                    <input class="field text-xs" type="number"
+                                           min="0" step="any" inputmode="decimal"
+                                           aria-label="Таймер для бессрочного эффекта"
+                                           :aria-invalid="shopTimersSelectedLong().errors.indefinite ? 'true' : 'false'"
+                                           v-model="shopTimersSelectedLong().indefiniteValue"
+                                           :class="{ 'is-invalid': !!shopTimersSelectedLong().errors.indefinite }">
+                                    <select class="field text-xs"
+                                            aria-label="Единица таймера для бессрочного эффекта"
+                                            v-model="shopTimersSelectedLong().indefiniteUnit">
+                                      <option v-for="u in shopTimerUnits()"
+                                              :key="'shop-timer-iu-' + u.value"
+                                              :value="u.value">{{ u.label }}</option>
+                                    </select>
+                                  </div>
+                                  <div v-if="shopTimersSelectedLong().errors.indefinite"
+                                       class="shop-field__error">
+                                    {{ shopTimersSelectedLong().errors.indefinite }}
+                                  </div>
+                                </div>
+                                <div class="shop-timer-row-actions" role="cell"></div>
+                              </div>
+                            </div>
+                            <button type="button" class="btn-ghost text-xs"
+                                    data-shop-timer-add
+                                    @click="shopTimersAddRow()">+ Добавить диапазон</button>
+                          </div>
+
+                          <div class="shop-section-head shop-timer-subhead">
+                            <div class="shop-section-head__title">Разовые и обратные действия</div>
+                            <div class="shop-list__sub">
+                              Без фиктивного срока наказания: только время
+                              голосования.
+                            </div>
+                          </div>
+                          <div class="shop-timer-table shop-timer-table--oneoff"
+                               role="table" aria-label="Разовые действия">
+                            <div class="shop-timer-table__head" role="row">
+                              <span role="columnheader">Действие</span>
+                              <span role="columnheader">Таймер голосования</span>
+                              <span role="columnheader"></span>
+                            </div>
+                            <div v-for="row in shopTimersOneOffActions()"
+                                 :key="'shop-oneoff-' + row.action"
+                                 class="shop-timer-row" role="row"
+                                 :data-shop-timer-oneoff="row.action">
+                              <div class="shop-timer-cell" role="cell">
+                                <span class="shop-timer-mobile-label">Действие</span>
+                                <strong>{{ row.label }}</strong>
+                              </div>
+                              <div class="shop-timer-cell" role="cell">
+                                <span class="shop-timer-mobile-label">Таймер голосования</span>
+                                <div class="shop-timer-inputs">
+                                  <input class="field text-xs" type="number"
+                                         min="0" step="any" inputmode="decimal"
+                                         :aria-label="'Таймер голосования: ' + row.label"
+                                         :aria-invalid="row.error ? 'true' : 'false'"
+                                         v-model="row.value"
+                                         :class="{ 'is-invalid': !!row.error }">
+                                  <select class="field text-xs"
+                                          :aria-label="'Единица таймера: ' + row.label"
+                                          v-model="row.unit">
+                                    <option v-for="u in shopTimerUnits()"
+                                            :key="'shop-oneoff-u-' + row.action + '-' + u.value"
+                                            :value="u.value">{{ u.label }}</option>
+                                  </select>
+                                </div>
+                                <div v-if="row.error" class="shop-field__error">{{ row.error }}</div>
+                              </div>
+                              <div class="shop-timer-row-actions" role="cell"></div>
+                            </div>
+                          </div>
+
+                          <div class="shop-timer-savebar">
+                            <span v-if="shopTimersDirty()" class="shop-hint"
+                                  data-shop-timers-dirty>Есть несохранённые изменения</span>
+                            <span v-else class="shop-hint">Изменений нет</span>
+                            <div class="shop-timer-savebar__actions">
+                              <template v-if="shopTimersCanInherit()">
+                                <template v-if="shopTimersRestoreArmed">
+                                  <button type="button" class="btn-ghost text-xs"
+                                          data-shop-timers-restore-cancel
+                                          @click="shopTimersCancelRestore()">Оставить как есть</button>
+                                  <button type="button" class="btn-danger text-xs"
+                                          :disabled="shopTimersBusy || shopTimersReadOnly()"
+                                          data-shop-timers-restore-confirm
+                                          @click="shopTimersRestoreInheritance()">
+                                    Вернуть наследование
+                                  </button>
+                                </template>
+                                <button v-else type="button" class="btn-ghost text-xs"
+                                        :disabled="shopTimersReadOnly()"
+                                        data-shop-timers-restore
+                                        @click="shopTimersArmRestore()">
+                                  Вернуть наследование
+                                </button>
+                              </template>
+                              <button type="button" class="btn-accent"
+                                      :disabled="shopTimersBusy || shopTimersReadOnly()"
+                                      data-shop-timers-save
+                                      @click="shopAdminSaveTimers()">
+                                {{ shopTimersBusy ? 'Сохраняем…' : 'Сохранить таймеры' }}
+                              </button>
+                            </div>
+                          </div>
+
+                          <div class="shop-timer-preview" data-shop-timer-preview>
+                            <div class="shop-section-head">
+                              <div class="shop-section-head__title">Действующий таймер</div>
+                              <div class="shop-list__sub">
+                                Проверка тем же серверным механизмом, что и
+                                реальное оформление.
+                              </div>
+                            </div>
+                            <div class="shop-filters">
+                              <select class="field text-xs" aria-label="Действие для проверки"
+                                      v-model="shopTimersPreviewAction"
+                                      @change="shopTimersPreview = null"
+                                      data-shop-preview-action>
+                                <option v-for="a in shopTimersPreviewActionOptions()"
+                                        :key="'shop-prev-' + a.value"
+                                        :value="a.value">{{ a.label }}</option>
+                              </select>
+                              <template v-if="shopTimersPreviewIsLong()">
+                                <label class="shop-check">
+                                  <input type="checkbox"
+                                         v-model="shopTimersPreviewIndefinite"
+                                         data-shop-preview-indefinite>
+                                  Бессрочный эффект
+                                </label>
+                                <template v-if="!shopTimersPreviewIndefinite">
+                                  <input class="field text-xs" type="number"
+                                         min="0" step="any" inputmode="decimal"
+                                         aria-label="Пример срока эффекта"
+                                         v-model="shopTimersPreviewEffectValue"
+                                         data-shop-preview-effect>
+                                  <select class="field text-xs" aria-label="Единица срока"
+                                          v-model="shopTimersPreviewEffectUnit">
+                                    <option v-for="u in shopTimerUnits()"
+                                            :key="'shop-prev-u-' + u.value"
+                                            :value="u.value">{{ u.label }}</option>
+                                  </select>
+                                </template>
+                              </template>
+                              <button type="button" class="btn-ghost text-xs"
+                                      :disabled="shopTimersPreviewBusy"
+                                      data-shop-preview-run
+                                      @click="shopTimersRunPreview()">
+                                {{ shopTimersPreviewBusy ? 'Проверяем…' : 'Проверить' }}
+                              </button>
+                            </div>
+                            <div v-if="shopTimersPreview" class="shop-preview-result"
+                                 data-shop-preview-result>
+                              <div><span>Действие</span><strong>{{ shopTimersPreview.label }}</strong></div>
+                              <div><span>Пример срока</span><strong>{{ shopTimersPreview.effect_label }}</strong></div>
+                              <div><span>Диапазон</span><strong>{{ shopTimersPreviewRangeLabel() }}</strong></div>
+                              <div><span>Таймер голосования</span><strong data-shop-preview-vote>{{ shopTimersPreview.vote_label }}</strong></div>
+                              <div><span>Источник</span><strong>
+                                {{ shopTimersPreview.source === 'chat'
+                                   ? (shopTimersPreview.inherited ? 'наследование чата' : 'настройки чата')
+                                   : 'глобальные настройки' }}
+                                <template v-if="shopTimersPreview.used_draft"> · с учётом черновика</template>
+                              </strong></div>
+                            </div>
+                          </div>
+                        </template>
                       </div>
                       <details class="shop-details-block">
                         <summary>Исполнители товаров</summary>
@@ -18176,7 +18701,7 @@
                     <div class="min-w-0">
                       <div class="shop-modal__title">Есть несохранённые изменения</div>
                       <div class="shop-modal__sub">
-                        {{ shopAdminLeavePrompt.target === 'voting'
+                        {{ shopAdminLeavePrompt.target === 'timers'
                           ? 'Настройки голосований ещё не сохранены.'
                           : ('Изменения в «' + (shopAdminDraft && shopAdminDraft.title)
                              + '» ещё не сохранены.') }}

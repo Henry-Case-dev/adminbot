@@ -2092,3 +2092,253 @@ def test_admin_tier_rejects_duplicate_stable_id(monkeypatch):
                 {"tier_id": "a", "duration_seconds": 7200, "price_xtr": 20},
             ]})
         assert resp.status_code == 422, resp.text
+
+
+# ── VOTING-TIMERS-ADMIN-UI-01: canonical timers/admin vote endpoints ──────
+CHAT_TIMERS = {
+    "mute": {"ranges": [[7200, 480], [None, 900]], "indefinite": 1200},
+    "one_off": {"kick": 123},
+}
+
+
+def test_admin_vote_timers_read_is_canonical_and_has_no_quorum(monkeypatch):
+    from services import shop_votes as vote_svc
+    h = _Harness()
+    with _admin_client(monkeypatch, h) as client:
+        async def _raw(request, chat_id):
+            return None, None, None
+        async def _titles(ids):
+            return {CHAT_ID: "Тестовая"}
+        monkeypatch.setattr("web.api.shop._vote_timer_raw", _raw)
+        monkeypatch.setattr("web.api.shop._chat_titles", _titles)
+        resp = client.get("/api/shop/admin/vote-timers", headers=headers(ADMIN_ID))
+        assert resp.status_code == 200, resp.text
+        body = resp.json()
+        assert body["ok"] is True and body["available"] is True
+        assert body["scope"] == "chat" and body["chat_id"] == CHAT_ID
+        assert body["inherited"] is True
+        assert body["can_edit"] is True
+        actions = {a["action"]: a for a in body["actions"]}
+        assert set(vote_svc.TIMER_LONG_ACTIONS) <= set(actions)
+        assert set(vote_svc.TIMER_ONE_OFF_ACTIONS) <= set(actions)
+        assert set(vote_svc.TIMER_REVERSE_ACTIONS) <= set(actions)
+        mute = actions["mute"]
+        assert mute["kind"] == "long"
+        assert mute["inherited"] is True
+        assert mute["ranges"] == vote_svc.DEFAULT_TIMER_RANGES["mute"]["ranges"]
+        assert mute["indefinite"] == vote_svc.DEFAULT_TIMER_RANGES[
+            "mute"]["indefinite"]
+        assert mute["label"] == "Мут"
+        assert actions["kick"]["kind"] == "one_off"
+        assert actions["kick"]["vote_seconds"] == vote_svc.DEFAULT_ONE_OFF_TIMERS[
+            "kick"]
+        assert actions["unban"]["kind"] == "reverse"
+        # The removed policy entities are never part of the timers payload.
+        flattened = json.dumps(body, ensure_ascii=False).lower()
+        for forbidden in ("quorum", "threshold", "turnout", "adaptive"):
+            assert forbidden not in flattened
+        assert body["preview"], "preview samples use the real resolver"
+        assert body["raw"] == {"global": None, "chat": None}
+
+
+def test_admin_vote_timers_chat_override_is_distinct(monkeypatch):
+    h = _Harness()
+    with _admin_client(monkeypatch, h) as client:
+        async def _raw(request, chat_id):
+            return None, CHAT_TIMERS, "rev1"
+        async def _titles(ids):
+            return {CHAT_ID: "Тестовая"}
+        monkeypatch.setattr("web.api.shop._vote_timer_raw", _raw)
+        monkeypatch.setattr("web.api.shop._chat_titles", _titles)
+        body = client.get("/api/shop/admin/vote-timers",
+                          headers=headers(ADMIN_ID)).json()
+        assert body["inherited"] is False
+        assert body["updated_at"] == "rev1"
+        actions = {a["action"]: a for a in body["actions"]}
+        assert actions["mute"]["ranges"] == CHAT_TIMERS["mute"]["ranges"]
+        assert actions["mute"]["inherited"] is False
+        assert actions["kick"]["vote_seconds"] == 123
+        assert actions["kick"]["inherited"] is False
+        assert actions["ban"]["inherited"] is True
+
+
+def test_admin_vote_timers_save_validates_and_writes_only_header_scope(
+        monkeypatch):
+    h = _Harness()
+    cache = _Cache()
+    cache.pg_available = True
+    with _admin_client(monkeypatch, h, cache) as client:
+        async def _raw(request, chat_id):
+            return None, None, None
+        async def _titles(ids):
+            return {CHAT_ID: "Тестовая"}
+        writes = []
+
+        async def _write(request, user, chat_id, items, **kwargs):
+            writes.append({"chat_id": chat_id,
+                           "items": [(k, v, c) for k, v, c in items],
+                           "removed": kwargs.get("removed")})
+
+        monkeypatch.setattr("web.api.shop._vote_timer_raw", _raw)
+        monkeypatch.setattr("web.api.shop._chat_titles", _titles)
+        monkeypatch.setattr("web.api.shop._write_scope_items", _write)
+
+        # Gap/duplicate/indefinite rules are rejected by the canonical
+        # validator with a typed, Russian field-level message.
+        bad = client.post("/api/shop/admin/vote-timers",
+                          headers=headers(ADMIN_ID),
+                          json={"timers": {
+                              "mute": {"ranges": [[3600, 600], [3600, 900],
+                                                  [None, 1200]],
+                                       "indefinite": 1200},
+                          }})
+        assert bad.status_code == 422, bad.text
+        detail = bad.json()["detail"]
+        assert detail["code"] == "timer_invalid"
+        assert "возрастать" in detail["message"]
+        assert not writes
+
+        # Whole-table save lands in the header chat, with every canonical key.
+        ok = client.post("/api/shop/admin/vote-timers",
+                         headers=headers(ADMIN_ID),
+                         json={"timers": CHAT_TIMERS,
+                               "expected_updated_at": "rev1"})
+        assert ok.status_code == 200, ok.text
+        assert len(writes) == 1
+        assert writes[0]["chat_id"] == CHAT_ID
+        key, value, category = writes[0]["items"][0]
+        assert key == "shop.votes.timers"
+        assert category == "limits"
+        assert value["mute"]["ranges"] == [[7200, 480], [None, 900]]
+        assert value["one_off"] == {"kick": 123}
+        assert ok.json()["saved_action"] == ""
+
+        # Restore-inheritance is a delete of the chat override, not a write
+        # of defaults into the chat.
+        writes.clear()
+        inherit = client.post("/api/shop/admin/vote-timers",
+                              headers=headers(ADMIN_ID),
+                              json={"mode": "inherit"})
+        assert inherit.status_code == 200, inherit.text
+        assert writes and writes[0]["items"] == []
+        assert writes[0]["removed"] == frozenset({"shop.votes.timers"})
+        # Global scope has no parent and cannot inherit.
+        assert client.post(
+            "/api/shop/admin/vote-timers",
+            headers=headers(ADMIN_ID, chat_id=None),
+            json={"mode": "inherit"}).status_code == 422
+
+
+def test_admin_vote_timer_preview_uses_server_resolver(monkeypatch):
+    h = _Harness()
+    with _admin_client(monkeypatch, h) as client:
+        async def _raw(request, chat_id):
+            return None, CHAT_TIMERS, None
+        monkeypatch.setattr("web.api.shop._vote_timer_raw", _raw)
+        resp = client.post("/api/shop/admin/vote-timers/preview",
+                           headers=headers(ADMIN_ID),
+                           json={"action": "mute", "effect_seconds": 7201,
+                                 "ranges": CHAT_TIMERS["mute"]["ranges"],
+                                 "indefinite_seconds": 1200})
+        assert resp.status_code == 200, resp.text
+        body = resp.json()
+        from services import shop_votes as vote_svc
+        expected = vote_svc.preview_vote_timer(
+            "mute", effect_seconds=7201, chat_timers=CHAT_TIMERS)
+        assert body["vote_seconds"] == expected == 900
+        assert body["vote_label"] == "15 мин"
+        assert body["source"] == "chat"
+        assert body["matched_range"]["max_effect_seconds"] is None
+        assert body["matched_range"]["index"] == 1
+        assert body["used_draft"] is True
+        assert "quorum" not in body
+
+
+def test_admin_votes_and_history_use_durable_store(monkeypatch, tmp_path):
+    from services import shop_votes as vote_svc
+    import handlers.shop_votes as handlers_votes
+
+    store = vote_svc.ShopVoteStore(str(tmp_path / "votes.db"))
+    try:
+        now = int(time.time())
+        open_vote = vote_svc.VoteRecord(
+            vote_id="v-open", kind="moderation", order_id="o-open",
+            grant_id="", chat_id=CHAT_ID, scope_key=f"chat:{CHAT_ID}",
+            buyer_user_id=USER_ID, revision=1, state=vote_svc.VOTE_OPEN,
+            intent={"capability": "mute", "target_user_id": OTHER_ID,
+                    "target_label": "@target", "duration_seconds": 3600},
+            question="Замутить @target?", proposal_text="Замутить @target на час",
+            poll_id="poll-1", message_id=555, closes_at=now + 600,
+            created_at=now - 60, updated_at=now - 60)
+        assert store.create(open_vote)
+        assert store.record_ballot("v-open", USER_ID, (0,))
+        assert store.record_ballot("v-open", OTHER_ID, (1,))
+        done_vote = vote_svc.VoteRecord(
+            vote_id="v-done", kind="moderation", order_id="o-done",
+            grant_id="", chat_id=CHAT_ID, scope_key=f"chat:{CHAT_ID}",
+            buyer_user_id=OTHER_ID, revision=1, state=vote_svc.VOTE_REJECTED,
+            intent={"capability": "ban", "target_label": "@done",
+                    "indefinite": True},
+            question="Забанить?", proposal_text="Забанить навсегда",
+            poll_id="poll-2", message_id=556, closes_at=now - 120,
+            created_at=now - 3600, updated_at=now - 120,
+            result={"yes": 1, "no": 3, "reason": "tie"})
+        assert store.create(done_vote)
+        lifecycle = types.SimpleNamespace(store=store)
+
+        monkeypatch.setattr(handlers_votes, "get_shop_lifecycle", lambda: lifecycle)
+
+        async def _names(ids):
+            return {int(USER_ID): "@buyer", int(OTHER_ID): "@target"}
+        async def _titles(ids):
+            return {CHAT_ID: "Тестовая"}
+        monkeypatch.setattr("web.api.shop._identity_labels", _names)
+        monkeypatch.setattr("web.api.shop._chat_titles", _titles)
+        h = _Harness()
+        with _admin_client(monkeypatch, h) as client:
+            active = client.get("/api/shop/admin/votes",
+                                headers=headers(ADMIN_ID))
+            assert active.status_code == 200, active.text
+            payload = active.json()
+            assert payload["available"] is True
+            assert [i["vote_id"] for i in payload["items"]] == ["v-open"]
+            item = payload["items"][0]
+            assert item["votes_for"] == 1 and item["votes_against"] == 1
+            assert item["action_label"] == "Мут"
+            assert item["target_label"] == "@target"
+            assert item["initiator_label"] == "@buyer"
+            assert item["duration_label"] == "1 ч"
+            assert item["chat_title"] == "Тестовая"
+            assert item["poll_link"].endswith("/555")
+            assert "quorum" not in json.dumps(item).lower()
+
+            page = client.get(
+                "/api/shop/admin/votes/history?limit=1&offset=0",
+                headers=headers(ADMIN_ID)).json()
+            assert page["available"] is True
+            assert page["total"] == 2 and page["has_more"] is True
+            assert page["items"][0]["vote_id"] == "v-open"
+            assert page["items"][0]["outcome"] == "open"
+            second = client.get(
+                "/api/shop/admin/votes/history?limit=1&offset=1",
+                headers=headers(ADMIN_ID)).json()
+            assert second["items"][0]["vote_id"] == "v-done"
+            assert second["items"][0]["outcome"] == "tie"
+            assert second["has_more"] is False
+
+            by_action = client.get(
+                "/api/shop/admin/votes/history?action=ban",
+                headers=headers(ADMIN_ID)).json()
+            assert by_action["total"] == 1
+            assert by_action["items"][0]["vote_id"] == "v-done"
+            by_member = client.get(
+                "/api/shop/admin/votes/history?member=" + str(OTHER_ID),
+                headers=headers(ADMIN_ID)).json()
+            assert by_member["total"] == 2
+            by_text = client.get(
+                "/api/shop/admin/votes/history?q=навсегда",
+                headers=headers(ADMIN_ID)).json()
+            assert by_text["total"] == 1
+            assert by_text["items"][0]["vote_id"] == "v-done"
+    finally:
+        store.close()
