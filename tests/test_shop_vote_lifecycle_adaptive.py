@@ -186,12 +186,15 @@ async def test_intake_uses_planner_and_freezes_a_verifiable_document(tmp_path):
             intent=intent, duration_seconds=600, decision=decision)
         assert reason == ""
         assert plan is not None and document is not None
-        assert llm.calls == 1
+        # Owner contract: NEW vote conditions are server-deterministic; the
+        # LLM vote-policy planner is not called at all.
+        assert llm.calls == 0
         assert document["schema"] == conditions.SCHEMA_POLICY
         assert conditions.verify_policy(document)
         assert document["consequence"]["class"] == policy.CLASS_MODERATE
-        assert document["quorum"] == 3
-        assert document["poll"]["duration_seconds"] == 300
+        assert document["quorum"] == 0
+        # server timer for a 600 s mute effect = owner mute range (10 min)
+        assert document["poll"]["duration_seconds"] == 600
         assert document["notification"]["severity"] == "moderate"
         assert document["decision_mode"] == policy.DECISION_POLL
     finally:

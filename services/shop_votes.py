@@ -125,6 +125,8 @@ class VotePolicy:
     adaptive_quorum: bool = DEFAULT_ADAPTIVE_QUORUM
     microgroup_owner_confirmation: bool = (
         DEFAULT_MICROGROUP_OWNER_CONFIRMATION)
+    #: Scoped ``shop.votes.timers`` override (JSON/dict). ``None`` = defaults.
+    timers: Mapping[str, Any] | None = None
 
     @property
     def cleanup_guaranteed(self) -> bool:
@@ -175,6 +177,20 @@ def _policy_value(source: Any, key: str, default: Any) -> Any:
     return default
 
 
+def _timer_setting(source: Any) -> Mapping[str, Any] | None:
+    """Read the scoped ``shop.votes.timers`` table (dict or JSON string)."""
+    raw = _policy_value(source, "shop.votes.timers", None)
+    if isinstance(raw, Mapping):
+        return dict(raw)
+    if isinstance(raw, str) and raw.strip():
+        try:
+            parsed = json.loads(raw)
+        except (TypeError, ValueError):
+            return None
+        return dict(parsed) if isinstance(parsed, Mapping) else None
+    return None
+
+
 def vote_policy(source: Any = None) -> VotePolicy:
     """Текущая политика опроса; невалидная конфигурация → заводской дефолт.
 
@@ -219,6 +235,7 @@ def vote_policy(source: Any = None) -> VotePolicy:
         microgroup_owner_confirmation=_bool(
             "shop.votes.microgroup_owner_confirmation",
             DEFAULT_MICROGROUP_OWNER_CONFIRMATION),
+        timers=_timer_setting(source),
     )
 
 
@@ -274,6 +291,175 @@ def resolve_quorum(configured: int, eligible_voters: int | None, *,
     except (TypeError, ValueError):
         return configured_value, "configured"
     return min(configured_value, eligible), "adaptive"
+
+
+# ── configurable voting timers (owner 2026-12-08, Part III) ─────────────────
+#: Canonical moderation action keys (existing capability identifiers, not a
+#: parallel catalog).  Long-effect actions use a range table; one-off/reverse
+#: actions use a single timer.
+TIMER_LONG_ACTIONS = ("mute", "ban", "delete_new", "media_restrict")
+
+#: One-off / reverse action timers (no effect duration). Owner table.
+DEFAULT_ONE_OFF_TIMERS: dict[str, int] = {
+    "kick": 3600,
+    "delete_message": 300,
+    "unmute": 900,
+    "unban": 1800,
+    "stop_delete": 900,
+    "media_unrestrict": 600,
+    "stop_periodic": 900,
+}
+
+#: Owner initial long-effect range tables: ``[max_effect_seconds|None,
+#: vote_seconds]``.  ``None`` = open-ended finite tail (covers all larger
+#: finite values).  ``indefinite`` is the explicit unlimited-effect timer and
+#: must be >= every finite timer of the same action.
+DEFAULT_TIMER_RANGES: dict[str, dict] = {
+    "mute": {"ranges": [[3600, 600], [21600, 1200], [86400, 1800],
+                        [604800, 3600], [None, 10800]],
+             "indefinite": 21600},
+    "ban": {"ranges": [[3600, 1800], [21600, 3600], [86400, 7200],
+                       [604800, 14400], [None, 28800]],
+            "indefinite": 43200},
+    "delete_new": {"ranges": [[3600, 900], [21600, 1800], [86400, 3600],
+                             [604800, 10800], [None, 21600]],
+                   "indefinite": 43200},
+    "media_restrict": {"ranges": [[3600, 600], [21600, 1200],
+                                 [86400, 1800], [604800, 3600],
+                                 [None, 7200]],
+                      "indefinite": 21600},
+}
+
+_CAPABILITY_TO_TIMER = {
+    "delete_new_messages": "delete_new",
+    "restrict_media": "media_restrict",
+    "media_ban": "media_restrict",
+}
+
+
+class TimerConfigError(ValueError):
+    """Invalid voting-timer configuration (gap/overlap/order/indefinite)."""
+
+
+def timer_action_of(capability: Any) -> str:
+    """Map an existing moderation capability to its canonical timer key."""
+    value = str(capability or "").strip().lower()
+    return _CAPABILITY_TO_TIMER.get(value, value)
+
+
+def validate_timer_ranges(ranges: Any, indefinite: Any) -> bool:
+    """Validate an ordered, gap-free, non-overlapping open-ended range table.
+
+    Bounds must be strictly increasing, exactly one ``None`` tail must be last
+    (covers all larger finite values), and ``indefinite`` must be >= every
+    finite vote timer.  Raises ``TimerConfigError`` on any violation.
+    """
+    if not isinstance(ranges, (list, tuple)) or not ranges:
+        raise TimerConfigError("timer ranges must be a non-empty list")
+    last_bound = 0
+    open_tail = False
+    finite_votes: list[int] = []
+    for entry in ranges:
+        if not isinstance(entry, (list, tuple)) or len(entry) != 2:
+            raise TimerConfigError(
+                "each range must be [max_effect_seconds, vote_seconds]")
+        bound, vote = entry
+        if type(vote) is not int or vote <= 0:
+            raise TimerConfigError("vote timer must be a positive int")
+        finite_votes.append(vote)
+        if bound is None:
+            if open_tail:
+                raise TimerConfigError("only one open-ended tail is allowed")
+            open_tail = True
+            continue
+        if open_tail:
+            raise TimerConfigError("open-ended tail must be last")
+        if type(bound) is not int or bound <= last_bound:
+            raise TimerConfigError("range bounds must be strictly increasing")
+        last_bound = bound
+    if not open_tail:
+        raise TimerConfigError("a final open-ended range is required")
+    if type(indefinite) is not int or indefinite <= 0:
+        raise TimerConfigError("indefinite timer must be a positive int")
+    if indefinite < max(finite_votes):
+        raise TimerConfigError("indefinite timer must be >= every finite timer")
+    return True
+
+
+def _timer_entry(raw: Any) -> Any:
+    if isinstance(raw, str):
+        try:
+            return json.loads(raw)
+        except (TypeError, ValueError):
+            raise TimerConfigError("timer config is not valid JSON")
+    return raw
+
+
+def effective_timer_ranges(policy: "VotePolicy") -> dict[str, dict]:
+    """Validated effective range table (global + chat override), else owner."""
+    config = {key: {"ranges": [list(row) for row in value["ranges"]],
+                    "indefinite": int(value["indefinite"])}
+              for key, value in DEFAULT_TIMER_RANGES.items()}
+    raw = getattr(policy, "timers", None)
+    if isinstance(raw, Mapping):
+        for action, value in raw.items():
+            if action not in DEFAULT_TIMER_RANGES:
+                continue
+            parsed = _timer_entry(value)
+            if not isinstance(parsed, Mapping):
+                raise TimerConfigError(f"invalid timer config for {action}")
+            ranges = parsed.get("ranges")
+            indefinite = parsed.get("indefinite")
+            validate_timer_ranges(ranges, indefinite)
+            config[action] = {"ranges": ranges, "indefinite": int(indefinite)}
+    return config
+
+
+def effective_one_off_timers(policy: "VotePolicy") -> dict[str, int]:
+    """Validated one-off timers (global + chat override), else owner table."""
+    config = dict(DEFAULT_ONE_OFF_TIMERS)
+    raw = getattr(policy, "timers", None)
+    if isinstance(raw, Mapping) and "one_off" in raw:
+        parsed = _timer_entry(raw.get("one_off"))
+        if not isinstance(parsed, Mapping):
+            raise TimerConfigError("invalid one_off timer config")
+        for action, value in parsed.items():
+            if action in config:
+                if type(value) is not int or value <= 0:
+                    raise TimerConfigError(
+                        f"invalid one_off timer for {action}")
+                config[action] = value
+    return config
+
+
+def resolve_vote_timer(policy: "VotePolicy", capability: Any, *,
+                       effect_seconds: int | None,
+                       indefinite: bool = False) -> int:
+    """Deterministic server-side voting timer for a new purchase.
+
+    Long-effect action: the range whose upper bound covers the effect duration
+    (last open-ended range covers all larger finite values).  An indefinite
+    effect uses the action's explicit largest timer.  One-off actions use their
+    own timer.  Same inputs + configuration => same timer; no LLM/activity/
+    participant count/interpolation.
+    """
+    action = timer_action_of(capability)
+    one_off = effective_one_off_timers(policy)
+    if action in one_off:
+        return int(one_off[action])
+    if action not in DEFAULT_TIMER_RANGES:
+        raise TimerConfigError(f"no voting timer configured for {action!r}")
+    entry = effective_timer_ranges(policy)[action]
+    if indefinite:
+        return int(entry["indefinite"])
+    try:
+        effect = max(0, int(effect_seconds or 0))
+    except (TypeError, ValueError):
+        effect = 0
+    for bound, vote in entry["ranges"]:
+        if bound is None or effect <= int(bound):
+            return int(vote)
+    return int(entry["ranges"][-1][1])
 
 
 def is_microgroup(participant_count: int | None) -> bool:

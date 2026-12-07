@@ -121,7 +121,7 @@ async def test_identity_writes_feed_profile_and_real_plan(tmp_path):
         plan, document, reason = await _plan(stack, user_id=BUYER)
         assert reason == "" and plan is not None
         assert document["decision_mode"] == policy.DECISION_POLL
-        assert document["quorum"] == 5            # floor is not weakened
+        assert document["quorum"] == 0            # owner contract: no quorum
         assert document["electorate"]["confirmed_people"] == HUMANS
 
         # Owner initiator does not bypass the vote.

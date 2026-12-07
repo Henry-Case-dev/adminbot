@@ -320,7 +320,10 @@ async def test_plan_vote_serious_uses_full_composition(tmp_path):
     assert reason == ""
     assert plan is not None and document is not None
     assert document["decision_mode"] == policy.DECISION_POLL
-    assert document["quorum"] == 5
+    # Owner contract: no quorum; deterministic simple majority.
+    assert document["quorum"] == 0
+    assert document["required_quorum"] == 0
+    assert document["approval"]["comparison"] == "strictly_greater"
     assert document["electorate"]["confirmed_people"] == 99
 
 
@@ -341,7 +344,7 @@ async def test_owner_initiator_in_large_chat_still_gets_a_poll(tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_large_chat_quorum_scales_without_a_cap(tmp_path):
+async def test_large_chat_has_no_quorum_and_uses_majority(tmp_path):
     stack = await sim.build_stack(
         tmp_path, member_count=5001,
         members={TARGET: "member", BUYER: "member"}, owner_id=OWNER)
@@ -351,14 +354,18 @@ async def test_large_chat_quorum_scales_without_a_cap(tmp_path):
     finally:
         await stack.close()
     assert reason == ""
-    # serious: max(floor=5, ceil(5000 * 5%)) = 250
-    assert document["quorum"] == 250
+    # Owner contract: size never creates a quorum or a scaling requirement.
+    assert document["quorum"] == 0
+    assert document["required_quorum"] == 0
+    assert document["approval"]["comparison"] == "strictly_greater"
     assert document["electorate"]["eligible_voters"] == 5000
     assert plan is not None
 
 
 @pytest.mark.asyncio
-async def test_unreachable_quorum_reports_the_real_composition_reason(tmp_path):
+async def test_incomplete_roster_still_allows_a_poll(tmp_path):
+    # Owner contract: an incomplete roster / unknown expected turnout must not
+    # block publishing a vote.  There is no reachability gate and no quorum.
     stack = await sim.build_stack(
         tmp_path, member_count=4,
         members={TARGET: "member", BUYER: "member"}, owner_id=OWNER)
@@ -374,10 +381,9 @@ async def test_unreachable_quorum_reports_the_real_composition_reason(tmp_path):
                 message_id=77))
     finally:
         await stack.close()
-    assert outcome.status == STATUS_UNAVAILABLE
+    assert outcome.status != STATUS_UNAVAILABLE
+    assert outcome.session_id
     assert "Условия голосования сейчас недоступны" not in outcome.text
-    low = outcome.text.casefold()
-    assert "голос" in low or "кворум" in low or "состав" in low
 
 
 @pytest.mark.asyncio

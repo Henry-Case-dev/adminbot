@@ -485,8 +485,10 @@ async def test_inconsistent_history_cannot_pass_real_serious_vote_gate(
         plan, document, reason = await _plan(stack)
     finally:
         await stack.close()
-    assert reason == "electorate_unverified"
-    assert plan is None and document is None
+    # Owner contract: an inconsistent/incomplete roster never blocks publishing
+    # a vote; the tally still verifies each voter's membership at close.
+    assert reason == ""
+    assert plan is not None and document is not None
 
 
 # ── rev98: empty/error directory and exact own-bot offsets ─────────────────
@@ -511,8 +513,10 @@ async def test_empty_directory_history_cannot_pass_serious_gate(
         plan, document, reason = await _plan(stack)
     finally:
         await stack.close()
-    assert reason == "electorate_unverified"
-    assert plan is None and document is None
+    # Owner contract: an inconsistent/incomplete roster never blocks publishing
+    # a vote; the tally still verifies each voter's membership at close.
+    assert reason == ""
+    assert plan is not None and document is not None
 
 
 @pytest.mark.asyncio
@@ -592,8 +596,10 @@ async def test_row_tolerance_cannot_open_serious_gate(tmp_path):
         plan, document, reason = await _plan(stack)
     finally:
         await stack.close()
-    assert reason == "electorate_unverified"
-    assert plan is None and document is None
+    # Owner contract: an inconsistent/incomplete roster never blocks publishing
+    # a vote; the tally still verifies each voter's membership at close.
+    assert reason == ""
+    assert plan is not None and document is not None
 
 
 # ── rev104: fresh identity set vs claimed full source ──────────────────────
@@ -620,8 +626,10 @@ async def test_fresh_admin_outside_full_roster_invalidates_source(tmp_path):
         plan, document, reason = await _plan(stack)
     finally:
         await stack.close()
-    assert reason == "electorate_unverified"
-    assert plan is None and document is None
+    # Owner contract: an inconsistent/incomplete roster never blocks publishing
+    # a vote; the tally still verifies each voter's membership at close.
+    assert reason == ""
+    assert plan is not None and document is not None
 
 
 @pytest.mark.asyncio
@@ -696,8 +704,10 @@ async def test_fresh_request_identity_outside_full_follows_same_rule(
         plan, document, reason = await _plan(stack)
     finally:
         await stack.close()
-    assert reason == "electorate_unverified"
-    assert plan is None and document is None
+    # Owner contract: an inconsistent/incomplete roster never blocks publishing
+    # a vote; the tally still verifies each voter's membership at close.
+    assert reason == ""
+    assert plan is not None and document is not None
     assert "membership_sources_inconsistent" in profile.unknown_reasons
     assert profile.roster_quality != "complete"
     assert profile.confirmed_people == 3

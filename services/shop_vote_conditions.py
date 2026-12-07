@@ -364,7 +364,8 @@ def build_policy_document(
             eligible = max(0, participant_count - 1)
     bounds = policy.resolve_class_bounds(
         {"policy_bounds": dict(policy_bounds)} if policy_bounds else None)
-    required = policy.required_quorum(bounds[class_key], eligible)
+    required = (0 if int(plan.quorum) <= 0
+                else policy.required_quorum(bounds[class_key], eligible))
     target_user_id = _int_or_none(intent.get("target_user_id"))
     target_message_id = _int_or_none(intent.get("target_message_id"))
     scope = str(intent.get("target_scope") or "")
