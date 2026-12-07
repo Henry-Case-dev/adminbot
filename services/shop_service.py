@@ -303,11 +303,12 @@ class ShopPaymentService:
         if not callable(checker):
             return None
         try:
-            return bool(await checker(chat_id))
+            result = await checker(chat_id)
         except Exception:      # noqa: BLE001 — неизвестно, не «доступно»
             logger.warning("[shop] vote readiness check failed | chat=%s",
                            chat_id, exc_info=True)
             return None
+        return None if result is None else bool(result)
 
     def _require_secret(self) -> str | bytes:
         if self._secret is None:

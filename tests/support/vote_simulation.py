@@ -29,6 +29,12 @@ from aiogram import Bot, Dispatcher
 from aiogram.client.session.base import BaseSession
 from aiogram.types import (
     Chat,
+    ChatMemberAdministrator,
+    ChatMemberBanned,
+    ChatMemberLeft,
+    ChatMemberMember,
+    ChatMemberOwner,
+    ChatMemberRestricted,
     Message,
     Poll,
     PollAnswer,
@@ -246,12 +252,25 @@ class FakeTelegramSession(BaseSession):
             if user_id in self.fail_membership_for:
                 raise RuntimeError("telegram membership unavailable")
             if user_id == int(bot.id):
-                return SimpleNamespace(
-                    status="administrator", is_member=True,
-                    can_restrict_members=self.bot_can_restrict,
+                # Real aiogram type: no invented can_send_polls field.
+                return ChatMemberAdministrator(
+                    user=User(id=user_id, is_bot=True,
+                              first_name="Adminbot"),
+                    can_be_edited=False,
+                    is_anonymous=False,
+                    can_manage_chat=True,
                     can_delete_messages=self.bot_can_delete,
-                    can_send_polls=True, can_pin_messages=True,
-                    user=User(id=user_id, is_bot=True, first_name="Adminbot"))
+                    can_manage_video_chats=True,
+                    can_restrict_members=self.bot_can_restrict,
+                    can_promote_members=False,
+                    can_change_info=False,
+                    can_invite_users=True,
+                    can_post_stories=False,
+                    can_edit_stories=False,
+                    can_delete_stories=False,
+                    can_send_welcome_messages=False,
+                    can_pin_messages=True,
+                )
             if self.owner_id is not None and user_id == int(self.owner_id):
                 return self._member(user_id, status="creator")
             return self._member(user_id,
@@ -303,11 +322,56 @@ class FakeTelegramSession(BaseSession):
                                "administrator")
         if user_id in self.restricted_nonmembers:
             is_member = False
-        return SimpleNamespace(
-            status=status, is_member=is_member,
-            user=User(id=int(user_id), is_bot=bool(is_bot),
-                      first_name=f"U{int(user_id)}",
-                      username=f"u{int(user_id)}"))
+        user = User(id=int(user_id), is_bot=bool(is_bot),
+                    first_name=f"U{int(user_id)}",
+                    username=f"u{int(user_id)}")
+        if status in ("creator", "owner"):
+            return ChatMemberOwner(user=user, is_anonymous=False)
+        if status == "administrator":
+            return ChatMemberAdministrator(
+                user=user,
+                can_be_edited=False,
+                is_anonymous=False,
+                can_manage_chat=True,
+                can_delete_messages=self.bot_can_delete,
+                can_manage_video_chats=True,
+                can_restrict_members=self.bot_can_restrict,
+                can_promote_members=False,
+                can_change_info=False,
+                can_invite_users=True,
+                can_post_stories=False,
+                can_edit_stories=False,
+                can_delete_stories=False,
+                can_send_welcome_messages=False,
+                can_pin_messages=True,
+            )
+        if status == "restricted":
+            return ChatMemberRestricted(
+                user=user,
+                is_member=is_member,
+                can_send_messages=True,
+                can_send_audios=True,
+                can_send_documents=True,
+                can_send_photos=True,
+                can_send_videos=True,
+                can_send_video_notes=True,
+                can_send_voice_notes=True,
+                can_send_polls=True,
+                can_send_other_messages=True,
+                can_add_web_page_previews=True,
+                can_react_to_messages=True,
+                can_edit_tag=False,
+                can_change_info=False,
+                can_invite_users=False,
+                can_pin_messages=False,
+                can_manage_topics=False,
+                until_date=0,
+            )
+        if status in ("kicked", "banned"):
+            return ChatMemberBanned(user=user, until_date=0)
+        if status == "left":
+            return ChatMemberLeft(user=user)
+        return ChatMemberMember(user=user)
 
     def _next_id(self) -> int:
         self.next_message_id += 1

@@ -40,6 +40,7 @@ from services.shop_catalog import (
     normalize_target_params,
 )
 from services.shop_orders import active_session_cancelled
+from services.shop_bot_rights import bot_member_rights, member_status
 
 logger = logging.getLogger(__name__)
 
@@ -73,7 +74,7 @@ class SlotPort(Protocol):
 
 
 class VotePort(Protocol):
-    async def available(self, chat_id: int | None) -> bool: ...
+    async def available(self, chat_id: int | None) -> bool | None: ...
 
 
 @dataclass(frozen=True)
@@ -182,19 +183,19 @@ class ShopContextProvider:
             logger.warning("[shop] slot state failed — closed", exc_info=True)
             return SlotState(False, None, "slot_unavailable")
 
-    async def _vote_available(self, chat_id: int | None) -> bool:
+    async def _vote_available(self, chat_id: int | None) -> bool | None:
         try:
-            return bool(await self._votes.available(chat_id))
-        except Exception:      # noqa: BLE001 — нет голосования = недоступно
-            logger.warning("[shop] vote availability failed — closed",
+            return await self._votes.available(chat_id)
+        except Exception:      # noqa: BLE001 — права неизвестны = unknown
+            logger.warning("[shop] vote availability failed — unknown",
                            exc_info=True)
-            return False
+            return None
 
-    async def vote_ready(self, chat_id: int | None) -> bool:
+    async def vote_ready(self, chat_id: int | None) -> bool | None:
         """Реальная готовность голосования для availability payload.
 
-        Источник — тот же ``VotePort`` (права бота ``can_send_polls``), что и
-        у checkout; отдельного статического флага нет.
+        ``None`` — права/источник неизвестны; это не подтверждённый отказ.
+        Источник — тот же ``VotePort`` (права бота), что и у checkout.
         """
         return await self._vote_available(chat_id)
 
@@ -654,7 +655,7 @@ class BotVotePort:
         self._bot_id = value or None
         return self._bot_id
 
-    async def available(self, chat_id: int | None) -> bool:
+    async def available(self, chat_id: int | None) -> bool | None:
         if chat_id is None or int(chat_id) >= 0:
             return False
         if not callable(getattr(self._bot, "send_poll", None)):
@@ -662,20 +663,36 @@ class BotVotePort:
         try:
             bot_id = await self._ensure_bot_id()
             if not bot_id:
-                return False
+                return None
             member = await self._bot.get_chat_member(
                 chat_id=int(chat_id), user_id=bot_id)
-            rights = getattr(member, "can_send_polls", None)
-            if rights is not None:
-                return bool(rights)
-            # Не-администратор: действуют дефолтные права чата.
-            chat = await self._bot.get_chat(chat_id=int(chat_id))
-            permissions = getattr(chat, "permissions", None)
-            return getattr(permissions, "can_send_polls", None) is True
-        except Exception:      # noqa: BLE001 — недоступность права = отказ
-            logger.warning("[shop] vote availability check failed — closed",
+        except Exception:      # noqa: BLE001 — неизвестно, не «нет права»
+            logger.warning("[shop] vote availability check failed - unknown",
                            exc_info=True)
-            return False
+            return None
+        if member is None:
+            return None
+        status = member_status(member)
+        chat_permissions = None
+        permissions_known = False
+        if status == "member":
+            # A regular member has no per-member poll flag; the chat default
+            # ChatPermissions is the only real source.  A failed read is
+            # unknown, never a denial.
+            try:
+                chat = await self._bot.get_chat(chat_id=int(chat_id))
+            except Exception:      # noqa: BLE001 — unknown, not "denied"
+                logger.warning("[shop] vote chat permissions unavailable",
+                               exc_info=True)
+                return None
+            chat_permissions = getattr(chat, "permissions", None)
+            permissions_known = True
+        rights = bot_member_rights(
+            member, chat_permissions=chat_permissions,
+            chat_permissions_known=permissions_known)
+        if not rights.get("rights_known", False):
+            return None
+        return bool(rights.get("can_send_polls"))
 
 
 class GrantsModuleGate:

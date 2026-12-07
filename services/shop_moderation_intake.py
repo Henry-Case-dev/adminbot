@@ -46,6 +46,10 @@ from services.shop_catalog import (
     owner_bypass_authorized,
 )
 from services.shop_orders import OrderStatus
+from services.shop_bot_rights import (
+    bot_member_rights,
+    member_status as _member_status,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -475,127 +479,6 @@ class IntakeOutcome:
     #: CAS guard for restoring the pre-turn snapshot without clobbering a
     #: concurrent writer.
     written_revision: int = 0
-
-
-def _member_status(member: Any) -> str:
-    status = getattr(member, "status", "")
-    return str(getattr(status, "value", status) or "").strip().lower()
-
-
-def _unknown_rights(status: str, reason: str) -> dict[str, Any]:
-    return {
-        "member_status": status,
-        "rights_known": False,
-        "unknown_reason": reason,
-        "can_restrict_members": None,
-        "can_delete_messages": None,
-        "can_send_polls": None,
-        "can_pin_messages": None,
-    }
-
-
-def _denied_rights(status: str) -> dict[str, Any]:
-    return {
-        "member_status": status,
-        "rights_known": True,
-        "unknown_reason": "",
-        "can_restrict_members": False,
-        "can_delete_messages": False,
-        "can_send_polls": False,
-        "can_pin_messages": False,
-    }
-
-
-def bot_member_rights(
-    member: Any,
-    *,
-    chat_permissions: Any = None,
-    chat_permissions_known: bool = False,
-    member_error: bool = False,
-) -> dict[str, Any]:
-    """Project real aiogram member fields into the rights contract.
-
-    ``ChatMemberAdministrator`` has no ``can_send_polls`` field; polls are
-    allowed for an administrator.  A regular member's poll right comes from
-    the chat's default ``ChatPermissions``; a failed read is unknown, never a
-    denial.  Owner/creator is full admin.  Restricted uses its own real poll
-    flag.  Banned/left is a real denial.  Unknown/error stays recoverable.
-    """
-    from aiogram.types import (
-        ChatMemberAdministrator,
-        ChatMemberBanned,
-        ChatMemberLeft,
-        ChatMemberMember,
-        ChatMemberOwner,
-        ChatMemberRestricted,
-    )
-
-    status = _member_status(member)
-    if member_error or member is None:
-        return _unknown_rights(status, "get_chat_member_failed")
-    if isinstance(member, ChatMemberOwner) or status in ("creator", "owner"):
-        return {
-            "member_status": status or "creator",
-            "rights_known": True,
-            "unknown_reason": "",
-            "can_restrict_members": True,
-            "can_delete_messages": True,
-            "can_send_polls": True,
-            "can_pin_messages": True,
-        }
-    if isinstance(member, ChatMemberAdministrator) or status == "administrator":
-        return {
-            "member_status": status or "administrator",
-            "rights_known": True,
-            "unknown_reason": "",
-            "can_restrict_members": bool(
-                getattr(member, "can_restrict_members", False)),
-            "can_delete_messages": bool(
-                getattr(member, "can_delete_messages", False)),
-            # Sending polls is not an administrator field.  An admin is not a
-            # restricted member, so poll creation is allowed.
-            "can_send_polls": True,
-            "can_pin_messages": bool(
-                getattr(member, "can_pin_messages", False)),
-        }
-    if isinstance(member, ChatMemberRestricted) or status == "restricted":
-        if not bool(getattr(member, "is_member", True)):
-            return _denied_rights(status or "restricted")
-        return {
-            "member_status": status or "restricted",
-            "rights_known": True,
-            "unknown_reason": "",
-            "can_restrict_members": False,
-            "can_delete_messages": False,
-            "can_send_polls": bool(
-                getattr(member, "can_send_polls", False)),
-            "can_pin_messages": bool(
-                getattr(member, "can_pin_messages", False)),
-        }
-    if isinstance(member, ChatMemberMember) or status == "member":
-        if not chat_permissions_known:
-            return _unknown_rights(status or "member",
-                                   "chat_permissions_unavailable")
-        # ``permissions is None`` means Telegram did not restrict the default
-        # member permissions.  An omitted/None individual flag has the same
-        # meaning: no explicit restriction.
-        raw_poll = (None if chat_permissions is None
-                    else getattr(chat_permissions, "can_send_polls", None))
-        can_poll = True if raw_poll is None else bool(raw_poll)
-        return {
-            "member_status": status or "member",
-            "rights_known": True,
-            "unknown_reason": "",
-            "can_restrict_members": False,
-            "can_delete_messages": False,
-            "can_send_polls": can_poll,
-            "can_pin_messages": False,
-        }
-    if isinstance(member, ChatMemberBanned) or status in ("kicked", "banned"):
-        return _denied_rights(status or "kicked")
-    if isinstance(member, ChatMemberLeft) or status == "left":
-        return _denied_rights(status or "left")
-    return _unknown_rights(status, "unknown_member_status")
 
 
 def _human(seconds: int | None) -> str:

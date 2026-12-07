@@ -10,7 +10,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from services.shop_moderation_intake import STATUS_PREVIEW, STATUS_UNAVAILABLE
+from services.shop_moderation_intake import (
+    STATUS_PREVIEW,
+    STATUS_PURCHASED,
+    STATUS_UNAVAILABLE,
+)
 from tests.test_shop_moderation_intake import (
     BOT_ID,
     BUYER,
@@ -83,6 +87,12 @@ async def test_admin_without_invented_poll_field_is_not_denied(tmp_path):
             text="Заткнуть Лёху на день", reply=_reply())
         assert outcome.status == STATUS_PREVIEW, (outcome.reason, outcome.text)
         assert outcome.reason != "bot_cannot_poll"
+        # The confirmation recheck must use the same corrected rights.
+        confirmed = await stack.intake.confirm(
+            user_id=BUYER, chat_id=CHAT, session_id=outcome.session_id)
+        assert confirmed.status == STATUS_PURCHASED, (
+            confirmed.reason, confirmed.text)
+        assert confirmed.order_id
     finally:
         _close(stack)
 

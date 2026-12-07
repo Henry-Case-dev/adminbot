@@ -12,6 +12,14 @@ from types import SimpleNamespace
 
 import pytest
 import pytest_asyncio
+from aiogram.types import (
+    ChatMemberAdministrator,
+    ChatMemberMember,
+    ChatMemberOwner,
+    ChatMemberRestricted,
+    ChatPermissions,
+    User,
+)
 
 from handlers import shop as shop_handler
 from services import shop_execution as shop_execution_module
@@ -533,6 +541,52 @@ async def test_shop_buy_rejects_unavailable_without_invoice():
 
 @pytest.mark.asyncio
 async def test_bot_vote_port_checks_real_can_send_polls_right():
+    def admin(**overrides):
+        fields = dict(
+            user=User(id=555, is_bot=True, first_name="Adminbot"),
+            can_be_edited=False,
+            is_anonymous=False,
+            can_manage_chat=True,
+            can_delete_messages=True,
+            can_manage_video_chats=True,
+            can_restrict_members=True,
+            can_promote_members=False,
+            can_change_info=False,
+            can_invite_users=True,
+            can_post_stories=False,
+            can_edit_stories=False,
+            can_delete_stories=False,
+            can_send_welcome_messages=False,
+            can_pin_messages=True,
+        )
+        fields.update(overrides)
+        return ChatMemberAdministrator(**fields)
+
+    def restricted(**overrides):
+        fields = dict(
+            user=User(id=555, is_bot=True, first_name="Adminbot"),
+            is_member=True,
+            can_send_messages=True,
+            can_send_audios=True,
+            can_send_documents=True,
+            can_send_photos=True,
+            can_send_videos=True,
+            can_send_video_notes=True,
+            can_send_voice_notes=True,
+            can_send_polls=True,
+            can_send_other_messages=True,
+            can_add_web_page_previews=True,
+            can_react_to_messages=True,
+            can_edit_tag=False,
+            can_change_info=False,
+            can_invite_users=False,
+            can_pin_messages=False,
+            can_manage_topics=False,
+            until_date=0,
+        )
+        fields.update(overrides)
+        return ChatMemberRestricted(**fields)
+
     class VoteBot:
         def __init__(self, *, member=None, permissions=None, fail=False,
                      send_poll=True):
@@ -557,27 +611,88 @@ async def test_bot_vote_port_checks_real_can_send_polls_right():
             self.calls.append(("chat", chat_id))
             return SimpleNamespace(permissions=self.permissions)
 
-    allowed = VoteBot(member=SimpleNamespace(can_send_polls=True))
+    # A real administrator has no can_send_polls field; a chat default that
+    # restricts polls must not override the administrator's status.
+    allowed = VoteBot(member=admin(),
+                      permissions=ChatPermissions(can_send_polls=False))
     assert await BotVotePort(allowed).available(CHAT) is True
     assert allowed.calls == [("member", CHAT, 555)]
 
-    denied = VoteBot(member=SimpleNamespace(can_send_polls=False))
+    # Only the real restricted flag is a real denial.
+    denied = VoteBot(member=restricted(can_send_polls=False))
     assert await BotVotePort(denied).available(CHAT) is False
 
+    owner = VoteBot(member=ChatMemberOwner(
+        user=User(id=555, is_bot=True, first_name="Adminbot"),
+        is_anonymous=False))
+    assert await BotVotePort(owner).available(CHAT) is True
+
     # Non-admin member: chat default permissions decide.
-    default_on = VoteBot(member=SimpleNamespace(),
-                         permissions=SimpleNamespace(can_send_polls=True))
+    default_on = VoteBot(member=ChatMemberMember(
+        user=User(id=555, is_bot=True, first_name="Adminbot")),
+        permissions=ChatPermissions(can_send_polls=True))
     assert await BotVotePort(default_on).available(CHAT) is True
-    default_off = VoteBot(member=SimpleNamespace(),
-                          permissions=SimpleNamespace(can_send_polls=False))
+    default_off = VoteBot(member=ChatMemberMember(
+        user=User(id=555, is_bot=True, first_name="Adminbot")),
+        permissions=ChatPermissions(can_send_polls=False))
     assert await BotVotePort(default_off).available(CHAT) is False
 
-    assert await BotVotePort(VoteBot(fail=True)).available(CHAT) is False
-    assert await BotVotePort(VoteBot(member=SimpleNamespace(
-        can_send_polls=True))).available(BUYER) is False
+    # Unknown/None/API error is not a confirmed denial.
+    assert await BotVotePort(VoteBot(fail=True)).available(CHAT) is None
+    assert await BotVotePort(VoteBot(member=None)).available(CHAT) is None
+    assert await BotVotePort(VoteBot(member=admin())).available(BUYER) is False
     assert await BotVotePort(VoteBot(
-        member=SimpleNamespace(can_send_polls=True),
-        send_poll=False)).available(CHAT) is False
+        member=admin(), send_poll=False)).available(CHAT) is False
+
+
+@pytest.mark.asyncio
+async def test_shop_context_vote_ready_keeps_unknown_and_admin_true():
+    admin = ChatMemberAdministrator(
+        user=User(id=555, is_bot=True, first_name="Adminbot"),
+        can_be_edited=False,
+        is_anonymous=False,
+        can_manage_chat=True,
+        can_delete_messages=True,
+        can_manage_video_chats=True,
+        can_restrict_members=True,
+        can_promote_members=False,
+        can_change_info=False,
+        can_invite_users=True,
+        can_post_stories=False,
+        can_edit_stories=False,
+        can_delete_stories=False,
+        can_send_welcome_messages=False,
+        can_pin_messages=True,
+    )
+
+    class _VoteBot:
+        user = SimpleNamespace(id=555)
+
+        def __init__(self, *, member=None, error=False):
+            self.member = member
+            self.error = error
+
+        async def send_poll(self, *args, **kwargs):
+            return None
+
+        async def get_chat_member(self, chat_id, user_id):
+            if self.error:
+                raise RuntimeError("telegram down")
+            return self.member
+
+        async def get_chat(self, chat_id):
+            return SimpleNamespace(
+                permissions=ChatPermissions(can_send_polls=False))
+
+    admin_provider = ShopContextProvider(
+        catalog=None, access_port=None, slot_port=None,
+        vote_port=BotVotePort(_VoteBot(member=admin)), effects=None)
+    assert await admin_provider.vote_ready(CHAT) is True
+
+    unknown_provider = ShopContextProvider(
+        catalog=None, access_port=None, slot_port=None,
+        vote_port=BotVotePort(_VoteBot(error=True)), effects=None)
+    assert await unknown_provider.vote_ready(CHAT) is None
 
 
 # ---------------------------------------------------------------------------

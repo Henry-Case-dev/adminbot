@@ -68,6 +68,29 @@ L1 `c94bc771c346`, intent `1072c7ff323d`, edit `e052392db016`,
 `FACTORY_SET_SHA256_12` const == calc == `d4410e69287b`,
 `seal_integrity() == {}`.
 
+## Follow-up (NEEDS_FIXES): production availability path
+
+- The projection now lives in one canonical module,
+  `services/shop_bot_rights.py`; intake, availability and policy paths import
+  it instead of carrying their own copies.
+- `services/shop_context.py::BotVotePort.available` uses the same projection:
+  owner/admin polls allowed without the nonexistent field; restricted uses
+  `can_send_polls`; regular member uses `ChatPermissions` default-allow;
+  banned/left denied; `getChatMember` error/`None` returns `None` (unknown,
+  recoverable), not `False`.
+- `ShopContextProvider.vote_ready` / `ShopService.vote_ready` preserve
+  `None` as unknown; availability payload no longer turns an API failure into
+  a confirmed denial.
+- `tests/test_shop_ui_backend.py` and `tests/support/vote_simulation.py` now
+  build real `ChatMemberAdministrator`/`ChatMemberOwner`/
+  `ChatMemberRestricted`/`ChatMemberMember` objects; invented admin
+  `can_send_polls` fields are gone.
+
+Follow-up affected suites: **517 passed** (includes ui_backend, intake,
+policy/availability/composition/effects/lifecycle/pin/result/timers/engine/
+acceptance/store/handlers/adaptive, admin overview, reply 230/220/01/rev191,
+param catalog).  Baselines on `cb4a37bb` remain the same 6 unrelated failures.
+
 ## Live expectation / gaps
 
 - Poll creation by an administrator bot should now pass the rights gate;

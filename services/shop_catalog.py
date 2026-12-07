@@ -728,7 +728,7 @@ class OfferContext:
     slot_free_at: datetime | None = None
     target_available: bool = True
     executor_available: bool = True
-    vote_available: bool = True
+    vote_available: bool | None = True
     # Typed target for products whose grant kind is sensitive (moderation/
     # vote). Without it those products are explicitly unavailable before
     # payment: an empty scope must never authorize an arbitrary target.

@@ -37,6 +37,7 @@ from typing import Any, Mapping, Sequence
 from config.settings import settings
 from services import addressee_resolution as addressees
 from services import shop_votes as votes
+from services.shop_bot_rights import is_full_admin as _is_full_admin
 
 logger = logging.getLogger(__name__)
 
@@ -1647,14 +1648,6 @@ SEND_PERMISSION_FIELDS: tuple[str, ...] = (
 #: and journaled.  A manual/admin restriction has no shop contribution and is
 #: not silently cancelled by money.
 REASON_PROTECTED_RESTRICTION = "protected_restriction"
-
-
-def _is_full_admin(member: Any) -> bool:
-    """Owner/creator has full admin rights even without admin fields."""
-    from aiogram.types import ChatMemberOwner
-
-    return (isinstance(member, ChatMemberOwner)
-            or _status_value(member) in ("creator", "owner"))
 
 
 def send_permissions_of(member: Any) -> dict[str, bool]:
