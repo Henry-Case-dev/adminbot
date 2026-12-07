@@ -326,7 +326,8 @@ async def test_direct_service_l1_payload_gets_profile_from_turn_frame(
 
 
 @pytest.mark.asyncio
-async def test_direct_l1_planning_payload_keeps_more_than_three_bot_replies():
+async def test_direct_l1_planning_payload_keeps_more_than_three_bot_replies(
+        tmp_path):
     """BOT-REPLIES-CAP-01 production planning: `_plan_direct_l1` passes the
     reader's full window tuple to the real `build_l1_context`; an early
     important reference survives with a sufficient L1 budget."""
@@ -389,32 +390,78 @@ async def test_direct_l1_planning_payload_keeps_more_than_three_bot_replies():
     async def _empty():
         return []
 
-    texts = ("обещал скинуть отчёт 24-го — не забудь",
-             "промежуточная реплика один", "промежуточная реплика два",
-             "промежуточная реплика три", "финальная реплика")
-    message = type("M", (), {
-        "text": "бот: напомни, что ты обещал", "caption": None,
-        "message_id": 1,
-        "chat": type("C", (), {"type": "supergroup"})(),
-        "reply_to_message": None, "from_user": None})()
-    hot.set_config_cache(None)
-    chat_params.set_chat_params_cache(None)
-    pc.reset_state()
+    import time as _time
+    from services.database import DatabaseService
+
+    class _Reader:
+        """Production reader surface (same methods as DirectChatService)."""
+        _recent_bot_replies = D._recent_bot_replies
+        _bot_output_history_window = D._bot_output_history_window
+
+        def __init__(self, db):
+            self.db = db
+
+    db = DatabaseService(str(tmp_path / "planning_recovery.db"))
+    await db.initialize()
     try:
-        llm = StubLLM()
-        await D._plan_direct_l1(
-            Stub(llm), CHAT, message, "напомни, что ты обещал", None,
-            bundle=None, target_name="Аня", user_id=None,
-            character_block="", lore_enabled=False, image_enabled=False,
-            force_required=False, reply_bot=False, bot_replies=texts)
-        captured = [c for c in llm.captured if c["step"] == "l1_planner"]
-        assert captured, "L1-вызов не состоялся"
-        payload = captured[0]["messages"][1]["content"]
-        assert "обещал скинуть отчёт 24-го" in payload
-        for text in texts:
-            assert text in payload
-    finally:
+        now = int(_time.time())
+        texts = ["обещал скинуть отчёт 24-го — не забудь",
+                 "промежуточная реплика один", "промежуточная реплика два",
+                 "промежуточная реплика три", "финальная реплика"]
+        for i, text in enumerate(texts):
+            await db.record_bot_output(
+                chat_id=CHAT, tg_message_id=9000 + i,
+                sent_at=now - (5 - i), output_kind="direct_reply",
+                content_text=text, delivery_status="delivered",
+                created_at=now - (5 - i))
+            await db.upsert_bot_reply(
+                CHAT, 9000 + i, text, float(now - (5 - i)))
+        anchor_tg = 424242
+        anchor_text = "давнее обещание: пришлю доступ к стенду"
+        # Older than the 600 s window and the cache TTL; only the durable
+        # ledger + the turn's reply anchor can recover it.
+        await db.record_bot_output(
+            chat_id=CHAT, tg_message_id=anchor_tg, sent_at=now - 4000,
+            output_kind="direct_reply", content_text=anchor_text,
+            delivery_status="delivered", created_at=now - 4000)
+        message = type("M", (), {
+            "text": "бот: напомни, что ты обещал", "caption": None,
+            "message_id": 1,
+            "chat": type("C", (), {"type": "supergroup"})(),
+            "reply_to_message": type("R", (), {
+                "message_id": anchor_tg,
+                "from_user": type("U", (), {"id": 999})(),
+                "text": anchor_text, "caption": None})(),
+            "from_user": None})()
+        # Actual retrieval through the production reader + the same anchor
+        # derivation the production call site uses.
+        from services.direct_chat_service import _replied_message_id
+        out = await _Reader(db)._recent_bot_replies(
+            CHAT,
+            anchor_tg_message_id=_replied_message_id(message))
+        assert len(out) == 6
+        assert any("обещал скинуть отчёт" in text for text in out)
+        assert anchor_text in out
+
+        hot.set_config_cache(None)
+        chat_params.set_chat_params_cache(None)
         pc.reset_state()
+        try:
+            llm = StubLLM()
+            await D._plan_direct_l1(
+                Stub(llm), CHAT, message, "напомни, что ты обещал", None,
+                bundle=None, target_name="Аня", user_id=None,
+                character_block="", lore_enabled=False, image_enabled=False,
+                force_required=False, reply_bot=False, bot_replies=out)
+            captured = [c for c in llm.captured if c["step"] == "l1_planner"]
+            assert captured, "L1-вызов не состоялся"
+            payload = captured[0]["messages"][1]["content"]
+            for text in (*texts, anchor_text):
+                assert text in payload
+        finally:
+            pc.reset_state()
+    finally:
+        await db.close()
 
 
 # ═══ 2b. изоляция ходов/чатов: чужой кадр не переезжает (ревью F1) ═════════

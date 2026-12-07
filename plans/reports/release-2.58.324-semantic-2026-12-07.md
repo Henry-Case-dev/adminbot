@@ -326,10 +326,71 @@ Day counts reuse that same full ordered set (no second read).
 No prompt file changed, so L1/L2 seals and `FACTORY_SET_SHA256_12` remain
 `2b0537682e71` / `998c53543505` / `725aa2d7517d`.
 
+## Review follow-up R4 — BOT-REPLIES-CACHE-01
+
+Independent review of `a457be3c6` confirmed that R3 removed the real count cap
+but `_recent_bot_replies` still read only the TTL/LRU `bot_replies` cache
+(3600 s / top 200 per 63.1). A delivered promise older than the LRU/TTL/window
+therefore disappeared from L1 even though it is in the durable append-only
+ledger (`mca_bot_outputs`). The cache is not authoritative memory.
+
+Fix (owning read in `direct_chat_service`, no new runtime/index/classifier/cap):
+
+- `_recent_bot_replies` now merges the cache (fast optimization) with the
+  existing durable ledger read-path `bot_output_ledger.list_bot_output_history`
+  for the SAME relevant window. `_bot_output_history_window` pages the ledger
+  by `sent_at` until the window is exhausted; the ledger page (200) is a read
+  page with continuation, not a volume cap. Ledger rows are authoritative
+  (delivered-only, latest revision, chronological); cache rows only fill gaps
+  (gate OFF / pre-ledger / failed ledger write). Dedup is by `tg_message_id`;
+  cache never overwrites a ledger row.
+- Optional `anchor_tg_message_id` recovers the exact bot message the human is
+  replying to through `resolve_bot_output_by_tg`, even when it is older than
+  both the 600 s window and the cache TTL (address selection).
+- The Direct production call site passes
+  `anchor_tg_message_id=_replied_message_id(message)`. The initiative caller
+  keeps its own window (`window_seconds=limits.summary_window_hours`); the
+  durable recovery obeys that window and the chat scope. No cross-chat read.
+- Delivery volume is still bounded by the objective L1 token budget; the
+  reader does not stuff the whole ledger history into the model, only the
+  relevant window plus the addressed reply.
+
+RED/GREEN (real paths, not an injected list):
+
+- REG R4 `test_recent_bot_replies_recovers_durable_history_and_anchor`: 250
+  delivered ledger rows in the 600 s window + a 4000 s anchored reply; the
+  cache is written through its real LRU (200), evicting the earliest promise;
+  another chat has a row. The production reader returns all 250 + the anchor
+  (cache+ledger dedup), the earliest promise and the anchor survive, the other
+  chat does not leak, and the same output reaches `build_l1_context`.
+- REG R4 `test_direct_l1_planning_payload_keeps_more_than_three_bot_replies`
+  now uses the real reader + `_replied_message_id(message)` and then the real
+  `_plan_direct_l1`; the L1 user payload contains every in-window reply and the
+  old anchored promise. (The previous version injected a ready tuple and
+  passed on the parent; it was replaced.)
+- REG R4 `test_recent_bot_replies_initiative_scope_uses_durable_window`: the
+  initiative window includes only its in-window ledger reply; an older ledger
+  reply and a foreign-chat reply are excluded.
+- **RED on `a457be3c6`:** `anchor_tg_message_id` is unknown and the cache-only
+  reader drops the evicted/older promise. **GREEN** on R4.
+
+### Re-run after R4
+
+| batch | result |
+|---|---|
+| direct/tool broad (`direct_chat`, prompts, handlers, hc coverage, semantic stand/p0, vmq, lp11a/lp11c, corrective R1, FC voice L1 incl. R4 tests) | **509 passed** |
+| 4-file moderation/identity | **176 passed** |
+| `-k moderation` (chunked over all matching files) | **159 passed** |
+| db/audit | **133 passed, 1 known base failure** |
+| seal fan-out (+ corrective) | **299 passed, 1 known base failure** |
+| `test_asap_speech_i_matrix.py` | **16 passed, 9 failed** — identical on base `40774249d` and `94b98ee6e` |
+| VMQ broad (`vmq_m1`, `vmq_mem_slice_b`) | **51 passed, 4 failed** — identical baseline (test_vmq_m1 ×3, memsliceB ×1) |
+| static | `py_compile` changed `.py` OK; `git diff --check a457be3c6` clean |
+
 **Live-only:** the model-level positive P-classes (P05/P06/P08/P09/P10/P11/
 P12/P13/P14/P15) still require the configured provider on the VPS stand; this
-sandbox proves the deterministic aggregation, ranking, count and contract
-behavior only.
+sandbox proves the deterministic retrieval, aggregation, ranking, count and
+contract behavior only.
 
 ## Rollback
 

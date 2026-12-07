@@ -349,6 +349,8 @@ class _ServiceStub:
     from services.direct_chat_service import DirectChatService as _DCS  # noqa
 
     _recent_bot_replies = _DCS._recent_bot_replies
+    _bot_output_history_window = getattr(
+        _DCS, "_bot_output_history_window", None)
 
     def __init__(self, db):
         self.db = db
@@ -419,5 +421,102 @@ async def test_recent_bot_replies_full_window_reaches_l1_planning_context(
         assert "обещал скинуть отчёт 24-го" in context
         for text in texts:
             assert text in context
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_recent_bot_replies_initiative_scope_uses_durable_window(
+        tmp_path):
+    """The initiative caller passes its own context window; the durable
+    recovery obeys that window and chat scope (no cross-chat leak)."""
+    from services.database import DatabaseService
+
+    chat = -100777
+    other = -100888
+    db = DatabaseService(str(tmp_path / "initiative_scope.db"))
+    await db.initialize()
+    try:
+        now = int(time.time())
+        await db.record_bot_output(
+            chat_id=chat, tg_message_id=1, sent_at=now - 100,
+            output_kind="direct_reply", content_text="ответ в окне",
+            delivery_status="delivered", created_at=now - 100)
+        await db.record_bot_output(
+            chat_id=chat, tg_message_id=2, sent_at=now - 5000,
+            output_kind="direct_reply", content_text="ответ вне окна",
+            delivery_status="delivered", created_at=now - 5000)
+        await db.record_bot_output(
+            chat_id=other, tg_message_id=3, sent_at=now - 100,
+            output_kind="direct_reply", content_text="чужой чат",
+            delivery_status="delivered", created_at=now - 100)
+        out = await _ServiceStub(db)._recent_bot_replies(
+            chat, window_seconds=3600)
+        assert out == ("ответ в окне",)
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_recent_bot_replies_recovers_durable_history_and_anchor(
+        tmp_path):
+    """BOT-REPLIES-CACHE-01: the TTL/LRU cache is only an optimization. A
+    delivered promise evicted from `bot_replies` (LRU top-200) is still read
+    from the durable ledger; a reply anchored to the bot's message older than
+    both the 600 s window and the cache TTL is recovered by address; another
+    chat does not leak."""
+    from services.database import DatabaseService
+
+    chat = -100777
+    other = -100888
+    db = DatabaseService(str(tmp_path / "bot_outputs.db"))
+    await db.initialize()
+    try:
+        now = int(time.time())
+        window_texts = [f"ответ в окне {i}" for i in range(250)]
+        window_texts[0] = "обещал скинуть отчёт 24-го — не забудь"
+        anchor_tg = 424242
+        anchor_text = "давнее обещание: пришлю доступ к стенду"
+        # Durable ledger: 250 delivered outputs in the 600 s window + an
+        # anchored reply older than 600 s and older than the cache TTL.
+        for i, text in enumerate(window_texts):
+            await db.record_bot_output(
+                chat_id=chat, tg_message_id=9000 + i,
+                sent_at=now - (250 - i), output_kind="direct_reply",
+                content_text=text, delivery_status="delivered",
+                created_at=now - (250 - i))
+        await db.record_bot_output(
+            chat_id=chat, tg_message_id=anchor_tg, sent_at=now - 4000,
+            output_kind="direct_reply", content_text=anchor_text,
+            delivery_status="delivered", created_at=now - 4000)
+        await db.record_bot_output(
+            chat_id=other, tg_message_id=777, sent_at=now - 10,
+            output_kind="direct_reply", content_text="чужой чат",
+            delivery_status="delivered", created_at=now - 10)
+        # Cache: writing all 250 through the existing LRU cap drops the
+        # eldest 50, including the important promise.
+        for i, text in enumerate(window_texts):
+            await db.upsert_bot_reply(
+                chat, 9000 + i, text, float(now - (250 - i)))
+
+        out = await _ServiceStub(db)._recent_bot_replies(
+            chat, anchor_tg_message_id=anchor_tg)
+        assert any("обещал скинуть отчёт 24-го" in text for text in out)
+        assert anchor_text in out
+        assert "чужой чат" not in out
+        # 250 in-window + 1 anchored outside the window; cache rows dedup.
+        assert len(out) == 251
+        # Chronological: the anchored 4000 s reply is oldest.
+        assert out[0] == anchor_text
+        assert out[1].startswith("обещал скинуть отчёт")
+
+        # REAL planning payload: the same reader output reaches
+        # `build_l1_context` used by `_plan_direct_l1` (not an injected list).
+        from services import direct_l1 as l1
+        payload = l1.build_l1_context(
+            query="напомни, что ты обещал", bot_replies=out,
+            budget_tokens=200_000)
+        assert "обещал скинуть отчёт 24-го" in payload
+        assert anchor_text in payload
     finally:
         await db.close()
