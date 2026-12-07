@@ -612,6 +612,9 @@ async def test_locked_draft_save_keeps_open_order_and_reports_retry(
         panel_handler._sessions = panel.SessionStore()
         store.close()
 
+
+@pytest.mark.asyncio
+async def test_locked_draft_create_reports_concrete_retry(monkeypatch):
     """Live 2.58.325 message 831: `database is locked` at `_sessions.create`.
 
     The exception escaped to Direct and surfaced as the generic "only via
@@ -636,4 +639,20 @@ async def test_locked_draft_save_keeps_open_order_and_reports_retry(
     assert "не исполнено" in sent.lower() and "не списано" in sent.lower()
     assert "только существующим голосованием" not in sent
     assert stack.store.list_by_user(BUYER) == []
+    # The request is durable in the intake store and can be reattached without
+    # re-entering the goal after the panel store is available again.
+    recovered = stack.intake.latest_open_session(
+        user_id=BUYER, chat_id=CHAT, product_key="moderation")
+    assert recovered is not None
+    monkeypatch.undo()
+    stack.intake._llm.payload = _payload("mute", 3600)
+    retry = FakeMessage("мут LightNight34 на 1 час", bot=stack.bot,
+                        message_id=833,
+                        reply_to_message=_target_message())
+    assert await panel_handler.execute_service_request(
+        _plan("mute", "мут LightNight34 на 1 час", 3600,
+              relation="continue"), retry) is True
+    restored = panel_handler._sessions.get(CHAT, BUYER)
+    assert restored is not None
+    assert restored.intake_session_id == recovered.session_id
 
