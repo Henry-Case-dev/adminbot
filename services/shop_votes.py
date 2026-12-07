@@ -1732,6 +1732,27 @@ class ShopVoteStore:
                  SESSION_PREVIEW)).fetchone()
         return self._session_from_row(row) if row is not None else None
 
+    def latest_open_session(self, *, user_id: int, chat_id: int,
+                            product_key: str | None = None
+                            ) -> CheckoutSession | None:
+        """Most recent collecting/preview session of this buyer in this chat.
+
+        Used to reattach a durable intake after a transient panel-draft write
+        failure or a restart.  It is not a second registry: the same
+        ``shop_checkout_sessions`` row and the same session id are reused.
+        """
+        sql = (f"SELECT * FROM {SHOP_CHECKOUT_SESSIONS_TABLE} "
+               "WHERE user_id=? AND chat_id=? AND state IN (?,?) ")
+        params: list[Any] = [int(user_id), int(chat_id), SESSION_COLLECTING,
+                             SESSION_PREVIEW]
+        if product_key:
+            sql += "AND product_key=? "
+            params.append(str(product_key))
+        sql += "ORDER BY updated_at DESC LIMIT 1"
+        with self._lock:
+            row = self._conn.execute(sql, params).fetchone()
+        return self._session_from_row(row) if row is not None else None
+
     def expire_sessions(self, now: int, *, limit: int = 50) -> int:
         """Закрыть просроченные collecting/preview/purchasing (cleanup)."""
         with self.atomic():

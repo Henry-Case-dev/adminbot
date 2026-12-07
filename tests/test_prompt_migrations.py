@@ -70,6 +70,7 @@ from services.chat_prompts import (
     PREV_DIRECT_L1_PLANNER_SC15,
     PREV_DIRECT_L1_PLANNER_SC16,
     PREV_DIRECT_L1_PLANNER_SC17,
+    PREV_DIRECT_L1_PLANNER_SC18,
     PREV_DIRECT_VERBALIZER_SC17,
     PREV_R8_CHAT_SYSTEM_PROMPT,
     PREV_R9_CHAT_SYSTEM_PROMPT,
@@ -375,7 +376,9 @@ _ROLLBACK_TARGET_BY_KEY: dict[str, str] = {
     # аддитивные поля service_params → байты SC15 (PREV_..._SC16).
     # SEM-P0 corrective (07.12.2026): первый откат снимает ТОЛЬКО отсылки/
     # счётчик тем → байты SC17 (PREV_..._SC17).
-    "prompts.direct_l1_planner_system_prompt": PREV_DIRECT_L1_PLANNER_SC17,
+    # MODERATION-INTERACTION-CORE-01 live (08.12.2026): первый откат снимает
+    # ТОЛЬКО relation → байты SC18 (PREV_..._SC18).
+    "prompts.direct_l1_planner_system_prompt": PREV_DIRECT_L1_PLANNER_SC18,
     # ASAP W1 (P0-F «точечно»): откат → прод-канон 2.58.110 (с identity).
     # ASAP-FC-VOICE-01 / A (02.11.2026): первый откат снимает ТОЛЬКО новый
     # канон голоса → байты прода 2.58.148 (PREV_FACTCHECK_VERBALIZER_VOICE01).
@@ -1014,7 +1017,7 @@ class TestMca23Migration:
         cache = FakeCache(values={l1_key: DIRECT_L1_PLANNER_SYSTEM_PROMPT,
                                   l2_key: DIRECT_VERBALIZER_SYSTEM_PROMPT})
         assert (sha12(cache.values[l1_key]), sha12(cache.values[l2_key])) == \
-            ("2b0537682e71", "998c53543505")
+            ("6b081e4303a2", "998c53543505")
 
         # лестница снята: любые вызовы — отказ без записи
         assert await rollback_prompt_canons(cache) == {}

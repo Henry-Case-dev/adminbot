@@ -2095,6 +2095,36 @@ DIRECT_L1_PLANNER_SYSTEM_PROMPT = (
              _DIRECT_L1_REFERENCE_SCHEMA_NEW, 1)
     + _DIRECT_L1_REFERENCE_COUNTERS_SC17)
 
+# ── MODERATION-INTERACTION-CORE-01 live 2.58.325 (08.12.2026): relation of
+# the current turn to an already open checkout.  A correct current-turn action
+# is not enough to distinguish "a second mute of another participant" from
+# "a correction of the open mute": that is a semantic relation.  The model
+# decides it in the same L1 plan; the server applies it to the durable intake.
+# Previous bytes (SC18) are preserved as the rollback step.
+PREV_DIRECT_L1_PLANNER_SC18 = DIRECT_L1_PLANNER_SYSTEM_PROMPT
+
+_DIRECT_L1_RELATION_SCHEMA_OLD = (
+    '  "action": "", "target_username": "", "target_label": "", '
+    '"target_ref": "",')
+_DIRECT_L1_RELATION_SCHEMA_NEW = (
+    '  "action": "", "target_username": "", "target_label": "", '
+    '"target_ref": "",\n'
+    '  "relation": "",')
+_DIRECT_L1_SERVICE_RELATION = """
+
+ОТНОШЕНИЕ К ОТКРЫТОМУ ОФОРМЛЕНИЮ (service_params.relation)
+Если в разговоре уже открыто оформление (бот задал вопрос или показал условия), определи по смыслу текущего сообщения и контекста, как оно относится к этому оформлению, и укажи в service_params поле relation:
+- "continue" — человек отвечает на уже заданный вопрос оформления или дополняет недостающий параметр, не меняя остальную цель;
+- "edit" — человек явно исправляет один или несколько параметров уже начатого поручения: действие, срок, расписание, условие или участника; остальные параметры сервер сохранит;
+- "new" — самостоятельное новое поручение, даже если действие или участник совпадают с открытым: оно не продолжает и не смешивается с открытым заказом.
+Если открытого оформления нет, укажи "new". Не определяй отношение по совпадению слов, названия действия или участника: только по смыслу текущего сообщения и фактическому контексту разговора. Для "edit" перенеси в service_params только те параметры, которые человек действительно меняет; для "continue" заполни только недостающий параметр. Поле не даёт полномочий и не меняет цену: сервер сам проверяет авторизацию, голосование и исполнимость."""
+DIRECT_L1_PLANNER_SYSTEM_PROMPT = (
+    PREV_DIRECT_L1_PLANNER_SC18
+    .replace(_DIRECT_L1_RELATION_SCHEMA_OLD,
+             _DIRECT_L1_RELATION_SCHEMA_NEW, 1)
+    + _DIRECT_L1_SERVICE_RELATION)
+
+
 # ── SHOP-CANCEL-INTENT-01 (05.12.2026) ──────────────────────────────────────
 # Действие над уже купленной услугой — необязательное поле ТОГО ЖЕ L1-плана.
 # Передаётся как ДАННЫЕ того же вызова (`build_l1_context(service_actions=)`),

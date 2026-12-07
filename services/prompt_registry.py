@@ -219,7 +219,9 @@ FACTORY_REVISION_LABELS: dict[str, str] = {
     # владельца байт-в-байт. Прежние байты — PREV_DIRECT_L1_PLANNER_SC0.
     # 2.58.322: merged speech (historical_recall/summarization) with
     # moderation service_params — the code carries both instruction sets.
-    "direct.base.l1_planner": "l1-planner-ambiguity-topic-counter",
+    # MODERATION-INTERACTION-CORE-01 live: model-owned relation to an open
+    # checkout (new/continue/edit) in the same L1 plan.
+    "direct.base.l1_planner": "l1-planner-intake-relation",
     # Режимы вербализатора (легаси-совместимость)
     "verbilizer.mode.casual": "mode-r1023",
     "verbilizer.mode.serious": "mode-r1023",
@@ -487,8 +489,8 @@ FACTORY_REVISION_SEALS: dict[str, tuple[str, str]] = {
     # SEM-P0 corrective (07.12.2026): ambiguous references use the existing
     # needs_clarification field; a quantitative per-topic ranking selects the
     # existing chat_memory counter via the optional topic_ranking flag.
-    "direct.base.l1_planner": ("l1-planner-ambiguity-topic-counter",
-                               "2b0537682e71"),
+    "direct.base.l1_planner": ("l1-planner-intake-relation",
+                               "6b081e4303a2"),
     "verbilizer.mode.casual": ("mode-r1023", "60feacddfea8"),
     "verbilizer.mode.serious": ("mode-r1023", "0ffb292caf70"),
     "verbilizer.mode.deep_research": ("mode-no-meta-lexical", "81721f7406a9"),
@@ -3362,7 +3364,9 @@ def factory_set_fingerprint() -> str:
 #: Release 2.58.315 merges production 2.58.314 commercial with the approved
 #: speech candidate; set pin recomputed for the merged registry:
 #: ``11c71c2d9fdb``.
-FACTORY_SET_SHA256_12 = "725aa2d7517d"
+#: MODERATION-INTERACTION-CORE-01 live (08.12.2026): model-owned intake
+#: relation in the L1 plan -> ``e0cf321d063b``.
+FACTORY_SET_SHA256_12 = "e0cf321d063b"
 
 
 

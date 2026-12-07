@@ -327,10 +327,14 @@ def test_l1_w1_section_bytes_unchanged_and_snapshot_pins():
                  cp._DIRECT_L1_SERVICE_ID_SCOPE_NEW, 1)
         + cp._DIRECT_L1_SERVICE_PARAMS)
     assert cp.PREV_DIRECT_L1_PLANNER_SC17 == sc17
+    sc18 = (sc17.replace(cp._DIRECT_L1_REFERENCE_SCHEMA_OLD,
+                         cp._DIRECT_L1_REFERENCE_SCHEMA_NEW, 1)
+            + cp._DIRECT_L1_REFERENCE_COUNTERS_SC17)
+    assert cp.PREV_DIRECT_L1_PLANNER_SC18 == sc18
     assert canon == (
-        sc17.replace(cp._DIRECT_L1_REFERENCE_SCHEMA_OLD,
-                     cp._DIRECT_L1_REFERENCE_SCHEMA_NEW, 1)
-        + cp._DIRECT_L1_REFERENCE_COUNTERS_SC17)
+        sc18.replace(cp._DIRECT_L1_RELATION_SCHEMA_OLD,
+                     cp._DIRECT_L1_RELATION_SCHEMA_NEW, 1)
+        + cp._DIRECT_L1_SERVICE_RELATION)
     assert len(cp.PREV_DIRECT_L1_PLANNER_PA5W1) == 9750
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_PA5W1) == "422e9d73d316"
     assert _sha12(prev5) == "902dd00edf52"
@@ -355,7 +359,7 @@ def test_l1_w1_section_bytes_unchanged_and_snapshot_pins():
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC14) == "1d3fac099fb2"
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC15) == "9c0468a30fd4"
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC17) == "cf262e9d6386"
-    assert _sha12(canon) == "2b0537682e71"
+    assert _sha12(canon) == "6b081e4303a2"
     steps = dict(pm.PROMPT_MIGRATIONS[L1_KEY])
     assert steps[prev5] == canon
     assert steps[cp.PREV_DIRECT_L1_PLANNER_EVR0] == canon
@@ -364,7 +368,8 @@ def test_l1_w1_section_bytes_unchanged_and_snapshot_pins():
     # из правила 8 → SC13; затем форма доставки → SC12; далее прежняя
     # цепочка (P0T/GOAL-MEDIA/…/2.58.113).
     assert rollback == [
-        (canon, cp.PREV_DIRECT_L1_PLANNER_SC17),
+        (canon, cp.PREV_DIRECT_L1_PLANNER_SC18),
+        (cp.PREV_DIRECT_L1_PLANNER_SC18, cp.PREV_DIRECT_L1_PLANNER_SC17),
         (cp.PREV_DIRECT_L1_PLANNER_SC17, cp.PREV_DIRECT_L1_PLANNER_SC16),
         (cp.PREV_DIRECT_L1_PLANNER_SC16, cp.PREV_DIRECT_L1_PLANNER_SC15),
         (cp.PREV_DIRECT_L1_PLANNER_SC15, cp.PREV_DIRECT_L1_PLANNER_SC14),
@@ -563,7 +568,7 @@ def test_labels_and_fingerprint_after_bump():
     # доставки); прежняя — в слепке PREV_DIRECT_L1_PLANNER_SC12.
     # LP-REQUEST-KIND-01 (05.12.2026): метка L1 — l1-planner-request-kind.
     # DIRECT-CHAT-SPEECH-01 (06.12.2026): метка L1 — пересказ/время/предмет.
-    assert "l1-planner-ambiguity-topic-counter" in pr.factory_revision(
+    assert "l1-planner-intake-relation" in pr.factory_revision(
         "direct.base.l1_planner")
     assert "toolphase-runtime-evidence" in pr.factory_revision(
         "direct.base.tool_phase")

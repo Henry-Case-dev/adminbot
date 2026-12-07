@@ -86,6 +86,7 @@ from services.chat_prompts import (
     PREV_DIRECT_L1_PLANNER_SC15,
     PREV_DIRECT_L1_PLANNER_SC16,
     PREV_DIRECT_L1_PLANNER_SC17,
+    PREV_DIRECT_L1_PLANNER_SC18,
     PREV_DIRECT_VERBALIZER_SC17,
     PREV_CHAT_W2_SYSTEM_PROMPT,
     CORE_REAL_EVENTS_PARAGRAPH,
@@ -284,6 +285,11 @@ PROMPT_MIGRATIONS: dict[str, list[tuple[str, str]]] = {
     # ace6246bd360 (deploy-миграция 07:26) — на рестарте уедет на новый
     # канон этой ступенью.
     "prompts.direct_l1_planner_system_prompt": [
+        # MODERATION-INTERACTION-CORE-01 live 2.58.325: the previous active
+        # canon (SC18: service_params + reference counters) leads to the
+        # relation field/addendum. Only exact byte-match; an owner's custom
+        # value is preserved.
+        (PREV_DIRECT_L1_PLANNER_SC18, DIRECT_L1_PLANNER_SYSTEM_PROMPT),
         # SEM-P0 corrective (07.12.2026): активный канон с семантикой
         # неоднозначных отсылок и счётчика тем ведёт на прежние активные
         # байты SC17 (history recall + service_params без этих правок).
@@ -669,11 +675,16 @@ ROLLBACK_MIGRATIONS: dict[str, list[tuple[str, str]]] = {
     # в правиле 4 — на активные байты ред.5 (PREV_..._PA5W2 = канон W1);
     # стек прежних ступеней цел (ADR-1013-3).
     "prompts.direct_l1_planner_system_prompt": [
+        # верхняя ступень (MODERATION-INTERACTION-CORE-01 live, 08.12.2026):
+        # активный канон с relation -> прежние активные байты SC18; ниже —
+        # прежняя цепочка.
+        (DIRECT_L1_PLANNER_SYSTEM_PROMPT,
+         PREV_DIRECT_L1_PLANNER_SC18),
+        (PREV_DIRECT_L1_PLANNER_SC18,
+         PREV_DIRECT_L1_PLANNER_SC17),
         # верхняя ступень (SEM-P0 corrective, 07.12.2026): активный канон с
         # неоднозначными отсылками и счётчиком тем -> прежние активные байты
         # SC17 (history recall + service_params); ниже — цепочка.
-        (DIRECT_L1_PLANNER_SYSTEM_PROMPT,
-         PREV_DIRECT_L1_PLANNER_SC17),
         (PREV_DIRECT_L1_PLANNER_SC17,
          PREV_DIRECT_L1_PLANNER_SC16),
         # верхняя ступень (DIRECT-CHAT-SPEECH-01, 06.12.2026): активный канон с

@@ -22,6 +22,7 @@ Safety properties:
 from __future__ import annotations
 
 import contextlib
+import asyncio
 import json
 import secrets
 import sqlite3
@@ -359,6 +360,17 @@ class SessionStore:
                 tier_id=(str(tier_id).strip() if tier_id else None))
             self._items[token] = session
             return session
+
+    async def run_async(self, op: str, *args, **kwargs):
+        """Run a blocking store write off the event loop.
+
+        SQLite acquisition can wait on ``busy_timeout``; calling it on the
+        async handler thread freezes the bot and prevents the lock holder's
+        coroutine from making progress.  The store is thread-safe (``RLock``,
+        and the durable connection uses ``check_same_thread=False``), so the
+        write runs in a worker thread while the event loop stays responsive.
+        """
+        return await asyncio.to_thread(getattr(self, op), *args, **kwargs)
 
     def get(self, chat_id: int, user_id: int) -> PanelSession | None:
         with self._lock:
@@ -845,6 +857,13 @@ class SQLitePanelDraftStore(SessionStore):
         self._conn.execute("PRAGMA journal_mode=WAL")
         self._conn.execute("PRAGMA synchronous=NORMAL")
         self._conn.execute("PRAGMA busy_timeout=5000")
+        # Dedicated read connection: WAL readers do not contend with the write
+        # connection or its RLock, so a message routing/peek never waits for a
+        # blocked ``BEGIN IMMEDIATE`` on the write path.
+        self._read_conn = sqlite3.connect(str(db_path), timeout=timeout,
+                                          check_same_thread=False)
+        self._read_conn.row_factory = sqlite3.Row
+        self._read_conn.execute("PRAGMA busy_timeout=5000")
         self.ensure_schema(self._conn)
         self._conn.commit()
 
@@ -860,6 +879,7 @@ class SQLitePanelDraftStore(SessionStore):
     def close(self) -> None:
         with self._lock:
             self._conn.close()
+            self._read_conn.close()
 
     @contextlib.contextmanager
     def atomic(self):
@@ -1036,9 +1056,25 @@ class SQLitePanelDraftStore(SessionStore):
             session.stage = "expired"
         return session
 
+    def _fetch_read(self, token: str) -> PanelSession | None:
+        row = self._read_conn.execute(
+            f"SELECT * FROM {SHOP_PANEL_DRAFTS_TABLE} WHERE token=?",
+            (str(token),)).fetchone()
+        return self._row_to_session(row) if row is not None else None
+
+    def _fetch_active_read(self, chat_id: int,
+                           user_id: int) -> PanelSession | None:
+        row = self._read_conn.execute(
+            f"SELECT * FROM {SHOP_PANEL_DRAFTS_TABLE} "
+            f"WHERE {_ACTIVE_WHERE} AND chat_id=? AND user_id=? "
+            "ORDER BY updated_at DESC LIMIT 1",
+            (int(chat_id), int(user_id))).fetchone()
+        return self._row_to_session(row) if row is not None else None
+
     def get(self, chat_id: int, user_id: int) -> PanelSession | None:
-        with self._lock:
-            return self._expire_view(self._fetch_active(chat_id, user_id))
+        # Read-only connection: no panel-store write lock and no SQLite
+        # busy-wait on the event loop.
+        return self._expire_view(self._fetch_active_read(chat_id, user_id))
 
     def peek(self, chat_id: int, user_id: int) -> PanelSession | None:
         return self.get(chat_id, user_id)
@@ -1046,19 +1082,17 @@ class SQLitePanelDraftStore(SessionStore):
     def by_token_any(self, token: str) -> PanelSession | None:
         if not token:
             return None
-        with self._lock:
-            return self._expire_view(self._fetch(str(token)))
+        return self._expire_view(self._fetch_read(str(token)))
 
     def by_token(self, token: str, chat_id: int,
                  user_id: int) -> PanelSession | None:
-        with self._lock:
-            session = self._expire_view(self._fetch(str(token)))
-            if session is None:
-                return None
-            if (int(session.chat_id) != int(chat_id)
-                    or int(session.user_id) != int(user_id)):
-                return None
-            return session
+        session = self._expire_view(self._fetch_read(str(token)))
+        if session is None:
+            return None
+        if (int(session.chat_id) != int(chat_id)
+                or int(session.user_id) != int(user_id)):
+            return None
+        return session
 
     def save(self, session: PanelSession) -> PanelSession | None:
         """CAS-save mutable fields; never resurrect a superseded draft.

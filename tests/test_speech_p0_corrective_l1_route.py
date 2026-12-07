@@ -230,7 +230,7 @@ def test_l1_prev_p0cs2_is_previous_active_bytes():
     # пересказа/хронологии/предмета; прежние байты SC14 сохранены слепком.
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC15) == "9c0468a30fd4"
     assert _sha12(cp.PREV_DIRECT_L1_PLANNER_SC17) == "cf262e9d6386"
-    assert _sha12(cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) == "2b0537682e71"
+    assert _sha12(cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT) == "6b081e4303a2"
     # усиление не отменило прежние ветки
     assert "response_act=research" in prev2
     # ступень вперёд и цель отката указывают на новый слепок
@@ -265,8 +265,10 @@ def test_l1_prev_p0cs2_is_previous_active_bytes():
     # далее прежний стек.
     # LP-REQUEST-KIND-01 (05.12.2026): верхняя ступень снимает категорию
     # запроса -> SC14; далее прежний стек (LEXR-1 -> SC13, LP-ARCH A -> SC12).
-    assert rollback[:19] == [
+    assert rollback[:20] == [
         (cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT,
+         cp.PREV_DIRECT_L1_PLANNER_SC18),
+        (cp.PREV_DIRECT_L1_PLANNER_SC18,
          cp.PREV_DIRECT_L1_PLANNER_SC17),
         (cp.PREV_DIRECT_L1_PLANNER_SC17,
          cp.PREV_DIRECT_L1_PLANNER_SC16),
