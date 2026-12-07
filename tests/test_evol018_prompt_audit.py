@@ -131,7 +131,11 @@ def test_grep_audit_counts_are_stable():
     # 377 files / 88 candidates / 86 closed / 2 allowlist / 0 outside.
     # Release 2.58.315 = production 2.58.314 commercial + approved speech
     # delta (without the 2.58.314 assembly): measured 379 files.
-    assert files == 389, (
+    # Release 2.58.331 (LP-VOTING-ENGINE-01 rev45) adds
+    # services/shop_bot_rights.py (canonical member-rights projection, no
+    # prompt constants): measured 390 files, candidates/closed/allowlist
+    # unchanged at 93 / 91 / 2 / 0.
+    assert files == 390, (
         f"файлов под аудитом {files}: обновите §5 контракта и этот пин")
     assert files < pr._AUDIT_TREE_MAX_FILES, (
         "потолок _AUDIT_TREE_MAX_FILES срезает обход — «294 файла» тогда "

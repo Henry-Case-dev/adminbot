@@ -289,6 +289,10 @@ MODERATION-MTPROTO-IDENTITY-01 добавил `handlers/participant_sync.py`,
 неактивный planner-prompt `shop.vote_policy`: файловый состав не изменился,
 кандидатов и закрытых стало на один меньше — 389 файлов / 93 кандидата /
 91 закрыто code_source / 2 allowlist / 0 вне реестра.
+LP-VOTING-ENGINE-01 rev45 (08.12.2026) добавил
+`services/shop_bot_rights.py` (каноническая проекция прав участника,
+prompt-констант нет) — 390 файлов / 93 кандидата / 91 закрыто code_source /
+2 allowlist / 0 вне реестра.
 Базовые 312 файлов /
 76 кандидатов относились к линии до
 SELF-DIAG-01 и SMART-EXECUTION-RELIABILITY-01; §G добавил один
