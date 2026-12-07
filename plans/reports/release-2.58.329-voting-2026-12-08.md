@@ -78,6 +78,13 @@ Known baselines (same on `b665aea5`, not caused by this assembly):
 - successful edit/clarification keeps the draft/token;
 - voting: pin before effect, timer preview == real poll, result reply and
   ledger dedup on restart, refund states, retry idempotency;
+- periodic/accumulation: one vote authorizes all occurrences; directive/timer
+  use the full/accumulated final term; media filter and long auto-delete keep
+  the total term; a new indefinite action stays indefinite; fragmentation must
+  not bypass the timer;
+- deployed identity/health: exact ref `5e64d233…`, `/healthz`,
+  `APP_VERSION=2.58.329`, `user_version=63`, `generation` present, seals L2
+  `0de153f1c652` / FACTORY `d4410e69287b` / `seal_integrity()=={}`;
 - legacy quorum-bounded poll completes under the new lifecycle.
 
 ## Honest gaps
