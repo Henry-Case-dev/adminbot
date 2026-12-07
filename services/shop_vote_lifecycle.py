@@ -1745,7 +1745,7 @@ class ShopVoteLifecycle:
     async def _schedule_periodic_moderation(
             self, *, vote: VoteRecord, authority, intent,
             trigger: Mapping[str, Any], now: int,
-            resource_key: str) -> str:
+            resource_key: str, logical_end: int | None = None) -> str:
         """Create the existing durable directive for a paid periodic effect.
 
         The purchased ``duration_seconds`` is the obligation term; one
@@ -1763,7 +1763,11 @@ class ShopVoteLifecycle:
         if not capability or not user_id or effect_seconds <= 0 \
                 or term_seconds <= 0:
             return ""
-        expires = int(now) + term_seconds
+        # The schedule is bounded by the *effective logical end*: an existing
+        # compatible restriction is accumulated (max(current, now) + term),
+        # so fragmenting periodic purchases cannot shorten the final term.
+        expires = int(logical_end) if logical_end is not None \
+            and int(logical_end) > int(now) else int(now) + term_seconds
         targets = dict(getattr(authority, "target", None) or {})
         targets.update({
             "kind": "moderation_periodic",
@@ -2028,7 +2032,7 @@ class ShopVoteLifecycle:
             directive_id = await self._schedule_periodic_moderation(
                 vote=vote, authority=fresh_authority, intent=intent,
                 trigger=periodic, now=int(send_now),
-                resource_key=str(res_key))
+                resource_key=str(res_key), logical_end=until_ts)
             if directive_id:
                 self._store.transition(
                     vote.vote_id, expected=(VOTE_EXECUTED,),
