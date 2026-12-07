@@ -74,6 +74,10 @@ _PARTIAL_CONFIDENCE = 0.5
 
 _PRESENT_STATUSES = frozenset({"creator", "administrator", "member"})
 
+#: The canonical directory's sync state uses this completeness token when the
+#: full participant list was proven (Telegram count reached page by page).
+_REGISTRY_COMPLETENESS_FULL = "full"
+
 
 @dataclass(frozen=True)
 class ActiveVoteRef:
@@ -145,6 +149,20 @@ def _int_or_none(value: Any) -> int | None:
         return int(value)
     except (TypeError, ValueError):
         return None
+
+
+def _row_is_bot(row: Any) -> bool:
+    """Bot flag from a canonical identity/membership row (dict or Row)."""
+    try:
+        value = row["is_bot"]
+    except (KeyError, IndexError, TypeError):
+        value = getattr(row, "is_bot", 0)
+    if isinstance(value, bool):
+        return value
+    try:
+        return int(value or 0) != 0
+    except (TypeError, ValueError):
+        return False
 
 
 def _status_value(member: Any) -> str:
@@ -327,6 +345,34 @@ class ParticipationProfileService:
                            else "unknown")
         bot_id = await _bot_user_id(bot)
 
+        # The canonical identity/membership directory (populated by Bot API
+        # events and the supplementary MTProto full/partial sync) is the
+        # actual chat composition.  The limited recently-active sample and
+        # `users_meta` are not a substitute for it.
+        (registry_total, registry_humans,
+         sync_state) = await self._read_membership_registry(chat_id)
+        registry_complete = bool(
+            sync_state is not None
+            and str(sync_state.get("completeness") or "")
+            == _REGISTRY_COMPLETENESS_FULL)
+        registry_known = (registry_humans is not None
+                          and (registry_humans > 0 or registry_complete))
+        if registry_known:
+            sources.append("tg_chat_membership")
+        if registry_complete:
+            sources.append("chat_sync_state")
+        if eligible is None:
+            # The Bot API member count can be temporarily unavailable while
+            # the MTProto sync already holds an authoritative Telegram count.
+            sync_count = _int_or_none((sync_state or {}).get("telegram_count"))
+            if sync_count is not None and sync_count > 0:
+                participant_count = int(sync_count)
+                eligible = max(
+                    0, participant_count - (1 if bot_id is not None else 0))
+                eligible_source = "mtproto_member_count"
+                if "member_count_unavailable" in reasons:
+                    reasons.remove("member_count_unavailable")
+
         meta_rows = None
         try:
             meta_rows = await self._db.get_users_meta(chat_id)
@@ -399,14 +445,29 @@ class ParticipationProfileService:
             (1 if meta_rows is not None else 0)
             + (1 if admins is not None else 0)
             + (1 if member_checks else 0))
-        if roster_sources == 0 and not known_bot_ids:
+        if (roster_sources == 0 and not known_bot_ids
+                and not registry_known):
             reasons.append("roster_unavailable")
 
         confirmed_ids -= known_bot_ids
         if bot_id is not None:
             confirmed_ids.discard(bot_id)
-        confirmed_people = (len(confirmed_ids)
-                            if roster_sources > 0 else None)
+        confirmed_counts: list[int] = []
+        if roster_sources > 0:
+            confirmed_counts.append(len(confirmed_ids))
+        if registry_known:
+            confirmed_counts.append(int(registry_humans or 0))
+        if registry_complete and registry_humans is not None:
+            # A proven-full sync is authoritative: the synchroniser already
+            # marked absent members left, so historical `users_meta` rows that
+            # no longer belong to the chat must not inflate the confirmation.
+            confirmed_people = int(registry_humans)
+        elif confirmed_counts:
+            # Both sources are lower bounds of the people actually present;
+            # their union is at least the larger count.
+            confirmed_people = max(confirmed_counts)
+        else:
+            confirmed_people = None
         known_bots = (len(known_bot_ids)
                       if admins is not None or known_bot_ids else None)
 
@@ -596,6 +657,47 @@ class ParticipationProfileService:
             unknown_reasons=tuple(dict.fromkeys(reasons)),
             sources=tuple(dict.fromkeys(sources)),
         )
+
+    async def _read_membership_registry(self, chat_id: int
+                                        ) -> tuple[int | None, int | None,
+                                                   dict | None]:
+        """(present_total, present_humans, sync_state) from the directory.
+
+        Uses only the existing public read contract: the canonical
+        ``tg_chat_membership``/``tg_identity`` join (present members, including
+        people who never wrote) and the sync state.  ``None`` means the source
+        is unavailable; ``0`` is a real, known count.  No artificial page/cap
+        is applied: the profile needs the whole present set, and the SQLite
+        read is TTL-cached by :meth:`profile`.
+        """
+        db = self._db
+        if db is None:
+            return None, None, None
+        total: int | None = None
+        humans: int | None = None
+        lister = getattr(db, "list_tg_identity_members", None)
+        if callable(lister):
+            try:
+                rows = await lister(int(chat_id)) or []
+                total = len(rows)
+                humans = sum(
+                    1 for row in rows if not _row_is_bot(row))
+            except Exception:      # noqa: BLE001 — registry unavailable
+                logger.warning(
+                    "[shop-participation] membership registry unavailable | "
+                    "chat=%s", chat_id, exc_info=True)
+                total = humans = None
+        sync_state: dict | None = None
+        getter = getattr(db, "get_tg_chat_sync_state", None)
+        if callable(getter):
+            try:
+                sync_state = await getter(int(chat_id))
+            except Exception:      # noqa: BLE001 — sync metadata unavailable
+                logger.info(
+                    "[shop-participation] sync state unavailable | chat=%s",
+                    chat_id, exc_info=True)
+                sync_state = None
+        return total, humans, sync_state
 
     async def _read_activity(self, chat_id: int, since: int) -> list:
         conn = getattr(self._db, "db", self._db)

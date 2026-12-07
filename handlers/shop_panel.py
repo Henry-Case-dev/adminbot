@@ -1533,6 +1533,12 @@ async def _handle_intake_describe(message, session: panel.PanelSession,
     elif outcome.status == INTAKE_PURCHASED:
         session.stage = "done"
         session.order_id = outcome.order_id or None
+    elif (outcome.status == INTAKE_UNAVAILABLE
+          and bool(getattr(outcome, "retryable", False))):
+        # The typed intent is durable in the intake session; keep the panel
+        # prompt open so the next message continues the same checkout instead
+        # of forcing the user to re-describe it or pay again.
+        session.stage = "awaiting_description"
     else:
         session.stage = "intake_error"
     if _sessions.save(session) is None:
@@ -1824,6 +1830,9 @@ async def _apply_intake_edit(target, session: panel.PanelSession,
         session.order_id = getattr(outcome, "order_id", None) or None
     elif status == INTAKE_CANCELLED:
         session.stage = "cancelled"
+    elif (status == INTAKE_UNAVAILABLE
+          and bool(getattr(outcome, "retryable", False))):
+        session.stage = "awaiting_description"
     else:
         session.stage = "intake_error"
     if _sessions.save(session) is None:

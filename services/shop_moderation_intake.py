@@ -162,6 +162,97 @@ _UNAVAILABLE_TEXT: dict[str, str] = {
         "Голосование сейчас недоступно в этом чате."),
 }
 
+#: Specific, honest reasons for a vote that could not be arranged.  The old
+#: single «Условия голосования сейчас недоступны» line hid whether the source,
+#: the composition, the bot's rights, a real conflict or the model output was
+#: the cause (§3 owner requirement: a concrete, justified reason).
+_VOTE_REASON_TEXT: dict[str, str] = {
+    "policy_unavailable": (
+        "Не удалось получить условия голосования: сервис планирования сейчас "
+        "недоступен."),
+    "electorate_unverified": (
+        "Не удалось достоверно определить состав беседы для голосования: "
+        "источник состава сейчас недоступен."),
+    "unpublishable": (
+        "В этой беседе недостаточно достижимых голосующих, чтобы собрать "
+        "необходимый кворум для такого действия."),
+    "quorum_unreachable": (
+        "Недостаточно достижимых голосующих, чтобы собрать необходимый "
+        "кворум для такого действия."),
+    "quorum_below_required": (
+        "Предложенный кворум ниже минимального для такого действия."),
+    "bot_rights_missing": (
+        "У бота нет необходимых прав в этой беседе для проведения "
+        "голосования."),
+    "target_not_in_chat": (
+        "Участник сейчас не в беседе, поэтому голосование невозможно."),
+    "target_not_member": "Участник сейчас не в беседе.",
+    "target_banned": "Участник уже заблокирован в беседе.",
+    "already_indefinite": "Участник уже ограничен бессрочно.",
+    "not_restricted": "Участник сейчас не ограничен; снимать нечего.",
+    "message_already_deleted": "Сообщение уже удалено.",
+    "shorter_term_requires_confirmation": (
+        "Новый срок короче действующего ограничения; укажите срок явно."),
+    "partial_cancel_requires_confirmation": (
+        "Снятие затрагивает только часть действующего ограничения; уточните "
+        "действие."),
+    "unsupported_action": "Такое действие сейчас не поддерживается.",
+    "indefinite_not_available": (
+        "Для этого действия бессрочный вариант недоступен; укажите конечный "
+        "срок."),
+    "indefinite_authority_required": (
+        "Бессрочное ограничение недоступно без отдельного подтверждённого "
+        "полномочия."),
+    "protected_restriction": (
+        "Это ограничение установлено не через магазин; снять его "
+        "автоматически нельзя."),
+    "duration_required": "Укажите срок действия.",
+    "duration_invalid": "Срок действия некорректен.",
+    "membership_unverified": (
+        "Не удалось проверить участие выбранного человека в беседе."),
+    "conflicting_vote": (
+        "По этому участнику или действию уже идёт другое голосование."),
+    "conflicting_action": (
+        "Действующее ограничение уже затрагивает этого участника."),
+    "already_restricted_unhandled": (
+        "Участник уже ограничен не слабее; повторное действие не требуется."),
+    "capability_not_executable": (
+        "Такое действие сейчас нельзя провести голосованием."),
+    "planner_invalid": "Не удалось определить условия голосования.",
+    "input_invalid": "Не удалось подготовить данные для голосования.",
+    "policy_bounds_invalid": (
+        "Настройки условий голосования в этой беседе некорректны."),
+    "notification_below_minimum": (
+        "Для такого действия в беседе недоступен необходимый способ "
+        "уведомления о голосовании."),
+    "notification_unavailable": (
+        "Запрошенный способ уведомления о голосовании сейчас недоступен."),
+    "pin_not_permitted": (
+        "Бот не может закрепить сообщение с голосованием в этой беседе."),
+    "reminder_not_allowed": (
+        "Напоминание о голосовании сейчас недоступно."),
+    "effect_mismatch": (
+        "Условия голосования не совпали с выбранным действием; повторите "
+        "попытку."),
+    "small_chat_mode_invalid": (
+        "Не удалось выбрать способ голосования для этой беседы."),
+}
+
+#: Failures that can change on a retry without the user re-describing the
+#: request (source outage, transient model/provider error).  The typed intent
+#: and parameters are kept in the durable session.
+_VOTE_REASON_TRANSIENT = frozenset({
+    "policy_unavailable", "electorate_unverified", "membership_unverified",
+    "planner_invalid", "input_invalid",
+    "poll_too_short_for_class", "poll_too_long", "min_open_below_class",
+    "min_open_exceeds_poll", "early_completion_unprovable",
+    "validity_missing_for_urgent", "validity_shorter_than_poll",
+    "threshold_invalid", "approval_weaker_than_class",
+    "threshold_unsatisfiable", "parameters_contradict", "rationale_missing",
+    "notification_below_minimum", "notification_unavailable",
+    "reminder_not_allowed", "pin_not_permitted",
+})
+
 _ACTION_TEXT: dict[str, str] = {
     moderation.CAP_MUTE: "ограничить отправку сообщений",
     moderation.CAP_KICK: "исключить из чата с возможностью вернуться",
@@ -347,6 +438,10 @@ class IntakeOutcome:
     free_authorized: bool = False
     revision: int = 0
     reason: str = ""
+    #: True when the failure can clear on a retry (source/model outage) and
+    #: the durable typed intent already exists. UI stages then keep accepting
+    #: the next message instead of discarding the checkout.
+    retryable: bool = False
 
 
 def _human(seconds: int | None) -> str:
@@ -980,6 +1075,28 @@ class ShopModerationIntake:
                            "chat=%s", chat_id, exc_info=True)
             return None
 
+    async def _request_registry_refresh(self, chat_id: int) -> None:
+        """Best-effort canonical-registry refresh after a source outage.
+
+        This never waits for the network and never fakes a composition: it only
+        asks the existing MTProto synchroniser to re-read the chat so the next
+        attempt has authoritative data.  When the directory/MTProto is not
+        available the caller still returns an honest typed reason.
+        """
+        try:
+            runtime = participant_directory.get_runtime()
+            mtproto = getattr(runtime, "mtproto", None) if runtime else None
+            if mtproto is None or not getattr(mtproto, "available", False):
+                return
+            requester = getattr(mtproto, "request_sync", None)
+            if callable(requester):
+                await requester(int(chat_id), reason="vote_electorate")
+            if self._profile_service is not None:
+                self._profile_service.invalidate(int(chat_id))
+        except Exception:      # noqa: BLE001 — refresh is best effort
+            logger.info("[shop-intake] registry refresh request failed | "
+                        "chat=%s", chat_id, exc_info=True)
+
     async def _describe_personality(self, *, user_id: int, chat_id: int,
                                     session_id: str, proposal_text: str,
                                     product: ProductKey,
@@ -1213,7 +1330,15 @@ class ShopModerationIntake:
         except Exception:      # noqa: BLE001 — no profile = fail closed
             logger.warning("[shop-intake] participation profile failed | "
                            "chat=%s", chat_id, exc_info=True)
+            await self._request_registry_refresh(chat_id)
             return None, None, "electorate_unverified"
+        if getattr(profile, "eligible_voters", None) is None:
+            # Ask the existing synchroniser to refresh the canonical registry;
+            # only refuse when there is no count at all (fail closed, honest
+            # typed reason), never by inventing or lowering a quorum.
+            await self._request_registry_refresh(chat_id)
+            if getattr(profile, "participant_count", None) is None:
+                return None, None, "electorate_unverified"
         rights = await self._bot_rights(chat_id)
         moment = int(self._now())
         already_restricted = False
@@ -1451,9 +1576,53 @@ class ShopModerationIntake:
             duration_seconds=duration_seconds, decision=decision,
             session=self._store.session(session_id))
         if plan_reason:
-            reason_text = _UNAVAILABLE_TEXT.get(
-                plan_reason,
-                "Условия голосования сейчас недоступны; звёзды не списаны.")
+            reason_text = _VOTE_REASON_TEXT.get(plan_reason)
+            if not reason_text:
+                reason_text = _UNAVAILABLE_TEXT.get(
+                    plan_reason,
+                    "Не удалось согласовать условия голосования; звёзды не "
+                    "списаны.")
+            if plan_reason in _VOTE_REASON_TRANSIENT:
+                # A source/model outage can clear on its own.  Keep the typed
+                # intent and every established parameter in the durable session
+                # so the next attempt continues the same checkout: no repeated
+                # description, no repeated offer, no payment happened yet.
+                await self._request_registry_refresh(chat_id)
+                stored = self._store.session(session_id)
+                if (stored is not None
+                        and stored.state not in (votes.SESSION_COLLECTING,
+                                                 votes.SESSION_PREVIEW)):
+                    return self._late_state(stored, session_id)
+                established = None
+                if intent is not None and (
+                        intent.target_user_id is not None
+                        or intent.target_message_id is not None):
+                    established = moderation.ReplyTarget(
+                        user_id=intent.target_user_id,
+                        username=intent.target_username,
+                        name=intent.target_label,
+                        message_id=intent.target_message_id)
+                elif stored is not None:
+                    established = self._stored_addressee(stored)
+                pending = (dict(intent.as_intent())
+                           if intent is not None else None)
+                pending_params = (dict(intent.as_params())
+                                  if intent is not None else None)
+                persisted = await self._clarify(
+                    session_id=session_id, user_id=int(user_id),
+                    chat_id=int(chat_id), product=product,
+                    proposal_text=proposal_text, question=reason_text,
+                    missing=("vote_conditions",), intent=pending,
+                    established=established, params=pending_params,
+                    expected_state=expected_state,
+                    expected_revision=expected_revision)
+                if persisted.status != STATUS_CLARIFICATION:
+                    return persisted
+                return IntakeOutcome(
+                    STATUS_UNAVAILABLE, session_id=persisted.session_id,
+                    text=(reason_text + " Поручение и параметры сохранены — "
+                          "можно повторить."),
+                    reason=plan_reason, retryable=True)
             return IntakeOutcome(STATUS_UNAVAILABLE, session_id=session_id,
                                  text=reason_text, reason=plan_reason)
         if policy_document is not None:
