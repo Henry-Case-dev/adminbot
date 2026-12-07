@@ -87,7 +87,9 @@ class FakeBot:
         if uid == BOT_ID:
             return SimpleNamespace(status="administrator",
                                    can_restrict_members=True,
-                                   can_delete_messages=True)
+                                   can_delete_messages=True,
+                                   can_send_polls=True,
+                                   can_pin_messages=True)
         status = self.statuses.get(uid, "member")
         return SimpleNamespace(
             status=status, is_member=status != "left",

@@ -61,10 +61,13 @@ class FakeVoteBot:
         self.messages = []
         self.deleted = []
         self.stopped = []
+        self.pinned = []
         self.members = {TARGET: "member", BUYER: "member"}
         self.native_total = 0
         self.fail_stop = False
         self.fail_delete = False
+        self.fail_pin = False
+        self.fail_send = False
         self.restricted = []
         self.banned = []
         self.unbanned = []
@@ -77,6 +80,8 @@ class FakeVoteBot:
             poll=SimpleNamespace(id=poll_id))
 
     async def send_message(self, **kwargs):
+        if self.fail_send:
+            raise RuntimeError("telegram send failed")
         self.messages.append(kwargs)
         return SimpleNamespace(message_id=500 + len(self.messages))
 
@@ -91,6 +96,12 @@ class FakeVoteBot:
         if self.fail_delete:
             raise RuntimeError("message can't be deleted")
         self.deleted.append((chat_id, message_id))
+
+    async def pin_chat_message(self, chat_id, message_id,
+                               disable_notification=False):
+        if self.fail_pin:
+            raise RuntimeError("not enough rights to pin a message")
+        self.pinned.append((chat_id, message_id))
 
     async def get_chat(self, chat_id):
         return SimpleNamespace(id=chat_id, type=self.chat_type)
@@ -169,7 +180,7 @@ class FakePersona:
         return self.updated
 
 
-def _stack(tmp_path, *, price=PRICE, persona=None):
+def _stack(tmp_path, *, price=PRICE, persona=None, writer=None):
     path = str(tmp_path / "vote.db")
     db = sqlite3.connect(path)
     votes.ensure_schema(db)
@@ -186,7 +197,7 @@ def _stack(tmp_path, *, price=PRICE, persona=None):
     persona = persona or FakePersona()
     lifecycle = ShopVoteLifecycle(
         store=vote_store, orders=orders, bot=bot, grants=grants, db=None,
-        persona=persona, now_fn=_now)
+        persona=persona, writer=writer, now_fn=_now)
     return SimpleNamespace(
         path=path, shop_store=shop_store, catalog=catalog, orders=orders,
         store=vote_store, bot=bot, grants=grants, persona=persona,
@@ -251,17 +262,19 @@ def _intent(capability=mi.CAP_MUTE, duration=86400, user_id=TARGET,
 
 
 async def _publish(stack, *, product=ProductKey.MODERATION, paid=True,
-                   intent=None, duration=86400):
+                   intent=None, duration=86400, policy_document=None):
     order = make_order(stack, product=product, paid=paid, duration=duration)
     if product is ProductKey.MODERATION:
         result = await stack.lifecycle.publish_moderation(
             order=order, grant_id=f"grant:{order.order_id}",
             intent=intent or _intent(duration=duration),
-            target_facts=SimpleNamespace(ok=True))
+            target_facts=SimpleNamespace(ok=True),
+            policy_document=policy_document)
     else:
         result = await stack.lifecycle.publish_personality(
             order=order, grant_id=f"grant:{order.order_id}",
-            proposal_text="новая спокойная личность")
+            proposal_text="новая спокойная личность",
+            policy_document=policy_document)
     return order, result
 
 

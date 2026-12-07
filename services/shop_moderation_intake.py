@@ -184,6 +184,15 @@ _VOTE_REASON_TEXT: dict[str, str] = {
     "bot_rights_missing": (
         "У бота нет необходимых прав в этой беседе для проведения "
         "голосования."),
+    "bot_rights_unavailable": (
+        "Не удалось проверить права бота в этой беседе; голосование не "
+        "будет оплачено без подтверждения."),
+    "bot_cannot_poll": (
+        "У бота нет права создавать опросы в этой беседе, поэтому "
+        "голосование не будет оплачено."),
+    "bot_cannot_pin": (
+        "У бота нет права закреплять сообщения в этой беседе, а опрос "
+        "должен быть закреплён; оплата не требуется."),
     "target_not_in_chat": (
         "Участник сейчас не в беседе, поэтому голосование невозможно."),
     "target_not_member": "Участник сейчас не в беседе.",
@@ -1510,6 +1519,16 @@ class ShopModerationIntake:
                 mode == vote_policy.DECISION_OWNER_DIRECT
                 and not initiator_is_owner):
             return None, None, "unpublishable"
+        if mode == vote_policy.DECISION_POLL:
+            # Owner contract: the pin is a required part of the published
+            # poll, so the bot's real chat rights are proven BEFORE payment,
+            # not after the charge.  A failed rights read is not a proof.
+            if not rights:
+                return None, None, "bot_rights_unavailable"
+            if rights.get("can_send_polls") is not True:
+                return None, None, "bot_cannot_poll"
+            if rights.get("can_pin_messages") is not True:
+                return None, None, "bot_cannot_pin"
         # Owner contract: NO LLM vote-policy planner for new votes.  The server
         # fixes the decision (simple majority, no quorum/threshold), the voting
         # timer (config resolver) and all control fields deterministically.
@@ -2600,6 +2619,25 @@ class ShopModerationIntake:
                 required = 0
                 mode = conditions.lifecycle_decision_mode(
                     bound_limits.get("decision_mode"))
+                if mode == votes.DECISION_POLL:
+                    # Last pre-payment boundary: the bot's real right to pin
+                    # and publish the poll may have changed since preview.
+                    rights = await self._bot_rights(int(chat_id))
+                    pin_reason = ""
+                    if not rights:
+                        pin_reason = "bot_rights_unavailable"
+                    elif rights.get("can_send_polls") is not True:
+                        pin_reason = "bot_cannot_poll"
+                    elif rights.get("can_pin_messages") is not True:
+                        pin_reason = "bot_cannot_pin"
+                    if pin_reason:
+                        return IntakeOutcome(
+                            STATUS_UNAVAILABLE, session_id=session_id,
+                            text=_VOTE_REASON_TEXT.get(
+                                pin_reason,
+                                "У бота нет необходимых прав для "
+                                "голосования."),
+                            reason=pin_reason)
                 changed = False
                 if required is not None and required > int(
                         bound_limits.get("quorum") or 0):

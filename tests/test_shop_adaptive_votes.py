@@ -66,6 +66,7 @@ class AdaptiveBot:
         self.polls = []
         self.messages = []
         self.deleted = []
+        self.pinned = []
         self.stopped = []
         self.native_total = 0
         self.fail_stop = False
@@ -93,6 +94,10 @@ class AdaptiveBot:
 
     async def delete_message(self, chat_id, message_id):
         self.deleted.append((chat_id, message_id))
+
+    async def pin_chat_message(self, chat_id, message_id,
+                               disable_notification=False):
+        self.pinned.append((chat_id, message_id))
 
     async def get_chat(self, chat_id):
         return SimpleNamespace(id=chat_id, type=self.chat_type)

@@ -1,0 +1,446 @@
+"""LP-VOTING-ENGINE-01 rev9 — public result, refund states, pin gate.
+
+Focused lifecycle tests against the real SQLite vote/order stores and a fake
+Telegram transport.  The public result is composed by the *existing* Writer
+port (``generate_initiative_reply``); when the writer refuses, the factual
+fallback must still state the real effect and money state.
+"""
+from __future__ import annotations
+
+from datetime import datetime, timezone
+
+import pytest
+
+from services import shop_vote_conditions as conditions
+from services import shop_vote_policy as vote_policy
+from services import shop_votes as votes
+from services.shop_orders import FinancialState, RefundRecord
+from services.shop_vote_lifecycle import ShopVoteLifecycle
+from tests.test_shop_vote_lifecycle import (
+    BUYER,
+    CHAT,
+    CLOCK,
+    TARGET,
+    _cast,
+    _close,
+    _publish,
+    _stack,
+)
+
+
+def _v60_document() -> dict:
+    plan = vote_policy.VotePlan(
+        urgency="normal", impact="moderate", reversibility="high",
+        poll_duration_seconds=600, quorum=0,
+        approval_threshold=vote_policy.ApprovalThreshold(
+            1, 2, vote_policy.COMPARISON_STRICTLY_GREATER),
+        minimum_open_seconds=0, early_completion=False,
+        notification_strategy="native", pin_important=True,
+        reminder_strategy="none", proposal_validity_seconds=0,
+        rationale="")
+    return conditions.build_policy_document(
+        plan=plan, class_key=vote_policy.CLASS_MODERATE,
+        intent={"capability": "mute", "duration_seconds": 86400,
+                "cadence": 1, "target_user_id": TARGET,
+                "target_username": "u5005", "target_label": "",
+                "target_scope": "member"},
+        profile={"eligible_voters": 3, "participant_count": 4,
+                 "confirmed_people": 3, "known_bots": 1,
+                 "voter_upper_bound": 3, "data_quality": "confirmed",
+                 "eligible_source": "registry"},
+        initiator_user_id=BUYER, revision=1, decision_mode="poll")
+
+
+async def _publish_v60(stack, **kwargs):
+    return await _publish(stack, policy_document=_v60_document(), **kwargs)
+
+
+class FakeWriter:
+    """The real Writer contract used by ``generate_initiative_reply``."""
+
+    def __init__(self, text: str = "Итог голосования готов.", *, fail: bool = False):
+        self.text = text
+        self.fail = fail
+        self.calls: list[dict] = []
+
+    async def generate_initiative_reply(self, chat_id, intent_row, *,
+                                        l1_plan=None, correlation_id=None):
+        self.calls.append({"chat_id": chat_id, "intent": dict(intent_row),
+                           "correlation_id": correlation_id})
+        if self.fail:
+            raise RuntimeError("writer unavailable")
+        return self.text
+
+
+class FakeLedgerDb:
+    def __init__(self, row=None):
+        self.row = row
+        self.recorded: list[dict] = []
+
+    async def get_bot_output_by_correlation(self, chat_id, correlation_id):
+        return self.row
+
+    async def record_bot_output(self, **kwargs):
+        self.recorded.append(kwargs)
+        return len(self.recorded)
+
+
+def test_fact_package_reports_extension_periodicity_and_filter(tmp_path):
+    stack = _stack(tmp_path)
+    try:
+        text = stack.lifecycle._facts_text({
+            "goal": "убрать спам", "action": "Удалять новые сообщения?",
+            "outcome": "approved", "tallied": True, "yes": 5, "no": 1,
+            "indefinite": False, "duration": 86400, "extended": True,
+            "final_term": 172800, "existing_remaining": 86400,
+            "periodicity": "каждые 1 ч", "media_filter": "фото",
+            "effect_state": "applied", "refund_state": "not_applicable",
+        })
+        assert "Продление: уже действовало 1 дн., итоговый срок 2 дн." in text
+        assert "Периодичность: каждые 1 ч" in text
+        assert "Фильтр: фото" in text
+        assert "эффект применён" in text
+        assert "возврат не требуется" in text
+    finally:
+        _close(stack)
+
+
+def _result_messages(stack):
+    return [m for m in stack.bot.messages
+            if m.get("reply_to_message_id") == 101]
+
+
+def _finalize_with(stack, voters):
+    _cast(stack, "poll1", voters)
+    CLOCK["now"] += 601
+    return stack.lifecycle.finalize_due()
+
+
+def _set_pending(row, store):
+    payload = dict(row.result or {})
+    payload["public_result"] = {"state": "pending", "attempts": 0}
+    assert store.transition(
+        row.vote_id, expected=(row.state,), state=row.state, result=payload)
+
+
+# ── public result delivery ─────────────────────────────────────────────────
+@pytest.mark.asyncio
+async def test_result_replies_to_poll_and_carries_server_facts(tmp_path):
+    writer = FakeWriter("Принято: 3 за, 0 против, действие применено.")
+    stack = _stack(tmp_path, writer=writer)
+    try:
+        _, result = await _publish_v60(stack)
+        await _finalize_with(stack, [(11, votes.OPTION_YES),
+                                     (12, votes.OPTION_YES),
+                                     (13, votes.OPTION_YES)])
+        row = stack.store.get(result.vote_id)
+        assert row.state == votes.VOTE_EXECUTED
+        messages = _result_messages(stack)
+        assert len(messages) == 1
+        assert messages[0]["text"] == writer.text
+        assert writer.calls, "the existing Writer must be used"
+        fact_block = writer.calls[0]["intent"]["goal"]
+        assert "Цель предложения" in fact_block
+        assert "Действие:" in fact_block
+        assert "Срок: 1 дн" in fact_block
+        assert "за 3" in fact_block and "против 0" in fact_block
+        assert "эффект применён" in fact_block
+        assert "возврат не требуется" in fact_block
+        # The result is a reply, never an extra pin.
+        assert 101 in [message_id for _, message_id in stack.bot.pinned]
+        assert 501 not in [message_id for _, message_id in stack.bot.pinned]
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_result_is_not_duplicated_on_replay_or_restart(tmp_path):
+    writer = FakeWriter()
+    stack = _stack(tmp_path, writer=writer)
+    try:
+        _, result = await _publish_v60(stack)
+        await _finalize_with(stack, [(11, votes.OPTION_YES),
+                                     (12, votes.OPTION_YES),
+                                     (13, votes.OPTION_YES)])
+        assert len(_result_messages(stack)) == 1
+        row = stack.store.get(result.vote_id)
+        # Explicit repeat in the same process.
+        await stack.lifecycle._announce(row, "duplicate must not send")
+        assert len(_result_messages(stack)) == 1
+        # Restart: a new lifecycle over the same durable store.
+        restarted = ShopVoteLifecycle(
+            store=stack.store, orders=stack.orders, bot=stack.bot,
+            grants=stack.grants, writer=writer, now_fn=lambda: CLOCK["now"])
+        assert await restarted.publish_pending_results() == []
+        assert len(_result_messages(stack)) == 1
+        assert stack.store.get(result.vote_id).result["public_result"][
+            "state"] == "sent"
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_writer_refusal_uses_truthful_factual_fallback(tmp_path):
+    writer = FakeWriter(fail=True)
+    stack = _stack(tmp_path, writer=writer)
+    try:
+        _, result = await _publish_v60(stack)
+        await _finalize_with(stack, [(11, votes.OPTION_YES),
+                                     (12, votes.OPTION_NO),
+                                     (13, votes.OPTION_NO)])
+        row = stack.store.get(result.vote_id)
+        assert row.state == votes.VOTE_REJECTED
+        messages = _result_messages(stack)
+        assert len(messages) == 1
+        text = str(messages[0]["text"])
+        assert "Голосование не прошло: 1 за, 2 против" in text
+        assert "Действие не выполнено" in text
+        # The real money state is pending, never "returned" prematurely.
+        assert "Оплата возвращается" in text
+        assert "возвращена" not in text
+        assert stack.shop_store.outbox_entries()[0].requires_refund is True
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_crash_before_send_is_recovered_without_a_second_effect(tmp_path):
+    writer = FakeWriter()
+    stack = _stack(tmp_path, writer=writer)
+    try:
+        _, result = await _publish_v60(stack)
+        _cast(stack, "poll1", [(11, votes.OPTION_YES),
+                               (12, votes.OPTION_YES)])
+        stack.bot.fail_send = True
+        CLOCK["now"] += 601
+        await stack.lifecycle.finalize_due()
+        row = stack.store.get(result.vote_id)
+        # The effect is real even though its message could not be sent.
+        assert row.state == votes.VOTE_EXECUTED
+        assert stack.bot.restricted
+        assert _result_messages(stack) == []
+        assert row.result["public_result"]["state"] == "pending"
+        # Restart after the retry backoff publishes exactly one result.
+        stack.bot.fail_send = False
+        CLOCK["now"] += 61
+        restarted = ShopVoteLifecycle(
+            store=stack.store, orders=stack.orders, bot=stack.bot,
+            grants=stack.grants, writer=writer, now_fn=lambda: CLOCK["now"])
+        assert await restarted.publish_pending_results() == [result.vote_id]
+        assert len(_result_messages(stack)) == 1
+        assert await restarted.publish_pending_results() == []
+        assert len(_result_messages(stack)) == 1
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_existing_output_ledger_prevents_second_result_send(tmp_path):
+    writer = FakeWriter()
+    stack = _stack(tmp_path, writer=writer)
+    try:
+        _, result = await _publish_v60(stack)
+        await _finalize_with(stack, [(11, votes.OPTION_YES),
+                                     (12, votes.OPTION_YES)])
+        assert len(_result_messages(stack)) == 1
+        row = stack.store.get(result.vote_id)
+        _set_pending(row, stack.store)
+        ledger = FakeLedgerDb(row={"output_id": 77})
+        stack.lifecycle._db = ledger
+        assert await stack.lifecycle.publish_pending_results() == [result.vote_id]
+        assert len(_result_messages(stack)) == 1
+        assert stack.store.get(result.vote_id).result["public_result"][
+            "state"] == "sent"
+        assert ledger.recorded == []
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_v60_cleanup_keeps_the_poll_and_the_result_link(tmp_path):
+    stack = _stack(tmp_path)
+    try:
+        vote = votes.VoteRecord(
+            vote_id="v1", kind=votes.KIND_MODERATION, order_id="o1",
+            grant_id="g1", chat_id=CHAT, scope_key=f"chat:{CHAT}",
+            buyer_user_id=BUYER, revision=1, state=votes.VOTE_EXECUTED,
+            message_id=101, control_message_id=501,
+            policy_schema_version=60)
+        await stack.lifecycle._cleanup_poll(vote)
+        # The poll (and therefore the reply link) is never deleted for v60.
+        assert (CHAT, 101) not in stack.bot.deleted
+        assert (CHAT, 501) in stack.bot.deleted
+    finally:
+        _close(stack)
+
+
+# ── refund states ──────────────────────────────────────────────────────────
+@pytest.mark.asyncio
+async def test_tie_refunds_paid_moderation_and_reports_a_tie(tmp_path):
+    stack = _stack(tmp_path)
+    try:
+        order, result = await _publish_v60(stack)
+        await _finalize_with(stack, [(11, votes.OPTION_YES),
+                                     (12, votes.OPTION_NO)])
+        row = stack.store.get(result.vote_id)
+        assert row.state == votes.VOTE_REJECTED
+        assert row.result["reason"] == "tie"
+        text = str(_result_messages(stack)[0]["text"])
+        assert "ничьей" in text
+        assert "Оплата возвращается" in text
+        assert stack.bot.restricted == []
+        assert stack.shop_store.outbox_entries()[0].requires_refund is True
+        fresh = stack.shop_store.get(order.order_id)
+        assert fresh.financial_state is FinancialState.REFUND_PENDING
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_no_votes_refunds_paid_moderation_truthfully(tmp_path):
+    stack = _stack(tmp_path)
+    try:
+        order, result = await _publish_v60(stack)
+        _cast(stack, "poll1", [])
+        CLOCK["now"] += 601
+        await stack.lifecycle.finalize_due()
+        row = stack.store.get(result.vote_id)
+        assert row.state == votes.VOTE_REJECTED
+        assert row.result["reason"] == "no_votes"
+        text = str(_result_messages(stack)[0]["text"])
+        assert "никто не участвовал" in text
+        assert "Оплата возвращается" in text
+        assert stack.shop_store.outbox_entries()[0].requires_refund is True
+        assert stack.shop_store.get(order.order_id).financial_state \
+            is FinancialState.REFUND_PENDING
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_free_rejection_has_no_fake_charge_or_refund(tmp_path):
+    stack = _stack(tmp_path, price=0)
+    try:
+        order, result = await _publish_v60(stack, paid=False)
+        await _finalize_with(stack, [(11, votes.OPTION_NO)])
+        row = stack.store.get(result.vote_id)
+        assert row.state == votes.VOTE_REJECTED
+        text = str(_result_messages(stack)[0]["text"])
+        assert "Оплата не списывалась" in text
+        assert "возвращается" not in text
+        assert stack.shop_store.outbox_entries() == []
+        assert stack.shop_store.get(order.order_id).financial_state \
+            is FinancialState.ZERO_PRICE
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_confirmed_refund_is_reported_only_after_confirmation(tmp_path):
+    stack = _stack(tmp_path)
+    try:
+        order, result = await _publish_v60(stack)
+        await _finalize_with(stack, [(11, votes.OPTION_YES),
+                                     (12, votes.OPTION_NO),
+                                     (13, votes.OPTION_NO)])
+        fresh = stack.shop_store.get(order.order_id)
+        assert stack.lifecycle._refund_state(fresh) == "pending"
+        assert "Оплата возвращается" in stack.lifecycle._refund_phrase(fresh)
+        moment = datetime.now(timezone.utc)
+        stack.orders.mark_refunded(
+            fresh.order_id,
+            RefundRecord(
+                refund_id="refund:1", amount_xtr=fresh.payment.amount_xtr,
+                reason_code="moderation_vote_not_passed", status="confirmed",
+                created_at=moment, confirmed_at=moment),
+            expected_version=fresh.version,
+            idempotency_key="refund:1", now=moment)
+        confirmed = stack.shop_store.get(order.order_id)
+        assert stack.lifecycle._refund_state(confirmed) == "confirmed"
+        assert "Оплата возвращена" in stack.lifecycle._refund_phrase(confirmed)
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_failed_refund_is_reported_as_manual_review(tmp_path):
+    stack = _stack(tmp_path)
+    try:
+        order, result = await _publish_v60(stack)
+        await _finalize_with(stack, [(11, votes.OPTION_YES),
+                                     (12, votes.OPTION_NO),
+                                     (13, votes.OPTION_NO)])
+        fresh = stack.shop_store.get(order.order_id)
+        stack.lifecycle._record_attention(fresh, "refund_network_error")
+        attention = stack.shop_store.get(order.order_id)
+        assert stack.lifecycle._refund_state(attention) == "failed"
+        phrase = stack.lifecycle._refund_phrase(attention)
+        assert "ручной проверки" in phrase
+        # The already-sent result never claimed a confirmed return.
+        text = str(_result_messages(stack)[0]["text"])
+        assert "возвращена" not in text
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_repeated_finalize_does_not_queue_a_second_refund(tmp_path):
+    stack = _stack(tmp_path)
+    try:
+        _, result = await _publish_v60(stack)
+        await _finalize_with(stack, [(11, votes.OPTION_YES),
+                                     (12, votes.OPTION_NO),
+                                     (13, votes.OPTION_NO)])
+        first = stack.shop_store.outbox_entries()
+        assert len(first) == 1
+        assert await stack.lifecycle.finalize_vote(result.vote_id) is False
+        await stack.lifecycle.recover_stale()
+        assert len(stack.shop_store.outbox_entries()) == 1
+    finally:
+        _close(stack)
+
+
+# ── pin execution gate ─────────────────────────────────────────────────────
+@pytest.mark.asyncio
+async def test_pin_failure_blocks_effect_and_refunds(tmp_path):
+    stack = _stack(tmp_path)
+    try:
+        stack.bot.fail_pin = True
+        _, result = await _publish_v60(stack)
+        await _finalize_with(stack, [(11, votes.OPTION_YES),
+                                     (12, votes.OPTION_YES)])
+        row = stack.store.get(result.vote_id)
+        assert row.state == votes.VOTE_FAILED
+        assert row.failure_reason == "pin_unconfirmed"
+        assert stack.bot.restricted == []
+        # The gate runs before the grant is consumed or any effect starts.
+        assert stack.grants.consumed == []
+        assert stack.shop_store.outbox_entries()[0].requires_refund is True
+        text = str(_result_messages(stack)[0]["text"])
+        assert "закрепить" in text
+        assert "Оплата возвращается" in text
+        assert len(stack.bot.polls) == 1
+        # No second poll and no mass notification were produced.
+        assert stack.store.notification_rows(result.vote_id, "notify") == []
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_pin_recovery_reuses_the_same_poll_and_executes(tmp_path):
+    stack = _stack(tmp_path)
+    try:
+        # Publication pin failed, the poll is still the durable proposal.
+        stack.bot.fail_pin = True
+        _, result = await _publish_v60(stack)
+        assert stack.store.get(result.vote_id).pinned_message_id is None
+        stack.bot.fail_pin = False
+        await _finalize_with(stack, [(11, votes.OPTION_YES),
+                                     (12, votes.OPTION_YES)])
+        row = stack.store.get(result.vote_id)
+        assert row.state == votes.VOTE_EXECUTED
+        assert stack.bot.restricted[0]["user_id"] == TARGET
+        assert len(stack.bot.polls) == 1
+        assert (CHAT, 101) in stack.bot.pinned
+    finally:
+        _close(stack)

@@ -509,6 +509,16 @@ def _loads(raw: Any, default: Any) -> Any:
     return value
 
 
+def _as_int(value: Any) -> int | None:
+    """Read-only integer projection; booleans and junk are not timestamps."""
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
 # ── dataclasses ────────────────────────────────────────────────────────────
 @dataclass(frozen=True)
 class VoteRecord:
@@ -1260,6 +1270,147 @@ class ShopVoteStore:
                 "WHERE vote_id=?",
                 (_json(result), self._now(), str(vote_id)))
             return int(cursor.rowcount or 0) > 0
+
+    # ── public result delivery (one durable outbox row inside result_json) ──
+    def claim_public_result(self, vote_id: str, *, token: str, now: int,
+                            lease_seconds: int = 180) -> dict | None:
+        """Atomically claim the single public result message for a vote.
+
+        The vote row already owns the terminal (effect) state; the result
+        message is a separate delivery fact.  A claim is a compare-and-set on
+        ``result_json.public_result`` so two concurrent workers (or a restart
+        replay) never publish the same result twice.  A stale ``sending``
+        lease may be retried; a fresh one is refused.
+        """
+        with self.atomic():
+            row = self._conn.execute(
+                f"SELECT result_json FROM {SHOP_VOTES_TABLE} WHERE vote_id=?",
+                (str(vote_id),)).fetchone()
+            if row is None:
+                return None
+            result = _loads(row["result_json"], {})
+            if not isinstance(result, dict):
+                result = {}
+            marker = result.get("public_result")
+            if not isinstance(marker, dict):
+                marker = {}
+            state = str(marker.get("state") or "")
+            if state == "sent":
+                return None
+            claimed_at = _as_int(marker.get("claimed_at")) or 0
+            if state == "sending" and claimed_at + int(lease_seconds) > int(now):
+                return None
+            next_at = _as_int(marker.get("next_at")) or 0
+            if state == "pending" and next_at > int(now):
+                return None
+            attempts = int(marker.get("attempts") or 0) + 1
+            marker.pop("next_at", None)
+            marker.update({"state": "sending", "token": str(token),
+                           "claimed_at": int(now), "attempts": attempts})
+            result["public_result"] = marker
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_VOTES_TABLE} SET result_json=?, updated_at=? "
+                "WHERE vote_id=?",
+                (_json(result), self._now(), str(vote_id)))
+            if int(cursor.rowcount or 0) <= 0:
+                return None
+            return {"attempt": attempts, "facts": dict(result)}
+
+    def complete_public_result(self, vote_id: str, *, token: str,
+                               message_id: int | None, now: int) -> bool:
+        """Mark the claimed result as delivered (idempotent CAS by token)."""
+        with self.atomic():
+            row = self._conn.execute(
+                f"SELECT result_json FROM {SHOP_VOTES_TABLE} WHERE vote_id=?",
+                (str(vote_id),)).fetchone()
+            if row is None:
+                return False
+            result = _loads(row["result_json"], {})
+            if not isinstance(result, dict):
+                result = {}
+            marker = result.get("public_result")
+            if not isinstance(marker, dict):
+                return False
+            if str(marker.get("token") or "") != str(token):
+                return False
+            marker.update({"state": "sent", "sent_at": int(now),
+                           "message_id": (int(message_id)
+                                          if message_id is not None else None)})
+            marker.pop("last_error", None)
+            marker.pop("next_at", None)
+            result["public_result"] = marker
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_VOTES_TABLE} SET result_json=?, updated_at=? "
+                "WHERE vote_id=?",
+                (_json(result), self._now(), str(vote_id)))
+            return int(cursor.rowcount or 0) > 0
+
+    def fail_public_result(self, vote_id: str, *, token: str, reason: str,
+                           now: int, retry_in: int = 60) -> bool:
+        """Release a claim after an honest send failure; retry later."""
+        with self.atomic():
+            row = self._conn.execute(
+                f"SELECT result_json FROM {SHOP_VOTES_TABLE} WHERE vote_id=?",
+                (str(vote_id),)).fetchone()
+            if row is None:
+                return False
+            result = _loads(row["result_json"], {})
+            if not isinstance(result, dict):
+                result = {}
+            marker = result.get("public_result")
+            if not isinstance(marker, dict):
+                return False
+            if str(marker.get("token") or "") != str(token):
+                return False
+            marker.update({"state": "pending",
+                           "next_at": int(now) + max(0, int(retry_in)),
+                           "last_error": str(reason)[:200]})
+            marker.pop("token", None)
+            marker.pop("claimed_at", None)
+            result["public_result"] = marker
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_VOTES_TABLE} SET result_json=?, updated_at=? "
+                "WHERE vote_id=?",
+                (_json(result), self._now(), str(vote_id)))
+            return int(cursor.rowcount or 0) > 0
+
+    def pending_public_results(self, now: int, *,
+                               limit: int = 20) -> list[VoteRecord]:
+        """Terminal votes whose public result is not yet confirmed sent.
+
+        Rows marked ``pending`` respect ``next_at``; an expired ``sending``
+        lease is returned for recovery.  Legacy rows without a marker are not
+        swept, so enabling this never republishes old vote history.
+        """
+        placeholders = ",".join("?" * len(TERMINAL_VOTE_STATES))
+        with self._read_ctx() as conn:
+            rows = conn.execute(
+                f"SELECT {_VOTE_COLUMNS} FROM {SHOP_VOTES_TABLE} "
+                f"WHERE state IN ({placeholders}) "
+                "AND result_json LIKE '%\"public_result\"%' "
+                "ORDER BY updated_at LIMIT ?",
+                (*sorted(TERMINAL_VOTE_STATES),
+                 int(max(1, limit)))).fetchall()
+        out: list[VoteRecord] = []
+        for row in rows:
+            vote = _vote_from_row(row)
+            marker = (vote.result or {}).get("public_result")
+            if not isinstance(marker, dict):
+                continue
+            state = str(marker.get("state") or "")
+            if state == "sent":
+                continue
+            if state == "sending":
+                claimed_at = _as_int(marker.get("claimed_at")) or 0
+                if claimed_at + 180 > int(now):
+                    continue
+            elif state == "pending":
+                if (_as_int(marker.get("next_at")) or 0) > int(now):
+                    continue
+            else:
+                continue
+            out.append(vote)
+        return out
 
     def transition(self, vote_id: str, *, expected: Iterable[str],
                    state: str, result: Mapping[str, Any] | None = None,
