@@ -1681,15 +1681,24 @@ async def _handle_intake_describe(message, session: panel.PanelSession,
                                            "сервис предложений недоступен"))
         return _delivery_outcome(session, ok)
     before = None
+    snapshot = None
     if session.intake_session_id:
         try:
             before = intake.session_view(
                 user_id=session.user_id, chat_id=session.chat_id,
                 session_id=session.intake_session_id)
+            snapshot = intake.session_snapshot(
+                user_id=session.user_id, chat_id=session.chat_id,
+                session_id=session.intake_session_id)
         except Exception:      # noqa: BLE001 — drift falls back to old render
             logger.warning("[shop-panel] intake pre-read failed | token=%s",
                            session.token, exc_info=True)
-            before = None
+            before, snapshot = None, None
+    previous_reply_target = (
+        dict(session.reply_target)
+        if isinstance(getattr(session, "reply_target", None), Mapping)
+        else None)
+    previous_description = getattr(session, "description", "")
     reply = _reply_target(message)
     if reply is not None and not getattr(reply, "is_bot", False):
         session.reply_target = {
@@ -1701,7 +1710,6 @@ async def _handle_intake_describe(message, session: panel.PanelSession,
         # Пользователь ответил на уточняющий вопрос бота, а не на цель:
         # сохраняем исходный реальный reply target между уточнениями.
         reply = _session_reply_target(session)
-    session.description = text
     try:
         outcome = await intake.describe(
             user_id=session.user_id, chat_id=session.chat_id,
@@ -1729,11 +1737,31 @@ async def _handle_intake_describe(message, session: panel.PanelSession,
             after = None
     if not _intake_clarification_made_progress(before, after, outcome):
         # The reply did not resolve the expected target/parameter: the same
-        # clarification would be a no-op.  Leave the draft/token untouched and
-        # let the caller fall through to Direct's ordinary answer.
+        # clarification would be a no-op.  The reparse already wrote its
+        # params, so restore the pre-turn durable snapshot first (CAS-guarded
+        # by the exact revision this parse wrote) or the next target-only
+        # reply would preview the drifted term.  Then leave the panel draft
+        # untouched and let the caller fall through to Direct.
+        restored = False
+        if snapshot is not None and getattr(outcome, "written_revision", 0):
+            try:
+                restored = await intake.restore_session_snapshot(
+                    snapshot,
+                    written_revision=int(outcome.written_revision))
+            except Exception:      # noqa: BLE001 — keep the turn alive
+                logger.warning("[shop-panel] no-progress restore failed | "
+                               "token=%s", session.token, exc_info=True)
+        if not restored and getattr(outcome, "written_revision", 0):
+            logger.info("[shop-panel] no-progress restore skipped "
+                        "(concurrent) | token=%s", session.token)
+        # The panel draft object is shared in memory; do not leave this turn's
+        # reply target/description visible without a durable save.
+        session.reply_target = previous_reply_target
+        session.description = previous_description
         logger.info("[shop-panel] clarification made no progress | token=%s",
                     session.token)
         return SendOutcome(False, "no_progress")
+    session.description = text
     if outcome.status == INTAKE_PREVIEW:
         session.stage = "intake_preview"
     elif outcome.status == INTAKE_CLARIFICATION:

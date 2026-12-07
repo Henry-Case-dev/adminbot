@@ -470,6 +470,11 @@ class IntakeOutcome:
     #: normalized missing category, question, preview).  Handlers use it to
     #: distinguish a real clarification answer from a no-op repeat.
     progress_key: str = ""
+    #: Revision the parse actually wrote to the durable session (0 when the
+    #: outcome did not persist a row).  A no-progress handler uses it as the
+    #: CAS guard for restoring the pre-turn snapshot without clobbering a
+    #: concurrent writer.
+    written_revision: int = 0
 
 
 def _human(seconds: int | None) -> str:
@@ -1342,6 +1347,7 @@ class ShopModerationIntake:
             if not await self._store.run_async("create_session", session):
                 return self._late_state(self._store.session(session_id),
                                         session_id)
+            written_revision = int(session.revision)
         else:
             expected = (expected_state if expected_state is not None
                         else current.state)
@@ -1360,9 +1366,11 @@ class ShopModerationIntake:
             if not updated:
                 return self._late_state(self._store.session(session_id),
                                         session_id)
+            written_revision = expected_rev + 1
         return IntakeOutcome(STATUS_CLARIFICATION, session_id=session_id,
                              question=question, missing=missing,
-                             text=question, preview=dict(preview or {}))
+                             text=question, preview=dict(preview or {}),
+                             written_revision=written_revision)
 
     async def _bot_rights(self, chat_id: int) -> dict[str, Any]:
         bot = getattr(self._service, "bot", None)
@@ -2919,6 +2927,40 @@ class ShopModerationIntake:
             preview=dict(session.preview or {}),
             missing=tuple(session.missing or ()),
             progress_key=progress_key)
+
+    def session_snapshot(self, *, user_id: int, chat_id: int,
+                         session_id: str):
+        """Raw durable session for a pre-turn snapshot (no derivation)."""
+        return self._load_session(session_id, user_id=user_id, chat_id=chat_id)
+
+    async def restore_session_snapshot(self, snapshot, *,
+                                       written_revision: int) -> bool:
+        """Restore the pre-turn durable state after a no-progress parse.
+
+        The parse already wrote the reparsed params (a no-op card can still
+        carry a different ``duration_seconds``).  Those bytes must not survive
+        into the next turn, otherwise a later target-only reply previews the
+        drifted term.  Restore is CAS-guarded by the exact revision this parse
+        wrote: a concurrent writer that advanced the row owns it and is never
+        clobbered.
+        """
+        if snapshot is None or not written_revision:
+            return False
+        current = self._store.session(snapshot.session_id)
+        if current is None or int(current.revision) != int(written_revision):
+            return False
+        return bool(await self._store.run_async(
+            "update_session", snapshot.session_id,
+            state=snapshot.state,
+            proposal_text=snapshot.proposal_text,
+            intent=dict(snapshot.intent),
+            missing=tuple(snapshot.missing),
+            preview=dict(snapshot.preview),
+            question=snapshot.question,
+            order_id=snapshot.order_id,
+            expires_at=int(snapshot.expires_at),
+            revision=int(written_revision) + 1,
+            expected_revision=int(written_revision)))
 
     def established_action(self, *, user_id: int, chat_id: int,
                            session_id: str) -> str:

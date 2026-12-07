@@ -18,6 +18,7 @@ from __future__ import annotations
 import datetime
 import html
 import json
+import os
 import re
 
 import pytest
@@ -28,9 +29,10 @@ from config.settings import Settings
 from handlers import direct_chat as direct_handler
 from handlers import shop_panel as panel_handler
 from handlers import shop_votes as votes_handler
+from services import chat_params
 from services import chat_prompts as cp
-from services import direct_chat_service as dcs
 from services import hot_config as hot
+from services import prompt_composer as pc
 from services import prompt_registry as pr
 from services import prompt_style_blocks
 from services.direct_chat_service import DirectChatService, DirectChatThrottle
@@ -139,6 +141,52 @@ def _make_service(llm) -> DirectChatService:
     )
 
 
+class _CaptureLLM:
+    """Captures the real Writer system/user payload; returns fixed text."""
+
+    def __init__(self):
+        self.captured = []
+
+    async def generate(self, messages, **kwargs):
+        self.captured.append({
+            "step": kwargs.get("step"),
+            "messages": [dict(item) for item in messages],
+        })
+        return "ответ"
+
+    def _pg(self):
+        return None
+
+
+class _StubMemory:
+    async def get_window_messages(self, chat_id):
+        return []
+
+
+def _writer_stub(llm):
+    D = DirectChatService
+
+    class Stub:
+        _render_current_question = D._render_current_question
+        _l1_reply_block = staticmethod(D._l1_reply_block)
+        _l1_speech_hints = D._l1_speech_hints
+        _build_speech_understanding = D._build_speech_understanding
+        _attach_l1_plan_meta = D._attach_l1_plan_meta
+        _compose_speech_system = D._compose_speech_system
+
+        async def _history_partial(self, chat_id, window):
+            return False
+
+        def __init__(self, llm):
+            self.llm = llm
+            self.memory = _StubMemory()
+            self.db = None
+            self.bot_id = 999
+            self.aliases = None
+
+    return Stub(llm)
+
+
 @pytest.fixture(autouse=True)
 def _isolate(monkeypatch):
     monkeypatch.setattr(Settings, "DIRECT_L1_ENABLED", False)
@@ -158,6 +206,21 @@ def _isolate(monkeypatch):
     panel_handler._sessions = panel_handler.panel.SessionStore()
     panel_handler.reset_shop_panel_state()
     votes_handler.setup_shop_votes(intake=None, lifecycle=None)
+
+
+@pytest.fixture(autouse=True)
+def _pg_off():
+    """Offline code-canon/prompt-composer state for the Writer seam."""
+    hot.set_config_cache(None)
+    chat_params.set_chat_params_cache(None)
+    pc.reset_state()
+    prev = os.environ.pop("UNIFIED_COMPOSER_ENABLED", None)
+    yield
+    hot.set_config_cache(None)
+    chat_params.set_chat_params_cache(None)
+    pc.reset_state()
+    if prev is not None:
+        os.environ["UNIFIED_COMPOSER_ENABLED"] = prev
 
 
 def _dispatcher() -> Dispatcher:
@@ -216,6 +279,105 @@ async def test_param_drift_with_same_panel_falls_to_direct():
 
 
 @pytest.mark.asyncio
+async def test_no_progress_restores_durable_params_for_next_preview():
+    """msg889→894: the failed reparse must not corrupt the durable draft.
+
+    The no-op reply returns to Direct, but the reparsed duration (7200) was
+    already written.  The durable intake row must be restored to 3600, and a
+    later target-only reply must preview the original 1-hour term, not
+    "На 2 ч тарифа нет".
+    """
+    stack = make_stack(effects=_effects(), values=_values())
+    panel_handler.setup_shop_panel(stack.service)
+    intake = make_intake(stack, payload=[
+        _clarification(),
+        _clarification(duration_seconds=7200),
+        _payload("mute", None),
+    ])
+    created = await intake.describe(
+        user_id=BUYER, chat_id=CHAT, product_key="moderation",
+        text="замуть на час")
+    assert created.session_id
+    session = await _open_panel(intake, created)
+
+    llm = DirectEchoLLM()
+    direct_handler.setup_direct_chat(
+        _make_service(llm), BOT_ID, BOT_USERNAME)
+    bot = RecordingBot(fail_edit=True)
+    prompt = _message(QUESTION, 877, user=_bot_user())
+    reply = _message("как сам?", 889, user=_user(BUYER), reply_to=prompt)
+    dp = _dispatcher()
+    await dp.feed_update(bot, Update(update_id=20, message=reply))
+
+    # Durable intake store, not the in-memory panel session.
+    stored = stack.intake_store.session(created.session_id)
+    assert stored is not None
+    assert int(stored.intent["params"]["duration_seconds"]) == 3600
+    # The shared in-memory panel object keeps its pre-turn fields too.
+    still = panel_handler._sessions.get(CHAT, BUYER)
+    assert still is not None and still.token == session.token
+    assert still.stage == "awaiting_description"
+    assert still.description == ""
+    assert still.reply_target is None
+
+    # The next target-only reply must preview the original term.
+    bot2 = RecordingBot()
+    target = _message("сообщение цели", 301,
+                      user=_user(SELLER, "LightNight34"))
+    target_reply = _message("LightNight34", 894, user=_user(BUYER),
+                            reply_to=target)
+    await dp.feed_update(bot2, Update(update_id=21, message=target_reply))
+
+    assert bot2.edited, "target-only reply did not update the panel"
+    text = " ".join(item["text"] for item in bot2.edited)
+    assert "1 ч" in text
+    assert "2 ч" not in text
+    assert "тарифа нет" not in text
+    stored2 = stack.intake_store.session(created.session_id)
+    assert stored2 is not None
+    assert int(stored2.intent["params"]["duration_seconds"]) == 3600
+
+
+@pytest.mark.asyncio
+async def test_restore_does_not_clobber_concurrent_update():
+    """CAS: a writer that advanced past the parse revision owns the row."""
+    stack = make_stack(effects=_effects(), values=_values())
+    panel_handler.setup_shop_panel(stack.service)
+    intake = make_intake(stack, payload=[_clarification()])
+    created = await intake.describe(
+        user_id=BUYER, chat_id=CHAT, product_key="moderation",
+        text="замуть на час")
+    snapshot = intake.session_snapshot(
+        user_id=BUYER, chat_id=CHAT, session_id=created.session_id)
+    assert snapshot is not None
+    r = int(snapshot.revision)
+    store = stack.intake_store
+    intent = dict(snapshot.intent)
+    params = dict(intent.get("params") or {})
+    params["duration_seconds"] = 7200
+    intent["params"] = params
+    assert await store.run_async(
+        "update_session", created.session_id, intent=intent,
+        question=snapshot.question, revision=r + 1, expected_revision=r)
+    # A concurrent writer advanced the same row past our parse revision.
+    intent2 = dict(intent)
+    params2 = dict(params)
+    params2["duration_seconds"] = 21600
+    intent2["params"] = params2
+    assert await store.run_async(
+        "update_session", created.session_id, intent=intent2,
+        revision=r + 2, expected_revision=r + 1)
+
+    restored = await intake.restore_session_snapshot(
+        snapshot, written_revision=r + 1)
+    assert restored is False
+    current = store.session(created.session_id)
+    assert current is not None
+    assert int(current.intent["params"]["duration_seconds"]) == 21600
+    assert int(current.revision) == r + 2
+
+
+@pytest.mark.asyncio
 async def test_valid_target_still_edits_real_panel():
     """msg894 class: a genuine target renders the preview, not a Direct answer."""
     stack = make_stack(effects=_effects(), values=_values())
@@ -257,15 +419,19 @@ def test_new_text_is_the_request_not_the_quote():
     assert markers == ()
 
 
-def test_effective_writer_prompt_keeps_service_boundary(monkeypatch):
-    """msg893: the panel/service boundary must survive any resolved base.
+@pytest.mark.asyncio
+@pytest.mark.parametrize("modes_on", [True, False])
+async def test_writer_final_system_has_service_boundary(monkeypatch, modes_on):
+    """msg893: the final Writer system carries the service/panel boundary.
 
-    The real hot-layer resolver can return an older persisted canon or the
-    legacy-mode canon; both predate the boundary.  The production resolver
-    must add the functional rule without touching the owner bytes.
+    Exercises the real ``_l2_write_answer`` seam and the real prompt registry.
+    A persisted pre-boundary base (release policy active) and the legacy-mode
+    canon both reproduce the production bleed: without the fix the final system
+    has no boundary, so an ordinary answer can resume the open checkout.
     """
     old_base = cp.PREV_DIRECT_VERBALIZER_REV191
-    assert cp._SERVICE_CONTEXT_BOUNDARY_MARKER not in old_base
+    marker = "СЛУЖЕБНЫЕ СООБЩЕНИЯ И ОТКРЫТОЕ ОФОРМЛЕНИЕ"
+    assert marker not in old_base
 
     def fake_get(key, default=None):
         if key == "prompts.direct_chat_verbalizer_system_prompt":
@@ -273,28 +439,18 @@ def test_effective_writer_prompt_keeps_service_boundary(monkeypatch):
         return default
 
     monkeypatch.setattr(hot, "get", fake_get)
-    # Release policy active makes the persisted text effective, which is the
-    # production shape that dropped the boundary.
     monkeypatch.setattr(pr, "release_policy_active", lambda: True)
+    monkeypatch.setattr(Settings, "SMART_VERBALIZER_MODES_ENABLED", modes_on)
 
-    for modes_on in (True, False):
-        resolved = dcs.resolve_verbalizer_template(modes_on)
-        assert cp._SERVICE_CONTEXT_BOUNDARY_MARKER in resolved
-        assert "не упоминай" in resolved
-        # The resolver only appends the missing rule; it does not rewrite the
-        # base bytes.
-        assert resolved.startswith(
-            prompt_style_blocks.resolve_prompt(
-                "prompts.direct_chat_verbalizer_system_prompt", old_base)
-            if modes_on else cp.PREV_CHAT_VERBALIZER_R1023)
-
-
-def test_service_boundary_is_not_duplicated():
-    base = cp.PREV_DIRECT_VERBALIZER_REV191
-    once = cp.ensure_service_context_boundary(base)
-    twice = cp.ensure_service_context_boundary(once)
-    assert once == twice
-    assert once.count(cp._SERVICE_CONTEXT_BOUNDARY_MARKER) == 1
+    llm = _CaptureLLM()
+    await DirectChatService._l2_write_answer(
+        _writer_stub(llm), CHAT, "как сам?", temperature=0.7,
+        character_block="<Persona>\nИмя: Бот.\n</Persona>",
+        style_directives="<Style_Requests>\nПиши коротко.\n</Style_Requests>")
+    system = llm.captured[-1]["messages"][0]["content"]
+    assert marker in system, "Writer system lost the service/panel boundary"
+    assert "не упоминай" in system
+    assert system.count(marker) == 1
 
 
 def test_referenced_prompt_keys_resolve():
@@ -313,4 +469,3 @@ def test_referenced_prompt_keys_resolve():
     # Every declared speech block has a real factory text.
     for spec in pr.speech_blocks():
         assert pr.factory_default(spec.block_id).strip()
-
