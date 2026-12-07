@@ -489,6 +489,36 @@ async def test_handler_draft_create_yields_to_writer_release(tmp_path):
 
 
 @pytest.mark.asyncio
+async def test_panel_read_does_not_wait_for_blocked_write_lock(tmp_path):
+    """F2: a routing/peek read stays responsive while a write waits."""
+    from services.shop_panel_store import SQLitePanelDraftStore
+
+    path = str(tmp_path / "read-during-write.db")
+    store = SQLitePanelDraftStore(path)
+    store.create(chat_id=CHAT, user_id=BUYER,
+                 product_key=ProductKey.MODERATION, duration_seconds=120,
+                 stage="awaiting_description")
+    writer = sqlite3.connect(path)
+    writer.execute("BEGIN IMMEDIATE")
+    blocked = asyncio.create_task(asyncio.to_thread(
+        store.create, chat_id=CHAT, user_id=BUYER,
+        product_key=ProductKey.MODERATION, duration_seconds=3600,
+        stage="awaiting_description"))
+    await asyncio.sleep(0.05)       # the worker is now blocked in BEGIN
+    try:
+        started = time.monotonic()
+        current = store.get(CHAT, BUYER)
+        elapsed = time.monotonic() - started
+        assert current is not None
+        assert elapsed < 0.5, "peek waited for the blocked write lock"
+    finally:
+        writer.rollback()
+        await blocked
+        writer.close()
+        store.close()
+
+
+@pytest.mark.asyncio
 async def test_sustained_lock_is_typed_and_next_attempt_succeeds(tmp_path):
     """F2: long contention is a typed failure, not an event-loop freeze."""
     from services.shop_panel_store import SQLitePanelDraftStore
