@@ -21,6 +21,7 @@ from __future__ import annotations
 import contextlib
 import asyncio
 import json
+import logging
 import sqlite3
 import threading
 import time
@@ -29,6 +30,16 @@ from dataclasses import dataclass, field
 from typing import Any, Iterable, Mapping, Sequence
 
 from services import hot_config as hot
+
+logger = logging.getLogger(__name__)
+
+#: SQLite write-contention policy.  ``busy_timeout`` is the single wait per
+#: BEGIN; a short bounded retry absorbs a transient competing writer without
+#: turning a real lock into an unbounded loop.  Final failure is logged with
+#: the real wait/attempts, never suppressed.
+BUSY_TIMEOUT_MS = 5000
+BEGIN_LOCK_ATTEMPTS = 3
+BEGIN_LOCK_BACKOFF_SECONDS = (0.05, 0.10, 0.20)
 
 SHOP_VOTES_SCHEMA_VERSION = 55
 SHOP_VOTES_MIGRATION_STEP_NAME = "shop_votes_v55"
@@ -1201,12 +1212,16 @@ class ShopVoteStore:
         self._tx_depth = 0
         self._now = now_fn or now_ts
         self._path = str(db_path)
+        # ``isolation_level=None`` keeps sqlite3 in autocommit mode: every
+        # explicit ``BEGIN IMMEDIATE`` below is the only write transaction, so
+        # a stray INSERT can never leave an implicit write lock open.
         self._conn = sqlite3.connect(self._path, timeout=timeout,
-                                     check_same_thread=False)
+                                     check_same_thread=False,
+                                     isolation_level=None)
         self._conn.row_factory = sqlite3.Row
         self._conn.execute("PRAGMA journal_mode=WAL")
         self._conn.execute("PRAGMA synchronous=NORMAL")
-        self._conn.execute("PRAGMA busy_timeout=5000")
+        self._conn.execute(f"PRAGMA busy_timeout={BUSY_TIMEOUT_MS}")
         ensure_schema(self._conn)
         self._conn.commit()
         # Dedicated WAL read connection: readers never share the write RLock,
@@ -1232,9 +1247,10 @@ class ShopVoteStore:
     @staticmethod
     def _open_read_conn(path: str, timeout: float) -> sqlite3.Connection:
         conn = sqlite3.connect(path, timeout=timeout,
-                               check_same_thread=False)
+                               check_same_thread=False,
+                               isolation_level=None)
         conn.row_factory = sqlite3.Row
-        conn.execute("PRAGMA busy_timeout=5000")
+        conn.execute(f"PRAGMA busy_timeout={BUSY_TIMEOUT_MS}")
         return conn
 
     @contextlib.contextmanager
@@ -1284,7 +1300,26 @@ class ShopVoteStore:
                 finally:
                     self._tx_depth -= 1
                 return
-            self._conn.execute("BEGIN IMMEDIATE")
+            attempt = 0
+            while True:
+                attempt += 1
+                try:
+                    self._conn.execute("BEGIN IMMEDIATE")
+                    break
+                except sqlite3.OperationalError as exc:
+                    locked = "locked" in str(exc).lower()
+                    if not locked or attempt >= BEGIN_LOCK_ATTEMPTS:
+                        logger.warning(
+                            "[shop-vote-store] begin immediate failed | "
+                            "attempt=%d | busy_timeout_ms=%d | error=%s",
+                            attempt, BUSY_TIMEOUT_MS, exc)
+                        raise
+                    # A competing writer (the main DB / web read path) held
+                    # the lock past SQLite's busy timeout.  Bounded backoff
+                    # only; the final failure above stays visible.
+                    time.sleep(BEGIN_LOCK_BACKOFF_SECONDS[
+                        min(attempt - 1,
+                            len(BEGIN_LOCK_BACKOFF_SECONDS) - 1)])
             self._tx_depth = 1
             try:
                 yield self

@@ -2583,8 +2583,13 @@ class ShopVoteLifecycle:
                 logger.warning("[shop-vote] executing recovery failed | "
                                "vote=%s", vote.vote_id, exc_info=True)
         settled = self.reconcile_orders(limit=limit)
-        expired_sessions = self._store.expire_sessions(now)
-        purged = self._store.purge_sessions(now - SESSION_PURGE_SECONDS)
+        # Expiry/purge are writes: run them off the event loop and give each
+        # tick the same bounded batch as the rest of recovery.  A long backlog
+        # drains over subsequent ticks instead of holding one write lock.
+        expired_sessions = await self._store.run_async(
+            "expire_sessions", now, limit=int(limit))
+        purged = await self._store.run_async(
+            "purge_sessions", now - SESSION_PURGE_SECONDS, limit=int(limit))
         return {"expired": expired, "finalizing": finalizing,
                 "approved": approved,
                 "executing": executing, "settled": settled,
