@@ -112,6 +112,26 @@ async def _seed_meta(db: DatabaseService, rows) -> None:
     await db.db.commit()
 
 
+async def _seed_canonical(db: DatabaseService, user_ids, *,
+                          status: str = "member") -> None:
+    """Seed the canonical current-membership facts (not historical activity)."""
+    for user_id in user_ids:
+        await db.upsert_tg_identity(
+            int(user_id), first_name=f"U{int(user_id)}", is_bot=False,
+            source="bot_api", now=NOW)
+        await db.upsert_tg_membership(
+            CHAT, int(user_id), status=status, is_member=True,
+            source="bot_api", now=NOW)
+
+
+async def _seed_full_sync(db: DatabaseService, *, telegram_count: int,
+                          known_count: int) -> None:
+    await db.upsert_tg_chat_sync_state(
+        CHAT, telegram_count=int(telegram_count),
+        known_count=int(known_count), completeness="full",
+        last_sync_at=NOW, now=NOW)
+
+
 def _vote(vote_id: str, *, chat_id: int = CHAT, state: str = VOTE_OPEN,
           created_at: int = 1000, closes_at: int = 5000,
           scope_key: str | None = None, intent=None) -> VoteRecord:
@@ -219,6 +239,7 @@ async def test_partial_roster_excludes_bots_and_keeps_eligible_upper_bound(tmp_p
     db = await _make_db(tmp_path)
     try:
         await _seed_meta(db, [(uid, "stranger") for uid in range(1, 11)])
+        await _seed_canonical(db, range(1, 11))
         await _seed_meta(db, [(500, "regular")])   # бот-админ попал в meta
         bot = _Bot(member_count=51, admins=[
             _Member(_User(9001), status="creator"),
@@ -243,6 +264,8 @@ async def test_complete_roster_when_all_eligible_people_are_known(tmp_path):
     db = await _make_db(tmp_path)
     try:
         await _seed_meta(db, [(uid, "regular") for uid in range(1, 11)])
+        await _seed_canonical(db, range(1, 11))
+        await _seed_full_sync(db, telegram_count=11, known_count=10)
         profile = await _service(db).profile(_Bot(member_count=11))
     finally:
         await db.close()
@@ -278,6 +301,7 @@ async def test_administrators_unavailable_keeps_electorate_and_marks_reason(tmp_
     db = await _make_db(tmp_path)
     try:
         await _seed_meta(db, [(uid, "stranger") for uid in range(1, 6)])
+        await _seed_canonical(db, range(1, 6))
         bot = _Bot(member_count=50, fail_admins=True)
         profile = await _service(db).profile(bot)
     finally:
@@ -482,6 +506,7 @@ async def test_confidence_formula_and_quality_label(tmp_path):
                           now_fn=lambda: 1000)
     try:
         await _seed_meta(db, [(uid, "stranger") for uid in range(1, 6)])
+        await _seed_canonical(db, range(1, 6))
         await _seed_messages(db, [(uid, NOW - 60) for uid in range(1, 6)])
         store.create(_vote("vote-a", state=VOTE_APPROVED, created_at=1000,
                            intent={"eligible_voters": 10}))
@@ -520,6 +545,8 @@ async def test_quality_complete_requires_complete_roster_and_coverage(tmp_path):
     store = ShopVoteStore(str(tmp_path / "votes.db"), now_fn=lambda: 1000)
     try:
         await _seed_meta(db, [(uid, "regular") for uid in range(1, 11)])
+        await _seed_canonical(db, range(1, 11))
+        await _seed_full_sync(db, telegram_count=11, known_count=10)
         await _seed_messages(db, [(uid, NOW - 60) for uid in range(1, 11)])
         store.create(_vote("vote-a", state=VOTE_APPROVED, created_at=1000,
                            intent={"eligible_voters": 10}))

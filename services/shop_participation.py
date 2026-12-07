@@ -375,8 +375,6 @@ class ParticipationProfileService:
         present_human_ids = set(registry.get("human_ids") or ())
         present_bot_ids = set(registry.get("bot_ids") or ())
         present_ids = set(registry.get("present_ids") or ())
-        negative_ids = set(registry.get("negative_ids") or ())
-        is_bot_by_id = dict(registry.get("is_bot_by_id") or {})
         registry_total = registry.get("total")
         registry_row_count = registry.get("row_count")
         canonical_evidence = bool(registry_row_count)
@@ -411,24 +409,29 @@ class ParticipationProfileService:
             expected_total = int(participant_count)
         elif sync_total is not None:
             expected_total = int(sync_total)
-        # The registry roster may include the current bot or omit its own row
-        # while Telegram's count still includes it, so a row count equal to
-        # count or count-1 is coherent.  Anything else is a contradiction.
-        row_bounds: set[int] | None = None
-        if expected_total is not None:
-            row_bounds = {int(expected_total)}
-            if expected_total > 0:
-                row_bounds.add(int(expected_total) - 1)
+        own_bot_present = bot_id is not None and bot_id in present_ids
         inconsistent = False
         if (participant_count is not None and sync_total is not None
                 and int(participant_count) != int(sync_total)):
             inconsistent = True
-        if registry_total is not None and row_bounds is not None:
+        if expected_total is not None and registry_total is not None:
             if registry_complete:
-                if int(registry_total) not in row_bounds:
+                if bot_id is None:
+                    # The own-bot offset cannot be proven: do not invent it.
                     inconsistent = True
-            elif int(registry_total) > max(row_bounds):
-                inconsistent = True
+                else:
+                    expected_rows = (int(expected_total) if own_bot_present
+                                     else max(0, int(expected_total) - 1))
+                    if int(registry_total) != expected_rows:
+                        inconsistent = True
+            else:
+                # A partial roster may be smaller than the current chat, but
+                # it can never contain more people than the current count.
+                max_rows = (int(expected_total) if bot_id is None
+                            else (int(expected_total) if own_bot_present
+                                  else max(0, int(expected_total) - 1)))
+                if int(registry_total) > max_rows:
+                    inconsistent = True
         if inconsistent:
             reasons.append("membership_sources_inconsistent")
         registry_usable = canonical_evidence and not inconsistent
@@ -461,21 +464,10 @@ class ParticipationProfileService:
                     continue
                 stage = str(row.get("relationship_stage") or "")
                 if stage in _REGULAR_STAGES:
-                    # users_meta is the existing activity aggregate; it stays
-                    # useful for activity/notification choices.
+                    # users_meta is the existing activity aggregate.  It feeds
+                    # activity/notification choices only; it is never a
+                    # current-membership or current-human attestation.
                     regular_participants += 1
-                if canonical_evidence:
-                    # Historical activity is not current-membership evidence
-                    # once the canonical directory has observed this chat.
-                    continue
-                # Legacy fallback only when no canonical rows exist at all.
-                if user_id in negative_ids:
-                    continue
-                if (is_bot_by_id.get(user_id) is True
-                        or user_id in present_bot_ids):
-                    known_bot_ids.add(user_id)
-                    continue
-                confirmed_ids.add(user_id)
 
         admins = await _fetch_administrators(bot, chat_id)
         if admins is not None:
@@ -548,8 +540,7 @@ class ParticipationProfileService:
         has_roster = (roster_sources > 0) or canonical_evidence
         confirmed_people = len(confirmed_ids) if has_roster else None
         known_bots = (len(known_bot_ids)
-                      if admins is not None or known_bot_ids
-                      or canonical_evidence else None)
+                      if admins is not None or known_bot_ids else None)
 
         if eligible is None:
             voter_upper_bound = None

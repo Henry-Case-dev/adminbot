@@ -481,3 +481,110 @@ async def test_inconsistent_history_cannot_pass_real_serious_vote_gate(
         await stack.close()
     assert reason == "electorate_unverified"
     assert plan is None and document is None
+
+
+# ── rev98: empty/error directory and exact own-bot offsets ─────────────────
+@pytest.mark.asyncio
+@pytest.mark.parametrize("source_mode", ["empty", "unavailable"])
+async def test_empty_directory_history_cannot_pass_serious_gate(
+        tmp_path, source_mode):
+    ids = list(range(300001, 300007))
+    stack = await sim.build_stack(
+        tmp_path, member_count=100,
+        members={BUYER: "member", TARGET: "member",
+                 **{uid: "left" for uid in ids}},
+        owner_id=OWNER)
+    try:
+        await _meta(stack.db, ids)
+        assert await stack.db.list_tg_identity_chat_rows(CHAT) == []
+        if source_mode == "unavailable":
+            async def failed_directory(*args, **kwargs):
+                raise RuntimeError("isolated membership source unavailable")
+
+            stack.db.list_tg_identity_chat_rows = failed_directory
+        plan, document, reason = await _plan(stack)
+    finally:
+        await stack.close()
+    assert reason == "electorate_unverified"
+    assert plan is None and document is None
+
+
+@pytest.mark.asyncio
+async def test_missing_own_bot_row_cannot_hide_extra_human(tmp_path):
+    db = await _make_db(tmp_path)
+    try:
+        await _seed_registry(db, humans=10, telegram_count=10)
+        profile = await _service(db).profile(
+            _FakeBot(member_count=10), chat_id=CHAT)
+    finally:
+        await db.close()
+    assert "membership_sources_inconsistent" in profile.unknown_reasons
+    assert profile.roster_quality != "complete"
+
+
+@pytest.mark.asyncio
+async def test_present_own_bot_row_cannot_hide_missing_member(tmp_path):
+    db = await _make_db(tmp_path)
+    try:
+        await _seed_registry(db, humans=3, telegram_count=5)
+        await _seed_bot_members(db, CHAT, [BOT_ID])
+        profile = await _service(db).profile(
+            _FakeBot(member_count=5), chat_id=CHAT)
+    finally:
+        await db.close()
+    assert "membership_sources_inconsistent" in profile.unknown_reasons
+    assert profile.roster_quality != "complete"
+
+
+@pytest.mark.asyncio
+async def test_trusted_full_missing_own_bot_row_stays_available(tmp_path):
+    db = await _make_db(tmp_path)
+    try:
+        await _seed_registry(db, humans=99, telegram_count=100)
+        profile = await _service(db).profile(
+            _FakeBot(member_count=100), chat_id=CHAT)
+    finally:
+        await db.close()
+    assert profile.confirmed_people == 99
+    assert profile.roster_quality == "complete"
+    assert "membership_sources_inconsistent" not in profile.unknown_reasons
+
+
+@pytest.mark.asyncio
+async def test_empty_directory_trusted_live_admins_stay_available(tmp_path):
+    stack = await sim.build_stack(
+        tmp_path, member_count=100,
+        members={BUYER: "member", TARGET: "member"}, owner_id=OWNER)
+    try:
+        transport = stack.session.make_request
+
+        async def real_admins(bot, method, timeout=None):
+            if type(method).__name__ == "GetChatAdministrators":
+                return [
+                    stack.session._member(
+                        uid, status=("creator" if uid == OWNER
+                                     else "administrator"))
+                    for uid in (OWNER, 8001, 8002, 8003, 8004)]
+            return await transport(bot, method, timeout=timeout)
+
+        stack.session.make_request = real_admins
+        plan, document, reason = await _plan(stack)
+    finally:
+        await stack.close()
+    assert reason == ""
+    assert plan is not None and document is not None
+    assert document["electorate"]["confirmed_people"] >= 5
+
+
+@pytest.mark.asyncio
+async def test_row_tolerance_cannot_open_serious_gate(tmp_path):
+    stack = await sim.build_stack(
+        tmp_path, member_count=10,
+        members={BUYER: "member", TARGET: "member"}, owner_id=OWNER)
+    try:
+        await _seed_registry(stack.db, humans=10, telegram_count=10)
+        plan, document, reason = await _plan(stack)
+    finally:
+        await stack.close()
+    assert reason == "electorate_unverified"
+    assert plan is None and document is None
