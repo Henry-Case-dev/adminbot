@@ -221,18 +221,46 @@ async def test_undelivered_description_propagates_skip_not_silent():
 
 @pytest.mark.asyncio
 async def test_undelivered_clarification_propagates_skip_not_silent():
-    """A clarification branch that delivers nothing must propagate, not pass."""
+    """TASK clarification: real recompile, failed panel delivery, no silence."""
     stack = _make_tiered_stack()
-    make_intake(stack, payload=[_payload("mute", 120)])
-    _seed_panel_session(stage="awaiting_clarification")
+    planner_calls: list[str] = []
+
+    async def planner(*, order, text):
+        planner_calls.append(str(text))
+        return {"trigger": {"kind": "once"}}
+
+    stack.service.set_task_planner(planner)
+    session = panel_handler._sessions.create(
+        chat_id=CHAT, user_id=BUYER, product_key=ProductKey.TASK,
+        duration_seconds=120, stage="awaiting_clarification",
+        panel_message_id=862)
+    session.session_message_id = 862
+    session.description = "напомни мне проверить отчёт"
     prompt = FakeMessage("уточняющий вопрос", user_id=42, message_id=862)
     prompt.from_user.is_bot = True
-    message = FakeMessage("на час", bot=stack.bot, message_id=870,
+    message = FakeMessage("каждый день в 10", bot=stack.bot, message_id=870,
                           reply_to_message=prompt)
+
+    attempts: list[str] = []
+
+    async def unavailable(**kwargs):
+        attempts.append(str(kwargs.get("message_id") or kwargs.get("chat_id")))
+        raise RuntimeError("telegram unavailable")
+
+    stack.bot.edit_message_text = unavailable
+    stack.bot.send_message = unavailable
 
     with pytest.raises(SkipHandler):
         await panel_handler.shop_panel_pending_input(message)
-    assert panel_handler._sessions.get(CHAT, BUYER) is not None
+    # The real TASK recompile reached the planner and then the panel delivery.
+    assert planner_calls, "clarification did not reach the task planner"
+    assert attempts, "clarification did not reach the panel edit/send"
+    still = panel_handler._sessions.get(CHAT, BUYER)
+    assert still is not None and still.token == session.token
+    assert still.stage == "awaiting_clarification"
+    # Delivery failed, so nothing was duplicated or silently counted as sent.
+    assert stack.bot.sent == []
+    assert stack.bot.edited == []
 
 
 @pytest.mark.asyncio
