@@ -151,7 +151,9 @@ def _is_store_busy(exc: BaseException) -> bool:
     turn a real storage/schema defect into "try again".
     """
     text = str(exc).lower()
-    return "database is locked" in text or "database table is locked" in text
+    return ("database is locked" in text
+            or "database table is locked" in text
+            or "database is busy" in text)
 
 
 def setup_shop_panel(service: ShopPaymentService,
