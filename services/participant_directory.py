@@ -56,6 +56,14 @@ SOURCE_MT_SYNC = "mtproto_full_sync"
 SOURCE_MT_PARTIAL = "mtproto_partial_sync"
 SOURCE_BOT_GET_MEMBER = "bot_api_get_chat_member"
 
+# A verified addressed getParticipant/UserNotParticipant answer is the current
+# per-user membership record, i.e. a live fact, not a partial roster sample.
+# DatabaseService exposes the explicit ``authority`` override on
+# upsert_tg_membership; use its live tier so a fresh addressed fact can
+# reconcile a stale administrator, while message/partial observations stay
+# below the demotion threshold.
+ADDRESSED_FACT_AUTHORITY = 100
+
 COMPLETENESS_FULL = "full"
 COMPLETENESS_PARTIAL = "partial"
 COMPLETENESS_FORBIDDEN = "forbidden"
@@ -206,6 +214,37 @@ def _row_get(row: Any, key: str) -> Any:
             return None
 
 
+def _membership_version(row: Mapping[str, Any] | None):
+    """Scoped version of one canonical membership row (observation guard)."""
+    if row is None:
+        return None
+    return (
+        int(_row_get(row, "generation") or 0),
+        int(_row_get(row, "updated_at") or 0),
+        str(_row_get(row, "status") or ""),
+        _row_get(row, "is_member"),
+        str(_row_get(row, "rights_json") or ""),
+        str(_row_get(row, "source") or ""),
+        int(_row_get(row, "authority") or 0),
+    )
+
+
+def _membership_fact_from_row(row: Mapping[str, Any],
+                              user: Any = None) -> dict:
+    status = str(_row_get(row, "status") or STATUS_UNKNOWN)
+    is_member = _row_get(row, "is_member")
+    return {
+        "status": status,
+        "is_member": None if is_member is None else bool(is_member),
+        "rights": str(_row_get(row, "rights_json") or ""),
+        "source": str(_row_get(row, "source") or ""),
+        "verified": status in (STATUS_CREATOR, STATUS_ADMINISTRATOR,
+                               STATUS_MEMBER, STATUS_RESTRICTED,
+                               STATUS_LEFT, STATUS_KICKED),
+        "user": user,
+    }
+
+
 # ── persistence façade (works with/without MTProto) ────────────────────────
 async def persist_identity(db, user: Any, *,
                            source: str = "",
@@ -229,6 +268,10 @@ async def persist_identity(db, user: Any, *,
     return facts
 
 
+class MembershipPersistenceError(RuntimeError):
+    """A CAS membership write failed at the storage layer (not a CAS loss)."""
+
+
 async def persist_membership(db, chat_id: int, user: Any, *,
                              status: str | None = None,
                              is_member: bool | None = None,
@@ -237,19 +280,33 @@ async def persist_membership(db, chat_id: int, user: Any, *,
                              authority: int = 0,
                              source: str = "",
                              confidence: float = 0.0,
-                             now: int | None = None) -> None:
+                             now: int | None = None,
+                             expected_generation: int | None = None,
+                             expected_absent: bool = False) -> bool:
+    """Persist one membership fact; returns the CAS application result.
+
+    ``expected_generation`` / ``expected_absent`` are forwarded to the
+    canonical storage boundary so the check and mutation are atomic there.
+    """
     facts = user_facts(user)
     uid = int(facts.get("user_id") or 0)
     if db is None or uid <= 0 or int(chat_id or 0) == 0:
-        return
+        return False
     try:
-        await db.upsert_tg_membership(
+        return bool(await db.upsert_tg_membership(
             int(chat_id), uid, status=status, is_member=is_member,
             rights_json=rights, clear_rights=clear_rights,
-            authority=authority, source=source, confidence=confidence, now=now)
-    except Exception:      # noqa: BLE001
+            authority=authority, source=source, confidence=confidence, now=now,
+            expected_generation=expected_generation,
+            expected_absent=expected_absent))
+    except Exception as exc:      # noqa: BLE001
         logger.warning("[membership] upsert failed | chat=%s user=%s",
                        chat_id, uid, exc_info=True)
+        if expected_generation is not None or expected_absent:
+            # A CAS caller must distinguish a storage failure from a
+            # successful zero-row conditional update; False is only a loss.
+            raise MembershipPersistenceError("membership_write_failed") from exc
+        return False
 
 
 class ParticipantDirectory:
@@ -357,6 +414,15 @@ class ParticipantDirectory:
                                    chat_id, exc_info=True)
 
     # ── resolution ─────────────────────────────────────────────────────────
+    async def _membership_record(self, chat_id: int,
+                                 user_id: int) -> dict | None:
+        if self.db is None:
+            return None
+        try:
+            return await self.db.get_tg_membership(int(chat_id), int(user_id))
+        except Exception:      # noqa: BLE001
+            return None
+
     async def _membership_for(self, chat_id: int, user_id: int) -> dict | None:
         """Live Bot API check first; MTProto fallback; DB last (marked)."""
         getter = getattr(self.bot, "get_chat_member", None) if self.bot else None
@@ -399,11 +465,75 @@ class ParticipantDirectory:
         if self.mtproto is not None:
             checker = getattr(self.mtproto, "membership_fact", None)
             if callable(checker):
+                # Capture a DB-backed version before the addressed call.  The
+                # guard is intentionally in the store, not an in-process lock:
+                # a newer authoritative event (possibly from another process)
+                # must not be overwritten by an older in-flight snapshot.
+                baseline = await self._membership_record(
+                    int(chat_id), int(user_id))
                 try:
                     fact = await checker(int(chat_id), int(user_id))
                 except Exception:      # noqa: BLE001
                     fact = None
                 if fact:
+                    # A verified addressed fact is authoritative for this one
+                    # user. Persist it through the same canonical membership
+                    # owner as the Bot API branch so registry readers cannot
+                    # keep contradicting a fresh trusted answer. Unknown or
+                    # unavailable answers never reach this branch, so they
+                    # cannot be mistaken for absence.
+                    status = str(fact.get("status") or STATUS_UNKNOWN)
+                    if fact.get("verified") and status in (
+                            STATUS_CREATOR, STATUS_ADMINISTRATOR,
+                            STATUS_MEMBER, STATUS_RESTRICTED,
+                            STATUS_LEFT, STATUS_KICKED):
+                        rights = str(fact.get("rights") or "")
+                        # Empty rights on an admin/creator constructor can mean
+                        # "Telegram supplied no rights vector" (e.g.
+                        # ChatParticipantAdmin), not "no permissions".  Do not
+                        # re-attest an old snapshot under fresh provenance.
+                        rights_known = bool(fact.get("rights_known", True))
+                        clear_rights = bool(not rights or not rights_known)
+                        if self.db is not None:
+                            await persist_identity(
+                                self.db, fact.get("user"),
+                                source=SOURCE_MT_CALL, confidence=0.99)
+                            expected_generation = None
+                            if baseline is not None:
+                                expected_generation = int(
+                                    _row_get(baseline, "generation") or 0)
+                            try:
+                                applied = await persist_membership(
+                                    self.db, int(chat_id),
+                                    fact.get("user") or {"id": int(user_id)},
+                                    status=status,
+                                    is_member=fact.get("is_member"),
+                                    rights=rights or None,
+                                    clear_rights=clear_rights,
+                                    authority=ADDRESSED_FACT_AUTHORITY,
+                                    source=SOURCE_MT_CALL, confidence=0.99,
+                                    expected_generation=expected_generation,
+                                    expected_absent=(baseline is None))
+                            except MembershipPersistenceError:
+                                # Storage failure is not a CAS loss. Do not
+                                # certify the unchanged cached row; the
+                                # addressed producer fact itself is a fresh
+                                # live observation, but persistence is
+                                # explicitly unconfirmed.
+                                fact["persisted"] = False
+                                return fact
+                            if not applied:
+                                # The atomic CAS refused a stale snapshot
+                                # (newer observation or concurrent insert).
+                                # Do not return stale live data: report the
+                                # fresh canonical row instead.
+                                current = await self._membership_record(
+                                    int(chat_id), int(user_id))
+                                if current is not None:
+                                    return _membership_fact_from_row(
+                                        current, fact.get("user"))
+                                fact["verified"] = False
+                                return fact
                     return fact
         row = None
         if self.db is not None:

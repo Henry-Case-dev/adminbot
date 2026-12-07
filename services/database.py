@@ -2734,6 +2734,7 @@ class DatabaseService:
             source         TEXT    NOT NULL DEFAULT '',
             confidence     REAL    NOT NULL DEFAULT 0,
             authority      INTEGER NOT NULL DEFAULT 0,
+            generation     INTEGER NOT NULL DEFAULT 0,
             updated_at     INTEGER NOT NULL DEFAULT 0,
             PRIMARY KEY (chat_id, user_id)
         );
@@ -7979,6 +7980,24 @@ class DatabaseService:
             logger.debug("[database] tg membership authority guard skipped",
                          exc_info=True)
 
+    async def _ensure_tg_membership_generation(self) -> None:
+        """Idempotently add the additive CAS ``generation`` column.
+
+        Additive/self-guarded, like ``authority``: user_version is not bumped
+        because the column is discovered by presence and old DBs default to 0.
+        """
+        try:
+            cursor = await self.db.execute("PRAGMA table_info(tg_chat_membership)")
+            columns = {str(row[1]) for row in await cursor.fetchall()}
+            if "generation" not in columns:
+                await self.db.execute(
+                    "ALTER TABLE tg_chat_membership ADD COLUMN "
+                    "generation INTEGER NOT NULL DEFAULT 0")
+                await self.db.commit()
+        except Exception:      # noqa: BLE001 — missing table is handled by DDL
+            logger.debug("[database] tg membership generation guard skipped",
+                         exc_info=True)
+
     async def initialize(self) -> None:
         """Open connection, create tables, enable WAL mode."""
         self.db = await aiosqlite.connect(str(self.db_path))
@@ -7990,9 +8009,10 @@ class DatabaseService:
         await self.db.execute("PRAGMA synchronous=NORMAL")
         await self.db.executescript(self._SCHEMA_SQL)
         await self.db.commit()
-        # MODERATION-MTPROTO-IDENTITY-01: additive column for a DB created by
-        # an earlier build of this branch (CREATE IF NOT EXISTS cannot add it).
+        # MODERATION-MTPROTO-IDENTITY-01: additive columns for a DB created by
+        # an earlier build of this branch (CREATE IF NOT EXISTS cannot add them).
         await self._ensure_tg_membership_authority()
+        await self._ensure_tg_membership_generation()
         if _schema_migrations_enabled():
             # MCA-14 (ADR-1027-1 D1): версионируемый идемпотентный runner +
             # backup/read-back обвязка (v13+). OFF → legacy hardcoded-путь
@@ -8079,8 +8099,9 @@ class DatabaseService:
         пустой файл дают понятную ошибку вместо «deleted=0» по несуществующим
         таблицам (R17: без полного пути в тексте).
 
-        Исключение из «без DDL»: идемпотентная аддитивная колонка
-        `tg_chat_membership.authority` (нужна каноническому реестру).
+        Исключение из «без DDL»: идемпотентные аддитивные колонки
+        `tg_chat_membership.authority` и `tg_chat_membership.generation`
+        (нужны каноническому реестру и атомарной CAS-записи).
         """
         is_memory = str(self.db_path) in (":memory:", "")
         if not is_memory and not self.db_path.exists():
@@ -8106,9 +8127,10 @@ class DatabaseService:
             raise RuntimeError(
                 "В БД нет таблиц — схема не найдена (это не рабочая база "
                 "adminbot)")
-        # Narrow additive upgrade required by the identity directory even on
+        # Narrow additive upgrades required by the identity directory even on
         # the existing-DB CLI path (no other DDL/migrations here).
         await self._ensure_tg_membership_authority()
+        await self._ensure_tg_membership_generation()
 
     async def initialize_readonly(self) -> None:
         """Открыть существующую БД СТРОГО READ-ONLY (S10.21-6).
@@ -12839,6 +12861,15 @@ class DatabaseService:
     def _tg_source_authority(source: str) -> int:
         return int(_TG_AUTHORITY_BY_SOURCE.get(str(source or ""), 0))
 
+    async def _rollback_open_write(self) -> None:
+        """Best-effort rollback after a failed write on the shared connection."""
+        try:
+            if self.db is not None and self.db.in_transaction:
+                await self.db.rollback()
+        except Exception:      # noqa: BLE001 — cleanup must not mask original
+            logger.debug("[database] rollback after failed write skipped",
+                         exc_info=True)
+
     @_serialized_write
     async def upsert_tg_membership(
         self,
@@ -12853,67 +12884,127 @@ class DatabaseService:
         source: str = "",
         confidence: float = 0.0,
         now: int | None = None,
-    ) -> None:
+        expected_generation: int | None = None,
+        expected_absent: bool = False,
+    ) -> bool:
         """UPSERT membership with source authority priority.
 
         ``None`` status/is_member/rights means "keep".  A live/full Telegram
         fact may demote an admin; a low-authority observation (message author)
         never can.  ``clear_rights`` clears a stale admin snapshot for
         authoritative member/left updates.
+
+        ``expected_generation`` / ``expected_absent`` add an atomic CAS: the
+        row is mutated only if its DB generation still equals the observation
+        generation (or the row is still absent).  The conditional UPDATE and
+        the generation bump are one SQL statement, so the check and mutation
+        cannot be split by another connection.  Returns ``True`` when the
+        mutation was applied, ``False`` on a version/insertion conflict.
         """
+        if expected_generation is not None and expected_absent:
+            raise ValueError(
+                "expected_generation and expected_absent are mutually exclusive")
         ts = int(now) if now is not None else int(time.time())
         incoming_authority = max(int(authority or 0),
                                  self._tg_source_authority(source))
-        cursor = await self.db.execute(
-            "SELECT * FROM tg_chat_membership WHERE chat_id = ? AND user_id = ?",
-            (int(chat_id), int(user_id)))
-        current = await cursor.fetchone()
-        if current is None:
-            await self.db.execute(
-                "INSERT INTO tg_chat_membership "
-                "(chat_id, user_id, status, is_member, rights_json, source, "
-                "confidence, authority, updated_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (int(chat_id), int(user_id), str(status or "unknown"),
-                 None if is_member is None else int(bool(is_member)),
-                 "" if clear_rights else str(rights_json or ""),
-                 str(source or ""), float(confidence or 0.0),
-                 incoming_authority, ts))
-            await self.db.commit()
-            return
-        row = dict(current)
-        existing_status = str(row.get("status") or "unknown")
-        existing_authority = max(
-            int(row.get("authority") or 0),
-            self._tg_source_authority(row.get("source") or ""))
-        next_status = str(status) if status else existing_status
-        next_is_member = (row.get("is_member") if is_member is None
-                          else int(bool(is_member)))
-        next_rights = ("" if clear_rights
-                       else (str(rights_json) if rights_json is not None
-                             else str(row.get("rights_json") or "")))
-        # An admin/creator can be demoted only by a live event or a full sync,
-        # never by partial/addressed/low-authority evidence.
-        admin_status = existing_status in ("creator", "administrator")
-        demoting = next_status not in ("creator", "administrator")
-        preserved = (admin_status and demoting
-                     and incoming_authority < _TG_AUTHORITY_FULL_SYNC)
-        if preserved:
-            next_status = existing_status
-            next_is_member = row.get("is_member")
-            next_rights = str(row.get("rights_json") or "")
-        next_source = (str(row.get("source") or "") if preserved
-                       else str(source or row.get("source") or ""))
-        next_confidence = max(float(row.get("confidence") or 0.0),
-                              float(confidence or 0.0))
-        next_authority = max(existing_authority, incoming_authority)
-        await self.db.execute(
-            "UPDATE tg_chat_membership SET status = ?, is_member = ?, "
-            "rights_json = ?, source = ?, confidence = ?, authority = ?, "
-            "updated_at = ? WHERE chat_id = ? AND user_id = ?",
-            (next_status, next_is_member, next_rights, next_source,
-             next_confidence, next_authority, ts, int(chat_id), int(user_id)))
-        await self.db.commit()
+
+        async def _exec(sql, params=()):
+            try:
+                return await self.db.execute(sql, params)
+            except Exception:
+                await self._rollback_open_write()
+                raise
+
+        async def _commit():
+            try:
+                await self.db.commit()
+            except Exception:
+                await self._rollback_open_write()
+                raise
+
+        for _attempt in range(2):
+            cursor = await _exec(
+                "SELECT * FROM tg_chat_membership "
+                "WHERE chat_id = ? AND user_id = ?",
+                (int(chat_id), int(user_id)))
+            current = await cursor.fetchone()
+            if current is None:
+                if expected_generation is not None:
+                    return False
+                # INSERT OR IGNORE keeps a concurrent insertion from raising;
+                # rowcount==0 then falls through to the normal update path so
+                # authority/preservation semantics are still applied.
+                cursor = await _exec(
+                    "INSERT OR IGNORE INTO tg_chat_membership "
+                    "(chat_id, user_id, status, is_member, rights_json, source, "
+                    "confidence, authority, generation, updated_at) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?)",
+                    (int(chat_id), int(user_id), str(status or "unknown"),
+                     None if is_member is None else int(bool(is_member)),
+                     "" if clear_rights else str(rights_json or ""),
+                     str(source or ""), float(confidence or 0.0),
+                     incoming_authority, ts))
+                inserted = int(cursor.rowcount or 0) > 0
+                await _commit()
+                if inserted:
+                    return True
+                if expected_absent:
+                    return False
+                continue
+            row = dict(current)
+            existing_generation = int(row.get("generation") or 0)
+            if expected_absent:
+                return False
+            if (expected_generation is not None
+                    and existing_generation != int(expected_generation)):
+                return False
+            existing_status = str(row.get("status") or "unknown")
+            existing_authority = max(
+                int(row.get("authority") or 0),
+                self._tg_source_authority(row.get("source") or ""))
+            next_status = str(status) if status else existing_status
+            next_is_member = (row.get("is_member") if is_member is None
+                              else int(bool(is_member)))
+            next_rights = ("" if clear_rights
+                           else (str(rights_json) if rights_json is not None
+                                 else str(row.get("rights_json") or "")))
+            # An admin/creator can be demoted only by a live event or a full
+            # sync, never by partial/addressed/low-authority evidence.
+            admin_status = existing_status in ("creator", "administrator")
+            demoting = next_status not in ("creator", "administrator")
+            preserved = (admin_status and demoting
+                         and incoming_authority < _TG_AUTHORITY_FULL_SYNC)
+            if preserved:
+                next_status = existing_status
+                next_is_member = row.get("is_member")
+                next_rights = str(row.get("rights_json") or "")
+            next_source = (str(row.get("source") or "") if preserved
+                           else str(source or row.get("source") or ""))
+            next_confidence = max(float(row.get("confidence") or 0.0),
+                                  float(confidence or 0.0))
+            next_authority = max(existing_authority, incoming_authority)
+            params = (next_status, next_is_member, next_rights, next_source,
+                      next_confidence, next_authority, ts,
+                      int(chat_id), int(user_id))
+            if expected_generation is not None:
+                # Check + mutation + generation bump in one statement.
+                cursor = await _exec(
+                    "UPDATE tg_chat_membership SET status = ?, is_member = ?, "
+                    "rights_json = ?, source = ?, confidence = ?, authority = ?, "
+                    "generation = generation + 1, updated_at = ? "
+                    "WHERE chat_id = ? AND user_id = ? AND generation = ?",
+                    params + (int(expected_generation),))
+            else:
+                cursor = await _exec(
+                    "UPDATE tg_chat_membership SET status = ?, is_member = ?, "
+                    "rights_json = ?, source = ?, confidence = ?, authority = ?, "
+                    "generation = generation + 1, updated_at = ? "
+                    "WHERE chat_id = ? AND user_id = ?",
+                    params)
+            applied = int(cursor.rowcount or 0) > 0
+            await _commit()
+            return applied
+        return False
 
     async def get_tg_membership(self, chat_id: int, user_id: int) -> dict | None:
         cursor = await self.db.execute(
@@ -13052,8 +13143,8 @@ class DatabaseService:
             await self.db.execute(
                 "UPDATE tg_chat_membership SET status = 'left', is_member = 0, "
                 "rights_json = '', source = ?, confidence = 0.5, "
-                "authority = max(authority, ?), updated_at = ? "
-                "WHERE chat_id = ? AND user_id = ?",
+                "authority = max(authority, ?), generation = generation + 1, "
+                "updated_at = ? WHERE chat_id = ? AND user_id = ?",
                 (str(source or ""), _TG_AUTHORITY_FULL_SYNC, ts,
                  int(chat_id), uid))
             changed += 1
