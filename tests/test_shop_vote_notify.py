@@ -383,9 +383,11 @@ async def test_severe_broad_includes_addressee_and_pins_once(tmp_path):
         assert "@member1" in message["text"]
         assert "@member9001" in message["text"]
         assert "@member5005" in message["text"]
-        assert len(bot.pins) == 1
+        # Owner contract: the vote lifecycle owns the single loud pin of the
+        # poll message; the notifier no longer pins or writes the pin marker.
+        assert len(bot.pins) == 0
         assert notifier.coverage_for(vote.vote_id)["pin"] is True
-        assert store.get(vote.vote_id).pinned_message_id == 1001
+        assert store.get(vote.vote_id).pinned_message_id is None
     finally:
         store.close()
 
@@ -420,7 +422,7 @@ async def test_quiet_hours_plain_for_moderate_but_severe_notifies(tmp_path):
         await notifier.tick(limit=10, now=1003)
         mention = [item for item in bot.messages if item.get("entities")]
         assert mention and mention[0]["disable_notification"] is False
-        assert len(bot.pins) == 1
+        assert len(bot.pins) == 0
         assert notifier.coverage_for(severe.vote_id)["pin"] is True
     finally:
         store.close()
@@ -521,7 +523,7 @@ async def test_pin_important_true_pins_hard_class(tmp_path):
     try:
         notifier, _report = await _plan_and_send(store, vote, bot,
                                                  MetaDb([]))
-        assert len(bot.pins) == 1
+        assert len(bot.pins) == 0
         assert notifier.coverage_for(vote.vote_id)["pin"] is True
     finally:
         store.close()
