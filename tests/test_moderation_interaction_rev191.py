@@ -14,20 +14,59 @@ trigger classifier.  Only the model/LLM and Telegram transport are simulated.
 """
 from __future__ import annotations
 
+import json
 from types import SimpleNamespace
 
 import pytest
+from aiogram.dispatcher.event.bases import SkipHandler
 
 from handlers import direct_chat as direct_handler
 from handlers import shop_panel as panel_handler
 from services import chat_prompts as cp
 from services import prompt_registry as pr
+from services import shop_panel as panel
 from services.shop_catalog import ProductKey
+from services.shop_moderation_intent import ReplyTarget
 from tests.test_moderation_interaction_live_01 import (
     _make_tiered_stack,
     _payload,
 )
-from tests.test_shop_panel import BUYER, CHAT, FakeMessage, make_intake
+from tests.test_shop_panel import (
+    BUYER,
+    CHAT,
+    FakeMessage,
+    _INTAKE_STORES,
+    make_intake,
+)
+
+
+@pytest.fixture(autouse=True)
+def _isolate_panel_state():
+    panel_handler._panel_service = None
+    panel_handler._sessions = panel.SessionStore()
+    panel_handler.reset_shop_panel_state()
+    yield
+    while _INTAKE_STORES:
+        _INTAKE_STORES.pop().close()
+    panel_handler._panel_service = None
+    panel_handler._sessions = panel.SessionStore()
+    panel_handler.reset_shop_panel_state()
+
+
+def _target() -> ReplyTarget:
+    return ReplyTarget(user_id=5005, username="light34",
+                       name="LightNight34", message_id=301)
+
+
+def _seed_panel_session(*, stage: str, intake_session_id: str = "",
+                        panel_message_id: int = 862):
+    session = panel_handler._sessions.create(
+        chat_id=CHAT, user_id=BUYER, product_key=ProductKey.MODERATION,
+        duration_seconds=120, stage=stage,
+        panel_message_id=panel_message_id)
+    session.session_message_id = panel_message_id
+    session.intake_session_id = intake_session_id
+    return session
 
 
 @pytest.fixture(autouse=True)
@@ -125,3 +164,95 @@ def test_writer_prompt_has_service_context_boundary():
         cp.DIRECT_VERBALIZER_SYSTEM_PROMPT
     assert pr.sha12(cp.DIRECT_VERBALIZER_SYSTEM_PROMPT) == \
         "0de153f1c652"
+
+
+@pytest.mark.asyncio
+async def test_undelivered_edit_propagates_skip_not_silent():
+    """The real router handler must not mark an undelivered edit handled."""
+    stack = _make_tiered_stack()
+    intake = make_intake(stack, payload=[
+        _payload("mute", 120),
+        json.dumps({"duration_seconds": 3600,
+                    "needs_clarification": False}),
+    ])
+    created = await intake.describe(
+        user_id=BUYER, chat_id=CHAT, product_key="moderation",
+        text="мут LightNight34 на 2 минуты", reply=_target())
+    assert created.session_id
+    _seed_panel_session(stage="awaiting_edit_duration",
+                        intake_session_id=created.session_id)
+
+    async def unavailable(**_kwargs):
+        raise RuntimeError("telegram unavailable")
+
+    stack.bot.edit_message_text = unavailable
+    stack.bot.send_message = unavailable
+    message = FakeMessage("на час", bot=stack.bot, message_id=869)
+
+    with pytest.raises(SkipHandler):
+        await panel_handler.shop_panel_pending_input(message)
+    # The edit parser really ran; the failure is the undelivered panel update.
+    assert len(intake._llm.calls) >= 2
+    assert panel_handler._sessions.get(CHAT, BUYER) is not None
+
+
+@pytest.mark.asyncio
+async def test_undelivered_description_propagates_skip_not_silent():
+    """The real router handler must not swallow an undelivered description."""
+    stack = _make_tiered_stack()
+    intake = make_intake(stack, payload=[_payload("mute", 120)])
+    _seed_panel_session(stage="awaiting_description")
+    prompt = FakeMessage("уточняющий вопрос", user_id=42, message_id=862)
+    prompt.from_user.is_bot = True
+    message = FakeMessage("как сам?", bot=stack.bot, message_id=863,
+                          reply_to_message=prompt)
+
+    async def unavailable(**_kwargs):
+        raise RuntimeError("telegram unavailable")
+
+    stack.bot.edit_message_text = unavailable
+    stack.bot.send_message = unavailable
+
+    with pytest.raises(SkipHandler):
+        await panel_handler.shop_panel_pending_input(message)
+    assert intake._llm.calls
+    assert panel_handler._sessions.get(CHAT, BUYER) is not None
+
+
+@pytest.mark.asyncio
+async def test_undelivered_clarification_propagates_skip_not_silent():
+    """A clarification branch that delivers nothing must propagate, not pass."""
+    stack = _make_tiered_stack()
+    make_intake(stack, payload=[_payload("mute", 120)])
+    _seed_panel_session(stage="awaiting_clarification")
+    prompt = FakeMessage("уточняющий вопрос", user_id=42, message_id=862)
+    prompt.from_user.is_bot = True
+    message = FakeMessage("на час", bot=stack.bot, message_id=870,
+                          reply_to_message=prompt)
+
+    with pytest.raises(SkipHandler):
+        await panel_handler.shop_panel_pending_input(message)
+    assert panel_handler._sessions.get(CHAT, BUYER) is not None
+
+
+@pytest.mark.asyncio
+async def test_successful_edit_router_path_stays_handled():
+    """A delivered edit still returns normally (no SkipHandler)."""
+    stack = _make_tiered_stack()
+    intake = make_intake(stack, payload=[
+        _payload("mute", 120),
+        json.dumps({"duration_seconds": 3600,
+                    "needs_clarification": False}),
+    ])
+    created = await intake.describe(
+        user_id=BUYER, chat_id=CHAT, product_key="moderation",
+        text="мут LightNight34 на 2 минуты", reply=_target())
+    assert created.session_id
+    _seed_panel_session(stage="awaiting_edit_duration",
+                        intake_session_id=created.session_id)
+    message = FakeMessage("на час", bot=stack.bot, message_id=869)
+
+    await panel_handler.shop_panel_pending_input(message)
+    session = panel_handler._sessions.get(CHAT, BUYER)
+    assert session is not None and session.stage == "intake_preview"
+    assert stack.bot.edited, "successful edit must render the same card"

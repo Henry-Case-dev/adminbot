@@ -28,6 +28,7 @@ from aiogram.exceptions import (
     TelegramServerError,
     TelegramUnauthorizedError,
 )
+from aiogram.dispatcher.event.bases import SkipHandler
 from aiogram.filters import Command
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
@@ -944,64 +945,68 @@ async def _handle_start(callback, service, user_id: int, chat_id: int,
 @shop_panel_router.message(_has_pending_session)
 async def shop_panel_pending_input(message: types.Message) -> None:
     try:
-        await _shop_panel_pending_input(message)
+        handled = await _shop_panel_pending_input(message)
     except Exception as exc:      # noqa: BLE001 — a storage failure must be
         # reported as a typed retry, not lost in the aiogram error middleware.
         await _reply_intake_failure(message, exc)
+        return
+    if not handled:
+        # The accepted-looking continuation did not deliver a panel update.
+        # Do not let aiogram mark the update handled; later handlers/Direct
+        # must be able to answer it.
+        raise SkipHandler
 
 
-async def _shop_panel_pending_input(message: types.Message) -> None:
+async def _shop_panel_pending_input(message: types.Message) -> bool:
     user = getattr(message, "from_user", None)
     chat = getattr(message, "chat", None)
     if user is None or chat is None:
-        return
+        return False
     user_id = int(user.id)
     chat_id = int(chat.id)
     session = _sessions.get(chat_id, user_id)
     if session is None:
-        return
+        return False
     if not _pending_session_accepts_text(message, session):
         # An open checkout is not a global text mode: a non-reply message is a
         # new turn for the normal (L1) path, not an answer to this draft.
-        return
+        return False
     if session.stage in _EDIT_STAGES:
         text = (getattr(message, "text", None) or "").strip()
-        if text:
-            await _handle_intake_edit_text(message, session, text)
-        return
+        if not text:
+            return False
+        return await _handle_intake_edit_text(message, session, text)
     if session.stage == "awaiting_clarification":
         text = (getattr(message, "text", None) or "").strip()
-        if text:
-            await _consume_pending_session(message, session, text)
-        return
+        if not text:
+            return False
+        return await _consume_pending_session(message, session, text)
     if session.stage == "awaiting_description":
         text = (getattr(message, "text", None) or "").strip()
         if not text:
-            return
+            return False
         if session.product_key in INTAKE_PRODUCTS:
-            await _handle_intake_describe(message, session, text)
-            return
+            return bool(await _handle_intake_describe(message, session, text))
         session.description = text
         session.stage = "preview"
         if await _sessions.run_async("save", session) is None:
             logger.info("[shop-panel] stale description save ignored | "
                         "token=%s", session.token)
-            return
-        await _render_session_preview(message, session, mention=False)
-        return
+            return False
+        return await _render_session_preview(message, session, mention=False)
     if session.stage == "awaiting_image":
         file_id = _extract_image_file_id(message)
         if not file_id:
-            await _edit_session_message(message, session,
-                                        panel.prompt_view(session))
-            return
+            return await _edit_session_message(
+                message, session, panel.prompt_view(session))
         session.image_file_id = file_id
         session.stage = "preview"
         if await _sessions.run_async("save", session) is None:
             logger.info("[shop-panel] stale image save ignored | token=%s",
                         session.token)
-            return
-        await _render_session_preview(message, session, mention=False)
+            return False
+        return await _render_session_preview(message, session, mention=False)
+    return False
 
 
 def _extract_image_file_id(message: types.Message) -> str | None:
@@ -1901,22 +1906,22 @@ async def _handle_intake_edit_action(callback, user_id: int, chat_id: int,
 
 
 async def _handle_intake_edit_text(message, session: panel.PanelSession,
-                                   text: str) -> None:
+                                   text: str) -> bool:
     """Natural-language correction of exactly one chosen field.
 
     The meaning is parsed by the existing semantic moderation planner; the
     handler never matches words. Identity still comes from a replied message.
+    Returns whether a visible panel update was actually delivered.
     """
     field = _EDIT_STAGES.get(session.stage)
     if not field:
-        return
+        return False
     intake = _get_intake()
     if intake is None or not session.intake_session_id:
-        await _edit_session_message(
+        return bool(await _edit_session_message(
             message, session,
             panel.unavailable_session_view(session,
-                                           "сервис предложений недоступен"))
-        return
+                                           "сервис предложений недоступен")))
     reply = _reply_target(message)
     if reply is not None and not getattr(reply, "is_bot", False):
         session.reply_target = {
@@ -1933,17 +1938,20 @@ async def _handle_intake_edit_text(message, session: panel.PanelSession,
             reply=reply)
     except Exception:      # noqa: BLE001 — no stack trace to chat
         logger.warning("[shop-panel] intake field edit failed", exc_info=True)
-        await _edit_session_message(
+        return bool(await _edit_session_message(
             message, session,
             panel.unavailable_session_view(session,
-                                           "не удалось изменить предложение"))
-        return
-    await _apply_intake_edit(message, session, outcome)
+                                           "не удалось изменить предложение")))
+    return await _apply_intake_edit(message, session, outcome)
 
 
 async def _apply_intake_edit(target, session: panel.PanelSession,
-                             outcome) -> None:
-    """Persist the edit result and update the same personal card in place."""
+                             outcome) -> bool:
+    """Persist the edit result and update the same personal card in place.
+
+    Returns whether the visible update was delivered; a stale save or a failed
+    panel edit must stay visible to the caller so the turn is not swallowed.
+    """
     status = getattr(outcome, "status", "")
     if status == INTAKE_PREVIEW:
         session.stage = "intake_preview"
@@ -1973,19 +1981,21 @@ async def _apply_intake_edit(target, session: panel.PanelSession,
     if await _sessions.run_async("save", session) is None:
         logger.info("[shop-panel] stale intake edit save ignored | token=%s",
                     session.token)
-        return
+        return False
     if status == INTAKE_CANCELLED:
-        await _discard_session_window(
+        return await _discard_session_window(
             _bot_of(target), session, panel.intake_view(session, outcome))
-        return
-    await _edit_session_message(target, session,
-                                panel.intake_view(session, outcome))
+    return await _edit_session_message(target, session,
+                                       panel.intake_view(session, outcome))
 
 
 async def _discard_session_window(bot, session: panel.PanelSession,
-                                  view: panel.PanelView) -> None:
-    """Show the terminal view once, then remove the temporary shop window."""
-    await _edit_session_message(bot, session, view)
+                                  view: panel.PanelView) -> bool:
+    """Show the terminal view once, then remove the temporary shop window.
+
+    Returns whether the terminal view was delivered before retirement.
+    """
+    delivered = bool(await _edit_session_message(bot, session, view))
     message_id = session.session_message_id
     await _retire_message(bot, session.chat_id, message_id)
     clearer = getattr(_sessions, "clear_session_window", None)
@@ -1997,6 +2007,7 @@ async def _discard_session_window(bot, session: panel.PanelSession,
         except Exception:      # noqa: BLE001 — draft row stays untouched
             logger.info("[shop-panel] session window detach failed",
                         exc_info=True)
+    return delivered
 
 
 async def _handle_intake_cancel(callback, user_id: int, chat_id: int,
