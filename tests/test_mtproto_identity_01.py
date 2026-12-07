@@ -2059,3 +2059,391 @@ async def test_addressed_basic_admin_without_rights_clears_old_permissions(
         assert row["source"] == pd.SOURCE_MT_CALL
     finally:
         await db.close()
+
+
+# ── R67: atomic membership CAS generation (cross-connection) ────────────────
+async def _open_two(tmp_path, name):
+    path = tmp_path / name
+    db = DatabaseService(str(path))
+    await db.initialize()
+    other = DatabaseService(str(path))
+    await other.initialize()
+    return db, other
+
+
+async def _observe_event(db, status, rights, ts, user_id=ALICE):
+    import services.database as dbmod
+
+    member = _member(user_id, f"u{user_id}", status=status,
+                     is_member=status not in ("left", "kicked"))
+    if rights is not None and status == "administrator":
+        member.can_restrict_members = rights
+    with patch.object(dbmod.time, "time", return_value=ts):
+        await pd.ParticipantDirectory(db).observe_chat_member(
+            SimpleNamespace(chat=SimpleNamespace(id=CHAT),
+                            new_chat_member=member))
+
+
+def _task_name_chain(task):
+    coro = task.get_coro()
+    names = []
+    while coro is not None:
+        code = getattr(coro, "cr_code", None)
+        if code is not None:
+            names.append(code.co_name)
+        coro = getattr(coro, "cr_await", None)
+    return names
+
+
+async def _wait_for_membership_persist(task):
+    for _ in range(4000):
+        if task.done():
+            raise AssertionError("lookup ended before the persist scheduling point")
+        names = _task_name_chain(task)
+        if "persist_membership" in names and "_wrapped" in names:
+            return names
+        await asyncio.sleep(0)
+    raise AssertionError("persist scheduling point was not reached")
+
+
+async def _run_toctou(tmp_path, change):
+    db, other = await _open_two(tmp_path, f"r67-toctou-{change}.db")
+    task = None
+    held = False
+    original = None
+    try:
+        if change == "rights":
+            await _observe_event(db, "administrator", True, 100)
+        else:
+            await _observe_event(db, "member", None, 100)
+        fake = _telethon_namespace()
+        import services.mtproto_identity as _mt
+        original = _mt._import_telethon
+        _mt._import_telethon = lambda: fake
+        cls = "ChannelParticipantAdmin" if change == "rights" else "ChannelParticipant"
+        participant = _participant(ALICE, fake.tl.types, cls=cls)
+        if change == "rights":
+            participant.admin_rights = SimpleNamespace(restrict_members=True)
+        result = SimpleNamespace(participant=participant, users=[])
+        svc = _supergroup_svc(db, tmp_path, [lambda r: result],
+                              name=f"r67-toctou-{change}")
+        directory = pd.ParticipantDirectory(
+            db, bot=_BrokenMemberBot(), mtproto=svc)
+        await db._lock.acquire()
+        held = True
+        task = asyncio.create_task(directory._membership_for(CHAT, ALICE))
+        chain = await asyncio.wait_for(_wait_for_membership_persist(task), 10)
+        if change == "left":
+            await _observe_event(other, "left", None, 200)
+        elif change == "rights":
+            await _observe_event(other, "administrator", False, 200)
+        else:
+            await _observe_event(other, "administrator", True, 200)
+        newer = await other.get_tg_membership(CHAT, ALICE)
+        db._lock.release()
+        held = False
+        returned = await asyncio.wait_for(task, 10)
+        final = await db.get_tg_membership(CHAT, ALICE)
+        present = await db.list_tg_identity_members(CHAT)
+        assert "persist_membership" in chain
+        assert final["status"] == newer["status"]
+        assert final["rights_json"] == newer["rights_json"]
+        assert final["source"] == newer["source"]
+        assert returned["status"] == newer["status"]
+        if change == "left":
+            assert final["is_member"] == 0
+            assert ALICE not in {r["user_id"] for r in present}
+        else:
+            assert final["status"] == "administrator"
+            assert final["rights_json"] == newer["rights_json"]
+    finally:
+        if original is not None:
+            import services.mtproto_identity as _mt
+            _mt._import_telethon = original
+        if held:
+            db._lock.release()
+        if task is not None and not task.done():
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+        await other.close()
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_toctou_second_read_to_write_gap_preserves_promotion(tmp_path):
+    await _run_toctou(tmp_path, "promotion")
+
+
+@pytest.mark.asyncio
+async def test_toctou_second_read_to_write_gap_preserves_rights(tmp_path):
+    await _run_toctou(tmp_path, "rights")
+
+
+@pytest.mark.asyncio
+async def test_toctou_second_read_to_write_gap_preserves_left(tmp_path):
+    await _run_toctou(tmp_path, "left")
+
+
+@pytest.mark.asyncio
+async def test_same_second_aba_generation_detects_intervening_writes(
+        tmp_path, monkeypatch):
+    db, other = await _open_two(tmp_path, "r67-aba.db")
+    task = None
+    try:
+        await _observe_event(db, "administrator", True, 100)
+        baseline = await db.get_tg_membership(CHAT, ALICE)
+        started = asyncio.Event()
+        release = asyncio.Event()
+        fake = _telethon_namespace()
+        monkeypatch.setattr(
+            "services.mtproto_identity._import_telethon", lambda: fake)
+        result = SimpleNamespace(
+            participant=_participant(ALICE, fake.tl.types), users=[])
+        svc = _supergroup_svc(db, tmp_path, [], name="r67-aba")
+        svc.client = _DelayedParticipantClient(started, release, result)
+        directory = pd.ParticipantDirectory(
+            db, bot=_BrokenMemberBot(), mtproto=svc)
+        task = asyncio.create_task(directory._membership_for(CHAT, ALICE))
+        await asyncio.wait_for(started.wait(), 10)
+        # Two committed writes within the same second, ending at the exact
+        # baseline content: only a mutation-sensitive version can see them.
+        await _observe_event(other, "member", None, 100)
+        await _observe_event(other, "administrator", True, 100)
+        restored = await db.get_tg_membership(CHAT, ALICE)
+        assert restored["status"] == "administrator"
+        assert int(restored["generation"]) >= int(baseline["generation"]) + 2
+        assert pd._membership_version(restored) != \
+            pd._membership_version(baseline)
+        release.set()
+        returned = await asyncio.wait_for(task, 10)
+        final = await db.get_tg_membership(CHAT, ALICE)
+        assert final["status"] == "administrator"
+        assert final["rights_json"] == restored["rights_json"]
+        assert final["source"] == "bot_api_event"
+        assert returned["status"] == "administrator"
+    finally:
+        if task is not None and not task.done():
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+        await other.close()
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_toctou_absent_row_insertion_race_preserves_newer_admin(tmp_path):
+    db, other = await _open_two(tmp_path, "r67-insert-race.db")
+    task = None
+    held = False
+    original = None
+    try:
+        fake = _telethon_namespace()
+        import services.mtproto_identity as _mt
+        original = _mt._import_telethon
+        _mt._import_telethon = lambda: fake
+        result = SimpleNamespace(
+            participant=_participant(ALICE, fake.tl.types), users=[])
+        svc = _supergroup_svc(db, tmp_path, [lambda r: result],
+                              name="r67-insert-race")
+        directory = pd.ParticipantDirectory(
+            db, bot=_BrokenMemberBot(), mtproto=svc)
+        await db._lock.acquire()
+        held = True
+        task = asyncio.create_task(directory._membership_for(CHAT, ALICE))
+        await asyncio.wait_for(_wait_for_membership_persist(task), 10)
+        await _observe_event(other, "administrator", True, 200)
+        newer = await other.get_tg_membership(CHAT, ALICE)
+        assert newer["status"] == "administrator"
+        db._lock.release()
+        held = False
+        returned = await asyncio.wait_for(task, 10)
+        final = await db.get_tg_membership(CHAT, ALICE)
+        assert final["status"] == "administrator"
+        assert final["rights_json"] == newer["rights_json"]
+        assert final["source"] == "bot_api_event"
+        assert final["generation"] == newer["generation"]
+        assert returned["status"] == "administrator"
+    finally:
+        if original is not None:
+            import services.mtproto_identity as _mt
+            _mt._import_telethon = original
+        if held:
+            db._lock.release()
+        if task is not None and not task.done():
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+        await other.close()
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_membership_generation_cas_contract(tmp_path):
+    db = await _db(tmp_path, "r67-cas.db")
+    try:
+        await db.upsert_tg_membership(
+            CHAT, ALICE, status="member", is_member=True, source="test")
+        row = await db.get_tg_membership(CHAT, ALICE)
+        gen = int(row["generation"])
+        assert gen == 1
+        await db.upsert_tg_membership(
+            CHAT, ALICE, status="member", is_member=True,
+            source="mtproto_partial_sync")
+        row = await db.get_tg_membership(CHAT, ALICE)
+        assert int(row["generation"]) == gen + 1
+        current = int(row["generation"])
+        applied = await db.upsert_tg_membership(
+            CHAT, ALICE, status="administrator", is_member=True,
+            rights_json='{"can_restrict_members": true}',
+            source="bot_api_event", expected_generation=current)
+        assert applied is True
+        row = await db.get_tg_membership(CHAT, ALICE)
+        assert row["status"] == "administrator"
+        assert int(row["generation"]) == current + 1
+        rejected = await db.upsert_tg_membership(
+            CHAT, ALICE, status="member", is_member=True,
+            source="mtproto_addressed", authority=100,
+            expected_generation=current)
+        assert rejected is False
+        row = await db.get_tg_membership(CHAT, ALICE)
+        assert row["status"] == "administrator"
+        assert int(row["generation"]) == current + 1
+        assert await db.upsert_tg_membership(
+            CHAT, ALICE, status="member", expected_absent=True) is False
+        assert await db.upsert_tg_membership(
+            CHAT, BOB, status="member", is_member=True, source="test",
+            expected_absent=True) is True
+        assert (await db.get_tg_membership(CHAT, BOB))["generation"] == 1
+        assert await db.upsert_tg_membership(
+            CHAT, BOB, status="member", expected_absent=True) is False
+        assert await db.upsert_tg_membership(
+            CHAT, 5008, status="member", expected_generation=0) is False
+        before = int((await db.get_tg_membership(CHAT, BOB))["generation"])
+        await db.mark_tg_memberships_absent(
+            CHAT, {ALICE}, source="mtproto_full_sync")
+        bob = await db.get_tg_membership(CHAT, BOB)
+        assert bob["status"] == "left"
+        assert int(bob["generation"]) == before + 1
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_membership_cas_is_atomic_across_two_connections(tmp_path):
+    db, other = await _open_two(tmp_path, "r67-cas-two.db")
+    try:
+        await db.upsert_tg_membership(
+            CHAT, ALICE, status="member", is_member=True, source="test")
+        gen = int((await db.get_tg_membership(CHAT, ALICE))["generation"])
+        results = await asyncio.gather(
+            db.upsert_tg_membership(
+                CHAT, ALICE, status="administrator", is_member=True,
+                rights_json='{"can_restrict_members": true}',
+                source="bot_api_event", expected_generation=gen),
+            other.upsert_tg_membership(
+                CHAT, ALICE, status="left", is_member=False,
+                source="bot_api_event", expected_generation=gen),
+            return_exceptions=True)
+        assert not any(isinstance(r, Exception) for r in results)
+        assert sum(1 for r in results if r is True) == 1
+        assert sum(1 for r in results if r is False) == 1
+        final = await db.get_tg_membership(CHAT, ALICE)
+        assert int(final["generation"]) == gen + 1
+    finally:
+        await other.close()
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_membership_generation_is_scoped_per_chat_and_user(tmp_path):
+    db = await _db(tmp_path, "r67-scope.db")
+    other_chat = -1009999999999
+    try:
+        await db.upsert_tg_membership(
+            CHAT, ALICE, status="member", is_member=True, source="test")
+        await db.upsert_tg_membership(
+            CHAT, BOB, status="member", is_member=True, source="test")
+        await db.upsert_tg_membership(
+            other_chat, ALICE, status="member", is_member=True, source="test")
+        bob_gen = int((await db.get_tg_membership(CHAT, BOB))["generation"])
+        other_gen = int((await db.get_tg_membership(
+            other_chat, ALICE))["generation"])
+        await db.upsert_tg_membership(
+            CHAT, ALICE, status="member", is_member=True,
+            source="mtproto_partial_sync")
+        assert int((await db.get_tg_membership(
+            CHAT, BOB))["generation"]) == bob_gen
+        assert int((await db.get_tg_membership(
+            other_chat, ALICE))["generation"]) == other_gen
+        assert await db.upsert_tg_membership(
+            CHAT, BOB, status="administrator", is_member=True,
+            source="bot_api_event", expected_generation=bob_gen) is True
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_membership_generation_migration_both_init_paths(tmp_path):
+    import aiosqlite
+
+    old_sql = (
+        "CREATE TABLE tg_chat_membership ("
+        "chat_id INTEGER NOT NULL, user_id INTEGER NOT NULL, "
+        "status TEXT NOT NULL DEFAULT 'unknown', is_member INTEGER, "
+        "rights_json TEXT NOT NULL DEFAULT '', "
+        "source TEXT NOT NULL DEFAULT '', confidence REAL NOT NULL DEFAULT 0, "
+        "authority INTEGER NOT NULL DEFAULT 0, "
+        "updated_at INTEGER NOT NULL DEFAULT 0, "
+        "PRIMARY KEY (chat_id, user_id))")
+    existing = tmp_path / "r67-old-existing.db"
+    conn = await aiosqlite.connect(str(existing))
+    try:
+        await conn.execute(old_sql)
+        await conn.execute(
+            "INSERT INTO tg_chat_membership "
+            "(chat_id, user_id, status, is_member, authority) "
+            "VALUES (?, ?, 'member', 1, 90)", (CHAT, ALICE))
+        await conn.execute("PRAGMA user_version=63")
+        await conn.commit()
+    finally:
+        await conn.close()
+    db = DatabaseService(str(existing))
+    await db.initialize_existing()
+    try:
+        cursor = await db.db.execute("PRAGMA table_info(tg_chat_membership)")
+        columns = {str(row[1]) for row in await cursor.fetchall()}
+        assert "generation" in columns
+        assert (await db.get_tg_membership(CHAT, ALICE))["generation"] == 0
+        # An old row's default 0 is a usable CAS baseline.
+        assert await db.upsert_tg_membership(
+            CHAT, ALICE, status="administrator", is_member=True,
+            source="bot_api_event", expected_generation=0) is True
+        assert (await db.get_tg_membership(CHAT, ALICE))["generation"] == 1
+        cursor = await db.db.execute("PRAGMA user_version")
+        assert int((await cursor.fetchone())[0]) == 63
+        await db._ensure_tg_membership_generation()
+    finally:
+        await db.close()
+
+    old_fresh = tmp_path / "r67-old-initialize.db"
+    conn = await aiosqlite.connect(str(old_fresh))
+    try:
+        await conn.execute(old_sql)
+        await conn.commit()
+    finally:
+        await conn.close()
+    db = DatabaseService(str(old_fresh))
+    await db.initialize()
+    try:
+        cursor = await db.db.execute("PRAGMA table_info(tg_chat_membership)")
+        columns = {str(row[1]) for row in await cursor.fetchall()}
+        assert "generation" in columns
+    finally:
+        await db.close()
+
+    fresh = await _db(tmp_path, "r67-fresh.db")
+    try:
+        cursor = await fresh.db.execute(
+            "PRAGMA table_info(tg_chat_membership)")
+        columns = {str(row[1]) for row in await cursor.fetchall()}
+        assert "generation" in columns
+    finally:
+        await fresh.close()

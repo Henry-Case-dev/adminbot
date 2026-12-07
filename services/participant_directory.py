@@ -219,6 +219,7 @@ def _membership_version(row: Mapping[str, Any] | None):
     if row is None:
         return None
     return (
+        int(_row_get(row, "generation") or 0),
         int(_row_get(row, "updated_at") or 0),
         str(_row_get(row, "status") or ""),
         _row_get(row, "is_member"),
@@ -275,19 +276,29 @@ async def persist_membership(db, chat_id: int, user: Any, *,
                              authority: int = 0,
                              source: str = "",
                              confidence: float = 0.0,
-                             now: int | None = None) -> None:
+                             now: int | None = None,
+                             expected_generation: int | None = None,
+                             expected_absent: bool = False) -> bool:
+    """Persist one membership fact; returns the CAS application result.
+
+    ``expected_generation`` / ``expected_absent`` are forwarded to the
+    canonical storage boundary so the check and mutation are atomic there.
+    """
     facts = user_facts(user)
     uid = int(facts.get("user_id") or 0)
     if db is None or uid <= 0 or int(chat_id or 0) == 0:
-        return
+        return False
     try:
-        await db.upsert_tg_membership(
+        return bool(await db.upsert_tg_membership(
             int(chat_id), uid, status=status, is_member=is_member,
             rights_json=rights, clear_rights=clear_rights,
-            authority=authority, source=source, confidence=confidence, now=now)
+            authority=authority, source=source, confidence=confidence, now=now,
+            expected_generation=expected_generation,
+            expected_absent=expected_absent))
     except Exception:      # noqa: BLE001
         logger.warning("[membership] upsert failed | chat=%s user=%s",
                        chat_id, uid, exc_info=True)
+        return False
 
 
 class ParticipantDirectory:
@@ -468,18 +479,6 @@ class ParticipantDirectory:
                             STATUS_CREATOR, STATUS_ADMINISTRATOR,
                             STATUS_MEMBER, STATUS_RESTRICTED,
                             STATUS_LEFT, STATUS_KICKED):
-                        current = await self._membership_record(
-                            int(chat_id), int(user_id))
-                        if _membership_version(current) != \
-                                _membership_version(baseline):
-                            # A newer observation won while this lookup was in
-                            # flight; keep it and report the fresh canonical
-                            # state instead of the stale snapshot.
-                            if current is not None:
-                                return _membership_fact_from_row(
-                                    current, fact.get("user"))
-                            fact["verified"] = False
-                            return fact
                         rights = str(fact.get("rights") or "")
                         # Empty rights on an admin/creator constructor can mean
                         # "Telegram supplied no rights vector" (e.g.
@@ -487,18 +486,37 @@ class ParticipantDirectory:
                         # re-attest an old snapshot under fresh provenance.
                         rights_known = bool(fact.get("rights_known", True))
                         clear_rights = bool(not rights or not rights_known)
-                        await persist_identity(
-                            self.db, fact.get("user"),
-                            source=SOURCE_MT_CALL, confidence=0.99)
-                        await persist_membership(
-                            self.db, int(chat_id),
-                            fact.get("user") or {"id": int(user_id)},
-                            status=status,
-                            is_member=fact.get("is_member"),
-                            rights=rights or None,
-                            clear_rights=clear_rights,
-                            authority=ADDRESSED_FACT_AUTHORITY,
-                            source=SOURCE_MT_CALL, confidence=0.99)
+                        if self.db is not None:
+                            await persist_identity(
+                                self.db, fact.get("user"),
+                                source=SOURCE_MT_CALL, confidence=0.99)
+                            expected_generation = None
+                            if baseline is not None:
+                                expected_generation = int(
+                                    _row_get(baseline, "generation") or 0)
+                            applied = await persist_membership(
+                                self.db, int(chat_id),
+                                fact.get("user") or {"id": int(user_id)},
+                                status=status,
+                                is_member=fact.get("is_member"),
+                                rights=rights or None,
+                                clear_rights=clear_rights,
+                                authority=ADDRESSED_FACT_AUTHORITY,
+                                source=SOURCE_MT_CALL, confidence=0.99,
+                                expected_generation=expected_generation,
+                                expected_absent=(baseline is None))
+                            if not applied:
+                                # The atomic CAS refused a stale snapshot
+                                # (newer observation or concurrent insert).
+                                # Do not return stale live data: report the
+                                # fresh canonical row instead.
+                                current = await self._membership_record(
+                                    int(chat_id), int(user_id))
+                                if current is not None:
+                                    return _membership_fact_from_row(
+                                        current, fact.get("user"))
+                                fact["verified"] = False
+                                return fact
                     return fact
         row = None
         if self.db is not None:
