@@ -661,6 +661,208 @@ async def test_source_unavailable_status_survives_clarification_without_requery(
 
 
 @pytest.mark.asyncio
+async def test_source_unavailable_survives_mention_only_clarification(tmp_path):
+    from services import participant_directory as pdir
+    from services.mtproto_identity import MtprotoUnavailable
+
+    payloads = [
+        json.dumps({"capability": "mute", "duration_seconds": 3600,
+                    "target_username": "leha",
+                    "needs_clarification": False}),
+        json.dumps({"capability": "mute", "duration_seconds": 3600,
+                    "target_mention": "Леха", "needs_clarification": False}),
+    ]
+    calls = {"n": 0}
+
+    def dynamic(_messages):
+        index = min(calls["n"], len(payloads) - 1)
+        calls["n"] += 1
+        return payloads[index]
+
+    stack = _stack(tmp_path, llm_payload=dynamic)
+    telegram_calls = {"n": 0}
+
+    class _FakeMt:
+        available = False
+
+        async def resolve_username(self, username):
+            telegram_calls["n"] += 1
+            raise MtprotoUnavailable("network_unavailable")
+
+    pdir.set_runtime(pdir.ParticipantDirectory(
+        None, bot=stack.bot, mtproto=_FakeMt()))
+    try:
+        first = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="замьютить @leha на час", reply=None)
+        assert "Не удалось проверить" in first.question
+        second = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="ну да, Леха", reply=None, session_id=first.session_id)
+        assert second.status == STATUS_CLARIFICATION
+        assert "Не удалось проверить" in second.question
+        assert "Не нашёл" not in second.question
+        assert "Владельца чата" not in second.question
+        assert telegram_calls["n"] == 1
+    finally:
+        pdir.set_runtime(None)
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_source_unavailable_survives_reply_to_bot_question(tmp_path):
+    from services import participant_directory as pdir
+    from services.mtproto_identity import MtprotoUnavailable
+
+    payloads = [
+        json.dumps({"capability": "mute", "duration_seconds": 3600,
+                    "target_username": "leha",
+                    "needs_clarification": False}),
+        json.dumps({"capability": "mute", "duration_seconds": 3600,
+                    "target_ref": "reply", "target_mention": "Леха",
+                    "needs_clarification": False}),
+    ]
+    calls = {"n": 0}
+
+    def dynamic(_messages):
+        index = min(calls["n"], len(payloads) - 1)
+        calls["n"] += 1
+        return payloads[index]
+
+    stack = _stack(tmp_path, llm_payload=dynamic)
+    bot_reply = mi.ReplyTarget(
+        user_id=BOT_ID, username="permsoc_bot", name="Бот", message_id=77,
+        is_bot=True)
+    telegram_calls = {"n": 0}
+
+    class _FakeMt:
+        available = False
+
+        async def resolve_username(self, username):
+            telegram_calls["n"] += 1
+            raise MtprotoUnavailable("network_unavailable")
+
+    pdir.set_runtime(pdir.ParticipantDirectory(
+        None, bot=stack.bot, mtproto=_FakeMt()))
+    try:
+        first = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="замьютить @leha на час", reply=None)
+        second = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="на час", reply=bot_reply, session_id=first.session_id)
+        assert second.status == STATUS_CLARIFICATION
+        assert "Не удалось проверить" in second.question
+        assert "Не нашёл" not in second.question
+        assert "Владельца чата" not in second.question
+        assert telegram_calls["n"] == 1
+    finally:
+        pdir.set_runtime(None)
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_matching_reply_restores_target_after_source_unavailable(
+        tmp_path):
+    from services import participant_directory as pdir
+    from services.mtproto_identity import MtprotoUnavailable
+
+    payloads = [
+        json.dumps({"capability": "mute", "duration_seconds": 3600,
+                    "target_username": "leha",
+                    "needs_clarification": False}),
+        json.dumps({"capability": "mute", "duration_seconds": 3600,
+                    "target_ref": "reply", "target_mention": "Леха",
+                    "needs_clarification": False}),
+    ]
+    calls = {"n": 0}
+
+    def dynamic(_messages):
+        index = min(calls["n"], len(payloads) - 1)
+        calls["n"] += 1
+        return payloads[index]
+
+    stack = _stack(tmp_path, llm_payload=dynamic)
+    live_reply = mi.ReplyTarget(
+        user_id=TARGET, username="leha", name="Леха", message_id=88,
+        is_bot=False)
+    telegram_calls = {"n": 0}
+
+    class _FakeMt:
+        available = False
+
+        async def resolve_username(self, username):
+            telegram_calls["n"] += 1
+            raise MtprotoUnavailable("network_unavailable")
+
+    pdir.set_runtime(pdir.ParticipantDirectory(
+        None, bot=stack.bot, mtproto=_FakeMt()))
+    try:
+        first = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="замьютить @leha на час", reply=None)
+        assert first.status == STATUS_CLARIFICATION
+        second = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="вот он", reply=live_reply, session_id=first.session_id)
+        assert second.status == STATUS_PREVIEW
+        assert second.preview["intent"]["target_user_id"] == TARGET
+        assert telegram_calls["n"] == 1
+    finally:
+        pdir.set_runtime(None)
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_roster_ref_restores_target_after_source_unavailable(tmp_path):
+    from services import participant_directory as pdir
+    from services.mtproto_identity import MtprotoUnavailable
+
+    payloads = [
+        json.dumps({"capability": "mute", "duration_seconds": 3600,
+                    "target_username": "leha",
+                    "needs_clarification": False}),
+        json.dumps({"capability": "mute", "duration_seconds": 3600,
+                    "target_ref": "p1", "needs_clarification": False}),
+    ]
+    calls = {"n": 0}
+
+    def dynamic(_messages):
+        index = min(calls["n"], len(payloads) - 1)
+        calls["n"] += 1
+        return payloads[index]
+
+    db = FakeParticipantsDb([
+        {"user_id": TARGET, "author_name": "Леха", "cnt": 2}])
+    stack = _stack(tmp_path, llm_payload=dynamic, db=db)
+    telegram_calls = {"n": 0}
+
+    class _FakeMt:
+        available = False
+
+        async def resolve_username(self, username):
+            telegram_calls["n"] += 1
+            raise MtprotoUnavailable("network_unavailable")
+
+    pdir.set_runtime(pdir.ParticipantDirectory(
+        db, bot=stack.bot, mtproto=_FakeMt()))
+    try:
+        first = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="замьютить @leha на час", reply=None)
+        assert first.status == STATUS_CLARIFICATION
+        second = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="вот этот", reply=None, session_id=first.session_id)
+        assert second.status == STATUS_PREVIEW
+        assert second.preview["intent"]["target_user_id"] == TARGET
+        assert telegram_calls["n"] == 1
+    finally:
+        pdir.set_runtime(None)
+        _close(stack)
+
+
+@pytest.mark.asyncio
 async def test_source_unavailable_username_never_substitutes_mismatched_reply(
         tmp_path):
     from services import participant_directory as pdir
@@ -1816,6 +2018,89 @@ async def test_kick_does_not_ask_for_a_term_and_is_not_a_mute(tmp_path):
         assert "На какой срок" not in outcome.text
         assert outcome.preview["intent"]["capability"] == "kick"
         assert outcome.preview["intent"].get("duration_seconds") is None
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_kick_with_model_indefinite_artifact_still_reaches_preview(tmp_path):
+    # Live 2.58.322 (msg 809): the model filled `indefinite` for a kick and
+    # the turn dead-ended at `indefinite_not_available`.
+    payload = json.dumps({
+        "capability": "kick", "indefinite": True,
+        "duration_seconds": 86400, "needs_clarification": False,
+        "target_ref": "reply"})
+    stack = _stack(tmp_path, llm_payload=payload)
+    try:
+        outcome = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="кикни LightNight33", reply=_reply())
+        assert outcome.status == STATUS_PREVIEW, (outcome.reason, outcome.text)
+        assert outcome.preview["intent"]["capability"] == "kick"
+        assert outcome.preview["intent"].get("duration_seconds") is None
+        assert outcome.preview["intent"].get("indefinite") is not True
+        assert "Опишите действие иначе" not in outcome.text
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_finite_mute_with_effect_artifact_asks_no_schedule(tmp_path):
+    # Live 2.58.322 (msg 812): a plain 6-hour mute arrived with
+    # effect_duration_seconds and no schedule; the bot asked "how often".
+    payload = json.dumps({
+        "capability": "mute", "duration_seconds": 21600,
+        "effect_duration_seconds": 21600, "target_ref": "reply",
+        "needs_clarification": False})
+    stack = _stack(tmp_path, llm_payload=payload)
+    try:
+        outcome = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="замуть LightNight34 на 6 часов", reply=_reply())
+        assert outcome.status == STATUS_PREVIEW, (outcome.reason, outcome.text)
+        intent = outcome.preview["intent"]
+        assert intent["capability"] == "mute"
+        assert intent["duration_seconds"] == 21600
+        assert intent.get("schedule") is None
+        assert intent.get("effect_duration_seconds") is None
+        assert "как часто повторять" not in outcome.text.lower()
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_schedule_clarification_clears_missing_and_reaches_preview(
+        tmp_path):
+    # A real periodic request still asks for the occurrence length once; the
+    # answer must remove the missing parameter and reach preview, not loop.
+    def payload(messages):
+        request = _request_text(messages)
+        if "полчаса" in request or "30 мин" in request:
+            return json.dumps({
+                "capability": "mute", "duration_seconds": 86400,
+                "schedule": {"kind": "interval", "every": 3600},
+                "effect_duration_seconds": 1800,
+                "needs_clarification": False})
+        return json.dumps({
+            "capability": "mute", "duration_seconds": 86400,
+            "schedule": {"kind": "interval", "every": 3600},
+            "needs_clarification": False})
+
+    stack = _stack(tmp_path, llm_payload=payload, tiers=[_tier(86400, 0)])
+    try:
+        first = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="Каждый час мут на сутки", reply=_reply())
+        assert first.status == STATUS_CLARIFICATION
+        assert "сколько времени" in first.question.lower()
+        answer = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="на полчаса", reply=_reply(), session_id=first.session_id)
+        assert answer.status == STATUS_PREVIEW, (answer.reason, answer.text)
+        assert answer.preview["intent"]["schedule"] == {
+            "kind": "interval", "every": 3600}
+        assert answer.preview["intent"]["effect_duration_seconds"] == 1800
+        assert not answer.missing
     finally:
         _close(stack)
 

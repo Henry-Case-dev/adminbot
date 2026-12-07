@@ -863,11 +863,13 @@ def _explicit_target(parsed: ParsedIntent, *, roster, reply: ReplyTarget | None,
             if candidate is None:
                 # A non-empty handle that is neither "reply" nor a roster ref
                 # is a model invention: never fall through to another person.
-                return None, "target_unresolved"
+                return None, ("target_source_unavailable"
+                              if source_unavailable else "target_unresolved")
             ref_target = _target_from_candidate(candidate)
         else:
             # Without a roster a non-"reply" handle cannot be verified.
-            return None, "target_unresolved"
+            return None, ("target_source_unavailable"
+                          if source_unavailable else "target_unresolved")
 
     named: list[ReplyTarget] = []
     for value, matcher in ((username, "username"), (mention, "exact")):
@@ -912,11 +914,23 @@ def _explicit_target(parsed: ParsedIntent, *, roster, reply: ReplyTarget | None,
         if named_target is not None:
             return named_target, ""
         if ref_target is not None:
-            return ref_target, ""
+            if not source_unavailable:
+                return ref_target, ""
+            # A typed unavailable source is not overridden by a display-name
+            # mention or by a reply to the bot's own question.  Only a real
+            # roster ref or an exact matching live reply is new evidence.
+            if not ref_is_reply:
+                return ref_target, ""
+            if not bool(getattr(ref_target, "is_bot", False)) \
+                    and _target_matches_explicit(
+                        ref_target, username="", mention=mention):
+                return ref_target, ""
         return None, ("target_source_unavailable" if source_unavailable
                       else "target_unresolved_reply")
 
     if ref_target is not None:
+        if source_unavailable and ref_is_reply:
+            return None, "target_source_unavailable"
         return ref_target, ""
     if named_target is not None:
         return named_target, ""
@@ -1012,6 +1026,30 @@ def build_intent(parsed: ParsedIntent, *, reply: ReplyTarget | None,
     if indefinite and not parsed.indefinite:
         parsed = replace(parsed, indefinite=True)
     capability = MODERATION_CAPABILITIES[parsed.capability]
+    # A capability owns its mandatory parameter type.  A model can fill the
+    # generic structured fields for any action; fields that do not belong to
+    # this capability are not a new requirement and must not dead-end the
+    # turn (live 2.58.322: kick arrived with indefinite=true, a finite mute
+    # arrived with effect_duration_seconds but no schedule).
+    if bool(indefinite) and not capability.allows_indefinite:
+        # An explicit caller-selected permanent term is a real request that
+        # cannot be honoured; only the model's optional artifact is ignored.
+        return None, "indefinite_not_available", ()
+    if parsed.indefinite and (not capability.allows_indefinite
+                              or capability.allows_cadence):
+        parsed = replace(parsed, indefinite=False)
+    if parsed.schedule and capability.key not in (CAP_MUTE, CAP_BAN):
+        return None, "schedule_not_supported", ()
+    if parsed.schedule and parsed.indefinite:
+        # A periodic obligation is bounded by its own term; an indefinite
+        # schedule is a separate product decision and is not silently turned
+        # into a permanent restriction.
+        return None, "schedule_indefinite_not_supported", ()
+    if not parsed.schedule and parsed.effect_duration_seconds is not None:
+        # ``effect_duration_seconds`` is the length of one occurrence inside a
+        # real schedule.  Without ``schedule`` it is a model artifact of a
+        # plain one-shot action; it must not ask "how often to repeat".
+        parsed = replace(parsed, effect_duration_seconds=None)
     missing: list[str] = []
     if target is None:
         target, target_reason = resolve_target(
@@ -1023,11 +1061,6 @@ def build_intent(parsed: ParsedIntent, *, reply: ReplyTarget | None,
         missing.append("target")
     elif target_reason:
         return None, target_reason, ()
-    if parsed.indefinite and (not capability.allows_indefinite
-                              or capability.allows_cadence):
-        # Only a capability with a real permanent executor and no cadence can
-        # carry an indefinite term.
-        return None, "indefinite_not_available", ()
     duration, duration_reason = capability_duration(
         parsed, fallback_seconds=fallback_seconds, max_seconds=max_seconds)
     if parsed.indefinite:
@@ -1062,13 +1095,6 @@ def build_intent(parsed: ParsedIntent, *, reply: ReplyTarget | None,
     schedule = None
     effect_duration = None
     if parsed.schedule:
-        if capability.key not in (CAP_MUTE, CAP_BAN):
-            return None, "schedule_not_supported", ()
-        if parsed.indefinite:
-            # A periodic obligation is bounded by its own term; an indefinite
-            # schedule is a separate product decision and is not silently
-            # turned into a permanent restriction.
-            return None, "schedule_indefinite_not_supported", ()
         raw_effect = _positive_int(parsed.effect_duration_seconds)
         if raw_effect is None:
             return None, "effect_duration_required", ()
@@ -1086,8 +1112,6 @@ def build_intent(parsed: ParsedIntent, *, reply: ReplyTarget | None,
             return None, "effect_duration_too_long", ()
         schedule = dict(parsed.schedule)
         effect_duration = int(raw_effect)
-    elif parsed.effect_duration_seconds is not None:
-        return None, "schedule_required", ()
     message_id = target.message_id if capability.needs_reply_message else None
     if capability.needs_reply_message and message_id is None:
         missing.append("target")

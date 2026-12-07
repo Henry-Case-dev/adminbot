@@ -228,7 +228,54 @@ def _params_from_intent(intent) -> dict[str, Any]:
             if _meaningful(value)}
 
 
-def _apply_established(parsed, params: Mapping | None, *, reply=None):
+def _normalized_name(value) -> str:
+    return " ".join(str(value or "").split()).casefold()
+
+
+def _reply_matches_carried(reply, carried: Mapping | None) -> bool:
+    """True only for an exact live reply to the carried identity.
+
+    A reply to the bot's own question (or any other bot), a mismatched person
+    and a display-name-only mention are not new identity evidence.
+    """
+    if reply is None or bool(getattr(reply, "is_bot", False)):
+        return False
+    data = carried if isinstance(carried, Mapping) else {}
+    token = str(data.get("target_username") or "").strip().lstrip("@")
+    reply_username = str(getattr(reply, "username", "") or "").strip().lstrip("@")
+    if token and reply_username and token.casefold() == reply_username.casefold():
+        return True
+    mention = _normalized_name(data.get("target_mention"))
+    return bool(mention and _normalized_name(getattr(reply, "name", "")) == mention)
+
+
+def _has_new_target_evidence(parsed, *, reply, roster,
+                             carried: Mapping | None) -> bool:
+    """Does this turn carry resolver-verified identity evidence?
+
+    Only canonical resolution, a real roster ref or an exact matching live
+    reply counts.  A model-supplied display-name mention and a reply to the
+    bot's own question do not: they must not erase a typed ``source_unavailable``
+    status, otherwise the same user is re-resolved and rendered as not found.
+    """
+    if getattr(parsed, "target_user_id", None) is not None:
+        return True
+    status = str(getattr(parsed, "target_resolution", "") or "")
+    if status and status != "source_unavailable":
+        return True
+    ref = str(getattr(parsed, "target_ref", "") or "").strip()
+    if ref and ref != "reply":
+        if roster is not None and callable(getattr(roster, "get", None)) \
+                and roster.get(ref) is not None:
+            return True
+    if reply is not None and not bool(getattr(reply, "is_bot", False)) \
+            and _reply_matches_carried(reply, carried):
+        return True
+    return False
+
+
+def _apply_established(parsed, params: Mapping | None, *, reply=None,
+                       roster=None):
     """Fill *only* fields the current message left empty from established ones.
 
     Newly parsed values always win: a clarification answer may change a
@@ -263,14 +310,16 @@ def _apply_established(parsed, params: Mapping | None, *, reply=None):
                                  else effect),
     )
     # A typed "identity source unavailable" answer survives a clarification
-    # that did not name another target.  A new reply or a new explicit
-    # username/mention always wins, and is never replaced by the stale one.
+    # until the new turn supplies resolver-verified identity (canonical
+    # resolution, a real roster ref or an exact matching live reply).  A
+    # display-name mention or a reply to the bot's own question is not proof
+    # of a new target; restoring the typed status prevents both "not found"
+    # and the fabricated "owner/admin/bot cannot be the target" branch.
     restore_target = (
-        reply is None
-        and str(params.get("target_resolution") or "") == "source_unavailable"
-        and not any(str(getattr(parsed, name, "") or "") for name in (
-            "target_ref", "target_username", "target_mention",
-            "target_resolution", "target_user_id")))
+        str(params.get("target_resolution") or "") == "source_unavailable"
+        and not str(getattr(parsed, "target_username", "") or "").strip()
+        and not _has_new_target_evidence(
+            parsed, reply=reply, roster=roster, carried=params))
     if restore_target:
         updates.update({
             "target_username": str(params.get("target_username") or ""),
@@ -763,7 +812,7 @@ class ShopModerationIntake:
                 established=established, params=carried,
                 expected_state=expected_state,
                 expected_revision=expected_revision)
-        parsed = _apply_established(parsed, carried, reply=reply)
+        parsed = _apply_established(parsed, carried, reply=reply, roster=roster)
         keep_params = _params_from_parsed(parsed)
         if parsed.needs_clarification and not parsed.capability:
             return await self._clarify(

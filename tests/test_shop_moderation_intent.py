@@ -261,6 +261,87 @@ def test_delete_message_uses_reply_message_id():
     assert intent.target_user_id is None
 
 
+def test_kick_ignores_model_indefinite_and_builds_a_one_shot():
+    # Live 2.58.322: the model filled the generic `indefinite` field for a
+    # kick; the capability has no term, so it must not become a requirement.
+    parsed = mi.ParsedIntent(
+        capability=mi.CAP_KICK, indefinite=True, target_ref="reply")
+    intent, reason, missing = mi.build_intent(
+        parsed, reply=_reply(), buyer_user_id=BUYER, fallback_seconds=None,
+        max_seconds=7 * 86400, proposal_text="кикни Лёху")
+    assert reason == "" and missing == ()
+    assert intent is not None
+    assert intent.capability == mi.CAP_KICK
+    assert intent.indefinite is False
+    assert intent.duration_seconds is None
+
+
+def test_finite_mute_ignores_effect_duration_without_schedule():
+    # Live 2.58.322: a plain finite mute arrived with
+    # effect_duration_seconds=21600 and no schedule; that is not a periodic
+    # request and must not ask "how often to repeat".
+    parsed = mi.ParsedIntent(
+        capability=mi.CAP_MUTE, duration_seconds=21600,
+        effect_duration_seconds=21600, target_ref="reply")
+    intent, reason, missing = mi.build_intent(
+        parsed, reply=_reply(), buyer_user_id=BUYER, fallback_seconds=None,
+        max_seconds=7 * 86400, proposal_text="замуть Лёху на 6 часов")
+    assert reason == "" and missing == ()
+    assert intent is not None
+    assert intent.duration_seconds == 21600
+    assert intent.schedule is None
+    assert intent.effect_duration_seconds is None
+
+
+def test_periodic_mute_with_real_schedule_still_requires_and_keeps_effect():
+    parsed = mi.ParsedIntent(
+        capability=mi.CAP_MUTE, duration_seconds=86400,
+        schedule={"kind": "interval", "every": 3600}, target_ref="reply")
+    intent, reason, missing = mi.build_intent(
+        parsed, reply=_reply(), buyer_user_id=BUYER, fallback_seconds=None,
+        max_seconds=7 * 86400, proposal_text="каждый час мут")
+    assert intent is None and reason == "effect_duration_required"
+
+    parsed = mi.ParsedIntent(
+        capability=mi.CAP_MUTE, duration_seconds=86400,
+        schedule={"kind": "interval", "every": 3600},
+        effect_duration_seconds=1800, target_ref="reply")
+    intent, reason, missing = mi.build_intent(
+        parsed, reply=_reply(), buyer_user_id=BUYER, fallback_seconds=None,
+        max_seconds=7 * 86400, proposal_text="каждый час мут на полчаса")
+    assert reason == "" and missing == ()
+    assert intent.schedule == {"kind": "interval", "every": 3600}
+    assert intent.effect_duration_seconds == 1800
+
+
+def test_one_shot_capabilities_ignore_indefinite_and_effect_artifacts():
+    for capability in (mi.CAP_KICK, mi.CAP_DELETE_MESSAGE,
+                       mi.CAP_UNMUTE, mi.CAP_UNBAN):
+        parsed = mi.ParsedIntent(
+            capability=capability, indefinite=True,
+            effect_duration_seconds=3600,
+            target_ref="reply")
+        reply = _reply(message_id=321)
+        intent, reason, missing = mi.build_intent(
+            parsed, reply=reply, buyer_user_id=BUYER, fallback_seconds=None,
+            max_seconds=7 * 86400, proposal_text="действие")
+        assert reason == "" and missing == (), (capability, reason, missing)
+        assert intent is not None and intent.indefinite is False
+        assert intent.duration_seconds is None
+        assert intent.schedule is None
+        assert intent.effect_duration_seconds is None
+
+
+def test_explicit_indefinite_on_term_required_capability_is_still_refused():
+    parsed = mi.ParsedIntent(
+        capability=mi.CAP_DELETE_NEW, target_ref="reply")
+    intent, reason, _ = mi.build_intent(
+        parsed, reply=_reply(), buyer_user_id=BUYER, fallback_seconds=None,
+        max_seconds=7 * 86400, proposal_text="удалять новое навсегда",
+        indefinite=True)
+    assert intent is None and reason == "indefinite_not_available"
+
+
 def test_duration_bounds_follow_telegram_semantics():
     parsed = mi.ParsedIntent(capability=mi.CAP_MUTE, duration_seconds=5)
     _, reason, _ = mi.build_intent(
