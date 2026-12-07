@@ -666,7 +666,28 @@ class MTProtoIdentityClient:
                 ))
             except Exception as exc:      # noqa: BLE001
                 if _is_auth_error(exc):
+                    # A revoked/lost session is still an interrupted
+                    # pagination: keep fetched pages and replace a prior full
+                    # snapshot with an explicitly incomplete recovery state.
+                    # The session cache/access hashes are invalidated by the
+                    # existing recovery, so peer_json must stay empty.
+                    partial = offset > 0 or bool(participants)
+                    await self._persist_partial_fragment(
+                        chat_id, participants, users, "")
                     await self._recover_session(exc.__class__.__name__, exc)
+                    await self._save_state(
+                        chat_id,
+                        completeness=(directory.COMPLETENESS_PARTIAL
+                                      if partial
+                                      else directory.COMPLETENESS_ERROR),
+                        reason="session_invalid", telegram_count=total,
+                        known_count=len(participants),
+                        source=(directory.SOURCE_MT_PARTIAL if partial
+                                else directory.SOURCE_MT_SYNC),
+                        peer_json="",
+                        last_sync_at=(now if partial else 0),
+                        retry_after_at=(now
+                                        + self.config.reconnect_seconds))
                     raise MtprotoUnavailable("session_invalid")
                 # Pages that already succeeded are real Telegram facts.  Keep
                 # them as an explicitly incomplete sample before the failure
@@ -701,7 +722,9 @@ class MTProtoIdentityClient:
             for participant in getattr(result, "participants", ()) or ():
                 status = _participant_status(participant, types)
                 uid = _participant_user_id(participant)
-                if uid:
+                # An unrecognised constructor is not a member guess: leave the
+                # user untouched in this sample rather than persisting unknown.
+                if uid and status != directory.STATUS_UNKNOWN:
                     participants[uid] = {
                         "status": status,
                         "rights": _participant_rights(participant)}
@@ -751,6 +774,13 @@ class MTProtoIdentityClient:
         except Exception as exc:      # noqa: BLE001
             if _is_auth_error(exc):
                 await self._recover_session(exc.__class__.__name__, exc)
+                # A prior full snapshot must not mask this failed
+                # reconciliation; the recovery deadline follows reconnect.
+                await self._save_state(
+                    chat_id, completeness=directory.COMPLETENESS_ERROR,
+                    reason="session_invalid", peer_json="",
+                    source=directory.SOURCE_MT_SYNC, last_sync_at=0,
+                    retry_after_at=(now + self.config.reconnect_seconds))
                 raise MtprotoUnavailable("session_invalid")
             if _is_flood_wait(exc):
                 raise
@@ -781,12 +811,18 @@ class MTProtoIdentityClient:
                  for u in (getattr(result, "users", ()) or ())
                  if getattr(u, "id", None)}
         participants: dict[int, dict] = {}
+        unrecognized = False
         for participant in (getattr(participants_obj, "participants", ()) or ()):
             uid = _participant_user_id(participant)
-            if uid:
+            status = _participant_status(participant, types)
+            if uid and status != directory.STATUS_UNKNOWN:
                 participants[uid] = {
-                    "status": _participant_status(participant, types),
+                    "status": status,
                     "rights": _participant_rights(participant)}
+            elif uid:
+                # An unknown constructor cannot be proven present; keep the
+                # vector incomplete instead of absent-marking that user.
+                unrecognized = True
         if not participants:
             # Never treat an empty basic-group vector as a complete list and
             # mark every known member left.
@@ -794,6 +830,19 @@ class MTProtoIdentityClient:
                 chat_id, completeness=directory.COMPLETENESS_PARTIAL,
                 reason="participants_unavailable", peer_json=peer_json,
                 source=directory.SOURCE_MT_PARTIAL, last_sync_at=0,
+                retry_after_at=now + self.config.reconnect_seconds)
+        if unrecognized:
+            await self._persist_sync(
+                chat_id, participants, users,
+                completeness=directory.COMPLETENESS_PARTIAL,
+                telegram_count=len(participants), peer_json=peer_json,
+                source=directory.SOURCE_MT_PARTIAL)
+            return await self._save_state(
+                chat_id, completeness=directory.COMPLETENESS_PARTIAL,
+                reason="participant_unrecognized",
+                telegram_count=len(participants),
+                known_count=len(participants), last_sync_at=0,
+                peer_json=peer_json, source=directory.SOURCE_MT_PARTIAL,
                 retry_after_at=now + self.config.reconnect_seconds)
         await self._persist_sync(
             chat_id, participants, users,
@@ -1037,13 +1086,18 @@ class MTProtoIdentityClient:
         except Exception as exc:      # noqa: BLE001
             if exc.__class__.__name__ in ("UserNotParticipantError",):
                 return {"status": directory.STATUS_LEFT, "is_member": False,
-                        "rights": "", "source": directory.SOURCE_MT_CALL,
-                        "verified": True}
+                        "rights": "", "rights_known": True,
+                        "source": directory.SOURCE_MT_CALL, "verified": True}
             logger.info("[mtproto] getParticipant unavailable | %s",
                         _safe_error(exc))
             return None
         participant = getattr(result, "participant", None)
         status = _participant_status(participant, types)
+        if status == directory.STATUS_UNKNOWN:
+            # Missing or unrecognised constructor is unavailable, never a
+            # verified present member.
+            logger.info("[mtproto] getParticipant unrecognised constructor")
+            return None
         is_member = status in (directory.STATUS_CREATOR,
                                directory.STATUS_ADMINISTRATOR,
                                directory.STATUS_MEMBER,
@@ -1057,8 +1111,9 @@ class MTProtoIdentityClient:
                     confidence=0.99)
             except Exception:      # noqa: BLE001
                 pass
+        rights, rights_known = _participant_rights_info(participant)
         return {"status": status, "is_member": is_member,
-                "rights": _participant_rights(participant),
+                "rights": rights, "rights_known": rights_known,
                 "source": directory.SOURCE_MT_CALL, "verified": True,
                 "user": user}
 
@@ -1089,14 +1144,22 @@ class MTProtoIdentityClient:
                      if int(getattr(u, "id", 0) or 0) == int(user_id)), None)
         for participant in participants:
             if _participant_user_id(participant) == int(user_id):
-                return {"status": _participant_status(participant, types),
-                        "is_member": True,
-                        "rights": _participant_rights(participant),
+                status = _participant_status(participant, types)
+                if status == directory.STATUS_UNKNOWN:
+                    return None
+                rights, rights_known = _participant_rights_info(participant)
+                is_member = status in (directory.STATUS_CREATOR,
+                                       directory.STATUS_ADMINISTRATOR,
+                                       directory.STATUS_MEMBER,
+                                       directory.STATUS_RESTRICTED)
+                return {"status": status,
+                        "is_member": is_member,
+                        "rights": rights, "rights_known": rights_known,
                         "source": directory.SOURCE_MT_CALL,
                         "verified": True, "user": user}
         return {"status": directory.STATUS_LEFT, "is_member": False,
-                "rights": "", "source": directory.SOURCE_MT_CALL,
-                "verified": True}
+                "rights": "", "rights_known": True,
+                "source": directory.SOURCE_MT_CALL, "verified": True}
 
     # ── helpers ────────────────────────────────────────────────────────────
     def _flood_delay(self, exc: Exception) -> int:
@@ -1226,18 +1289,22 @@ def _participant_user_id(participant: Any) -> int:
     return 0
 
 
-def _participant_rights(participant: Any) -> str:
-    """Persist boolean MTProto admin/banned rights when Telegram returned them.
+def _participant_rights_info(participant: Any) -> tuple[str, bool]:
+    """Boolean MTProto rights snapshot plus whether Telegram supplied one.
 
     Bot API-style rights_json keys are reused where possible; admin rights are
-    prefixed to avoid colliding with banned-rights names.
+    prefixed to avoid colliding with banned-rights names.  ``False`` means the
+    constructor carries no rights vector at all (e.g. ChatParticipantAdmin),
+    which is *unknown*, not an authoritative empty permission set.
     """
     data: dict[str, bool] = {}
+    supplied = False
     for attr, prefix in (("admin_rights", "admin_"),
                          ("banned_rights", "banned_")):
         rights = getattr(participant, attr, None)
         if rights is None:
             continue
+        supplied = True
         try:
             items = vars(rights).items()
         except TypeError:      # no __dict__ on a TLObject
@@ -1246,10 +1313,23 @@ def _participant_rights(participant: Any) -> str:
             if name.startswith("_") or not isinstance(value, bool):
                 continue
             data[prefix + name] = bool(value)
-    return json.dumps(data, sort_keys=True) if data else ""
+    return (json.dumps(data, sort_keys=True) if data else ""), supplied
+
+
+def _participant_rights(participant: Any) -> str:
+    return _participant_rights_info(participant)[0]
 
 
 def _participant_status(participant: Any, types) -> str:
+    """Map every documented Telegram participant constructor explicitly.
+
+    An unrecognised/missing constructor is ``unknown``: guessing "member"
+    would turn malformed or newer transport data into a verified presence.
+    """
+    if participant is None:
+        return directory.STATUS_UNKNOWN
+    if isinstance(participant, getattr(types, "ChannelParticipantLeft", ())):
+        return directory.STATUS_LEFT
     if isinstance(participant, getattr(types, "ChannelParticipantCreator", ())):
         return directory.STATUS_CREATOR
     if isinstance(participant, getattr(types, "ChannelParticipantAdmin", ())):
@@ -1260,11 +1340,17 @@ def _participant_status(participant: Any, types) -> str:
         if bool(getattr(participant, "kicked", False)):
             return directory.STATUS_KICKED
         return directory.STATUS_RESTRICTED
+    if isinstance(participant, getattr(types, "ChannelParticipantSelf", ())):
+        return directory.STATUS_MEMBER
+    if isinstance(participant, getattr(types, "ChannelParticipant", ())):
+        return directory.STATUS_MEMBER
     if isinstance(participant, getattr(types, "ChatParticipantCreator", ())):
         return directory.STATUS_CREATOR
     if isinstance(participant, getattr(types, "ChatParticipantAdmin", ())):
         return directory.STATUS_ADMINISTRATOR
-    return directory.STATUS_MEMBER
+    if isinstance(participant, getattr(types, "ChatParticipant", ())):
+        return directory.STATUS_MEMBER
+    return directory.STATUS_UNKNOWN
 
 
 __all__ = [

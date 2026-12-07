@@ -214,6 +214,36 @@ def _row_get(row: Any, key: str) -> Any:
             return None
 
 
+def _membership_version(row: Mapping[str, Any] | None):
+    """Scoped version of one canonical membership row (observation guard)."""
+    if row is None:
+        return None
+    return (
+        int(_row_get(row, "updated_at") or 0),
+        str(_row_get(row, "status") or ""),
+        _row_get(row, "is_member"),
+        str(_row_get(row, "rights_json") or ""),
+        str(_row_get(row, "source") or ""),
+        int(_row_get(row, "authority") or 0),
+    )
+
+
+def _membership_fact_from_row(row: Mapping[str, Any],
+                              user: Any = None) -> dict:
+    status = str(_row_get(row, "status") or STATUS_UNKNOWN)
+    is_member = _row_get(row, "is_member")
+    return {
+        "status": status,
+        "is_member": None if is_member is None else bool(is_member),
+        "rights": str(_row_get(row, "rights_json") or ""),
+        "source": str(_row_get(row, "source") or ""),
+        "verified": status in (STATUS_CREATOR, STATUS_ADMINISTRATOR,
+                               STATUS_MEMBER, STATUS_RESTRICTED,
+                               STATUS_LEFT, STATUS_KICKED),
+        "user": user,
+    }
+
+
 # ── persistence façade (works with/without MTProto) ────────────────────────
 async def persist_identity(db, user: Any, *,
                            source: str = "",
@@ -365,6 +395,15 @@ class ParticipantDirectory:
                                    chat_id, exc_info=True)
 
     # ── resolution ─────────────────────────────────────────────────────────
+    async def _membership_record(self, chat_id: int,
+                                 user_id: int) -> dict | None:
+        if self.db is None:
+            return None
+        try:
+            return await self.db.get_tg_membership(int(chat_id), int(user_id))
+        except Exception:      # noqa: BLE001
+            return None
+
     async def _membership_for(self, chat_id: int, user_id: int) -> dict | None:
         """Live Bot API check first; MTProto fallback; DB last (marked)."""
         getter = getattr(self.bot, "get_chat_member", None) if self.bot else None
@@ -407,6 +446,12 @@ class ParticipantDirectory:
         if self.mtproto is not None:
             checker = getattr(self.mtproto, "membership_fact", None)
             if callable(checker):
+                # Capture a DB-backed version before the addressed call.  The
+                # guard is intentionally in the store, not an in-process lock:
+                # a newer authoritative event (possibly from another process)
+                # must not be overwritten by an older in-flight snapshot.
+                baseline = await self._membership_record(
+                    int(chat_id), int(user_id))
                 try:
                     fact = await checker(int(chat_id), int(user_id))
                 except Exception:      # noqa: BLE001
@@ -423,7 +468,25 @@ class ParticipantDirectory:
                             STATUS_CREATOR, STATUS_ADMINISTRATOR,
                             STATUS_MEMBER, STATUS_RESTRICTED,
                             STATUS_LEFT, STATUS_KICKED):
+                        current = await self._membership_record(
+                            int(chat_id), int(user_id))
+                        if _membership_version(current) != \
+                                _membership_version(baseline):
+                            # A newer observation won while this lookup was in
+                            # flight; keep it and report the fresh canonical
+                            # state instead of the stale snapshot.
+                            if current is not None:
+                                return _membership_fact_from_row(
+                                    current, fact.get("user"))
+                            fact["verified"] = False
+                            return fact
                         rights = str(fact.get("rights") or "")
+                        # Empty rights on an admin/creator constructor can mean
+                        # "Telegram supplied no rights vector" (e.g.
+                        # ChatParticipantAdmin), not "no permissions".  Do not
+                        # re-attest an old snapshot under fresh provenance.
+                        rights_known = bool(fact.get("rights_known", True))
+                        clear_rights = bool(not rights or not rights_known)
                         await persist_identity(
                             self.db, fact.get("user"),
                             source=SOURCE_MT_CALL, confidence=0.99)
@@ -433,8 +496,7 @@ class ParticipantDirectory:
                             status=status,
                             is_member=fact.get("is_member"),
                             rights=rights or None,
-                            clear_rights=(not rights and status not in (
-                                STATUS_CREATOR, STATUS_ADMINISTRATOR)),
+                            clear_rights=clear_rights,
                             authority=ADDRESSED_FACT_AUTHORITY,
                             source=SOURCE_MT_CALL, confidence=0.99)
                     return fact
