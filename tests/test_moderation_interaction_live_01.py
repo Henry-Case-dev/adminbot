@@ -16,6 +16,7 @@ input and the Telegram transport boundary), never the handler result.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import sqlite3
 import time
@@ -785,6 +786,101 @@ async def test_vote_store_write_does_not_block_event_loop(tmp_path):
     finally:
         store.close()
         writer.close()
+
+
+@pytest.mark.asyncio
+async def test_session_read_survives_blocked_write_and_heartbeat(tmp_path):
+    """D3: a routing read must not wait for a blocked off-loop write.
+
+    Real two-connection contention: a raw connection holds ``BEGIN IMMEDIATE``
+    and the store's own write waits in ``run_async`` (worker thread).  A
+    synchronous ``session()`` on the event loop must keep returning while the
+    write is blocked, so the release coroutine can run and the write succeeds.
+    """
+    from services.shop_votes import (
+        SESSION_COLLECTING,
+        SESSION_PREVIEW,
+        CheckoutSession,
+        ShopVoteStore,
+    )
+
+    path = str(tmp_path / "vote-read-contention.db")
+    store = ShopVoteStore(path)
+    seed = CheckoutSession(
+        session_id="seed", user_id=BUYER, chat_id=CHAT,
+        product_key="moderation", state=SESSION_COLLECTING,
+        proposal_text="seed")
+    assert store.create_session(seed) is True
+
+    writer = sqlite3.connect(path)
+    writer.execute("BEGIN IMMEDIATE")
+    release_ran: list[int] = []
+    ticks: list[float] = []
+    result: dict = {}
+
+    async def release():
+        await asyncio.sleep(0.05)
+        writer.rollback()
+        release_ran.append(1)
+
+    async def heartbeat():
+        last = time.monotonic()
+        while True:
+            now = time.monotonic()
+            ticks.append(now - last)
+            last = now
+            await asyncio.sleep(0.01)
+
+    async def blocked_write():
+        session = CheckoutSession(
+            session_id="contended", user_id=BUYER, chat_id=CHAT,
+            product_key="moderation", state=SESSION_COLLECTING,
+            proposal_text="contended")
+        try:
+            result["created"] = await store.run_async(
+                "create_session", session)
+        except Exception as exc:      # noqa: BLE001 — base regression probe
+            result["error"] = repr(exc)
+
+    release_task = asyncio.create_task(release())
+    beat_task = asyncio.create_task(heartbeat())
+    write_task = asyncio.create_task(blocked_write())
+    await asyncio.sleep(0.02)          # the worker is now blocked in BEGIN
+    try:
+        started = time.monotonic()
+        seen = store.session("seed")
+        read_elapsed = time.monotonic() - started
+        assert seen is not None and seen.session_id == "seed"
+        assert read_elapsed < 0.25, (
+            f"session() waited {read_elapsed * 1000:.0f} ms for the write lock")
+        await asyncio.gather(release_task, write_task)
+        assert release_ran, "release coroutine did not run"
+        assert "error" not in result, result.get("error")
+        assert result.get("created") is True
+        # A committed write is immediately visible; no stale WAL snapshot.
+        created = store.session("contended")
+        assert created is not None and created.session_id == "contended"
+        # CAS/window decisions use the committed revision, never an older one.
+        assert await store.run_async(
+            "update_session", "contended", state=SESSION_PREVIEW,
+            expected_revision=1, revision=2) is True
+        fresh = store.session("contended")
+        assert fresh is not None and fresh.revision == 2
+        assert fresh.state == SESSION_PREVIEW
+    finally:
+        beat_task.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await beat_task
+        for task in (release_task, write_task):
+            if not task.done():
+                task.cancel()
+        writer.close()
+        store.close()
+    # The loop kept running while the write was blocked (base: ~5 s stall).
+    assert ticks, "heartbeat never ran"
+    assert max(ticks) < 0.25, (
+        f"event loop stalled {max(ticks) * 1000:.0f} ms during the write")
+    assert len(ticks) >= 3
 
 
 def test_is_bot_target_matches_real_bot_identity_only():
