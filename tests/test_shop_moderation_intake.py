@@ -990,7 +990,8 @@ async def test_source_unavailable_username_accepts_matching_reply(tmp_path):
     payload = json.dumps({
         "capability": "mute", "duration_seconds": 3600,
         "target_username": "alice", "needs_clarification": False})
-    stack = _stack(tmp_path, llm_payload=payload)
+    stack = _stack(tmp_path, llm_payload=payload,
+                   bot=FakeBot(usernames={TARGET: "alice"}))
 
     class _FakeMt:
         available = False
@@ -1491,7 +1492,8 @@ async def test_edit_addressee_keeps_action_and_term_and_reverifies_target(
                            "target_ref": "reply",
                            "needs_clarification": False})
 
-    stack = _stack(tmp_path, llm_payload=dynamic)
+    stack = _stack(tmp_path, llm_payload=dynamic,
+                   bot=FakeBot(usernames={6006: "alina"}))
     try:
         preview = await stack.intake.describe(
             user_id=BUYER, chat_id=CHAT, product_key="moderation",
@@ -2349,3 +2351,31 @@ async def test_intake_bot_rights_read_error_is_recoverable(tmp_path):
     assert rights["unknown_reason"] == "get_chat_member_failed"
     assert rights["can_send_polls"] is None
     assert rights["can_pin_messages"] is None
+
+
+@pytest.mark.asyncio
+async def test_resolved_target_identity_overrides_wrong_model_username(tmp_path):
+    """The poll/control target must be the resolved member, not a model string.
+
+    A model/established username (for example the initiator's @handle) cannot
+    leak into the target mention when the server resolved a different member.
+    """
+    stack = _stack(tmp_path)
+    try:
+        intent = mi.IntentDraft(
+            capability=mi.CAP_MUTE,
+            target_user_id=TARGET,
+            target_label="Чужое имя",
+            target_username="wrong_user",
+            duration_seconds=3600)
+        outcome = await stack.intake._finalize_moderation(
+            session_id="target-identity-session", user_id=BUYER,
+            chat_id=CHAT, product=ProductKey.MODERATION,
+            proposal_text="Заткнуть Лёху на час", intent=intent)
+        assert outcome.status == STATUS_PREVIEW, (outcome.reason,
+                                                  outcome.text)
+        assert outcome.preview["intent"]["target_username"] == "u5005"
+        assert "@u5005" in outcome.text
+        assert "wrong_user" not in outcome.text
+    finally:
+        _close(stack)

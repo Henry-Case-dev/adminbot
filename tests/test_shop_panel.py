@@ -78,6 +78,7 @@ class FakeBot:
         self.deleted = []
         self.precheckout = []
         self.fail_private = False
+        self.usernames: dict[int, str] = {}
         self._next = 9000
 
     async def me(self):
@@ -125,7 +126,8 @@ class FakeBot:
                 can_delete_messages=True)
         return SimpleNamespace(
             status="member", is_member=True,
-            user=SimpleNamespace(id=uid, username=f"u{uid}",
+            user=SimpleNamespace(id=uid,
+                                 username=self.usernames.get(uid, f"u{uid}"),
                                  first_name=f"У{uid}", last_name="",
                                  is_bot=False))
 
@@ -223,12 +225,14 @@ class FakeEffect:
 
 
 def make_stack(*, effects=None, values=None, access=None, vote=None,
-               catalog=None, store=None, claim_port=None, now_fn=None):
+               catalog=None, store=None, claim_port=None, now_fn=None,
+               usernames=None):
     store = store or SQLiteShopStore(":memory:")
     catalog = catalog or ShopCatalog(settings=MappingSettings(
         values if values is not None else settings_values()))
     orders = OrderService(store, catalog, reservation_ttl=timedelta(minutes=15))
     bot = FakeBot()
+    bot.usernames.update(usernames or {})
     grants = FakeGrants()
     queue = FakeQueue()
     effects = effects if effects is not None else ShopEffectRegistry()

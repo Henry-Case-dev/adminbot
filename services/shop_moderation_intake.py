@@ -1118,12 +1118,16 @@ class ShopModerationIntake:
                 missing=(facts.reason,), params=intent_params,
                 expected_state=expected_state,
                 expected_revision=expected_revision)
-        if facts.username and not intent.target_username:
-            # Keep every other established parameter; only the resolved
-            # username is filled in.
-            intent = replace(
-                intent, target_label=intent.target_label or facts.name,
-                target_username=facts.username)
+        # The resolved member is the only authoritative target identity.  A
+        # model/established string (for example the initiator's @username) must
+        # never become the target mention of the poll/control message.
+        resolved_username = str(facts.username or "").strip().lstrip("@")
+        resolved_name = str(facts.name or "").strip()
+        intent = replace(
+            intent,
+            target_username=resolved_username,
+            target_label=(resolved_name or intent.target_label or ""),
+        )
         decision = await self._decision_facts(
             chat_id=chat_id, user_id=user_id)
         return await self._preview(

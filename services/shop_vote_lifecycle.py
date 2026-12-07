@@ -1058,26 +1058,45 @@ class ShopVoteLifecycle:
             return True
         native_total = getattr(poll, "total_voter_count", None)
         ballots = self._store.ballots(fresh.vote_id)
-        counted = [b for b in ballots if not b.retracted]
+        recorded = [b for b in ballots if not b.retracted]
+        closes_at = int(fresh.closes_at or 0)
+        deadline_reached = closes_at > 0 and int(self._now()) >= closes_at
+        # Only answers inside the declared voting period decide the outcome.
+        # A delivered poll_answer without a trustworthy timestamp is a stale
+        # transport artifact; it must not change a closed result.
+        counted = [
+            b for b in recorded
+            if not (closes_at > 0 and b.updated_at > 0
+                    and b.updated_at > closes_at)
+        ]
         result["native_total"] = (int(native_total)
                                   if native_total is not None else None)
-        result["recorded"] = len(counted)
+        result["recorded"] = len(recorded)
+        result["period_recorded"] = len(counted)
+        if len(counted) != len(recorded):
+            result["late_excluded"] = len(recorded) - len(counted)
         if native_total is None and conditions.is_v60(fresh):
-            # v60 never tallies an unproven total.  Wait (durably, still
-            # ``finalizing``) for the authoritative closed update up to the
-            # grace window, then fail honestly with refund/attention.
-            closes_at = int(fresh.closes_at or 0)
-            grace = _self_close_grace_seconds()
-            if closes_at > 0 and int(self._now()) < closes_at + grace:
-                self._store.record_event(
-                    fresh.vote_id, "awaiting_closed_total", actor="system",
-                    detail=f"until={closes_at + grace}")
-                return False
-            result["reason"] = "incomplete_ballots"
-            await self._fail_undecidable(
-                fresh, reason="incomplete_ballots", result=result)
-            return True
-        if native_total is not None and int(native_total) != len(counted):
+            if not deadline_reached:
+                # v60 never tallies an unproven total before the declared
+                # deadline.  Wait (durably, still ``finalizing``) for the
+                # authoritative closed update up to the grace window, then
+                # fail honestly with refund/attention.
+                grace = _self_close_grace_seconds()
+                if closes_at > 0 and int(self._now()) < closes_at + grace:
+                    self._store.record_event(
+                        fresh.vote_id, "awaiting_closed_total", actor="system",
+                        detail=f"until={closes_at + grace}")
+                    return False
+                result["reason"] = "incomplete_ballots"
+                await self._fail_undecidable(
+                    fresh, reason="incomplete_ballots", result=result)
+                return True
+            # At/after the declared deadline the poll was created with
+            # ``open_period``: Telegram may close it without exposing a native
+            # total.  The durable period ballots are the authoritative result;
+            # do not wait or fail for a missing aggregate.
+            result["tally_source"] = "durable_period_ballots"
+        if native_total is not None and int(native_total) != len(recorded):
             # Пропущенные poll_answer (рестарт/сбой) нельзя восстановить по
             # агрегатам: идентичность голосующих недоказуема. Проверка
             # применима только к достоверно известному native total;

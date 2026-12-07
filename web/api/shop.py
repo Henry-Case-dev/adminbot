@@ -2125,10 +2125,11 @@ def _voting_payload(catalog: Any = None, *,
                 "session_ttl_min": 60,
                 "session_ttl_max": 7 * 86400,
             },
-            "note": ("Общие параметры голосований магазина. Действуют на "
-                     "нативные опросы модерации и решения конфы. Решение "
+            "note": ("Общие параметры голосований магазина. Решение "
                      "принимается фактическим большинством; кворум и пороги "
-                     "не настраиваются."),
+                     "не настраиваются. poll_seconds — только fallback для "
+                     "старых legacy-строк: следующие опросы берут таймер из "
+                     "per-chat таблицы shop.votes.timers (редактор таймеров)."),
         }
     except Exception:      # noqa: BLE001 — honest unavailable, not defaults
         return {**scope_payload,
@@ -3128,7 +3129,11 @@ async def shop_admin_update_voting(
     user: Annotated[Any, Depends(get_tma_user)],
     x_chat_id: Annotated[str | None, Header()] = None,
 ) -> dict[str, Any]:
-    """Save voting policy to the same scoped keys the vote engine reads."""
+    """Save legacy voting policy to the same scoped keys the vote engine reads.
+
+    ``poll_seconds`` is only a fallback for rows without a frozen policy; new
+    votes take their timer from the per-chat ``shop.votes.timers`` table.
+    """
     chat_id = _chat_id_or_none(x_chat_id)
     auth = await _shop_access(request, user, chat_id)
     items: list[tuple[str, Any, str]] = []

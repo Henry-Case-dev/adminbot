@@ -165,7 +165,9 @@ async def test_real_preview_uses_the_same_timer_as_checkout(tmp_path):
     stack = _stack(tmp_path)
     try:
         stack.intake._profile_service = _Profile()
-        scoped = votes.VotePolicy(timers=CHAT_TIMERS)
+        # A legacy poll_seconds value must never override the per-chat timer
+        # table: the next poll takes the timer from shop.votes.timers.
+        scoped = votes.VotePolicy(poll_seconds=60, timers=CHAT_TIMERS)
 
         async def policy_for(_chat_id):
             return scoped
@@ -178,5 +180,6 @@ async def test_real_preview_uses_the_same_timer_as_checkout(tmp_path):
         expected = votes.preview_vote_timer(
             "mute", effect_seconds=86400, chat_timers=CHAT_TIMERS)
         assert outcome.preview["poll_seconds"] == expected == 900
+        assert outcome.preview["poll_seconds"] != 60
     finally:
         _close(stack)

@@ -112,7 +112,8 @@ def _isolate():
 
 
 def _make_tiered_stack():
-    stack = make_stack(effects=_effects(), values=_values())
+    stack = make_stack(effects=_effects(), values=_values(),
+                       usernames={5005: "light34", 6006: "another"})
     _setup(stack)
     return stack
 

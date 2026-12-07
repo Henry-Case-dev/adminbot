@@ -22,6 +22,7 @@ from services import shop_vote_lifecycle as lifecycle_mod
 from services import shop_vote_policy as policy
 from services import shop_votes as votes
 from services.shop_moderation_intake import ShopModerationIntake
+from services.shop_orders import FinancialState, OrderStatus
 from services.shop_vote_notify import ShopVoteNotifier
 from services.shop_catalog import ProductKey
 from tests.support import vote_simulation as sim
@@ -617,40 +618,196 @@ async def test_v60_raised_two_thirds_threshold_rejects_60_percent(tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_v60_self_close_without_total_waits_then_fails_honestly(
+async def test_v60_self_close_without_total_approves_period_ballots(
         tmp_path):
+    """Poll 909: total=None at the declared deadline must still tally.
+
+    One stored FOR ballot and a quorum-free policy approve the action; the
+    native aggregate is not required and no grace wait is allowed.
+    """
     stack = await _stack(tmp_path, price=75, member_count=5, members={
         sim.DEFAULT_TARGET: "member", sim.DEFAULT_BUYER: "member",
         11: "member", 12: "member", 13: "member"})
     try:
         document = make_document(class_key=policy.CLASS_LIGHT,
                                  duration=600, eligible=4, poll=10,
-                                 min_open=2, validity=300, quorum=2)
+                                 min_open=2, validity=300, quorum=0)
         order, vote = await _publish_v60(
             stack, document, duration=600, price=75)
         await stack.cast(vote.vote_id, 11, votes.OPTION_YES)
-        await stack.cast(vote.vote_id, 12, votes.OPTION_YES)
         stack.session.stop_poll_raises = True
         stack.advance(11)
         await stack.lifecycle.finalize_due()
-        assert stack.vote_store.get(vote.vote_id).state == \
-            votes.VOTE_FINALIZING
-        # Grace window has not elapsed: still waiting, never an invented total.
-        stack.advance(lifecycle_mod.FINALIZING_STALE_SECONDS + 1)
+        fresh = stack.vote_store.get(vote.vote_id)
+        assert fresh.state == votes.VOTE_EXECUTED, (
+            fresh.failure_reason, dict(fresh.result or {}))
+        assert fresh.result["yes"] == 1 and fresh.result["no"] == 0
+        assert fresh.result["approved"] is True
+        assert fresh.result["native_total"] is None
+        assert fresh.result["tally_source"] == "durable_period_ballots"
+        assert fresh.result["period_recorded"] == 1
+        assert [r["user_id"] for r in stack.session.restricted] \
+            == [sim.DEFAULT_TARGET]
+        assert stack.shop_store.get(order.order_id).status \
+            is OrderStatus.DELIVERED
+        # Idempotent: another tick/recovery does not execute or announce twice.
+        await stack.lifecycle.finalize_due()
         await stack.lifecycle.recover_stale()
-        assert stack.vote_store.get(vote.vote_id).state == \
-            votes.VOTE_FINALIZING
-        stack.advance(lifecycle_mod.SELF_CLOSE_GRACE_SECONDS)
+        assert len(stack.session.restricted) == 1
+        assert len([m for m in stack.session.messages
+                    if "Голосование прошло" in str(m.get("text", ""))]) == 1
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_v60_self_close_rejects_without_effect_and_refunds(tmp_path):
+    stack = await _stack(tmp_path, price=75, member_count=5, members={
+        sim.DEFAULT_TARGET: "member", sim.DEFAULT_BUYER: "member",
+        11: "member", 12: "member"})
+    try:
+        document = make_document(class_key=policy.CLASS_LIGHT,
+                                 duration=600, eligible=4, poll=10,
+                                 min_open=2, validity=300, quorum=0)
+        order, vote = await _publish_v60(
+            stack, document, duration=600, price=75)
+        await stack.cast(vote.vote_id, 11, votes.OPTION_NO)
+        stack.session.stop_poll_raises = True
+        stack.advance(11)
+        await stack.lifecycle.finalize_due()
+        fresh = stack.vote_store.get(vote.vote_id)
+        assert fresh.state == votes.VOTE_REJECTED
+        assert fresh.result["yes"] == 0 and fresh.result["no"] == 1
+        assert fresh.result["period_recorded"] == 1
+        assert stack.session.restricted == []
+        fresh_order = stack.shop_store.get(order.order_id)
+        assert fresh_order.financial_state is FinancialState.REFUND_PENDING
+        outbox = stack.shop_store.outbox_entries()
+        assert outbox
+        assert any("Голосование не прошло" in str(m.get("text", ""))
+                   for m in stack.session.messages)
+        # Idempotent: no second refund/result on later recovery ticks.
+        await stack.lifecycle.finalize_due()
+        await stack.lifecycle.recover_stale()
+        assert len(stack.shop_store.outbox_entries()) == len(outbox)
+        assert len([m for m in stack.session.messages
+                    if "Голосование не прошло" in str(m.get("text", ""))]) == 1
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_v60_self_close_tie_is_rejected(tmp_path):
+    stack = await _stack(tmp_path, price=0, member_count=5, members={
+        sim.DEFAULT_TARGET: "member", sim.DEFAULT_BUYER: "member",
+        11: "member", 12: "member"})
+    try:
+        document = make_document(class_key=policy.CLASS_LIGHT,
+                                 duration=600, eligible=4, poll=10,
+                                 min_open=2, validity=300, quorum=0)
+        order, vote = await _publish_v60(
+            stack, document, duration=600, price=0)
+        await stack.cast(vote.vote_id, 11, votes.OPTION_YES)
+        await stack.cast(vote.vote_id, 12, votes.OPTION_NO)
+        stack.session.stop_poll_raises = True
+        stack.advance(11)
+        await stack.lifecycle.finalize_due()
+        fresh = stack.vote_store.get(vote.vote_id)
+        assert fresh.state == votes.VOTE_REJECTED
+        assert fresh.result["yes"] == 1 and fresh.result["no"] == 1
+        assert fresh.result["reason"] == "tie"
+        assert stack.session.restricted == []
+        assert any("завершилось ничьей: 1 за, 1 против."
+                   in str(m.get("text", ""))
+                   for m in stack.session.messages)
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_v60_self_close_no_votes_is_rejected(tmp_path):
+    stack = await _stack(tmp_path, price=0, member_count=5, members={
+        sim.DEFAULT_TARGET: "member", sim.DEFAULT_BUYER: "member",
+        11: "member", 12: "member"})
+    try:
+        document = make_document(class_key=policy.CLASS_LIGHT,
+                                 duration=600, eligible=4, poll=10,
+                                 min_open=2, validity=300, quorum=0)
+        order, vote = await _publish_v60(
+            stack, document, duration=600, price=0)
+        stack.session.stop_poll_raises = True
+        stack.advance(11)
+        await stack.lifecycle.finalize_due()
+        fresh = stack.vote_store.get(vote.vote_id)
+        assert fresh.state == votes.VOTE_REJECTED
+        assert fresh.result["yes"] == 0 and fresh.result["no"] == 0
+        assert fresh.result["reason"] == "no_votes"
+        assert stack.session.restricted == []
+        assert any("никто не участвовал" in str(m.get("text", ""))
+                   for m in stack.session.messages)
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_v60_self_close_excludes_late_answer(tmp_path):
+    stack = await _stack(tmp_path, price=0, member_count=5, members={
+        sim.DEFAULT_TARGET: "member", sim.DEFAULT_BUYER: "member",
+        11: "member", 12: "member"})
+    try:
+        document = make_document(class_key=policy.CLASS_LIGHT,
+                                 duration=600, eligible=4, poll=10,
+                                 min_open=2, validity=300, quorum=0)
+        order, vote = await _publish_v60(
+            stack, document, duration=600, price=0)
+        # Exactly at the declared deadline is still inside the voting period.
+        stack.advance(10)
+        await stack.cast(vote.vote_id, 11, votes.OPTION_YES)
+        stack.advance(1)
+        # Still OPEN until finalization; this answer is inside the transport
+        # window but outside the declared voting period.
+        await stack.cast(vote.vote_id, 12, votes.OPTION_YES)
+        stack.session.stop_poll_raises = True
+        await stack.lifecycle.finalize_due()
+        fresh = stack.vote_store.get(vote.vote_id)
+        assert fresh.state == votes.VOTE_EXECUTED
+        assert fresh.result["yes"] == 1 and fresh.result["no"] == 0
+        assert fresh.result["period_recorded"] == 1
+        assert fresh.result["late_excluded"] == 1
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_v60_restart_during_finalize_tallies_once(tmp_path):
+    stack = await _stack(tmp_path, price=75, member_count=5, members={
+        sim.DEFAULT_TARGET: "member", sim.DEFAULT_BUYER: "member",
+        11: "member", 12: "member"})
+    try:
+        document = make_document(class_key=policy.CLASS_LIGHT,
+                                 duration=600, eligible=4, poll=10,
+                                 min_open=2, validity=300, quorum=0)
+        order, vote = await _publish_v60(
+            stack, document, duration=600, price=75)
+        await stack.cast(vote.vote_id, 11, votes.OPTION_YES)
+        stack.session.stop_poll_raises = True
+        stack.advance(11)
+        # Crash after open→finalizing, before the tally/effect.
+        assert stack.vote_store.transition(
+            vote.vote_id, expected=(votes.VOTE_OPEN,),
+            state=votes.VOTE_FINALIZING)
+        stack.advance(lifecycle_mod.FINALIZING_STALE_SECONDS + 1)
+        stack = await sim.restart(stack)
+        stack.session.stop_poll_raises = True
         await stack.lifecycle.recover_stale()
         fresh = stack.vote_store.get(vote.vote_id)
-        assert fresh.state == votes.VOTE_FAILED
-        assert fresh.failure_reason == "incomplete_ballots"
-        assert fresh.result["reason"] == "incomplete_ballots"
-        assert stack.session.restricted == []
-        entries = stack.shop_store.entries_for_order(order.order_id)
-        assert any(getattr(entry.kind, "value", entry.kind)
-                   == "refund_attention" for entry in entries), entries
-        assert stack.shop_store.outbox_entries() == []
+        assert fresh.state == votes.VOTE_EXECUTED
+        assert fresh.result["yes"] == 1 and fresh.result["no"] == 0
+        assert len(stack.session.restricted) == 1
+        assert stack.shop_store.get(order.order_id).status \
+            is OrderStatus.DELIVERED
+        await stack.lifecycle.recover_stale()
+        assert len(stack.session.restricted) == 1
     finally:
         await stack.close()
 

@@ -1519,6 +1519,8 @@ def test_admin_overview_exposes_real_voting_and_native_panel(harness):
     assert "quorum" not in voting.get("defaults", {})
     assert "quorum_min" not in voting.get("limits", {})
     assert "adaptive_quorum" not in voting
+    assert "shop.votes.timers" in voting["note"]
+    assert "legacy" in voting["note"].lower()
     assert "native_panel" in body["settings"]
     assert "available" in body["settings"]["native_panel"]
     assert body["settings"]["inheritance"]["catalog_scope"] == "chat"
