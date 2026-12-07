@@ -447,7 +447,11 @@ class IntakeOutcome:
 def _human(seconds: int | None) -> str:
     value = int(seconds or 0)
     if value and value % 86400 == 0:
-        return f"{value // 86400} ч (сут.)"
+        # A whole number of days is a day term, not an hour label.  The old
+        # "N ч (сут.)" text mislabelled 1 day / 7 days as hours and was shown
+        # verbatim to the user in vote previews and tariff questions.  No
+        # trailing dot here: callers add the sentence punctuation themselves.
+        return f"{value // 86400} сут"
     if value and value % 3600 == 0:
         return f"{value // 3600} ч"
     if value and value % 60 == 0:
@@ -1174,6 +1178,7 @@ class ShopModerationIntake:
                        intent: Mapping[str, Any] | None = None,
                        established: moderation.ReplyTarget | None = None,
                        params: Mapping[str, Any] | None = None,
+                       preview: Mapping[str, Any] | None = None,
                        expected_state: str | None = None,
                        expected_revision: int | None = None
                        ) -> IntakeOutcome:
@@ -1300,7 +1305,7 @@ class ShopModerationIntake:
                                         session_id)
         return IntakeOutcome(STATUS_CLARIFICATION, session_id=session_id,
                              question=question, missing=missing,
-                             text=question)
+                             text=question, preview=dict(preview or {}))
 
     async def _bot_rights(self, chat_id: int) -> dict[str, Any]:
         bot = getattr(self._service, "bot", None)
@@ -1566,10 +1571,11 @@ class ShopModerationIntake:
             if reason in (UnavailableReason.INVALID_TIER.value,
                           UnavailableReason.INVALID_DURATION.value) \
                     and product is ProductKey.MODERATION:
-                question = await self._duration_alternative_question(
-                    product=product, user_id=int(user_id), chat_id=int(chat_id),
-                    target=params, requested=duration_seconds,
-                    indefinite=indefinite)
+                question, duration_options = \
+                    await self._duration_alternative_question(
+                        product=product, user_id=int(user_id),
+                        chat_id=int(chat_id), target=params,
+                        requested=duration_seconds, indefinite=indefinite)
                 if question:
                     stored = self._store.session(session_id)
                     established = self._stored_addressee(stored)
@@ -1585,6 +1591,7 @@ class ShopModerationIntake:
                         proposal_text=proposal_text, question=question,
                         missing=("duration",), intent=pending,
                         established=established,
+                        preview={"duration_options": duration_options},
                         expected_state=expected_state,
                         expected_revision=expected_revision)
             text = _UNAVAILABLE_TEXT.get(reason, "Услуга временно недоступна.")
@@ -1950,13 +1957,16 @@ class ShopModerationIntake:
     async def _duration_alternative_question(
             self, *, product: ProductKey, user_id: int, chat_id: int,
             target: Mapping[str, Any], requested: int | None,
-            indefinite: bool = False) -> str:
+            indefinite: bool = False) -> tuple[str, list[dict]]:
         """Ask with the live catalog terms when no exact tier matched.
 
-        Returns an empty string when the catalog has no real purchasable term;
-        the caller then keeps the existing honest unavailable answer.  The
-        question lists only server-evaluated options, never a synthetic
-        duration, price, or an automatically chosen "nearest" value.
+        Returns ``(question, options)``.  The empty question means the catalog
+        has no real purchasable term; the caller then keeps the existing honest
+        unavailable answer.  The question lists only server-evaluated options,
+        never a synthetic duration, price, or an automatically chosen
+        "nearest" value.  ``options`` is the same durable-priced list the
+        editable preview already uses, so the caller can render real selectable
+        terms instead of text-only alternatives.
         """
         base, _reason = await self._offer(
             product_key=product.value, user_id=int(user_id),
@@ -1977,14 +1987,15 @@ class ShopModerationIntake:
             price = str(item.get("price_text") or "")
             entries.append(f"{label} — {price}" if price else label)
         if not entries:
-            return ""
+            return "", []
         if indefinite:
             head = "Бессрочного тарифа сейчас нет."
         elif requested:
             head = f"На {_duration_label(requested)} тарифа нет."
         else:
             head = "Такого тарифа нет."
-        return f"{head} Доступно: {', '.join(entries)}. Какой берём?"
+        return (f"{head} Доступно: {', '.join(entries)}. Какой берём?",
+                options)
 
     async def _duration_options(self, *, product: ProductKey, user_id: int,
                                 chat_id: int, target: Mapping[str, Any],
@@ -2766,6 +2777,21 @@ class ShopModerationIntake:
             question=session.question,
             preview=dict(session.preview or {}),
             missing=tuple(session.missing or ()))
+
+    def established_action(self, *, user_id: int, chat_id: int,
+                           session_id: str) -> str:
+        """Action already established by the open durable intake, if any.
+
+        This is a formal read of the stored typed intent, used only to decide
+        whether a later L1 turn continues that open order or starts an
+        independent one.  The action itself still came from the model; code
+        does not classify the text.
+        """
+        session = self._load_session(session_id, user_id=user_id,
+                                     chat_id=chat_id)
+        if session is None:
+            return ""
+        return str(self._stored_params(session).get("action") or "")
 
     async def continue_reply(self, *, chat_id: int, prompt_message_id: int,
                              user_id: int, text: str,

@@ -1999,6 +1999,38 @@ def intake_view(session: PanelSession, outcome: IntakeOutcome) -> PanelView:
         ))
         return PanelView(text, tuple(rows))
     if status == INTAKE_CLARIFICATION:
+        preview = outcome.preview or {}
+        options = [item for item in (preview.get("duration_options") or ())
+                   if isinstance(item, Mapping) and item.get("seconds")]
+        if options:
+            # A "no exact tariff" question must offer the same real, server
+            # priced terms as the editable preview, not text-only alternatives.
+            # The callback is the existing `intake_edit_duration` path, so a
+            # chosen term is re-priced on the server and keeps the action,
+            # target and goal of the open order.
+            lines = [text, "", "Выберите срок кнопкой или назовите его ответом."]
+            rows: list[tuple[PanelButton, ...]] = []
+            row: list[PanelButton] = []
+            for item in options:
+                seconds = int(item.get("seconds") or 0)
+                if seconds <= 0:
+                    continue
+                price = str(item.get("price_text") or "")
+                row.append(PanelButton(
+                    f"{duration_label(seconds)} — {price}",
+                    f"{PANEL_CALLBACK_PREFIX}:ifd:{session.token}:{seconds}"))
+                if len(row) == 2:
+                    rows.append(tuple(row))
+                    row = []
+            if row:
+                rows.append(tuple(row))
+            rows.append((
+                PanelButton("← Назад",
+                            f"{PANEL_CALLBACK_PREFIX}:bk:{session.token}"),
+                PanelButton("Отмена",
+                            f"{PANEL_CALLBACK_PREFIX}:ix:{session.token}"),
+            ))
+            return PanelView("\n".join(lines), tuple(rows))
         return PanelView(text, ((
             PanelButton("← Назад", f"{PANEL_CALLBACK_PREFIX}:bk:{session.token}"),
             PanelButton("Отмена", f"{PANEL_CALLBACK_PREFIX}:ix:{session.token}"),

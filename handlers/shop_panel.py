@@ -143,6 +143,17 @@ def _delivery_outcome(session: panel.PanelSession,
     return SendOutcome(False, "transport_error")
 
 
+def _is_store_busy(exc: BaseException) -> bool:
+    """True only for a transient SQLite writer-lock error.
+
+    The panel draft store already retries a locked ``BEGIN IMMEDIATE``; this
+    classifier covers the residual case after that retry budget.  It must not
+    turn a real storage/schema defect into "try again".
+    """
+    text = str(exc).lower()
+    return "database is locked" in text or "database table is locked" in text
+
+
 def setup_shop_panel(service: ShopPaymentService,
                      *, store=None, llm=None) -> None:
     """Wire the panel service, the durable draft store and the reaction client.
@@ -1162,13 +1173,58 @@ async def execute_service_request(plan, message) -> bool:
                 value = getattr(params, key, None)
                 if value not in (None, "", False, 0, {}, []):
                     established_params[key] = value
+        intake = _get_intake()
         session = _continuable_session(previous, product)
+        if session is not None and product is ProductKey.MODERATION \
+                and intake is not None and session.intake_session_id:
+            # The L1 plan is the model's description of THIS turn.  If it
+            # names a different moderation action than the open order, this is
+            # an independent request, not an answer to the open question: a
+            # new kick must not be appended to a pending two-minute mute and
+            # inherit its term.  A same-action turn (for example a free-form
+            # duration answer) still continues the open order and keeps its
+            # established action/target.
+            new_action = str(established_params.get("action") or "").strip()
+            try:
+                open_action = intake.established_action(
+                    user_id=user_id, chat_id=chat_id,
+                    session_id=session.intake_session_id)
+            except Exception:      # noqa: BLE001 — a read failure must not
+                # silently merge an unrelated turn into the open order or
+                # destroy it by starting a second one: keep the open order and
+                # ask for a retry.
+                logger.warning("[shop-panel] established action read failed",
+                               exc_info=True)
+                await _reply(message, "Не удалось проверить открытое "
+                                      "оформление. Параметры сохранены — "
+                                      "повторите попытку.")
+                return True
+            else:
+                if open_action and new_action and \
+                        open_action.strip().lower() != new_action.lower():
+                    session = None
         if session is None:
-            session = _sessions.create(
-                chat_id=chat_id, user_id=user_id, product_key=product,
-                duration_seconds=raw_seconds,
-                stage="awaiting_description",
-                panel_message_id=getattr(message, "message_id", None))
+            try:
+                session = _sessions.create(
+                    chat_id=chat_id, user_id=user_id, product_key=product,
+                    duration_seconds=raw_seconds,
+                    stage="awaiting_description",
+                    panel_message_id=getattr(message, "message_id", None))
+            except Exception as exc:      # noqa: BLE001 — live 2.58.325:
+                # a transient SQLite writer lock in `_sessions.create` used to
+                # escape to Direct and became the misleading generic "only via
+                # vote" refusal.  Keep the turn handled and say the concrete
+                # condition; nothing was charged or executed.
+                logger.warning("[shop-panel] draft create failed",
+                               exc_info=True)
+                await _reply(
+                    message,
+                    ("Хранилище оформления сейчас занято. Ничего не исполнено "
+                     "и не списано — повторите попытку."
+                     if _is_store_busy(exc) else
+                     "Не удалось открыть оформление. Ничего не исполнено и не "
+                     "списано — попробуйте ещё раз."))
+                return True
             if previous is not None:
                 await _retire_message(_bot_of(message), previous.chat_id,
                                       previous.session_message_id)
@@ -1180,10 +1236,29 @@ async def execute_service_request(plan, message) -> bool:
                 session.duration_seconds = raw_seconds
             session.panel_message_id = getattr(
                 message, "message_id", session.panel_message_id)
-        outcome = await _handle_intake_describe(
-            message, session, description or body,
-            established=established_params or None)
-        return await _report_execute_outcome(message, session, outcome)
+        try:
+            outcome = await _handle_intake_describe(
+                message, session, description or body,
+                established=established_params or None)
+        except Exception as exc:      # noqa: BLE001 — never lose the turn to
+            # the generic Direct refusal: keep the durable draft and report the
+            # concrete failure so the user can retry the same order.
+            logger.warning("[shop-panel] intake start failed", exc_info=True)
+            await _reply(
+                message,
+                ("Хранилище оформления сейчас занято. Ничего не исполнено и "
+                 "не списано — повторите попытку."
+                 if _is_store_busy(exc) else
+                 "Не удалось подготовить оформление. Параметры сохранены — "
+                 "попробуйте ещё раз."))
+            return True
+        try:
+            return await _report_execute_outcome(message, session, outcome)
+        except Exception:      # noqa: BLE001 — the checkout result was already
+            # rendered by `_handle_intake_describe`; a post-render read failure
+            # must not be replaced by Direct's generic refusal.
+            logger.warning("[shop-panel] intake report failed", exc_info=True)
+            return True
     if product is ProductKey.TASK and not description.strip():
         # A task is the user's own wording; never invent a shorter paraphrase.
         description = body

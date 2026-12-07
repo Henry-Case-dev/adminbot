@@ -1457,7 +1457,7 @@ async def test_edit_addressee_keeps_action_and_term_and_reverifies_target(
         assert edited.session_id == preview.session_id
         assert "@alina" in edited.text
         assert "ограничить отправку сообщений" in edited.text
-        assert "1 ч (сут.)" in edited.text or "Срок действия: 1 ч" in edited.text
+        assert "Срок действия: 1 сут." in edited.text
         assert edited.preview["price_xtr"] == 75
         assert edited.preview["fingerprint"] != preview.preview["fingerprint"]
         assert stack.orders.store.list_by_user(BUYER) == []
@@ -1769,7 +1769,7 @@ async def test_personality_vote_uses_selected_tier_and_can_edit_term(
             user_id=BUYER, chat_id=CHAT, product_key="personality_vote",
             text="Сделай бота пиратом", duration_seconds=604800)
         assert preview.status == STATUS_PREVIEW
-        assert "7 дн" in preview.text or "7 ч" in preview.text
+        assert "7 сут" in preview.text
         assert "300 ★" in preview.text
         field_ids = [item["id"] for item in preview.preview["fields"]]
         assert "duration" in field_ids
