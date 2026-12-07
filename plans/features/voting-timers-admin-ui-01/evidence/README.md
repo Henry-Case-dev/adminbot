@@ -1,8 +1,9 @@
 # VOTING-TIMERS-ADMIN-UI-01 — evidence
 
-Base: deployed `ec2dcffdeae06fab8c015a013b3a6d99c05b88c1` (2.58.329).
-Exact candidate/tree are recorded in the Builder handoff; this folder is the
-candidate's retained evidence bundle.
+Original feature base: deployed `ec2dcffdeae06fab8c015a013b3a6d99c05b88c1`
+(2.58.329); this bundle was re-run on the integration with
+`62c287db27a079c7e395216ae54d027ecd958022` (2.58.331 no-quorum/rights).
+Exact integration candidate/tree are recorded in the Builder handoff.
 
 Scope: web-admin shop/moderation workspace (timers editor, active polls,
 decision history).
@@ -26,25 +27,28 @@ decision history).
 ## Commands and actual results
 
 ```
-.venv/Scripts/python.exe -m pytest -q \
-  tests/test_shop_web.py tests/test_shop_vote_timers_contract.py \
-  tests/test_voting_engine_contract.py tests/test_shop_vote_store.py \
-  tests/test_param_catalog.py
-# 156 passed
+# integration rerun (2.58.331 parent):
+.venv/Scripts/python.exe -m pytest -q tests/test_shop_web.py
+# 61 passed
+.venv/Scripts/python.exe -m pytest -q tests/test_shop_vote_timers_contract.py
+# 20 passed
+.venv/Scripts/python.exe -m pytest -q tests/test_voting_engine_contract.py
+# 27 passed
+.venv/Scripts/python.exe -m pytest -q tests/test_shop_vote_store.py
+# 7 passed
+.venv/Scripts/python.exe -m pytest -q tests/test_param_catalog.py
+# 41 passed (split into 5 quick class groups; same 41 tests)
+# core target total: 156 passed
 
-# wider voting/shop regression slice run on this candidate:
-# adaptive/lifecycle/policy 117 passed
-# handlers/effects/composition/identity/periodic/pin 60 passed
-# delivery/contention/store/timers 47 passed
-# web/panel/ui-backend/chat-config-core/intake/participation 269 passed
+# hotfix-touched regression slice:
+# moderation_intake 72; vote_effects 10; lifecycle_adaptive 31;
+# pin_gate+vote_policy 36; ui_backend 32 => 181 passed
 
 .venv/Scripts/python.exe -m tests.routes_contract --check
 # CHECK OK for routes.py and web/api/shop.py
 
 node tests/js/shop_chat_config_web_test.js   # SHOP-CHAT-CONFIG-WEB-OK
 node tests/js/shop_ui_test.js                # SHOP-UI-OK
-node tests/js/app_methods_dup_keys_guard_test.js
-# METHODS-DUP-KEYS-OK (existing dead duplicate warning only)
 
 .venv/Scripts/python.exe tools/ui_voting_timers_admin_e2e.py
 # UI-E2E PASS | failures=0
@@ -69,7 +73,10 @@ probes. Screenshots: `shots/<viewport>-{timers,editor,oneoff,savebar,preview,vot
 - Playwright runs against a local HTTP server and stubbed `/api/*` (the repo
   convention for UI contract probes). The server contract itself is covered
   by the Python tests above; no live Telegram/browser-admin session was used.
-- `settings.voting` (poll_seconds/quorum/session_ttl) is not rendered by this
-  workspace any more. The legacy server endpoint still exists in this base;
-  the engine hotfix owns removing its obsolete fields from the catalog.
+- The shop-admin workspace no longer renders `settings.voting` or any
+  quorum/threshold control, and its save payload contains only timers. The
+  generic `limits` catalog still lists the frozen legacy
+  `shop.votes.quorum`/`adaptive_quorum` entries; removing those catalog rows
+  (without touching legacy stored vote values) is residual engine work, not
+  part of this UI integration.
 - No deployment, SSH, Telegram or Stars action was performed.
