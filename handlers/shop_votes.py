@@ -164,8 +164,8 @@ async def _send_outcome(message: types.Message, outcome) -> None:
         sent = await message.reply(outcome.question or outcome.text)
         intake = _intake
         if intake is not None and outcome.session_id:
-            intake.set_prompt_message(outcome.session_id,
-                                      int(sent.message_id))
+            await intake.set_prompt_message(outcome.session_id,
+                                            int(sent.message_id))
         return
     if outcome.status in (STATUS_UNAVAILABLE, STATUS_EXPIRED,
                           STATUS_NOT_OWNER):
@@ -275,7 +275,7 @@ async def shopmod_callback(callback: types.CallbackQuery) -> None:
             return
         sent = await callback.message.reply(
             "Опишите действие заново одним сообщением ответом на это.")
-        intake.set_prompt_message(target_id, int(sent.message_id))
+        await intake.set_prompt_message(target_id, int(sent.message_id))
         await callback.answer("Опишите действие заново.")
         return
     await callback.answer("Неизвестное действие.")

@@ -166,10 +166,12 @@ def test_l1_rules_positive_criteria_present():
                          cp._DIRECT_L1_REFERENCE_SCHEMA_NEW, 1)
             + cp._DIRECT_L1_REFERENCE_COUNTERS_SC17)
     assert cp.PREV_DIRECT_L1_PLANNER_SC18 == sc18
+    sc19 = (sc18.replace(cp._DIRECT_L1_RELATION_SCHEMA_OLD,
+                         cp._DIRECT_L1_RELATION_SCHEMA_NEW, 1)
+            + cp._DIRECT_L1_SERVICE_RELATION)
+    assert cp.PREV_DIRECT_L1_PLANNER_SC19 == sc19
     assert DIRECT_L1_PLANNER_SYSTEM_PROMPT == (
-        sc18.replace(cp._DIRECT_L1_RELATION_SCHEMA_OLD,
-                     cp._DIRECT_L1_RELATION_SCHEMA_NEW, 1)
-        + cp._DIRECT_L1_SERVICE_RELATION)
+        sc19 + cp._DIRECT_L1_SELF_MENTION_RELATION)
     assert '"action": "reply|react|silent"' in new_canon
 
 

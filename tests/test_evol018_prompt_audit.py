@@ -188,12 +188,14 @@ def test_grep_audit_counts_are_stable():
     # MODERATION-INTERACTION-CORE-01 live (08.12.2026) adds one more counted
     # `DIRECT_L1_PLANNER_SYSTEM_PROMPT` reassignment (SC18 snapshot before the
     # model-owned intake relation): 92 / 90 / 2 / 0.
-    assert len(every) == 92, (
+    # rev168 (08.12.2026) adds one more counted reassignment (SC19 snapshot
+    # before the self-mention/ordinary-relation addendum): 93 / 91 / 2 / 0.
+    assert len(every) == 93, (
         f"кандидатов {len(every)}: обновите §5 контракта и этот пин")
     assert len(every) - len(after_allowlist) == 2, (
         "кандидатов в allowlist "
         f"{len(every) - len(after_allowlist)}: обновите §5 и этот пин")
-    assert len(after_allowlist) == 90, (
+    assert len(after_allowlist) == 91, (
         f"закрыто code_source {len(after_allowlist)}: обновите §5 и этот пин")
     assert outside == [], (
         "кандидаты вне реестра: " + repr(outside))

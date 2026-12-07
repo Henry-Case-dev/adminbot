@@ -306,6 +306,10 @@ _SYSTEM_PROMPT = (
     "назвал другого — выбери ref этого кандидата: явное имя важнее reply. "
     "Если подходящих кандидатов несколько или нужного нет в списке — "
     "needs_clarification=true и один короткий вопрос; не выдумывай ref. "
+    "Упоминание самого бота (его @username, имя или обращение к нему) — это "
+    "адресат просьбы, а не цель модерации: если человек пишет «@бот, сделай X "
+    "с Y», цель — Y; если кроме бота никого не назвали, не выдумывай цель, "
+    "needs_clarification=true и спроси, кого именно. "
     "Не придумывай capability, не придумывай идентификаторы, не добавляй "
     "полей. Если просьба не про модерацию — needs_clarification=true и "
     "question с просьбой уточнить. Срок понимай буквально: «день»=86400, "
@@ -332,7 +336,7 @@ def _catalogue_text() -> str:
 
 def _context_block(*, chat_title: str, reply_author: Mapping | None,
                    buyer_is_reply_author: bool,
-                   candidates_block: str = "") -> str:
+                   candidates_block: str = "", bot=None) -> str:
     lines = [f"Чат: {chat_title or 'без названия'}."]
     if reply_author:
         lines.append(
@@ -343,6 +347,9 @@ def _context_block(*, chat_title: str, reply_author: Mapping | None,
             f"это сам покупатель={buyer_is_reply_author}.")
     else:
         lines.append("Пользователь НЕ ответил на сообщение участника.")
+    bot_line = _bot_identity_line(bot)
+    if bot_line:
+        lines.append(bot_line)
     if candidates_block:
         lines.append(candidates_block)
     lines.append("Доступные возможности: " + _catalogue_text())
@@ -528,6 +535,58 @@ def parse_llm_intent(raw: str) -> ParsedIntent:
     )
 
 
+def _bot_identity(bot) -> tuple[str, int | None, str]:
+    """Formal identity of the bot itself, never a hardcoded user/name."""
+    if bot is None:
+        return "", None, ""
+    username = str(getattr(bot, "username", "") or "").lstrip("@").casefold()
+    raw_id = getattr(bot, "id", None)
+    try:
+        user_id = int(raw_id) if raw_id is not None else None
+    except (TypeError, ValueError):
+        user_id = None
+    name = " ".join(str(
+        getattr(bot, "first_name", "")
+        or getattr(bot, "character_name", "") or "").split()).casefold()
+    return username, user_id, name
+
+
+def is_bot_target(*, bot=None, username: str = "",
+                  user_id: int | None = None, name: str = "") -> bool:
+    """True when an identity is the bot itself, not a moderation target."""
+    bot_username, bot_id, bot_name = _bot_identity(bot)
+    token = str(username or "").lstrip("@").strip().casefold()
+    if token and bot_username and token == bot_username:
+        return True
+    if user_id is not None and bot_id is not None:
+        try:
+            if int(user_id) == int(bot_id):
+                return True
+        except (TypeError, ValueError):
+            pass
+    label = " ".join(str(name or "").split()).casefold().lstrip("@")
+    if not label:
+        return False
+    if bot_username and label == bot_username:
+        return True
+    return bool(bot_name and label == bot_name)
+
+
+def _bot_identity_line(bot) -> str:
+    bot_username, _bot_id, bot_name = _bot_identity(bot)
+    bits = []
+    if bot_username:
+        bits.append("@" + bot_username)
+    if bot_name:
+        bits.append(bot_name)
+    if not bits:
+        return ""
+    return ("Этот бот: " + ", ".join(bits) + ". Упоминание самого бота — "
+            "адресат обращения, а не цель модерации; целью может быть только "
+            "другой названный участник.")
+
+
+
 async def _materialize_target(parsed: ParsedIntent, *, roster,
                               lookup_member=None, chat_id: int | None = None,
                               db=None, bot=None,
@@ -542,6 +601,21 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
     lookup is never silently retried against the same bounded roster.
     """
     username = str(parsed.target_username or "").strip().lstrip("@")
+    if is_bot_target(bot=bot, username=parsed.target_username,
+                     user_id=parsed.target_user_id,
+                     name=parsed.target_mention):
+        # A mention of the bot itself is the addressee, not a moderation
+        # target.  Drop only the identity fields that really are the bot; a
+        # human mention/name in the same plan and a formal roster handle
+        # (``reply``/``pN``) are preserved.
+        updates: dict[str, Any] = {}
+        if is_bot_target(bot=bot, username=parsed.target_username):
+            updates["target_username"] = ""
+        if is_bot_target(bot=bot, user_id=parsed.target_user_id):
+            updates["target_user_id"] = None
+        if is_bot_target(bot=bot, name=parsed.target_mention):
+            updates["target_mention"] = ""
+        return replace(parsed, **updates)
     if not username:
         # ``target_ref`` is strictly a roster handle ("reply"/"pN"/"mN").
         # Anything else is handled as an invented ref by resolve_target.
@@ -602,7 +676,8 @@ async def parse_intent(llm, text: str, *, chat_title: str = "",
                 chat_title=chat_title, reply_author=reply_author,
                 buyer_is_reply_author=buyer_is_reply_author,
                 candidates_block=(roster.prompt_block()
-                                  if roster is not None else ""))
+                                  if roster is not None else ""),
+                bot=bot)
             + "\nПросьба пользователя: " + body},
     ]
     try:
@@ -635,7 +710,8 @@ _EDIT_SYSTEM_PROMPT = (
     "текущего предложения без изменений; меняй только названное поле и только "
     "если пользователь действительно просит это изменить. Не придумывай "
     "capability, не придумывай идентификаторы, не добавляй полей. Срок понимай "
-    "буквально: «день»=86400, «час»=3600, «два часа»=7200, «неделя»=604800."
+    "буквально: «день»=86400, «час»=3600, «два часа»=7200, «неделя»=604800. "
+    "Упоминание самого бота — адресат обращения, не цель исправления."
 )
 
 
@@ -643,7 +719,8 @@ async def parse_edit_intent(llm, text: str, *, field: str,
                             current: Mapping[str, Any] | None = None,
                             chat_title: str = "",
                             reply_author: Mapping | None = None,
-                            buyer_is_reply_author: bool = False
+                            buyer_is_reply_author: bool = False,
+                            bot=None
                             ) -> ParsedIntent:
     """LLM-разбор исправления одного поля уже показанного предложения.
 
@@ -663,7 +740,8 @@ async def parse_edit_intent(llm, text: str, *, field: str,
         {"role": "system", "content": _EDIT_SYSTEM_PROMPT},
         {"role": "user", "content":
             _context_block(chat_title=chat_title, reply_author=reply_author,
-                           buyer_is_reply_author=buyer_is_reply_author)
+                           buyer_is_reply_author=buyer_is_reply_author,
+                           bot=bot)
             + "\nТекущее предложение: " + payload
             + "\nИзменяемое поле: " + str(field or "")
             + "\nИсправление пользователя: " + body},

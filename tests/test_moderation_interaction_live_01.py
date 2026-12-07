@@ -686,3 +686,141 @@ async def test_locked_draft_create_reports_concrete_retry(monkeypatch):
     assert restored is not None
     assert restored.intake_session_id == recovered.session_id
 
+
+@pytest.mark.asyncio
+async def test_bot_mention_with_reply_target_uses_named_participant():
+    """A bot mention is the addressee; the replied participant is the target."""
+    stack = _make_tiered_stack()
+    stack.bot.username = "PERMsoc_bot"
+    make_intake(stack, payload=[_payload("mute", 3600)])
+    reply = _target_message()
+    message = FakeMessage("@PERMsoc_bot, замуть LightNight34 на час",
+                          bot=stack.bot, message_id=847,
+                          reply_to_message=reply)
+    assert await panel_handler.execute_service_request(
+        _plan("mute", message.text, 3600, username="PERMsoc_bot",
+              label="PERMsoc_bot", relation="new"), message) is True
+    assert stack.bot.sent, "no moderation answer rendered"
+    sent = stack.bot.sent[-1]["text"]
+    assert "@light34" in sent or "LightNight34" in sent
+    assert "Не нашёл участника @PERMsoc_bot" not in sent
+
+
+@pytest.mark.asyncio
+async def test_bot_mention_without_other_target_asks_whom_not_bot():
+    """With only the bot mentioned, ask for the target; never target the bot."""
+    stack = _make_tiered_stack()
+    stack.bot.username = "PERMsoc_bot"
+    make_intake(stack, payload=[json.dumps({
+        "capability": "mute", "duration_seconds": 3600,
+        "target_username": "PERMsoc_bot", "needs_clarification": False})])
+    message = FakeMessage("@PERMsoc_bot, замуть кого-нибудь на час",
+                          bot=stack.bot, message_id=848)
+    assert await panel_handler.execute_service_request(
+        _plan("mute", message.text, 3600, username="PERMsoc_bot",
+              label="PERMsoc_bot", relation="new"), message) is True
+    sent = (message.answers[-1][0] if message.answers else
+            (stack.bot.sent[-1]["text"] if stack.bot.sent else ""))
+    assert "Кого именно" in sent
+    assert "Не нашёл участника @PERMsoc_bot" not in sent
+
+
+@pytest.mark.asyncio
+async def test_unknown_username_gets_an_honest_answer_not_silence():
+    """An unknown explicit username must end in a visible answer."""
+    stack = _make_tiered_stack()
+    make_intake(stack, payload=[json.dumps({
+        "capability": "mute", "duration_seconds": 3600,
+        "target_username": "NoSuchUser_zzz", "needs_clarification": False})])
+    message = FakeMessage("@NoSuchUser_zzz", bot=stack.bot, message_id=858)
+    assert await panel_handler.execute_service_request(
+        _plan("mute", message.text, 3600, username="NoSuchUser_zzz",
+              label="NoSuchUser_zzz", relation="new"), message) is True
+    sent = (message.answers[-1][0] if message.answers else
+            (stack.bot.sent[-1]["text"] if stack.bot.sent else ""))
+    assert sent.strip()
+    assert "NoSuchUser_zzz" in sent
+
+
+@pytest.mark.asyncio
+async def test_vote_store_write_does_not_block_event_loop(tmp_path):
+    """The moderation checkout store write runs off the event loop."""
+    from services.shop_votes import (
+        SESSION_COLLECTING,
+        CheckoutSession,
+        ShopVoteStore,
+    )
+
+    path = str(tmp_path / "votes.db")
+    store = ShopVoteStore(path)
+    writer = sqlite3.connect(path)
+    writer.execute("BEGIN IMMEDIATE")
+    released: list[int] = []
+    ticks: list[int] = []
+
+    async def release():
+        await asyncio.sleep(0.02)
+        writer.rollback()
+        released.append(1)
+
+    async def heartbeat():
+        for _ in range(30):
+            ticks.append(1)
+            await asyncio.sleep(0.01)
+
+    release_task = asyncio.create_task(release())
+    beat_task = asyncio.create_task(heartbeat())
+    await asyncio.sleep(0)
+    try:
+        session = CheckoutSession(
+            session_id="vote-store-probe", user_id=BUYER, chat_id=CHAT,
+            product_key="moderation", state=SESSION_COLLECTING,
+            proposal_text="probe")
+        created = await store.run_async("create_session", session)
+        await release_task
+        await beat_task
+        assert created is True
+        assert released, "release coroutine did not run"
+        assert len(ticks) >= 2, "event loop did not progress"
+    finally:
+        store.close()
+        writer.close()
+
+
+def test_is_bot_target_matches_real_bot_identity_only():
+    """The bot guard uses the real bot identity, never a hardcoded name."""
+    from types import SimpleNamespace
+
+    from services import shop_moderation_intent as mi
+
+    bot = SimpleNamespace(id=4242, username="PERMsoc_bot",
+                          first_name="PERM")
+    assert mi.is_bot_target(bot=bot, username="PERMsoc_bot")
+    assert mi.is_bot_target(bot=bot, username="@permsoc_bot")
+    assert mi.is_bot_target(bot=bot, user_id=4242)
+    assert mi.is_bot_target(bot=bot, name="@PERMsoc_bot")
+    assert mi.is_bot_target(bot=bot, name="perm")
+    assert not mi.is_bot_target(bot=bot, username="light34")
+    assert not mi.is_bot_target(bot=bot, name="LightNight34")
+    assert not mi.is_bot_target(bot=bot, username="", name="")
+
+
+@pytest.mark.asyncio
+async def test_materialize_drops_bot_identity_and_keeps_roster_ref():
+    """A bot mention is dropped as an identity; a real reply ref survives."""
+    from types import SimpleNamespace
+
+    from services import shop_moderation_intent as mi
+
+    bot = SimpleNamespace(id=4242, username="PERMsoc_bot",
+                          first_name="PERM")
+    parsed = mi.parse_llm_intent(json.dumps({
+        "capability": "mute", "duration_seconds": 3600,
+        "target_username": "PERMsoc_bot", "target_mention": "PERMsoc_bot",
+        "target_ref": "reply", "needs_clarification": False}))
+    materialized = await mi._materialize_target(parsed, roster=None, bot=bot)
+    assert materialized.target_username == ""
+    assert materialized.target_mention == ""
+    assert materialized.target_user_id is None
+    # The formal roster handle is a real reply/reference, not model text.
+    assert materialized.target_ref == "reply"

@@ -221,7 +221,7 @@ FACTORY_REVISION_LABELS: dict[str, str] = {
     # moderation service_params — the code carries both instruction sets.
     # MODERATION-INTERACTION-CORE-01 live: model-owned relation to an open
     # checkout (new/continue/edit) in the same L1 plan.
-    "direct.base.l1_planner": "l1-planner-intake-relation",
+    "direct.base.l1_planner": "l1-planner-self-mention-relation",
     # Режимы вербализатора (легаси-совместимость)
     "verbilizer.mode.casual": "mode-r1023",
     "verbilizer.mode.serious": "mode-r1023",
@@ -431,9 +431,9 @@ FACTORY_REVISION_LABELS: dict[str, str] = {
     # разрешение адресата вместо reply-only.
     # MODERATION-INDEFINITE-01 (2026-12-06): the model now emits an explicit
     # ``indefinite`` flag instead of encoding permanence as a huge duration.
-    "shop.moderation.intent": "shop-moderation-intent-04",
+    "shop.moderation.intent": "shop-moderation-intent-05",
     # Editable pre-confirmation: one-field correction of the shown proposal.
-    "shop.moderation.edit_intent": "shop-moderation-edit-intent-02",
+    "shop.moderation.edit_intent": "shop-moderation-edit-intent-03",
     # LP-REQUEST-KIND-01 (05.12.2026): ``shop.natural_purchase.intent``
     # removed with the legacy pre-L1 classifier (contract P6d).
     # LP-SHOP-REACTION-01: separate channel-contract task for the personality
@@ -489,8 +489,8 @@ FACTORY_REVISION_SEALS: dict[str, tuple[str, str]] = {
     # SEM-P0 corrective (07.12.2026): ambiguous references use the existing
     # needs_clarification field; a quantitative per-topic ranking selects the
     # existing chat_memory counter via the optional topic_ranking flag.
-    "direct.base.l1_planner": ("l1-planner-intake-relation",
-                               "6b081e4303a2"),
+    "direct.base.l1_planner": ("l1-planner-self-mention-relation",
+                               "c94bc771c346"),
     "verbilizer.mode.casual": ("mode-r1023", "60feacddfea8"),
     "verbilizer.mode.serious": ("mode-r1023", "0ffb292caf70"),
     "verbilizer.mode.deep_research": ("mode-no-meta-lexical", "81721f7406a9"),
@@ -660,9 +660,9 @@ FACTORY_REVISION_SEALS: dict[str, tuple[str, str]] = {
     # LP-VOTING-POLICY-01: the policy planner canon; seal is sha12 of
     # services.shop_vote_policy.SYSTEM_PROMPT.
     "shop.vote_policy": ("shop-vote-policy-01", "0a1ea8cff5af"),
-    "shop.moderation.intent": ("shop-moderation-intent-04", "b3bb64f9a17e"),
-    "shop.moderation.edit_intent": ("shop-moderation-edit-intent-02",
-                                    "9730ad2187ea"),
+    "shop.moderation.intent": ("shop-moderation-intent-05", "1072c7ff323d"),
+    "shop.moderation.edit_intent": ("shop-moderation-edit-intent-03",
+                                    "e052392db016"),
     # LP-REQUEST-KIND-01 (05.12.2026): legacy ``shop.natural_purchase.intent``
     # seal removed with its prompt block (contract P6d).
     # LP-SHOP-REACTION-01: dedicated outcome-reaction task (facts-only JSON
@@ -3366,7 +3366,10 @@ def factory_set_fingerprint() -> str:
 #: ``11c71c2d9fdb``.
 #: MODERATION-INTERACTION-CORE-01 live (08.12.2026): model-owned intake
 #: relation in the L1 plan -> ``e0cf321d063b``.
-FACTORY_SET_SHA256_12 = "e0cf321d063b"
+#: rev168 (08.12.2026): self/bot mention is an addressee, an unrelated ordinary
+#: turn is relation="new"; moderation intent/edit prompts state the same ->
+#: ``23c491b0d881``.
+FACTORY_SET_SHA256_12 = "23c491b0d881"
 
 
 

@@ -87,6 +87,7 @@ from services.chat_prompts import (
     PREV_DIRECT_L1_PLANNER_SC16,
     PREV_DIRECT_L1_PLANNER_SC17,
     PREV_DIRECT_L1_PLANNER_SC18,
+    PREV_DIRECT_L1_PLANNER_SC19,
     PREV_DIRECT_VERBALIZER_SC17,
     PREV_CHAT_W2_SYSTEM_PROMPT,
     CORE_REAL_EVENTS_PARAGRAPH,
@@ -285,6 +286,9 @@ PROMPT_MIGRATIONS: dict[str, list[tuple[str, str]]] = {
     # ace6246bd360 (deploy-миграция 07:26) — на рестарте уедет на новый
     # канон этой ступенью.
     "prompts.direct_l1_planner_system_prompt": [
+        # rev168 (08.12.2026): previous active 2.58.326 bytes (SC19) lead to
+        # the self-mention/ordinary-relation addendum.
+        (PREV_DIRECT_L1_PLANNER_SC19, DIRECT_L1_PLANNER_SYSTEM_PROMPT),
         # MODERATION-INTERACTION-CORE-01 live 2.58.325: the previous active
         # canon (SC18: service_params + reference counters) leads to the
         # relation field/addendum. Only exact byte-match; an owner's custom
@@ -675,10 +679,12 @@ ROLLBACK_MIGRATIONS: dict[str, list[tuple[str, str]]] = {
     # в правиле 4 — на активные байты ред.5 (PREV_..._PA5W2 = канон W1);
     # стек прежних ступеней цел (ADR-1013-3).
     "prompts.direct_l1_planner_system_prompt": [
-        # верхняя ступень (MODERATION-INTERACTION-CORE-01 live, 08.12.2026):
-        # активный канон с relation -> прежние активные байты SC18; ниже —
-        # прежняя цепочка.
+        # верхняя ступень (rev168, 08.12.2026): активный канон с self-mention/
+        # ordinary-relation -> прежние активные байты SC19; ниже — прежняя
+        # цепочка.
         (DIRECT_L1_PLANNER_SYSTEM_PROMPT,
+         PREV_DIRECT_L1_PLANNER_SC19),
+        (PREV_DIRECT_L1_PLANNER_SC19,
          PREV_DIRECT_L1_PLANNER_SC18),
         (PREV_DIRECT_L1_PLANNER_SC18,
          PREV_DIRECT_L1_PLANNER_SC17),

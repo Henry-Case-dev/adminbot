@@ -19,6 +19,7 @@ SQLite-файлу, как у ``services.shop_store`` (без второго хр
 from __future__ import annotations
 
 import contextlib
+import asyncio
 import json
 import sqlite3
 import threading
@@ -824,6 +825,15 @@ class ShopVoteStore:
     def close(self) -> None:
         with self._lock:
             self._conn.close()
+
+    async def run_async(self, op: str, *args, **kwargs):
+        """Run a blocking checkout-session write off the event loop.
+
+        The vote/session store uses its own SQLite connection.  A blocked
+        ``BEGIN IMMEDIATE`` must not freeze the Direct turn or prevent the
+        lock-holder's coroutine from running.
+        """
+        return await asyncio.to_thread(getattr(self, op), *args, **kwargs)
 
     @contextlib.contextmanager
     def atomic(self):

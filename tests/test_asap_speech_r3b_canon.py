@@ -239,10 +239,17 @@ def test_l1_owner_contract_byte_intact():
                          cp._DIRECT_L1_REFERENCE_SCHEMA_NEW, 1)
             + cp._DIRECT_L1_REFERENCE_COUNTERS_SC17)
     assert cp.PREV_DIRECT_L1_PLANNER_SC18 == sc18
+    sc19 = (sc18.replace(cp._DIRECT_L1_RELATION_SCHEMA_OLD,
+                         cp._DIRECT_L1_RELATION_SCHEMA_NEW, 1)
+            + cp._DIRECT_L1_SERVICE_RELATION)
+    assert cp.PREV_DIRECT_L1_PLANNER_SC19 == sc19
     assert cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT == (
-        sc18.replace(cp._DIRECT_L1_RELATION_SCHEMA_OLD,
-                     cp._DIRECT_L1_RELATION_SCHEMA_NEW, 1)
-        + cp._DIRECT_L1_SERVICE_RELATION)
+        sc19 + cp._DIRECT_L1_SELF_MENTION_RELATION)
+    # rev168: the addendum really carries both semantic rules, not only a
+    # seal: the bot is an addressee (never the target) and an unrelated
+    # ordinary turn is "new", not a continuation of an open checkout.
+    assert "адресат" in cp._DIRECT_L1_SELF_MENTION_RELATION
+    assert 'relation="new"' in cp._DIRECT_L1_SELF_MENTION_RELATION
     # MODERATION-STRUCTURED-PARAMS-01: the additive service params are really
     # in the canon, not only in a side addendum.
     for field in ("target_username", "target_label", "target_ref",
@@ -289,6 +296,8 @@ def test_ladder_and_rollback_chain():
     # 2.58.113, L2 — evidence-discipline (EVR1) → tech-reasoning (EVR0) → R3b
     assert pm.ROLLBACK_MIGRATIONS[L1_KEY] == [
         (cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT,
+         cp.PREV_DIRECT_L1_PLANNER_SC19),
+        (cp.PREV_DIRECT_L1_PLANNER_SC19,
          cp.PREV_DIRECT_L1_PLANNER_SC18),
         (cp.PREV_DIRECT_L1_PLANNER_SC18,
          cp.PREV_DIRECT_L1_PLANNER_SC17),
@@ -368,7 +377,7 @@ def test_labels_and_fingerprint_consistent():
     # LP-12-B (01.12.2026): метка L1 — ревизия SC12 (правило 4 §12.1).
     # LP-REQUEST-KIND-01 (05.12.2026): метка L1 — ревизия категории запроса.
     # DIRECT-CHAT-SPEECH-01 (06.12.2026): метка L1 — пересказ/время/предмет.
-    assert "l1-planner-intake-relation" in pr.factory_revision(
+    assert "l1-planner-self-mention-relation" in pr.factory_revision(
         "direct.base.l1_planner")
     # EVOL v5 §12.2 (04.11.2026): метка L2 — ревизия с секцией возражения.
     assert "l2-writer-exact-counts-coverage" in pr.factory_revision(
