@@ -33,6 +33,11 @@ prompts.extract_system_prompt НЕ входит (EXTRACT_PROMPT — ETL-экст
 Раунд 10.26 (S3, ADR-1026-5 D4): новая ступень L1-Кластеризатора
 (`prompts.summary_l1_clusterizer_system_prompt`; слепок
 `PREV_SUMMARY_L1_CLUSTERIZER_R1026` — база канона S3 без ступени маркировки).
+
+LP-VOTING-ENGINE-01 (08.12.2026): the removed ``shop.vote_policy`` block was
+code-scope with no ``pg_key`` and no owner-edited revision, so there is no
+forward/rollback ladder entry to rewrite.  Its seal/label/declaration were
+removed from ``prompt_registry``; the deterministic validator remains.
 """
 import logging
 import re
