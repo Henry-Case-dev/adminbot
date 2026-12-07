@@ -2595,9 +2595,9 @@ class ShopModerationIntake:
                 facts = await moderation.inspect_chat_decision(
                     getattr(self._service, "bot", None) or _NullBot(),
                     chat_id=int(chat_id), initiator_user_id=int(user_id))
-                bounds = vote_policy.resolve_class_bounds({})
-                required = vote_policy.required_quorum(
-                    bounds[class_key], facts.eligible_voters)
+                # Owner contract: NEW votes have no quorum; the frozen
+                # quorum=0 must not look like a "composition changed" event.
+                required = 0
                 mode = conditions.lifecycle_decision_mode(
                     bound_limits.get("decision_mode"))
                 changed = False
