@@ -265,7 +265,8 @@ def test_fingerprint_constant_matches_recomputed_registry():
     # speech candidate -> set pin recomputed for the merged registry.
     # SEM-P0 corrective (07.12.2026): set pin recomputed after the L1 SC17 and
     # exact-count Writer revisions.
-    assert pr.FACTORY_SET_SHA256_12 == "36ca79830a3f"
+    # LP-VOTING-ENGINE-01: inactive shop.vote_policy planner block removed.
+    assert pr.FACTORY_SET_SHA256_12 == "d4410e69287b"
     # Пин — литерал сторожевой функции; вторая проверка сверяет его с
     # фактической печатью набора (неучтённая правка канона не пройдёт молча).
     assert pr.FACTORY_SET_SHA256_12 == pr.factory_set_fingerprint()

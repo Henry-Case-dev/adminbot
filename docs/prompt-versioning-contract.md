@@ -65,13 +65,12 @@
   `FACTORY_SET_SHA256_12`.
 
 Фактическое состояние реестра на этом кандидате (сверено кодом, не «на глаз»):
-Фактическое состояние реестра на этом кандидате (сверено кодом, не «на глаз»):
-122 блока, 121 с заводским текстом и печатью, 109 меток, 43 блока с `pg_key`
-(42 ключа: `character.core` — документ из двух блоков-полей), 79 code-only блоков
+121 блок, 120 с заводским текстом и печатью, 108 меток, 43 блока с `pg_key`
+(42 ключа: `character.core` — документ из двух блоков-полей), 78 code-only блоков
 без `pg_key`. LP-REQUEST-KIND-01 удалил legacy-блок
-`shop.natural_purchase.intent`, а LP-SHOP-REACTION-01 добавил один code-only
-блок `shop.outcome.reaction` (отдельная задача реакции на структурированный
-исход магазина).
+`shop.natural_purchase.intent`, LP-SHOP-REACTION-01 добавил один code-only
+блок `shop.outcome.reaction`, а LP-VOTING-ENGINE-01 удалил неактивный
+planner-блок `shop.vote_policy` (новые голосования решаются сервером).
 
 Отдельная миграция «по имени ключа» запрещена: заводская ревизия новой
 декларации входит в стандартный релизный путь (§3.2).
@@ -265,8 +264,9 @@ prompt-констант нет), а SHOP-AUCTION-01 — `services/shop_auction.p
 `shop.moderation.edit_intent`); LP-ARCH A.5 добавил ревизионный снимок
 `_DIRECT_L1_PLANNER_RULES_SC13` и ещё одно присваивание активного канона
 (предыдущие байты правила 8). LP-VOTING-POLICY-01 добавил
-`services/shop_vote_policy.py` и один зарегистрированный кандидат
-(`SYSTEM_PROMPT`, блок `shop.vote_policy`), LP-VOTING-PROFILE-01 —
+`services/shop_vote_policy.py`; LP-VOTING-ENGINE-01 удалил его неактивный
+planner-prompt (`SYSTEM_PROMPT`, блок `shop.vote_policy`), поэтому файл
+остаётся, а кандидат и печать блока — нет. LP-VOTING-PROFILE-01 —
 `services/shop_participation.py`, IMG-SIM-01 — `services/image_provider_sim.py`
 (prompt-констант нет), LP-VOTING-NOTIFY-01 — `services/shop_vote_notify.py`,
 LP-VOTING-LIFECYCLE-01 — `services/shop_vote_conditions.py` (prompt-констант
@@ -285,7 +285,10 @@ MODERATION-MTPROTO-IDENTITY-01 добавил `handlers/participant_sync.py`,
 (07.12.2026) добавил ещё одно переприсваивание
 `DIRECT_L1_PLANNER_SYSTEM_PROMPT` (слепок SC17 перед секцией отсылок и
 счётчика тем): 389 файлов / 91 кандидат / 89 закрыто code_source /
-2 allowlist / 0 вне реестра.
+2 allowlist / 0 вне реестра. LP-VOTING-ENGINE-01 (08.12.2026) удалил
+неактивный planner-prompt `shop.vote_policy`: файловый состав не изменился,
+кандидатов и закрытых стало на один меньше — 389 файлов / 93 кандидата /
+91 закрыто code_source / 2 allowlist / 0 вне реестра.
 Базовые 312 файлов /
 76 кандидатов относились к линии до
 SELF-DIAG-01 и SMART-EXECUTION-RELIABILITY-01; §G добавил один

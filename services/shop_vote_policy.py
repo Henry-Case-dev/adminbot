@@ -1,12 +1,11 @@
-"""LP-VOTING-POLICY-01 — adaptive voting policy planner and validator.
+"""LP-VOTING-POLICY-01 — deterministic voting policy validator.
 
-This module is the semantic→deterministic seam for the v60 vote policy
-contract (``plans/reports/adaptive-voting-contracts-2026-12-04.md`` r5,
-§2.2–§2.4, §4.1, §4.2):
+This module is the deterministic seam for the v60 vote policy contract
+(``plans/reports/adaptive-voting-contracts-2026-12-04.md`` r5,
+§2.2–§2.4, §4.1, §4.2).  The owner contract of 2026-12-08 removed the LLM
+vote-policy planner: new votes use a server-fixed majority and the server
+timer resolver, so no ``shop.vote_policy`` prompt is active.
 
-* **The model chooses conditions.** ``VotePolicyPlanner`` sends the structured
-  server input (action/effect, profile, roster, active votes, class bounds) to
-  the registered ``shop.vote_policy`` text task and receives one JSON object.
 * **Code owns the decision.** ``VotePolicyValidator`` derives the consequence
   class from capability + effect, computes the size-aware quorum with exact
   integer arithmetic, checks the electorate/roster gates, class bounds,
@@ -16,16 +15,6 @@ contract (``plans/reports/adaptive-voting-contracts-2026-12-04.md`` r5,
   are typed fields: capability ids, integer durations, structured roster
   facts, capability classes and owner settings. A new phrasing must not need a
   code change.
-* **Bounded repair, transport-owned retries.** Invalid model output is fed
-  back through the existing ``direct_l1.build_repair_messages`` contour and a
-  local deterministic repair bound (``SHOP_VOTE_PLAN_MAX_REPAIRS``: one primary
-  call + up to two *different* corrections). A blind identical repeat stops
-  immediately as ``no_progress``. Timeout, total budget, backoff and the
-  number of transport attempts stay owned by ``LLMClient``; the planner never
-  repeats a transport failure and does not import the unrelated
-  ``L1_MAX_CALLS_PER_LEG`` ladder. On an unavailable model the configured safe
-  fallback is used; after invalid output light/moderate may use class defaults
-  while serious/severe are never published from a model mistake.
 * **v1 early completion is off.** ``EARLY_COMPLETION_SUPPORTED = False`` and
   ``early_completion=true`` is rejected with ``early_completion_unprovable``;
   only ``closes_at`` decides. This is the explicitly deferred contract, not a
@@ -137,13 +126,12 @@ REASON_SMALL_CHAT_MODE_INVALID = "small_chat_mode_invalid"
 REASON_UNPUBLISHABLE = "unpublishable"
 REASON_ALREADY_RESTRICTED = "already_restricted_unhandled"
 
-#: Model-correctable issues. Authority/electorate/conflict facts are not
-#: something a language model may repair by rewording its JSON.
+#: Plan-shape issues that a caller may correct in a typed plan.
+#: Authority/electorate/conflict facts are never caller-correctable.
 _REPAIRABLE_ISSUES = frozenset({
     REASON_PLANNER_INVALID,
-    # Quorum is the model's central numeric choice; a below-minimum value is
-    # repairable. Server facts (unreachable electorate/conflict/authority)
-    # stay non-repairable below.
+    # A below-minimum quorum in a supplied typed plan is correctable. Server
+    # facts (unreachable electorate/conflict/authority) stay non-repairable.
     REASON_QUORUM_BELOW_REQUIRED,
     REASON_THRESHOLD_INVALID,
     REASON_APPROVAL_WEAKER,
@@ -373,23 +361,6 @@ class PolicyValidation:
     @property
     def ok(self) -> bool:
         return self.plan is not None and not self.issues
-
-
-@dataclass(frozen=True)
-class PlannerOutcome:
-    plan: VotePlan | None = None
-    reason: str = ""
-    detail: str = ""
-    attempts: int = 0
-    repaired: bool = False
-    no_progress: bool = False
-    fallback_used: bool = False
-    issues: tuple[PolicyIssue, ...] = ()
-    class_key: str = ""
-
-    @property
-    def ok(self) -> bool:
-        return self.plan is not None
 
 
 @dataclass(frozen=True)
@@ -1645,337 +1616,6 @@ def _fixed_legacy_plan(
     )
 
 
-# ── planner prompt / bounded repair ────────────────────────────────────────
-SYSTEM_PROMPT = """Ты — планировщик условий коллективного голосования в Adminbot.
-Тебе дан структурированный JSON `vote_plan_input/v1`: действие и его эффект,
-профиль участия, известный ростер, активные голосования/ограничения, границы
-класса последствий и настройки. Верни СТРОГО один JSON-объект `vote_plan/v1`
-без пояснений и без markdown. Не выполняй действие и не пересчитывай класс.
-
-Схема ответа:
-{
-  "schema": "vote_plan/v1",
-  "urgency": "low|normal|high",
-  "impact": "low|moderate|high",
-  "reversibility": "high|medium|low",
-  "poll_duration_seconds": <целое>,
-  "quorum": <целое>,
-  "approval_threshold": {"numerator": <целое>, "denominator": <целое>,
-                         "comparison": "strictly_greater|at_least"},
-  "minimum_open_seconds": <целое>,
-  "early_completion": false,
-  "notification_strategy": "none|recently_active|known_members|broad_chat",
-  "pin_important": <true|false>,
-  "reminder_strategy": "none|once_before_close",
-  "proposal_validity_seconds": <целое>,
-  "rationale": "<краткое обоснование на русском>"
-}
-
-Правила:
-- Числа — только целые JSON-числа; не используй строки, bool или float.
-- Класс последствий уже определён сервером из capability и эффекта. Не
-  меняй его и не добавляй полей действия, цели, цены, заказа или прав.
-- Соблюдай границы класса из `policy_bounds`: кворум не ниже floor и
-  size-aware доли, порог не слабее класса, длительность опроса и
-  minimum_open внутри класса, уведомления не ниже классового минимума.
-- `early_completion` в v1 всегда false: закрытие только по сроку.
-- Кворум считай по `roster.eligible_voters`; неизвестный электорат не
-  выдумывай. Для серьёзных классов учитывай полноту известного ростера.
-- Если доступного минимума уведомлений нет, серьёзное голосование не
-  подменяй тихим: сервер откажет.
-- `rationale` — короткое серверное объяснение выбранных условий, без
-  обещаний и без агитации.
-"""
-
-
-def _repair_messages(messages: list[dict], raw: Any, detail: str
-                     ) -> list[dict] | None:
-    try:
-        from services import direct_l1 as _planner
-    except Exception:      # pragma: no cover - core module must import
-        logger.warning("[shop-vote-policy] repair contour unavailable",
-                       exc_info=True)
-        return None
-    return _planner.build_repair_messages(
-        messages, str(raw or ""), validation_error=str(detail or ""))
-
-
-async def _call_policy_model(llm, messages: list[dict], *,
-                             chat_id: int | None) -> str:
-    """The one registered text call for this stage."""
-    from services.model_slots import task_call_kwargs
-
-    completion = await llm.generate_with_metadata(
-        messages,
-        temperature=0,
-        chat_id=chat_id,
-        module="shop_vote_policy",
-        **task_call_kwargs("shop.vote_policy"),
-    )
-    return str(getattr(completion, "text", completion) or "")
-
-
-_MODEL_FORBIDDEN_KEYS = frozenset({
-    "user_id", "chat_id", "buyer_user_id", "order_id", "grant_id",
-    "quote_id", "quote_revision", "price", "amount", "currency",
-})
-
-
-def _model_input(value: Any) -> Any:
-    """Copy of the server input without identity/order/payment fields.
-
-    §2.2 forbids ``user_id``/order/price/``chat_id`` in the model input. The
-    server still uses the full snapshot for validation (target presence and
-    effect comparison); only this prompt copy is sanitized.
-    """
-    if isinstance(value, Mapping):
-        return {
-            key: _model_input(value[key])
-            for key in value
-            if key not in _MODEL_FORBIDDEN_KEYS
-        }
-    if isinstance(value, (list, tuple)):
-        return [_model_input(item) for item in value]
-    return value
-
-
-def _messages(plan_input: Mapping[str, Any]) -> list[dict]:
-    payload = json.dumps(_model_input(plan_input), ensure_ascii=False,
-                         sort_keys=True)
-    user = (
-        "<vote_plan_input>\n" + payload + "\n</vote_plan_input>\n"
-        "Верни только JSON `vote_plan/v1` по схеме системной роли.")
-    return [{"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": user}]
-
-
-class VotePolicyPlanner:
-    """Semantic planner with deterministic validation and bounded repair."""
-
-    def __init__(
-        self,
-        *,
-        llm=None,
-        fallback_mode: str | None = None,
-        bounds: Mapping[str, ClassBounds] | None = None,
-        notification: NotificationSettings | None = None,
-        small_chat: SmallChatSettings | None = None,
-        now: int | None = None,
-        chat_id: int | None = None,
-        legacy_policy: Any | None = None,
-    ):
-        self._llm = llm
-        self._fallback_mode = fallback_mode
-        self._bounds_override = bounds
-        self._notification = notification
-        self._small_chat = small_chat
-        self._now = now
-        self._chat_id = chat_id
-        self._legacy_policy = legacy_policy
-
-    async def plan(
-        self,
-        plan_input: Mapping[str, Any],
-        *,
-        chat_id: int | None = None,
-        decision_mode: str | None = None,
-        resolved_effect: Mapping[str, Any] | None = None,
-        now: int | None = None,
-    ) -> PlannerOutcome:
-        if not isinstance(plan_input, Mapping) \
-                or plan_input.get("schema") not in (None, SCHEMA_PLAN_INPUT):
-            return PlannerOutcome(reason=REASON_INPUT_INVALID)
-        try:
-            bounds = resolve_class_bounds(
-                plan_input, bounds=self._bounds_override)
-        except PolicyBoundsError as exc:
-            return PlannerOutcome(
-                reason=REASON_POLICY_BOUNDS_INVALID, detail=str(exc))
-        consequence, class_issues = _class_for_action(plan_input, bounds)
-        if consequence is None:
-            return PlannerOutcome(
-                reason=REASON_CAPABILITY_NOT_EXECUTABLE,
-                issues=tuple(class_issues))
-        class_key = consequence.key
-        if self._llm is None:
-            return self._fallback(
-                "unavailable", class_key, plan_input, bounds, attempts=0)
-
-        try:
-            messages = _messages(plan_input)
-        except (TypeError, ValueError):
-            return PlannerOutcome(reason=REASON_INPUT_INVALID)
-        max_calls = 1 + SHOP_VOTE_PLAN_MAX_REPAIRS
-        attempts = 0
-        repaired = False
-        last_signature: tuple[tuple[str, str], ...] | None = None
-        last_validation: PolicyValidation | None = None
-        validator = VotePolicyValidator(
-            bounds=bounds, notification=self._notification,
-            small_chat=self._small_chat)
-        while attempts < max_calls:
-            attempts += 1
-            try:
-                raw = await _call_policy_model(
-                    self._llm, messages,
-                    chat_id=chat_id if chat_id is not None else self._chat_id)
-            except Exception as exc:      # noqa: BLE001 — transport already retried
-                # The transport owns retries/backoff/timeout/total budget.
-                # Repeating the identical call here would multiply its policy
-                # (and paid calls); an exhausted policy is an honest provider
-                # failure for this plan.
-                logger.warning(
-                    "[shop-vote-policy] model unavailable | class=%s | "
-                    "error=%s", class_key, type(exc).__name__, exc_info=True)
-                return self._fallback(
-                    "unavailable", class_key, plan_input, bounds,
-                    attempts=attempts, issues=(
-                        last_validation.issues if last_validation else ()))
-
-            try:
-                decoded = json.loads(raw) if isinstance(raw, str) else raw
-            except (TypeError, ValueError):
-                decoded = None
-            parsed, parse_issues = parse_vote_plan(decoded)
-            if parsed is None:
-                validation = PolicyValidation(
-                    plan=None, issues=parse_issues, class_key=class_key)
-            else:
-                validation = validator.validate(
-                    parsed, plan_input, decision_mode=decision_mode,
-                    resolved_effect=resolved_effect,
-                    now=now if now is not None else self._now)
-            last_validation = validation
-            if validation.ok:
-                return PlannerOutcome(
-                    plan=validation.plan, attempts=attempts,
-                    repaired=repaired, class_key=class_key,
-                    issues=validation.issues)
-            signature = tuple(
-                (issue.code, issue.constraint) for issue in validation.issues)
-            if signature == last_signature:
-                logger.info(
-                    "[shop-vote-policy] no progress: identical failure | "
-                    "class=%s | attempt=%s", class_key, attempts)
-                return self._fallback(
-                    "invalid", class_key, plan_input, bounds,
-                    attempts=attempts, repaired=repaired,
-                    no_progress=True, issues=validation.issues)
-            last_signature = signature
-            if not all(issue.repairable for issue in validation.issues):
-                # Authority, electorate and conflict facts are not model text.
-                return PlannerOutcome(
-                    plan=None, reason=validation.issues[0].code,
-                    detail=validation.issues[0].constraint,
-                    attempts=attempts, repaired=repaired,
-                    class_key=class_key, issues=validation.issues)
-            if attempts >= max_calls:
-                break
-            detail = "; ".join(
-                f"{issue.code}:{issue.constraint}"
-                for issue in validation.issues)
-            repair = _repair_messages(messages, raw, detail)
-            if repair is None:
-                return self._fallback(
-                    "invalid", class_key, plan_input, bounds,
-                    attempts=attempts, repaired=repaired,
-                    issues=validation.issues)
-            logger.info(
-                "[shop-vote-policy] repairing plan | class=%s | reason=%s",
-                class_key, validation.issues[0].code)
-            messages = repair
-            repaired = True
-        return self._fallback(
-            "invalid", class_key, plan_input, bounds,
-            attempts=attempts, repaired=repaired,
-            issues=(last_validation.issues if last_validation else ()))
-
-    def _fallback(
-        self,
-        cause: str,
-        class_key: str,
-        plan_input: Mapping[str, Any],
-        bounds: Mapping[str, ClassBounds],
-        *,
-        attempts: int,
-        repaired: bool = False,
-        no_progress: bool = False,
-        issues: tuple[PolicyIssue, ...] = (),
-    ) -> PlannerOutcome:
-        mode = self._fallback_mode or _fallback_mode()
-        if mode not in ("class_defaults", "fixed_legacy", "refuse"):
-            mode = "class_defaults"
-        if cause == "invalid" and class_key in (CLASS_SERIOUS, CLASS_SEVERE):
-            # A wrong model output is never promoted into a serious decision.
-            mode = "refuse"
-        if mode == "refuse":
-            return PlannerOutcome(
-                plan=None,
-                reason=(REASON_PLANNER_INVALID if issues else cause),
-                attempts=attempts, repaired=repaired,
-                no_progress=no_progress, class_key=class_key, issues=issues)
-        urgency = str(
-            _mapping(plan_input.get("urgency_context")).get("urgency")
-            or "normal")
-        eligible = _eligible(plan_input)
-        if mode == "fixed_legacy":
-            fallback = _fixed_legacy_plan(
-                class_key, eligible_voters=eligible, bounds=bounds,
-                notification=self._notification,
-                legacy_policy=self._legacy_policy)
-        else:
-            fallback = class_defaults(
-                class_key, eligible_voters=eligible, urgency=urgency,
-                bounds=bounds, notification=self._notification)
-        if fallback is None:
-            return PlannerOutcome(
-                plan=None, reason=REASON_ELECTORATE_UNVERIFIED,
-                attempts=attempts, repaired=repaired,
-                no_progress=no_progress, class_key=class_key, issues=issues)
-        validator = VotePolicyValidator(
-            bounds=bounds, notification=self._notification,
-            small_chat=self._small_chat)
-        validation = validator.validate(
-            fallback, plan_input, now=self._now)
-        if not validation.ok:
-            return PlannerOutcome(
-                plan=None,
-                reason=(validation.issues[0].code if validation.issues
-                        else cause),
-                attempts=attempts, repaired=repaired,
-                no_progress=no_progress, class_key=class_key,
-                issues=validation.issues or issues)
-        return PlannerOutcome(
-            plan=validation.plan, reason=cause, attempts=attempts,
-            repaired=repaired, no_progress=no_progress,
-            fallback_used=True, class_key=class_key,
-            issues=validation.issues)
-
-
-async def plan_vote_policy(
-    llm,
-    plan_input: Mapping[str, Any],
-    *,
-    chat_id: int | None = None,
-    fallback_mode: str | None = None,
-    bounds: Mapping[str, ClassBounds] | None = None,
-    notification: NotificationSettings | None = None,
-    small_chat: SmallChatSettings | None = None,
-    now: int | None = None,
-    decision_mode: str | None = None,
-    resolved_effect: Mapping[str, Any] | None = None,
-    legacy_policy: Any | None = None,
-) -> PlannerOutcome:
-    """Convenience entry point used by the intake/lifecycle seam."""
-    return await VotePolicyPlanner(
-        llm=llm, fallback_mode=fallback_mode, bounds=bounds,
-        notification=notification, small_chat=small_chat, now=now,
-        chat_id=chat_id, legacy_policy=legacy_policy,
-    ).plan(
-        plan_input, chat_id=chat_id, decision_mode=decision_mode,
-        resolved_effect=resolved_effect, now=now)
-
-
 __all__ = [
     "ApprovalThreshold",
     "CLASS_LIGHT", "CLASS_MODERATE", "CLASS_SERIOUS", "CLASS_SEVERE",
@@ -1988,7 +1628,7 @@ __all__ = [
     "NOTIFY_BROAD_CHAT", "NOTIFY_KNOWN_MEMBERS", "NOTIFY_NONE",
     "NOTIFY_RECENTLY_ACTIVE", "NOTIFICATION_STRATEGIES",
     "NotificationSettings",
-    "PlannerOutcome", "PolicyBoundsError", "PolicyIssue", "PolicyValidation",
+    "PolicyBoundsError", "PolicyIssue", "PolicyValidation",
     "REMINDER_NONE", "REMINDER_ONCE", "REMINDER_STRATEGIES",
     "REASON_ALREADY_RESTRICTED", "REASON_APPROVAL_WEAKER",
     "REASON_BOT_RIGHTS_MISSING", "REASON_CAPABILITY_NOT_EXECUTABLE",
@@ -2007,11 +1647,11 @@ __all__ = [
     "REASON_UNPUBLISHABLE", "REASON_VALIDITY_MISSING",
     "REASON_VALIDITY_SHORT",
     "SCHEMA_PLAN", "SCHEMA_PLAN_INPUT", "SCHEMA_POLICY",
-    "SYSTEM_PROMPT", "SmallChatSettings", "URGENCY_VALUES",
-    "VotePlan", "VotePolicyPlanner", "VotePolicyValidator",
+    "SmallChatSettings", "URGENCY_VALUES",
+    "VotePlan", "VotePolicyValidator",
     "class_defaults", "classify_consequence", "consequence_for_input",
     "default_class_bounds",
-    "default_class_bounds_dict", "plan_vote_policy",
+    "default_class_bounds_dict",
     "replace_bounds", "required_quorum", "resolve_class_bounds",
     "resolve_decision_mode", "threshold_weaker_than_class",
     "validate_vote_plan",
