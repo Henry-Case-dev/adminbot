@@ -17436,9 +17436,6 @@
                       </div>
                       <div v-if="shopVotesError" class="shop-note shop-note--err"
                            data-shop-votes-error>{{ shopVotesError }}</div>
-                      <div v-else-if="shopVotes && shopVotes.note"
-                           class="shop-note shop-note--muted"
-                           data-shop-votes-note>{{ shopVotes.note }}</div>
                       <div v-if="shopVotesLoading && !(shopVotes && shopVotes.items && shopVotes.items.length)"
                            class="shop-skeleton">
                         <div class="shop-skeleton__card"></div>

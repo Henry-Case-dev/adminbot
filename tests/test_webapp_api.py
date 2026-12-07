@@ -217,6 +217,18 @@ def client(monkeypatch, tmp_path):
              "category": "limits", "updated_at": None},
             {"key": "limits.factcheck_context_after", "value": 6,
              "category": "limits", "updated_at": None},
+            # Hidden persisted vote controls: they must be omitted from the
+            # generic admin even though a concrete row exists in storage.
+            {"key": "shop.votes.quorum", "value": 2,
+             "category": "limits", "updated_at": None},
+            {"key": "shop.votes.adaptive_quorum", "value": True,
+             "category": "limits", "updated_at": None},
+            {"key": "shop.votes.poll_seconds", "value": 600,
+             "category": "limits", "updated_at": None},
+            {"key": "shop.votes.timers",
+             "value": {"mute": {"ranges": [[3600, 600], [None, 900]],
+                                "indefinite": 1200}},
+             "category": "limits", "updated_at": None},
         ],
         role_rows=[
             {"role_name": "admin", "permissions": {"wildcard": True},
@@ -1978,6 +1990,19 @@ class TestDmScopeApi:
                              headers={**_hdr(ADMIN_ID),
                                       "X-Chat-Id": str(USER_ID)})
         assert resp.status_code == 403
+
+    def test_delete_chat_param_hidden_key_422(self, client):
+        """Hidden keys are not manipulable through the generic DELETE."""
+        resp = client.delete("/api/config/chat/shop.votes.quorum",
+                             headers=_dmh(USER_ID))
+        assert resp.status_code == 422
+        assert "задаётся в соответствующем разделе" in resp.text
+        # A visible key keeps the ordinary inherit/override semantics: with
+        # no override the response stays 404, not a hidden-key 422.
+        visible = client.delete(
+            "/api/config/chat/limits.chat_cooldown_seconds",
+            headers=_dmh(USER_ID))
+        assert visible.status_code == 404
 
 
 # ═══ Раунд 10.4 (ревью-фиксы): select-виджет температуры end-to-end ═══════

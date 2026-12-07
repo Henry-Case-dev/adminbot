@@ -36,7 +36,7 @@ decision history).
 .venv/Scripts/python.exe -m pytest -q tests/test_param_catalog.py
 # 43 passed (includes the hidden/legacy-read regression)
 .venv/Scripts/python.exe -m pytest -q tests/test_webapp_api.py
-# 172 passed (GET /api/config hides, POST rejects hidden vote knobs)
+# 173 passed (GET/params-meta hide, POST + DELETE reject hidden vote knobs)
 
 # hotfix-touched regression slice:
 # moderation_intake 72; vote_effects 10; lifecycle_adaptive 31;
@@ -56,8 +56,8 @@ node tests/js/shop_ui_test.js                # SHOP-UI-OK
 
 - `shop.votes.quorum`, `shop.votes.adaptive_quorum` and `shop.votes.timers`
   are `hidden=True`: absent from `GET /api/config`, rejected by
-  `POST /api/config`; the structured timers editor still writes
-  `shop.votes.timers` through its own endpoint.
+  `POST /api/config` and `DELETE /api/config/chat/{key}`; the structured
+  timers editor still writes `shop.votes.timers` through its own endpoint.
 - `shop.votes.poll_seconds` is hidden too: new votes resolve their timer via
   `resolve_vote_timer`, so this is a legacy-fallback value only; it remains in
   the registry so old frozen rows stay readable.
@@ -68,7 +68,9 @@ node tests/js/shop_ui_test.js                # SHOP-UI-OK
 - Generic config item count drops 686→682 in the Playwright stub, which
   confirms the four hidden rows disappear from the admin surface.
 - Votes/history payment fallback now renders `Нет данных` instead of raw
-  `unknown`; the duplicated timers API note is not shown on load.
+  `unknown`; the duplicated timers API note is not shown on load, and the
+  Votes tab keeps a single static explanatory note (the server note is used
+  only as an error fallback).
 
 ## Playwright matrix (rendered real `web/` with API stubs)
 
