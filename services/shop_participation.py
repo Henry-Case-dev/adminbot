@@ -73,6 +73,7 @@ _COMPLETE_CONFIDENCE = 0.75
 _PARTIAL_CONFIDENCE = 0.5
 
 _PRESENT_STATUSES = frozenset({"creator", "administrator", "member"})
+_ABSENT_STATUSES = frozenset({"left", "kicked"})
 
 #: The canonical directory's sync state uses this completeness token when the
 #: full participant list was proven (Telegram count reached page by page).
@@ -153,16 +154,34 @@ def _int_or_none(value: Any) -> int | None:
 
 def _row_is_bot(row: Any) -> bool:
     """Bot flag from a canonical identity/membership row (dict or Row)."""
-    try:
-        value = row["is_bot"]
-    except (KeyError, IndexError, TypeError):
-        value = getattr(row, "is_bot", 0)
+    value = _row_value(row, "is_bot")
     if isinstance(value, bool):
         return value
     try:
         return int(value or 0) != 0
     except (TypeError, ValueError):
         return False
+
+
+def _row_value(row: Any, key: str) -> Any:
+    """Read one column from a sqlite Row or a plain mapping."""
+    try:
+        return row[key]
+    except (KeyError, IndexError, TypeError):
+        return getattr(row, key, None)
+
+
+def _row_status(row: Any) -> str:
+    return str(_row_value(row, "membership_status") or "").casefold()
+
+
+def _row_is_present(row: Any) -> bool:
+    """Canonical current-membership fact (positive or negative)."""
+    status = _row_status(row)
+    value = _row_value(row, "membership_is_member")
+    if status in _ABSENT_STATUSES or value in (0, False):
+        return False
+    return status in _PRESENT_STATUSES or value in (1, True)
 
 
 def _status_value(member: Any) -> str:
@@ -349,17 +368,26 @@ class ParticipationProfileService:
         # events and the supplementary MTProto full/partial sync) is the
         # actual chat composition.  The limited recently-active sample and
         # `users_meta` are not a substitute for it.
-        (registry_total, registry_humans,
-         sync_state) = await self._read_membership_registry(chat_id)
-        registry_complete = bool(
-            sync_state is not None
-            and str(sync_state.get("completeness") or "")
-            == _REGISTRY_COMPLETENESS_FULL)
-        registry_known = (registry_humans is not None
-                          and (registry_humans > 0 or registry_complete))
+        registry = await self._read_membership_registry(chat_id)
+        sync_state = registry.get("sync")
+        present_human_ids = set(registry.get("human_ids") or ())
+        present_bot_ids = set(registry.get("bot_ids") or ())
+        present_ids = set(registry.get("present_ids") or ())
+        negative_ids = set(registry.get("negative_ids") or ())
+        is_bot_by_id = dict(registry.get("is_bot_by_id") or {})
+        registry_total = registry.get("total")
+        registry_humans = registry.get("humans")
+        sync_completeness = str(
+            (sync_state or {}).get("completeness") or "")
+        sync_total = _int_or_none((sync_state or {}).get("telegram_count"))
+        registry_complete = sync_completeness == _REGISTRY_COMPLETENESS_FULL
+        registry_known = (
+            registry_humans is not None
+            and (registry_humans > 0 or bool(registry_total)
+                 or registry_complete))
         if registry_known:
             sources.append("tg_chat_membership")
-        if registry_complete:
+        if sync_state is not None:
             sources.append("chat_sync_state")
         if eligible is None:
             # The Bot API member count can be temporarily unavailable while
@@ -372,6 +400,24 @@ class ParticipationProfileService:
                 eligible_source = "mtproto_member_count"
                 if "member_count_unavailable" in reasons:
                     reasons.remove("member_count_unavailable")
+
+        # A full-sync claim is only as current as the live Telegram count.
+        # When they disagree, the registry's "present" rows are stale: do not
+        # turn them into currently confirmed people (F2).  This is an explicit
+        # inconsistent state, not a silent clamp of one number to another.
+        inconsistent = False
+        if registry_complete:
+            if participant_count is not None and sync_total is not None:
+                inconsistent = int(participant_count) != int(sync_total)
+            elif participant_count is not None and registry_total is not None:
+                expected_total = int(registry_total)
+                if bot_id is not None and bot_id not in present_ids:
+                    expected_total += 1
+                inconsistent = int(participant_count) != expected_total
+            if inconsistent:
+                reasons.append("membership_sources_inconsistent")
+        registry_usable = bool(registry_known) and (
+            not registry_complete or not inconsistent)
 
         meta_rows = None
         try:
@@ -392,6 +438,15 @@ class ParticipationProfileService:
             for row in meta_rows:
                 user_id = _int_or_none(row.get("user_id"))
                 if user_id is None or user_id == bot_id:
+                    continue
+                # Canonical current membership beats historical activity:
+                # an explicit left/kicked (or is_member=0) fact is negative
+                # evidence and must not be confirmed as a present person (F3).
+                if user_id in negative_ids:
+                    continue
+                if (is_bot_by_id.get(user_id) is True
+                        or user_id in present_bot_ids):
+                    known_bot_ids.add(user_id)
                     continue
                 confirmed_ids.add(user_id)
                 stage = str(row.get("relationship_stage") or "")
@@ -452,24 +507,23 @@ class ParticipationProfileService:
         confirmed_ids -= known_bot_ids
         if bot_id is not None:
             confirmed_ids.discard(bot_id)
-        confirmed_counts: list[int] = []
-        if roster_sources > 0:
-            confirmed_counts.append(len(confirmed_ids))
-        if registry_known:
-            confirmed_counts.append(int(registry_humans or 0))
-        if registry_complete and registry_humans is not None:
-            # A proven-full sync is authoritative: the synchroniser already
-            # marked absent members left, so historical `users_meta` rows that
-            # no longer belong to the chat must not inflate the confirmation.
-            confirmed_people = int(registry_humans)
-        elif confirmed_counts:
-            # Both sources are lower bounds of the people actually present;
-            # their union is at least the larger count.
-            confirmed_people = max(confirmed_counts)
-        else:
-            confirmed_people = None
+        if registry_usable:
+            # Positive canonical evidence (present humans/bots) is usable only
+            # when a full sync agrees with the live count, or when the sync is
+            # partial (a present row is still a real person).  A stale full
+            # list is not current membership.
+            confirmed_ids.update(present_human_ids)
+            known_bot_ids.update(present_bot_ids)
+            if bot_id is not None:
+                known_bot_ids.discard(bot_id)
+            confirmed_ids -= known_bot_ids
+            if bot_id is not None:
+                confirmed_ids.discard(bot_id)
+        has_roster = (roster_sources > 0) or bool(registry_known)
+        confirmed_people = len(confirmed_ids) if has_roster else None
         known_bots = (len(known_bot_ids)
-                      if admins is not None or known_bot_ids else None)
+                      if admins is not None or known_bot_ids
+                      or registry_usable else None)
 
         if eligible is None:
             voter_upper_bound = None
@@ -477,6 +531,13 @@ class ParticipationProfileService:
         else:
             bots_for_bounds = known_bots if known_bots is not None else 0
             voter_upper_bound = max(0, eligible - bots_for_bounds)
+            if confirmed_people is not None:
+                # Integrity invariant: currently confirmed people can never
+                # exceed the current human upper bound.  This is a safety
+                # invariant, not a substitute for the explicit inconsistency
+                # handling above.
+                confirmed_people = min(int(confirmed_people),
+                                       int(voter_upper_bound))
             unaccounted_people = (
                 None if confirmed_people is None
                 else max(0, eligible - confirmed_people - bots_for_bounds))
@@ -659,34 +720,67 @@ class ParticipationProfileService:
         )
 
     async def _read_membership_registry(self, chat_id: int
-                                        ) -> tuple[int | None, int | None,
-                                                   dict | None]:
-        """(present_total, present_humans, sync_state) from the directory.
+                                        ) -> dict[str, Any]:
+        """Canonical composition from the existing public read contract.
 
-        Uses only the existing public read contract: the canonical
-        ``tg_chat_membership``/``tg_identity`` join (present members, including
-        people who never wrote) and the sync state.  ``None`` means the source
+        Reads the canonical identity/membership directory (present members,
+        including people who never wrote, plus explicit left/kicked evidence
+        and the ``is_bot`` flag) and the sync state.  ``None`` means a source
         is unavailable; ``0`` is a real, known count.  No artificial page/cap
         is applied: the profile needs the whole present set, and the SQLite
         read is TTL-cached by :meth:`profile`.
         """
+        empty: dict[str, Any] = {
+            "total": None, "humans": None, "human_ids": None,
+            "bot_ids": None, "present_ids": None, "negative_ids": None,
+            "is_bot_by_id": {}, "sync": None,
+        }
         db = self._db
         if db is None:
-            return None, None, None
-        total: int | None = None
-        humans: int | None = None
-        lister = getattr(db, "list_tg_identity_members", None)
+            return empty
+        result = dict(empty)
+        # The full chat-scoped rows include former members with explicit
+        # status=left/kicked; that negative canonical fact must win over
+        # historical activity.  The present-only helper remains a fallback
+        # for an older store that has no full-row reader.
+        lister = getattr(db, "list_tg_identity_chat_rows", None)
+        if not callable(lister):
+            lister = getattr(db, "list_tg_identity_members", None)
         if callable(lister):
             try:
                 rows = await lister(int(chat_id)) or []
-                total = len(rows)
-                humans = sum(
-                    1 for row in rows if not _row_is_bot(row))
             except Exception:      # noqa: BLE001 — registry unavailable
                 logger.warning(
                     "[shop-participation] membership registry unavailable | "
                     "chat=%s", chat_id, exc_info=True)
-                total = humans = None
+                rows = None
+            if rows is not None:
+                present_humans: set[int] = set()
+                present_bots: set[int] = set()
+                present_ids: set[int] = set()
+                negative_ids: set[int] = set()
+                is_bot_by_id: dict[int, bool] = {}
+                for row in rows:
+                    uid = _int_or_none(_row_value(row, "user_id"))
+                    if uid is None:
+                        continue
+                    bot = _row_is_bot(row)
+                    is_bot_by_id[uid] = bot
+                    if _row_is_present(row):
+                        present_ids.add(uid)
+                        (present_bots if bot else present_humans).add(uid)
+                    elif (_row_status(row) in _ABSENT_STATUSES
+                          or _row_value(row, "membership_is_member")
+                          in (0, False)):
+                        negative_ids.add(uid)
+                result.update(
+                    total=len(present_ids),
+                    humans=len(present_humans),
+                    human_ids=present_humans,
+                    bot_ids=present_bots,
+                    present_ids=present_ids,
+                    negative_ids=negative_ids,
+                    is_bot_by_id=is_bot_by_id)
         sync_state: dict | None = None
         getter = getattr(db, "get_tg_chat_sync_state", None)
         if callable(getter):
@@ -697,7 +791,8 @@ class ParticipationProfileService:
                     "[shop-participation] sync state unavailable | chat=%s",
                     chat_id, exc_info=True)
                 sync_state = None
-        return total, humans, sync_state
+        result["sync"] = sync_state
+        return result
 
     async def _read_activity(self, chat_id: int, since: int) -> list:
         conn = getattr(self._db, "db", self._db)

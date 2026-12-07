@@ -1183,12 +1183,10 @@ class ShopModerationIntake:
         if current is not None and isinstance(
                 getattr(current, "intent", None), Mapping):
             stored_intent = {**dict(current.intent), **stored_intent}
-        if (established is not None
-                and (established.user_id is not None
-                     or established.message_id is not None)):
-            # Keep the already resolved participant across a clarification:
-            # a second question must not lose the verified addressee.
-            stored_intent.setdefault("addressee", established.as_mapping())
+        address_supplied = bool(
+            established is not None
+            and (established.user_id is not None
+                 or established.message_id is not None))
         merged_params: dict[str, Any] = {}
         if current is not None:
             merged_params.update(self._stored_params(current))
@@ -1206,9 +1204,18 @@ class ShopModerationIntake:
                     merged_params[key] = params[key]
                 else:
                     merged_params.pop(key, None)
-            merged_params["capability"] = str(
-                merged_params.get("capability")
-                or merged_params.get("action") or "").strip().lower()
+            # `IntentDraft.as_params()` names the action `capability`, while
+            # parser-built params use `action`.  Both are the same effective
+            # fact: a changed action must win over the stored one.
+            new_action = str(params.get("action")
+                             or params.get("capability") or "").strip().lower()
+            if new_action:
+                merged_params["capability"] = new_action
+                merged_params["action"] = new_action
+            else:
+                merged_params["capability"] = str(
+                    merged_params.get("capability")
+                    or merged_params.get("action") or "").strip().lower()
         capability = str(merged_params.get("capability")
                          or merged_params.get("action") or "").strip().lower()
         if capability:
@@ -1224,8 +1231,43 @@ class ShopModerationIntake:
             stored_intent["match_media"] = str(
                 merged_params.get("match_media") or "")
             stored_intent["cadence"] = int(merged_params.get("cadence") or 1)
+        if address_supplied:
+            # The effective addressee is ONE fact.  An explicit user target
+            # correction must replace the old one in every durable
+            # representation (flat intent, nested params, addressee) instead
+            # of being ignored by setdefault/max-merge.  This is the shared
+            # boundary used by describe, edit, retry and restart.
+            stored_intent["addressee"] = established.as_mapping()
+            if established.user_id is not None:
+                target_id = int(established.user_id)
+                stored_intent["target_user_id"] = target_id
+                merged_params["target_user_id"] = target_id
+            else:
+                stored_intent.pop("target_user_id", None)
+                merged_params.pop("target_user_id", None)
+            if established.message_id is not None:
+                message_id = int(established.message_id)
+                stored_intent["target_message_id"] = message_id
+                merged_params["message_id"] = message_id
+            else:
+                stored_intent.pop("target_message_id", None)
+                merged_params.pop("message_id", None)
+            if established.username:
+                stored_intent["target_username"] = str(established.username)
+                merged_params["target_username"] = str(established.username)
+            else:
+                stored_intent.pop("target_username", None)
+                merged_params.pop("target_username", None)
+            stored_intent["target_label"] = str(established.name or "")
+        if "vote_conditions" in missing:
+            # A vote plan that could not be produced is obsolete for the next
+            # attempt; do not keep a frozen policy for a changed target/action.
+            stored_intent.pop("vote_policy", None)
         if merged_params:
             stored_intent["params"] = merged_params
+        clear_preview = (current is not None
+                         and (address_supplied
+                              or "vote_conditions" in missing))
         session = votes.CheckoutSession(
             session_id=session_id, user_id=int(user_id),
             chat_id=int(chat_id), product_key=product.value,
@@ -1248,6 +1290,7 @@ class ShopModerationIntake:
                 session_id, state=votes.SESSION_COLLECTING,
                 proposal_text=proposal_text, intent=stored_intent,
                 question=question, missing=missing,
+                preview=({} if clear_preview else None),
                 expires_at=now + (await self._policy(int(chat_id))).session_ttl_seconds,
                 revision=expected_rev + 1,
                 expected_state=expected,
@@ -1339,6 +1382,12 @@ class ShopModerationIntake:
             await self._request_registry_refresh(chat_id)
             if getattr(profile, "participant_count", None) is None:
                 return None, None, "electorate_unverified"
+        if "membership_sources_inconsistent" in getattr(
+                profile, "unknown_reasons", ()):
+            # The live count and the stored full sync disagree.  The profile
+            # already discarded the stale confirmation; ask for a fresh sync
+            # so a later attempt can use a consistent full roster.
+            await self._request_registry_refresh(chat_id)
         rights = await self._bot_rights(chat_id)
         moment = int(self._now())
         already_restricted = False
@@ -1605,7 +1654,9 @@ class ShopModerationIntake:
                 elif stored is not None:
                     established = self._stored_addressee(stored)
                 pending = (dict(intent.as_intent())
-                           if intent is not None else None)
+                           if intent is not None else
+                           ({"duration_seconds": int(duration_seconds)}
+                            if duration_seconds is not None else None))
                 pending_params = (dict(intent.as_params())
                                   if intent is not None else None)
                 persisted = await self._clarify(

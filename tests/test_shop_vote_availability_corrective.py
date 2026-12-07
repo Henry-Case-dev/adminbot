@@ -17,8 +17,11 @@ import pytest
 from services import shop_vote_conditions as conditions
 from services import shop_vote_policy as policy
 from services import shop_moderation_intent as moderation
+from services import shop_votes as votes
 from services.database import DatabaseService
+from services.shop_catalog import ProductKey
 from services.shop_moderation_intake import (
+    STATUS_CLARIFICATION,
     STATUS_PREVIEW,
     STATUS_UNAVAILABLE,
     ShopModerationIntake,
