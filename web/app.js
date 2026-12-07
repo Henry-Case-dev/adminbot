@@ -6988,10 +6988,17 @@
   function shopFixedActionView(action, chatId) {
     var raw = (action && typeof action === 'object') ? action : {};
     var source = String(raw.pricing_source || '');
-    var explicit = (source === 'chat_action' || source === 'global_action');
+    // An action-level value is "own" only in the scope that can own it:
+    // chat_action in a chat, global_action in the global scope. A chat's
+    // global_action is an inherited global setting and must stay inherit
+    // instead of being frozen into a local fixed/free override on the next
+    // save. Product-level sources are inheritance in both scopes.
+    var own = (chatId == null)
+      ? (source === 'global_action')
+      : (source === 'chat_action');
     var mode = 'inherit';
-    if (explicit && raw.pricing_mode === 'free') mode = 'free';
-    else if (explicit && raw.pricing_mode === 'fixed') mode = 'fixed';
+    if (own && raw.pricing_mode === 'free') mode = 'free';
+    else if (own && raw.pricing_mode === 'fixed') mode = 'fixed';
     var price = (mode === 'fixed' && raw.price_xtr != null) ? raw.price_xtr : '';
     return {
       key: String(raw.key || ''),

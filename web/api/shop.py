@@ -531,8 +531,8 @@ def _viewer(user_id: int, *, admin_flag: bool,
     # Owner/global-admin privilege waives payment only. It is resolved
     # server-side for every checkout of this viewer, not selected by the
     # client `kind`; the same ViewerContext still drives all technical
-    # execution/vote/target checks in ShopCatalog. Only the explicit admin
-    # checkout may free-run a missing/invalid commercial price.
+    # execution/vote/target checks in ShopCatalog. Both normal and explicit
+    # admin checkouts use the same verified ADMIN_BYPASS price waiver.
     return ViewerContext(
         user_id=int(user_id),
         is_global_admin=bool(admin_flag or admin_bypass),

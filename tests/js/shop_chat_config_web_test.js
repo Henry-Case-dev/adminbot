@@ -1698,6 +1698,143 @@ const pLiveFiniteGate = (async function liveFiniteGate() {
     })));
 })();
 
+function moderationActionProduct(action, extra) {
+  const item = Object.assign({
+    key: 'kick', title: 'Кик', duration_policy: 'fixed_only',
+    pricing_source: 'global_product', pricing_mode: 'fixed',
+    price_state: 'configured', price_xtr: 3,
+    needs_action_price: false, price_parameter:
+      'shop.moderation.actions.kick.price_xtr',
+  }, action || {});
+  item.inherits = String(item.pricing_source).indexOf('global_') === 0;
+  const product = {
+    key: 'moderation', title: 'Управление чатом', enabled: true,
+    pricing_mode: 'fixed', pricing_source: 'global_product',
+    price_xtr: 3, price_state: 'configured', has_tiers: false,
+    tiers: [], tiers_raw_present: false, tiers_supported: true,
+    supports_indefinite: false,
+    actions: [item],
+  };
+  return Object.assign(product, extra || {});
+}
+
+const pFixedActionScope = (async function fixedActionScope() {
+  // Chat scope + global_action is an inherited global setting, not a local
+  // action override. Saving must keep it inherited (no frozen 7).
+  const chat = baseCtx();
+  methods.shopAdminOpenEditor.call(chat, moderationActionProduct({
+    pricing_source: 'global_action', pricing_mode: 'fixed',
+    price_state: 'configured', price_xtr: 7,
+  }));
+  let row = methods.shopAdminFixedAction.call(chat, 'kick');
+  assert.strictEqual(row.mode, 'inherit',
+    'chat + global_action must render inheritance');
+  let body = methods.shopAdminBuildSaveBody.call(chat, chat.shopAdminDraft);
+  assert.strictEqual(body.action_pricing.kick.mode, 'inherit',
+    'chat + global_action must save inherit');
+  assert.strictEqual(body.action_pricing.kick.price_xtr, undefined,
+    'inherited global price must not be frozen as a local fixed value');
+
+  // Reopening the saved/inherited payload keeps inheritance.
+  methods.shopAdminOpenEditor.call(chat, moderationActionProduct({
+    pricing_source: 'global_action', pricing_mode: 'fixed',
+    price_state: 'configured', price_xtr: 7,
+  }));
+  row = methods.shopAdminFixedAction.call(chat, 'kick');
+  assert.strictEqual(row.mode, 'inherit');
+  body = methods.shopAdminBuildSaveBody.call(chat, chat.shopAdminDraft);
+  assert.strictEqual(body.action_pricing.kick.mode, 'inherit');
+
+  // A later global price change propagates: the chat draft shows inheritance
+  // and does not retain the old value as its own.
+  methods.shopAdminOpenEditor.call(chat, moderationActionProduct({
+    pricing_source: 'global_action', pricing_mode: 'fixed',
+    price_state: 'configured', price_xtr: 9,
+  }));
+  row = methods.shopAdminFixedAction.call(chat, 'kick');
+  assert.strictEqual(row.mode, 'inherit');
+  assert.notStrictEqual(row.price_xtr, 7);
+  body = methods.shopAdminBuildSaveBody.call(chat, chat.shopAdminDraft);
+  assert.strictEqual(body.action_pricing.kick.mode, 'inherit');
+
+  // Chat + global_action free0 is inheritance, not a local free override.
+  methods.shopAdminOpenEditor.call(chat, moderationActionProduct({
+    pricing_source: 'global_action', pricing_mode: 'free',
+    price_state: 'configured', price_xtr: 0,
+  }));
+  row = methods.shopAdminFixedAction.call(chat, 'kick');
+  assert.strictEqual(row.mode, 'inherit');
+  body = methods.shopAdminBuildSaveBody.call(chat, chat.shopAdminDraft);
+  assert.strictEqual(body.action_pricing.kick.mode, 'inherit');
+
+  // Chat + chat_action is the real local override and stays fixed.
+  methods.shopAdminOpenEditor.call(chat, moderationActionProduct({
+    pricing_source: 'chat_action', pricing_mode: 'fixed',
+    price_state: 'configured', price_xtr: 5,
+  }));
+  row = methods.shopAdminFixedAction.call(chat, 'kick');
+  assert.strictEqual(row.mode, 'fixed');
+  assert.strictEqual(row.price_xtr, 5);
+  body = methods.shopAdminBuildSaveBody.call(chat, chat.shopAdminDraft);
+  assert.strictEqual(body.action_pricing.kick.mode, 'fixed');
+  assert.strictEqual(body.action_pricing.kick.price_xtr, 5);
+
+  // Global scope: global_action is an own setting and stays fixed/free.
+  const globalCtx = baseCtx({ activeChatId: null });
+  methods.shopAdminOpenEditor.call(globalCtx, moderationActionProduct({
+    pricing_source: 'global_action', pricing_mode: 'fixed',
+    price_state: 'configured', price_xtr: 7,
+  }));
+  row = methods.shopAdminFixedAction.call(globalCtx, 'kick');
+  assert.strictEqual(row.mode, 'fixed');
+  body = methods.shopAdminBuildSaveBody.call(
+    globalCtx, globalCtx.shopAdminDraft);
+  assert.strictEqual(body.action_pricing.kick.mode, 'fixed');
+  assert.strictEqual(body.action_pricing.kick.price_xtr, 7);
+
+  methods.shopAdminOpenEditor.call(globalCtx, moderationActionProduct({
+    pricing_source: 'global_action', pricing_mode: 'free',
+    price_state: 'configured', price_xtr: 0,
+  }));
+  row = methods.shopAdminFixedAction.call(globalCtx, 'kick');
+  assert.strictEqual(row.mode, 'free');
+  body = methods.shopAdminBuildSaveBody.call(
+    globalCtx, globalCtx.shopAdminDraft);
+  assert.strictEqual(body.action_pricing.kick.mode, 'free');
+
+  // Global scope product-level free is inheritance from the product, not a
+  // new global-action free row.
+  methods.shopAdminOpenEditor.call(globalCtx, moderationActionProduct({
+    pricing_source: 'global_product', pricing_mode: 'free',
+    price_state: 'configured', price_xtr: 0,
+  }));
+  row = methods.shopAdminFixedAction.call(globalCtx, 'kick');
+  assert.strictEqual(row.mode, 'inherit');
+  body = methods.shopAdminBuildSaveBody.call(
+    globalCtx, globalCtx.shopAdminDraft);
+  assert.strictEqual(body.action_pricing.kick.mode, 'inherit');
+
+  // Chat isolation: the same server shape in another chat does not leak the
+  // local override intent into the inherited chat body.
+  const chatA = baseCtx();
+  methods.shopAdminOpenEditor.call(chatA, moderationActionProduct({
+    pricing_source: 'global_action', pricing_mode: 'fixed',
+    price_state: 'configured', price_xtr: 7,
+  }));
+  const chatB = baseCtx();
+  methods.shopAdminOpenEditor.call(chatB, moderationActionProduct({
+    pricing_source: 'chat_action', pricing_mode: 'fixed',
+    price_state: 'configured', price_xtr: 11,
+  }));
+  const bodyA = methods.shopAdminBuildSaveBody.call(
+    chatA, chatA.shopAdminDraft);
+  const bodyB = methods.shopAdminBuildSaveBody.call(
+    chatB, chatB.shopAdminDraft);
+  assert.strictEqual(bodyA.action_pricing.kick.mode, 'inherit');
+  assert.strictEqual(bodyB.action_pricing.kick.mode, 'fixed');
+  assert.strictEqual(bodyB.action_pricing.kick.price_xtr, 11);
+})();
+
 const pFixedActionPricing = (async function fixedActionPricing() {
   const ctx = baseCtx();
   methods.shopAdminOpenEditor.call(ctx, {
@@ -1766,7 +1903,7 @@ const pFixedActionPricing = (async function fixedActionPricing() {
 Promise.all([
   pEpochRace, pSaveRecovery, pSaveOnSwitch, pApiTimeout,
   pB1Voting, pB3LeaveErrors, pR1LeaveRace, pP0CheckoutCas,
-  pLiveFiniteGate, pFixedActionPricing,
+  pLiveFiniteGate, pFixedActionPricing, pFixedActionScope,
 ]).then(function () {
   console.log('SHOP-CHAT-CONFIG-WEB-OK');
 }).catch(function (err) {
