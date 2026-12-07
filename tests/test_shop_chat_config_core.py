@@ -172,14 +172,27 @@ def test_action_level_price_precedence_and_fixed_only_compatibility():
     assert catalog.price_for_duration(
         ProductKey.MODERATION, 3600, action_key="mute") == 300
 
-    # New fixed-only action inherits product-level tiers incompatibly and is
-    # not silently priced as the base/default tariff.
+    # A fixed-only action never inherits the chat duration grid. It uses the
+    # compatible global fixed price instead of becoming unavailable merely
+    # because the chat switched its duration tariffs.
     permanent = catalog.effective(ProductKey.MODERATION,
                                   action_key="permanent_ban")
-    assert permanent.price_state is PriceState.INVALID
-    assert permanent.pricing_issue == "incompatible_inherited_mode"
+    assert permanent.price_state is PriceState.CONFIGURED
+    assert permanent.price_xtr == 1000
+    assert permanent.pricing_issue is None
     assert catalog.price_for_duration(
-        ProductKey.MODERATION, 3600, action_key="permanent_ban") is None
+        ProductKey.MODERATION, 3600, action_key="permanent_ban") == 1000
+
+    # Without any compatible fixed/free value (global is a pure duration grid
+    # too) the one-shot action is explicitly unconfigured, not priced by a tier.
+    no_fixed = make_catalog(
+        {"shop.products.moderation.pricing_mode": "tiers",
+         "shop.products.moderation.tiers": [
+             {"duration_seconds": 3600, "price_xtr": 250}]},
+        chat_id=-100)
+    bare = no_fixed.effective(ProductKey.MODERATION, action_key="permanent_ban")
+    assert bare.price_state is PriceState.INVALID
+    assert bare.pricing_issue == "action_price_missing"
 
 
 def test_revision_is_isolated_between_chats():

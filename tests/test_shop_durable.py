@@ -1579,7 +1579,7 @@ async def test_shop_moderation_grant_union_with_real_action_grants(tmp_path):
     store, catalog, orders, _, _, _, _ = make_stack(tmp_path)
     conn = None
     try:
-        target = {"chat_id": CHAT, "message_id": 77, "action": "delete"}
+        target = {"chat_id": CHAT, "message_id": 77, "action": "delete_message"}
         order = awaiting_order(
             orders, catalog, product=ProductKey.MODERATION,
             context=OfferContext(chat_id=CHAT, target=target))

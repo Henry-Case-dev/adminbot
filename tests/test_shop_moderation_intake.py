@@ -162,10 +162,13 @@ MUTE_JSON = json.dumps({
     "needs_clarification": False})
 
 
-def _catalog(*, price=75, tiers=None, vote_tiers=None):
+def _catalog(*, price=75, tiers=None, vote_tiers=None,
+             moderation_mode=None):
     values = {"shop.products.personality_vote.price_xtr": price}
     if vote_tiers is not None:
         values["shop.products.personality_vote.tiers"] = vote_tiers
+    if moderation_mode is not None:
+        values["shop.products.moderation.pricing_mode"] = moderation_mode
     if tiers is not None:
         values["shop.products.moderation.tiers"] = tiers
     else:
@@ -174,11 +177,13 @@ def _catalog(*, price=75, tiers=None, vote_tiers=None):
 
 
 def _stack(tmp_path, *, price=75, secret=b"x" * 32, llm_payload=MUTE_JSON,
-           tiers=None, vote_tiers=None, bot=None, db=None, aliases=None):
+           tiers=None, vote_tiers=None, moderation_mode=None,
+           bot=None, db=None, aliases=None):
     tmp_path.mkdir(parents=True, exist_ok=True)
     path = str(tmp_path / "intake.db")
     shop_store = SQLiteShopStore(path)
-    catalog = _catalog(price=price, tiers=tiers, vote_tiers=vote_tiers)
+    catalog = _catalog(price=price, tiers=tiers, vote_tiers=vote_tiers,
+                       moderation_mode=moderation_mode)
     orders = OrderService(shop_store, catalog,
                           reservation_ttl=timedelta(minutes=15))
     vote_store = ShopVoteStore(path,
@@ -2018,6 +2023,32 @@ async def test_kick_does_not_ask_for_a_term_and_is_not_a_mute(tmp_path):
         assert "На какой срок" not in outcome.text
         assert outcome.preview["intent"]["capability"] == "kick"
         assert outcome.preview["intent"].get("duration_seconds") is None
+    finally:
+        _close(stack)
+
+
+@pytest.mark.asyncio
+async def test_fixed_action_missing_price_names_the_action_and_admin_setting(
+        tmp_path):
+    """A fixed-only action without a compatible price is a named config gap,
+    not the generic 'цена настроена некорректно'."""
+    payload = json.dumps({
+        "capability": "kick", "needs_clarification": False,
+        "target_ref": "reply"})
+    stack = _stack(
+        tmp_path, llm_payload=payload, moderation_mode="tiers",
+        tiers=[{"tier_id": "h1", "name": "1 час",
+                "duration_seconds": 3600, "price_xtr": 10}])
+    try:
+        outcome = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="Кикни его из чата", reply=_reply())
+        assert outcome.status == STATUS_UNAVAILABLE, (outcome.reason,
+                                                      outcome.text)
+        assert "Кик" in outcome.text
+        assert "цена" in outcome.text.lower()
+        assert "Цена настроена некорректно" not in outcome.text
+        assert "админ" in outcome.text.lower()
     finally:
         _close(stack)
 

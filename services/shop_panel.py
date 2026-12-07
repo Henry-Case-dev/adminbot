@@ -191,6 +191,7 @@ BLOCKING_REASONS = frozenset({
     # PRICE_MISSING не блокирует: отсутствие цены означает бесплатную услугу.
     # INVALID_PRICE остаётся ошибкой конфигурации и не подменяется нулём.
     UnavailableReason.INVALID_PRICE,
+    UnavailableReason.ACTION_PRICE_MISSING,
     UnavailableReason.INVALID_SCOPE,
     UnavailableReason.INVALID_DURATION,
     UnavailableReason.INVALID_TIER,
@@ -355,11 +356,10 @@ def _owner_bypass_raw(offer: Offer | None) -> bool:
 
 
 def owner_price_error(offer: Offer | None) -> bool:
-    """True when an owner bypass cannot show a valid public price.
+    """True when the *public* commercial price cannot be displayed.
 
-    A missing/invalid commercial price is a configuration error, not a free
-    tariff. The same applies to an owner bypass whose price state is anything
-    but ``CONFIGURED`` (missing, invalid, uninheritable, unknown capability).
+    Display-only: an owner bypass whose public price is missing/invalid still
+    executes free. This helper never blocks an authorized free run.
     """
     if not _owner_bypass_raw(offer):
         return False
@@ -368,20 +368,24 @@ def owner_price_error(offer: Offer | None) -> bool:
 
 
 def owner_bypass(offer: Offer | None) -> bool:
-    """True only for a valid, configured owner-free offer.
+    """One server-resolved owner-free contract (see shop_catalog).
 
-    This is the same ``AuthorizationSource.ADMIN_BYPASS`` the quote freezes;
-    it is never inferred from client input or a Telegram chat-admin title, and
-    it is not shown when the commercial price is unconfigured or invalid.
+    Payment is waived for a verified global owner/authorized role regardless
+    of the public price state; execution/vote/target checks are separate.
     """
-    return _owner_bypass_raw(offer) and not owner_price_error(offer)
+    return _owner_bypass_raw(offer)
 
 
 def display_price(offer: Offer | None) -> str:
-    """Price text for a panel row; configuration errors stay unavailable."""
+    """Price text for a panel row; owner bypass never becomes unavailable."""
     if offer is None:
         return "Недоступно"
-    if owner_price_error(offer) or offer.price_state is PriceState.INVALID:
+    if owner_bypass(offer):
+        # Keep a valid public price visible; without one the owner still runs
+        # free, so the private label is "Бесплатно", never "Недоступно".
+        return ("Бесплатно" if owner_price_error(offer)
+                else price_label(offer.price_xtr))
+    if offer.price_state is PriceState.INVALID:
         return "Недоступно"
     return price_label(offer.price_xtr)
 
@@ -703,8 +707,9 @@ def _range_label(offers: Sequence[Offer]) -> str:
     if not offers:
         return "Бесплатно"
     valid = [offer for offer in offers
-             if not owner_price_error(offer)
-             and offer.price_state is not PriceState.INVALID]
+             if owner_bypass(offer)
+             or (not owner_price_error(offer)
+                 and offer.price_state is not PriceState.INVALID)]
     prices = [offer.price_xtr for offer in valid
               if offer.price_xtr is not None]
     if not prices:
@@ -863,8 +868,12 @@ def _offer_line(offer: Offer, *, hide_target: bool = False) -> str:
         # The offer has no sellable price, but this is a capability refusal,
         # not a free tariff: show the configured price the admin actually set.
         price = price_label(offer.tier.price_xtr)
+    elif owner_bypass(offer) and owner_price_error(offer):
+        # Private owner view: the public price is absent/invalid, but the
+        # verified owner executes free under the same server contract.
+        price = "Бесплатно"
     elif owner_price_error(offer) or offer.price_state is PriceState.INVALID:
-        # A configuration error is never a free tariff.
+        # A configuration error is never a free tariff for a regular buyer.
         price = "Недоступно"
     elif free_missing:
         price = "Бесплатно"
@@ -886,6 +895,8 @@ def _reasons_text(reasons: Iterable[UnavailableReason]) -> str:
         UnavailableReason.MODULE_DISABLED: "функция временно отключена",
         UnavailableReason.PRODUCT_DISABLED: "товар временно отключён",
         UnavailableReason.INVALID_PRICE: "цена настроена неверно",
+        UnavailableReason.ACTION_PRICE_MISSING:
+            "не настроена цена разового действия",
         UnavailableReason.INVALID_SCOPE: "нужна беседа",
         UnavailableReason.INVALID_DURATION: "недопустимый срок",
         UnavailableReason.INVALID_TIER: "этот тариф больше недоступен",
@@ -916,10 +927,6 @@ def _blocking_reasons(view: ShopProductOffer) -> tuple[UnavailableReason, ...]:
         return (UnavailableReason.EXECUTOR_UNAVAILABLE,)
     reasons: list[UnavailableReason] = []
     for offer in view.offers:
-        if owner_price_error(offer):
-            # Owner bypass never turns an unconfigured/invalid price into a
-            # free tariff: the commercial configuration is still an error.
-            reasons.append(UnavailableReason.INVALID_PRICE)
         reasons.extend(reason for reason in offer.reasons
                        if reason in BLOCKING_REASONS)
     return tuple(dict.fromkeys(reasons))
@@ -1575,8 +1582,9 @@ def product_view(view: ShopProductOffer, *,
     buyable = [
         offer for offer in view.offers
         if UnavailableReason.INDEFINITE_UNSUPPORTED not in offer.reasons
-        and not owner_price_error(offer)
-        and offer.price_state is not PriceState.INVALID
+        and (owner_bypass(offer)
+             or (not owner_price_error(offer)
+                 and offer.price_state is not PriceState.INVALID))
     ]
     if can_act and buyable:
         if len(view.offers) > 1:
@@ -1749,12 +1757,17 @@ def preview_view(session: PanelSession, offer: Offer, *,
         else:
             lines.append(f"Срок: {escape(term_text)}")
     amount = offer.price_xtr
-    price_error = (owner_price_error(offer)
-                   or offer.price_state is PriceState.INVALID)
     owner = owner_bypass(offer)
+    price_error = bool(
+        (not owner)
+        and (owner_price_error(offer)
+             or offer.price_state is PriceState.INVALID))
     free = (not price_error) and (owner or amount is None or amount == 0)
-    lines.append(
-        f"Стоимость: {escape('Недоступно' if price_error else price_label(amount))}")
+    if owner:
+        shown = "Бесплатно" if owner_price_error(offer) else price_label(amount)
+    else:
+        shown = "Недоступно" if price_error else price_label(amount)
+    lines.append(f"Стоимость: {escape(shown)}")
     if owner:
         lines.append(
             "Для вас: <b>бесплатно — привилегия владельца</b>. "
@@ -1893,8 +1906,9 @@ def duration_choice_view(session: PanelSession,
     emoji, label, _, _ = PRODUCT_UI.get(session.product_key,
                                         ("🛒", "Товар", "", ""))
     usable = [offer for offer in offers if offer.can_purchase
-              and not owner_price_error(offer)
-              and offer.price_state is not PriceState.INVALID]
+              and (owner_bypass(offer)
+                   or (not owner_price_error(offer)
+                       and offer.price_state is not PriceState.INVALID))]
     if not usable:
         reasons = tuple(dict.fromkeys(
             reason for offer in offers for reason in offer.reasons))
@@ -2163,12 +2177,6 @@ async def preview_for_session(
     except Exception:      # noqa: BLE001 — честный отказ без stack trace
         logger.warning("[shop-panel] preview context failed", exc_info=True)
         return None, None, "Не удалось проверить условия. Попробуйте позже."
-    if owner_price_error(offer):
-        # A stale card from a pre-fix build may still carry an owner bypass
-        # for an invalid/missing price. It must never reach checkout.
-        return unavailable_session_view(
-            session, _reasons_text((UnavailableReason.INVALID_PRICE,))), \
-            None, None
     if not offer.can_purchase:
         reason = _reasons_text(offer.reasons)
         return unavailable_session_view(session, reason or None), None, None
@@ -2587,6 +2595,9 @@ def checkout_error_text(exc: Exception) -> str:
                       UnavailableReason.TIER_DISABLED,
                       UnavailableReason.INVALID_DURATION}:
             return "Этот тариф больше недоступен. Обновите панель."
+        if UnavailableReason.ACTION_PRICE_MISSING in reasons:
+            return ("Не настроена цена разового действия. Звёзды не "
+                    "списаны.")
         if UnavailableReason.INVALID_PRICE in reasons:
             return "Цена настроена неверно. Звёзды не списаны."
         # PRICE_MISSING не должен превращаться в «цена не задана — покупка
