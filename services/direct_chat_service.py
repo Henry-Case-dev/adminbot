@@ -6092,8 +6092,7 @@ class DirectChatService:
                          exc_info=True)
             return False
 
-    async def _recent_bot_replies(self, chat_id: int,
-                                  limit: int = 3, *,
+    async def _recent_bot_replies(self, chat_id: int, *,
                                   window_seconds: int | None = None
                                   ) -> tuple[str, ...]:
         """FIX-CORRECTIVE-R1 (direct-l1-rootcause P2, 21.10.2026): тексты
@@ -6104,25 +6103,33 @@ class DirectChatService:
         инициатива передаёт ``window_seconds`` окна своего контекста
         (``_initiative_context_window_seconds`` = limits.summary_window_hours),
         иначе ответ бота старше 10 минут L1 не видел (I-07).
-        Хронологический порядок (старое → свежее). Fail-open → ()."""
+        Хронологический порядок (старое → свежее). Fail-open → ().
+
+        BOT-REPLIES-CAP-01: прежний `limit=3` (и SQL LIMIT) был искусственным
+        count-капом на РЕАЛЬНОМ чтении: production-вызовы не передавали
+        override, поэтому в L1 всегда доезжало максимум 3 ответа, даже если
+        релевантное окно шире и пакет L1 может вместить больше. Теперь
+        читается ВСЁ релевантное окно времени (сама таблица — TTL/LRU-кэш с
+        cap 200 по 63.1, поэтому запрос не «вся БД»); объём, который реально
+        доедет до модели, ограничивает объективный token-budget пакета
+        (`_cap_context`), а не число строк в этом запросе."""
         window_s = (bot_replied_recently_window_seconds()
                     if window_seconds is None else max(0, int(window_seconds)))
-        if window_s <= 0 or limit <= 0:
+        if window_s <= 0:
             return ()
         try:
             cursor = await self.db.db.execute(
                 "SELECT text FROM bot_replies WHERE chat_id = ? "
-                "AND last_used_at > ? ORDER BY last_used_at DESC LIMIT ?",
-                (chat_id, time.time() - window_s, int(limit)))
+                "AND last_used_at > ? "
+                "ORDER BY last_used_at ASC, tg_message_id ASC",
+                (chat_id, time.time() - window_s))
             rows = await cursor.fetchall()
         except Exception:
             logger.debug("[l1] recent bot_replies read failed",
                          exc_info=True)
             return ()
         texts = [str(row["text"] or "").strip() for row in rows or []]
-        texts = [t for t in texts if t]
-        texts.reverse()                      # старое → свежее
-        return tuple(texts)
+        return tuple(t for t in texts if t)
 
     async def _recent_checkup_report(self, chat_id: int) -> str:
         """Совместимый делегат модульного резолвера (см. выше)."""

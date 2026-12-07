@@ -635,6 +635,9 @@ _HISTORY_COUNT_BY_DAY_SQL = (
     "AND timestamp >= ? GROUP BY day ORDER BY day"
 )
 
+#: Верхняя граница signed 64-bit для keyset-якоря «все строки на time_to».
+_HISTORY_MAX_ROW_ID = 2 ** 63 - 1
+
 
 async def _history_count_by_day_in_window(db, chat_id: int, lower: int,
                                           anchor_ts: int, anchor_id: int):
@@ -1395,6 +1398,41 @@ def _empty_history_range_bound(chat_id: int, time_from: int, time_to: int,
     }
 
 
+async def _history_read_full_window(db, chat_id: int, lower: int, upper: int):
+    """Полное окно `[lower..upper]` существующим reader'ом, постранично.
+
+    Fallback только для duck-typed БД без aiosqlite-коннекта (прод-путь —
+    точечный SQL выше). Читает ВПЕРЁД по ASC с keyset-продолжением
+    (`after`), пока reader не исчерпается: никакого `10000`/иного счётного
+    потолка, одна страница — не весь объём. Если reader не поддерживает
+    документированные `anchor`/`after`, возвращает `None` — частичную
+    выборку за полное покрытие не выдаём. Возвращает ASC-список строк или
+    `None`; `CancelledError` пробрасывается."""
+    page_size = _HISTORY_PAGE_ROWS
+    anchor = (int(upper), _HISTORY_MAX_ROW_ID, int(lower), 0)
+    out: list = []
+    after = None
+    while True:
+        try:
+            page = await db.get_recent_messages(
+                int(chat_id), page_size, anchor=anchor, after=after)
+        except asyncio.CancelledError:
+            raise
+        except TypeError:
+            return None
+        except Exception:
+            return None
+        page = list(page or ())
+        if not page:
+            break
+        out.extend(page)
+        if len(page) < page_size:
+            break
+        last = page[-1]
+        after = (_row_field(last, "timestamp"), _row_field(last, "id"))
+    return out
+
+
 async def capture_history_range(db, chat_id: int, time_from: int, time_to: int,
                                 *, as_of: int, clamped: int = 0) -> dict:
     """Захват диапазона [time_from, time_to] существующими метаданными.
@@ -1410,6 +1448,7 @@ async def capture_history_range(db, chat_id: int, time_from: int, time_to: int,
     if lower > upper:
         return _empty_history_range_bound(
             chat_id, lower, upper, as_of, clamped=clamped)
+    fallback_rows = None
     try:
         row = await _history_probe_row(
             db,
@@ -1443,24 +1482,27 @@ async def capture_history_range(db, chat_id: int, time_from: int, time_to: int,
         o_ts, o_id = _bound_int(oldest_row["timestamp"]), \
             _bound_int(oldest_row["id"])
     except (TypeError, AttributeError):
-        # Duck-typed фейк без aiosqlite-коннекта: единственное bounded-чтение
-        # существующим reader'ом + фильтр окна (прод-путь — SQL выше).
-        rows = await db.get_recent_messages(chat_id, 10000)
+        # Duck-typed БД без aiosqlite-коннекта: читаем ВСЁ окно существующим
+        # reader'ом постранично (keyset `after`), без счётного потолка. Ранее
+        # здесь стоял `get_recent_messages(chat_id, 10000)`: на окне >10000
+        # сообщений `available` и дневные суммы занижались. Если reader не
+        # умеет продолжение, честно отказываем, а не выдаём часть за полное.
+        ordered = await _history_read_full_window(db, chat_id, lower, upper)
+        if ordered is None:
+            raise RuntimeError("history reader cannot paginate full window")
         in_window = [
-            r for r in (rows or [])
+            r for r in ordered
             if lower <= _row_field(r, "timestamp") <= upper
         ]
         if not in_window:
             return _empty_history_range_bound(
                 chat_id, lower, upper, as_of, clamped=clamped)
-        ordered = sorted(
-            in_window,
-            key=lambda r: (_row_field(r, "timestamp"), _row_field(r, "id")))
-        a_ts, a_id = _row_field(ordered[-1], "timestamp"), \
-            _row_field(ordered[-1], "id")
-        o_ts, o_id = _row_field(ordered[0], "timestamp"), \
-            _row_field(ordered[0], "id")
-        available = len(ordered)
+        a_ts, a_id = _row_field(in_window[-1], "timestamp"), \
+            _row_field(in_window[-1], "id")
+        o_ts, o_id = _row_field(in_window[0], "timestamp"), \
+            _row_field(in_window[0], "id")
+        available = len(in_window)
+        fallback_rows = in_window
     # Точные счётчики по дням — по ПОЛНОМУ диапазону, независимо от того,
     # сколько строк попадёт в одну страницу инструмента. Считаем только для
     # явно ограниченного нижнего края (lower > 0): запрос «весь доступный
@@ -1471,20 +1513,21 @@ async def capture_history_range(db, chat_id: int, time_from: int, time_to: int,
         day_counts = await _history_count_by_day_in_window(
             db, chat_id, lower, a_ts, a_id)
         if day_counts is None:
-            # Duck-typed фейк без aiosqlite-коннекта: тот же агрегат по
-            # уже прочитанным строкам окна (без второго источника).
-            try:
-                rows_for_days = await db.get_recent_messages(chat_id, 10000)
-            except Exception:      # pragma: no cover - защитная ветка
-                rows_for_days = []
-            buckets: dict[str, int] = {}
-            for _row in rows_for_days or []:
-                _ts = _row_field(_row, "timestamp")
-                if lower <= _ts <= upper:
-                    _day = datetime.datetime.fromtimestamp(
-                        _ts, datetime.timezone.utc).strftime("%Y-%m-%d")
-                    buckets[_day] = buckets.get(_day, 0) + 1
-            day_counts = [[day, buckets[day]] for day in sorted(buckets)]
+            # SQL-коннекта нет: тот же агрегат по УЖЕ прочитанному полному
+            # окну (без второго чтения и без второго счётного потолка).
+            rows_for_days = fallback_rows
+            if rows_for_days is None:
+                rows_for_days = await _history_read_full_window(
+                    db, chat_id, lower, upper)
+            if rows_for_days is not None:
+                buckets: dict[str, int] = {}
+                for _row in rows_for_days:
+                    _ts = _row_field(_row, "timestamp")
+                    if lower <= _ts <= upper:
+                        _day = datetime.datetime.fromtimestamp(
+                            _ts, datetime.timezone.utc).strftime("%Y-%m-%d")
+                        buckets[_day] = buckets.get(_day, 0) + 1
+                day_counts = [[day, buckets[day]] for day in sorted(buckets)]
     bound = {
         "sample_id": _history_range_sample_id(
             chat_id, lower, upper, as_of),

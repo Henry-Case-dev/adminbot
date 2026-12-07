@@ -355,21 +355,69 @@ class _ServiceStub:
 
 
 def test_recent_bot_replies_reads_window_ordered_fail_open():
-    db = _FakeDb([_FakeRow("свежий"), _FakeRow("старее")])
+    # BOT-REPLIES-CAP-01: no artificial count cap in the REAL read — the query
+    # is bounded only by the relevant time window; the package token budget is
+    # the delivery bound.
+    db = _FakeDb([_FakeRow("старее"), _FakeRow("свежий")])
     svc = _ServiceStub(db)
-    out = asyncio.run(svc._recent_bot_replies(777, limit=3))
-    # DESC-выборка разворачивается в хронологию (старое → свежее)
+    out = asyncio.run(svc._recent_bot_replies(777))
     assert out == ("старее", "свежий")
     sql, params = db.seen
     assert "FROM bot_replies" in sql and "last_used_at > ?" in sql
+    assert "LIMIT" not in sql.upper()
     assert params[0] == 777
     from services.direct_chat_service import bot_replied_recently_window_seconds
     assert params[1] == pytest.approx(
         time.time() - bot_replied_recently_window_seconds(), abs=60)
-    assert params[2] == 3
     # пусто/мусор отфильтрованы; fail-open → ()
     assert asyncio.run(_ServiceStub(_FakeDb([]))._recent_bot_replies(1)) == ()
     assert asyncio.run(
         _ServiceStub(_FakeDb([_FakeRow("  ")]))._recent_bot_replies(1)) == ()
     assert asyncio.run(
         _ServiceStub(_FakeDb(fail=True))._recent_bot_replies(1)) == ()
+
+
+@pytest.mark.asyncio
+async def test_recent_bot_replies_full_window_reaches_l1_planning_context(
+        tmp_path):
+    """BOT-REPLIES-CAP-01 real path: the production reader returns every reply
+    inside the relevant window (not 3), and the same `build_l1_context` used by
+    `_plan_direct_l1` carries an important reference from an EARLY reply when
+    the L1 budget is sufficient."""
+    from services import direct_l1 as l1
+    from services.database import DatabaseService
+
+    db = DatabaseService(str(tmp_path / "bot_replies_full.db"))
+    await db.initialize()
+    try:
+        now = time.time()
+        texts = [
+            "обещал скинуть отчёт 24-го — не забудь",   # early, important
+            "промежуточная реплика один",
+            "промежуточная реплика два",
+            "промежуточная реплика три",
+            "финальная реплика",
+        ]
+        for i, text in enumerate(texts):
+            await db.db.execute(
+                "INSERT OR REPLACE INTO bot_replies "
+                "(chat_id, tg_message_id, text, last_used_at) "
+                "VALUES (?,?,?,?)",
+                (-100777, 900 + i, text, now - (len(texts) - i)))
+        await db.db.commit()
+
+        out = await _ServiceStub(db)._recent_bot_replies(-100777)
+        assert len(out) == 5                    # no limit=3 in the real read
+        assert out[0].startswith("обещал скинуть отчёт")
+        assert out[-1] == "финальная реплика"
+
+        context = l1.build_l1_context(
+            query="напомни, что ты обещал", bot_replies=out,
+            budget_tokens=100_000)
+        assert l1.BOT_REPLIES_SECTION in context
+        # The early important reference survives with a sufficient window.
+        assert "обещал скинуть отчёт 24-го" in context
+        for text in texts:
+            assert text in context
+    finally:
+        await db.close()

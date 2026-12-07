@@ -325,6 +325,98 @@ async def test_direct_service_l1_payload_gets_profile_from_turn_frame(
         pc.reset_state()
 
 
+@pytest.mark.asyncio
+async def test_direct_l1_planning_payload_keeps_more_than_three_bot_replies():
+    """BOT-REPLIES-CAP-01 production planning: `_plan_direct_l1` passes the
+    reader's full window tuple to the real `build_l1_context`; an early
+    important reference survives with a sufficient L1 budget."""
+    from services import hot_config as hot
+    from services import chat_params
+    from services.summary_aliases import AliasResolver
+    from services.direct_chat_service import DirectChatService as D
+
+    class StubLLM:
+        def __init__(self):
+            self.captured = []
+
+        async def generate(self, messages, **kwargs):
+            self.captured.append({"step": kwargs.get("step"),
+                                  "messages": [dict(m) for m in messages]})
+            if kwargs.get("step") == "l1_planner":
+                return json.dumps({
+                    "action": "reply", "response_act": "explanation",
+                    "tone": "inherit", "extent": "detailed",
+                    "structure": "answer", "delivery_hint": "plain",
+                    "tool_policy": "none", "confidence": 0.8,
+                    "capabilities_needed": [],
+                }, ensure_ascii=False)
+            return "ТЕКСТ"
+
+        def _pg(self):
+            return None
+
+    class Stub:
+        _render_current_question = D._render_current_question
+        _l1_speech_hints = D._l1_speech_hints
+        _build_speech_understanding = D._build_speech_understanding
+        _attach_l1_plan_meta = D._attach_l1_plan_meta
+        _compose_speech_system = D._compose_speech_system
+        _resolve_turn_slot_meta = D._resolve_turn_slot_meta
+        _resolve_turn_tool_state = D._resolve_turn_tool_state
+        _turn_aliases_snapshot = D._turn_aliases_snapshot
+        _build_reply_parent_ref = D._build_reply_parent_ref
+        _build_turn_request = D._build_turn_request
+        _execute_turn = D._execute_turn
+
+        def _l1_reply_block(self, message, budget_tokens=None, *,
+                            preserve=False):
+            return D._l1_reply_block(
+                self, message, budget_tokens=budget_tokens,
+                preserve=preserve)
+
+        async def _history_partial(self, chat_id, window):
+            return False
+
+        def __init__(self, llm):
+            self.llm = llm
+            self.memory = type("M", (), {
+                "get_window_messages": staticmethod(
+                    lambda chat_id: _empty())})()
+            self.db = None
+            self.bot_id = 999
+            self.aliases = AliasResolver({})
+
+    async def _empty():
+        return []
+
+    texts = ("обещал скинуть отчёт 24-го — не забудь",
+             "промежуточная реплика один", "промежуточная реплика два",
+             "промежуточная реплика три", "финальная реплика")
+    message = type("M", (), {
+        "text": "бот: напомни, что ты обещал", "caption": None,
+        "message_id": 1,
+        "chat": type("C", (), {"type": "supergroup"})(),
+        "reply_to_message": None, "from_user": None})()
+    hot.set_config_cache(None)
+    chat_params.set_chat_params_cache(None)
+    pc.reset_state()
+    try:
+        llm = StubLLM()
+        await D._plan_direct_l1(
+            Stub(llm), CHAT, message, "напомни, что ты обещал", None,
+            bundle=None, target_name="Аня", user_id=None,
+            character_block="", lore_enabled=False, image_enabled=False,
+            force_required=False, reply_bot=False, bot_replies=texts)
+        captured = [c for c in llm.captured if c["step"] == "l1_planner"]
+        assert captured, "L1-вызов не состоялся"
+        payload = captured[0]["messages"][1]["content"]
+        assert "обещал скинуть отчёт 24-го" in payload
+        for text in texts:
+            assert text in payload
+    finally:
+        pc.reset_state()
+
+
 # ═══ 2b. изоляция ходов/чатов: чужой кадр не переезжает (ревью F1) ═════════
 
 CHAT_A = 111

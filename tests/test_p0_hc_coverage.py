@@ -1085,3 +1085,87 @@ class TestForceAndWriterInstruction:
         assert "range_read=0" in text
         assert "не заявляй" in text
         assert "не доказательство непрерывности всей переписки" in text
+
+
+# ── HISTORY-FALLBACK-CAP-01: полное окно >10000 без счётного потолка ────────
+
+class _NoSqlConnect:
+    """Duck-typed БД без aiosqlite-коннекта (точечный SQL недоступен)."""
+
+    async def execute(self, *args, **kwargs):
+        raise TypeError("no sqlite connect")
+
+
+class _PagedWindowDb:
+    """Reader с документированными anchor/after; тело — полный список строк."""
+
+    def __init__(self, rows):
+        self._rows = sorted(rows, key=lambda r: (r["timestamp"], r["id"]))
+        self.db = _NoSqlConnect()
+
+    async def get_recent_messages(self, chat_id, limit, *, anchor=None,
+                                  after=None):
+        rows = [r for r in self._rows if int(r["chat_id"]) == int(chat_id)]
+        if anchor is not None:
+            a_ts, a_id, o_ts, o_id = anchor
+            rows = [
+                r for r in rows
+                if (r["timestamp"] < a_ts
+                    or (r["timestamp"] == a_ts and r["id"] <= a_id))
+                and (r["timestamp"] > o_ts
+                     or (r["timestamp"] == o_ts and r["id"] >= o_id))]
+        if after is not None:
+            f_ts, f_id = after
+            rows = [
+                r for r in rows
+                if (r["timestamp"] > f_ts
+                    or (r["timestamp"] == f_ts and r["id"] > f_id))]
+        return rows[:int(limit)]
+
+
+class TestCaptureFallbackFullWindow:
+    @pytest.mark.asyncio
+    async def test_fallback_reads_beyond_10000_without_partial_coverage(self):
+        """RED on 94b98ee6: fallback `get_recent_messages(...,10000)` reported
+        10000/partial for a 10050-message window. GREEN: the paginated reader
+        aggregates the FULL ordered window; boundaries and foreign chat are
+        exact, and every daily sum is complete."""
+        lower = int(datetime.datetime(
+            2026, 1, 1, tzinfo=datetime.timezone.utc).timestamp())
+        upper = lower + 12 * 86400 - 1
+        rows = []
+        rid = 1
+        for i in range(10050):
+            rows.append({"id": rid, "chat_id": CHAT_ID,
+                         "timestamp": lower + i * 100})
+            rid += 1
+        for i in range(50):          # before the requested period
+            rows.append({"id": rid, "chat_id": CHAT_ID,
+                         "timestamp": lower - 100 - i})
+            rid += 1
+        for i in range(50):          # after the requested period
+            rows.append({"id": rid, "chat_id": CHAT_ID,
+                         "timestamp": upper + 100 + i})
+            rid += 1
+        for i in range(100):         # foreign chat inside the period
+            rows.append({"id": rid, "chat_id": -999,
+                         "timestamp": lower + i * 100})
+            rid += 1
+        db = _PagedWindowDb(rows)
+        bound = await capture_history_range(
+            db, CHAT_ID, lower, upper, as_of=upper)
+        assert bound["available"] == bound["window_total"] == 10050
+        assert bound["requested"] == 10050
+        assert bound["anchor_ts"] == lower + 10049 * 100
+        assert bound["oldest_ts"] == lower
+        assert bound["window_from"] == lower and bound["window_to"] == upper
+        days = dict(bound["day_counts"])
+        assert sum(days.values()) == 10050
+        expected: dict[str, int] = {}
+        for i in range(10050):
+            ts = lower + i * 100
+            label = datetime.datetime.fromtimestamp(
+                ts, datetime.timezone.utc).strftime("%Y-%m-%d")
+            expected[label] = expected.get(label, 0) + 1
+        assert days == expected
+        assert len(days) >= 11

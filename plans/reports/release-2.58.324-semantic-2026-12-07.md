@@ -196,16 +196,15 @@ topics with message counts 1..25 and proves the top-10 is `t25..t16` by exact
 count (not a recency/arbitrary page), `ranked_total == 25`, full-set totals
 (`messages == 325`), and the same result through the existing tool.
 
-### bot_replies — no blind clip, caller-owned count
+### bot_replies — no blind clip and no count cap in the real read
 
-The blind 400-char per-line clip was removed earlier by SXR-C3-02; this commit
-also removes the redundant `[:3]` slice in `build_l1_context`, which contradicted
-its own docstring («вызывающий решает, сколько давать»). The caller
-(`_recent_bot_replies`, default 3) owns the count; the package-level
-`_cap_context` budget is the only real bound and it marks real clipping with the
-visible ` … ` marker. The obsolete test is corrected to 5 replies of >600 chars
-each and asserts every tail (`<ENDi>`) survives — verifying full text, not a new
-ceiling.
+The blind 400-char per-line clip was removed earlier by SXR-C3-02. R2 removed
+the redundant `[:3]` slice in `build_l1_context`, but independent review found
+the real read still capped at 3 (`_recent_bot_replies(limit=3)` + SQL `LIMIT`),
+and production callers never overrode it. R3 (below) removes that count cap in
+the actual reader: it now returns every reply inside the relevant time window;
+the package-level `_cap_context` token budget is the only delivery bound and it
+marks real clipping with the visible ` … ` marker.
 
 ### Affected-class audit (current implementation)
 
@@ -251,6 +250,81 @@ both reproduced on `028af9666` and `8a11e0e1`. `test_asap_speech_i_matrix.py`
 has 9 pre-existing failures on `1919bbad1` **before** this corrective work
 (random/initiative provider fallback path, `silent` instead of `sent`); this
 diff does not touch that path and did not change the count.
+
+## Review follow-up R3 — two confirmed caps in the same class
+
+Independent review of `94b98ee6e` found that two limits were still real on the
+production paths (not only in the test helpers). Both are fixed in R3; the
+already-approved SQL GROUP BY, `sample_id` guard, full active-topic ranking and
+seals are unchanged.
+
+### BOT-REPLIES-CAP-01 — count cap in the REAL read
+
+`DirectChatService._recent_bot_replies(limit=3)` executed
+`... ORDER BY last_used_at DESC LIMIT 3`, and both production callers
+(`_plan_direct_l1` at the direct path and the initiative path) called it without
+an override. The earlier `[:3]` removal in `build_l1_context` therefore did not
+help: L1 still saw at most 3 replies.
+
+Fix: the reader no longer takes a count cap and the SQL has no `LIMIT`; it
+returns every reply inside the relevant time window, oldest→newest. The window
+is the existing objective window (`CHAT_BOT_REPLIED_RECENTLY_SECONDS` for
+Direct, `limits.summary_window_hours` for initiative), and `bot_replies` itself
+is the existing TTL/LRU cache (cap 200 per 63.1), so this is not a whole-table
+scan. Delivery is bounded by the objective L1 token budget in `_cap_context`,
+which marks real clipping with ` … `.
+
+- REG R3 `test_recent_bot_replies_full_window_reaches_l1_planning_context`
+  (real SQLite): 5 stored replies → `_recent_bot_replies` returns all 5; the
+  same `build_l1_context` used by `_plan_direct_l1` carries an important
+  reference from the EARLIEST reply with a sufficient budget.
+- REG R3 `test_direct_l1_planning_payload_keeps_more_than_three_bot_replies`
+  exercises the production `_plan_direct_l1` planning call with 5 replies and
+  asserts the real L1 user payload contains every reply, including the early
+  important reference (no second cap in the planning path).
+- `test_recent_bot_replies_reads_window_ordered_fail_open` now asserts no
+  `LIMIT` in the SQL and no hidden `limit` argument.
+- **RED on `94b98ee6e`:** the real read returned 3 (`assert 3 == 5`).
+  **GREEN** on R3.
+
+### HISTORY-FALLBACK-CAP-01 — `10000` in the duck-typed fallback
+
+`tool_router.capture_history_range` fell back to
+`db.get_recent_messages(chat_id, 10000)` for `available`, and R2 added a second
+identical `10000` read for day counts. On a window with >10000 messages the
+boundary/count/daily sums were understated even though the reader can paginate.
+
+Fix: a single `_history_read_full_window` reads the full `[lower..upper]` window
+with the documented keyset continuation (`anchor` + `after`) until the reader is
+exhausted; there is no `10000`/replacement count ceiling. If the reader cannot
+paginate, capture fails honestly instead of presenting a partial read as full.
+Day counts reuse that same full ordered set (no second read).
+
+- REG R3 `test_fallback_reads_beyond_10000_without_partial_coverage` builds a
+  duck-typed DB (no aiosqlite connect, 10050 in-window rows across 12 days, plus
+  out-of-period and foreign-chat rows) and asserts `available == window_total ==
+  10050`, exact `anchor_ts`/`oldest_ts`/`window_from`/`window_to`, every daily
+  sum (sum == 10050, exact per-day distribution) and foreign-chat exclusion.
+- **RED on `94b98ee6e`:** fallback reported 10000 / partial day sums.
+  **GREEN** on R3.
+
+### Re-run after R3
+
+| batch | result |
+|---|---|
+| touched direct/tool (hc coverage, corrective R1, semantic stand/p0, vmq, lp11a/lp11c) | **216 passed** |
+| `test_direct_chat.py` | **161 passed** |
+| prompts+handlers | **112 passed** |
+| 4-file moderation/identity | **176 passed** |
+| `-k moderation` (chunked) | **159 passed** |
+| db/audit | **133 passed, 1 known base failure** |
+| seal fan-out (+ corrective) | **299 passed, 1 known base failure** |
+| prompt audit / versioning | **11 / 28 passed** |
+| `test_asap_speech_i_matrix.py` | **16 passed, 9 failed** — identical on base `40774249d` and `94b98ee6e`; not caused by this diff |
+| static | `py_compile` changed `.py` OK; `git diff --check 94b98ee6e` clean |
+
+No prompt file changed, so L1/L2 seals and `FACTORY_SET_SHA256_12` remain
+`2b0537682e71` / `998c53543505` / `725aa2d7517d`.
 
 **Live-only:** the model-level positive P-classes (P05/P06/P08/P09/P10/P11/
 P12/P13/P14/P15) still require the configured provider on the VPS stand; this
