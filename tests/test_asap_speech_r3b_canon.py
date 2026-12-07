@@ -113,9 +113,12 @@ def test_l2_owner_paragraphs_byte_intact():
     assert cp.PREV_CHAT_VERBALIZER_EVR1 == \
         cp.PREV_CHAT_VERBALIZER_EVR0 + "\n\n" \
         + cp._VERBALIZER_EVIDENCE_DISCIPLINE_EVR1
-    assert cp.DIRECT_VERBALIZER_SYSTEM_PROMPT == \
+    assert cp.PREV_DIRECT_VERBALIZER_SC17 == \
         cp.PREV_CHAT_VERBALIZER_EVR1 + "\n\n" \
         + cp._VERBALIZER_SELF_CORRECTION_RCA1
+    assert cp.DIRECT_VERBALIZER_SYSTEM_PROMPT == \
+        cp.PREV_DIRECT_VERBALIZER_SC17 + "\n\n" \
+        + cp._VERBALIZER_COVERAGE_COUNTS_SC17
     assert cp.DIRECT_VERBALIZER_SYSTEM_PROMPT != prev
     assert hashlib.sha256(
         cp.PREV_CHAT_VERBALIZER_CLAR.encode("utf-8")).hexdigest()[:12] == \
@@ -225,13 +228,17 @@ def test_l1_owner_contract_byte_intact():
             ' "delivery_shape": "single|multi",\n'
             ' "reply_to_part": "first|each"}', 1)
         + cp._DIRECT_L1_DELIVERY_SHAPE)
-    assert cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT == (
-        cp.PREV_DIRECT_L1_PLANNER_SC16.replace(
-            cp._DIRECT_L1_SERVICE_PARAMS_SCHEMA_OLD,
-            cp._DIRECT_L1_SERVICE_PARAMS_SCHEMA_NEW, 1)
+    sc17 = (cp.PREV_DIRECT_L1_PLANNER_SC16.replace(
+        cp._DIRECT_L1_SERVICE_PARAMS_SCHEMA_OLD,
+        cp._DIRECT_L1_SERVICE_PARAMS_SCHEMA_NEW, 1)
         .replace(cp._DIRECT_L1_SERVICE_ID_SCOPE_OLD,
                  cp._DIRECT_L1_SERVICE_ID_SCOPE_NEW, 1)
         + cp._DIRECT_L1_SERVICE_PARAMS)
+    assert cp.PREV_DIRECT_L1_PLANNER_SC17 == sc17
+    assert cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT == (
+        sc17.replace(cp._DIRECT_L1_REFERENCE_SCHEMA_OLD,
+                     cp._DIRECT_L1_REFERENCE_SCHEMA_NEW, 1)
+        + cp._DIRECT_L1_REFERENCE_COUNTERS_SC17)
     # MODERATION-STRUCTURED-PARAMS-01: the additive service params are really
     # in the canon, not only in a side addendum.
     for field in ("target_username", "target_label", "target_ref",
@@ -278,6 +285,8 @@ def test_ladder_and_rollback_chain():
     # 2.58.113, L2 — evidence-discipline (EVR1) → tech-reasoning (EVR0) → R3b
     assert pm.ROLLBACK_MIGRATIONS[L1_KEY] == [
         (cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT,
+         cp.PREV_DIRECT_L1_PLANNER_SC17),
+        (cp.PREV_DIRECT_L1_PLANNER_SC17,
          cp.PREV_DIRECT_L1_PLANNER_SC16),
         (cp.PREV_DIRECT_L1_PLANNER_SC16,
          cp.PREV_DIRECT_L1_PLANNER_SC15),
@@ -321,7 +330,8 @@ def test_ladder_and_rollback_chain():
         (cp.PREV_DIRECT_L1_PLANNER_R3, cp.PREV_DIRECT_L1_PLANNER_CLAR)]
     assert pm.ROLLBACK_MIGRATIONS[L2_KEY] == [
         (cp.DIRECT_VERBALIZER_SYSTEM_PROMPT,
-         cp.PREV_CHAT_VERBALIZER_EVR1),
+         cp.PREV_DIRECT_VERBALIZER_SC17),
+        (cp.PREV_DIRECT_VERBALIZER_SC17, cp.PREV_CHAT_VERBALIZER_EVR1),
         (cp.PREV_CHAT_VERBALIZER_EVR1, cp.PREV_CHAT_VERBALIZER_EVR0),
         (cp.PREV_CHAT_VERBALIZER_EVR0, cp.PREV_CHAT_VERBALIZER_PA5W2),
         (cp.PREV_CHAT_VERBALIZER_PA5W2, cp.PREV_CHAT_VERBALIZER_CLAR)]
@@ -352,10 +362,10 @@ def test_labels_and_fingerprint_consistent():
     # LP-12-B (01.12.2026): метка L1 — ревизия SC12 (правило 4 §12.1).
     # LP-REQUEST-KIND-01 (05.12.2026): метка L1 — ревизия категории запроса.
     # DIRECT-CHAT-SPEECH-01 (06.12.2026): метка L1 — пересказ/время/предмет.
-    assert "l1-planner-history-recall-counts" in pr.factory_revision(
+    assert "l1-planner-ambiguity-topic-counter" in pr.factory_revision(
         "direct.base.l1_planner")
     # EVOL v5 §12.2 (04.11.2026): метка L2 — ревизия с секцией возражения.
-    assert "l2-writer-history-counts-subject" in pr.factory_revision(
+    assert "l2-writer-exact-counts-coverage" in pr.factory_revision(
         "direct.base.l2_writer")
     assert "toolphase-runtime-evidence" in pr.factory_revision(
         "direct.base.tool_phase")

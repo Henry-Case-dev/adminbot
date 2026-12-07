@@ -611,12 +611,23 @@ def _resolved_period_block(query: str, snap, history_sample=None) -> str:
         end = datetime.datetime.fromtimestamp(end_ts, zone)
         label = (f"{start.strftime('%d.%m.%Y %H:%M')} - "
                  f"{end.strftime('%d.%m.%Y %H:%M')} ({snap.timezone})")
+        total = None
+        if isinstance(history_sample, dict):
+            try:
+                total = int(history_sample.get("window_total"))
+            except (TypeError, ValueError):
+                total = None
+        count_line = ""
+        if total is not None:
+            count_line = (f" В этом окне {total} сообщений — точный счётчик "
+                          "из инструмента; если называешь число за окно, "
+                          "используй его, а не пересчёт строк вручную.")
         return ("<Resolved_Period>\n"
                 "Окно периода/доступной истории, вычисленное по времени "
-                f"сообщения и часовому поясу чата: {label}. Называй период "
-                "ровно этими границами; не подменяй год и не сужай окно без "
-                "причины. Если в этом окне есть сообщения, не объявляй, что "
-                "данных нет.\n"
+                f"сообщения и часовому поясу чата: {label}.{count_line} "
+                "Называй период ровно этими границами; не подменяй год и не "
+                "сужай окно без причины. Если в этом окне есть сообщения, не "
+                "объявляй, что данных нет.\n"
                 "</Resolved_Period>")
     except Exception:                                  # pragma: no cover
         return ""
@@ -709,11 +720,81 @@ def _evidence_contract_block(*, evidence: str, tool_results, history_sample,
                 except (TypeError, ValueError):
                     continue
 
+        # ── P13/P15 (owner 2026-12-07): exact per-day counts and coverage
+        # come from the ALREADY delivered history page, not from a guess. The
+        # header is machine-readable (`@@HISTORY_SAMPLE v1`); per-day numbers
+        # are included only when the delivered page is complete (processed ==
+        # available, no skipped lines), so a truncated page never becomes a
+        # fake full count. This is a deterministic count over delivered rows,
+        # not a second statistics engine.
+        day_counts: list[tuple[str, int]] = []
+        coverage_line = ""
+        try:
+            sample_block = re.search(
+                r"@@HISTORY_SAMPLE v1(.*?)@@HISTORY_SAMPLE_END",
+                str(evidence or ""), re.S)
+            if sample_block:
+                raw_block = sample_block.group(0)
+                head = raw_block.split("@@END_HEADER", 1)[0]
+
+                def _head_int(key: str) -> int | None:
+                    match = re.search(rf"(?m)^{re.escape(key)}=(\d+)$", head)
+                    return int(match.group(1)) if match else None
+
+                processed = _head_int("processed")
+                available = _head_int("available")
+                incomplete = _head_int("incomplete")
+                shown_lines = _head_int("lines")
+                if processed is not None and available is not None:
+                    if (incomplete or processed < available
+                            or (shown_lines is not None
+                                and shown_lines < processed)):
+                        coverage_line = (
+                            f"покрытие неполное: прочитано {processed} из "
+                            f"{available} сообщений доступной истории")
+                    else:
+                        coverage_line = (
+                            f"покрытие полное для доступной истории: "
+                            f"{processed} из {available} сообщений")
+                complete_page = (
+                    incomplete == 0
+                    and processed is not None and processed == available
+                    and (shown_lines is None or shown_lines == processed))
+                if complete_page and processed:
+                    body = raw_block.split("@@END_HEADER", 1)[1] \
+                        if "@@END_HEADER" in raw_block else ""
+                    counts: dict[str, int] = {}
+                    for match in re.finditer(
+                            r"(?m)^\[?(\d{2}\.\d{2}\.\d{4}) \d{2}:\d{2} UTC",
+                            body):
+                        day = match.group(1)
+                        counts[day] = counts.get(day, 0) + 1
+                    day_counts = list(counts.items())
+        except Exception:                                  # pragma: no cover
+            day_counts = []
+            coverage_line = ""
+
         lines = ["<Evidence_Contract>"]
         if window_total is not None:
             lines.append(
                 f"window_total={int(window_total)} — точный счётчик всего окна "
-                "из инструмента.")
+                "из инструмента. Если называешь число сообщений за окно, "
+                "используй ровно это число: не пересчитывай перечисленные "
+                "строки вручную и не называй другое число.")
+        if day_counts:
+            rendered_days = "; ".join(
+                f"{day}: {count}" for day, count in day_counts[:10])
+            lines.append(
+                "точные счётчики по дням из доставленной выборки: "
+                + rendered_days + ". Если называешь число за конкретный день, "
+                "бери его отсюда, а не из пересчёта строк.")
+        if coverage_line:
+            lines.append(f"История: {coverage_line}.")
+            if "неполное" in coverage_line:
+                lines.append(
+                    "Не заявляй отсутствие событий или сообщений за "
+                    "пределами прочитанного: говори о том, что видно в "
+                    "доставленной выборке.")
         if topic_counts:
             rendered = "; ".join(
                 f"{name}: {count}" for name, count in topic_counts[:20])

@@ -788,6 +788,29 @@ def derive_simple_steps(plan, *, query: str, reply_text: str = "",
                                   "purpose": "general"},
                     "depends_on": [], "failure_policy": "optional"})
                 continue
+            if cap == "chat_memory" and bool(
+                    getattr(plan, "topic_ranking", False)):
+                # SEM-P0 corrective (owner P06): the model asked for a
+                # computed per-topic ranking. The SAME existing tool has the
+                # `topics` mode (memory_topics registry); the same router,
+                # auth, timeout and evidence contract are used. No second
+                # statistics engine and no phrase list: the plan field is the
+                # model's semantic decision. If the registry is empty the tool
+                # returns its typed `insufficient` payload and the Writer
+                # gives a qualitative list without numbers (evidence contract).
+                if "query_chat_memory" in active:
+                    index += 1
+                    steps.append({
+                        "step_id": f"topics_{index}",
+                        "tool": "query_chat_memory",
+                        "arguments": {"topics": {"mode": "catalog",
+                                                 "limit": 20}},
+                        "depends_on": [], "failure_policy": "optional"})
+                else:
+                    limitations.append(
+                        "query_chat_memory: инструмент не активен — "
+                        "посчитанное ранжирование не исполнено")
+                continue
             mapping = _QUERY_CAPS.get(cap)
             if not mapping:
                 text = f"{cap}: нет дет. деривации — не исполнено"

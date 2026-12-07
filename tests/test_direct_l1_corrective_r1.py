@@ -155,13 +155,17 @@ def test_l1_rules_positive_criteria_present():
             ' "delivery_shape": "single|multi",\n'
             ' "reply_to_part": "first|each"}', 1) \
         + cp._DIRECT_L1_DELIVERY_SHAPE
-    assert DIRECT_L1_PLANNER_SYSTEM_PROMPT == (
-        cp.PREV_DIRECT_L1_PLANNER_SC16.replace(
-            cp._DIRECT_L1_SERVICE_PARAMS_SCHEMA_OLD,
-            cp._DIRECT_L1_SERVICE_PARAMS_SCHEMA_NEW, 1)
+    sc17 = (cp.PREV_DIRECT_L1_PLANNER_SC16.replace(
+        cp._DIRECT_L1_SERVICE_PARAMS_SCHEMA_OLD,
+        cp._DIRECT_L1_SERVICE_PARAMS_SCHEMA_NEW, 1)
         .replace(cp._DIRECT_L1_SERVICE_ID_SCOPE_OLD,
                  cp._DIRECT_L1_SERVICE_ID_SCOPE_NEW, 1)
         + cp._DIRECT_L1_SERVICE_PARAMS)
+    assert cp.PREV_DIRECT_L1_PLANNER_SC17 == sc17
+    assert DIRECT_L1_PLANNER_SYSTEM_PROMPT == (
+        sc17.replace(cp._DIRECT_L1_REFERENCE_SCHEMA_OLD,
+                     cp._DIRECT_L1_REFERENCE_SCHEMA_NEW, 1)
+        + cp._DIRECT_L1_REFERENCE_COUNTERS_SC17)
     assert '"action": "reply|react|silent"' in new_canon
 
 

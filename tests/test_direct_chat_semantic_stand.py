@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import asyncio
 import datetime
+import json
 import os
 from types import SimpleNamespace
 
@@ -405,3 +406,147 @@ def test_history_supplement_gate_uses_plan_and_explicit_period():
         _Plan(memory_scope="historical")) is True
     assert _history_supplement_allowed(
         "что было за последние 7 дней", _Plan()) is True
+
+
+# ═══════════════════════════════════════════════════════════════════════════
+# P10/P06/P13/P15 (owner 2026-12-07 live stand): the plan/canon carries the
+# model-controlled decisions, and the evidence contract carries exact counts
+# and honest coverage. These are contract tests, not pre-baked answers.
+# ═══════════════════════════════════════════════════════════════════════════
+
+def test_l1_canon_has_reference_and_topic_counter_contract():
+    from services import chat_prompts as cp
+
+    canon = cp.DIRECT_L1_PLANNER_SYSTEM_PROMPT
+    assert cp._DIRECT_L1_REFERENCE_COUNTERS_SC17 in canon
+    assert '"topic_ranking": false' in canon
+    # The field is top-level, not a property of service_params: the closing
+    # brace of service_params comes BEFORE the field.
+    assert '"effect_duration_seconds": null},\n "topic_ranking": false}' \
+        in canon
+    # Ambiguous reference is tied to the EXISTING needs_clarification field.
+    assert "needs_clarification=true" in cp._DIRECT_L1_REFERENCE_COUNTERS_SC17
+    # A quantitative theme ranking selects the existing counter and does not
+    # hand the count to the user.
+    assert "chat_memory" in cp._DIRECT_L1_REFERENCE_COUNTERS_SC17
+    assert "topic_ranking=true" in cp._DIRECT_L1_REFERENCE_COUNTERS_SC17
+    assert "не перекладывай подсчёт на человека" in \
+        cp._DIRECT_L1_REFERENCE_COUNTERS_SC17
+
+
+def test_writer_canon_has_exact_counts_and_bounded_absence():
+    from services import chat_prompts as cp
+
+    canon = cp.DIRECT_VERBALIZER_SYSTEM_PROMPT
+    assert cp._VERBALIZER_COVERAGE_COUNTS_SC17 in canon
+    text = cp._VERBALIZER_COVERAGE_COUNTS_SC17
+    assert "window_total" in text
+    assert "не пересчитывай перечисленные строки вручную" in text
+    assert "покрытие неполное" in text
+    assert "не превращай пустой результат в отсутствие" in text
+    assert "назови принятую интерпретацию явно" in text
+    assert "не подставляй молча другого участника" in text
+
+
+def test_topic_ranking_plan_expands_existing_counter():
+    from services import direct_execution as dx
+    from services import direct_l1 as l1
+
+    plan = l1.normalize_l1_plan({
+        "action": "reply", "response_act": "summarization",
+        "structure": "summary", "tool_policy": "auto",
+        "capabilities_needed": ["chat_history"],
+        "topic_ranking": True, "confidence": 0.8})
+    assert plan is not None and plan.topic_ranking is True
+    assert "chat_memory" in plan.capabilities_needed
+    steps, _limits = dx.derive_simple_steps(
+        plan, query="что обсуждали чаще всего",
+        announced={"query_chat_memory", "get_recent_history"})
+    topics = [s for s in steps if s["tool"] == "query_chat_memory"]
+    assert topics and topics[0]["arguments"]["topics"]["mode"] == "catalog"
+    # Garbage/absent -> false, no invented capability.
+    junk = l1.normalize_l1_plan({
+        "action": "reply", "topic_ranking": "true"})
+    assert junk is not None and junk.topic_ranking is False
+    assert "chat_memory" not in junk.capabilities_needed
+
+
+@pytest.mark.asyncio
+async def test_topic_ranking_step_dispatches_existing_counter(stand_db):
+    """The derived step reaches the SAME existing topics counter.
+
+    The stand's topic registry is empty, so the honest answer is a typed
+    `unsupported`/empty catalogue, not an invented number and not a manual
+    counting request. This exercises the real router, not a stub.
+    """
+    path, _ = stand_db
+    svc, db, router = await _stand_service(path)
+    try:
+        ctx = ToolContext(CHAT, "что обсуждали чаще всего")
+        ctx.turn_as_of = AS_OF
+        ctx.history_sample = await svc._capture_available_history_span(
+            CHAT, AS_OF)
+        out = await router.dispatch(
+            "query_chat_memory",
+            {"topics": {"mode": "catalog", "limit": 10}}, ctx)
+        data = json.loads(out)
+        assert isinstance(data.get("topics"), list)
+        # The existing catalogue answers either with counts or with an
+        # honest empty registry; either way it is real counter output.
+        assert "metrics" in data
+        assert data.get("totals", {}).get("topics") == 0
+    finally:
+        await db.close()
+
+
+def test_evidence_contract_exact_counts_and_honest_coverage():
+    from services.direct_chat_service import _evidence_contract_block
+
+    page = (
+        "@@HISTORY_SAMPLE v1\n"
+        "window_kind=time_range\n"
+        "window_total=5\n"
+        "processed=5\n"
+        "available=5\n"
+        "incomplete=0\n"
+        "lines=5\n"
+        "@@END_HEADER\n"
+        "[25.11.2026 18:30 UTC | Аня | msg:1]: первое\n"
+        "[25.11.2026 18:35 UTC | Борис | msg:2]: второе\n"
+        "[25.11.2026 18:40 UTC | Аня | msg:3]: третье\n"
+        "[25.11.2026 18:45 UTC | Вика | msg:4]: четвёртое\n"
+        "[26.11.2026 10:00 UTC | Борис | msg:5]: пятое\n"
+        "@@HISTORY_SAMPLE_END")
+    block = _evidence_contract_block(
+        evidence=page, tool_results=[], history_sample={"window_total": 5},
+        chat_timezone="UTC", utc_offset="+00:00")
+    assert "window_total=5" in block
+    assert "25.11.2026: 4" in block and "26.11.2026: 1" in block
+    assert "покрытие полное" in block
+    assert "не пересчитывай перечисленные строки вручную" in block
+
+    # Partial page: no per-day totals and no claim of full coverage.
+    partial = page.replace("processed=5", "processed=3", 1) \
+                 .replace("incomplete=0", "incomplete=1", 1) \
+                 .replace("lines=5", "lines=3", 1)
+    block2 = _evidence_contract_block(
+        evidence=partial, tool_results=[], history_sample={"window_total": 5})
+    assert "покрытие неполное" in block2
+    assert "25.11.2026: 4" not in block2
+    assert "пределами прочитанного" in block2
+
+
+def test_resolved_period_block_carries_exact_window_total():
+    from services.direct_chat_service import _resolved_period_block
+
+    snap = SimpleNamespace(
+        as_of_utc=datetime.datetime(
+            2026, 12, 7, 12, 0, tzinfo=datetime.timezone.utc),
+        timezone="UTC")
+    captured = {"window_kind": "time_range",
+                "window_from": _epoch(2026, 11, 25),
+                "window_to": _epoch(2026, 11, 25) + 86399,
+                "window_total": 4}
+    block = _resolved_period_block("что было 25 ноября", snap, captured)
+    assert "4 сообщений" in block
+    assert "не пересчёт строк вручную" in block

@@ -467,6 +467,25 @@ async def test_no_progress_stops_without_looping():
 
 
 @pytest.mark.asyncio
+async def test_empty_non_truncated_output_is_not_success():
+    """P15: пустой content с finish=stop — не готовый ответ.
+
+    Провайдер может вернуть пустую строку при status 200/finish=stop (в т.ч.
+    на низком пределе вывода). Такой ответ обязан быть `completed=False`,
+    иначе explicit-transform form-guard мог бы выдать его за успех.
+    """
+    async def call(messages):       # pragma: no cover — не должен вызываться
+        raise AssertionError("продолжение не требуется")
+
+    result = await cont.complete_truncated_answer(
+        _completion("   ", "stop"), messages=[], call=call)
+    assert result.text == ""
+    assert result.completed is False
+    assert result.stop_reason == "empty_output"
+    assert result.continuation_calls == 0
+
+
+@pytest.mark.asyncio
 async def test_not_truncated_is_passed_through_untouched():
     async def call(messages):       # pragma: no cover — не должен вызываться
         raise AssertionError("продолжение не требуется")
