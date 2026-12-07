@@ -410,20 +410,20 @@ class ParticipationProfileService:
         elif sync_total is not None:
             expected_total = int(sync_total)
         own_bot_present = bot_id is not None and bot_id in present_ids
-        inconsistent = False
+        count_inconsistent = False
         if (participant_count is not None and sync_total is not None
                 and int(participant_count) != int(sync_total)):
-            inconsistent = True
+            count_inconsistent = True
         if expected_total is not None and registry_total is not None:
             if registry_complete:
                 if bot_id is None:
                     # The own-bot offset cannot be proven: do not invent it.
-                    inconsistent = True
+                    count_inconsistent = True
                 else:
                     expected_rows = (int(expected_total) if own_bot_present
                                      else max(0, int(expected_total) - 1))
                     if int(registry_total) != expected_rows:
-                        inconsistent = True
+                        count_inconsistent = True
             else:
                 # A partial roster may be smaller than the current chat, but
                 # it can never contain more people than the current count.
@@ -431,13 +431,7 @@ class ParticipationProfileService:
                             else (int(expected_total) if own_bot_present
                                   else max(0, int(expected_total) - 1)))
                 if int(registry_total) > max_rows:
-                    inconsistent = True
-        if inconsistent:
-            reasons.append("membership_sources_inconsistent")
-        registry_usable = canonical_evidence and not inconsistent
-        trusted_full = (registry_complete and canonical_evidence
-                        and not inconsistent)
-        complete_allowed = (not canonical_evidence) or trusted_full
+                    count_inconsistent = True
 
         meta_rows = None
         try:
@@ -523,8 +517,42 @@ class ParticipationProfileService:
                 and not canonical_evidence):
             reasons.append("roster_unavailable")
 
-        if registry_usable:
+        # Fresh per-identity evidence can disprove a claimed full source even
+        # when the cardinalities happen to match: a current human observed
+        # outside the supposed full roster (or a live negative inside it)
+        # means the snapshot is stale.  Trust must be decided AFTER live facts,
+        # never before them.  Bot accounting may survive an identity conflict
+        # (a fresh human does not invalidate the bot list), but human
+        # confirmations from that full source do not.
+        identity_conflict = False
+        if registry_complete and canonical_evidence:
+            fresh_humans = set(live_present_humans)
+            if bot_id is not None:
+                fresh_humans.discard(bot_id)
+            # The initiator/target are independently verified live facts for
+            # this request; a snapshot may legitimately predate their fresh
+            # join.  Any OTHER fresh human outside the claimed full roster
+            # (including an administrator/creator) proves that "full" source
+            # is stale.
+            fresh_humans.discard(initiator_user_id)
+            fresh_humans.discard(target_user_id)
+            if fresh_humans - present_ids:
+                identity_conflict = True
+            if live_absent_ids & present_ids:
+                identity_conflict = True
+        inconsistent = count_inconsistent or identity_conflict
+        if inconsistent:
+            reasons.append("membership_sources_inconsistent")
+        registry_humans_usable = canonical_evidence and not inconsistent
+        registry_bots_usable = (canonical_evidence
+                                and not count_inconsistent)
+        trusted_full = (registry_complete and canonical_evidence
+                        and not inconsistent)
+        complete_allowed = (not canonical_evidence) or trusted_full
+
+        if registry_humans_usable:
             confirmed_ids.update(present_human_ids)
+        if registry_bots_usable:
             known_bot_ids.update(present_bot_ids)
         if bot_id is not None:
             known_bot_ids.discard(bot_id)

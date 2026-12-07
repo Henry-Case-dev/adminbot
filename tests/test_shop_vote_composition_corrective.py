@@ -214,7 +214,13 @@ async def test_changed_target_survives_transient_retry_and_restart(tmp_path):
         members={TARGET: "member", other: "member", BUYER: "member"},
         owner_id=OWNER)
     try:
-        await _seed_registry(stack.db, humans=99, telegram_count=100)
+        await _seed_registry(stack.db, humans=98, telegram_count=100)
+        await stack.db.upsert_tg_identity(
+            other, username=f"u{other}", first_name=f"U{other}", is_bot=False,
+            source="bot_api", now=NOW)
+        await stack.db.upsert_tg_membership(
+            CHAT, other, status="member", is_member=True,
+            source="bot_api", now=NOW)
         model = _FailingPlanLLM({
             "capability": "mute", "duration_seconds": 86400,
             "target_ref": "reply", "needs_clarification": False})
@@ -588,3 +594,72 @@ async def test_row_tolerance_cannot_open_serious_gate(tmp_path):
         await stack.close()
     assert reason == "electorate_unverified"
     assert plan is None and document is None
+
+
+# ── rev104: fresh identity set vs claimed full source ──────────────────────
+@pytest.mark.asyncio
+async def test_fresh_admin_outside_full_roster_invalidates_source(tmp_path):
+    stack = await sim.build_stack(
+        tmp_path, member_count=6,
+        members={BUYER: "member", TARGET: "member",
+                 100001: "member", 100002: "member", 100003: "left"},
+        owner_id=OWNER)
+    try:
+        for uid in (BUYER, TARGET, 100001, 100002, 100003):
+            await stack.db.upsert_tg_identity(
+                uid, is_bot=False, source="mtproto_full_sync", now=NOW)
+            await stack.db.upsert_tg_membership(
+                CHAT, uid, status="member", is_member=True,
+                source="mtproto_full_sync", now=NOW)
+        await stack.db.upsert_tg_chat_sync_state(
+            CHAT, telegram_count=6, known_count=5, completeness=FULL,
+            last_sync_at=NOW, now=NOW)
+        rows = await stack.db.list_tg_identity_members(CHAT)
+        assert len(rows) == 5 and OWNER not in {
+            row["user_id"] for row in rows}
+        plan, document, reason = await _plan(stack)
+    finally:
+        await stack.close()
+    assert reason == "electorate_unverified"
+    assert plan is None and document is None
+
+
+@pytest.mark.asyncio
+async def test_sufficient_live_humans_can_vote_despite_stale_full(tmp_path):
+    stack = await sim.build_stack(
+        tmp_path, member_count=100,
+        members={BUYER: "member", TARGET: "member"}, owner_id=OWNER)
+    try:
+        # A 99-human claimed full source that omits the live owner.
+        for uid in range(100001, 100100):
+            await stack.db.upsert_tg_identity(
+                uid, is_bot=False, source="mtproto_full_sync", now=NOW)
+            await stack.db.upsert_tg_membership(
+                CHAT, uid, status="member", is_member=True,
+                source="mtproto_full_sync", now=NOW)
+        await stack.db.upsert_tg_chat_sync_state(
+            CHAT, telegram_count=100, known_count=99, completeness=FULL,
+            last_sync_at=NOW, now=NOW)
+        profile = await _service(stack.db).profile(
+            stack.bot, chat_id=CHAT, initiator_user_id=BUYER,
+            target_user_id=TARGET)
+        assert "membership_sources_inconsistent" in profile.unknown_reasons
+        assert profile.roster_quality != "complete"
+        transport = stack.session.make_request
+
+        async def five_admins(bot, method, timeout=None):
+            if type(method).__name__ == "GetChatAdministrators":
+                return [
+                    stack.session._member(
+                        uid, status=("creator" if uid == OWNER
+                                     else "administrator"))
+                    for uid in (OWNER, 8001, 8002, 8003, 8004)]
+            return await transport(bot, method, timeout=timeout)
+
+        stack.session.make_request = five_admins
+        plan, document, reason = await _plan(stack)
+    finally:
+        await stack.close()
+    assert reason == ""
+    assert plan is not None and document is not None
+    assert document["electorate"]["confirmed_people"] >= 5

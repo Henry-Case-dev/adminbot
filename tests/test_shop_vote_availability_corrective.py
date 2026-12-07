@@ -92,13 +92,25 @@ async def _make_db(tmp_path) -> DatabaseService:
     return db
 
 
+_FIXED_LIVE_HUMANS = (OWNER, BUYER, TARGET)
+
+
 async def _seed_registry(db: DatabaseService, *, humans: int,
                          completeness: str = FULL,
                          telegram_count: int | None = None,
                          chat_id: int = CHAT) -> None:
-    """Canonical `tg_chat_membership` full/partial sync of *humans* people."""
-    for person in range(1, int(humans) + 1):
-        user_id = 100_000 + person
+    """Canonical `tg_chat_membership` full/partial sync of *humans* people.
+
+    The known live actors (owner/initiator/target) are part of the seeded full
+    population: a real full roster must contain the identities that are also
+    observed live, otherwise the fixture itself is an identity-set
+    contradiction (the dedicated counterexample deliberately excludes the
+    owner).
+    """
+    count = max(0, int(humans))
+    fixed = list(_FIXED_LIVE_HUMANS[:count])
+    synthetic = [100_001 + index for index in range(count - len(fixed))]
+    for user_id in fixed + synthetic:
         await db.upsert_tg_identity(
             user_id, username=f"u{user_id}", first_name=f"U{user_id}",
             last_name="", is_bot=False, source="mtproto_full_sync",
@@ -111,8 +123,8 @@ async def _seed_registry(db: DatabaseService, *, humans: int,
     await db.upsert_tg_chat_sync_state(
         chat_id,
         telegram_count=(telegram_count if telegram_count is not None
-                        else int(humans) + 1),
-        known_count=int(humans), completeness=completeness,
+                        else count + 1),
+        known_count=count, completeness=completeness,
         last_sync_at=NOW if completeness == FULL else 0, now=NOW)
 
 
