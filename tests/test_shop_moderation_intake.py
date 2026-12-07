@@ -603,6 +603,64 @@ async def test_explicit_username_outage_reports_reason_not_reask(tmp_path):
 
 
 @pytest.mark.asyncio
+async def test_source_unavailable_status_survives_clarification_without_requery(
+        tmp_path):
+    # Live 2.58.321: the first answer said "Не удалось проверить участника",
+    # then a clarification turn replaced it with "Не нашёл участника" when the
+    # identity source stayed unavailable.  The typed status must survive and
+    # the same @username must not be queried twice.
+    from services import participant_directory as pdir
+    from services.mtproto_identity import MtprotoUnavailable
+
+    payloads = [
+        json.dumps({"capability": "mute", "duration_seconds": 3600,
+                    "target_username": "leha",
+                    "needs_clarification": False}),
+        # The model may repeat the same username in the clarification answer.
+        json.dumps({"capability": "mute", "duration_seconds": 3600,
+                    "target_username": "leha",
+                    "needs_clarification": False}),
+    ]
+    calls = {"n": 0}
+
+    def dynamic(_messages):
+        index = min(calls["n"], len(payloads) - 1)
+        calls["n"] += 1
+        return payloads[index]
+
+    stack = _stack(tmp_path, llm_payload=dynamic)
+    telegram_calls = {"n": 0}
+
+    class _FakeMt:
+        available = False
+
+        async def resolve_username(self, username):
+            telegram_calls["n"] += 1
+            raise MtprotoUnavailable("network_unavailable")
+
+    pdir.set_runtime(pdir.ParticipantDirectory(
+        None, bot=stack.bot, mtproto=_FakeMt()))
+    try:
+        first = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="замьютить @leha на час", reply=None)
+        assert first.status == STATUS_CLARIFICATION
+        assert "Не удалось проверить" in first.question
+        # A clarification answer that does not change the target keeps the
+        # same typed reason instead of turning it into "not found".
+        second = await stack.intake.describe(
+            user_id=BUYER, chat_id=CHAT, product_key="moderation",
+            text="ну да, @leha", reply=None, session_id=first.session_id)
+        assert second.status == STATUS_CLARIFICATION
+        assert "Не удалось проверить" in second.question
+        assert "Не нашёл" not in second.question
+        assert telegram_calls["n"] == 1   # the same username is not re-queried
+    finally:
+        pdir.set_runtime(None)
+        _close(stack)
+
+
+@pytest.mark.asyncio
 async def test_source_unavailable_username_never_substitutes_mismatched_reply(
         tmp_path):
     from services import participant_directory as pdir

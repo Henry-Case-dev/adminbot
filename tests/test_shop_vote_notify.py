@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import asyncio
 import sqlite3
+import threading
+import time
 from datetime import timedelta
 from types import SimpleNamespace
 
@@ -201,6 +203,74 @@ async def _plan_and_send(store, vote, bot, db, *, settings=None,
     await notifier.on_published(vote, now=now)
     report = await notifier.tick(limit=limit, now=now)
     return notifier, report
+
+
+@pytest.mark.asyncio
+async def test_notification_tick_does_not_block_event_loop_while_db_locked(
+        tmp_path):
+    """The lifecycle tick runs on the same loop as user turns.
+
+    Live 2.58.321: ``cancel_terminal_notifications`` issued BEGIN IMMEDIATE
+    synchronously and waited its busy timeout on the loop (loop_lag 5-10 s).
+    The synchronous store work must run off-loop so heartbeats/messages keep
+    flowing while a writer is busy.
+    """
+    path = str(tmp_path / "notify.db")
+    store = ShopVoteStore(path, now_fn=_now)
+    store._conn.execute("PRAGMA busy_timeout=250")
+    notifier = ShopVoteNotifier(
+        store=store, bot=FakeBot(), db=MetaDb([]), now_fn=_now, settings={},
+        timezone_resolver=lambda _chat: "UTC")
+    locked = threading.Event()
+    release = threading.Event()
+
+    def hold_lock():
+        conn = sqlite3.connect(path, timeout=0)
+        try:
+            conn.execute("PRAGMA busy_timeout=0")
+            conn.execute("BEGIN IMMEDIATE")
+            locked.set()
+            release.wait(timeout=5)
+            conn.rollback()
+        finally:
+            conn.close()
+
+    beats = 0
+    stop = False
+
+    async def heartbeat():
+        nonlocal beats
+        while not stop:
+            beats += 1
+            await asyncio.sleep(0.01)
+
+    lock_task = asyncio.create_task(asyncio.to_thread(hold_lock))
+    beat_task = asyncio.create_task(heartbeat())
+    try:
+        await asyncio.wait_for(asyncio.to_thread(locked.wait, 5), timeout=6)
+        await asyncio.sleep(0.05)
+        before = beats
+        tick_task = asyncio.create_task(notifier.tick(limit=1, now=_now()))
+        await asyncio.sleep(0.25)
+        after = beats
+        release.set()
+        try:
+            await asyncio.wait_for(tick_task, timeout=5)
+        except Exception:      # noqa: BLE001 - locked is a valid outcome
+            pass
+        assert after - before >= 5, (
+            f"event loop was blocked by the notification tick: "
+            f"{after - before} heartbeats in 250 ms")
+    finally:
+        release.set()
+        stop = True
+        beat_task.cancel()
+        try:
+            await beat_task
+        except asyncio.CancelledError:
+            pass
+        await asyncio.gather(lock_task, return_exceptions=True)
+        store.close()
 
 
 # ── strategies and neutrality ──────────────────────────────────────────

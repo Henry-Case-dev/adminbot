@@ -29,6 +29,7 @@ severe       ``broad_chat``       hard        notification is delivered
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import time
@@ -588,7 +589,8 @@ class ShopVoteNotifier:
             return 0
         if vote.reminded_at is not None:
             return 0
-        if self._store.notification_rows(vote.vote_id, STEP_REMINDER):
+        if await asyncio.to_thread(
+                self._store.notification_rows, vote.vote_id, STEP_REMINDER):
             return 0
         opens_at = int(policy.opens_at or vote.created_at or 0)
         closes_at = int(vote.closes_at)
@@ -603,33 +605,44 @@ class ShopVoteNotifier:
             return 0
         inserted = await self._plan_step(vote, STEP_REMINDER, policy, moment)
         if inserted == 0:
-            self._store.merge_notification_json(vote.vote_id, {
-                "reminder": {"skipped": True, "reason": "not_planned"}})
+            await asyncio.to_thread(
+                self._store.merge_notification_json, vote.vote_id,
+                {"reminder": {"skipped": True, "reason": "not_planned"}})
         return inserted
 
     async def tick(self, *, limit: int = 10, now: int | None = None
                    ) -> dict[str, Any]:
         moment = int(now if now is not None else self._now())
-        cancelled = self._store.cancel_terminal_notifications()
+        # The lifecycle worker shares the event loop with user turns. Every
+        # store call is a blocking SQLite operation (BEGIN IMMEDIATE waits for
+        # its busy timeout under contention), so run the synchronous store work
+        # in a worker thread: an external writer must never freeze message
+        # handling, and this tick must not hold the loop while waiting.
+        cancelled = await asyncio.to_thread(
+            self._store.cancel_terminal_notifications)
         stale_default = _as_int(
             _default_setting("shop.votes.notify.claim_stale_seconds",
                              _SETTING_DEFAULTS[
                                  "shop.votes.notify.claim_stale_seconds"]),
             _SETTING_DEFAULTS["shop.votes.notify.claim_stale_seconds"],
             minimum=1)
-        stale = self._store.recover_stale_notifications(moment - stale_default)
+        stale = await asyncio.to_thread(
+            self._store.recover_stale_notifications, moment - stale_default)
         for row in stale:
-            self._attention(
+            await self._attention(
                 str(row["vote_id"]), f"{row['step']}_delivery_unknown",
                 "mass mention may have been sent; not repeated")
         planned_reminders = 0
         planned_notify = 0
-        for vote in self._store.open_votes_with_notifications():
+        open_votes = await asyncio.to_thread(
+            self._store.open_votes_with_notifications)
+        for vote in open_votes:
             await self._warm_scope(vote.chat_id)
             policy = self._policy(vote)
             if policy is None:
                 continue
-            if not self._store.notification_rows(vote.vote_id, STEP_NOTIFY):
+            if not await asyncio.to_thread(
+                    self._store.notification_rows, vote.vote_id, STEP_NOTIFY):
                 coverage = (vote.notification or {}).get("coverage") or {}
                 if not coverage.get("strategy_used"):
                     try:
@@ -650,18 +663,21 @@ class ShopVoteNotifier:
         retried: list[str] = []
         processed_chats: set[int] = set()
         for _ in range(max(1, int(limit))):
-            row = self._store.claim_notification(
-                moment, exclude_chat_ids=processed_chats)
+            row = await asyncio.to_thread(
+                self._store.claim_notification, moment,
+                exclude_chat_ids=processed_chats)
             if row is None:
                 break
             processed_chats.add(int(row["chat_id"]))
             outcome = await self._deliver(row, moment)
-            vote = self._store.get(str(row["vote_id"]))
+            vote = await asyncio.to_thread(self._store.get,
+                                           str(row["vote_id"]))
             policy = self._policy(vote) if vote is not None else None
             interval = max(1, int(policy.send_interval_seconds
                                   if policy is not None else _SETTING_DEFAULTS[
                                       "shop.votes.notify.send_interval_seconds"]))
-            self._store.pace_notifications(
+            await asyncio.to_thread(
+                self._store.pace_notifications,
                 int(row["chat_id"]), not_before=moment + interval)
             key = f"{row['vote_id']}:{row['step']}:{row['chunk_index']}"
             if outcome == "sent":
@@ -672,9 +688,11 @@ class ShopVoteNotifier:
                 retried.append(key)
         for vote_id in {item.split(":", 1)[0]
                         for item in sent + failed + retried}:
-            self._refresh_markers(vote_id)
-        for vote in self._store.open_votes_with_notifications():
-            self._refresh_markers(vote.vote_id)
+            await self._refresh_markers(vote_id)
+        open_votes = await asyncio.to_thread(
+            self._store.open_votes_with_notifications)
+        for vote in open_votes:
+            await self._refresh_markers(vote.vote_id)
         return {"cancelled": cancelled, "stale_failed": len(stale),
                 "notify_planned": planned_notify,
                 "reminders_planned": planned_reminders,
@@ -763,7 +781,8 @@ class ShopVoteNotifier:
 
     async def cancel(self, vote_id: str, *,
                      reason: str = "vote_terminal") -> int:
-        return self._store.cancel_notifications(vote_id, reason=reason)
+        return await asyncio.to_thread(
+            self._store.cancel_notifications, vote_id, reason=reason)
 
     # -- policy / roster ------------------------------------------------
     def _setting(self, key: str, default: Any,
@@ -965,15 +984,16 @@ class ShopVoteNotifier:
     # -- planning --------------------------------------------------------
     async def _plan_step(self, vote: VoteRecord, step: str,
                          policy: NotificationPolicy, moment: int) -> int:
-        if self._store.notification_rows(vote.vote_id, step):
+        if await asyncio.to_thread(
+                self._store.notification_rows, vote.vote_id, step):
             return 0
         composed = await self._compose(vote, step, policy, moment)
         if composed.get("skip"):
             reason = str(composed.get("reason") or "skipped")
             if step == STEP_REMINDER:
-                self._store.merge_notification_json(
-                    vote.vote_id, {"reminder": {"skipped": True,
-                                                "reason": reason}})
+                await asyncio.to_thread(
+                    self._store.merge_notification_json, vote.vote_id,
+                    {"reminder": {"skipped": True, "reason": reason}})
             else:
                 coverage = dict(composed.get("coverage") or {})
                 coverage.setdefault("gap", True)
@@ -981,11 +1001,12 @@ class ShopVoteNotifier:
                 coverage.setdefault("strategy_used", STRATEGY_NONE)
                 coverage.setdefault("severity", policy.severity)
                 coverage.setdefault("strategy_requested", policy.minimum)
-                self._store.merge_notification_json(
-                    vote.vote_id, {"coverage": coverage})
-            self._store.record_event(
-                vote.vote_id, f"{step}_skipped", actor="system",
-                detail=reason)
+                await asyncio.to_thread(
+                    self._store.merge_notification_json, vote.vote_id,
+                    {"coverage": coverage})
+            await asyncio.to_thread(
+                self._store.record_event, vote.vote_id,
+                f"{step}_skipped", actor="system", detail=reason)
             return 0
         rows = []
         chunks = composed["chunks"]
@@ -1008,15 +1029,17 @@ class ShopVoteNotifier:
                 "delivery_kind": chunk.delivery_kind,
                 "coverage": coverage,
             })
-        inserted = self._store.plan_notifications(rows)
-        self._store.merge_notification_json(vote.vote_id, {
+        inserted = await asyncio.to_thread(
+            self._store.plan_notifications, rows)
+        await asyncio.to_thread(self._store.merge_notification_json, vote.vote_id, {
             "coverage": composed["coverage"],
             f"{step}_planned_at": int(moment),
             "severity": policy.severity,
             "minimum": policy.minimum,
         })
-        self._store.record_event(
-            vote.vote_id, f"{step}_planned", actor="system",
+        await asyncio.to_thread(
+            self._store.record_event, vote.vote_id,
+            f"{step}_planned", actor="system",
             detail=f"strategy={composed['coverage'].get('strategy_used')} "
                    f"chunks={len(chunks)} inserted={inserted}")
         return inserted
@@ -1123,9 +1146,10 @@ class ShopVoteNotifier:
         vote_id = str(row["vote_id"])
         step = str(row["step"])
         chunk_index = int(row["chunk_index"])
-        vote = self._store.get(vote_id)
+        vote = await asyncio.to_thread(self._store.get, vote_id)
         if vote is None or vote.terminal:
-            self._store.cancel_notification_row(
+            await asyncio.to_thread(
+                self._store.cancel_notification_row,
                 vote_id, step, chunk_index, reason="vote_terminal")
             return "cancelled"
         await self._warm_scope(vote.chat_id)
@@ -1133,10 +1157,11 @@ class ShopVoteNotifier:
         max_attempts = policy.max_attempts if policy else _SETTING_DEFAULTS[
             "shop.votes.notify.max_attempts"]
         if int(row["attempt"]) > int(max_attempts):
-            self._store.fail_notification(vote_id, step, chunk_index,
-                                          error="max_attempts")
-            self._attention(vote_id, f"{step}_max_attempts",
-                            "bounded retry exhausted")
+            await asyncio.to_thread(
+                self._store.fail_notification, vote_id, step, chunk_index,
+                error="max_attempts")
+            await self._attention(vote_id, f"{step}_max_attempts",
+                                  "bounded retry exhausted")
             return "failed"
         payload = _json_loads(row.get("coverage_json"), {})
         text = str(payload.get("text") or (
@@ -1151,52 +1176,56 @@ class ShopVoteNotifier:
         except Exception as exc:      # noqa: BLE001 - honest outcome
             kind, retry_after = _classify_error(exc)
             if kind == "flood":
-                self._store.retry_notification(
-                    vote_id, step, chunk_index,
+                await asyncio.to_thread(
+                    self._store.retry_notification, vote_id, step, chunk_index,
                     next_attempt_at=moment + int(retry_after or 1),
                     error=f"flood:{retry_after}")
-                self._store.record_event(
-                    vote_id, f"{step}_flood", actor="system",
-                    detail=f"retry_after={retry_after}")
+                await asyncio.to_thread(
+                    self._store.record_event, vote_id, f"{step}_flood",
+                    actor="system", detail=f"retry_after={retry_after}")
                 return "flood"
             if kind == "reject":
-                self._store.fail_notification(
-                    vote_id, step, chunk_index,
+                await asyncio.to_thread(
+                    self._store.fail_notification, vote_id, step, chunk_index,
                     error=type(exc).__name__)
-                self._attention(vote_id, f"{step}_rejected",
-                                type(exc).__name__)
+                await self._attention(vote_id, f"{step}_rejected",
+                                      type(exc).__name__)
                 return "failed"
             if str(row["delivery_kind"]) == DELIVERY_MENTION_BATCH:
                 # At-most-once: an unknown send outcome is never repeated.
-                self._store.fail_notification(
-                    vote_id, step, chunk_index, error="delivery_unknown")
-                self._attention(vote_id, f"{step}_delivery_unknown",
-                                "mass mention may have been sent; "
-                                "automatic retry disabled")
+                await asyncio.to_thread(
+                    self._store.fail_notification, vote_id, step, chunk_index,
+                    error="delivery_unknown")
+                await self._attention(vote_id, f"{step}_delivery_unknown",
+                                      "mass mention may have been sent; "
+                                      "automatic retry disabled")
                 return "failed"
             if int(row["attempt"]) >= int(max_attempts):
-                self._store.fail_notification(
-                    vote_id, step, chunk_index, error="delivery_unknown")
-                self._attention(vote_id, f"{step}_delivery_unknown",
-                                "bounded retry exhausted")
+                await asyncio.to_thread(
+                    self._store.fail_notification, vote_id, step, chunk_index,
+                    error="delivery_unknown")
+                await self._attention(vote_id, f"{step}_delivery_unknown",
+                                      "bounded retry exhausted")
                 return "failed"
-            self._store.retry_notification(
-                vote_id, step, chunk_index,
+            await asyncio.to_thread(
+                self._store.retry_notification, vote_id, step, chunk_index,
                 next_attempt_at=moment + max(1, int(
                     policy.send_interval_seconds if policy else 3)),
                 error="delivery_unknown")
             return "retry"
         message_id = int(getattr(message, "message_id", 0) or 0)
         if message_id <= 0:
-            self._store.fail_notification(
-                vote_id, step, chunk_index, error="no_message_id")
-            self._attention(vote_id, f"{step}_no_message_id",
-                            "Telegram response without message id")
+            await asyncio.to_thread(
+                self._store.fail_notification, vote_id, step, chunk_index,
+                error="no_message_id")
+            await self._attention(vote_id, f"{step}_no_message_id",
+                                  "Telegram response without message id")
             return "failed"
-        self._store.mark_notification_sent(
+        await asyncio.to_thread(
+            self._store.mark_notification_sent,
             vote_id, step, chunk_index, message_id=message_id, now=moment)
-        self._store.record_event(
-            vote_id, f"{step}_sent", actor="system",
+        await asyncio.to_thread(
+            self._store.record_event, vote_id, f"{step}_sent", actor="system",
             detail=f"chunk={chunk_index} message={message_id}")
         if bool(payload.get("pin")) and chunk_index == 0:
             await self._pin(vote, message_id, moment)
@@ -1212,31 +1241,39 @@ class ShopVoteNotifier:
                          message_id=int(message_id),
                          disable_notification=True)
         except Exception as exc:      # noqa: BLE001 - no pin rights is not fatal
-            self._store.record_event(
-                vote.vote_id, "notification_pin_failed", actor="system",
+            await asyncio.to_thread(
+                self._store.record_event, vote.vote_id,
+                "notification_pin_failed", actor="system",
                 detail=type(exc).__name__)
             return
-        self._store.set_notification_marker(
-            vote.vote_id, pinned_message_id=int(message_id))
-        self._store.record_event(
-            vote.vote_id, "notification_pinned", actor="system",
+        await asyncio.to_thread(
+            self._store.set_notification_marker, vote.vote_id,
+            pinned_message_id=int(message_id))
+        await asyncio.to_thread(
+            self._store.record_event, vote.vote_id,
+            "notification_pinned", actor="system",
             detail=f"message={int(message_id)}")
 
-    def _refresh_markers(self, vote_id: str) -> None:
-        notify = self._store.notification_summary(vote_id, STEP_NOTIFY)
+    async def _refresh_markers(self, vote_id: str) -> None:
+        notify = await asyncio.to_thread(
+            self._store.notification_summary, vote_id, STEP_NOTIFY)
         if (notify["sent"] > 0 and notify["pending"] == 0
                 and notify["sending"] == 0):
-            self._store.set_notification_marker(
+            await asyncio.to_thread(
+                self._store.set_notification_marker,
                 vote_id, notified_at=self._now())
-        reminder = self._store.notification_summary(vote_id, STEP_REMINDER)
+        reminder = await asyncio.to_thread(
+            self._store.notification_summary, vote_id, STEP_REMINDER)
         if (reminder["sent"] > 0 and reminder["pending"] == 0
                 and reminder["sending"] == 0):
-            self._store.set_notification_marker(
+            await asyncio.to_thread(
+                self._store.set_notification_marker,
                 vote_id, reminded_at=self._now())
 
-    def _attention(self, vote_id: str, action: str, detail: str) -> None:
-        self._store.record_event(vote_id, action, actor="system",
-                                 detail=detail)
+    async def _attention(self, vote_id: str, action: str, detail: str) -> None:
+        await asyncio.to_thread(
+            self._store.record_event, vote_id, action, actor="system",
+            detail=detail)
 
 
 def _json_loads(raw: Any, default: Any) -> Any:

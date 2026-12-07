@@ -1284,12 +1284,17 @@ class ShopPaymentService:
             raise NoInvoiceRequired(quote.authorization_source.value)
         self._require_avatar_payload(order)
         await self._run_checkout_preflight(order, None)
+        # Resolve the scoped catalog BEFORE the write transaction.  Awaiting
+        # inside ``atomic()`` keeps BEGIN IMMEDIATE held across an event-loop
+        # suspension; the notification tick then blocks the loop for its busy
+        # timeout and the panel read path sees ``database is locked``.  A
+        # transaction must never span an await.
+        scoped_catalog = await self.catalog_for(
+            quote.commerce_chat_id if quote.commerce_chat_id is not None
+            else order.chat_id or order.origin_chat_id)
         # SHOP-AUCTION-01: free/admin replacement shares the same arbiter and
         # transaction boundary as a paid one (claim swap + authorization).
         with self._atomic():
-            scoped_catalog = await self.catalog_for(
-                quote.commerce_chat_id if quote.commerce_chat_id is not None
-                else order.chat_id or order.origin_chat_id)
             self._assert_order_claims(order, catalog=scoped_catalog)
             self._swap_claims_for_order(order, now=self._now(now),
                                         catalog=scoped_catalog)

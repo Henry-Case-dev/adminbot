@@ -8,6 +8,7 @@ cover idempotent confirmation and per-user isolation.
 from __future__ import annotations
 
 import asyncio
+import sqlite3
 from datetime import timedelta
 
 import pytest
@@ -52,6 +53,70 @@ def _durable(stack, path, *, now_fn=None):
     store = SQLitePanelDraftStore(str(path), now_fn=now_fn)
     panel_handler.setup_shop_panel(stack.service, store=store)
     return store
+
+
+def _hold_write_lock(path):
+    conn = sqlite3.connect(str(path), timeout=0)
+    conn.execute("PRAGMA busy_timeout=0")
+    conn.execute("BEGIN IMMEDIATE")
+    return conn
+
+
+def test_panel_read_path_does_not_require_write_lock(tmp_path):
+    """A read must not UPDATE/COMMIT: with a concurrent writer it used to
+    raise ``database is locked`` and drop message routing."""
+    path = tmp_path / "panel.db"
+    store = SQLitePanelDraftStore(str(path))
+    try:
+        session = store.create(
+            chat_id=CHAT, user_id=BUYER,
+            product_key=ProductKey.MODERATION, duration_seconds=3600,
+            stage="awaiting_description")
+        store._conn.execute("PRAGMA busy_timeout=50")
+        other = _hold_write_lock(path)
+        try:
+            assert store.get(CHAT, BUYER) is not None
+            assert store.peek(CHAT, BUYER) is not None
+            assert store.by_token_any(session.token) is not None
+            assert store.by_token(session.token, CHAT, BUYER) is not None
+        finally:
+            other.rollback()
+            other.close()
+    finally:
+        store.close()
+
+
+@pytest.mark.asyncio
+async def test_open_draft_does_not_swallow_ordinary_turn_under_lock(tmp_path):
+    """An open ``awaiting_description`` draft is state, not a text mode; a
+    concurrent writer must not make the router filter raise and lose the
+    ordinary message."""
+    stack = make_stack(effects=ShopEffectRegistry())
+    path = tmp_path / "panel.db"
+    store = _durable(stack, path)
+    try:
+        session = store.create(
+            chat_id=CHAT, user_id=BUYER,
+            product_key=ProductKey.MODERATION, duration_seconds=3600,
+            stage="awaiting_description")
+        message = FakeMessage("Да не парься, как сам вообще?")
+        store._conn.execute("PRAGMA busy_timeout=50")
+        other = _hold_write_lock(path)
+        try:
+            # The real aiogram-like filter and the pre-L1 hook must both return
+            # False (normal L1 owns this turn), not raise and not consume.
+            assert panel_handler._has_pending_session(message) is False
+            assert await panel_handler.try_pending_session(
+                None, message, message.text) is False
+        finally:
+            other.rollback()
+            other.close()
+        current = store.by_token_any(session.token)
+        assert current is not None
+        assert current.stage == "awaiting_description"
+        assert current.description == ""
+    finally:
+        store.close()
 
 
 async def _preview_personality(stack):

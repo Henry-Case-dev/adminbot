@@ -531,7 +531,9 @@ def parse_llm_intent(raw: str) -> ParsedIntent:
 async def _materialize_target(parsed: ParsedIntent, *, roster,
                               lookup_member=None, chat_id: int | None = None,
                               db=None, bot=None,
-                              mtproto=None) -> ParsedIntent:
+                              mtproto=None,
+                              known_unresolved: Mapping | None = None
+                              ) -> ParsedIntent:
     """Resolve an explicit @username through the canonical identity source.
 
     The model may name a username that is not in the prompt roster.  The
@@ -544,6 +546,19 @@ async def _materialize_target(parsed: ParsedIntent, *, roster,
         # ``target_ref`` is strictly a roster handle ("reply"/"pN"/"mN").
         # Anything else is handled as an invented ref by resolve_target.
         return parsed
+    if isinstance(known_unresolved, Mapping):
+        known_token = str(known_unresolved.get("target_username") or ""
+                          ).strip().lstrip("@")
+        known_status = str(known_unresolved.get("target_resolution") or "")
+        if (known_status == "source_unavailable" and known_token
+                and known_token.casefold() == username.casefold()):
+            # The same @username is already known to have failed because the
+            # identity source is unavailable. Re-running the same query in a
+            # clarification turn cannot change that answer; keep the typed
+            # status so the user sees an honest reason, not "not found".
+            return replace(parsed, target_ref="", target_user_id=None,
+                           target_username=username,
+                           target_resolution="source_unavailable")
     if chat_id is not None and (db is not None or bot is not None
                                 or mtproto is not None):
         candidate, status = await addressees.resolve_explicit_identity(
@@ -572,7 +587,8 @@ async def parse_intent(llm, text: str, *, chat_title: str = "",
                        buyer_is_reply_author: bool = False,
                        roster=None, lookup_member=None,
                        chat_id: int | None = None, db=None, bot=None,
-                       mtproto=None) -> ParsedIntent:
+                       mtproto=None,
+                       known_unresolved: Mapping | None = None) -> ParsedIntent:
     """LLM-разбор свободного текста. Сбой модели — ``llm_unavailable``."""
     body = str(text or "").strip()
     if not body:
@@ -601,7 +617,8 @@ async def parse_intent(llm, text: str, *, chat_title: str = "",
         raise IntentError("llm_unavailable")
     return await _materialize_target(
         parse_llm_intent(raw), roster=roster, lookup_member=lookup_member,
-        chat_id=chat_id, db=db, bot=bot, mtproto=mtproto)
+        chat_id=chat_id, db=db, bot=bot, mtproto=mtproto,
+        known_unresolved=known_unresolved)
 
 
 _EDIT_SYSTEM_PROMPT = (
@@ -769,6 +786,7 @@ _RESOLUTION_REASONS = {
     "not_member": "target_not_member",
     "ambiguous": "target_ambiguous",
     "no_rights": "target_unavailable",
+    "source_unavailable": "target_source_unavailable",
     "username_changed": "target_identity_changed",
     "name_changed": "target_identity_changed",
 }
@@ -812,12 +830,21 @@ def _explicit_target(parsed: ParsedIntent, *, roster, reply: ReplyTarget | None,
             username=str(parsed.target_username or "").strip().lstrip("@"),
             ref=f"u{uid}", source="реестр"), ""
     if parsed.target_resolution:
-        reason = _RESOLUTION_REASONS.get(str(parsed.target_resolution))
-        if reason is None and str(parsed.target_resolution) == "resolved":
-            # "resolved" without an id is inconsistent evidence.
-            reason = "target_unresolved"
-        if reason is not None:
-            return None, reason
+        status = str(parsed.target_resolution)
+        if status == "source_unavailable":
+            # Do not re-query the same username, but still accept an exact
+            # matching reply/roster identity below: that is independent live
+            # evidence, not a second resolver attempt.
+            pass
+        else:
+            reason = _RESOLUTION_REASONS.get(status)
+            if reason is None and status == "resolved":
+                # "resolved" without an id is inconsistent evidence.
+                reason = "target_unresolved"
+            if reason is not None:
+                return None, reason
+    source_unavailable = str(parsed.target_resolution or "") == \
+        "source_unavailable"
 
     ref = str(parsed.target_ref or "").strip()
     username = str(parsed.target_username or "").strip().lstrip("@")
@@ -875,7 +902,8 @@ def _explicit_target(parsed: ParsedIntent, *, roster, reply: ReplyTarget | None,
         if reply_target is not None and _target_matches_explicit(
                 reply_target, username=username, mention=""):
             return reply_target, ""
-        return None, "target_unresolved_reply"
+        return None, ("target_source_unavailable" if source_unavailable
+                      else "target_unresolved_reply")
 
     if mention:
         # Display names/nicknames/inflections are semantic: the LLM selects a
@@ -885,7 +913,8 @@ def _explicit_target(parsed: ParsedIntent, *, roster, reply: ReplyTarget | None,
             return named_target, ""
         if ref_target is not None:
             return ref_target, ""
-        return None, "target_unresolved_reply"
+        return None, ("target_source_unavailable" if source_unavailable
+                      else "target_unresolved_reply")
 
     if ref_target is not None:
         return ref_target, ""

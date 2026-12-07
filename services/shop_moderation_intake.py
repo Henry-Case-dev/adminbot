@@ -84,6 +84,9 @@ _REASON_TEXT: dict[str, str] = {
         "@username или ответьте на сообщение."),
     "target_unresolved_reply": (
         "Не удалось подтвердить участника. Ответьте на его сообщение."),
+    "target_source_unavailable": (
+        "Не удалось проверить участника: источник идентичности сейчас "
+        "недоступен. Ответьте на сообщение нужного человека."),
     "duration_required": (
         "На какой срок? Например: «на день» или «на 2 часа»."),
     # Duration bounds are rendered from the live ProductSpec (below), never
@@ -173,6 +176,12 @@ _ESTABLISHED_KEYS = (
     "cadence",
     "schedule",
     "effect_duration_seconds",
+    # A typed unresolved identity is part of the established answer: keeping
+    # it across a clarification prevents the same @username from being looked
+    # up again and keeps "source unavailable" distinct from "not found".
+    "target_username",
+    "target_mention",
+    "target_resolution",
 )
 
 
@@ -192,6 +201,14 @@ def _params_from_parsed(parsed) -> dict[str, Any]:
         "effect_duration_seconds": getattr(
             parsed, "effect_duration_seconds", None),
     }
+    # Only a *failed because unavailable* identity is carried: its typed
+    # status is the honest answer, and re-running the same query cannot
+    # produce a different result until the source recovers.
+    if str(getattr(parsed, "target_resolution", "") or "") == \
+            "source_unavailable":
+        values["target_username"] = getattr(parsed, "target_username", "")
+        values["target_mention"] = getattr(parsed, "target_mention", "")
+        values["target_resolution"] = "source_unavailable"
     return {key: value for key, value in values.items()
             if _meaningful(value)}
 
@@ -211,7 +228,7 @@ def _params_from_intent(intent) -> dict[str, Any]:
             if _meaningful(value)}
 
 
-def _apply_established(parsed, params: Mapping | None):
+def _apply_established(parsed, params: Mapping | None, *, reply=None):
     """Fill *only* fields the current message left empty from established ones.
 
     Newly parsed values always win: a clarification answer may change a
@@ -230,8 +247,7 @@ def _apply_established(parsed, params: Mapping | None):
     current_duration = getattr(parsed, "duration_seconds", None)
     current_schedule = getattr(parsed, "schedule", None)
     current_effect = getattr(parsed, "effect_duration_seconds", None)
-    return replace(
-        parsed,
+    updates = dict(
         capability=(str(getattr(parsed, "capability", "") or "") or action),
         duration_seconds=(current_duration if current_duration is not None
                           else duration),
@@ -246,6 +262,22 @@ def _apply_established(parsed, params: Mapping | None):
         effect_duration_seconds=(current_effect if current_effect is not None
                                  else effect),
     )
+    # A typed "identity source unavailable" answer survives a clarification
+    # that did not name another target.  A new reply or a new explicit
+    # username/mention always wins, and is never replaced by the stale one.
+    restore_target = (
+        reply is None
+        and str(params.get("target_resolution") or "") == "source_unavailable"
+        and not any(str(getattr(parsed, name, "") or "") for name in (
+            "target_ref", "target_username", "target_mention",
+            "target_resolution", "target_user_id")))
+    if restore_target:
+        updates.update({
+            "target_username": str(params.get("target_username") or ""),
+            "target_mention": str(params.get("target_mention") or ""),
+            "target_resolution": "source_unavailable",
+        })
+    return replace(parsed, **updates)
 
 
 @dataclass(frozen=True)
@@ -299,22 +331,30 @@ def duration_bounds_text(spec, code: str) -> str:
     return _REASON_TEXT.get(code, "Опишите действие иначе.")
 
 
-def _unresolved_target_text(parsed) -> str:
-    """Mention the failed username without asking to retype it.
+def _unresolved_target_text(parsed, reason: str = "") -> str:
+    """Mention the failed identity without asking to retype it.
 
-    The username is evidence the user already supplied; the next useful action
-    is a reply to the real participant (or a corrected current @username).
+    The username/mention is evidence the user already supplied; the next
+    useful action is a reply to the real participant (or a corrected current
+    @username).  The prefix comes from the typed reason so an unavailable
+    identity source is never reported as "participant not found".
     """
     token = str(getattr(parsed, "target_username", "") or "").strip().lstrip("@")
     mention = " ".join(
         str(getattr(parsed, "target_mention", "") or "").split())
     status = str(getattr(parsed, "target_resolution", "") or "")
+    unavailable = (reason in ("target_source_unavailable", "target_unavailable")
+                   or status in ("source_unavailable", "target_unavailable"))
     prefix = ("Не удалось проверить участника"
-              if status == "source_unavailable" else "Не нашёл участника")
+              if unavailable else "Не нашёл участника")
     label = f"@{token}" if token else (f"«{mention}»" if mention else "")
     if label:
         return (f"{prefix} {label}. Ответьте на сообщение именно этого "
                 "участника.")
+    if unavailable:
+        return _REASON_TEXT["target_source_unavailable"]
+    if reason == "target_unresolved":
+        return _REASON_TEXT["target_unresolved"]
     return _REASON_TEXT["target_unresolved_reply"]
 
 
@@ -712,7 +752,8 @@ class ShopModerationIntake:
                 chat_id=int(chat_id), db=self._db,
                 bot=getattr(self._service, "bot", None),
                 mtproto=getattr(participant_directory.get_runtime(),
-                                "mtproto", None))
+                                "mtproto", None),
+                known_unresolved=carried)
         except moderation.IntentError as exc:
             text = duration_bounds_text(spec, exc.reason_code)
             return await self._clarify(
@@ -722,7 +763,7 @@ class ShopModerationIntake:
                 established=established, params=carried,
                 expected_state=expected_state,
                 expected_revision=expected_revision)
-        parsed = _apply_established(parsed, carried)
+        parsed = _apply_established(parsed, carried, reply=reply)
         keep_params = _params_from_parsed(parsed)
         if parsed.needs_clarification and not parsed.capability:
             return await self._clarify(
@@ -752,19 +793,34 @@ class ShopModerationIntake:
         if intent is None:
             question = parsed.question if parsed.needs_clarification else ""
             target_codes = {"target", "target_required", "target_unresolved",
-                            "target_ambiguous"}
-            if parsed.target_username and (
+                            "target_ambiguous", "target_source_unavailable",
+                            "target_unavailable"}
+            source_unavailable = (
+                reason in ("target_source_unavailable", "target_unavailable")
+                or str(getattr(parsed, "target_resolution", "") or "")
+                == "source_unavailable")
+            if reason in ("target_unresolved_reply", "target_unresolved",
+                          "target_source_unavailable", "target_unavailable"):
+                # Use the typed reason, not just the parsed status: a later
+                # clarification step must not turn "source unavailable" into
+                # "participant not found".
+                question = _unresolved_target_text(parsed, reason=reason)
+            elif parsed.target_username and (
                     target_codes & set(missing or ()) or reason in target_codes):
-                # Retrying the same username cannot produce a different
-                # result when the resolver has no authoritative match. Ask for
-                # a reply to the intended person instead of a cyclic retry.
-                question = ("Не удалось однозначно сопоставить @%s с "
-                            "участником. Ответьте на сообщение нужного человека."
-                            % parsed.target_username)
+                if source_unavailable:
+                    question = (
+                        "Не удалось проверить @%s: источник идентичности "
+                        "сейчас недоступен. Ответьте на сообщение нужного "
+                        "человека." % parsed.target_username)
+                else:
+                    # Retrying the same username cannot produce a different
+                    # result when the resolver has no authoritative match.
+                    # Ask for a reply to the intended person instead.
+                    question = ("Не удалось однозначно сопоставить @%s с "
+                                "участником. Ответьте на сообщение нужного "
+                                "человека." % parsed.target_username)
             if reason in ("missing_parameters", "duration_required"):
                 question = question or self._missing_question(missing)
-            if reason == "target_unresolved_reply":
-                question = _unresolved_target_text(parsed)
             if not question:
                 question = duration_bounds_text(spec, reason)
             return await self._clarify(

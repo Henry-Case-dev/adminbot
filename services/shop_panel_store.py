@@ -975,6 +975,9 @@ class SQLitePanelDraftStore(SessionStore):
                tier_id: str | None = None) -> PanelSession:
         with self.atomic():
             moment = self._now()
+            # Durable housekeeping only on a real write path; reads apply the
+            # same expiry logically and never take a write lock.
+            self._expire_due()
             token = secrets.token_hex(4)
             while self._fetch(token) is not None:
                 token = secrets.token_hex(4)
@@ -1013,11 +1016,29 @@ class SQLitePanelDraftStore(SessionStore):
             expires_at=moment + self._ttl, revision=1,
             tier_id=(str(tier_id).strip() if tier_id else None))
 
+    def _expire_view(self, session: PanelSession | None) -> PanelSession | None:
+        """Apply logical expiry on a read without taking a write lock.
+
+        The durable ``stage='expired'`` sweep is housekeeping: a reader must
+        still see an overdue draft as expired, but it must not issue UPDATE /
+        COMMIT on the read path.  Under a concurrent writer that write turned
+        a harmless message-routing lookup into ``database is locked`` and
+        could drop the whole update (the router filter calls ``peek``).  The
+        durable sweep now runs only on a real write path (``create``).
+        """
+        if session is None or session.superseded:
+            return session
+        if session.stage in TERMINAL_STAGES or session.stage == "expired":
+            return session
+        expires = session.expires_at
+        if expires is not None and _epoch(expires) > 0 \
+                and _epoch(expires) <= _epoch(self._now()):
+            session.stage = "expired"
+        return session
+
     def get(self, chat_id: int, user_id: int) -> PanelSession | None:
         with self._lock:
-            self._expire_due()
-            self._conn.commit()
-            return self._fetch_active(chat_id, user_id)
+            return self._expire_view(self._fetch_active(chat_id, user_id))
 
     def peek(self, chat_id: int, user_id: int) -> PanelSession | None:
         return self.get(chat_id, user_id)
@@ -1026,16 +1047,12 @@ class SQLitePanelDraftStore(SessionStore):
         if not token:
             return None
         with self._lock:
-            self._expire_due()
-            self._conn.commit()
-            return self._fetch(str(token))
+            return self._expire_view(self._fetch(str(token)))
 
     def by_token(self, token: str, chat_id: int,
                  user_id: int) -> PanelSession | None:
         with self._lock:
-            self._expire_due()
-            self._conn.commit()
-            session = self._fetch(str(token))
+            session = self._expire_view(self._fetch(str(token)))
             if session is None:
                 return None
             if (int(session.chat_id) != int(chat_id)

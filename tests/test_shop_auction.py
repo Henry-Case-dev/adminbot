@@ -18,6 +18,7 @@ Finite contract of this slice:
 from __future__ import annotations
 
 import asyncio
+import sqlite3
 import threading
 from collections.abc import Mapping
 from datetime import datetime, timedelta, timezone
@@ -57,6 +58,7 @@ from tests.test_shop_durable import (
     FakeBot,
     FakeGrants,
     FakeQueue,
+    awaiting_order,
     make_stack,
     payload_for,
     quote_order,
@@ -509,6 +511,64 @@ async def test_failed_new_order_restores_old_claim_without_refund(tmp_path):
         assert sum(entry.requires_refund for entry in
                    store.entries_for_order(second.order_id)) == 1
     finally:
+        store.close()
+
+
+def _write_probe(path: str) -> str:
+    conn = sqlite3.connect(path, timeout=0)
+    try:
+        conn.execute("PRAGMA busy_timeout=100")
+        conn.execute("BEGIN IMMEDIATE")
+        conn.rollback()
+        return "ok"
+    except sqlite3.OperationalError as exc:
+        return f"locked:{exc}"
+    finally:
+        conn.close()
+
+
+@pytest.mark.asyncio
+async def test_authorize_free_does_not_hold_write_lock_across_await(tmp_path):
+    """A transaction must never span an ``await``.
+
+    Live 2.58.321: ``authorize_free`` resolved the scoped catalog *inside*
+    ``atomic()`` (BEGIN IMMEDIATE). The event loop suspended with the write
+    lock held, the notification tick blocked the loop for its busy timeout and
+    the panel read path failed with ``database is locked``.
+    """
+    store, catalog, orders, service, *_ = make_stack(
+        tmp_path, settings_values={
+            "shop.products.personality.price_xtr": 0})
+    waiting = awaiting_order(orders, catalog)
+    entered = asyncio.Event()
+    release = asyncio.Event()
+
+    async def gated_catalog(chat_id):
+        entered.set()
+        await release.wait()
+        return catalog
+
+    service.catalog_for = gated_catalog
+    task = asyncio.create_task(service.authorize_free(
+        waiting.order_id, user_id=BUYER,
+        expected_version=waiting.version,
+        idempotency_key="free-lock", now=NOW))
+    try:
+        await asyncio.wait_for(entered.wait(), timeout=5)
+        probe = await asyncio.to_thread(
+            _write_probe, str(tmp_path / "shop.db"))
+        assert probe == "ok", probe
+        release.set()
+        authorized = await asyncio.wait_for(task, timeout=10)
+        assert authorized.order is not None
+        assert authorized.order.status is OrderStatus.AUTHORIZED_UNPAID
+    finally:
+        release.set()
+        if not task.done():
+            try:
+                await asyncio.wait_for(task, timeout=5)
+            except BaseException:
+                task.cancel()
         store.close()
 
 
