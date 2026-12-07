@@ -310,6 +310,23 @@ def _coerce_value(spec, raw) -> Any:
     return value
 
 
+def _validate_canonical_config_value(key: str, value: Any) -> Any:
+    """Per-key owner-contract validation for scoped JSON settings.
+
+    ``shop.votes.timers`` is the only current entry: the UI writes the same
+    canonical table the vote resolver reads, so invalid ranges/unknown
+    actions are rejected here instead of being persisted and silently
+    falling back to defaults.
+    """
+    if str(key) == "shop.votes.timers":
+        from services import shop_votes
+        try:
+            return shop_votes.validate_timers_config(value)
+        except shop_votes.TimerConfigError as exc:
+            raise ValueError(str(exc))
+    return value
+
+
 def _ensure_keyvalue_object(value, *, pg_key: str = "") -> dict:
     """F2 round1022: вход KV-редактора (`widget='keyvalue'`) — ВСЕГДА объект.
 
@@ -1308,6 +1325,7 @@ async def post_config(
             continue
         try:
             value = _coerce_value(spec, item.value)
+            value = _validate_canonical_config_value(item.key, value)
         except ValueError as exc:
             raise HTTPException(status_code=422,
                                 detail=f"{item.key}: {exc}")
@@ -3640,6 +3658,7 @@ async def _post_config_global(request: Request, payload: ConfigUpdateRequest,
                                 detail=f"нет права на {item.key}")
         try:
             value = _coerce_value(spec, item.value)
+            value = _validate_canonical_config_value(item.key, value)
         except ValueError as exc:
             raise HTTPException(status_code=422,
                                 detail=f"{item.key}: {exc}")

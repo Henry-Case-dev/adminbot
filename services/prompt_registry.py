@@ -424,9 +424,9 @@ FACTORY_REVISION_LABELS: dict[str, str] = {
     # дублирующимися шагами одного запуска; компилятор отвергает структурно
     # идентичные deliver-шаги как неоднозначные.
     "shop.task_plan": "shop-task-plan-06",
-    # LP-VOTING-POLICY-01 (2026-12-04): semantic selection of collective
-    # decision conditions; class/quorum/electorate math stays in code.
-    "shop.vote_policy": "shop-vote-policy-01",
+    # LP-VOTING-POLICY-01's ``shop.vote_policy`` block was removed by the
+    # 2026-12-08 owner contract: new votes use the deterministic server
+    # majority/timer resolver and no LLM vote-policy prompt is active.
     # ADDRESSEE-RESOLUTION-01 (2026-12-04): реестр участников и точное
     # разрешение адресата вместо reply-only.
     # MODERATION-INDEFINITE-01 (2026-12-06): the model now emits an explicit
@@ -657,9 +657,8 @@ FACTORY_REVISION_SEALS: dict[str, tuple[str, str]] = {
     # moderation intent → its own label/seal pair.
     # EDITABLE-PRECONFIRM: one-field correction prompt → its own pair.
     "shop.task_plan": ("shop-task-plan-06", "3602b697b418"),
-    # LP-VOTING-POLICY-01: the policy planner canon; seal is sha12 of
-    # services.shop_vote_policy.SYSTEM_PROMPT.
-    "shop.vote_policy": ("shop-vote-policy-01", "0a1ea8cff5af"),
+    # ``shop.vote_policy`` seal was removed with the inactive planner prompt
+    # (owner contract 2026-12-08).
     "shop.moderation.intent": ("shop-moderation-intent-05", "1072c7ff323d"),
     "shop.moderation.edit_intent": ("shop-moderation-edit-intent-03",
                                     "e052392db016"),
@@ -2204,19 +2203,10 @@ _CODE_BLOCKS: tuple[PromptBlockSpec, ...] = (
         consumers=("shop_task_plan.py:compile_plan",),
         composition_point="shop/task_plan",
         migration="factory", owner_lane="W-SHOP-01", speech=False),
-    # LP-VOTING-POLICY-01 (2026-12-04): the model chooses collective decision
-    # conditions from a structured server input; the class, quorum arithmetic,
-    # electorate/roster gates and authority remain deterministic code.
-    declare_prompt(
-        block_id="shop.vote_policy",
-        purpose="Семантический выбор условий коллективного голосования по "
-                "характеру действия, его последствиям, профилю беседы и "
-                "настройкам владельца.",
-        family="shop", scope="code",
-        code_source="services.shop_vote_policy.SYSTEM_PROMPT",
-        consumers=("shop_vote_policy.py:plan_vote_policy",),
-        composition_point="shop/vote_policy",
-        migration="factory", owner_lane="W-SHOP-01", speech=False),
+    # LP-VOTING-POLICY-01's ``shop.vote_policy`` block was removed: the
+    # 2026-12-08 owner contract keeps decision conditions in deterministic
+    # code and does not send a vote-policy prompt.  Historical revisions, if
+    # any, stay readable in the prompt journal; this is not an active block.
     # SHOP-EXEC (2.58.297): семантический разбор свободного текста модерации
     # (существующий LLM-парсер нативного голосования). Зарегистрирован тем же
     # релизом, чтобы EVOL-018 не оставлял инструкцию вне реестра.
@@ -3334,9 +3324,9 @@ def factory_set_fingerprint() -> str:
 #: canon. The set pin is recomputed once on the merged 2.58.308 registry:
 #: ``factory_set_fingerprint()`` -> ``2ab692443855``; every other canon stays
 #: byte-identical to 2.58.307.
-#: LP-VOTING-POLICY-01 (2026-12-04): registered ``shop.vote_policy`` (the
-#: structured collective-decision planner; class/quorum/electorate remain
-#: code).
+#: LP-VOTING-POLICY-01 (2026-12-04) registered ``shop.vote_policy``; the
+#: 2026-12-08 owner contract removed that inactive planner block and its
+#: seal/label (new votes use the deterministic server majority/timer).
 #: IMG-ERROR-CLASS-01 (2026-12-05): registered three managed image-failure
 #: templates by real external outcome — ``payment_required`` (402),
 #: ``authorization`` (401/403), ``rate_limited`` (429).
@@ -3371,7 +3361,10 @@ def factory_set_fingerprint() -> str:
 #: ``23c491b0d881``.
 #: rev191 (08.12.2026): the L2 Writer gets a service/panel context boundary
 #: (an open checkout is not ordinary conversation) -> ``36ca79830a3f``.
-FACTORY_SET_SHA256_12 = "36ca79830a3f"
+#: LP-VOTING-ENGINE-01 (08.12.2026): the inactive ``shop.vote_policy`` planner
+#: block/seal/label was removed (no active quorum/threshold instruction remains
+#: in the factory set) -> ``d4410e69287b``.
+FACTORY_SET_SHA256_12 = "d4410e69287b"
 
 
 

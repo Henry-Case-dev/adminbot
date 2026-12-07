@@ -21,14 +21,25 @@ from __future__ import annotations
 import contextlib
 import asyncio
 import json
+import logging
 import sqlite3
 import threading
 import time
 import uuid
 from dataclasses import dataclass, field
-from typing import Any, Iterable, Mapping
+from typing import Any, Iterable, Mapping, Sequence
 
 from services import hot_config as hot
+
+logger = logging.getLogger(__name__)
+
+#: SQLite write-contention policy.  ``busy_timeout`` is the single wait per
+#: BEGIN; a short bounded retry absorbs a transient competing writer without
+#: turning a real lock into an unbounded loop.  Final failure is logged with
+#: the real wait/attempts, never suppressed.
+BUSY_TIMEOUT_MS = 5000
+BEGIN_LOCK_ATTEMPTS = 3
+BEGIN_LOCK_BACKOFF_SECONDS = (0.05, 0.10, 0.20)
 
 SHOP_VOTES_SCHEMA_VERSION = 55
 SHOP_VOTES_MIGRATION_STEP_NAME = "shop_votes_v55"
@@ -125,6 +136,8 @@ class VotePolicy:
     adaptive_quorum: bool = DEFAULT_ADAPTIVE_QUORUM
     microgroup_owner_confirmation: bool = (
         DEFAULT_MICROGROUP_OWNER_CONFIRMATION)
+    #: Scoped ``shop.votes.timers`` override (JSON/dict). ``None`` = defaults.
+    timers: Mapping[str, Any] | None = None
 
     @property
     def cleanup_guaranteed(self) -> bool:
@@ -175,6 +188,20 @@ def _policy_value(source: Any, key: str, default: Any) -> Any:
     return default
 
 
+def _timer_setting(source: Any) -> Mapping[str, Any] | None:
+    """Read the scoped ``shop.votes.timers`` table (dict or JSON string)."""
+    raw = _policy_value(source, "shop.votes.timers", None)
+    if isinstance(raw, Mapping):
+        return dict(raw)
+    if isinstance(raw, str) and raw.strip():
+        try:
+            parsed = json.loads(raw)
+        except (TypeError, ValueError):
+            return None
+        return dict(parsed) if isinstance(parsed, Mapping) else None
+    return None
+
+
 def vote_policy(source: Any = None) -> VotePolicy:
     """Текущая политика опроса; невалидная конфигурация → заводской дефолт.
 
@@ -219,6 +246,7 @@ def vote_policy(source: Any = None) -> VotePolicy:
         microgroup_owner_confirmation=_bool(
             "shop.votes.microgroup_owner_confirmation",
             DEFAULT_MICROGROUP_OWNER_CONFIRMATION),
+        timers=_timer_setting(source),
     )
 
 
@@ -276,6 +304,365 @@ def resolve_quorum(configured: int, eligible_voters: int | None, *,
     return min(configured_value, eligible), "adaptive"
 
 
+# ── configurable voting timers (owner 2026-12-08, Part III) ─────────────────
+#: Canonical moderation action keys (existing capability identifiers, not a
+#: parallel catalog).  Long-effect actions use a range table; one-off/reverse
+#: actions use a single timer.
+TIMER_LONG_ACTIONS = ("mute", "ban", "delete_new", "media_restrict")
+
+#: Canonical action kinds for the admin read/write contract.  Long actions use
+#: an effect-duration → voting-timer table; one-off and reverse actions use a
+#: single timer.  Keys are the same capability ids, not a second catalog.
+TIMER_ONE_OFF_ACTIONS = ("kick", "delete_message")
+TIMER_REVERSE_ACTIONS = ("unmute", "unban", "stop_delete", "media_unrestrict",
+                         "stop_periodic")
+TIMER_KINDS = ("long", "one_off", "reverse")
+TIMER_ACTION_KINDS: dict[str, str] = {
+    **{action: "long" for action in TIMER_LONG_ACTIONS},
+    **{action: "one_off" for action in TIMER_ONE_OFF_ACTIONS},
+    **{action: "reverse" for action in TIMER_REVERSE_ACTIONS},
+}
+
+#: One-off / reverse action timers (no effect duration). Owner table.
+DEFAULT_ONE_OFF_TIMERS: dict[str, int] = {
+    "kick": 3600,
+    "delete_message": 300,
+    "unmute": 900,
+    "unban": 1800,
+    "stop_delete": 900,
+    "media_unrestrict": 600,
+    "stop_periodic": 900,
+}
+
+#: Owner initial long-effect range tables: ``[max_effect_seconds|None,
+#: vote_seconds]``.  ``None`` = open-ended finite tail (covers all larger
+#: finite values).  ``indefinite`` is the explicit unlimited-effect timer and
+#: must be >= every finite timer of the same action.
+DEFAULT_TIMER_RANGES: dict[str, dict] = {
+    "mute": {"ranges": [[3600, 600], [21600, 1200], [86400, 1800],
+                        [604800, 3600], [None, 10800]],
+             "indefinite": 21600},
+    "ban": {"ranges": [[3600, 1800], [21600, 3600], [86400, 7200],
+                       [604800, 14400], [None, 28800]],
+            "indefinite": 43200},
+    "delete_new": {"ranges": [[3600, 900], [21600, 1800], [86400, 3600],
+                             [604800, 10800], [None, 21600]],
+                   "indefinite": 43200},
+    "media_restrict": {"ranges": [[3600, 600], [21600, 1200],
+                                 [86400, 1800], [604800, 3600],
+                                 [None, 7200]],
+                      "indefinite": 21600},
+}
+
+_CAPABILITY_TO_TIMER = {
+    "delete_new_messages": "delete_new",
+    "restrict_media": "media_restrict",
+    "media_ban": "media_restrict",
+}
+
+
+class TimerConfigError(ValueError):
+    """Invalid voting-timer configuration (gap/overlap/order/indefinite)."""
+
+
+def timer_action_of(capability: Any) -> str:
+    """Map an existing moderation capability to its canonical timer key."""
+    value = str(capability or "").strip().lower()
+    return _CAPABILITY_TO_TIMER.get(value, value)
+
+
+def validate_timer_ranges(ranges: Any, indefinite: Any) -> bool:
+    """Validate an ordered, gap-free, non-overlapping open-ended range table.
+
+    Bounds must be strictly increasing, exactly one ``None`` tail must be last
+    (covers all larger finite values), and ``indefinite`` must be >= every
+    finite vote timer.  Raises ``TimerConfigError`` on any violation.
+    """
+    if not isinstance(ranges, (list, tuple)) or not ranges:
+        raise TimerConfigError("timer ranges must be a non-empty list")
+    last_bound = 0
+    open_tail = False
+    finite_votes: list[int] = []
+    for entry in ranges:
+        if not isinstance(entry, (list, tuple)) or len(entry) != 2:
+            raise TimerConfigError(
+                "each range must be [max_effect_seconds, vote_seconds]")
+        bound, vote = entry
+        if type(vote) is not int or vote <= 0:
+            raise TimerConfigError("vote timer must be a positive int")
+        finite_votes.append(vote)
+        if bound is None:
+            if open_tail:
+                raise TimerConfigError("only one open-ended tail is allowed")
+            open_tail = True
+            continue
+        if open_tail:
+            raise TimerConfigError("open-ended tail must be last")
+        if type(bound) is not int or bound <= last_bound:
+            raise TimerConfigError("range bounds must be strictly increasing")
+        last_bound = bound
+    if not open_tail:
+        raise TimerConfigError("a final open-ended range is required")
+    if type(indefinite) is not int or indefinite <= 0:
+        raise TimerConfigError("indefinite timer must be a positive int")
+    if indefinite < max(finite_votes):
+        raise TimerConfigError("indefinite timer must be >= every finite timer")
+    return True
+
+
+def _timer_entry(raw: Any) -> Any:
+    if isinstance(raw, str):
+        try:
+            return json.loads(raw)
+        except (TypeError, ValueError):
+            raise TimerConfigError("timer config is not valid JSON")
+    return raw
+
+
+def effective_timer_ranges(policy: "VotePolicy") -> dict[str, dict]:
+    """Validated effective range table (global + chat override), else owner."""
+    config = {key: {"ranges": [list(row) for row in value["ranges"]],
+                    "indefinite": int(value["indefinite"])}
+              for key, value in DEFAULT_TIMER_RANGES.items()}
+    raw = getattr(policy, "timers", None)
+    if isinstance(raw, Mapping):
+        for action, value in raw.items():
+            if action not in DEFAULT_TIMER_RANGES:
+                continue
+            parsed = _timer_entry(value)
+            if not isinstance(parsed, Mapping):
+                raise TimerConfigError(f"invalid timer config for {action}")
+            ranges = parsed.get("ranges")
+            indefinite = parsed.get("indefinite")
+            validate_timer_ranges(ranges, indefinite)
+            config[action] = {"ranges": ranges, "indefinite": int(indefinite)}
+    return config
+
+
+def effective_one_off_timers(policy: "VotePolicy") -> dict[str, int]:
+    """Validated one-off timers (global + chat override), else owner table."""
+    config = dict(DEFAULT_ONE_OFF_TIMERS)
+    raw = getattr(policy, "timers", None)
+    if isinstance(raw, Mapping) and "one_off" in raw:
+        parsed = _timer_entry(raw.get("one_off"))
+        if not isinstance(parsed, Mapping):
+            raise TimerConfigError("invalid one_off timer config")
+        for action, value in parsed.items():
+            if action in config:
+                if type(value) is not int or value <= 0:
+                    raise TimerConfigError(
+                        f"invalid one_off timer for {action}")
+                config[action] = value
+    return config
+
+
+def resolve_vote_timer(policy: "VotePolicy", capability: Any, *,
+                       effect_seconds: int | None,
+                       indefinite: bool = False) -> int:
+    """Deterministic server-side voting timer for a new purchase.
+
+    Long-effect action: the range whose upper bound covers the effect duration
+    (last open-ended range covers all larger finite values).  An indefinite
+    effect uses the action's explicit largest timer.  One-off actions use their
+    own timer.  Same inputs + configuration => same timer; no LLM/activity/
+    participant count/interpolation.
+    """
+    action = timer_action_of(capability)
+    one_off = effective_one_off_timers(policy)
+    if action in one_off:
+        return int(one_off[action])
+    if action not in DEFAULT_TIMER_RANGES:
+        raise TimerConfigError(f"no voting timer configured for {action!r}")
+    entry = effective_timer_ranges(policy)[action]
+    if indefinite:
+        return int(entry["indefinite"])
+    try:
+        effect = max(0, int(effect_seconds or 0))
+    except (TypeError, ValueError):
+        effect = 0
+    for bound, vote in entry["ranges"]:
+        if bound is None or effect <= int(bound):
+            return int(vote)
+    return int(entry["ranges"][-1][1])
+
+
+def timer_action_kind(action: Any) -> str:
+    """Canonical kind (``long``/``one_off``/``reverse``) or ``""``."""
+    return TIMER_ACTION_KINDS.get(timer_action_of(action), "")
+
+
+def canonical_timer_actions() -> tuple[str, ...]:
+    """Stable UI order: long effects, one-off, then reverse actions."""
+    return tuple(TIMER_LONG_ACTIONS) + tuple(TIMER_ONE_OFF_ACTIONS) \
+        + tuple(TIMER_REVERSE_ACTIONS)
+
+
+def validate_timers_config(raw: Any) -> dict[str, Any]:
+    """Validate/normalise the scoped ``shop.votes.timers`` write payload.
+
+    The payload is the same table the existing resolver already reads:
+    long actions at top level with ``{"ranges": [...], "indefinite": N}`` and
+    an ``one_off`` object for one-off/reverse timers.  Unknown actions are
+    rejected rather than silently ignored, so a typo cannot look saved while
+    having no effect.
+    """
+    if raw is None:
+        return {}
+    parsed = _timer_entry(raw)
+    if not isinstance(parsed, Mapping):
+        raise TimerConfigError("timer config must be an object")
+    out: dict[str, Any] = {}
+    for key, value in parsed.items():
+        if str(key) == "one_off":
+            if not isinstance(value, Mapping):
+                raise TimerConfigError("one_off timer config must be an object")
+            one_off: dict[str, int] = {}
+            for action, seconds in value.items():
+                canonical = timer_action_of(action)
+                if TIMER_ACTION_KINDS.get(canonical) not in (
+                        "one_off", "reverse"):
+                    raise TimerConfigError(
+                        f"unknown one-off timer action {action!r}")
+                if type(seconds) is not int or seconds <= 0:
+                    raise TimerConfigError(
+                        f"invalid one_off timer for {action!r}")
+                one_off[canonical] = int(seconds)
+            out["one_off"] = one_off
+            continue
+        canonical = timer_action_of(key)
+        if TIMER_ACTION_KINDS.get(canonical) != "long":
+            raise TimerConfigError(f"unknown long timer action {key!r}")
+        entry = _timer_entry(value)
+        if not isinstance(entry, Mapping):
+            raise TimerConfigError(f"invalid timer config for {key!r}")
+        ranges = entry.get("ranges")
+        indefinite = entry.get("indefinite")
+        validate_timer_ranges(ranges, indefinite)
+        out[canonical] = {
+            "ranges": [list(row) for row in ranges],
+            "indefinite": int(indefinite),
+        }
+    return out
+
+
+def _effective_timer_config(raw: Mapping[str, Any] | None) -> dict[str, Any]:
+    policy = VotePolicy(timers=raw)
+    long = effective_timer_ranges(policy)
+    one_off = effective_one_off_timers(policy)
+    config: dict[str, Any] = {action: dict(long[action])
+                              for action in TIMER_LONG_ACTIONS}
+    config["one_off"] = {action: int(seconds)
+                         for action, seconds in one_off.items()}
+    return config
+
+
+def timer_settings_view(
+    global_timers: Any = None,
+    chat_timers: Any = None,
+) -> dict[str, Any]:
+    """Admin read contract for global and per-chat timer configuration.
+
+    ``inherited`` is true when the chat has no value for that action and the
+    effective value is the global one.  ``global`` is always the effective
+    global value; ``chat`` is the raw chat override (or ``None``).
+    """
+    global_raw = validate_timers_config(global_timers)
+    chat_raw = (validate_timers_config(chat_timers)
+                if chat_timers is not None else None)
+    effective_raw = chat_raw if chat_raw is not None else global_raw
+    global_cfg = _effective_timer_config(global_raw)
+    effective_cfg = _effective_timer_config(effective_raw)
+    one_off_raw = (chat_raw or {}).get("one_off", {})
+    actions: list[dict[str, Any]] = []
+    for action in canonical_timer_actions():
+        kind = TIMER_ACTION_KINDS[action]
+        if kind == "long":
+            chat_entry = (chat_raw or {}).get(action)
+            actions.append({
+                "action": action,
+                "kind": kind,
+                "ranges": effective_cfg[action]["ranges"],
+                "indefinite": effective_cfg[action]["indefinite"],
+                "global": dict(global_cfg[action]),
+                "chat": dict(chat_entry) if isinstance(chat_entry,
+                                                        Mapping) else None,
+                "inherited": chat_entry is None,
+            })
+        else:
+            chat_value = one_off_raw.get(action)
+            actions.append({
+                "action": action,
+                "kind": kind,
+                "vote_seconds": effective_cfg["one_off"][action],
+                "global_vote_seconds": global_cfg["one_off"][action],
+                "chat_vote_seconds": (int(chat_value)
+                                      if chat_value is not None else None),
+                "inherited": chat_value is None,
+            })
+    return {
+        "schema": "vote_timers/v1",
+        "scope": ("chat" if chat_timers is not None else "global"),
+        "actions": actions,
+        "effective": effective_cfg,
+    }
+
+
+def preview_vote_timer(
+    action: Any,
+    *,
+    effect_seconds: int | None,
+    indefinite: bool = False,
+    global_timers: Any = None,
+    chat_timers: Any = None,
+) -> int:
+    """Preview a timer through the same ``resolve_vote_timer`` used by intake."""
+    canonical = timer_action_of(action)
+    if canonical not in TIMER_ACTION_KINDS:
+        raise TimerConfigError(f"unknown timer action {action!r}")
+    raw = validate_timers_config(chat_timers if chat_timers is not None
+                                 else global_timers)
+    return resolve_vote_timer(
+        VotePolicy(timers=raw), canonical,
+        effect_seconds=effect_seconds, indefinite=bool(indefinite))
+
+
+def preview_timers_view(
+    global_timers: Any = None,
+    chat_timers: Any = None,
+    *,
+    effect_samples: Sequence[int] = (60, 3600, 86400, 604800, 2592000),
+) -> dict[str, Any]:
+    """Preview every action's timer using the real resolver (UI contract)."""
+    view = timer_settings_view(global_timers, chat_timers)
+    out = dict(view)
+    previews: list[dict[str, Any]] = []
+    for entry in view["actions"]:
+        action = entry["action"]
+        if entry["kind"] == "long":
+            samples = [
+                {"effect_seconds": int(sample), "indefinite": False,
+                 "vote_seconds": preview_vote_timer(
+                     action, effect_seconds=int(sample),
+                     global_timers=global_timers, chat_timers=chat_timers)}
+                for sample in effect_samples
+            ]
+            samples.append({
+                "effect_seconds": None, "indefinite": True,
+                "vote_seconds": preview_vote_timer(
+                    action, effect_seconds=None, indefinite=True,
+                    global_timers=global_timers, chat_timers=chat_timers),
+            })
+            previews.append({"action": action, "kind": entry["kind"],
+                             "samples": samples})
+        else:
+            previews.append({
+                "action": action, "kind": entry["kind"],
+                "vote_seconds": int(entry["vote_seconds"]),
+            })
+    out["preview"] = previews
+    return out
+
+
 def is_microgroup(participant_count: int | None) -> bool:
     """Не более трёх участников, включая бота и владельца группы."""
     if participant_count is None:
@@ -321,6 +708,16 @@ def _loads(raw: Any, default: Any) -> Any:
     except (TypeError, ValueError):
         return default
     return value
+
+
+def _as_int(value: Any) -> int | None:
+    """Read-only integer projection; booleans and junk are not timestamps."""
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
 
 
 # ── dataclasses ────────────────────────────────────────────────────────────
@@ -815,12 +1212,16 @@ class ShopVoteStore:
         self._tx_depth = 0
         self._now = now_fn or now_ts
         self._path = str(db_path)
+        # ``isolation_level=None`` keeps sqlite3 in autocommit mode: every
+        # explicit ``BEGIN IMMEDIATE`` below is the only write transaction, so
+        # a stray INSERT can never leave an implicit write lock open.
         self._conn = sqlite3.connect(self._path, timeout=timeout,
-                                     check_same_thread=False)
+                                     check_same_thread=False,
+                                     isolation_level=None)
         self._conn.row_factory = sqlite3.Row
         self._conn.execute("PRAGMA journal_mode=WAL")
         self._conn.execute("PRAGMA synchronous=NORMAL")
-        self._conn.execute("PRAGMA busy_timeout=5000")
+        self._conn.execute(f"PRAGMA busy_timeout={BUSY_TIMEOUT_MS}")
         ensure_schema(self._conn)
         self._conn.commit()
         # Dedicated WAL read connection: readers never share the write RLock,
@@ -846,9 +1247,10 @@ class ShopVoteStore:
     @staticmethod
     def _open_read_conn(path: str, timeout: float) -> sqlite3.Connection:
         conn = sqlite3.connect(path, timeout=timeout,
-                               check_same_thread=False)
+                               check_same_thread=False,
+                               isolation_level=None)
         conn.row_factory = sqlite3.Row
-        conn.execute("PRAGMA busy_timeout=5000")
+        conn.execute(f"PRAGMA busy_timeout={BUSY_TIMEOUT_MS}")
         return conn
 
     @contextlib.contextmanager
@@ -898,7 +1300,26 @@ class ShopVoteStore:
                 finally:
                     self._tx_depth -= 1
                 return
-            self._conn.execute("BEGIN IMMEDIATE")
+            attempt = 0
+            while True:
+                attempt += 1
+                try:
+                    self._conn.execute("BEGIN IMMEDIATE")
+                    break
+                except sqlite3.OperationalError as exc:
+                    locked = "locked" in str(exc).lower()
+                    if not locked or attempt >= BEGIN_LOCK_ATTEMPTS:
+                        logger.warning(
+                            "[shop-vote-store] begin immediate failed | "
+                            "attempt=%d | busy_timeout_ms=%d | error=%s",
+                            attempt, BUSY_TIMEOUT_MS, exc)
+                        raise
+                    # A competing writer (the main DB / web read path) held
+                    # the lock past SQLite's busy timeout.  Bounded backoff
+                    # only; the final failure above stays visible.
+                    time.sleep(BEGIN_LOCK_BACKOFF_SECONDS[
+                        min(attempt - 1,
+                            len(BEGIN_LOCK_BACKOFF_SECONDS) - 1)])
             self._tx_depth = 1
             try:
                 yield self
@@ -1074,6 +1495,147 @@ class ShopVoteStore:
                 "WHERE vote_id=?",
                 (_json(result), self._now(), str(vote_id)))
             return int(cursor.rowcount or 0) > 0
+
+    # ── public result delivery (one durable outbox row inside result_json) ──
+    def claim_public_result(self, vote_id: str, *, token: str, now: int,
+                            lease_seconds: int = 180) -> dict | None:
+        """Atomically claim the single public result message for a vote.
+
+        The vote row already owns the terminal (effect) state; the result
+        message is a separate delivery fact.  A claim is a compare-and-set on
+        ``result_json.public_result`` so two concurrent workers (or a restart
+        replay) never publish the same result twice.  A stale ``sending``
+        lease may be retried; a fresh one is refused.
+        """
+        with self.atomic():
+            row = self._conn.execute(
+                f"SELECT result_json FROM {SHOP_VOTES_TABLE} WHERE vote_id=?",
+                (str(vote_id),)).fetchone()
+            if row is None:
+                return None
+            result = _loads(row["result_json"], {})
+            if not isinstance(result, dict):
+                result = {}
+            marker = result.get("public_result")
+            if not isinstance(marker, dict):
+                marker = {}
+            state = str(marker.get("state") or "")
+            if state == "sent":
+                return None
+            claimed_at = _as_int(marker.get("claimed_at")) or 0
+            if state == "sending" and claimed_at + int(lease_seconds) > int(now):
+                return None
+            next_at = _as_int(marker.get("next_at")) or 0
+            if state == "pending" and next_at > int(now):
+                return None
+            attempts = int(marker.get("attempts") or 0) + 1
+            marker.pop("next_at", None)
+            marker.update({"state": "sending", "token": str(token),
+                           "claimed_at": int(now), "attempts": attempts})
+            result["public_result"] = marker
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_VOTES_TABLE} SET result_json=?, updated_at=? "
+                "WHERE vote_id=?",
+                (_json(result), self._now(), str(vote_id)))
+            if int(cursor.rowcount or 0) <= 0:
+                return None
+            return {"attempt": attempts, "facts": dict(result)}
+
+    def complete_public_result(self, vote_id: str, *, token: str,
+                               message_id: int | None, now: int) -> bool:
+        """Mark the claimed result as delivered (idempotent CAS by token)."""
+        with self.atomic():
+            row = self._conn.execute(
+                f"SELECT result_json FROM {SHOP_VOTES_TABLE} WHERE vote_id=?",
+                (str(vote_id),)).fetchone()
+            if row is None:
+                return False
+            result = _loads(row["result_json"], {})
+            if not isinstance(result, dict):
+                result = {}
+            marker = result.get("public_result")
+            if not isinstance(marker, dict):
+                return False
+            if str(marker.get("token") or "") != str(token):
+                return False
+            marker.update({"state": "sent", "sent_at": int(now),
+                           "message_id": (int(message_id)
+                                          if message_id is not None else None)})
+            marker.pop("last_error", None)
+            marker.pop("next_at", None)
+            result["public_result"] = marker
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_VOTES_TABLE} SET result_json=?, updated_at=? "
+                "WHERE vote_id=?",
+                (_json(result), self._now(), str(vote_id)))
+            return int(cursor.rowcount or 0) > 0
+
+    def fail_public_result(self, vote_id: str, *, token: str, reason: str,
+                           now: int, retry_in: int = 60) -> bool:
+        """Release a claim after an honest send failure; retry later."""
+        with self.atomic():
+            row = self._conn.execute(
+                f"SELECT result_json FROM {SHOP_VOTES_TABLE} WHERE vote_id=?",
+                (str(vote_id),)).fetchone()
+            if row is None:
+                return False
+            result = _loads(row["result_json"], {})
+            if not isinstance(result, dict):
+                result = {}
+            marker = result.get("public_result")
+            if not isinstance(marker, dict):
+                return False
+            if str(marker.get("token") or "") != str(token):
+                return False
+            marker.update({"state": "pending",
+                           "next_at": int(now) + max(0, int(retry_in)),
+                           "last_error": str(reason)[:200]})
+            marker.pop("token", None)
+            marker.pop("claimed_at", None)
+            result["public_result"] = marker
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_VOTES_TABLE} SET result_json=?, updated_at=? "
+                "WHERE vote_id=?",
+                (_json(result), self._now(), str(vote_id)))
+            return int(cursor.rowcount or 0) > 0
+
+    def pending_public_results(self, now: int, *,
+                               limit: int = 20) -> list[VoteRecord]:
+        """Terminal votes whose public result is not yet confirmed sent.
+
+        Rows marked ``pending`` respect ``next_at``; an expired ``sending``
+        lease is returned for recovery.  Legacy rows without a marker are not
+        swept, so enabling this never republishes old vote history.
+        """
+        placeholders = ",".join("?" * len(TERMINAL_VOTE_STATES))
+        with self._read_ctx() as conn:
+            rows = conn.execute(
+                f"SELECT {_VOTE_COLUMNS} FROM {SHOP_VOTES_TABLE} "
+                f"WHERE state IN ({placeholders}) "
+                "AND result_json LIKE '%\"public_result\"%' "
+                "ORDER BY updated_at LIMIT ?",
+                (*sorted(TERMINAL_VOTE_STATES),
+                 int(max(1, limit)))).fetchall()
+        out: list[VoteRecord] = []
+        for row in rows:
+            vote = _vote_from_row(row)
+            marker = (vote.result or {}).get("public_result")
+            if not isinstance(marker, dict):
+                continue
+            state = str(marker.get("state") or "")
+            if state == "sent":
+                continue
+            if state == "sending":
+                claimed_at = _as_int(marker.get("claimed_at")) or 0
+                if claimed_at + 180 > int(now):
+                    continue
+            elif state == "pending":
+                if (_as_int(marker.get("next_at")) or 0) > int(now):
+                    continue
+            else:
+                continue
+            out.append(vote)
+        return out
 
     def transition(self, vote_id: str, *, expected: Iterable[str],
                    state: str, result: Mapping[str, Any] | None = None,
@@ -1866,4 +2428,8 @@ __all__ = [
     "VOTE_GRANT_MARGIN_SECONDS", "vote_grant_term_seconds",
     "VoteRecord", "decision_mode_of", "ensure_schema", "is_microgroup",
     "now_ts", "resolve_quorum", "vote_policy",
+    "TIMER_ACTION_KINDS", "TIMER_KINDS", "TIMER_LONG_ACTIONS",
+    "TIMER_ONE_OFF_ACTIONS", "TIMER_REVERSE_ACTIONS",
+    "canonical_timer_actions", "preview_vote_timer", "preview_timers_view",
+    "timer_action_kind", "timer_settings_view", "validate_timers_config",
 ]

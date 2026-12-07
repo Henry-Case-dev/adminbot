@@ -1233,26 +1233,10 @@ class ShopVoteNotifier:
 
     async def _pin(self, vote: VoteRecord, message_id: int,
                    moment: int) -> None:
-        pinner = getattr(self._bot, "pin_chat_message", None)
-        if not callable(pinner):
-            return
-        try:
-            await pinner(chat_id=int(vote.chat_id),
-                         message_id=int(message_id),
-                         disable_notification=True)
-        except Exception as exc:      # noqa: BLE001 - no pin rights is not fatal
-            await asyncio.to_thread(
-                self._store.record_event, vote.vote_id,
-                "notification_pin_failed", actor="system",
-                detail=type(exc).__name__)
-            return
-        await asyncio.to_thread(
-            self._store.set_notification_marker, vote.vote_id,
-            pinned_message_id=int(message_id))
-        await asyncio.to_thread(
-            self._store.record_event, vote.vote_id,
-            "notification_pinned", actor="system",
-            detail=f"message={int(message_id)}")
+        # Owner contract: the vote lifecycle owns the single native pin of the
+        # poll message itself, with ``disable_notification=False``.  The
+        # notifier no longer pins (no duplicate and no silent auxiliary pin).
+        return
 
     async def _refresh_markers(self, vote_id: str) -> None:
         notify = await asyncio.to_thread(

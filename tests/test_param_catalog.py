@@ -401,6 +401,7 @@ class TestCompleteness:
             "shop.votes.poll_seconds",
             "shop.votes.quorum",
             "shop.votes.session_ttl_seconds",
+            "shop.votes.timers",
         }
         for spec in REGISTRY.values():
             if spec.category is None:
@@ -841,8 +842,9 @@ class TestGroups8424:
         # SHOP-CHAT-CONFIG-CORE-01: +73 limits — 6 product pricing_mode,
         # 10 moderation actions × 4 keys, 1 auction moderation_actions,
         # 5 vote policy + 9 user notify + 4 technical notify keys.
+        # LP-VOTING-ENGINE-01: +1 limits (shop.votes.timers, per-chat JSON).
         assert counts == {"prompts": 29, "models": 78, "keys": 40,
-                          "limits": 369, "flags": 111, "reactions": 39,
+                          "limits": 370, "flags": 111, "reactions": 39,
                           "content": 5, "memory": 68, "temporal": 2}
         assert {g.category for g in GROUPS} >= set(CATEGORIES)
 

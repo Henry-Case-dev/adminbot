@@ -115,6 +115,10 @@ class FakeBot:
     async def delete_message(self, chat_id, message_id):
         return None
 
+    async def pin_chat_message(self, chat_id, message_id,
+                               disable_notification=False):
+        return None
+
     async def restrict_chat_member(self, **kwargs):
         self.restricted.append(kwargs)
 

@@ -303,22 +303,23 @@ def test_registry_snapshot_counts_are_stable():
     # Editable pre-confirmation: +shop.moderation.edit_intent (with text,
     # seal and label) -> 118/117/117/108; pg blocks unchanged (40), so
     # code-only blocks 77 -> 78.
-    # Release 2.58.309 merged set: LP-VOTING-POLICY-01 adds one code block
-    # with text + label (`shop.vote_policy`) and IMG-ERROR-CLASS-01 adds three
-    # managed image-failure templates (`payment_required`/`authorization`/
-    # `rate_limited`), each with text, seal and `pg_key`. LP-REQUEST-KIND-01
+    # Release 2.58.309 merged set: LP-VOTING-POLICY-01 originally added
+    # `shop.vote_policy`; the 2026-12-08 owner contract removed that inactive
+    # planner block, so it no longer contributes a text/seal/label. IMG-ERROR-
+    # CLASS-01 adds three managed image-failure templates
+    # (`payment_required`/`authorization`/`rate_limited`). LP-REQUEST-KIND-01
     # removes the legacy `shop.natural_purchase.intent` block (P6d), and
     # LP-SHOP-REACTION-01 adds `shop.outcome.reaction` (text, seal, label; no
-    # pg_key). Combined: 122 blocks; 121 with text/seals; labels 109; pg blocks
-    # 43; code-only 79.
-    assert len(blocks) == 122, (
+    # pg_key). Combined: 121 blocks; 120 with text/seals; labels 108; pg blocks
+    # 43; code-only 78.
+    assert len(blocks) == 121, (
         f"блоков {len(blocks)}: обновите §2 контракта и этот пин")
-    assert len(with_text) == 121, len(with_text)
-    assert len(pr.FACTORY_REVISION_SEALS) == 121
-    assert len(pr.FACTORY_REVISION_LABELS) == 109, (
+    assert len(with_text) == 120, len(with_text)
+    assert len(pr.FACTORY_REVISION_SEALS) == 120
+    assert len(pr.FACTORY_REVISION_LABELS) == 108, (
         len(pr.FACTORY_REVISION_LABELS))
     assert len(_pg_blocks()) == 43
-    assert len([b for b in blocks if not b.pg_key]) == 79
+    assert len([b for b in blocks if not b.pg_key]) == 78
 
 
 # ═══════════════════════════════════════════════════════════════════════════

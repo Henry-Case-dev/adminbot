@@ -364,7 +364,8 @@ def build_policy_document(
             eligible = max(0, participant_count - 1)
     bounds = policy.resolve_class_bounds(
         {"policy_bounds": dict(policy_bounds)} if policy_bounds else None)
-    required = policy.required_quorum(bounds[class_key], eligible)
+    required = (0 if int(plan.quorum) <= 0
+                else policy.required_quorum(bounds[class_key], eligible))
     target_user_id = _int_or_none(intent.get("target_user_id"))
     target_message_id = _int_or_none(intent.get("target_message_id"))
     scope = str(intent.get("target_scope") or "")
@@ -560,6 +561,32 @@ def approval_holds(threshold: Mapping[str, Any], yes: int, no: int) -> bool:
         ).holds(int(yes), int(no))
     except (TypeError, ValueError):
         return False
+
+
+#: Deterministic outcome vocabulary for a quorum-free (new-contract) poll.
+#: ``no_votes`` is a distinct truthful terminal state, not a quorum shortfall.
+OUTCOME_APPROVED = "approved"
+OUTCOME_REJECTED = "rejected"
+OUTCOME_TIE = "tie"
+OUTCOME_NO_VOTES = "no_votes"
+
+
+def decide_outcome(yes: int, no: int) -> str:
+    """Deterministic majority decision (owner contract, no quorum/threshold).
+
+    ``yes > no`` approves; ``yes < no`` rejects; equal counts do not pass.
+    A 0:0 close is ``no_votes`` (nobody voted), distinct from an ordinary tie.
+    Integer vote counts only; ``bool`` is not a count.
+    """
+    if type(yes) is not int or type(no) is not int or yes < 0 or no < 0:
+        raise ValueError("vote counts must be non-negative ints")
+    if yes > no:
+        return OUTCOME_APPROVED
+    if yes < no:
+        return OUTCOME_REJECTED
+    if yes == 0:
+        return OUTCOME_NO_VOTES
+    return OUTCOME_TIE
 
 
 def is_v60(vote: Any) -> bool:

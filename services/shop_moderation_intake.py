@@ -184,6 +184,15 @@ _VOTE_REASON_TEXT: dict[str, str] = {
     "bot_rights_missing": (
         "У бота нет необходимых прав в этой беседе для проведения "
         "голосования."),
+    "bot_rights_unavailable": (
+        "Не удалось проверить права бота в этой беседе; голосование не "
+        "будет оплачено без подтверждения."),
+    "bot_cannot_poll": (
+        "У бота нет права создавать опросы в этой беседе, поэтому "
+        "голосование не будет оплачено."),
+    "bot_cannot_pin": (
+        "У бота нет права закреплять сообщения в этой беседе, а опрос "
+        "должен быть закреплён; оплата не требуется."),
     "target_not_in_chat": (
         "Участник сейчас не в беседе, поэтому голосование невозможно."),
     "target_not_member": "Участник сейчас не в беседе.",
@@ -1370,8 +1379,10 @@ class ShopModerationIntake:
         or the durable participation profile is not wired (isolated legacy
         callers/tests); production intake always passes both.
         """
-        if (self._llm is None or self._profile_service is None
-                or not hasattr(self._llm, "generate_with_metadata")):
+        # New votes no longer use an LLM vote-policy planner; only the
+        # canonical participation profile is required.  The isolated legacy
+        # path stays for callers without the profile service.
+        if self._profile_service is None:
             return None, None, ""
         bot = getattr(self._service, "bot", None)
         if bot is None:
@@ -1494,7 +1505,9 @@ class ShopModerationIntake:
         class_key = consequence.key
         eligible = conditions.int_or_none(
             (plan_input.get("roster") or {}).get("eligible_voters"))
-        required = vote_policy.required_quorum(bounds[class_key], eligible)
+        # Owner contract: NEW votes have no quorum.  Reachability gates and
+        # model-chosen quorum never block publication.
+        required = 0
         voter_upper = conditions.int_or_none(
             (plan_input.get("roster") or {}).get("voter_upper_bound"))
         participant_count = conditions.int_or_none(
@@ -1506,31 +1519,52 @@ class ShopModerationIntake:
                 mode == vote_policy.DECISION_OWNER_DIRECT
                 and not initiator_is_owner):
             return None, None, "unpublishable"
-        resolved_effect = {
-            "capability": capability,
-            "duration_seconds": (int(effect_seconds)
-                                 if effect_seconds is not None else None),
-            "target_user_id": target_user_id,
-            "match_media": (str(getattr(intent, "match_media", "") or "")
-                            if intent is not None else ""),
-            "schedule": (dict(getattr(intent, "schedule", None) or {})
-                         if intent is not None and getattr(
-                             intent, "schedule", None) else None),
-            "effect_duration_seconds": (getattr(
-                intent, "effect_duration_seconds", None)
-                if intent is not None else None),
-        }
+        if mode == vote_policy.DECISION_POLL:
+            # Owner contract: the pin is a required part of the published
+            # poll, so the bot's real chat rights are proven BEFORE payment,
+            # not after the charge.  A failed rights read is not a proof.
+            if not rights:
+                return None, None, "bot_rights_unavailable"
+            if rights.get("can_send_polls") is not True:
+                return None, None, "bot_cannot_poll"
+            if rights.get("can_pin_messages") is not True:
+                return None, None, "bot_cannot_pin"
+        # Owner contract: NO LLM vote-policy planner for new votes.  The server
+        # fixes the decision (simple majority, no quorum/threshold), the voting
+        # timer (config resolver) and all control fields deterministically.
         scoped_policy = await self._policy(int(chat_id))
-        outcome = await vote_policy.plan_vote_policy(
-            self._llm, plan_input, chat_id=int(chat_id),
-            now=int(self._now()), decision_mode=mode,
-            resolved_effect=resolved_effect, legacy_policy=scoped_policy)
-        if not outcome.ok or outcome.plan is None:
-            return None, None, outcome.reason or "planner_invalid"
+        effect_for_timer = (projected_total
+                            if projected_total is not None else effect_seconds)
+        try:
+            timer_seconds = votes.resolve_vote_timer(
+                scoped_policy, capability,
+                effect_seconds=effect_for_timer,
+                indefinite=bool(indefinite))
+        except votes.TimerConfigError:
+            return None, None, "timer_config_invalid"
+        impact = {"light_reversible": "low", "moderate": "moderate",
+                  "serious": "high", "severe_irreversible": "high"}.get(
+                      class_key, "moderate")
+        plan = vote_policy.VotePlan(
+            urgency="normal",
+            impact=impact,
+            reversibility=consequence.reversibility,
+            poll_duration_seconds=int(timer_seconds),
+            quorum=0,
+            approval_threshold=vote_policy.ApprovalThreshold(
+                1, 2, vote_policy.COMPARISON_STRICTLY_GREATER),
+            minimum_open_seconds=0,
+            early_completion=False,
+            notification_strategy=bounds[class_key].notification_minimum,
+            pin_important=True,
+            reminder_strategy="none",
+            proposal_validity_seconds=0,
+            rationale="",
+        )
         notification = conditions.notification_policy(
-            outcome.plan, class_key=class_key, eligible_voters=eligible)
+            plan, class_key=class_key, eligible_voters=eligible)
         document = conditions.build_policy_document(
-            plan=outcome.plan, class_key=class_key, intent={
+            plan=plan, class_key=class_key, intent={
                 "capability": capability,
                 "duration_seconds": (int(effect_seconds)
                                      if effect_seconds is not None else None),
@@ -1556,16 +1590,16 @@ class ShopModerationIntake:
             revision=(int(session.revision) + 1 if session is not None else 1),
             decision_mode=mode,
             planner_meta={
-                "mode": ("server_default" if outcome.fallback_used else "llm"),
-                "attempts": int(outcome.attempts),
-                "repaired": bool(outcome.repaired),
-                "fallback_used": bool(outcome.fallback_used),
+                "mode": "server_deterministic",
+                "attempts": 0,
+                "repaired": False,
+                "fallback_used": False,
                 "class_key": class_key,
-                "issues": [issue.as_dict() for issue in outcome.issues],
-                "proposed": outcome.plan.as_dict(),
+                "issues": [],
+                "proposed": plan.as_dict(),
             },
             notification=notification)
-        return outcome.plan, document, ""
+        return plan, document, ""
 
     async def _preview(self, *, session_id: str, user_id: int, chat_id: int,
                        product: ProductKey, proposal_text: str,
@@ -2580,11 +2614,30 @@ class ShopModerationIntake:
                 facts = await moderation.inspect_chat_decision(
                     getattr(self._service, "bot", None) or _NullBot(),
                     chat_id=int(chat_id), initiator_user_id=int(user_id))
-                bounds = vote_policy.resolve_class_bounds({})
-                required = vote_policy.required_quorum(
-                    bounds[class_key], facts.eligible_voters)
+                # Owner contract: NEW votes have no quorum; the frozen
+                # quorum=0 must not look like a "composition changed" event.
+                required = 0
                 mode = conditions.lifecycle_decision_mode(
                     bound_limits.get("decision_mode"))
+                if mode == votes.DECISION_POLL:
+                    # Last pre-payment boundary: the bot's real right to pin
+                    # and publish the poll may have changed since preview.
+                    rights = await self._bot_rights(int(chat_id))
+                    pin_reason = ""
+                    if not rights:
+                        pin_reason = "bot_rights_unavailable"
+                    elif rights.get("can_send_polls") is not True:
+                        pin_reason = "bot_cannot_poll"
+                    elif rights.get("can_pin_messages") is not True:
+                        pin_reason = "bot_cannot_pin"
+                    if pin_reason:
+                        return IntakeOutcome(
+                            STATUS_UNAVAILABLE, session_id=session_id,
+                            text=_VOTE_REASON_TEXT.get(
+                                pin_reason,
+                                "У бота нет необходимых прав для "
+                                "голосования."),
+                            reason=pin_reason)
                 changed = False
                 if required is not None and required > int(
                         bound_limits.get("quorum") or 0):

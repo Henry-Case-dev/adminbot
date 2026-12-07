@@ -125,6 +125,7 @@ class FakeTelegramSession(BaseSession):
         self.poll_by_message: dict[int, str] = {}
         self.messages: list[dict[str, Any]] = []
         self.deleted: list[tuple[int, int]] = []
+        self.pinned: list[tuple[int, int]] = []
         self.restricted: list[dict[str, Any]] = []
         self.banned: list[dict[str, Any]] = []
         self.unbanned: list[dict[str, Any]] = []
@@ -222,6 +223,9 @@ class FakeTelegramSession(BaseSession):
                                      type=self.chat_type), text=text)
         if name == "DeleteMessage":
             self.deleted.append((int(method.chat_id), int(method.message_id)))
+            return True
+        if name == "PinChatMessage":
+            self.pinned.append((int(method.chat_id), int(method.message_id)))
             return True
         if name == "GetChat":
             return Chat(id=int(method.chat_id), type=self.chat_type,

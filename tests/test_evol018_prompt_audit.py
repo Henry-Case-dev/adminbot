@@ -70,6 +70,17 @@ def test_factory_fingerprint_matches_declared_constant():
         "набор фабричных текстов изменился без бампа FACTORY_SET_SHA256_12")
 
 
+def test_removed_vote_policy_prompt_is_not_active():
+    """The inactive LP-VOTING-POLICY planner prompt is fully removed."""
+    assert pr.block("shop.vote_policy") is None
+    assert "shop.vote_policy" not in pr.FACTORY_REVISION_SEALS
+    assert "shop.vote_policy" not in pr.FACTORY_REVISION_LABELS
+    active = "\n".join(pr.factory_texts().values())
+    assert "vote_plan/v1" not in active
+    assert "Кворум считай по" not in active
+    assert "approval_threshold" not in active
+
+
 def test_grep_audit_finds_no_unregistered_prompt_constants():
     """Аудит сборки: prompt-константы services/+handlers/ вне реестра."""
     problems = pr.audit_unregistered_prompt_constants(ROOT)
@@ -192,12 +203,14 @@ def test_grep_audit_counts_are_stable():
     # before the self-mention/ordinary-relation addendum): 93 / 91 / 2 / 0.
     # rev191 (08.12.2026) adds one more counted L2 Writer reassignment (the
     # service/panel context boundary): 94 / 92 / 2 / 0.
-    assert len(every) == 94, (
+    # LP-VOTING-ENGINE-01 removes the inactive vote-policy planner prompt
+    # constant (no registry declaration), one fewer candidate: 93 / 91 / 2 / 0.
+    assert len(every) == 93, (
         f"кандидатов {len(every)}: обновите §5 контракта и этот пин")
     assert len(every) - len(after_allowlist) == 2, (
         "кандидатов в allowlist "
         f"{len(every) - len(after_allowlist)}: обновите §5 и этот пин")
-    assert len(after_allowlist) == 92, (
+    assert len(after_allowlist) == 91, (
         f"закрыто code_source {len(after_allowlist)}: обновите §5 и этот пин")
     assert outside == [], (
         "кандидаты вне реестра: " + repr(outside))

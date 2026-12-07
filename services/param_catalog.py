@@ -4433,6 +4433,16 @@ _SHOP_PARAMS.extend([
               pg_id="shop.votes.microgroup_owner_confirmation",
               group="limits_service",
               description="В малой группе решение может подтвердить владелец."),
+    # LP-VOTING-ENGINE-01 (2026-12-08): canonical per-chat timer table.  Same
+    # capability ids and the same resolver as real checkout; the UI only edits
+    # this scoped JSON, no second registry.
+    ParamSpec(None, None, CATEGORY_LIMITS,
+              "Таймеры голосований", "json", secret=False,
+              pg_id="shop.votes.timers", group="limits_service",
+              description=("Длительные действия: диапазоны срока эффекта → "
+                           "таймер опроса и таймер бессрочности; one_off: "
+                           "разовые и обратные действия. Per-chat override "
+                           "заменяет таблицу, отсутствие — наследует global.")),
 ])
 
 _NOTIFY_USER_PARAMS: tuple[tuple[str, str, str], ...] = (
