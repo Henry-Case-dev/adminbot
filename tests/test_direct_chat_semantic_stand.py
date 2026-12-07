@@ -464,6 +464,9 @@ def test_topic_ranking_plan_expands_existing_counter():
         announced={"query_chat_memory", "get_recent_history"})
     topics = [s for s in steps if s["tool"] == "query_chat_memory"]
     assert topics and topics[0]["arguments"]["topics"]["mode"] == "catalog"
+    # P06-TOPICCAP-01: the derived step uses the tool's existing maximum page,
+    # not an arbitrary 20; any remainder is disclosed by the evidence contract.
+    assert topics[0]["arguments"]["topics"]["limit"] == 100
     # Garbage/absent -> false, no invented capability.
     junk = l1.normalize_l1_plan({
         "action": "reply", "topic_ranking": "true"})
@@ -534,6 +537,76 @@ def test_evidence_contract_exact_counts_and_honest_coverage():
     assert "покрытие неполное" in block2
     assert "25.11.2026: 4" not in block2
     assert "пределами прочитанного" in block2
+
+
+def test_evidence_contract_renders_all_days_without_silent_cap():
+    """P13-DAYCAP-01: a complete 12-day page must expose all 12 day counts.
+
+    The old renderer kept only the first 10 entries while still claiming full
+    coverage, so 05.12/06.12 never reached the Writer. The contract must never
+    silently drop days from a page it calls complete.
+    """
+    from services.direct_chat_service import _evidence_contract_block
+
+    days = ["25.11.2026", "26.11.2026", "27.11.2026", "28.11.2026",
+            "29.11.2026", "30.11.2026", "01.12.2026", "02.12.2026",
+            "03.12.2026", "04.12.2026", "05.12.2026", "06.12.2026"]
+    per_day = {day: 2 for day in days}
+    per_day[days[0]] = 3
+    per_day[days[1]] = 3
+    per_day[days[2]] = 3                 # 3*3 + 9*2 = 27 messages
+    rows = []
+    total = 0
+    for day in days:
+        for _ in range(per_day[day]):
+            rows.append(f"[{day} 12:{total:02d} UTC | Аня | msg:{total}]: т")
+            total += 1
+    assert total == 27
+    page = (
+        "@@HISTORY_SAMPLE v1\n"
+        "window_kind=time_range\n"
+        f"window_total={total}\n"
+        f"processed={total}\n"
+        f"available={total}\n"
+        "incomplete=0\n"
+        f"lines={total}\n"
+        "@@END_HEADER\n"
+        + "\n".join(rows) + "\n@@HISTORY_SAMPLE_END")
+
+    block = _evidence_contract_block(
+        evidence=page, tool_results=[], history_sample={"window_total": total})
+    assert "покрытие полное" in block
+    for day in days:
+        assert f"{day}: {per_day[day]}" in block
+    assert "05.12.2026: 2" in block and "06.12.2026: 2" in block
+    assert "первые 10" not in block
+
+
+def test_evidence_contract_discloses_topics_beyond_the_returned_page():
+    """P06-TOPICCAP-01: never present a bounded topics page as the whole set."""
+    from services.direct_chat_service import _evidence_contract_block
+
+    topics = [{"name": f"Тема {i}", "counts": {"messages": i}}
+              for i in range(1, 26)]
+    tool_results = [{
+        "tool": "query_chat_memory",
+        "data": {"topics": topics, "limit": 100, "offset": 0,
+                 "has_more": True, "total_registered": 57},
+    }]
+    block = _evidence_contract_block(
+        evidence="", tool_results=tool_results, history_sample=None)
+    assert "Тема 1: 1" in block and "Тема 25: 25" in block
+    assert "Показаны 25 тем из 57" in block
+    assert "остальные темы не переданы" in block
+    assert "исчерпывающий" in block
+
+    # A complete page (no remainder) stays a plain count list, no false warning.
+    tool_results[0]["data"].update(
+        {"has_more": False, "total_registered": 25})
+    block2 = _evidence_contract_block(
+        evidence="", tool_results=tool_results, history_sample=None)
+    assert "Тема 25: 25" in block2
+    assert "Показаны 25 тем" not in block2
 
 
 def test_resolved_period_block_carries_exact_window_total():

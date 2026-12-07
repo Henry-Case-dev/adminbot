@@ -798,13 +798,17 @@ def derive_simple_steps(plan, *, query: str, reply_text: str = "",
                 # model's semantic decision. If the registry is empty the tool
                 # returns its typed `insufficient` payload and the Writer
                 # gives a qualitative list without numbers (evidence contract).
+                # P06-TOPICCAP-01: request the tool's existing maximum page
+                # (100, already enforced by `_topics_int`), not an arbitrary
+                # 20; if more registered topics remain, the evidence contract
+                # discloses "shown N of M" instead of presenting a page as all.
                 if "query_chat_memory" in active:
                     index += 1
                     steps.append({
                         "step_id": f"topics_{index}",
                         "tool": "query_chat_memory",
                         "arguments": {"topics": {"mode": "catalog",
-                                                 "limit": 20}},
+                                                 "limit": 100}},
                         "depends_on": [], "failure_policy": "optional"})
                 else:
                     limitations.append(

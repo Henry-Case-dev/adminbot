@@ -133,6 +133,85 @@ Both reproduce on `028af9666` **and** `8a11e0e1`:
 - `tests/test_asap2_clar_contract.py::test_24_truncated_window_and_branch_are_honest`
   — test harness FakeDB lacks `.db`/`record_bot_output` (stub drift).
 
+## Review follow-up R1 (same branch, 2026-12-07)
+
+Three review findings were fixed on top of `40774249d`. **No prompt file changed**
+(`chat_prompts`, `direct_l1`, `prompt_registry`, `l2_continuation`,
+`prompt_migrations` untouched), so L1/L2 seals and `FACTORY_SET_SHA256_12` stay
+`2b0537682e71` / `998c53543505` / `725aa2d7517d`; `seal_integrity()` remains
+`{}`. Version stays `2.58.324` (same assembly, no new release number).
+
+### P13-DAYCAP-01 (blocker) — all days of a complete page
+
+`_evidence_contract_block` rendered `day_counts[:10]` while also printing
+«покрытие полное» and «точные счётчики по дням»: a 27-message / 12-day page
+silently lost 05.12 and 06.12. The renderer now emits **every** day counted from
+a complete delivered page. The incomplete-page branch is unchanged: it still
+emits no day counts and only the honest partial-coverage line.
+
+Regression test `test_evidence_contract_renders_all_days_without_silent_cap`
+builds a complete 27-message page across 12 days (25.11–06.12) and asserts all
+12 day counts are present. **RED on old code** (05.12/06.12 absent) → **GREEN**
+on the fix.
+
+### P06-TOPICCAP-01 — disclose the topics page instead of silent slicing
+
+`direct_execution` requested `topics.limit = 20` and the evidence renderer cut
+`topic_counts[:20]` with no disclosure. Fixes at both owning points:
+
+- the derived step now requests the tool's existing maximum page
+  (`limit: 100`, already clamped by `tool_router._topics_int`; this is not a new
+  limit), and
+- `_evidence_contract_block` renders every topic returned and, using the
+  payload's measured `total_registered` / `offset` / `has_more`, states
+  «Показаны N тем из M … остальные темы не переданы — не утверждай, что этот
+  список исчерпывающий». A complete page gets no false truncation warning.
+
+Regression test `test_evidence_contract_discloses_topics_beyond_the_returned_page`
+uses 25 rendered topics with `total_registered=57, has_more=True`: all 25 are
+rendered plus the N-of-M disclosure; with `total_registered=25, has_more=False`
+the disclosure is absent. The derivation test now asserts `limit == 100`.
+**RED on old code** (topics 21–25 absent, no disclosure, limit 20) → **GREEN**.
+
+### EVIDENCE-BASE-03 — obsolete test, not a merge defect
+
+`test_build_l1_context_bot_replies_caps_and_limit` asserted each bot-reply line
+≤ `L1_REPLY_BLOCK_CHARS` (400). That per-line head cap was deliberately removed
+by SXR-C3-02 (`services/direct_l1.py`, comment above the `bot_replies` section):
+the middle/tail of the previous bot reply is plan data, so the full line is kept
+and the package-level `_cap_context` budget is the only bound; real clipping
+uses the visible ` … ` marker. The test failed identically on `028af9666`,
+`8a11e0e1` and the merged tip, so it was not introduced by the merge and
+`bot_replies` does not exceed any bot-specific limit. The test is corrected to
+the current contract, not weakened: at most 3 lines, full text retained, and
+each kept line's tail (`<ENDi>`) survives — a stronger assertion than the old
+length-only check. Live preallocated path is `_cap_context(guard_only=True)`
+(no text cut; overflow is reported in status).
+
+### Re-run after R1
+
+| batch | result |
+|---|---|
+| speech/stand (incl. 2 new tests) | **98 passed** |
+| `test_direct_l1_corrective_r1.py` | **16 passed** (fixed test green) |
+| `test_direct_chat.py` | **161 passed** |
+| prompts+handlers | **112 passed** |
+| 4-file moderation | **176 passed** |
+| `-k moderation` (chunked) | **159 passed** |
+| intent/edit | **146 passed** |
+| panel/notify | **119 passed** |
+| vote domain / cross-cutting `-k vote` | **230 / 250 passed** |
+| db/audit | **133 passed, 1 known base failure** |
+| seal fan-out (+ corrective) | **310 passed, 1 known base failure** |
+| prompt audit | **11 passed** (389/91/89/2/0) |
+| prompt versioning enforcement | **28 passed** |
+| static | `py_compile`, `node --check web/app.js`, `git diff --check` clean |
+
+The two known base failures are the same as above
+(`test_prompt_field_audit::test_every_editable_prompt_has_reachable_surface`,
+`test_asap2_clar_contract::test_24_truncated_window_and_branch_are_honest`),
+both reproduced on `028af9666` and `8a11e0e1`.
+
 ## Rollback
 
 - Code-only rollback to `028af9666dd39e02171b0b129ac7e8330eaca2e9`

@@ -692,6 +692,13 @@ def _evidence_contract_block(*, evidence: str, tool_results, history_sample,
                 window_total = int(match.group(1))
 
         topic_counts: list[tuple[str, int]] = []
+        # P06-TOPICCAP-01 (review 2.58.324): the topics tool page is bounded by
+        # its own `limit`; never present that page as the full catalogue. The
+        # payload already carries `total_registered`/`offset`/`has_more`, so the
+        # contract can disclose the remainder instead of silently stopping.
+        topic_total_registered: int | None = None
+        topic_page_offset = 0
+        topic_has_more = False
         for row in (tool_results or ()):
             tool = str(_get(row, "tool", "") or "")
             if tool not in ("query_chat_memory", "memory_topics"):
@@ -702,6 +709,21 @@ def _evidence_contract_block(*, evidence: str, tool_results, history_sample,
             topics = data.get("topics")
             if not isinstance(topics, list):
                 continue
+            try:
+                _total = data.get("total_registered")
+                if _total is not None:
+                    _total_int = int(_total)
+                    topic_total_registered = max(
+                        topic_total_registered or 0, _total_int)
+            except (TypeError, ValueError):
+                pass
+            try:
+                _offset = int(data.get("offset") or 0)
+                topic_page_offset = max(topic_page_offset, _offset)
+            except (TypeError, ValueError):
+                pass
+            if data.get("has_more") is True:
+                topic_has_more = True
             for topic in topics:
                 if not isinstance(topic, dict):
                     continue
@@ -782,8 +804,13 @@ def _evidence_contract_block(*, evidence: str, tool_results, history_sample,
                 "используй ровно это число: не пересчитывай перечисленные "
                 "строки вручную и не называй другое число.")
         if day_counts:
+            # P13-DAYCAP-01 (review 2.58.324): render EVERY day counted from a
+            # complete delivered page. The old `[:10]` silently dropped older
+            # days while the same block claimed full coverage, so the Writer
+            # could not see them. On an incomplete page `day_counts` stays
+            # empty and only the honest coverage line is emitted.
             rendered_days = "; ".join(
-                f"{day}: {count}" for day, count in day_counts[:10])
+                f"{day}: {count}" for day, count in day_counts)
             lines.append(
                 "точные счётчики по дням из доставленной выборки: "
                 + rendered_days + ". Если называешь число за конкретный день, "
@@ -796,10 +823,30 @@ def _evidence_contract_block(*, evidence: str, tool_results, history_sample,
                     "пределами прочитанного: говори о том, что видно в "
                     "доставленной выборке.")
         if topic_counts:
+            # P06-TOPICCAP-01 (review 2.58.324): render the whole page that the
+            # tool returned (the tool's own `limit` is the only page bound) and
+            # disclose any remainder using the payload's measured counts.
             rendered = "; ".join(
-                f"{name}: {count}" for name, count in topic_counts[:20])
+                f"{name}: {count}" for name, count in topic_counts)
             lines.append(
                 "per-topic counts из инструмента: " + rendered + ".")
+            shown_topics = len(topic_counts)
+            remaining_topics = (
+                topic_total_registered - shown_topics
+                if topic_total_registered is not None else None)
+            if topic_has_more or (remaining_topics is not None
+                                  and remaining_topics > 0):
+                if topic_total_registered is not None:
+                    shown_head = (f"Показаны {len(topic_counts)} тем из "
+                                  f"{topic_total_registered}")
+                else:
+                    shown_head = (f"Показаны {len(topic_counts)} тем, "
+                                  "есть ещё темы")
+                if topic_page_offset:
+                    shown_head += f" (offset {topic_page_offset})"
+                lines.append(
+                    shown_head + "; остальные темы не переданы — не утверждай, "
+                    "что этот список исчерпывающий.")
             lines.append(
                 "Для ранжирования используй только эти числа; другие числа "
                 "по темам не добавляй и не оценивай на глаз.")
