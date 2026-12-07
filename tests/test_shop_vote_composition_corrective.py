@@ -663,3 +663,71 @@ async def test_sufficient_live_humans_can_vote_despite_stale_full(tmp_path):
     assert reason == ""
     assert plan is not None and document is not None
     assert document["electorate"]["confirmed_people"] >= 5
+
+
+# ── rev110: request-role freshness follows the SAME source rule ────────────
+@pytest.mark.asyncio
+@pytest.mark.parametrize("fresh_outside_role", ["initiator", "target"])
+async def test_fresh_request_identity_outside_full_follows_same_rule(
+        tmp_path, fresh_outside_role):
+    outsider = BUYER if fresh_outside_role == "initiator" else TARGET
+    old_ids = tuple(
+        uid for uid in (OWNER, BUYER, TARGET, 100001, 100002, 100003)
+        if uid != outsider)
+    stack = await sim.build_stack(
+        tmp_path, member_count=6,
+        members={BUYER: "member", TARGET: "member", 100001: "member",
+                 100002: "member", 100003: "left"},
+        owner_id=OWNER)
+    try:
+        for uid in old_ids:
+            await stack.db.upsert_tg_identity(
+                uid, is_bot=False, source="mtproto_full_sync", now=NOW)
+            await stack.db.upsert_tg_membership(
+                CHAT, uid, status="member", is_member=True,
+                source="mtproto_full_sync", now=NOW)
+        await stack.db.upsert_tg_chat_sync_state(
+            CHAT, telegram_count=6, known_count=len(old_ids),
+            completeness=FULL, last_sync_at=NOW, now=NOW)
+        assert OWNER in old_ids and outsider not in old_ids
+        profile = await _service(stack.db).profile(
+            stack.bot, chat_id=CHAT, initiator_user_id=BUYER,
+            target_user_id=TARGET)
+        plan, document, reason = await _plan(stack)
+    finally:
+        await stack.close()
+    assert reason == "electorate_unverified"
+    assert plan is None and document is None
+    assert "membership_sources_inconsistent" in profile.unknown_reasons
+    assert profile.roster_quality != "complete"
+    assert profile.confirmed_people == 3
+
+
+@pytest.mark.asyncio
+async def test_consistent_full_with_request_actors_remains_complete(tmp_path):
+    stack = await sim.build_stack(
+        tmp_path, member_count=6,
+        members={BUYER: "member", TARGET: "member", 100001: "member",
+                 100002: "member"},
+        owner_id=OWNER)
+    try:
+        for uid in (OWNER, BUYER, TARGET, 100001, 100002):
+            await stack.db.upsert_tg_identity(
+                uid, is_bot=False, source="mtproto_full_sync", now=NOW)
+            await stack.db.upsert_tg_membership(
+                CHAT, uid, status="member", is_member=True,
+                source="mtproto_full_sync", now=NOW)
+        await stack.db.upsert_tg_chat_sync_state(
+            CHAT, telegram_count=6, known_count=5, completeness=FULL,
+            last_sync_at=NOW, now=NOW)
+        profile = await _service(stack.db).profile(
+            stack.bot, chat_id=CHAT, initiator_user_id=BUYER,
+            target_user_id=TARGET)
+        plan, document, reason = await _plan(stack)
+    finally:
+        await stack.close()
+    assert reason == ""
+    assert plan is not None and document is not None
+    assert profile.confirmed_people == 5
+    assert profile.roster_quality == "complete"
+    assert "membership_sources_inconsistent" not in profile.unknown_reasons

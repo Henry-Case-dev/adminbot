@@ -529,13 +529,12 @@ class ParticipationProfileService:
             fresh_humans = set(live_present_humans)
             if bot_id is not None:
                 fresh_humans.discard(bot_id)
-            # The initiator/target are independently verified live facts for
-            # this request; a snapshot may legitimately predate their fresh
-            # join.  Any OTHER fresh human outside the claimed full roster
-            # (including an administrator/creator) proves that "full" source
-            # is stale.
-            fresh_humans.discard(initiator_user_id)
-            fresh_humans.discard(target_user_id)
+            # ONE rule for every independently verified fresh identity: an
+            # administrator, the initiator, the target or any other human
+            # observed outside the claimed full roster proves that "full"
+            # source is stale.  No role is exempt; a verified fresh human may
+            # still be counted as a current fact after the stale source's
+            # unverified confirmations are discarded.
             if fresh_humans - present_ids:
                 identity_conflict = True
             if live_absent_ids & present_ids:
