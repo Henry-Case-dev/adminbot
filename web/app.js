@@ -8658,10 +8658,35 @@
         shopAdminOrderFilters: { q: '', status: '', product: '', scope: '', period: 'all' },
         shopAdminOrderDetail: null,
         shopAdminOrderDetailBusy: '',
-        shopAdminVotingDraft: null,
-        shopAdminVotingDraftOriginal: '',
-        shopAdminVotingError: '',
-        shopAdminVotingBusy: false,
+        shopTimers: null,
+        shopTimersEpoch: 0,
+        shopTimersLoading: false,
+        shopTimersError: '',
+        shopTimersNotice: '',
+        shopTimersBusy: false,
+        shopTimersDraft: null,
+        shopTimersDraftOriginal: '',
+        shopTimersAction: 'mute',
+        shopTimersRestoreArmed: false,
+        shopTimersPreview: null,
+        shopTimersPreviewBusy: false,
+        shopTimersPreviewAction: 'mute',
+        shopTimersPreviewEffectValue: '1',
+        shopTimersPreviewEffectUnit: 3600,
+        shopTimersPreviewIndefinite: false,
+        shopVotes: null,
+        shopVotesEpoch: 0,
+        shopVotesLoading: false,
+        shopVotesError: '',
+        shopVotesNote: '',
+        shopHistoryEpoch: 0,
+        shopHistoryOpen: {},
+        shopHistory: {
+          items: [], total: 0, loading: false, error: '', note: '',
+          offset: 0, limit: 25, hasMore: false,
+          filters: { q: '', state: '', action: '', member: '', period: 'all',
+                     chat_id: '' },
+        },
         shopAdminAvatarUpload: null,
         shopAdminAvatarBusy: false,
         shopAdminStopBusy: false,
@@ -15278,6 +15303,14 @@
       logLevel: function () {
         this.loadLogs();
       },
+      // The effective-timer preview must not outlive a draft edit: it would
+      // claim a timer for values that are no longer on screen.
+      shopTimersDraft: {
+        deep: true,
+        handler: function () {
+          if (this.shopTimersPreview) this.shopTimersPreview = null;
+        },
+      },
       // D05 (§18E.7/U8): права администратора пришли позже входа в «Память» —
       // добрать read-only воронку для цепочки/полезности (single-flight
       // внутри oversightLoadFunnel; не-админ не запрашивает вовсе).
@@ -16775,8 +16808,8 @@
             && this.shopAdminDraftDirty()) {
           return true;
         }
-        if (typeof this.shopAdminVotingDirty === 'function'
-            && this.shopAdminVotingDirty()) {
+        if (typeof this.shopTimersDirty === 'function'
+            && this.shopTimersDirty()) {
           return true;
         }
         // personaDraft инициализируется серверными значениями → сравниваем
@@ -16885,8 +16918,8 @@
             || self.speechBlockDirty === true
             || (typeof self.shopAdminDraftDirty === 'function'
                 && self.shopAdminDraftDirty())
-            || (typeof self.shopAdminVotingDirty === 'function'
-                && self.shopAdminVotingDirty());
+            || (typeof self.shopTimersDirty === 'function'
+                && self.shopTimersDirty());
           if (!dirty) return undefined;
           if (ev) {
             ev.preventDefault();
@@ -16906,10 +16939,10 @@
             && !this.shopAdminEditorLeaveGuard(id)) {
           return;
         }
-        // SHOP-CHAT-CONFIG-WEB-01 B1: a dirty global voting draft is also
+        // SHOP-CHAT-CONFIG-WEB-01 B1: a dirty timer draft is also
         // lost when the overview is reloaded for another scope.
-        if (typeof this.shopAdminVotingLeaveGuard === 'function'
-            && !this.shopAdminVotingLeaveGuard(id)) {
+        if (typeof this.shopTimersLeaveGuard === 'function'
+            && !this.shopTimersLeaveGuard(id)) {
           return;
         }
         // F3 (§5.1/§5.2) + D13 (§18I.3): смена области при несохранённых
@@ -34779,94 +34812,753 @@
           this.shopAdminOrderDetailBusy = '';
         }
       },
-      shopAdminVotingScopeAvailable: function (voting) {
-        var v = voting
-          || (this.shopAdminOverview && this.shopAdminOverview.settings
-              && this.shopAdminOverview.settings.voting) || {};
-        if (this.activeChatId == null) return true;
-        // CORE contract: voting.scope='chat' and voting.chat_id equal to the
-        // header scope. Until then voting is global-only and this UI must not
-        // pretend the chat selector edits it.
-        return v.scope === 'chat' && v.chat_id != null
-          && String(v.chat_id) === String(this.activeChatId);
+      // ── voting timers editor (owner 2026-12-08, Part III/VI) ──────────
+      shopTimerUnits: function () {
+        return [
+          { value: 1, label: 'сек' },
+          { value: 60, label: 'мин' },
+          { value: 3600, label: 'ч' },
+          { value: 86400, label: 'д' },
+        ];
       },
-      shopAdminVotingScopeNotice: function () {
-        if (this.activeChatId != null
-            && !this.shopAdminVotingScopeAvailable()) {
-          return 'Параметры голосования управляются в области «Весь бот». '
-            + 'Выберите «Весь бот», чтобы изменить их.';
+      shopTimerSplit: function (raw) {
+        var seconds = Number(raw);
+        if (!isFinite(seconds) || seconds <= 0) {
+          return { value: '', unit: 60 };
         }
-        var v = (this.shopAdminOverview && this.shopAdminOverview.settings
-                 && this.shopAdminOverview.settings.voting) || {};
-        return v.note || 'Параметры голосований недоступны.';
+        if (seconds % 86400 === 0) {
+          return { value: seconds / 86400, unit: 86400 };
+        }
+        if (seconds % 3600 === 0) {
+          return { value: seconds / 3600, unit: 3600 };
+        }
+        if (seconds % 60 === 0) {
+          return { value: seconds / 60, unit: 60 };
+        }
+        return { value: seconds, unit: 1 };
       },
-      shopAdminVotingSnapshot: function (draft) {
-        if (!draft) return '';
-        return JSON.stringify({
-          poll_seconds: Number(draft.poll_seconds),
-          quorum: Number(draft.quorum),
-          session_ttl_seconds: Number(draft.session_ttl_seconds),
+      shopTimerParse: function (value, unit) {
+        var number = Number(value);
+        var factor = Number(unit);
+        if (!isFinite(number) || !isFinite(factor)
+            || number <= 0 || factor <= 0) return null;
+        var seconds = number * factor;
+        if (Math.abs(seconds - Math.round(seconds)) > 1e-6) return null;
+        return Math.round(seconds);
+      },
+      shopTimerFormat: function (seconds, indefinite) {
+        if (indefinite) return 'бессрочно';
+        var part = this.shopTimerSplit(seconds);
+        if (part.value === '') return '—';
+        var labels = { 1: 'с', 60: 'мин', 3600: 'ч', 86400: 'д' };
+        return String(part.value) + ' ' + (labels[part.unit] || 'мин');
+      },
+      shopTimersBuildDraft: function (payload) {
+        var self = this;
+        var draft = {
+          scope: payload.scope,
+          chatId: payload.chat_id,
+          updated_at: payload.updated_at || null,
+          inherited: !!payload.inherited,
+          actions: {}, oneOff: {}, error: '', original: '',
+        };
+        (payload.actions || []).forEach(function (entry) {
+          if (entry.kind === 'long') {
+            var action = {
+              action: entry.action, label: entry.label || entry.action,
+              kind: 'long', rows: [], indefiniteValue: '', indefiniteUnit: 3600,
+              errors: { general: '', indefinite: '', rows: [] },
+            };
+            (entry.ranges || []).forEach(function (row) {
+              var bound = row[0];
+              var vote = self.shopTimerSplit(row[1]);
+              var boundPart = (bound == null) ? null : self.shopTimerSplit(bound);
+              action.rows.push({
+                bound: (boundPart ? boundPart.value : null),
+                boundUnit: (boundPart ? boundPart.unit : 86400),
+                voteValue: vote.value, voteUnit: vote.unit,
+                tail: bound == null, errorBound: '', errorVote: '',
+              });
+              action.errors.rows.push({ bound: '', vote: '' });
+            });
+            var indefinite = self.shopTimerSplit(entry.indefinite);
+            action.indefiniteValue = indefinite.value;
+            action.indefiniteUnit = indefinite.unit;
+            draft.actions[entry.action] = action;
+          } else {
+            var timer = self.shopTimerSplit(entry.vote_seconds);
+            draft.oneOff[entry.action] = {
+              action: entry.action, label: entry.label || entry.action,
+              kind: entry.kind, value: timer.value, unit: timer.unit,
+              error: '',
+            };
+          }
         });
+        draft.original = this.shopTimersSnapshot(draft);
+        return draft;
       },
-      shopAdminVotingDirty: function () {
-        if (!this.shopAdminVotingDraft) return false;
-        return this.shopAdminVotingSnapshot(this.shopAdminVotingDraft)
-          !== (this.shopAdminVotingDraftOriginal || '');
+      shopTimersSnapshot: function (draft) {
+        if (!draft) return '';
+        var self = this;
+        var actions = {};
+        Object.keys(draft.actions).forEach(function (key) {
+          var a = draft.actions[key];
+          var rows = [];
+          a.rows.forEach(function (row) {
+            rows.push([
+              row.tail ? null : self.shopTimerParse(row.bound, row.boundUnit),
+              self.shopTimerParse(row.voteValue, row.voteUnit),
+            ]);
+          });
+          actions[key] = {
+            ranges: rows,
+            indefinite: self.shopTimerParse(
+              a.indefiniteValue, a.indefiniteUnit),
+          };
+        });
+        var oneOff = {};
+        Object.keys(draft.oneOff).forEach(function (key) {
+          var row = draft.oneOff[key];
+          oneOff[key] = self.shopTimerParse(row.value, row.unit);
+        });
+        return JSON.stringify({ actions: actions, one_off: oneOff });
       },
-      shopAdminVotingLeaveGuard: function (nextChatId) {
-        if (!this.shopAdminVotingDirty()) return true;
+      shopTimersDirty: function () {
+        if (!this.shopTimersDraft) return false;
+        return this.shopTimersSnapshot(this.shopTimersDraft)
+          !== (this.shopTimersDraftOriginal || '');
+      },
+      shopTimersLeaveGuard: function (nextChatId) {
+        if (!this.shopTimersDirty()) return true;
         if (this.shopAdminLeavePrompt) return false;
         this.shopAdminLeavePrompt = {
-          target: 'voting',
-          kind: 'switch',
-          nextChatId: nextChatId,
-          saving: false,
-          error: '',
+          target: 'timers', kind: 'switch', nextChatId: nextChatId,
+          saving: false, error: '',
         };
         return false;
       },
-      shopAdminSaveVoting: async function () {
-        var d = this.shopAdminVotingDraft;
-        if (!d || this.shopAdminVotingBusy) return false;
-        if (!this.shopAdminVotingScopeAvailable()) {
-          this.shopAdminVotingError =
-            this.shopAdminVotingScopeNotice();
-          this.shopAdminNotice = this.shopAdminVotingError;
+      shopTimersLongActions: function () {
+        var d = this.shopTimersDraft;
+        if (!d) return [];
+        var order = ['mute', 'ban', 'delete_new', 'media_restrict'];
+        return order.filter(function (key) {
+          return !!d.actions[key];
+        }).map(function (key) {
+          return d.actions[key];
+        });
+      },
+      shopTimersOneOffActions: function () {
+        var d = this.shopTimersDraft;
+        if (!d) return [];
+        var order = ['kick', 'delete_message', 'unmute', 'unban',
+                     'stop_delete', 'media_unrestrict', 'stop_periodic'];
+        return order.filter(function (key) {
+          return !!d.oneOff[key];
+        }).map(function (key) {
+          return d.oneOff[key];
+        });
+      },
+      shopTimersSelectedLong: function () {
+        var d = this.shopTimersDraft;
+        if (!d) return null;
+        if (d.actions[this.shopTimersAction]) {
+          return d.actions[this.shopTimersAction];
+        }
+        var first = this.shopTimersLongActions()[0];
+        return first || null;
+      },
+      shopTimersSelectAction: function (key) {
+        this.shopTimersAction = key;
+        this.shopTimersPreview = null;
+      },
+      shopTimersScopeLabel: function () {
+        var d = this.shopTimersDraft;
+        if (!d) return '';
+        if (d.scope !== 'chat') return 'Весь бот';
+        var title = (this.shopTimers && this.shopTimers.chat_title)
+          || this.activeChatTitle || ('#' + d.chatId);
+        return 'Чат: ' + title;
+      },
+      shopTimersScopeSourceLabel: function () {
+        var d = this.shopTimersDraft;
+        if (!d) return '';
+        if (d.scope !== 'chat') return 'глобальные значения';
+        return d.inherited ? 'наследует глобальную таблицу'
+          : 'свои таймеры чата';
+      },
+      shopTimersCanInherit: function () {
+        var d = this.shopTimersDraft;
+        return !!(d && d.scope === 'chat' && !d.inherited);
+      },
+      shopTimersReadOnly: function () {
+        return !!(this.shopTimers && this.shopTimers.can_edit === false);
+      },
+      shopTimersAddRow: function () {
+        var a = this.shopTimersSelectedLong();
+        if (!a) return;
+        var finite = a.rows.filter(function (row) { return !row.tail; });
+        var last = finite.length ? finite[finite.length - 1] : null;
+        var lastBound = last
+          ? this.shopTimerParse(last.bound, last.boundUnit) : null;
+        var lastVote = last
+          ? this.shopTimerParse(last.voteValue, last.voteUnit) : null;
+        var bound = this.shopTimerSplit(lastBound ? lastBound + 3600 : 3600);
+        var vote = this.shopTimerSplit(lastVote || (a.rows[0]
+          ? this.shopTimerParse(a.rows[0].voteValue, a.rows[0].voteUnit)
+          : 600) || 600);
+        a.rows.splice(a.rows.length - 1, 0, {
+          bound: bound.value, boundUnit: bound.unit,
+          voteValue: vote.value, voteUnit: vote.unit,
+          tail: false, errorBound: '', errorVote: '',
+        });
+        a.errors.rows.splice(a.rows.length - 1, 0, { bound: '', vote: '' });
+        this.shopTimersPreview = null;
+      },
+      shopTimersRemoveRow: function (index) {
+        var a = this.shopTimersSelectedLong();
+        if (!a || index < 0 || index >= a.rows.length) return;
+        if (a.rows[index].tail) return;
+        a.rows.splice(index, 1);
+        a.errors.rows.splice(index, 1);
+        this.shopTimersPreview = null;
+      },
+      shopTimersMoveRow: function (index, delta) {
+        var a = this.shopTimersSelectedLong();
+        if (!a) return;
+        var target = index + delta;
+        if (target < 0 || target >= a.rows.length) return;
+        if (a.rows[index].tail || a.rows[target].tail) return;
+        var rows = a.rows.splice(index, 1);
+        a.rows.splice(target, 0, rows[0]);
+        var errors = a.errors.rows.splice(index, 1);
+        a.errors.rows.splice(target, 0, errors[0]);
+        this.shopTimersPreview = null;
+      },
+      shopTimersRowError: function (index, field) {
+        var a = this.shopTimersSelectedLong();
+        if (!a || !a.errors || !a.errors.rows[index]) return '';
+        return a.errors.rows[index][field] || '';
+      },
+      shopTimersTailLabel: function (index) {
+        var a = this.shopTimersSelectedLong();
+        if (!a) return '';
+        if (index <= 0) return 'любого срока';
+        var previous = a.rows[index - 1];
+        var seconds = previous
+          ? this.shopTimerParse(previous.bound, previous.boundUnit) : null;
+        return seconds ? this.shopTimerFormat(seconds)
+          : 'предыдущей границы';
+      },
+      shopTimersValidate: function (draft) {
+        var self = this;
+        if (!draft) return false;
+        var ok = true;
+        Object.keys(draft.actions).forEach(function (key) {
+          var a = draft.actions[key];
+          a.errors.general = '';
+          a.errors.indefinite = '';
+          var previous = 0;
+          var maxVote = 0;
+          a.rows.forEach(function (row, index) {
+            row.errorBound = '';
+            row.errorVote = '';
+            if (!a.errors.rows[index]) a.errors.rows[index] = {};
+            a.errors.rows[index].bound = '';
+            a.errors.rows[index].vote = '';
+            var vote = self.shopTimerParse(row.voteValue, row.voteUnit);
+            if (vote === null) {
+              row.errorVote = 'Укажите положительное число.';
+              a.errors.rows[index].vote = row.errorVote;
+              ok = false;
+            } else {
+              maxVote = Math.max(maxVote, vote);
+            }
+            if (row.tail) return;
+            var bound = self.shopTimerParse(row.bound, row.boundUnit);
+            if (bound === null) {
+              row.errorBound = 'Укажите положительный срок.';
+              a.errors.rows[index].bound = row.errorBound;
+              ok = false;
+            } else if (bound <= previous) {
+              row.errorBound = 'Срок должен быть больше предыдущего.';
+              a.errors.rows[index].bound = row.errorBound;
+              ok = false;
+            } else {
+              previous = bound;
+            }
+          });
+          var indefinite = self.shopTimerParse(
+            a.indefiniteValue, a.indefiniteUnit);
+          if (indefinite === null) {
+            a.errors.indefinite = 'Укажите положительный таймер.';
+            ok = false;
+          } else if (indefinite < maxVote) {
+            a.errors.indefinite =
+              'Бессрочный таймер не может быть меньше остальных.';
+            ok = false;
+          }
+        });
+        Object.keys(draft.oneOff).forEach(function (key) {
+          var row = draft.oneOff[key];
+          row.error = '';
+          if (self.shopTimerParse(row.value, row.unit) === null) {
+            row.error = 'Укажите положительное число.';
+            ok = false;
+          }
+        });
+        if (!ok) {
+          draft.error = 'Проверьте выделенные значения: они не сохранены.';
+        } else {
+          draft.error = '';
+        }
+        return ok;
+      },
+      shopTimersTable: function (draft) {
+        var self = this;
+        var out = {};
+        Object.keys(draft.actions).forEach(function (key) {
+          var a = draft.actions[key];
+          out[key] = {
+            ranges: a.rows.map(function (row) {
+              return [
+                row.tail ? null : self.shopTimerParse(row.bound, row.boundUnit),
+                self.shopTimerParse(row.voteValue, row.voteUnit),
+              ];
+            }),
+            indefinite: self.shopTimerParse(
+              a.indefiniteValue, a.indefiniteUnit),
+          };
+        });
+        var oneOff = {};
+        Object.keys(draft.oneOff).forEach(function (key) {
+          oneOff[key] = self.shopTimerParse(
+            draft.oneOff[key].value, draft.oneOff[key].unit);
+        });
+        if (Object.keys(oneOff).length) out.one_off = oneOff;
+        return out;
+      },
+      loadShopTimers: async function () {
+        if (!this.isGlobalAdmin) return;
+        var chatId = this.activeChatId;
+        var epoch = Number(this.shopTimersEpoch || 0) + 1;
+        this.shopTimersEpoch = epoch;
+        this.shopTimersLoading = true;
+        this.shopTimersError = '';
+        try {
+          var data = await this.api('/api/shop/admin/vote-timers', {
+            chatId: chatId, timeoutMs: 15000,
+          });
+          if (epoch !== this.shopTimersEpoch) return;
+          if (String(chatId == null ? '' : chatId)
+              !== String(this.activeChatId == null ? ''
+                : this.activeChatId)) return;
+          this.shopTimers = data;
+          if (!data || data.available === false) {
+            this.shopTimersError = (data && data.note)
+              || 'Таймеры голосований недоступны.';
+            this.shopTimersDraft = null;
+            this.shopTimersDraftOriginal = '';
+            return;
+          }
+          if (!this.shopTimersDirty()) {
+            this.shopTimersDraft = this.shopTimersBuildDraft(data);
+            this.shopTimersDraftOriginal = this.shopTimersDraft.original;
+          }
+          this.shopTimersNotice = data.note || '';
+        } catch (e) {
+          if (epoch !== this.shopTimersEpoch) return;
+          this.shopTimers = null;
+          this.shopTimersDraft = null;
+          this.shopTimersError = (e && e.status === 403)
+            ? 'Таймеры доступны только администратору выбранной области.'
+            : 'Не удалось загрузить таймеры голосований.';
+        } finally {
+          if (epoch === this.shopTimersEpoch) this.shopTimersLoading = false;
+        }
+      },
+      shopTimersArmRestore: function () {
+        this.shopTimersRestoreArmed = true;
+      },
+      shopTimersCancelRestore: function () {
+        this.shopTimersRestoreArmed = false;
+      },
+      shopTimersRestoreInheritance: async function () {
+        var d = this.shopTimersDraft;
+        if (!d || d.scope !== 'chat' || this.shopTimersBusy) return false;
+        if (this.shopTimersReadOnly()) {
+          this.shopTimersError = 'Нет права изменять таймеры этой области.';
           return false;
         }
-        this.shopAdminVotingBusy = true;
-        this.shopAdminVotingError = '';
+        if (String(d.chatId) !== String(this.activeChatId)) {
+          this.shopTimersError = 'Область изменилась: обновите настройки.';
+          return false;
+        }
+        this.shopTimersBusy = true;
+        this.shopTimersError = '';
+        this.shopTimersNotice = '';
         try {
-          var body = {
-            poll_seconds: Number(d.poll_seconds),
-            quorum: Number(d.quorum),
-            session_ttl_seconds: Number(d.session_ttl_seconds),
-          };
-          if (this.activeChatId != null) {
-            body.expected_updated_at = d.revision || null;
-          } else {
-            body.expected_config_revision = d.revision || null;
-          }
-          var resp = await this.api('/api/shop/admin/settings/voting', {
+          var data = await this.api('/api/shop/admin/vote-timers', {
             method: 'POST',
-            body: JSON.stringify(body),
-            chatId: this.activeChatId,
+            body: JSON.stringify({
+              mode: 'inherit',
+              expected_updated_at: d.updated_at || null,
+            }),
+            chatId: d.chatId,
             timeoutMs: 20000,
           });
-          this.shopAdminNotice = (resp && resp.note)
-            || 'Параметры голосований сохранены.';
-          // Mark the current draft clean before reloading, otherwise the
-          // dirty-draft preservation above would keep stale local values.
-          this.shopAdminVotingDraftOriginal = this.shopAdminVotingSnapshot(d);
-          await this.loadShopAdminOverview();
+          if (String(d.chatId) !== String(this.activeChatId)) return false;
+          this.shopTimers = data;
+          this.shopTimersDraft = data && data.available
+            ? this.shopTimersBuildDraft(data) : null;
+          this.shopTimersDraftOriginal = this.shopTimersDraft
+            ? this.shopTimersDraft.original : '';
+          this.shopTimersNotice = 'Чат снова наследует глобальные таймеры.';
+          this.shopTimersRestoreArmed = false;
+          this.shopTimersPreview = null;
           return true;
         } catch (e) {
-          this.shopAdminVotingError = this.shopAdminSaveErrorMessage(e);
-          this.shopAdminNotice = this.shopAdminVotingError;
+          this.shopTimersError = this.shopAdminSaveErrorMessage(e);
           return false;
         } finally {
-          this.shopAdminVotingBusy = false;
+          this.shopTimersBusy = false;
         }
+      },
+      shopAdminSaveTimers: async function () {
+        var d = this.shopTimersDraft;
+        if (!d || this.shopTimersBusy) return false;
+        if (this.shopTimersReadOnly()) {
+          this.shopTimersError = 'Нет права изменять таймеры этой области.';
+          return false;
+        }
+        if (!this.shopTimersValidate(d)) {
+          this.shopTimersError = d.error;
+          this.shopTimersNotice = '';
+          return false;
+        }
+        if (String(d.chatId == null ? '' : d.chatId)
+            !== String(this.activeChatId == null ? ''
+              : this.activeChatId)) {
+          this.shopTimersError =
+            'Область изменилась: настройки не сохранены в чужую область.';
+          return false;
+        }
+        this.shopTimersBusy = true;
+        this.shopTimersError = '';
+        this.shopTimersNotice = '';
+        try {
+          var data = await this.api('/api/shop/admin/vote-timers', {
+            method: 'POST',
+            body: JSON.stringify({
+              timers: this.shopTimersTable(d),
+              expected_updated_at: d.updated_at || null,
+            }),
+            chatId: d.chatId,
+            timeoutMs: 20000,
+          });
+          if (String(d.chatId == null ? '' : d.chatId)
+              !== String(this.activeChatId == null ? ''
+                : this.activeChatId)) return false;
+          this.shopTimers = data;
+          this.shopTimersDraft = data && data.available
+            ? this.shopTimersBuildDraft(data) : null;
+          this.shopTimersDraftOriginal = this.shopTimersDraft
+            ? this.shopTimersDraft.original : '';
+          this.shopTimersNotice = (data && data.note)
+            || 'Таймеры сохранены.';
+          this.shopTimersPreview = null;
+          return true;
+        } catch (e) {
+          this.shopTimersError = this.shopAdminSaveErrorMessage(e);
+          return false;
+        } finally {
+          this.shopTimersBusy = false;
+        }
+      },
+      shopTimersPreviewActionOptions: function () {
+        var d = this.shopTimersDraft;
+        if (!d) return [];
+        var out = [];
+        this.shopTimersLongActions().forEach(function (a) {
+          out.push({ value: a.action, label: a.label, kind: 'long' });
+        });
+        this.shopTimersOneOffActions().forEach(function (a) {
+          out.push({ value: a.action, label: a.label, kind: a.kind });
+        });
+        return out;
+      },
+      shopTimersPreviewIsLong: function () {
+        var d = this.shopTimersDraft;
+        return !!(d && d.actions[this.shopTimersPreviewAction]);
+      },
+      shopTimersRunPreview: async function () {
+        var d = this.shopTimersDraft;
+        if (!d || this.shopTimersPreviewBusy) return;
+        var action = this.shopTimersPreviewAction;
+        var body = { action: action, indefinite: false };
+        if (d.actions[action]) {
+          var a = d.actions[action];
+          body.indefinite = !!this.shopTimersPreviewIndefinite;
+          body.ranges = a.rows.map(function (row) {
+            return [
+              row.tail ? null : this.shopTimerParse(row.bound, row.boundUnit),
+              this.shopTimerParse(row.voteValue, row.voteUnit),
+            ];
+          }, this);
+          body.indefinite_seconds = this.shopTimerParse(
+            a.indefiniteValue, a.indefiniteUnit);
+          if (!body.indefinite) {
+            body.effect_seconds = this.shopTimerParse(
+              this.shopTimersPreviewEffectValue,
+              this.shopTimersPreviewEffectUnit);
+          }
+        } else if (d.oneOff[action]) {
+          body.vote_seconds = this.shopTimerParse(
+            d.oneOff[action].value, d.oneOff[action].unit);
+        }
+        this.shopTimersPreviewBusy = true;
+        this.shopTimersError = '';
+        try {
+          this.shopTimersPreview = await this.api(
+            '/api/shop/admin/vote-timers/preview', {
+              method: 'POST',
+              body: JSON.stringify(body),
+              chatId: d.chatId,
+              timeoutMs: 20000,
+            });
+        } catch (e) {
+          this.shopTimersPreview = null;
+          this.shopTimersError = this.shopAdminSaveErrorMessage(e);
+        } finally {
+          this.shopTimersPreviewBusy = false;
+        }
+      },
+      shopTimersPreviewRangeLabel: function () {
+        var p = this.shopTimersPreview;
+        if (!p) return '';
+        if (p.indefinite) return 'явное правило «бессрочно»';
+        var range = p.matched_range || {};
+        if (range.indefinite) return 'правило «бессрочно»';
+        if (range.max_effect_seconds == null) {
+          return 'свыше последнего конечного диапазона';
+        }
+        return 'до ' + this.shopTimerFormat(range.max_effect_seconds);
+      },
+      // ── active polls (owner §37) ───────────────────────────────────────
+      loadShopVotes: async function () {
+        if (!this.isGlobalAdmin) return;
+        var chatId = this.activeChatId;
+        var epoch = Number(this.shopVotesEpoch || 0) + 1;
+        this.shopVotesEpoch = epoch;
+        this.shopVotesLoading = true;
+        this.shopVotesError = '';
+        try {
+          var data = await this.api('/api/shop/admin/votes', {
+            chatId: chatId, timeoutMs: 20000,
+          });
+          if (epoch !== this.shopVotesEpoch) return;
+          if (String(chatId == null ? '' : chatId)
+              !== String(this.activeChatId == null ? ''
+                : this.activeChatId)) return;
+          this.shopVotes = data;
+          this.shopVotesNote = (data && data.note) || '';
+          if (!data || data.available === false) {
+            this.shopVotesError = this.shopVotesNote
+              || 'Активные голосования недоступны.';
+          }
+        } catch (e) {
+          if (epoch !== this.shopVotesEpoch) return;
+          this.shopVotes = null;
+          this.shopVotesError = (e && e.status === 403)
+            ? 'Голосования доступны только администратору области.'
+            : 'Не удалось загрузить активные голосования.';
+        } finally {
+          if (epoch === this.shopVotesEpoch) this.shopVotesLoading = false;
+        }
+      },
+      shopVoteOutcomeLabel: function (item) {
+        var outcome = (item && item.outcome) || '';
+        var map = {
+          open: 'Идёт голосование',
+          finalizing: 'Подсчёт голосов',
+          approved_pending: 'Одобрено, ожидает исполнения',
+          executed: 'Исполнено',
+          rejected: 'Отклонено',
+          tie: 'Ничья',
+          no_votes: 'Никто не проголосовал',
+          cancelled: 'Отменено',
+          failed: 'Не исполнено',
+        };
+        return map[outcome] || (item && item.state_label) || '—';
+      },
+      shopVoteOutcomeTone: function (item) {
+        var outcome = (item && item.outcome) || '';
+        if (outcome === 'executed' || outcome === 'open') return 'ok';
+        if (outcome === 'approved_pending' || outcome === 'finalizing') {
+          return 'warn';
+        }
+        if (outcome === 'failed') return 'err';
+        return 'muted';
+      },
+      shopVoteRemainingLabel: function (item) {
+        if (!item || item.remaining_seconds == null) return '';
+        var seconds = Number(item.remaining_seconds);
+        if (!isFinite(seconds) || seconds <= 0) return '';
+        return 'осталось ~' + this.shopTimerFormat(seconds);
+      },
+      shopVoteMoneyLabel: function (item) {
+        if (!item) return '';
+        var financial = String(item.financial_state || '');
+        if (financial === 'zero_price' || financial === 'admin_bypass') {
+          return 'без оплаты';
+        }
+        if (item.price_xtr == null) return '—';
+        return String(item.price_xtr) + ' ★';
+      },
+      shopVoteFinancialLabel: function (item) {
+        if (!item) return '';
+        var state = String(item.financial_state || '');
+        var map = {
+          stars_paid: 'Оплачено',
+          awaiting_payment: 'Ожидает оплаты',
+          authorized_unpaid: 'Без оплаты',
+          zero_price: 'Бесплатно',
+          admin_bypass: 'Запуск администратора',
+          refund_pending: 'Возврат ожидается',
+          refunded: 'Возвращено',
+          refund_attention: 'Возврат требует внимания',
+        };
+        return map[state] || state || '—';
+      },
+      shopVoteRefundLabel: function (item) {
+        var state = String((item && item.refund_state) || '');
+        var map = {
+          confirmed: 'Возвращено',
+          pending: 'Возврат ожидается',
+          attention: 'Возврат требует внимания',
+          failed: 'Возврат не выполнен',
+          none: '',
+          unknown: '',
+          not_paid: '',
+        };
+        return map[state] || '';
+      },
+      shopVoteDateTime: function (value) {
+        if (!value) return '';
+        var date = new Date(value);
+        if (!isFinite(date.getTime())) return String(value);
+        try {
+          return date.toLocaleString('ru-RU', {
+            day: '2-digit', month: '2-digit', year: '2-digit',
+            hour: '2-digit', minute: '2-digit',
+          });
+        } catch (e) {
+          return String(value);
+        }
+      },
+      shopVoteActionFilterOptions: function () {
+        var labels = {
+          mute: 'Мут', ban: 'Бан', kick: 'Кик',
+          delete_message: 'Удаление сообщения',
+          delete_new: 'Удаление новых сообщений',
+          media_restrict: 'Запрет медиа',
+          unmute: 'Снятие мута', unban: 'Разбан',
+          stop_delete: 'Прекращение автоудаления',
+          media_unrestrict: 'Снятие запрета медиа',
+          stop_periodic: 'Отмена периодического ограничения',
+          personality_change: 'Смена личности',
+        };
+        var out = [];
+        Object.keys(labels).forEach(function (key) {
+          out.push({ value: key, label: labels[key] });
+        });
+        return out;
+      },
+      shopHistoryStateOptions: function () {
+        return [
+          { value: 'publishing', label: 'Публикуется' },
+          { value: 'open', label: 'Идёт голосование' },
+          { value: 'finalizing', label: 'Подсчёт голосов' },
+          { value: 'approved', label: 'Одобрено, ожидает исполнения' },
+          { value: 'executing', label: 'Исполняется' },
+          { value: 'executed', label: 'Исполнено' },
+          { value: 'rejected', label: 'Отклонено' },
+          { value: 'cancelled', label: 'Отменено' },
+          { value: 'failed', label: 'Не исполнено' },
+          { value: 'expired', label: 'Истекло' },
+        ];
+      },
+      loadShopHistory: async function (offset) {
+        if (!this.isGlobalAdmin) return;
+        var h = this.shopHistory;
+        var chatId = this.activeChatId;
+        var epoch = Number(this.shopHistoryEpoch || 0) + 1;
+        this.shopHistoryEpoch = epoch;
+        var nextOffset = (offset == null) ? h.offset : Math.max(0, offset);
+        h.loading = true;
+        h.error = '';
+        var parts = ['limit=' + h.limit, 'offset=' + nextOffset];
+        if (h.filters.q) parts.push('q=' + encodeURIComponent(h.filters.q));
+        if (h.filters.state) {
+          parts.push('state=' + encodeURIComponent(h.filters.state));
+        }
+        if (h.filters.action) {
+          parts.push('action=' + encodeURIComponent(h.filters.action));
+        }
+        if (h.filters.member) {
+          parts.push('member=' + encodeURIComponent(h.filters.member));
+        }
+        if (h.filters.period && h.filters.period !== 'all') {
+          parts.push('period=' + encodeURIComponent(h.filters.period));
+        }
+        if (chatId == null && h.filters.chat_id) {
+          parts.push('chat_id=' + encodeURIComponent(h.filters.chat_id));
+        }
+        try {
+          var data = await this.api('/api/shop/admin/votes/history?'
+            + parts.join('&'), { chatId: chatId, timeoutMs: 25000 });
+          if (epoch !== this.shopHistoryEpoch) return;
+          if (String(chatId == null ? '' : chatId)
+              !== String(this.activeChatId == null ? ''
+                : this.activeChatId)) return;
+          h.items = (data && data.items) || [];
+          h.total = Number((data && data.total) || 0);
+          h.offset = Number((data && data.offset) || nextOffset);
+          h.limit = Number((data && data.limit) || h.limit);
+          h.hasMore = !!(data && data.has_more);
+          h.note = (data && data.note) || '';
+          if (!data || data.available === false) {
+            h.error = h.note || 'История решений недоступна.';
+          }
+        } catch (e) {
+          if (epoch !== this.shopHistoryEpoch) return;
+          h.items = [];
+          h.error = (e && e.status === 403)
+            ? 'История доступна только администратору области.'
+            : 'Не удалось загрузить историю решений.';
+        } finally {
+          if (epoch === this.shopHistoryEpoch) h.loading = false;
+        }
+      },
+      shopHistoryApplyFilters: function () {
+        this.shopHistory.offset = 0;
+        this.loadShopHistory(0);
+      },
+      shopHistoryPrev: function () {
+        var h = this.shopHistory;
+        this.loadShopHistory(Math.max(0, h.offset - h.limit));
+      },
+      shopHistoryNext: function () {
+        var h = this.shopHistory;
+        this.loadShopHistory(h.offset + h.limit);
+      },
+      shopHistoryToggle: function (voteId) {
+        var current = this.shopHistoryOpen || {};
+        current[String(voteId)] = !current[String(voteId)];
+        this.shopHistoryOpen = current;
+      },
+      shopHistoryIsOpen: function (voteId) {
+        return !!(this.shopHistoryOpen
+          && this.shopHistoryOpen[String(voteId)]);
       },
       shopAdminUploadAvatar: async function (ev) {
         var file = ev && ev.target && ev.target.files && ev.target.files[0];
@@ -35331,10 +36023,10 @@
         if (!prompt || prompt.saving) return;
         prompt.cancelled = true;
         this.shopAdminLeavePrompt = null;
-        if (prompt.target === 'voting') {
-          this.shopAdminVotingDraft = null;
-          this.shopAdminVotingDraftOriginal = '';
-          this.shopAdminVotingError = '';
+        if (prompt.target === 'timers') {
+          this.shopTimersDraft = null;
+          this.shopTimersDraftOriginal = '';
+          this.shopTimersError = '';
         } else {
           this.shopAdminCloseEditorNow();
         }
@@ -35347,8 +36039,8 @@
         if (!prompt || prompt.saving) return;
         prompt.saving = true;
         prompt.error = '';
-        var ok = prompt.target === 'voting'
-          ? await this.shopAdminSaveVoting()
+        var ok = prompt.target === 'timers'
+          ? await this.shopAdminSaveTimers()
           : await this.shopAdminSaveProduct();
         prompt.saving = false;
         // A late response must not revive a prompt the operator dismissed or
@@ -35362,8 +36054,8 @@
             this.shopAdminLeavePrompt = null;
             return;
           }
-          prompt.error = this.shopAdminVotingError
-            || 'Не удалось сохранить параметры голосований.';
+          prompt.error = this.shopTimersError
+            || 'Не удалось сохранить таймеры.';
           return;
         }
         // Product save closes the editor/prompt itself on success; voting
@@ -35390,6 +36082,9 @@
           this.shopAdminCloseEditorNow();
         }
         this.loadShopAdminOverview();
+        if (this.shopAdminTab === 'settings') this.loadShopTimers();
+        if (this.shopAdminTab === 'votes') this.loadShopVotes();
+        if (this.shopAdminTab === 'history') this.loadShopHistory(0);
       },
       shopAdminSetEnabled: function (value) {
         var d = this.shopAdminDraft;
@@ -35987,18 +36682,16 @@
             tone: s.native_panel.available ? 'ok' : 'muted',
           });
         }
-        if (s.voting) {
-          var votingGlobalInChat = s.voting.available
-            && this.activeChatId != null
-            && !this.shopAdminVotingScopeAvailable(s.voting);
+        if (this.shopTimers) {
           rows.push({
-            label: 'Параметры голосований',
-            value: s.voting.available
-              ? (votingGlobalInChat
-                 ? 'Управляются в области «Весь бот»'
-                 : (s.voting.poll_seconds + ' с · кворум ' + s.voting.quorum))
-              : (s.voting.note || 'Недоступны'),
-            tone: (s.voting.available && !votingGlobalInChat) ? 'ok' : 'muted',
+            label: 'Таймеры голосований',
+            value: this.shopTimers.available === false
+              ? (this.shopTimers.note || 'Недоступны')
+              : (this.shopTimers.inherited
+                 ? 'Наследуют глобальную таблицу'
+                 : (this.shopTimers.scope === 'chat'
+                    ? 'Свои таймеры чата' : 'Глобальные таймеры')),
+            tone: this.shopTimers.available === false ? 'err' : 'ok',
           });
         }
         if (s.image) {
@@ -36442,27 +37135,6 @@
             return;
           }
           this.shopAdminOverview = data;
-          var voting = data && data.settings && data.settings.voting;
-          if (voting && voting.available
-              && this.shopAdminVotingScopeAvailable(voting)) {
-            // A product save reloads the overview; never overwrite a dirty
-            // voting draft with server values behind the leave guard.
-            if (!this.shopAdminVotingDirty()) {
-              this.shopAdminVotingDraft = {
-                poll_seconds: voting.poll_seconds,
-                quorum: voting.quorum,
-                session_ttl_seconds: voting.session_ttl_seconds,
-                revision: voting.revision || voting.updated_at || null,
-              };
-              this.shopAdminVotingDraftOriginal = this.shopAdminVotingSnapshot(
-                this.shopAdminVotingDraft);
-            }
-            this.shopAdminVotingError = '';
-          } else if (!this.shopAdminVotingDirty()) {
-            this.shopAdminVotingDraft = null;
-            this.shopAdminVotingDraftOriginal = '';
-            this.shopAdminVotingError = '';
-          }
           if (this.shopAdminTab === 'orders') {
             await this.loadShopAdminOrders();
           }
@@ -36483,6 +37155,9 @@
       shopAdminSelectTab: function (tab) {
         this.shopAdminTab = tab;
         if (tab === 'orders') this.loadShopAdminOrders();
+        if (tab === 'settings') this.loadShopTimers();
+        if (tab === 'votes') this.loadShopVotes();
+        if (tab === 'history') this.loadShopHistory(0);
       },
       loadShopAdmin: async function () {
         if (!this.isGlobalAdmin || this.shopAdminLoading) return;
