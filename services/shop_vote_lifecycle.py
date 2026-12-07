@@ -1271,22 +1271,39 @@ class ShopVoteLifecycle:
         eligible_voters = await moderation.count_eligible_voters(
             self._bot, chat_id=int(vote.chat_id))
         if document is not None:
-            # Frozen v60 conditions: quorum and threshold never move after
-            # publication and never use floating point/rounding.
+            # Frozen v60 conditions never move after publication and never use
+            # floating point/rounding.
             effective = int(frozen_quorum)
             quorum_source = "policy"
-            quorum_met = valid >= effective
-            threshold_met = conditions.approval_holds(
-                frozen_threshold, yes, no)
-            approved = bool(quorum_met and threshold_met)
-            if approved:
-                tally_reason = ""
-            elif not quorum_met:
-                tally_reason = "quorum_short"
-            elif yes == no:
-                tally_reason = "tie"
+            if effective <= 0:
+                # New-contract quorum-free poll: the sole decision rule is the
+                # deterministic server majority (no threshold, no quorum).
+                outcome = conditions.decide_outcome(yes, no)
+                approved = outcome == conditions.OUTCOME_APPROVED
+                quorum_met = True
+                if approved:
+                    tally_reason = ""
+                elif outcome == conditions.OUTCOME_NO_VOTES:
+                    tally_reason = "no_votes"
+                elif outcome == conditions.OUTCOME_TIE:
+                    tally_reason = "tie"
+                else:
+                    tally_reason = "vote_not_passed"
             else:
-                tally_reason = "vote_not_passed"
+                # Legacy frozen row (created before the deterministic contract):
+                # honour its agreed quorum/threshold unchanged.
+                quorum_met = valid >= effective
+                threshold_met = conditions.approval_holds(
+                    frozen_threshold, yes, no)
+                approved = bool(quorum_met and threshold_met)
+                if approved:
+                    tally_reason = ""
+                elif not quorum_met:
+                    tally_reason = "quorum_short"
+                elif yes == no:
+                    tally_reason = "tie"
+                else:
+                    tally_reason = "vote_not_passed"
             frozen = frozen_eligible if isinstance(frozen_eligible, int) else (
                 eligible_voters)
         else:
