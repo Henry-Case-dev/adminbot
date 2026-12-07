@@ -721,6 +721,21 @@ class ShopVoteLifecycle:
                 False, vote_id=winner.vote_id if winner else vote_id,
                 reason="duplicate_poll", duplicate=True)
 
+        # Owner contract: every poll in this subsystem is pinned with a native
+        # notification; the poll itself may have been published silently.  The
+        # pin is idempotent (re-pinning the same message), recorded durably, and
+        # never unpinned.  A failed pin is recorded, not hidden.
+        pin_ok = await self._pin_poll(chat_id, message_id)
+        if pin_ok:
+            try:
+                self._store.set_notification_marker(
+                    vote_id, pinned_message_id=int(message_id))
+            except Exception:      # noqa: BLE001 — marker is best effort
+                pass
+        self._store.record_event(
+            vote_id, "poll_pinned" if pin_ok else "poll_pin_failed",
+            actor="system", detail=f"message={message_id}")
+
         if self._notifier is not None:
             fresh = self._store.get(vote_id)
             if fresh is not None:
@@ -2886,6 +2901,24 @@ class ShopVoteLifecycle:
         if vote.control_message_id:
             await self._delete_message(int(vote.chat_id),
                                        int(vote.control_message_id))
+
+    async def _pin_poll(self, chat_id: int, message_id: int) -> bool:
+        """Pin the poll message itself with a native notification.
+
+        Idempotent: re-pinning the same message is a no-op reorder.  Never
+        unpins, never touches admin pins, never cleans up old pins.
+        """
+        pinner = getattr(self._bot, "pin_chat_message", None)
+        if not callable(pinner):
+            return False
+        try:
+            await pinner(chat_id=int(chat_id), message_id=int(message_id),
+                         disable_notification=False)
+            return True
+        except Exception:      # noqa: BLE001 — recorded, not fatal to publish
+            logger.warning("[shop-vote] poll pin failed | chat=%s | message=%s",
+                           chat_id, message_id, exc_info=True)
+            return False
 
     async def _delete_message(self, chat_id: int, message_id: int) -> bool:
         try:
