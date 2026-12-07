@@ -996,7 +996,7 @@ def test_moderation_and_vote_require_typed_target_before_payment():
     assert blocked_vote.can_purchase is False
     assert UnavailableReason.TARGET_UNAVAILABLE in blocked_vote.reasons
 
-    target = {"chat_id": CHAT_ID, "message_id": 55, "action": "delete"}
+    target = {"chat_id": CHAT_ID, "message_id": 55, "action": "delete_message"}
     quoted = create_quoted(
         service, product=ProductKey.MODERATION,
         context=ctx(target=target), key="quote-moderation")

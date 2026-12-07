@@ -45,6 +45,8 @@ from services.shop_catalog import (
     ProductScope,
     PRODUCT_SPECS,
     MODERATION_ACTION_POLICIES,
+    MODERATION_ACTION_TITLES,
+    MODERATION_CAPABILITY_ACTION,
     ShopCatalog,
     ShopCatalogError,
     TARGET_REQUIRED_PRODUCTS,
@@ -83,6 +85,8 @@ _REASON_LABELS: dict[str, str] = {
     UnavailableReason.PRODUCT_DISABLED.value: "товар выключен владельцем",
     UnavailableReason.PRICE_MISSING.value: "цена не задана",
     UnavailableReason.INVALID_PRICE.value: "цена настроена некорректно",
+    UnavailableReason.ACTION_PRICE_MISSING.value:
+        "не настроена цена разового действия",
     UnavailableReason.INVALID_SCOPE.value: "не выбран чат для товара",
     UnavailableReason.INVALID_DURATION.value: "недопустимый срок",
     UnavailableReason.INVALID_TIER.value: "тариф не выбран",
@@ -693,7 +697,10 @@ def _product_availability(effective, spec, chat_id: int | None, *,
     # Missing price is a valid free product (owner correction 2026-12-04).
     # Only an invalid stored value is a configuration error.
     if effective.price_state is PriceState.INVALID:
-        reasons.append(UnavailableReason.INVALID_PRICE.value)
+        reasons.append(
+            UnavailableReason.ACTION_PRICE_MISSING.value
+            if effective.pricing_issue == "action_price_missing"
+            else UnavailableReason.INVALID_PRICE.value)
     if spec.scope is ProductScope.CHAT and chat_id is None:
         reasons.append(UnavailableReason.INVALID_SCOPE.value)
     if effective.has_tiers and not effective.purchasable_tiers:
@@ -710,7 +717,8 @@ def _product_availability(effective, spec, chat_id: int | None, *,
         voting_available = vote_ready
         if vote_ready is False:
             reasons.append(UnavailableReason.VOTE_UNAVAILABLE.value)
-    if UnavailableReason.INVALID_PRICE.value in reasons:
+    if (UnavailableReason.INVALID_PRICE.value in reasons
+            or UnavailableReason.ACTION_PRICE_MISSING.value in reasons):
         state = "not_configured"
     elif reasons:
         state = "unavailable"
@@ -933,9 +941,18 @@ def _action_payload(action_eff: Any, action_key: str,
     """Action-level editor row; hides tiers for fixed-only actions."""
     spec = action_eff.spec
     duration_policy = MODERATION_ACTION_POLICIES.get(action_key, "tiers")
+    needs_action_price = bool(
+        duration_policy == "fixed_only"
+        and (action_eff.price_state is not PriceState.CONFIGURED
+             or action_eff.price_xtr is None))
     return {
         "key": action_key,
+        "title": MODERATION_ACTION_TITLES.get(action_key, action_key),
         "duration_policy": duration_policy,
+        "needs_action_price": needs_action_price,
+        "price_parameter": (
+            f"shop.moderation.actions.{action_key}.price_xtr"
+            if duration_policy == "fixed_only" else None),
         "tiers_supported": bool(spec.tiers_supported
                                 and duration_policy == "tiers"),
         "supports_indefinite": bool(
@@ -1571,17 +1588,11 @@ async def _create_order_quote(
     except ShopCatalogError:
         return None, "unknown_product", None
     effective = catalog.effective(spec.key)
-    # A normal owner/global-admin purchase waives payment only for a valid
-    # configured price. An invalid/missing commercial configuration is a
-    # server-side error, not a free run. Only the explicit admin checkout
-    # (`kind="admin"`) keeps the legacy free-run semantics for such prices.
-    if admin_bypass and not explicit_admin:
-        if effective.price_state is PriceState.INVALID:
-            return None, "invalid_price", None
-        if effective.price_state is not PriceState.CONFIGURED:
-            return None, "price_missing", None
-    elif effective.price_state is PriceState.INVALID and not admin_bypass:
-        # Members are already blocked; keep that contract unchanged.
+    # A verified owner/global-admin bypass waives payment only, never the
+    # public-price check for regular buyers. The price state does not decide
+    # whether an authorized owner may run; evaluate() still enforces target,
+    # vote, slot, executor and disabled-product checks.
+    if effective.price_state is PriceState.INVALID and not admin_bypass:
         return None, "invalid_price", None
     if spec.scope is ProductScope.CHAT and chat_id is None:
         return None, "chat_required", None
@@ -2041,6 +2052,10 @@ class CatalogUpdateRequest(BaseModel):
     pricing_mode: str | None = Field(
         default=None, pattern="^(inherit|free|fixed|tiers)$")
     pricing: dict[str, Any] | None = None
+    #: Per-action commercial settings for duration-less moderation actions.
+    #: ``{action_key: {"mode": "inherit"|"free"|"fixed", "price_xtr": int}}``.
+    #: A product-level duration grid can never price these actions.
+    action_pricing: dict[str, dict[str, Any]] | None = None
     expected_updated_at: str | None = None
     expected_config_revision: str | None = None
     # Image-generation package parameters (canonical billing/image limits).
@@ -3526,6 +3541,109 @@ def _inherit_row_state(tiers: Any) -> tuple[bool, bool]:
     return all(flags), not all(flags)
 
 
+FIXED_ONLY_ACTIONS: tuple[str, ...] = tuple(
+    action for action, policy in MODERATION_ACTION_POLICIES.items()
+    if policy == "fixed_only"
+)
+
+
+def _action_price_keys(action_key: str) -> tuple[str, str, str]:
+    return (
+        f"shop.moderation.actions.{action_key}.pricing_mode",
+        f"shop.moderation.actions.{action_key}.price_xtr",
+        f"shop.moderation.actions.{action_key}.tiers",
+    )
+
+
+def _action_price_write_items(action_key: str,
+                              entry: Any) -> tuple[list[tuple[str, Any, str]],
+                                                   list[str]]:
+    """Validate one per-action commercial setting for a fixed-only action."""
+    keys = _action_price_keys(action_key)
+    if not isinstance(entry, Mapping):
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "action_price_invalid", "field": "action_price",
+                    "action": action_key,
+                    "message": "Настройка действия должна быть объектом."})
+    mode = str(entry.get("mode") or "").strip().lower()
+    if mode == "inherit":
+        # A stored ``inherit`` mode is the one representation that works for
+        # both chat overrides and global settings (which have no parent row to
+        # delete). It falls through to the compatible product-level value.
+        return ([(keys[0], "inherit", CATEGORY_LIMITS),
+                 (keys[1], None, CATEGORY_LIMITS),
+                 (keys[2], None, CATEGORY_LIMITS)], [])
+    if mode == "free":
+        return ([(keys[0], "free", CATEGORY_LIMITS),
+                 (keys[1], 0, CATEGORY_LIMITS),
+                 (keys[2], None, CATEGORY_LIMITS)], [])
+    if mode == "fixed":
+        price = entry.get("price_xtr")
+        if (isinstance(price, bool) or not isinstance(price, int)
+                or price < 0):
+            raise HTTPException(
+                status_code=422,
+                detail={"code": "action_price_invalid",
+                        "field": "action_price", "action": action_key,
+                        "parameter": keys[1],
+                        "message": "Цена действия — целое число ≥ 0."})
+        if price == 0:
+            return ([(keys[0], "free", CATEGORY_LIMITS),
+                     (keys[1], 0, CATEGORY_LIMITS),
+                     (keys[2], None, CATEGORY_LIMITS)], [])
+        return ([(keys[0], "fixed", CATEGORY_LIMITS),
+                 (keys[1], int(price), CATEGORY_LIMITS),
+                 (keys[2], None, CATEGORY_LIMITS)], [])
+    raise HTTPException(
+        status_code=422,
+        detail={"code": "action_price_invalid", "field": "action_price",
+                "action": action_key,
+                "message": "Выберите режим действия: inherit, free или fixed."})
+
+
+def _validate_effective_action_prices(catalog: Any, items: list, removed: list,
+                                      actions: tuple[str, ...]) -> None:
+    """Reject a save whose effective config leaves an action unexecutable.
+
+    Runs the real resolver over the pending write unit, so inherited and
+    chat/global interactions are validated exactly as production will read
+    them. Names each affected action/parameter instead of a generic refusal.
+    """
+    if catalog is None or not actions:
+        return
+    preview = catalog.preview_with(items, frozenset(removed))
+    missing: list[str] = []
+    for action in actions:
+        effective = preview.effective(
+            ProductKey.MODERATION, action_key=action)
+        if (effective.price_state is not PriceState.CONFIGURED
+                or effective.price_xtr is None):
+            missing.append(action)
+    if not missing:
+        return
+    details = [
+        {
+            "key": action,
+            "title": MODERATION_ACTION_TITLES.get(action, action),
+            "parameter": _action_price_keys(action)[1],
+        }
+        for action in missing
+    ]
+    titles = ", ".join(item["title"] for item in details)
+    raise HTTPException(
+        status_code=422,
+        detail={
+            "code": "action_price_invalid",
+            "field": "action_price",
+            "actions": details,
+            "message": (
+                "Не настроена цена разовых действий: " + titles
+                + ". Задайте фиксированную цену, бесплатное исполнение "
+                "или наследование совместимой настройки."),
+        })
+
+
 def _pricing_write_plan(spec: Any, body: CatalogUpdateRequest, *,
                         chat_id, catalog: Any = None):
     """Собрать ровно один pricing-unit для записи в выбранную область."""
@@ -3557,7 +3675,7 @@ def _pricing_write_plan(spec: Any, body: CatalogUpdateRequest, *,
                    "конкретные срок и цену или выберите режим free.")
     inherit_request = bool(inherit_all and chat_id is not None)
     pricing_touched = bool(
-        body.reset or body.mode is not None or raw_mode is not None
+        body.reset or raw_mode is not None
         or "price_xtr" in body.model_fields_set
         or "tiers" in body.model_fields_set or body.pricing is not None)
 
@@ -3652,50 +3770,6 @@ def _pricing_write_plan(spec: Any, body: CatalogUpdateRequest, *,
                                 + ". Добавьте тариф с конечным сроком."
                             ),
                         })
-                if catalog is not None:
-                    incompatible = []
-                    for action, policy in MODERATION_ACTION_POLICIES.items():
-                        if policy != "fixed_only":
-                            continue
-                        effective = catalog.effective(
-                            ProductKey.MODERATION, action_key=action)
-                        if (effective.price_state is not PriceState.CONFIGURED
-                                or effective.price_xtr is None):
-                            incompatible.append(action)
-                            continue
-                        # Pin the compatible fixed/free state as an action-level
-                        # price before the product default becomes a duration
-                        # grid. The fixed-only action then never depends on the
-                        # product-level tier mode.
-                        action_mode_key = (
-                            f"shop.moderation.actions.{action}.pricing_mode")
-                        action_price_key = (
-                            f"shop.moderation.actions.{action}.price_xtr")
-                        action_tiers_key = (
-                            f"shop.moderation.actions.{action}.tiers")
-                        price_value = int(effective.price_xtr or 0)
-                        items.append((
-                            action_mode_key,
-                            "free" if price_value == 0 else "fixed",
-                            CATEGORY_LIMITS))
-                        items.append((action_price_key, price_value,
-                                      CATEGORY_LIMITS))
-                        items.append((action_tiers_key, None,
-                                      CATEGORY_LIMITS))
-                    if incompatible:
-                        raise HTTPException(
-                            status_code=422,
-                            detail={
-                                "code": "tier_invalid",
-                                "field": "tiers",
-                                "message": (
-                                    "Сначала сохраните совместимую единую "
-                                    "цену для действий: "
-                                    + ", ".join(incompatible)
-                                    + ". Иначе тарифная сетка сделает их "
-                                    "неисполнимыми."
-                                ),
-                            })
             items.append((mode_key, "tiers", CATEGORY_LIMITS))
             items.append((spec.tiers_setting_key, validated,
                           CATEGORY_LIMITS))
@@ -3710,6 +3784,44 @@ def _pricing_write_plan(spec: Any, body: CatalogUpdateRequest, *,
         add_enabled()
     else:
         add_enabled()
+
+    # Duration-less moderation actions have their own commercial setting.
+    # They are validated together with the product edit so the save cannot
+    # silently leave a one-shot action unexecutable.
+    validated_actions: list[str] = []
+    if spec.key is ProductKey.MODERATION and body.action_pricing:
+        requested: dict[str, Any] = {}
+        for raw_key, entry in body.action_pricing.items():
+            canonical = MODERATION_CAPABILITY_ACTION.get(
+                str(raw_key), str(raw_key))
+            if canonical not in FIXED_ONLY_ACTIONS:
+                raise HTTPException(
+                    status_code=422,
+                    detail={"code": "action_price_invalid",
+                            "field": "action_price",
+                            "action": str(raw_key),
+                            "message": "Это действие не является разовым "
+                                       "или неизвестно."})
+            requested[canonical] = entry
+        for action in FIXED_ONLY_ACTIONS:
+            if action not in requested:
+                continue
+            extra_items, extra_removed = _action_price_write_items(
+                action, requested[action])
+            items.extend(extra_items)
+            removed.extend(extra_removed)
+            validated_actions.append(action)
+    if spec.key is ProductKey.MODERATION:
+        product_pricing_written = bool(
+            body.reset or raw_mode is not None
+            or "price_xtr" in body.model_fields_set
+            or "tiers" in body.model_fields_set
+            or body.pricing is not None)
+        actions_to_validate = (
+            FIXED_ONLY_ACTIONS if product_pricing_written
+            else tuple(validated_actions))
+        _validate_effective_action_prices(
+            catalog, items, removed, actions_to_validate)
 
     if is_image:
         if ("pack_size" in body.model_fields_set
@@ -3778,18 +3890,24 @@ async def shop_admin_moderation_update(
             detail="Глобальные тарифы не могут наследоваться: задайте "
                    "конкретный срок и цену.")
     inherit_request = bool(inherit_all and chat_id is not None)
-    if (body.mode == "inherit" or (body.reset and chat_id is not None)
-            or inherit_request):
-        if chat_id is None:
-            if body.mode == "inherit":
-                raise HTTPException(
-                    status_code=422,
-                    detail="Глобальный inherit недопустим: выберите free.")
-            items.extend([(mode_key, "free", CATEGORY_LIMITS),
-                          (price_key, 0, CATEGORY_LIMITS),
-                          (tiers_key, None, CATEGORY_LIMITS)])
-        else:
-            removed.extend([mode_key, price_key, tiers_key])
+    if body.mode == "inherit" or inherit_request:
+        # Per-action inherit is stored explicitly (not deleted) so it works in
+        # both chat and global scopes; the resolver falls through to the
+        # compatible product-level setting. Validation below rejects it when
+        # the product is a duration grid with no compatible fixed price.
+        items.extend([(mode_key, "inherit", CATEGORY_LIMITS),
+                      (price_key, None, CATEGORY_LIMITS),
+                      (tiers_key, None, CATEGORY_LIMITS)])
+        if "enabled" in body.model_fields_set and body.enabled is not None:
+            items.append((enabled_key, bool(body.enabled), CATEGORY_LIMITS))
+    elif body.reset and chat_id is not None:
+        removed.extend([mode_key, price_key, tiers_key])
+        if "enabled" in body.model_fields_set and body.enabled is not None:
+            items.append((enabled_key, bool(body.enabled), CATEGORY_LIMITS))
+    elif body.reset and chat_id is None:
+        items.extend([(mode_key, "free", CATEGORY_LIMITS),
+                      (price_key, 0, CATEGORY_LIMITS),
+                      (tiers_key, None, CATEGORY_LIMITS)])
         if "enabled" in body.model_fields_set and body.enabled is not None:
             items.append((enabled_key, bool(body.enabled), CATEGORY_LIMITS))
     else:
@@ -3845,10 +3963,13 @@ async def shop_admin_moderation_update(
             items.append((enabled_key, bool(body.enabled), CATEGORY_LIMITS))
     if not items and not removed:
         raise HTTPException(status_code=422, detail="Нет изменений.")
+    scoped = await _catalog_for(service, chat_id)
+    if canonical in FIXED_ONLY_ACTIONS:
+        _validate_effective_action_prices(
+            scoped, items, removed, (canonical,))
     await _require_shop_edit(
         request, user, chat_id,
         [key for key, _value, _cat in items] + list(removed), auth=auth)
-    scoped = await _catalog_for(service, chat_id)
     if (body.expected_config_revision
             and body.expected_config_revision
             != scoped.effective(ProductKey.MODERATION,

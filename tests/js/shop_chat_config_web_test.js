@@ -98,6 +98,10 @@ function baseCtx(extra) {
     shopAdminRemoveTier: methods.shopAdminRemoveTier,
     shopAdminMoveTier: methods.shopAdminMoveTier,
     shopAdminSetMode: methods.shopAdminSetMode,
+    shopAdminSetActionMode: methods.shopAdminSetActionMode,
+    shopAdminTouchActionPrice: methods.shopAdminTouchActionPrice,
+    shopAdminActionError: methods.shopAdminActionError,
+    shopAdminFixedAction: methods.shopAdminFixedAction,
     shopAdminSetEnabled: methods.shopAdminSetEnabled,
     shopAdminVotingScopeAvailable: methods.shopAdminVotingScopeAvailable,
     shopAdminVotingScopeNotice: methods.shopAdminVotingScopeNotice,
@@ -1694,10 +1698,75 @@ const pLiveFiniteGate = (async function liveFiniteGate() {
     })));
 })();
 
+const pFixedActionPricing = (async function fixedActionPricing() {
+  const ctx = baseCtx();
+  methods.shopAdminOpenEditor.call(ctx, {
+    key: 'moderation', title: 'Управление чатом', enabled: true,
+    pricing_mode: 'tiers', has_tiers: true, tiers_raw_present: true,
+    tiers: [{ id: 'h1', name: 'Час', duration_seconds: 3600,
+              price_xtr: 10, order: 0 }],
+    actions: [
+      { key: 'kick', title: 'Кик', duration_policy: 'fixed_only',
+        pricing_source: 'global_product', pricing_mode: 'fixed',
+        price_state: 'configured', price_xtr: 3,
+        needs_action_price: false },
+      { key: 'unban', title: 'Разбан', duration_policy: 'fixed_only',
+        pricing_source: 'chat_product', pricing_mode: 'tiers',
+        price_state: 'invalid', price_xtr: null,
+        needs_action_price: true },
+      { key: 'mute', title: 'Мут', duration_policy: 'tiers',
+        pricing_source: 'chat_product', pricing_mode: 'tiers',
+        price_state: 'configured' },
+    ],
+  });
+  const draft = ctx.shopAdminDraft;
+  assert.strictEqual(draft.fixedActions.length, 2,
+    'only duration-less actions get their own price row');
+  assert.strictEqual(draft.fixedActions[0].mode, 'inherit',
+    'a product-priced one-shot action is an inheritance, not a local copy');
+  assert.strictEqual(draft.fixedActions[1].needs_action_price, true);
+
+  methods.shopAdminSetActionMode.call(ctx, 'unban', 'fixed');
+  const unban = methods.shopAdminFixedAction.call(ctx, 'unban');
+  assert.strictEqual(unban.mode, 'fixed');
+  unban.price_xtr = '';
+  assert.ok(/цену/i.test(methods.shopAdminValidateDraft.call(ctx, draft)),
+    'an explicit fixed action requires a price');
+  assert.ok(methods.shopAdminDraftDirty.call(ctx),
+    'changing an action setting marks the draft dirty');
+
+  unban.price_xtr = 5;
+  assert.strictEqual(methods.shopAdminValidateDraft.call(ctx, draft), '');
+  const body = methods.shopAdminBuildSaveBody.call(ctx, draft);
+  assert.strictEqual(body.action_pricing.unban.mode, 'fixed');
+  assert.strictEqual(body.action_pricing.unban.price_xtr, 5);
+  assert.strictEqual(body.action_pricing.kick.mode, 'inherit');
+  assert.ok(!body.action_pricing.mute, 'duration actions keep tier pricing');
+
+  // Server names the exact action; the editor renders it on that row.
+  const errCtx = baseCtx();
+  errCtx.shopAdminDraft = {
+    key: 'moderation',
+    fieldErrors: { price: '', tiers: {}, actions: {} },
+    error: '',
+    fixedActions: [
+      { key: 'kick', title: 'Кик', mode: 'inherit' },
+    ],
+  };
+  methods.shopAdminApplyServerError.call(errCtx, errCtx.shopAdminDraft, {
+    status: 422,
+    message: { code: 'action_price_invalid', field: 'action_price',
+               actions: [{ key: 'kick', title: 'Кик' }],
+               message: 'Не настроена цена разовых действий: Кик.' },
+  });
+  assert.strictEqual(errCtx.shopAdminDraft.error, '');
+  assert.ok(/Кик/.test(methods.shopAdminActionError.call(errCtx, 'kick')));
+})();
+
 Promise.all([
   pEpochRace, pSaveRecovery, pSaveOnSwitch, pApiTimeout,
   pB1Voting, pB3LeaveErrors, pR1LeaveRace, pP0CheckoutCas,
-  pLiveFiniteGate,
+  pLiveFiniteGate, pFixedActionPricing,
 ]).then(function () {
   console.log('SHOP-CHAT-CONFIG-WEB-OK');
 }).catch(function (err) {

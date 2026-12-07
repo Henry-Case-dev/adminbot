@@ -22,7 +22,6 @@ import pytest
 
 from config.settings import settings
 from handlers import shop as shop_handler
-from services import shop_catalog
 from services import shop_grants
 from services.shop_catalog import (
     AuthorizationSource,
@@ -34,7 +33,6 @@ from services.shop_catalog import (
     UnavailableReason,
     ViewerContext,
 )
-from services.shop_avatar_effect import AvatarPurchaseError
 from services.shop_context import RolesAccessPort, ShopContextProvider
 from services.shop_execution import ShopEffectRegistry
 from services import shop_panel as panel
@@ -242,7 +240,7 @@ async def test_member_still_pays_scoped_price(monkeypatch):
 def test_owner_bypass_preserves_required_voting():
     catalog = ShopCatalog(settings=MappingSettings(
         {"shop.products.moderation.price_xtr": 75}))
-    target = {"chat_id": NOW_CHAT, "message_id": 55, "action": "delete"}
+    target = {"chat_id": NOW_CHAT, "message_id": 55, "action": "delete_message"}
     owner = _owner_viewer()
 
     blocked = catalog.evaluate(
@@ -365,8 +363,8 @@ def test_owner_panel_shows_public_price_with_free_privilege_label():
 
 
 @pytest.mark.parametrize("bad_price", ["abc", -5])
-def test_owner_invalid_price_panel_is_unavailable_not_free(bad_price):
-    """A config error is never rendered as a free owner tariff."""
+def test_owner_invalid_price_panel_runs_free(bad_price):
+    """A verified owner sees free execution, not a public-price refusal."""
     catalog = ShopCatalog(settings=MappingSettings(
         {"shop.products.task.price_xtr": bad_price}))
     offer = catalog.evaluate(
@@ -378,13 +376,12 @@ def test_owner_invalid_price_panel_is_unavailable_not_free(bad_price):
     view = ShopProductOffer(offer.product, offer.effective, (offer,))
     rendered = panel.product_view(view, viewer_user_id=OWNER_ID)
 
-    assert "Недоступно" in rendered.text
-    assert "привилегия владельца" not in rendered.text
-    assert "Цена: Бесплатно" not in rendered.text
-    assert panel.action_possible(view) is False
+    assert "привилегия владельца" in rendered.text
+    assert "Бесплатно" in rendered.text
+    assert panel.action_possible(view) is True
 
 
-def test_owner_invalid_price_preview_is_unavailable_not_free():
+def test_owner_invalid_price_preview_runs_free():
     catalog = ShopCatalog(settings=MappingSettings(
         {"shop.products.task.price_xtr": "abc"}))
     offer = catalog.evaluate(
@@ -398,16 +395,16 @@ def test_owner_invalid_price_preview_is_unavailable_not_free():
         stage="preview", description="Напомни полить цветы")
     rendered = panel.preview_view(session, offer, viewer_user_id=OWNER_ID)
 
-    assert "Стоимость: Недоступно" in rendered.text
-    assert "привилегия владельца" not in rendered.text
+    assert "Стоимость: Бесплатно" in rendered.text
+    assert "привилегия владельца" in rendered.text
     assert "Оплата звёздами Telegram" not in rendered.text
     labels = [button.text for row in rendered.rows for button in row]
-    assert all("Подтвердить" not in label for label in labels)
+    assert any("Запустить" in label for label in labels)
 
 
 @pytest.mark.asyncio
-async def test_panel_preview_boundary_refuses_owner_invalid_price(monkeypatch):
-    """The handler's preview boundary must not hand an invalid offer to buy."""
+async def test_panel_preview_boundary_allows_owner_invalid_price(monkeypatch):
+    """The handler's preview boundary resolves the same owner-free contract."""
     _non_admin_access(monkeypatch)
     values = settings_values()
     values["shop.products.task.pricing_mode"] = "fixed"
@@ -422,17 +419,17 @@ async def test_panel_preview_boundary_refuses_owner_invalid_price(monkeypatch):
             stage="preview", description="Напомни полить цветы")
         view, offer, error = await panel.preview_for_session(
             stack.service, session)
-        assert offer is None
+        assert offer is not None
         assert error is None
         assert view is not None
-        assert "Услуга временно недоступна" in view.text
-        assert "цена настроена неверно" in view.text
+        assert "привилегия владельца" in view.text
+        # Preview never creates an order; confirmation does.
         assert stack.store.list_by_user(OWNER_ID) == []
     finally:
         stack.store.close()
 
 
-def test_owner_missing_price_panel_is_unavailable_not_free():
+def test_owner_missing_price_panel_runs_free():
     catalog = ShopCatalog(settings=MappingSettings(
         {"shop.products.task.price_xtr": "abc"}))
     offer = catalog.evaluate(
@@ -444,14 +441,13 @@ def test_owner_missing_price_panel_is_unavailable_not_free():
     view = ShopProductOffer(missing.product, missing.effective, (missing,))
     rendered = panel.product_view(view, viewer_user_id=OWNER_ID)
 
-    assert "Недоступно" in rendered.text
-    assert "привилегия владельца" not in rendered.text
-    assert panel.action_possible(view) is False
+    assert "привилегия владельца" in rendered.text
+    assert panel.action_possible(view) is True
 
 
 @pytest.mark.asyncio
-async def test_owner_invalid_price_intake_is_unavailable(tmp_path, monkeypatch):
-    """Natural-language intake reports the configuration error, not free."""
+async def test_owner_invalid_price_intake_is_free(tmp_path, monkeypatch):
+    """Natural-language intake executes free for the verified owner."""
     from services import shop_moderation_intent as mi
 
     _non_admin_access(monkeypatch)
@@ -466,10 +462,21 @@ async def test_owner_invalid_price_intake_is_unavailable(tmp_path, monkeypatch):
             text="Заткнуть u5005 на 5 минут",
             reply=mi.ReplyTarget(user_id=TARGET_USER, username="u5005",
                                  name="Лёха", message_id=77))
-        assert outcome.status == "unavailable"
-        assert outcome.reason == "invalid_price"
-        assert "цена настроена некорректно" in outcome.text.lower()
-        assert "привилегия владельца" not in outcome.text
+        assert outcome.status == "preview", outcome.text
+        assert outcome.preview["owner_privilege"] is True
+        assert outcome.preview["free"] is True
+        confirmed = await stack.intake.confirm(
+            user_id=OWNER_ID, chat_id=NOW_CHAT,
+            session_id=outcome.session_id,
+            expected_fingerprint=str(
+                outcome.preview.get("fingerprint") or ""))
+        assert confirmed.status == "purchased", confirmed.text
+        assert confirmed.free_authorized is True
+        order = stack.shop_store.get(confirmed.order_id)
+        assert order is not None
+        assert order.financial_state is FinancialState.ADMIN_BYPASS
+        assert order.payment is None
+        assert stack.shop_store.entries_for_order(order.order_id) == []
     finally:
         stack.vote_store.close()
         stack.shop_store.close()
@@ -523,8 +530,8 @@ async def test_owner_natural_language_intake_is_free_with_public_price(
 
 
 @pytest.mark.asyncio
-async def test_shop_buy_owner_invalid_fixed_price_rejected(monkeypatch):
-    """Legacy /shop buy must not create a free order from an invalid price."""
+async def test_shop_buy_owner_invalid_fixed_price_runs_free(monkeypatch):
+    """Legacy /shop buy uses the same verified owner-free privilege."""
     _non_admin_access(monkeypatch)
     values = settings_values()
     values["shop.products.personality.pricing_mode"] = "fixed"
@@ -539,31 +546,36 @@ async def test_shop_buy_owner_invalid_fixed_price_rejected(monkeypatch):
             "/shop buy personality 1", user_id=OWNER_ID, chat_id=NOW_CHAT,
             bot=stack.bot)
         await shop_handler.shop_command(message)
-        assert stack.store.list_by_user(OWNER_ID) == []
+        orders = stack.store.list_by_user(OWNER_ID)
+        assert orders, "the verified owner must get a free order"
+        assert orders[0].financial_state is FinancialState.ADMIN_BYPASS
+        assert orders[0].payment is None
         assert stack.bot.invoices == []
-        assert message.answers
-        assert "недоступ" in message.answers[-1][0].lower()
+        assert stack.store.entries_for_order(orders[0].order_id) == []
     finally:
         stack.store.close()
 
 
 @pytest.mark.asyncio
-async def test_avatar_owner_invalid_tier_prepare_rejected(tmp_path):
+async def test_avatar_owner_invalid_tier_prepare_runs_free(tmp_path):
     stack = await make_avatar_stack(tmp_path, price="abc", admin=True)
     try:
-        with pytest.raises(shop_catalog.OfferUnavailable):
-            await stack.avatar.prepare(
-                source=AvatarSource(AVATAR_PNG, "image/png", "sent"),
-                user_id=AVATAR_BUYER, chat_id=AVATAR_CHAT,
-                duration_seconds=3600)
-        assert stack.store.list_by_user(AVATAR_BUYER) == []
+        preview = await stack.avatar.prepare(
+            source=AvatarSource(AVATAR_PNG, "image/png", "sent"),
+            user_id=AVATAR_BUYER, chat_id=AVATAR_CHAT,
+            duration_seconds=3600)
+        confirm = await stack.avatar.confirm(
+            preview.order_id, user_id=AVATAR_BUYER, chat_id=AVATAR_CHAT)
+        assert confirm.kind == "free"
+        assert confirm.order.financial_state is FinancialState.ADMIN_BYPASS
         assert stack.bot.invoices == []
+        assert stack.store.entries_for_order(confirm.order.order_id) == []
     finally:
         await close_avatar_stack(stack)
 
 
 @pytest.mark.asyncio
-async def test_avatar_owner_stale_invalid_tier_confirm_rejected(tmp_path):
+async def test_avatar_owner_stale_invalid_tier_confirm_runs_free(tmp_path):
     stack = await make_avatar_stack(tmp_path, price=15, admin=True)
     try:
         preview = await stack.avatar.prepare(
@@ -580,17 +592,12 @@ async def test_avatar_owner_stale_invalid_tier_confirm_rejected(tmp_path):
         }))
         stack.service.catalog = invalid_catalog
         stack.orders.catalog = invalid_catalog
-        with pytest.raises(AvatarPurchaseError) as err:
-            await stack.avatar.confirm(
-                preview.order_id, user_id=AVATAR_BUYER, chat_id=AVATAR_CHAT)
-        assert err.value.reason == "invalid_price"
+        confirm = await stack.avatar.confirm(
+            preview.order_id, user_id=AVATAR_BUYER, chat_id=AVATAR_CHAT)
+        assert confirm.kind == "free"
+        assert confirm.order.financial_state is FinancialState.ADMIN_BYPASS
         assert stack.bot.invoices == []
-        order = stack.store.get(preview.order_id)
-        assert order is not None
-        assert order.payment is None
-        assert order.status not in (
-            OrderStatus.PAID, OrderStatus.AUTHORIZED_UNPAID,
-            OrderStatus.EXECUTING)
+        assert stack.store.entries_for_order(confirm.order.order_id) == []
     finally:
         await close_avatar_stack(stack)
 
@@ -686,9 +693,9 @@ async def test_ordinary_chat_without_effect_capability_stays_allowed():
 
 
 @pytest.mark.asyncio
-async def test_stale_owner_free_preview_cannot_confirm_invalid_price(
+async def test_stale_owner_free_preview_confirms_under_invalid_price(
         tmp_path, monkeypatch):
-    """An old owner-free preview must not execute when the price is invalid."""
+    """An owner-free preview stays executable when the public price breaks."""
     from services import shop_moderation_intent as mi
 
     _non_admin_access(monkeypatch)
@@ -714,8 +721,6 @@ async def test_stale_owner_free_preview_cannot_confirm_invalid_price(
     invalid = _owner_intake_stack(
         tmp_path, price="abc", access=RolesAccessPort(), members=members)
     try:
-        # Mimic a preview persisted by the pre-fix build: owner-free, price 0,
-        # and the same material intent. Confirm must refuse it.
         assert invalid.vote_store.update_session(
             session_id,
             preview={"fingerprint": "old-preview", "conditions": "old",
@@ -723,20 +728,36 @@ async def test_stale_owner_free_preview_cannot_confirm_invalid_price(
             state="preview", revision=int(stored.revision) + 1,
             expected_state=stored.state,
             expected_revision=int(stored.revision))
-        outcome = await invalid.intake.confirm(
+        stale = await invalid.intake.confirm(
             user_id=OWNER_ID, chat_id=NOW_CHAT, session_id=session_id,
             expected_fingerprint="old-preview")
-        assert outcome.status == "unavailable", outcome.text
-        assert outcome.reason == "invalid_price"
+        # The fingerprint is a separate material-state invariant; an old card
+        # is never confirmed unseen even for a free owner run.
+        assert stale.status == "unavailable", stale.text
+        assert stale.reason == "preview_changed"
         assert invalid.shop_store.list_by_user(OWNER_ID) == []
+
+        refreshed = await invalid.intake.refresh_preview(
+            user_id=OWNER_ID, chat_id=NOW_CHAT, session_id=session_id)
+        assert refreshed.status == "preview", refreshed.text
+        outcome = await invalid.intake.confirm(
+            user_id=OWNER_ID, chat_id=NOW_CHAT, session_id=session_id,
+            expected_fingerprint=str(
+                (refreshed.preview or {}).get("fingerprint") or ""))
+        assert outcome.status == "purchased", outcome.text
+        orders = invalid.shop_store.list_by_user(OWNER_ID)
+        assert orders
+        assert orders[0].financial_state is FinancialState.ADMIN_BYPASS
+        assert orders[0].payment is None
         assert invalid.shop_store.balance_xtr() == 0
+        assert invalid.shop_store.entries_for_order(orders[0].order_id) == []
     finally:
         invalid.vote_store.close()
         invalid.shop_store.close()
 
 
-def test_web_normal_owner_invalid_price_is_rejected(monkeypatch):
-    """Direct authenticated /api/shop/checkout cannot free-run a bad price."""
+def test_web_owner_invalid_price_checkout_is_free(monkeypatch):
+    """Direct authenticated /api/shop/checkout uses the same owner contract."""
     from types import SimpleNamespace
 
     from fastapi.testclient import TestClient
@@ -754,25 +775,47 @@ def test_web_normal_owner_invalid_price_is_rejected(monkeypatch):
     h = web._Harness(catalog=catalog)
     monkeypatch.setattr(web.handlers_shop, "_shop_service", h.service)
     with TestClient(h.app(web._Cache())) as client:
-        before = len(h.store.list_by_user(web.ADMIN_ID))
         resp = client.post(
             "/api/shop/checkout", headers=web.headers(web.ADMIN_ID),
             json={"product_key": "personality", "duration_seconds": 3600,
                   "target": {"text": "Новая личность"}, "kind": "user"})
         assert resp.status_code == 200, resp.text
         body = resp.json()
-        assert body["status"] == "not_configured", body
-        assert body["reason"] == "invalid_price"
-        assert len(h.store.list_by_user(web.ADMIN_ID)) == before
+        assert body["status"] == "authorized_unpaid", body
+        assert body["authorization_source"] == "admin_bypass"
+        orders = h.store.list_by_user(web.ADMIN_ID)
+        assert orders and orders[0].financial_state is \
+            FinancialState.ADMIN_BYPASS
+        assert orders[0].payment is None
         assert h.bot.invoices == []
 
-        # Explicit admin checkout keeps its existing free-run semantics.
-        admin = client.post(
-            "/api/shop/checkout", headers=web.headers(web.ADMIN_ID),
+
+def test_web_regular_member_invalid_price_is_not_free(monkeypatch):
+    """The same route keeps the public price gate for an ordinary member."""
+    from types import SimpleNamespace
+
+    from fastapi.testclient import TestClient
+
+    from tests import test_shop_web as web
+
+    monkeypatch.setattr(
+        web.deps_mod, "settings",
+        SimpleNamespace(API_TOKEN=web.TEST_TOKEN))
+    catalog = web.ShopCatalog(settings=web.MappingSettings({
+        "shop.products.personality.pricing_mode": "fixed",
+        "shop.products.personality.price_xtr": "abc",
+        "shop.products.personality.tiers": [],
+    }))
+    h = web._Harness(catalog=catalog)
+    monkeypatch.setattr(web.handlers_shop, "_shop_service", h.service)
+    with TestClient(h.app(web._Cache())) as client:
+        resp = client.post(
+            "/api/shop/checkout", headers=web.headers(web.USER_ID),
             json={"product_key": "personality", "duration_seconds": 3600,
-                  "target": {"text": "Новая личность"}, "kind": "admin"})
-        assert admin.status_code == 200, admin.text
-        admin_body = admin.json()
-        assert admin_body["status"] == "authorized_unpaid", admin_body
-        assert admin_body["authorization_source"] == "admin_bypass"
+                  "target": {"text": "Новая личность"}, "kind": "user"})
+        assert resp.status_code == 200, resp.text
+        body = resp.json()
+        assert body["status"] == "not_configured", body
+        assert body["reason"] == "invalid_price"
+        assert h.store.list_by_user(web.USER_ID) == []
         assert h.bot.invoices == []

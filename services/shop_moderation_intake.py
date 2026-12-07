@@ -37,10 +37,13 @@ from services import shop_vote_policy as vote_policy
 from services import shop_votes as votes
 from services.shop_participation import ParticipationProfileService
 from services.shop_catalog import (
-    AuthorizationSource,
+    MODERATION_ACTION_POLICIES,
+    MODERATION_ACTION_TITLES,
+    MODERATION_CAPABILITY_ACTION,
     PriceState,
     ProductKey,
     UnavailableReason,
+    owner_bypass_authorized,
 )
 from services.shop_orders import OrderStatus
 
@@ -142,6 +145,8 @@ _UNAVAILABLE_TEXT: dict[str, str] = {
     UnavailableReason.PRODUCT_DISABLED.value: "Этот товар сейчас выключен.",
     UnavailableReason.PRICE_MISSING.value: "Цена не задана.",
     UnavailableReason.INVALID_PRICE.value: "Цена настроена некорректно.",
+    UnavailableReason.ACTION_PRICE_MISSING.value: (
+        "Не настроена цена разового действия."),
     UnavailableReason.INVALID_SCOPE.value: "Нужен групповой чат.",
     UnavailableReason.INVALID_DURATION.value: "Этот срок недоступен.",
     UnavailableReason.INVALID_TIER.value: (
@@ -421,18 +426,9 @@ def _alias_records(raw) -> dict[str, str]:
     return out
 
 
-def _owner_price_error(offer) -> bool:
-    """Owner bypass with no valid configured public price is a config error."""
-    options = getattr(offer, "authorization_options", ()) or ()
-    if AuthorizationSource.ADMIN_BYPASS not in tuple(options):
-        return False
-    return (getattr(offer, "price_state", None) is not PriceState.CONFIGURED
-            or getattr(offer, "price_xtr", None) is None)
-
-
 def _price_text(offer) -> str:
-    if _owner_price_error(offer) or (
-            getattr(offer, "price_state", None) is PriceState.INVALID):
+    """Public price label; an invalid public price stays explicitly unavailable."""
+    if getattr(offer, "price_state", None) is PriceState.INVALID:
         return "Недоступно"
     try:
         price = int(offer.price_xtr or 0)
@@ -443,9 +439,25 @@ def _price_text(offer) -> str:
 
 def _owner_free(offer) -> bool:
     """Server-resolved owner-free privilege, never a client/chat-title claim."""
-    options = getattr(offer, "authorization_options", ()) or ()
-    return (AuthorizationSource.ADMIN_BYPASS in tuple(options)
-            and not _owner_price_error(offer))
+    return owner_bypass_authorized(offer)
+
+
+def _fixed_action_price_text(intent) -> str:
+    """Name the exact one-shot action whose own price is not configured.
+
+    A duration tariff grid is not a compatible price for a fixed-only action.
+    The admin setting is per action, so the refusal must name that action and
+    the real place to fix it instead of the generic "цена настроена
+    некорректно".
+    """
+    capability = str(getattr(intent, "capability", "") or "")
+    action_key = MODERATION_CAPABILITY_ACTION.get(capability, capability)
+    if MODERATION_ACTION_POLICIES.get(action_key) != "fixed_only":
+        return ""
+    title = MODERATION_ACTION_TITLES.get(action_key, "это действие")
+    return (f"Для действия «{title}» не настроена цена. "
+            "Администратор может задать её в веб-админке: "
+            f"Магазин → Модерация → {title}.")
 
 
 #: Formal field ids for the editable preview card. Labels are UI text; ids are
@@ -1371,10 +1383,6 @@ class ShopModerationIntake:
             chat_id=int(chat_id),
             duration_seconds=(None if indefinite else duration_seconds),
             target=params, indefinite=indefinite)
-        if offer is not None and _owner_price_error(offer):
-            # A configuration error is never a free owner run. The same
-            # unavailable branch below clears the stale confirm fingerprint.
-            offer, reason = None, UnavailableReason.INVALID_PRICE.value
         if offer is None:
             # §3: an absent exact term is not silently rounded, upgraded or
             # turned into an indefinite purchase.  When the live catalog has
@@ -1406,6 +1414,12 @@ class ShopModerationIntake:
                         expected_state=expected_state,
                         expected_revision=expected_revision)
             text = _UNAVAILABLE_TEXT.get(reason, "Услуга временно недоступна.")
+            if (product is ProductKey.MODERATION and reason in (
+                    UnavailableReason.INVALID_PRICE.value,
+                    UnavailableReason.ACTION_PRICE_MISSING.value)):
+                specific = _fixed_action_price_text(intent)
+                if specific:
+                    text = specific
             # A card that is no longer purchasable must not keep confirming
             # the previous, still-valid-looking fingerprint. Clear it while
             # keeping the session recoverable for a later re-preview.
@@ -2271,16 +2285,10 @@ class ShopModerationIntake:
                 text=_UNAVAILABLE_TEXT.get(reason,
                                            "Услуга временно недоступна."),
                 reason=reason)
-        if _owner_price_error(offer):
-            # A preview created before the configuration guard may still be
-            # confirmable. Re-check at the execution boundary: a bad price is
-            # never a free owner run and must not create an order.
-            return IntakeOutcome(
-                STATUS_UNAVAILABLE, session_id=session_id,
-                text=_UNAVAILABLE_TEXT.get(
-                    UnavailableReason.INVALID_PRICE.value,
-                    "Цена настроена некорректно; запуск недоступен."),
-                reason=UnavailableReason.INVALID_PRICE.value)
+        # The confirm boundary uses the same evaluate()-resolved ADMIN_BYPASS
+        # contract: a verified owner-free offer stays executable even when the
+        # public price is missing/invalid. Execution/vote checks remain in the
+        # offer; the normal paid path still requires a configured price.
         # The edit/describe path may have replaced the preview while this
         # confirm was pricing it. Only the exact revision that was read may
         # become an order; otherwise show the fresh card, never charge twice.

@@ -787,10 +787,8 @@ class ShopPaymentService:
                                   expected_price_xtr)
         if not offer.can_purchase:
             raise shop_catalog.OfferUnavailable(spec.key.value, offer.reasons)
-        # Quote/execution boundary: an owner-free normal purchase never turns
-        # a missing/invalid commercial price into a free run. Explicit admin
-        # intervention (admin_run) keeps its separate semantics.
-        shop_catalog.assert_owner_price_runnable(offer, context.viewer)
+        # The quote boundary uses the same server-resolved ADMIN_BYPASS
+        # contract as evaluate(): payment is waived, execution checks stay.
         draft = self.orders.create_draft(
             buyer_user_id=int(user_id), product_key=spec.key,
             chat_id=chat_id, now=moment)

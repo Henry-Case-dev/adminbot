@@ -366,6 +366,10 @@ class UnavailableReason(str, Enum):
     PRODUCT_DISABLED = "product_disabled"
     PRICE_MISSING = "price_missing"
     INVALID_PRICE = "invalid_price"
+    #: A one-shot (duration-less) moderation action has no compatible fixed/
+    #: free price. This is a named configuration parameter, not an invalid
+    #: duration tariff, and never invents a free price.
+    ACTION_PRICE_MISSING = "action_price_missing"
     INVALID_SCOPE = "invalid_scope"
     INVALID_DURATION = "invalid_duration"
     INVALID_TIER = "invalid_tier"
@@ -399,6 +403,21 @@ MODERATION_ACTION_POLICIES: dict[str, str] = {
     "kick": "fixed_only",
     "delete_message": "fixed_only",
     "media_allow": "fixed_only",
+}
+
+#: Human labels for the formal action ids above. Commercial/admin UI metadata
+#: only; pricing and availability are always resolved from the catalog.
+MODERATION_ACTION_TITLES: dict[str, str] = {
+    "mute": "Мут",
+    "temp_ban": "Временный бан",
+    "delete_new_messages": "Удаление новых сообщений",
+    "media_restrict": "Запрет медиа",
+    "permanent_ban": "Бессрочный бан",
+    "unmute": "Снятие мута",
+    "unban": "Разбан",
+    "kick": "Кик",
+    "delete_message": "Удаление одного сообщения",
+    "media_allow": "Снятие запрета медиа",
 }
 
 #: Legacy capability ids map to the canonical commercial action row.
@@ -659,6 +678,27 @@ class MappingSettings:
 
 
 @dataclass(frozen=True)
+class _OverlaySettings:
+    """Read-through view of pending settings writes (no storage side effect).
+
+    The admin save path validates the *resulting* effective configuration
+    before writing it. This overlay makes that preview use the exact same
+    resolver as production, without duplicating price/mode precedence.
+    """
+
+    base: SettingsSource
+    values: Mapping[str, Any] = field(default_factory=dict)
+    removed: frozenset[str] = frozenset()
+
+    def get(self, key: str, default: Any = None) -> Any:
+        if key in self.removed:
+            return default
+        if key in self.values:
+            return self.values[key]
+        return self.base.get(key, default)
+
+
+@dataclass(frozen=True)
 class ViewerContext:
     """Серверная личность зрителя, не клиентский checkbox."""
 
@@ -666,10 +706,10 @@ class ViewerContext:
     is_global_admin: bool = False
     global_admin_acl: bool = False
     is_chat_admin: bool = False
-    #: Explicit administrative intervention (e.g. web ``kind="admin"`` or
-    #: ``/shop_admin``). Only this flag lets an admin bypass a missing/invalid
-    #: commercial price; the normal owner-free privilege requires a valid
-    #: configured price.
+    #: Explicit administrative intervention label (e.g. web ``kind="admin"``
+    #: or ``/shop_admin``). It is not a separate price gate: the verified
+    #: ``ADMIN_BYPASS`` from ``has_global_bypass`` already waives payment for
+    #: both normal and explicit admin runs.
     admin_run: bool = False
 
     @property
@@ -1442,28 +1482,20 @@ def _parse_mode(raw: Any) -> tuple[PricingMode | None, bool]:
         return None, True
 
 
-def assert_owner_price_runnable(offer: Offer,
-                                viewer: ViewerContext | None) -> None:
-    """Reject an owner-free run when the commercial price is not configured.
+def owner_bypass_authorized(offer: Offer | None) -> bool:
+    """One server-side owner-free contract for every commercial surface.
 
-    The owner-free privilege waives payment only. A missing/invalid price is a
-    configuration error for the normal owner path; only an explicit
-    administrative intervention (``ViewerContext.admin_run``) may proceed.
-    Members/local admins are not affected because they never carry the
-    ``ADMIN_BYPASS`` authorization option.
+    ``ADMIN_BYPASS`` is only ever put on an offer after the trusted identity
+    canon resolved a global owner/authorized role. It waives *payment*, not
+    execution: the public price may be missing or invalid without cancelling
+    an authorized free run. The same predicate is used by the quote, panel,
+    natural-language intake, Mini App and admin preview; no component adds a
+    second public-price gate for the owner.
     """
-    if viewer is not None and viewer.admin_run:
-        return
+    if offer is None:
+        return False
     options = getattr(offer, "authorization_options", ()) or ()
-    if AuthorizationSource.ADMIN_BYPASS not in tuple(options):
-        return
-    if (offer.price_state is PriceState.CONFIGURED
-            and offer.price_xtr is not None):
-        return
-    reason = (UnavailableReason.INVALID_PRICE
-              if offer.price_state is not PriceState.MISSING
-              else UnavailableReason.PRICE_MISSING)
-    raise OfferUnavailable(offer.product.key.value, (reason,))
+    return AuthorizationSource.ADMIN_BYPASS in tuple(options)
 
 
 class ShopCatalog:
@@ -1498,6 +1530,32 @@ class ShopCatalog:
     @property
     def scope(self) -> ShopScope:
         return self._scope
+
+    def preview_with(self, items: Sequence[tuple[str, Any, str]],
+                     removed: frozenset[str] = frozenset()) -> "ShopCatalog":
+        """Catalog with pending commercial writes applied, without storing them.
+
+        ``items`` is the same ``(key, value, category)`` unit the admin write
+        path persists. Chat scope overlays the local overrides; global scope
+        overlays the settings source. Used to reject a save whose *effective*
+        configuration silently disables an action.
+        """
+        values = {key: value for key, value, _cat in items}
+        scope = self._scope
+        settings: SettingsSource = self._settings
+        if scope.chat_id is None:
+            settings = _OverlaySettings(
+                self._settings, values, frozenset(removed))
+        else:
+            overrides = dict(scope.overrides)
+            overrides.update(values)
+            for key in removed:
+                overrides.pop(key, None)
+            scope = _dc_replace(scope, root={"overrides": overrides})
+        # Always an explicit, already-scoped clone of this catalog (never the
+        # unscoped production path); ``__class__`` keeps subclasses working.
+        return self.__class__(scope=scope, settings=settings,
+                              specs=self._specs)
 
     # --- scope-aware raw reads -----------------------------------------
     def _overrides(self) -> Mapping[str, Any]:
@@ -1710,26 +1768,32 @@ class ShopCatalog:
         """Compatible fixed/free price for a fixed-only moderation action.
 
         A product-level duration grid cannot price an action that only supports
-        a one-shot fixed term. Preserve the fixed/free value that belongs to
-        the same scope as the resolved product source. A chat-scope tier grid
-        does not silently borrow the global base price (the old contract); the
-        save path pins the effective value as an action-level fixed price
-        instead. No price is ever invented from an unrelated tier.
+        a one-shot fixed term. Resolve the fixed/free value from the closest
+        *compatible* level instead: an explicit value of the same chat scope,
+        else the compatible global product value. This is the owner's
+        ``inherit a compatible global setting`` rule; a duration tier is never
+        used as a one-shot price. When no compatible value exists the action
+        stays explicitly unconfigured (INVALID), never an invented price.
         """
         if source in (ConfigSource.CHAT_PRODUCT, ConfigSource.CHAT_ACTION):
             _present, raw = self._local(spec.price_setting_key)
-        else:
-            raw = self._global(spec.price_setting_key, _MISSING)
-        state, price = _read_price(raw)
+            state, price = _read_price(raw)
+            if state is PriceState.INVALID:
+                return PriceState.INVALID, None
+            if state is PriceState.CONFIGURED:
+                return PriceState.CONFIGURED, int(price or 0)
+        state, price = _read_price(
+            self._global(spec.price_setting_key, _MISSING))
         if state is PriceState.INVALID:
             return PriceState.INVALID, None
         if state is PriceState.CONFIGURED:
-            # An explicit zero is free; a positive value is the preserved
-            # fixed price. Both are compatible with a fixed-only action.
+            # Explicit zero is free; a positive value is the inherited fixed
+            # price. Both price a one-shot action compatibly.
             return PriceState.CONFIGURED, int(price or 0)
         # No compatible fixed/free value exists. Do not invent one from the
         # duration grid: a fixed-only action must not be silently priced by an
-        # unrelated tier. The save guard prevents entering this state.
+        # unrelated tier. The admin save path requires an explicit action price
+        # instead of storing a silently broken configuration.
         return PriceState.MISSING, None
 
     def _resolve_pricing(self, spec: ProductSpec, *,
@@ -1794,8 +1858,10 @@ class ShopCatalog:
                             PricingMode.FREE, source)
                 return (int(inherited_price), (), PriceState.CONFIGURED, None,
                         PricingMode.FIXED, source)
-            # No compatible fixed/free value: keep the historical invalid
-            # state instead of inventing a price from the duration grid.
+            # No compatible fixed/free value. Name the missing one-shot price
+            # instead of reporting the duration grid as an invalid tariff.
+            return (None, (), PriceState.INVALID, "action_price_missing",
+                    PricingMode.FIXED, source)
         if mode is PricingMode.TIERS:
             if not spec.tiers_supported:
                 return None, (), PriceState.INVALID, "tiers_not_supported", mode, source
@@ -2064,6 +2130,12 @@ class ShopCatalog:
         action_key = moderation_action_key(context.target)
         effective = self.effective(spec.key, action_key=action_key)
         reasons: list[UnavailableReason] = []
+        if (spec.key is ProductKey.MODERATION and action_key
+                and action_key not in MODERATION_ACTION_POLICIES):
+            # Unknown action ids never become purchasable/executable, not even
+            # through the owner-free privilege; the executor has no such
+            # capability.
+            reasons.append(UnavailableReason.TARGET_UNAVAILABLE)
 
         if not self._scope.available:
             # Paid decisions must fail closed when chat_params cannot be read.
@@ -2083,6 +2155,8 @@ class ShopCatalog:
         elif effective.price_state is PriceState.INVALID:
             if effective.pricing_issue == "config_pending_migration":
                 reasons.append(UnavailableReason.CONFIG_PENDING_MIGRATION)
+            elif effective.pricing_issue == "action_price_missing":
+                reasons.append(UnavailableReason.ACTION_PRICE_MISSING)
             else:
                 reasons.append(UnavailableReason.INVALID_PRICE)
 
@@ -2250,7 +2324,8 @@ class ShopCatalog:
         bypass = bool(context.viewer and context.viewer.has_global_bypass)
         if bypass:
             price_reasons = {UnavailableReason.PRICE_MISSING,
-                             UnavailableReason.INVALID_PRICE}
+                             UnavailableReason.INVALID_PRICE,
+                             UnavailableReason.ACTION_PRICE_MISSING}
             if set(reasons) <= price_reasons:
                 reasons = []
             if price is None:
@@ -2315,7 +2390,10 @@ class ShopCatalog:
         if effective.price_state is PriceState.MISSING:
             reasons.append(UnavailableReason.PRICE_MISSING)
         elif effective.price_state is PriceState.INVALID:
-            reasons.append(UnavailableReason.INVALID_PRICE)
+            reasons.append(
+                UnavailableReason.ACTION_PRICE_MISSING
+                if effective.pricing_issue == "action_price_missing"
+                else UnavailableReason.INVALID_PRICE)
         auction_quote = isinstance(terms.get("replace"), Mapping)
         if auction_quote:
             # SHOP-AUCTION-01: an auction quote is priced by the frozen replace
@@ -2372,11 +2450,13 @@ class ShopCatalog:
                               indefinite=bool(indefinite))
         viewer = context.viewer
         bypass = bool(viewer and viewer.has_global_bypass)
-        admin_run = bool(viewer and viewer.admin_run)
-        assert_owner_price_runnable(offer, viewer)
+        # The owner-free privilege waives payment only. A verified bypass may
+        # run an executable offer even when the public price is absent/invalid;
+        # a normal buyer still needs a configured price. Execution, voting,
+        # target, slot and executor checks are already in ``can_execute``.
         if (not offer.can_execute
                 or (offer.price_state is not PriceState.CONFIGURED
-                    and not admin_run)
+                    and not bypass)
                 or offer.price_xtr is None):
             raise OfferUnavailable(offer.product.key.value, offer.reasons)
         price = int(offer.price_xtr)

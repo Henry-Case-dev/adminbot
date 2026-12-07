@@ -650,7 +650,6 @@ class AvatarPurchaseService:
             spec.key, context, duration_seconds=duration_seconds)
         if not offer.can_purchase:
             raise shop_catalog.OfferUnavailable(spec.key.value, offer.reasons)
-        shop_catalog.assert_owner_price_runnable(offer, context.viewer)
         if mode == "free" and int(offer.price_xtr or 0) > 0:
             raise AvatarNotFree()
         if mode == "admin" and (context.viewer is None
@@ -928,23 +927,9 @@ class AvatarPurchaseService:
         # authority path that created the quote.
         scoped_catalog = await self.shop.catalog_for(session.chat_id)
         scoped_catalog.assert_quote_scope(quote, context)
-        if quote.authorization_source is AuthorizationSource.ADMIN_BYPASS:
-            # A pre-fix normal owner quote may still be confirmable. Re-check
-            # the current commercial configuration at the execution boundary:
-            # a missing/invalid price never becomes a free owner run. Explicit
-            # administrative intervention keeps its existing semantics.
-            check_offer = scoped_catalog.evaluate(
-                ProductKey.AVATAR, context,
-                duration_seconds=quote.duration_seconds)
-            try:
-                shop_catalog.assert_owner_price_runnable(
-                    check_offer, context.viewer)
-            except shop_catalog.OfferUnavailable as exc:
-                raise AvatarPurchaseError(
-                    "invalid_price",
-                    message="Цена смены аватара настроена некорректно. "
-                            "Звёзды не списаны; нужна настройка администратора."
-                ) from exc
+        # ADMIN_BYPASS waives payment only; the frozen quote remains valid for
+        # a verified owner even if the public price is missing/invalid. The
+        # normal paid path still re-validates price freshness before charging.
         try:
             checkout = self.shop.orders.begin_checkout(
                 order.order_id, expected_version=order.version,

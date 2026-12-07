@@ -18061,6 +18061,48 @@
                     </div>
 
                     <div class="shop-editor-grid"
+                         v-if="shopAdminDraft.key === 'moderation'
+                               && (shopAdminDraft.fixedActions || []).length"
+                         data-shop-admin-fixed-actions>
+                      <div class="shop-editor-help">
+                        Разовые действия без срока: у каждого своя цена,
+                        бесплатное исполнение или наследование совместимой
+                        настройки. Тариф по сроку к ним не применяется.
+                      </div>
+                      <div v-for="a in shopAdminDraft.fixedActions"
+                           :key="'shop-fa-' + a.key"
+                           class="shop-field"
+                           :data-shop-admin-action="a.key">
+                        <label class="shop-field__label">{{ a.title }}</label>
+                        <div class="flex gap-2 items-center">
+                          <select class="field"
+                                  :value="a.mode"
+                                  :data-shop-admin-action-mode="a.key"
+                                  @change="shopAdminSetActionMode(a.key, $event.target.value)">
+                            <option value="inherit">{{ a.inheritLabel }}</option>
+                            <option value="free">Бесплатно</option>
+                            <option value="fixed">Своя цена</option>
+                          </select>
+                          <input v-if="a.mode === 'fixed'"
+                                 class="field" type="number" min="0"
+                                 v-model="a.price_xtr"
+                                 :data-shop-admin-action-price="a.key"
+                                 @input="shopAdminTouchActionPrice(a.key)">
+                        </div>
+                        <div v-if="a.needs_action_price && a.mode === 'inherit'"
+                             class="shop-hint" :data-shop-admin-action-warning="a.key">
+                          Сейчас совместимой цены нет: выберите цену или
+                          бесплатное исполнение.
+                        </div>
+                        <div v-if="shopAdminActionError(a.key)"
+                             class="shop-field__error"
+                             :data-shop-admin-action-error="a.key">
+                          {{ shopAdminActionError(a.key) }}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="shop-editor-grid"
                          v-if="shopAdminDraft.key === 'image_generation'">
                       <div class="shop-field">
                         <label class="shop-field__label" for="shop-pack-size">Размер пакета</label>
