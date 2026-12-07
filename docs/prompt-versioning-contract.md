@@ -278,6 +278,10 @@ LP-VOTING-LIFECYCLE-01 — `services/shop_vote_conditions.py` (prompt-конст
 `handlers/shop_service_cancel.py` (prompt-констант нет ни в одном) — итог
 дерева 377 файлов / 88 кандидатов / 86 закрыто
 / 2 allowlist / 0 вне реестра.
+MODERATION-MTPROTO-IDENTITY-01 добавил `handlers/participant_sync.py`,
+`services/mtproto_identity.py` и `services/participant_directory.py`
+(prompt-констант нет ни в одном) — итог дерева 389 файлов / 90 кандидатов /
+88 закрыто code_source / 2 allowlist / 0 вне реестра.
 Базовые 312 файлов /
 76 кандидатов относились к линии до
 SELF-DIAG-01 и SMART-EXECUTION-RELIABILITY-01; §G добавил один

@@ -8,16 +8,20 @@
   - code tree: `5e376f6ead2875245c934bb0c94263bf72abd3ae`
   - ancestry: `c302e3a1` → `5a81cd00` → `963b06b6` merge → 2.58.320 line
 - **Branch:** `release/2.58.321-moderation`
-- **Final commit:** this evidence commit, a direct child of `c302e3a1`;
-  its exact SHA/tree are reported with the release result.
+- **Final commit:** this audit-pin/evidence commit, a direct child of
+  `65600146a287a93cbd4f0e4e288e685b6f09dd99`; its exact SHA/tree are reported
+  with the release result. The parent assembly commit `65600146` is itself a
+  direct child of `c302e3a1`.
 - **Version:** `2.58.321`
 - **Deploy/live:** not performed (not assigned at assembly).
 
-## Diff scope (vs `c302e3a1`)
+## Diff scope
 
-Exactly 5 version-pin files plus this evidence file. No code, prompt, schema,
-test, shop, identity or web change was made during assembly; the merged
-identity/moderation/2.58.320 code is preserved byte-for-byte.
+- vs `c302e3a1`: 5 version-pin files + release evidence (parent `65600146`).
+- vs `65600146`: `tests/test_evol018_prompt_audit.py` (pin 386 → 389),
+  `docs/prompt-versioning-contract.md` (§5 note) and this evidence file.
+  No code, prompt, schema or test-semantics change; the merged
+  identity/moderation/2.58.320 code is preserved byte-for-byte.
 
 ## Version pins
 
@@ -77,11 +81,21 @@ Only version strings changed.
   `TypeError: this._embedModelSwapGuard is not a function`; reproduced
   identically on `fe1d6cdc` and `c302e3a1`, so it is a pre-existing/merged
   baseline failure, not caused by this assembly.
-- `tests/test_evol018_prompt_audit.py`: 10 passed, 1 failed —
-  `test_grep_audit_counts_are_stable` expects 386 audited files but the merged
-  tree has 389; reproduced identically on `c302e3a1`. The prompt-audit pin in
-  the merged candidate needs re-approval; this assembly did not change it
-  (version-pins-only rule).
+- `tests/test_evol018_prompt_audit.py`: **11 passed** after the
+  AUDIT-PIN-2.58.321-01 fix (389 audited files, 90 candidates, 2 allowlist,
+  88 code_source, 0 outside).
+
+## AUDIT-PIN-2.58.321-01
+
+- `tests/test_evol018_prompt_audit.py::test_grep_audit_counts_are_stable`
+  expected 386 audited files while the merged tree has 389.
+- Cause: `0e4b3b4a9` added `handlers/participant_sync.py`,
+  `services/mtproto_identity.py` and `services/participant_directory.py`; the
+  moderation candidate had pinned 386 for 7 modules.
+- Fix (test/doc only): pin 386 → 389; the §5 note in
+  `docs/prompt-versioning-contract.md` names the three added modules (none
+  declares a prompt constant). No audit check was weakened; the functional
+  audit is 90 candidates / 2 allowlist / 88 code_source / 0 outside.
 
 ## Remaining after this assembly
 
