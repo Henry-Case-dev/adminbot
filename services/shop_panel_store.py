@@ -879,6 +879,17 @@ class SessionStore:
             return True
 
     # ── durable "no exact tariff" wait ─────────────────────────────────
+    def warned_tier_waits(self) -> tuple[PanelSession, ...]:
+        """Unresolved, delivered tier warnings (for startup wake-up)."""
+        with self._lock:
+            return tuple(
+                session for session in self._items.values()
+                if not session.superseded
+                and session.stage == PANEL_TIER_WAIT_STAGE
+                and isinstance(session.tier_wait, dict)
+                and session.tier_wait.get("warned")
+                and not session.tier_wait.get("resolved"))
+
     def tier_waits_due(
             self, now: datetime | None = None) -> tuple[PanelSession, ...]:
         """Active tier warnings whose editable window elapsed."""
@@ -1858,6 +1869,21 @@ class SQLitePanelDraftStore(SessionStore):
             return int(cursor.rowcount or 0) > 0
 
     # ── durable "no exact tariff" wait ─────────────────────────────────
+    def warned_tier_waits(self) -> tuple[PanelSession, ...]:
+        with self._lock:
+            rows = self._conn.execute(
+                f"SELECT * FROM {SHOP_PANEL_DRAFTS_TABLE} "
+                "WHERE stage=? AND superseded=0",
+                (PANEL_TIER_WAIT_STAGE,)).fetchall()
+            result = []
+            for row in rows:
+                session = self._row_to_session(row)
+                wait = session.tier_wait
+                if (isinstance(wait, dict) and wait.get("warned")
+                        and not wait.get("resolved")):
+                    result.append(session)
+            return tuple(result)
+
     def tier_waits_due(
             self, now: datetime | None = None) -> tuple[PanelSession, ...]:
         moment = _as_utc(now) or self._now()

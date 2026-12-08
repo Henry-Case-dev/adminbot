@@ -358,7 +358,7 @@ def test_owner_panel_shows_actual_free_price_and_privilege_label():
 
     assert "Цена: Бесплатно" in rendered.text
     assert "Цена: 100 ⭐" not in rendered.text
-    assert "бесплатно — привилегия владельца" in rendered.text
+    assert "привилегия владельца" not in rendered.text
     labels = [button.text for row in rendered.rows for button in row]
     assert any("бесплатно" in label.lower() for label in labels)
 
@@ -377,7 +377,7 @@ def test_owner_invalid_price_panel_runs_free(bad_price):
     view = ShopProductOffer(offer.product, offer.effective, (offer,))
     rendered = panel.product_view(view, viewer_user_id=OWNER_ID)
 
-    assert "привилегия владельца" in rendered.text
+    assert "привилегия владельца" not in rendered.text
     assert "Бесплатно" in rendered.text
     assert panel.action_possible(view) is True
 
@@ -397,7 +397,7 @@ def test_owner_invalid_price_preview_runs_free():
     rendered = panel.preview_view(session, offer, viewer_user_id=OWNER_ID)
 
     assert "Стоимость: Бесплатно" in rendered.text
-    assert "привилегия владельца" in rendered.text
+    assert "привилегия владельца" not in rendered.text
     assert "Оплата звёздами Telegram" not in rendered.text
     labels = [button.text for row in rendered.rows for button in row]
     assert any("Запустить" in label for label in labels)
@@ -423,7 +423,7 @@ async def test_panel_preview_boundary_allows_owner_invalid_price(monkeypatch):
         assert offer is not None
         assert error is None
         assert view is not None
-        assert "привилегия владельца" in view.text
+        assert "привилегия владельца" not in view.text
         # Preview never creates an order; confirmation does.
         assert stack.store.list_by_user(OWNER_ID) == []
     finally:
@@ -442,7 +442,7 @@ def test_owner_missing_price_panel_runs_free():
     view = ShopProductOffer(missing.product, missing.effective, (missing,))
     rendered = panel.product_view(view, viewer_user_id=OWNER_ID)
 
-    assert "привилегия владельца" in rendered.text
+    assert "привилегия владельца" not in rendered.text
     assert panel.action_possible(view) is True
 
 

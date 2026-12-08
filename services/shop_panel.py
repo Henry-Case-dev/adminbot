@@ -1452,8 +1452,6 @@ def home_view(views: Sequence[ShopProductOffer], *,
         if state.total_recent > len(state.recent):
             lines.append(f"…и ещё {state.total_recent - len(state.recent)}")
         lines.append("")
-    lines.append("<i>Цены, тарифы и доступность обновляются автоматически."
-                 "</i>")
 
     rows: list[tuple[PanelButton, ...]] = []
     product_row: list[PanelButton] = []
@@ -1553,9 +1551,6 @@ def product_view(view: ShopProductOffer, *,
             lines.append(f"Цена: {escape(_range_label(view.offers))}")
         else:
             lines.append(f"Цена: {escape(display_price(view.offers[0]))}")
-        if owner_free:
-            lines.append(
-                "Для вас: <b>бесплатно — привилегия владельца</b>.")
     else:
         lines.append("Тарифы: временно недоступны.")
 
@@ -1772,8 +1767,6 @@ def preview_view(session: PanelSession, offer: Offer, *,
     shown = ("Бесплатно" if owner
              else ("Недоступно" if price_error else price_label(amount)))
     lines.append(f"Стоимость: {escape(shown)}")
-    if owner:
-        lines.append("Для вас: <b>бесплатно — привилегия владельца</b>.")
     if price_error:
         lines += [
             "",
@@ -2391,8 +2384,6 @@ def order_price_text(order: Order) -> str:
     quote = order.quote
     if quote is not None:
         if quote.actual_price_xtr == 0:
-            if quote.authorization_source is AuthorizationSource.ADMIN_BYPASS:
-                return "Бесплатно (привилегия владельца)"
             return "Бесплатно"
         return price_label(quote.actual_price_xtr)
     return "—"

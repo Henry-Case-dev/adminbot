@@ -234,6 +234,19 @@ def setup_shop_panel(service: ShopPaymentService,
     if callable(provider):
         provider(resolve_panel_window_ttl)
     _natural_llm = llm
+    # A restart loses no durable warning: re-arm the one-shot wake for every
+    # delivered, unresolved wait.  Past deadlines fire immediately.
+    reader = getattr(_sessions, "warned_tier_waits", None)
+    if callable(reader):
+        try:
+            for waiting in reader():
+                wait = waiting.tier_wait or {}
+                epoch = wait.get("deadline_epoch")
+                if epoch:
+                    _schedule_tier_wait_wake(
+                        datetime.fromtimestamp(int(epoch), timezone.utc))
+        except Exception:      # noqa: BLE001 — startup stays usable
+            logger.info("[shop-panel] tier wait re-arm skipped", exc_info=True)
 
 
 def get_shop_panel_service() -> ShopPaymentService | None:
@@ -1562,13 +1575,13 @@ async def _begin_tier_wait(target, session: panel.PanelSession, offers, *,
     if chosen is None:
         return False
     timeout = resolve_panel_tier_wait_seconds(session.chat_id)
-    deadline = _store_now() + timedelta(seconds=max(1, int(timeout)))
     session.stage = PANEL_TIER_WAIT_STAGE
     session.tier_wait = {
         **_tier_wait_storage(
             session.chat_id, requested_seconds=int(requested_seconds),
-            chosen=chosen, deadline=deadline),
+            chosen=chosen, deadline=_store_now()),
         "warned": False,
+        "deadline_epoch": 0,
     }
     if await _sessions.run_async("save", session) is None:
         return False
@@ -1581,10 +1594,16 @@ async def _begin_tier_wait(target, session: panel.PanelSession, offers, *,
         vote=session.product_key in INTAKE_PRODUCTS)
     rendered = bool(await _edit_session_message(target, session, view))
     if rendered:
-        # The wait may auto-continue only after the warning was actually
-        # delivered; a failed transport keeps it for the user's /shop resume.
-        session.tier_wait = {**session.tier_wait, "warned": True}
+        # The editable window starts only after the warning was delivered.
+        # A failed transport keeps it unwarned for the /shop resume path.
+        deadline = _store_now() + timedelta(seconds=max(1, int(timeout)))
+        session.tier_wait = {
+            **session.tier_wait,
+            "warned": True,
+            "deadline_epoch": int(deadline.timestamp()),
+        }
         await _sessions.run_async("save", session)
+        _schedule_tier_wait_wake(deadline)
     return rendered
 
 
@@ -1982,9 +2001,17 @@ async def _handle_intake_describe(message, session: panel.PanelSession,
                                     panel.intake_view(session, outcome))
     if (ok and session.stage == PANEL_TIER_WAIT_STAGE
             and isinstance(session.tier_wait, dict)):
-        # Only a delivered warning may continue automatically on timeout.
-        session.tier_wait = {**session.tier_wait, "warned": True}
+        # Only a delivered warning may continue automatically on timeout;
+        # the 30-second editable window starts at actual delivery.
+        timeout = resolve_panel_tier_wait_seconds(session.chat_id)
+        deadline = _store_now() + timedelta(seconds=max(1, int(timeout)))
+        session.tier_wait = {
+            **session.tier_wait,
+            "warned": True,
+            "deadline_epoch": int(deadline.timestamp()),
+        }
         await _sessions.run_async("save", session)
+        _schedule_tier_wait_wake(deadline)
     return _delivery_outcome(session, ok)
 
 
@@ -2203,12 +2230,25 @@ async def _handle_intake_edit_duration(callback, user_id: int, chat_id: int,
                       alert=True)
         return
     if session.stage == PANEL_TIER_WAIT_STAGE:
-        # Same single-winner boundary as the `tw` button: a manual pick inside
-        # the nearest-term warning must lose to a timeout/cancel that already
-        # won, and vice versa.
-        await _handle_tier_wait(
-            callback, get_shop_panel_service(), user_id, chat_id, token,
-            duration_seconds, tier_id)
+        # Intake warnings are target/action-scoped: revalidating them through
+        # the product-level panel offers loses the target and rejects an
+        # option that was just shown.  The intake edit path revalidates the
+        # real tier; the CAS below still gives manual/timeout/cancel exactly
+        # one winner.
+        try:
+            resolved = _sessions.resolve_tier_wait(
+                session.token, _store_now(), tier_id=str(tier_id or ""),
+                duration_seconds=duration_seconds)
+        except Exception as exc:      # noqa: BLE001 - keep the open order
+            await _reply_intake_failure(callback, exc)
+            return
+        if resolved is None:
+            await _answer(callback, "Срок уже выбран. Проверьте новое окно.",
+                          alert=True)
+            return
+        await _continue_tier_wait(
+            callback, get_shop_panel_service(), resolved, manual=True)
+        await _answer(callback)
         return
     intake = _get_intake()
     if intake is None or not session.intake_session_id:
@@ -3356,13 +3396,15 @@ async def _handle_recover(callback, service, user_id: int, chat_id: int,
             # coherent wait from now; the old deadline (possibly consumed by
             # the failed send) must not silently continue or never fire.
             timeout = resolve_panel_tier_wait_seconds(chat_id)
+            deadline = _store_now() + timedelta(
+                seconds=max(1, int(timeout)))
             session.tier_wait = {
                 **wait,
                 "warned": True,
-                "deadline_epoch": int(_store_now().timestamp())
-                + max(1, int(timeout)),
+                "deadline_epoch": int(deadline.timestamp()),
             }
             await _sessions.run_async("save", session)
+            _schedule_tier_wait_wake(deadline)
         await _answer(callback, "Продолжаем оформление." if ok else None,
                       alert=not ok)
         return
@@ -4643,6 +4685,32 @@ def _defer_remaining_windows(defer, sessions, start: int, moment: datetime,
     for pending in sessions[start:]:
         if _defer_window_attempt(defer, pending, moment, retry_delay):
             result["deferred"] += 1
+
+
+def _schedule_tier_wait_wake(deadline: datetime) -> None:
+    """Wake the existing sweep at the durable warning deadline.
+
+    The long shop maintenance cycle is too coarse for the promised 30-second
+    editable window.  This is a one-shot wake-up on the running loop, not a
+    new scheduler or registry; the durable deadline remains the authority and
+    a lost process restart is still picked up by the normal sweep.
+    """
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        return
+    delay = max(0.0, (deadline - _store_now()).total_seconds())
+
+    def _fire() -> None:
+        try:
+            loop.create_task(sweep_shop_windows(now=_store_now()))
+        except Exception:      # noqa: BLE001 — maintenance stays alive
+            logger.info("[shop-panel] tier wait wake failed", exc_info=True)
+
+    try:
+        loop.call_later(delay, _fire)
+    except Exception:      # noqa: BLE001 — loop closing/binding
+        logger.info("[shop-panel] tier wait wake skipped", exc_info=True)
 
 
 async def sweep_shop_windows(*, now=None) -> dict[str, int]:
