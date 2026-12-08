@@ -145,7 +145,10 @@ def test_grep_audit_counts_are_stable():
     # 2026-12-09: the owner removed the mass-mention notification module;
     # services/shop_vote_notification.py is deleted, so the measured tree is
     # 390 files / 93 candidates / 91 closed / 2 allowlist / 0 outside.
-    assert files == 390, (
+    # CURRENT-STATE-AWARENESS-01 adds services/current_state.py (read-only
+    # projection, no prompt constants): 391 files / 93 candidates / 91 closed
+    # / 2 allowlist / 0 outside.
+    assert files == 391, (
         f"файлов под аудитом {files}: обновите §5 контракта и этот пин")
     assert files < pr._AUDIT_TREE_MAX_FILES, (
         "потолок _AUDIT_TREE_MAX_FILES срезает обход — «294 файла» тогда "
