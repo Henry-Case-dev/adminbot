@@ -816,6 +816,37 @@ def derive_simple_steps(plan, *, query: str, reply_text: str = "",
                         "query_chat_memory: инструмент не активен — "
                         "посчитанное ранжирование не исполнено")
                 continue
+            if cap == "current_state":
+                # CURRENT-STATE-AWARENESS-01 (live 2.58.337 corrective): L1
+                # selected the capability/tool, but simple_tools had no
+                # derivation branch, so the tool never ran and the Writer saw
+                # only a "no derivation" limitation. Execute the existing
+                # read-only tool through the same router/authorization path.
+                # The semantic target uid (when L1 established it) scopes the
+                # actual Telegram check; otherwise the tool returns the
+                # chat-wide active state.
+                tool = "get_current_state"
+                if tool in active:
+                    state_args: dict = {"scope": "all"}
+                    target_uid = getattr(plan, "target_user_id", None)
+                    if target_uid is not None:
+                        try:
+                            state_args["user_id"] = int(target_uid)
+                        except (TypeError, ValueError):
+                            pass
+                    index += 1
+                    steps.append({
+                        "step_id": f"state_{index}", "tool": tool,
+                        "capability": cap, "arguments": state_args,
+                        "depends_on": [], "failure_policy": "optional"})
+                    continue
+                text = (f"{cap}: инструмент текущего состояния не активен — "
+                        f"не исполнено")
+                limitations.append(text)
+                limitations.unsupported.append({
+                    "capability": cap, "tool": tool,
+                    "reason": "tool_absent", "message": text})
+                continue
             mapping = _QUERY_CAPS.get(cap)
             if not mapping:
                 text = f"{cap}: нет дет. деривации — не исполнено"
