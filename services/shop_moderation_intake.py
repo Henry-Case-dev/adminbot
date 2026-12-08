@@ -704,6 +704,46 @@ class ShopModerationIntake:
             # Test/monkeypatched legacy zero-argument provider.
             return votes.vote_policy()
 
+    async def _checked_scoped_vote_policy(
+            self, chat_id: int) -> tuple[votes.VotePolicy | None, str]:
+        """Scoped vote policy that distinguishes config unavailability.
+
+        ``ShopConfigResolver.scope`` returns ``available=False`` on a
+        chat_params read failure and ``vote_policy`` then silently falls back
+        to global values.  For microgroup decisions that is unsafe: an
+        unavailable scope must be a typed refusal, not a global policy.
+        """
+        resolver = getattr(self._service, "resolver", None)
+        scope_getter = getattr(resolver, "scope", None) if resolver else None
+        if callable(scope_getter):
+            try:
+                scope = scope_getter(int(chat_id))
+                if hasattr(scope, "__await__"):
+                    scope = await scope
+            except Exception:      # noqa: BLE001 — no scoped proof
+                logger.warning("[shop-intake] scoped policy failed | "
+                               "chat=%s", chat_id, exc_info=True)
+                return None, "chat_facts_unavailable"
+            if scope is None or not bool(getattr(scope, "available", False)):
+                return None, "chat_facts_unavailable"
+            catalog_for = getattr(resolver, "catalog_for", None)
+            if callable(catalog_for):
+                try:
+                    catalog = catalog_for(scope)
+                    if hasattr(catalog, "__await__"):
+                        catalog = await catalog
+                    return votes.vote_policy(source=catalog), ""
+                except Exception:      # noqa: BLE001
+                    logger.warning("[shop-intake] scoped catalog failed | "
+                                   "chat=%s", chat_id, exc_info=True)
+                    return None, "chat_facts_unavailable"
+        try:
+            return await self._policy(int(chat_id)), ""
+        except Exception:      # noqa: BLE001
+            logger.warning("[shop-intake] vote policy failed | chat=%s",
+                           chat_id, exc_info=True)
+            return None, "chat_facts_unavailable"
+
     async def _offer(self, *, product_key: str, user_id: int, chat_id: int,
                      duration_seconds: int | None, target: Mapping | None,
                      indefinite: bool = False):
@@ -1495,7 +1535,10 @@ class ShopModerationIntake:
                         0, int(interaction_decision.effective_until) - moment)
         indefinite = bool(getattr(intent, "indefinite", False)) \
             if intent is not None else False
-        scoped_policy = await self._policy(int(chat_id))
+        scoped_policy, policy_reason = await self._checked_scoped_vote_policy(
+            int(chat_id))
+        if scoped_policy is None:
+            return None, None, policy_reason or "chat_facts_unavailable"
         # Microchat owner confirmation is chosen from the real chat facts,
         # independent of who initiated.  The initiator's owner status only
         # controls the direct execution bypass later in the lifecycle.
@@ -2613,6 +2656,21 @@ class ShopModerationIntake:
             return IntakeOutcome(STATUS_ERROR, session_id=session_id,
                                  text="Предложение повреждено. Опишите "
                                       "действие заново.")
+        # Resolve the scoped chat policy before pricing/offer and before any
+        # order/payment.  A chat_params failure must not be mistaken for a
+        # global policy fallback inside the resolver.
+        scoped_policy = None
+        scoped_reason = ""
+        frozen_intent = stored.get("vote_policy")
+        if isinstance(frozen_intent, Mapping) and frozen_intent:
+            scoped_policy, scoped_reason = \
+                await self._checked_scoped_vote_policy(int(chat_id))
+            if scoped_policy is None:
+                return IntakeOutcome(
+                    STATUS_UNAVAILABLE, session_id=session_id,
+                    text=_VOTE_REASON_TEXT["chat_facts_unavailable"],
+                    reason=(scoped_reason or "chat_facts_unavailable"),
+                    retryable=True)
         product = ProductKey(session.product_key)
         spec = self._catalog.get_spec(product)
         duration = stored.get("duration_seconds")
@@ -2652,7 +2710,15 @@ class ShopModerationIntake:
         if isinstance(frozen, Mapping) and frozen:
             bound_limits = conditions.limits_from_policy(frozen)
             class_key = str(bound_limits.get("class_key") or "")
-            scoped_policy = await self._policy(int(chat_id))
+            if scoped_policy is None:
+                scoped_policy, scoped_reason = \
+                    await self._checked_scoped_vote_policy(int(chat_id))
+            if scoped_policy is None:
+                return IntakeOutcome(
+                    STATUS_UNAVAILABLE, session_id=session_id,
+                    text=_VOTE_REASON_TEXT["chat_facts_unavailable"],
+                    reason=(scoped_reason or "chat_facts_unavailable"),
+                    retryable=True)
             microgroup_enabled = bool(
                 scoped_policy.microgroup_owner_confirmation)
             facts = None

@@ -830,6 +830,30 @@ class ShopVoteLifecycle:
         """
         resolver = self._policy_resolver
         if resolver is not None:
+            scope_getter = getattr(resolver, "scope", None)
+            if callable(scope_getter):
+                try:
+                    scope = scope_getter(int(chat_id))
+                    if hasattr(scope, "__await__"):
+                        scope = await scope
+                except Exception:      # noqa: BLE001 — no scoped proof
+                    logger.warning("[shop-vote] scoped policy failed | "
+                                   "chat=%s", chat_id, exc_info=True)
+                    return None
+                if scope is None or not bool(
+                        getattr(scope, "available", False)):
+                    return None
+                catalog_for = getattr(resolver, "catalog_for", None)
+                if callable(catalog_for):
+                    try:
+                        catalog = catalog_for(scope)
+                        if hasattr(catalog, "__await__"):
+                            catalog = await catalog
+                        return votes.vote_policy(source=catalog)
+                    except Exception:      # noqa: BLE001
+                        logger.warning("[shop-vote] scoped catalog failed | "
+                                       "chat=%s", chat_id, exc_info=True)
+                        return None
             try:
                 getter = getattr(resolver, "vote_policy", None)
                 value = (getter(int(chat_id)) if callable(getter)

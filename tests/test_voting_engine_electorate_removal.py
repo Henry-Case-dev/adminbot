@@ -70,7 +70,9 @@ def _patch_global_policy(monkeypatch, enabled: bool) -> None:
 
 
 def _scoped_resolver(*, global_enabled: bool, chat_enabled: bool,
-                     price: int = 0) -> ShopConfigResolver:
+                     price: int = 0,
+                     reader_fails: bool = False,
+                     fail_state: dict | None = None) -> ShopConfigResolver:
     """Real scoped resolver: global setting + per-chat override."""
     values = {
         "shop.votes.microgroup_owner_confirmation": bool(global_enabled),
@@ -96,6 +98,8 @@ def _scoped_resolver(*, global_enabled: bool, chat_enabled: bool,
     settings = MappingSettings(values)
 
     async def reader(chat_id):
+        if reader_fails or (fail_state and fail_state.get("fail")):
+            raise RuntimeError("chat_params unavailable")
         return ({
             "shop.votes.microgroup_owner_confirmation": bool(chat_enabled),
         }, None, True)
@@ -841,5 +845,92 @@ async def test_chat_enabled_three_member_nonowner_gets_owner_confirmation(
         assert not stack.session.polls
         assert any("shopmod:ownerok:" in str(message.get("reply_markup"))
                    for message in stack.session.messages)
+    finally:
+        await stack.close()
+
+
+# ── rev137: unavailable chat scope is not global fallback ─────────────────
+@pytest.mark.asyncio
+@pytest.mark.parametrize("global_enabled", [True, False])
+async def test_unavailable_scope_refuses_plan_before_preview(
+        tmp_path, global_enabled):
+    resolver = _scoped_resolver(
+        global_enabled=global_enabled, chat_enabled=not global_enabled,
+        reader_fails=True)
+    stack = await _stack(tmp_path, member_count=3, members=_members(),
+                         policy_resolver=resolver)
+    try:
+        intake = _intake_with_llm(stack)
+        decision = await moderation.inspect_chat_decision(
+            stack.bot, chat_id=CHAT, initiator_user_id=BUYER)
+        plan, document, reason = await intake._plan_vote(
+            chat_id=CHAT, user_id=BUYER, intent=_intent(),
+            duration_seconds=600, decision=decision)
+        assert plan is None and document is None
+        assert reason == "chat_facts_unavailable"
+        preview = await _describe_moderation(intake)
+        assert preview.status == "unavailable"
+        assert stack.orders.store.list_by_user(BUYER) == []
+        assert stack.session.invoices == []
+        assert not stack.session.polls
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("global_enabled", [True, False])
+async def test_unavailable_scope_refuses_confirm_before_order(
+        tmp_path, global_enabled):
+    failing = {"fail": False}
+    resolver = _scoped_resolver(
+        global_enabled=global_enabled, chat_enabled=not global_enabled,
+        fail_state=failing)
+    stack = await _stack(tmp_path, member_count=3, members=_members(),
+                         policy_resolver=resolver)
+    try:
+        intake = _intake_with_llm(stack)
+        preview = await _describe_moderation(intake)
+        assert preview.status == "preview"
+        assert preview.preview["decision_mode"] == (
+            "poll" if global_enabled else "owner_confirmation")
+        failing["fail"] = True
+        confirmed = await intake.confirm(
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
+            expected_fingerprint=preview.preview["fingerprint"])
+        assert confirmed.status == "unavailable"
+        assert confirmed.reason == "chat_facts_unavailable"
+        assert confirmed.retryable is True
+        assert stack.orders.store.list_by_user(BUYER) == []
+        assert stack.session.invoices == []
+        assert not stack.session.polls
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("global_enabled", [True, False])
+async def test_unavailable_scope_refunds_paid_publish_without_poll(
+        tmp_path, global_enabled):
+    failing = {"fail": False}
+    resolver = _scoped_resolver(
+        global_enabled=global_enabled, chat_enabled=not global_enabled,
+        price=75, fail_state=failing)
+    stack = await _stack(tmp_path, member_count=4, members=_members(11),
+                         price=75, policy_resolver=resolver)
+    try:
+        _plan_obj, document, reason = await _plan(stack)
+        assert reason == ""
+        order = await sim.purchase(
+            stack, ProductKey.MODERATION, price=75, duration_seconds=600,
+            target=sim.moderation_target(duration_seconds=600),
+            vote_policy=document)
+        failing["fail"] = True
+        results = await stack.run_shop_worker()
+        assert results
+        assert not any(result.status == "completed" for result in results)
+        assert not stack.session.polls
+        failed = stack.orders.store.get(order.order_id)
+        assert failed.status in (OrderStatus.FAILED, OrderStatus.REFUNDED)
+        assert sim.outbox_refunds(stack)
     finally:
         await stack.close()
