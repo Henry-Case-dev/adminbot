@@ -1,4 +1,4 @@
-"""Live 2.58.334 rev220: real aiogram Dispatcher-level reply repros.
+"""Live 2.58.336 rev220: real aiogram Dispatcher-level reply repros.
 
 Two production-order routers are built (Direct 0h before the shop panel), real
 aiogram Message/Update objects are fed to ``Dispatcher.feed_update`` and a fake

@@ -109,7 +109,11 @@ async def test_fresh_database_applies_54_55_56_57_in_order_once(tmp_path):
         assert set(VOTES_TABLES) <= tables
         assert set(CREDITS_TABLES) <= tables
         assert set(AVATAR_TABLES) <= tables
-        assert len(VOTES_TABLES) == 6 and len(VOTES_INDEXES) == 11
+        # 2026-12-09: the mass-mention notification outbox
+        # (``shop_vote_notifications`` + its index) is retired; the native pin
+        # is the only vote notification, so a fresh DB has 5 vote tables and
+        # 10 vote indexes.  Legacy DBs may still carry the unread table.
+        assert len(VOTES_TABLES) == 5 and len(VOTES_INDEXES) == 10
         assert len(CREDITS_TABLES) == 3 and len(CREDITS_INDEXES) == 2
         assert len(AVATAR_TABLES) == 2 and len(AVATAR_INDEXES) == 3
         assert set(VOTES_INDEXES) <= indexes
