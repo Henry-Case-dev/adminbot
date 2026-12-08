@@ -568,7 +568,15 @@ def _alias_records(raw) -> dict[str, str]:
 
 
 def _price_text(offer) -> str:
-    """Public price label; an invalid public price stays explicitly unavailable."""
+    """The one actual price for this buyer, not the public list price.
+
+    A server-resolved owner/authorized bypass is free even when the public
+    price is valid; showing 75★ while the free poll will auto-continue is the
+    contradiction this label must avoid.  An invalid public price stays
+    explicitly unavailable for a regular buyer.
+    """
+    if _owner_free(offer):
+        return "Бесплатно"
     if getattr(offer, "price_state", None) is PriceState.INVALID:
         return "Недоступно"
     try:
@@ -1906,9 +1914,9 @@ class ShopModerationIntake:
                      if decision is not None else None),
                     poll_seconds, approval_text))
                 text = "\n".join(lines)
-        if owner_free:
-            text = (f"{text}\nДля вас: бесплатно — привилегия владельца. "
-                    f"Публичная цена чата: {price_text}.")
+        # The card already names exactly one actual price for this buyer
+        # ("Стоимость: Бесплатно" for a verified owner bypass).  Do not add a
+        # second public-price line or owner-privilege wording here.
         confirm_label = ("Подтвердить действие" if owner_mode
                          else ("Подтвердить бесплатно" if owner_free
                                else "Подтвердить и оплатить"))

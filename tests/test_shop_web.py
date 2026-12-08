@@ -1563,6 +1563,55 @@ def test_admin_menu_behavior_defaults_and_scoped_save(monkeypatch):
         })]
 
 
+def test_admin_menu_behavior_chat_scope_isolated(monkeypatch):
+    cache = _Cache()
+    cache.pg_available = True
+    h = _Harness()
+    chat_a, chat_b = -100111, -100222
+    scoped = {
+        chat_a: {"shop.panel.tier_wait_seconds": 31,
+                 "shop.panel.idle_ttl_seconds": 91},
+        chat_b: {"shop.panel.tier_wait_seconds": 32,
+                 "shop.panel.idle_ttl_seconds": 92},
+    }
+
+    async def _chat_params(chat_id, **kwargs):
+        return {"overrides": dict(scoped.get(int(chat_id), {}))}
+
+    monkeypatch.setattr("services.chat_params.get_all_chat_params",
+                        _chat_params)
+    with _admin_client(monkeypatch, h, cache) as client:
+        body_a = client.get(
+            "/api/shop/admin/menu-behavior",
+            headers=headers(ADMIN_ID, chat_id=chat_a)).json()
+        body_b = client.get(
+            "/api/shop/admin/menu-behavior",
+            headers=headers(ADMIN_ID, chat_id=chat_b)).json()
+        assert (body_a["chat_id"], body_a["tier_wait_seconds"],
+                body_a["idle_ttl_seconds"]) == (chat_a, 31, 91)
+        assert (body_b["chat_id"], body_b["tier_wait_seconds"],
+                body_b["idle_ttl_seconds"]) == (chat_b, 32, 92)
+
+        written: list[dict] = []
+
+        async def _capture_write(request, user, chat_id, items, **kwargs):
+            written.append({"chat_id": chat_id,
+                            "keys": [key for key, _v, _c in items]})
+
+        monkeypatch.setattr("web.api.shop._write_scope_items",
+                            _capture_write)
+        resp = client.post(
+            "/api/shop/admin/menu-behavior",
+            headers=headers(ADMIN_ID, chat_id=chat_b),
+            json={"tier_wait_seconds": 44, "idle_ttl_seconds": 144})
+        assert resp.status_code == 200, resp.text
+        assert written == [{
+            "chat_id": chat_b,
+            "keys": ["shop.panel.tier_wait_seconds",
+                     "shop.panel.idle_ttl_seconds"],
+        }]
+
+
 def test_admin_overview_exposes_real_voting_and_native_panel(harness):
     body = harness.get("/api/shop/admin/overview",
                        headers=headers(ADMIN_ID)).json()

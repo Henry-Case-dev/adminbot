@@ -250,6 +250,8 @@ class PanelWindow:
     created_at: datetime | None = None
     updated_at: datetime | None = None
     expires_at: datetime | None = None
+    #: Forum topic id; ``None`` means the non-forum/General window.
+    thread_id: int | None = None
 
 
 def _as_utc(moment: datetime | None) -> datetime | None:
@@ -385,6 +387,34 @@ def resolve_panel_tier_wait_seconds(chat_id: int | None) -> int:
     return _panel_setting_int(
         chat_id, "shop.panel.tier_wait_seconds",
         DEFAULT_PANEL_TIER_WAIT_SECONDS)
+
+
+def _window_kind_for_topic(kind: str, thread_id: int | None) -> str:
+    """Encode a forum topic into the existing ``kind`` column (no DDL).
+
+    Non-forum/General windows keep the historical ``main`` value.  A forum
+    topic gets a stable suffix so one user can keep independent live windows
+    in different topics.
+    """
+    base = str(kind or "main")
+    if thread_id is None:
+        return base
+    try:
+        topic = int(thread_id)
+    except (TypeError, ValueError):
+        return base
+    return f"{base}@{topic}"
+
+
+def _split_window_kind(value: str) -> tuple[str, int | None]:
+    raw = str(value or "main")
+    base, sep, suffix = raw.partition("@")
+    if not sep:
+        return raw, None
+    try:
+        return base or "main", int(suffix)
+    except (TypeError, ValueError):
+        return raw, None
 
 
 class SessionStore:
@@ -675,16 +705,18 @@ class SessionStore:
 
     # ── visual window registry ─────────────────────────────────────────
     @staticmethod
-    def _window_key(chat_id: int, user_id: int,
-                    kind: str) -> tuple[int, int, str]:
-        return (int(chat_id), int(user_id), str(kind or "main"))
+    def _window_key(chat_id: int, user_id: int, kind: str,
+                    thread_id: int | None = None) -> tuple[int, int, str]:
+        return (int(chat_id), int(user_id),
+                _window_kind_for_topic(kind, thread_id))
 
     def register_window(self, chat_id: int, user_id: int, message_id: int,
-                        *, kind: str = "main") -> PanelWindow | None:
+                        *, kind: str = "main",
+                        thread_id: int | None = None) -> PanelWindow | None:
         """Record the current window; return the displaced one, if any."""
         with self._lock:
             now = self._now()
-            key = self._window_key(chat_id, user_id, kind)
+            key = self._window_key(chat_id, user_id, kind, thread_id)
             previous = self._windows.get(key)
             created = (previous.created_at
                        if previous is not None
@@ -693,7 +725,8 @@ class SessionStore:
             window = PanelWindow(
                 chat_id=int(chat_id), user_id=int(user_id), kind=str(kind),
                 message_id=int(message_id), created_at=created,
-                updated_at=now, expires_at=now + self._ttl_for(chat_id))
+                updated_at=now, expires_at=now + self._ttl_for(chat_id),
+                thread_id=thread_id)
             self._windows[key] = window
             if previous is not None \
                     and int(previous.message_id) == int(message_id):
@@ -701,14 +734,17 @@ class SessionStore:
             return previous
 
     def window(self, chat_id: int, user_id: int, *,
-               kind: str = "main") -> PanelWindow | None:
+               kind: str = "main",
+               thread_id: int | None = None) -> PanelWindow | None:
         with self._lock:
-            return self._windows.get(self._window_key(chat_id, user_id, kind))
+            return self._windows.get(
+                self._window_key(chat_id, user_id, kind, thread_id))
 
     def touch_window(self, chat_id: int, user_id: int, message_id: int, *,
-                     kind: str = "main") -> bool:
+                     kind: str = "main",
+                     thread_id: int | None = None) -> bool:
         with self._lock:
-            key = self._window_key(chat_id, user_id, kind)
+            key = self._window_key(chat_id, user_id, kind, thread_id)
             window = self._windows.get(key)
             if window is None or int(window.message_id) != int(message_id):
                 return False
@@ -718,10 +754,11 @@ class SessionStore:
             return True
 
     def close_window(self, chat_id: int, user_id: int, *,
-                     kind: str = "main") -> PanelWindow | None:
+                     kind: str = "main",
+                     thread_id: int | None = None) -> PanelWindow | None:
         with self._lock:
             return self._windows.pop(
-                self._window_key(chat_id, user_id, kind), None)
+                self._window_key(chat_id, user_id, kind, thread_id), None)
 
     def expired_windows(self, now: datetime | None = None, *,
                         kind: str = "main") -> tuple[PanelWindow, ...]:
@@ -729,17 +766,18 @@ class SessionStore:
         with self._lock:
             return tuple(
                 window for key, window in self._windows.items()
-                if key[2] == str(kind)
+                if _split_window_kind(key[2])[0] == str(kind)
                 and window.expires_at is not None
                 and window.expires_at <= moment)
 
     def claim_expired_window(self, chat_id: int, user_id: int,
                              message_id: int, now: datetime | None = None, *,
-                             kind: str = "main") -> PanelWindow | None:
+                             kind: str = "main",
+                             thread_id: int | None = None) -> PanelWindow | None:
         """Atomically take an idle window only if it is still that window."""
         moment = _as_utc(now) or self._now()
         with self._lock:
-            key = self._window_key(chat_id, user_id, kind)
+            key = self._window_key(chat_id, user_id, kind, thread_id)
             window = self._windows.get(key)
             if window is None or int(window.message_id) != int(message_id):
                 return None
@@ -747,15 +785,38 @@ class SessionStore:
                 return None
             return self._windows.pop(key)
 
+    def _main_window_points_to(self, chat_id: int, user_id: int,
+                               message_id: int | None) -> bool:
+        """Is this message the live main window in any topic for the owner?"""
+        if message_id is None:
+            return False
+        with self._lock:
+            for (window_chat, window_user, window_kind), window \
+                    in self._windows.items():
+                if int(window_chat) != int(chat_id) \
+                        or int(window_user) != int(user_id):
+                    continue
+                if _split_window_kind(window_kind)[0] != "main":
+                    continue
+                if int(window.message_id) == int(message_id):
+                    return True
+        return False
+
     def draft_windows_due(
             self, now: datetime | None = None) -> tuple[PanelSession, ...]:
-        """Non-terminal drafts whose visual message outlived the window TTL."""
+        """Non-terminal drafts whose visual message outlived the window TTL.
+
+        An active nearest-term warning is not an idle window: its message is
+        the promise the user is answering and must survive the whole wait.
+        """
         moment = _as_utc(now) or self._now()
         with self._lock:
             return tuple(
                 session for session in self._items.values()
                 if session.session_message_id is not None
                 and session.stage not in TERMINAL_STAGES
+                and session.stage not in (
+                    PANEL_TIER_WAIT_STAGE, PANEL_TIER_RESOLVING_STAGE)
                 and session.updated_at is not None
                 and session.updated_at
                 <= moment - self._ttl_for(session.chat_id))
@@ -1082,11 +1143,9 @@ class SessionStore:
                         or session.updated_at > moment - self._ttl_for(
                             session.chat_id):
                     continue
-                window = self._windows.get(self._window_key(
-                    session.chat_id, session.user_id, "main"))
-                if window is None \
-                        or int(window.message_id) \
-                        == int(session.panel_message_id):
+                if self._main_window_points_to(
+                        session.chat_id, session.user_id,
+                        session.panel_message_id):
                     continue
                 result.append(session)
             return tuple(result)
@@ -1111,10 +1170,8 @@ class SessionStore:
             if session.updated_at is None or session.updated_at > \
                     moment - self._ttl_for(session.chat_id):
                 return False
-            window = self._windows.get(self._window_key(
-                session.chat_id, session.user_id, "main"))
-            if window is None \
-                    or int(window.message_id) == int(message_id):
+            if self._main_window_points_to(
+                    session.chat_id, session.user_id, message_id):
                 return False
             session.panel_message_id = None
             session.revision = int(session.revision or 0) + 1
@@ -1571,12 +1628,14 @@ class SQLitePanelDraftStore(SessionStore):
     # ── visual window registry ─────────────────────────────────────────
     @staticmethod
     def _row_to_window(row: sqlite3.Row) -> PanelWindow:
+        base_kind, thread_id = _split_window_kind(str(row["kind"]))
         return PanelWindow(
             chat_id=int(row["chat_id"]), user_id=int(row["user_id"]),
-            kind=str(row["kind"]), message_id=int(row["message_id"]),
+            kind=base_kind, message_id=int(row["message_id"]),
             created_at=_moment(row["created_at"]),
             updated_at=_moment(row["updated_at"]),
-            expires_at=_moment(row["expires_at"]))
+            expires_at=_moment(row["expires_at"]),
+            thread_id=thread_id)
 
     def _fetch_window(self, chat_id: int, user_id: int,
                       kind: str) -> PanelWindow | None:
@@ -1587,10 +1646,12 @@ class SQLitePanelDraftStore(SessionStore):
         return self._row_to_window(row) if row is not None else None
 
     def register_window(self, chat_id: int, user_id: int, message_id: int,
-                        *, kind: str = "main") -> PanelWindow | None:
+                        *, kind: str = "main",
+                        thread_id: int | None = None) -> PanelWindow | None:
         with self.atomic():
             now = self._now()
-            previous = self._fetch_window(chat_id, user_id, kind)
+            stored_kind = _window_kind_for_topic(kind, thread_id)
+            previous = self._fetch_window(chat_id, user_id, stored_kind)
             created = (previous.created_at
                        if previous is not None
                        and int(previous.message_id) == int(message_id)
@@ -1604,7 +1665,7 @@ class SQLitePanelDraftStore(SessionStore):
                 "created_at=excluded.created_at, "
                 "updated_at=excluded.updated_at, "
                 "expires_at=excluded.expires_at",
-                (int(chat_id), int(user_id), str(kind), int(message_id),
+                (int(chat_id), int(user_id), stored_kind, int(message_id),
                  _epoch(created), _epoch(now),
                  _epoch(now + self._ttl_for(chat_id))))
             self._conn.commit()
@@ -1614,12 +1675,16 @@ class SQLitePanelDraftStore(SessionStore):
             return previous
 
     def window(self, chat_id: int, user_id: int, *,
-               kind: str = "main") -> PanelWindow | None:
+               kind: str = "main",
+               thread_id: int | None = None) -> PanelWindow | None:
         with self._lock:
-            return self._fetch_window(chat_id, user_id, kind)
+            return self._fetch_window(
+                chat_id, user_id, _window_kind_for_topic(kind, thread_id))
 
     def touch_window(self, chat_id: int, user_id: int, message_id: int, *,
-                     kind: str = "main") -> bool:
+                     kind: str = "main",
+                     thread_id: int | None = None) -> bool:
+        stored_kind = _window_kind_for_topic(kind, thread_id)
         with self.atomic():
             now = self._now()
             cursor = self._conn.execute(
@@ -1627,20 +1692,22 @@ class SQLitePanelDraftStore(SessionStore):
                 "expires_at=? WHERE chat_id=? AND user_id=? AND kind=? "
                 "AND message_id=?",
                 (_epoch(now), _epoch(now + self._ttl_for(chat_id)),
-                 int(chat_id), int(user_id), str(kind), int(message_id)))
+                 int(chat_id), int(user_id), stored_kind, int(message_id)))
             self._conn.commit()
             return int(cursor.rowcount or 0) > 0
 
     def close_window(self, chat_id: int, user_id: int, *,
-                     kind: str = "main") -> PanelWindow | None:
+                     kind: str = "main",
+                     thread_id: int | None = None) -> PanelWindow | None:
+        stored_kind = _window_kind_for_topic(kind, thread_id)
         with self.atomic():
-            window = self._fetch_window(chat_id, user_id, kind)
+            window = self._fetch_window(chat_id, user_id, stored_kind)
             if window is None:
                 return None
             self._conn.execute(
                 f"DELETE FROM {SHOP_PANEL_WINDOWS_TABLE} "
                 "WHERE chat_id=? AND user_id=? AND kind=?",
-                (int(chat_id), int(user_id), str(kind)))
+                (int(chat_id), int(user_id), stored_kind))
             self._conn.commit()
             return window
 
@@ -1650,16 +1717,19 @@ class SQLitePanelDraftStore(SessionStore):
         with self._lock:
             rows = self._conn.execute(
                 f"SELECT * FROM {SHOP_PANEL_WINDOWS_TABLE} "
-                "WHERE kind=? AND expires_at > 0 AND expires_at <= ?",
-                (str(kind), _epoch(moment))).fetchall()
+                "WHERE (kind=? OR kind LIKE ?) "
+                "AND expires_at > 0 AND expires_at <= ?",
+                (str(kind), f"{str(kind)}@%", _epoch(moment))).fetchall()
             return tuple(self._row_to_window(row) for row in rows)
 
     def claim_expired_window(self, chat_id: int, user_id: int,
                              message_id: int, now: datetime | None = None, *,
-                             kind: str = "main") -> PanelWindow | None:
+                             kind: str = "main",
+                             thread_id: int | None = None) -> PanelWindow | None:
         moment = _as_utc(now) or self._now()
+        stored_kind = _window_kind_for_topic(kind, thread_id)
         with self.atomic():
-            window = self._fetch_window(chat_id, user_id, kind)
+            window = self._fetch_window(chat_id, user_id, stored_kind)
             if window is None or int(window.message_id) != int(message_id):
                 return None
             if window.expires_at is None or window.expires_at > moment:
@@ -1668,10 +1738,22 @@ class SQLitePanelDraftStore(SessionStore):
                 f"DELETE FROM {SHOP_PANEL_WINDOWS_TABLE} "
                 "WHERE chat_id=? AND user_id=? AND kind=? AND message_id=? "
                 "AND expires_at > 0 AND expires_at <= ?",
-                (int(chat_id), int(user_id), str(kind), int(message_id),
+                (int(chat_id), int(user_id), stored_kind, int(message_id),
                  _epoch(moment)))
             self._conn.commit()
             return window if int(cursor.rowcount or 0) > 0 else None
+
+    def _main_window_points_to(self, chat_id: int, user_id: int,
+                               message_id: int | None) -> bool:
+        if message_id is None:
+            return False
+        row = self._conn.execute(
+            f"SELECT 1 FROM {SHOP_PANEL_WINDOWS_TABLE} "
+            "WHERE chat_id=? AND user_id=? AND message_id=? "
+            "AND (kind='main' OR kind LIKE ?) LIMIT 1",
+            (int(chat_id), int(user_id), int(message_id),
+             "main@%")).fetchone()
+        return row is not None
 
     def draft_windows_due(
             self, now: datetime | None = None) -> tuple[PanelSession, ...]:
@@ -1680,7 +1762,8 @@ class SQLitePanelDraftStore(SessionStore):
             rows = self._conn.execute(
                 f"SELECT * FROM {SHOP_PANEL_DRAFTS_TABLE} "
                 "WHERE session_message_id IS NOT NULL "
-                "AND stage NOT IN ('done', 'cancelled') "
+                "AND stage NOT IN ('done', 'cancelled', 'awaiting_tier', "
+                "'tier_resolving') "
                 "ORDER BY updated_at ASC").fetchall()
             return tuple(
                 session for session in (self._row_to_session(row)
@@ -2076,11 +2159,9 @@ class SQLitePanelDraftStore(SessionStore):
                         or session.session_message_id \
                         == session.panel_message_id:
                     continue
-                window = self._fetch_window(
-                    session.chat_id, session.user_id, "main")
-                if window is None \
-                        or int(window.message_id) \
-                        == int(session.panel_message_id):
+                if self._main_window_points_to(
+                        session.chat_id, session.user_id,
+                        session.panel_message_id):
                     continue
                 result.append(session)
             return tuple(result)
@@ -2107,10 +2188,8 @@ class SQLitePanelDraftStore(SessionStore):
                     or session.updated_at > \
                     moment - self._ttl_for(session.chat_id):
                 return False
-            window = self._fetch_window(
-                session.chat_id, session.user_id, "main")
-            if window is None \
-                    or int(window.message_id) == int(message_id):
+            if self._main_window_points_to(
+                    session.chat_id, session.user_id, message_id):
                 return False
             cursor = self._conn.execute(
                 f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} "

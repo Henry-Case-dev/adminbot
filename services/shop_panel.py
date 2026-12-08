@@ -381,10 +381,10 @@ def display_price(offer: Offer | None) -> str:
     if offer is None:
         return "Недоступно"
     if owner_bypass(offer):
-        # Keep a valid public price visible; without one the owner still runs
-        # free, so the private label is "Бесплатно", never "Недоступно".
-        return ("Бесплатно" if owner_price_error(offer)
-                else price_label(offer.price_xtr))
+        # The owner's actual execution is free regardless of the public price
+        # state; showing the public amount here would contradict the free poll
+        # or the owner's actual checkout.
+        return "Бесплатно"
     if offer.price_state is PriceState.INVALID:
         return "Недоступно"
     return price_label(offer.price_xtr)
@@ -1542,14 +1542,16 @@ def product_view(view: ShopProductOffer, *,
         for offer in view.offers:
             lines.append(
                 f"• {escape(_offer_line(offer, hide_target=hide_target))}")
-        if len(view.offers) > 1:
+        owner_free = any(owner_bypass(offer) for offer in view.offers)
+        if owner_free:
+            lines.append("Цена: Бесплатно")
+        elif len(view.offers) > 1:
             lines.append(f"Цена: {escape(_range_label(view.offers))}")
         else:
             lines.append(f"Цена: {escape(display_price(view.offers[0]))}")
-        if any(owner_bypass(offer) for offer in view.offers):
+        if owner_free:
             lines.append(
-                "Для вас: <b>бесплатно — привилегия владельца</b>. "
-                "Публичная цена чата показана выше.")
+                "Для вас: <b>бесплатно — привилегия владельца</b>.")
     else:
         lines.append("Тарифы: временно недоступны.")
 
@@ -1763,15 +1765,11 @@ def preview_view(session: PanelSession, offer: Offer, *,
         and (owner_price_error(offer)
              or offer.price_state is PriceState.INVALID))
     free = (not price_error) and (owner or amount is None or amount == 0)
-    if owner:
-        shown = "Бесплатно" if owner_price_error(offer) else price_label(amount)
-    else:
-        shown = "Недоступно" if price_error else price_label(amount)
+    shown = ("Бесплатно" if owner
+             else ("Недоступно" if price_error else price_label(amount)))
     lines.append(f"Стоимость: {escape(shown)}")
     if owner:
-        lines.append(
-            "Для вас: <b>бесплатно — привилегия владельца</b>. "
-            "Публичная цена чата показана выше; оплата Stars не требуется.")
+        lines.append("Для вас: <b>бесплатно — привилегия владельца</b>.")
     if price_error:
         lines += [
             "",
@@ -1917,11 +1915,6 @@ def duration_choice_view(session: PanelSession,
     excerpt = display_excerpt(session.description)
     if excerpt:
         lines.append(f"Суть: {escape(excerpt)}")
-        lines.append("")
-    if any(owner_bypass(offer) for offer in usable):
-        lines.append(
-            "Для вас: <b>бесплатно — привилегия владельца</b>. "
-            "Публичные цены чата показаны на кнопках.")
         lines.append("")
     rows: list[tuple[PanelButton, ...]] = []
     row: list[PanelButton] = []

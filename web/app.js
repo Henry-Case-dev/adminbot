@@ -8675,12 +8675,16 @@
         shopTimersPreviewEffectUnit: 3600,
         shopTimersPreviewIndefinite: false,
         shopMenuBehavior: null,
+        shopMenuBehaviorEpoch: 0,
         shopMenuBehaviorLoading: false,
         shopMenuBehaviorBusy: false,
         shopMenuBehaviorError: '',
         shopMenuBehaviorNotice: '',
         shopMenuBehaviorDraft: null,
         shopMenuBehaviorDraftOriginal: '',
+        // Dirty drafts are kept per scope so a scope switch neither loses nor
+        // retargets unsaved input.
+        shopMenuBehaviorDrafts: {},
         shopVotes: null,
         shopVotesEpoch: 0,
         shopVotesLoading: false,
@@ -16819,6 +16823,10 @@
             && this.shopTimersDirty()) {
           return true;
         }
+        if (typeof this.shopMenuBehaviorDirty === 'function'
+            && this.shopMenuBehaviorDirty()) {
+          return true;
+        }
         // personaDraft инициализируется серверными значениями → сравниваем
         // с baseline (personaMeta.values), а не с null.
         if (this.personaDraft) {
@@ -16926,7 +16934,9 @@
             || (typeof self.shopAdminDraftDirty === 'function'
                 && self.shopAdminDraftDirty())
             || (typeof self.shopTimersDirty === 'function'
-                && self.shopTimersDirty());
+                && self.shopTimersDirty())
+            || (typeof self.shopMenuBehaviorDirty === 'function'
+                && self.shopMenuBehaviorDirty());
           if (!dirty) return undefined;
           if (ev) {
             ev.preventDefault();
@@ -35144,48 +35154,105 @@
         if (Object.keys(oneOff).length) out.one_off = oneOff;
         return out;
       },
+      shopMenuBehaviorScopeKey: function (chatId) {
+        return chatId == null ? 'global' : String(chatId);
+      },
+      shopMenuBehaviorDraftKey: function (d) {
+        if (!d) return '';
+        return String(d.tier_wait_seconds) + '|' + String(d.idle_ttl_seconds);
+      },
+      shopMenuBehaviorDraftDirty: function (d) {
+        return !!d && this.shopMenuBehaviorDraftKey(d) !== (d.original || '');
+      },
       shopMenuBehaviorReadOnly: function () {
         return !!(this.shopMenuBehavior && this.shopMenuBehavior.can_edit === false);
       },
       shopMenuBehaviorDirty: function () {
-        var d = this.shopMenuBehaviorDraft;
-        if (!d) return false;
-        return String(d.tier_wait_seconds) + '|' + String(d.idle_ttl_seconds)
-          !== (this.shopMenuBehaviorDraftOriginal || '');
+        if (this.shopMenuBehaviorDraftDirty(this.shopMenuBehaviorDraft)) {
+          return true;
+        }
+        var drafts = this.shopMenuBehaviorDrafts || {};
+        for (var key in drafts) {
+          if (Object.prototype.hasOwnProperty.call(drafts, key)
+              && this.shopMenuBehaviorDraftDirty(drafts[key])) return true;
+        }
+        return false;
+      },
+      shopMenuBehaviorBuildDraft: function (data, chatId, scopeKey) {
+        return {
+          chatId: chatId,
+          scopeKey: scopeKey,
+          tier_wait_seconds: data.tier_wait_seconds,
+          idle_ttl_seconds: data.idle_ttl_seconds,
+          original: String(data.tier_wait_seconds) + '|'
+            + String(data.idle_ttl_seconds),
+        };
       },
       loadShopMenuBehavior: async function () {
         if (!this.isGlobalAdmin) return;
         var chatId = this.activeChatId;
+        var scopeKey = this.shopMenuBehaviorScopeKey(chatId);
+        var epoch = Number(this.shopMenuBehaviorEpoch || 0) + 1;
+        this.shopMenuBehaviorEpoch = epoch;
+        var current = this.shopMenuBehaviorDraft;
+        if (current && current.scopeKey && this.shopMenuBehaviorDraftDirty(current)) {
+          var stashed = Object.assign({}, this.shopMenuBehaviorDrafts || {});
+          stashed[current.scopeKey] = current;
+          this.shopMenuBehaviorDrafts = stashed;
+        }
         this.shopMenuBehaviorLoading = true;
         this.shopMenuBehaviorError = '';
         try {
           var data = await this.api('/api/shop/admin/menu-behavior', {
             chatId: chatId, timeoutMs: 15000,
           });
+          if (epoch !== this.shopMenuBehaviorEpoch
+              || String(chatId == null ? '' : chatId)
+                 !== String(this.activeChatId == null ? ''
+                   : this.activeChatId)) return;
           this.shopMenuBehavior = data;
           if (!data || data.available === false) {
             this.shopMenuBehaviorError = 'Настройки меню недоступны.';
             this.shopMenuBehaviorDraft = null;
             return;
           }
-          if (!this.shopMenuBehaviorDirty()) {
-            this.shopMenuBehaviorDraft = {
-              tier_wait_seconds: data.tier_wait_seconds,
-              idle_ttl_seconds: data.idle_ttl_seconds,
-            };
-            this.shopMenuBehaviorDraftOriginal =
-              String(data.tier_wait_seconds) + '|' + String(data.idle_ttl_seconds);
+          var cached = (this.shopMenuBehaviorDrafts || {})[scopeKey];
+          if (cached && this.shopMenuBehaviorDraftDirty(cached)) {
+            this.shopMenuBehaviorDraft = cached;
+          } else {
+            this.shopMenuBehaviorDraft =
+              this.shopMenuBehaviorBuildDraft(data, chatId, scopeKey);
           }
+          this.shopMenuBehaviorDraftOriginal =
+            this.shopMenuBehaviorDraft.original || '';
           this.shopMenuBehaviorNotice = '';
         } catch (e) {
+          if (epoch !== this.shopMenuBehaviorEpoch) return;
           this.shopMenuBehavior = null;
           this.shopMenuBehaviorDraft = null;
           this.shopMenuBehaviorError = (e && e.status === 403)
             ? 'Настройки меню доступны только администратору выбранной области.'
             : 'Не удалось загрузить настройки меню.';
         } finally {
-          this.shopMenuBehaviorLoading = false;
+          if (epoch === this.shopMenuBehaviorEpoch) {
+            this.shopMenuBehaviorLoading = false;
+          }
         }
+      },
+      shopMenuBehaviorStoreSaved: function (data, chatId, scopeKey,
+                                            applyCurrent) {
+        var drafts = Object.assign({}, this.shopMenuBehaviorDrafts || {});
+        delete drafts[scopeKey];
+        this.shopMenuBehaviorDrafts = drafts;
+        if (!applyCurrent
+            || scopeKey !== this.shopMenuBehaviorScopeKey(this.activeChatId)) {
+          return;
+        }
+        this.shopMenuBehavior = data;
+        this.shopMenuBehaviorDraft = data && data.available
+          ? this.shopMenuBehaviorBuildDraft(data, chatId, scopeKey) : null;
+        this.shopMenuBehaviorDraftOriginal = this.shopMenuBehaviorDraft
+          ? this.shopMenuBehaviorDraft.original : '';
       },
       shopAdminSaveMenuBehavior: async function () {
         var d = this.shopMenuBehaviorDraft;
@@ -35202,55 +35269,75 @@
           this.shopMenuBehaviorError = 'Укажите положительное число секунд.';
           return false;
         }
+        var originChatId = d.chatId;
+        var originScope = d.scopeKey
+          || this.shopMenuBehaviorScopeKey(originChatId);
+        var epoch = Number(this.shopMenuBehaviorEpoch || 0) + 1;
+        this.shopMenuBehaviorEpoch = epoch;
         this.shopMenuBehaviorBusy = true;
         this.shopMenuBehaviorError = '';
         this.shopMenuBehaviorNotice = '';
         try {
           var data = await this.api('/api/shop/admin/menu-behavior', {
             method: 'POST', body: JSON.stringify(body),
-            chatId: this.activeChatId, timeoutMs: 20000,
+            chatId: originChatId, timeoutMs: 20000,
           });
-          this.shopMenuBehavior = data;
-          this.shopMenuBehaviorDraft = data && data.available
-            ? { tier_wait_seconds: data.tier_wait_seconds,
-                idle_ttl_seconds: data.idle_ttl_seconds } : null;
-          this.shopMenuBehaviorDraftOriginal = this.shopMenuBehaviorDraft
-            ? String(data.tier_wait_seconds) + '|' + String(data.idle_ttl_seconds)
-            : '';
-          this.shopMenuBehaviorNotice = 'Настройки меню сохранены.';
+          // The save belongs to its origin scope even if the user switched.
+          // A late response must not overwrite a newer edit/scope.
+          var applyCurrent = epoch === this.shopMenuBehaviorEpoch
+            && originScope === this.shopMenuBehaviorScopeKey(
+              this.activeChatId);
+          this.shopMenuBehaviorStoreSaved(
+            data, originChatId, originScope, applyCurrent);
+          if (applyCurrent) {
+            this.shopMenuBehaviorNotice = 'Настройки меню сохранены.';
+          }
           return true;
         } catch (e) {
-          this.shopMenuBehaviorError = this.shopAdminSaveErrorMessage(e);
+          if (epoch === this.shopMenuBehaviorEpoch) {
+            this.shopMenuBehaviorError = this.shopAdminSaveErrorMessage(e);
+          }
           return false;
         } finally {
-          this.shopMenuBehaviorBusy = false;
+          if (epoch === this.shopMenuBehaviorEpoch) {
+            this.shopMenuBehaviorBusy = false;
+          }
         }
       },
       shopMenuBehaviorInherit: async function () {
         if (this.shopMenuBehaviorBusy || !this.shopMenuBehavior
             || this.shopMenuBehavior.scope !== 'chat') return false;
+        var originChatId = this.shopMenuBehavior.chat_id;
+        var originScope = this.shopMenuBehaviorScopeKey(originChatId);
+        var epoch = Number(this.shopMenuBehaviorEpoch || 0) + 1;
+        this.shopMenuBehaviorEpoch = epoch;
         this.shopMenuBehaviorBusy = true;
         this.shopMenuBehaviorError = '';
         this.shopMenuBehaviorNotice = '';
         try {
           var data = await this.api('/api/shop/admin/menu-behavior', {
             method: 'POST', body: JSON.stringify({ mode: 'inherit' }),
-            chatId: this.activeChatId, timeoutMs: 20000,
+            chatId: originChatId, timeoutMs: 20000,
           });
-          this.shopMenuBehavior = data;
-          this.shopMenuBehaviorDraft = data && data.available
-            ? { tier_wait_seconds: data.tier_wait_seconds,
-                idle_ttl_seconds: data.idle_ttl_seconds } : null;
-          this.shopMenuBehaviorDraftOriginal = this.shopMenuBehaviorDraft
-            ? String(data.tier_wait_seconds) + '|' + String(data.idle_ttl_seconds)
-            : '';
-          this.shopMenuBehaviorNotice = 'Чат снова использует общие настройки.';
+          var applyCurrent = epoch === this.shopMenuBehaviorEpoch
+            && originScope === this.shopMenuBehaviorScopeKey(
+              this.activeChatId);
+          this.shopMenuBehaviorStoreSaved(
+            data, originChatId, originScope, applyCurrent);
+          if (applyCurrent) {
+            this.shopMenuBehaviorNotice =
+              'Чат снова использует общие настройки.';
+          }
           return true;
         } catch (e) {
-          this.shopMenuBehaviorError = this.shopAdminSaveErrorMessage(e);
+          if (epoch === this.shopMenuBehaviorEpoch) {
+            this.shopMenuBehaviorError = this.shopAdminSaveErrorMessage(e);
+          }
           return false;
         } finally {
-          this.shopMenuBehaviorBusy = false;
+          if (epoch === this.shopMenuBehaviorEpoch) {
+            this.shopMenuBehaviorBusy = false;
+          }
         }
       },
       loadShopTimers: async function () {

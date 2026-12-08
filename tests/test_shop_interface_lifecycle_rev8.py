@@ -42,6 +42,7 @@ from tests.test_shop_panel import (
     CHAT,
     NOW,
     OTHER,
+    FakeAccess,
     FakeCallback,
     FakeMessage,
     add_effect,
@@ -64,11 +65,12 @@ def _values(tiers, *, moderation_tiers=None, moderation_price=75):
     return values
 
 
-def _stack(values=None):
+def _stack(values=None, access=None):
     effects = ShopEffectRegistry()
     add_effect(effects, ProductKey.PERSONALITY)
     add_effect(effects, ProductKey.MODERATION)
-    stack = make_stack(effects=effects, values=values or settings_values())
+    stack = make_stack(effects=effects, values=values or settings_values(),
+                       access=access)
     bot = ControlledBot()
     stack.bot = bot
     stack.service.bot = bot
