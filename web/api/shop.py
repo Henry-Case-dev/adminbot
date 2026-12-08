@@ -2717,28 +2717,37 @@ async def _admin_actions(chat_id: int | None, *,
         return [], "Активные действия недоступны: хранилище не читается."
     actions: list[dict[str, Any]] = []
     notes: list[str] = []
+    # Owner Law 11 K/O: an active list must not advertise effective authority
+    # that has already elapsed.  Filter before ORDER/LIMIT in every scope so an
+    # expired row cannot occupy a page slot and hide a valid one.  NULL means
+    # true indefinite; exactly expires_at is already expired.
+    effective_now = int(time.time())
     try:
         if chat_id is None:
             cur = await conn.execute(
                 "SELECT grant_id, kind, owner_user_id, chat_id, scope_key, "
                 "capabilities, source_kind, order_id, expires_at, issued_at, "
                 "state FROM action_grants WHERE state='active' "
-                "ORDER BY issued_at DESC LIMIT 50")
+                "AND (expires_at IS NULL OR expires_at > ?) "
+                "ORDER BY issued_at DESC LIMIT 50", (effective_now,))
         elif include_global:
             cur = await conn.execute(
                 "SELECT grant_id, kind, owner_user_id, chat_id, scope_key, "
                 "capabilities, source_kind, order_id, expires_at, issued_at, "
                 "state FROM action_grants WHERE state='active' "
                 "AND (scope_key=? OR scope_key='global') "
+                "AND (expires_at IS NULL OR expires_at > ?) "
                 "ORDER BY issued_at DESC LIMIT 50",
-                (_scope_key(chat_id),))
+                (_scope_key(chat_id), effective_now))
         else:
             cur = await conn.execute(
                 "SELECT grant_id, kind, owner_user_id, chat_id, scope_key, "
                 "capabilities, source_kind, order_id, expires_at, issued_at, "
                 "state FROM action_grants WHERE state='active' "
-                "AND scope_key=? ORDER BY issued_at DESC LIMIT 50",
-                (_scope_key(chat_id),))
+                "AND scope_key=? "
+                "AND (expires_at IS NULL OR expires_at > ?) "
+                "ORDER BY issued_at DESC LIMIT 50",
+                (_scope_key(chat_id), effective_now))
         for row in await cur.fetchall():
             caps = _row_value(row, "capabilities", "[]")
             try:
