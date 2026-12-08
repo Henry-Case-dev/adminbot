@@ -177,29 +177,56 @@ def rights_json(member: Any) -> str:
     return json.dumps(data, sort_keys=True) if data else ""
 
 
+def _bot_flag(value: Any) -> bool | None:
+    """Read a real Telegram "is this a bot" flag, or ``None``.
+
+    aiogram's ``TelegramObject`` (including ``User``) exposes a ``bot``
+    attribute that is the *bound Bot instance* (a ``BotContextController``),
+    not the Telegram bot flag.  While the Dispatcher processes an update every
+    such object is bound to the running bot, so a truthy ``user.bot`` says
+    nothing about the account.  Only a real boolean/SQLite 0-1 value is a
+    Telegram fact; a controller/context object is not.
+    """
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, int):      # SQLite/JSON 0/1
+        return bool(value)
+    return None
+
+
 def user_facts(user: Any) -> dict:
     """Normalize aiogram/Telethon-ish user object to identity facts."""
     if user is None:
         return {}
     if isinstance(user, Mapping):
         uid = user.get("id") or user.get("user_id")
+        if "is_bot" in user:
+            is_bot = _bot_flag(user.get("is_bot")) or False
+        else:
+            is_bot = _bot_flag(user.get("bot")) or False
         return {
             "user_id": int(uid) if uid else 0,
             "username": _clean(user.get("username")),
             "first_name": _clean(user.get("first_name")),
             "last_name": _clean(user.get("last_name")),
-            "is_bot": bool(user.get("is_bot", user.get("bot", False))),
+            "is_bot": is_bot,
             "access_hash": int(user.get("access_hash") or 0),
         }
     uid = getattr(user, "id", None)
+    # aiogram ``User`` exposes an explicit ``is_bot`` bool.  Telethon's raw
+    # ``User`` has no ``is_bot`` and exposes the boolean ``bot`` flag instead.
+    # Never fall back to ``user.bot`` on an aiogram object: there it is the
+    # bound Bot controller (see ``_bot_flag``), not a Telegram fact.
+    if hasattr(user, "is_bot"):
+        is_bot = _bot_flag(getattr(user, "is_bot")) or False
+    else:
+        is_bot = _bot_flag(getattr(user, "bot", None)) or False
     return {
         "user_id": int(uid) if uid else 0,
         "username": _clean(getattr(user, "username", "")),
         "first_name": _clean(getattr(user, "first_name", "")),
         "last_name": _clean(getattr(user, "last_name", "")),
-        # aiogram uses ``is_bot``; Telethon's raw User uses ``bot``.
-        "is_bot": bool(getattr(user, "is_bot", False)
-                       or getattr(user, "bot", False)),
+        "is_bot": is_bot,
         "access_hash": int(getattr(user, "access_hash", 0) or 0),
     }
 

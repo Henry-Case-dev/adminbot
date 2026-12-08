@@ -12768,8 +12768,24 @@ class DatabaseService:
         ts = int(now) if now is not None else int(time.time())
         cursor = await self.db.execute(
             "SELECT username, username_norm, first_name, last_name, is_bot, "
-            "access_hash FROM tg_identity WHERE user_id = ?", (uid,))
+            "access_hash, source FROM tg_identity WHERE user_id = ?", (uid,))
         previous = await cursor.fetchone()
+        # Evidence ordering for the immutable Telegram "is bot" flag.  A
+        # lower-authority observation must never change it (a real human must
+        # not be turned into a bot by a stale/partial message-author write),
+        # while an equal-or-higher authority reconciles a previously wrong
+        # value.  ``source`` is kept as the highest-authority provenance so a
+        # later comparison is not silently degraded by a low-authority write.
+        incoming_authority = self._tg_source_authority(source)
+        stored_authority = (
+            self._tg_source_authority(str(previous["source"] or ""))
+            if previous is not None else 0)
+        apply_is_bot = True
+        if previous is not None and is_bot is not None:
+            previous_flag = int(previous["is_bot"] or 0)
+            if int(bool(is_bot)) != previous_flag \
+                    and incoming_authority < stored_authority:
+                apply_is_bot = False
         new_username = None
         new_norm = None
         if username is not None:
@@ -12810,13 +12826,13 @@ class DatabaseService:
             if last_name is not None:
                 sets.append("last_name = ?")
                 params.append(str(last_name or ""))
-            if is_bot is not None:
+            if is_bot is not None and apply_is_bot:
                 sets.append("is_bot = ?")
                 params.append(int(bool(is_bot)))
             if access_hash:
                 sets.append("access_hash = ?")
                 params.append(int(access_hash))
-            if source:
+            if source and incoming_authority >= stored_authority:
                 sets.append("source = ?")
                 params.append(str(source))
             if confidence:
