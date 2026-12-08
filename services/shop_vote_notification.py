@@ -519,6 +519,12 @@ class ShopVoteNotificationCoordinator:
             if _normalize_mode(
                     notification.get("mode")) != PIN_AND_MENTIONS:
                 continue
+            rich = notification.get("rich")
+            if isinstance(rich, Mapping) and str(
+                    rich.get("reason") or "") == "no_trustworthy_recipients":
+                # A zero-recipient attempt is complete; do not re-read the
+                # roster on every tick.
+                continue
             try:
                 rows = await asyncio.to_thread(
                     self._store.notification_rows, str(vote.vote_id),

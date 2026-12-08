@@ -35031,9 +35031,8 @@
       shopNotifyModeCanInherit: function () {
         var payload = this.shopNotifyMode;
         return !!(payload && payload.inherited === false
-                  && this.shopNotifyModeDraft
-                  && this.shopTimersDraft
-                  && this.shopTimersDraft.scope === 'chat');
+                  && payload.source === 'chat'
+                  && this.activeChatId != null);
       },
       shopNotifyModeReadOnly: function () {
         return !!(this.shopNotifyMode && this.shopNotifyMode.can_edit === false);
@@ -35126,8 +35125,9 @@
       },
       shopAdminRestoreNotifyMode: async function () {
         var payload = this.shopNotifyMode;
-        var d = this.shopTimersDraft;
-        if (!payload || !d || d.scope !== 'chat' || this.shopNotifyModeBusy) {
+        var chatId = this.activeChatId;
+        if (!payload || payload.source !== 'chat' || chatId == null
+            || this.shopNotifyModeBusy) {
           return false;
         }
         if (this.shopNotifyModeReadOnly()) {
@@ -35144,9 +35144,10 @@
               method: 'POST',
               body: JSON.stringify({
                 mode: 'inherit',
-                expected_updated_at: d.updated_at || null,
+                expected_updated_at: this.shopTimersDraft
+                  ? (this.shopTimersDraft.updated_at || null) : null,
               }),
-              chatId: d.chatId,
+              chatId: chatId,
               timeoutMs: 20000,
             });
           this.shopNotifyMode = (data && data.notification_mode) || null;
