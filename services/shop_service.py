@@ -765,6 +765,7 @@ class ShopPaymentService:
                              task_plan=None,
                              vote_policy: Mapping[str, Any] | None = None,
                              claim_guard: Callable[[], bool] | None = None,
+                             order_id: str | None = None,
                              now: datetime | None = None) -> PurchaseResult:
         """Явный checkout из чата: quote -> invoice или authorized_unpaid.
 
@@ -780,6 +781,12 @@ class ShopPaymentService:
         and must be cheap and non-blocking (a durable read); a stale worker
         whose claim was released/replaced by another confirm or cancel is
         refused before it can create an order/invoice/effect.
+
+        ``order_id`` is the durable idempotency key of the checkout
+        (derived from the panel draft/intake session).  If an interrupted
+        attempt already created a DRAFT/QUOTED order, this call resumes that
+        exact order instead of creating a second one; the caller links the
+        returned order id afterwards.
         """
         spec = self.catalog.get_spec(product_key)
         self._require_execution_available()
@@ -810,14 +817,33 @@ class ShopPaymentService:
             raise shop_catalog.OfferUnavailable(spec.key.value, offer.reasons)
         # The checkout claim is the one winner for this generation.  The fence
         # runs after every await and immediately before the first durable order
-        # write, so a stale executor cannot create after cancel/recovery.
+        # write/read, so a stale executor cannot create or resurrect an order
+        # after cancel/recovery.
         if claim_guard is not None and not claim_guard():
             raise PurchaseClaimLost()
-        # The quote boundary uses the same server-resolved ADMIN_BYPASS
-        # contract as evaluate(): payment is waived, execution checks stay.
-        draft = self.orders.create_draft(
-            buyer_user_id=int(user_id), product_key=spec.key,
-            chat_id=chat_id, now=moment)
+        # The stable checkout id makes order creation+recovery idempotent: an
+        # interrupted attempt that already inserted DRAFT/QUOTED is resumed,
+        # never duplicated.  A non-resumable existing status is refused and the
+        # caller can report/link the real order.
+        existing = (self.orders.store.get(order_id)
+                    if order_id else None)
+        if existing is not None:
+            if (int(existing.buyer_user_id) != int(user_id)
+                    or existing.product_key != spec.key):
+                raise PaymentStateError(order_id, "order_owner_mismatch")
+            if (existing.chat_id is not None and chat_id is not None
+                    and int(existing.chat_id) != int(chat_id)):
+                raise PaymentStateError(order_id, "order_scope_mismatch")
+            if existing.status not in (OrderStatus.DRAFT,
+                                       OrderStatus.QUOTED):
+                raise PaymentStateError(order_id, "order_not_resumable")
+            draft = existing
+        else:
+            # The quote boundary uses the same server-resolved ADMIN_BYPASS
+            # contract as evaluate(): payment is waived, execution checks stay.
+            draft = self.orders.create_draft(
+                buyer_user_id=int(user_id), product_key=spec.key,
+                chat_id=chat_id, order_id=order_id, now=moment)
         quoted = self.orders.freeze_quote(
             draft.order_id, context=context,
             expected_version=draft.version,

@@ -1887,6 +1887,12 @@ async def _handle_intake_confirm(callback, service, user_id: int,
                     "mark_done", session.token, outcome.order_id or None)
             session.stage = "done"
             session.order_id = outcome.order_id or None
+        elif outcome.status == INTAKE_CANCELLED:
+            session.stage = "cancelled"
+            if await _sessions.run_async("save", session) is None:
+                logger.info("[shop-panel] stale intake cancel save ignored | "
+                            "token=%s", session.token)
+                return
         elif outcome.status in (INTAKE_UNAVAILABLE, INTAKE_EXPIRED,
                                 INTAKE_NOT_OWNER):
             session.stage = "intake_error"
@@ -2560,6 +2566,27 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
     session.duration_seconds = int(offer.duration_seconds or 0)
     tier = getattr(offer, "tier", None)
     session.tier_id = str(getattr(tier, "tier_id", "") or "") or None
+    purchase_order_id = checkout_claim.order_id_panel(session.token)
+    existing = _owned_order(service, purchase_order_id, user_id, chat_id)
+    if existing is not None and existing.product_key != session.product_key:
+        existing = None
+    if existing is not None and existing.status not in (
+            OrderStatus.DRAFT, OrderStatus.QUOTED):
+        # The interrupted attempt already reached a durable checkout/payment
+        # state. Link and show that exact order; never create a second one or
+        # send a second invoice.
+        completed = await _sessions.run_async(
+            "complete_claim", session.token, existing.order_id,
+            expected_revision=claim_revision)
+        if not completed:
+            await _sessions.run_async(
+                "mark_done", session.token, existing.order_id)
+        session.stage = "done"
+        session.order_id = existing.order_id
+        await _edit_session_message(callback.bot, session,
+                                    panel.order_card_view(existing))
+        await _answer(callback)
+        return
     claim_token = checkout_claim.begin(claim_key)
     try:
         try:
@@ -2574,7 +2601,8 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
                 expected_price_xtr=price_xtr,
                 task_plan=task_plan,
                 claim_guard=lambda: _sessions.claim_current(
-                    session.token, claim_revision))
+                    session.token, claim_revision),
+                order_id=purchase_order_id)
         except PurchaseClaimLost:
             # Another confirm/cancel won the claim before any order existed.
             fresh = _sessions.by_token(session.token, chat_id, user_id)

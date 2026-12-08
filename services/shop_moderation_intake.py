@@ -2843,6 +2843,69 @@ class ShopModerationIntake:
                     and fresh.state == votes.SESSION_PURCHASING
                     and int(fresh.revision) == claim_revision)
 
+        # A stale/canceled claim must not resurrect an order.  The generation
+        # fence is checked before any recovery lookup, not only before create.
+        if not _claim_current():
+            fresh = self._store.session(session_id)
+            if fresh is not None and fresh.state == votes.SESSION_PURCHASED:
+                return IntakeOutcome(
+                    STATUS_PURCHASED, session_id=session_id,
+                    order_id=fresh.order_id, text="Заказ уже создан.")
+            if fresh is not None and fresh.state == votes.SESSION_CANCELLED:
+                return IntakeOutcome(
+                    STATUS_CANCELLED, session_id=session_id,
+                    text="Отменено. Звёзды не списаны.")
+            return IntakeOutcome(
+                STATUS_ERROR, session_id=session_id,
+                text="Подтверждение уже обрабатывается.")
+
+        # The stable intake id makes order creation+recovery idempotent.  An
+        # interrupted attempt that already reached checkout/payment is
+        # returned/linked as the sole order; DRAFT/QUOTED is resumed by
+        # start_purchase.  No second order or invoice is created.
+        purchase_order_id = checkout_claim.order_id_intake(str(session_id))
+        existing = self._service.orders.store.get(purchase_order_id)
+        if existing is not None and (
+                int(existing.buyer_user_id) != int(user_id)
+                or existing.product_key != product
+                or (existing.chat_id is not None
+                    and int(existing.chat_id) != int(chat_id))):
+            existing = None
+        if existing is not None:
+            if existing.status is OrderStatus.CANCELLED:
+                await self._store.run_async(
+                    "update_session", session_id, state=votes.SESSION_CANCELLED,
+                    order_id=existing.order_id,
+                    expected_state=votes.SESSION_PURCHASING,
+                    expected_revision=claim_revision)
+                return IntakeOutcome(
+                    STATUS_CANCELLED, session_id=session_id,
+                    text="Отменено. Звёзды не списаны.")
+            if existing.status in (OrderStatus.FAILED, OrderStatus.REFUNDED):
+                await self._store.run_async(
+                    "update_session", session_id, state=votes.SESSION_CANCELLED,
+                    order_id=existing.order_id,
+                    expected_state=votes.SESSION_PURCHASING,
+                    expected_revision=claim_revision)
+                return IntakeOutcome(
+                    STATUS_UNAVAILABLE, session_id=session_id,
+                    text="Предыдущая попытка завершилась. Начните оформление "
+                         "заново.")
+            if existing.status not in (OrderStatus.DRAFT, OrderStatus.QUOTED):
+                await self._store.run_async(
+                    "update_session", session_id,
+                    state=votes.SESSION_PURCHASED,
+                    order_id=existing.order_id,
+                    expected_state=votes.SESSION_PURCHASING,
+                    expected_revision=claim_revision)
+                return IntakeOutcome(
+                    STATUS_PURCHASED, session_id=session_id,
+                    order_id=existing.order_id,
+                    invoice_sent=bool(
+                        existing.quote is not None
+                        and existing.quote.requires_stars),
+                    text="Заказ уже создан.")
+
         try:
             frozen_policy = stored.get("vote_policy")
             result = await self._service.start_purchase(
@@ -2851,7 +2914,8 @@ class ShopModerationIntake:
                 vote_policy=(dict(frozen_policy)
                              if isinstance(frozen_policy, Mapping)
                              and frozen_policy else None),
-                claim_guard=_claim_current)
+                claim_guard=_claim_current,
+                order_id=purchase_order_id)
         except PurchaseClaimLost:
             # Another confirm/cancel won before any order existed.
             fresh = self._store.session(session_id)

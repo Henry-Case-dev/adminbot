@@ -19,6 +19,7 @@ Telegram transport are simulated.
 from __future__ import annotations
 
 import asyncio
+import hashlib
 from datetime import timedelta
 
 import pytest
@@ -30,6 +31,7 @@ from services import shop_panel as panel
 from services import shop_votes as votes
 from services.shop_catalog import ProductKey
 from services.shop_moderation_intake import ShopModerationIntake
+from services.shop_orders import OrderStatus
 from services.shop_panel_store import SQLitePanelDraftStore
 from services.shop_votes import ShopVoteStore
 from tests.test_moderation_interaction_live_01 import (
@@ -52,6 +54,11 @@ from tests.test_shop_panel import (
 )
 
 CANCELLED_TEXT = "Оформление отменено"
+
+
+def _stable_order_id(key: str) -> str:
+    return hashlib.sha256(
+        f"shop-checkout-order:{key}".encode("utf-8")).hexdigest()[:32]
 
 
 @pytest.fixture(autouse=True)
@@ -577,5 +584,224 @@ async def test_orphan_intake_claim_recovers_after_restart(tmp_path):
             == votes.SESSION_PURCHASED
         assert len(stack.store.list_by_user(BUYER)) == 1
         assert len(stack.bot.invoices) == 1
+    finally:
+        store.close()
+
+
+# ── interrupted after order insert, before the durable link ─────────────
+
+
+@pytest.mark.asyncio
+async def test_interrupted_intake_reuses_quoted_order_on_repeat(tmp_path):
+    """Crash after order insert (QUOTED) must recover the same order."""
+    clock = [NOW]
+    stack = _stack()
+    store = _durable(stack, tmp_path / "panel.db", clock)
+    try:
+        _clock_intake(stack, clock, [_payload("mute", 120),
+                                     _payload("mute", 3600)])
+        session = await _open_intake_preview(stack)
+        token = session.token
+        intake_session = session.intake_session_id
+        expected_id = _stable_order_id(f"intake:{intake_session}")
+
+        original_begin = stack.service.orders.begin_checkout
+        calls = 0
+
+        def interrupted_begin(*args, **kwargs):
+            nonlocal calls
+            calls += 1
+            if calls == 1:
+                raise asyncio.CancelledError()
+            return original_begin(*args, **kwargs)
+
+        stack.service.orders.begin_checkout = interrupted_begin
+        first = FakeCallback(f"sp:ic:{token}", bot=stack.bot)
+        with pytest.raises(asyncio.CancelledError):
+            await panel_handler.shop_panel_callback(first)
+
+        orders = stack.store.list_by_user(BUYER)
+        assert len(orders) == 1
+        assert orders[0].status is OrderStatus.QUOTED
+        assert stack.bot.invoices == []
+        # The interrupted handler left the confirm claim unlinked, exactly the
+        # crash state the repeat confirm must recover.
+        assert store.by_token_any(token).stage == "submitting"
+        assert stack.intake_store.session(intake_session).state \
+            == votes.SESSION_PURCHASING
+        clock[0] = NOW + timedelta(seconds=121)
+
+        second = FakeCallback(f"sp:ic:{token}", bot=stack.bot)
+        await panel_handler.shop_panel_callback(second)
+
+        orders = stack.store.list_by_user(BUYER)
+        assert len(orders) == 1
+        assert orders[0].order_id == expected_id
+        assert orders[0].status is OrderStatus.AWAITING_PAYMENT
+        assert len(stack.bot.invoices) == 1
+        row = store.by_token_any(token)
+        assert row is not None and row.stage == "done"
+        assert row.order_id == expected_id
+    finally:
+        store.close()
+
+
+@pytest.mark.asyncio
+async def test_interrupted_direct_reuses_quoted_order_on_repeat(tmp_path):
+    """The same recovery contract protects a direct checkout."""
+    clock = [NOW]
+    stack = make_stack(effects=_effects())
+    stack.service.bot = stack.bot
+    store = _durable(stack, tmp_path / "panel.db", clock)
+    try:
+        draft = store.create(
+            chat_id=CHAT, user_id=BUYER, product_key=ProductKey.PERSONALITY,
+            duration_seconds=3600, stage="preview", panel_message_id=500,
+            panel_message_from_bot=True)
+        draft.description = "стань злым"
+        draft.session_message_id = 501
+        assert store.save(draft) is not None
+        expected_id = _stable_order_id(f"panel:{draft.token}")
+
+        original_begin = stack.service.orders.begin_checkout
+        calls = 0
+
+        def interrupted_begin(*args, **kwargs):
+            nonlocal calls
+            calls += 1
+            if calls == 1:
+                raise asyncio.CancelledError()
+            return original_begin(*args, **kwargs)
+
+        stack.service.orders.begin_checkout = interrupted_begin
+        first = FakeCallback(f"sp:c:{draft.token}", bot=stack.bot)
+        with pytest.raises(asyncio.CancelledError):
+            await panel_handler.shop_panel_callback(first)
+
+        orders = stack.store.list_by_user(BUYER)
+        assert len(orders) == 1
+        assert orders[0].status is OrderStatus.QUOTED
+        assert stack.bot.invoices == []
+        assert store.by_token_any(draft.token).stage == "submitting"
+        clock[0] = NOW + timedelta(seconds=121)
+
+        second = FakeCallback(f"sp:c:{draft.token}", bot=stack.bot)
+        await panel_handler.shop_panel_callback(second)
+
+        orders = stack.store.list_by_user(BUYER)
+        assert len(orders) == 1
+        assert orders[0].order_id == expected_id
+        assert orders[0].status is OrderStatus.AWAITING_PAYMENT
+        assert len(stack.bot.invoices) == 1
+        row = store.by_token_any(draft.token)
+        assert row is not None and row.stage == "done"
+        assert row.order_id == expected_id
+    finally:
+        store.close()
+
+
+@pytest.mark.asyncio
+async def test_interrupted_intake_after_invoice_returns_same_order(tmp_path):
+    """An already-invoiced interrupted order must be returned, not re-invoiced."""
+    clock = [NOW]
+    stack = _stack()
+    store = _durable(stack, tmp_path / "panel.db", clock)
+    try:
+        _clock_intake(stack, clock, [_payload("mute", 120),
+                                     _payload("mute", 3600)])
+        session = await _open_intake_preview(stack)
+        token = session.token
+        intake_session = session.intake_session_id
+        expected_id = _stable_order_id(f"intake:{intake_session}")
+
+        original = stack.service.start_purchase
+        calls = 0
+
+        async def interrupted(*args, **kwargs):
+            nonlocal calls
+            calls += 1
+            result = await original(*args, **kwargs)
+            if calls == 1:
+                raise asyncio.CancelledError()
+            return result
+
+        stack.service.start_purchase = interrupted
+        first = FakeCallback(f"sp:ic:{token}", bot=stack.bot)
+        with pytest.raises(asyncio.CancelledError):
+            await panel_handler.shop_panel_callback(first)
+
+        orders = stack.store.list_by_user(BUYER)
+        assert len(orders) == 1
+        assert orders[0].status is OrderStatus.AWAITING_PAYMENT
+        assert len(stack.bot.invoices) == 1
+        assert store.by_token_any(token).stage == "submitting"
+        clock[0] = NOW + timedelta(seconds=121)
+
+        second = FakeCallback(f"sp:ic:{token}", bot=stack.bot)
+        await panel_handler.shop_panel_callback(second)
+
+        orders = stack.store.list_by_user(BUYER)
+        assert len(orders) == 1
+        assert orders[0].order_id == expected_id
+        assert orders[0].status is OrderStatus.AWAITING_PAYMENT
+        assert len(stack.bot.invoices) == 1
+        row = store.by_token_any(token)
+        assert row is not None and row.stage == "done"
+        assert row.order_id == expected_id
+    finally:
+        store.close()
+
+
+@pytest.mark.asyncio
+async def test_interrupted_direct_after_invoice_returns_same_order(tmp_path):
+    """The same no-second-invoice recovery protects a direct checkout."""
+    clock = [NOW]
+    stack = make_stack(effects=_effects())
+    stack.service.bot = stack.bot
+    store = _durable(stack, tmp_path / "panel.db", clock)
+    try:
+        draft = store.create(
+            chat_id=CHAT, user_id=BUYER, product_key=ProductKey.PERSONALITY,
+            duration_seconds=3600, stage="preview", panel_message_id=500,
+            panel_message_from_bot=True)
+        draft.description = "стань злым"
+        draft.session_message_id = 501
+        assert store.save(draft) is not None
+        expected_id = _stable_order_id(f"panel:{draft.token}")
+
+        original = stack.service.start_purchase
+        calls = 0
+
+        async def interrupted(*args, **kwargs):
+            nonlocal calls
+            calls += 1
+            result = await original(*args, **kwargs)
+            if calls == 1:
+                raise asyncio.CancelledError()
+            return result
+
+        stack.service.start_purchase = interrupted
+        first = FakeCallback(f"sp:c:{draft.token}", bot=stack.bot)
+        with pytest.raises(asyncio.CancelledError):
+            await panel_handler.shop_panel_callback(first)
+
+        orders = stack.store.list_by_user(BUYER)
+        assert len(orders) == 1
+        assert orders[0].status is OrderStatus.AWAITING_PAYMENT
+        assert len(stack.bot.invoices) == 1
+        assert store.by_token_any(draft.token).stage == "submitting"
+        clock[0] = NOW + timedelta(seconds=121)
+
+        second = FakeCallback(f"sp:c:{draft.token}", bot=stack.bot)
+        await panel_handler.shop_panel_callback(second)
+
+        orders = stack.store.list_by_user(BUYER)
+        assert len(orders) == 1
+        assert orders[0].order_id == expected_id
+        assert orders[0].status is OrderStatus.AWAITING_PAYMENT
+        assert len(stack.bot.invoices) == 1
+        row = store.by_token_any(draft.token)
+        assert row is not None and row.stage == "done"
+        assert row.order_id == expected_id
     finally:
         store.close()

@@ -11,11 +11,27 @@ makes the existing restart/orphan recovery path safe.
 """
 from __future__ import annotations
 
+import hashlib
 import threading
 import uuid
 
 _LOCK = threading.Lock()
 _ACTIVE: dict[str, set[str]] = {}
+
+
+def _order_id(key: str) -> str:
+    return hashlib.sha256(f"shop-checkout-order:{key}".encode("utf-8")
+                          ).hexdigest()[:32]
+
+
+def order_id_panel(token: str) -> str:
+    """Stable durable order id for a panel checkout (recovery idempotency)."""
+    return _order_id(f"panel:{token}")
+
+
+def order_id_intake(session_id: str) -> str:
+    """Stable durable order id for an intake checkout (recovery idempotency)."""
+    return _order_id(f"intake:{session_id}")
 
 
 def key_panel(token: str) -> str:
@@ -67,6 +83,8 @@ __all__ = [
     "is_active",
     "key_intake",
     "key_panel",
+    "order_id_intake",
+    "order_id_panel",
     "other_active",
     "reset",
 ]
