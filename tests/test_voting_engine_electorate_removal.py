@@ -19,7 +19,12 @@ from services import shop_panel as shop_panel
 from services import shop_vote_conditions as conditions
 from services import shop_vote_policy as policy
 from services import shop_votes as votes
-from services.shop_catalog import ProductKey
+from services.shop_catalog import MappingSettings, ProductKey
+from services.shop_config import (
+    MIGRATION_MARKER_KEY,
+    MIGRATION_VERSION,
+    ShopConfigResolver,
+)
 from services.shop_moderation_intake import ShopModerationIntake
 from services.shop_orders import OrderStatus
 from tests.support import vote_simulation as sim
@@ -53,6 +58,49 @@ def _members(*extra: int) -> dict:
     for user_id in extra:
         members[int(user_id)] = "member"
     return members
+
+
+def _patch_global_policy(monkeypatch, enabled: bool) -> None:
+    import services.shop_vote_lifecycle as lifecycle_module
+
+    policy = votes.VotePolicy(
+        poll_seconds=600, quorum=3, adaptive_quorum=True,
+        microgroup_owner_confirmation=bool(enabled))
+    monkeypatch.setattr(lifecycle_module, "vote_policy", lambda: policy)
+
+
+def _scoped_resolver(*, global_enabled: bool, chat_enabled: bool,
+                     price: int = 0) -> ShopConfigResolver:
+    """Real scoped resolver: global setting + per-chat override."""
+    values = {
+        "shop.votes.microgroup_owner_confirmation": bool(global_enabled),
+        "shop.products.moderation.price_xtr": int(price),
+        "shop.products.personality_vote.price_xtr": int(price),
+        "shop.products.moderation.enabled": True,
+        "shop.products.personality_vote.enabled": True,
+        MIGRATION_MARKER_KEY: {
+            "state": "applied", "version": MIGRATION_VERSION,
+        },
+    }
+    if price > 0:
+        values["shop.products.moderation.pricing_mode"] = "tiers"
+        values["shop.moderation.actions.mute.pricing_mode"] = "tiers"
+        values["shop.products.moderation.tiers"] = [{
+            "duration_seconds": 600, "price_xtr": int(price),
+            "label": "10 минут",
+        }]
+        values["shop.moderation.actions.mute.tiers"] = [{
+            "duration_seconds": 600, "price_xtr": int(price),
+            "label": "10 минут",
+        }]
+    settings = MappingSettings(values)
+
+    async def reader(chat_id):
+        return ({
+            "shop.votes.microgroup_owner_confirmation": bool(chat_enabled),
+        }, None, True)
+
+    return ShopConfigResolver(settings=settings, chat_params_reader=reader)
 
 
 class _IntentLLM:
@@ -99,10 +147,11 @@ async def _confirm_and_publish(stack, intake, preview):
 
 
 async def _stack(tmp_path, *, members=None, member_count: int = 8,
-                 price: int = 0):
+                 price: int = 0, policy_resolver=None):
     return await sim.build_stack(
         tmp_path, price=price, member_count=member_count,
-        members=members or _members(11, 12, 13, 14), owner_id=OWNER)
+        members=members or _members(11, 12, 13, 14), owner_id=OWNER,
+        policy_resolver=policy_resolver)
 
 
 async def _plan(stack, *, intake=None, capability="mute", duration=600,
@@ -651,5 +700,146 @@ async def test_new_personality_control_has_no_quorum_text(tmp_path):
         for text in controls:
             assert "кворум" not in text.lower()
             assert "строгое большинство" in text.lower()
+    finally:
+        await stack.close()
+
+
+# ── rev131: scoped policy, not the global resolver ────────────────────────
+@pytest.mark.asyncio
+async def test_chat_disabled_microgroup_allows_poll_in_three_member_chat(
+        tmp_path, monkeypatch):
+    _patch_global_policy(monkeypatch, True)
+    resolver = _scoped_resolver(global_enabled=True, chat_enabled=False)
+    stack = await _stack(tmp_path, member_count=3, members=_members(),
+                         policy_resolver=resolver)
+    try:
+        intake = _intake_with_llm(stack)
+        preview = await _describe_moderation(intake)
+        assert preview.status == "preview", (preview.status, preview.reason)
+        assert preview.preview["decision_mode"] == "poll"
+        _confirmed, vote = await _confirm_and_publish(stack, intake, preview)
+        assert vote.state == votes.VOTE_OPEN
+        assert stack.session.polls
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_chat_disabled_count_failure_at_publish_keeps_valid_paid_poll(
+        tmp_path, monkeypatch):
+    _patch_global_policy(monkeypatch, True)
+    resolver = _scoped_resolver(
+        global_enabled=True, chat_enabled=False, price=75)
+    stack = await _stack(tmp_path, member_count=3, members=_members(),
+                         price=75, policy_resolver=resolver)
+    try:
+        _plan_obj, document, reason = await _plan(stack)
+        assert reason == ""
+        order = await sim.purchase(
+            stack, ProductKey.MODERATION, price=75, duration_seconds=600,
+            target=sim.moderation_target(duration_seconds=600),
+            vote_policy=document)
+        original = stack.session.make_request
+
+        async def unavailable_count(bot, method, timeout=None):
+            if type(method).__name__ == "GetChatMemberCount":
+                raise RuntimeError("count unavailable")
+            return await original(bot, method, timeout=timeout)
+
+        stack.session.make_request = unavailable_count
+        await sim.publish_via_worker(stack)
+        assert stack.session.polls
+        assert not sim.outbox_refunds(stack)
+        assert stack.shop_store.get(order.order_id).status \
+            in (OrderStatus.EXECUTING, OrderStatus.DELIVERED)
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_chat_enabled_unknown_count_refuses_confirm_despite_global_off(
+        tmp_path, monkeypatch):
+    _patch_global_policy(monkeypatch, False)
+    resolver = _scoped_resolver(global_enabled=False, chat_enabled=True)
+    stack = await _stack(tmp_path, member_count=4, members=_members(11),
+                         policy_resolver=resolver)
+    try:
+        intake = _intake_with_llm(stack)
+        preview = await _describe_moderation(intake)
+        assert preview.status == "preview"
+        assert preview.preview["decision_mode"] == "poll"
+        original = stack.session.make_request
+
+        async def unavailable_count(bot, method, timeout=None):
+            if type(method).__name__ == "GetChatMemberCount":
+                raise RuntimeError("count unavailable")
+            return await original(bot, method, timeout=timeout)
+
+        stack.session.make_request = unavailable_count
+        confirmed = await intake.confirm(
+            user_id=BUYER, chat_id=CHAT, session_id=preview.session_id,
+            expected_fingerprint=preview.preview["fingerprint"])
+        assert confirmed.status == "unavailable"
+        assert confirmed.reason == "chat_facts_unavailable"
+        assert confirmed.retryable is True
+        assert stack.orders.store.list_by_user(BUYER) == []
+        assert stack.session.invoices == []
+        assert not stack.session.polls
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_chat_enabled_unknown_count_refunds_paid_publish_despite_global_off(
+        tmp_path, monkeypatch):
+    _patch_global_policy(monkeypatch, False)
+    resolver = _scoped_resolver(
+        global_enabled=False, chat_enabled=True, price=75)
+    stack = await _stack(tmp_path, member_count=4, members=_members(11),
+                         price=75, policy_resolver=resolver)
+    try:
+        _plan_obj, document, reason = await _plan(stack)
+        assert reason == ""
+        order = await sim.purchase(
+            stack, ProductKey.MODERATION, price=75, duration_seconds=600,
+            target=sim.moderation_target(duration_seconds=600),
+            vote_policy=document)
+        original = stack.session.make_request
+
+        async def unavailable_count(bot, method, timeout=None):
+            if type(method).__name__ == "GetChatMemberCount":
+                raise RuntimeError("count unavailable")
+            return await original(bot, method, timeout=timeout)
+
+        stack.session.make_request = unavailable_count
+        results = await stack.run_shop_worker()
+        assert results
+        assert not any(result.status == "completed" for result in results)
+        assert not stack.session.polls
+        failed = stack.orders.store.get(order.order_id)
+        assert failed.status in (OrderStatus.FAILED, OrderStatus.REFUNDED)
+        assert sim.outbox_refunds(stack)
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_chat_enabled_three_member_nonowner_gets_owner_confirmation(
+        tmp_path, monkeypatch):
+    _patch_global_policy(monkeypatch, False)
+    resolver = _scoped_resolver(global_enabled=False, chat_enabled=True)
+    stack = await _stack(tmp_path, member_count=3, members=_members(),
+                         policy_resolver=resolver)
+    try:
+        intake = _intake_with_llm(stack)
+        preview = await _describe_moderation(intake)
+        assert preview.status == "preview"
+        assert preview.preview["decision_mode"] == "owner_confirmation"
+        assert preview.preview["initiator_is_owner"] is False
+        _confirmed, vote = await _confirm_and_publish(stack, intake, preview)
+        assert vote.intent["decision_mode"] == votes.DECISION_OWNER_CONFIRMATION
+        assert not stack.session.polls
+        assert any("shopmod:ownerok:" in str(message.get("reply_markup"))
+                   for message in stack.session.messages)
     finally:
         await stack.close()

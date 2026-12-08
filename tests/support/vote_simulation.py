@@ -534,6 +534,7 @@ async def build_stack(tmp_path, *, price: int = 0, member_count: int = 6,
                       bot_can_restrict: bool = True,
                       bot_can_delete: bool = True,
                       persona: TestPersonaPort | None = None,
+                      policy_resolver=None,
                       now: datetime | None = None,
                       existing: VoteSimStack | None = None) -> VoteSimStack:
     """Build the real service graph on a throwaway SQLite database."""
@@ -573,6 +574,7 @@ async def build_stack(tmp_path, *, price: int = 0, member_count: int = 6,
     lifecycle = ShopVoteLifecycle(
         store=vote_store, orders=orders, bot=bot,
         grants=ActionGrantsVotePort(db), db=db, persona=persona,
+        policy_resolver=policy_resolver,
         now_fn=lambda: clock["now"])
     effects = ShopEffectRegistry()
     effects.register(ProductKey.MODERATION, build_moderation_handler(
@@ -589,7 +591,7 @@ async def build_stack(tmp_path, *, price: int = 0, member_count: int = 6,
         order_service=orders, catalog=catalog, ledger=shop_store, bot=bot,
         execution_queue=TaskJobExecutionQueue(db, shop_grants),
         grant_port=shop_grants, secret=SECRET, now_fn=lambda: now,
-        context_provider=provider)
+        context_provider=provider, resolver=policy_resolver)
     worker = ShopOrderExecuteWorker(
         store=shop_store, orders=orders, grants=shop_grants,
         effects=effects, db=db, pending_guard=lifecycle.has_pending_vote,

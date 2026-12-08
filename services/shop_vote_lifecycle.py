@@ -337,6 +337,7 @@ class ShopVoteLifecycle:
                  persona: PersonaPort | None = None,
                  notifier=None,
                  writer=None,
+                 policy_resolver=None,
                  now_fn: Callable[[], int] | None = None) -> None:
         self._store = store
         self._orders = orders
@@ -348,6 +349,10 @@ class ShopVoteLifecycle:
         #: Existing Direct L2 Writer (or None → resolved lazily from the
         #: singleton wired by ``handlers.direct_chat``).  No second Writer.
         self._writer = writer
+        #: Optional existing shop config resolver (``vote_policy(chat_id)``).
+        #: Production wires the same resolver used by intake; legacy/tests may
+        #: keep ``None`` and fall back to the global vote policy.
+        self._policy_resolver = policy_resolver
         self._now = now_fn or _now
         #: per-order moderation execution locks (lost-update guard between
         #: concurrent executions in the running process).
@@ -452,13 +457,26 @@ class ShopVoteLifecycle:
                 # Owner-direct is only for a verified chat creator; an
                 # ordinary initiator never receives the bypass.
                 return PublishResult(False, reason="unpublishable")
-            if (decision is not None and decision.microgroup
-                    and mode != DECISION_OWNER_CONFIRMATION):
-                return PublishResult(False, reason="small_chat_mode_invalid")
             poll_seconds = int(limits.get("poll_seconds") or 0)
             effective_quorum = int(limits.get("quorum") or 0)
             if poll_seconds <= 0 or effective_quorum < 0:
                 return PublishResult(False, reason="policy_unavailable")
+            deterministic_contract = effective_quorum <= 0
+            if deterministic_contract:
+                scoped_policy = await self._vote_policy_for_chat(int(chat_id))
+                if scoped_policy is None:
+                    return PublishResult(
+                        False, reason="chat_facts_unavailable")
+                microgroup_enabled = bool(
+                    scoped_policy.microgroup_owner_confirmation)
+            else:
+                # Legacy frozen quorum>0 rows keep the global behavior.
+                microgroup_enabled = bool(
+                    vote_policy().microgroup_owner_confirmation)
+            if (decision is not None and decision.microgroup
+                    and mode != DECISION_OWNER_CONFIRMATION
+                    and microgroup_enabled):
+                return PublishResult(False, reason="small_chat_mode_invalid")
             approval = dict(limits.get("threshold") or {})
             min_open = int(limits.get("minimum_open_seconds") or 0)
             early_allowed = bool(limits.get("early_completion"))
@@ -477,6 +495,8 @@ class ShopVoteLifecycle:
             # path.  New intake purchases always carry a v60 document.
             policy = vote_policy()
             mode = DECISION_POLL
+            deterministic_contract = False
+            microgroup_enabled = bool(policy.microgroup_owner_confirmation)
             if (policy.microgroup_owner_confirmation and decision is not None
                     and decision.microgroup and decision.owner_known):
                 mode = DECISION_OWNER_CONFIRMATION
@@ -490,10 +510,8 @@ class ShopVoteLifecycle:
             early_allowed = False
             validity = 0
             notification_policy = dict(notification_policy or {})
-        deterministic_contract = (
-            fixation is not None and int(effective_quorum) <= 0)
         if (deterministic_contract and mode == DECISION_POLL
-                and vote_policy().microgroup_owner_confirmation
+                and microgroup_enabled
                 and (decision is None
                      or decision.participant_count is None)):
             # Preview/confirm had a verified count and planned a poll, but the
@@ -803,6 +821,27 @@ class ShopVoteLifecycle:
                     vote_id, order.order_id, chat_id)
         return PublishResult(True, vote_id=vote_id,
                              ref=f"{VOTE_REF_PREFIX}{vote_id}")
+
+    async def _vote_policy_for_chat(self, chat_id: int):
+        """Scoped chat policy through the existing resolver, or global.
+
+        The resolver is awaited before any short write transaction so a
+        profile/config lookup can never hold a DB write lock.
+        """
+        resolver = self._policy_resolver
+        if resolver is not None:
+            try:
+                getter = getattr(resolver, "vote_policy", None)
+                value = (getter(int(chat_id)) if callable(getter)
+                         else resolver(int(chat_id)))
+                if hasattr(value, "__await__"):
+                    value = await value
+                return value
+            except Exception:      # noqa: BLE001 — no scoped proof
+                logger.warning("[shop-vote] scoped vote policy failed | "
+                               "chat=%s", chat_id, exc_info=True)
+                return None
+        return vote_policy()
 
     async def _decision_facts(self, chat_id: int, *,
                               initiator_user_id: int | None):

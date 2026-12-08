@@ -2712,8 +2712,9 @@ class ShopModerationIntake:
                 if mode == votes.DECISION_OWNER_DIRECT and (
                         not facts.initiator_is_owner):
                     changed = True
-                if mode == votes.DECISION_POLL and facts.participant_count \
-                        is not None and facts.participant_count <= 3:
+                if (mode == votes.DECISION_POLL and microgroup_enabled
+                        and facts.participant_count is not None
+                        and facts.participant_count <= 3):
                     changed = True
             else:
                 changed = True
