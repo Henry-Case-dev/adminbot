@@ -203,3 +203,37 @@ Re-run (rev31): `tests/test_shop_vote_rich_notifications.py` 27 passed;
 catalog/moderation/store batch 285 passed; `py_compile` and
 `git diff --check` clean.  Live Rich Message acceptance and the Reviewer's
 independent Browser Use pass remain outstanding.
+
+## Rev32 hardening (same worktree, after rev31)
+
+The rev31 claim closed the common race but still allowed a planner whose lease
+expired **while it was resolving** to append rows after a second planner had
+taken over, and the outbox insert + plan seal were two transactions.  Rev32
+removes that window:
+
+* `ShopVoteStore.commit_notification_plan` verifies the claim token inside the
+  same `BEGIN IMMEDIATE` that inserts every chunk and writes the sealed
+  `rich`/`plan_claim=done` marker.  An overtaken planner raises
+  `NotificationPlanFenced` and inserts nothing; a complete plan is always one
+  atomic snapshot.
+* The stored claim now carries its own `lease_seconds`; a later caller cannot
+  extend an older claim's lease by passing a longer value.
+* Incomplete/conflicting existing rows are never marked complete or sent:
+  recovery cancels them, discards only unsent `rich_v1` rows for that vote/step,
+  releases the claim for a bounded retry and replans from a fresh full roster.
+  Complete rows from a crash after the atomic insert are still recovered
+  without re-reading the roster.
+* Delivery re-checks `state == open` **and** `plan_claim == done` immediately
+  before `sendRichMessage` (not only at claim time); finalization/cancel cancels
+  pending **and** in-flight claimed rows.  No stale mention after finalizing or
+  cancel; poll/effect remain ungated.
+* `ShopVoteNotificationCoordinator.cancel` now cancels `sending` rows too, so
+  the finalizer's own cancel cannot miss an in-flight claim.
+
+New tests: `test_overtaken_planner_cannot_insert_or_seal`,
+`test_incomplete_chunk_batch_is_not_sent_or_marked_complete`,
+`test_transport_refence_blocks_finalization_race`.  Full rich suite: 30 passed;
+affected regression 350 passed; owner ACL test in `test_shop_web.py` (63
+passed); Playwright UI matrix PASS; `py_compile` and `git diff --check` clean.
+No production writes/SSH/Telegram/Stars; live Rich acceptance remains with the
+independent Reviewer.

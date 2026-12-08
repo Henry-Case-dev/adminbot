@@ -368,6 +368,31 @@ def _json_loads(raw: Any, default: Any) -> Any:
     return value if isinstance(value, type(default)) else default
 
 
+def _rows_form_complete_plan(rows: Sequence[Mapping[str, Any]]) -> bool:
+    """True only for a full contiguous 0..chunk_count-1 plan snapshot.
+
+    A process may crash after the atomic batch commit but before the plan claim
+    is sealed; that is a complete plan and must be finished from the rows.  A
+    partial or conflicting batch is never marked complete.
+    """
+    if not rows:
+        return False
+    counts: set[int] = set()
+    indices: set[int] = set()
+    for row in rows:
+        try:
+            counts.add(int(row.get("chunk_count") or 0))
+            indices.add(int(row.get("chunk_index")))
+        except (TypeError, ValueError):
+            return False
+    if len(counts) != 1:
+        return False
+    expected = counts.pop()
+    if expected <= 0:
+        return False
+    return indices == set(range(expected))
+
+
 def _rich_summary_from_rows(rows: Sequence[Mapping[str, Any]], *,
                             planned_at: int) -> dict[str, Any]:
     """Rebuild the ``rich`` diagnostic block from durable outbox rows.
@@ -495,12 +520,34 @@ class ShopVoteNotificationCoordinator:
             existing = await asyncio.to_thread(
                 self._store.notification_rows, vote_id, STEP_NOTIFY)
             if existing:
+                if not _rows_form_complete_plan(existing):
+                    # A partial/conflicting batch must never be sent or marked
+                    # complete.  Cancel it, discard only these unsent rich rows,
+                    # and let a later claim plan from a fresh complete snapshot.
+                    await asyncio.to_thread(
+                        self._store.cancel_notification_rows, vote_id,
+                        step=STEP_NOTIFY, reason="plan_incomplete",
+                        include_sending=True)
+                    await asyncio.to_thread(
+                        self._store.discard_unsent_notification_rows, vote_id,
+                        step=STEP_NOTIFY)
+                    await asyncio.to_thread(
+                        self._store.release_notification_plan, vote_id,
+                        token=token, now=moment, reason="plan_incomplete",
+                        retry_after=ROSTER_RETRY_SECONDS)
+                    await asyncio.to_thread(
+                        self._store.record_event, vote_id,
+                        "rich_notification_plan_incomplete", actor="system",
+                        detail=f"rows={len(existing)}")
+                    return {"planned": 0, "reason": "incomplete_plan_reset"}
                 summary = _rich_summary_from_rows(existing, planned_at=moment)
-                await asyncio.to_thread(
+                finished = await asyncio.to_thread(
                     self._store.finish_notification_plan, vote_id, token=token,
                     now=moment,
                     patch={"rich": summary, "rich_planned_at": moment,
                            "thread_id": thread_id})
+                if not finished:
+                    return {"planned": 0, "reason": "claim_lost"}
                 await asyncio.to_thread(
                     self._store.record_event, vote_id,
                     "rich_notification_plan_recovered", actor="system",
@@ -537,10 +584,13 @@ class ShopVoteNotificationCoordinator:
                     "reason": "no_trustworthy_recipients",
                     "planned_at": moment,
                 }
-                await asyncio.to_thread(
-                    self._store.finish_notification_plan, vote_id, token=token,
-                    now=moment,
-                    patch={"rich": summary, "rich_planned_at": moment})
+                try:
+                    await asyncio.to_thread(
+                        self._store.commit_notification_plan, vote_id,
+                        token=token, now=moment, rows=[],
+                        patch={"rich": summary, "rich_planned_at": moment})
+                except shop_votes.NotificationPlanFenced:
+                    return {"planned": 0, "reason": "claim_lost"}
                 await asyncio.to_thread(
                     self._store.record_event, vote_id,
                     "rich_notification_no_recipients", actor="system",
@@ -571,8 +621,6 @@ class ShopVoteNotificationCoordinator:
                         "reply_to": int(vote.message_id or 0) or None,
                     },
                 })
-            inserted = await asyncio.to_thread(
-                self._store.plan_notifications, rows)
             summary = {
                 "planned": len(chunks),
                 "recipients": len(snapshot.recipients),
@@ -583,11 +631,16 @@ class ShopVoteNotificationCoordinator:
                 "roster": dict(snapshot.stats),
                 "planned_at": moment,
             }
-            await asyncio.to_thread(
-                self._store.finish_notification_plan, vote_id, token=token,
-                now=moment,
-                patch={"rich": summary, "rich_planned_at": moment,
-                       "thread_id": thread_id})
+            try:
+                inserted = await asyncio.to_thread(
+                    self._store.commit_notification_plan, vote_id,
+                    token=token, now=moment, rows=rows,
+                    patch={"rich": summary, "rich_planned_at": moment,
+                           "thread_id": thread_id})
+            except shop_votes.NotificationPlanFenced:
+                # The lease was overtaken before this transaction: nothing from
+                # this planner was inserted or sealed.
+                return {"planned": 0, "reason": "claim_lost"}
             await asyncio.to_thread(
                 self._store.record_event, vote_id, "rich_notification_planned",
                 actor="system",
@@ -749,6 +802,14 @@ class ShopVoteNotificationCoordinator:
                 self._store.cancel_notification_row, vote_id, step,
                 chunk_index, reason="mode_not_applicable")
             return "cancelled"
+        plan_claim = (notification.get("plan_claim")
+                      if isinstance(notification, Mapping) else None)
+        if (not isinstance(plan_claim, Mapping)
+                or str(plan_claim.get("state") or "") != "done"):
+            await asyncio.to_thread(
+                self._store.cancel_notification_row, vote_id, step,
+                chunk_index, reason="plan_not_complete")
+            return "cancelled"
         html_text = str(payload.get("html") or "")
         if not html_text:
             await asyncio.to_thread(
@@ -771,6 +832,25 @@ class ShopVoteNotificationCoordinator:
                 thread_id = notification.get("thread_id")
             if thread_id is not None:
                 kwargs["message_thread_id"] = int(thread_id)
+            # Re-fence immediately before transport: finalization/cancel may
+            # have begun while the request was being built.
+            latest = await asyncio.to_thread(self._store.get, vote_id)
+            if latest is None or str(getattr(latest, "state", "")) != \
+                    shop_votes.VOTE_OPEN:
+                await asyncio.to_thread(
+                    self._store.cancel_notification_row, vote_id, step,
+                    chunk_index, reason="vote_not_open_at_transport")
+                return "cancelled"
+            latest_notification = (getattr(latest, "notification", {}) or {})
+            latest_claim = (latest_notification.get("plan_claim")
+                            if isinstance(latest_notification, Mapping)
+                            else None)
+            if (not isinstance(latest_claim, Mapping)
+                    or str(latest_claim.get("state") or "") != "done"):
+                await asyncio.to_thread(
+                    self._store.cancel_notification_row, vote_id, step,
+                    chunk_index, reason="plan_not_complete_at_transport")
+                return "cancelled"
             message = await self._bot.send_rich_message(**kwargs)
         except Exception as exc:      # noqa: BLE001 — honest outcome only
             kind, retry_after = _error_kind(exc)
@@ -853,7 +933,8 @@ class ShopVoteNotificationCoordinator:
     async def cancel(self, vote_id: str, *,
                      reason: str = "vote_terminal") -> int:
         cancelled = await asyncio.to_thread(
-            self._store.cancel_notifications, str(vote_id), reason=reason)
+            self._store.cancel_notification_rows, str(vote_id),
+            reason=reason, include_sending=True)
         if cancelled:
             await asyncio.to_thread(
                 self._store.merge_notification_json, str(vote_id),

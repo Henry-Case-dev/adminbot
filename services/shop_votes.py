@@ -407,6 +407,10 @@ class TimerConfigError(ValueError):
     """Invalid voting-timer configuration (gap/overlap/order/indefinite)."""
 
 
+class NotificationPlanFenced(RuntimeError):
+    """The caller no longer owns the single notification-plan claim."""
+
+
 def timer_action_of(capability: Any) -> str:
     """Map an existing moderation capability to its canonical timer key."""
     value = str(capability or "").strip().lower()
@@ -2381,7 +2385,9 @@ class ShopVoteStore:
             if state == "done":
                 return None
             claimed_at = _as_int(claim.get("claimed_at")) or 0
-            if state == "claiming" and claimed_at + int(lease_seconds) > int(now):
+            previous_lease = _as_int(claim.get("lease_seconds")) or int(
+                lease_seconds)
+            if state == "claiming" and claimed_at + previous_lease > int(now):
                 return None
             retry_at = _as_int(claim.get("retry_at")) or 0
             if state == "failed" and retry_at > int(now):
@@ -2389,6 +2395,7 @@ class ShopVoteStore:
             attempts = int(claim.get("attempts") or 0) + 1
             claim.update({"state": "claiming", "token": str(token),
                           "claimed_at": int(now), "attempts": attempts,
+                          "lease_seconds": max(1, int(lease_seconds)),
                           "mode": str(mode)})
             claim.pop("retry_at", None)
             claim.pop("last_error", None)
@@ -2457,6 +2464,99 @@ class ShopVoteStore:
                 "updated_at=? WHERE vote_id=?",
                 (_json(current), self._now(), str(vote_id)))
             return int(cursor.rowcount or 0) > 0
+
+    def commit_notification_plan(
+            self, vote_id: str, *, token: str, now: int,
+            rows: Iterable[Mapping[str, Any]],
+            patch: Mapping[str, Any] | None = None) -> int:
+        """Atomically verify the claim, insert every chunk and seal the plan.
+
+        This is the only path that writes a non-empty rich plan.  The token is
+        re-checked inside the same ``BEGIN IMMEDIATE`` that inserts the chunks
+        and updates ``notification_json``; a planner whose lease expired and was
+        overtaken cannot append rows or mark a partial plan complete.  The
+        already-inserted rows are therefore always one complete snapshot.
+        Raises :class:`NotificationPlanFenced` when the claim was lost.
+        """
+        inserted = 0
+        with self.atomic():
+            row = self._conn.execute(
+                f"SELECT state, notification_json FROM {SHOP_VOTES_TABLE} "
+                "WHERE vote_id=?", (str(vote_id),)).fetchone()
+            if row is None or str(row["state"]) != VOTE_OPEN:
+                raise NotificationPlanFenced("vote_not_open")
+            current = _loads(row["notification_json"], {})
+            if not isinstance(current, dict):
+                current = {}
+            claim = current.get("plan_claim")
+            if (not isinstance(claim, dict)
+                    or str(claim.get("token") or "") != str(token)
+                    or str(claim.get("state") or "") != "claiming"):
+                raise NotificationPlanFenced("claim_lost")
+            for item in rows:
+                cursor = self._conn.execute(
+                    f"INSERT INTO {SHOP_VOTE_NOTIFICATIONS_TABLE} "
+                    "(vote_id, step, chunk_index, chunk_count, chat_id, "
+                    "delivery_kind, state, attempt, coverage_json) "
+                    "VALUES (?,?,?,?,?,?, 'pending', 0, ?) "
+                    "ON CONFLICT(vote_id, step, chunk_index) DO NOTHING",
+                    (str(item["vote_id"]), str(item["step"]),
+                     int(item["chunk_index"]), int(item["chunk_count"]),
+                     int(item["chat_id"]), str(item["delivery_kind"]),
+                     _json(dict(item.get("coverage") or {}))))
+                inserted += int(cursor.rowcount or 0)
+            if patch:
+                current.update(dict(patch))
+            claim.update({"state": "done", "finished_at": int(now)})
+            current["plan_claim"] = claim
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_VOTES_TABLE} SET notification_json=?, "
+                "updated_at=? WHERE vote_id=? AND state=?",
+                (_json(current), self._now(), str(vote_id), VOTE_OPEN))
+            if int(cursor.rowcount or 0) <= 0:
+                raise NotificationPlanFenced("vote_state_changed")
+        return inserted
+
+    def cancel_notification_rows(self, vote_id: str, *,
+                                 step: str | None = None,
+                                 reason: str = "plan_incomplete",
+                                 include_sending: bool = True) -> int:
+        """Cancel a vote's unsent chunks (optionally an in-flight claim).
+
+        Used by the finalization/cancel fence and by incomplete-plan recovery.
+        A claimed ``sending`` row is cancelled; the delivery path re-checks the
+        vote/plan state before transport, so a stale mention is not dispatched.
+        """
+        states = ("pending", "sending") if include_sending else ("pending",)
+        placeholders = ",".join("?" * len(states))
+        sql = (f"UPDATE {SHOP_VOTE_NOTIFICATIONS_TABLE} SET "
+               "state='cancelled', last_error=?, claim_token='', "
+               "claimed_at=NULL WHERE vote_id=? "
+               f"AND state IN ({placeholders})")
+        params: list[Any] = [str(reason)[:200], str(vote_id), *states]
+        if step is not None:
+            sql += " AND step=?"
+            params.append(str(step))
+        with self.atomic():
+            cursor = self._conn.execute(sql, params)
+            return int(cursor.rowcount or 0)
+
+    def discard_unsent_notification_rows(self, vote_id: str, *,
+                                         step: str = "notify") -> int:
+        """Discard only this vote's unsent rich rows after a fence/reset.
+
+        Never touches ``sent``/``sending`` or any other vote/step; used to
+        recover from an incomplete plan without deleting delivered evidence or
+        business history.
+        """
+        with self.atomic():
+            cursor = self._conn.execute(
+                f"DELETE FROM {SHOP_VOTE_NOTIFICATIONS_TABLE} "
+                "WHERE vote_id=? AND step=? AND delivery_kind='mention_batch' "
+                "AND state IN ('pending','cancelled','failed') "
+                "AND coverage_json LIKE '%rich_v1%'",
+                (str(vote_id), str(step)))
+            return int(cursor.rowcount or 0)
 
     def open_votes_with_notifications(self) -> list[VoteRecord]:
         with self._read_ctx() as conn:

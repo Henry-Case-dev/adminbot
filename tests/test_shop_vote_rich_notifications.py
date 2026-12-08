@@ -611,6 +611,154 @@ async def test_crashed_plan_with_rows_is_finished_not_replanned(tmp_path):
 
 
 @pytest.mark.asyncio
+async def test_overtaken_planner_cannot_insert_or_seal(tmp_path):
+    """A planner whose lease expired after another claim is fully fenced."""
+    stack = await sim.build_stack(tmp_path,
+                                  notification_mode="pin_and_mentions")
+    try:
+        await _seed(stack, [(11, "alice", "Alice", False, "member", 1)])
+        order, vote = await _publish(stack)
+        conn = getattr(stack.db, "db", stack.db)
+        await conn.execute(
+            "DELETE FROM shop_vote_notifications WHERE vote_id=?",
+            (vote.vote_id,))
+        await conn.execute(
+            "UPDATE shop_votes SET notification_json=? WHERE vote_id=?",
+            (json.dumps({"mode": "pin_and_mentions", "mode_source": "chat"}),
+             vote.vote_id))
+        await conn.commit()
+        now = stack.clock["now"]
+        first = stack.vote_store.claim_notification_plan(
+            vote.vote_id, token="old", now=now, lease_seconds=10,
+            mode=notify.PIN_AND_MENTIONS)
+        assert first is not None
+        second = stack.vote_store.claim_notification_plan(
+            vote.vote_id, token="new", now=now + 11, lease_seconds=180,
+            mode=notify.PIN_AND_MENTIONS)
+        assert second is not None and second["attempt"] == 2
+        stale_rows = [{
+            "vote_id": vote.vote_id, "step": "notify", "chunk_index": 0,
+            "chunk_count": 1, "chat_id": sim.DEFAULT_CHAT,
+            "delivery_kind": "mention_batch",
+            "coverage": {"contract": "rich_v1", "html": "stale",
+                         "recipient_ids": [11]},
+        }]
+        with pytest.raises(votes.NotificationPlanFenced):
+            stack.vote_store.commit_notification_plan(
+                vote.vote_id, token="old", now=now + 12, rows=stale_rows,
+                patch={"rich": {"recipients": 1}})
+        assert stack.vote_store.notification_rows(vote.vote_id) == []
+        fresh_rows = [{
+            "vote_id": vote.vote_id, "step": "notify", "chunk_index": 0,
+            "chunk_count": 1, "chat_id": sim.DEFAULT_CHAT,
+            "delivery_kind": "mention_batch",
+            "coverage": {"contract": "rich_v1", "html": "fresh",
+                         "recipient_ids": [11]},
+        }]
+        inserted = stack.vote_store.commit_notification_plan(
+            vote.vote_id, token="new", now=now + 12, rows=fresh_rows,
+            patch={"rich": {"recipients": 1, "recipient_ids": [11],
+                            "planned": 1, "chunk_count": 1}})
+        assert inserted == 1
+        rows = stack.vote_store.notification_rows(vote.vote_id)
+        assert len(rows) == 1
+        assert "fresh" in rows[0]["coverage_json"]
+        assert stack.vote_store.get(
+            vote.vote_id).notification["plan_claim"]["state"] == "done"
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_incomplete_chunk_batch_is_not_sent_or_marked_complete(tmp_path):
+    """A partial batch is discarded and replanned; it is never a silent send."""
+    stack = await sim.build_stack(tmp_path,
+                                  notification_mode="pin_and_mentions")
+    try:
+        await _seed(stack, [
+            (11, "alice", "Alice", False, "member", 1),
+            (12, "bob", "Bob", False, "member", 1),
+        ])
+        now = stack.clock["now"]
+        await stack.db.upsert_tg_chat_sync_state(
+            sim.DEFAULT_CHAT, telegram_count=2, completeness="full",
+            last_sync_at=now, now=now)
+        order, vote = await _publish(stack, poll=3600)
+        conn = getattr(stack.db, "db", stack.db)
+        await conn.execute(
+            "DELETE FROM shop_vote_notifications WHERE vote_id=?",
+            (vote.vote_id,))
+        await conn.execute(
+            "UPDATE shop_votes SET notification_json=? WHERE vote_id=?",
+            (json.dumps({
+                "mode": "pin_and_mentions", "mode_source": "chat",
+                "plan_claim": {"state": "claiming", "token": "crashed",
+                               "claimed_at": now - 1000, "attempts": 1},
+            }), vote.vote_id))
+        # One of two expected chunks only: an incomplete plan must not be
+        # sealed or delivered.
+        await conn.execute(
+            "INSERT INTO shop_vote_notifications (vote_id, step, chunk_index, "
+            "chunk_count, chat_id, delivery_kind, state, attempt, "
+            "coverage_json) VALUES (?,?,?,?,?,?, 'pending', 0, ?)",
+            (vote.vote_id, "notify", 0, 2, sim.DEFAULT_CHAT, "mention_batch",
+             json.dumps({"contract": "rich_v1", "html": "partial",
+                         "chunk_index": 0, "chunk_count": 2,
+                         "recipient_ids": [11]})))
+        await conn.commit()
+        await stack.vote_worker.tick()
+        # The partial batch is cancelled/discarded, not sent or sealed.
+        assert stack.session.rich_messages == []
+        assert stack.vote_store.notification_rows(vote.vote_id) == []
+        claim = stack.vote_store.get(vote.vote_id).notification["plan_claim"]
+        assert claim["state"] == "failed"
+        # After the bounded retry a fresh complete plan is made and sent once.
+        stack.advance(notify.ROSTER_RETRY_SECONDS + 1)
+        await stack.vote_worker.tick()
+        assert len(stack.session.rich_messages) == 1
+        html = stack.session.rich_messages[0]["html"]
+        assert "tg://user?id=11" in html and "tg://user?id=12" in html
+        assert stack.vote_store.get(
+            vote.vote_id).notification["plan_claim"]["state"] == "done"
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_transport_refence_blocks_finalization_race(tmp_path):
+    """Finalization between the initial check and transport cancels the send."""
+    from dataclasses import replace as _replace
+
+    stack = await sim.build_stack(tmp_path,
+                                  notification_mode="pin_and_mentions")
+    try:
+        await _seed(stack, [(11, "alice", "Alice", False, "member", 1)])
+        now = stack.clock["now"]
+        await stack.db.upsert_tg_chat_sync_state(
+            sim.DEFAULT_CHAT, telegram_count=1, completeness="full",
+            last_sync_at=now, now=now)
+        order, vote = await _publish(stack)
+        real_get = stack.vote_store.get
+        calls = {"n": 0}
+
+        def _get(vote_id):
+            calls["n"] += 1
+            record = real_get(vote_id)
+            if record is not None and calls["n"] >= 2:
+                return _replace(record, state=votes.VOTE_FINALIZING)
+            return record
+
+        stack.vote_store.get = _get
+        await stack.vote_worker.tick()
+        assert stack.session.rich_messages == []
+        rows = stack.vote_store.notification_rows(vote.vote_id)
+        assert rows and rows[0]["state"] == "cancelled"
+        assert rows[0]["last_error"] == "vote_not_open_at_transport"
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
 async def test_roster_read_failure_releases_plan_for_retry(tmp_path):
     """A transient registry failure never seals an empty, permanent plan."""
     stack = await sim.build_stack(tmp_path,
