@@ -216,15 +216,37 @@ async def test_undeletable_old_window_is_deactivated():
 
 @pytest.mark.asyncio
 async def test_cancel_removes_checkout_window_and_its_keyboard():
+    # A normal (non-test) chat keeps the disposable temporary-window cleanup;
+    # the canonical test chat keeps its terminal card as history instead.
+    prod_chat = -1007770001111
     stack = _stack()
-    session = await _preview_personality(stack)
+    start = FakeCallback("sp:start:personality:3600", chat_id=prod_chat,
+                         bot=stack.bot)
+    await panel_handler.shop_panel_callback(start)
+    session = panel_handler._sessions.get(prod_chat, BUYER)
+    assert session is not None
+    if session.stage != "preview":
+        anchor = session.session_message_id or session.panel_message_id
+        follow = FakeMessage("обычное описание", chat_id=prod_chat,
+                             bot=stack.bot, message_id=700,
+                             reply_to_message=SimpleNamespace(
+                                 message_id=anchor,
+                                 from_user=SimpleNamespace(
+                                     id=stack.bot.id, is_bot=True,
+                                     username="permsoc_bot",
+                                     first_name="Бот")))
+        await panel_handler.shop_panel_pending_input(follow)
+        session = panel_handler._sessions.get(prod_chat, BUYER)
     session_id = session.session_message_id
     assert session_id is not None
 
-    cancel = FakeCallback(f"sp:x:{session.token}", bot=stack.bot)
+    cancel = FakeCallback(
+        f"sp:x:{session.token}", chat_id=prod_chat, bot=stack.bot,
+        message=FakeMessage(chat_id=prod_chat, bot=stack.bot,
+                            message_id=session_id))
     await panel_handler.shop_panel_callback(cancel)
-    assert panel_handler._sessions.get(CHAT, BUYER) is None
-    assert (CHAT, session_id) in stack.bot.deleted
+    assert panel_handler._sessions.get(prod_chat, BUYER) is None
+    assert (prod_chat, session_id) in stack.bot.deleted
     edited = stack.bot.edited[-1]
     assert edited["message_id"] == session_id
     assert "Оформление отменено" in edited["text"]

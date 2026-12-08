@@ -150,6 +150,12 @@ _TASK_PLAN_STATE_KEY = "_task_plan_state"
 #: Reserved key: the checkout was started from a bot panel message (safe to
 #: retire on edit failure) rather than from a user's own message.
 _PANEL_FROM_BOT_KEY = "_panel_message_from_bot"
+#: Reserved key: durable provenance of the checkout anchor
+#: (``panel_message_id``).  ``"bot"`` means the anchor was a shop-owned card at
+#: creation and may be retired as temporary UI; ``"user"`` means it is the
+#: buyer's own message.  An absent value marks a row created before this rule:
+#: its anchor is unknown, so cleanup must never delete it.
+_PANEL_ANCHOR_KEY = "_panel_anchor_provenance"
 #: Reserved key: the durable draft lost its visual window (edit+resend failed,
 #: idle cleanup, or explicit close).  /shop must offer resume from this state
 #: even if a stale message id was not cleared for some reason.
@@ -182,6 +188,9 @@ class PanelSession:
     #: True when ``panel_message_id`` is a bot-owned shop panel (safe to
     #: retire); False when checkout was started from the user's own message.
     panel_message_from_bot: bool = False
+    #: Creation-time provenance of the anchor: ``"bot"`` / ``"user"`` / ``""``
+    #: (legacy unknown).  Only ``"bot"`` anchors may be deleted by cleanup.
+    panel_anchor_provenance: str = ""
     #: The visual checkout window is gone (edit+resend failed / idle cleanup).
     window_lost: bool = False
     description: str = ""
@@ -265,6 +274,12 @@ def _session_reply_blob(session: PanelSession) -> dict:
         data[_PANEL_FROM_BOT_KEY] = True
     else:
         data.pop(_PANEL_FROM_BOT_KEY, None)
+    anchor_provenance = str(
+        getattr(session, "panel_anchor_provenance", "") or "")
+    if anchor_provenance in ("bot", "user"):
+        data[_PANEL_ANCHOR_KEY] = anchor_provenance
+    else:
+        data.pop(_PANEL_ANCHOR_KEY, None)
     if session.window_lost:
         data[_WINDOW_LOST_KEY] = True
     else:
@@ -334,11 +349,24 @@ class SessionStore:
                                           or self._now()), reverse=True)
         return candidates[0]
 
+    @staticmethod
+    def _anchor_provenance(panel_message_id: int | None,
+                           panel_message_from_bot: bool,
+                           provenance: str | None = None) -> str:
+        """Creation-time anchor provenance; never inferred on later reads."""
+        explicit = str(provenance or "").strip().lower()
+        if explicit in ("bot", "user"):
+            return explicit
+        if panel_message_id is None:
+            return ""
+        return "bot" if panel_message_from_bot else "user"
+
     def create(self, *, chat_id: int, user_id: int,
                product_key: ProductKey, duration_seconds: int | None,
                stage: str, panel_message_id: int | None = None,
                panel_message_from_bot: bool = False,
-               tier_id: str | None = None) -> PanelSession:
+               tier_id: str | None = None,
+               panel_anchor_provenance: str | None = None) -> PanelSession:
         with self._lock:
             self._purge()
             moment = self._now()
@@ -355,6 +383,9 @@ class SessionStore:
                 product_key=product_key, duration_seconds=duration_seconds,
                 stage=stage, panel_message_id=panel_message_id,
                 panel_message_from_bot=panel_message_from_bot,
+                panel_anchor_provenance=self._anchor_provenance(
+                    panel_message_id, panel_message_from_bot,
+                    panel_anchor_provenance),
                 created_at=moment, updated_at=moment,
                 expires_at=moment + self._ttl, revision=1,
                 tier_id=(str(tier_id).strip() if tier_id else None))
@@ -582,11 +613,15 @@ class SessionStore:
                 and session.updated_at <= cutoff)
 
     def clear_session_window(self, token: str,
-                             message_id: int | None = None) -> None:
+                             message_id: int | None = None, *,
+                             clear_panel_anchor: bool = False) -> None:
         """Detach a deleted/deactivated checkout message; keep the draft.
 
         With ``message_id`` the detach happens only while that exact message is
         still the registered one, so a concurrent resume is never clobbered.
+        ``clear_panel_anchor`` is for a terminal card that is kept in chat: it
+        also drops the anchor pointer so the orphan-panel sweep cannot later
+        mistake the preserved card for disposable shop UI.
         """
         with self._lock:
             session = self._items.get(str(token))
@@ -597,6 +632,10 @@ class SessionStore:
                     and int(session.session_message_id) != int(message_id):
                 return
             session.session_message_id = None
+            if clear_panel_anchor:
+                session.panel_message_id = None
+                session.panel_message_from_bot = False
+                session.panel_anchor_provenance = ""
             session.window_lost = True
             session.revision = int(session.revision or 0) + 1
 
@@ -919,6 +958,10 @@ class SQLitePanelDraftStore(SessionStore):
             if isinstance(stored, dict):
                 task_plan_state = stored
             panel_from_bot = bool(reply_target.pop(_PANEL_FROM_BOT_KEY, False))
+            anchor_provenance = str(
+                reply_target.pop(_PANEL_ANCHOR_KEY, "") or "")
+            if anchor_provenance not in ("bot", "user"):
+                anchor_provenance = ""
             window_lost = bool(reply_target.pop(_WINDOW_LOST_KEY, False))
             sweep_not_before = _moment(
                 reply_target.pop(_SWEEP_NOT_BEFORE_KEY, None))
@@ -938,6 +981,7 @@ class SQLitePanelDraftStore(SessionStore):
             panel_message_id=(int(row["panel_message_id"])
                               if row["panel_message_id"] is not None else None),
             panel_message_from_bot=panel_from_bot,
+            panel_anchor_provenance=anchor_provenance,
             window_lost=window_lost,
             session_message_id=(int(row["session_message_id"])
                                 if row["session_message_id"] is not None
@@ -992,7 +1036,8 @@ class SQLitePanelDraftStore(SessionStore):
                product_key: ProductKey, duration_seconds: int | None,
                stage: str, panel_message_id: int | None = None,
                panel_message_from_bot: bool = False,
-               tier_id: str | None = None) -> PanelSession:
+               tier_id: str | None = None,
+               panel_anchor_provenance: str | None = None) -> PanelSession:
         with self.atomic():
             moment = self._now()
             # Durable housekeeping only on a real write path; reads apply the
@@ -1009,6 +1054,11 @@ class SQLitePanelDraftStore(SessionStore):
             reply_blob: dict = {}
             if panel_message_from_bot:
                 reply_blob[_PANEL_FROM_BOT_KEY] = True
+            provenance = self._anchor_provenance(
+                panel_message_id, panel_message_from_bot,
+                panel_anchor_provenance)
+            if provenance:
+                reply_blob[_PANEL_ANCHOR_KEY] = provenance
             if tier_id:
                 reply_blob[_TIER_ID_KEY] = str(tier_id).strip()
             self._conn.execute(
@@ -1032,6 +1082,7 @@ class SQLitePanelDraftStore(SessionStore):
             product_key=product_key, duration_seconds=duration_seconds,
             stage=stage, panel_message_id=panel_message_id,
             panel_message_from_bot=panel_message_from_bot,
+            panel_anchor_provenance=provenance,
             created_at=moment, updated_at=moment,
             expires_at=moment + self._ttl, revision=1,
             tier_id=(str(tier_id).strip() if tier_id else None))
@@ -1328,7 +1379,8 @@ class SQLitePanelDraftStore(SessionStore):
             return tuple(self._row_to_session(row) for row in rows)
 
     def clear_session_window(self, token: str,
-                             message_id: int | None = None) -> None:
+                             message_id: int | None = None, *,
+                             clear_panel_anchor: bool = False) -> None:
         with self.atomic():
             session = self._fetch(str(token))
             if session is None:
@@ -1338,13 +1390,25 @@ class SQLitePanelDraftStore(SessionStore):
                     and int(session.session_message_id) != int(message_id):
                 return
             session.session_message_id = None
+            if clear_panel_anchor:
+                session.panel_message_id = None
+                session.panel_message_from_bot = False
+                session.panel_anchor_provenance = ""
             session.window_lost = True
-            self._conn.execute(
-                f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} "
-                "SET session_message_id=NULL, reply_target_json=?, "
-                "revision=revision+1 WHERE token=?",
-                (json.dumps(_session_reply_blob(session),
-                            ensure_ascii=False), str(token)))
+            if clear_panel_anchor:
+                self._conn.execute(
+                    f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} "
+                    "SET session_message_id=NULL, panel_message_id=NULL, "
+                    "reply_target_json=?, revision=revision+1 WHERE token=?",
+                    (json.dumps(_session_reply_blob(session),
+                                ensure_ascii=False), str(token)))
+            else:
+                self._conn.execute(
+                    f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} "
+                    "SET session_message_id=NULL, reply_target_json=?, "
+                    "revision=revision+1 WHERE token=?",
+                    (json.dumps(_session_reply_blob(session),
+                                ensure_ascii=False), str(token)))
             self._conn.commit()
 
     def claim_draft_window(self, token: str, message_id: int,

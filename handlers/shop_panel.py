@@ -659,6 +659,7 @@ async def shop_panel_callback(callback: types.CallbackQuery) -> None:
                               alert=True)
                 return
             if (session.superseded
+                    and session.stage not in _TERMINAL_DRAFT_STAGES
                     and action.kind not in _RECOVERY_ACTIONS):
                 await _show_superseded(callback, session)
                 return
@@ -1298,8 +1299,12 @@ async def execute_service_request(plan, message) -> bool:
             # win during parsing.
             if raw_seconds is not None:
                 session.duration_seconds = raw_seconds
-            session.panel_message_id = getattr(
-                message, "message_id", session.panel_message_id)
+            # The checkout anchor is the message that *started* the checkout.
+            # A later answer must never turn this user message into the
+            # shop-owned panel pointer: ``panel_message_from_bot`` would stay
+            # true and the temporary-window sweep could delete the user's
+            # conversational message as if it were a disposable bot card.
+            # The live window is tracked separately by ``session_message_id``.
         try:
             outcome = await _handle_intake_describe(
                 message, session, description or body,
@@ -2085,22 +2090,83 @@ async def _apply_intake_edit(target, session: panel.PanelSession,
                                        panel.intake_view(session, outcome))
 
 
+def _preserve_history(chat_id: int) -> bool:
+    """True for the canonical test chat, whose history is permanent evidence.
+
+    Project §6 keeps the test chat's user/bot messages so acceptance sequences
+    remain reviewable.  This is one product scope from the canonical registry,
+    not a phrase/message-id/test-only branch; every other chat keeps the normal
+    temporary-window cleanup.
+    """
+    try:
+        from config.test_environment import TEST_CHAT_ID
+    except Exception:      # noqa: BLE001 — no registry: normal cleanup path
+        return False
+    try:
+        return int(chat_id) == int(TEST_CHAT_ID)
+    except (TypeError, ValueError):
+        return False
+
+
+def _protected_user_anchor(session: panel.PanelSession,
+                           message_id: int | None) -> bool:
+    """True when ``message_id`` is the checkout anchor but not provably bot UI.
+
+    A row started from a user's own message (the normal natural-request path)
+    or a legacy row with unknown anchor provenance must never have that anchor
+    deleted by a window helper, even if a caller passes it by mistake.
+    """
+    if message_id is None or session.panel_message_id is None:
+        return False
+    if int(message_id) != int(session.panel_message_id):
+        return False
+    # Only a creation-time bot anchor is disposable shop UI.  "user" and the
+    # legacy/unknown marker are both protected.
+    return getattr(session, "panel_anchor_provenance", "") != "bot"
+
+
 async def _discard_session_window(bot, session: panel.PanelSession,
                                   view: panel.PanelView) -> bool:
-    """Show the terminal view once, then remove the temporary shop window.
+    """End a cancelled checkout without deleting its conversation history.
 
-    Returns whether the terminal view was delivered before retirement.
+    The terminal view is written into the same card and its keyboard is
+    removed, so the user sees a truthful final state.  The card itself (and
+    every user reply around it) is evidence/history and is kept; only the
+    durable window pointer is detached.  A repeated cancel on an already
+    detached terminal card is a no-op instead of posting a second card.
+
+    Returns whether the terminal view was delivered.
     """
-    delivered = bool(await _edit_session_message(bot, session, view))
     message_id = session.session_message_id
-    await _retire_message(bot, session.chat_id, message_id)
+    if session.stage == "cancelled" and message_id is None:
+        return True
+    delivered = bool(await _edit_session_message(bot, session, view))
+    preserve = _preserve_history(session.chat_id)
+    clear_anchor = False
+    if message_id is not None:
+        if _protected_user_anchor(session, message_id):
+            # Defense in depth: never delete a user's own message.
+            logger.warning("[shop-panel] refused to delete user anchor | "
+                           "token=%s | message=%s", session.token, message_id)
+        elif preserve:
+            # The terminal cancelled card is kept as visible status/history.
+            # Remove its keyboard and detach the anchor so a later sweep
+            # cannot mistake it for disposable shop UI.
+            await _deactivate_message(bot, session.chat_id, message_id)
+            clear_anchor = True
+        else:
+            await _retire_message(bot, session.chat_id, message_id)
     clearer = getattr(_sessions, "clear_session_window", None)
     if callable(clearer):
         try:
-            clearer(session.token, message_id)
+            clearer(session.token, message_id,
+                    clear_panel_anchor=clear_anchor)
         except TypeError:
-            clearer(session.token)
-        except Exception:      # noqa: BLE001 — draft row stays untouched
+            try:
+                clearer(session.token, message_id)
+            except TypeError:
+                clearer(session.token)
+        except Exception:      # noqa: BLE001 - draft row stays untouched
             logger.info("[shop-panel] session window detach failed",
                         exc_info=True)
     return delivered
@@ -3880,8 +3946,15 @@ async def sweep_shop_windows(*, now=None) -> dict[str, int]:
             message_id = session.panel_message_id
             if not claim_panel(session.token, message_id, moment):
                 continue
-            if await _retire_message(bot, session.chat_id, message_id,
-                                     deactivate_first=True):
+            # Only a provably bot-owned anchor may be deleted.  A row created
+            # before the anchor-provenance rule (empty marker) may have a user
+            # message in ``panel_message_id``; strip its keyboard instead of
+            # erasing conversational history.
+            if getattr(session, "panel_anchor_provenance", "") == "bot":
+                if await _retire_message(bot, session.chat_id, message_id,
+                                         deactivate_first=True):
+                    result["retired"] += 1
+            elif await _deactivate_message(bot, session.chat_id, message_id):
                 result["retired"] += 1
             result["panels"] += 1
     windows_reader = getattr(_sessions, "expired_windows", None)
