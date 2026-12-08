@@ -1771,7 +1771,10 @@ class TestParamPermissionFlagsApi:
         # внутренний ресурс control plane, REGISTRY не меняется).
         # 2.58.331: фактическое 742 (прежний пин 668 рассохся; равенство
         # items/categorized по-прежнему проверяется).
-        assert len(items) == len(categorized) == 742
+        # Consistency instead of a magic count: §47 removed 13 dead notify
+        # specs; the API payload must still match the catalog exactly.
+        assert len(items) == len(categorized)
+        assert set(items) == {s.pg_key for s in categorized}
         m = items["limits.search_max_symbols"]
         assert m["category"] == "limits"
         assert m["group"] == "limits_search"
