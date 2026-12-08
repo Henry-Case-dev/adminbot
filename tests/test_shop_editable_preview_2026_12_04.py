@@ -142,7 +142,8 @@ async def test_preview_card_offers_confirm_per_field_edit_and_cancel():
     await panel_handler.shop_panel_pending_input(reply)
     card = stack.bot.edited[-1]
     assert "ограничить отправку сообщений" in card["text"]
-    assert "u5005" in card["text"]
+    assert "У5005" in card["text"]
+    assert "@u5005" not in card["text"]
     assert "50 ⭐" in card["text"]
     assert "Подтвердить и оплатить" in _labels(stack.bot)
     assert "Изменить адресата" in _labels(stack.bot)
@@ -234,7 +235,8 @@ async def test_edit_addressee_button_uses_reply_identity_and_edits_in_place():
     assert session.stage == "intake_preview"
     assert session.session_message_id == card_message_id
     latest = stack.bot.edited[-1]
-    assert "@alina" in latest["text"]
+    assert "У6006" in latest["text"]
+    assert "@alina" not in latest["text"]
     assert "ограничить отправку сообщений" in latest["text"]
     assert "1 ч" in latest["text"]
     assert stack.store.list_by_user(BUYER) == []
@@ -287,7 +289,8 @@ async def test_edit_action_button_keeps_choice_and_asks_only_missing_fields():
     assert session.stage == "intake_preview"
     latest = stack.bot.edited[-1]
     assert "ограничить отправку сообщений" in latest["text"]
-    assert "@u5005" in latest["text"]
+    assert "У5005" in latest["text"]
+    assert "@u5005" not in latest["text"]
     assert "1 ч" in latest["text"]
     assert stack.store.list_by_user(BUYER) == []
 

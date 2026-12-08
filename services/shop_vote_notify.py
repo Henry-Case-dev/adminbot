@@ -79,14 +79,8 @@ REMINDER_NONE = "none"
 REMINDER_ONCE = "once_before_close"
 REMINDER_STRATEGIES = (REMINDER_NONE, REMINDER_ONCE)
 
-#: Telegram Bot API physical message limit is 4096 characters.  The safe
-#: packing budget keeps room for the neutral preamble and entity overhead.
+#: Telegram Bot API physical message limit is 4096 characters.
 MESSAGE_CHAR_LIMIT = 4096
-MESSAGE_SAFE_BUDGET = 3800
-
-#: Telegram username syntax (formal protocol token, not a semantic hint).
-_USERNAME_OK = set(
-    "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_")
 
 NOTIFY_TEXT = (
     "Голосование открыто. Вопрос, условия и срок — в сообщении с опросом. "
@@ -392,24 +386,6 @@ class Recipient:
     is_bot: bool = False
     source: str = ""
 
-    @property
-    def mention_text(self) -> str:
-        username = self.username
-        if username and _valid_username(username):
-            return "@" + username
-        name = " ".join(str(self.first_name or "").split())
-        return name or "участник"
-
-
-def _valid_username(value: str) -> bool:
-    text = str(value or "")
-    return (4 <= len(text) <= 32
-            and all(ch in _USERNAME_OK for ch in text))
-
-
-def _utf16_len(value: str) -> int:
-    return len(str(value).encode("utf-16-le")) // 2
-
 
 @dataclass(frozen=True)
 class _Chunk:
@@ -421,79 +397,13 @@ class _Chunk:
 
 def _build_chunks(text: str, recipients: Sequence[Recipient], *,
                   delivery_kind: str) -> list[_Chunk]:
-    if not recipients:
-        return [_Chunk(text=text, entities=(), recipients=(),
-                       delivery_kind=DELIVERY_PLAIN)]
-    tokens = [(item, item.mention_text) for item in recipients]
-    chunks: list[_Chunk] = []
-    current: list[tuple[Recipient, str, int]] = []
-    current_len = _utf16_len(text) + 2
+    """One plain chunk; the native pin is the only vote notification.
 
-    def flush() -> None:
-        nonlocal current, current_len
-        if not current:
-            return
-        body = " ".join(token for _, token, _ in current)
-        full_text = f"{text}\n\n{body}"
-        entities = []
-        offset = _utf16_len(text) + 2
-        for item, token, _ in current:
-            length = _utf16_len(token)
-            if item.username and _valid_username(item.username):
-                entities.append({"type": "mention", "offset": offset,
-                                 "length": length})
-            else:
-                entities.append({"type": "text_mention", "offset": offset,
-                                 "length": length,
-                                 "user_id": int(item.user_id),
-                                 "first_name": item.first_name or "участник"})
-            offset += length + 1
-        chunks.append(_Chunk(
-            text=full_text, entities=tuple(entities),
-            recipients=tuple(int(item.user_id) for item, _, _ in current),
-            delivery_kind=delivery_kind))
-        current = []
-        current_len = _utf16_len(text) + 2
-
-    for item, token in tokens:
-        token_len = _utf16_len(token)
-        extra = token_len + (1 if current else 0)
-        if current and current_len + extra > MESSAGE_SAFE_BUDGET:
-            flush()
-            extra = token_len
-        current.append((item, token, token_len))
-        current_len += extra
-    flush()
-    return chunks
-
-
-def _entities_from_payload(payload: Mapping[str, Any]) -> list[Any] | None:
-    raw = payload.get("entities") or []
-    if not raw:
-        return None
-    try:
-        from aiogram.types import MessageEntity, User
-    except Exception:      # pragma: no cover - aiogram import failure
-        return None
-    entities = []
-    for item in raw:
-        try:
-            kind = str(item.get("type") or "")
-            offset = int(item.get("offset") or 0)
-            length = int(item.get("length") or 0)
-            if kind == "text_mention":
-                entities.append(MessageEntity(
-                    type="text_mention", offset=offset, length=length,
-                    user=User(id=int(item["user_id"]), is_bot=False,
-                              first_name=str(item.get("first_name")
-                                             or "участник"))))
-            else:
-                entities.append(MessageEntity(
-                    type="mention", offset=offset, length=length))
-        except Exception:      # noqa: BLE001 - one bad entity must not block
-            continue
-    return entities or None
-
+    The former roster-driven mention/text_mention batch is removed: no
+    recipient names are appended and no Telegram entities are emitted.
+    """
+    return [_Chunk(text=text, entities=(), recipients=(),
+                   delivery_kind=DELIVERY_PLAIN)]
 
 # ── outbox delivery ────────────────────────────────────────────────────
 def _classify_error(exc: Exception) -> tuple[str, int | None]:
@@ -1166,7 +1076,7 @@ class ShopVoteNotifier:
         payload = _json_loads(row.get("coverage_json"), {})
         text = str(payload.get("text") or (
             NOTIFY_TEXT if step == STEP_NOTIFY else REMINDER_TEXT))
-        entities = _entities_from_payload(payload)
+        entities = None
         disable = bool(payload.get("disable_notification", False))
         try:
             message = await self._bot.send_message(
@@ -1310,7 +1220,7 @@ def _parse_quiet_hours(value: str) -> tuple[int, int] | None:
 
 __all__ = [
     "DELIVERY_MENTION_BATCH", "DELIVERY_PLAIN", "MESSAGE_CHAR_LIMIT",
-    "MESSAGE_SAFE_BUDGET", "NOTIFY_TEXT", "NotificationPolicy",
+    "NOTIFY_TEXT", "NotificationPolicy",
     "REMINDER_NONE", "REMINDER_ONCE", "REMINDER_STRATEGIES",
     "REMINDER_TEXT", "Recipient", "SEVERITIES", "SEVERITY_LIGHT",
     "SEVERITY_MODERATE", "SEVERITY_SERIOUS", "SEVERITY_SEVERE",

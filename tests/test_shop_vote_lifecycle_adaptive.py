@@ -16,6 +16,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from services import action_grants
 from services import shop_moderation_intent as moderation
 from services import shop_vote_conditions as conditions
 from services import shop_vote_lifecycle as lifecycle_mod
@@ -23,7 +24,7 @@ from services import shop_vote_policy as policy
 from services import shop_votes as votes
 from services.shop_moderation_intake import ShopModerationIntake
 from services.shop_orders import FinancialState, OrderStatus
-from services.shop_vote_notify import ShopVoteNotifier
+from services.shop_vote_notify import Recipient, _build_chunks
 from services.shop_catalog import ProductKey
 from tests.support import vote_simulation as sim
 
@@ -98,6 +99,13 @@ def make_document(*, class_key: str = policy.CLASS_MODERATE,
         profile=profile_data or profile(eligible=eligible),
         initiator_user_id=initiator, revision=1,
         decision_mode=decision_mode)
+
+
+async def _grant(stack, order_id: str):
+    grant_id = await sim.grant_id_for_order(stack, order_id)
+    grant = await action_grants.get_grant(stack.db, grant_id)
+    assert grant is not None, grant_id
+    return grant
 
 
 def _member(user_id: int, *, status: str = "member") -> dict:
@@ -650,6 +658,8 @@ async def test_v60_self_close_without_total_approves_period_ballots(
             == [sim.DEFAULT_TARGET]
         assert stack.shop_store.get(order.order_id).status \
             is OrderStatus.DELIVERED
+        approved_grant = await _grant(stack, order.order_id)
+        assert approved_grant.state != action_grants.STATE_REVOKED
         # Idempotent: another tick/recovery does not execute or announce twice.
         await stack.lifecycle.finalize_due()
         await stack.lifecycle.recover_stale()
@@ -684,12 +694,18 @@ async def test_v60_self_close_rejects_without_effect_and_refunds(tmp_path):
         assert fresh_order.financial_state is FinancialState.REFUND_PENDING
         outbox = stack.shop_store.outbox_entries()
         assert outbox
+        rejected_grant = await _grant(stack, order.order_id)
+        assert rejected_grant.state == action_grants.STATE_REVOKED
+        rejected_generation = rejected_grant.generation
         assert any("Голосование не прошло" in str(m.get("text", ""))
                    for m in stack.session.messages)
-        # Idempotent: no second refund/result on later recovery ticks.
+        # Idempotent: no second refund/result/revoke on later recovery ticks.
         await stack.lifecycle.finalize_due()
         await stack.lifecycle.recover_stale()
         assert len(stack.shop_store.outbox_entries()) == len(outbox)
+        still_rejected = await _grant(stack, order.order_id)
+        assert still_rejected.state == action_grants.STATE_REVOKED
+        assert still_rejected.generation == rejected_generation
         assert len([m for m in stack.session.messages
                     if "Голосование не прошло" in str(m.get("text", ""))]) == 1
     finally:
@@ -717,6 +733,8 @@ async def test_v60_self_close_tie_is_rejected(tmp_path):
         assert fresh.result["yes"] == 1 and fresh.result["no"] == 1
         assert fresh.result["reason"] == "tie"
         assert stack.session.restricted == []
+        tie_grant = await _grant(stack, order.order_id)
+        assert tie_grant.state == action_grants.STATE_REVOKED
         assert any("завершилось ничьей: 1 за, 1 против."
                    in str(m.get("text", ""))
                    for m in stack.session.messages)
@@ -743,6 +761,8 @@ async def test_v60_self_close_no_votes_is_rejected(tmp_path):
         assert fresh.result["yes"] == 0 and fresh.result["no"] == 0
         assert fresh.result["reason"] == "no_votes"
         assert stack.session.restricted == []
+        no_votes_grant = await _grant(stack, order.order_id)
+        assert no_votes_grant.state == action_grants.STATE_REVOKED
         assert any("никто не участвовал" in str(m.get("text", ""))
                    for m in stack.session.messages)
     finally:
@@ -815,6 +835,61 @@ async def test_v60_self_close_known_total_ignores_late_ballot(tmp_path):
 
 
 @pytest.mark.asyncio
+async def test_vote_text_has_no_mentions_or_mass_tags(tmp_path):
+    stack = await _stack(tmp_path, price=0, member_count=5, members={
+        sim.DEFAULT_TARGET: "member", sim.DEFAULT_BUYER: "member",
+        11: "member"})
+    try:
+        document = make_document(class_key=policy.CLASS_LIGHT,
+                                 duration=600, eligible=4, poll=10,
+                                 min_open=2, validity=300, quorum=0)
+        order, vote = await _publish_v60(
+            stack, document, duration=600, price=0)
+        await stack.cast(vote.vote_id, 11, votes.OPTION_YES)
+        stack.session.stop_poll_raises = True
+        stack.advance(11)
+        await stack.lifecycle.finalize_due()
+        texts = [str(p.get("question", ""))
+                 for p in stack.session.polls.values()]
+        texts.extend(str(m.get("text", "")) for m in stack.session.messages)
+        assert texts
+        assert all("@" not in text for text in texts), texts
+        # The former roster mention builder is inert: one plain chunk with no
+        # @username, no entities and no recipient ids.
+        chunks = _build_chunks(
+            "Итог голосования",
+            [Recipient(1, username="u5005", first_name="У5005")],
+            delivery_kind="mention_batch")
+        assert len(chunks) == 1
+        assert "@" not in chunks[0].text
+        assert chunks[0].entities == ()
+        assert chunks[0].recipients == ()
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_vote_worker_never_runs_notification_mentions(tmp_path):
+    stack = await _stack(tmp_path, price=0, member_count=5, members={
+        sim.DEFAULT_TARGET: "member", sim.DEFAULT_BUYER: "member",
+        11: "member"})
+    try:
+        class _SpyNotifier:
+            calls = 0
+
+            async def tick(self, **_kwargs):
+                self.calls += 1
+                raise AssertionError("vote notification tick must not run")
+
+        spy = _SpyNotifier()
+        stack.lifecycle._notifier = spy
+        await stack.vote_worker.tick()
+        assert spy.calls == 0
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
 async def test_v60_restart_during_finalize_tallies_once(tmp_path):
     stack = await _stack(tmp_path, price=75, member_count=5, members={
         sim.DEFAULT_TARGET: "member", sim.DEFAULT_BUYER: "member",
@@ -862,6 +937,8 @@ async def test_v60_buyer_cancel_and_lost_rights_never_execute(tmp_path):
             vote.vote_id, actor_user_id=sim.DEFAULT_BUYER)
         assert cancelled.ok is True
         assert stack.vote_store.get(vote.vote_id).state == votes.VOTE_CANCELLED
+        cancelled_grant = await _grant(stack, order.order_id)
+        assert cancelled_grant.state == action_grants.STATE_REVOKED
     finally:
         await stack.close()
 

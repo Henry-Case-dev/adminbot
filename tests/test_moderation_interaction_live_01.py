@@ -704,7 +704,8 @@ async def test_bot_mention_with_reply_target_uses_named_participant():
               label="PERMsoc_bot", relation="new"), message) is True
     assert stack.bot.sent, "no moderation answer rendered"
     sent = stack.bot.sent[-1]["text"]
-    assert "@light34" in sent or "LightNight34" in sent
+    assert "У5005" in sent
+    assert "@light34" not in sent
     assert "Не нашёл участника @PERMsoc_bot" not in sent
 
 

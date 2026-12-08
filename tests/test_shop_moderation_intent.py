@@ -385,7 +385,8 @@ def test_question_states_action_target_and_term():
         capability=mi.CAP_MUTE, target_user_id=TARGET,
         target_username="target", duration_seconds=86400)
     question = mi.build_question(intent)
-    assert "@target" in question
+    assert "target" in question
+    assert "@target" not in question
     assert "дн." in question or "24" in question or "ч" in question
     assert len(question) <= 300
     # Полные условия остаются в связанном сообщении, а не обрезаются.

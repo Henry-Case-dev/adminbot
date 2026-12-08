@@ -298,7 +298,8 @@ async def test_publish_creates_native_open_poll_and_control_message(tmp_path):
         assert poll["options"] == ["За", "Против"]
         assert poll["allows_multiple_answers"] is False
         assert poll["open_period"] == 600
-        assert "@u5005" in poll["question"]
+        assert "u5005" in poll["question"]
+        assert "@u5005" not in poll["question"]
         assert "дн." in poll["question"]
         row = stack.store.get(result.vote_id)
         assert row.state == votes.VOTE_OPEN

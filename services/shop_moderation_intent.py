@@ -1256,11 +1256,18 @@ def _human_duration(seconds: int | None) -> str:
 
 
 def target_label(intent: IntentDraft) -> str:
+    """Human label for vote text: display name, never a Telegram ping.
+
+    The poll/control/result text may identify the target by the resolved
+    display name; it must not emit ``@username`` or a mention entity.  If only
+    a username is known, use it as plain text without the leading ``@``.
+    """
+    label = str(intent.target_label or "").strip()
+    if label:
+        return label
     username = str(intent.target_username or "").strip().lstrip("@")
     if username:
-        return "@" + username
-    if intent.target_label:
-        return str(intent.target_label)
+        return username
     if intent.target_user_id is not None:
         return f"участник #{int(intent.target_user_id)}"
     if intent.target_message_id is not None:

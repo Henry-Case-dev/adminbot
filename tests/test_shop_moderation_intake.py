@@ -261,7 +261,8 @@ async def test_describe_shows_preview_without_creating_payment(tmp_path):
             text="Заткнуть Лёху на день", reply=_reply())
         assert outcome.status == STATUS_PREVIEW
         assert "ограничить отправку сообщений" in outcome.text
-        assert "@u5005" in outcome.text
+        assert "У5005" in outcome.text
+        assert "@u5005" not in outcome.text
         assert "75 ★" in outcome.text
         assert "только при положительном результате голосования" in outcome.text
         assert outcome.preview["price_xtr"] == 75
@@ -618,7 +619,8 @@ async def test_explicit_username_resolves_never_active_member_end_to_end(
         assert outcome.status == STATUS_PREVIEW
         assert outcome.preview["intent"]["target_user_id"] == TARGET
         assert outcome.preview["intent"]["target_username"] == "leha"
-        assert "@leha" in outcome.text
+        assert "У5005" in outcome.text
+        assert "@leha" not in outcome.text
     finally:
         pdir.set_runtime(None)
         _close(stack)
@@ -1008,7 +1010,8 @@ async def test_source_unavailable_username_accepts_matching_reply(tmp_path):
                 user_id=TARGET, username="alice", name="Алиса"))
         assert outcome.status == STATUS_PREVIEW
         assert outcome.preview["intent"]["target_user_id"] == TARGET
-        assert "@alice" in outcome.text
+        assert "У5005" in outcome.text
+        assert "@alice" not in outcome.text
     finally:
         pdir.set_runtime(None)
         _close(stack)
@@ -1506,7 +1509,8 @@ async def test_edit_addressee_keeps_action_and_term_and_reverifies_target(
                          name="Алина"))
         assert edited.status == STATUS_PREVIEW
         assert edited.session_id == preview.session_id
-        assert "@alina" in edited.text
+        assert "У6006" in edited.text
+        assert "@alina" not in edited.text
         assert "ограничить отправку сообщений" in edited.text
         assert "Срок действия: 1 сут." in edited.text
         assert edited.preview["price_xtr"] == 75
@@ -1597,7 +1601,8 @@ async def test_edit_action_revalidates_incompatible_target_and_asks_only_it(
             field="duration", duration_seconds=3600)
         assert edited.status == STATUS_PREVIEW
         assert "ограничить отправку сообщений" in edited.text
-        assert "@u5005" in edited.text
+        assert "У5005" in edited.text
+        assert "@u5005" not in edited.text
     finally:
         _close(stack)
 
@@ -2051,7 +2056,8 @@ async def test_clarification_answer_keeps_established_action_and_term(tmp_path):
         assert answer.status == STATUS_PREVIEW, (answer.reason, answer.text)
         # Action came from the established parameter, not from "на час".
         assert "запретить вход в чат" in answer.text
-        assert "@u5005" in answer.text
+        assert "У5005" in answer.text
+        assert "@u5005" not in answer.text
         assert "1 ч" in answer.text
         assert stack.orders.store.list_by_user(BUYER) == []
     finally:
@@ -2375,7 +2381,8 @@ async def test_resolved_target_identity_overrides_wrong_model_username(tmp_path)
         assert outcome.status == STATUS_PREVIEW, (outcome.reason,
                                                   outcome.text)
         assert outcome.preview["intent"]["target_username"] == "u5005"
-        assert "@u5005" in outcome.text
+        assert "У5005" in outcome.text
+        assert "@u5005" not in outcome.text
         assert "wrong_user" not in outcome.text
         assert outcome.preview["intent"]["target_label"] != "Чужое имя"
     finally:

@@ -832,9 +832,6 @@ class ShopVoteLifecycle:
         owner_is_initiator = bool(
             decision is not None and getattr(decision,
                                              "initiator_is_owner", False))
-        owner_tag = ""
-        if decision is not None and getattr(decision, "owner_username", ""):
-            owner_tag = f" (@{str(decision.owner_username).lstrip('@')})"
         if kind == KIND_MODERATION:
             draft = moderation.IntentDraft(
                 capability=str(intent.get("capability") or ""),
@@ -849,10 +846,6 @@ class ShopVoteLifecycle:
                 text = moderation.build_owner_confirmation_text(
                     draft, price_text=price_text, free=is_free,
                     initiator_is_owner=owner_is_initiator)
-                if owner_tag:
-                    text = text.replace(
-                        "владелец группы",
-                        f"владелец группы{owner_tag}", 1)
             else:
                 approval = (intent.get("approval")
                             if isinstance(intent.get("approval"),
@@ -878,10 +871,6 @@ class ShopVoteLifecycle:
                     proposal_text=proposal_text, duration_seconds=duration,
                     price_text=price_text, free=is_free,
                     initiator_is_owner=owner_is_initiator)
-                if owner_tag:
-                    text = text.replace(
-                        "владелец группы",
-                        f"владелец группы{owner_tag}", 1)
             else:
                 effective = (int(policy.quorum) if effective_quorum is None
                              else int(effective_quorum))
@@ -1464,8 +1453,16 @@ class ShopVoteLifecycle:
                     logger.warning("[shop-vote] notification cancel failed | "
                                    "vote=%s", vote.vote_id, exc_info=True)
         await self._cleanup_poll(vote)
-        if self._decision_mode(vote) == DECISION_OWNER_CONFIRMATION:
-            await self._grants.revoke_grant(vote.grant_id, "owner_rejected")
+        owner_mode = (self._decision_mode(vote)
+                      == DECISION_OWNER_CONFIRMATION)
+        # Every negative moderation outcome voids the purchased grant.  The
+        # real grant store is idempotent (already-revoked is a no-op), and the
+        # terminal vote transition above prevents a second revocation on a
+        # repeated finalize.  Owner-confirmation keeps its specific reason.
+        if vote.kind == KIND_MODERATION or owner_mode:
+            revoke_reason = ("owner_rejected" if owner_mode
+                             else str(reason or "vote_rejected"))
+            await self._grants.revoke_grant(vote.grant_id, revoke_reason)
         order = _order_of(self._orders, vote.order_id)
         yes = int(result.get("yes", 0) or 0)
         no = int(result.get("no", 0) or 0)
@@ -1476,8 +1473,6 @@ class ShopVoteLifecycle:
         tallied = "approved" in result
         if order is not None:
             free = order.payment is None
-            owner_mode = (self._decision_mode(vote)
-                          == DECISION_OWNER_CONFIRMATION)
             undecidable = reason in (
                 "incomplete_ballots", "membership_unverified",
                 "poll_unavailable", "poll_not_closed", "policy_unavailable",
@@ -3149,7 +3144,7 @@ class ShopVoteLifecycle:
             "decision_mode": self._decision_mode(fresh),
             "goal": str(fresh.proposal_text or "").strip(),
             "action": str(fresh.question or "").strip(),
-            "target": ("@" + target_name) if target_name else target_label,
+            "target": target_label or target_name,
             "outcome": outcome,
             "yes": int(yes) if isinstance(yes, int) else None,
             "no": int(no) if isinstance(no, int) else None,
@@ -3967,15 +3962,8 @@ class ShopVoteLifecycleWorker:
 
     async def tick(self) -> dict:
         finalized = await self._lifecycle.finalize_due(limit=self._batch)
-        notifications = {}
-        notifier = getattr(self._lifecycle, "notifier", None)
-        if notifier is not None:
-            try:
-                notifications = await notifier.tick(
-                    limit=self._batch, now=self._now())
-            except Exception:      # noqa: BLE001 — цикл не умирает
-                logger.warning("[shop-vote] notification tick failed",
-                               exc_info=True)
+        # The native pinned poll is the only vote notification.  No mention
+        # batches, reminders or roster reads are performed here.
         recovered = await self._lifecycle.recover_stale(limit=self._batch)
         stopped = await self._lifecycle.cancel_stopped(limit=self._batch)
         roles = await self._lifecycle.expire_roles(limit=self._batch)
@@ -3984,8 +3972,7 @@ class ShopVoteLifecycleWorker:
             limit=self._batch)
         results = await self._lifecycle.publish_pending_results(
             limit=self._batch)
-        return {"finalized": finalized, "notifications": notifications,
-                "recovered": recovered,
+        return {"finalized": finalized, "recovered": recovered,
                 "stopped": stopped, "roles": roles, "rules": rules,
                 "stale": stale, "results": results}
 

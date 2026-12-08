@@ -886,7 +886,8 @@ async def test_moderation_uses_shared_semantic_intake_and_paid_checkout():
     preview = stack.bot.edited[-1]["text"]
     assert "ограничить отправку сообщений" in preview
     assert "75 ⭐" in preview
-    assert "u5005" in preview
+    assert "У5005" in preview
+    assert "@u5005" not in preview
     assert "Подтвердить и оплатить" in [
         button.text for row in stack.bot.edited[-1]["reply_markup"].inline_keyboard
         for button in row]
@@ -929,7 +930,8 @@ async def test_moderation_clarification_keeps_original_reply_target():
     second = pending_answer("на день", bot=stack.bot)
     await panel_handler.shop_panel_pending_input(second)
     assert session.stage == "intake_preview"
-    assert "u5005" in stack.bot.edited[-1]["text"]
+    assert "У5005" in stack.bot.edited[-1]["text"]
+    assert "@u5005" not in stack.bot.edited[-1]["text"]
 
 
 @pytest.mark.asyncio

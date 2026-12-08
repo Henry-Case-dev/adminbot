@@ -268,7 +268,8 @@ async def test_paid_moderation_order_publishes_poll_via_existing_worker(tmp_path
         assert len(stack.bot.polls) == 1
         poll = stack.bot.polls[0]
         assert poll["is_anonymous"] is False
-        assert "@u5005" in poll["question"]
+        assert "У5005" in poll["question"]
+        assert "@u5005" not in poll["question"]
         row = stack.vote_store.find_by_order(
             order_id, order.quote.revision, votes.KIND_MODERATION)
         assert row is not None and row.state == votes.VOTE_OPEN

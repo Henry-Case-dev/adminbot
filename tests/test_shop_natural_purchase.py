@@ -499,7 +499,8 @@ async def test_moderation_request_uses_existing_semantic_intake():
     assert session.intake_session_id
     preview = stack.bot.sent[0]
     assert "Предложение на голосование" in preview["text"]
-    assert "@u5005" in preview["text"]
+    assert "У5005" in preview["text"]
+    assert "@u5005" not in preview["text"]
     assert stack.store.list_by_user(BUYER) == []
 
     confirm = FakeCallback(f"sp:ic:{session.token}", bot=stack.bot)
@@ -686,7 +687,8 @@ async def test_direct_admin_action_starts_moderation_checkout_not_free_order(
     assert stack.store.list_by_user(BUYER) == []   # nothing charged/executed
     assert not stack.grants.issued                  # vote/grant still required
     assert "Предложение на голосование" in stack.bot.sent[0]["text"]
-    assert "@u5005" in stack.bot.sent[0]["text"]
+    assert "У5005" in stack.bot.sent[0]["text"]
+    assert "@u5005" not in stack.bot.sent[0]["text"]
 
 
 @pytest.mark.asyncio
