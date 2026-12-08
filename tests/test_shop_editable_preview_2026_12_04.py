@@ -96,9 +96,11 @@ def _confirm_data(message) -> str:
 
 
 def _duration_data(message, seconds: int) -> str:
-    suffix = f":{int(seconds)}"
     for data in _callbacks(message):
-        if str(data).startswith("sp:ifd:") and str(data).endswith(suffix):
+        parts = str(data).split(":")
+        # sp:ifd:<token>:<seconds>[:<tier_id>]
+        if (str(data).startswith("sp:ifd:") and len(parts) >= 4
+                and parts[3] == str(int(seconds))):
             return str(data)
     raise AssertionError(f"no duration {seconds} button on the card")
 

@@ -743,7 +743,7 @@ async def shop_panel_callback(callback: types.CallbackQuery) -> None:
         elif action.kind == "intake_edit_duration":
             await _handle_intake_edit_duration(
                 callback, user_id, chat_id, action.token,
-                action.duration_seconds)
+                action.duration_seconds, action.tier_id)
         elif action.kind == "intake_edit_action":
             await _handle_intake_edit_action(
                 callback, user_id, chat_id, action.token, action.capability)
@@ -914,7 +914,8 @@ async def _handle_start(callback, service, user_id: int, chat_id: int,
         chat_id=chat_id, user_id=user_id, product_key=key,
         duration_seconds=int(duration_seconds or 0), stage=stage,
         panel_message_id=getattr(callback.message, "message_id", None),
-        panel_message_from_bot=True, tier_id=tier_id)
+        panel_message_from_bot=True, tier_id=tier_id,
+        thread_id=_thread_id_of(callback))
     if existing is not None:
         # Any non-terminal draft is replaced, including early
         # awaiting_description/image/duration/clarification stages with no
@@ -1307,7 +1308,8 @@ async def execute_service_request(plan, message) -> bool:
                     chat_id=chat_id, user_id=user_id, product_key=product,
                     duration_seconds=raw_seconds,
                     stage="awaiting_description",
-                    panel_message_id=getattr(message, "message_id", None))
+                    panel_message_id=getattr(message, "message_id", None),
+                    thread_id=_thread_id_of(message))
             except Exception as exc:      # noqa: BLE001 — live 2.58.325:
                 # a transient SQLite writer lock in `_sessions.create` used to
                 # escape to Direct and became the misleading generic "only via
@@ -1426,7 +1428,8 @@ async def execute_service_request(plan, message) -> bool:
     session = await _sessions.run_async("create",
         chat_id=chat_id, user_id=user_id, product_key=product,
         duration_seconds=duration, stage=stage,
-        panel_message_id=getattr(message, "message_id", None))
+        panel_message_id=getattr(message, "message_id", None),
+        thread_id=_thread_id_of(message))
     if previous is not None:
         await _retire_message(_bot_of(message), previous.chat_id,
                               previous.session_message_id)
@@ -1771,7 +1774,8 @@ async def open_task_clarification(target, *, text: str,
         duration_seconds=(int(duration_seconds)
                           if duration_seconds is not None else 0),
         stage="awaiting_clarification",
-        panel_message_id=getattr(target, "message_id", None))
+        panel_message_id=getattr(target, "message_id", None),
+        thread_id=_thread_id_of(target))
     if previous is not None:
         await _retire_message(_bot_of(target), previous.chat_id,
                               previous.session_message_id)
@@ -1946,6 +1950,9 @@ async def _handle_intake_describe(message, session: panel.PanelSession,
                 wait.get("chosen_duration_seconds") or 0) or None
             session.tier_id = (str(wait.get("chosen_tier_id") or "")
                                or session.tier_id)
+        elif ("duration" in set(outcome.missing or ())
+              and (outcome.preview or {}).get("duration_options")):
+            session.stage = "awaiting_edit_duration"
         else:
             session.stage = "awaiting_description"
     elif outcome.status == INTAKE_PURCHASED:
@@ -2180,7 +2187,8 @@ async def _handle_intake_edit_field(callback, user_id: int, chat_id: int,
 
 async def _handle_intake_edit_duration(callback, user_id: int, chat_id: int,
                                        token: str | None,
-                                       duration_seconds: int | None) -> None:
+                                       duration_seconds: int | None,
+                                       tier_id: str | None = None) -> None:
     session = _sessions.by_token(token or "", chat_id, user_id)
     if session is None:
         await _answer(callback, "Оформление устарело. Откройте /shop заново.",
@@ -2192,7 +2200,7 @@ async def _handle_intake_edit_duration(callback, user_id: int, chat_id: int,
         # won, and vice versa.
         await _handle_tier_wait(
             callback, get_shop_panel_service(), user_id, chat_id, token,
-            duration_seconds)
+            duration_seconds, tier_id)
         return
     intake = _get_intake()
     if intake is None or not session.intake_session_id:
@@ -2202,7 +2210,7 @@ async def _handle_intake_edit_duration(callback, user_id: int, chat_id: int,
         outcome = await intake.edit_field(
             user_id=user_id, chat_id=chat_id,
             session_id=session.intake_session_id, field="duration",
-            duration_seconds=duration_seconds)
+            duration_seconds=duration_seconds, tier_id=tier_id)
     except Exception:      # noqa: BLE001 — no stack trace to chat
         logger.warning("[shop-panel] intake duration edit failed",
                        exc_info=True)
@@ -3139,7 +3147,8 @@ async def _continue_tier_wait(target, service, session: panel.PanelSession,
             outcome = await intake.edit_field(
                 user_id=session.user_id, chat_id=session.chat_id,
                 session_id=session.intake_session_id, field="duration",
-                duration_seconds=int(session.duration_seconds or 0))
+                duration_seconds=int(session.duration_seconds or 0),
+                tier_id=session.tier_id)
         except Exception:      # noqa: BLE001 — keep the durable draft
             logger.warning("[shop-panel] tier-wait continuation failed | "
                            "token=%s", session.token, exc_info=True)
@@ -3809,10 +3818,14 @@ def _thread_id_of(source) -> int | None:
     """Telegram forum topic of a Message/CallbackQuery/source, if any."""
     if source is None:
         return None
-    message = getattr(source, "message", None)
-    if message is None:
-        message = source
-    value = getattr(message, "message_thread_id", None)
+    direct = getattr(source, "message_thread_id", None)
+    if direct is not None:
+        value = direct
+    else:
+        message = getattr(source, "message", None)
+        if message is None:
+            message = source
+        value = getattr(message, "message_thread_id", None)
     try:
         return int(value) if value is not None else None
     except (TypeError, ValueError):
@@ -4334,7 +4347,10 @@ async def _edit_session_message(target, session: panel.PanelSession,
     if fresh.stage in _TERMINAL_DRAFT_STAGES:
         session.stage = fresh.stage
     if session.session_message_id is None:
-        fake = _SimpleSource(bot, session.chat_id)
+        fake = _SimpleSource(
+            bot, session.chat_id,
+            session.thread_id if session.thread_id is not None
+            else _thread_id_of(target))
         return bool(await _send_session_message(
             fake, session, view, mention=False))
     kwargs: dict[str, Any] = {
@@ -4379,7 +4395,10 @@ async def _edit_session_message(target, session: panel.PanelSession,
         # Do not delete the old window before the replacement is delivered.
         # A failed send would otherwise leave the durable id pointing at a
         # deleted message and hide the /shop resume path.
-        fake = _SimpleSource(bot, session.chat_id)
+        fake = _SimpleSource(
+            bot, session.chat_id,
+            session.thread_id if session.thread_id is not None
+            else _thread_id_of(target))
         outcome = await _send_session_message(
             fake, session, view, mention=False)
         if outcome.ok:
@@ -4411,11 +4430,12 @@ async def _edit_session_message(target, session: panel.PanelSession,
 class _SimpleSource:
     """Минимальный источник bot/from_user для переиспользования отправки."""
 
-    def __init__(self, bot, chat_id: int):
+    def __init__(self, bot, chat_id: int, thread_id: int | None = None):
         self.bot = bot
         self.from_user = None
         self.message = None
         self.chat_id = chat_id
+        self.message_thread_id = thread_id
 
 
 async def _ensure_task_plan(service, session: panel.PanelSession):
@@ -4640,8 +4660,8 @@ async def sweep_shop_windows(*, now=None) -> dict[str, int]:
                 continue
             try:
                 await _continue_tier_wait(
-                    _SimpleSource(bot, resolved.chat_id), service, resolved,
-                    manual=False)
+                    _SimpleSource(bot, resolved.chat_id, resolved.thread_id),
+                    service, resolved, manual=False)
             except Exception:      # noqa: BLE001 — retry on the next cycle
                 logger.warning("[shop-panel] tier wait continue failed | "
                                "token=%s", waiting.token, exc_info=True)

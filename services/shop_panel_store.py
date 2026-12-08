@@ -57,6 +57,7 @@ DEFAULT_PANEL_WINDOW_TTL_SECONDS = 120
 PANEL_TIER_WAIT_STAGE = "awaiting_tier"
 PANEL_TIER_RESOLVING_STAGE = "tier_resolving"
 _TIER_WAIT_KEY = "_tier_wait"
+_THREAD_ID_KEY = "_thread_id"
 
 SHOP_PANEL_DRAFTS_SCHEMA_VERSION = 58
 SHOP_PANEL_DRAFTS_TABLE = "shop_panel_drafts"
@@ -233,6 +234,9 @@ class PanelSession:
     #: ``deadline_epoch`` and the resolved winner live in the same reserved
     #: ``reply_target_json`` blob (no DDL).
     tier_wait: dict | None = None
+    #: Forum topic of the checkout; durable in the same blob so a replacement
+    #: or restart re-sends into the same topic instead of General.
+    thread_id: int | None = None
 
 
 @dataclass
@@ -321,6 +325,10 @@ def _session_reply_blob(session: PanelSession) -> dict:
         data[_TIER_WAIT_KEY] = dict(session.tier_wait)
     else:
         data.pop(_TIER_WAIT_KEY, None)
+    if session.thread_id is not None:
+        data[_THREAD_ID_KEY] = int(session.thread_id)
+    else:
+        data.pop(_THREAD_ID_KEY, None)
     return data
 
 
@@ -500,6 +508,7 @@ class SessionStore:
                stage: str, panel_message_id: int | None = None,
                panel_message_from_bot: bool = False,
                tier_id: str | None = None,
+               thread_id: int | None = None,
                panel_anchor_provenance: str | None = None) -> PanelSession:
         with self._lock:
             self._purge()
@@ -522,7 +531,8 @@ class SessionStore:
                     panel_anchor_provenance),
                 created_at=moment, updated_at=moment,
                 expires_at=moment + self._ttl, revision=1,
-                tier_id=(str(tier_id).strip() if tier_id else None))
+                tier_id=(str(tier_id).strip() if tier_id else None),
+                thread_id=(int(thread_id) if thread_id is not None else None))
             self._items[token] = session
             return session
 
@@ -1259,6 +1269,7 @@ class SQLitePanelDraftStore(SessionStore):
         sweep_lease_until = None
         tier_id = None
         tier_wait = None
+        thread_id = None
         if isinstance(reply_target, dict):
             reply_target = dict(reply_target)
             stored = reply_target.pop(_TASK_PLAN_STATE_KEY, None)
@@ -1280,6 +1291,12 @@ class SQLitePanelDraftStore(SessionStore):
             raw_wait = reply_target.pop(_TIER_WAIT_KEY, None)
             if isinstance(raw_wait, dict) and raw_wait:
                 tier_wait = dict(raw_wait)
+            raw_thread = reply_target.pop(_THREAD_ID_KEY, None)
+            try:
+                thread_id = (int(raw_thread)
+                             if raw_thread is not None else None)
+            except (TypeError, ValueError):
+                thread_id = None
         return PanelSession(
             token=str(row["token"]),
             chat_id=int(row["chat_id"]),
@@ -1313,6 +1330,7 @@ class SQLitePanelDraftStore(SessionStore):
             sweep_lease_until=sweep_lease_until,
             tier_id=tier_id,
             tier_wait=tier_wait,
+            thread_id=thread_id,
         )
 
     def _expire_due(self) -> None:
@@ -1349,6 +1367,7 @@ class SQLitePanelDraftStore(SessionStore):
                stage: str, panel_message_id: int | None = None,
                panel_message_from_bot: bool = False,
                tier_id: str | None = None,
+               thread_id: int | None = None,
                panel_anchor_provenance: str | None = None) -> PanelSession:
         with self.atomic():
             moment = self._now()
@@ -1373,6 +1392,8 @@ class SQLitePanelDraftStore(SessionStore):
                 reply_blob[_PANEL_ANCHOR_KEY] = provenance
             if tier_id:
                 reply_blob[_TIER_ID_KEY] = str(tier_id).strip()
+            if thread_id is not None:
+                reply_blob[_THREAD_ID_KEY] = int(thread_id)
             self._conn.execute(
                 f"INSERT INTO {SHOP_PANEL_DRAFTS_TABLE} "
                 "(token, chat_id, user_id, product_key, duration_seconds, "
@@ -1397,7 +1418,8 @@ class SQLitePanelDraftStore(SessionStore):
             panel_anchor_provenance=provenance,
             created_at=moment, updated_at=moment,
             expires_at=moment + self._ttl, revision=1,
-            tier_id=(str(tier_id).strip() if tier_id else None))
+            tier_id=(str(tier_id).strip() if tier_id else None),
+            thread_id=(int(thread_id) if thread_id is not None else None))
 
     def _expire_view(self, session: PanelSession | None) -> PanelSession | None:
         """Apply logical expiry on a read without taking a write lock.

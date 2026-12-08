@@ -2091,9 +2091,12 @@ def intake_view(session: PanelSession, outcome: IntakeOutcome) -> PanelView:
                 if seconds <= 0:
                     continue
                 price = str(item.get("price_text") or "")
+                data = f"{PANEL_CALLBACK_PREFIX}:ifd:{session.token}:{seconds}"
+                tier_id = str(item.get("tier_id") or "")
+                if tier_id:
+                    data += f":{tier_id}"
                 row.append(PanelButton(
-                    f"{duration_label(seconds)} — {price}",
-                    f"{PANEL_CALLBACK_PREFIX}:ifd:{session.token}:{seconds}"))
+                    f"{duration_label(seconds)} — {price}", data))
                 if len(row) == 2:
                     rows.append(tuple(row))
                     row = []
@@ -2177,9 +2180,12 @@ def intake_duration_view(session: PanelSession,
         if seconds <= 0:
             continue
         price = str(item.get("price_text") or "")
+        data = f"{PANEL_CALLBACK_PREFIX}:ifd:{session.token}:{seconds}"
+        tier_id = str(item.get("tier_id") or "")
+        if tier_id:
+            data += f":{tier_id}"
         row.append(PanelButton(
-            f"{duration_label(seconds)} — {price}",
-            f"{PANEL_CALLBACK_PREFIX}:ifd:{session.token}:{seconds}"))
+            f"{duration_label(seconds)} - {price}", data))
         if len(row) == 2:
             rows.append(tuple(row))
             row = []
@@ -2839,7 +2845,7 @@ def parse_callback(data: str | None) -> PanelAction | None:
         if field not in ("target", "duration", "action", "proposal"):
             return None
         return PanelAction("intake_edit_field", token=token, field=field)
-    if kind == "ifd" and len(parts) == 4:
+    if kind == "ifd" and len(parts) in (4, 5):
         token, raw_duration = parts[2], parts[3]
         if not re.fullmatch(r"[0-9a-f]{8,32}", token):
             return None
@@ -2852,8 +2858,13 @@ def parse_callback(data: str | None) -> PanelAction | None:
         # checked here (positive integer / explicit indefinite via tier id).
         if seconds <= 0:
             return None
+        tier_id = None
+        if len(parts) == 5:
+            tier_id = parts[4]
+            if not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", tier_id):
+                return None
         return PanelAction("intake_edit_duration", token=token,
-                           duration_seconds=seconds)
+                           duration_seconds=seconds, tier_id=tier_id)
     if kind == "ifa" and len(parts) == 4:
         token, capability = parts[2], parts[3]
         if not re.fullmatch(r"[0-9a-f]{8,32}", token):
