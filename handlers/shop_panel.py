@@ -34,6 +34,7 @@ from aiogram.filters import Command
 from aiogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
 from handlers.shop import get_shop_service
+from services import shop_checkout_claim as checkout_claim
 from services import shop_panel as panel
 from services import shop_outcome_reaction as outcome_reaction
 from services.direct_l1 import (
@@ -53,7 +54,11 @@ from services.shop_orders import (
     OrderVersionConflict,
     RefundRequiredError,
 )
-from services.shop_service import PaymentConfigError, ShopPaymentService
+from services.shop_service import (
+    PaymentConfigError,
+    PurchaseClaimLost,
+    ShopPaymentService,
+)
 from services.shop_task_plan import (
     PlanClarification,
     PlanClarificationRequired,
@@ -1802,7 +1807,14 @@ async def _handle_intake_confirm(callback, service, user_id: int,
     if session.stage == "done":
         await _show_done_order(callback, service, session)
         return
+    panel_claim_key = checkout_claim.key_panel(session.token)
     if session.stage == "submitting":
+        # A live same-process executor owns the claim; age alone must never
+        # steal it.  After a restart the registry is empty and the durable
+        # orphan recovery below still runs.
+        if checkout_claim.is_active(panel_claim_key):
+            await _answer(callback, "Уже оформляю заказ.")
+            return
         # Same stale-claim recovery as _handle_confirm: a crash between the
         # claim and mark_done must not leave the draft submitting forever.
         if await _sessions.run_async("release_stale_claim", session.token, seconds=120):
@@ -1831,47 +1843,65 @@ async def _handle_intake_confirm(callback, service, user_id: int,
     # CAS save so a successful edit is not mistaken for a stale one.
     session = _sessions.by_token(session.token, chat_id, user_id) or session
     session.stage = "submitting"
+    panel_claim_revision = int(session.revision or 0)
+    panel_claim_token = checkout_claim.begin(panel_claim_key)
     try:
-        outcome = await intake.confirm(
-            user_id=user_id, chat_id=chat_id,
-            session_id=session.intake_session_id,
-            expected_fingerprint=str(fingerprint or ""))
-    except Exception:      # noqa: BLE001
-        await _sessions.run_async("release_claim", session.token)
-        session.stage = "intake_preview"
-        logger.warning("[shop-panel] intake confirm failed", exc_info=True)
-        await _answer(callback, "Не удалось создать покупку. "
-                                "Звёзды не списаны.", alert=True)
-        return
-    if (outcome.status == INTAKE_UNAVAILABLE
-            and outcome.reason == "preview_changed"):
-        # The user confirmed an outdated card: show the current server preview
-        # instead of charging, and require a fresh confirmation.
-        fresh = await intake.refresh_preview(
-            user_id=user_id, chat_id=chat_id,
-            session_id=session.intake_session_id)
-        if fresh is not None:
-            await _apply_intake_edit(callback, session, fresh)
-            await _answer(callback, outcome.text or "Условия изменились.",
-                          alert=True)
+        try:
+            outcome = await intake.confirm(
+                user_id=user_id, chat_id=chat_id,
+                session_id=session.intake_session_id,
+                expected_fingerprint=str(fingerprint or ""))
+        except Exception:      # noqa: BLE001
+            await _sessions.run_async(
+                "release_claim", session.token,
+                expected_revision=panel_claim_revision)
+            session.stage = "intake_preview"
+            logger.warning("[shop-panel] intake confirm failed", exc_info=True)
+            await _answer(callback, "Не удалось создать покупку. "
+                                    "Звёзды не списаны.", alert=True)
             return
-    if outcome.status == INTAKE_PURCHASED:
-        await _sessions.run_async("mark_done", session.token, outcome.order_id or None)
-        session.stage = "done"
-        session.order_id = outcome.order_id or None
-    elif outcome.status in (INTAKE_UNAVAILABLE, INTAKE_EXPIRED,
-                            INTAKE_NOT_OWNER):
-        session.stage = "intake_error"
-        if await _sessions.run_async("save", session) is None:
-            logger.info("[shop-panel] stale intake outcome save ignored | "
-                        "token=%s", session.token)
-            return
-    else:
-        session.stage = "intake_preview"
-        if await _sessions.run_async("save", session) is None:
-            logger.info("[shop-panel] stale intake outcome save ignored | "
-                        "token=%s", session.token)
-            return
+        if (outcome.status == INTAKE_UNAVAILABLE
+                and outcome.reason == "preview_changed"):
+            # The user confirmed an outdated card: show the current server
+            # preview instead of charging, and require a fresh confirmation.
+            fresh = await intake.refresh_preview(
+                user_id=user_id, chat_id=chat_id,
+                session_id=session.intake_session_id)
+            if fresh is not None:
+                await _apply_intake_edit(callback, session, fresh)
+                await _answer(callback, outcome.text or "Условия изменились.",
+                              alert=True)
+                return
+        if outcome.status == INTAKE_PURCHASED:
+            completed = await _sessions.run_async(
+                "complete_claim", session.token, outcome.order_id or None,
+                expected_revision=panel_claim_revision)
+            if not completed:
+                # A real order exists; never leave a contradictory terminal
+                # draft behind.  The order/payment fact wins over a stale
+                # claim transition.
+                logger.warning(
+                    "[shop-panel] panel claim changed after intake purchase | "
+                    "token=%s", session.token)
+                await _sessions.run_async(
+                    "mark_done", session.token, outcome.order_id or None)
+            session.stage = "done"
+            session.order_id = outcome.order_id or None
+        elif outcome.status in (INTAKE_UNAVAILABLE, INTAKE_EXPIRED,
+                                INTAKE_NOT_OWNER):
+            session.stage = "intake_error"
+            if await _sessions.run_async("save", session) is None:
+                logger.info("[shop-panel] stale intake outcome save ignored | "
+                            "token=%s", session.token)
+                return
+        else:
+            session.stage = "intake_preview"
+            if await _sessions.run_async("save", session) is None:
+                logger.info("[shop-panel] stale intake outcome save ignored | "
+                            "token=%s", session.token)
+                return
+    finally:
+        checkout_claim.end(panel_claim_key, panel_claim_token)
     await _edit_session_message(callback.bot, session,
                                 panel.intake_view(session, outcome))
     await _answer(callback, outcome.text[:190] if outcome.text else None,
@@ -2362,7 +2392,14 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
     if session.stage == "done":
         await _show_done_order(callback, service, session)
         return
+    claim_key = checkout_claim.key_panel(session.token)
     if session.stage == "submitting":
+        # A live same-process executor owns the claim; age alone must never
+        # steal it.  After a restart the registry is empty and the durable
+        # orphan recovery below still runs.
+        if checkout_claim.is_active(claim_key):
+            await _answer(callback, "Уже оформляю заказ.")
+            return
         if await _sessions.run_async("release_stale_claim", session.token, seconds=120):
             session = _sessions.by_token(session.token, chat_id, user_id) \
                 or session
@@ -2515,49 +2552,105 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
             return
         await _answer(callback, "Уже оформляю заказ.")
         return
+    # Refresh the exact claim generation (claim_confirm changed revision) and
+    # fence every order-creating path with it.
+    session = _sessions.by_token(session.token, chat_id, user_id) or session
+    claim_revision = int(session.revision or 0)
     session.stage = "submitting"
     session.duration_seconds = int(offer.duration_seconds or 0)
     tier = getattr(offer, "tier", None)
     session.tier_id = str(getattr(tier, "tier_id", "") or "") or None
+    claim_token = checkout_claim.begin(claim_key)
     try:
-        result = await service.start_purchase(
-            session.product_key,
-            user_id=user_id, chat_id=chat_id,
-            duration_seconds=session.duration_seconds,
-            tier_id=session.tier_id,
-            target=panel.session_target(session),
-            expected_conflict=(offer.conflict
-                               if price_xtr is not None else None),
-            expected_price_xtr=price_xtr,
-            task_plan=task_plan)
-    except PlanClarificationRequired as exc:
-        # The real planner asked for exactly one user-known parameter before
-        # any draft/quote/invoice existed. Keep the proposal, ask in the same
-        # card, and commit nothing.
-        await _sessions.run_async("release_claim", session.token)
-        fresh = _sessions.by_token(session.token, chat_id, user_id) or session
-        await _ask_task_clarification(callback.bot, fresh, offer, exc)
-        await _answer(callback,
-                      "Нужно уточнить одну деталь. Ответьте обычным "
-                      "сообщением — звёзды не списаны.")
-        return
-    except Exception as exc:      # noqa: BLE001 — no stack trace to chat
-        await _sessions.run_async("release_claim", session.token)
-        session.stage = "preview"
-        message = panel.checkout_error_text(exc)
-        retry_view, _, _ = await panel.preview_for_session(
-            service, session,
-            task_plan=panel.session_task_plan(session))
-        if retry_view is not None:
-            retry_view = panel.with_notice(retry_view, message)
-        else:
-            retry_view = panel.unavailable_session_view(session, message)
-        await _edit_session_message(callback.bot, session, retry_view)
-        await _answer(callback, message, alert=True)
-        return
-    await _sessions.run_async("mark_done", session.token, result.order.order_id)
-    session.stage = "done"
-    session.order_id = result.order.order_id
+        try:
+            result = await service.start_purchase(
+                session.product_key,
+                user_id=user_id, chat_id=chat_id,
+                duration_seconds=session.duration_seconds,
+                tier_id=session.tier_id,
+                target=panel.session_target(session),
+                expected_conflict=(offer.conflict
+                                   if price_xtr is not None else None),
+                expected_price_xtr=price_xtr,
+                task_plan=task_plan,
+                claim_guard=lambda: _sessions.claim_current(
+                    session.token, claim_revision))
+        except PurchaseClaimLost:
+            # Another confirm/cancel won the claim before any order existed.
+            fresh = _sessions.by_token(session.token, chat_id, user_id)
+            if fresh is not None and fresh.stage == "cancelled":
+                await _show_cancelled(callback)
+                return
+            if fresh is not None and fresh.stage == "done":
+                await _show_done_order(callback, service, fresh)
+                return
+            await _answer(callback, "Оформление уже изменилось. "
+                                    "Обновите экран.", alert=True)
+            return
+        except PlanClarificationRequired as exc:
+            # The real planner asked for exactly one user-known parameter before
+            # any draft/quote/invoice existed. Keep the proposal, ask in the
+            # same card, and commit nothing.
+            released = await _sessions.run_async(
+                "release_claim", session.token,
+                expected_revision=claim_revision)
+            fresh = _sessions.by_token(session.token, chat_id, user_id) or session
+            if not released:
+                if fresh.stage == "cancelled":
+                    await _show_cancelled(callback)
+                    return
+                if fresh.stage == "done":
+                    await _show_done_order(callback, service, fresh)
+                    return
+                await _answer(callback, "Уже оформляю заказ.")
+                return
+            fresh.stage = "preview"
+            await _ask_task_clarification(callback.bot, fresh, offer, exc)
+            await _answer(callback,
+                          "Нужно уточнить одну деталь. Ответьте обычным "
+                          "сообщением — звёзды не списаны.")
+            return
+        except Exception as exc:      # noqa: BLE001 — no stack trace to chat
+            released = await _sessions.run_async(
+                "release_claim", session.token,
+                expected_revision=claim_revision)
+            fresh = _sessions.by_token(session.token, chat_id, user_id) or session
+            if not released:
+                if fresh.stage == "cancelled":
+                    await _show_cancelled(callback)
+                    return
+                if fresh.stage == "done":
+                    await _show_done_order(callback, service, fresh)
+                    return
+                await _answer(callback, "Уже оформляю заказ.")
+                return
+            session.stage = "preview"
+            message = panel.checkout_error_text(exc)
+            retry_view, _, _ = await panel.preview_for_session(
+                service, session,
+                task_plan=panel.session_task_plan(session))
+            if retry_view is not None:
+                retry_view = panel.with_notice(retry_view, message)
+            else:
+                retry_view = panel.unavailable_session_view(session, message)
+            await _edit_session_message(callback.bot, session, retry_view)
+            await _answer(callback, message, alert=True)
+            return
+        completed = await _sessions.run_async(
+            "complete_claim", session.token, result.order.order_id,
+            expected_revision=claim_revision)
+        if not completed:
+            # The order is a real fact; never leave a contradictory terminal
+            # draft behind.
+            logger.warning(
+                "[shop-panel] panel claim changed after purchase | token=%s",
+                session.token)
+            await _sessions.run_async(
+                "mark_done", session.token, result.order.order_id)
+        session.stage = "done"
+        session.order_id = result.order.order_id
+    finally:
+        checkout_claim.end(claim_key, claim_token)
     await _edit_session_message(callback.bot, session,
                                 panel.purchase_view(result))
     await _answer(callback)

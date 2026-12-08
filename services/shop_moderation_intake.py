@@ -31,6 +31,7 @@ from typing import Any, Mapping
 
 from services import addressee_resolution as addressees
 from services import participant_directory
+from services import shop_checkout_claim as checkout_claim
 from services import shop_moderation_intent as moderation
 from services import shop_vote_conditions as conditions
 from services import shop_vote_policy as vote_policy
@@ -46,6 +47,7 @@ from services.shop_catalog import (
     owner_bypass_authorized,
 )
 from services.shop_orders import OrderStatus
+from services.shop_service import PurchaseClaimLost
 from services.shop_bot_rights import (
     bot_member_rights,
     member_status as _member_status,
@@ -2585,6 +2587,27 @@ class ShopModerationIntake:
     async def confirm(self, *, user_id: int, chat_id: int,
                       session_id: str, expected_fingerprint: str = ""
                       ) -> IntakeOutcome:
+        """Confirm with one process-local live-executor guard.
+
+        The durable CAS/generation is still the authority; this only prevents
+        an age-only stale recovery from stealing a claim while the same
+        process is still executing it.  After a restart the registry is empty,
+        so the existing orphan recovery path runs.
+        """
+        claim_key = checkout_claim.key_intake(str(session_id))
+        claim_token = checkout_claim.begin(claim_key)
+        try:
+            return await self._confirm_claimed(
+                user_id=user_id, chat_id=chat_id,
+                session_id=str(session_id),
+                expected_fingerprint=expected_fingerprint,
+                claim_owner=claim_token)
+        finally:
+            checkout_claim.end(claim_key, claim_token)
+
+    async def _confirm_claimed(self, *, user_id: int, chat_id: int,
+                               session_id: str, expected_fingerprint: str = "",
+                               claim_owner: str) -> IntakeOutcome:
         session = self._load_session(session_id, user_id=user_id,
                                      chat_id=chat_id)
         if session is None:
@@ -2600,15 +2623,24 @@ class ShopModerationIntake:
                     STATUS_PURCHASED, session_id=session_id,
                     order_id=session.order_id,
                     text="Заказ уже создан.")
+            if checkout_claim.other_active(
+                    checkout_claim.key_intake(str(session_id)), claim_owner):
+                # Another live same-process executor owns the purchase claim;
+                # age alone must never steal it.
+                return IntakeOutcome(
+                    STATUS_ERROR, session_id=session_id,
+                    text="Подтверждение уже обрабатывается.")
             if self._now() - int(session.updated_at) <= PURCHASE_CLAIM_SECONDS:
                 return IntakeOutcome(
                     STATUS_ERROR, session_id=session_id,
                     text="Подтверждение уже обрабатывается.")
-            # Зависший pre-claim (сбой между CAS и созданием заказа) можно
-            # безопасно вернуть в preview: заказ не создавался.
+            # Orphan pre-claim (crash between CAS and order creation) may be
+            # safely returned to preview: no order exists and no live executor
+            # owns it.  The revision CAS keeps a newer claim untouched.
             await self._store.run_async("update_session",
                 session_id, state=votes.SESSION_PREVIEW,
-                expected_state=votes.SESSION_PURCHASING)
+                expected_state=votes.SESSION_PURCHASING,
+                expected_revision=int(session.revision))
             session = self._store.session(session_id) or session
             if session.state == votes.SESSION_PURCHASED:
                 return IntakeOutcome(
@@ -2780,8 +2812,12 @@ class ShopModerationIntake:
                          "звёзды не списаны.",
                     reason="preview_changed")
         # Атомарный pre-claim: только один конкурентный confirm создаёт заказ.
+        # Revision is advanced explicitly so the generation can fence the
+        # stale executor at the order-creation boundary.
+        claim_revision = int(session_revision) + 1
         if not await self._store.run_async("update_session",
                 session_id, state=votes.SESSION_PURCHASING,
+                revision=claim_revision,
                 expected_state=votes.SESSION_PREVIEW,
                 expected_revision=session_revision):
             fresh = self._store.session(session_id)
@@ -2800,6 +2836,13 @@ class ShopModerationIntake:
             return IntakeOutcome(
                 STATUS_ERROR, session_id=session_id,
                 text="Подтверждение уже обрабатывается.")
+
+        def _claim_current() -> bool:
+            fresh = self._store.session(session_id)
+            return (fresh is not None
+                    and fresh.state == votes.SESSION_PURCHASING
+                    and int(fresh.revision) == claim_revision)
+
         try:
             frozen_policy = stored.get("vote_policy")
             result = await self._service.start_purchase(
@@ -2807,21 +2850,47 @@ class ShopModerationIntake:
                 duration_seconds=duration, target=params,
                 vote_policy=(dict(frozen_policy)
                              if isinstance(frozen_policy, Mapping)
-                             and frozen_policy else None))
+                             and frozen_policy else None),
+                claim_guard=_claim_current)
+        except PurchaseClaimLost:
+            # Another confirm/cancel won before any order existed.
+            fresh = self._store.session(session_id)
+            if fresh is not None and fresh.state == votes.SESSION_PURCHASED:
+                return IntakeOutcome(
+                    STATUS_PURCHASED, session_id=session_id,
+                    order_id=fresh.order_id, text="Заказ уже создан.")
+            if fresh is not None and fresh.state == votes.SESSION_CANCELLED:
+                return IntakeOutcome(
+                    STATUS_CANCELLED, session_id=session_id,
+                    text="Отменено. Звёзды не списаны.")
+            return IntakeOutcome(
+                STATUS_ERROR, session_id=session_id,
+                text="Подтверждение уже обрабатывается.")
         except Exception as exc:      # noqa: BLE001 — честный отказ без кодов
             logger.info("[shop-intake] purchase rejected | product=%s | %s",
                         product.value, exc.__class__.__name__)
             await self._store.run_async("update_session",
                 session_id, state=votes.SESSION_PREVIEW,
-                expected_state=votes.SESSION_PURCHASING)
+                expected_state=votes.SESSION_PURCHASING,
+                expected_revision=claim_revision)
             return IntakeOutcome(
                 STATUS_UNAVAILABLE, session_id=session_id,
                 text="Не удалось создать покупку. Звёзды не списаны.",
                 reason=exc.__class__.__name__)
         order = result.order
-        await self._store.run_async("update_session",
+        purchased = await self._store.run_async("update_session",
             session_id, state=votes.SESSION_PURCHASED,
-            order_id=order.order_id, expected_state=votes.SESSION_PURCHASING)
+            order_id=order.order_id, expected_state=votes.SESSION_PURCHASING,
+            expected_revision=claim_revision)
+        if not purchased:
+            # A real order exists; the order fact wins over a stale claim
+            # transition so a repeated confirm cannot create a second order.
+            logger.warning(
+                "[shop-intake] purchase completed after claim change | "
+                "session=%s | order=%s", session_id, order.order_id)
+            await self._store.run_async(
+                "update_session", session_id,
+                state=votes.SESSION_PURCHASED, order_id=order.order_id)
         if result.requires_stars:
             return IntakeOutcome(
                 STATUS_PURCHASED, session_id=session_id,

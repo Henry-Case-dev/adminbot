@@ -19,15 +19,19 @@ Telegram transport are simulated.
 from __future__ import annotations
 
 import asyncio
+from datetime import timedelta
 
 import pytest
 
 from handlers import shop_panel as panel_handler
 from handlers import shop_votes as shop_votes_handler
+from services import shop_checkout_claim as checkout_claim
 from services import shop_panel as panel
 from services import shop_votes as votes
 from services.shop_catalog import ProductKey
+from services.shop_moderation_intake import ShopModerationIntake
 from services.shop_panel_store import SQLitePanelDraftStore
+from services.shop_votes import ShopVoteStore
 from tests.test_moderation_interaction_live_01 import (
     _effects,
     _payload,
@@ -41,6 +45,7 @@ from tests.test_shop_panel import (
     NOW,
     _INTAKE_STORES,
     FakeCallback,
+    FakeLLM,
     FakeMessage,
     make_intake,
     make_stack,
@@ -55,9 +60,11 @@ def _isolate():
     panel_handler._sessions = panel.SessionStore()
     panel_handler.reset_shop_panel_state()
     shop_votes_handler.setup_shop_votes(intake=None, lifecycle=None)
+    checkout_claim.reset()
     yield
     while _INTAKE_STORES:
         _INTAKE_STORES.pop().close()
+    checkout_claim.reset()
     panel_handler._panel_service = None
     panel_handler._sessions = panel.SessionStore()
     panel_handler.reset_shop_panel_state()
@@ -75,6 +82,19 @@ def _durable(stack, path, clock) -> SQLitePanelDraftStore:
     store = SQLitePanelDraftStore(str(path), now_fn=lambda: clock[0])
     panel_handler.setup_shop_panel(stack.service, store=store)
     return store
+
+
+def _clock_intake(stack, clock, payload):
+    """Real intake whose durable timestamps share the controlled clock."""
+    store = ShopVoteStore(":memory:", now_fn=lambda: int(clock[0].timestamp()))
+    _INTAKE_STORES.append(store)
+    intake = ShopModerationIntake(
+        store=store, service=stack.service, llm=FakeLLM(payload),
+        now_fn=lambda: int(clock[0].timestamp()))
+    shop_votes_handler.setup_shop_votes(intake=intake, lifecycle=None)
+    stack.intake_store = store
+    stack.intake = intake
+    return intake
 
 
 async def _open_intake_preview(stack) -> object:
@@ -287,5 +307,275 @@ async def test_non_intake_cancel_during_submit_keeps_the_card(tmp_path):
         row = store.by_token_any(draft.token)
         assert row is not None and row.stage == "done"
         assert not _cancelled_edits(stack.bot)
+    finally:
+        store.close()
+
+# ── MOD-CANCEL-RACE-01 / stale-claim recovery ───────────────────────────
+
+
+@pytest.mark.asyncio
+async def test_live_intake_worker_is_not_stolen_by_age(tmp_path):
+    """Age alone must not release a claim whose executor is alive."""
+    clock = [NOW]
+    stack = _stack()
+    store = _durable(stack, tmp_path / "panel.db", clock)
+    try:
+        _clock_intake(stack, clock, [_payload("mute", 120),
+                                     _payload("mute", 3600)])
+        session = await _open_intake_preview(stack)
+        token = session.token
+        intake_session = session.intake_session_id
+
+        entered = asyncio.Event()
+        release = asyncio.Event()
+        original = stack.service.start_purchase
+
+        async def gated_start(*args, **kwargs):
+            entered.set()
+            await release.wait()
+            return await original(*args, **kwargs)
+
+        stack.service.start_purchase = gated_start
+        confirm = asyncio.create_task(panel_handler.shop_panel_callback(
+            FakeCallback(f"sp:ic:{token}", bot=stack.bot)))
+        await asyncio.wait_for(entered.wait(), timeout=3)
+        clock[0] = NOW + timedelta(seconds=121)
+
+        repeat = FakeCallback(f"sp:ic:{token}", bot=stack.bot)
+        await panel_handler.shop_panel_callback(repeat)
+        assert "Уже оформляю" in str(repeat.answers[-1]["text"] or "")
+        row = store.by_token_any(token)
+        assert row is not None and row.stage == "submitting"
+        assert stack.intake_store.session(intake_session).state \
+            == votes.SESSION_PURCHASING
+
+        cancel = FakeCallback(f"sp:ix:{token}", bot=stack.bot)
+        await panel_handler.shop_panel_callback(cancel)
+        assert "обрабатывается" in str(cancel.answers[-1]["text"] or "").lower()
+        assert not _cancelled_edits(stack.bot)
+        row = store.by_token_any(token)
+        assert row is not None and row.stage == "submitting"
+        assert stack.store.list_by_user(BUYER) == []
+
+        release.set()
+        await asyncio.wait_for(confirm, timeout=5)
+        row = store.by_token_any(token)
+        assert row is not None and row.stage == "done"
+        assert len(stack.store.list_by_user(BUYER)) == 1
+        assert len(stack.bot.invoices) == 1
+        assert not _cancelled_edits(stack.bot)
+    finally:
+        store.close()
+
+
+@pytest.mark.asyncio
+async def test_live_direct_worker_is_not_stolen_by_age(tmp_path):
+    """The same liveness rule protects a direct checkout claim."""
+    clock = [NOW]
+    stack = make_stack(effects=_effects())
+    stack.service.bot = stack.bot
+    store = _durable(stack, tmp_path / "panel.db", clock)
+    try:
+        draft = store.create(
+            chat_id=CHAT, user_id=BUYER, product_key=ProductKey.PERSONALITY,
+            duration_seconds=3600, stage="preview", panel_message_id=500,
+            panel_message_from_bot=True)
+        draft.description = "стань злым"
+        draft.session_message_id = 501
+        assert store.save(draft) is not None
+
+        entered = asyncio.Event()
+        release = asyncio.Event()
+        original = stack.service.start_purchase
+
+        async def gated_start(*args, **kwargs):
+            entered.set()
+            await release.wait()
+            return await original(*args, **kwargs)
+
+        stack.service.start_purchase = gated_start
+        confirm = asyncio.create_task(panel_handler.shop_panel_callback(
+            FakeCallback(f"sp:c:{draft.token}", bot=stack.bot)))
+        await asyncio.wait_for(entered.wait(), timeout=3)
+        clock[0] = NOW + timedelta(seconds=121)
+
+        repeat = FakeCallback(f"sp:c:{draft.token}", bot=stack.bot)
+        await panel_handler.shop_panel_callback(repeat)
+        assert "Уже оформляю" in str(repeat.answers[-1]["text"] or "")
+        row = store.by_token_any(draft.token)
+        assert row is not None and row.stage == "submitting"
+
+        cancel = FakeCallback(f"sp:x:{draft.token}", bot=stack.bot)
+        await panel_handler.shop_panel_callback(cancel)
+        assert "обрабатывается" in str(cancel.answers[-1]["text"] or "").lower()
+        assert not _cancelled_edits(stack.bot)
+        row = store.by_token_any(draft.token)
+        assert row is not None and row.stage == "submitting"
+
+        release.set()
+        await asyncio.wait_for(confirm, timeout=5)
+        row = store.by_token_any(draft.token)
+        assert row is not None and row.stage == "done"
+        assert not _cancelled_edits(stack.bot)
+    finally:
+        store.close()
+
+
+@pytest.mark.asyncio
+async def test_stale_intake_executor_cannot_create_after_cancel(tmp_path):
+    """A fenced stale executor must not create an order after cancel wins.
+
+    The first confirm is gated; a repeat confirm is treated as a different
+    process (registry reset + advanced clock), releases the stale claims and
+    is refused by the service.  Cancel then wins.  When the original resumes
+    its generation is no longer current, so no order/invoice appears.
+    """
+    clock = [NOW]
+    stack = _stack()
+    store = _durable(stack, tmp_path / "panel.db", clock)
+    try:
+        _clock_intake(stack, clock, [_payload("mute", 120),
+                                     _payload("mute", 3600)])
+        session = await _open_intake_preview(stack)
+        token = session.token
+        intake_session = session.intake_session_id
+
+        first_entered = asyncio.Event()
+        release_first = asyncio.Event()
+        original = stack.service.start_purchase
+        calls = 0
+
+        async def gated_start(*args, **kwargs):
+            nonlocal calls
+            calls += 1
+            if calls == 1:
+                first_entered.set()
+                await release_first.wait()
+                return await original(*args, **kwargs)
+            raise RuntimeError("second checkout refused")
+
+        stack.service.start_purchase = gated_start
+        original_task = asyncio.create_task(
+            panel_handler.shop_panel_callback(
+                FakeCallback(f"sp:ic:{token}", bot=stack.bot)))
+        await asyncio.wait_for(first_entered.wait(), timeout=3)
+
+        # Simulate a restart / different process: no in-process executor and
+        # an old claim.  The repeat confirm releases the stale generation.
+        checkout_claim.reset()
+        clock[0] = NOW + timedelta(seconds=121)
+        repeat = FakeCallback(f"sp:ic:{token}", bot=stack.bot)
+        await panel_handler.shop_panel_callback(repeat)
+        assert stack.store.list_by_user(BUYER) == []
+        assert stack.bot.invoices == []
+
+        cancel = FakeCallback(f"sp:ix:{token}", bot=stack.bot)
+        await panel_handler.shop_panel_callback(cancel)
+        row = store.by_token_any(token)
+        assert row is not None and row.stage == "cancelled"
+        assert stack.intake_store.session(intake_session).state \
+            == votes.SESSION_CANCELLED
+
+        release_first.set()
+        await asyncio.wait_for(original_task, timeout=5)
+
+        row = store.by_token_any(token)
+        assert row is not None and row.stage == "cancelled"
+        assert stack.store.list_by_user(BUYER) == []
+        assert stack.bot.invoices == []
+        assert stack.intake_store.session(intake_session).state \
+            == votes.SESSION_CANCELLED
+    finally:
+        store.close()
+
+
+@pytest.mark.asyncio
+async def test_stale_direct_executor_cannot_create_after_cancel(tmp_path):
+    """The same fence protects a direct checkout after cancel wins."""
+    clock = [NOW]
+    stack = make_stack(effects=_effects())
+    stack.service.bot = stack.bot
+    store = _durable(stack, tmp_path / "panel.db", clock)
+    try:
+        draft = store.create(
+            chat_id=CHAT, user_id=BUYER, product_key=ProductKey.PERSONALITY,
+            duration_seconds=3600, stage="preview", panel_message_id=500,
+            panel_message_from_bot=True)
+        draft.description = "стань злым"
+        draft.session_message_id = 501
+        assert store.save(draft) is not None
+
+        first_entered = asyncio.Event()
+        release_first = asyncio.Event()
+        original = stack.service.start_purchase
+        calls = 0
+
+        async def gated_start(*args, **kwargs):
+            nonlocal calls
+            calls += 1
+            if calls == 1:
+                first_entered.set()
+                await release_first.wait()
+                return await original(*args, **kwargs)
+            raise RuntimeError("second checkout refused")
+
+        stack.service.start_purchase = gated_start
+        original_task = asyncio.create_task(
+            panel_handler.shop_panel_callback(
+                FakeCallback(f"sp:c:{draft.token}", bot=stack.bot)))
+        await asyncio.wait_for(first_entered.wait(), timeout=3)
+
+        checkout_claim.reset()
+        clock[0] = NOW + timedelta(seconds=121)
+        repeat = FakeCallback(f"sp:c:{draft.token}", bot=stack.bot)
+        await panel_handler.shop_panel_callback(repeat)
+
+        cancel = FakeCallback(f"sp:x:{draft.token}", bot=stack.bot)
+        await panel_handler.shop_panel_callback(cancel)
+        row = store.by_token_any(draft.token)
+        assert row is not None and row.stage == "cancelled"
+
+        release_first.set()
+        await asyncio.wait_for(original_task, timeout=5)
+        row = store.by_token_any(draft.token)
+        assert row is not None and row.stage == "cancelled"
+        assert stack.store.list_by_user(BUYER) == []
+        assert stack.bot.invoices == []
+    finally:
+        store.close()
+
+
+@pytest.mark.asyncio
+async def test_orphan_intake_claim_recovers_after_restart(tmp_path):
+    """A real orphan (no live executor) still recovers and buys once."""
+    clock = [NOW]
+    stack = _stack()
+    store = _durable(stack, tmp_path / "panel.db", clock)
+    try:
+        _clock_intake(stack, clock, [_payload("mute", 120),
+                                     _payload("mute", 3600)])
+        session = await _open_intake_preview(stack)
+        token = session.token
+        intake_session = session.intake_session_id
+        assert store.claim_confirm(token)
+        intake_row = stack.intake_store.session(intake_session)
+        assert await stack.intake_store.run_async(
+            "update_session", intake_session,
+            state=votes.SESSION_PURCHASING,
+            revision=int(intake_row.revision) + 1,
+            expected_state=votes.SESSION_PREVIEW,
+            expected_revision=int(intake_row.revision))
+        assert store.by_token_any(token).stage == "submitting"
+        clock[0] = NOW + timedelta(seconds=121)
+
+        confirm = FakeCallback(f"sp:ic:{token}", bot=stack.bot)
+        await panel_handler.shop_panel_callback(confirm)
+
+        row = store.by_token_any(token)
+        assert row is not None and row.stage == "done"
+        assert stack.intake_store.session(intake_session).state \
+            == votes.SESSION_PURCHASED
+        assert len(stack.store.list_by_user(BUYER)) == 1
+        assert len(stack.bot.invoices) == 1
     finally:
         store.close()

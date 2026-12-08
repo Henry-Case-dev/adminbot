@@ -30,6 +30,7 @@ import threading
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
+from services import shop_checkout_claim
 from services.shop_catalog import ProductKey
 
 #: Durable drafts stay recoverable for a day.  Expiry never deletes the row or
@@ -474,13 +475,42 @@ class SessionStore:
             session.updated_at = self._now()
             session.revision += 1
 
-    def release_claim(self, token: str) -> None:
+    def claim_current(self, token: str, revision: int) -> bool:
+        """Synchronous fence: is this exact confirm generation still owner?"""
+        with self._lock:
+            session = self._items.get(str(token))
+            return (session is not None and session.stage == "submitting"
+                    and int(session.revision or 0) == int(revision))
+
+    def release_claim(self, token: str, *, expected_revision: int | None = None
+                      ) -> bool:
+        """Release only the claim generation owned by this worker."""
         with self._lock:
             session = self.by_token_any(token)
-            if session is not None and session.stage == "submitting":
-                session.stage = "preview"
-                session.updated_at = self._now()
-                session.revision += 1
+            if session is None or session.stage != "submitting":
+                return False
+            if expected_revision is not None \
+                    and int(session.revision or 0) != int(expected_revision):
+                return False
+            session.stage = "preview"
+            session.updated_at = self._now()
+            session.revision += 1
+            return True
+
+    def complete_claim(self, token: str, order_id: str | None, *,
+                       expected_revision: int) -> bool:
+        """Finish only the exact claim generation that created the order."""
+        with self._lock:
+            session = self.by_token_any(token)
+            if session is None or session.stage != "submitting":
+                return False
+            if int(session.revision or 0) != int(expected_revision):
+                return False
+            session.stage = "done"
+            session.order_id = order_id or session.order_id
+            session.updated_at = self._now()
+            session.revision += 1
+            return True
 
     def release_stale_claim(self, token: str, *, seconds: int = 120) -> bool:
         """In-memory has no durable claim age; never reuse a stale claim."""
@@ -1216,22 +1246,61 @@ class SQLitePanelDraftStore(SessionStore):
                 "revision=revision+1, updated_at=? WHERE token=?",
                 (str(order_id or ""), _epoch(self._now()), str(token)))
 
-    def release_claim(self, token: str) -> None:
+    def claim_current(self, token: str, revision: int) -> bool:
+        """Synchronous fence: is this exact confirm generation still owner?
+
+        Uses the read connection and never applies logical expiry: a long
+        confirm must remain the owner until a real state transition (release,
+        cancel, another claim) changes stage/revision.
+        """
+        row = self._read_conn.execute(
+            f"SELECT stage, revision FROM {SHOP_PANEL_DRAFTS_TABLE} "
+            "WHERE token=?", (str(token),)).fetchone()
+        return (row is not None and str(row["stage"]) == "submitting"
+                and int(row["revision"] or 0) == int(revision))
+
+    def release_claim(self, token: str, *, expected_revision: int | None = None
+                      ) -> bool:
+        """Release only the claim generation owned by this worker."""
+        moment = self._now()
         with self.atomic():
-            self._conn.execute(
+            where = "token=? AND stage='submitting'"
+            params: list = [str(token)]
+            if expected_revision is not None:
+                where += " AND revision=?"
+                params.append(int(expected_revision))
+            cursor = self._conn.execute(
                 f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} SET stage='preview', "
+                f"revision=revision+1, updated_at=? WHERE {where}",
+                (_epoch(moment), *params))
+            return int(cursor.rowcount or 0) > 0
+
+    def complete_claim(self, token: str, order_id: str | None, *,
+                       expected_revision: int) -> bool:
+        """Finish only the exact claim generation that created the order."""
+        with self.atomic():
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} SET stage='done', "
+                "order_id=COALESCE(NULLIF(?, ''), order_id), "
                 "revision=revision+1, updated_at=? "
-                "WHERE token=? AND stage='submitting'",
-                (_epoch(self._now()), str(token)))
+                "WHERE token=? AND stage='submitting' AND revision=?",
+                (str(order_id or ""), _epoch(self._now()), str(token),
+                 int(expected_revision)))
+            return int(cursor.rowcount or 0) > 0
 
     def release_stale_claim(self, token: str, *, seconds: int = 120) -> bool:
+        # Age is not evidence of death: a live same-process executor still
+        # owns the claim until a real transition changes stage/revision.
+        if shop_checkout_claim.is_active(
+                shop_checkout_claim.key_panel(str(token))):
+            return False
         moment = self._now()
         with self.atomic():
             cursor = self._conn.execute(
                 f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} SET stage='preview', "
                 "revision=revision+1, updated_at=? "
                 "WHERE token=? AND stage='submitting' AND superseded=0 "
-                "AND updated_at <= ?",
+                "AND COALESCE(order_id, '')='' AND updated_at <= ?",
                 (_epoch(moment), str(token), _epoch(moment) - max(1, seconds)))
             return int(cursor.rowcount or 0) > 0
 

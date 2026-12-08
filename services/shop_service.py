@@ -22,6 +22,7 @@ from __future__ import annotations
 import contextlib
 import logging
 import uuid
+from collections.abc import Callable
 from collections.abc import Mapping as MappingABC
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
@@ -162,6 +163,18 @@ class AdminRequired(PaymentError):
     def __init__(self):
         super().__init__("global admin ACL required for admin free launch")
         self.reason = "admin_required"
+
+
+class PurchaseClaimLost(PaymentError):
+    """The durable checkout claim was released/replaced before order create.
+
+    Raised by the synchronous fence at the order-creation boundary.  A stale
+    confirm worker must not create an order after another confirm/cancel won.
+    """
+
+    def __init__(self):
+        super().__init__("checkout claim is no longer owned")
+        self.reason = "claim_lost"
 
 
 class ShopBotPort(Protocol):
@@ -751,6 +764,7 @@ class ShopPaymentService:
                              expected_price_xtr: int | None = None,
                              task_plan=None,
                              vote_policy: Mapping[str, Any] | None = None,
+                             claim_guard: Callable[[], bool] | None = None,
                              now: datetime | None = None) -> PurchaseResult:
         """Явный checkout из чата: quote -> invoice или authorized_unpaid.
 
@@ -760,6 +774,12 @@ class ShopPaymentService:
         exact holder/bid/price the user confirmed.  When they no longer match
         live state the checkout is refused before any order/invoice so a
         stale bid is re-confirmed instead of charged (owner §16/§19).
+
+        ``claim_guard`` is the synchronous fencing check for a panel/intake
+        confirm generation.  It runs immediately before any order is created
+        and must be cheap and non-blocking (a durable read); a stale worker
+        whose claim was released/replaced by another confirm or cancel is
+        refused before it can create an order/invoice/effect.
         """
         spec = self.catalog.get_spec(product_key)
         self._require_execution_available()
@@ -788,6 +808,11 @@ class ShopPaymentService:
                                   expected_price_xtr)
         if not offer.can_purchase:
             raise shop_catalog.OfferUnavailable(spec.key.value, offer.reasons)
+        # The checkout claim is the one winner for this generation.  The fence
+        # runs after every await and immediately before the first durable order
+        # write, so a stale executor cannot create after cancel/recovery.
+        if claim_guard is not None and not claim_guard():
+            raise PurchaseClaimLost()
         # The quote boundary uses the same server-resolved ADMIN_BYPASS
         # contract as evaluate(): payment is waived, execution checks stay.
         draft = self.orders.create_draft(
