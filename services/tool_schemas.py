@@ -1353,23 +1353,26 @@ TOOL_GET_CURRENT_STATE = {
         "description": (
             "Read the bot's CURRENT operational state in THIS chat: active "
             "mutes/bans (recorded fact plus the REAL Telegram member state), "
-            "active votes, pending/scheduled/periodic/indefinite obligations, "
-            "a purchased temporary personality, and optionally finished "
-            "history. Call for questions about what is true right now: 'is X "
-            "still banned', 'how much longer is X muted', 'who is muted now', "
-            "'what tasks are you running', 'when does this personality end', "
-            "'who ordered this', 'what did you already finish'. Read-only: it "
-            "never buys, applies, resumes or changes anything. The actual "
+            "active votes, approved/executing votes pending execution, active "
+            "shop services and deferred/pending orders, pending/scheduled/"
+            "periodic/indefinite obligations, a purchased temporary "
+            "personality, and optionally finished history. Call for questions "
+            "about what is true right now: 'is X still banned', 'how much "
+            "longer is X muted', 'who is muted now', 'what tasks are you "
+            "running', 'what services are active', 'when does this personality "
+            "end', 'who ordered this', 'what did you already finish'. Read-only: "
+            "it never buys, applies, resumes or changes anything. The actual "
             "Telegram restriction is authoritative; a mismatch with the "
-            "internal record is reported, not hidden. Unavailable/unknown "
-            "sources are reported honestly, never as 'none'."),
+            "internal record (including a different end or indefinite term) is "
+            "reported, not hidden. Unavailable/unknown sources are reported "
+            "honestly, never as 'none'."),
         "parameters": {
             "type": "object",
             "properties": {
                 "scope": {
                     "type": "string",
                     "enum": ["all", "moderation", "obligations", "votes",
-                             "personality"],
+                             "personality", "services"],
                     "description": ("Which part of the state to read. "
                                     "all = everything active plus any "
                                     "requested subject/history.")},

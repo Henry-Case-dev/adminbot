@@ -8,8 +8,12 @@ by reading the durable sources that already own those facts:
   (through the existing ``obligations_admin`` read model);
 * ``obligation_effects`` — applied/unknown external moderation effects
   (mute/ban) written by the moderation executor;
-* ``shop_votes`` — open/finalizing votes of this chat;
-* ``chat_params`` personality overlay — a purchased temporary Core;
+* ``shop_orders`` + ``shop_service_claims`` — actually active services and
+  deferred/pending orders (a paid order is not automatically an active service);
+* ``shop_votes`` — open/finalizing votes and approved/executing votes pending
+  execution (pending execution is not an active external effect);
+* ``chat_params`` personality overlay — a purchased temporary Core (chat-wide or
+  the current viewer's own participant overlay);
 * Telegram ``getChatMember`` — the **actual** external restriction state.
 
 Separations required by the owner source (§8/§9):
@@ -255,6 +259,9 @@ class StateSummary:
     votes: list[ActiveVote] = field(default_factory=list)
     obligations: list[ActiveObligation] = field(default_factory=list)
     personality: dict[str, Any] | None = None
+    personality_participant: dict[str, Any] | None = None
+    services: list[ActiveService] = field(default_factory=list)
+    pending_execution: list[dict[str, Any]] = field(default_factory=list)
     sources: dict[str, str] = field(default_factory=dict)
 
     def as_dict(self) -> dict[str, Any]:
@@ -265,13 +272,25 @@ class StateSummary:
             "votes": [item.as_dict() for item in self.votes],
             "obligations": [item.as_dict() for item in self.obligations],
             "personality": self.personality,
+            "personality_participant": self.personality_participant,
+            "services": [item.as_dict() for item in self.services],
+            "pending_execution": list(self.pending_execution),
             "sources": dict(self.sources),
         }
 
     @property
+    def active_services(self) -> list[ActiveService]:
+        return [item for item in self.services if item.phase == "active"]
+
+    @property
+    def pending_services(self) -> list[ActiveService]:
+        return [item for item in self.services if item.phase == "pending"]
+
+    @property
     def has_active(self) -> bool:
         return bool(self.effects or self.votes or self.obligations
-                    or self.personality)
+                    or self.personality or self.personality_participant
+                    or self.services or self.pending_execution)
 
 
 # ---------------------------------------------------------------------------
@@ -486,12 +505,330 @@ async def read_active_personality(chat_id: int, *, now: float | int | None = Non
 
 
 # ---------------------------------------------------------------------------
+# shop services / pending operations (existing shop_orders + claims)
+# ---------------------------------------------------------------------------
+
+#: Order statuses that represent a real post-authorization commitment. Pre-
+#: purchase carts (draft/quoted/awaiting_payment) stay private and are not
+#: listed as the bot's current obligations.
+_SERVICE_STATUSES = ("authorized_unpaid", "paid", "executing", "delivered")
+#: Financial facts that prove the order is a real paid/free authorization.
+_PAID_FINANCIAL = frozenset({"stars_paid"})
+_FREE_FINANCIAL = frozenset({"zero_price", "admin_bypass"})
+
+
+@dataclass(frozen=True)
+class ActiveService:
+    order_id: str
+    product_key: str
+    title: str
+    status: str
+    phase: str                     # active | pending | finished
+    paid: bool                     # real Stars payment fact
+    free: bool                     # zero-price / admin-bypass authorization
+    end: dict[str, Any] = field(default_factory=dict)
+    claim: dict[str, Any] | None = None
+    owner_user_id: int | None = None
+
+    def as_dict(self) -> dict[str, Any]:
+        data = {
+            "order_id": self.order_id,
+            "product_key": self.product_key,
+            "title": self.title,
+            "status": self.status,
+            "phase": self.phase,
+            "paid": self.paid,
+            "free": self.free,
+            **self.end,
+        }
+        if self.owner_user_id is not None:
+            data["owner_user_id"] = self.owner_user_id
+        if self.claim is not None:
+            data["claim"] = dict(self.claim)
+        return data
+
+
+def _parse_iso(value: Any) -> datetime | None:
+    if isinstance(value, datetime):
+        return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+    text = str(value or "").strip()
+    if not text:
+        return None
+    try:
+        parsed = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+
+
+def _quote_doc(raw: Any) -> dict[str, Any]:
+    doc = _json_load(raw, {})
+    return doc if isinstance(doc, Mapping) else {}
+
+
+async def read_active_services(db, *, chat_id: int,
+                               now: float | int | None = None,
+                               tz_name: Any = "",
+                               viewer_user_id: int | None = None,
+                               ) -> tuple[list[ActiveService], str]:
+    """Active shop services + deferred/pending orders of one chat.
+
+    Reads the existing ``shop_orders`` rows and live ``shop_service_claims``.
+    A paid/authorized order is NOT the same as an actually active service: the
+    service is active only when its real term (or a held claim) is live. Paid
+    but not-yet-started orders are reported as ``pending``. Only this chat's
+    orders are read; the buyer id is exposed only to the buyer himself.
+    """
+    conn = _conn_of(db)
+    if conn is None:
+        return [], SOURCE_UNAVAILABLE
+    try:
+        cursor = await conn.execute(
+            "SELECT order_id, product_key, buyer_user_id, chat_id, "
+            "origin_chat_id, status, financial_state, quote_json, "
+            "failure_reason, created_at, updated_at FROM shop_orders "
+            "WHERE (chat_id=? OR origin_chat_id=?) "
+            "AND status IN (?,?,?,?)",
+            (int(chat_id), int(chat_id), *_SERVICE_STATUSES))
+        rows = list(await cursor.fetchall())
+    except Exception as exc:      # noqa: BLE001
+        if _missing_schema(exc):
+            return [], SOURCE_UNAVAILABLE
+        raise
+    from services import shop_catalog as catalog
+    try:
+        from services.shop_orders import ACTIVE_SESSION_CANCELLED_REASON
+    except Exception:      # pragma: no cover - defensive
+        ACTIVE_SESSION_CANCELLED_REASON = "buyer_cancelled_active_session"
+    moment = now_ts(now)
+    claims = await _service_claims_map(conn, chat_id=chat_id, now=moment)
+    result: list[ActiveService] = []
+    for row in rows:
+        order_id = str(_row_value(row, "order_id") or "")
+        quote = _quote_doc(_row_value(row, "quote_json"))
+        status = str(_row_value(row, "status") or "")
+        financial = str(_row_value(row, "financial_state") or "")
+        buyer = _int_or_none(_row_value(row, "buyer_user_id"))
+        product_key = str(_row_value(row, "product_key") or "")
+        term_seconds = _int_or_none(quote.get("duration_seconds")) or 0
+        terms = quote.get("terms") if isinstance(quote.get("terms"),
+                                                 Mapping) else {}
+        indefinite = bool(quote.get("indefinite")
+                          or terms.get("indefinite"))
+        claim = claims.get(order_id)
+        anchor = _parse_iso(quote.get("frozen_at")) \
+            or _parse_iso(_row_value(row, "updated_at"))
+        if product_key == "personality":
+            updated = _parse_iso(_row_value(row, "updated_at"))
+            if updated is not None and (anchor is None or updated > anchor):
+                anchor = updated
+        claim_active = bool(claim and claim.get("state") == "held")
+        claim_until = _int_or_none(claim.get("active_until")) if claim else None
+        if indefinite or (claim_active and claim_until in (None, 0)):
+            end = end_fact(None, indefinite=True, now=moment, tz_name=tz_name)
+            active_term = True
+        else:
+            end_ts = claim_until if claim_until else None
+            if end_ts is None and anchor is not None and term_seconds > 0:
+                end_ts = int(anchor.timestamp()) + int(term_seconds)
+            end = end_fact(end_ts, indefinite=False, now=moment,
+                           tz_name=tz_name)
+            active_term = bool(end.get("expires_at") is not None
+                               and int(end["expires_at"]) > moment)
+        cancelled = (status == "delivered"
+                     and str(_row_value(row, "failure_reason") or "")
+                     == ACTIVE_SESSION_CANCELLED_REASON)
+        actual_active = (bool(active_term or claim_active)
+                         and status in ("executing", "delivered")
+                         and not cancelled)
+        if actual_active:
+            phase = "active"
+        elif status in ("authorized_unpaid", "paid", "executing"):
+            phase = "pending"
+        else:
+            phase = "finished"
+        spec = None
+        try:
+            spec = catalog.PRODUCT_SPECS.get(catalog.ProductKey(product_key))
+        except Exception:      # noqa: BLE001 — unknown product id is honest
+            spec = None
+        result.append(ActiveService(
+            order_id=order_id, product_key=product_key,
+            title=str(getattr(spec, "title", "") or product_key),
+            status=status, phase=phase,
+            paid=financial in _PAID_FINANCIAL,
+            free=financial in _FREE_FINANCIAL,
+            end=end, claim=claim,
+            owner_user_id=(buyer if (viewer_user_id is not None
+                                     and buyer == int(viewer_user_id))
+                           else None)))
+    result.sort(key=lambda item: (item.phase != "active", item.order_id))
+    return result, SOURCE_OK
+
+
+async def _service_claims_map(conn, *, chat_id: int,
+                              now: int) -> dict[str, dict[str, Any]]:
+    """Live held/pending claims for this chat's resources (aiosqlite)."""
+    try:
+        cursor = await conn.execute(
+            "SELECT resource_key, holder_order_id, mode, state, protected, "
+            "active_until FROM shop_service_claims "
+            "WHERE state IN ('pending','held') "
+            "AND (active_until = 0 OR active_until > ?) "
+            "ORDER BY resource_key, holder_order_id", (int(now),))
+        rows = list(await cursor.fetchall())
+    except Exception as exc:      # noqa: BLE001 — pre-v59 table = legacy
+        if _missing_schema(exc):
+            return {}
+        return {}
+    marker = ":chat:%d" % int(chat_id)
+    result: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        resource = str(_row_value(row, "resource_key") or "")
+        if marker not in resource and resource != (
+                "personality.core:chat:%d" % int(chat_id)):
+            continue
+        order_id = str(_row_value(row, "holder_order_id") or "")
+        until = _int_or_none(_row_value(row, "active_until"))
+        result[order_id] = {
+            "state": str(_row_value(row, "state") or ""),
+            "mode": str(_row_value(row, "mode") or ""),
+            "protected": bool(_row_value(row, "protected")),
+            "active_until": until,
+            "end": end_fact(until, indefinite=(until in (None, 0)), now=now),
+        }
+    return result
+
+
+async def read_pending_execution_votes(db, *, chat_id: int,
+                                       now: float | int | None = None,
+                                       tz_name: Any = "",
+                                       ) -> tuple[list[dict[str, Any]], str]:
+    """Approved/executing votes: pending execution, not an external effect."""
+    conn = _conn_of(db)
+    if conn is None:
+        return [], SOURCE_UNAVAILABLE
+    try:
+        from services import shop_votes as votes
+        states = (votes.VOTE_APPROVED, votes.VOTE_EXECUTING)
+    except Exception:      # pragma: no cover - defensive
+        states = ("approved", "executing")
+    placeholders = ",".join("?" for _ in states)
+    try:
+        cursor = await conn.execute(
+            "SELECT vote_id, kind, state, question, valid_until, closes_at "
+            f"FROM shop_votes WHERE chat_id=? AND state IN ({placeholders}) "
+            "ORDER BY created_at, vote_id",
+            (int(chat_id), *states))
+        rows = list(await cursor.fetchall())
+    except Exception as exc:      # noqa: BLE001
+        if _missing_schema(exc):
+            return [], SOURCE_UNAVAILABLE
+        raise
+    moment = now_ts(now)
+    result: list[dict[str, Any]] = []
+    for row in rows:
+        end_ts = _int_or_none(_row_value(row, "valid_until"))
+        end = end_fact(end_ts, indefinite=False, now=moment, tz_name=tz_name)
+        result.append({
+            "vote_id": str(_row_value(row, "vote_id") or ""),
+            "kind": str(_row_value(row, "kind") or ""),
+            "state": str(_row_value(row, "state") or ""),
+            "question": str(_row_value(row, "question") or ""),
+            **end,
+        })
+    return result, SOURCE_OK
+
+
+def _capability_of_actual(actual: Mapping[str, Any]) -> str:
+    if actual.get("banned"):
+        return "ban"
+    if actual.get("muted"):
+        return "mute"
+    return ""
+
+
+def compare_moderation(actual: Mapping[str, Any],
+                       recorded: Mapping[str, Any] | None) -> dict[str, Any]:
+    """Compare ACTUAL Telegram restriction with the recorded one.
+
+    Distinguishes active/inactive, capability, finite/indefinite and unknown
+    end. A manual admin duration change while both are active is a real
+    mismatch. The verified Telegram end is the authoritative remaining time.
+    """
+    if not isinstance(actual, Mapping) or actual.get("status") != SOURCE_OK:
+        return {"mismatch": None, "reason": "actual_unknown",
+                "authoritative": None}
+    actual_active = bool(actual.get("muted") or actual.get("banned"))
+    recorded_active = recorded is not None
+    actual_cap = _capability_of_actual(actual)
+    recorded_cap = (str(recorded.get("capability") or "")
+                    if isinstance(recorded, Mapping) else "")
+    actual_end = actual.get("ban") if actual_cap == "ban" else actual.get("mute")
+    if not isinstance(actual_end, Mapping):
+        actual_end = {}
+    recorded_end = (recorded.get("end")
+                    if isinstance(recorded, Mapping) else None)
+    if not isinstance(recorded_end, Mapping):
+        recorded_end = {}
+    base = {
+        "actual_active": actual_active,
+        "recorded_active": recorded_active,
+        "actual_capability": actual_cap,
+        "recorded_capability": recorded_cap,
+        "actual_indefinite": bool(actual_end.get("indefinite")),
+        "recorded_indefinite": bool(recorded_end.get("indefinite")),
+        "actual_remaining_seconds": actual_end.get("remaining_seconds"),
+        "recorded_remaining_seconds": recorded_end.get("remaining_seconds"),
+    }
+    if actual_active != recorded_active:
+        return {**base, "mismatch": True,
+                "reason": ("external_only" if actual_active
+                           else "recorded_only"),
+                "authoritative": actual_end if actual_active else None}
+    if not actual_active:
+        return {**base, "mismatch": False, "reason": "both_inactive",
+                "authoritative": None}
+    if actual_cap and recorded_cap and actual_cap != recorded_cap:
+        return {**base, "mismatch": True, "reason": "capability_mismatch",
+                "authoritative": actual_end}
+    a_indef = bool(actual_end.get("indefinite"))
+    r_indef = bool(recorded_end.get("indefinite"))
+    if a_indef != r_indef:
+        reason = ("unknown_vs_indefinite" if (a_indef or r_indef)
+                  and (actual_end.get("unknown_end")
+                       or recorded_end.get("unknown_end"))
+                  else "indefinite_mismatch")
+        return {**base, "mismatch": True, "reason": reason,
+                "authoritative": actual_end}
+    a_until = _int_or_none(actual_end.get("expires_at"))
+    r_until = _int_or_none(recorded_end.get("expires_at"))
+    if a_indef and r_indef:
+        return {**base, "mismatch": False, "reason": "both_indefinite",
+                "authoritative": actual_end}
+    if a_until is None or r_until is None:
+        # One side has no provable end while the other is finite: unknown is
+        # never silently treated as an indefinite/equal term.
+        if a_until is None and r_until is None:
+            return {**base, "mismatch": False, "reason": "both_unknown_end",
+                    "authoritative": actual_end}
+        return {**base, "mismatch": True, "reason": "unknown_vs_finite",
+                "authoritative": actual_end}
+    if abs(int(a_until) - int(r_until)) > 5:
+        return {**base, "mismatch": True, "reason": "end_mismatch",
+                "authoritative": actual_end}
+    return {**base, "mismatch": False, "reason": "match",
+            "authoritative": actual_end}
+
+
+# ---------------------------------------------------------------------------
 # composed summary + compact rendering
 # ---------------------------------------------------------------------------
 
 
 async def read_summary(db, *, chat_id: int, now: float | int | None = None,
-                       tz_name: Any = "") -> StateSummary:
+                       tz_name: Any = "",
+                       viewer_user_id: int | None = None) -> StateSummary:
     moment = now_ts(now)
     summary = StateSummary(chat_id=int(chat_id), now=moment)
     effects, effects_src = await read_active_effects(
@@ -505,6 +842,19 @@ async def read_summary(db, *, chat_id: int, now: float | int | None = None,
     summary.obligations, summary.sources["obligations"] = obligations, ob_src
     summary.personality = await read_active_personality(
         chat_id, now=moment, tz_name=tz_name)
+    if viewer_user_id is not None:
+        # Only the current authorized viewer's own participant overlay; never
+        # enumerate every participant's confidential per-user setting.
+        summary.personality_participant = await read_active_personality(
+            chat_id, now=moment, user_id=int(viewer_user_id), tz_name=tz_name)
+    services, services_src = await read_active_services(
+        db, chat_id=chat_id, now=moment, tz_name=tz_name,
+        viewer_user_id=viewer_user_id)
+    summary.services, summary.sources["services"] = services, services_src
+    pending, pending_src = await read_pending_execution_votes(
+        db, chat_id=chat_id, now=moment, tz_name=tz_name)
+    summary.pending_execution, summary.sources["pending_execution"] = (
+        pending, pending_src)
     return summary
 
 
@@ -590,15 +940,43 @@ def render_block(summary: StateSummary) -> str:
         if end:
             line += f" — {end}"
         lines.append(line)
+    participant = summary.personality_participant
+    if participant:
+        end = _end_phrase(participant)
+        line = ("Временная личность для текущего участника %s"
+                % participant.get("target_user_id"))
+        if end:
+            line += f" — {end}"
+        lines.append(line)
+    active_services = [item for item in summary.services
+                       if item.phase == "active"]
+    pending_services = [item for item in summary.services
+                        if item.phase == "pending"]
+    if active_services:
+        parts = []
+        for service in active_services:
+            item = service.title or service.product_key
+            end = _end_phrase(service.end)
+            if end:
+                item += f" — {end}"
+            parts.append(item)
+        lines.append("Активные услуги: " + "; ".join(parts))
+    if pending_services or summary.pending_execution:
+        # Pending purchases may be private to the buyer; the shared context
+        # gets an aggregate count, details stay behind the addressed tool.
+        lines.append("Ожидают исполнения: %d" % (
+            len(pending_services) + len(summary.pending_execution)))
     return "\n".join(lines)
 
 
 async def context_block(db, *, chat_id: int, now: float | int | None = None,
-                        tz_name: Any = "") -> str:
+                        tz_name: Any = "",
+                        viewer_user_id: int | None = None) -> str:
     """Compact block for the normal (writer/tool) context; '' when empty."""
     try:
         summary = await read_summary(db, chat_id=chat_id, now=now,
-                                     tz_name=tz_name)
+                                     tz_name=tz_name,
+                                     viewer_user_id=viewer_user_id)
     except Exception:      # noqa: BLE001 — never break a reply on a read
         logger.warning("[current-state] context block failed | chat=%s",
                        chat_id, exc_info=True)
@@ -624,7 +1002,9 @@ async def effective_end(db, *, chat_id: int, user_id: int,
             if effect.target_user_id == int(user_id) \
                     and effect.capability == capability:
                 return {"capability": capability,
-                        **effect.as_dict()}
+                        "target_user_id": effect.target_user_id,
+                        "state": effect.state,
+                        "end": dict(effect.end)}
     return None
 
 
@@ -739,8 +1119,10 @@ __all__ = [
     "SOURCE_OK", "SOURCE_UNAVAILABLE", "SOURCE_UNKNOWN",
     "now_ts", "remaining_seconds", "format_duration", "format_clock",
     "end_fact", "ActiveEffect", "ActiveVote", "ActiveObligation",
-    "StateSummary", "read_active_effects", "read_open_votes",
+    "ActiveService", "StateSummary", "read_active_effects", "read_open_votes",
     "read_active_obligations", "read_obligation_history",
-    "read_active_personality", "read_summary", "render_block", "context_block",
+    "read_active_personality", "read_active_services",
+    "read_pending_execution_votes", "compare_moderation",
+    "read_summary", "render_block", "context_block",
     "effective_end", "moderation_actual", "moderation_history", "vote_history",
 ]

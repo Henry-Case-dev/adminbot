@@ -7340,7 +7340,8 @@ class DirectChatService:
                     _state_tz = ""
                 _state_block = await _current_state.context_block(
                     getattr(self, "db", None), chat_id=chat_id,
-                    now=turn_as_of or None, tz_name=_state_tz)
+                    now=turn_as_of or None, tz_name=_state_tz,
+                    viewer_user_id=user_id)
                 if _state_block:
                     system_prompt = (system_prompt + "\n\n" + _state_block)
             except Exception:

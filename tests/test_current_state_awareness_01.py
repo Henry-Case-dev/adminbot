@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import json
 import time
+from datetime import datetime, timezone
 
 import aiosqlite
 import pytest
@@ -403,3 +404,297 @@ async def test_context_block_compact_and_empty_when_no_state():
     assert "осталось 1 ч" in block
     # Compact: no full history / no ids of finished operations.
     assert "history" not in block
+
+
+# ── shop services: paid != active; pending; claims; privacy ────────────────
+
+
+def _iso(epoch: int) -> datetime:
+    return datetime.fromtimestamp(epoch, tz=timezone.utc)
+
+
+def _make_order(*, order_id: str, product: str, status: str,
+                financial: str, duration: int, frozen_at: int,
+                endless: bool = False, chat_id: int = CHAT,
+                buyer: int = 7):
+    from services.shop_catalog import (
+        AuthorizationSource, Directive, ProductKey, ProductScope, Quote)
+    from services.shop_orders import FinancialState, Order, OrderStatus
+
+    pk = ProductKey(product)
+    source = (AuthorizationSource.ZERO_PRICE
+              if financial in ("zero_price", "admin_bypass")
+              else AuthorizationSource.STARS)
+    quote = Quote(
+        quote_id="q-" + order_id, revision=1, product_key=pk,
+        scope=ProductScope.CHAT, chat_id=chat_id, origin_chat_id=chat_id,
+        duration_seconds=(0 if endless else int(duration)),
+        directives=(Directive.CORE_OVERRIDE,), list_price_xtr=0,
+        actual_price_xtr=0, currency="XTR", authorization_source=source,
+        pricing_revision="r1", nonce="n1",
+        terms=({"indefinite": True} if endless
+               else {"duration_seconds": int(duration)}),
+        frozen_at=_iso(frozen_at))
+    return Order(
+        order_id=order_id, product_key=pk, buyer_user_id=buyer,
+        chat_id=chat_id, origin_chat_id=chat_id,
+        status=OrderStatus(status), quote=quote, draft_revision=0,
+        created_at=_iso(frozen_at), updated_at=_iso(frozen_at), version=1,
+        financial_state=FinancialState(financial))
+
+
+@pytest.mark.asyncio
+async def test_services_active_vs_paid_pending_and_privacy(tmp_path):
+    from services.shop_store import SQLiteShopStore
+    from services.shop_orders import OrderStatus
+
+    path = str(tmp_path / "shop.db")
+    store = SQLiteShopStore(path)
+    store.create(_make_order(
+        order_id="o-active", product="personality", status="delivered",
+        financial="zero_price", duration=3600, frozen_at=NOW - 100))
+    store.create(_make_order(
+        order_id="o-pending", product="task", status="paid",
+        financial="stars_paid", duration=0, frozen_at=NOW - 100))
+    store.create(_make_order(
+        order_id="o-admin", product="personality", status="executing",
+        financial="admin_bypass", duration=1800, frozen_at=NOW - 50))
+    store.create(_make_order(
+        order_id="o-old", product="personality", status="delivered",
+        financial="zero_price", duration=3600, frozen_at=NOW - 7200))
+    store.create(_make_order(
+        order_id="o-other", product="personality", status="delivered",
+        financial="zero_price", duration=3600, frozen_at=NOW - 100,
+        chat_id=-1009999999))
+    store.close()
+
+    conn = await aiosqlite.connect(path)
+    conn.row_factory = aiosqlite.Row
+    db = _Db(conn)
+    services, src = await cs.read_active_services(
+        db, chat_id=CHAT, now=NOW, viewer_user_id=7)
+    assert src == cs.SOURCE_OK
+    by_order = {item.order_id: item for item in services}
+    assert "o-other" not in by_order
+    assert by_order["o-active"].phase == "active"
+    assert by_order["o-active"].free is True and by_order["o-active"].paid is False
+    assert by_order["o-active"].end["remaining_seconds"] == 3500
+    assert by_order["o-active"].owner_user_id == 7   # viewer is the buyer
+    assert by_order["o-admin"].phase == "active"
+    assert by_order["o-admin"].free is True and by_order["o-admin"].paid is False
+    assert by_order["o-pending"].phase == "pending"
+    assert by_order["o-pending"].paid is True
+    assert by_order["o-old"].phase == "finished"
+
+    # A different viewer sees no buyer identity (privacy).
+    services2, _ = await cs.read_active_services(
+        db, chat_id=CHAT, now=NOW, viewer_user_id=8)
+    by2 = {item.order_id: item for item in services2}
+    assert by2["o-active"].owner_user_id is None
+    # Read-only: statuses are unchanged.
+    row = await (await conn.execute(
+        "SELECT status FROM shop_orders WHERE order_id='o-active'")).fetchone()
+    assert row["status"] == OrderStatus.DELIVERED.value
+    await conn.close()
+
+
+@pytest.mark.asyncio
+async def test_services_held_claim_makes_pending_order_active(tmp_path):
+    from services.shop_claims import SHOP_SERVICE_CLAIMS_DDL
+    from services.shop_store import SQLiteShopStore
+
+    path = str(tmp_path / "shop.db")
+    store = SQLiteShopStore(path)
+    store.create(_make_order(
+        order_id="o-exec", product="task", status="executing",
+        financial="stars_paid", duration=0, frozen_at=NOW - 100))
+    store.close()
+    conn = await aiosqlite.connect(path)
+    conn.row_factory = aiosqlite.Row
+    await conn.execute(SHOP_SERVICE_CLAIMS_DDL)
+    await conn.execute(
+        "INSERT INTO shop_service_claims (resource_key, holder_order_id, "
+        "holder_user_id, mode, state, protected, active_until, created_at, "
+        "updated_at) VALUES (?,?,?,?,?,?,?,?,?)",
+        ("behavior.rule:chat:%d:user:7:language" % CHAT, "o-exec", 7,
+         "shared", "held", 0, NOW + 600, NOW, NOW))
+    await conn.commit()
+    db = _Db(conn)
+    services, _ = await cs.read_active_services(db, chat_id=CHAT, now=NOW)
+    by_order = {item.order_id: item for item in services}
+    assert by_order["o-exec"].phase == "active"
+    assert by_order["o-exec"].end["remaining_seconds"] == 600
+    assert by_order["o-exec"].claim["state"] == "held"
+    await conn.close()
+
+
+@pytest.mark.asyncio
+async def test_services_empty_vs_unavailable(tmp_path):
+    from services.shop_store import SQLiteShopStore
+
+    path = str(tmp_path / "shop.db")
+    SQLiteShopStore(path).close()
+    conn = await aiosqlite.connect(path)
+    conn.row_factory = aiosqlite.Row
+    services, src = await cs.read_active_services(
+        _Db(conn), chat_id=CHAT, now=NOW)
+    assert services == [] and src == cs.SOURCE_OK
+    await conn.close()
+    services, src = await cs.read_active_services(None, chat_id=CHAT, now=NOW)
+    assert services == [] and src == cs.SOURCE_UNAVAILABLE
+
+
+# ── approved/executing votes are pending execution, not active effect ──────
+
+
+@pytest.mark.asyncio
+async def test_pending_execution_votes_are_separate():
+    db, conn = await _memory_db()
+    await conn.execute(shop_votes.SHOP_VOTES_DDL)
+    insert = ("INSERT INTO shop_votes (vote_id, kind, order_id, grant_id, "
+              "chat_id, scope_key, buyer_user_id, revision, state, "
+              "intent_json, question, closes_at, created_at, updated_at) "
+              "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+    for vote_id, state in (("v-open", shop_votes.VOTE_OPEN),
+                           ("v-approved", shop_votes.VOTE_APPROVED),
+                           ("v-executing", shop_votes.VOTE_EXECUTING)):
+        await conn.execute(insert, (vote_id, "moderation", "o", "g", CHAT,
+                                    "chat:%d" % CHAT, 7, 1, state, "{}",
+                                    "Замутить 42?", 0, NOW - 10, NOW - 10))
+    await conn.commit()
+    pending, src = await cs.read_pending_execution_votes(
+        db, chat_id=CHAT, now=NOW)
+    assert src == cs.SOURCE_OK
+    assert [row["vote_id"] for row in pending] == ["v-approved", "v-executing"]
+    open_votes, _ = await cs.read_open_votes(db, chat_id=CHAT, now=NOW)
+    assert [v.vote_id for v in open_votes] == ["v-open"]
+
+
+# ── actual vs recorded: end / indefinite / unknown / manual duration ───────
+
+
+def _recorded(end: dict | None, capability: str = "mute") -> dict | None:
+    if end is None:
+        return None
+    return {"capability": capability, "end": end}
+
+
+def test_compare_moderation_matrix():
+    finite = {"expires_at": NOW + 900, "indefinite": False,
+              "remaining_seconds": 900}
+    other = {"expires_at": NOW + 3600, "indefinite": False,
+             "remaining_seconds": 3600}
+    indefinite = {"expires_at": None, "indefinite": True,
+                  "remaining_seconds": None}
+    unknown = {"expires_at": None, "indefinite": False,
+               "remaining_seconds": None, "unknown_end": True}
+    actual = {"status": cs.SOURCE_OK, "muted": True, "mute": finite,
+              "banned": False}
+
+    same = cs.compare_moderation(actual, _recorded(finite))
+    assert same["mismatch"] is False and same["reason"] == "match"
+    assert same["authoritative"]["remaining_seconds"] == 900
+
+    changed = cs.compare_moderation(actual, _recorded(other))
+    assert changed["mismatch"] is True and changed["reason"] == "end_mismatch"
+    # Remaining time uses the verified Telegram end, not the stale record.
+    assert changed["authoritative"]["remaining_seconds"] == 900
+
+    indef = {"status": cs.SOURCE_OK, "muted": True, "mute": indefinite,
+             "banned": False}
+    assert cs.compare_moderation(indef, _recorded(indefinite))["mismatch"] is False
+    assert cs.compare_moderation(indef, _recorded(finite))["reason"] == \
+        "indefinite_mismatch"
+    assert cs.compare_moderation(indef, _recorded(unknown))["reason"] == \
+        "unknown_vs_indefinite"
+
+    removed = {"status": cs.SOURCE_OK, "muted": False, "banned": False}
+    assert cs.compare_moderation(removed, _recorded(finite))["reason"] == \
+        "recorded_only"
+    external = cs.compare_moderation(actual, None)
+    assert external["reason"] == "external_only" and external["mismatch"] is True
+    unknown_actual = cs.compare_moderation(
+        {"status": cs.SOURCE_UNKNOWN}, _recorded(finite))
+    assert unknown_actual["mismatch"] is None
+
+
+@pytest.mark.asyncio
+async def test_dispatch_manual_duration_mismatch_uses_telegram_end():
+    db, conn = await _memory_db()
+    await _journal(db)
+    await _add_effect(conn, key="mute:42", capability="mute", user_id=42,
+                      until=NOW + 3600)
+    await conn.commit()
+    bot = _Bot(_Member("restricted", until=NOW + 900, can_send=False))
+    payload = await _dispatch(db, bot, {"scope": "moderation", "user_id": 42})
+    comparison = payload["comparison"]
+    assert comparison["mismatch"] is True
+    assert comparison["reason"] == "end_mismatch"
+    assert payload["authoritative_remaining_seconds"] == 900
+    assert payload["recorded"]["end"]["remaining_seconds"] == 3600
+    after = await effects.get_effect(conn, "mute:42")
+    assert after["state"] == "applied"          # read did not mutate
+
+
+# ── participant temporary personality: viewer-only discovery ──────────────
+
+
+@pytest.mark.asyncio
+async def test_participant_personality_only_for_viewer(monkeypatch):
+    from services import chat_params as chat_params_module
+    from services.shop_personality_session import personality_user_key
+
+    viewer_key = personality_user_key(7)
+    document = {"core_text": "говори как кот", "expires_at": NOW + 1200,
+                "revision": 2}
+
+    async def _fake_get_chat_param(chat_id, key, default=None):
+        return document if key == viewer_key else None
+
+    monkeypatch.setattr(chat_params_module, "get_chat_param",
+                        _fake_get_chat_param)
+    db, conn = await _memory_db()
+    summary = await cs.read_summary(
+        db, chat_id=CHAT, now=NOW, viewer_user_id=7)
+    assert summary.personality_participant is not None
+    assert summary.personality_participant["remaining_seconds"] == 1200
+    assert "текущего участника 7" in cs.render_block(summary)
+
+    other = await cs.read_summary(
+        db, chat_id=CHAT, now=NOW, viewer_user_id=8)
+    assert other.personality_participant is None
+    assert "текущего участника" not in cs.render_block(other)
+
+    payload = await _dispatch(db, None, {"scope": "personality"},
+                              chat_id=CHAT)
+    assert payload["personality_participant"]["target_user_id"] == 7
+
+
+# ── wiring/read-only for services through the existing tool ────────────────
+
+
+@pytest.mark.asyncio
+async def test_dispatch_services_is_read_only(tmp_path):
+    from services.shop_store import SQLiteShopStore
+
+    path = str(tmp_path / "shop.db")
+    store = SQLiteShopStore(path)
+    store.create(_make_order(
+        order_id="o-active", product="personality", status="delivered",
+        financial="zero_price", duration=3600, frozen_at=NOW - 100))
+    store.close()
+    conn = await aiosqlite.connect(path)
+    conn.row_factory = aiosqlite.Row
+    db = _Db(conn)
+    before = await (await conn.execute(
+        "SELECT COUNT(*) AS n, GROUP_CONCAT(status) AS s FROM shop_orders"
+    )).fetchone()
+    payload = await _dispatch(db, None, {"scope": "services"})
+    assert payload["status"] == "ok"
+    assert [item["order_id"] for item in payload["services"]] == ["o-active"]
+    assert payload["services"][0]["owner_user_id"] == 7
+    after = await (await conn.execute(
+        "SELECT COUNT(*) AS n, GROUP_CONCAT(status) AS s FROM shop_orders"
+    )).fetchone()
+    assert (after["n"], after["s"]) == (before["n"], before["s"])
+    await conn.close()

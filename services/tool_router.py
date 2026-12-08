@@ -68,6 +68,7 @@ import re
 import secrets
 import time
 import zoneinfo
+from typing import Any, Mapping
 
 from config.settings import settings
 from services import hot_config as hot
@@ -5767,13 +5768,14 @@ class ToolRouter:
             args = arguments if isinstance(arguments, dict) else {}
             scope = str(args.get("scope") or "all").strip().lower()
             if scope not in ("all", "moderation", "obligations", "votes",
-                             "personality"):
+                             "personality", "services"):
                 return json.dumps({"status": "error", "error": "invalid_scope",
                                    "detail": scope}, ensure_ascii=False)
             chat_id = int(getattr(ctx, "chat_id", 0) or 0)
             if chat_id == 0:
                 return json.dumps({"status": "error", "error": "no_chat"},
                                   ensure_ascii=False)
+            viewer = int(getattr(ctx, "user_id", 0) or 0) or None
             now = int(getattr(ctx, "turn_as_of", 0) or 0) or None
             tz_name = ""
             try:
@@ -5788,7 +5790,8 @@ class ToolRouter:
                 "now": now or state.now_ts(), "scope": scope,
             }
             summary = await state.read_summary(
-                self.deps.db, chat_id=chat_id, now=now, tz_name=tz_name)
+                self.deps.db, chat_id=chat_id, now=now, tz_name=tz_name,
+                viewer_user_id=viewer)
             data = summary.as_dict()
             if include_all or scope == "moderation":
                 payload["effects"] = data["effects"]
@@ -5798,6 +5801,16 @@ class ToolRouter:
                 payload["obligations"] = data["obligations"]
             if include_all or scope == "personality":
                 payload["personality"] = data["personality"]
+            if include_all or scope == "services":
+                all_services = data["services"]
+                visible = [item for item in all_services
+                           if item["phase"] == "active"
+                           or (viewer is not None
+                               and item.get("owner_user_id") == viewer)]
+                payload["services"] = visible
+                payload["pending_execution"] = data["pending_execution"]
+                payload["pending_services_count"] = sum(
+                    1 for item in all_services if item["phase"] == "pending")
             payload["sources"] = data["sources"]
 
             subject: dict[str, Any] | None = None
@@ -5840,13 +5853,22 @@ class ToolRouter:
                         tz_name=tz_name)
                     payload["actual"] = actual
                     payload["recorded"] = recorded
-                    if actual.get("status") == state.SOURCE_OK:
-                        active_actual = bool(actual.get("muted")
-                                             or actual.get("banned"))
-                        payload["mismatch"] = bool(
-                            recorded is not None and not active_actual)
-                    else:
-                        payload["mismatch"] = None
+                    comparison = state.compare_moderation(actual, recorded)
+                    payload["comparison"] = comparison
+                    payload["mismatch"] = comparison.get("mismatch")
+                    authoritative = comparison.get("authoritative")
+                    if isinstance(authoritative, Mapping):
+                        payload["authoritative_end"] = dict(authoritative)
+                        payload["authoritative_remaining_seconds"] = (
+                            authoritative.get("remaining_seconds"))
+            elif (include_all or scope == "personality") \
+                    and uid is None and viewer is not None:
+                # The current authorized viewer's own overlay (no enumeration
+                # of other participants' confidential per-user settings).
+                viewer_doc = await state.read_active_personality(
+                    chat_id, now=now, user_id=viewer, tz_name=tz_name)
+                if viewer_doc is not None:
+                    payload["personality_participant"] = viewer_doc
 
             if bool(args.get("include_history")):
                 hist_ob, ob_src = await state.read_obligation_history(
