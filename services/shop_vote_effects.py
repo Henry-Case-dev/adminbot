@@ -236,9 +236,6 @@ def build_moderation_handler(*, bot, store: votes.ShopVoteStore,
             order=order, grant_id=str(grant_id), intent=intent,
             target_facts=facts,
             policy_document=document,
-            notification_policy=(
-                conditions.notification_policy_for_document(document)
-                if document is not None else None),
             before_send=_checkpoint_cb(checkpoint))
         if not result.ok:
             raise ShopEffectFailed(result.reason or PUBLISH_FAILED)
@@ -284,9 +281,6 @@ def build_personality_vote_handler(*, bot, store: votes.ShopVoteStore,
         result = await lifecycle.publish_personality(
             order=order, grant_id=str(grant_id), proposal_text=proposal,
             policy_document=document,
-            notification_policy=(
-                conditions.notification_policy_for_document(document)
-                if document is not None else None),
             before_send=_checkpoint_cb(checkpoint))
         if not result.ok:
             raise ShopEffectFailed(result.reason or PUBLISH_FAILED)

@@ -124,8 +124,50 @@ DECISION_OWNER_CONFIRMATION = "owner_confirmation"
 DECISION_OWNER_DIRECT = "owner_direct"
 DECISION_UNPUBLISHABLE = "unpublishable"
 
+#: Owner-selected notification mode (2026-12-08).  It is a product setting,
+#: scoped exactly like the voting timer table (global default + chat override,
+#: absence inherits).  Only these two explicit values exist; any missing or
+#: invalid value means the safe default ``pin_only``.  Legacy adaptive
+#: strategies are never interpreted as an explicit mode.
+NOTIFICATION_MODE_KEY = "shop.votes.notification_mode"
+NOTIFICATION_MODE_PIN_ONLY = "pin_only"
+NOTIFICATION_MODE_PIN_AND_MENTIONS = "pin_and_mentions"
+NOTIFICATION_MODES = (NOTIFICATION_MODE_PIN_ONLY,
+                      NOTIFICATION_MODE_PIN_AND_MENTIONS)
+DEFAULT_NOTIFICATION_MODE = NOTIFICATION_MODE_PIN_ONLY
+
 OPTION_YES = 0
 OPTION_NO = 1
+
+
+def normalize_notification_mode(
+        raw: Any, *, default: str = DEFAULT_NOTIFICATION_MODE) -> str:
+    """Return one of the two explicit modes (invalid/missing → ``default``)."""
+    token = str(raw or "").strip().lower()
+    if token in NOTIFICATION_MODES:
+        return token
+    return default
+
+
+def notification_mode_from_values(
+        global_value: Any, chat_value: Any) -> tuple[str, str]:
+    """Resolve effective mode and its source.
+
+    ``chat_value`` is the raw per-chat override (``None`` = inherit).
+    An invalid explicit chat value does not silently replace a valid global
+    choice: it falls through to the global value, then to the safe default.
+    Returns ``(mode, source)`` where ``source`` is ``chat``/``global``/
+    ``default``.
+    """
+    if chat_value is not None:
+        token = str(chat_value or "").strip().lower()
+        if token in NOTIFICATION_MODES:
+            return token, "chat"
+    if global_value is not None:
+        token = str(global_value or "").strip().lower()
+        if token in NOTIFICATION_MODES:
+            return token, "global"
+    return DEFAULT_NOTIFICATION_MODE, "default"
 
 
 @dataclass(frozen=True)
@@ -363,6 +405,20 @@ _CAPABILITY_TO_TIMER = {
 
 class TimerConfigError(ValueError):
     """Invalid voting-timer configuration (gap/overlap/order/indefinite)."""
+
+
+class NotificationPlanFenced(RuntimeError):
+    """The caller no longer owns the single notification-plan claim."""
+
+
+#: Typed result of the dispatch-boundary CAS.  A busy refusal (another
+#: in-flight call for the same open vote) is retryable; a not-open refusal is
+#: terminal for the notification.
+DISPATCH_OK = "ok"
+DISPATCH_NOT_OPEN = "not_open"
+DISPATCH_BUSY = "busy"
+DISPATCH_NO_PLAN = "no_plan"
+DISPATCH_MISSING = "missing"
 
 
 def timer_action_of(capability: Any) -> str:
@@ -2101,17 +2157,38 @@ class ShopVoteStore:
         return failed
 
     def claim_notification(self, now: int, *,
-                           exclude_chat_ids: Iterable[int] = ()) -> dict | None:
-        """CAS-claim one due chunk, at most one per chat per call."""
+                           exclude_chat_ids: Iterable[int] = (),
+                           delivery_kind: str | None = None,
+                           coverage_marker: str | None = None) -> dict | None:
+        """CAS-claim one due chunk, at most one per chat per call.
+
+        ``delivery_kind``/``coverage_marker`` narrow the claim to one contract
+        (the new rich notification uses ``mention_batch`` + its version marker),
+        so legacy adaptive rows that may still exist in the additive table are
+        never replayed by the new coordinator.
+
+        The claim is fenced on the owning vote still being ``open``: once
+        finalization has begun (``finalizing``) or the vote became terminal, a
+        planned chunk is never claimed and therefore never sent stale.
+        """
         excluded = {int(item) for item in exclude_chat_ids}
         placeholders = ",".join("?" * len(excluded))
         sql = (f"SELECT * FROM {SHOP_VOTE_NOTIFICATIONS_TABLE} "
                "WHERE state='pending' "
-               "AND (next_attempt_at IS NULL OR next_attempt_at <= ?)")
-        params: list[Any] = [int(now)]
+               "AND (next_attempt_at IS NULL OR next_attempt_at <= ?) "
+               f"AND vote_id IN (SELECT vote_id FROM {SHOP_VOTES_TABLE} "
+               "WHERE state = ?)")
+        params: list[Any] = [int(now), VOTE_OPEN]
         if excluded:
             sql += f" AND chat_id NOT IN ({placeholders})"
             params.extend(sorted(excluded))
+        if delivery_kind is not None:
+            sql += " AND delivery_kind = ?"
+            params.append(str(delivery_kind))
+        if coverage_marker is not None:
+            # ``_json`` uses compact separators; match the exact key:value.
+            sql += " AND coverage_json LIKE ?"
+            params.append(f'%"{str(coverage_marker)}"%')
         sql += " ORDER BY COALESCE(next_attempt_at, 0), vote_id, step, chunk_index LIMIT 1"
         with self.atomic():
             row = self._conn.execute(sql, params).fetchone()
@@ -2209,15 +2286,39 @@ class ShopVoteStore:
 
     def cancel_terminal_notifications(self, *,
                                       reason: str = "vote_terminal") -> int:
-        """Cancel pending chunks for votes that are already terminal."""
+        """Cancel pending chunks for votes that are terminal or finalizing.
+
+        A rich notification is only meaningful while the poll is open.  From
+        the notification's point of view finalization is a terminal boundary:
+        once ``open -> finalizing`` happens, an unsent plan must never be
+        delivered, even if it was planned after the finalizer's own cancel.
+        """
         with self.atomic():
             cursor = self._conn.execute(
                 f"UPDATE {SHOP_VOTE_NOTIFICATIONS_TABLE} SET "
                 "state='cancelled', last_error=? "
                 "WHERE state='pending' AND vote_id IN (SELECT vote_id FROM "
-                f"{SHOP_VOTES_TABLE} WHERE state IN (?,?,?,?,?))",
+                f"{SHOP_VOTES_TABLE} WHERE state IN (?,?,?,?,?,?))",
                 (str(reason)[:200], VOTE_REJECTED, VOTE_EXECUTED,
-                 VOTE_CANCELLED, VOTE_FAILED, VOTE_EXPIRED))
+                 VOTE_CANCELLED, VOTE_FAILED, VOTE_EXPIRED, VOTE_FINALIZING))
+            return int(cursor.rowcount or 0)
+
+    def cancel_legacy_notifications(self, *,
+                                    reason: str = "legacy_contract") -> int:
+        """Stop undelivered adaptive rows from the retired notifier.
+
+        The additive outbox table still exists, so a pending row written by the
+        removed adaptive mechanism (severity/strategy/reminder) is explicitly
+        cancelled instead of being replayed by the new rich coordinator.  New
+        rows are identified by their ``rich_v1`` coverage marker.
+        """
+        with self.atomic():
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_VOTE_NOTIFICATIONS_TABLE} SET "
+                "state='cancelled', last_error=? "
+                "WHERE state='pending' AND "
+                "coverage_json NOT LIKE '%\"contract\":\"rich_v1\"%'",
+                (str(reason)[:200],))
             return int(cursor.rowcount or 0)
 
     def set_notification_marker(self, vote_id: str, *,
@@ -2260,6 +2361,408 @@ class ShopVoteStore:
                 f"UPDATE {SHOP_VOTES_TABLE} SET notification_json=? "
                 "WHERE vote_id=?", (_json(current), str(vote_id)))
             return True
+
+    # -- durable notification-plan claim (one planner per vote) --------------
+    def claim_notification_plan(self, vote_id: str, *, token: str, now: int,
+                                lease_seconds: int = 180,
+                                mode: str = "") -> dict | None:
+        """Atomically claim the one notification plan for an open vote.
+
+        Rich-recipient planning must happen exactly once: two concurrent
+        publishers (or a publisher racing the recovery tick) that each read the
+        roster and insert chunks can otherwise merge different recipient
+        snapshots into the same outbox.  The claim is a compare-and-set on
+        ``notification_json.plan_claim`` inside the same ``BEGIN IMMEDIATE``
+        used by the rest of the store, so only one caller may resolve the roster
+        and insert chunks.  A crashed claim is re-claimable after its lease; a
+        completed claim is never repeated.  Non-open votes are not plannable.
+        """
+        with self.atomic():
+            row = self._conn.execute(
+                f"SELECT state, notification_json FROM {SHOP_VOTES_TABLE} "
+                "WHERE vote_id=?", (str(vote_id),)).fetchone()
+            if row is None:
+                return None
+            if str(row["state"]) != VOTE_OPEN:
+                return None
+            current = _loads(row["notification_json"], {})
+            if not isinstance(current, dict):
+                current = {}
+            claim = current.get("plan_claim")
+            if not isinstance(claim, dict):
+                claim = {}
+            state = str(claim.get("state") or "")
+            if state == "done":
+                return None
+            claimed_at = _as_int(claim.get("claimed_at")) or 0
+            previous_lease = _as_int(claim.get("lease_seconds")) or int(
+                lease_seconds)
+            if state == "claiming" and claimed_at + previous_lease > int(now):
+                return None
+            retry_at = _as_int(claim.get("retry_at")) or 0
+            if state == "failed" and retry_at > int(now):
+                return None
+            attempts = int(claim.get("attempts") or 0) + 1
+            claim.update({"state": "claiming", "token": str(token),
+                          "claimed_at": int(now), "attempts": attempts,
+                          "lease_seconds": max(1, int(lease_seconds)),
+                          "mode": str(mode)})
+            claim.pop("retry_at", None)
+            claim.pop("last_error", None)
+            current["plan_claim"] = claim
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_VOTES_TABLE} SET notification_json=?, "
+                "updated_at=? WHERE vote_id=? AND state=?",
+                (_json(current), self._now(), str(vote_id), VOTE_OPEN))
+            if int(cursor.rowcount or 0) <= 0:
+                return None
+            return {"attempt": attempts, "notification": current}
+
+    def release_notification_plan(self, vote_id: str, *, token: str, now: int,
+                                  reason: str = "plan_error",
+                                  retry_after: int = 60) -> bool:
+        """Release a claim after a transient failure with a bounded retry.
+
+        The plan stays unsealed: a later claim (after ``retry_after``) may try
+        again, so a registry/DB hiccup never becomes a permanent empty plan.
+        """
+        with self.atomic():
+            row = self._conn.execute(
+                f"SELECT notification_json FROM {SHOP_VOTES_TABLE} "
+                "WHERE vote_id=?", (str(vote_id),)).fetchone()
+            if row is None:
+                return False
+            current = _loads(row["notification_json"], {})
+            if not isinstance(current, dict):
+                current = {}
+            claim = current.get("plan_claim")
+            if not isinstance(claim, dict) or str(
+                    claim.get("token") or "") != str(token):
+                return False
+            claim.update({"state": "failed", "last_error": str(reason)[:200],
+                          "retry_at": int(now) + max(1, int(retry_after))})
+            current["plan_claim"] = claim
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_VOTES_TABLE} SET notification_json=?, "
+                "updated_at=? WHERE vote_id=?",
+                (_json(current), self._now(), str(vote_id)))
+            return int(cursor.rowcount or 0) > 0
+
+    def finish_notification_plan(self, vote_id: str, *, token: str, now: int,
+                                 patch: Mapping[str, Any] | None = None
+                                 ) -> bool:
+        """Complete a claimed plan; only the claim token holder may finish."""
+        with self.atomic():
+            row = self._conn.execute(
+                f"SELECT notification_json FROM {SHOP_VOTES_TABLE} "
+                "WHERE vote_id=?", (str(vote_id),)).fetchone()
+            if row is None:
+                return False
+            current = _loads(row["notification_json"], {})
+            if not isinstance(current, dict):
+                current = {}
+            claim = current.get("plan_claim")
+            if not isinstance(claim, dict) or str(
+                    claim.get("token") or "") != str(token):
+                return False
+            if patch:
+                current.update(dict(patch))
+            claim.update({"state": "done", "finished_at": int(now)})
+            current["plan_claim"] = claim
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_VOTES_TABLE} SET notification_json=?, "
+                "updated_at=? WHERE vote_id=?",
+                (_json(current), self._now(), str(vote_id)))
+            return int(cursor.rowcount or 0) > 0
+
+    def commit_notification_plan(
+            self, vote_id: str, *, token: str, now: int,
+            rows: Iterable[Mapping[str, Any]],
+            patch: Mapping[str, Any] | None = None) -> int:
+        """Atomically verify the claim, insert every chunk and seal the plan.
+
+        This is the only path that writes a non-empty rich plan.  The token is
+        re-checked inside the same ``BEGIN IMMEDIATE`` that inserts the chunks
+        and updates ``notification_json``; a planner whose lease expired and was
+        overtaken cannot append rows or mark a partial plan complete.  The
+        already-inserted rows are therefore always one complete snapshot.
+        Raises :class:`NotificationPlanFenced` when the claim was lost.
+        """
+        inserted = 0
+        with self.atomic():
+            row = self._conn.execute(
+                f"SELECT state, notification_json FROM {SHOP_VOTES_TABLE} "
+                "WHERE vote_id=?", (str(vote_id),)).fetchone()
+            if row is None or str(row["state"]) != VOTE_OPEN:
+                raise NotificationPlanFenced("vote_not_open")
+            current = _loads(row["notification_json"], {})
+            if not isinstance(current, dict):
+                current = {}
+            claim = current.get("plan_claim")
+            if (not isinstance(claim, dict)
+                    or str(claim.get("token") or "") != str(token)
+                    or str(claim.get("state") or "") != "claiming"):
+                raise NotificationPlanFenced("claim_lost")
+            for item in rows:
+                cursor = self._conn.execute(
+                    f"INSERT INTO {SHOP_VOTE_NOTIFICATIONS_TABLE} "
+                    "(vote_id, step, chunk_index, chunk_count, chat_id, "
+                    "delivery_kind, state, attempt, coverage_json) "
+                    "VALUES (?,?,?,?,?,?, 'pending', 0, ?) "
+                    "ON CONFLICT(vote_id, step, chunk_index) DO NOTHING",
+                    (str(item["vote_id"]), str(item["step"]),
+                     int(item["chunk_index"]), int(item["chunk_count"]),
+                     int(item["chat_id"]), str(item["delivery_kind"]),
+                     _json(dict(item.get("coverage") or {}))))
+                inserted += int(cursor.rowcount or 0)
+            if patch:
+                current.update(dict(patch))
+            claim.update({"state": "done", "finished_at": int(now)})
+            current["plan_claim"] = claim
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_VOTES_TABLE} SET notification_json=?, "
+                "updated_at=? WHERE vote_id=? AND state=?",
+                (_json(current), self._now(), str(vote_id), VOTE_OPEN))
+            if int(cursor.rowcount or 0) <= 0:
+                raise NotificationPlanFenced("vote_state_changed")
+        return inserted
+
+    def cancel_notification_rows(self, vote_id: str, *,
+                                 step: str | None = None,
+                                 reason: str = "plan_incomplete",
+                                 include_sending: bool = True) -> int:
+        """Cancel a vote's unsent chunks (optionally an in-flight claim).
+
+        Used by the finalization/cancel fence and by incomplete-plan recovery.
+        A claimed ``sending`` row is cancelled; the delivery path re-checks the
+        vote/plan state before transport, so a stale mention is not dispatched.
+        """
+        states = ("pending", "sending") if include_sending else ("pending",)
+        placeholders = ",".join("?" * len(states))
+        sql = (f"UPDATE {SHOP_VOTE_NOTIFICATIONS_TABLE} SET "
+               "state='cancelled', last_error=?, claim_token='', "
+               "claimed_at=NULL WHERE vote_id=? "
+               f"AND state IN ({placeholders})")
+        params: list[Any] = [str(reason)[:200], str(vote_id), *states]
+        if step is not None:
+            sql += " AND step=?"
+            params.append(str(step))
+        with self.atomic():
+            cursor = self._conn.execute(sql, params)
+            return int(cursor.rowcount or 0)
+
+    def discard_unsent_notification_rows(self, vote_id: str, *,
+                                         step: str = "notify") -> int:
+        """Discard only this vote's unsent rich rows after a fence/reset.
+
+        Never touches ``sent``/``sending`` or any other vote/step; used to
+        recover from an incomplete plan without deleting delivered evidence or
+        business history.
+        """
+        with self.atomic():
+            cursor = self._conn.execute(
+                f"DELETE FROM {SHOP_VOTE_NOTIFICATIONS_TABLE} "
+                "WHERE vote_id=? AND step=? AND delivery_kind='mention_batch' "
+                "AND state IN ('pending','cancelled','failed') "
+                "AND coverage_json LIKE '%rich_v1%'",
+                (str(vote_id), str(step)))
+            return int(cursor.rowcount or 0)
+
+    def begin_notification_dispatch(
+            self, vote_id: str, *, token: str, now: int,
+            lease_seconds: int = 120) -> str:
+        """Claim the right to make one transport call for an open vote.
+
+        Returns a typed boundary result:
+
+        * ``ok`` — this caller owns the next transport call;
+        * ``busy`` — another dispatch for the same still-open vote holds a
+          fresh lease; the caller must release its outbox claim back to
+          ``pending`` and retry after the lease, never cancel the chunk;
+        * ``not_open`` — finalization/cancel won; no transport may start;
+        * ``no_plan``/``missing`` — no complete plan or no vote row.
+
+        This CAS is the dispatch boundary: the finalizer transitions
+        ``open -> finalizing`` and then waits for this dispatch to resolve.  If
+        finalization commits first, this method refuses, so no new transport
+        call can begin after the terminal transition.  A crashed dispatch is
+        re-claimable only after its lease; the vote state must still be open.
+        """
+        with self.atomic():
+            row = self._conn.execute(
+                f"SELECT state, notification_json FROM {SHOP_VOTES_TABLE} "
+                "WHERE vote_id=?", (str(vote_id),)).fetchone()
+            if row is None:
+                return DISPATCH_MISSING
+            if str(row["state"]) != VOTE_OPEN:
+                return DISPATCH_NOT_OPEN
+            current = _loads(row["notification_json"], {})
+            if not isinstance(current, dict):
+                current = {}
+            claim = current.get("plan_claim")
+            if (not isinstance(claim, dict)
+                    or str(claim.get("state") or "") != "done"):
+                return DISPATCH_NO_PLAN
+            dispatch = current.get("dispatch")
+            if not isinstance(dispatch, dict):
+                dispatch = {}
+            state = str(dispatch.get("state") or "")
+            started_at = _as_int(dispatch.get("started_at")) or 0
+            previous_lease = _as_int(dispatch.get("lease_seconds")) or int(
+                lease_seconds)
+            if state == "in_flight" and started_at + previous_lease > int(now):
+                return DISPATCH_BUSY
+            generation = int(dispatch.get("generation") or 0) + 1
+            current["dispatch"] = {
+                "state": "in_flight", "token": str(token),
+                "started_at": int(now), "lease_seconds": max(
+                    1, int(lease_seconds)), "generation": generation,
+            }
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_VOTES_TABLE} SET notification_json=?, "
+                "updated_at=? WHERE vote_id=? AND state=?",
+                (_json(current), self._now(), str(vote_id), VOTE_OPEN))
+            if int(cursor.rowcount or 0) <= 0:
+                return DISPATCH_NOT_OPEN
+            return DISPATCH_OK
+
+    def resolve_notification_dispatch(
+            self, vote_id: str, *, token: str, step: str, chunk_index: int,
+            outcome: str, now: int, message_id: int | None = None,
+            error: str = "", retry_at: int | None = None) -> str:
+        """Resolve the in-flight transport call and record its row honestly.
+
+        ``sent`` marks the outbox row sent and writes ``rich_sent`` in the same
+        transaction that releases dispatch ownership, so finalization either
+        sees a complete sent record or a known failure.  If the finalizer
+        already abandoned the dispatch after its bounded wait, this returns
+        ``late_unknown`` and records the late result as unknown/failed, never as
+        a valid delivered notification.
+        """
+        with self.atomic():
+            row = self._conn.execute(
+                f"SELECT notification_json FROM {SHOP_VOTES_TABLE} "
+                "WHERE vote_id=?", (str(vote_id),)).fetchone()
+            if row is None:
+                return "missing"
+            current = _loads(row["notification_json"], {})
+            if not isinstance(current, dict):
+                current = {}
+            dispatch = current.get("dispatch")
+            if (not isinstance(dispatch, dict)
+                    or str(dispatch.get("token") or "") != str(token)):
+                return "stale"
+            state = str(dispatch.get("state") or "")
+            if state == "abandoned":
+                dispatch.update({"state": "late_resolved", "outcome": "unknown",
+                                 "resolved_at": int(now),
+                                 "last_error": "late_after_terminal"})
+                current["dispatch"] = dispatch
+                current["rich_unknown"] = True
+                current["rich_dispatch_late"] = True
+                self._conn.execute(
+                    f"UPDATE {SHOP_VOTE_NOTIFICATIONS_TABLE} SET "
+                    "state='failed', last_error='late_after_terminal', "
+                    "claim_token='', claimed_at=NULL WHERE vote_id=? AND "
+                    "step=? AND chunk_index=? AND state IN "
+                    "('pending','sending','cancelled')",
+                    (str(vote_id), str(step), int(chunk_index)))
+                self._conn.execute(
+                    f"UPDATE {SHOP_VOTES_TABLE} SET notification_json=?, "
+                    "updated_at=? WHERE vote_id=?",
+                    (_json(current), self._now(), str(vote_id)))
+                return "late_unknown"
+            if state != "in_flight":
+                return "already_resolved"
+            dispatch.update({"state": "resolved", "outcome": str(outcome),
+                             "resolved_at": int(now)})
+            if outcome == "sent":
+                current["rich_sent_at"] = int(now)
+                current["rich_sent"] = True
+                current["rich_message_id"] = (int(message_id)
+                                             if message_id is not None else None)
+                current.pop("rich_error", None)
+                self._conn.execute(
+                    f"UPDATE {SHOP_VOTE_NOTIFICATIONS_TABLE} SET "
+                    "state='sent', sent_at=?, message_id=?, last_error='', "
+                    "claim_token='', claimed_at=NULL WHERE vote_id=? AND "
+                    "step=? AND chunk_index=? AND state IN "
+                    "('sending','cancelled')",
+                    (int(now), (int(message_id)
+                                if message_id is not None else None),
+                     str(vote_id), str(step), int(chunk_index)))
+            elif outcome == "retry":
+                next_at = int(retry_at) if retry_at is not None else int(now)
+                current["rich_error"] = str(error)[:200]
+                self._conn.execute(
+                    f"UPDATE {SHOP_VOTE_NOTIFICATIONS_TABLE} SET "
+                    "state='pending', next_attempt_at=?, last_error=?, "
+                    "claim_token='', claimed_at=NULL WHERE vote_id=? AND "
+                    "step=? AND chunk_index=? AND state IN "
+                    "('sending','cancelled')",
+                    (next_at, str(error)[:200], str(vote_id), str(step),
+                     int(chunk_index)))
+            else:
+                current["rich_failed"] = True
+                current["rich_error"] = str(error)[:200]
+                self._conn.execute(
+                    f"UPDATE {SHOP_VOTE_NOTIFICATIONS_TABLE} SET "
+                    "state='failed', last_error=?, claim_token='', "
+                    "claimed_at=NULL WHERE vote_id=? AND step=? AND "
+                    "chunk_index=? AND state IN ('sending','cancelled')",
+                    (str(error)[:200], str(vote_id), str(step),
+                     int(chunk_index)))
+            current["dispatch"] = dispatch
+            self._conn.execute(
+                f"UPDATE {SHOP_VOTES_TABLE} SET notification_json=?, "
+                "updated_at=? WHERE vote_id=?",
+                (_json(current), self._now(), str(vote_id)))
+        return str(outcome)
+
+    def abandon_notification_dispatch(self, vote_id: str, *, now: int,
+                                      reason: str = "finalize_timeout") -> bool:
+        """Bounded-wait timeout: mark the in-flight dispatch unknown/abandoned.
+
+        The transport call may still finish later; its resolution is recorded
+        as late/unknown and can never become ``rich_sent`` or a valid delivery
+        after the terminal transition.
+        """
+        with self.atomic():
+            row = self._conn.execute(
+                f"SELECT notification_json FROM {SHOP_VOTES_TABLE} "
+                "WHERE vote_id=?", (str(vote_id),)).fetchone()
+            if row is None:
+                return False
+            current = _loads(row["notification_json"], {})
+            if not isinstance(current, dict):
+                current = {}
+            dispatch = current.get("dispatch")
+            if (not isinstance(dispatch, dict)
+                    or str(dispatch.get("state") or "") != "in_flight"):
+                return False
+            dispatch.update({"state": "abandoned", "abandoned_at": int(now),
+                             "last_error": str(reason)[:200]})
+            current["dispatch"] = dispatch
+            current["rich_unknown"] = True
+            current["rich_dispatch_abandoned"] = True
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_VOTES_TABLE} SET notification_json=?, "
+                "updated_at=? WHERE vote_id=?",
+                (_json(current), self._now(), str(vote_id)))
+            return int(cursor.rowcount or 0) > 0
+
+    def notification_dispatch_state(self, vote_id: str) -> dict:
+        """Read-only dispatch ownership snapshot for the bounded finalizer wait."""
+        with self._read_ctx() as conn:
+            row = conn.execute(
+                f"SELECT notification_json FROM {SHOP_VOTES_TABLE} "
+                "WHERE vote_id=?", (str(vote_id),)).fetchone()
+        if row is None:
+            return {}
+        current = _loads(row["notification_json"], {})
+        dispatch = (current.get("dispatch")
+                    if isinstance(current, dict) else None)
+        return dict(dispatch) if isinstance(dispatch, dict) else {}
 
     def open_votes_with_notifications(self) -> list[VoteRecord]:
         with self._read_ctx() as conn:
@@ -2565,6 +3068,12 @@ __all__ = [
     "KIND_MODERATION", "KIND_PERSONALITY", "MAX_POLL_SECONDS",
     "MESSAGE_DELETE_WINDOW_SECONDS", "MICROGROUP_MAX_PARTICIPANTS",
     "MIN_POLL_SECONDS", "ModerationRule", "OPTION_NO", "OPTION_YES",
+    "NOTIFICATION_MODES", "NOTIFICATION_MODE_KEY",
+    "NOTIFICATION_MODE_PIN_AND_MENTIONS", "NOTIFICATION_MODE_PIN_ONLY",
+    "DEFAULT_NOTIFICATION_MODE", "normalize_notification_mode",
+    "notification_mode_from_values",
+    "DISPATCH_OK", "DISPATCH_NOT_OPEN", "DISPATCH_BUSY",
+    "DISPATCH_NO_PLAN", "DISPATCH_MISSING", "NotificationPlanFenced",
     "PUBLISHED_STATES", "RULE_ACTIVE", "RULE_CANCELLED", "RULE_COMPLETED",
     "RULE_FAILED", "SESSION_CANCELLED", "SESSION_COLLECTING", "SESSION_EXPIRED",
     "SESSION_PREVIEW", "SESSION_PURCHASED", "SHOP_CHECKOUT_SESSIONS_TABLE",

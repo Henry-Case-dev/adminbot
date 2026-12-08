@@ -1333,10 +1333,10 @@ def build_question(intent: IntentDraft) -> str:
     effect = _human_duration(getattr(intent, "effect_duration_seconds", None))
     if capability == CAP_MUTE:
         if recurring:
-            return (f"Ограничивать {who} {recurring} на {effect} "
+            return (f"Мутить {who} {recurring} на {effect} "
                     f"в течение {term}?")
-        return (f"Ограничить {who} бессрочно?" if intent.indefinite
-                else f"Ограничить {who} на {term}?")
+        return (f"Замутить {who} бессрочно?" if intent.indefinite
+                else f"Замутить {who} на {term}?")
     if capability == CAP_KICK:
         return f"Исключить {who} из чата с возможностью вернуться?"
     if capability == CAP_BAN:
@@ -1353,6 +1353,12 @@ def build_question(intent: IntentDraft) -> str:
         only = f" ({media})" if media else ""
         return (f"Удалять {every} новое сообщение{only} {who} в течение "
                 f"{_human_duration(intent.duration_seconds)}?")
+    if capability == CAP_UNMUTE:
+        return f"Снять мут с {who}?"
+    if capability == CAP_UNBAN:
+        return f"Разрешить {who} вход в чат?"
+    if capability == CAP_WARN:
+        return f"Предупредить {who}?"
     return "Применить предложенное действие?"
 
 
@@ -1432,7 +1438,7 @@ def build_owner_confirmation_text(intent: IntentDraft, *, price_text: str,
     else:
         lines.append("Оплата уже авторизована; при отклонении вернётся.")
     if intent.reason:
-        lines.append(f"Причина по правилам чата: {intent.reason}")
+        lines.append(f"Заявленная инициатором причина: {intent.reason}")
     return "\n".join(lines)
 
 
@@ -1502,7 +1508,7 @@ def build_terms_text(intent: IntentDraft, *, quorum: int,
                      "позволить удалить сообщение опроса; предложение всё "
                      "равно деактивируется на сервере.")
     if intent.reason:
-        lines.append(f"Причина по правилам чата: {intent.reason}")
+        lines.append(f"Заявленная инициатором причина: {intent.reason}")
     return "\n".join(lines)
 
 

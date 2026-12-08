@@ -17484,6 +17484,16 @@
                                class="shop-vote-card__conditions">
                             Условия: {{ (item.conditions || []).join(' · ') }}
                           </div>
+                          <div v-if="item.notification"
+                               class="shop-vote-card__conditions"
+                               data-shop-vote-notification>
+                            <div>Оповещение: {{ shopVoteNotificationLabel(item) }}</div>
+                            <div>Закрепление: {{ item.notification.pin_confirmed ? 'подтверждено' : 'не подтверждено' }}</div>
+                            <div v-if="shopVoteNotificationRich(item)">Rich-сообщение: {{ item.notification.rich_sent ? 'отправлено' : 'не отправлено' }}<template v-if="item.notification.recipients_included"> · упомянуто участников: {{ item.notification.recipients_included }}</template></div>
+                            <div v-if="item.notification.roster_partial">Ростер участников неполный — это не влияет на голосование.</div>
+                            <div v-if="item.notification.pending">В очереди доставки: {{ item.notification.pending }}</div>
+                            <div v-if="item.notification.failed">Ошибок доставки: {{ item.notification.failed }}<template v-if="item.notification.last_error"> · {{ item.notification.last_error }}</template></div>
+                          </div>
                           <div v-if="item.proposal_text"
                                class="shop-vote-card__proposal">{{ item.proposal_text }}</div>
                           <a v-if="item.poll_link" class="shop-link"
@@ -17888,6 +17898,65 @@
                             <span class="shop-hint" data-shop-timers-source>
                               {{ shopTimersScopeSourceLabel() }}
                             </span>
+                          </div>
+                        </div>
+                        <div class="shop-notify-mode" data-shop-notify-mode>
+                          <div class="shop-section-head">
+                            <div>
+                              <div class="shop-section-head__title">Оповещение о голосованиях</div>
+                              <div class="shop-list__sub">
+                                Один режим для выбранной области. Изменение
+                                применяется только к новым голосованиям:
+                                созданный опрос сохраняет свой режим.
+                              </div>
+                            </div>
+                            <span class="shop-hint" data-shop-notify-mode-source>
+                              {{ shopNotifyModeSourceLabel() }}
+                            </span>
+                          </div>
+                          <div class="shop-notify-options" role="radiogroup"
+                               v-if="shopNotifyModeDraft"
+                               aria-label="Оповещение о голосованиях">
+                            <label v-for="opt in shopNotifyModeOptions()"
+                                   :key="'shop-notify-' + opt.value"
+                                   class="shop-notify-option"
+                                   :class="{ 'is-active': shopNotifyModeDraft && shopNotifyModeDraft.mode === opt.value }"
+                                   :data-shop-notify-option="opt.value">
+                              <input type="radio" :value="opt.value"
+                                     v-model="shopNotifyModeDraft.mode"
+                                     :disabled="shopNotifyModeReadOnly()"
+                                     :data-shop-notify-radio="opt.value">
+                              <span class="shop-notify-option__body">
+                                <strong>{{ opt.label }}</strong>
+                                <span class="shop-list__sub">{{ opt.description }}</span>
+                              </span>
+                            </label>
+                          </div>
+                          <div v-if="shopNotifyModeError"
+                               class="shop-note shop-note--err"
+                               data-shop-notify-mode-error>{{ shopNotifyModeError }}</div>
+                          <div v-if="shopNotifyModeNotice"
+                               class="shop-note shop-note--info"
+                               data-shop-notify-mode-notice>{{ shopNotifyModeNotice }}</div>
+                          <div class="shop-timer-savebar">
+                            <span class="shop-hint" data-shop-notify-mode-state>
+                              {{ shopNotifyModeStateLabel() }}
+                            </span>
+                            <div class="shop-timer-savebar__actions">
+                              <button type="button" class="btn-ghost text-xs"
+                                      v-if="shopNotifyModeCanInherit()"
+                                      :disabled="shopNotifyModeBusy || shopNotifyModeReadOnly()"
+                                      data-shop-notify-mode-inherit
+                                      @click="shopAdminRestoreNotifyMode()">
+                                Вернуть наследование
+                              </button>
+                              <button type="button" class="btn-accent"
+                                      :disabled="shopNotifyModeBusy || shopNotifyModeReadOnly() || !shopNotifyModeDirty()"
+                                      data-shop-notify-mode-save
+                                      @click="shopAdminSaveNotifyMode()">
+                                {{ shopNotifyModeBusy ? 'Сохраняем…' : 'Сохранить режим' }}
+                              </button>
+                            </div>
                           </div>
                         </div>
                         <div class="shop-rules" data-shop-timer-rules>

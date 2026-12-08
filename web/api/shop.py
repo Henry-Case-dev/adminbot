@@ -34,6 +34,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+from config.settings import settings
 from handlers.shop import get_shop_service
 from services import action_grants as grants
 from services import chat_access
@@ -408,6 +409,21 @@ def _is_global_admin(request: Request, user) -> bool:
     try:
         return bool(chat_access.is_admin_with_cache(int(user.id), cache))
     except Exception:      # noqa: BLE001 — RBAC unavailable = deny
+        return False
+
+
+def _is_owner(request: Request, user) -> bool:
+    """The explicitly configured owner identity (``settings.ADMIN_USER_ID``).
+
+    Global product *behaviour* (the vote notification mode) is an owner
+    decision, not a generic global-admin edit: an effective global-admin role
+    is not the owner.  Chat overrides keep using the existing shop-edit scope.
+    No second identity system is introduced — this is the same explicit owner
+    fallback the bot and other admin endpoints already use.
+    """
+    try:
+        return int(user.id) == int(settings.ADMIN_USER_ID)
+    except (TypeError, ValueError, AttributeError):
         return False
 
 
@@ -2384,11 +2400,70 @@ def _vote_commercial(service: Any, order_id: str) -> dict[str, Any]:
     }
 
 
+def _vote_notification_snapshot(store: Any, vote: Any) -> dict[str, Any]:
+    """Owner diagnostics from the durable vote row + existing outbox.
+
+    Included mentions are not a push-delivery metric: the returned block says
+    how many real users were mentioned and whether the roster was partial; it
+    never claims that a system notification was received.
+    """
+    from services import shop_votes
+    notification = (vote.notification
+                    if isinstance(getattr(vote, "notification", None), Mapping)
+                    else {})
+    rich = (notification.get("rich")
+            if isinstance(notification.get("rich"), Mapping) else {})
+    mode = shop_votes.normalize_notification_mode(notification.get("mode"))
+    summary = {"rows": 0, "sent": 0, "pending": 0, "sending": 0,
+               "failed": 0, "cancelled": 0}
+    rows: list[dict] = []
+    try:
+        if store is not None:
+            summary = store.notification_summary(
+                str(vote.vote_id), "notify")
+            rows = store.notification_rows(str(vote.vote_id), "notify")
+    except Exception:      # noqa: BLE001 — diagnostics never break the read
+        rows = []
+    last_error = ""
+    for row in reversed(rows):
+        error = str(row.get("last_error") or "")
+        if error:
+            last_error = error
+            break
+    recipient_ids = rich.get("recipient_ids")
+    if not isinstance(recipient_ids, (list, tuple)):
+        recipient_ids = []
+    return {
+        "mode": mode,
+        "mode_label": ("Закрепление + упоминания"
+                       if mode == shop_votes.NOTIFICATION_MODE_PIN_AND_MENTIONS
+                       else "Только закрепление"),
+        "mode_source": str(notification.get("mode_source") or "default"),
+        "pin_confirmed": bool(getattr(vote, "pinned_message_id", None)),
+        "rich_sent": bool(notification.get("rich_sent"))
+        or int(summary.get("sent") or 0) > 0,
+        "recipients_included": int(rich.get("recipients") or 0),
+        "recipient_ids": [int(item) for item in recipient_ids
+                          if isinstance(item, int)],
+        "roster_partial": bool(rich.get("roster_partial")),
+        "roster": dict(rich.get("roster") or {})
+        if isinstance(rich.get("roster"), Mapping) else {},
+        "chunks": int(rich.get("chunk_count") or 0),
+        "outbox": dict(summary),
+        "pending": int(summary.get("pending") or 0)
+        + int(summary.get("sending") or 0),
+        "failed": int(summary.get("failed") or 0),
+        "last_error": last_error,
+    }
+
+
 def _vote_admin_view(vote: Any, *, service: Any,
                      names: Mapping[int, str] | None = None,
                      chat_titles: Mapping[int, str] | None = None,
                      votes_for: int | None = None,
-                     votes_against: int | None = None) -> dict[str, Any]:
+                     votes_against: int | None = None,
+                     notification: Mapping[str, Any] | None = None
+                     ) -> dict[str, Any]:
     """One durable vote as the admin reads it (active and history)."""
     intent = vote.intent if isinstance(vote.intent, Mapping) else {}
     result = vote.result if isinstance(vote.result, Mapping) else {}
@@ -2462,6 +2537,7 @@ def _vote_admin_view(vote: Any, *, service: Any,
         "poll_link": _poll_link(
             int(vote.chat_id),
             int(vote.message_id) if getattr(vote, "message_id", None) else None),
+        "notification": dict(notification or {}),
     }
 
 
@@ -2657,28 +2733,37 @@ async def _admin_actions(chat_id: int | None, *,
         return [], "Активные действия недоступны: хранилище не читается."
     actions: list[dict[str, Any]] = []
     notes: list[str] = []
+    # Owner Law 11 K/O: an active list must not advertise effective authority
+    # that has already elapsed.  Filter before ORDER/LIMIT in every scope so an
+    # expired row cannot occupy a page slot and hide a valid one.  NULL means
+    # true indefinite; exactly expires_at is already expired.
+    effective_now = int(time.time())
     try:
         if chat_id is None:
             cur = await conn.execute(
                 "SELECT grant_id, kind, owner_user_id, chat_id, scope_key, "
                 "capabilities, source_kind, order_id, expires_at, issued_at, "
                 "state FROM action_grants WHERE state='active' "
-                "ORDER BY issued_at DESC LIMIT 50")
+                "AND (expires_at IS NULL OR expires_at > ?) "
+                "ORDER BY issued_at DESC LIMIT 50", (effective_now,))
         elif include_global:
             cur = await conn.execute(
                 "SELECT grant_id, kind, owner_user_id, chat_id, scope_key, "
                 "capabilities, source_kind, order_id, expires_at, issued_at, "
                 "state FROM action_grants WHERE state='active' "
                 "AND (scope_key=? OR scope_key='global') "
+                "AND (expires_at IS NULL OR expires_at > ?) "
                 "ORDER BY issued_at DESC LIMIT 50",
-                (_scope_key(chat_id),))
+                (_scope_key(chat_id), effective_now))
         else:
             cur = await conn.execute(
                 "SELECT grant_id, kind, owner_user_id, chat_id, scope_key, "
                 "capabilities, source_kind, order_id, expires_at, issued_at, "
                 "state FROM action_grants WHERE state='active' "
-                "AND scope_key=? ORDER BY issued_at DESC LIMIT 50",
-                (_scope_key(chat_id),))
+                "AND scope_key=? "
+                "AND (expires_at IS NULL OR expires_at > ?) "
+                "ORDER BY issued_at DESC LIMIT 50",
+                (_scope_key(chat_id), effective_now))
         for row in await cur.fetchall():
             caps = _row_value(row, "capabilities", "[]")
             try:
@@ -3506,6 +3591,7 @@ async def shop_admin_update_voting(
 
 # ── voting timers + active votes + decision history (owner 2026-12-08) ──────
 _VOTE_TIMERS_KEY = "shop.votes.timers"
+_VOTE_NOTIFY_MODE_KEY = "shop.votes.notification_mode"
 
 _TIMER_ERROR_TEXT = {
     "timer ranges must be a non-empty list":
@@ -3558,6 +3644,11 @@ class VoteTimerSaveRequest(BaseModel):
     expected_updated_at: str | None = None
 
 
+class VoteNotificationModeRequest(BaseModel):
+    mode: str = Field(pattern="^(pin_only|pin_and_mentions|inherit)$")
+    expected_updated_at: str | None = None
+
+
 class VoteTimerPreviewRequest(BaseModel):
     action: str = Field(min_length=1, max_length=64)
     effect_seconds: int | None = None
@@ -3603,10 +3694,78 @@ async def _vote_timer_raw(request: Request, chat_id: int | None
     return global_raw, chat_raw, updated_at
 
 
+async def _vote_notification_mode_raw(
+        request: Request, chat_id: int | None) -> tuple[Any, Any]:
+    """Raw global and chat values of the owner-selected notification mode."""
+    from services import shop_votes
+    cache = getattr(request.app.state, "cache", None)
+    global_raw = None
+    getter = getattr(cache, "get_all", None) if cache is not None else None
+    if callable(getter):
+        try:
+            global_raw = (getter() or {}).get(
+                shop_votes.NOTIFICATION_MODE_KEY)
+        except Exception:      # noqa: BLE001 — safe default pin_only
+            logger.warning("[shop-web] notification mode read failed",
+                           exc_info=True)
+            global_raw = None
+    chat_raw = None
+    if chat_id is not None:
+        from services import chat_params
+        try:
+            root = await chat_params.get_all_chat_params(int(chat_id))
+        except Exception:      # noqa: BLE001 — safe default/inherit
+            logger.warning("[shop-web] chat notification mode read failed | "
+                           "chat=%s", chat_id, exc_info=True)
+            root = {}
+        chat_raw = (root.get("overrides") or {}).get(
+            shop_votes.NOTIFICATION_MODE_KEY)
+    return global_raw, chat_raw
+
+
+def _notification_mode_payload(*, global_raw: Any, chat_raw: Any,
+                               chat_id: int | None,
+                               can_edit: bool) -> dict[str, Any]:
+    from services import shop_votes
+    mode, source = shop_votes.notification_mode_from_values(
+        global_raw, chat_raw)
+    global_mode, _ = shop_votes.notification_mode_from_values(
+        global_raw, None)
+    return {
+        "mode": mode,
+        "source": source,
+        "inherited": bool(chat_id is not None and chat_raw is None),
+        "global_mode": global_mode,
+        "chat_mode": (str(chat_raw) if chat_raw is not None else None),
+        "can_edit": bool(can_edit),
+        "options": [
+            {
+                "value": shop_votes.NOTIFICATION_MODE_PIN_ONLY,
+                "label": "Только закрепление",
+                "description": ("Опрос закрепляется с нативным уведомлением "
+                                "Telegram."),
+            },
+            {
+                "value": shop_votes.NOTIFICATION_MODE_PIN_AND_MENTIONS,
+                "label": "Закрепление + упоминания",
+                "description": ("Дополнительно упоминаются участники чата. "
+                                "Список упоминаний свёрнут для компактности."),
+            },
+        ],
+    }
+
+
 def _vote_timers_payload(*, global_raw: Any, chat_raw: Any,
                          chat_id: int | None, can_edit: bool,
-                         updated_at: Any = None) -> dict[str, Any]:
+                         updated_at: Any = None,
+                         notification_global: Any = None,
+                         notification_chat: Any = None,
+                         notify_can_edit: bool | None = None) -> dict[str, Any]:
     from services import shop_votes
+    # The notification mode is an owner-only global decision, while timers keep
+    # the existing shop-edit scope.  They therefore report separate edit rights.
+    mode_can_edit = bool(can_edit if notify_can_edit is None
+                         else notify_can_edit)
     try:
         view = shop_votes.preview_timers_view(global_raw, chat_raw)
         global_view = shop_votes.timer_settings_view(global_raw, None)
@@ -3619,6 +3778,9 @@ def _vote_timers_payload(*, global_raw: Any, chat_raw: Any,
             "can_edit": can_edit,
             "note": ("Сохранённые таймеры повреждены: "
                      + _timer_error_text(exc)),
+            "notification_mode": _notification_mode_payload(
+                global_raw=notification_global, chat_raw=notification_chat,
+                chat_id=chat_id, can_edit=mode_can_edit),
         }
     actions = view.get("actions") or []
     for entry in actions:
@@ -3640,6 +3802,9 @@ def _vote_timers_payload(*, global_raw: Any, chat_raw: Any,
         "effective": view.get("effective") or {},
         "preview": view.get("preview") or [],
         "raw": {"global": global_raw, "chat": chat_raw},
+        "notification_mode": _notification_mode_payload(
+            global_raw=notification_global, chat_raw=notification_chat,
+            chat_id=chat_id, can_edit=mode_can_edit),
         "note": ("Таймеры разрешаются тем же серверным механизмом, что и "
                  "реальное оформление. Показаны действующие значения."),
     }
@@ -3654,11 +3819,21 @@ async def shop_admin_vote_timers(
     """Canonical timers read contract for the selected scope."""
     chat_id = _chat_id_or_none(x_chat_id)
     auth = await _shop_access(request, user, chat_id)
-    denied = await _shop_key_denials(auth, [_VOTE_TIMERS_KEY])
+    denied = await _shop_key_denials(
+        auth, [_VOTE_TIMERS_KEY, _VOTE_NOTIFY_MODE_KEY])
     global_raw, chat_raw, updated_at = await _vote_timer_raw(request, chat_id)
+    notification_global, notification_chat = (
+        await _vote_notification_mode_raw(request, chat_id))
     payload = _vote_timers_payload(
         global_raw=global_raw, chat_raw=chat_raw, chat_id=chat_id,
-        can_edit=not denied, updated_at=updated_at)
+        can_edit=not denied, updated_at=updated_at,
+        notification_global=notification_global,
+        notification_chat=notification_chat,
+        # Global mode is an owner decision; a chat override follows the
+        # existing shop-edit scope.
+        notify_can_edit=((not denied)
+                         and (chat_id is not None
+                              or _is_owner(request, user))))
     payload["chat_title"] = ""
     if chat_id is not None:
         titles = await _chat_titles([chat_id])
@@ -3762,11 +3937,85 @@ async def shop_admin_save_vote_timer(
             status_code=503,
             detail="Не удалось сохранить таймеры.") from exc
     global_raw, chat_raw, updated_at = await _vote_timer_raw(request, chat_id)
+    notification_global, notification_chat = (
+        await _vote_notification_mode_raw(request, chat_id))
     payload = _vote_timers_payload(
         global_raw=global_raw, chat_raw=chat_raw, chat_id=chat_id,
-        can_edit=True, updated_at=updated_at)
+        can_edit=True, updated_at=updated_at,
+        notification_global=notification_global,
+        notification_chat=notification_chat,
+        notify_can_edit=(chat_id is not None or _is_owner(request, user)))
     payload["saved_action"] = canonical
     payload["note"] = "Таймеры сохранены."
+    return payload
+
+
+@shop_router.post("/admin/vote-notification-mode")
+async def shop_admin_save_vote_notification_mode(
+    body: VoteNotificationModeRequest,
+    request: Request,
+    user: Annotated[Any, Depends(get_tma_user)],
+    x_chat_id: Annotated[str | None, Header()] = None,
+) -> dict[str, Any]:
+    """Save the two-mode owner choice into exactly the selected scope.
+
+    ``inherit`` removes the chat override (global scope has no parent).  The
+    mode is one explicit value: the old adaptive strategies are never accepted
+    or reconstructed here.
+    """
+    from services import shop_votes
+    chat_id = _chat_id_or_none(x_chat_id)
+    auth = await _shop_access(request, user, chat_id)
+    # Global notification mode is an owner product decision: an effective
+    # global-admin role is not the owner.  A per-chat override keeps the
+    # existing authorized shop-edit scope.
+    if chat_id is None and not _is_owner(request, user):
+        raise HTTPException(
+            status_code=403,
+            detail={"code": "owner_only",
+                    "message": "Глобальный режим оповещения меняет только "
+                               "владелец."})
+    if body.mode == "inherit" and chat_id is None:
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "notification_mode_invalid",
+                    "message": "У глобальной области нет родителя: "
+                               "наследование доступно только для чата."})
+    if body.mode != "inherit" and body.mode not in (
+            shop_votes.NOTIFICATION_MODES):
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "notification_mode_invalid",
+                    "message": "Неизвестный режим оповещения."})
+    await _require_shop_edit(
+        request, user, chat_id, [_VOTE_NOTIFY_MODE_KEY], auth=auth)
+    try:
+        if body.mode == "inherit":
+            await _write_scope_items(
+                request, user, chat_id, [],
+                removed=frozenset({_VOTE_NOTIFY_MODE_KEY}),
+                expected_updated_at=body.expected_updated_at)
+        else:
+            await _write_scope_items(
+                request, user, chat_id,
+                [(_VOTE_NOTIFY_MODE_KEY, str(body.mode), CATEGORY_LIMITS)],
+                expected_updated_at=body.expected_updated_at)
+    except HTTPException:
+        raise
+    except Exception as exc:      # noqa: BLE001 — honest save failure
+        raise HTTPException(
+            status_code=503,
+            detail="Не удалось сохранить режим оповещения.") from exc
+    global_raw, chat_raw, updated_at = await _vote_timer_raw(request, chat_id)
+    notification_global, notification_chat = (
+        await _vote_notification_mode_raw(request, chat_id))
+    payload = _vote_timers_payload(
+        global_raw=global_raw, chat_raw=chat_raw, chat_id=chat_id,
+        can_edit=True, updated_at=updated_at,
+        notification_global=notification_global,
+        notification_chat=notification_chat,
+        notify_can_edit=(chat_id is not None or _is_owner(request, user)))
+    payload["note"] = "Режим оповещения сохранён для следующих голосований."
     return payload
 
 
@@ -3878,7 +4127,8 @@ async def shop_admin_votes(
         yes, no = _vote_ballot_counts(store, vote.vote_id)
         items.append(_vote_admin_view(
             vote, service=service, names=names, chat_titles=titles,
-            votes_for=yes, votes_against=no))
+            votes_for=yes, votes_against=no,
+            notification=_vote_notification_snapshot(store, vote)))
     return {
         "ok": True,
         "available": True,
@@ -3938,7 +4188,9 @@ async def shop_admin_votes_history(
     names = await _identity_labels([vote.buyer_user_id for vote in rows])
     titles = await _chat_titles([vote.chat_id for vote in rows])
     items = [_vote_admin_view(vote, service=service, names=names,
-                              chat_titles=titles) for vote in rows]
+                              chat_titles=titles,
+                              notification=_vote_notification_snapshot(
+                                  store, vote)) for vote in rows]
     return {
         "ok": True,
         "available": True,
