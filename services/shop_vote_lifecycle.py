@@ -335,12 +335,9 @@ class ShopVoteLifecycle:
     def __init__(self, *, store: votes.ShopVoteStore, orders, bot,
                  grants: GrantsPort, db=None,
                  persona: PersonaPort | None = None,
-                 notifier=None,
                  writer=None,
                  policy_resolver=None,
                  now_fn: Callable[[], int] | None = None,
-                 notification_mode_resolver: (
-                     Callable[[int], Awaitable[tuple[str, str]]] | None) = None
                  ) -> None:
         self._store = store
         self._orders = orders
@@ -348,7 +345,6 @@ class ShopVoteLifecycle:
         self._grants = grants
         self._db = db
         self._persona = persona or BotPersonaPort()
-        self._notifier = notifier
         #: Existing Direct L2 Writer (or None → resolved lazily from the
         #: singleton wired by ``handlers.direct_chat``).  No second Writer.
         self._writer = writer
@@ -357,7 +353,6 @@ class ShopVoteLifecycle:
         #: keep ``None`` and fall back to the global vote policy.
         self._policy_resolver = policy_resolver
         self._now = now_fn or _now
-        self._notification_mode_resolver = notification_mode_resolver
         #: per-order moderation execution locks (lost-update guard between
         #: concurrent executions in the running process).
         self._moderation_locks: dict[tuple[int, int, str], asyncio.Lock] = {}
@@ -366,48 +361,6 @@ class ShopVoteLifecycle:
     def store(self) -> votes.ShopVoteStore:
         """Durable vote store (read-only access for admin diagnostics)."""
         return self._store
-
-    @property
-    def notifier(self):
-        """Notification coordinator wired into this lifecycle (or None)."""
-        return self._notifier
-
-    async def _resolve_notification_mode(self, chat_id: int) -> tuple[str, str]:
-        """Resolve the owner-selected mode for a new vote, then freeze it.
-
-        The resolver is the existing scoped settings path (global hot setting +
-        chat override); an unreadable/invalid value is the safe ``pin_only``
-        default.  Legacy adaptive notification strategies are never read.
-        """
-        resolver = self._notification_mode_resolver
-        if resolver is None and self._notifier is not None:
-            candidate = getattr(self._notifier, "resolve_mode", None)
-            if callable(candidate):
-                resolver = candidate
-        if resolver is None:
-            from services import shop_vote_notification as notification
-            resolver = notification.resolve_notification_mode
-        try:
-            mode, source = await resolver(int(chat_id))
-        except Exception:      # noqa: BLE001 — missing setting = safe default
-            logger.warning("[shop-vote] notification mode resolution failed | "
-                           "chat=%s", chat_id, exc_info=True)
-            return votes.DEFAULT_NOTIFICATION_MODE, "default"
-        return (votes.normalize_notification_mode(mode),
-                str(source or "default"))
-
-    async def tick_notifications(self, *, limit: int = 10) -> dict[str, Any]:
-        """Let the single lifecycle worker deliver planned rich messages."""
-        notifier = self._notifier
-        tick = getattr(notifier, "tick", None) if notifier is not None else None
-        if not callable(tick):
-            return {}
-        try:
-            return await tick(limit=limit)
-        except Exception:      # noqa: BLE001 — notification never gates vote
-            logger.warning("[shop-vote] notification tick failed",
-                           exc_info=True)
-            return {}
 
     # ── publication ────────────────────────────────────────────────────
     async def publish_moderation(self, *, order: Order, grant_id: str,
@@ -590,14 +543,6 @@ class ShopVoteLifecycle:
             if decision.owner_user_id is not None:
                 stored_intent["owner_user_id"] = int(decision.owner_user_id)
         free = int(quote.actual_price_xtr) <= 0
-        if mode == DECISION_POLL:
-            notify_mode, notify_source = await self._resolve_notification_mode(
-                chat_id)
-        else:
-            notify_mode, notify_source = (
-                votes.NOTIFICATION_MODE_PIN_ONLY, "no_poll")
-        stored_intent["notification_mode"] = notify_mode
-        stored_intent["notification_mode_source"] = notify_source
 
         vote_id = uuid.uuid4().hex
         moment = self._now()
@@ -655,9 +600,6 @@ class ShopVoteLifecycle:
                 proposal_text=str(proposal_text or "")[:4000],
                 closes_at=0, created_at=moment, updated_at=moment,
                 result=confirmed,
-                notification={"mode": notify_mode,
-                              "mode_source": notify_source,
-                              "frozen_at": int(moment)},
                 **policy_columns)
             if not self._store.create(row):
                 again = self._store.find_by_order(
@@ -703,9 +645,6 @@ class ShopVoteLifecycle:
             closes_at=(int(moment) + int(policy.poll_seconds)
                        if owner_mode else 0),
             created_at=moment, updated_at=moment,
-            notification={"mode": notify_mode,
-                          "mode_source": notify_source,
-                          "frozen_at": int(moment)},
             **policy_columns)
         if not self._store.create(row):
             again = self._store.find_by_order(
@@ -821,7 +760,7 @@ class ShopVoteLifecycle:
         pin_ok = await self._pin_poll(chat_id, message_id)
         if pin_ok:
             try:
-                self._store.set_notification_marker(
+                self._store.mark_pinned(
                     vote_id, pinned_message_id=int(message_id))
             except Exception:      # noqa: BLE001 — marker is best effort
                 pass
@@ -829,14 +768,9 @@ class ShopVoteLifecycle:
             vote_id, "poll_pinned" if pin_ok else "poll_pin_failed",
             actor="system", detail=f"message={message_id}")
 
-        # Owner contract (2026-12-08): pin-only is the safe default; only an
-        # explicit chat/global "pin_and_mentions" mode plans one logical rich
-        # message with all trusted humans.  The plan is durable and the same
-        # lifecycle worker delivers it; a planning failure never gates the vote.
+        # Owner contract (2026-12-09): the loud native pin above is the only
+        # vote notification.  No mass mention message is planned or sent.
         fresh = self._store.get(vote_id) or row
-        await self._plan_rich_notification(
-            fresh, message=message, mode=notify_mode,
-            mode_source=notify_source)
         await self._record_poll_ledger(fresh)
 
         control_id = await self._send_control(
@@ -903,42 +837,6 @@ class ShopVoteLifecycle:
                                "chat=%s", chat_id, exc_info=True)
                 return None
         return vote_policy()
-
-    async def _plan_rich_notification(self, vote: VoteRecord, *, message,
-                                      mode: str, mode_source: str) -> None:
-        """Queue the optional rich notification; never affects the vote."""
-        plan = getattr(self._notifier, "on_published", None) \
-            if self._notifier is not None else None
-        if not callable(plan):
-            return
-        try:
-            await plan(vote, message=message, mode=mode,
-                       mode_source=mode_source)
-        except Exception:      # noqa: BLE001 — poll/pin already durable
-            logger.warning("[shop-vote] rich notification plan failed | "
-                           "vote=%s", vote.vote_id, exc_info=True)
-            self._store.record_event(
-                vote.vote_id, "rich_notification_plan_failed", actor="system",
-                detail="planning_error")
-
-    async def _settle_notification_dispatch(self, vote: VoteRecord, *,
-                                            reason: str) -> None:
-        """Wait bounded for an already-started Rich transport call.
-
-        Called only after the terminal transition, so no new dispatch can start;
-        an in-flight one is resolved (sent/failed/unknown) or explicitly
-        abandoned as unknown before the vote's completion continues.
-        """
-        notifier = self._notifier
-        settle = getattr(notifier, "settle_before_terminal", None) \
-            if notifier is not None else None
-        if not callable(settle):
-            return
-        try:
-            await settle(vote.vote_id, reason=reason)
-        except Exception:      # noqa: BLE001 — bounded failure is recorded by store
-            logger.warning("[shop-vote] notification dispatch settle failed | "
-                           "vote=%s", vote.vote_id, exc_info=True)
 
     async def _record_poll_ledger(self, vote: VoteRecord) -> None:
         """Provenance for the bot's own poll (never ordinary conversation)."""
@@ -1165,20 +1063,6 @@ class ShopVoteLifecycle:
             return False
         self._store.record_event(vote.vote_id, "finalizing",
                                  actor="system")
-        # Rich notification delivery is independent of the vote: resolve any
-        # already-started transport call (bounded) and cancel unsent chunks
-        # before finalization completes.  No new dispatch can begin now that the
-        # vote is finalizing.
-        await self._settle_notification_dispatch(
-            vote, reason="vote_finalizing")
-        if self._notifier is not None:
-            cancel = getattr(self._notifier, "cancel", None)
-            if callable(cancel):
-                try:
-                    await cancel(vote.vote_id, reason="vote_finalizing")
-                except Exception:      # noqa: BLE001 — poll already closed
-                    logger.warning("[shop-vote] notification cancel failed | "
-                                   "vote=%s", vote.vote_id, exc_info=True)
         return await self._finish_finalizing(vote)
 
     async def _finish_finalizing(self, vote: VoteRecord) -> bool:
@@ -1526,13 +1410,6 @@ class ShopVoteLifecycle:
             return
         self._store.record_event(vote.vote_id, "failed", actor="system",
                                  detail=reason)
-        if self._notifier is not None:
-            cancel = getattr(self._notifier, "cancel", None)
-            if callable(cancel):
-                try:
-                    await cancel(vote.vote_id, reason="vote_failed")
-                except Exception:      # noqa: BLE001
-                    pass
         await self._cleanup_poll(vote)
         order = _order_of(self._orders, vote.order_id)
         if order is not None:
@@ -1557,14 +1434,6 @@ class ShopVoteLifecycle:
             return
         self._store.record_event(vote.vote_id, "rejected", actor="system",
                                  detail=reason)
-        if self._notifier is not None:
-            cancel = getattr(self._notifier, "cancel", None)
-            if callable(cancel):
-                try:
-                    await cancel(vote.vote_id, reason="vote_rejected")
-                except Exception:      # noqa: BLE001 — решение уже durable
-                    logger.warning("[shop-vote] notification cancel failed | "
-                                   "vote=%s", vote.vote_id, exc_info=True)
         await self._cleanup_poll(vote)
         owner_mode = (self._decision_mode(vote)
                       == DECISION_OWNER_CONFIRMATION)
@@ -2495,16 +2364,6 @@ class ShopVoteLifecycle:
         self._store.record_event(
             vote.vote_id, "cancelled", actor=("admin" if admin else "buyer"),
             detail=str(reason)[:120])
-        await self._settle_notification_dispatch(
-            vote, reason="vote_cancelled")
-        if self._notifier is not None:
-            cancel = getattr(self._notifier, "cancel", None)
-            if callable(cancel):
-                try:
-                    await cancel(vote.vote_id, reason="vote_cancelled")
-                except Exception:      # noqa: BLE001 — отмена уже durable
-                    logger.warning("[shop-vote] notification cancel failed | "
-                                   "vote=%s", vote.vote_id, exc_info=True)
         await self._grants.revoke_grant(vote.grant_id, "vote_cancelled")
         await self._cleanup_poll(vote)
         order = _order_of(self._orders, vote.order_id)
@@ -3041,11 +2900,13 @@ class ShopVoteLifecycle:
 
     # ── cleanup ────────────────────────────────────────────────────────
     async def _cleanup_poll(self, vote: VoteRecord) -> None:
-        """Remove temporary controls, never the durable poll/result link.
+        """Remove temporary controls and unpin exactly this finished poll.
 
-        Owner contract §29: the poll stays in chat (and pinned) so the
-        result message can reply to it and history remains navigable.  The
-        explicitly legacy rows keep their historical delete behaviour.
+        Owner contract: the poll and result stay in chat/history, but the
+        finished or cancelled poll is no longer pinned so it does not keep an
+        obsolete decision at the top.  Other pins and parallel active votes
+        are never touched.  Explicitly legacy rows keep their historical delete
+        behaviour.
         """
         if vote.message_id and not conditions.is_v60(vote):
             try:
@@ -3058,6 +2919,34 @@ class ShopVoteLifecycle:
         if vote.control_message_id:
             await self._delete_message(int(vote.chat_id),
                                        int(vote.control_message_id))
+        await self._unpin_poll(vote)
+
+    async def _unpin_poll(self, vote: VoteRecord) -> None:
+        """Unpin exactly this vote's completed/cancelled poll.
+
+        ``unpinChatMessage`` receives the poll's own message id, so other
+        admin pins and parallel active votes are never touched.  A poll that
+        was never pinned (or an already-cleaned legacy vote) is a no-op; a
+        failure is recorded, never hidden.
+        """
+        if not conditions.is_v60(vote):
+            return
+        message_id = int(getattr(vote, "message_id", 0) or 0)
+        if message_id <= 0:
+            return
+        unpinner = getattr(self._bot, "unpin_chat_message", None)
+        if not callable(unpinner):
+            return
+        try:
+            await unpinner(chat_id=int(vote.chat_id), message_id=message_id)
+        except Exception as exc:      # noqa: BLE001 — cleanup is best effort
+            self._store.record_event(
+                vote.vote_id, "poll_unpin_failed", actor="system",
+                detail=exc.__class__.__name__)
+            return
+        self._store.record_event(
+            vote.vote_id, "poll_unpinned", actor="system",
+            detail=f"message={message_id}")
 
     async def _pin_poll(self, chat_id: int, message_id: int) -> bool:
         """Pin the poll message itself with a native notification.
@@ -3096,7 +2985,7 @@ class ShopVoteLifecycle:
         ok = await self._pin_poll(int(fresh.chat_id), message_id)
         if ok:
             try:
-                self._store.set_notification_marker(
+                self._store.mark_pinned(
                     fresh.vote_id, pinned_message_id=message_id)
             except Exception:      # noqa: BLE001 — event still records proof
                 pass
@@ -4078,11 +3967,6 @@ class ShopVoteLifecycleWorker:
 
     async def tick(self) -> dict:
         finalized = await self._lifecycle.finalize_due(limit=self._batch)
-        # The mandatory native pin is always the vote notification.  In the
-        # explicit mention mode the same worker also delivers the durable rich
-        # message plan (no second scheduler/queue).
-        notifications = await self._lifecycle.tick_notifications(
-            limit=self._batch)
         recovered = await self._lifecycle.recover_stale(limit=self._batch)
         stopped = await self._lifecycle.cancel_stopped(limit=self._batch)
         roles = await self._lifecycle.expire_roles(limit=self._batch)
@@ -4091,7 +3975,7 @@ class ShopVoteLifecycleWorker:
             limit=self._batch)
         results = await self._lifecycle.publish_pending_results(
             limit=self._batch)
-        return {"finalized": finalized, "notifications": notifications,
+        return {"finalized": finalized,
                 "recovered": recovered,
                 "stopped": stopped, "roles": roles, "rules": rules,
                 "stale": stale, "results": results}

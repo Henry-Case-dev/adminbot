@@ -4454,15 +4454,6 @@ _SHOP_PARAMS.extend([
                            "разовые и обратные действия. Per-chat override "
                            "заменяет таблицу, отсутствие — наследует global."),
               hidden=True),
-    ParamSpec(None, None, CATEGORY_LIMITS,
-              "Оповещение о голосованиях", "str", secret=False,
-              pg_id="shop.votes.notification_mode", group="limits_service",
-              description=("Один явный выбор владельца: pin_only (только "
-                           "закрепление с нативным уведомлением) или "
-                           "pin_and_mentions (дополнительное rich-сообщение "
-                           "со свёрнутым списком участников). Per-chat "
-                           "override; отсутствие — наследует global."),
-              hidden=True),
 ])
 
 # IMAGE-STARS-CREDITS-20261107: параметры пакета генераций. Цена/размер —

@@ -368,10 +368,9 @@ async def test_v60_publication_freezes_conditions_and_refuses_early_close(
         assert vote.valid_until == vote.opens_at + 300
         assert order.quote.terms["vote_policy_snapshot"]["policy_id"] == \
             document["policy_id"]
-        # The mode is frozen at creation using the explicit owner setting; the
-        # legacy adaptive severity/strategy fields are not part of the active
-        # contract.
-        assert vote.notification["mode"] == "pin_only"
+        # The retired adaptive notification fields are not part of the active
+        # contract; the native pin is the only notification.
+        assert vote.notification == {}
         for uid in (11, 12, 13):
             await stack.cast(vote.vote_id, uid, votes.OPTION_YES)
         # Early close is refused even with quorum and majority.
@@ -390,16 +389,20 @@ async def test_v60_publication_freezes_conditions_and_refuses_early_close(
 
 
 @pytest.mark.asyncio
-async def test_v60_publish_plans_no_notification_outbox(tmp_path):
-    # Owner contract: adaptive notification planning (mentions/reminders) is
-    # removed from the active lifecycle; publishing creates no notify outbox.
+async def test_v60_publish_creates_no_notification_outbox(tmp_path):
+    # Owner contract (2026-12-09): the native pin is the only notification and
+    # the retired mass-mention outbox is gone from the schema entirely.
     stack = await _stack(tmp_path, member_count=5, members={
         sim.DEFAULT_TARGET: "member", sim.DEFAULT_BUYER: "member",
         11: "member", 12: "member", 13: "member"})
     try:
         document = make_document(poll=30, min_open=5, validity=300)
         order, vote = await _publish_v60(stack, document)
-        assert stack.vote_store.notification_rows(vote.vote_id, "notify") == []
+        conn = getattr(stack.db, "db", stack.db)
+        cursor = await conn.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' "
+            "AND name='shop_vote_notifications'")
+        assert await cursor.fetchone() is None
     finally:
         await stack.close()
 
@@ -883,27 +886,6 @@ async def test_vote_text_has_no_mentions_or_mass_tags(tmp_path):
         texts.extend(str(m.get("text", "")) for m in stack.session.messages)
         assert texts
         assert all("@" not in text for text in texts), texts
-    finally:
-        await stack.close()
-
-
-@pytest.mark.asyncio
-async def test_vote_worker_runs_new_notification_coordinator_tick(tmp_path):
-    stack = await _stack(tmp_path, price=0, member_count=5, members={
-        sim.DEFAULT_TARGET: "member", sim.DEFAULT_BUYER: "member",
-        11: "member"})
-    try:
-        class _SpyNotifier:
-            calls = 0
-
-            async def tick(self, **_kwargs):
-                self.calls += 1
-                return {"sent": 0}
-
-        spy = _SpyNotifier()
-        stack.lifecycle._notifier = spy
-        await stack.vote_worker.tick()
-        assert spy.calls == 1
     finally:
         await stack.close()
 

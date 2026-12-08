@@ -1536,9 +1536,6 @@ async def on_startup():
             ShopVoteLifecycle as _ShopVoteLifecycle,
             ShopVoteLifecycleWorker as _ShopVoteWorker,
         )
-        from services.shop_vote_notification import (
-            ShopVoteNotificationCoordinator as _ShopVoteNotifier,
-        )
         from services.shop_moderation_intake import (
             ShopModerationIntake as _ShopIntake,
         )
@@ -1550,12 +1547,10 @@ async def on_startup():
 
         _shop_vote_store = _ShopVoteStore(settings.DB_PATH)
         _shop_vote_store_ref = _shop_vote_store
-        _shop_vote_notifier = _ShopVoteNotifier(
-            store=_shop_vote_store, bot=bot, db=db)
         _shop_vote_lifecycle = _ShopVoteLifecycle(
             store=_shop_vote_store, orders=_shop_orders, bot=bot,
             grants=_ShopVoteGrants(db), db=db,
-            policy_resolver=_shop_resolver, notifier=_shop_vote_notifier)
+            policy_resolver=_shop_resolver)
         from services.shop_moderation_effect import (
             build_moderation_effect as _build_moderation_lifecycle_effect,
             set_default_effect as _set_moderation_effect,
