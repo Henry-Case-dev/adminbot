@@ -53,11 +53,13 @@ from services.shop_orders import (
     OrderStatus,
     OrderVersionConflict,
     RefundRequiredError,
+    invoice_sent,
 )
 from services.shop_service import (
     PaymentConfigError,
     PurchaseClaimLost,
     ShopPaymentService,
+    StaleCheckoutMaterial,
 )
 from services.shop_task_plan import (
     PlanClarification,
@@ -2572,6 +2574,33 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
         existing = None
     if existing is not None and existing.status not in (
             OrderStatus.DRAFT, OrderStatus.QUOTED):
+        if existing.status is OrderStatus.AWAITING_PAYMENT \
+                and not invoice_sent(existing):
+            # Checkout started but the interrupted attempt never confirmed an
+            # invoice send.  Never resend/invent a payable invoice: expose the
+            # explicit non-payable/ambiguous state and require a fresh start.
+            released = await _sessions.run_async(
+                "release_claim", session.token,
+                expected_revision=claim_revision)
+            fresh = _sessions.by_token(session.token, chat_id, user_id) \
+                or session
+            if not released:
+                if fresh.stage == "cancelled":
+                    await _show_cancelled(callback)
+                    return
+                if fresh.stage == "done":
+                    await _show_done_order(callback, service, fresh)
+                    return
+                await _answer(callback, "Уже оформляю заказ.")
+                return
+            session.stage = "preview"
+            message = ("Не удалось подтвердить отправку счёта. Начните "
+                       "оформление заново.")
+            await _edit_session_message(
+                callback.bot, session,
+                panel.unavailable_session_view(session, message))
+            await _answer(callback, message, alert=True)
+            return
         # The interrupted attempt already reached a durable checkout/payment
         # state. Link and show that exact order; never create a second one or
         # send a second invoice.
@@ -2638,6 +2667,36 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
                           "Нужно уточнить одну деталь. Ответьте обычным "
                           "сообщением — звёзды не списаны.")
             return
+        except StaleCheckoutMaterial:
+            # The frozen quote belongs to different material (an interrupted
+            # confirm followed by an edit).  It was cancelled; never invoice
+            # it or silently revive the old content.
+            released = await _sessions.run_async(
+                "release_claim", session.token,
+                expected_revision=claim_revision)
+            fresh = _sessions.by_token(session.token, chat_id, user_id) or session
+            if not released:
+                if fresh.stage == "cancelled":
+                    await _show_cancelled(callback)
+                    return
+                if fresh.stage == "done":
+                    await _show_done_order(callback, service, fresh)
+                    return
+                await _answer(callback, "Уже оформляю заказ.")
+                return
+            session.stage = "preview"
+            message = ("Условия предложения изменились. Старый счёт не "
+                       "используется — начните оформление заново.")
+            retry_view, _, _ = await panel.preview_for_session(
+                service, session,
+                task_plan=panel.session_task_plan(session))
+            if retry_view is not None:
+                retry_view = panel.with_notice(retry_view, message)
+            else:
+                retry_view = panel.unavailable_session_view(session, message)
+            await _edit_session_message(callback.bot, session, retry_view)
+            await _answer(callback, message, alert=True)
+            return
         except Exception as exc:      # noqa: BLE001 — no stack trace to chat
             released = await _sessions.run_async(
                 "release_claim", session.token,
@@ -2697,6 +2756,12 @@ async def _handle_edit(callback, service, user_id: int, chat_id: int,
         return
     if session.product_key in INTAKE_PRODUCTS:
         await _handle_intake_edit(callback, service, user_id, chat_id, token)
+        return
+    if session.stage == "submitting":
+        # The confirm generation owns the frozen material; editing now would
+        # let a stale quote resume with different content.  Wait for the
+        # current attempt (or its truthful recovery) instead.
+        await _answer(callback, "Уже оформляю заказ.")
         return
     session.stage = ("awaiting_image"
                      if session.product_key is ProductKey.AVATAR

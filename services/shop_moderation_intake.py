@@ -46,8 +46,8 @@ from services.shop_catalog import (
     UnavailableReason,
     owner_bypass_authorized,
 )
-from services.shop_orders import OrderStatus
-from services.shop_service import PurchaseClaimLost
+from services.shop_orders import OrderStatus, invoice_sent
+from services.shop_service import PurchaseClaimLost, StaleCheckoutMaterial
 from services.shop_bot_rights import (
     bot_member_rights,
     member_status as _member_status,
@@ -2891,6 +2891,20 @@ class ShopModerationIntake:
                     STATUS_UNAVAILABLE, session_id=session_id,
                     text="Предыдущая попытка завершилась. Начните оформление "
                          "заново.")
+            if existing.status is OrderStatus.AWAITING_PAYMENT \
+                    and not invoice_sent(existing):
+                # Checkout started but no invoice-accepted marker: do not
+                # invent/resent a payable invoice or charge silently.
+                await self._store.run_async(
+                    "update_session", session_id,
+                    state=votes.SESSION_CANCELLED,
+                    order_id=existing.order_id,
+                    expected_state=votes.SESSION_PURCHASING,
+                    expected_revision=claim_revision)
+                return IntakeOutcome(
+                    STATUS_CANCELLED, session_id=session_id,
+                    text="Не удалось подтвердить отправку счёта. Начните "
+                         "оформление заново.")
             if existing.status not in (OrderStatus.DRAFT, OrderStatus.QUOTED):
                 await self._store.run_async(
                     "update_session", session_id,
@@ -2930,6 +2944,18 @@ class ShopModerationIntake:
             return IntakeOutcome(
                 STATUS_ERROR, session_id=session_id,
                 text="Подтверждение уже обрабатывается.")
+        except StaleCheckoutMaterial:
+            # The frozen quote belongs to different material; it was
+            # cancelled by the service and must never be invoiced.
+            await self._store.run_async(
+                "update_session", session_id,
+                state=votes.SESSION_CANCELLED,
+                expected_state=votes.SESSION_PURCHASING,
+                expected_revision=claim_revision)
+            return IntakeOutcome(
+                STATUS_CANCELLED, session_id=session_id,
+                text="Условия предложения изменились. Старый счёт не "
+                     "используется — начните оформление заново.")
         except Exception as exc:      # noqa: BLE001 — честный отказ без кодов
             logger.info("[shop-intake] purchase rejected | product=%s | %s",
                         product.value, exc.__class__.__name__)

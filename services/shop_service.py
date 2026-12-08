@@ -20,6 +20,7 @@
 from __future__ import annotations
 
 import contextlib
+import json
 import logging
 import uuid
 from collections.abc import Callable
@@ -57,6 +58,7 @@ from services.shop_orders import (
     RefundReason,
     RefundRecord,
     RefundScenario,
+    invoice_sent_key,
     order_outcome_text,
 )
 from services.shop_runtime import ExecutionQueuePort
@@ -151,6 +153,38 @@ def _task_plan_present(target: MappingABC) -> bool:
         and bool(target.get("steps"))
 
 
+def _quote_material(quote) -> str:
+    """Canonical material of a frozen quote (no ids/timestamps/prices cache).
+
+    Includes the confirmed target/description/plan, tier, logical duration,
+    public price and conflict replacement terms.  Two quotes with the same
+    material may be resumed; a changed description/plan/target/term/price must
+    not silently reuse the old frozen quote.
+    """
+    terms = quote.terms if isinstance(getattr(quote, "terms", None),
+                                      MappingABC) else {}
+    pricing = terms.get("pricing") if isinstance(
+        terms.get("pricing"), MappingABC) else {}
+    payload = terms.get("payload") or terms.get("target")
+    material = {
+        "product": str(getattr(getattr(quote, "product_key", None), "value",
+                               getattr(quote, "product_key", "")) or ""),
+        "duration_seconds": int(getattr(quote, "duration_seconds", 0) or 0),
+        "tier_id": terms.get("tier_id"),
+        "indefinite": bool(terms.get("indefinite")),
+        "price_xtr": pricing.get("price_xtr"),
+        "params": terms.get("params"),
+        "payload": payload,
+        "plan": terms.get("plan"),
+        "vote_policy": terms.get("vote_policy_snapshot"),
+        "replace": terms.get("replace"),
+        "unit": terms.get("unit"),
+        "pack_size": terms.get("pack_size"),
+    }
+    return json.dumps(material, sort_keys=True, default=str,
+                      ensure_ascii=False, separators=(",", ":"))
+
+
 class NoInvoiceRequired(PaymentError):
     """Free/admin authorization не создаёт Stars-invoice."""
 
@@ -175,6 +209,18 @@ class PurchaseClaimLost(PaymentError):
     def __init__(self):
         super().__init__("checkout claim is no longer owned")
         self.reason = "claim_lost"
+
+
+class StaleCheckoutMaterial(PaymentError):
+    """The frozen quote's material no longer matches the confirmed one.
+
+    The old un-invoiced quote/order is cancelled; the buyer must re-confirm
+    the current proposal instead of silently charging the old content.
+    """
+
+    def __init__(self):
+        super().__init__("checkout material changed before quote resume")
+        self.reason = "stale_material"
 
 
 class ShopBotPort(Protocol):
@@ -837,6 +883,45 @@ class ShopPaymentService:
             if existing.status not in (OrderStatus.DRAFT,
                                        OrderStatus.QUOTED):
                 raise PaymentStateError(order_id, "order_not_resumable")
+            if existing.status is OrderStatus.QUOTED \
+                    and existing.quote is not None:
+                # Never replay a frozen quote for different material.  Build
+                # the current prospective quote without persisting it and
+                # compare the exact confirmed content (description/plan/
+                # target/term/price/conflict).  A mismatch cancels the old
+                # un-invoiced quote and requires a truthful re-confirm.
+                frozen_terms = existing.quote.terms if isinstance(
+                    existing.quote.terms, MappingABC) else {}
+                comparison_tier = tier_id or frozen_terms.get("tier_id")
+                comparison_duration = (
+                    duration_seconds
+                    if duration_seconds is not None
+                    else existing.quote.duration_seconds)
+                try:
+                    prospective = catalog.build_quote(
+                        spec.key, context, buyer_user_id=int(user_id),
+                        duration_seconds=comparison_duration,
+                        tier_id=comparison_tier,
+                        revision=existing.draft_revision + 1,
+                        quote_id=existing.order_id, now=moment)
+                except Exception:      # noqa: BLE001 — unavailable = no resume
+                    raise StaleCheckoutMaterial() from None
+                if _quote_material(prospective) \
+                        != _quote_material(existing.quote):
+                    try:
+                        self.orders.cancel(
+                            existing.order_id,
+                            expected_version=existing.version,
+                            idempotency_key=(
+                                "shop-material-change:"
+                                f"{existing.order_id}:{existing.version}"),
+                            reason="checkout_material_changed",
+                            now=moment)
+                    except Exception:      # noqa: BLE001 — report stale anyway
+                        logger.warning(
+                            "[shop] stale quote cancel failed | order=%s",
+                            existing.order_id, exc_info=True)
+                    raise StaleCheckoutMaterial()
             draft = existing
         else:
             # The quote boundary uses the same server-resolved ADMIN_BYPASS
@@ -945,11 +1030,19 @@ class ShopPaymentService:
             invoice = await self.bot.send_invoice(
                 chat_id=(order.chat_id or order.origin_chat_id
                          or order.buyer_user_id), **kwargs)
-            return InvoiceCreationResult(order=order, payload=payload,
+            marked = self.orders.record_invoice_sent(
+                order.order_id, expected_version=order.version,
+                idempotency_key=invoice_sent_key(order.order_id),
+                now=self._now(now))
+            return InvoiceCreationResult(order=marked, payload=payload,
                                          amount_xtr=quote.actual_price_xtr,
                                          invoice=invoice, sent=True)
         invoice = await self.bot.create_invoice_link(**kwargs)
-        return InvoiceCreationResult(order=order, payload=payload,
+        marked = self.orders.record_invoice_sent(
+            order.order_id, expected_version=order.version,
+            idempotency_key=invoice_sent_key(order.order_id),
+            now=self._now(now))
+        return InvoiceCreationResult(order=marked, payload=payload,
                                      amount_xtr=quote.actual_price_xtr,
                                      invoice=invoice, sent=False)
 

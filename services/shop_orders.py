@@ -274,6 +274,19 @@ FREE_CANCELLED_TEXT = "Бесплатный запуск отменён"
 #: активное окно и показывает «Отменено» в пользовательских поверхностях.
 ACTIVE_SESSION_CANCELLED_REASON = "buyer_cancelled_active_session"
 
+#: Durable same-status marker written after the provider accepted an invoice.
+INVOICE_SENT_KEY_PREFIX = "shop-invoice-sent:"
+
+
+def invoice_sent_key(order_id: str) -> str:
+    return f"{INVOICE_SENT_KEY_PREFIX}{order_id}"
+
+
+def invoice_sent(order) -> bool:
+    """True only when this order has the durable invoice-accepted marker."""
+    log = getattr(order, "idempotency_log", None)
+    return bool(log and invoice_sent_key(str(order.order_id)) in log)
+
 
 def active_session_cancelled(order: Order) -> bool:
     """Доставленный заказ, активная сессия которого остановлена покупателем."""
@@ -840,6 +853,30 @@ class OrderService:
                 "reservation_until": moment + ttl,
                 "financial_state": FinancialState.AWAITING_PAYMENT,
             },
+        )
+
+    def record_invoice_sent(self, order_id: str, *, expected_version: int,
+                            idempotency_key: str,
+                            now: datetime | None = None) -> Order:
+        """Durably mark that the provider accepted the invoice for this order.
+
+        Same-status transition: no financial/state change, only an
+        idempotency-log fact (and history event) that lets recovery distinguish
+        "checkout started, invoice was sent" from "interrupted before send".
+        Repeating the exact key replays the marker without a second event.
+        """
+        order = self._get(order_id)
+        replayed = self._replayed(order, key=idempotency_key,
+                                  target=order.status)
+        if replayed is not None:
+            return replayed
+        return self._commit(
+            order, order.status,
+            expected_version=expected_version,
+            idempotency_key=idempotency_key,
+            reason="invoice_sent",
+            now=self._now(now),
+            changes={},
         )
 
     def expire_if_due(self, order_id: str, *, now: datetime | None = None,

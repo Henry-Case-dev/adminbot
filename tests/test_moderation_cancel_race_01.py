@@ -805,3 +805,196 @@ async def test_interrupted_direct_after_invoice_returns_same_order(tmp_path):
         assert row.order_id == expected_id
     finally:
         store.close()
+
+# ── direct stale material / AWAITING without invoice ───────────────────
+
+
+@pytest.mark.asyncio
+async def test_direct_edit_while_submitting_is_refused(tmp_path):
+    clock = [NOW]
+    stack = make_stack(effects=_effects())
+    stack.service.bot = stack.bot
+    store = _durable(stack, tmp_path / "panel.db", clock)
+    try:
+        draft = store.create(
+            chat_id=CHAT, user_id=BUYER, product_key=ProductKey.PERSONALITY,
+            duration_seconds=3600, stage="preview", panel_message_id=500,
+            panel_message_from_bot=True)
+        draft.description = "стань злым"
+        draft.session_message_id = 501
+        assert store.save(draft) is not None
+        assert store.claim_confirm(draft.token)
+
+        edit = FakeCallback(f"sp:e:{draft.token}", bot=stack.bot)
+        await panel_handler.shop_panel_callback(edit)
+
+        assert "Уже оформляю" in str(edit.answers[-1]["text"] or "")
+        row = store.by_token_any(draft.token)
+        assert row is not None and row.stage == "submitting"
+        assert row.description == "стань злым"
+    finally:
+        store.close()
+
+
+@pytest.mark.asyncio
+async def test_changed_description_after_quote_interrupt_does_not_reuse(
+        tmp_path):
+    """An edited description must not silently reuse the frozen QUOTED quote."""
+    clock = [NOW]
+    stack = make_stack(effects=_effects())
+    stack.service.bot = stack.bot
+    store = _durable(stack, tmp_path / "panel.db", clock)
+    try:
+        draft = store.create(
+            chat_id=CHAT, user_id=BUYER, product_key=ProductKey.PERSONALITY,
+            duration_seconds=3600, stage="preview", panel_message_id=500,
+            panel_message_from_bot=True)
+        draft.description = "стань злым"
+        draft.session_message_id = 501
+        assert store.save(draft) is not None
+
+        original_begin = stack.service.orders.begin_checkout
+        calls = 0
+
+        def interrupted_begin(*args, **kwargs):
+            nonlocal calls
+            calls += 1
+            if calls == 1:
+                raise asyncio.CancelledError()
+            return original_begin(*args, **kwargs)
+
+        stack.service.orders.begin_checkout = interrupted_begin
+        first = FakeCallback(f"sp:c:{draft.token}", bot=stack.bot)
+        with pytest.raises(asyncio.CancelledError):
+            await panel_handler.shop_panel_callback(first)
+
+        orders = stack.store.list_by_user(BUYER)
+        assert len(orders) == 1
+        assert orders[0].status is OrderStatus.QUOTED
+        assert store.by_token_any(draft.token).stage == "submitting"
+
+        clock[0] = NOW + timedelta(seconds=121)
+        assert store.release_stale_claim(draft.token)
+        session = store.by_token_any(draft.token)
+        assert session is not None and session.stage == "preview"
+        session.description = "стань добрым"
+        assert store.save(session) is not None
+
+        second = FakeCallback(f"sp:c:{draft.token}", bot=stack.bot)
+        await panel_handler.shop_panel_callback(second)
+
+        orders = stack.store.list_by_user(BUYER)
+        assert len(orders) == 1
+        assert orders[0].status is OrderStatus.CANCELLED
+        assert stack.bot.invoices == []
+        assert "изменились" in str(second.answers[-1]["text"] or "").lower()
+        row = store.by_token_any(draft.token)
+        assert row is not None and row.stage == "preview"
+    finally:
+        store.close()
+
+
+@pytest.mark.asyncio
+async def test_direct_awaiting_without_invoice_is_explicitly_non_payable(
+        tmp_path):
+    """AWAITING without the invoice-accepted marker must not look payable."""
+    clock = [NOW]
+    stack = make_stack(effects=_effects())
+    stack.service.bot = stack.bot
+    store = _durable(stack, tmp_path / "panel.db", clock)
+    try:
+        draft = store.create(
+            chat_id=CHAT, user_id=BUYER, product_key=ProductKey.PERSONALITY,
+            duration_seconds=3600, stage="preview", panel_message_id=500,
+            panel_message_from_bot=True)
+        draft.description = "стань злым"
+        draft.session_message_id = 501
+        assert store.save(draft) is not None
+
+        original_invoice = stack.service.create_invoice
+        calls = 0
+
+        async def interrupted_invoice(*args, **kwargs):
+            nonlocal calls
+            calls += 1
+            if calls == 1:
+                raise asyncio.CancelledError()
+            return await original_invoice(*args, **kwargs)
+
+        stack.service.create_invoice = interrupted_invoice
+        first = FakeCallback(f"sp:c:{draft.token}", bot=stack.bot)
+        with pytest.raises(asyncio.CancelledError):
+            await panel_handler.shop_panel_callback(first)
+
+        orders = stack.store.list_by_user(BUYER)
+        assert len(orders) == 1
+        assert orders[0].status is OrderStatus.AWAITING_PAYMENT
+        assert stack.bot.invoices == []
+        assert store.by_token_any(draft.token).stage == "submitting"
+        clock[0] = NOW + timedelta(seconds=121)
+
+        second = FakeCallback(f"sp:c:{draft.token}", bot=stack.bot)
+        await panel_handler.shop_panel_callback(second)
+
+        orders = stack.store.list_by_user(BUYER)
+        assert len(orders) == 1
+        assert orders[0].status is OrderStatus.AWAITING_PAYMENT
+        assert stack.bot.invoices == []
+        assert "Не удалось подтвердить отправку счёта" in str(
+            second.answers[-1]["text"] or "")
+        row = store.by_token_any(draft.token)
+        assert row is not None and row.stage != "done"
+    finally:
+        store.close()
+
+
+@pytest.mark.asyncio
+async def test_intake_awaiting_without_invoice_is_explicitly_non_payable(
+        tmp_path):
+    clock = [NOW]
+    stack = _stack()
+    store = _durable(stack, tmp_path / "panel.db", clock)
+    try:
+        _clock_intake(stack, clock, [_payload("mute", 120),
+                                     _payload("mute", 3600)])
+        session = await _open_intake_preview(stack)
+        token = session.token
+        intake_session = session.intake_session_id
+
+        original_invoice = stack.service.create_invoice
+        calls = 0
+
+        async def interrupted_invoice(*args, **kwargs):
+            nonlocal calls
+            calls += 1
+            if calls == 1:
+                raise asyncio.CancelledError()
+            return await original_invoice(*args, **kwargs)
+
+        stack.service.create_invoice = interrupted_invoice
+        first = FakeCallback(f"sp:ic:{token}", bot=stack.bot)
+        with pytest.raises(asyncio.CancelledError):
+            await panel_handler.shop_panel_callback(first)
+
+        orders = stack.store.list_by_user(BUYER)
+        assert len(orders) == 1
+        assert orders[0].status is OrderStatus.AWAITING_PAYMENT
+        assert stack.bot.invoices == []
+        assert store.by_token_any(token).stage == "submitting"
+        clock[0] = NOW + timedelta(seconds=121)
+
+        second = FakeCallback(f"sp:ic:{token}", bot=stack.bot)
+        await panel_handler.shop_panel_callback(second)
+
+        orders = stack.store.list_by_user(BUYER)
+        assert len(orders) == 1
+        assert orders[0].status is OrderStatus.AWAITING_PAYMENT
+        assert stack.bot.invoices == []
+        assert "Не удалось подтвердить отправку счёта" in str(
+            second.answers[-1]["text"] or "")
+        row = store.by_token_any(token)
+        assert row is not None and row.stage == "cancelled"
+        assert stack.intake_store.session(intake_session).state \
+            == votes.SESSION_CANCELLED
+    finally:
+        store.close()
