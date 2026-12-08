@@ -300,6 +300,10 @@ LP-VOTING-NOTIFY-01 (08.12.2026) добавил
 `services/shop_vote_notification.py` (транспорт/формат оповещений без
 prompt-констант) — 390 файлов / 93 кандидата / 91 закрыто code_source /
 2 allowlist / 0 вне реестра.
+Combined 2.58.334 merge (electorate/cancel + rich notifications) добавил
+`services/shop_checkout_claim.py` (guard купленных заказов/claim, prompt-
+констант нет) вместе с `services/shop_vote_notification.py` — 391 файл /
+93 кандидата / 91 закрыто code_source / 2 allowlist / 0 вне реестра.
 Базовые 312 файлов /
 76 кандидатов относились к линии до
 SELF-DIAG-01 и SMART-EXECUTION-RELIABILITY-01; §G добавил один

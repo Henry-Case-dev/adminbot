@@ -3,6 +3,11 @@
 ## Identity
 
 - Release branch: `release/2.58.334-combined` (worktree assembly)
+- Reviewed merge commit: `a4cf9059d6992de8e1a6f1f172f0f08f3974771a`
+  (tree `cfd8d81fe6647a03871ed8cfa986b4f546d92cb6`); combined review approved
+  all runtime seams but flagged one stale prompt-audit file-count pin.
+- Corrective commit (this tip): prompt-audit pin/docs only on top of the merge
+  (no behavioral edits).
 - Merge parents (real merge commit, no rebase/squash):
   - `f0ce1ca7913aa58c4f9266ac4ff3f9659dd30743` — electorate removal +
     cancel/history/order guards (includes `727ef48c`), independently approved.
@@ -95,6 +100,23 @@ capture). Both suites run against the single simulation stack.
   assertions + rich `vote.notification["mode"]=="pin_only"` and notification
   tick assertions both present.
 
+## Reviewer corrective — prompt-audit file-count pin (no behavior change)
+
+- `tests/test_evol018_prompt_audit.py` expected `files == 390`, actual `391`.
+  Cause: base tree 389 + electorate/cancel branch adds
+  `services/shop_checkout_claim.py` + rich branch adds
+  `services/shop_vote_notification.py` = 391 (both declare no prompt
+  constants, so candidates/closed/allowlist stay 93/91/2/0). The electorate
+  branch alone also missed this pin (it kept 390 vs its own 389).
+- Fixed the pin to `391` and updated the comment to name
+  `services/shop_checkout_claim.py`.
+- `docs/prompt-versioning-contract.md` §5 updated: the LP-VOTING-NOTIFY-01
+  step stays historical at 390, and a new combined 2.58.334 step records
+  391 files, naming both added modules.
+- No other `tests/`/`docs/` live pin carried a stale `389/390` file count
+  (remaining `389/390` hits are historical progression text or unrelated
+  parameter/pixel counts).
+
 ## Version pins (2.58.334)
 
 - `config/settings.py` — `APP_VERSION = "2.58.334"` (+ changelog comment).
@@ -109,16 +131,22 @@ docstrings) intentionally left unchanged.
 
 ## Verification
 
-- Focused core — `tests/test_shop_vote_rich_notifications.py`,
-  `tests/test_voting_engine_electorate_removal.py`,
-  `tests/test_moderation_cancel_race_01.py`,
-  `tests/test_moderation_cancel_history_01.py`: **95 passed**.
-- Combined affected (69 files: all `test_shop_*`, `test_moderation_*`,
-  shop window/owner-free, routes contract/helpers, composition,
-  vote-simulation acceptance): **1675 passed**, 0 failed.
+- `pytest -q tests/test_evol018_prompt_audit.py`: **12 passed** (pin fixed to 391).
+- Reviewer broad affected set (75 files: all `test_shop_*`, `test_moderation_*`,
+  `test_vot*`, `test_routes_*`, `test_soul1_flags_composition`,
+  `test_webapp_evol_w15_composition`, `test_param_catalog`,
+  `test_evol018_prompt_audit`, `test_q07_field_stats`):
+  **1818 passed, 1 failed** — the only failure is
+  `test_webapp_evol_w15_composition::test_role_classes_have_no_literal_geometry`,
+  a pre-existing CSS literal-geometry baseline **identical at base `345885a7`**
+  (unrelated `.module-card`/`.workspace-head` rules, untouched by this
+  release), not caused by this assembly.
+- Earlier focused core (rich + electorate + cancel race/history): **95 passed**.
+- Earlier combined affected (69 files): **1675 passed**, 0 failed; voting engine
+  contract + electorate: **64 passed**.
 - `python -m tests.routes_contract --check`: both `routes_contract.json` and
   `shop_routes_contract.json` intact.
-- `py_compile` on 24 changed Python files: OK.
+- `py_compile` on changed Python files: OK.
 - `node --check web/app.js`: OK.
 - `git diff --check`: OK.
 
