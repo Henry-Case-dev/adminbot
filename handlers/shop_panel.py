@@ -1816,6 +1816,15 @@ async def _handle_intake_confirm(callback, service, user_id: int,
         await _answer(callback, "Сервис предложений недоступен.", alert=True)
         return
     if not await _sessions.run_async("claim_confirm", session.token):
+        fresh = _sessions.by_token(session.token, chat_id, user_id)
+        if fresh is not None and fresh.stage == "cancelled":
+            # A concurrent cancel won the same boundary: report the committed
+            # terminal state instead of claiming an order is being created.
+            await _show_cancelled(callback)
+            return
+        if fresh is not None and fresh.stage == "done":
+            await _show_done_order(callback, service, fresh)
+            return
         await _answer(callback, "Уже оформляю заказ.")
         return
     # claim_confirm advanced the durable revision; refresh before any later
@@ -2172,6 +2181,68 @@ async def _discard_session_window(bot, session: panel.PanelSession,
     return delivered
 
 
+async def _cancel_checkout_session(
+        session: panel.PanelSession, *, user_id: int, chat_id: int
+) -> tuple[str, panel.PanelSession | str]:
+    """Resolve the cancel/confirm race at the authoritative boundary.
+
+    Returns ``("cancelled", draft)`` only when the atomic transition really
+    happened; ``("done", draft)`` when a purchase already owns the draft; and
+    ``("busy", text)``/``("error", text)`` *without* mutating the card or
+    detaching its window when cancel lost.
+
+    For a semantic intake product the purchase boundary is its
+    ``SESSION_PREVIEW -> SESSION_PURCHASING`` CAS.  Only a truthful
+    ``cancelled`` outcome proves no order can be created; a purchasing/claimed
+    state must never be rendered as cancelled.  Direct products use the panel
+    draft's own ``claim_confirm`` CAS as the same boundary.
+    """
+    intake = _get_intake()
+    if intake is not None and session.intake_session_id:
+        try:
+            outcome = await intake.cancel(
+                user_id=user_id, chat_id=chat_id,
+                session_id=session.intake_session_id)
+        except Exception:      # noqa: BLE001 — cannot arbitrate: keep card
+            logger.info("[shop-panel] intake cancel failed", exc_info=True)
+            return "error", "Не удалось отменить. Звёзды не списаны."
+        status = str(getattr(outcome, "status", "") or "")
+        text = str(getattr(outcome, "text", "") or "").strip()
+        if status == INTAKE_CANCELLED:
+            # The intake CAS proved confirm cannot create an order anymore.
+            # A panel claim left by the losing confirm may be retired too.
+            cancelled = await _sessions.run_async(
+                "cancel", session.token, allow_submitting=True)
+            if cancelled is not None:
+                return "cancelled", cancelled
+            fresh = _sessions.by_token(session.token, chat_id, user_id)
+            if fresh is not None and fresh.stage == "done":
+                return "done", fresh
+            if fresh is not None and fresh.stage == "cancelled":
+                return "cancelled", fresh
+            return "busy", "Оформление уже изменено. Обновите экран."
+        if status == INTAKE_PURCHASED:
+            await _sessions.run_async(
+                "mark_done", session.token,
+                getattr(outcome, "order_id", None) or None)
+            fresh = _sessions.by_token(session.token, chat_id, user_id) \
+                or session
+            return "done", fresh
+        # Purchasing/claimed or an unarbitrated failure: cancellation did not
+        # win. Keep the in-progress card/window and report the honest state.
+        return "busy", (text or "Подтверждение уже обрабатывается.")
+    # No intake owns this checkout: the panel draft claim is the boundary.
+    cancelled = await _sessions.run_async("cancel", session.token)
+    if cancelled is not None:
+        return "cancelled", cancelled
+    fresh = _sessions.by_token(session.token, chat_id, user_id)
+    if fresh is not None and fresh.stage == "done":
+        return "done", fresh
+    if fresh is not None and fresh.stage == "cancelled":
+        return "cancelled", fresh
+    return "busy", "Подтверждение уже обрабатывается."
+
+
 async def _handle_intake_cancel(callback, user_id: int, chat_id: int,
                                 token: str | None) -> None:
     session = _sessions.by_token(token or "", chat_id, user_id)
@@ -2182,17 +2253,17 @@ async def _handle_intake_cancel(callback, user_id: int, chat_id: int,
         await _answer(callback, "Заказ уже оформлен. Откройте «Мои покупки».",
                       alert=True)
         return
-    intake = _get_intake()
-    if intake is not None and session.intake_session_id:
-        try:
-            await intake.cancel(user_id=user_id, chat_id=chat_id,
-                                session_id=session.intake_session_id)
-        except Exception:      # noqa: BLE001
-            logger.info("[shop-panel] intake cancel failed", exc_info=True)
-    cancelled = await _sessions.run_async("cancel", session.token) or session
-    await _discard_session_window(callback.bot, cancelled,
-                                  panel.cancelled_session_view())
-    await _answer(callback)
+    status, payload = await _cancel_checkout_session(
+        session, user_id=user_id, chat_id=chat_id)
+    if status == "cancelled":
+        await _discard_session_window(callback.bot, payload,
+                                      panel.cancelled_session_view())
+        await _answer(callback)
+        return
+    if status == "done":
+        await _show_done_order(callback, get_shop_panel_service(), payload)
+        return
+    await _answer(callback, str(payload), alert=True)
 
 
 async def _handle_back(callback, service, user_id: int, chat_id: int,
@@ -2205,16 +2276,17 @@ async def _handle_back(callback, service, user_id: int, chat_id: int,
     if session.stage == "done":
         await _show_done_order(callback, service, session)
         return
-    if session.product_key in INTAKE_PRODUCTS and session.intake_session_id:
-        intake = _get_intake()
-        if intake is not None:
-            try:
-                await intake.cancel(user_id=user_id, chat_id=chat_id,
-                                    session_id=session.intake_session_id)
-            except Exception:      # noqa: BLE001
-                logger.info("[shop-panel] intake back-cancel failed",
-                            exc_info=True)
-    await _sessions.run_async("cancel", session.token)
+    status, payload = await _cancel_checkout_session(
+        session, user_id=user_id, chat_id=chat_id)
+    if status == "done":
+        await _show_done_order(callback, service, payload)
+        return
+    if status != "cancelled":
+        # Back is a cancellation of the open checkout; if confirm owns the
+        # transition, keep the live card instead of hiding it.
+        await _answer(callback, str(payload), alert=True)
+        return
+    session = payload
     # Вернуть общую панель на карточку товара, не оставляя personal-форму.
     try:
         views = await _load_views(service, user_id, chat_id)
@@ -2435,10 +2507,13 @@ async def _handle_confirm(callback, service, user_id: int, chat_id: int,
     # CAS on the durable draft: only one confirm may create an order.
     if not await _sessions.run_async("claim_confirm", session.token):
         fresh = _sessions.by_token(session.token, chat_id, user_id)
+        if fresh is not None and fresh.stage == "cancelled":
+            await _show_cancelled(callback)
+            return
         if fresh is not None and fresh.stage == "done":
             await _show_done_order(callback, service, fresh)
-        else:
-            await _answer(callback, "Уже оформляю заказ.")
+            return
+        await _answer(callback, "Уже оформляю заказ.")
         return
     session.stage = "submitting"
     session.duration_seconds = int(offer.duration_seconds or 0)
@@ -2571,13 +2646,17 @@ async def _handle_cancel_session(callback, user_id: int, chat_id: int,
         await _answer(callback, "Заказ уже оформлен. Откройте «Мои покупки».",
                       alert=True)
         return
-    if session.product_key in INTAKE_PRODUCTS:
-        await _handle_intake_cancel(callback, user_id, chat_id, token)
+    status, payload = await _cancel_checkout_session(
+        session, user_id=user_id, chat_id=chat_id)
+    if status == "cancelled":
+        await _discard_session_window(callback.bot, payload,
+                                      panel.cancelled_session_view())
+        await _answer(callback)
         return
-    cancelled = await _sessions.run_async("cancel", session.token) or session
-    await _discard_session_window(callback.bot, cancelled,
-                                  panel.cancelled_session_view())
-    await _answer(callback)
+    if status == "done":
+        await _show_done_order(callback, get_shop_panel_service(), payload)
+        return
+    await _answer(callback, str(payload), alert=True)
 
 
 def _intake_owns_term(session: panel.PanelSession) -> bool:

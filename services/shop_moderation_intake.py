@@ -2881,6 +2881,26 @@ class ShopModerationIntake:
             expected_state=session.state,
                         expected_revision=session.revision)
         if not updated:
+            # The CAS lost to a concurrent confirm/edit.  Re-read and report
+            # the state that actually owns the session instead of a generic
+            # "try again": if confirm already claimed the purchase, this cancel
+            # must never be described as a successful cancellation.
+            fresh = self._store.session(session_id)
+            if fresh is not None:
+                if fresh.state == votes.SESSION_PURCHASED:
+                    return IntakeOutcome(
+                        STATUS_PURCHASED, session_id=session_id,
+                        order_id=fresh.order_id, text="Заказ уже создан.")
+                if fresh.state == votes.SESSION_PURCHASING:
+                    return IntakeOutcome(
+                        STATUS_PURCHASED if fresh.order_id else STATUS_ERROR,
+                        session_id=session_id, order_id=fresh.order_id,
+                        text=("Заказ уже создан." if fresh.order_id
+                              else "Подтверждение уже обрабатывается."))
+                if fresh.state == votes.SESSION_CANCELLED:
+                    return IntakeOutcome(
+                        STATUS_CANCELLED, session_id=session_id,
+                        text="Отменено. Звёзды не списаны.")
             return IntakeOutcome(STATUS_ERROR, session_id=session_id,
                                  text="Не удалось отменить. Обновите экран.")
         return IntakeOutcome(STATUS_CANCELLED, session_id=session_id,

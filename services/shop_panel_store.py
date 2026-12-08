@@ -507,10 +507,25 @@ class SessionStore:
             session.revision += 1
             return session
 
-    def cancel(self, token: str) -> PanelSession | None:
+    def cancel(self, token: str, *, allow_submitting: bool = False
+               ) -> PanelSession | None:
+        """Atomically cancel only a draft that is still cancellable.
+
+        ``submitting`` is the panel's purchase claim: once confirm owns it, a
+        user cancel must lose and report the in-progress state instead of
+        overwriting the card.  The in-memory store mirrors the durable CAS.
+
+        ``allow_submitting`` is only for the intake path *after* the separate
+        purchase-boundary CAS proved cancellation won (no order can be
+        created), so a panel claim left by the losing confirm can be retired.
+        """
         with self._lock:
             session = self.by_token_any(token)
             if session is None:
+                return None
+            if session.stage in TERMINAL_STAGES:
+                return None
+            if session.stage == "submitting" and not allow_submitting:
                 return None
             session.stage = "cancelled"
             session.superseded = True
@@ -1241,17 +1256,31 @@ class SQLitePanelDraftStore(SessionStore):
             self._conn.commit()
             return self._fetch(session.token)
 
-    def cancel(self, token: str) -> PanelSession | None:
+    def cancel(self, token: str, *, allow_submitting: bool = False
+               ) -> PanelSession | None:
+        """CAS cancel: a confirm claim (``submitting``) is never overwritten.
+
+        One atomic UPDATE decides the race.  A returned row means the draft
+        was still cancellable and is now terminal; ``None`` means cancel lost
+        (confirm/submitting or an already terminal draft) and the caller must
+        report the truthful state instead of rendering a false Cancelled card.
+
+        ``allow_submitting`` is passed only after the intake purchase-boundary
+        CAS proved cancellation won, so no confirm can create an order and a
+        leftover panel claim may be retired.
+        """
+        moment = self._now()
+        claim_guard = "" if allow_submitting else " AND stage<>'submitting'"
         with self.atomic():
-            session = self._fetch(str(token))
-            if session is None:
-                return None
-            self._conn.execute(
+            cursor = self._conn.execute(
                 f"UPDATE {SHOP_PANEL_DRAFTS_TABLE} SET stage='cancelled', "
                 "superseded=1, revision=revision+1, updated_at=? "
-                "WHERE token=?",
-                (_epoch(self._now()), session.token))
-            return self._fetch(session.token)
+                "WHERE token=? AND stage NOT IN ('done', 'cancelled')"
+                f"{claim_guard}",
+                (_epoch(moment), str(token)))
+            if int(cursor.rowcount or 0) <= 0:
+                return None
+            return self._fetch(str(token))
 
     def pop(self, chat_id: int, user_id: int) -> PanelSession | None:
         with self.atomic():
