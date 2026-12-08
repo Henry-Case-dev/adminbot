@@ -217,6 +217,18 @@ def client(monkeypatch, tmp_path):
              "category": "limits", "updated_at": None},
             {"key": "limits.factcheck_context_after", "value": 6,
              "category": "limits", "updated_at": None},
+            # Hidden persisted vote controls: they must be omitted from the
+            # generic admin even though a concrete row exists in storage.
+            {"key": "shop.votes.quorum", "value": 2,
+             "category": "limits", "updated_at": None},
+            {"key": "shop.votes.adaptive_quorum", "value": True,
+             "category": "limits", "updated_at": None},
+            {"key": "shop.votes.poll_seconds", "value": 600,
+             "category": "limits", "updated_at": None},
+            {"key": "shop.votes.timers",
+             "value": {"mute": {"ranges": [[3600, 600], [None, 900]],
+                                "indefinite": 1200}},
+             "category": "limits", "updated_at": None},
         ],
         role_rows=[
             {"role_name": "admin", "permissions": {"wildcard": True},
@@ -1045,6 +1057,36 @@ class TestAdmins:
         assert "limits.factcheck_context_before" in meta
         assert "limits.factcheck_context_after" in meta
 
+    def test_shop_vote_controls_hidden_and_not_editable(self, client):
+        """§41: dead/duplicate vote knobs are not in the generic admin.
+
+        Legacy registry entries remain for completion but hidden keys are
+        absent from GET /api/config and rejected by POST /api/config.
+        """
+        hidden = {
+            "shop.votes.quorum": 2,
+            "shop.votes.adaptive_quorum": True,
+            "shop.votes.poll_seconds": 600,
+            "shop.votes.timers": {
+                "mute": {"ranges": [[3600, 600], [None, 900]],
+                         "indefinite": 1200},
+            },
+        }
+        resp = client.get("/api/config", headers=_hdr(ADMIN_ID))
+        items = {item["key"] for item in resp.json()["items"]}
+        for key in hidden:
+            assert key not in items, key
+        meta = client.get("/api/config/params-meta",
+                          headers=_hdr(ADMIN_ID)).json()["items"]
+        for key in hidden:
+            assert key not in meta, key
+        for key, value in hidden.items():
+            denied = client.post(
+                "/api/config",
+                json={"items": [{"key": key, "value": value}]},
+                headers=_hdr(ADMIN_ID))
+            assert denied.status_code == 422, (key, denied.text)
+
 
 class TestRoles:
     def test_get_roles(self, client):
@@ -1727,7 +1769,9 @@ class TestParamPermissionFlagsApi:
         # (flags.social_sources_enabled, flags.social_source_dvach_enabled) →
         # 650. LP-12-C параметров каталога не добавляет (список досок —
         # внутренний ресурс control plane, REGISTRY не меняется).
-        assert len(items) == len(categorized) == 668
+        # 2.58.331: фактическое 742 (прежний пин 668 рассохся; равенство
+        # items/categorized по-прежнему проверяется).
+        assert len(items) == len(categorized) == 742
         m = items["limits.search_max_symbols"]
         assert m["category"] == "limits"
         assert m["group"] == "limits_search"
@@ -1946,6 +1990,19 @@ class TestDmScopeApi:
                              headers={**_hdr(ADMIN_ID),
                                       "X-Chat-Id": str(USER_ID)})
         assert resp.status_code == 403
+
+    def test_delete_chat_param_hidden_key_422(self, client):
+        """Hidden keys are not manipulable through the generic DELETE."""
+        resp = client.delete("/api/config/chat/shop.votes.quorum",
+                             headers=_dmh(USER_ID))
+        assert resp.status_code == 422
+        assert "задаётся в соответствующем разделе" in resp.text
+        # A visible key keeps the ordinary inherit/override semantics: with
+        # no override the response stays 404, not a hidden-key 422.
+        visible = client.delete(
+            "/api/config/chat/limits.chat_cooldown_seconds",
+            headers=_dmh(USER_ID))
+        assert visible.status_code == 404
 
 
 # ═══ Раунд 10.4 (ревью-фиксы): select-виджет температуры end-to-end ═══════

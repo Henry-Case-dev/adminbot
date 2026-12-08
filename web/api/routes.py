@@ -3435,6 +3435,14 @@ async def delete_chat_param(
         await chat_params.ensure_scope_profile(chat_id, dm=True, pg=cache.pg)
     root = await chat_params.get_all_chat_params(chat_id, pg=cache.pg)
     overrides = dict(root.get("overrides") or {})
+    # Hidden keys are managed by their dedicated surface; the alternate
+    # generic DELETE path must not bypass the same rule as GET/POST.
+    spec = get_by_pg_key(key)
+    if spec is not None and spec.hidden:
+        raise HTTPException(
+            status_code=422,
+            detail=f"{key}: значение задаётся в соответствующем разделе "
+                   "Mini App, а не вручную")
     if key not in overrides:
         raise HTTPException(status_code=404,
                             detail=f"нет override: {key}")

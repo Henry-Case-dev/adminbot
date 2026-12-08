@@ -183,3 +183,22 @@ async def test_real_preview_uses_the_same_timer_as_checkout(tmp_path):
         assert outcome.preview["poll_seconds"] != 60
     finally:
         _close(stack)
+
+
+def test_resolver_detail_is_the_single_timer_source():
+    detail = votes.resolve_vote_timer_detail(
+        votes.VotePolicy(timers=CHAT_TIMERS), "mute", effect_seconds=7201)
+    assert detail["vote_seconds"] == votes.resolve_vote_timer(
+        votes.VotePolicy(timers=CHAT_TIMERS), "mute", effect_seconds=7201)
+    assert detail["range_index"] == 1
+    assert detail["max_effect_seconds"] is None
+    assert detail["indefinite_rule"] is False
+    unlimited = votes.resolve_vote_timer_detail(
+        votes.VotePolicy(timers=CHAT_TIMERS), "mute", effect_seconds=None,
+        indefinite=True)
+    assert unlimited["vote_seconds"] == 1200
+    assert unlimited["indefinite_rule"] is True
+    one_off = votes.resolve_vote_timer_detail(
+        votes.VotePolicy(timers=CHAT_TIMERS), "kick", effect_seconds=None)
+    assert one_off["vote_seconds"] == 123
+    assert one_off["kind"] == "one_off"

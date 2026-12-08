@@ -456,6 +456,65 @@ def effective_one_off_timers(policy: "VotePolicy") -> dict[str, int]:
     return config
 
 
+def resolve_vote_timer_detail(policy: "VotePolicy", capability: Any, *,
+                              effect_seconds: int | None,
+                              indefinite: bool = False) -> dict[str, Any]:
+    """Deterministic timer plus the exact matched rule (admin preview).
+
+    The returned ``vote_seconds`` is produced once, here, and
+    ``resolve_vote_timer`` delegates to it, so the admin preview cannot drift
+    from real checkout.  ``range_index``/``max_effect_seconds`` describe the
+    row the resolver matched; ``indefinite_rule`` marks the explicit unlimited
+    row (which is not a range row).
+    """
+    action = timer_action_of(capability)
+    one_off = effective_one_off_timers(policy)
+    if action in one_off:
+        return {
+            "action": action,
+            "kind": timer_action_kind(action) or "one_off",
+            "vote_seconds": int(one_off[action]),
+            "range_index": None,
+            "max_effect_seconds": None,
+            "indefinite_rule": False,
+        }
+    if action not in DEFAULT_TIMER_RANGES:
+        raise TimerConfigError(f"no voting timer configured for {action!r}")
+    entry = effective_timer_ranges(policy)[action]
+    if indefinite:
+        return {
+            "action": action,
+            "kind": "long",
+            "vote_seconds": int(entry["indefinite"]),
+            "range_index": None,
+            "max_effect_seconds": None,
+            "indefinite_rule": True,
+        }
+    try:
+        effect = max(0, int(effect_seconds or 0))
+    except (TypeError, ValueError):
+        effect = 0
+    for index, (bound, vote) in enumerate(entry["ranges"]):
+        if bound is None or effect <= int(bound):
+            return {
+                "action": action,
+                "kind": "long",
+                "vote_seconds": int(vote),
+                "range_index": index,
+                "max_effect_seconds": (None if bound is None else int(bound)),
+                "indefinite_rule": False,
+            }
+    last_bound, last_vote = entry["ranges"][-1]
+    return {
+        "action": action,
+        "kind": "long",
+        "vote_seconds": int(last_vote),
+        "range_index": len(entry["ranges"]) - 1,
+        "max_effect_seconds": (None if last_bound is None else int(last_bound)),
+        "indefinite_rule": False,
+    }
+
+
 def resolve_vote_timer(policy: "VotePolicy", capability: Any, *,
                        effect_seconds: int | None,
                        indefinite: bool = False) -> int:
@@ -467,23 +526,9 @@ def resolve_vote_timer(policy: "VotePolicy", capability: Any, *,
     own timer.  Same inputs + configuration => same timer; no LLM/activity/
     participant count/interpolation.
     """
-    action = timer_action_of(capability)
-    one_off = effective_one_off_timers(policy)
-    if action in one_off:
-        return int(one_off[action])
-    if action not in DEFAULT_TIMER_RANGES:
-        raise TimerConfigError(f"no voting timer configured for {action!r}")
-    entry = effective_timer_ranges(policy)[action]
-    if indefinite:
-        return int(entry["indefinite"])
-    try:
-        effect = max(0, int(effect_seconds or 0))
-    except (TypeError, ValueError):
-        effect = 0
-    for bound, vote in entry["ranges"]:
-        if bound is None or effect <= int(bound):
-            return int(vote)
-    return int(entry["ranges"][-1][1])
+    return int(resolve_vote_timer_detail(
+        policy, capability, effect_seconds=effect_seconds,
+        indefinite=indefinite)["vote_seconds"])
 
 
 def timer_action_kind(action: Any) -> str:
@@ -1775,6 +1820,114 @@ class ShopVoteStore:
                  int(limit))).fetchall()
         return [_vote_from_row(row) for row in rows]
 
+    def open_all(self, *, chat_id: int | None = None) -> list[VoteRecord]:
+        """Every open/finalizing vote for the admin view (no sample cap).
+
+        Still only the three non-terminal states; closed decisions live in
+        ``admin_history_page``.  ``chat_id`` narrows the admin scope; ``None``
+        is the explicit global view.
+        """
+        sql = (f"SELECT {_VOTE_COLUMNS} FROM {SHOP_VOTES_TABLE} "
+               "WHERE state IN (?,?,?)")
+        params: list[Any] = [VOTE_PUBLISHING, VOTE_OPEN, VOTE_FINALIZING]
+        if chat_id is not None:
+            sql += " AND chat_id=?"
+            params.append(int(chat_id))
+        sql += " ORDER BY created_at, vote_id"
+        with self._read_ctx() as conn:
+            rows = conn.execute(sql, tuple(params)).fetchall()
+        return [_vote_from_row(row) for row in rows]
+
+    def admin_history_page(
+        self, *, chat_id: int | None = None, user_id: int | None = None,
+        action: str | None = None, state: str | None = None,
+        since: int | None = None, until: int | None = None,
+        query: str = "", limit: int = 25, offset: int = 0,
+    ) -> tuple[list[VoteRecord], int]:
+        """One admin history page plus the total row count.
+
+        Filters are server-side (chat/initiator-or-target/action/state/time).
+        Free-text search runs over the stored proposal wording in Python
+        because SQLite ``lower()`` is ASCII-only; pagination still uses the
+        full filtered set, so old decisions are never hidden by a cap.
+        ``limit`` is one presentation page (1..200), ``offset`` reaches every
+        older row.
+        """
+        page = max(1, min(int(limit or 25), 200))
+        start = max(0, int(offset or 0))
+        where: list[str] = []
+        params: list[Any] = []
+        if chat_id is not None:
+            where.append("chat_id=?")
+            params.append(int(chat_id))
+        if user_id is not None:
+            where.append(
+                "(buyer_user_id=? OR CAST(json_extract("
+                "intent_json, '$.target_user_id') AS INTEGER)=?)")
+            params.extend([int(user_id), int(user_id)])
+        if state:
+            where.append("state=?")
+            params.append(str(state))
+        canonical = timer_action_of(action) if action else ""
+        if canonical:
+            aliases = [canonical] + [
+                raw for raw, target in _CAPABILITY_TO_TIMER.items()
+                if target == canonical
+            ]
+            marks = ",".join("?" * len(set(aliases)))
+            where.append(
+                "json_extract(intent_json, '$.capability') IN ("
+                + marks + ")")
+            params.extend(sorted(set(aliases)))
+        if since is not None:
+            where.append("created_at>=?")
+            params.append(int(since))
+        if until is not None:
+            where.append("created_at<=?")
+            params.append(int(until))
+        clause = (" WHERE " + " AND ".join(where)) if where else ""
+        wanted = " ".join(str(query or "").split()).casefold()
+        with self._read_ctx() as conn:
+            if wanted:
+                text_rows = conn.execute(
+                    "SELECT vote_id, proposal_text, question, intent_json "
+                    f"FROM {SHOP_VOTES_TABLE}{clause} "
+                    "ORDER BY created_at DESC, vote_id DESC",
+                    tuple(params)).fetchall()
+                matched: list[str] = []
+                for row in text_rows:
+                    intent = _loads(row["intent_json"], {})
+                    label = ""
+                    if isinstance(intent, Mapping):
+                        label = str(intent.get("target_label") or "")
+                    haystack = " ".join((
+                        str(row["proposal_text"] or ""),
+                        str(row["question"] or ""),
+                        label,
+                    )).casefold()
+                    if wanted in haystack:
+                        matched.append(str(row["vote_id"]))
+                total = len(matched)
+                ids = matched[start:start + page]
+                if not ids:
+                    return [], total
+                marks = ",".join("?" * len(ids))
+                rows = conn.execute(
+                    f"SELECT {_VOTE_COLUMNS} FROM {SHOP_VOTES_TABLE} "
+                    f"WHERE vote_id IN ({marks}) "
+                    "ORDER BY created_at DESC, vote_id DESC",
+                    tuple(ids)).fetchall()
+                return [_vote_from_row(row) for row in rows], total
+            total_row = conn.execute(
+                f"SELECT COUNT(*) AS n FROM {SHOP_VOTES_TABLE}{clause}",
+                tuple(params)).fetchone()
+            total = int(total_row["n"] if total_row is not None else 0)
+            rows = conn.execute(
+                f"SELECT {_VOTE_COLUMNS} FROM {SHOP_VOTES_TABLE}{clause} "
+                "ORDER BY created_at DESC, vote_id DESC LIMIT ? OFFSET ?",
+                tuple(params) + (page, start)).fetchall()
+        return [_vote_from_row(row) for row in rows], total
+
     # ── ballots ────────────────────────────────────────────────────────
     def record_ballot(self, vote_id: str, user_id: int,
                       option_ids: Iterable[int], *,
@@ -2431,5 +2584,6 @@ __all__ = [
     "TIMER_ACTION_KINDS", "TIMER_KINDS", "TIMER_LONG_ACTIONS",
     "TIMER_ONE_OFF_ACTIONS", "TIMER_REVERSE_ACTIONS",
     "canonical_timer_actions", "preview_vote_timer", "preview_timers_view",
+    "resolve_vote_timer_detail",
     "timer_action_kind", "timer_settings_view", "validate_timers_config",
 ]
