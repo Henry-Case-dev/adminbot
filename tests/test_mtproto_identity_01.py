@@ -2597,3 +2597,171 @@ async def test_storage_error_resolver_does_not_report_not_member(
             await db.db.rollback()
         await other.close()
         await db.close()
+
+
+# ── MODERATION identity is_bot: aiogram Bot-context regression ─────────────
+# Live 2.58.334 acceptance found real humans stored with is_bot=1 from the
+# ``message_author`` observer.  aiogram binds the running Bot to every
+# TelegramObject as ``.bot`` (BotContextController), and user_facts used that
+# attribute as a Telethon-style bot flag: inside the Dispatcher a human then
+# looked like a bot.  These tests exercise the real aiogram User object, the
+# real observer and the real DatabaseService writer (no mock of the logic).
+class _BoundBotController:
+    """Stand-in for the aiogram Bot instance bound to TelegramObjects."""
+
+
+def _aiogram_user(uid, *, is_bot, first="Пользователь", last="", username=""):
+    from aiogram.types import User
+    return User(
+        id=int(uid), is_bot=bool(is_bot), first_name=first,
+        last_name=last, username=(username or None))
+
+
+def _bound(user):
+    user._bot = _BoundBotController()
+    return user
+
+
+def _authored(message_id, user):
+    return SimpleNamespace(
+        message_id=int(message_id), chat=SimpleNamespace(id=CHAT),
+        sender_chat=None, from_user=user)
+
+
+@pytest.mark.asyncio
+async def test_bound_aiogram_bot_context_does_not_flag_human(tmp_path):
+    """A human User bound to the running Bot is still a human."""
+    human = _bound(_aiogram_user(ALICE, is_bot=False, first="Алиса"))
+    assert pd.user_facts(human)["is_bot"] is False
+    bot = _bound(_aiogram_user(BOB, is_bot=True, first="Bot"))
+    assert pd.user_facts(bot)["is_bot"] is True
+    # Telethon's raw User has no is_bot and keeps its boolean bot flag.
+    assert pd.user_facts(SimpleNamespace(id=ALICE, bot=False))["is_bot"] is False
+    assert pd.user_facts(SimpleNamespace(id=BOB, bot=True))["is_bot"] is True
+
+
+@pytest.mark.asyncio
+async def test_message_author_corrects_wrong_bot_row_and_keeps_bot(tmp_path):
+    db = await _db(tmp_path, "isbot-repair.db")
+    try:
+        # Pre-existing wrong row from the old bot-context defect.
+        await db.upsert_tg_identity(
+            ALICE, username="alice", first_name="Алиса", is_bot=True,
+            source="message_author", confidence=0.95)
+        await db.upsert_tg_identity(
+            BOB, username="perm", first_name="Bot", is_bot=True,
+            source="message_author", confidence=0.95)
+        directory = pd.ParticipantDirectory(db)
+        await directory.observe_message(_authored(
+            1, _bound(_aiogram_user(ALICE, is_bot=False, first="Алиса",
+                                    username="alice"))))
+        human_row = await db.get_tg_identity(ALICE)
+        assert human_row["is_bot"] == 0
+        assert human_row["username"] == "alice"
+        await directory.observe_message(_authored(
+            2, _bound(_aiogram_user(BOB, is_bot=True, first="Bot",
+                                    username="perm"))))
+        assert (await db.get_tg_identity(BOB))["is_bot"] == 1
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_lower_authority_cannot_flip_human_to_bot(tmp_path):
+    """A stale/low-authority observation must not turn a human into a bot."""
+    db = await _db(tmp_path, "isbot-authority.db")
+    try:
+        await db.upsert_tg_identity(
+            ALICE, username="alice", is_bot=False,
+            source="mtproto_full_sync", confidence=0.95)
+        await db.upsert_tg_identity(
+            ALICE, is_bot=True, source="message_author")
+        row = await db.get_tg_identity(ALICE)
+        assert row["is_bot"] == 0
+        assert row["source"] == "mtproto_full_sync"
+        # A partial sync is likewise below the full-sync authority bar.
+        await db.upsert_tg_identity(
+            ALICE, is_bot=True, source="mtproto_partial_sync")
+        assert (await db.get_tg_identity(ALICE))["is_bot"] == 0
+        # Equal/higher authority reconciles a previously wrong value.
+        await db.upsert_tg_identity(
+            ALICE, is_bot=True, source="bot_api_get_chat_member")
+        assert (await db.get_tg_identity(ALICE))["is_bot"] == 1
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_authoritative_human_sync_heals_high_authority_bot_row(tmp_path):
+    """A verified human observation of the same authority repairs is_bot=1."""
+    db = await _db(tmp_path, "isbot-heal-high.db")
+    try:
+        await db.upsert_tg_identity(
+            ALICE, username="alice", is_bot=True,
+            source="bot_api_get_chat_member", confidence=0.95)
+        await db.upsert_tg_identity(
+            ALICE, is_bot=False, source="bot_api_get_chat_member")
+        assert (await db.get_tg_identity(ALICE))["is_bot"] == 0
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_existing_wrong_bot_row_self_heals_idempotently(tmp_path):
+    """The repair preserves identity fields, username history and generation."""
+    db = await _db(tmp_path, "isbot-heal.db")
+    try:
+        await db.upsert_tg_identity(
+            ALICE, username="old_name", first_name="Алиса",
+            source="test")
+        await db.upsert_tg_identity(
+            ALICE, username="alice", is_bot=True,
+            source="message_author", confidence=0.95)
+        await db.upsert_tg_membership(
+            CHAT, ALICE, status="administrator", is_member=True,
+            rights_json='{"can_restrict_members": true}',
+            source="bot_api_event")
+        membership_before = await db.get_tg_membership(CHAT, ALICE)
+        directory = pd.ParticipantDirectory(db)
+        message = _authored(
+            1, _bound(_aiogram_user(ALICE, is_bot=False, first="Алиса",
+                                    username="alice")))
+        for _ in range(2):      # idempotent, no destructive reset
+            await directory.observe_message(message)
+            row = await db.get_tg_identity(ALICE)
+            assert row["is_bot"] == 0
+            assert row["username"] == "alice"
+            assert row["first_name"] == "Алиса"
+        history = await db.find_tg_identities_by_username_history("old_name")
+        assert [r["user_id"] for r in history] == [ALICE]
+        membership_after = await db.get_tg_membership(CHAT, ALICE)
+        assert membership_after["status"] == "administrator"
+        assert int(membership_after["generation"]) == \
+            int(membership_before["generation"])
+    finally:
+        await db.close()
+
+
+@pytest.mark.asyncio
+async def test_registry_roster_reports_human_and_bot_flags(tmp_path):
+    """The registry consumer distinguishes real humans from known bots."""
+    db = await _db(tmp_path, "isbot-roster.db")
+    try:
+        await db.upsert_tg_identity(
+            ALICE, username="alice", first_name="Алиса", is_bot=False,
+            source="mtproto_full_sync", confidence=0.95)
+        await db.upsert_tg_membership(
+            CHAT, ALICE, status="member", is_member=True,
+            source="mtproto_full_sync")
+        await db.upsert_tg_identity(
+            BOB, username="perm", first_name="Bot", is_bot=True,
+            source="mtproto_full_sync", confidence=0.95)
+        await db.upsert_tg_membership(
+            CHAT, BOB, status="member", is_member=True,
+            source="mtproto_full_sync")
+        roster = {
+            c.user_id: c for c in await addr.known_participants(CHAT, db=db)}
+        assert roster[ALICE].is_bot is False
+        assert roster[BOB].is_bot is True
+    finally:
+        await db.close()
