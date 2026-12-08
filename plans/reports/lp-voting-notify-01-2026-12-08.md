@@ -237,3 +237,44 @@ affected regression 350 passed; owner ACL test in `test_shop_web.py` (63
 passed); Playwright UI matrix PASS; `py_compile` and `git diff --check` clean.
 No production writes/SSH/Telegram/Stars; live Rich acceptance remains with the
 independent Reviewer.
+
+## Rev43 dispatch boundary (final close/send race)
+
+The rev32 pre-transport re-check still had a real race: finalization could
+transition and cancel between the last check and the actual
+`send_rich_message`, so a blocked transport could deliver after the vote was
+already rejected.  Rev43 moves the boundary to the existing durable outbox:
+
+* `ShopVoteStore.begin_notification_dispatch` is a per-vote CAS
+  (`notification_json.dispatch`, generation/token/lease) that requires
+  `state='open'` and a complete plan.  If finalization wins the transition
+  first, the dispatcher is refused and never calls transport.
+* The finalizer transitions to `finalizing` first, then
+  `ShopVoteNotificationCoordinator.settle_before_terminal` waits **bounded**
+  (5 s) for a known outcome.  A normal in-flight send resolves `sent`/`failed`
+  and is recorded before finalization continues; a blocked send is abandoned
+  as unknown, pending chunks are cancelled and the vote may complete.
+* `resolve_notification_dispatch` records the outbox row and `rich_sent` in the
+  same short transaction that releases dispatch ownership.  If the dispatch was
+  abandoned, the late transport result is written as `late_unknown`/failed and
+  never as a valid delivered notification.
+* No DB write lock is held across the network await; the finalizer polls
+  read-only state and sleeps between reads.
+* `cancel` uses the same settle path, so buyer/admin/emergency-stop terminal
+  transitions cannot complete through an in-flight send either.
+* Dispatch lease is 120 s; a crash is recovered through the existing stale
+  notification path.  If transport outcome cannot be known, diagnostics say
+  `rich_unknown`/`late_after_terminal`; no exactly-once claim is made.
+
+New regression (real lifecycle/store/fake transport, blocked mid-call):
+`test_finalization_waits_for_blocked_transport_then_records_sent` (finalization
+cannot finish until the send resolves; one transport call; `rich_sent` true;
+no second send) and
+`test_finalization_timeout_marks_late_transport_unknown` (bounded timeout
+completes the vote; later unblock is `late_unknown`, `rich_sent` false, row
+failed `late_after_terminal`, no second send).  Both fail on `d821f920`
+(RED), pass on rev43 (GREEN).
+
+Re-run: rich suite 31 passed; affected vote/web/param/moderation/store batch
+351 passed; Playwright UI matrix PASS; `py_compile`, `git diff --check` clean.
+Live Telegram/push and independent Browser Use remain Reviewer-stage.

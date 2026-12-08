@@ -55,6 +55,12 @@ MAX_RICH_BLOCKS = 500
 #: One claim lease; a crashed send is resolved as unknown, never blindly
 #: repeated (mass mentions are at-most-once by design).
 CLAIM_STALE_SECONDS = 180
+#: Transport-call dispatch ownership lease.  A crashed dispatcher is recoverable
+#: only after this; the finalizer uses the shorter bounded wait below.
+DISPATCH_LEASE_SECONDS = 120
+#: Finalizer waits this long for a known in-flight send outcome before it
+#: abandons the dispatch and completes as unknown (never unbounded).
+DISPATCH_SETTLE_SECONDS = 5
 #: A completed canonical full sync is the evidence of "all current humans".
 #: The directory's own full-refresh cadence is 6 h; a ``full`` token older than
 #: twice that cadence is no longer current evidence and is reported as a
@@ -449,7 +455,8 @@ class ShopVoteNotificationCoordinator:
                  now_fn: Callable[[], int] | None = None,
                  chat_params_loader: Callable[
                      [int], Awaitable[Mapping[str, Any] | None]] | None = None,
-                 global_getter: Callable[[str, Any], Any] | None = None
+                 global_getter: Callable[[str, Any], Any] | None = None,
+                 dispatch_settle_seconds: int = DISPATCH_SETTLE_SECONDS
                  ) -> None:
         self._store = store
         self._bot = bot
@@ -457,6 +464,7 @@ class ShopVoteNotificationCoordinator:
         self._now = now_fn or (lambda: int(time.time()))
         self._chat_params_loader = chat_params_loader
         self._global_getter = global_getter
+        self._dispatch_settle_seconds = max(1, int(dispatch_settle_seconds))
 
     @property
     def store(self) -> Any:
@@ -816,6 +824,18 @@ class ShopVoteNotificationCoordinator:
                 self._store.fail_notification, vote_id, step, chunk_index,
                 error="empty_payload")
             return "failed"
+        dispatch_token = uuid.uuid4().hex
+        began = await asyncio.to_thread(
+            self._store.begin_notification_dispatch, vote_id,
+            token=dispatch_token, now=moment,
+            lease_seconds=DISPATCH_LEASE_SECONDS)
+        if not began:
+            # Finalization committed before this dispatch began, or another
+            # dispatcher owns the boundary: no transport call is allowed.
+            await asyncio.to_thread(
+                self._store.cancel_notification_row, vote_id, step,
+                chunk_index, reason="dispatch_refused")
+            return "cancelled"
         try:
             from aiogram.types import (InputRichMessage, ReplyParameters)
             rich = InputRichMessage(html=html_text)
@@ -832,74 +852,73 @@ class ShopVoteNotificationCoordinator:
                 thread_id = notification.get("thread_id")
             if thread_id is not None:
                 kwargs["message_thread_id"] = int(thread_id)
-            # Re-fence immediately before transport: finalization/cancel may
-            # have begun while the request was being built.
-            latest = await asyncio.to_thread(self._store.get, vote_id)
-            if latest is None or str(getattr(latest, "state", "")) != \
-                    shop_votes.VOTE_OPEN:
-                await asyncio.to_thread(
-                    self._store.cancel_notification_row, vote_id, step,
-                    chunk_index, reason="vote_not_open_at_transport")
-                return "cancelled"
-            latest_notification = (getattr(latest, "notification", {}) or {})
-            latest_claim = (latest_notification.get("plan_claim")
-                            if isinstance(latest_notification, Mapping)
-                            else None)
-            if (not isinstance(latest_claim, Mapping)
-                    or str(latest_claim.get("state") or "") != "done"):
-                await asyncio.to_thread(
-                    self._store.cancel_notification_row, vote_id, step,
-                    chunk_index, reason="plan_not_complete_at_transport")
-                return "cancelled"
             message = await self._bot.send_rich_message(**kwargs)
         except Exception as exc:      # noqa: BLE001 — honest outcome only
             kind, retry_after = _error_kind(exc)
             attempt = int(row.get("attempt") or 0)
             if kind == "flood":
-                await asyncio.to_thread(
-                    self._store.retry_notification, vote_id, step, chunk_index,
-                    next_attempt_at=moment + int(retry_after or 1),
-                    error=f"flood:{retry_after}")
+                resolution = await asyncio.to_thread(
+                    self._store.resolve_notification_dispatch, vote_id,
+                    token=dispatch_token, step=step, chunk_index=chunk_index,
+                    outcome="retry", now=int(self._now()),
+                    error=f"flood:{retry_after}",
+                    retry_at=int(self._now()) + int(retry_after or 1))
+                if resolution == "retry":
+                    await asyncio.to_thread(
+                        self._store.record_event, vote_id,
+                        "rich_notification_flood", actor="system",
+                        detail=f"retry_after={retry_after}")
+                    return "retry"
                 await asyncio.to_thread(
                     self._store.record_event, vote_id,
-                    "rich_notification_flood", actor="system",
-                    detail=f"retry_after={retry_after}")
-                return "retry"
+                    "rich_notification_late_unknown", actor="system",
+                    detail=f"chunk={chunk_index} flood after terminal")
+                return "cancelled"
             if kind == "transient" and attempt < MAX_TRANSIENT_ATTEMPTS:
                 delay = min(300, 2 ** max(0, attempt - 1) * 5)
-                await asyncio.to_thread(
-                    self._store.retry_notification, vote_id, step, chunk_index,
-                    next_attempt_at=moment + delay,
-                    error=f"transient:{type(exc).__name__}")
-                return "retry"
+                resolution = await asyncio.to_thread(
+                    self._store.resolve_notification_dispatch, vote_id,
+                    token=dispatch_token, step=step, chunk_index=chunk_index,
+                    outcome="retry", now=int(self._now()),
+                    error=f"transient:{type(exc).__name__}",
+                    retry_at=int(self._now()) + delay)
+                return "retry" if resolution == "retry" else "cancelled"
             reason = "delivery_unknown" if kind == "unknown" else (
                 f"{kind}:{type(exc).__name__}")
+            resolution = await asyncio.to_thread(
+                self._store.resolve_notification_dispatch, vote_id,
+                token=dispatch_token, step=step, chunk_index=chunk_index,
+                outcome=("unknown" if kind == "unknown" else "failed"),
+                now=int(self._now()), error=reason)
             await asyncio.to_thread(
-                self._store.fail_notification, vote_id, step, chunk_index,
-                error=reason)
-            await asyncio.to_thread(
-                self._store.merge_notification_json, vote_id,
-                {"rich_failed": True, "rich_error": reason})
-            await asyncio.to_thread(
-                self._store.record_event, vote_id, "rich_notification_failed",
-                actor="system",
-                detail=f"chunk={chunk_index} {reason}")
+                self._store.record_event, vote_id,
+                "rich_notification_failed" if resolution != "late_unknown"
+                else "rich_notification_late_unknown",
+                actor="system", detail=f"chunk={chunk_index} {reason}")
             logger.warning("[vote-notify] rich send failed | vote=%s | %s",
                            vote_id, reason)
-            return "failed"
+            return "failed" if resolution != "late_unknown" else "cancelled"
         message_id = int(getattr(message, "message_id", 0) or 0)
         if message_id <= 0:
-            await asyncio.to_thread(
-                self._store.fail_notification, vote_id, step, chunk_index,
+            resolution = await asyncio.to_thread(
+                self._store.resolve_notification_dispatch, vote_id,
+                token=dispatch_token, step=step, chunk_index=chunk_index,
+                outcome="unknown", now=int(self._now()),
                 error="no_message_id")
-            return "failed"
-        await asyncio.to_thread(
-            self._store.mark_notification_sent, vote_id, step, chunk_index,
-            message_id=message_id, now=moment)
-        await asyncio.to_thread(
-            self._store.merge_notification_json, vote_id,
-            {"rich_sent_at": int(moment), "rich_sent": True,
-             "rich_message_id": message_id})
+            return "cancelled" if resolution == "late_unknown" else "failed"
+        resolution = await asyncio.to_thread(
+            self._store.resolve_notification_dispatch, vote_id,
+            token=dispatch_token, step=step, chunk_index=chunk_index,
+            outcome="sent", now=int(self._now()), message_id=message_id)
+        if resolution != "sent":
+            # The finalizer abandoned the dispatch after its bounded wait: the
+            # late message must never be reported as a valid delivery.
+            await asyncio.to_thread(
+                self._store.record_event, vote_id,
+                "rich_notification_late_unknown", actor="system",
+                detail=f"chunk={chunk_index} message={message_id} "
+                       "late_after_terminal")
+            return "cancelled"
         await asyncio.to_thread(
             self._store.record_event, vote_id, "rich_notification_sent",
             actor="system",
@@ -929,6 +948,48 @@ class ShopVoteNotificationCoordinator:
         except Exception:      # noqa: BLE001 — delivery already durable
             logger.warning("[vote-notify] ledger write failed | vote=%s",
                            getattr(vote, "vote_id", "?"), exc_info=True)
+
+    async def settle_before_terminal(self, vote_id: str, *,
+                                     reason: str = "vote_finalizing"
+                                     ) -> dict[str, Any]:
+        """Bounded wait for an in-flight transport call before terminal.
+
+        The finalizer transitions the vote first (so no new dispatch can begin),
+        then waits here for a known ``sent``/``failed``/``unknown`` resolution.
+        A normal send finishes quickly; if the transport is still blocked after
+        the bounded window, the dispatch is abandoned as unknown, pending chunks
+        are cancelled and the late result can only be recorded as
+        ``late_unknown`` (never ``rich_sent``).  No DB write lock is held while
+        waiting or during the network call.
+        """
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + float(self._dispatch_settle_seconds)
+        while True:
+            try:
+                state = await asyncio.to_thread(
+                    self._store.notification_dispatch_state, str(vote_id))
+            except Exception:      # noqa: BLE001 — unreadable is not "done"
+                state = {"state": "in_flight"}
+            if not state or str(state.get("state") or "") != "in_flight":
+                return state
+            if loop.time() >= deadline:
+                break
+            await asyncio.sleep(0.05)
+        abandoned = await asyncio.to_thread(
+            self._store.abandon_notification_dispatch, str(vote_id),
+            now=int(self._now()), reason="finalize_timeout")
+        if abandoned:
+            await asyncio.to_thread(
+                self._store.cancel_notification_rows, str(vote_id),
+                reason=reason, include_sending=False)
+            await asyncio.to_thread(
+                self._store.merge_notification_json, str(vote_id),
+                {"rich_dispatch_abandoned": True, "rich_unknown": True})
+            await asyncio.to_thread(
+                self._store.record_event, str(vote_id),
+                "rich_notification_dispatch_abandoned", actor="system",
+                detail=f"reason={reason} wait={self._dispatch_settle_seconds}s")
+        return {"state": "abandoned" if abandoned else "not_in_flight"}
 
     async def cancel(self, vote_id: str, *,
                      reason: str = "vote_terminal") -> int:

@@ -725,10 +725,9 @@ async def test_incomplete_chunk_batch_is_not_sent_or_marked_complete(tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_transport_refence_blocks_finalization_race(tmp_path):
-    """Finalization between the initial check and transport cancels the send."""
-    from dataclasses import replace as _replace
-
+async def test_finalization_waits_for_blocked_transport_then_records_sent(
+        tmp_path):
+    """A started transport is resolved before finalization claims completion."""
     stack = await sim.build_stack(tmp_path,
                                   notification_mode="pin_and_mentions")
     try:
@@ -737,23 +736,96 @@ async def test_transport_refence_blocks_finalization_race(tmp_path):
         await stack.db.upsert_tg_chat_sync_state(
             sim.DEFAULT_CHAT, telegram_count=1, completeness="full",
             last_sync_at=now, now=now)
-        order, vote = await _publish(stack)
-        real_get = stack.vote_store.get
-        calls = {"n": 0}
+        order, vote = await _publish(stack, poll=5)
+        started = asyncio.Event()
+        release = asyncio.Event()
 
-        def _get(vote_id):
-            calls["n"] += 1
-            record = real_get(vote_id)
-            if record is not None and calls["n"] >= 2:
-                return _replace(record, state=votes.VOTE_FINALIZING)
-            return record
+        original_send = stack.bot.send_rich_message
 
-        stack.vote_store.get = _get
-        await stack.vote_worker.tick()
-        assert stack.session.rich_messages == []
+        async def _blocked(**kwargs):
+            started.set()
+            await release.wait()
+            return await original_send(**kwargs)
+
+        stack.bot.send_rich_message = _blocked
+        stack.notifier._dispatch_settle_seconds = 2
+        deliver_task = asyncio.create_task(stack.vote_worker.tick())
+        await asyncio.wait_for(started.wait(), timeout=5)
+        stack.advance(6)
+        final_task = asyncio.create_task(
+            stack.lifecycle.finalize_vote(vote.vote_id))
+        await asyncio.sleep(0.2)
+        assert not deliver_task.done()
+        assert not final_task.done(), (
+            "finalization completed while the transport call was in flight")
+        release.set()
+        await asyncio.wait_for(asyncio.gather(deliver_task, final_task),
+                               timeout=5)
+        assert len(stack.session.rich_messages) == 1
+        fresh = stack.vote_store.get(vote.vote_id)
+        assert fresh.state in votes.TERMINAL_VOTE_STATES
+        assert fresh.notification.get("rich_sent") is True
         rows = stack.vote_store.notification_rows(vote.vote_id)
-        assert rows and rows[0]["state"] == "cancelled"
-        assert rows[0]["last_error"] == "vote_not_open_at_transport"
+        assert rows and rows[0]["state"] == "sent"
+        # A later tick cannot send a second rich message.
+        await stack.vote_worker.tick()
+        assert len(stack.session.rich_messages) == 1
+    finally:
+        await stack.close()
+
+
+@pytest.mark.asyncio
+async def test_finalization_timeout_marks_late_transport_unknown(tmp_path):
+    """Bounded timeout completes the vote and never reports the late send."""
+    stack = await sim.build_stack(tmp_path,
+                                  notification_mode="pin_and_mentions")
+    try:
+        await _seed(stack, [(11, "alice", "Alice", False, "member", 1)])
+        now = stack.clock["now"]
+        await stack.db.upsert_tg_chat_sync_state(
+            sim.DEFAULT_CHAT, telegram_count=1, completeness="full",
+            last_sync_at=now, now=now)
+        order, vote = await _publish(stack, poll=5)
+        started = asyncio.Event()
+        release = asyncio.Event()
+
+        original_send = stack.bot.send_rich_message
+
+        async def _blocked(**kwargs):
+            started.set()
+            await release.wait()
+            return await original_send(**kwargs)
+
+        stack.bot.send_rich_message = _blocked
+        stack.notifier._dispatch_settle_seconds = 0.2
+        deliver_task = asyncio.create_task(stack.vote_worker.tick())
+        await asyncio.wait_for(started.wait(), timeout=5)
+        stack.advance(6)
+        final_task = asyncio.create_task(
+            stack.lifecycle.finalize_vote(vote.vote_id))
+        await asyncio.wait_for(final_task, timeout=3)
+        fresh = stack.vote_store.get(vote.vote_id)
+        assert fresh.state in votes.TERMINAL_VOTE_STATES
+        assert not fresh.notification.get("rich_sent")
+        assert fresh.notification.get("rich_unknown") is True
+        assert fresh.notification.get("rich_dispatch_abandoned") is True
+        # Release the already-started call: it must resolve as late/unknown,
+        # never as a valid delivered notification.
+        release.set()
+        await asyncio.wait_for(deliver_task, timeout=5)
+        fresh = stack.vote_store.get(vote.vote_id)
+        assert not fresh.notification.get("rich_sent")
+        assert fresh.notification.get("rich_dispatch_late") is True
+        rows = stack.vote_store.notification_rows(vote.vote_id)
+        assert rows and rows[0]["state"] == "failed"
+        assert rows[0]["last_error"] == "late_after_terminal"
+        events = {event["action"]
+                  for event in stack.vote_store.events(vote.vote_id)}
+        assert "rich_notification_late_unknown" in events
+        # No second transport call.
+        count = len(stack.session.rich_messages)
+        await stack.vote_worker.tick()
+        assert len(stack.session.rich_messages) == count
     finally:
         await stack.close()
 

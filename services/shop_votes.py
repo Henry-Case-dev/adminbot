@@ -2558,6 +2558,189 @@ class ShopVoteStore:
                 (str(vote_id), str(step)))
             return int(cursor.rowcount or 0)
 
+    def begin_notification_dispatch(
+            self, vote_id: str, *, token: str, now: int,
+            lease_seconds: int = 120) -> bool:
+        """Claim the right to make one transport call for an open vote.
+
+        This CAS is the dispatch boundary: the finalizer transitions
+        ``open -> finalizing`` and then waits for this row to be resolved.  If
+        finalization commits first, this method refuses, so no new transport
+        call can begin after the terminal transition.  A crashed dispatch is
+        re-claimable only after its lease; the vote state must still be open.
+        """
+        with self.atomic():
+            row = self._conn.execute(
+                f"SELECT state, notification_json FROM {SHOP_VOTES_TABLE} "
+                "WHERE vote_id=?", (str(vote_id),)).fetchone()
+            if row is None or str(row["state"]) != VOTE_OPEN:
+                return False
+            current = _loads(row["notification_json"], {})
+            if not isinstance(current, dict):
+                current = {}
+            claim = current.get("plan_claim")
+            if (not isinstance(claim, dict)
+                    or str(claim.get("state") or "") != "done"):
+                return False
+            dispatch = current.get("dispatch")
+            if not isinstance(dispatch, dict):
+                dispatch = {}
+            state = str(dispatch.get("state") or "")
+            started_at = _as_int(dispatch.get("started_at")) or 0
+            previous_lease = _as_int(dispatch.get("lease_seconds")) or int(
+                lease_seconds)
+            if state == "in_flight" and started_at + previous_lease > int(now):
+                return False
+            generation = int(dispatch.get("generation") or 0) + 1
+            current["dispatch"] = {
+                "state": "in_flight", "token": str(token),
+                "started_at": int(now), "lease_seconds": max(
+                    1, int(lease_seconds)), "generation": generation,
+            }
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_VOTES_TABLE} SET notification_json=?, "
+                "updated_at=? WHERE vote_id=? AND state=?",
+                (_json(current), self._now(), str(vote_id), VOTE_OPEN))
+            return int(cursor.rowcount or 0) > 0
+
+    def resolve_notification_dispatch(
+            self, vote_id: str, *, token: str, step: str, chunk_index: int,
+            outcome: str, now: int, message_id: int | None = None,
+            error: str = "", retry_at: int | None = None) -> str:
+        """Resolve the in-flight transport call and record its row honestly.
+
+        ``sent`` marks the outbox row sent and writes ``rich_sent`` in the same
+        transaction that releases dispatch ownership, so finalization either
+        sees a complete sent record or a known failure.  If the finalizer
+        already abandoned the dispatch after its bounded wait, this returns
+        ``late_unknown`` and records the late result as unknown/failed, never as
+        a valid delivered notification.
+        """
+        with self.atomic():
+            row = self._conn.execute(
+                f"SELECT notification_json FROM {SHOP_VOTES_TABLE} "
+                "WHERE vote_id=?", (str(vote_id),)).fetchone()
+            if row is None:
+                return "missing"
+            current = _loads(row["notification_json"], {})
+            if not isinstance(current, dict):
+                current = {}
+            dispatch = current.get("dispatch")
+            if (not isinstance(dispatch, dict)
+                    or str(dispatch.get("token") or "") != str(token)):
+                return "stale"
+            state = str(dispatch.get("state") or "")
+            if state == "abandoned":
+                dispatch.update({"state": "late_resolved", "outcome": "unknown",
+                                 "resolved_at": int(now),
+                                 "last_error": "late_after_terminal"})
+                current["dispatch"] = dispatch
+                current["rich_unknown"] = True
+                current["rich_dispatch_late"] = True
+                self._conn.execute(
+                    f"UPDATE {SHOP_VOTE_NOTIFICATIONS_TABLE} SET "
+                    "state='failed', last_error='late_after_terminal', "
+                    "claim_token='', claimed_at=NULL WHERE vote_id=? AND "
+                    "step=? AND chunk_index=? AND state IN "
+                    "('pending','sending','cancelled')",
+                    (str(vote_id), str(step), int(chunk_index)))
+                self._conn.execute(
+                    f"UPDATE {SHOP_VOTES_TABLE} SET notification_json=?, "
+                    "updated_at=? WHERE vote_id=?",
+                    (_json(current), self._now(), str(vote_id)))
+                return "late_unknown"
+            if state != "in_flight":
+                return "already_resolved"
+            dispatch.update({"state": "resolved", "outcome": str(outcome),
+                             "resolved_at": int(now)})
+            if outcome == "sent":
+                current["rich_sent_at"] = int(now)
+                current["rich_sent"] = True
+                current["rich_message_id"] = (int(message_id)
+                                             if message_id is not None else None)
+                current.pop("rich_error", None)
+                self._conn.execute(
+                    f"UPDATE {SHOP_VOTE_NOTIFICATIONS_TABLE} SET "
+                    "state='sent', sent_at=?, message_id=?, last_error='', "
+                    "claim_token='', claimed_at=NULL WHERE vote_id=? AND "
+                    "step=? AND chunk_index=? AND state IN "
+                    "('sending','cancelled')",
+                    (int(now), (int(message_id)
+                                if message_id is not None else None),
+                     str(vote_id), str(step), int(chunk_index)))
+            elif outcome == "retry":
+                next_at = int(retry_at) if retry_at is not None else int(now)
+                current["rich_error"] = str(error)[:200]
+                self._conn.execute(
+                    f"UPDATE {SHOP_VOTE_NOTIFICATIONS_TABLE} SET "
+                    "state='pending', next_attempt_at=?, last_error=?, "
+                    "claim_token='', claimed_at=NULL WHERE vote_id=? AND "
+                    "step=? AND chunk_index=? AND state IN "
+                    "('sending','cancelled')",
+                    (next_at, str(error)[:200], str(vote_id), str(step),
+                     int(chunk_index)))
+            else:
+                current["rich_failed"] = True
+                current["rich_error"] = str(error)[:200]
+                self._conn.execute(
+                    f"UPDATE {SHOP_VOTE_NOTIFICATIONS_TABLE} SET "
+                    "state='failed', last_error=?, claim_token='', "
+                    "claimed_at=NULL WHERE vote_id=? AND step=? AND "
+                    "chunk_index=? AND state IN ('sending','cancelled')",
+                    (str(error)[:200], str(vote_id), str(step),
+                     int(chunk_index)))
+            current["dispatch"] = dispatch
+            self._conn.execute(
+                f"UPDATE {SHOP_VOTES_TABLE} SET notification_json=?, "
+                "updated_at=? WHERE vote_id=?",
+                (_json(current), self._now(), str(vote_id)))
+        return str(outcome)
+
+    def abandon_notification_dispatch(self, vote_id: str, *, now: int,
+                                      reason: str = "finalize_timeout") -> bool:
+        """Bounded-wait timeout: mark the in-flight dispatch unknown/abandoned.
+
+        The transport call may still finish later; its resolution is recorded
+        as late/unknown and can never become ``rich_sent`` or a valid delivery
+        after the terminal transition.
+        """
+        with self.atomic():
+            row = self._conn.execute(
+                f"SELECT notification_json FROM {SHOP_VOTES_TABLE} "
+                "WHERE vote_id=?", (str(vote_id),)).fetchone()
+            if row is None:
+                return False
+            current = _loads(row["notification_json"], {})
+            if not isinstance(current, dict):
+                current = {}
+            dispatch = current.get("dispatch")
+            if (not isinstance(dispatch, dict)
+                    or str(dispatch.get("state") or "") != "in_flight"):
+                return False
+            dispatch.update({"state": "abandoned", "abandoned_at": int(now),
+                             "last_error": str(reason)[:200]})
+            current["dispatch"] = dispatch
+            current["rich_unknown"] = True
+            current["rich_dispatch_abandoned"] = True
+            cursor = self._conn.execute(
+                f"UPDATE {SHOP_VOTES_TABLE} SET notification_json=?, "
+                "updated_at=? WHERE vote_id=?",
+                (_json(current), self._now(), str(vote_id)))
+            return int(cursor.rowcount or 0) > 0
+
+    def notification_dispatch_state(self, vote_id: str) -> dict:
+        """Read-only dispatch ownership snapshot for the bounded finalizer wait."""
+        with self._read_ctx() as conn:
+            row = conn.execute(
+                f"SELECT notification_json FROM {SHOP_VOTES_TABLE} "
+                "WHERE vote_id=?", (str(vote_id),)).fetchone()
+        if row is None:
+            return {}
+        current = _loads(row["notification_json"], {})
+        dispatch = (current.get("dispatch")
+                    if isinstance(current, dict) else None)
+        return dict(dispatch) if isinstance(dispatch, dict) else {}
+
     def open_votes_with_notifications(self) -> list[VoteRecord]:
         with self._read_ctx() as conn:
             rows = conn.execute(

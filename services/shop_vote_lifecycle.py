@@ -838,6 +838,25 @@ class ShopVoteLifecycle:
                 vote.vote_id, "rich_notification_plan_failed", actor="system",
                 detail="planning_error")
 
+    async def _settle_notification_dispatch(self, vote: VoteRecord, *,
+                                            reason: str) -> None:
+        """Wait bounded for an already-started Rich transport call.
+
+        Called only after the terminal transition, so no new dispatch can start;
+        an in-flight one is resolved (sent/failed/unknown) or explicitly
+        abandoned as unknown before the vote's completion continues.
+        """
+        notifier = self._notifier
+        settle = getattr(notifier, "settle_before_terminal", None) \
+            if notifier is not None else None
+        if not callable(settle):
+            return
+        try:
+            await settle(vote.vote_id, reason=reason)
+        except Exception:      # noqa: BLE001 — bounded failure is recorded by store
+            logger.warning("[shop-vote] notification dispatch settle failed | "
+                           "vote=%s", vote.vote_id, exc_info=True)
+
     async def _record_poll_ledger(self, vote: VoteRecord) -> None:
         """Provenance for the bot's own poll (never ordinary conversation)."""
         if self._db is None:
@@ -1058,8 +1077,12 @@ class ShopVoteLifecycle:
             return False
         self._store.record_event(vote.vote_id, "finalizing",
                                  actor="system")
-        # Rich notification delivery is independent of the vote: cancel any
-        # unsent chunk now, then finalize from the durable ``finalizing`` row.
+        # Rich notification delivery is independent of the vote: resolve any
+        # already-started transport call (bounded) and cancel unsent chunks
+        # before finalization completes.  No new dispatch can begin now that the
+        # vote is finalizing.
+        await self._settle_notification_dispatch(
+            vote, reason="vote_finalizing")
         if self._notifier is not None:
             cancel = getattr(self._notifier, "cancel", None)
             if callable(cancel):
@@ -2370,6 +2393,8 @@ class ShopVoteLifecycle:
         self._store.record_event(
             vote.vote_id, "cancelled", actor=("admin" if admin else "buyer"),
             detail=str(reason)[:120])
+        await self._settle_notification_dispatch(
+            vote, reason="vote_cancelled")
         if self._notifier is not None:
             cancel = getattr(self._notifier, "cancel", None)
             if callable(cancel):
